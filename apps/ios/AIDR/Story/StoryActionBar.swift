@@ -34,6 +34,16 @@ struct StoryActionBar: View {
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.bottom, Spacing.sm)
+    // The page fades out behind the bar, so text never runs through the glass.
+    .background(alignment: .bottom) {
+      LinearGradient(
+        colors: [Palette.background.opacity(0), Palette.background.opacity(0.94)], startPoint: .top,
+        endPoint: .bottom
+      )
+      .padding(.top, -28)
+      .ignoresSafeArea(edges: .bottom)
+      .allowsHitTesting(false)
+    }
     .animation(Motion.spring, value: copied)
     .task(id: copied) {
       guard copied else { return }

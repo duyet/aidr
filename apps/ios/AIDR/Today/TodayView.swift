@@ -30,7 +30,7 @@ struct TodayView: View {
       zoomOrigin = origin
       push(route)
     })
-    .task { await store.refresh() }
+    .task { await store.refreshIfStale() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }
     }

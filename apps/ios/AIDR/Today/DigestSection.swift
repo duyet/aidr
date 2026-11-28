@@ -19,6 +19,7 @@ struct DigestSection: View {
     let limit = store.digestLimit ?? prefs.digestCount
     let all = TodayDigest.rows(feed, lang: lang, category: category, tag: tag)
     let rows = Array(all.prefix(limit))
+    let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)
     VStack(alignment: .leading, spacing: 0) {
       if TodayDigest.rows(feed, lang: lang, category: nil).isEmpty {
         Text(lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.")
@@ -30,7 +31,9 @@ struct DigestSection: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.bottom, Spacing.xs)
         ForEach(rows) { row in
-          DigestLink(row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date)
+          DigestLink(
+            row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date,
+            thumb: thumbs[row.rank])
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
         }
         if all.count > limit {
@@ -167,6 +170,8 @@ private struct DigestLink: View {
   let view: ReaderDigestView
   /// The edition date, yyyy-MM-dd.
   let day: String?
+  /// The row's /api/thumb picture, if its story has one.
+  let thumb: URL?
 
   @Environment(\.storyOpener) private var opener
 
@@ -180,7 +185,7 @@ private struct DigestLink: View {
       case nil: break
       }
     } label: {
-      DigestRowView(row: row, learned: learned, view: view, zoomID: origin)
+      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, zoomID: origin)
         .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
@@ -195,6 +200,7 @@ struct DigestRowView: View {
   let row: DigestRow
   let learned: [String]
   let view: ReaderDigestView
+  var thumb: URL?
   var zoomID = ""
 
   var body: some View {
@@ -210,10 +216,10 @@ struct DigestRowView: View {
         .zoomSourceUnless(view == .image, zoomID)
       if view == .image {
         StoryPicture(
-          url: row.thumbnail, boxAspect: 4.0 / 3.0, topic: row.topicColor,
-          glyph: TopicGlyph.symbol(forCategory: row.topic)
+          url: thumb, boxAspect: 1, topic: row.topicColor,
+          glyph: TopicGlyph.symbol(forCategory: row.topic), maxPixel: 288
         )
-        .frame(width: 84)
+        .frame(width: 72)
         .zoomSource(zoomID)
       }
     }

@@ -20,11 +20,14 @@ struct StoryRow: View {
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var newspaper: Bool { prefs.layout == .newspaper }
+  /// The publisher's picture, for the lead card, which is big enough to need it.
   private var imageURL: URL? { story.item.imageUrl.flatMap(URL.init(string:)) }
+  /// Row thumbnails come from /api/thumb: smaller, cached by the site, and the publisher never sees the reader.
+  private var thumbURL: URL? { ThumbURL.url(base: ThumbSource.base, itemId: story.id, image: story.item.imageUrl) }
   private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
   private var origin: String { "\(place)-\(story.id)" }
-  private var showsThumb: Bool { prefs.thumbnails && !newspaper && imageURL != nil }
+  private var showsThumb: Bool { prefs.thumbnails && !newspaper && thumbURL != nil }
 
   var body: some View {
     Button {
@@ -49,8 +52,8 @@ struct StoryRow: View {
         .zoomSourceUnless(showsThumb, origin)
       // The web's newspaper layout drops row thumbnails.
       if showsThumb {
-        StoryPicture(url: imageURL, boxAspect: 4.0 / 3.0, topic: topic, glyph: glyph)
-          .frame(width: 92)
+        StoryPicture(url: thumbURL, boxAspect: 1, topic: topic, glyph: glyph, maxPixel: 288)
+          .frame(width: 76)
           .zoomSource(origin)
       }
     }

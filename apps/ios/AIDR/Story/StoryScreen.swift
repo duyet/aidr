@@ -118,13 +118,14 @@ private struct StoryContent: View {
       scroll.offset = offset
     }
     .refreshable { await refresh() }
+    // Before the action bar: an identifier on a container replaces its children's.
+    .accessibilityIdentifier("story-screen")
     .safeAreaInset(edge: .bottom) {
       StoryActionBar(
         item: item, lang: lang, headline: headline?.text ?? item.title,
         readSource: StoryDetail.safeURL(item.url).map { source in { web = StoryLink(url: source) } },
         shareImage: { composing = true }, copied: $copied)
     }
-    .accessibilityIdentifier("story-screen")
     .task(id: item.imageUrl) { await loadHero() }
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()

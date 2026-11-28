@@ -47,6 +47,12 @@ public final class ImagePipeline: @unchecked Sendable {
     var request = URLRequest(url: url)
     request.cachePolicy = .returnCacheDataElseLoad
     request.timeoutInterval = 20
+    // The site's own /api/thumb names the app like every API call; publisher hosts never get it.
+    if url.host() == APIClient.production.host(), url.path().hasPrefix("/api/") {
+      let identity = ClientIdentity()
+      request.setValue(identity.header, forHTTPHeaderField: ClientIdentity.headerName)
+      request.setValue(identity.userAgent, forHTTPHeaderField: "User-Agent")
+    }
     guard let (data, response) = try? await session.data(for: request) else { return nil }
     if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
     let decoded = await Task.detached(priority: .userInitiated) {

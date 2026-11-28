@@ -1,6 +1,11 @@
 import AIDRKit
 import SwiftUI
 
+/// Where list thumbnails come from: the site's /api/thumb, on the same origin the feed uses.
+enum ThumbSource {
+  static let base = TodayStore.defaultClient().base
+}
+
 /// A story picture in a fixed box: rounded corners, a hairline border and a
 /// soft shadow. A picture whose shape differs from the box is never cropped:
 /// it sits whole over a blurred, darkened copy of itself, so a link card keeps
