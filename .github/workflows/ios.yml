@@ -20,7 +20,7 @@ jobs:
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     defaults:
@@ -67,8 +67,22 @@ jobs:
           set -o pipefail
           xcodebuild test -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -only-testing:AIDRUITests \
+            -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
+
+      # Simulator numbers for the history on the ios-metrics branch (apps/ios/perf/README.md).
+      # A failing perf test must not stop the IPA from publishing.
+      - name: Performance tests (simulator)
+        id: perf
+        continue-on-error: true
+        timeout-minutes: 25
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test -project AIDR.xcodeproj -scheme AIDR \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:AIDRUITests/PerformanceTests \
+            -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/perf.log
 
       - name: Export screenshots
         if: always()
@@ -81,7 +95,7 @@ jobs:
         if: always()
         run: |
           mkdir -p build/summary
-          for r in unit ui; do
+          for r in unit ui perf; do
             test -d "build/$r.xcresult" || continue
             xcrun xcresulttool get test-results summary --path "build/$r.xcresult" --compact > "build/summary/$r.json"
             python3 scripts/test-summary.py "build/summary/$r.json" "$r" | tee -a build/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -101,6 +115,44 @@ jobs:
           cp -R build/AIDR.xcarchive/Products/Applications/AIDR.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../AIDR-unsigned.ipa Payload)
           unzip -l build/AIDR-unsigned.ipa | grep -E "Payload/AIDR.app/(AIDR|Info.plist)$"
+
+      - name: Perf metrics
+        id: metrics
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/perf-metrics
+          if [ -d build/perf.xcresult ]; then
+            xcrun xcresulttool get test-results metrics --path build/perf.xcresult > build/perf-metrics/perf-raw.json || echo '[]' > build/perf-metrics/perf-raw.json
+          else
+            echo '[]' > build/perf-metrics/perf-raw.json
+          fi
+          python3 scripts/perf-metrics.py --out build/perf-metrics/record.json \
+            --perf build/perf-metrics/perf-raw.json \
+            --unit build/summary/unit.json --ui build/summary/ui.json --perf-summary build/summary/perf.json \
+            --ipa build/AIDR-unsigned.ipa \
+            --app build/AIDR.xcarchive/Products/Applications/AIDR.app/AIDR \
+            --udid "${{ steps.sim.outputs.udid }}"
+          cat build/perf-metrics/record.json
+          python3 scripts/perf-history.py compare build/perf-metrics/record.json --summary "$GITHUB_STEP_SUMMARY"
+
+      # Master only: one record per build on the orphan ios-metrics branch,
+      # which does not trigger this workflow.
+      - name: Append to the ios-metrics history
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && github.ref == 'refs/heads/master' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/perf-history.py append build/perf-metrics/record.json
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.metrics.outcome != 'skipped' }}
+        with:
+          name: perf-metrics
+          path: apps/ios/build/perf-metrics
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v7
         if: always()

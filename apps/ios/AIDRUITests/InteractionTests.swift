@@ -1,0 +1,233 @@
+import XCTest
+
+/// Real taps and gestures with user-observable results: what a reader sees
+/// after the gesture, not only that a screen rendered. English only; the
+/// content is live, so assertions compare the screen with itself before and
+/// after, never with fixed text.
+final class InteractionTests: XCTestCase {
+  /// Set by a test that saves reader prefs; tearDown puts the defaults back so
+  /// no later test inherits a look.
+  private var savedPrefs = false
+
+  override func setUp() {
+    continueAfterFailure = false
+    savedPrefs = false
+  }
+
+  override func tearDown() async throws {
+    if savedPrefs { await resetPrefs() }
+  }
+
+  @MainActor
+  private func launchToday(uiPrefs: String? = nil) -> XCUIApplication {
+    XCUIDevice.shared.appearance = .light
+    let app = Driver.app(uiPrefs: uiPrefs)
+    app.launch()
+    if !Driver.waitForDigest(app) {
+      failWithScreen(app, "interaction-today", "digest row 1 never appeared")
+    }
+    Thread.sleep(forTimeInterval: 2)
+    return app
+  }
+
+  // MARK: Story
+
+  @MainActor
+  func testTappingADigestRowOpensItsStory() {
+    let app = launchToday()
+    Driver.row(app, 1).tap()
+    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
+    let headline = Driver.element(app, "story-headline")
+    XCTAssertTrue(headline.waitForExistence(timeout: 10), "story headline")
+    XCTAssertFalse(headline.label.isEmpty, "the story shows its headline")
+    XCTAssertFalse(Driver.row(app, 1).isHittable, "the story covers the digest")
+    attachShot(app, "interaction-story-open")
+  }
+
+  /// Opening a story and coming back leaves the list where the reader left it.
+  @MainActor
+  func testBackReturnsToTheSameScrollPosition() {
+    let app = launchToday()
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 1)
+    guard let rank = (1...8).first(where: {
+      let r = Driver.row(app, $0)
+      return r.exists && r.isHittable && r.frame.minY > 170
+    }) else {
+      return failWithScreen(app, "interaction-scroll", "no digest row is on screen after scrolling")
+    }
+    let target = Driver.row(app, rank)
+    let before = target.frame.minY
+    target.tap()
+    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
+    Thread.sleep(forTimeInterval: 1)
+    Driver.back(app)
+    XCTAssertTrue(target.waitForExistence(timeout: 10), "the row is back")
+    Thread.sleep(forTimeInterval: 1)
+    XCTAssertEqual(target.frame.minY, before, accuracy: 40, "scroll position after back")
+  }
+
+  /// Share opens the system share sheet over the story.
+  @MainActor
+  func testShareButtonOpensTheShareSheet() {
+    let app = launchToday()
+    Driver.row(app, 1).tap()
+    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
+    let share = Driver.element(app, "story-share")
+    for _ in 0..<10 where !(share.exists && share.isHittable) { app.swipeUp() }
+    XCTAssertTrue(share.exists && share.isHittable, "Share button")
+    share.tap()
+    let sheet = Driver.poll(timeout: 15) {
+      app.otherElements["ActivityListView"].exists
+        || app.navigationBars["UIActivityContentView"].exists
+        || app.buttons["Copy"].exists
+        || !share.isHittable
+    }
+    Thread.sleep(forTimeInterval: 1)
+    attachShot(app, "interaction-share-sheet")
+    XCTAssertTrue(sheet, "the share sheet did not open")
+  }
+
+  // MARK: Today
+
+  /// A category chip narrows the digest; All brings it back.
+  @MainActor
+  func testCategoryChipFiltersTheList() {
+    let app = launchToday()
+    let all = Driver.digestLabels(app)
+    XCTAssertFalse(all.isEmpty, "digest rows")
+    let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
+    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "category chips")
+    var narrowed = false
+    for i in 0..<min(chips.count, 4) {
+      let chip = chips.element(boundBy: i)
+      guard chip.isHittable else { continue }
+      chip.tap()
+      if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
+        narrowed = true
+        attachShot(app, "interaction-chip-filtered")
+        break
+      }
+      chip.tap()
+    }
+    XCTAssertTrue(narrowed, "no category chip changed the digest")
+    let allChip = Driver.element(app, "chip-all")
+    if !allChip.isHittable { app.swipeDown() }
+    allChip.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) == all }, "All restores the digest")
+  }
+
+  /// Pulling the list down refreshes in place: no offline note, content stays.
+  @MainActor
+  func testPullToRefreshKeepsFreshContent() {
+    let app = launchToday()
+    let window = app.windows.firstMatch
+    let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+    let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+    start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 1)
+    Thread.sleep(forTimeInterval: 6)
+    XCTAssertTrue(Driver.row(app, 1).exists, "the digest survives a refresh")
+    XCTAssertTrue(Driver.element(app, "day-header").exists, "day header")
+    XCTAssertFalse(Driver.element(app, "offline-note").exists, "refresh reported a failure")
+    attachShot(app, "interaction-pull-to-refresh")
+  }
+
+  /// Each tab keeps its own state while another tab is open.
+  @MainActor
+  func testTabsKeepTheirState() {
+    let app = launchToday()
+    let all = Driver.digestLabels(app)
+
+    // Today: a filter and a scroll position.
+    let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")).firstMatch
+    XCTAssertTrue(chip.waitForExistence(timeout: 10), "category chip")
+    chip.tap()
+    _ = Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }
+    let filtered = Driver.digestLabels(app)
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 1)
+    let anchor = (1...8).first { Driver.row(app, $0).exists && Driver.row(app, $0).isHittable }
+    let anchorY = anchor.map { Driver.row(app, $0).frame.minY }
+
+    // Calendar: one month back.
+    Driver.openTab(app, "Calendar")
+    XCTAssertTrue(Driver.element(app, "calendar-grid").waitForExistence(timeout: 30), "calendar grid")
+    let previous = app.buttons["calendar-previous"]
+    XCTAssertTrue(Driver.poll(timeout: 30) { previous.exists && previous.isEnabled }, "previous month enabled")
+    let thisMonth = Driver.element(app, "calendar-month").label
+    previous.tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { Driver.element(app, "calendar-month").label != thisMonth }, "month changed")
+    let lastMonth = Driver.element(app, "calendar-month").label
+
+    // A visit to the AI;DR tab, then back to Calendar and Today.
+    Driver.openTab(app, "AI;DR")
+    Thread.sleep(forTimeInterval: 2)
+    Driver.openTab(app, "Calendar")
+    XCTAssertTrue(Driver.element(app, "calendar-month").waitForExistence(timeout: 10), "calendar again")
+    XCTAssertEqual(Driver.element(app, "calendar-month").label, lastMonth, "Calendar keeps its month")
+
+    Driver.openTab(app, "Today")
+    XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today again")
+    XCTAssertEqual(Driver.digestLabels(app), filtered, "Today keeps its filter")
+    if let anchor, let anchorY {
+      Thread.sleep(forTimeInterval: 1)
+      XCTAssertEqual(Driver.row(app, anchor).frame.minY, anchorY, accuracy: 40, "Today keeps its scroll position")
+    }
+    attachShot(app, "interaction-tabs-today")
+  }
+
+  // MARK: Settings
+
+  /// Dark appearance and the largest text size, picked in the sheet, show on
+  /// Today behind it: the screen turns dark and a digest row grows taller.
+  @MainActor
+  func testDarkAppearanceAndLargerTextShowOnToday() {
+    savedPrefs = true
+    let app = launchToday(uiPrefs: "{}")
+    let light = Driver.brightness(app.screenshot())
+    XCTAssertGreaterThan(light, 0.6, "the default look is light")
+    let rowBefore = Driver.row(app, 1).frame.height
+
+    let aa = app.buttons["settings-button"]
+    XCTAssertTrue(aa.waitForExistence(timeout: 10), "Aa button")
+    aa.tap()
+    let dark = Driver.element(app, "settings-appearance-dark")
+    XCTAssertTrue(dark.waitForExistence(timeout: 20), "dark swatch")
+    dark.tap()
+    XCTAssertTrue(dark.isSelected, "dark swatch selected")
+    Thread.sleep(forTimeInterval: 1)
+    XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "the sheet turns dark")
+
+    let slider = app.sliders.matching(identifier: "settings-text-size").firstMatch
+    for _ in 0..<10 where !(slider.exists && slider.isHittable) { app.swipeUp() }
+    XCTAssertTrue(slider.exists, "text size slider")
+    slider.adjust(toNormalizedSliderPosition: 1.0)
+    XCTAssertEqual(slider.normalizedSliderPosition, 1.0, accuracy: 0.05, "slider at the largest size")
+    attachShot(app, "interaction-settings-dark-large")
+
+    let done = Driver.element(app, "settings-done")
+    for _ in 0..<10 where !(done.exists && done.isHittable) { app.swipeDown() }
+    done.tap()
+    XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today after Done")
+    Thread.sleep(forTimeInterval: 2)
+    XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "Today is dark")
+    XCTAssertGreaterThan(Driver.row(app, 1).frame.height, rowBefore * 1.1, "a digest row grows with the text size")
+    attachShot(app, "interaction-today-dark-large")
+  }
+
+  /// Puts the default look back through the app's own Reset button.
+  @MainActor
+  private func resetPrefs() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
+    ]
+    app.launch()
+    let reset = Driver.element(app, "settings-reset")
+    guard Driver.element(app, "settings-appearance-system").waitForExistence(timeout: 45) else { return }
+    for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
+    if reset.exists { reset.tap() }
+    Thread.sleep(forTimeInterval: 1)
+    app.terminate()
+  }
+}

@@ -1,0 +1,113 @@
+import UIKit
+import XCTest
+
+/// Shared helpers for the interaction and performance tests. The journey
+/// tests keep their own private copies; this file is only for the two new ones.
+@MainActor
+enum Driver {
+  /// Reader prefs {} as plist data for the "aidr.prefs" key (all defaults).
+  static let defaultPrefs = "<7b7d>"
+
+  /// English, default prefs for this launch only. `offline` points the API at
+  /// a closed port, so the app paints from its disk snapshot and nothing else.
+  /// `uiPrefs` (JSON) replaces the prefs through the app's own launch hook
+  /// instead, which is the one that lets the test change and save them.
+  static func app(offline: Bool = false, uiPrefs: String? = nil) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    if let uiPrefs {
+      app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES"]
+    } else {
+      app.launchArguments += ["-aidr.prefs", defaultPrefs]
+    }
+    if offline { app.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9" }
+    return app
+  }
+
+  static func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+    app.descendants(matching: .any)[id]
+  }
+
+  static func row(_ app: XCUIApplication, _ rank: Int) -> XCUIElement {
+    element(app, "digest-row-\(rank)")
+  }
+
+  static func waitForDigest(_ app: XCUIApplication, timeout: TimeInterval = 60) -> Bool {
+    row(app, 1).waitForExistence(timeout: timeout)
+  }
+
+  /// Polls `condition` until it holds or `timeout` passes.
+  static func poll(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      if condition() { return true }
+      Thread.sleep(forTimeInterval: 0.4)
+    }
+    return condition()
+  }
+
+  /// The labels of the digest rows that exist right now (the digest starts at 8).
+  static func digestLabels(_ app: XCUIApplication) -> [String] {
+    (1...8).compactMap { rank in
+      let r = row(app, rank)
+      return r.exists ? r.label : nil
+    }
+  }
+
+  /// Taps a tab by its visible label. Tab buttons carry the SF Symbol name as
+  /// identifier. After a scroll down, iOS 26 shrinks the tab bar to one pill
+  /// without its tab buttons; swiping down brings them back.
+  static func openTab(_ app: XCUIApplication, _ label: String) {
+    let tab = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    for _ in 0..<3 where !tab.waitForExistence(timeout: 2) { app.swipeDown() }
+    if tab.waitForExistence(timeout: 20) {
+      tab.tap()
+    } else {
+      app.buttons[label].firstMatch.tap()
+    }
+  }
+
+  /// The story screen's back button: the first button of the navigation bar.
+  static func back(_ app: XCUIApplication) {
+    let button = app.navigationBars.buttons.element(boundBy: 0)
+    if button.waitForExistence(timeout: 5) { button.tap() }
+  }
+
+  /// Mean brightness of a screenshot, 0 (black) to 1 (white), by drawing it
+  /// into one pixel.
+  static func brightness(_ shot: XCUIScreenshot) -> Double {
+    guard let image = shot.image.cgImage else { return -1 }
+    var pixel = [UInt8](repeating: 0, count: 4)
+    let space = CGColorSpaceCreateDeviceRGB()
+    pixel.withUnsafeMutableBytes { buffer in
+      let context = CGContext(
+        data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      context?.interpolationQuality = .medium
+      context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
+    return (0.299 * Double(pixel[0]) + 0.587 * Double(pixel[1]) + 0.114 * Double(pixel[2])) / 255
+  }
+}
+
+extension XCTestCase {
+  /// Keeps a screenshot for the CI artifact. Names carry no quotes or slashes.
+  @MainActor
+  func attachShot(_ app: XCUIApplication, _ name: String) {
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+
+  /// A failure with the screen and the accessibility tree attached.
+  @MainActor
+  func failWithScreen(_ app: XCUIApplication, _ name: String, _ message: String) {
+    attachShot(app, "failure-\(name)")
+    let tree = XCTAttachment(string: app.debugDescription)
+    tree.name = "failure-tree-\(name)"
+    tree.lifetime = .keepAlways
+    add(tree)
+    XCTFail(message)
+  }
+}
