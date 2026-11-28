@@ -47,6 +47,9 @@ jobs:
           udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$udid" || true
+          # Wait for the boot to finish: an xcodebuild started before it can
+          # fail with "Unable to find a device matching the provided destination".
+          xcrun simctl bootstatus "$udid" -b
 
       - name: Unit tests
         id: unit
