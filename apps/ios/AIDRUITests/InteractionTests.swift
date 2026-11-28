@@ -164,7 +164,7 @@ final class InteractionTests: XCTestCase {
     XCTAssertEqual(Driver.element(app, "calendar-month").label, lastMonth, "Calendar keeps its month")
 
     Driver.openTab(app, "Today")
-    XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today again")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !Driver.digestLabels(app).isEmpty }, "Today again")
     XCTAssertEqual(Driver.digestLabels(app), filtered, "Today keeps its filter")
     attachShot(app, "interaction-tabs-today")
   }
@@ -194,8 +194,17 @@ final class InteractionTests: XCTestCase {
     let slider = app.sliders.matching(identifier: "settings-text-size").firstMatch
     for _ in 0..<10 where !(slider.exists && slider.isHittable) { app.swipeUp() }
     XCTAssertTrue(slider.exists, "text size slider")
-    slider.adjust(toNormalizedSliderPosition: 1.0)
-    XCTAssertGreaterThan(slider.normalizedSliderPosition, 0.6, "slider moved towards the largest size")
+    // A stepped slider can settle one step short: adjust again, then drag the thumb.
+    for _ in 0..<3 where slider.normalizedSliderPosition < 0.95 {
+      slider.adjust(toNormalizedSliderPosition: 1.0)
+      Thread.sleep(forTimeInterval: 1)
+      if slider.normalizedSliderPosition < 0.95 {
+        let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: slider.normalizedSliderPosition, dy: 0.5))
+        thumb.press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5)))
+        Thread.sleep(forTimeInterval: 1)
+      }
+    }
+    XCTAssertGreaterThan(slider.normalizedSliderPosition, 0.9, "slider at the largest size")
     attachShot(app, "interaction-settings-dark-large")
 
     let done = Driver.element(app, "settings-done")

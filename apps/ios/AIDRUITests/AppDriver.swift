@@ -46,12 +46,12 @@ enum Driver {
     return condition()
   }
 
-  /// The labels of the digest rows that exist right now (the digest starts at 8).
+  /// The labels of the digest rows that exist right now. A filter keeps each
+  /// story's rank, so the rows are matched by prefix, not counted from 1.
   static func digestLabels(_ app: XCUIApplication) -> [String] {
-    (1...8).compactMap { rank in
-      let r = row(app, rank)
-      return r.exists ? r.label : nil
-    }
+    app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier BEGINSWITH 'digest-row-'"))
+      .allElementsBoundByIndex.map(\.label)
   }
 
   /// Taps a tab by its visible label. Tab buttons carry the SF Symbol name as
