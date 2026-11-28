@@ -73,15 +73,22 @@ final class InteractionTests: XCTestCase {
     let app = launchToday()
     Driver.row(app, 1).tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
-    let share = Driver.element(app, "story-share")
-    for _ in 0..<10 where !(share.exists && share.isHittable) { app.swipeUp() }
-    XCTAssertTrue(share.exists && share.isHittable, "Share button")
+    // The share control is a Menu in the story's bottom bar; its first item is the system share sheet.
+    let menu = app.buttons.matching(identifier: "story-share-menu").firstMatch
+    guard menu.waitForExistence(timeout: 15) else {
+      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story bar")
+    }
+    menu.tap()
+    let share = app.buttons.matching(identifier: "story-share").firstMatch
+    guard share.waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "interaction-share-item", "Share link item missing from the menu")
+    }
     share.tap()
     let sheet = Driver.poll(timeout: 15) {
       app.otherElements["ActivityListView"].exists
         || app.navigationBars["UIActivityContentView"].exists
         || app.buttons["Copy"].exists
-        || !share.isHittable
+        || !menu.isHittable
     }
     Thread.sleep(forTimeInterval: 1)
     attachShot(app, "interaction-share-sheet")
@@ -164,7 +171,9 @@ final class InteractionTests: XCTestCase {
     XCTAssertEqual(Driver.element(app, "calendar-month").label, lastMonth, "Calendar keeps its month")
 
     Driver.openTab(app, "Today")
-    XCTAssertTrue(Driver.poll(timeout: 10) { !Driver.digestLabels(app).isEmpty }, "Today again")
+    guard Driver.poll(timeout: 10, { !Driver.digestLabels(app).isEmpty }) else {
+      return failWithScreen(app, "interaction-tabs-today", "Today shows no digest rows after returning to it")
+    }
     XCTAssertEqual(Driver.digestLabels(app), filtered, "Today keeps its filter")
     attachShot(app, "interaction-tabs-today")
   }
@@ -191,9 +200,15 @@ final class InteractionTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "the sheet turns dark")
 
-    let slider = app.sliders.matching(identifier: "settings-text-size").firstMatch
-    for _ in 0..<10 where !(slider.exists && slider.isHittable) { app.swipeUp() }
-    XCTAssertTrue(slider.exists, "text size slider")
+    let slider = Driver.element(app, "settings-text-size")
+    var found = false
+    for direction in 0..<2 where !found {
+      for _ in 0..<12 {
+        if slider.exists && slider.isHittable { found = true; break }
+        if direction == 0 { app.swipeUp() } else { app.swipeDown() }
+      }
+    }
+    guard found else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
     // A stepped slider can settle one step short: adjust again, then drag the thumb.
     for _ in 0..<3 where slider.normalizedSliderPosition < 0.95 {
       slider.adjust(toNormalizedSliderPosition: 1.0)
