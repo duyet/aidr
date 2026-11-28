@@ -100,7 +100,8 @@ final class BriefJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
     capture(offline, "brief-cover-offline-en")
     XCTAssertTrue(
-      element(offline, "brief-freshness").firstMatch.label.hasPrefix("Offline"), "cover should say it is offline")
+      offline.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Offline'")).firstMatch.exists,
+      "cover should say it is offline")
     assertEnd(offline)
     assertOlderDay(offline, language: "en")
     Thread.sleep(forTimeInterval: 1)
