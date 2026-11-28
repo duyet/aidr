@@ -28,10 +28,10 @@ public struct Feed: Decodable, Sendable, Equatable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     tldr = try c.decodeIfPresent(Tldr.self, forKey: .tldr)
-    days = try c.decodeIfPresent([Day].self, forKey: .days) ?? []
-    categories = try c.decodeIfPresent([CategoryCount].self, forKey: .categories) ?? []
-    trending = try c.decodeIfPresent([TrendingTag].self, forKey: .trending) ?? []
-    learnedKeywords = try c.decodeIfPresent([String].self, forKey: .learnedKeywords) ?? []
+    days = try c.decodeLossy(Day.self, forKey: .days)
+    categories = try c.decodeLossy(CategoryCount.self, forKey: .categories)
+    trending = try c.decodeLossy(TrendingTag.self, forKey: .trending)
+    learnedKeywords = try c.decodeLossy(String.self, forKey: .learnedKeywords)
     totalStories = try c.decodeIfPresent(Int.self, forKey: .totalStories)
     updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt)
   }
@@ -65,8 +65,8 @@ public struct Tldr: Decodable, Sendable, Equatable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     date = try c.decodeIfPresent(String.self, forKey: .date) ?? ""
-    bulletsEn = try c.decodeIfPresent([Bullet].self, forKey: .bulletsEn) ?? []
-    bulletsVi = try c.decodeIfPresent([Bullet].self, forKey: .bulletsVi) ?? []
+    bulletsEn = try c.decodeLossy(Bullet.self, forKey: .bulletsEn)
+    bulletsVi = try c.decodeLossy(Bullet.self, forKey: .bulletsVi)
   }
 }
 
@@ -75,6 +75,17 @@ public struct Bullet: Decodable, Sendable, Equatable {
   public var itemIds: [String]
   public var imageUrl: String?
   public var imageItemId: String?
+
+  enum CodingKeys: String, CodingKey { case text, itemIds, imageUrl, imageItemId }
+
+  /// A bullet without text is dropped by the lossy array; a missing id list is empty.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    text = try c.decode(String.self, forKey: .text)
+    itemIds = try c.decodeLossy(String.self, forKey: .itemIds)
+    imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
+    imageItemId = try c.decodeIfPresent(String.self, forKey: .imageItemId)
+  }
 
   public init(text: String, itemIds: [String], imageUrl: String? = nil, imageItemId: String? = nil) {
     self.text = text
@@ -88,6 +99,16 @@ public struct Day: Decodable, Sendable, Equatable {
   public var date: String
   public var items: [Item]
   public var categoryCounts: [String: Int]?
+
+  enum CodingKeys: String, CodingKey { case date, items, categoryCounts }
+
+  /// A day without a date is dropped by the lossy array; a bad story is dropped alone.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    date = try c.decode(String.self, forKey: .date)
+    items = try c.decodeLossy(Item.self, forKey: .items)
+    categoryCounts = try? c.decodeIfPresent([String: Int].self, forKey: .categoryCounts)
+  }
 }
 
 public struct CategoryCount: Decodable, Sendable, Equatable, Identifiable {
@@ -142,10 +163,10 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     comments = try c.decodeIfPresent(Int.self, forKey: .comments)
     rankScore = try c.decodeIfPresent(Double.self, forKey: .rankScore)
     sourceId = try c.decodeIfPresent(String.self, forKey: .sourceId)
-    tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+    tags = try c.decodeLossy(String.self, forKey: .tags)
     imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
     voteNet = try c.decodeIfPresent(Int.self, forKey: .voteNet)
-    sources = try c.decodeIfPresent([Source].self, forKey: .sources) ?? []
+    sources = try c.decodeLossy(Source.self, forKey: .sources)
     permalink = try c.decodeIfPresent(String.self, forKey: .permalink)
   }
 
@@ -166,7 +187,8 @@ public struct Source: Decodable, Sendable, Equatable {
   /// Seconds since the epoch.
   public var postedAt: Int64?
   public var quote: String?
-  public var url: String
+  /// Nil when the server could not canonicalise it or it was over the length cap.
+  public var url: String?
 }
 
 /// GET /api/public

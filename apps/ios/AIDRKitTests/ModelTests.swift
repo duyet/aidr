@@ -40,6 +40,32 @@ struct ModelTests {
     #expect(item.title(in: .vi) == nil)
   }
 
+  /// A source url the server nulls (too long, or not canonical) must not take the feed down.
+  @Test func aNullSourceUrlKeepsTheFeed() throws {
+    let json = #"""
+    {"tldr":{"date":"2026-11-28","bulletsEn":[{"text":"One","itemIds":["a"]},{"itemIds":["b"]},"junk"],"bulletsVi":null},
+     "days":[{"date":"2026-11-28","items":[
+       {"id":"a","url":"https://a.b","title":"Kept","tags":["x",7,"y"],
+        "sources":[{"kind":"source","url":null},{"kind":"hn","url":"https://n.ycombinator.com/item?id=1"},{"author":"no kind"},"junk"]},
+       {"title":"no id, dropped"},
+       {"id":"c","title":"Also kept"}]},
+      {"items":[]}],
+     "categories":[{"name":"AI","count":3},{"name":"bad"}],"trending":null}
+    """#
+    let feed = try APIClient.decode(Feed.self, from: Data(json.utf8))
+    #expect(feed.tldr?.bulletsEn.map(\.text) == ["One"])
+    #expect(feed.tldr?.bulletsVi == [])
+    #expect(feed.days.count == 1)
+    #expect(feed.days[0].items.map(\.id) == ["a", "c"])
+    let item = feed.days[0].items[0]
+    #expect(item.tags == ["x", "y"])
+    #expect(item.sources.count == 2)
+    #expect(item.sources[0].url == nil)
+    #expect(item.sources[1].url == "https://n.ycombinator.com/item?id=1")
+    #expect(feed.categories.map(\.name) == ["AI"])
+    #expect(feed.trending.isEmpty)
+  }
+
   @Test func languageFollowsTheSystem() {
     #expect(Lang.preferred(["vi-VN", "en"]) == .vi)
     #expect(Lang.preferred(["vi"]) == .vi)
