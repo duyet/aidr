@@ -43,6 +43,7 @@ const NON_HTML_FILES = new Set([
   "src/lib/story-markdown.ts",
   "src/lib/system-api.ts",
   "src/lib/week-markdown.ts",
+  "src/routes/api/calendar.ts",
   "src/routes/api/feed.ts",
   "src/routes/api/health.ts",
   "src/routes/api/week.$week.ts",
