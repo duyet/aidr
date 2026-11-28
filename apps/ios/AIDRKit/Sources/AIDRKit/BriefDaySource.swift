@@ -15,38 +15,38 @@ public protocol BriefDaySource: Sendable {
 }
 
 /// The archive client as a source: the day's Markdown twin and its stories,
-/// both kept on disk by ArchiveClient, so a day seen once opens offline.
+/// both kept on disk by ContentCache, so a day seen once opens offline. A day
+/// that has settled is never asked for again (`ContentKey.freshness`).
 public struct ArchiveBriefSource: BriefDaySource {
   public let client: ArchiveClient
   public let lang: Lang
 
-  public init(client: ArchiveClient = ArchiveClient(), lang: Lang) {
+  public init(client: ArchiveClient, lang: Lang) {
     self.client = client
     self.lang = lang
   }
 
   public func cached(_ date: String) async -> BriefDayData? {
-    guard let day = client.cachedDay(date, lang: lang) else { return nil }
-    return BriefDayData(day: day, video: video(date))
+    guard let entry = client.content.cached(.day(date, lang)) else { return nil }
+    return Self.parse(entry.data, date: date, lang: lang)
   }
 
   public func fetch(_ date: String) async throws -> BriefDayData? {
-    guard let day = try await client.fetchDay(date, lang: lang) else { return nil }
-    return BriefDayData(day: day, video: video(date))
+    guard let loaded = try await client.content.load(.day(date, lang)) else { return nil }
+    return Self.parse(loaded.data, date: date, lang: lang)
   }
 
-  /// The day's video, read from the Markdown just saved.
-  private func video(_ date: String) -> BriefVideo? {
-    guard let data = client.cache.read(ArchiveClient.dayFile(date, lang)),
-      let text = String(data: data, encoding: .utf8), var video = BriefVideo.parse(markdown: text)
-    else { return nil }
-    video.date = date
-    return video
+  /// The digest and the day's video, read from one Markdown body.
+  static func parse(_ data: Data, date: String, lang: Lang) -> BriefDayData? {
+    guard let text = String(data: data, encoding: .utf8) else { return nil }
+    var video = BriefVideo.parse(markdown: text)
+    video?.date = date
+    return BriefDayData(day: ArchiveDay.parse(markdown: text, date: date, lang: lang), video: video)
   }
 
   public func cachedItems(_ ids: [String]) async -> [String: Item] {
     var out: [String: Item] = [:]
-    for id in ids { if let item = client.cachedStory(id) { out[id] = item } }
+    for id in ids { if let item = await client.cachedStory(id) { out[id] = item } }
     return out
   }
 
@@ -54,7 +54,7 @@ public struct ArchiveBriefSource: BriefDaySource {
     await withTaskGroup(of: (String, Item?).self) { group in
       for id in ids {
         group.addTask {
-          if let item = client.cachedStory(id) { return (id, item) }
+          if let item = await client.cachedStory(id) { return (id, item) }
           return (id, await client.loadStory(id))
         }
       }

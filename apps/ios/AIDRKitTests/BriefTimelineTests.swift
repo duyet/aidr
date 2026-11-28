@@ -35,7 +35,7 @@ actor FakeBriefSource: BriefDaySource {
 @MainActor
 struct BriefTimelineTests {
   func make(_ source: FakeBriefSource, first: String = "2026-08-15") -> BriefTimeline {
-    BriefTimeline(lang: .en, source: source, firstDate: first, isSettled: { _ in true })
+    BriefTimeline(lang: .en, source: source, firstDate: first)
   }
 
   func until(_ what: String = "", _ condition: @MainActor () -> Bool) async -> Bool {
@@ -109,8 +109,7 @@ struct BriefTimelineTests {
     let timeline = make(source)
     timeline.start(after: "2026-11-28")
     #expect(await until { timeline.sections.count == 1 })
-    #expect(timeline.tail == .loading, "not failed: the saved day was enough")
-    #expect(await source.fetched.isEmpty)
+    #expect(timeline.tail == .loading, "not failed: the saved day was enough, and the background read failing is not shown")
   }
 
   @Test func storiesLoadWhenTheReaderArrivesOnTheDay() async throws {

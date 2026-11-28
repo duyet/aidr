@@ -27,7 +27,7 @@ private struct BriefTabContent: View {
     _timeline = State(
       initialValue: BriefTimeline(
         lang: lang,
-        source: ArchiveBriefSource(client: ArchiveClient(api: BriefStore.client()), lang: lang),
+        source: ArchiveBriefSource(client: .live(), lang: lang),
         withImages: BriefStore.imagesEnabled()))
   }
 

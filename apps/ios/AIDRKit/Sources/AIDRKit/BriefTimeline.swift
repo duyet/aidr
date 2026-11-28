@@ -22,7 +22,6 @@ public final class BriefTimeline {
   private let firstDate: String
   private let limit: Int
   private let withImages: Bool
-  private let isSettled: @Sendable (String) -> Bool
 
   private var anchor: String?
   /// The oldest day already tried.
@@ -36,17 +35,13 @@ public final class BriefTimeline {
 
   public init(
     lang: Lang, source: BriefDaySource, firstDate: String = ArchiveCalendar.firstDate, limit: Int = 8,
-    withImages: Bool = true,
-    isSettled: @escaping @Sendable (String) -> Bool = {
-      ArchiveCalendar.isSettled($0, today: ArchiveCalendar.today())
-    }
+    withImages: Bool = true
   ) {
     self.lang = lang
     self.source = source
     self.firstDate = firstDate
     self.limit = limit
     self.withImages = withImages
-    self.isSettled = isSettled
   }
 
   /// Starts the walk below `date`, the day of today's brief. The same day
@@ -110,8 +105,9 @@ public final class BriefTimeline {
       probe = next
       cursor = next
       if let found, await append(found, generation: current) {
-        // A day that can still change is read again in the background.
-        if cached != nil, !isSettled(next) { refresh(next) }
+        // A saved day is asked about again in the background; the source
+        // skips the network for a day that has settled.
+        if cached != nil { refresh(next) }
         return
       }
     }
