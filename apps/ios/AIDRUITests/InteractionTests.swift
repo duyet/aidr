@@ -15,7 +15,7 @@ final class InteractionTests: XCTestCase {
   }
 
   override func tearDown() async throws {
-    if savedPrefs { await resetPrefs() }
+    if savedPrefs { await Self.resetPrefs() }
   }
 
   @MainActor
@@ -217,7 +217,7 @@ final class InteractionTests: XCTestCase {
 
   /// Puts the default look back through the app's own Reset button.
   @MainActor
-  private func resetPrefs() {
+  private static func resetPrefs() {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
