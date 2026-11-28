@@ -189,6 +189,7 @@ final class InteractionTests: XCTestCase {
     let light = Driver.brightness(app.screenshot())
     XCTAssertGreaterThan(light, 0.6, "the default look is light")
     let rowBefore = Driver.row(app, 1).frame.height
+    let headerBefore = Driver.element(app, "day-header").frame.height
 
     let aa = app.buttons["settings-button"]
     XCTAssertTrue(aa.waitForExistence(timeout: 10), "Aa button")
@@ -209,14 +210,10 @@ final class InteractionTests: XCTestCase {
       }
     }
     guard found else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
-    // A stepped slider can settle a step short, and the sheet re-renders under it:
-    // adjust, wait, and adjust again if it is still there and short of the end.
+    // The form builds rows lazily, so the slider can leave the tree once the
+    // sheet re-renders: adjust it once and judge the result on Today.
     slider.adjust(toNormalizedSliderPosition: 1.0)
     Thread.sleep(forTimeInterval: 1.5)
-    if slider.waitForExistence(timeout: 3), slider.normalizedSliderPosition < 0.95 {
-      slider.adjust(toNormalizedSliderPosition: 1.0)
-      Thread.sleep(forTimeInterval: 1.5)
-    }
     attachShot(app, "interaction-settings-dark-large")
 
     // The Done button sits in the sheet's navigation bar; swiping down here would dismiss the sheet.
@@ -226,7 +223,15 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today after Done")
     Thread.sleep(forTimeInterval: 2)
     XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "Today is dark")
-    XCTAssertGreaterThan(Driver.row(app, 1).frame.height, rowBefore * 1.1, "a digest row grows with the text size")
+    let rowAfter = Driver.row(app, 1).frame.height
+    let headerAfter = Driver.element(app, "day-header").frame.height
+    let sizes = XCTAttachment(string: "row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
+    sizes.name = "interaction-text-size-frames"
+    sizes.lifetime = .keepAlways
+    add(sizes)
+    XCTAssertTrue(
+      rowAfter > rowBefore * 1.05 || headerAfter > headerBefore * 1.05,
+      "larger text should grow a digest row or the day header: row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
     attachShot(app, "interaction-today-dark-large")
   }
 

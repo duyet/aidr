@@ -50,9 +50,17 @@ enum Driver {
   /// the ranked list. A category filter can empty the digest, so the ranked
   /// rows count too, and each story keeps its rank, so rows match by prefix.
   static func digestLabels(_ app: XCUIApplication) -> [String] {
-    app.descendants(matching: .any)
-      .matching(NSPredicate(format: "identifier BEGINSWITH 'digest-row-' OR identifier BEGINSWITH 'ranked-row-'"))
-      .allElementsBoundByIndex.map(\.label)
+    // One snapshot of the tree: a live query can lose a row between counting and reading it.
+    guard let root = try? app.snapshot() else { return [] }
+    var labels: [String] = []
+    func walk(_ node: any XCUIElementSnapshot) {
+      if node.identifier.hasPrefix("digest-row-") || node.identifier.hasPrefix("ranked-row-") {
+        labels.append(node.label)
+      }
+      for child in node.children { walk(child) }
+    }
+    walk(root)
+    return labels
   }
 
   /// Taps a tab by its visible label. Tab buttons carry the SF Symbol name as
