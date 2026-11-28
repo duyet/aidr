@@ -12,6 +12,7 @@ final class BriefJourneyTests: XCTestCase {
     // 2026-10-15 is a day whose VI archive has a video.
     let app = launch(language: "vi", locale: "vi_VN", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-15"])
     capture(app, "brief-cover-vi")
+    awaitVideoPage(app)
     XCTAssertTrue(swipe(toPage: "video-", in: app), "video page missing")
     awaitPlayerOutcome(app)
     capture(app, "brief-video-vi")
@@ -71,6 +72,7 @@ final class BriefJourneyTests: XCTestCase {
   @MainActor
   func testVideoPageAutoplaysOrFallsBack() {
     let app = launch(language: "en", locale: "en_US", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-16"])
+    awaitVideoPage(app)
     XCTAssertTrue(swipe(toPage: "video-", in: app), "video page missing")
     let state = element(app, "brief-video-state")
     XCTAssertTrue(state.waitForExistence(timeout: 5), "player state missing")
@@ -150,6 +152,19 @@ final class BriefJourneyTests: XCTestCase {
   @MainActor
   private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
     app.descendants(matching: .any)[id]
+  }
+
+  /// The day video arrives after the feed, so the deck gains a page a moment
+  /// after the cover shows. Swiping before it lands would pass the spot it
+  /// takes (the cover's progress reads 1/11 with the video, 1/10 without).
+  @MainActor
+  private func awaitVideoPage(_ app: XCUIApplication) {
+    let cover = element(app, "brief-progress-cover")
+    let deadline = Date().addingTimeInterval(30)
+    while Date() < deadline {
+      if (cover.value as? String)?.hasSuffix("/11") == true { return }
+      Thread.sleep(forTimeInterval: 1)
+    }
   }
 
   /// The progress bar names the page the reader is on.
