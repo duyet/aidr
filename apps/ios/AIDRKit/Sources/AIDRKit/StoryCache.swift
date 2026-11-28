@@ -52,7 +52,7 @@ extension APIClient {
   /// GET /api/story/:id and the bytes it was decoded from, so a caller can
   /// cache exactly what the server sent.
   public func storyWithData(id: String) async throws -> (Item, Data) {
-    let data = try await get("api/story/\(id)")
+    let data = try await get("api/story/\(id)", query: [Self.neutralLang])
     return (try Self.decode(Item.self, from: data), data)
   }
 }

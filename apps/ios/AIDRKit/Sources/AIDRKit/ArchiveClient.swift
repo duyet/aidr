@@ -135,7 +135,7 @@ public struct ArchiveClient: Sendable {
   }
 
   public func fetchStory(_ id: String) async throws -> Item {
-    let (data, status) = try await get("api/story/\(id)", query: [], accept: "application/json")
+    let (data, status) = try await get("api/story/\(id)", query: [APIClient.neutralLang], accept: "application/json")
     guard (200..<300).contains(status) else { throw APIError.http(status: status) }
     let item = try APIClient.decode(Item.self, from: data)
     cache.write(data, name: Self.storyFile(id))

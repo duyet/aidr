@@ -59,6 +59,13 @@ public struct APIClient: Sendable {
     self.identity = identity
   }
 
+  /// The origin caches a response publicly only when the query names one
+  /// language; with none it answers `private, no-store` and URLCache cannot
+  /// help. The feed and story bodies carry both languages (only `lang` and the
+  /// permalink differ), so these requests always ask for `en` and the reader's
+  /// language is applied at read time. VI never falls back to EN.
+  static let neutralLang = URLQueryItem(name: "lang", value: Lang.en.rawValue)
+
   public static func decoder() -> JSONDecoder {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -72,16 +79,17 @@ public struct APIClient: Sendable {
   /// The feed and the raw bytes it was decoded from, so a caller can cache
   /// exactly what the server sent.
   public func feed(days: Int = 3) async throws -> (Feed, Data) {
-    let data = try await get("api/feed", query: [URLQueryItem(name: "days", value: String(days))])
+    let data = try await get("api/feed", query: [URLQueryItem(name: "days", value: String(days)), Self.neutralLang])
     return (try Self.decode(Feed.self, from: data), data)
   }
 
-  public func publicEdition() async throws -> PublicEdition {
-    try Self.decode(PublicEdition.self, from: await get("api/public"))
+  /// The compact edition, localised: its story fields are in `lang`.
+  public func publicEdition(lang: Lang) async throws -> PublicEdition {
+    try Self.decode(PublicEdition.self, from: await get("api/public", query: [URLQueryItem(name: "lang", value: lang.rawValue)]))
   }
 
   public func story(id: String) async throws -> Item {
-    try Self.decode(Item.self, from: await get("api/story/\(id)"))
+    try Self.decode(Item.self, from: await get("api/story/\(id)", query: [Self.neutralLang]))
   }
 
   /// `week` is an ISO week such as "2026-W48".
