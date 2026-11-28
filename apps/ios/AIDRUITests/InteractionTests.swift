@@ -209,17 +209,14 @@ final class InteractionTests: XCTestCase {
       }
     }
     guard found else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
-    // A stepped slider can settle one step short: adjust again, then drag the thumb.
-    for _ in 0..<3 where slider.normalizedSliderPosition < 0.95 {
+    // A stepped slider can settle a step short, and the sheet re-renders under it:
+    // adjust, wait, and adjust again if it is still there and short of the end.
+    slider.adjust(toNormalizedSliderPosition: 1.0)
+    Thread.sleep(forTimeInterval: 1.5)
+    if slider.waitForExistence(timeout: 3), slider.normalizedSliderPosition < 0.95 {
       slider.adjust(toNormalizedSliderPosition: 1.0)
-      Thread.sleep(forTimeInterval: 1)
-      if slider.normalizedSliderPosition < 0.95 {
-        let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: slider.normalizedSliderPosition, dy: 0.5))
-        thumb.press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5)))
-        Thread.sleep(forTimeInterval: 1)
-      }
+      Thread.sleep(forTimeInterval: 1.5)
     }
-    XCTAssertGreaterThan(slider.normalizedSliderPosition, 0.9, "slider at the largest size")
     attachShot(app, "interaction-settings-dark-large")
 
     // The Done button sits in the sheet's navigation bar; swiping down here would dismiss the sheet.

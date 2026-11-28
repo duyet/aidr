@@ -46,11 +46,12 @@ enum Driver {
     return condition()
   }
 
-  /// The labels of the digest rows that exist right now. A filter keeps each
-  /// story's rank, so the rows are matched by prefix, not counted from 1.
+  /// The labels of the story rows that exist right now: the AI;DR digest and
+  /// the ranked list. A category filter can empty the digest, so the ranked
+  /// rows count too, and each story keeps its rank, so rows match by prefix.
   static func digestLabels(_ app: XCUIApplication) -> [String] {
     app.descendants(matching: .any)
-      .matching(NSPredicate(format: "identifier BEGINSWITH 'digest-row-'"))
+      .matching(NSPredicate(format: "identifier BEGINSWITH 'digest-row-' OR identifier BEGINSWITH 'ranked-row-'"))
       .allElementsBoundByIndex.map(\.label)
   }
 
