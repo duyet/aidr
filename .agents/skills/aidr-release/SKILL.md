@@ -27,7 +27,8 @@ it; this file says the order, the gates, and what "done" means.
 ## Gates (stop and ask the user)
 
 - Merging release-please PRs (`chore(web): release …`,
-  `chore(extension): release …`) is the owner's job. Never merge,
+  `chore(extension): release …`, `chore(ios): release …`,
+  `chore(email): release …`) is the owner's job. Never merge,
   update-branch or auto-merge them, even when asked to run the whole flow.
 - Anything that asks for a password or account verification.
 - A video that does not pass `aidr-video-review` at 8/10.

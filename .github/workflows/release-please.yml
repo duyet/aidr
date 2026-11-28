@@ -1,9 +1,11 @@
 name: Release Please
 
-# Two independent release-please runs. Each has its own config and manifest
-# so a web release cannot share a tracking file or a pull request with the
-# extension. Tags stay web-v* and aidr-v*. Humans merge the release PRs;
-# this workflow never auto-merges them.
+# One independent release-please run per component: web, the Chrome
+# extension, the iPhone app and the email Worker. Each has its own config and
+# manifest (.github/release-please-<component>.json and its dot-file), so no
+# two components share a tracking file, a changelog or a pull request. Tags are
+# web-v*, aidr-v* (extension), ios-v* and email-v*. Humans merge the release
+# PRs; this workflow never auto-merges them.
 #
 # When the extension run cuts a release, the same job packs the extension and
 # attaches both zips to it. This cannot live in a separate `on: release`
@@ -50,6 +52,21 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: .github/release-please-extension.json
           manifest-file: .github/.release-please-extension.json
+      # Bumps MARKETING_VERSION in apps/ios/project.yml (x-release-please-version).
+      - name: Release iOS
+        if: ${{ inputs.tag == '' }}
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: .github/release-please-ios.json
+          manifest-file: .github/.release-please-ios.json
+      - name: Release email
+        if: ${{ inputs.tag == '' }}
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: .github/release-please-email.json
+          manifest-file: .github/.release-please-email.json
 
       - name: Resolve extension release tag
         id: tag

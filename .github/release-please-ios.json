@@ -1,0 +1,73 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
+  "include-component-in-tag": true,
+  "tag-separator": "-",
+  "bootstrap-sha": "8d3a704a4d482d6e7ff7f6859f605d5e2c818392",
+  "pull-request-title-pattern": "chore(ios): release ${version}",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "✨ Features"
+    },
+    {
+      "type": "fix",
+      "section": "🐛 Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "⚡ Performance"
+    },
+    {
+      "type": "refactor",
+      "section": "♻️ Refactoring"
+    },
+    {
+      "type": "deps",
+      "section": "📦 Dependencies"
+    },
+    {
+      "type": "docs",
+      "section": "📚 Documentation",
+      "hidden": true
+    },
+    {
+      "type": "chore",
+      "section": "🧹 Chores",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "🧪 Tests",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "👷 CI",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "💅 Style",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "apps/ios": {
+      "release-type": "simple",
+      "package-name": "ios",
+      "component": "ios",
+      "changelog-path": "CHANGELOG.md",
+      "draft": false,
+      "prerelease": false,
+      "include-component-in-tag": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "project.yml"
+        }
+      ]
+    }
+  }
+}

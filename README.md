@@ -124,12 +124,14 @@ Zip: `https://aidr.today/aidr.zip` redirects (302) to the `aidr.zip` asset of th
 
 1. Unzip → load unpacked → select the `aidr/` folder inside
 
-Versioning: release-please opens **separate** release PRs from separate
-manifests (`.github/.release-please-web.json` and
-`.github/.release-please-extension.json`). Leave those PRs for a human to merge.
+Versioning: release-please opens **separate** release PRs from one config and
+manifest per component (`.github/release-please-<component>.json` and
+`.github/.release-please-<component>.json`). Leave those PRs for a human to merge.
 
 - Website (`apps/web`) → `chore(web): release X.Y.Z`, tags `web-v*`
 - Chrome extension (`apps/extension`) → `chore(extension): release X.Y.Z`, tags `aidr-v*`
+- iPhone app (`apps/ios`) → `chore(ios): release X.Y.Z`, tags `ios-v*`. Bumps `MARKETING_VERSION` in `project.yml`; the build number is the CI run number.
+- Email Worker (`apps/email`) → `chore(email): release X.Y.Z`, tags `email-v*`
 
 Commits that touch each package path (and scopes like `feat(web):` /
 `feat(extension):`) feed that package’s changelog. Merge the PR to cut
