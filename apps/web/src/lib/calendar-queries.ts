@@ -16,6 +16,7 @@ const CATEGORIES_PER_DAY = 3;
 interface StoryRow {
   d: string;
   n: number;
+  id: string;
   title: string;
   title_vi: string | null;
   image_url: string | null;
@@ -52,8 +53,8 @@ export async function getCalendarMonth(
   const [storiesRes, categoriesRes, firstRes] = await db.batch([
     db
       .prepare(
-        `SELECT d, n, title, title_vi, image_url, tags FROM (
-           SELECT ${dayExpr} AS d, i.title, t.title AS title_vi, i.image_url, i.tags,
+        `SELECT d, n, id, title, title_vi, image_url, tags FROM (
+           SELECT ${dayExpr} AS d, i.id, i.title, t.title AS title_vi, i.image_url, i.tags,
                   COUNT(*) OVER (PARTITION BY ${dayExpr}) AS n,
                   ROW_NUMBER() OVER (
                     PARTITION BY ${dayExpr} ORDER BY i.rank_score DESC, i.id
@@ -97,6 +98,7 @@ export async function getCalendarMonth(
       byDay.set(r.d, {
         date: r.d,
         count: Number(r.n) || 0,
+        lead_id: r.id,
         title: r.title,
         title_vi: translated(r.title_vi),
         image_url: r.image_url || null,

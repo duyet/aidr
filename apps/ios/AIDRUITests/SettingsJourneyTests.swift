@@ -93,20 +93,14 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "settings-appearance-system").isSelected)
     scroll(app, to: "settings-accent-violet")
     element(app, "settings-accent-violet").tap()
-    // A new accent re-renders the sheet and its list can return to the top,
-    // so find the swatch again before reading its state.
-    scroll(app, to: "settings-accent-violet")
-    // The swatch re-renders with its checkmark; wait for the new state rather
-    // than reading it mid-update.
-    let selected = expectation(
-      for: NSPredicate(format: "exists == true AND isSelected == true"),
-      evaluatedWith: element(app, "settings-accent-violet"))
-    wait(for: [selected], timeout: 10)
+    XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
     scroll(app, to: "settings-reset")
     element(app, "settings-reset").tap()
+    // The form builds rows lazily: read each swatch while it is on screen.
+    scroll(app, to: "settings-accent-violet", up: false)
+    XCTAssertFalse(element(app, "settings-accent-violet").isSelected, "Reset clears the accent")
     scroll(app, to: "settings-appearance-system", up: false)
     XCTAssertTrue(element(app, "settings-appearance-system").isSelected, "Reset restores the default look")
-    XCTAssertFalse(element(app, "settings-accent-violet").isSelected)
   }
 
   // MARK: Helpers

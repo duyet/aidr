@@ -41,6 +41,7 @@ function renderButton(lang: Lang, surface: "popover" | "sheet") {
 const day = (date: string, count: number): CalendarDay => ({
   date,
   count,
+  lead_id: `lead-${date}`,
   title: `Top story ${date}`,
   title_vi: null,
   image_url: null,

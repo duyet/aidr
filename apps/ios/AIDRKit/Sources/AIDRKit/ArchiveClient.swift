@@ -170,11 +170,9 @@ public struct ArchiveClient: Sendable {
   // MARK: Transport
 
   func get(_ path: String, query: [URLQueryItem], accept: String) async throws -> (Data, Int) {
-    var components = URLComponents(url: api.base.appending(path: path), resolvingAgainstBaseURL: false)!
-    if !query.isEmpty { components.queryItems = query }
-    var request = URLRequest(url: components.url!)
+    // urlRequest names the app (X-AIDR-Client) like every other API call.
+    var request = api.urlRequest(path, query: query)
     request.setValue(accept, forHTTPHeaderField: "Accept")
-    request.timeoutInterval = 20
     let (data, response) = try await api.session.data(for: request)
     return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
   }

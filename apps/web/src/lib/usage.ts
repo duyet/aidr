@@ -104,6 +104,7 @@ const API_ROUTES = new Set([
   "/api/story/:id",
   "/api/week/:week",
   "/api/thumb/:id",
+  "/api/calendar",
 ]);
 const MARKDOWN_ROUTES = new Set([
   "/api/story/:id.md",

@@ -17,6 +17,7 @@ afterEach(() => {
 const DAY: CalendarDay = {
   date: "2026-10-05",
   count: 96,
+  lead_id: "lead-2026-10-05",
   title: "Sam Altman says the world should accept bad things",
   title_vi: null,
   image_url: "https://static.example.test/story-media/gone",

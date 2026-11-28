@@ -79,8 +79,8 @@ final class ArchiveStories {
   }
 }
 
-/// One month of the calendar: a count and a lead headline per day, painted from
-/// disk and then refreshed. A settled day is never fetched twice.
+/// One month of the calendar: a count and a lead headline per day from
+/// /api/calendar, painted from disk and then refreshed in one request.
 @MainActor
 @Observable
 final class ArchiveMonthModel {
@@ -89,12 +89,12 @@ final class ArchiveMonthModel {
   private(set) var today: String
   private(set) var month: String
   private(set) var summaries: [String: ArchiveDaySummary] = [:]
-  /// Days still on their way.
+  /// Requests still on their way.
   private(set) var pending = 0
-  /// Days whose last fetch failed.
+  /// 1 when the last refresh of the month failed.
   private(set) var failedCount = 0
   private(set) var lastError: String?
-  /// The newest fetch time among the month's days.
+  /// When the month was last fetched.
   private(set) var updatedAt: Date?
 
   init(lang: Lang, client: ArchiveClient = .live(), now: Date = Date()) {
@@ -111,7 +111,7 @@ final class ArchiveMonthModel {
   var hasNext: Bool { month < currentMonth }
   var isLoading: Bool { pending > 0 }
   var failed: Bool { failedCount > 0 }
-  /// Every day of the last refresh failed while the screen shows saved days.
+  /// The refresh failed while the screen shows saved days.
   var isOffline: Bool { failedCount > 0 && allFailed && !summaries.isEmpty }
   private var allFailed = false
   var monthDates: [String] { ArchiveCalendar.monthDates(month) }
@@ -131,72 +131,32 @@ final class ArchiveMonthModel {
   func load() async {
     today = ArchiveCalendar.today()
     let target = month
-    let dates = ArchiveCalendar.monthDates(target).filter { ArchiveCalendar.isArchiveDate($0, today: today) }
-    for date in dates where summaries[date] == nil {
-      if let day = client.cachedDay(date, lang: lang) { summaries[date] = ArchiveDaySummary(day: day) }
-    }
-    refreshUpdatedAt(dates)
-    let todo = dates.filter { summaries[$0] == nil || !ArchiveCalendar.isSettled($0, today: today) }
+    if let cached = client.cachedMonth(target) { apply(cached) }
+    updatedAt = client.monthFetchedAt(target)
     failedCount = 0
     allFailed = false
     lastError = nil
-    pending = todo.count
-    if todo.isEmpty { return }
-    let client = self.client
-    let lang = self.lang
-    var failedDates: [String] = []
-    await withTaskGroup(of: ArchiveDayResult.self) { group in
-      var next = 0
-      while next < min(6, todo.count) {
-        let date = todo[next]
-        next += 1
-        group.addTask { await client.loadDay(date, lang: lang) }
+    // One request per month (/api/calendar). The edge caches past months for
+    // a day, so always asking keeps a month fetched mid-month correct later.
+    pending = 1
+    do {
+      let fresh = try await client.fetchMonth(target)
+      if target == month {
+        apply(fresh)
+        updatedAt = client.monthFetchedAt(target)
       }
-      for await result in group {
-        if Task.isCancelled {
-          group.cancelAll()
-          continue
-        }
-        if let day = result.day {
-          summaries[result.date] = ArchiveDaySummary(day: day)
-        } else if result.failed {
-          failedDates.append(result.date)
-          lastError = result.error
-        }
-        if target == month { pending = max(pending - 1, 0) }
-        if next < todo.count {
-          let date = todo[next]
-          next += 1
-          group.addTask { await client.loadDay(date, lang: lang) }
-        }
+    } catch {
+      if target == month {
+        failedCount = 1
+        allFailed = true
+        lastError = error.localizedDescription
       }
     }
-    // One more try for the days that failed, a few at a time.
-    let attempted = failedDates.count
-    if !failedDates.isEmpty && failedDates.count <= 12 && !Task.isCancelled {
-      try? await Task.sleep(for: .seconds(1))
-      var still: [String] = []
-      for date in failedDates {
-        let result = await client.loadDay(date, lang: lang)
-        if let day = result.day {
-          summaries[date] = ArchiveDaySummary(day: day)
-        } else if result.failed {
-          still.append(date)
-          lastError = result.error
-        }
-      }
-      failedDates = still
-    }
-    if target == month {
-      pending = 0
-      failedCount = failedDates.count
-      allFailed = attempted > 0 && failedDates.count == todo.count
-      refreshUpdatedAt(dates)
-    }
+    if target == month { pending = 0 }
   }
 
-  private func refreshUpdatedAt(_ dates: [String]) {
-    updatedAt = dates.compactMap { client.dayFetchedAt($0, lang: lang) }.max()
+  private func apply(_ edition: ArchiveMonth) {
+    for summary in edition.summaries(lang: lang) { summaries[summary.date] = summary }
   }
 }
 

@@ -33,6 +33,7 @@ const day = (
 ) => ({
   date,
   count,
+  lead_id: `lead-${date}`,
   title: `Lead ${date}`,
   title_vi: `Tin chính ${date}`,
   image_url: `https://img.example/${date}.jpg`,

@@ -21,6 +21,8 @@ export interface CalendarRunner {
 export interface CalendarDay {
   date: string;
   count: number;
+  /** Item id of the top-ranked story (the lead). */
+  lead_id: string;
   title: string;
   /** Vietnamese title; null when not translated (no fallback to English). */
   title_vi: string | null;
