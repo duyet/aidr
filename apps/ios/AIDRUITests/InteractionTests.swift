@@ -208,7 +208,7 @@ final class InteractionTests: XCTestCase {
     attachShot(app, "interaction-settings-dark-large")
 
     // The Done button sits in the sheet's navigation bar; swiping down here would dismiss the sheet.
-    let done = Driver.element(app, "settings-done")
+    let done = app.buttons.matching(identifier: "settings-done").firstMatch
     XCTAssertTrue(done.waitForExistence(timeout: 10), "Done button")
     done.tap()
     XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today after Done")
