@@ -1,0 +1,344 @@
+<title>AI;DR Ship Log</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. Masthead, the latest build set off as the one card, then builds, tests, performance and changelog as plain sections separated by space. */
+:root {
+  --bg: #ffffff; --fg: #1f1e1d; --body: #3d3d3a; --muted: #64635d; --line: #1f1e1d1a; --sunk: #f5f5f3;
+  --signal: #f5c518; --signal-ink: #0a0a0a; --accent: #8f4300;
+  --ok: #1a7f37; --warn: #a15c00; --bad: #c4291c; --off: #b4b2aa;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161513; --fg: #ecebe6; --body: #d2d1cb; --muted: #a3a29b; --line: #ecebe61f; --sunk: #201f1c;
+  --signal: #f5c518; --signal-ink: #0a0a0a; --accent: #e5a663;
+  --ok: #4ac26b; --warn: #f0a640; --bad: #ff7b6e; --off: #5b5a55; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161513; --fg: #ecebe6; --body: #d2d1cb; --muted: #a3a29b; --line: #ecebe61f; --sunk: #201f1c;
+  --signal: #f5c518; --signal-ink: #0a0a0a; --accent: #e5a663;
+  --ok: #4ac26b; --warn: #f0a640; --bad: #ff7b6e; --off: #5b5a55; color-scheme: dark }
+body { background: var(--bg); color: var(--body); font: 15px/1.55 var(--font); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: grid; gap: 48px; }
+h1, h2, h3 { color: var(--fg); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 600; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 16px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+
+.mast { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.pill { background: var(--signal); color: var(--signal-ink); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; padding: 2px 12px; border-radius: 999px; }
+.mast h1 { font-size: 28px; font-weight: 700; }
+.mast .meta { margin-left: auto; text-align: right; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; background: var(--sunk); border-radius: 16px; padding: 24px; }
+.hero .big { font-size: 34px; font-weight: 800; color: var(--fg); letter-spacing: -0.02em; line-height: 1.15; }
+.hero .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-content: start; }
+.stat b { display: block; font-size: 22px; color: var(--fg); font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; gap: 8px; background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 999px; width: fit-content; }
+.hero-left { display: grid; gap: 12px; align-content: start; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.s-ok { color: var(--ok); } .s-warn { color: var(--warn); } .s-bad { color: var(--bad); } .s-off { color: var(--muted); }
+
+.chart { overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.chart text { fill: var(--muted); font: 10.5px var(--mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; }
+
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; }
+th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; }
+tr.fail-row td { padding-top: 0; color: var(--muted); font-size: 12.5px; }
+
+.perf { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px 28px; }
+.metric { display: grid; gap: 4px; min-width: 0; }
+.metric .v { font-size: 20px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.metric svg { width: 100%; height: 44px; display: block; }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 20px; color: var(--muted); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 600 13px var(--font); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.log { display: grid; gap: 28px; }
+.rel { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 20px; }
+.rel .when { color: var(--fg); font-weight: 700; }
+.rel ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 70ch; }
+.rel .sec + .sec { margin-top: 10px; }
+.type { font: 500 11px var(--mono); color: var(--muted); }
+@media (max-width: 640px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .rel { grid-template-columns: minmax(0, 1fr); }
+  .mast .meta { margin-left: 0; text-align: left; }
+}
+@media (prefers-reduced-motion: no-preference) { .bar { transition: opacity .15s; } }
+.bar:hover { opacity: .75; }
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <span class="pill">AI;DR</span>
+    <h1>Ship log</h1>
+    <div class="meta"><div class="label">Updated</div><div class="mono" id="gen"></div></div>
+  </header>
+
+  <section class="hero" aria-label="Latest iPhone build">
+    <div class="hero-left">
+      <div class="label">Latest iPhone build</div>
+      <div class="big" id="hero-title"></div>
+      <div id="hero-sub" class="muted"></div>
+      <div id="hero-cta"></div>
+    </div>
+    <div class="stats" id="hero-stats"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>iOS builds</h2><span class="muted mono" id="env"></span></div>
+    <div class="legend">
+      <span class="chip s-ok">All tests passed</span><span class="chip s-warn">Built, some UI tests failed</span>
+      <span class="chip s-bad">Build or unit tests failed</span><span class="chip s-off">Cancelled or running</span><span class="muted">Dot under a bar: master build</span>
+    </div>
+    <div class="chart" id="runs-chart"></div>
+    <div class="table"><table>
+      <thead><tr><th>Run</th><th>Branch</th><th>Commit</th><th>Result</th><th class="num">Unit</th><th class="num">UI</th><th class="num">Minutes</th></tr></thead>
+      <tbody id="runs-table"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Tests over time</h2><span class="muted">Passed tests per run, oldest left</span></div>
+    <div class="chart" id="tests-chart"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Performance</h2><span class="muted">Simulator numbers from each master build</span></div>
+    <div id="perf"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Changelog</h2><span class="muted">Each component releases on its own</span></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+};
+const SVG = "http://www.w3.org/2000/svg";
+const s = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+const fmtDate = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const runUrl = (id) => "https://github.com/" + DATA.repo + "/actions/runs/" + id;
+const commitUrl = (sha) => "https://github.com/" + DATA.repo + "/commit/" + sha;
+
+function state(r) {
+  if (r.status !== "completed" || r.conclusion === "cancelled" || r.conclusion == null) return "off";
+  if (r.conclusion === "success") return "ok";
+  if (r.unit && r.unit.failed === 0 && r.ui && r.ui.failed > 0) return "warn";
+  return "bad";
+}
+const STATE_TEXT = { ok: "Passed", warn: "UI failures", bad: "Failed", off: "Cancelled" };
+const stateText = (r) => r.status !== "completed" ? "Running" : STATE_TEXT[state(r)];
+const tests = (t) => t ? t.passed + "/" + t.total : "–";
+
+$("gen").textContent = fmtDate(DATA.generatedAt);
+
+// Latest build
+(function hero() {
+  const runs = DATA.runs;
+  const master = runs.filter((r) => r.branch === "master" && r.status === "completed");
+  const lastOk = master.find((r) => r.unit && r.unit.failed === 0 && r.conclusion !== "cancelled");
+  const L = DATA.latest;
+  if (L && L.ipaUrl) {
+    $("hero-title").textContent = "Ready to install";
+    $("hero-sub").textContent = "Uploaded " + ago(L.updatedAt) + ". " + (L.notes || "");
+    $("hero-cta").append(el("a", { class: "btn", href: L.ipaUrl, text: "Download AIDR-unsigned.ipa" + (L.ipaBytes ? " · " + (L.ipaBytes / 1048576).toFixed(1) + " MB" : "") }));
+  } else {
+    $("hero-title").textContent = "No published IPA yet";
+    $("hero-sub").textContent = "Each master build that compiles and passes its unit tests publishes to the ios-latest release.";
+  }
+  const stat = (label, value, note) => el("div", { class: "stat" }, el("span", { class: "label", text: label }), el("b", { text: value }), note ? el("span", { class: "muted", text: note }) : null);
+  const done = runs.filter((r) => r.status === "completed" && r.conclusion !== "cancelled");
+  const recent = done.slice(0, 20);
+  const passRate = recent.length ? Math.round(100 * recent.filter((r) => r.unit && r.unit.failed === 0).length / recent.length) : 0;
+  const mins = done.filter((r) => r.minutes).map((r) => r.minutes).sort((a, b) => a - b);
+  const med = mins.length ? mins[Math.floor(mins.length / 2)] : null;
+  const ref = lastOk || master[0];
+  $("hero-stats").append(
+    stat("Unit tests", ref && ref.unit ? ref.unit.passed + " of " + ref.unit.total : "–", ref ? "master #" + ref.number : null),
+    stat("UI tests", ref && ref.ui ? ref.ui.passed + " of " + ref.ui.total : "–", ref && ref.ui && ref.ui.failed ? ref.ui.failed + " failing" : "journeys with screenshots"),
+    stat("Unit pass rate", passRate + "%", "last " + recent.length + " builds"),
+    stat("Median build", med ? med + " min" : "–", "push to IPA"),
+  );
+})();
+
+// Runs chart
+(function runsChart() {
+  const runs = DATA.runs.slice().reverse();
+  $("env").textContent = "macos-26 · Xcode 26.6 · iPhone 17 Pro simulator, iOS 26.5";
+  const W = 1000, H = 180, padL = 34, padB = 22, padT = 10;
+  const max = Math.max(10, ...runs.map((r) => r.minutes || 0));
+  const top = Math.ceil(max / 10) * 10;
+  const y = (v) => padT + (H - padT - padB) * (1 - v / top);
+  const bw = (W - padL) / Math.max(runs.length, 1);
+  const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Build minutes per run, colored by result" });
+  for (let v = 0; v <= top; v += top / 2) {
+    svg.append(s("line", { x1: padL, x2: W, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 }));
+    const t = s("text", { x: padL - 6, y: y(v) + 3, "text-anchor": "end" }); t.textContent = v + "m"; svg.append(t);
+  }
+  const color = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", off: "var(--off)" };
+  runs.forEach((r, i) => {
+    const v = r.minutes || 2;
+    const a = s("a", { href: runUrl(r.id), target: "_blank" });
+    const rect = s("rect", { class: "bar", x: padL + i * bw + bw * 0.18, width: bw * 0.64, y: y(v), height: y(0) - y(v), rx: 2, fill: color[state(r)] });
+    const tip = s("title"); tip.textContent = "#" + r.number + " " + r.branch + " " + r.sha + " · " + stateText(r) + (r.minutes ? " · " + r.minutes + " min" : "");
+    rect.append(tip); a.append(rect); svg.append(a);
+    if (r.branch === "master") svg.append(s("circle", { cx: padL + i * bw + bw / 2, cy: H - 8, r: 2.5, fill: "var(--fg)" }));
+  });
+  $("runs-chart").append(svg);
+
+  const tb = $("runs-table");
+  for (const r of DATA.runs.slice(0, 15)) {
+    const st = state(r);
+    tb.append(el("tr", {},
+      el("td", {}, el("a", { href: runUrl(r.id), target: "_blank", class: "mono", text: "#" + r.number })),
+      el("td", { class: "mono", text: r.branch }),
+      el("td", {}, el("a", { href: commitUrl(r.sha), target: "_blank", class: "mono", text: r.sha })),
+      el("td", {}, el("span", { class: "chip s-" + st, text: stateText(r) })),
+      el("td", { class: "num mono", text: tests(r.unit) }),
+      el("td", { class: "num mono", text: tests(r.ui) }),
+      el("td", { class: "num mono", text: r.minutes != null ? String(r.minutes) : "–" }),
+    ));
+    for (const f of r.failures.slice(0, 2)) {
+      tb.append(el("tr", { class: "fail-row" }, el("td"), el("td", { colspan: "6" }, el("span", { class: "mono", text: f.kind + " · " + f.test + " — " }), document.createTextNode(f.message))));
+    }
+  }
+})();
+
+// Tests over time
+(function testsChart() {
+  const runs = DATA.runs.slice().reverse().filter((r) => r.unit || r.ui);
+  if (!runs.length) { $("tests-chart").append(el("div", { class: "empty", text: "No test summaries yet." })); return; }
+  const W = 1000, H = 190, padL = 34, padB = 22, padT = 12;
+  const max = Math.max(...runs.map((r) => Math.max(r.unit ? r.unit.total : 0, r.ui ? r.ui.total : 0)));
+  const top = Math.ceil(max / 25) * 25;
+  const x = (i) => padL + (W - padL - 10) * (runs.length === 1 ? 0.5 : i / (runs.length - 1));
+  const y = (v) => padT + (H - padT - padB) * (1 - v / top);
+  const svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Unit and UI tests passed per run" });
+  for (let v = 0; v <= top; v += top / 2) {
+    svg.append(s("line", { x1: padL, x2: W, y1: y(v), y2: y(v), stroke: "var(--line)" }));
+    const t = s("text", { x: padL - 6, y: y(v) + 3, "text-anchor": "end" }); t.textContent = v; svg.append(t);
+  }
+  const series = [["unit", "var(--fg)", "Unit passed"], ["ui", "var(--accent)", "UI passed"]];
+  for (const [k, c, name] of series) {
+    const pts = runs.map((r, i) => r[k] ? [x(i), y(r[k].passed)] : null).filter(Boolean);
+    if (!pts.length) continue;
+    svg.append(s("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round" }));
+    const last = pts[pts.length - 1];
+    svg.append(s("circle", { cx: last[0], cy: last[1], r: 4, fill: c }));
+    runs.forEach((r, i) => { if (r[k] && r[k].failed > 0) svg.append(s("circle", { cx: x(i), cy: y(r[k].passed), r: 3, fill: "var(--bad)" })); });
+  }
+  $("tests-chart").append(svg);
+  $("tests-chart").append(el("div", { class: "legend" },
+    el("span", { class: "chip", style: "color: var(--fg)", text: "Unit passed" }),
+    el("span", { class: "chip", style: "color: var(--accent)", text: "UI passed" }),
+    el("span", { class: "chip s-bad", text: "Run with failures" })));
+})();
+
+// Performance
+(function perf() {
+  const recs = DATA.perf;
+  const box = $("perf");
+  if (!recs.length) {
+    box.append(el("div", { class: "empty", text: "No performance records yet. Each master build adds one to history.jsonl on the ios-metrics branch: cold launch, time to first story, scroll, memory and app size." }));
+    return;
+  }
+  const names = [...new Set(recs.flatMap((r) => Object.keys(r.metrics || {})))].sort();
+  const grid = el("div", { class: "perf" });
+  for (const name of names) {
+    const pts = recs.map((r) => r.metrics && r.metrics[name]).map((m, i) => m ? { i, v: m.value, unit: m.unit, sha: recs[i].sha } : null).filter(Boolean);
+    if (!pts.length) continue;
+    const last = pts[pts.length - 1];
+    const prev = pts.slice(-11, -1).map((p) => p.v).sort((a, b) => a - b);
+    const med = prev.length ? prev[Math.floor(prev.length / 2)] : null;
+    const delta = med ? (last.v - med) / med : null;
+    const W = 230, H = 44;
+    const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+    const sx = (k) => 4 + (W - 8) * (pts.length === 1 ? 0.5 : k / (pts.length - 1));
+    const sy = (v) => 4 + (H - 8) * (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo));
+    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", "aria-hidden": "true" });
+    const line = pts.map((p, k) => sx(k) + "," + sy(p.v)).join(" ");
+    svg.append(s("polygon", { points: sx(0) + "," + H + " " + line + " " + sx(pts.length - 1) + "," + H, fill: "var(--sunk)" }));
+    svg.append(s("polyline", { points: line, fill: "none", stroke: "var(--fg)", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }));
+    svg.append(s("circle", { cx: sx(pts.length - 1), cy: sy(last.v), r: 3, fill: "var(--accent)" }));
+    const worse = delta != null && Math.abs(delta) > 0.2;
+    grid.append(el("div", { class: "metric" },
+      el("span", { class: "label", text: name }),
+      el("span", { class: "v", text: fmtNum(last.v) + " " + (last.unit || "") }),
+      svg,
+      el("span", { class: worse ? "s-warn" : "muted", text: delta == null ? pts.length + " record" + (pts.length > 1 ? "s" : "") : (delta > 0 ? "+" : "") + Math.round(delta * 100) + "% vs median of last " + prev.length })));
+  }
+  box.append(grid);
+})();
+function fmtNum(v) { return Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : Number(v.toPrecision(3)).toString(); }
+
+// Changelog
+(function changelog() {
+  const tabs = $("tabs"), log = $("log");
+  const TYPE = { feat: "Feature", fix: "Fix", perf: "Performance", refactor: "Refactor" };
+  function show(key) {
+    for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.key === key));
+    log.replaceChildren();
+    const c = DATA.components.find((x) => x.key === key);
+    const un = c.unreleased.commits;
+    if (un.length) {
+      const byDate = new Map();
+      for (const cm of un) { if (!byDate.has(cm.date)) byDate.set(cm.date, []); byDate.get(cm.date).push(cm); }
+      const body = el("div");
+      for (const [d, list] of byDate) {
+        const ul = el("ul");
+        for (const cm of list) ul.append(el("li", {}, el("span", { class: "type", text: TYPE[cm.type] + (cm.scope ? " · " + cm.scope : "") + "  " }), document.createTextNode(cm.subject + " "), el("a", { href: commitUrl(cm.sha), target: "_blank", class: "mono", text: cm.sha })));
+        body.append(el("div", { class: "sec" }, el("div", { class: "label", text: d }), ul));
+      }
+      log.append(el("div", { class: "rel" },
+        el("div", {}, el("div", { class: "when", text: "Unreleased" }), el("div", { class: "muted", text: "on master" + (c.unreleased.since ? " since " + c.unreleased.since : "") })),
+        body));
+    }
+    for (const r of c.releases) {
+      const body = el("div");
+      for (const sec of r.sections) {
+        const ul = el("ul");
+        for (const it of sec.items) ul.append(el("li", { text: it }));
+        body.append(el("div", { class: "sec" }, el("div", { class: "label", text: sec.title }), ul));
+      }
+      log.append(el("div", { class: "rel" }, el("div", {}, el("div", { class: "when mono", text: r.version }), el("div", { class: "muted", text: r.date || "" })), body));
+    }
+    if (!un.length && !c.releases.length) log.append(el("div", { class: "empty", text: "Nothing recorded for " + c.name + " yet." }));
+  }
+  for (const c of DATA.components) {
+    const b = el("button", { role: "tab", "data-key": c.key, text: c.name + (c.version ? " " + c.version : "") });
+    b.dataset.key = c.key;
+    b.addEventListener("click", () => show(c.key));
+    tabs.append(b);
+  }
+  show(DATA.components[0].key);
+})();
+</script>
