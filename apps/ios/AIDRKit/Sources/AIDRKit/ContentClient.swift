@@ -20,16 +20,24 @@ public struct ContentFetch: Sendable, Equatable {
 public struct ContentClient: Sendable {
   public let api: APIClient
   public let cache: ContentCache
+  /// The feed and stories are never "fresh", so every `load` asks the server.
+  let alwaysRevalidate: Bool
   private let flights = Flights()
 
-  public init(api: APIClient = APIClient(), cache: ContentCache = ContentCache()) {
+  public init(api: APIClient = APIClient(), cache: ContentCache = ContentCache(), alwaysRevalidate: Bool = false) {
     self.api = api
     self.cache = cache
+    self.alwaysRevalidate = alwaysRevalidate
   }
 
   /// The client the app shares: the production origin, or AIDR_API_BASE (the UI
   /// tests point it at an unreachable one to prove the cache paints offline).
-  public static let live = ContentClient(api: RefreshJob.defaultClient())
+  /// With that override every read of the feed or a story asks the origin, so
+  /// a relaunch seconds after an online run still finds out it is offline
+  /// instead of trusting a copy checked a moment ago.
+  public static let live = ContentClient(
+    api: RefreshJob.defaultClient(),
+    alwaysRevalidate: ProcessInfo.processInfo.environment["AIDR_API_BASE"] != nil)
 
   /// The cached entry, whatever its age.
   public func cached(_ key: ContentKey) -> ContentEntry? { cache.read(key) }
@@ -44,7 +52,8 @@ public struct ContentClient: Sendable {
   /// The cached entry when it is still fresh, else a fetch. A failed fetch with
   /// a cached entry returns the entry: the reader keeps what they have.
   public func load(_ key: ContentKey, now: Date = Date()) async throws -> ContentFetch? {
-    if let entry = cache.read(key), key.freshness(entry.meta, now: now) != .stale {
+    let revalidate = alwaysRevalidate && (key.kind == .feed || key.kind == .story)
+    if !revalidate, let entry = cache.read(key), key.freshness(entry.meta, now: now) != .stale {
       return ContentFetch(data: entry.data, meta: entry.meta, changed: false)
     }
     return try await fetch(key)

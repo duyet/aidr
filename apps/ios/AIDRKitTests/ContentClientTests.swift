@@ -99,6 +99,14 @@ struct ContentClientTests {
     #expect(!again.changed)
   }
 
+  @Test func anOverriddenOriginIsAskedEveryTimeForTheFeed() async throws {
+    let server = try origin()
+    let content = ContentClient(api: server.client(), cache: ContentCache(directory: dir), alwaysRevalidate: true)
+    _ = try await content.load(.feed)
+    _ = try await content.load(.feed)
+    #expect(server.requests.count == 2, "the offline UI tests rely on this: a fresh copy would hide the offline note")
+  }
+
   @Test func aProvisionalWeekIsRememberedAsProvisional() async throws {
     let body = Data(#"{"week":"2026-W48","start_date":"2026-11-23","end_date":"2026-11-29","provisional":true,"stories":[]}"#.utf8)
     let server = StubServer { _ in Reply(body: body) }

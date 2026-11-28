@@ -265,7 +265,8 @@ struct SettingsScreen: View {
     let formatter = RelativeDateTimeFormatter()
     formatter.locale = shown.locale
     formatter.unitsStyle = .short
-    return formatter.localizedString(for: date, relativeTo: now)
+    // The minute timeline can tick just before the check it shows, which would read "in 13 sec.".
+    return formatter.localizedString(for: date, relativeTo: max(now, date))
   }
 
   private func editionAge(_ updated: Date, now: Date) -> String {
