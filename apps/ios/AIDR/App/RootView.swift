@@ -9,34 +9,40 @@ import SwiftUI
 /// positions and the open Settings sheet stay where they are.
 
 struct RootView: View {
+  /// Owned by RootHost, which also presents the notification story sheet and
+  /// must close Settings first.
+  @Bindable var app: AppState
   @State private var today = TodayStore()
   @State private var prefsStore = ReaderPrefsStore.shared
-  @State private var app = AppState()
+  @State private var selection = AppTab.today
   /// The system Dynamic Type setting. Font sizes are computed when a view
   /// is built and UIFontMetrics is not observable, so a change of the system
   /// setting rebuilds the tree.
   @Environment(\.dynamicTypeSize) private var systemTypeSize
 
+  private enum AppTab: Hashable { case today, brief, weeks, calendar }
+
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var lang: Lang { prefs.language.resolve() }
 
   var body: some View {
-    @Bindable var app = app
-    TabView {
-      Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper") {
+    TabView(selection: $selection) {
+      Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
       }
-      Tab("AI;DR", systemImage: "text.line.first.and.arrowtriangle.forward") {
+      Tab("AI;DR", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.brief) {
         BriefTab(lang: lang)
       }
-      Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left") {
+      Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
         WeeksTab(lang: lang)
       }
-      Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar") {
+      Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar", value: AppTab.calendar) {
         CalendarTab(lang: lang)
       }
     }
-    .tabBarMinimizeBehavior(.onScrollDown)
+    // The list tabs tuck the bar away while they scroll. The AI;DR tab pages
+    // vertically, and a bar that shrinks at every swipe is in the way there.
+    .tabBarMinimizeBehavior(selection == .brief ? .never : .onScrollDown)
     .tint(Palette.foreground)
     .background(Palette.background)
     .id(systemTypeSize)

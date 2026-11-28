@@ -76,20 +76,9 @@ public struct APIClient: Sendable {
     try decoder().decode(type, from: data)
   }
 
-  /// The feed and the raw bytes it was decoded from, so a caller can cache
-  /// exactly what the server sent.
-  public func feed(days: Int = 3) async throws -> (Feed, Data) {
-    let data = try await get("api/feed", query: [URLQueryItem(name: "days", value: String(days)), Self.neutralLang])
-    return (try Self.decode(Feed.self, from: data), data)
-  }
-
   /// The compact edition, localised: its story fields are in `lang`.
   public func publicEdition(lang: Lang) async throws -> PublicEdition {
     try Self.decode(PublicEdition.self, from: await get("api/public", query: [URLQueryItem(name: "lang", value: lang.rawValue)]))
-  }
-
-  public func story(id: String) async throws -> Item {
-    try Self.decode(Item.self, from: await get("api/story/\(id)", query: [Self.neutralLang]))
   }
 
   /// Every call goes through here, so each one names the app.

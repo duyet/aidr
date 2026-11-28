@@ -2,7 +2,7 @@ import AIDRKit
 import Foundation
 import Observation
 
-/// One story: painted from the disk cache (or the feed snapshot) at once, then refreshed.
+/// One story: painted from the cache (or the feed's copy) at once, then refreshed.
 @MainActor
 @Observable
 final class StoryStore {
@@ -11,64 +11,47 @@ final class StoryStore {
   private(set) var isComplete = false
   /// Set when no copy exists and the fetch failed.
   private(set) var failed = false
-  /// When `item` was last fetched from the server, from the disk stamp or the last refresh.
+  /// When `item` was last fetched from the server.
   private(set) var fetchedAt: Date?
   /// True when the last refresh failed and the screen shows a saved copy.
   private(set) var isOffline = false
-  private var isRefreshing = false
 
   let id: String
-  private let api: APIClient
-  private let cache: StoryCache
-  private let snapshots: SnapshotStore
+  private let content: ContentClient
 
-  init(
-    id: String, api: APIClient = StoryStore.defaultClient(), cache: StoryCache = StoryCache(),
-    snapshots: SnapshotStore = SnapshotStore()
-  ) {
+  init(id: String, content: ContentClient = .live) {
     self.id = id
-    self.api = api
-    self.cache = cache
-    self.snapshots = snapshots
+    self.content = content
   }
 
-  /// AIDR_API_BASE points the app at another origin, as for Today. The offline
-  /// UI test sets an unreachable one to prove a cached story still paints.
-  nonisolated static func defaultClient() -> APIClient {
-    if let raw = ProcessInfo.processInfo.environment["AIDR_API_BASE"], let base = URL(string: raw) {
-      return APIClient(base: base)
-    }
-    return APIClient()
-  }
-
-  /// Paints from disk at once, then refreshes. The screen is never blanked to reload.
+  /// Paints from the cache at once, then asks for the story unless a copy was
+  /// checked in the last ten minutes. The screen is never blanked to reload.
   func load() async {
     if item == nil {
-      if let cached = cache.load(id: id) {
-        item = cached
-        fetchedAt = cache.fetchedAt(id: id)
+      if let cached = content.cachedStory(id) {
+        item = cached.value
+        fetchedAt = cached.meta.fetchedAt
         isComplete = true
-      } else if let partial = snapshots.load()?.itemsById[id] {
+      } else if let partial = content.cachedFeed()?.value.itemsById[id] {
         item = partial
       }
     }
-    await refresh()
+    await update(force: false)
   }
 
-  /// On appear, on app foreground and on pull to refresh.
+  /// On app foreground and on pull to refresh: asks the server, with the stored ETag.
   func refresh() async {
-    guard !isRefreshing else { return }
-    isRefreshing = true
-    defer { isRefreshing = false }
+    await update(force: true)
+  }
+
+  private func update(force: Bool) async {
     do {
-      let (fresh, data) = try await api.storyWithData(id: id)
-      let now = Date()
-      item = fresh
+      let loaded = try await content.story(id, force: force)
+      item = loaded.value
       isComplete = true
       failed = false
       isOffline = false
-      fetchedAt = now
-      try? cache.save(data, id: id, fetchedAt: now)
+      fetchedAt = loaded.meta.fetchedAt
     } catch {
       isOffline = item != nil
       failed = item == nil

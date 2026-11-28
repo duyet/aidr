@@ -71,19 +71,35 @@ struct ArchiveHeadline: View {
 }
 
 /// A rounded story image box. Shows the muted fill until the image arrives.
+/// Pictures come from the shared ImagePipeline, shrunk at decode and kept, so a
+/// row that scrolls back does not decode again.
 struct ArchiveThumb: View {
   let url: URL?
   var width: CGFloat? = 56
   var height: CGFloat? = 56
   var radius: CGFloat = 8
+  var maxPixel = ImagePipeline.row
+
+  @State private var picture: UIImage?
 
   var body: some View {
-    AsyncImage(url: url) { phase in
-      if let image = phase.image {
-        image.resizable().scaledToFill()
+    Group {
+      if let picture {
+        Image(uiImage: picture).resizable().scaledToFill()
       } else {
         Palette.muted
       }
+    }
+    .task(id: url) {
+      guard let url else {
+        picture = nil
+        return
+      }
+      if let hit = ImagePipeline.shared.cached(url, maxPixel: maxPixel) {
+        picture = hit.image
+        return
+      }
+      picture = await ImagePipeline.shared.load(url, maxPixel: maxPixel)?.image
     }
     .frame(width: width, height: height)
     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))

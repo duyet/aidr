@@ -154,7 +154,8 @@ private struct WeekStoryRow: View {
         if story.rank == 1, story.imageUrl != nil {
           Color.clear
             .aspectRatio(16.0 / 9.0, contentMode: .fit)
-            .overlay { ArchiveThumb(url: URL(string: story.imageUrl ?? ""), width: nil, height: nil, radius: 0) }
+            .overlay { ArchiveThumb(
+                url: URL(string: story.imageUrl ?? ""), width: nil, height: nil, radius: 0, maxPixel: ImagePipeline.card) }
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityHidden(true)
         }

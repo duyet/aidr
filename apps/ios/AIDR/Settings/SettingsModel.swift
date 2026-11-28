@@ -12,13 +12,32 @@ final class SettingsModel {
   private(set) var test: TestState = .idle
   /// When the saved edition was published (the feed's updatedAt, not when it was fetched).
   private(set) var editionUpdated: Date?
+  /// Bytes the app keeps on disk, nil until measured.
+  private(set) var storedBytes: Int?
+  /// When the server last confirmed the saved feed (a fetch or a 304), not when it was published.
+  private(set) var lastChecked: Date?
 
   private let scheduler = NotifyScheduler.shared
-  private let snapshots = SnapshotStore()
+  private let content = ContentClient.live
 
   func refreshAuthorization() async {
     authorization = await scheduler.authorization()
-    editionUpdated = snapshots.load()?.updatedDate
+    editionUpdated = content.cachedFeed()?.value.updatedDate
+  }
+
+  /// Walks the cache folder off the main actor.
+  func refreshStorage() async {
+    let content = self.content
+    storedBytes = await Task.detached { content.cache.size() }.value
+    lastChecked = content.cached(.feed)?.meta.validatedAt
+  }
+
+  /// Removes every saved edition, story, day, week and month. The next open fetches them again.
+  func clearStorage() async {
+    let content = self.content
+    await Task.detached { content.cache.clear() }.value
+    editionUpdated = nil
+    await refreshStorage()
   }
 
   /// Asks for permission the first time. False leaves the switch off.
@@ -34,12 +53,12 @@ final class SettingsModel {
   }
 
   func reschedule(lang: Lang) async {
-    await RefreshJob.reschedule(snapshots: snapshots, notifier: scheduler, lang: lang)
+    await RefreshJob.reschedule(content: content, notifier: scheduler, lang: lang)
   }
 
   func sendTest(lang: Lang) async {
     test = .sending
-    let sent = await scheduler.sendTest(feed: snapshots.load(), lang: lang)
+    let sent = await scheduler.sendTest(feed: content.cachedFeed()?.value, lang: lang)
     test = sent ? .sent : .failed
   }
 }

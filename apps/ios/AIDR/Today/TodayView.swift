@@ -34,13 +34,6 @@ struct TodayView: View {
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }
     }
-    // A notification tap sets pendingStoryID; open that story here.
-    .onChange(of: appState.pendingStoryID, initial: true) { _, id in
-      guard let id else { return }
-      zoomOrigin = nil
-      path.append(.story(id: id))
-      appState.pendingStoryID = nil
-    }
   }
 
   /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
@@ -126,7 +119,7 @@ private struct TodayPage: View {
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt ?? store.freshAt) }
+        if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt) }
         if let date = today.date, let heading = TodayFormat.dayHeading(date, lang: lang) {
           // "updated 9m ago" ticks every minute, counted from the last fetch
           // this phone made, not from the server's clock.
@@ -134,7 +127,7 @@ private struct TodayPage: View {
             DayHeader(
               heading: heading,
               summary: TodayFormat.summary(
-                count: today.stories.count, updatedAt: store.freshAt ?? feed.updatedDate, now: context.date,
+                count: today.stories.count, updatedAt: savedAt ?? feed.updatedDate, now: context.date,
                 lang: lang)
             )
           }

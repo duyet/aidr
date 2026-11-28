@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where list thumbnails come from: the site's /api/thumb, on the same origin the feed uses.
 enum ThumbSource {
-  static let base = TodayStore.defaultClient().base
+  static let base = ContentClient.live.api.base
 }
 
 /// A story picture in a fixed box: rounded corners, a hairline border and a

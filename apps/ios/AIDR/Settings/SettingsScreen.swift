@@ -12,6 +12,7 @@ struct SettingsScreen: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   @State private var model = SettingsModel()
+  @State private var confirmingClear = false
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
 
@@ -24,6 +25,7 @@ struct SettingsScreen: View {
         CustomizeSections(store: store, lang: shown)
         languageSection
         notificationSection
+        storageSection
         linksSection
         resetSection
         aboutSection
@@ -44,6 +46,7 @@ struct SettingsScreen: View {
     .tint(Palette.foreground)
     .environment(\.locale, shown.locale)
     .task { await syncAuthorization() }
+    .task { await model.refreshStorage() }
     .onChange(of: prefsStore.prefs.language) {
       // The pending notification is in the old language.
       Task { await model.reschedule(lang: shown) }
@@ -129,6 +132,43 @@ struct SettingsScreen: View {
     .listRowBackground(Palette.muted)
   }
 
+  private var storageSection: some View {
+    Section {
+      LabeledContent(t("Dung lượng", "Size")) {
+        Text(model.storedBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "…")
+          .font(.inter(14, relativeTo: .callout))
+          .foregroundStyle(Palette.mutedForeground)
+      }
+      .accessibilityIdentifier("settings-cache-size")
+
+      LabeledContent(t("Kiểm tra lần cuối", "Last checked")) {
+        lastCheckedAge
+      }
+      .accessibilityIdentifier("settings-cache-checked")
+
+      Button(t("Xóa bộ nhớ đệm", "Clear cache"), role: .destructive) { confirmingClear = true }
+        .accessibilityIdentifier("settings-cache-clear")
+        .confirmationDialog(
+          t("Xóa nội dung đã lưu?", "Clear stored content?"), isPresented: $confirmingClear, titleVisibility: .visible
+        ) {
+          Button(t("Xóa bộ nhớ đệm", "Clear cache"), role: .destructive) {
+            Task { await model.clearStorage() }
+          }
+          .accessibilityIdentifier("settings-cache-clear-confirm")
+          Button(t("Hủy", "Cancel"), role: .cancel) {}
+        } message: {
+          Text(t("Bản tin và bài viết đã lưu sẽ bị xóa và tải lại lần sau bạn mở ứng dụng.", "Saved editions and stories are removed and download again the next time you open the app."))
+        }
+    } header: {
+      SettingsHeader(text: t("Nội dung đã lưu", "Stored content"), lang: shown)
+    } footer: {
+      SettingsFootnote(text: t(
+        "Bản tin và bài viết lưu trên iPhone để đọc khi không có mạng. Ứng dụng tải lại khi cần.",
+        "Editions and stories saved on this iPhone for offline reading. The app downloads them again when needed."))
+    }
+    .listRowBackground(Palette.muted)
+  }
+
   private var linksSection: some View {
     Section {
       linkRow(t("Giới thiệu aidr.today", "About aidr.today"), "https://aidr.today/about?lang=\(shown.rawValue)")
@@ -140,8 +180,8 @@ struct SettingsScreen: View {
       SettingsHeader(text: t("Về AI;DR", "About"), lang: shown)
     } footer: {
       SettingsFootnote(text: t(
-        "Tóm tắt và bản dịch do AI viết từ nguồn công khai và có thể sai. Mỗi tin đều có liên kết tới bài gốc.",
-        "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original."))
+        "Tóm tắt và bản dịch do AI viết từ nguồn công khai và có thể sai. Mỗi tin đều có liên kết tới bài gốc.\n\nẢnh của tin tải từ trang của nhà xuất bản, nơi thấy địa chỉ IP của bạn như mọi trang web. Ảnh nhỏ trong danh sách được yêu cầu qua aidr.today.",
+        "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original.\n\nStory pictures load from the publisher's site, which sees your IP address like any website. Small list thumbnails are requested through aidr.today."))
     }
     .listRowBackground(Palette.muted)
   }
@@ -210,6 +250,22 @@ struct SettingsScreen: View {
       .font(.inter(14, relativeTo: .callout))
       .foregroundStyle(Palette.mutedForeground)
     }
+  }
+
+  /// When the server last confirmed the saved feed, counted afresh every minute.
+  private var lastCheckedAge: some View {
+    TimelineView(.everyMinute) { context in
+      Text(model.lastChecked.map { relative($0, now: context.date) } ?? t("Chưa có", "Never"))
+        .font(.inter(14, relativeTo: .callout))
+        .foregroundStyle(Palette.mutedForeground)
+    }
+  }
+
+  private func relative(_ date: Date, now: Date) -> String {
+    let formatter = RelativeDateTimeFormatter()
+    formatter.locale = shown.locale
+    formatter.unitsStyle = .short
+    return formatter.localizedString(for: date, relativeTo: now)
   }
 
   private func editionAge(_ updated: Date, now: Date) -> String {

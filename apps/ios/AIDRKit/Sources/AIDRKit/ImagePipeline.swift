@@ -1,6 +1,7 @@
 import CoreGraphics
 import ImageIO
 import UIKit
+import os
 
 /// A decoded story picture, already shrunk for the screen.
 public struct PipelineImage: @unchecked Sendable {
@@ -10,6 +11,9 @@ public struct PipelineImage: @unchecked Sendable {
   /// A near-black or near-white flat picture, such as a dark link card whose
   /// text is a few pixels. It says nothing, so a placeholder is better.
   public let isBlank: Bool
+
+  /// Bytes of the decoded bitmap, for the memory cache's budget.
+  var cost: Int { Int(image.size.width * image.size.height * image.scale * image.scale) * 4 }
 }
 
 /// Downloads story pictures, shrinks them with ImageIO and keeps them in
@@ -24,12 +28,20 @@ public final class ImagePipeline: @unchecked Sendable {
     init(_ value: PipelineImage) { self.value = value }
   }
 
+  /// The longest side, in pixels, of each size a screen asks for.
+  public static let row = 288
+  public static let backdrop = 48
+  public static let card = 1200
+  public static let poster = 1280
+
   private let cache = NSCache<NSString, Entry>()
   private let session: URLSession
+  private let loading = OSAllocatedUnfairLock(initialState: [String: Task<PipelineImage?, Never>]())
 
   public init(session: URLSession = .shared) {
     self.session = session
-    cache.countLimit = 200
+    // Rows are tens of kilobytes and a brief page is megabytes, so the limit is bytes, not a count.
+    cache.totalCostLimit = 96 * 1024 * 1024
   }
 
   private func key(_ url: URL, _ maxPixel: Int) -> NSString {
@@ -41,9 +53,30 @@ public final class ImagePipeline: @unchecked Sendable {
     cache.object(forKey: key(url, maxPixel))?.value
   }
 
-  /// The picture at `url`, no larger than `maxPixel` on its long side. Nil on any failure.
+  /// The picture at `url`, no larger than `maxPixel` on its long side. Nil on any
+  /// failure. A second caller for the same picture and size awaits the first.
   public func load(_ url: URL, maxPixel: Int) async -> PipelineImage? {
     if let hit = cached(url, maxPixel: maxPixel) { return hit }
+    let id = key(url, maxPixel) as String
+    let task = loading.withLock { (all: inout [String: Task<PipelineImage?, Never>]) -> Task<PipelineImage?, Never> in
+      if let running = all[id] { return running }
+      let created = Task { [self] in
+        let image = await download(url, maxPixel: maxPixel)
+        loading.withLock { $0[id] = nil }
+        return image
+      }
+      all[id] = created
+      return created
+    }
+    return await task.value
+  }
+
+  /// Starts loading a picture the reader is about to reach.
+  public func prefetch(_ url: URL, maxPixel: Int) {
+    Task(priority: .utility) { _ = await load(url, maxPixel: maxPixel) }
+  }
+
+  private func download(_ url: URL, maxPixel: Int) async -> PipelineImage? {
     var request = URLRequest(url: url)
     request.cachePolicy = .returnCacheDataElseLoad
     request.timeoutInterval = 20
@@ -59,7 +92,7 @@ public final class ImagePipeline: @unchecked Sendable {
       Self.decode(data, maxPixel: maxPixel)
     }.value
     guard let decoded else { return nil }
-    cache.setObject(Entry(decoded), forKey: key(url, maxPixel))
+    cache.setObject(Entry(decoded), forKey: key(url, maxPixel), cost: decoded.cost)
     return decoded
   }
 

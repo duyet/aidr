@@ -23,6 +23,13 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var imageURL: URL?
 
   public var id: Int { position }
+
+  /// The small copy under the page: the site's /api/thumb when the story has an
+  /// id (it needs 48 pixels and the thumbnail is 144), else the picture itself.
+  public func backdropURL(base: URL) -> URL? {
+    guard let imageURL else { return nil }
+    return ThumbURL.url(base: base, itemId: row.itemId ?? "", image: imageURL.absoluteString) ?? imageURL
+  }
 }
 
 /// What the last page of the endless list says while older days load.

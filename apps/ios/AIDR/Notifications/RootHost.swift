@@ -7,18 +7,26 @@ struct RootHost: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var inbox = NotifyInbox.shared
+  @State private var app = AppState()
 
   var body: some View {
     let prefs = prefsStore.prefs
     let lang = prefs.language.resolve()
-    RootView()
+    RootView(app: app)
       // The sheets below hang outside RootView, so they take the look from here.
       .preferredColorScheme(prefs.appearance.colorScheme)
       .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
       .sheet(item: storyTarget) { target in
         StorySheet(id: target.id, lang: lang)
+          .environment(prefsStore)
+          .environment(app)
           .background(Palette.background)
           .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
+      }
+      // A tap while Settings is open: Settings goes first, the story follows
+      // (two sheets cannot be presented at once and the second would be dropped).
+      .onChange(of: inbox.storyID, initial: true) { _, id in
+        if id != nil { app.showSettings = false }
       }
       .task { await BackgroundRefresh.foreground() }
       .onChange(of: scenePhase) { _, phase in
@@ -32,7 +40,7 @@ struct RootHost: View {
 
   private var storyTarget: Binding<StoryTarget?> {
     Binding(
-      get: { inbox.storyID.map(StoryTarget.init(id:)) },
+      get: { app.showSettings ? nil : inbox.storyID.map(StoryTarget.init(id:)) },
       set: { if $0 == nil { inbox.storyID = nil } })
   }
 }

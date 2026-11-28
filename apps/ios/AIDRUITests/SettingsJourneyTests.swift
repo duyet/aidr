@@ -32,6 +32,13 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-main-en")
     scroll(app, to: "settings-layout")
     capture(app, "settings-layout-en")
+    scroll(app, to: "settings-cache-clear")
+    XCTAssertTrue(element(app, "settings-cache-size").exists, "stored size row")
+    XCTAssertTrue(element(app, "settings-cache-checked").exists, "last checked row")
+    capture(app, "settings-storage-en")
+    element(app, "settings-cache-clear").tap()
+    XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "clearing asks first")
+    app.buttons["Cancel"].tap()
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
   }

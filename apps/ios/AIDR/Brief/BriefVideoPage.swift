@@ -58,7 +58,7 @@ struct BriefVideoPage: View {
   /// The poster, tiny and scaled up, under the video: the bars a narrower
   /// frame leaves are the video's own colors.
   private func backdrop(in page: CGSize) -> some View {
-    BriefImage(urls: video.posterURLs, maxPixel: BriefImageCache.backdrop) { image in
+    BriefImage(urls: video.posterURLs, maxPixel: ImagePipeline.backdrop) { image in
       image.resizable().interpolation(.high).scaledToFill().opacity(0.7)
     } placeholder: {
       Color.clear
@@ -94,7 +94,7 @@ struct BriefVideoPage: View {
   }
 
   private var poster: some View {
-    BriefImage(urls: video.posterURLs, maxPixel: BriefImageCache.poster) { image in
+    BriefImage(urls: video.posterURLs, maxPixel: ImagePipeline.poster) { image in
       image.resizable().scaledToFill()
     } placeholder: {
       Color.black

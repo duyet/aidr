@@ -23,11 +23,15 @@ public enum RefreshJob {
     return APIClient()
   }
 
-  /// The images Today asks for: each digest row's `thumbnail`, the same URL
-  /// AsyncImage requests, so a prefetched response answers it from URLCache.
-  public static func prefetchURLs(_ feed: Feed, lang: Lang, limit: Int = RefreshJob.prefetchLimit) -> [URL] {
+  /// The images Today asks for: each digest row's thumbnail through the site's
+  /// /api/thumb, the same URL the row requests, so a prefetched response answers
+  /// it from URLCache. A background refresh never contacts a publisher's host itself.
+  public static func prefetchURLs(
+    _ feed: Feed, lang: Lang, base: URL = APIClient.production, limit: Int = RefreshJob.prefetchLimit
+  ) -> [URL] {
     var seen = Set<URL>()
-    return Digest.rows(feed, lang: lang, limit: limit).compactMap(\.thumbnail).filter { seen.insert($0).inserted }
+    return ThumbURL.digest(feed, lang: lang, base: base).sorted { $0.key < $1.key }.prefix(limit).map(\.value)
+      .filter { seen.insert($0).inserted }
   }
 
   /// True when the edition is current: fresh in the cache, or fetched now. A
@@ -59,18 +63,17 @@ public enum RefreshJob {
       return false
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
-    await prefetch(prefetchURLs(feed, lang: lang), session: session)
+    await prefetch(prefetchURLs(feed, lang: lang, base: content.api.base), session: session)
     return true
   }
 
   /// Reschedules from the saved edition, fetching one when there is none.
   @MainActor
   public static func reschedule(
-    snapshots: SnapshotStore = SnapshotStore(), content: ContentClient = .live, notifier: NotifyScheduler = .shared,
-    lang: Lang = RefreshJob.readerLang()
+    content: ContentClient = .live, notifier: NotifyScheduler = .shared, lang: Lang = RefreshJob.readerLang()
   ) async {
-    if let feed = snapshots.load() {
-      await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
+    if let saved = content.cachedFeed() {
+      await notifier.rescheduleIfEnabled(feed: saved.value, lang: lang)
     } else {
       await run(content: content, notifier: notifier, lang: lang)
     }

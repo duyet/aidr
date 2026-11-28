@@ -58,7 +58,7 @@ struct BriefStoryPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background { BriefBackdrop(url: story.imageURL, tint: story.row.topicColor) }
+    .background { BriefBackdrop(url: story.backdropURL(base: ThumbSource.base), tint: story.row.topicColor) }
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
@@ -128,7 +128,7 @@ struct BriefImageCard: View {
   let url: URL
 
   var body: some View {
-    BriefImage(urls: [url], maxPixel: BriefImageCache.card) { image in
+    BriefImage(urls: [url], maxPixel: ImagePipeline.card) { image in
       image.resizable().scaledToFit()
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
@@ -157,7 +157,7 @@ struct BriefBackdrop: View {
       ZStack(alignment: .top) {
         gradient
         if let url {
-          BriefImage(urls: [url], maxPixel: BriefImageCache.backdrop) { image in
+          BriefImage(urls: [url], maxPixel: ImagePipeline.backdrop) { image in
             image.resizable().interpolation(.high).scaledToFill()
               .frame(width: geo.size.width, height: geo.size.height)
               .clipped()

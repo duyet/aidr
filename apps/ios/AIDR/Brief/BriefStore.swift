@@ -15,31 +15,21 @@ final class BriefStore {
   private(set) var readDays: BriefReadDays
 
   let lang: Lang
-  private let api: APIClient
-  private let snapshots: SnapshotStore
+  private let content: ContentClient
   private let readDaysStore: BriefReadDaysStore
   private let environment: [String: String]
 
   init(
-    lang: Lang, api: APIClient = BriefStore.client(), snapshots: SnapshotStore = SnapshotStore(),
+    lang: Lang, content: ContentClient = .live,
     readDaysStore: BriefReadDaysStore = BriefReadDaysStore(),
     environment: [String: String] = ProcessInfo.processInfo.environment
   ) {
     self.lang = lang
-    self.api = api
-    self.snapshots = snapshots
+    self.content = content
     self.readDaysStore = readDaysStore
     self.environment = environment
-    feed = snapshots.load()
+    feed = content.cachedFeed()?.value
     readDays = readDaysStore.load()
-  }
-
-  /// AIDR_API_BASE points the app at another origin, as in TodayStore.
-  nonisolated static func client() -> APIClient {
-    if let raw = ProcessInfo.processInfo.environment["AIDR_API_BASE"], let base = URL(string: raw) {
-      return APIClient(base: base)
-    }
-    return APIClient()
   }
 
   /// Test hooks, like AIDR_API_BASE: AIDR_BRIEF_NO_IMAGES draws every page
@@ -58,15 +48,15 @@ final class BriefStore {
     environment["AIDR_BRIEF_NO_IMAGES"] != "1"
   }
 
+  /// A feed the server confirmed in the last two minutes is used as is, and a
+  /// request already in flight (the launch refresh, Today's) is joined.
   func refresh() async {
-    guard !isRefreshing else { return }
     isRefreshing = true
     defer { isRefreshing = false }
     do {
-      let (fresh, data) = try await api.feed(days: 3)
-      feed = fresh
+      let loaded = try await content.feed()
+      if loaded.value != feed { feed = loaded.value }
       refreshFailed = false
-      try? snapshots.save(data)
     } catch {
       refreshFailed = true
     }
@@ -80,7 +70,7 @@ final class BriefStore {
   private func refreshVideo() async {
     guard let date = environment["AIDR_BRIEF_VIDEO_DATE"] ?? feed?.tldr?.date else { return }
     do {
-      video = try await api.dayVideo(date: date, lang: lang)
+      video = try await content.api.dayVideo(date: date, lang: lang)
     } catch {
       if video?.date != date { video = nil }
     }

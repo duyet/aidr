@@ -30,6 +30,24 @@ struct BriefDeckTests {
     #expect(stories.filter { $0.imageURL != nil }.count >= 6)
   }
 
+  @Test func theBackdropComesThroughTheSiteThumbnailWhenTheStoryHasAnId() throws {
+    let deck = BriefDeck.build(feed: try Fixtures.feed(), lang: .en)
+    let stories: [BriefStory] = deck.pages.compactMap {
+      if case .story(let story) = $0 { story } else { nil }
+    }
+    let base = URL(string: "https://aidr.example")!
+    let withPicture = try #require(stories.first { $0.imageURL != nil && $0.row.itemId != nil })
+    let backdrop = try #require(withPicture.backdropURL(base: base))
+    #expect(backdrop.host() == "aidr.example")
+    #expect(backdrop.path().hasPrefix("/api/thumb/"))
+    var anonymous = withPicture
+    anonymous.row.itemId = nil
+    #expect(anonymous.backdropURL(base: base) == anonymous.imageURL, "no story id, no thumbnail to ask for")
+    var plain = withPicture
+    plain.imageURL = nil
+    #expect(plain.backdropURL(base: base) == nil)
+  }
+
   @Test func dayVideoSitsRightAfterTheCover() throws {
     let video = BriefVideo(id: "yABZuABIHNU", isShort: true, title: "Day")
     let deck = BriefDeck.build(feed: try Fixtures.feed(), lang: .en, video: video)

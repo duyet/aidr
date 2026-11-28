@@ -6,7 +6,4 @@ import Observation
 final class AppState {
   /// Set to show the Customize/Settings sheet from anywhere.
   var showSettings = false
-  /// A story to open, e.g. from a notification tap. The Today tab pushes it
-  /// and clears it.
-  var pendingStoryID: String?
 }

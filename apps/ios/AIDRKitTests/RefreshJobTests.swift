@@ -23,7 +23,7 @@ struct RefreshJobTests {
     #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session, force: true))
     #expect(feedRequests().count == 2)
     #expect(feedRequests()[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"")
-    #expect(SnapshotStore(directory: dir).load() == (try Fixtures.feed()), "the screens read what the job stored")
+    #expect(content.cachedFeed()?.value == (try Fixtures.feed()), "the screens read what the job stored")
   }
 
   @Test func aFailedFetchKeepsTheSavedEdition() async throws {
@@ -35,7 +35,35 @@ struct RefreshJobTests {
     #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
     up.value = false
     #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session, force: true) == false)
-    #expect(SnapshotStore(directory: dir).load() != nil)
+    #expect(content.cachedFeed() != nil)
+  }
+
+  /// Launch: RootHost's refresh and Today's own load start together, Brief
+  /// loads a moment later. They are one request; a pull to refresh is the
+  /// only thing that asks again, and it asks with the ETag.
+  @Test func launchRefreshAndTheScreensShareOneFeedRequest() async throws {
+    let body = try Fixtures.data("feed")
+    let server = StubServer { request in
+      Thread.sleep(forTimeInterval: 0.3)
+      if request.value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"" { return Reply(status: 304) }
+      return Reply(headers: ["ETag": "W/\"v1\""], body: body)
+    }
+    let content = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    let notifier = NotifyScheduler(center: FakeCenter(), defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let feedRequests = { server.requests.filter { $0.url?.path() == "/api/feed" } }
+
+    async let job = RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session)
+    async let today = content.feed()
+    let (ran, loaded) = try await (job, today)
+    #expect(ran)
+    #expect(loaded.value == (try Fixtures.feed()))
+    _ = try await content.feed()  // Brief, a moment later
+    #expect(feedRequests().count == 1)
+
+    let pulled = try await content.feed(force: true)
+    #expect(feedRequests().count == 2)
+    #expect(feedRequests()[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"")
+    #expect(pulled.meta.validatedAt > loaded.meta.validatedAt, "Settings shows when the feed was last checked")
   }
 }
 

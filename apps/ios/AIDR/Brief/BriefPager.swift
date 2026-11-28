@@ -129,7 +129,12 @@ struct BriefPager: View {
     let ids = pages.map(\.id)
     guard let index = ids.firstIndex(of: id) else { return }
     for case .story(let story) in pages[(index + 1)...].prefix(2) {
-      if let url = story.imageURL { BriefImageCache.shared.prefetch(url) }
+      if let url = story.imageURL {
+        if let backdrop = story.backdropURL(base: ThumbSource.base) {
+          ImagePipeline.shared.prefetch(backdrop, maxPixel: ImagePipeline.backdrop)
+        }
+        ImagePipeline.shared.prefetch(url, maxPixel: ImagePipeline.card)
+      }
     }
   }
 

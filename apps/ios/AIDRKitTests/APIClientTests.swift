@@ -38,8 +38,10 @@ struct APIClientTests {
       return .init(body: publicBody)
     }
     let api = server.client()
-    _ = try await api.feed(days: 3)
-    _ = try await api.story(id: "abc")
+    let content = ContentClient(
+      api: api, cache: ContentCache(directory: FileManager.default.temporaryDirectory.appending(path: "lang-" + UUID().uuidString)))
+    _ = try await content.fetch(.feed)
+    _ = try await content.fetch(.story("abc"))
     _ = try await api.publicEdition(lang: .vi)
     let langs = server.requests.map { request in
       URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems?.filter { $0.name == "lang" }.compactMap(\.value)
