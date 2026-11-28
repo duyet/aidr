@@ -39,7 +39,7 @@ public enum TodayFormat {
 
   /// "36 tin · cập nhật 9 phút trước" / "36 stories · updated 9m ago".
   public static func summary(count: Int, updatedAt: Date?, now: Date, lang: Lang) -> String {
-    let stories = lang == .vi ? "\(count) tin" : "\(count) stories"
+    let stories = lang == .vi ? "\(count) tin" : "\(count) \(count == 1 ? "story" : "stories")"
     guard let updatedAt else { return stories }
     let ago = ago(updatedAt, now: now, lang: lang)
     return lang == .vi ? "\(stories) · cập nhật \(ago)" : "\(stories) · updated \(ago)"
