@@ -28,7 +28,7 @@ struct ModelTests {
     let story = try APIClient.decode(Item.self, from: Fixtures.data("story"))
     #expect(story.permalink != nil)
     #expect(!story.sources.isEmpty)
-    let week = try APIClient.decode(Week.self, from: Fixtures.data("week"))
+    let week = try APIClient.decode(ArchiveWeekEdition.self, from: Fixtures.data("week"))
     #expect(week.week == "2026-W48")
     #expect(!week.stories.isEmpty)
   }

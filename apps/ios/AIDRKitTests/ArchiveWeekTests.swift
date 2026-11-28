@@ -55,21 +55,19 @@ struct ArchiveWeekTests {
     #expect(ArchiveClient().thumbURL(itemId: "abc", image: "") == nil)
   }
 
-  @Test func cacheKeepsADayForNextTime() throws {
+  @Test func cacheKeepsADayForNextTime() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: "archive-test-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
-    let cache = ArchiveDiskCache(directory: directory)
+    let cache = ContentCache(directory: directory)
     let client = ArchiveClient(cache: cache)
-    #expect(client.cachedDay("2026-11-20", lang: .vi) == nil)
-    cache.write(Data(ArchiveDayTests.vi.utf8), name: "day-vi-2026-11-20.md")
-    let day = try #require(client.cachedDay("2026-11-20", lang: .vi))
-    #expect(day.total == 70)
-    // The write time is kept beside the file, for the "Updated Xm ago" line.
-    let savedAt = try #require(cache.fetchedAt("day-vi-2026-11-20.md"))
-    #expect(abs(savedAt.timeIntervalSinceNow) < 60)
-    #expect(client.dayFetchedAt("2026-11-20", lang: .vi) == savedAt)
-    #expect(client.dayFetchedAt("2026-11-20", lang: .en) == nil)
+    #expect(await client.cachedDay("2026-11-20", lang: .vi) == nil)
+    let at = Date(timeIntervalSince1970: 1_795_800_000)
+    try cache.write(Data(ArchiveDayTests.vi.utf8), meta: ContentMeta(fetchedAt: at), for: .day("2026-11-20", .vi))
+    let day = try #require(await client.cachedDay("2026-11-20", lang: .vi))
+    #expect(day.value.total == 70)
+    // The fetch time is kept with the bytes, for the "Updated Xm ago" line and for finality.
+    #expect(day.meta.fetchedAt == at)
     // The other language has its own file; nothing falls back.
-    #expect(client.cachedDay("2026-11-20", lang: .en) == nil)
+    #expect(await client.cachedDay("2026-11-20", lang: .en) == nil)
   }
 }

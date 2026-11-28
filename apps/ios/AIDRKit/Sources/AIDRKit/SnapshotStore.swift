@@ -1,29 +1,26 @@
 import Foundation
 
-/// The last feed that decoded, kept as the server's bytes in Application
-/// Support so launch paints before the network answers.
+/// The last feed that decoded, as the sync API Today, Brief, Story and Settings
+/// read. It is a thin view of `ContentCache` (`.feed`) kept until those
+/// screens read the cache directly; new code uses ContentCache.
 public struct SnapshotStore: Sendable {
-  public let fileURL: URL
+  private let cache: ContentCache
 
-  public init(directory: URL = SnapshotStore.defaultDirectory) {
-    fileURL = directory.appending(path: "feed.json")
+  public init(directory: URL = ContentCache.defaultDirectory) {
+    cache = ContentCache(directory: directory)
   }
 
-  public static var defaultDirectory: URL {
-    URL.applicationSupportDirectory.appending(path: "AIDR", directoryHint: .isDirectory)
-  }
+  /// The file holding the feed; its modification date is when it was last confirmed current.
+  public var fileURL: URL { cache.fileURL(.feed)! }
 
   /// The cached feed, or nil when there is none or it no longer decodes.
   public func load() -> Feed? {
-    guard let data = try? Data(contentsOf: fileURL) else { return nil }
-    return try? APIClient.decode(Feed.self, from: data)
+    guard let entry = cache.read(.feed) else { return nil }
+    return try? APIClient.decode(Feed.self, from: entry.data)
   }
 
-  /// Saves bytes that already decoded as a `Feed`. Atomic, so a crash never
-  /// leaves half a file.
+  /// Saves bytes that already decoded as a `Feed`.
   public func save(_ data: Data) throws {
-    try FileManager.default.createDirectory(
-      at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try data.write(to: fileURL, options: .atomic)
+    try cache.write(data, meta: ContentMeta(fetchedAt: Date()), for: .feed)
   }
 }

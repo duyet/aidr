@@ -2,25 +2,21 @@ import AIDRKit
 import Foundation
 import Observation
 
+extension ArchiveClient {
+  /// The shared client: production, or AIDR_API_BASE like Today (see ContentClient.live).
+  static func live() -> ArchiveClient { ArchiveClient(content: .live) }
+}
+
 /// What a screen's load task is keyed on: a new page or a new language reloads.
 struct ArchiveLoadKey: Hashable {
   var page: String
   var lang: Lang
 }
 
-extension ArchiveClient {
-  /// AIDR_API_BASE points the app at another origin, like TodayStore does.
-  static func live() -> ArchiveClient {
-    if let raw = ProcessInfo.processInfo.environment["AIDR_API_BASE"], let base = URL(string: raw) {
-      return ArchiveClient(api: APIClient(base: base))
-    }
-    return ArchiveClient()
-  }
-}
-
-/// Stories the archive rows show a thumbnail or highlight tags for, read from
-/// disk first and fetched by 8-character id. Their images are decoration, so a
-/// failed fetch leaves a row without one.
+/// Stories a day page shows a thumbnail or highlight tags for, read from disk
+/// first and fetched by 8-character id. Their images are decoration, so a
+/// failed fetch leaves a row without one. (A month's rows need none: the month
+/// response carries each lead's picture and tags.)
 @MainActor
 @Observable
 final class ArchiveStories {
@@ -42,16 +38,16 @@ final class ArchiveStories {
     return client.thumbURL(for: item)
   }
 
-  /// Loads the stories not held yet, six at a time.
+  nonisolated private static func story(_ id: String, _ client: ArchiveClient) async -> Item? {
+    if let cached = await client.cachedStory(id) { return cached }
+    return await client.loadStory(id)
+  }
+
+  /// Loads the stories not held yet, six at a time: the disk first, then the
+  /// network, both off the main actor.
   func ensure(_ ids: [String]) async {
     var wanted: [String] = []
-    for id in ids where items[id] == nil && !inflight.contains(id) && !wanted.contains(id) {
-      if let cached = client.cachedStory(id) {
-        items[id] = cached
-      } else {
-        wanted.append(id)
-      }
-    }
+    for id in ids where items[id] == nil && !inflight.contains(id) && !wanted.contains(id) { wanted.append(id) }
     if wanted.isEmpty { return }
     inflight.formUnion(wanted)
     defer { inflight.subtract(wanted) }
@@ -61,10 +57,7 @@ final class ArchiveStories {
       while next < min(6, wanted.count) {
         let id = wanted[next]
         next += 1
-        group.addTask {
-          let item = await client.loadStory(id)
-          return (id, item)
-        }
+        group.addTask { (id, await Self.story(id, client)) }
       }
       for await result in group {
         if let item = result.1 { items[result.0] = item }
@@ -75,18 +68,15 @@ final class ArchiveStories {
         if next < wanted.count {
           let id = wanted[next]
           next += 1
-          group.addTask {
-            let item = await client.loadStory(id)
-            return (id, item)
-          }
+          group.addTask { (id, await Self.story(id, client)) }
         }
       }
     }
   }
 }
 
-/// One month of the calendar: a count and a lead headline per day from
-/// /api/calendar, painted from disk and then refreshed in one request.
+/// One month of the calendar: a count, a lead headline, picture and tags per
+/// day from /api/calendar, painted from disk and then refreshed in one request.
 @MainActor
 @Observable
 final class ArchiveMonthModel {
@@ -96,6 +86,7 @@ final class ArchiveMonthModel {
   private(set) var lang: Lang
   let client: ArchiveClient
   private var months: [String: ArchiveMonth] = [:]
+  private var metas: [String: ContentMeta] = [:]
   private(set) var today: String
   private(set) var month: String
   private(set) var summaries: [String: ArchiveDaySummary] = [:]
@@ -104,7 +95,7 @@ final class ArchiveMonthModel {
   /// 1 when the last refresh of the month failed.
   private(set) var failedCount = 0
   private(set) var lastError: String?
-  /// When the month was last fetched.
+  /// When the month was last confirmed current by the server.
   private(set) var updatedAt: Date?
 
   init(lang: Lang, client: ArchiveClient = .live(), now: Date = Date()) {
@@ -138,26 +129,31 @@ final class ArchiveMonthModel {
 
   func goToday() { month = currentMonth }
 
-  func load(lang: Lang) async {
+  /// `force` is pull to refresh. Otherwise a month the cache says is fresh
+  /// (the current month for five minutes) or final (a past month fetched after
+  /// it settled) makes no request.
+  func load(lang: Lang, force: Bool = false) async {
     if lang != self.lang {
       self.lang = lang
       rebuild()
     }
     today = ArchiveCalendar.today()
     let target = month
-    if let cached = client.cachedMonth(target) { apply(cached) }
-    updatedAt = client.monthFetchedAt(target)
+    if months[target] == nil, let cached = await client.cachedMonth(target) {
+      guard target == month else { return }
+      apply(cached)
+    }
+    updatedAt = metas[target]?.validatedAt
     failedCount = 0
     allFailed = false
     lastError = nil
-    // One request per month (/api/calendar). The edge caches past months for
-    // a day, so always asking keeps a month fetched mid-month correct later.
+    if !force, let meta = metas[target], ContentKey.month(target).freshness(meta, now: Date()) != .stale { return }
     pending = 1
     do {
       let fresh = try await client.fetchMonth(target)
       if target == month {
         apply(fresh)
-        updatedAt = client.monthFetchedAt(target)
+        updatedAt = fresh.meta.validatedAt
       }
     } catch {
       if target == month {
@@ -169,8 +165,10 @@ final class ArchiveMonthModel {
     if target == month { pending = 0 }
   }
 
-  private func apply(_ edition: ArchiveMonth) {
+  private func apply(_ stamped: Stamped<ArchiveMonth>) {
+    let edition = stamped.value
     months[edition.month] = edition
+    metas[edition.month] = stamped.meta
     for summary in edition.summaries(lang: lang) { summaries[summary.date] = summary }
   }
 
@@ -179,6 +177,11 @@ final class ArchiveMonthModel {
     for edition in months.values {
       for summary in edition.summaries(lang: lang) { summaries[summary.date] = summary }
     }
+  }
+
+  /// A thumbnail for a day's lead, from the picture the month response named.
+  func thumb(_ summary: ArchiveDaySummary) -> URL? {
+    summary.leadId.flatMap { client.thumbURL(itemId: $0, image: summary.leadImageUrl) }
   }
 }
 
@@ -236,24 +239,26 @@ final class ArchiveDayModel {
     }
     let target = date
     today = ArchiveCalendar.today()
-    if let cached = client.cachedDay(target, lang: lang) {
-      day = cached
+    if let cached = await client.cachedDay(target, lang: lang) {
+      guard target == date, lang == self.lang else { return }
+      day = cached.value
       phase = .loaded
-      updatedAt = client.dayFetchedAt(target, lang: lang)
-    }
-    if day != nil && ArchiveCalendar.isFinalDay(target, fetchedAt: updatedAt) {
-      await prefetch()
-      return
+      updatedAt = cached.meta.validatedAt
+      // Final by when this copy was fetched, not by what today is.
+      if ContentKey.day(target, lang).freshness(cached.meta, now: Date()) == .final {
+        await prefetch()
+        return
+      }
     }
     do {
       let fresh = try await client.fetchDay(target, lang: lang)
-      guard target == date else { return }
-      day = fresh
+      guard target == date, lang == self.lang else { return }
+      day = fresh?.value
       phase = fresh == nil ? .empty : .loaded
       refreshFailed = false
-      updatedAt = client.dayFetchedAt(target, lang: lang)
+      updatedAt = fresh?.meta.validatedAt
     } catch {
-      guard target == date else { return }
+      guard target == date, lang == self.lang else { return }
       refreshFailed = true
       if day == nil { phase = .failed }
     }
@@ -316,21 +321,20 @@ final class ArchiveWeekModel {
   func load() async {
     let target = week
     today = ArchiveCalendar.today()
-    if let cached = client.cachedWeek(target) {
-      edition = cached
+    if let cached = await client.cachedWeek(target) {
+      guard target == week else { return }
+      edition = cached.value
       phase = .loaded
-      updatedAt = cached.updatedDate ?? client.weekFetchedAt(target)
-      if ArchiveCalendar.isFinalWeek(target, fetchedAt: client.weekFetchedAt(target), provisional: cached.isProvisional) {
-        return
-      }
+      updatedAt = cached.value.updatedDate ?? cached.meta.validatedAt
+      if ContentKey.week(target).freshness(cached.meta, now: Date()) == .final { return }
     }
     do {
       let fresh = try await client.fetchWeek(target)
       guard target == week else { return }
-      edition = fresh
+      edition = fresh?.value
       phase = fresh == nil ? .missing : .loaded
       refreshFailed = false
-      updatedAt = fresh?.updatedDate ?? client.weekFetchedAt(target)
+      updatedAt = fresh.map { $0.value.updatedDate ?? $0.meta.validatedAt }
     } catch {
       guard target == week else { return }
       refreshFailed = true
@@ -340,7 +344,8 @@ final class ArchiveWeekModel {
 }
 
 /// The weekly editions list, newest first. Each row's edition loads when the
-/// row appears; a closed week older than the last one never refetches.
+/// row appears (disk first, off the main actor); a week the cache says is
+/// final never asks the server again.
 @MainActor
 @Observable
 final class ArchiveWeeksModel {
@@ -348,6 +353,7 @@ final class ArchiveWeeksModel {
   private(set) var today: String
   private(set) var weeks: [String]
   private(set) var editions: [String: ArchiveWeekEdition] = [:]
+  private var metas: [String: ContentMeta] = [:]
   /// The last refresh failed; rows keep their saved editions.
   private(set) var refreshFailed = false
 
@@ -356,9 +362,6 @@ final class ArchiveWeeksModel {
     let today = ArchiveCalendar.today()
     self.today = today
     self.weeks = ArchiveCalendar.weeks(today: today)
-    for week in weeks {
-      if let cached = client.cachedWeek(week) { editions[week] = cached }
-    }
   }
 
   /// The newest edition write among the rows.
@@ -369,14 +372,21 @@ final class ArchiveWeeksModel {
   }
 
   private func isFinal(_ week: String) -> Bool {
-    guard let edition = editions[week] else { return false }
-    return ArchiveCalendar.isFinalWeek(week, fetchedAt: client.weekFetchedAt(week), provisional: edition.isProvisional)
+    guard let meta = metas[week] else { return false }
+    return ContentKey.week(week).freshness(meta, now: Date()) == .final
   }
 
   func ensure(_ week: String) async {
+    if editions[week] == nil, let cached = await client.cachedWeek(week) {
+      editions[week] = cached.value
+      metas[week] = cached.meta
+    }
     if isFinal(week) { return }
     do {
-      if let fresh = try await client.fetchWeek(week) { editions[week] = fresh }
+      if let fresh = try await client.fetchWeek(week) {
+        editions[week] = fresh.value
+        metas[week] = fresh.meta
+      }
     } catch {
       refreshFailed = true
     }
@@ -387,8 +397,6 @@ final class ArchiveWeeksModel {
     today = ArchiveCalendar.today()
     weeks = ArchiveCalendar.weeks(today: today)
     refreshFailed = false
-    for week in weeks where !isFinal(week) {
-      await ensure(week)
-    }
+    for week in weeks { await ensure(week) }
   }
 }

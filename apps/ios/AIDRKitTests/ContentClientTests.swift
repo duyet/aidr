@@ -1,0 +1,109 @@
+import AIDRKit
+import Foundation
+import Testing
+import os
+
+struct ContentClientTests {
+  let dir = FileManager.default.temporaryDirectory.appending(path: "client-" + UUID().uuidString)
+
+  /// A feed origin with an ETag: answers 304 to a matching If-None-Match.
+  private func origin(slow: TimeInterval = 0) throws -> StubServer {
+    let body = try Fixtures.data("feed")
+    return StubServer { request in
+      if slow > 0 { Thread.sleep(forTimeInterval: slow) }
+      if request.value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"" {
+        return Reply(status: 304, headers: ["ETag": "W/\"v1\""])
+      }
+      return Reply(headers: ["ETag": "W/\"v1\""], body: body)
+    }
+  }
+
+  private func client(_ server: StubServer) -> ContentClient {
+    ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+  }
+
+  @Test func theFeedIsStoredWithItsEtag() async throws {
+    let server = try origin()
+    let content = client(server)
+    let fetched = try #require(try await content.fetch(.feed))
+    #expect(fetched.changed)
+    #expect(fetched.meta.etag == "W/\"v1\"")
+    #expect(content.cached(.feed)?.data == fetched.data)
+    let query = URLComponents(url: server.requests[0].url!, resolvingAgainstBaseURL: false)!.queryItems ?? []
+    #expect(query.contains(URLQueryItem(name: "lang", value: "en")), "the form the origin caches")
+  }
+
+  @Test func anUnchangedFeedCostsA304AndKeepsTheBytes() async throws {
+    let server = try origin()
+    let content = client(server)
+    let first = try #require(try await content.fetch(.feed))
+    let second = try #require(try await content.fetch(.feed))
+    #expect(server.requests.count == 2)
+    #expect(server.requests[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"")
+    #expect(!second.changed)
+    #expect(second.data == first.data)
+    #expect(second.meta.fetchedAt == first.meta.fetchedAt, "the bytes are still the first download")
+    #expect(second.meta.validatedAt >= first.meta.validatedAt)
+    #expect(content.cached(.feed)?.data == first.data)
+  }
+
+  @Test func aBodyThatDoesNotDecodeNeverReplacesAGoodCopy() async throws {
+    let good = try Fixtures.data("feed")
+    let bad = OSAllocatedUnfairLock(initialState: false)
+    let server = StubServer { _ in bad.withLock { $0 } ? Reply(body: Data("<html>oops</html>".utf8)) : Reply(body: good) }
+    let content = client(server)
+    _ = try await content.fetch(.feed)
+    bad.withLock { $0 = true }
+    await #expect(throws: (any Error).self) { try await content.fetch(.feed) }
+    #expect(content.cached(.feed)?.data == good)
+  }
+
+  @Test func aMissingDayOrWeekIsNilNotAnError() async throws {
+    let server = StubServer { _ in Reply(status: 404) }
+    let content = client(server)
+    #expect(try await content.fetch(.day("2026-11-20", .vi)) == nil)
+    #expect(try await content.fetch(.week("2026-W47")) == nil)
+    await #expect(throws: APIError.http(status: 404)) { try await content.fetch(.feed) }
+  }
+
+  @Test func aServerErrorThrowsAndKeepsTheCache() async throws {
+    let body = try Fixtures.data("feed")
+    let failing = OSAllocatedUnfairLock(initialState: false)
+    let server = StubServer { _ in failing.withLock { $0 } ? Reply(status: 503) : Reply(body: body) }
+    let content = client(server)
+    _ = try await content.fetch(.feed)
+    failing.withLock { $0 = true }
+    await #expect(throws: APIError.http(status: 503)) { try await content.fetch(.feed) }
+    #expect(content.cached(.feed)?.data == body)
+  }
+
+  @Test func concurrentCallersShareOneRequest() async throws {
+    let server = try origin(slow: 0.4)
+    let content = client(server)
+    async let a = content.fetch(.feed)
+    async let b = content.fetch(.feed)
+    _ = try await (a, b)
+    #expect(server.requests.count == 1)
+  }
+
+  @Test func loadSkipsTheNetworkWhileTheCopyIsFresh() async throws {
+    let server = try origin()
+    let content = client(server)
+    _ = try await content.load(.feed)
+    _ = try await content.load(.feed)
+    #expect(server.requests.count == 1, "the second read is inside the two-minute window")
+    // Three minutes later the copy is stale: the server is asked, conditionally.
+    let later = Date().addingTimeInterval(180)
+    let again = try #require(try await content.load(.feed, now: later))
+    #expect(server.requests.count == 2)
+    #expect(!again.changed)
+  }
+
+  @Test func aProvisionalWeekIsRememberedAsProvisional() async throws {
+    let body = Data(#"{"week":"2026-W48","start_date":"2026-11-23","end_date":"2026-11-29","provisional":true,"stories":[]}"#.utf8)
+    let server = StubServer { _ in Reply(body: body) }
+    let content = client(server)
+    let fetched = try #require(try await content.fetch(.week("2026-W48")))
+    #expect(fetched.meta.provisional)
+  }
+}

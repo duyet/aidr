@@ -92,11 +92,6 @@ public struct APIClient: Sendable {
     try Self.decode(Item.self, from: await get("api/story/\(id)", query: [Self.neutralLang]))
   }
 
-  /// `week` is an ISO week such as "2026-W48".
-  public func week(_ week: String) async throws -> Week {
-    try Self.decode(Week.self, from: await get("api/week/\(week)"))
-  }
-
   /// Every call goes through here, so each one names the app.
   public func urlRequest(_ path: String, query: [URLQueryItem] = []) -> URLRequest {
     var components = URLComponents(url: base.appending(path: path), resolvingAgainstBaseURL: false)!

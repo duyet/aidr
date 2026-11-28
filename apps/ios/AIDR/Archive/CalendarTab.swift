@@ -6,14 +6,11 @@ import SwiftUI
 struct CalendarTab: View {
   let lang: Lang
   @State private var model: ArchiveMonthModel
-  @State private var stories: ArchiveStories
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
     self.lang = lang
-    let client = ArchiveClient.live()
-    _model = State(initialValue: ArchiveMonthModel(lang: lang, client: client))
-    _stories = State(initialValue: ArchiveStories(client: client))
+    _model = State(initialValue: ArchiveMonthModel(lang: lang))
   }
 
   var body: some View {
@@ -27,7 +24,7 @@ struct CalendarTab: View {
             .padding(.top, Spacing.md)
           MonthLegend(maxCount: model.maxCount, lang: lang)
             .padding(.top, Spacing.md)
-          MonthAgenda(model: model, stories: stories, lang: lang)
+          MonthAgenda(model: model, lang: lang)
             .padding(.top, Spacing.xl)
         }
         .padding(.horizontal, Spacing.lg)
@@ -35,7 +32,7 @@ struct CalendarTab: View {
       }
       .background(Palette.background)
       .toolbar(.hidden, for: .navigationBar)
-      .refreshable { await model.load(lang: lang) }
+      .refreshable { await model.load(lang: lang, force: true) }
       .routeDestinations(lang: lang)
     }
     .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
@@ -308,7 +305,6 @@ private struct MonthLegend: View {
 
 private struct MonthAgenda: View {
   let model: ArchiveMonthModel
-  let stories: ArchiveStories
   let lang: Lang
 
   var body: some View {
@@ -328,7 +324,7 @@ private struct MonthAgenda: View {
       } else {
         LazyVStack(spacing: 0) {
           ForEach(model.agenda) { summary in
-            AgendaRow(summary: summary, stories: stories, lang: lang)
+            AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang)
           }
         }
       }
@@ -339,11 +335,10 @@ private struct MonthAgenda: View {
 
 private struct AgendaRow: View {
   let summary: ArchiveDaySummary
-  let stories: ArchiveStories
+  let thumb: URL?
   let lang: Lang
 
   var body: some View {
-    let item = stories.item(summary.leadId)
     NavigationLink(value: Route.day(date: summary.date)) {
       HStack(alignment: .top, spacing: 14) {
         VStack(spacing: 2) {
@@ -360,7 +355,7 @@ private struct AgendaRow: View {
         .frame(width: 44)
         VStack(alignment: .leading, spacing: 4) {
           if let title = summary.leadTitle {
-            ArchiveHeadline(text: title, tags: item?.tags ?? [], size: 15, weight: .medium)
+            ArchiveHeadline(text: title, tags: summary.tags, size: 15, weight: .medium)
               .lineLimit(3)
               .multilineTextAlignment(.leading)
           } else {
@@ -373,8 +368,8 @@ private struct AgendaRow: View {
             .foregroundStyle(Palette.mutedForeground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        if summary.leadId != nil, item == nil || item?.imageUrl != nil {
-          ArchiveThumb(url: stories.thumb(summary.leadId), width: 72, height: 54, radius: 10)
+        if let thumb {
+          ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
         }
       }
       .padding(.vertical, 12)
@@ -389,8 +384,5 @@ private struct AgendaRow: View {
         .compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("agenda-row-\(summary.date)")
-    .task(id: summary.leadId) {
-      if let id = summary.leadId { await stories.ensure([id]) }
-    }
   }
 }

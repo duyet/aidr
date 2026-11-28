@@ -30,25 +30,32 @@ public enum RefreshJob {
     return Digest.rows(feed, lang: lang, limit: limit).compactMap(\.thumbnail).filter { seen.insert($0).inserted }
   }
 
-  /// True when the feed was fetched. A failure keeps the saved edition and the
-  /// pending notifications as they are.
+  /// True when the edition is current: fresh in the cache, or fetched now. A
+  /// failure keeps the saved edition and the pending notifications as they are.
+  /// The feed comes from `ContentClient`: a copy checked in the last two
+  /// minutes is used as is, an older one is revalidated with its ETag, and a
+  /// second caller while one is in flight awaits it instead of asking again.
   @MainActor
   @discardableResult
   public static func run(
-    api: APIClient = RefreshJob.defaultClient(),
-    snapshots: SnapshotStore = SnapshotStore(),
+    content: ContentClient = .live,
     notifier: NotifyScheduler = .shared,
     lang: Lang = RefreshJob.readerLang(),
-    session: URLSession = .shared
+    session: URLSession = .shared,
+    force: Bool = false
   ) async -> Bool {
     let feed: Feed
     do {
-      let (fresh, data) = try await api.feed(days: 3)
-      feed = fresh
-      do { try snapshots.save(data) } catch {
-        log.error("could not save the edition: \(error.localizedDescription, privacy: .public)")
+      let loaded: ContentFetch?
+      if force {
+        loaded = try await content.fetch(.feed)
+      } else {
+        loaded = try await content.load(.feed)
       }
+      guard let loaded else { return false }
+      feed = try await decodeFeed(loaded.data)
     } catch {
+      log.error("refresh failed: \(error.localizedDescription, privacy: .public)")
       return false
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
@@ -59,13 +66,19 @@ public enum RefreshJob {
   /// Reschedules from the saved edition, fetching one when there is none.
   @MainActor
   public static func reschedule(
-    snapshots: SnapshotStore = SnapshotStore(), notifier: NotifyScheduler = .shared, lang: Lang = RefreshJob.readerLang()
+    snapshots: SnapshotStore = SnapshotStore(), content: ContentClient = .live, notifier: NotifyScheduler = .shared,
+    lang: Lang = RefreshJob.readerLang()
   ) async {
     if let feed = snapshots.load() {
       await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
     } else {
-      await run(snapshots: snapshots, notifier: notifier, lang: lang)
+      await run(content: content, notifier: notifier, lang: lang)
     }
+  }
+
+  /// A 343 KB feed decodes in a few milliseconds; they are not the main actor's to spend.
+  nonisolated static func decodeFeed(_ data: Data) async throws -> Feed {
+    try APIClient.decode(Feed.self, from: data)
   }
 
   /// Four at a time, stopping when the task is cancelled (a background task has about 30 seconds).

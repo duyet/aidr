@@ -17,6 +17,21 @@ struct ArchiveMonthTests {
     #expect(month.days.first?.leadId == "abc")
   }
 
+  /// A month needs no per-day /api/story call: the lead's picture and tags are in it.
+  @Test func carriesTheLeadPictureAndTagsSoNoStoryFetchIsNeeded() throws {
+    let month = try JSONDecoder().decode(ArchiveMonth.self, from: Data(json.utf8))
+    let summaries = month.summaries(lang: .en)
+    #expect(summaries.map(\.leadImageUrl) == [nil, "https://x.test/a.jpg"])
+    #expect(summaries.map(\.tags) == [[], ["Hugging Face"]])
+  }
+
+  @Test func aBadDayIsDroppedNotTheMonth() throws {
+    let bad = #"{"month":"2026-11","days":[{"count":1},{"date":"2026-11-27","count":2,"title":"T","tags":["a",3]}]}"#
+    let month = try JSONDecoder().decode(ArchiveMonth.self, from: Data(bad.utf8))
+    #expect(month.days.map(\.date) == ["2026-11-27"])
+    #expect(month.days[0].tags == ["a"])
+  }
+
   @Test func vietnameseNeverFallsBackToTheEnglishHeadline() throws {
     let month = try JSONDecoder().decode(ArchiveMonth.self, from: Data(json.utf8))
     let vi = month.summaries(lang: .vi)

@@ -39,6 +39,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
   override func stopLoading() {}
 }
 
+typealias Reply = StubURLProtocol.Reply
+
 /// One fake origin per test (a unique host), recording every request it gets.
 final class StubServer: @unchecked Sendable {
   let base: URL

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// Launch paints from the last good feed, so a relaunch offline still shows
-/// the edition.
+/// the edition. SnapshotStore is a view of ContentCache's `.feed`.
 struct SnapshotStoreTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 
@@ -14,6 +14,7 @@ struct SnapshotStoreTests {
     try store.save(data)
     let loaded = try #require(SnapshotStore(directory: dir).load())
     #expect(loaded == (try Fixtures.feed()))
+    #expect(ContentCache(directory: dir).read(.feed)?.data == data, "one store, two views")
   }
 
   @Test func corruptSnapshotReadsAsEmpty() throws {
@@ -22,7 +23,7 @@ struct SnapshotStoreTests {
     #expect(store.load() == nil)
   }
 
-  @Test func defaultLocationIsApplicationSupport() {
-    #expect(SnapshotStore().fileURL.path(percentEncoded: false).contains("Application Support/AIDR/feed.json"))
+  @Test func defaultLocationIsTheContentCache() {
+    #expect(SnapshotStore().fileURL.path(percentEncoded: false).contains("Application Support/AIDR/content/v1/feed/feed"))
   }
 }

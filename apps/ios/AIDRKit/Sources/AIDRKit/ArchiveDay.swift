@@ -187,6 +187,9 @@ public struct ArchiveDaySummary: Equatable, Sendable, Identifiable {
   public var count: Int
   public var leadId: String?
   public var leadTitle: String?
+  /// The lead's own picture and its tags, when the month response carried them.
+  public var leadImageUrl: String?
+  public var tags: [String]
 
   public var id: String { date }
 
@@ -195,12 +198,19 @@ public struct ArchiveDaySummary: Equatable, Sendable, Identifiable {
     count = day.total
     leadId = day.lead?.storyId
     leadTitle = day.lead?.title
+    leadImageUrl = nil
+    tags = []
   }
 
-  public init(date: String, count: Int, leadId: String? = nil, leadTitle: String? = nil) {
+  public init(
+    date: String, count: Int, leadId: String? = nil, leadTitle: String? = nil, leadImageUrl: String? = nil,
+    tags: [String] = []
+  ) {
     self.date = date
     self.count = count
     self.leadId = leadId
     self.leadTitle = leadTitle
+    self.leadImageUrl = leadImageUrl
+    self.tags = tags
   }
 }

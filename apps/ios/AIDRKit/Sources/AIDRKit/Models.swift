@@ -197,22 +197,3 @@ public struct PublicEdition: Decodable, Sendable, Equatable {
   public var stories: [Item]
   public var updatedAt: Int64?
 }
-
-/// GET /api/week/:week
-public struct Week: Decodable, Sendable, Equatable {
-  public var week: String
-  public var issue: Int?
-  public var startDate: String
-  public var endDate: String
-  public var introEn: String?
-  public var introVi: String?
-  public var stories: [WeekStory]
-  public var provisional: Bool?
-}
-
-public struct WeekStory: Decodable, Sendable, Equatable {
-  public var rank: Int
-  public var itemId: String
-  public var textEn: String?
-  public var textVi: String?
-}
