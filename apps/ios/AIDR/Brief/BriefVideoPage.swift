@@ -27,7 +27,7 @@ struct BriefVideoPage: View {
   var body: some View {
     GeometryReader { page in
       ZStack {
-        backdrop
+        backdrop(in: page.size)
         stage(in: page.size)
         // A tap anywhere on a playing video toggles sound; swipes still page.
         // It sits out otherwise, so the buttons under it keep working.
@@ -57,14 +57,17 @@ struct BriefVideoPage: View {
 
   /// The poster, tiny and scaled up, under the video: the bars a narrower
   /// frame leaves are the video's own colors.
-  private var backdrop: some View {
+  private func backdrop(in page: CGSize) -> some View {
     BriefImage(urls: video.posterURLs, maxPixel: BriefImageCache.backdrop) { image in
       image.resizable().interpolation(.high).scaledToFill().opacity(0.7)
     } placeholder: {
       Color.clear
     }
     .overlay(Color.black.opacity(0.25))
-    .ignoresSafeArea()
+    // Fill-scaled art is wider than the page; without a fixed frame it would
+    // widen the whole stack.
+    .frame(width: page.width, height: page.height)
+    .clipped()
     .accessibilityHidden(true)
   }
 

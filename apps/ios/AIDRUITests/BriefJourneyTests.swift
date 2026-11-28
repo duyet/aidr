@@ -99,9 +99,8 @@ final class BriefJourneyTests: XCTestCase {
     let offline = launch(language: "en", locale: "en_US", env: ["AIDR_API_BASE": "http://127.0.0.1:9"])
     Thread.sleep(forTimeInterval: 3)
     capture(offline, "brief-cover-offline-en")
-    let note = XCTAttachment(string: "freshness label: \(element(offline, "brief-freshness").label)")
-    note.lifetime = .keepAlways
-    add(note)
+    XCTAssertTrue(
+      element(offline, "brief-freshness").firstMatch.label.hasPrefix("Offline"), "cover should say it is offline")
     assertEnd(offline)
     assertOlderDay(offline, language: "en")
     Thread.sleep(forTimeInterval: 1)
