@@ -207,8 +207,9 @@ final class InteractionTests: XCTestCase {
     XCTAssertGreaterThan(slider.normalizedSliderPosition, 0.9, "slider at the largest size")
     attachShot(app, "interaction-settings-dark-large")
 
+    // The Done button sits in the sheet's navigation bar; swiping down here would dismiss the sheet.
     let done = Driver.element(app, "settings-done")
-    for _ in 0..<10 where !(done.exists && done.isHittable) { app.swipeDown() }
+    XCTAssertTrue(done.waitForExistence(timeout: 10), "Done button")
     done.tap()
     XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today after Done")
     Thread.sleep(forTimeInterval: 2)
