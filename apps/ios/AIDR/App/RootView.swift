@@ -26,14 +26,14 @@ struct RootView: View {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper") {
         TodayView(store: today, lang: lang)
       }
+      Tab("AI;DR", systemImage: "text.line.first.and.arrowtriangle.forward") {
+        BriefTab(lang: lang)
+      }
       Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left") {
         WeeksTab(lang: lang)
       }
       Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar") {
         CalendarTab(lang: lang)
-      }
-      Tab("AI;DR", systemImage: "text.line.first.and.arrowtriangle.forward") {
-        BriefTab(lang: lang)
       }
     }
     .tabBarMinimizeBehavior(.onScrollDown)

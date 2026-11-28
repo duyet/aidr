@@ -100,7 +100,7 @@ The App Store listing, privacy answers and review notes are in
 The IPA is unsigned. Sideloadly signs it with your Apple ID on the way to the
 phone. A free Apple ID gives a 7-day profile; reinstall after that.
 
-1. Download `AIDR-unsigned-ipa` from the run page (or with the helper above) and unzip it to get `AIDR-unsigned.ipa`.
+1. Download the newest IPA: https://github.com/duyet/aidr/releases/download/ios-latest/AIDR-unsigned.ipa (every master build that compiles and passes its unit tests replaces it). Older builds are on each CI run page as the `AIDR-unsigned-ipa` artifact.
 2. Install Sideloadly from [sideloadly.io](https://sideloadly.io) on macOS or Windows (Windows also needs iTunes and iCloud from Apple's site, not the Microsoft Store).
 3. Connect the iPhone by cable, unlock it and tap Trust.
 4. On iOS 16 or later turn on Settings, Privacy & Security, Developer Mode, then restart the phone and confirm.

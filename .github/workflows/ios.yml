@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -49,6 +49,7 @@ jobs:
           xcrun simctl boot "$udid" || true
 
       - name: Unit tests
+        id: unit
         run: |
           set -o pipefail
           mkdir -p build
@@ -111,6 +112,21 @@ jobs:
           name: AIDR-unsigned-ipa
           path: apps/ios/build/AIDR-unsigned.ipa
           if-no-files-found: error
+
+      # One fixed download for Sideloadly: every master build that compiles and
+      # passes its unit tests replaces the IPA on the ios-latest prerelease.
+      - name: Publish to the ios-latest release
+        if: ${{ !cancelled() && github.ref == 'refs/heads/master' && steps.archive.outcome == 'success' && steps.unit.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Unsigned build of ${GITHUB_SHA::8} ($(date -u +%Y-%m-%dT%H:%MZ)). Install with Sideloadly; see apps/ios/README.md."
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release edit ios-latest --notes "$notes" --prerelease
+          else
+            gh release create ios-latest --title "AI;DR iOS (latest build)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload ios-latest build/AIDR-unsigned.ipa --clobber
 
       - uses: actions/upload-artifact@v7
         if: always()
