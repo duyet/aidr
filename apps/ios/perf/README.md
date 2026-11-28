@@ -26,13 +26,12 @@ Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 
 | Test in `AIDRUITests/PerformanceTests.swift` | Metric | What it measures |
 |---|---|---|
-| `testColdLaunch` | `XCTApplicationLaunchMetric(waitUntilResponsive:)` | process launch until the app answers, 5 launches, snapshot on disk |
+| `testColdLaunch` | `XCTApplicationLaunchMetric(waitUntilResponsive:)` | process launch until the first frame is presented and responsive, 5 launches |
 | `testTimeToFirstContentWarm` | `XCTClockMetric` | launch until digest row 1 exists, snapshot on disk, API reachable |
 | `testTimeToFirstContentWarmOffline` | `XCTClockMetric` | the same with the API unreachable, so only the snapshot paints |
-| `testScrollDeceleration`, `testScrollDragging` | `XCTOSSignpostMetric` scroll metrics | two fast swipes up and two down on Today |
-| `testScrollHitches` | `XCTHitchMetric` | frames that missed their deadline during the same swipes |
-| `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story |
-| `testJourneyMemory`, `testJourneyCPU`, `testJourneyDuration` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today |
+| `testScroll` | `XCTOSSignpostMetric` scroll deceleration and dragging | two fast swipes up and two down on Today, 5 iterations |
+| `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story, 5 iterations |
+| `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |
 | (build) | `build.ipa_bytes`, `build.app_binary_bytes` | size of the unsigned IPA and of the `AIDR` binary in the Release archive |
 | (build) | `tests.unit_*`, `tests.ui_*`, `tests.perf_*` | passed and failed counts and wall time of each test step |
 
@@ -53,6 +52,11 @@ median of the last 10 master records (or than the previous one while there are
 fewer than 3). That is a `::warning::`, never a failure. The live site and its
 API are part of the run, so network time moves the first-content numbers.
 
-A signpost metric that the simulator cannot emit produces no measurements; its
-test fails or reports nothing and the metric is left out of the record. The
-perf step runs with `continue-on-error`, so the IPA still publishes.
+## What the simulator does not report
+
+- `XCTHitchMetric` produces no measurements, so hitches are not measured.
+- CPU cycles and instructions retired read zero. `perf-metrics.py` drops them
+  and keeps CPU time.
+
+A metric with no measurements never reaches the record. The perf step runs with
+`continue-on-error`, so the IPA still publishes when a perf test fails.

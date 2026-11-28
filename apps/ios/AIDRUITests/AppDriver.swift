@@ -56,10 +56,15 @@ enum Driver {
 
   /// Taps a tab by its visible label. Tab buttons carry the SF Symbol name as
   /// identifier. After a scroll down, iOS 26 shrinks the tab bar to one pill
-  /// without its tab buttons; swiping down brings them back.
+  /// holding only the selected tab. A screen already at its top cannot scroll
+  /// up to bring it back, so tap the pill, as a reader does, and fall back to
+  /// swiping down.
   static func openTab(_ app: XCUIApplication, _ label: String) {
     let tab = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
-    for _ in 0..<3 where !tab.waitForExistence(timeout: 2) { app.swipeDown() }
+    for attempt in 0..<4 where !tab.waitForExistence(timeout: 2) {
+      let pill = app.tabBars.buttons.firstMatch
+      if attempt.isMultiple(of: 2), pill.exists { pill.tap() } else { app.swipeDown() }
+    }
     if tab.waitForExistence(timeout: 20) {
       tab.tap()
     } else {
@@ -71,6 +76,15 @@ enum Driver {
   static func back(_ app: XCUIApplication) {
     let button = app.navigationBars.buttons.element(boundBy: 0)
     if button.waitForExistence(timeout: 5) { button.tap() }
+  }
+
+  /// Drags the list up (or down) by about a quarter of the window from the left
+  /// margin, where no row starts a navigation.
+  static func nudge(_ app: XCUIApplication, down: Bool = false) {
+    let window = app.windows.firstMatch
+    let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: down ? 0.45 : 0.7))
+    let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: down ? 0.7 : 0.45))
+    start.press(forDuration: 0.05, thenDragTo: end)
   }
 
   /// Mean brightness of a screenshot, 0 (black) to 1 (white), by drawing it

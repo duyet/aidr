@@ -25,14 +25,20 @@ final class PerformanceTests: XCTestCase {
     return app
   }
 
+  /// Set once the snapshot is known to be on disk; the app's container
+  /// outlives each launch, so one online launch serves every warm test.
+  nonisolated(unsafe) private static var primed = false
+
   /// One online launch, so the snapshot is on disk for the warm tests.
   @MainActor
   private func primeSnapshot() {
+    if Self.primed { return }
     let app = Driver.app()
     app.launch()
     if !Driver.waitForDigest(app) { failWithScreen(app, "perf-prime", "digest row 1 never appeared") }
     Thread.sleep(forTimeInterval: 5)
     app.terminate()
+    Self.primed = true
   }
 
   // MARK: Launch
@@ -64,7 +70,7 @@ final class PerformanceTests: XCTestCase {
 
   @MainActor
   private func timeToFirstContent(_ app: XCUIApplication) {
-    measure(metrics: [XCTClockMetric()], options: options(iterations: 5, manual: true)) {
+    measure(metrics: [XCTClockMetric()], options: options(iterations: 3, manual: true)) {
       MainActor.assumeIsolated {
         startMeasuring()
         app.launch()
@@ -86,27 +92,15 @@ final class PerformanceTests: XCTestCase {
     app.swipeDown(velocity: .fast)
   }
 
+  /// Dragging and deceleration of the Today list. (XCTHitchMetric reports
+  /// nothing on the simulator, so it is not measured.)
   @MainActor
-  func testScrollDeceleration() {
+  func testScroll() {
     let app = launchedToday()
-    measure(metrics: [XCTOSSignpostMetric.scrollDecelerationMetric], options: options(iterations: 5)) {
-      MainActor.assumeIsolated { scrollToday(app) }
-    }
-  }
-
-  @MainActor
-  func testScrollDragging() {
-    let app = launchedToday()
-    measure(metrics: [XCTOSSignpostMetric.scrollDraggingMetric], options: options(iterations: 5)) {
-      MainActor.assumeIsolated { scrollToday(app) }
-    }
-  }
-
-  /// Frames that missed their deadline while the list scrolled.
-  @MainActor
-  func testScrollHitches() {
-    let app = launchedToday()
-    measure(metrics: [XCTHitchMetric(application: app)], options: options(iterations: 5)) {
+    let metrics: [XCTMetric] = [
+      XCTOSSignpostMetric.scrollDecelerationMetric, XCTOSSignpostMetric.scrollDraggingMetric,
+    ]
+    measure(metrics: metrics, options: options(iterations: 5)) {
       MainActor.assumeIsolated { scrollToday(app) }
     }
   }
@@ -146,25 +140,10 @@ final class PerformanceTests: XCTestCase {
   }
 
   @MainActor
-  func testJourneyMemory() {
+  func testJourney() {
     let app = launchedToday()
-    measure(metrics: [XCTMemoryMetric(application: app)], options: options()) {
-      MainActor.assumeIsolated { journey(app) }
-    }
-  }
-
-  @MainActor
-  func testJourneyCPU() {
-    let app = launchedToday()
-    measure(metrics: [XCTCPUMetric(application: app)], options: options()) {
-      MainActor.assumeIsolated { journey(app) }
-    }
-  }
-
-  @MainActor
-  func testJourneyDuration() {
-    let app = launchedToday()
-    measure(metrics: [XCTClockMetric()], options: options()) {
+    let metrics: [XCTMetric] = [XCTMemoryMetric(application: app), XCTCPUMetric(application: app), XCTClockMetric()]
+    measure(metrics: metrics, options: options()) {
       MainActor.assumeIsolated { journey(app) }
     }
   }

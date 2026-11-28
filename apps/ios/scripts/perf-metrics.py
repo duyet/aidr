@@ -56,8 +56,13 @@ def perf_metrics(path):
         test_name = re.sub(r"^test", "", test_name)
         ident = metric.get("identifier") or metric.get("displayName", "metric")
         ident = re.sub(r"^com\.apple\.dt\.", "", ident)
-        name = f"perf.{slug(test_name)}.{slug(ident)}"
+        ident = re.sub(r"^xctmetric_", "", slug(ident))
+        ident = re.sub(r"(cpu|memory)_oneni_aidr_app_", r"\1_", ident)
+        name = f"perf.{slug(test_name)}.{ident}"
         unit = metric.get("unitOfMeasurement") or metric.get("unit") or ""
+        # The simulator has no counters for CPU cycles and instructions: all zeros.
+        if unit in ("kC", "kI") and not any(values):
+            continue
         out[name] = {"value": round(statistics.median(values), 4), "unit": unit, "n": len(values)}
     return out
 
