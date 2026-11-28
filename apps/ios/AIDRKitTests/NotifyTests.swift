@@ -3,6 +3,7 @@ import Foundation
 import Testing
 import UIKit
 import UserNotifications
+import os
 
 @MainActor
 final class FakeCenter: NotificationCentering {
@@ -27,6 +28,22 @@ final class FakeCenter: NotificationCentering {
 
   func removePending(_ identifiers: [String]) {
     pending.removeAll { identifiers.contains($0.identifier) }
+  }
+}
+
+/// Holds callers until `open()`, so a test can change the world while one is mid-flight.
+actor Gate {
+  private var waiters: [CheckedContinuation<Void, Never>] = []
+  private(set) var arrived = 0
+
+  func wait() async {
+    arrived += 1
+    await withCheckedContinuation { waiters.append($0) }
+  }
+
+  func open() {
+    for waiter in waiters { waiter.resume() }
+    waiters = []
   }
 }
 
@@ -192,6 +209,99 @@ struct NotifyTests {
     #expect(max(image.size.width, image.size.height) <= 1024)
     #expect(jpeg.starts(with: [0xFF, 0xD8]), "a JPEG, whatever the source format")
     #expect(throws: NotifyError.undecodableImage) { try NotifyScheduler.jpegData(from: Data("x".utf8)) }
+  }
+
+  // MARK: Races, staleness, timing
+
+  @Test func turningTheSwitchOffDuringARefreshSticks() async throws {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    defaults.set(true, forKey: SettingsKey.notifyEnabled)
+    let gate = Gate()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults) { _ in
+      await gate.wait()
+      return Self.png()
+    }
+    let feed = try Fixtures.feed()
+    let refresh = Task { await sut.rescheduleIfEnabled(feed: feed, lang: .en) }
+    while await gate.arrived == 0 { await Task.yield() }
+    defaults.set(false, forKey: SettingsKey.notifyEnabled)
+    sut.cancelDaily()
+    await gate.open()
+    await refresh.value
+    #expect(center.pending.isEmpty, "the refresh finished after the reader turned the switch off")
+  }
+
+  @Test func theSwitchReadAfterTheDownloadStopsARefreshThatNeverSawCancel() async throws {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    defaults.set(true, forKey: SettingsKey.notifyEnabled)
+    let gate = Gate()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults) { _ in
+      await gate.wait()
+      return Self.png()
+    }
+    let feed = try Fixtures.feed()
+    let refresh = Task { await sut.rescheduleIfEnabled(feed: feed, lang: .en) }
+    while await gate.arrived == 0 { await Task.yield() }
+    defaults.set(false, forKey: SettingsKey.notifyEnabled)
+    await gate.open()
+    await refresh.value
+    #expect(center.pending.isEmpty)
+  }
+
+  @Test func aNewScheduleReplacesOneStillDownloading() async throws {
+    let feed = try Fixtures.feed()
+    let gate = Gate()
+    let calls = OSAllocatedUnfairLock(initialState: 0)
+    let center = FakeCenter()
+    let sut = scheduler(center) { _ in
+      let n = calls.withLock { (count: inout Int) -> Int in
+        count += 1
+        return count
+      }
+      if n == 1 { await gate.wait() }
+      return Self.png()
+    }
+    let first = Task { _ = await sut.scheduleDaily(feed: feed, lang: .vi, minutes: 7 * 60) }
+    while await gate.arrived == 0 { await Task.yield() }
+    await sut.scheduleDaily(feed: feed, lang: .vi, minutes: 9 * 60)
+    await gate.open()
+    await first.value  // the older run finishes last and must not win
+    #expect(center.pending.count == 4)
+    let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
+    let hour = try day(head).hour
+    #expect(hour == 9)
+  }
+
+  @Test func anEditionOlderThanTheFireDayIsNotPassedOffAsTheMorningNews() async throws {
+    let feed = try Fixtures.feed()  // edition 2026-11-28
+    let december = Self.calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 6))!
+    let center = FakeCenter()
+    await scheduler(center, now: december).scheduleDaily(feed: feed, lang: .en, minutes: 7 * 60)
+    let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
+    #expect(head.content.body == "Today's AI;DR is ready.", "a three-day-old headline is not the news")
+    #expect(head.content.attachments.isEmpty)
+
+    #expect(NotifyContent.isCurrent(editionDate: "2026-11-28", fire: Self.date(7), timeZone: Self.calendar.timeZone))
+    let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: Self.date(7))!
+    #expect(NotifyContent.isCurrent(editionDate: "2026-11-28", fire: tomorrow, timeZone: Self.calendar.timeZone))
+    let dayAfter = Self.calendar.date(byAdding: .day, value: 2, to: Self.date(7))!
+    #expect(!NotifyContent.isCurrent(editionDate: "2026-11-28", fire: dayAfter, timeZone: Self.calendar.timeZone))
+  }
+
+  @Test func backgroundRefreshIsAskedForShortlyBeforeTheNotification() {
+    let cal = Self.calendar
+    // 22:00, notification at 07:00: iOS may start at 06:30 tomorrow.
+    let evening = NotifyPrefs.earliestRefresh(now: Self.date(22), enabled: true, minutes: 7 * 60, calendar: cal)
+    let morning = cal.date(byAdding: .day, value: 1, to: Self.date(6, 30))!
+    #expect(evening == morning)
+    // Already inside the half hour: no sooner than 15 minutes from now.
+    let late = NotifyPrefs.earliestRefresh(now: Self.date(6, 50), enabled: true, minutes: 7 * 60, calendar: cal)
+    #expect(late == Self.date(6, 50).addingTimeInterval(15 * 60))
+    // Switch off: only keep the saved edition warm.
+    let off = NotifyPrefs.earliestRefresh(now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal)
+    #expect(off == Self.date(23))
   }
 
   // MARK: Permission and the switch

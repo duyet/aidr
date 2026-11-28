@@ -1,5 +1,6 @@
 import Foundation
-import UIKit
+import ImageIO
+import UniformTypeIdentifiers
 import UserNotifications
 import os
 
@@ -111,18 +112,54 @@ public final class NotifyScheduler {
     }
   }
 
-  public func cancelDaily() { center.removePending(Self.dailyIDs) }
+  /// Bumped by every schedule and every cancel. A run that finds it changed
+  /// while it was downloading images has been replaced or cancelled and drops
+  /// its requests instead of writing them over the newer state.
+  private var generation = 0
+  /// The generation of the last cancel: a run at or below it started before the reader turned the notification off.
+  private var cancelledGeneration = 0
+
+  public func cancelDaily() {
+    generation += 1
+    cancelledGeneration = generation
+    center.removePending(Self.dailyIDs)
+  }
 
   // MARK: Scheduling
 
-  /// Replaces the pending daily requests. Returns what was added.
+  /// Replaces the pending daily requests. Returns what was added. One run at a
+  /// time: a new call supersedes the one in flight (it finds its token stale
+  /// and writes nothing), so an older edition cannot finish last and win.
+  /// A cancelled caller (a background task that expired) writes nothing either.
   @discardableResult
   public func scheduleDaily(feed: Feed?, lang: Lang, minutes: Int) async -> [UNNotificationRequest] {
+    await run(feed: feed, lang: lang, minutes: minutes, requireEnabled: false)
+  }
+
+  /// Reschedules when the reader turned the daily notification on and the system allows it.
+  /// The switch is read again after the images download, so turning it off
+  /// while a refresh is mid-flight sticks.
+  public func rescheduleIfEnabled(feed: Feed?, lang: Lang) async {
+    guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
+    await run(feed: feed, lang: lang, minutes: NotifyPrefs.minutes(defaults), requireEnabled: true)
+  }
+
+  private func run(feed: Feed?, lang: Lang, minutes: Int, requireEnabled: Bool) async -> [UNNotificationRequest] {
+    generation += 1
+    let token = generation
+    return await perform(feed: feed, lang: lang, minutes: minutes, requireEnabled: requireEnabled, token: token)
+  }
+
+  private func perform(
+    feed: Feed?, lang: Lang, minutes: Int, requireEnabled: Bool, token: Int
+  ) async -> [UNNotificationRequest] {
     let fires = fireDates(minutes: minutes, count: Self.dailyIDs.count)
     var requests: [UNNotificationRequest] = []
     for (index, fire) in fires.enumerated() {
       let content: NotifyContent
-      if index == 0, let edition = feed.flatMap({ NotifyContent.edition($0, lang: lang) }) {
+      if index == 0, let feed, let edition = NotifyContent.edition(feed, lang: lang),
+        NotifyContent.isCurrent(editionDate: feed.tldr?.date ?? "", fire: fire, timeZone: calendar.timeZone)
+      {
         content = edition
       } else {
         content = .generic(for: fire, lang: lang, timeZone: calendar.timeZone)
@@ -135,9 +172,13 @@ public final class NotifyScheduler {
         UNNotificationRequest(
           identifier: Self.dailyIDs[index], content: await makeContent(content), trigger: trigger))
     }
+    // Nothing below may be replaced by a later caller before it is checked:
+    // an image download is the long part, and it is over.
+    guard token == generation, !Task.isCancelled, !requireEnabled || NotifyPrefs.enabled(defaults) else { return [] }
     center.removePending(Self.dailyIDs)
     var added: [UNNotificationRequest] = []
     for request in requests {
+      guard token == generation, !Task.isCancelled else { break }
       do {
         try await center.add(request)
         added.append(request)
@@ -145,13 +186,9 @@ public final class NotifyScheduler {
         Self.log.error("could not schedule \(request.identifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
       }
     }
+    // The reader turned the notification off while the last add was in flight.
+    if token <= cancelledGeneration { center.removePending(Self.dailyIDs) }
     return added
-  }
-
-  /// Reschedules when the reader turned the daily notification on and the system allows it.
-  public func rescheduleIfEnabled(feed: Feed?, lang: Lang) async {
-    guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
-    await scheduleDaily(feed: feed, lang: lang, minutes: NotifyPrefs.minutes(defaults))
   }
 
   /// "Send a test now": the same content, in two seconds. False when nothing was scheduled.
@@ -200,7 +237,8 @@ public final class NotifyScheduler {
     for url in urls {
       do {
         let data = try await fetchImage(url)
-        return [try Self.makeAttachment(from: data)]
+        let attachment = try await Self.makeAttachment(from: data)
+        return [attachment]
       } catch {
         Self.log.error("no banner image from \(url.host() ?? "?", privacy: .public): \(error.localizedDescription, privacy: .public)")
       }
@@ -209,25 +247,43 @@ public final class NotifyScheduler {
   }
 
   /// JPEG bytes no wider than `maxSide`. Publisher images are often WebP, which a
-  /// notification attachment rejects, and can be several MB.
-  public static func jpegData(from data: Data, maxSide: CGFloat = 1024) throws -> Data {
-    guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else {
+  /// notification attachment rejects, and can be several MB. ImageIO decodes
+  /// straight to the target size, so the full bitmap is never built; it is
+  /// nonisolated so the work stays off the main actor.
+  nonisolated public static func jpegData(from data: Data, maxSide: CGFloat = 1024) throws -> Data {
+    let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+    guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else {
       throw NotifyError.undecodableImage
     }
-    let scale = min(1, maxSide / max(image.size.width, image.size.height))
-    let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    format.opaque = true
-    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) { context in
-      UIColor.white.setFill()
-      context.fill(CGRect(origin: .zero, size: size))
-      image.draw(in: CGRect(origin: .zero, size: size))
+    // Never enlarge: the thumbnail size is a cap, not a target.
+    let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    let width = (properties?[kCGImagePropertyPixelWidth] as? NSNumber).map { CGFloat($0.doubleValue) } ?? maxSide
+    let height = (properties?[kCGImagePropertyPixelHeight] as? NSNumber).map { CGFloat($0.doubleValue) } ?? maxSide
+    let thumbnailOptions: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceThumbnailMaxPixelSize: min(maxSide, max(width, height, 1)),
+    ]
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary),
+      image.width > 0, image.height > 0
+    else { throw NotifyError.undecodableImage }
+    let output = NSMutableData()
+    guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
+      throw NotifyError.undecodableImage
     }
+    let encodeOptions: [CFString: Any] = [
+      kCGImageDestinationLossyCompressionQuality: 0.8,
+      kCGImageDestinationBackgroundColor: CGColor(gray: 1, alpha: 1),
+    ]
+    CGImageDestinationAddImage(destination, image, encodeOptions as CFDictionary)
+    guard CGImageDestinationFinalize(destination) else { throw NotifyError.undecodableImage }
+    return output as Data
   }
 
   /// A uniquely named temp file: the system moves it when the request is added.
-  static func makeAttachment(from data: Data) throws -> UNNotificationAttachment {
+  /// Async and nonisolated: decoding and writing run off the main actor.
+  nonisolated static func makeAttachment(from data: Data) async throws -> UNNotificationAttachment {
     let jpeg = try jpegData(from: data)
     let directory = FileManager.default.temporaryDirectory.appending(path: "aidr-notify", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

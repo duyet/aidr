@@ -24,6 +24,21 @@ public enum NotifyPrefs {
     defaults.bool(forKey: SettingsKey.notifyEnabled)
   }
 
+  /// The earliest start to ask iOS for the next background refresh. With the
+  /// notification on it is 30 minutes before the next fire, so the headline is
+  /// that morning's edition, but never sooner than 15 minutes from now. With it
+  /// off the refresh only keeps the saved edition warm, hourly.
+  public static func earliestRefresh(
+    now: Date, enabled: Bool, minutes: Int, calendar: Calendar = .current
+  ) -> Date {
+    let hourly = now.addingTimeInterval(60 * 60)
+    guard enabled else { return hourly }
+    let clamped = clamp(minutes)
+    let time = DateComponents(hour: clamped / 60, minute: clamped % 60, second: 0)
+    guard let fire = calendar.nextDate(after: now, matching: time, matchingPolicy: .nextTime) else { return hourly }
+    return max(now.addingTimeInterval(15 * 60), fire.addingTimeInterval(-30 * 60))
+  }
+
   public static func minutes(_ defaults: UserDefaults = .standard) -> Int {
     guard let stored = defaults.object(forKey: SettingsKey.notifyMinutes) as? Int else { return defaultMinutes }
     return clamp(stored)

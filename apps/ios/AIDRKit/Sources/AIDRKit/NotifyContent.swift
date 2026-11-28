@@ -34,6 +34,19 @@ public struct NotifyContent: Equatable, Sendable {
       imageURLs: images)
   }
 
+  /// True when an edition dated `editionDate` may head the notification that
+  /// fires at `fire`: the fire day's edition or the day before's, which the
+  /// title labels with its own date. Older than that and a reader who never
+  /// opens the app would be told old news, so the generic request goes out.
+  public static func isCurrent(editionDate: String, fire: Date, timeZone: TimeZone) -> Bool {
+    let day = DateFormatter()
+    day.timeZone = timeZone
+    day.dateFormat = "yyyy-MM-dd"
+    day.locale = Locale(identifier: "en_US_POSIX")
+    guard let floor = ArchiveCalendar.addDays(day.string(from: fire), -1) else { return false }
+    return editionDate >= floor
+  }
+
   /// A fallback for a day the app has no edition for yet. It claims no news.
   public static func generic(for date: Date, lang: Lang, timeZone: TimeZone) -> NotifyContent {
     let day = DateFormatter()
