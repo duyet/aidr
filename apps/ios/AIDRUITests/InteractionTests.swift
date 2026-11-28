@@ -210,9 +210,11 @@ final class InteractionTests: XCTestCase {
       }
     }
     guard found else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
-    // The form builds rows lazily, so the slider can leave the tree once the
-    // sheet re-renders: adjust it once and judge the result on Today.
-    slider.adjust(toNormalizedSliderPosition: 1.0)
+    // Drag the thumb to the right end, as a reader does: adjust(toNormalizedSliderPosition:)
+    // lands on an arbitrary step of this stepped slider.
+    let startPosition = slider.normalizedSliderPosition
+    let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: startPosition, dy: 0.5))
+    thumb.press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.1, dy: 0.5)))
     Thread.sleep(forTimeInterval: 1.5)
     attachShot(app, "interaction-settings-dark-large")
 
