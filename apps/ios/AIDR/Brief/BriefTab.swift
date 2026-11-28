@@ -3,7 +3,19 @@ import SwiftUI
 
 /// The AI;DR tab: today's digest as a swipeable brief, then older days, one
 /// after another, for as long as the reader keeps going.
+///
+/// The store and the timeline are built for one language, so a change of
+/// language in Settings gives the tab a new identity: it starts over from the
+/// saved edition in the new language instead of keeping the old headlines.
 struct BriefTab: View {
+  let lang: Lang
+
+  var body: some View {
+    BriefTabContent(lang: lang).id(lang)
+  }
+}
+
+private struct BriefTabContent: View {
   let lang: Lang
   @State private var store: BriefStore
   @State private var timeline: BriefTimeline

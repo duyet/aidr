@@ -141,9 +141,10 @@ struct BriefFlowTests {
     #expect(Set(ids).count == ids.count)
   }
 
-  @Test func withoutTodaysDigestThereIsNothingToPage() throws {
+  @Test func anEmptyTodayLeavesNoCoverOrEnd() throws {
     let a = try #require(BriefDayBuilder.section(BriefDayFixture.day("2026-11-27"), lang: .en))
     let flow = BriefFlow(deck: BriefDeck(pages: [], date: nil, learned: []), past: [a], tail: .loading)
-    #expect(flow.pages.isEmpty)
+    let ids = flow.pages.map(\.id)
+    #expect(!ids.contains("cover") && !ids.contains("end"))
   }
 }

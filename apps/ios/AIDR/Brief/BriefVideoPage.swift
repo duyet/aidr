@@ -84,6 +84,9 @@ struct BriefVideoPage: View {
     }
     .frame(width: size.width, height: size.height)
     .clipped()
+    // The frame may be wider than the page (a capped crop). The page, not the
+    // frame, is what the rest of the stack lays out against.
+    .frame(width: page.width, height: page.height)
     .accessibilityHidden(true)
   }
 
@@ -112,6 +115,9 @@ struct BriefVideoPage: View {
         Text(lang == .vi ? "Không phát được ở đây" : "Can’t play here")
           .font(.inter(15, .medium, relativeTo: .subheadline))
           .foregroundStyle(.white)
+          .padding(.horizontal, 14)
+          .padding(.vertical, 8)
+          .background(.black.opacity(0.55), in: Capsule())
         watchButton(prominent: true)
       }
     case .idle where !mounted && !autoplays:
