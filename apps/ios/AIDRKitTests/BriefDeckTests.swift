@@ -57,7 +57,7 @@ struct BriefDeckTests {
     let long = String(repeating: "word ", count: 40)
     let cut = BriefDeck.teaser(long) ?? ""
     #expect(cut.hasSuffix("word…"))
-    #expect(cut.count <= 91)
+    #expect(cut.count <= 151)
   }
 
   @Test func shareLinkIsTheDayPageInTheReadersLanguage() {

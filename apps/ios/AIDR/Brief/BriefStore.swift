@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// Today's brief: the cached edition paints at once, then the feed and the
-/// day video refresh. The streak lives here so a page can finish it.
+/// day video refresh. The days read live here so a page can finish one.
 @MainActor
 @Observable
 final class BriefStore {
@@ -12,26 +12,26 @@ final class BriefStore {
   private(set) var isRefreshing = false
   /// Set when the last refresh failed; the brief keeps the cached feed.
   private(set) var refreshFailed = false
-  private(set) var streak: BriefStreak
+  private(set) var readDays: BriefReadDays
 
   let lang: Lang
   private let api: APIClient
   private let snapshots: SnapshotStore
-  private let streakStore: BriefStreakStore
+  private let readDaysStore: BriefReadDaysStore
   private let environment: [String: String]
 
   init(
     lang: Lang, api: APIClient = BriefStore.client(), snapshots: SnapshotStore = SnapshotStore(),
-    streakStore: BriefStreakStore = BriefStreakStore(),
+    readDaysStore: BriefReadDaysStore = BriefReadDaysStore(),
     environment: [String: String] = ProcessInfo.processInfo.environment
   ) {
     self.lang = lang
     self.api = api
     self.snapshots = snapshots
-    self.streakStore = streakStore
+    self.readDaysStore = readDaysStore
     self.environment = environment
     feed = snapshots.load()
-    streak = streakStore.load()
+    readDays = readDaysStore.load()
   }
 
   /// AIDR_API_BASE points the app at another origin, as in TodayStore.
@@ -47,11 +47,16 @@ final class BriefStore {
   /// test needs a day that has one; the page then names that day).
   var deck: BriefDeck {
     guard let feed else { return BriefDeck(pages: [], date: nil, learned: []) }
-    return BriefDeck.build(
-      feed: feed, lang: lang, video: video, withImages: environment["AIDR_BRIEF_NO_IMAGES"] != "1")
+    return BriefDeck.build(feed: feed, lang: lang, video: video, withImages: withImages)
   }
 
-  var streakCount: Int { streak.current(today: BriefStreak.key(for: .now)) }
+  var withImages: Bool { Self.imagesEnabled(environment) }
+
+  nonisolated static func imagesEnabled(
+    _ environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> Bool {
+    environment["AIDR_BRIEF_NO_IMAGES"] != "1"
+  }
 
   func refresh() async {
     guard !isRefreshing else { return }
@@ -83,7 +88,7 @@ final class BriefStore {
 
   /// The end page appeared: today counts as read.
   func finish(now: Date = .now) {
-    streak.recordFinished(on: BriefStreak.key(for: now))
-    streakStore.save(streak)
+    readDays.recordFinished(on: BriefReadDays.key(for: now))
+    readDaysStore.save(readDays)
   }
 }

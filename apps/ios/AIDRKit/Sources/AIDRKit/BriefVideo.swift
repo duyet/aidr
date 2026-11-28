@@ -26,6 +26,13 @@ public struct BriefVideo: Equatable, Sendable {
   /// A frame that exists for every upload (480x360, bars baked in; fill crops them).
   public var posterURL: URL { URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg")! }
 
+  /// A Short's own 1080x1920 frame, for the full-screen page. Not every upload
+  /// has one, so the page falls back to `posterURL`.
+  public var verticalPosterURL: URL { URL(string: "https://i.ytimg.com/vi/\(id)/oar2.jpg")! }
+
+  /// The posters to try, best first.
+  public var posterURLs: [URL] { isShort ? [verticalPosterURL, posterURL] : [posterURL] }
+
   /// The same rule as isYoutubeId in apps/web/src/lib/day-video.ts.
   public static func isYoutubeId(_ value: String) -> Bool {
     value.count == 11 && value.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }

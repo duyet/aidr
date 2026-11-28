@@ -13,6 +13,8 @@ public struct BriefCover: Equatable, Sendable {
 }
 
 public struct BriefStory: Equatable, Sendable, Identifiable {
+  /// The edition date for a page of an older day. Nil on today's deck.
+  public var day: String?
   public var row: DigestRow
   /// 1-based.
   public var position: Int
@@ -23,18 +25,33 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var id: Int { position }
 }
 
+/// What the last page of the endless list says while older days load.
+public enum BriefTail: Equatable, Sendable {
+  case loading
+  /// The next day could not be loaded. The reader can retry.
+  case failed
+  /// The archive has nothing older.
+  case start
+}
+
 public enum BriefPage: Equatable, Sendable, Identifiable {
   case cover(BriefCover)
   case video(BriefVideo)
   case story(BriefStory)
   case end
+  /// The page that opens an older day.
+  case day(BriefDayHeader)
+  case tail(BriefTail)
 
+  /// Unique across every day in the list: scroll positions are page ids.
   public var id: String {
     switch self {
     case .cover: "cover"
-    case .video: "video"
-    case .story(let story): "story-\(story.position)"
+    case .video(let video): video.date.isEmpty ? "video" : "video-\(video.date)"
+    case .story(let story): story.day.map { "story-\($0)-\(story.position)" } ?? "story-\(story.position)"
     case .end: "end"
+    case .day(let header): "day-\(header.date)"
+    case .tail: "tail"
     }
   }
 }
@@ -72,7 +89,8 @@ public struct BriefDeck: Equatable, Sendable {
       pages.append(
         .story(
           BriefStory(
-            row: row, position: row.rank, total: rows.count, imageURL: withImages ? row.thumbnail : nil)))
+            day: nil, row: row, position: row.rank, total: rows.count,
+            imageURL: withImages ? row.thumbnail : nil)))
     }
     pages.append(.end)
     return BriefDeck(pages: pages, date: tldr.date, learned: feed.learnedKeywords)
@@ -85,7 +103,7 @@ public struct BriefDeck: Equatable, Sendable {
   }
 
   /// The first sentence, cut at a word when it runs past `maxLength`.
-  public static func teaser(_ text: String, maxLength: Int = 90) -> String? {
+  public static func teaser(_ text: String, maxLength: Int = 150) -> String? {
     let flat = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !flat.isEmpty else { return nil }
     var sentence = flat

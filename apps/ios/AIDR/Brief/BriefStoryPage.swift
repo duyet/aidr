@@ -126,52 +126,44 @@ struct BriefTrailingIconLabelStyle: LabelStyle {
 /// are text screenshots, so it is never cropped into giant letters.
 struct BriefImageCard: View {
   let url: URL
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    AsyncImage(url: url, transaction: Transaction(animation: reduceMotion ? nil : .easeIn(duration: 0.3))) { phase in
-      if let image = phase.image {
-        image.resizable().scaledToFit()
-          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-          .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-              .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
-          }
-          .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
-      } else {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .fill(.white.opacity(0.08))
-          .aspectRatio(16.0 / 9.0, contentMode: .fit)
-      }
+    BriefImage(urls: [url], maxPixel: BriefImageCache.card) { image in
+      image.resizable().scaledToFit()
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+          RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+        }
+        .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
+    } placeholder: {
+      RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .fill(.white.opacity(0.08))
+        .aspectRatio(16.0 / 9.0, contentMode: .fit)
     }
-    .frame(maxWidth: .infinity, maxHeight: 220)
+    .frame(maxWidth: .infinity, maxHeight: 240)
     .accessibilityHidden(true)
   }
 }
 
-/// A heavily blurred, darkened copy of the story image (no letter stays
-/// legible), or a gradient in the topic's color when there is no image.
+/// A 48 pixel copy of the story image scaled up under a dark wash (no letter
+/// stays legible), or a gradient in the topic's color when there is no image.
 struct BriefBackdrop: View {
   let url: URL?
   let tint: TopicColor?
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     GeometryReader { geo in
       ZStack(alignment: .top) {
         gradient
         if let url {
-          AsyncImage(url: url, transaction: Transaction(animation: reduceMotion ? nil : .easeIn(duration: 0.3))) {
-            phase in
-            if let image = phase.image {
-              image.resizable().scaledToFill()
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-                .blur(radius: 70, opaque: true)
-                .opacity(0.5)
-            } else {
-              Color.clear
-            }
+          BriefImage(urls: [url], maxPixel: BriefImageCache.backdrop) { image in
+            image.resizable().interpolation(.high).scaledToFill()
+              .frame(width: geo.size.width, height: geo.size.height)
+              .clipped()
+              .opacity(0.6)
+          } placeholder: {
+            Color.clear
           }
         }
         LinearGradient(

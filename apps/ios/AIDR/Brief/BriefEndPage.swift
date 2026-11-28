@@ -1,16 +1,22 @@
 import AIDRKit
 import SwiftUI
 
-/// The last page: you are caught up, how many days in a row, and Share.
+/// The last page of today's brief: you are caught up, when it was last
+/// checked, how many of the last 7 days you read, and Share. Older days wait
+/// below it.
 struct BriefEndPage: View {
   let date: String?
   let lang: Lang
-  let streak: BriefStreak
+  let readDays: BriefReadDays
+  let offline: Bool
+  let updatedAt: Date?
+  /// Older days follow this page.
+  let hasEarlier: Bool
   let insets: EdgeInsets
   let onRestart: () -> Void
 
   var body: some View {
-    let today = BriefStreak.key(for: .now)
+    let today = BriefReadDays.key(for: .now)
     VStack(alignment: .leading, spacing: 0) {
       Spacer(minLength: Spacing.xl)
       Image(systemName: "checkmark")
@@ -30,7 +36,8 @@ struct BriefEndPage: View {
         .font(.inter(16, relativeTo: .body))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.top, Spacing.sm)
-      streakCard(today: today)
+      freshness
+      readDaysRow(today: today)
         .padding(.top, Spacing.xl)
       Spacer(minLength: Spacing.xl)
       HStack(spacing: Spacing.md) {
@@ -53,6 +60,15 @@ struct BriefEndPage: View {
         .buttonStyle(.glass)
         .controlSize(.large)
       }
+      if hasEarlier {
+        HStack(spacing: Spacing.sm) {
+          Image(systemName: "chevron.up")
+          Text(lang == .vi ? "Vuốt lên để xem các ngày trước" : "Swipe up for earlier days")
+        }
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .foregroundStyle(Palette.mutedForeground)
+        .padding(.top, Spacing.lg)
+      }
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
@@ -63,36 +79,39 @@ struct BriefEndPage: View {
     .accessibilityIdentifier("brief-end")
   }
 
-  private func streakCard(today: String) -> some View {
-    let count = max(streak.current(today: today), 1)
-    return VStack(alignment: .leading, spacing: Spacing.lg) {
-      HStack(alignment: .center, spacing: Spacing.md) {
-        Image(systemName: "flame.fill")
-          .font(.system(size: 34))
-          .foregroundStyle(Color(hex: "#f59e0b"))
-          .accessibilityHidden(true)
-        Text("\(count)")
-          .font(.inter(56, .semibold, relativeTo: .largeTitle))
-          .tracking(-2)
-          .monospacedDigit()
-          .foregroundStyle(Palette.foreground)
-          .accessibilityIdentifier("brief-streak-count")
-        VStack(alignment: .leading, spacing: 2) {
-          Text(lang == .vi ? "ngày liên tiếp" : "day streak")
-            .font(.inter(16, .semibold, relativeTo: .body))
-            .foregroundStyle(Palette.foreground)
-          Text(lang == .vi ? "đọc hết bản tin" : "finishing the brief")
-            .font(.inter(13, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
-        }
+  /// Updated 3m ago, or when the saved copy is from.
+  @ViewBuilder private var freshness: some View {
+    TimelineView(.everyMinute) { context in
+      if let text = BriefFreshness.label(
+        updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
+      {
+        Label(text, systemImage: offline ? "wifi.slash" : "clock")
+          .font(.inter(12.5, .medium, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+          .padding(.top, Spacing.sm)
       }
+    }
+  }
+
+  /// "Read 3 of the last 7 days" with a dot for each day. Today counts: the
+  /// reader is on its end page. A day not read is an empty dot, nothing more.
+  private func readDaysRow(today: String) -> some View {
+    var counted = readDays
+    counted.recordFinished(on: today)
+    let count = counted.count(endingOn: today)
+    let title =
+      lang == .vi ? "Đã đọc \(count) trong 7 ngày gần đây" : "Read \(count) of the last 7 days"
+    return VStack(alignment: .leading, spacing: Spacing.md) {
+      Text(title)
+        .font(.inter(15, .medium, relativeTo: .subheadline))
+        .foregroundStyle(Palette.foreground)
       HStack(spacing: 0) {
-        ForEach(streak.week(endingOn: today), id: \.key) { day in
+        ForEach(counted.week(endingOn: today), id: \.key) { day in
           VStack(spacing: Spacing.sm) {
             Circle()
-              .fill(day.done || day.key == today ? Palette.signal : Palette.muted)
-              .overlay { Circle().stroke(Palette.border, lineWidth: 0.5) }
-              .frame(width: 26, height: 26)
+              .fill(day.done ? Palette.signal : Color.clear)
+              .overlay { Circle().stroke(day.done ? Palette.signal : Palette.border, lineWidth: 1) }
+              .frame(width: 14, height: 14)
             Text(weekdayLabel(day.weekday))
               .font(.mono(11, weight: day.key == today ? .semibold : .regular))
               .foregroundStyle(day.key == today ? Palette.foreground : Palette.mutedForeground)
@@ -102,9 +121,9 @@ struct BriefEndPage: View {
       }
       .accessibilityHidden(true)
     }
-    .padding(Spacing.lg)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.muted, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(title)
+    .accessibilityIdentifier("brief-read-days")
   }
 
   private func weekdayLabel(_ weekday: Int) -> String {

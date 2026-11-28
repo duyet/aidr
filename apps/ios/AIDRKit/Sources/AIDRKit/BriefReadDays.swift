@@ -1,9 +1,11 @@
 import Foundation
 
-/// Days in a row the brief was read to the end. Days are local calendar dates
+/// The days the brief was read to the end, shown on the end page as "Read 3
+/// of the last 7 days". There is no run to protect: a missed day costs
+/// nothing and nothing says so. Days are local calendar dates
 /// written "yyyy-MM-dd"; the arithmetic never leaves that label, so a time
 /// zone change cannot split or merge two days.
-public struct BriefStreak: Equatable, Sendable {
+public struct BriefReadDays: Equatable, Sendable {
   public struct Day: Equatable, Sendable {
     public var key: String
     /// 1 is Sunday, like Calendar.
@@ -44,16 +46,9 @@ public struct BriefStreak: Equatable, Sendable {
     days.insert(key)
   }
 
-  /// The run of finished days ending today, or ending yesterday while today
-  /// is still unread. A gap of one whole day resets it to 0.
-  public func current(today: String) -> Int {
-    var cursor: String? = days.contains(today) ? today : Self.shifted(today, by: -1)
-    var count = 0
-    while let key = cursor, days.contains(key) {
-      count += 1
-      cursor = Self.shifted(key, by: -1)
-    }
-    return count
+  /// How many of the last 7 days, ending today, were read to the end.
+  public func count(endingOn today: String) -> Int {
+    week(endingOn: today).filter(\.done).count
   }
 
   /// The last 7 days, oldest first, ending today.
@@ -65,8 +60,8 @@ public struct BriefStreak: Equatable, Sendable {
   }
 }
 
-/// The streak on disk, in UserDefaults.
-public struct BriefStreakStore {
+/// The days read, on disk, in UserDefaults.
+public struct BriefReadDaysStore {
   public static let defaultsKey = "brief.finishedDays"
   static let keep = 120
 
@@ -76,11 +71,11 @@ public struct BriefStreakStore {
     self.defaults = defaults
   }
 
-  public func load() -> BriefStreak {
-    BriefStreak(days: Set(defaults.stringArray(forKey: Self.defaultsKey) ?? []))
+  public func load() -> BriefReadDays {
+    BriefReadDays(days: Set(defaults.stringArray(forKey: Self.defaultsKey) ?? []))
   }
 
-  public func save(_ streak: BriefStreak) {
-    defaults.set(Array(streak.days.sorted().suffix(Self.keep)), forKey: Self.defaultsKey)
+  public func save(_ days: BriefReadDays) {
+    defaults.set(Array(days.days.sorted().suffix(Self.keep)), forKey: Self.defaultsKey)
   }
 }

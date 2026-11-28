@@ -54,7 +54,7 @@ struct BriefCoverPage: View {
         Text(teaser)
           .font(.headline(22, .medium, relativeTo: .title3))
           .lineSpacing(3)
-          .lineLimit(3)
+          .lineLimit(4)
           .minimumScaleFactor(0.8)
           .foregroundStyle(Palette.foreground)
           .padding(.top, Spacing.md)

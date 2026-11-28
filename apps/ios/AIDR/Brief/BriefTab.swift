@@ -1,15 +1,22 @@
 import AIDRKit
 import SwiftUI
 
-/// The AI;DR tab: today's digest as a swipeable brief.
+/// The AI;DR tab: today's digest as a swipeable brief, then older days, one
+/// after another, for as long as the reader keeps going.
 struct BriefTab: View {
   let lang: Lang
   @State private var store: BriefStore
+  @State private var timeline: BriefTimeline
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
     self.lang = lang
     _store = State(initialValue: BriefStore(lang: lang))
+    _timeline = State(
+      initialValue: BriefTimeline(
+        lang: lang,
+        source: ArchiveBriefSource(client: ArchiveClient(api: BriefStore.client()), lang: lang),
+        withImages: BriefStore.imagesEnabled()))
   }
 
   var body: some View {
@@ -29,9 +36,14 @@ struct BriefTab: View {
     let deck = store.deck
     if !deck.isEmpty {
       BriefPager(
-        deck: deck, lang: lang, offline: store.refreshFailed, updatedAt: store.feed?.updatedDate,
-        streak: store.streak,
-        onFinished: { store.finish() })
+        flow: BriefFlow(deck: deck, past: timeline.sections, tail: timeline.tail), lang: lang,
+        learned: deck.learned, offline: store.refreshFailed, updatedAt: store.feed?.updatedDate,
+        readDays: store.readDays, onFinished: { store.finish() },
+        onArrive: { timeline.arrived(on: $0) }, onRetry: { timeline.retry() }
+      )
+      .task(id: deck.date) {
+        if let date = deck.date { timeline.start(after: date) }
+      }
     } else if store.feed != nil {
       ContentUnavailableView(
         lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.",

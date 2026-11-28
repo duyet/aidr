@@ -2,38 +2,74 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Full-screen vertical paging over the deck, with a thin progress bar on top.
+/// Full-screen vertical paging over the endless list: today's cover, video and
+/// stories, its end page, then older days, each opened by a day page.
+///
+/// One signal drives everything that should happen after a swipe: the page the
+/// reader has settled on (`settled`, set when scrolling comes to rest). The
+/// haptic, the video, finishing the brief and loading the next day all follow
+/// it, so a half-finished swipe starts nothing.
+///
 /// The scroll view runs under the status bar and the tab bar, so each page
 /// pads itself with BriefInsets.
 struct BriefPager: View {
-  let deck: BriefDeck
+  let flow: BriefFlow
   let lang: Lang
+  /// Highlight keywords for every story page.
+  let learned: [String]
   let offline: Bool
   let updatedAt: Date?
-  let streak: BriefStreak
+  let readDays: BriefReadDays
   let onFinished: () -> Void
+  /// The reader settled on a page of this day.
+  let onArrive: (String) -> Void
+  let onRetry: () -> Void
 
-  @State private var page: String? = BriefResume.pageId
+  @State private var page: String?
+  /// The page scrolling last came to rest on.
+  @State private var settled: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
 
-  private var index: Int { deck.pages.firstIndex { $0.id == page } ?? 0 }
-  private var current: BriefPage { deck.pages[min(index, deck.pages.count - 1)] }
+  init(
+    flow: BriefFlow, lang: Lang, learned: [String], offline: Bool, updatedAt: Date?,
+    readDays: BriefReadDays, onFinished: @escaping () -> Void, onArrive: @escaping (String) -> Void,
+    onRetry: @escaping () -> Void
+  ) {
+    self.flow = flow
+    self.lang = lang
+    self.learned = learned
+    self.offline = offline
+    self.updatedAt = updatedAt
+    self.readDays = readDays
+    self.onFinished = onFinished
+    self.onArrive = onArrive
+    self.onRetry = onRetry
+    // A saved page only counts while it is still in the list.
+    let saved = BriefResume.pageId.flatMap { id in flow.pages.contains { $0.id == id } ? id : nil }
+    _page = State(initialValue: saved)
+  }
 
-  /// Story and video pages sit on dark artwork; cover and end follow the system.
+  private var pages: [BriefPage] { flow.pages }
+  private var currentId: String { page ?? pages.first?.id ?? "" }
+  private var current: BriefPage? { pages.first { $0.id == currentId } }
+
+  /// Story and video pages sit on dark artwork; the others follow the system.
   private var onArtwork: Bool {
     switch current {
     case .story, .video: true
-    case .cover, .end: false
+    default: false
     }
   }
 
   var body: some View {
     let insets = BriefInsets.pages
+    let list = pages
     ZStack(alignment: .top) {
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
-          ForEach(deck.pages) { item in
+          ForEach(list) { item in
             pageView(item, insets: insets)
               .containerRelativeFrame([.horizontal, .vertical])
           }
@@ -44,24 +80,57 @@ struct BriefPager: View {
       .scrollPosition(id: $page)
       .scrollIndicators(.hidden)
       .ignoresSafeArea()
+      .onScrollPhaseChange { _, phase in
+        if phase == .idle { settle() }
+      }
       // The chrome sits in the safe area, so it needs no inset math.
-      BriefProgressBar(
-        fraction: Double(index + 1) / Double(deck.pages.count), onArtwork: onArtwork,
-        label: lang == .vi ? "Tiến độ" : "Progress", value: "\(index + 1)/\(deck.pages.count)",
-        pageId: current.id
-      )
-      .padding(.top, 4)
+      if let progress = flow.progress(of: currentId) {
+        BriefProgressBar(
+          fraction: Double(progress.position) / Double(max(progress.total, 1)), onArtwork: onArtwork,
+          label: lang == .vi ? "Tiến độ" : "Progress", value: "\(progress.position)/\(progress.total)",
+          pageId: currentId
+        )
+        .padding(.top, 4)
+      }
       BriefCustomizeButton(lang: lang, onArtwork: onArtwork) { appState.showSettings = true }
         .padding(.top, 20)
         .padding(.trailing, Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
-    .sensoryFeedback(.selection, trigger: index)
-    .onChange(of: page) { _, new in
-      BriefResume.pageId = new
-      if new == "end" { onFinished() }
+    .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: settled) { old, new in
+      old != nil && new != nil
     }
+    .onAppear { settle() }
+    .onChange(of: settled) { _, id in
+      guard let id else { return }
+      BriefResume.pageId = id
+      if id == "end" { onFinished() }
+      if let date = flow.date(of: id) { onArrive(date) }
+      prefetchImages(after: id)
+    }
+    .onChange(of: list.map(\.id)) { old, new in followNewDay(old: old, new: new) }
     .preferredColorScheme(onArtwork ? .dark : nil)
+  }
+
+  private func settle() {
+    let id = currentId
+    if settled != id { settled = id }
+  }
+
+  /// A day that finished loading while the reader waited on the closing page
+  /// goes into view, instead of landing above them.
+  private func followNewDay(old: [String], new: [String]) {
+    guard settled == "tail", let first = new.first(where: { !old.contains($0) && $0 != "tail" }) else { return }
+    withAnimation(reduceMotion ? nil : .smooth) { page = first }
+  }
+
+  /// Warms the images of the next two story pages.
+  private func prefetchImages(after id: String) {
+    let ids = pages.map(\.id)
+    guard let index = ids.firstIndex(of: id) else { return }
+    for case .story(let story) in pages[(index + 1)...].prefix(2) {
+      if let url = story.imageURL { BriefImageCache.shared.prefetch(url) }
+    }
   }
 
   @ViewBuilder private func pageView(_ item: BriefPage, insets: EdgeInsets) -> some View {
@@ -69,20 +138,27 @@ struct BriefPager: View {
     case .cover(let cover):
       BriefCoverPage(cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, insets: insets)
     case .video(let video):
-      BriefVideoPage(video: video, briefDate: deck.date, lang: lang, insets: insets)
+      BriefVideoPage(
+        video: video, lang: lang, insets: insets,
+        active: settled == item.id && currentId == item.id && scenePhase == .active)
     case .story(let story):
-      BriefStoryPage(story: story, learned: deck.learned, lang: lang, insets: insets)
+      BriefStoryPage(story: story, learned: learned, lang: lang, insets: insets)
     case .end:
       BriefEndPage(
-        date: deck.date, lang: lang, streak: streak, insets: insets,
+        date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,
+        updatedAt: updatedAt, hasEarlier: flow.segments.count > 1 || flow.tail != nil, insets: insets,
         onRestart: {
-          withAnimation(reduceMotion ? nil : .smooth) { page = deck.pages.first?.id }
+          withAnimation(reduceMotion ? nil : .smooth) { page = pages.first?.id }
         })
+    case .day(let header):
+      BriefDayPage(header: header, lang: lang, insets: insets)
+    case .tail(let state):
+      BriefTailPage(state: state, lang: lang, insets: insets, onRetry: onRetry)
     }
   }
 }
 
-/// A thin bar: the share of the brief the reader has reached.
+/// A thin bar: the share of the day the reader has reached.
 struct BriefProgressBar: View {
   let fraction: Double
   let onArtwork: Bool
@@ -123,7 +199,10 @@ struct BriefCustomizeButton: View {
         .font(.inter(15, .semibold))
         .foregroundStyle(onArtwork ? Color.white : Palette.foreground)
         .frame(width: 38, height: 38)
-        .glassEffect(.regular.interactive(), in: Circle())
+        // Over artwork the glass is tinted dark, so the glyph reads on any image.
+        .glassEffect(
+          onArtwork ? .regular.tint(.black.opacity(0.35)).interactive() : .regular.interactive(),
+          in: Circle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Tùy chỉnh" : "Customize")
@@ -131,8 +210,8 @@ struct BriefCustomizeButton: View {
   }
 }
 
-/// The page the reader was on. A preference change rebuilds the tab tree
-/// (RootView), and the brief should come back to the same page.
+/// The page the reader was on. A preference change can rebuild the tab tree,
+/// and the brief should come back to the same page, if it is still there.
 @MainActor
 enum BriefResume {
   static var pageId: String?

@@ -28,3 +28,11 @@
 - Today rows sit on a surface tinted from their topic (a soft glow in dark). Every row opens the full story, zooming out of its thumbnail; a digest bullet with no story opens its day page. Filters, digest views and Show more spring into place, with light haptics.
 - Style presets at the top of Settings, each with a live preview: iOS, Newspaper, E-ink (no color, no motion, gray pictures) and Night (warm text, dimmed pictures). Change one choice after a preset and it reads Custom. E-ink and Night are also looks in Appearance.
 - "Updated 1m ago" on Today counts from the last fetch on this phone. The switch track in Settings is dark enough to read. "Send a test now" is for debug builds only.
+- The AI;DR tab keeps going after today: yesterday's edition, then the day before,
+  each opened by a day page ("Thứ Sáu, 27/11 · 54 tin"). The next day loads while
+  you read, and days you have seen open offline.
+- The day video is a full-screen vertical page: it plays muted when you reach it,
+  a tap turns sound on, and it stops when you leave. Where the video cannot play,
+  the poster stays with "Watch on YouTube".
+- The end of the brief says "Read 3 of the last 7 days" with a quiet row of dots,
+  not a streak. Page changes tick softly. The Aa button reads on any image.

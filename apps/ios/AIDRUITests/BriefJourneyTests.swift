@@ -1,8 +1,9 @@
 import XCTest
 
-/// The AI;DR tab: cover, a story page, the end page with a streak, the day
-/// video, and a gradient page, in VI and EN and in dark mode. Screenshots are
-/// kept for the CI artifact. Content is live, so these assert structure.
+/// The AI;DR tab: cover, a story page, the end page with the days read, the
+/// day video, and the older days after today, in VI and EN and in dark mode.
+/// Screenshots are kept for the CI artifact. Content is live, so these assert
+/// structure.
 final class BriefJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -11,15 +12,19 @@ final class BriefJourneyTests: XCTestCase {
     // 2026-10-15 is a day whose VI archive has a video.
     let app = launch(language: "vi", locale: "vi_VN", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-15"])
     capture(app, "brief-cover-vi")
-    XCTAssertTrue(swipe(to: "video", in: app), "video page missing")
-    XCTAssertTrue(element(app, "brief-video-play").waitForExistence(timeout: 10))
-    Thread.sleep(forTimeInterval: 4)
+    XCTAssertTrue(swipe(toPage: "video-", in: app), "video page missing")
+    awaitPlayerOutcome(app)
     capture(app, "brief-video-vi")
     XCTAssertTrue(swipe(to: "story-1", in: app))
     Thread.sleep(forTimeInterval: 4)
     capture(app, "brief-story-vi")
     assertEnd(app)
     capture(app, "brief-end-vi")
+    assertOlderDay(app, language: "vi")
+    capture(app, "brief-day-vi")
+    XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
+    Thread.sleep(forTimeInterval: 4)
+    capture(app, "brief-day-story-vi")
   }
 
   @MainActor
@@ -34,6 +39,11 @@ final class BriefJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "brief-read-more").exists || element(app, "brief-story-1-plain").exists)
     assertEnd(app)
     capture(app, "brief-end-en")
+    assertOlderDay(app, language: "en")
+    capture(app, "brief-day-en")
+    XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
+    Thread.sleep(forTimeInterval: 4)
+    capture(app, "brief-day-story-en")
   }
 
   /// No images: every page is the topic gradient. Dark appearance.
@@ -48,25 +58,58 @@ final class BriefJourneyTests: XCTestCase {
     capture(app, "brief-story-plain-en")
     assertEnd(app)
     capture(app, "brief-end-dark-en")
+    assertOlderDay(app, language: "en")
+    capture(app, "brief-day-dark-en")
+    XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
+    Thread.sleep(forTimeInterval: 1)
+    capture(app, "brief-day-story-dark-en")
   }
 
-  /// Tapping the poster loads the YouTube player in a web view.
+  /// The vertical video page mounts the player by itself when it settles, and
+  /// ends either playing or, where YouTube refuses the embed (a CI runner is
+  /// asked to prove it is not a bot), on the poster with a way out to YouTube.
   @MainActor
-  func testVideoPlaysInAWebView() {
+  func testVideoPageAutoplaysOrFallsBack() {
     let app = launch(language: "en", locale: "en_US", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-16"])
-    XCTAssertTrue(swipe(to: "video", in: app), "video page missing")
-    let play = element(app, "brief-video-play")
-    XCTAssertTrue(play.waitForExistence(timeout: 10))
-    play.tap()
-    XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 15), "player web view never appeared")
-    Thread.sleep(forTimeInterval: 6)
-    capture(app, "brief-video-playing-en")
+    XCTAssertTrue(swipe(toPage: "video-", in: app), "video page missing")
+    let state = element(app, "brief-video-state")
+    XCTAssertTrue(state.waitForExistence(timeout: 5), "player state missing")
+    let started = ["loading", "playing", "failed", "paused"]
+    XCTAssertTrue(started.contains(state.value as? String ?? ""), "player did not mount on settle: \(String(describing: state.value))")
+    capture(app, "brief-video-loading-en")
+    awaitPlayerOutcome(app)
+    XCTAssertTrue(element(app, "brief-video-youtube").exists, "no way out to YouTube")
+    capture(app, "brief-video-en")
+    // Leaving the page removes the player.
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 1)
+    let after = element(app, "brief-video-state")
+    if after.exists { XCTAssertEqual(after.value as? String, "idle") }
+  }
+
+  /// A day read once opens again with no network.
+  @MainActor
+  func testOlderDaysOpenOffline() {
+    let online = launch(language: "en", locale: "en_US")
+    assertEnd(online)
+    assertOlderDay(online, language: "en")
+    Thread.sleep(forTimeInterval: 6)  // its stories finish loading
+    online.terminate()
+
+    let offline = launch(language: "en", locale: "en_US", env: ["AIDR_API_BASE": "http://127.0.0.1:9"])
+    let freshness = element(offline, "brief-freshness")
+    expectation(for: NSPredicate(format: "label BEGINSWITH 'Offline'"), evaluatedWith: freshness)
+    waitForExpectations(timeout: 20)
+    assertEnd(offline)
+    assertOlderDay(offline, language: "en")
+    Thread.sleep(forTimeInterval: 1)
+    capture(offline, "brief-day-offline-en")
   }
 
   // MARK: Helpers
 
-  /// Launches with a streak of the two days before today already read, and
-  /// opens the AI;DR tab.
+  /// Launches with the two days before today already read, and opens the
+  /// AI;DR tab.
   @MainActor
   private func launch(
     language: String, locale: String, env: [String: String] = [:], dark: Bool = false
@@ -93,11 +136,6 @@ final class BriefJourneyTests: XCTestCase {
       XCTFail("brief cover never appeared")
     }
     Thread.sleep(forTimeInterval: 1)
-    let frames = XCTAttachment(
-      string: "app \(app.frame)\ncover \(element(app, "brief-cover").frame)\nprogress \(element(app, "brief-progress-cover").frame)")
-    frames.name = "brief-frames"
-    frames.lifetime = .keepAlways
-    add(frames)
     return app
   }
 
@@ -112,25 +150,78 @@ final class BriefJourneyTests: XCTestCase {
     app.descendants(matching: .any)[id]
   }
 
+  /// The progress bar names the page the reader is on.
+  @MainActor
+  private func progress(_ app: XCUIApplication, startingWith prefix: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "brief-progress-\(prefix)")
+    ).firstMatch
+  }
+
   /// Swipes up one page at a time until the progress bar names `page`.
   @MainActor
   private func swipe(to page: String, in app: XCUIApplication, max: Int = 16) -> Bool {
+    swipe(toPage: page, exact: true, in: app, max: max)
+  }
+
+  /// Like swipe(to:), but `page` is the start of the page id (a dated page).
+  @MainActor
+  private func swipe(toPage page: String, exact: Bool = false, in app: XCUIApplication, max: Int = 16) -> Bool {
     for _ in 0..<max {
-      if element(app, "brief-progress-\(page)").exists { return true }
+      if exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists {
+        return true
+      }
       app.swipeUp()
       Thread.sleep(forTimeInterval: 0.8)
     }
-    return element(app, "brief-progress-\(page)").exists
+    return exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists
   }
 
-  /// The end page shows the streak: the two seeded days plus today.
+  /// The end page names the days read: the two seeded days plus today.
   @MainActor
   private func assertEnd(_ app: XCUIApplication) {
     XCTAssertTrue(swipe(to: "end", in: app), "end page missing")
-    let count = element(app, "brief-streak-count")
-    XCTAssertTrue(count.waitForExistence(timeout: 5))
-    XCTAssertEqual(count.label, "3")
+    let days = element(app, "brief-read-days")
+    XCTAssertTrue(days.waitForExistence(timeout: 5))
+    XCTAssertTrue(days.label.contains("3"), "expected 3 days read, got: \(days.label)")
+    XCTAssertFalse(days.label.lowercased().contains("streak"))
     XCTAssertTrue(element(app, "brief-share").exists, "share button missing")
+    Thread.sleep(forTimeInterval: 1)
+  }
+
+  /// Past the end page comes the day before, opened by its own page. It loads
+  /// while the reader is on today, so it is there almost at once.
+  @MainActor
+  private func assertOlderDay(_ app: XCUIApplication, language: String) {
+    var found = false
+    for _ in 0..<12 {
+      app.swipeUp()
+      Thread.sleep(forTimeInterval: 2)
+      if progress(app, startingWith: "day-").exists {
+        found = true
+        break
+      }
+    }
+    if !found { capture(app, "failure-older-day-\(language)") }
+    XCTAssertTrue(found, "the day before never opened")
+    let page = element(app, "brief-day")
+    XCTAssertTrue(page.waitForExistence(timeout: 5))
+    XCTAssertTrue(element(app, "brief-day-title").exists)
+    XCTAssertTrue(element(app, "brief-day-open").exists, "link to the whole day missing")
+    Thread.sleep(forTimeInterval: 1)
+  }
+
+  /// The player either plays or, within its timeout, gives up on the poster.
+  @MainActor
+  private func awaitPlayerOutcome(_ app: XCUIApplication) {
+    let state = element(app, "brief-video-state")
+    XCTAssertTrue(state.waitForExistence(timeout: 10), "player state missing")
+    let deadline = Date().addingTimeInterval(30)
+    while Date() < deadline {
+      let value = state.value as? String ?? ""
+      if value == "playing" || value == "failed" { break }
+      Thread.sleep(forTimeInterval: 1)
+    }
     Thread.sleep(forTimeInterval: 1)
   }
 
