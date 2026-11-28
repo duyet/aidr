@@ -241,7 +241,7 @@ final class ArchiveDayModel {
       phase = .loaded
       updatedAt = client.dayFetchedAt(target, lang: lang)
     }
-    if day != nil && ArchiveCalendar.isSettled(target, today: today) {
+    if day != nil && ArchiveCalendar.isFinalDay(target, fetchedAt: updatedAt) {
       await prefetch()
       return
     }
@@ -320,7 +320,9 @@ final class ArchiveWeekModel {
       edition = cached
       phase = .loaded
       updatedAt = cached.updatedDate ?? client.weekFetchedAt(target)
-      if ArchiveCalendar.isFinalWeek(target, today: today) { return }
+      if ArchiveCalendar.isFinalWeek(target, fetchedAt: client.weekFetchedAt(target), provisional: cached.isProvisional) {
+        return
+      }
     }
     do {
       let fresh = try await client.fetchWeek(target)
@@ -366,8 +368,13 @@ final class ArchiveWeeksModel {
     client.thumbURL(itemId: story.itemId, image: story.imageUrl)
   }
 
+  private func isFinal(_ week: String) -> Bool {
+    guard let edition = editions[week] else { return false }
+    return ArchiveCalendar.isFinalWeek(week, fetchedAt: client.weekFetchedAt(week), provisional: edition.isProvisional)
+  }
+
   func ensure(_ week: String) async {
-    if editions[week] != nil && ArchiveCalendar.isFinalWeek(week, today: today) { return }
+    if isFinal(week) { return }
     do {
       if let fresh = try await client.fetchWeek(week) { editions[week] = fresh }
     } catch {
@@ -380,7 +387,7 @@ final class ArchiveWeeksModel {
     today = ArchiveCalendar.today()
     weeks = ArchiveCalendar.weeks(today: today)
     refreshFailed = false
-    for week in weeks where !ArchiveCalendar.isFinalWeek(week, today: today) {
+    for week in weeks where !isFinal(week) {
       await ensure(week)
     }
   }

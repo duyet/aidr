@@ -60,15 +60,41 @@ struct ArchiveCalendarTests {
     #expect(ArchiveCalendar.isLinkedWeek("2026-W48", today: today))  // in progress: provisional ranking
     #expect(!ArchiveCalendar.isLinkedWeek("2026-W49", today: today))
     #expect(!ArchiveCalendar.isLinkedWeek("2026-W39", today: today))
-    #expect(ArchiveCalendar.isFinalWeek("2026-W46", today: today))
-    #expect(!ArchiveCalendar.isFinalWeek("2026-W47", today: today))  // may still be upgraded
-    #expect(!ArchiveCalendar.isFinalWeek("2026-W48", today: today))
+  }
+
+  /// 00:00 in Ho Chi Minh City on `date`, plus `hours`.
+  static func ict(_ date: String, hours: Double = 0) -> Date {
+    Date(timeIntervalSince1970: TimeInterval(ArchiveCalendar.epochDay(date)! * 86_400 - 7 * 3600) + hours * 3600)
+  }
+
+  @Test func aDayIsFinalOnlyIfItWasFetchedAfterItSettled() {
+    // 2026-11-24 settles at the start of 2026-11-28 (Vietnam).
+    let settles = Self.ict("2026-11-28")
+    #expect(ArchiveCalendar.settleInstant(day: "2026-11-24") == settles)
+    #expect(ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles))
+    #expect(ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles.addingTimeInterval(86_400)))
+    // Opened on 27 Nov: ranks still moved afterwards, so the copy is not final even on 30 Nov.
+    #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles.addingTimeInterval(-1)))
+    #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: Self.ict("2026-11-27", hours: 12)))
+    #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: nil))
+    #expect(!ArchiveCalendar.isFinalDay("nope", fetchedAt: settles))
+  }
+
+  @Test func aWeekIsFinalOnlyIfItWasFetchedAsAnIssueAfterItSettled() {
+    // W46 starts Monday 9 Nov and settles two Mondays later, at the start of 23 Nov.
+    let edge = ArchiveCalendar.settleInstant(week: "2026-W46")
+    #expect(edge == Self.ict("2026-11-23"))
+    let after = Self.ict("2026-11-24")
+    #expect(ArchiveCalendar.isFinalWeek("2026-W46", fetchedAt: after, provisional: false))
+    #expect(!ArchiveCalendar.isFinalWeek("2026-W46", fetchedAt: after, provisional: true))
+    // Fetched while the week was open (20 Nov, live ranking): never final, even read back on 5 Dec.
+    #expect(!ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-11-20"), provisional: true))
+    #expect(!ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-11-25"), provisional: false))
+    #expect(ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-12-01"), provisional: false))
+    #expect(!ArchiveCalendar.isFinalWeek("2026-W46", fetchedAt: nil, provisional: false))
   }
 
   @Test func daysSettleAfterThreeDays() {
-    #expect(ArchiveCalendar.isSettled("2026-11-24", today: "2026-11-28"))
-    #expect(!ArchiveCalendar.isSettled("2026-11-25", today: "2026-11-28"))
-    #expect(!ArchiveCalendar.isSettled("2026-11-28", today: "2026-11-28"))
     #expect(ArchiveCalendar.isArchiveDate("2026-08-15", today: "2026-11-28"))
     #expect(!ArchiveCalendar.isArchiveDate("2026-08-14", today: "2026-11-28"))
     #expect(!ArchiveCalendar.isArchiveDate("2026-11-29", today: "2026-11-28"))

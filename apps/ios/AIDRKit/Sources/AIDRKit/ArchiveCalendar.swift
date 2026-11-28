@@ -62,10 +62,37 @@ public enum ArchiveCalendar {
     epochDay(date).map { string(epochDay: $0 + delta) }
   }
 
-  /// True once a day is past the rank-settle window, so its edition no longer changes.
-  public static func isSettled(_ date: String, today: String) -> Bool {
-    guard let edge = addDays(today, -settleDays) else { return false }
-    return date < edge
+  /// The audience-zone midnight that starts `epochDay`.
+  static func instant(epochDay: Int) -> Date {
+    Date(timeIntervalSince1970: TimeInterval(epochDay) * secondsPerDay - audienceOffset)
+  }
+
+  /// When a day's edition stops moving: the start of the fourth day after it.
+  public static func settleInstant(day date: String) -> Date? {
+    epochDay(date).map { instant(epochDay: $0 + settleDays + 1) }
+  }
+
+  /// A day is final when the copy was fetched after the settle point. A day
+  /// opened at 20:00 on its fourth day still holds ranks that moved later, so
+  /// a copy is judged by when it was fetched, not by what today is.
+  public static func isFinalDay(_ date: String, fetchedAt: Date?) -> Bool {
+    guard let fetchedAt, let edge = settleInstant(day: date) else { return false }
+    return fetchedAt >= edge
+  }
+
+  /// When a weekly edition stops moving: the start of the second Monday after
+  /// its week began (a week ends, then the next one still upgrades title
+  /// fallbacks, and the open week is live).
+  public static func settleInstant(week: String) -> Date? {
+    guard let monday = weekDates(week)?.first, let day = epochDay(monday) else { return nil }
+    return instant(epochDay: day + 14)
+  }
+
+  /// A week is final when its copy is an issue, not the live ranking, and was
+  /// fetched after the settle point.
+  public static func isFinalWeek(_ week: String, fetchedAt: Date?, provisional: Bool) -> Bool {
+    guard !provisional, let fetchedAt, let edge = settleInstant(week: week) else { return false }
+    return fetchedAt >= edge
   }
 
   /// A date a reader can open: inside the archive, not in the future.
@@ -149,13 +176,6 @@ public enum ArchiveCalendar {
   public static func isLinkedWeek(_ week: String, today: String) -> Bool {
     guard issue(week) != nil, let current = isoWeek(ofDate: today) else { return false }
     return week <= current
-  }
-
-  /// Closed weeks older than the last one never change; the last closed week
-  /// can still be upgraded from a title fallback, and the open week is live.
-  public static func isFinalWeek(_ week: String, today: String) -> Bool {
-    guard let last = lastClosedWeek(today: today) else { return false }
-    return week < last
   }
 
   // MARK: Months

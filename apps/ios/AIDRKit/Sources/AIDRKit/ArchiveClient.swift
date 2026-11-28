@@ -57,7 +57,7 @@ public struct ArchiveDayResult: Sendable {
 ///
 /// A settled day, a closed week and a story do not change, so callers read the
 /// cache first and fetch only what is missing or still moving
-/// (`ArchiveCalendar.isSettled`, `isFinalWeek`).
+/// (`ArchiveCalendar.isFinalDay`, `isFinalWeek`).
 public struct ArchiveClient: Sendable {
   public let api: APIClient
   public let cache: ArchiveDiskCache
