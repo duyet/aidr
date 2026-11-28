@@ -7,7 +7,6 @@ struct RootHost: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var inbox = NotifyInbox.shared
-  @State private var showSettings = SettingsHooks.showSettings
 
   var body: some View {
     let prefs = prefsStore.prefs
@@ -19,11 +18,6 @@ struct RootHost: View {
       .sheet(item: storyTarget) { target in
         StorySheet(id: target.id, lang: lang)
           .background(Palette.background)
-          .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
-      }
-      .sheet(isPresented: $showSettings) {
-        SettingsScreen(lang: lang)
-          .environment(prefsStore)
           .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
       }
       .task { await BackgroundRefresh.foreground() }

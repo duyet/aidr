@@ -22,7 +22,6 @@ struct ReaderPrefsTests {
     #expect(relaunched.prefs.bodyFont == .serif)
     #expect(relaunched.prefs.accent == .violet)
     #expect(relaunched.prefs.digestCount == 16)
-    #expect(ReaderStyle.current == relaunched.prefs)
   }
 
   @Test func olderOrBrokenSavedValuesKeepDefaults() throws {

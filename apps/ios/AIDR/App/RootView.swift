@@ -4,20 +4,17 @@ import SwiftUI
 /// The tab root. Each tab view owns its NavigationStack; feature folders own
 /// the tab views, so lanes never edit this file.
 ///
-/// Reader preferences: Font and Palette read ReaderStyle, so the tab tree is
-/// rebuilt (`.id`) whenever a preference changes. The settings sheet hangs
-/// outside that tree and stays open while the reader tries options.
-private struct RenderKey: Hashable {
-  let prefs: ReaderPrefs
-  let systemTypeSize: DynamicTypeSize
-}
+/// Reader preferences: Font and Palette read the observable ReaderPrefsStore,
+/// so views re-render in place when a preference changes. Navigation, scroll
+/// positions and the open Settings sheet stay where they are.
 
 struct RootView: View {
   @State private var today = TodayStore()
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var app = AppState()
   /// The system Dynamic Type setting. Font sizes are computed when a view
-  /// is built, so a change rebuilds the tree like a preference change.
+  /// is built and UIFontMetrics is not observable, so a change of the system
+  /// setting rebuilds the tree.
   @Environment(\.dynamicTypeSize) private var systemTypeSize
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
@@ -42,11 +39,13 @@ struct RootView: View {
     .tabBarMinimizeBehavior(.onScrollDown)
     .tint(Palette.foreground)
     .background(Palette.background)
-    .id(RenderKey(prefs: prefs, systemTypeSize: systemTypeSize))
+    .id(systemTypeSize)
     .preferredColorScheme(prefs.appearance.colorScheme)
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .environment(prefsStore)
     .environment(app)
+    // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
+    .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
     .sheet(isPresented: $app.showSettings) {
       SettingsScreen(lang: lang)
         .environment(prefsStore)

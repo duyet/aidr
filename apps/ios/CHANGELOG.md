@@ -16,6 +16,8 @@
 - Text uses the iOS system font (SF Pro) for sharper display and native
   Dynamic Type. The font setting offers SF Pro, New York (serif) and SF Pro
   Rounded; the bundled Inter and Newsreader files are gone.
+- Changing a preference (look, text size, font, accent) keeps your place: the
+  open story, the scroll position and the Settings sheet stay where they are.
 - Launch screen: the AI;DR logo tile on the page color instead of a blank
   screen.
 - CI uploads master builds to TestFlight once the App Store Connect secrets are set.

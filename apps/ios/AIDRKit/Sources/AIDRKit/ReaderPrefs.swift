@@ -94,8 +94,9 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   }
 }
 
-/// The live preferences. Views read and write `prefs`; every change is saved
-/// and published to ReaderStyle, which Font and Palette read.
+/// The live preferences. Views read and write `prefs`; every change is saved.
+/// Font and Palette read them through ReaderStyle, so a view that draws with
+/// them re-renders when a preference changes.
 @MainActor
 @Observable
 public final class ReaderPrefsStore {
@@ -105,7 +106,7 @@ public final class ReaderPrefsStore {
   public var prefs: ReaderPrefs {
     didSet {
       guard prefs != oldValue else { return }
-      ReaderStyle.current = prefs
+      ReaderStyle.snapshot = prefs
       if let data = try? JSONEncoder().encode(prefs) {
         defaults.set(data, forKey: Self.defaultsKey)
       }
@@ -119,15 +120,31 @@ public final class ReaderPrefsStore {
     let saved = defaults.data(forKey: Self.defaultsKey)
       .flatMap { try? JSONDecoder().decode(ReaderPrefs.self, from: $0) }
     prefs = saved ?? ReaderPrefs()
-    ReaderStyle.current = prefs
+    ReaderStyle.snapshot = prefs
   }
 
   public func reset() { prefs = ReaderPrefs() }
 }
 
-/// The preferences as last published, for code that runs outside the view
-/// tree's observation (Font and Palette helpers). Written on the main actor
-/// only; RootView rebuilds the tree when it changes.
+/// The preferences for Font and Palette helpers, which are not views.
+///
+/// On the main thread `current` reads ReaderPrefsStore.shared, an @Observable
+/// store, so a view body that calls `Palette.background` or `Font.inter`
+/// is tracked and re-renders when a preference changes. Nothing has to
+/// rebuild the view tree, so navigation, scroll positions and open sheets
+/// survive a change. Off the main thread it returns the last published copy.
 public enum ReaderStyle {
-  nonisolated(unsafe) public static var current = ReaderPrefs()
+  nonisolated(unsafe) static var snapshot = ReaderPrefs()
+
+  public static var current: ReaderPrefs {
+    get {
+      guard Thread.isMainThread else { return snapshot }
+      return MainActor.assumeIsolated { ReaderPrefsStore.shared.prefs }
+    }
+    set {
+      snapshot = newValue
+      guard Thread.isMainThread else { return }
+      MainActor.assumeIsolated { ReaderPrefsStore.shared.prefs = newValue }
+    }
+  }
 }

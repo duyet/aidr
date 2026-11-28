@@ -40,9 +40,14 @@ final class ArchiveJourneyTests: XCTestCase {
     XCTAssertGreaterThan(dayCount, 1, "no edition days in the month grid")
     days.element(boundBy: dayCount / 2).tap()
     if !waitFor(app, "day-screen", timeout: 20) { failWithTree(app, "day-screen") }
-    if !waitFor(app, "day-story-", timeout: 45) { failWithTree(app, "day") }
+    // The digest renders at once; the ranked list is lazy and only builds
+    // its rows when they scroll into view.
+    if !waitFor(app, "day-digest-", timeout: 45) { failWithTree(app, "day") }
     Thread.sleep(forTimeInterval: 5)
     capture(app, "archive-day-\(suffix)")
+    for _ in 0..<12 where elements(app, prefix: "day-story-").count == 0 { app.swipeUp() }
+    if elements(app, prefix: "day-story-").count == 0 { failWithTree(app, "day-ranked") }
+    capture(app, "archive-day-ranked-\(suffix)")
     app.navigationBars.buttons.firstMatch.tap()
 
     // A week
