@@ -87,9 +87,14 @@ final class ArchiveJourneyTests: XCTestCase {
   private func openTab(_ app: XCUIApplication, _ label: String) {
     // Tab buttons carry the SF Symbol name as identifier; match the visible label.
     let tab = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
-    // After scrolling down, iOS 26 shrinks the tab bar to one pill without
-    // its tab buttons; scrolling back up brings them back.
-    for _ in 0..<3 where !tab.waitForExistence(timeout: 2) { app.swipeDown() }
+    // After scrolling down, iOS 26 shrinks the tab bar to one pill holding
+    // only the selected tab. A screen already at its top cannot scroll up to
+    // bring it back, so tap the pill, which expands the bar as it does for a
+    // reader, and fall back to scrolling up.
+    for attempt in 0..<4 where !tab.waitForExistence(timeout: 2) {
+      let pill = app.tabBars.buttons.firstMatch
+      if attempt.isMultiple(of: 2), pill.exists { pill.tap() } else { app.swipeDown() }
+    }
     if tab.waitForExistence(timeout: 20) {
       tab.tap()
     } else {
