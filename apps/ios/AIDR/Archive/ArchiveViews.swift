@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// The heat steps of the calendar, from packages/ui/tokens.css (--heat-1..4).
 /// They are the brand yellow on purpose: the accent preference does not recolor them.

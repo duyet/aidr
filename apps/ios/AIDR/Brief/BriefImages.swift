@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// The first of `urls` that loads, drawn by `content`; `placeholder` until then
 /// and when none does. Pictures come from the shared ImagePipeline, decoded at

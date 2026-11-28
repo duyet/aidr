@@ -11,7 +11,7 @@ import SwiftUI
 struct RootView: View {
   /// Owned by RootHost, which also presents the notification story sheet and
   /// must close Settings first.
-  @Bindable var app: AppState
+  let app: AppState
   @State private var today = TodayStore()
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var selection = AppTab.today
@@ -26,6 +26,7 @@ struct RootView: View {
   private var lang: Lang { prefs.language.resolve() }
 
   var body: some View {
+    @Bindable var app = app
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
