@@ -47,11 +47,11 @@ struct DayScreen: View {
         }
       }
     }
-    .task(id: model.date) { await model.load() }
-    .refreshable { await model.load() }
+    .task(id: ArchiveLoadKey(page: model.date, lang: lang)) { await model.load(lang: lang) }
+    .refreshable { await model.load(lang: lang) }
     .accessibilityIdentifier("day-screen")
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { Task { await model.load() } }
+      if phase == .active { Task { await model.load(lang: lang) } }
     }
   }
 

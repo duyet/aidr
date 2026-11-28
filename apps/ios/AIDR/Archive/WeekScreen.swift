@@ -12,7 +12,7 @@ struct WeekScreen: View {
   init(week: String, lang: Lang) {
     self.week = week
     self.lang = lang
-    _model = State(initialValue: ArchiveWeekModel(week: week, lang: lang))
+    _model = State(initialValue: ArchiveWeekModel(week: week))
   }
 
   var body: some View {

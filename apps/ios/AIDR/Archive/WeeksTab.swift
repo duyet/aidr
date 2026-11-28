@@ -9,7 +9,7 @@ struct WeeksTab: View {
 
   init(lang: Lang) {
     self.lang = lang
-    _model = State(initialValue: ArchiveWeeksModel(lang: lang))
+    _model = State(initialValue: ArchiveWeeksModel())
   }
 
   var body: some View {

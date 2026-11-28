@@ -35,12 +35,12 @@ struct CalendarTab: View {
       }
       .background(Palette.background)
       .toolbar(.hidden, for: .navigationBar)
-      .refreshable { await model.load() }
+      .refreshable { await model.load(lang: lang) }
       .routeDestinations(lang: lang)
     }
-    .task(id: model.month) { await model.load() }
+    .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { Task { await model.load() } }
+      if phase == .active { Task { await model.load(lang: lang) } }
     }
   }
 

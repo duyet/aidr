@@ -2,6 +2,12 @@ import AIDRKit
 import Foundation
 import Observation
 
+/// What a screen's load task is keyed on: a new page or a new language reloads.
+struct ArchiveLoadKey: Hashable {
+  var page: String
+  var lang: Lang
+}
+
 extension ArchiveClient {
   /// AIDR_API_BASE points the app at another origin, like TodayStore does.
   static func live() -> ArchiveClient {
@@ -84,8 +90,12 @@ final class ArchiveStories {
 @MainActor
 @Observable
 final class ArchiveMonthModel {
-  let lang: Lang
+  /// The language the headlines show. The stored months are language-neutral
+  /// (the server sends title and title_vi), so a language change re-derives
+  /// `summaries` from them with no network.
+  private(set) var lang: Lang
   let client: ArchiveClient
+  private var months: [String: ArchiveMonth] = [:]
   private(set) var today: String
   private(set) var month: String
   private(set) var summaries: [String: ArchiveDaySummary] = [:]
@@ -128,7 +138,11 @@ final class ArchiveMonthModel {
 
   func goToday() { month = currentMonth }
 
-  func load() async {
+  func load(lang: Lang) async {
+    if lang != self.lang {
+      self.lang = lang
+      rebuild()
+    }
     today = ArchiveCalendar.today()
     let target = month
     if let cached = client.cachedMonth(target) { apply(cached) }
@@ -156,7 +170,15 @@ final class ArchiveMonthModel {
   }
 
   private func apply(_ edition: ArchiveMonth) {
+    months[edition.month] = edition
     for summary in edition.summaries(lang: lang) { summaries[summary.date] = summary }
+  }
+
+  private func rebuild() {
+    summaries = [:]
+    for edition in months.values {
+      for summary in edition.summaries(lang: lang) { summaries[summary.date] = summary }
+    }
   }
 }
 
@@ -167,7 +189,8 @@ final class ArchiveMonthModel {
 final class ArchiveDayModel {
   enum Phase { case loading, loaded, empty, failed }
 
-  let lang: Lang
+  /// The day twin is one file per language, so a language change reloads the day.
+  private(set) var lang: Lang
   let stories: ArchiveStories
   private let client: ArchiveClient
   private(set) var today: String
@@ -203,7 +226,14 @@ final class ArchiveDayModel {
     refreshFailed = false
   }
 
-  func load() async {
+  func load(lang: Lang) async {
+    if lang != self.lang {
+      self.lang = lang
+      day = nil
+      phase = .loading
+      updatedAt = nil
+      refreshFailed = false
+    }
     let target = date
     today = ArchiveCalendar.today()
     if let cached = client.cachedDay(target, lang: lang) {
@@ -242,7 +272,6 @@ final class ArchiveDayModel {
 final class ArchiveWeekModel {
   enum Phase { case loading, loaded, missing, failed }
 
-  let lang: Lang
   private let client: ArchiveClient
   private(set) var today: String
   private(set) var week: String
@@ -251,9 +280,8 @@ final class ArchiveWeekModel {
   private(set) var updatedAt: Date?
   private(set) var refreshFailed = false
 
-  init(week: String, lang: Lang, client: ArchiveClient = .live()) {
+  init(week: String, client: ArchiveClient = .live()) {
     self.week = week
-    self.lang = lang
     self.client = client
     self.today = ArchiveCalendar.today()
   }
@@ -314,7 +342,6 @@ final class ArchiveWeekModel {
 @MainActor
 @Observable
 final class ArchiveWeeksModel {
-  let lang: Lang
   private let client: ArchiveClient
   private(set) var today: String
   private(set) var weeks: [String]
@@ -322,8 +349,7 @@ final class ArchiveWeeksModel {
   /// The last refresh failed; rows keep their saved editions.
   private(set) var refreshFailed = false
 
-  init(lang: Lang, client: ArchiveClient = .live()) {
-    self.lang = lang
+  init(client: ArchiveClient = .live()) {
     self.client = client
     let today = ArchiveCalendar.today()
     self.today = today
