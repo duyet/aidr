@@ -82,25 +82,54 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-large-en")
   }
 
-  /// A swatch selects, and Reset puts the default back.
+  /// A preset card selects and sets several choices at once, changing one
+  /// choice after it shows "Custom", and Reset puts the default back.
   @MainActor
-  func testPickingALookAndResetting() {
+  func testPickingAPresetAndResetting() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
-    XCTAssertTrue(element(app, "settings-appearance-system").isSelected, "System is the default look")
-    element(app, "settings-appearance-cream").tap()
-    XCTAssertTrue(element(app, "settings-appearance-cream").isSelected)
-    XCTAssertFalse(element(app, "settings-appearance-system").isSelected)
+    XCTAssertTrue(element(app, "settings-preset-ios").isSelected, "iOS is the default style")
+    element(app, "settings-preset-newspaper").tap()
+    XCTAssertTrue(element(app, "settings-preset-newspaper").isSelected)
+    XCTAssertFalse(element(app, "settings-preset-ios").isSelected)
+    XCTAssertFalse(element(app, "settings-preset-custom").exists, "a preset is not Custom")
+    capture(app, "settings-preset-newspaper-en")
+
+    scroll(app, to: "settings-appearance-cream")
+    XCTAssertTrue(element(app, "settings-appearance-cream").isSelected, "Newspaper is cream paper")
     scroll(app, to: "settings-accent-violet")
     element(app, "settings-accent-violet").tap()
     XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
+    scroll(app, to: "settings-preset-newspaper", up: false)
+    XCTAssertTrue(element(app, "settings-preset-custom").waitForExistence(timeout: 5), "one change after a preset is Custom")
+    XCTAssertFalse(element(app, "settings-preset-newspaper").isSelected)
+
     scroll(app, to: "settings-reset")
     element(app, "settings-reset").tap()
-    // The form builds rows lazily: read each swatch while it is on screen.
+    // The form builds rows lazily: read each row while it is on screen.
     scroll(app, to: "settings-accent-violet", up: false)
     XCTAssertFalse(element(app, "settings-accent-violet").isSelected, "Reset clears the accent")
-    scroll(app, to: "settings-appearance-system", up: false)
-    XCTAssertTrue(element(app, "settings-appearance-system").isSelected, "Reset restores the default look")
+    scroll(app, to: "settings-preset-ios", up: false)
+    XCTAssertTrue(element(app, "settings-preset-ios").isSelected, "Reset restores the iOS style")
+  }
+
+  /// The sheet itself in the E-ink and Night looks.
+  @MainActor
+  func testEinkSheetEnglish() {
+    let app = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.einkPrefs)
+    assertSettings(app)
+    XCTAssertTrue(element(app, "settings-preset-eink").isSelected)
+    capture(app, "settings-eink-en")
+    scroll(app, to: "settings-layout")
+    capture(app, "settings-eink-layout-en")
+  }
+
+  @MainActor
+  func testNightSheetVietnamese() {
+    let app = launch(language: "vi", locale: "vi_VN", prefs: TodayJourneyTests.nightPrefs)
+    assertSettings(app)
+    XCTAssertTrue(element(app, "settings-preset-night").isSelected)
+    capture(app, "settings-night-vi")
   }
 
   // MARK: Helpers
@@ -129,7 +158,7 @@ final class SettingsJourneyTests: XCTestCase {
   /// The sheet's structure, not its words: the rows a reader needs are all there.
   @MainActor
   private func assertSettings(_ app: XCUIApplication) {
-    guard element(app, "settings-appearance-system").waitForExistence(timeout: 45) else {
+    guard element(app, "settings-preset-ios").waitForExistence(timeout: 45) else {
       capture(app, "failure-settings")
       let tree = XCTAttachment(string: app.debugDescription)
       tree.name = "failure-tree-settings"
@@ -140,7 +169,9 @@ final class SettingsJourneyTests: XCTestCase {
     }
     // Only what fits above the fold: the form builds the rest as it scrolls.
     XCTAssertTrue(element(app, "settings-done").exists, "Done button")
-    XCTAssertTrue(element(app, "settings-appearance-cream").exists, "appearance swatches")
+    for preset in ["ios", "newspaper", "eink", "night"] {
+      XCTAssertTrue(element(app, "settings-preset-\(preset)").exists, "\(preset) preset card")
+    }
     // Let the screen behind the sheet settle, then the sheet's own animation.
     Thread.sleep(forTimeInterval: 2)
   }

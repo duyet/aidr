@@ -11,7 +11,7 @@ enum StoryKeywordText {
     _ text: String, tags: [String], size: CGFloat, base: InterFont, ink: Color,
     style: Font.TextStyle, headline: Bool = false
   ) -> AttributedString {
-    let mode = ReaderStyle.current.highlight
+    let mode = ReaderStyle.current.effectiveHighlight
     func font(_ weight: InterFont) -> Font {
       headline ? .headline(size, weight, relativeTo: style) : .inter(size, weight, relativeTo: style)
     }

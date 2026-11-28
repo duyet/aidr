@@ -81,7 +81,7 @@ struct SettingsScreen: View {
       Toggle(isOn: notifyBinding) {
         Text(t("Bản tin hằng ngày", "Daily edition"))
       }
-      .tint(Palette.signal)
+      .tint(Palette.accent)
       .accessibilityIdentifier("settings-notify-toggle")
 
       if notifyEnabled {
@@ -90,6 +90,8 @@ struct SettingsScreen: View {
         }
         .accessibilityIdentifier("settings-notify-time")
 
+        // A developer's check, not a reader's setting: debug builds only.
+        #if DEBUG
         Button {
           Task { await model.sendTest(lang: shown) }
         } label: {
@@ -101,6 +103,7 @@ struct SettingsScreen: View {
         }
         .disabled(model.test == .sending)
         .accessibilityIdentifier("settings-test-button")
+        #endif
       }
 
       LabeledContent(t("Bản tin đã lưu", "Saved edition")) {

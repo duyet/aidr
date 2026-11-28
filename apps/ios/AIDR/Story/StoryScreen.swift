@@ -2,7 +2,9 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The story page: headline, image, AI;DR summary, actions, sources.
+/// The story page, laid out like a magazine page: the picture whole over a
+/// blurred copy of itself, a big tight headline, the AI;DR summary in a
+/// readable measure, sources as cards, tags, and a calm glass action bar.
 /// Loads from the disk cache first, so a revisit works offline.
 struct StoryScreen: View {
   let id: String
@@ -22,6 +24,8 @@ struct StoryScreen: View {
     content
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
+      // The action bar takes the tab bar's place, so a story has one bottom bar.
+      .toolbarVisibility(.hidden, for: .tabBar)
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           Button {
@@ -33,6 +37,7 @@ struct StoryScreen: View {
           .accessibilityIdentifier("story-aa")
         }
       }
+      .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.refresh() } }
@@ -67,31 +72,58 @@ private struct StoryContent: View {
   let lang: Lang
   let refresh: () async -> Void
 
-  @State private var hero: UIImage?
-  @State private var heroFailed = false
+  @State private var hero: HeroState
+  @State private var scroll = StoryScroll()
   @State private var copied = false
   @State private var web: StoryLink?
   @State private var composing = false
 
+  /// The long side the hero is decoded at.
+  private static let heroPixels = 1400
+
+  init(
+    item: Item, isComplete: Bool, fetchedAt: Date?, isOffline: Bool, lang: Lang,
+    refresh: @escaping () async -> Void
+  ) {
+    self.item = item
+    self.isComplete = isComplete
+    self.fetchedAt = fetchedAt
+    self.isOffline = isOffline
+    self.lang = lang
+    self.refresh = refresh
+    // Paint the first frame from whatever size the rows already decoded, so the zoom lands on a picture.
+    if let url = StoryDetail.safeURL(item.imageUrl) {
+      let pipeline = ImagePipeline.shared
+      let known = [Self.heroPixels, 900, 420].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
+      _hero = State(initialValue: known.map { $0.isBlank ? HeroState.absent : HeroState.ready($0) } ?? HeroState.loading)
+    } else {
+      _hero = State(initialValue: .absent)
+    }
+  }
+
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
-  private var summary: [String] { StoryDetail.summary(item, lang: lang) }
+  private var topic: TopicColor { Topic.color(forCategory: item.category) }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        metaLine
-        headlineBlock
         heroBlock
-        summaryBlock
-        actions
-        sourcesBlock
-        tags
+        column
       }
-      .padding(.horizontal, Spacing.lg)
-      .padding(.top, Spacing.sm)
-      .padding(.bottom, Spacing.xxl)
+    }
+    // Only a pull past the top is tracked: the hero stretches, and scrolling down costs nothing.
+    .onScrollGeometryChange(
+      for: CGFloat.self, of: { min(0, $0.contentOffset.y + $0.contentInsets.top) }
+    ) { _, offset in
+      scroll.offset = offset
     }
     .refreshable { await refresh() }
+    .safeAreaInset(edge: .bottom) {
+      StoryActionBar(
+        item: item, lang: lang, headline: headline?.text ?? item.title,
+        readSource: StoryDetail.safeURL(item.url).map { source in { web = StoryLink(url: source) } },
+        shareImage: { composing = true }, copied: $copied)
+    }
     .accessibilityIdentifier("story-screen")
     .task(id: item.imageUrl) { await loadHero() }
     .fullScreenCover(item: $web) { link in
@@ -102,243 +134,63 @@ private struct StoryContent: View {
     }
   }
 
-  // MARK: Header
-
-  private var metaLine: some View {
-    let meta = StoryDetail.meta(item, lang: lang)
-    var out = AttributedString()
-    if let topic = meta.topic {
-      var dot = AttributedString("● ")
-      dot.swiftUI.font = .system(size: 8)
-      dot.swiftUI.foregroundColor = Palette.topic(meta.topicColor)
-      dot.swiftUI.baselineOffset = 1.5
-      var name = AttributedString(topic)
-      name.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
-      name.swiftUI.foregroundColor = Palette.foreground
-      name.swiftUI.kern = 0.7
-      out += dot + name
-    }
-    if !meta.parts.isEmpty {
-      var rest = AttributedString((meta.topic == nil ? "" : "  ·  ") + meta.parts.joined(separator: "  ·  "))
-      rest.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
-      rest.swiftUI.kern = 0.7
-      out += rest
-    }
-    return Text(out)
-      .foregroundStyle(Palette.mutedForeground)
-      .padding(.bottom, Spacing.md)
-      .accessibilityIdentifier("story-meta")
-  }
-
-  @ViewBuilder private var headlineBlock: some View {
-    if let headline {
-      Text(
-        StoryKeywordText.attributed(
-          headline.text, tags: item.tags, size: 29, base: .semibold, ink: Palette.foreground, style: .title,
-          headline: true)
-      )
-      .tracking(-0.6)
-      .lineSpacing(2)
-      .fixedSize(horizontal: false, vertical: true)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityIdentifier("story-headline")
-      .padding(.bottom, Spacing.md)
-    }
-    VStack(alignment: .leading, spacing: 3) {
-      if let byline = StoryDetail.byline(item, lang: lang) {
-        Text(byline)
-          .font(.inter(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-      }
-      if headline?.isOriginal == true {
-        Text("Tiêu đề gốc tiếng Anh, chưa có bản dịch")
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(Palette.quietForeground)
-      }
-      freshness
-    }
-    .padding(.bottom, Spacing.lg)
-  }
-
-  /// "Cập nhật 5 phút trước", refreshed every minute; "Ngoại tuyến · bản lưu lúc 07:12" on a saved copy.
-  @ViewBuilder private var freshness: some View {
-    if isComplete, let fetchedAt {
-      TimelineView(.everyMinute) { context in
-        Text(StoryFreshness.line(fetchedAt: fetchedAt, now: context.date, lang: lang, offline: isOffline))
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(isOffline ? Palette.accent : Palette.quietForeground)
-          .accessibilityIdentifier("story-freshness")
-      }
-    }
-  }
-
-  // MARK: Image
+  // MARK: Hero
 
   @ViewBuilder private var heroBlock: some View {
-    if item.imageUrl != nil, !heroFailed {
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        Palette.muted
-          .aspectRatio(1.6, contentMode: .fit)
-          .overlay {
-            if let hero {
-              Image(uiImage: hero).resizable().scaledToFill()
-            }
-          }
-          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-          .accessibilityHidden(true)
-        if let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
-          Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
-            .font(.inter(12.5, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
-        }
-      }
-      .padding(.bottom, Spacing.xl)
-      .accessibilityIdentifier("story-hero")
+    if case .absent = hero {
+      EmptyView()
+    } else {
+      let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
+      StoryHero(
+        state: hero, topic: topic, glyph: TopicGlyph.symbol(forCategory: item.category),
+        caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll)
     }
   }
 
   private func loadHero() async {
-    hero = nil
-    heroFailed = false
-    guard let url = StoryDetail.safeURL(item.imageUrl) else { return }
-    if let image = await StoryImageLoader.load(url) {
-      hero = image
-    } else {
-      heroFailed = true
+    guard let url = StoryDetail.safeURL(item.imageUrl) else {
+      hero = .absent
+      return
+    }
+    if let hit = ImagePipeline.shared.cached(url, maxPixel: Self.heroPixels) {
+      hero = hit.isBlank ? .absent : .ready(hit)
+      return
+    }
+    let loaded = await ImagePipeline.shared.load(url, maxPixel: Self.heroPixels)
+    if Task.isCancelled { return }
+    withAnimation(Motion.spring) {
+      if let loaded, !loaded.isBlank {
+        hero = .ready(loaded)
+      } else if case .loading = hero {
+        hero = .absent
+      }
     }
   }
 
-  // MARK: Summary
+  // MARK: Text
 
-  private var summaryBlock: some View {
-    VStack(alignment: .leading, spacing: Spacing.md) {
-      HStack(spacing: 6) {
-        Circle().fill(Palette.signal).frame(width: 6, height: 6)
-        Text("AI;DR")
-          .font(.mono(11.5, weight: .bold))
-          .tracking(1.1)
-          .foregroundStyle(Palette.accent)
-      }
-      if !summary.isEmpty {
-        ForEach(Array(summary.enumerated()), id: \.offset) { entry in
-          Text(
-            StoryKeywordText.attributed(
-              entry.element, tags: item.tags, size: 17, base: .regular, ink: Palette.body, style: .body)
-          )
-          .lineSpacing(6)
-          .fixedSize(horizontal: false, vertical: true)
-          .textSelection(.enabled)
-        }
-      } else if !isComplete {
-        ProgressView()
-      } else {
-        Text(
-          lang == .vi
-            ? "Chưa có bản tóm tắt AI;DR tiếng Việt cho tin này." : "No English AI;DR for this story yet."
-        )
-        .font(.inter(15, relativeTo: .callout))
-        .foregroundStyle(Palette.mutedForeground)
-      }
+  /// The reading column: headline, summary, sources, tags.
+  private var column: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      StoryHeader(item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang)
+      StorySummary(item: item, isComplete: isComplete, lang: lang)
+      sourcesBlock
+      if !item.tags.isEmpty { StoryTags(tags: item.tags) }
     }
-    .padding(.bottom, Spacing.xl)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("story-aidr")
+    .padding(.horizontal, Spacing.xl - 4)
+    .padding(.top, Spacing.sm)
+    .padding(.bottom, Spacing.xxl)
+    .frame(maxWidth: 680, alignment: .leading)
+    .frame(maxWidth: .infinity)
   }
-
-  // MARK: Actions
-
-  private var actions: some View {
-    VStack(spacing: Spacing.sm) {
-      if let source = StoryDetail.safeURL(item.url) {
-        Button {
-          web = StoryLink(url: source)
-        } label: {
-          HStack(spacing: 8) {
-            Text(lang == .vi ? "Đọc bài gốc" : "Read the source")
-            Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .bold))
-          }
-          .font(.inter(15.5, .semibold, relativeTo: .body))
-          .foregroundStyle(Palette.primaryForeground)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 15)
-          .background(Palette.primary, in: Capsule())
-          .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("story-read-source")
-      }
-      LazyVGrid(
-        columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible())], spacing: Spacing.sm
-      ) {
-        Button {
-          UIPasteboard.general.string = StoryShare.copyText(item, lang: lang)
-          copied = true
-        } label: {
-          actionLabel(
-            copied ? (lang == .vi ? "Đã chép" : "Copied") : (lang == .vi ? "Chép AI;DR" : "Copy AI;DR"),
-            copied ? "checkmark" : "doc.on.doc")
-        }
-        .task(id: copied) {
-          guard copied else { return }
-          try? await Task.sleep(for: .seconds(1.6))
-          copied = false
-        }
-        .sensoryFeedback(.success, trigger: copied) { _, now in now }
-        .accessibilityIdentifier("story-copy")
-
-        ShareLink(
-          item: StoryShare.link(item, lang: lang, slot: "link"),
-          preview: SharePreview(headline?.text ?? item.title)
-        ) {
-          actionLabel(lang == .vi ? "Chia sẻ" : "Share", "square.and.arrow.up")
-        }
-        .accessibilityIdentifier("story-share")
-
-        Button {
-          composing = true
-        } label: {
-          actionLabel(lang == .vi ? "Chia sẻ ảnh" : "Share as image", "photo.on.rectangle.angled")
-        }
-        .accessibilityIdentifier("story-share-image")
-
-        Button {
-          web = StoryLink(url: StoryLinks.submit)
-        } label: {
-          actionLabel(lang == .vi ? "Đề xuất tin" : "Suggest a story", "plus.bubble")
-        }
-        .accessibilityIdentifier("story-suggest")
-      }
-      .buttonStyle(.glass)
-      .controlSize(.large)
-    }
-    .padding(.bottom, Spacing.xl)
-  }
-
-  private func actionLabel(_ title: String, _ systemImage: String) -> some View {
-    Label(title, systemImage: systemImage)
-      .font(.inter(14, .semibold, relativeTo: .subheadline))
-      .foregroundStyle(Palette.foreground)
-      .lineLimit(1)
-      .minimumScaleFactor(0.8)
-      .frame(maxWidth: .infinity)
-  }
-
-  // MARK: Sources and tags
 
   @ViewBuilder private var sourcesBlock: some View {
     let groups = StoryDetail.sources(item)
     if !groups.main.isEmpty || !groups.more.isEmpty {
-      StorySourcesView(main: groups.main, more: groups.more, lang: lang) { web = StoryLink(url: $0) }
-        .padding(.bottom, Spacing.xl)
-    }
-  }
-
-  @ViewBuilder private var tags: some View {
-    if !item.tags.isEmpty {
-      Text(item.tags.map { "#\($0)" }.joined(separator: "   "))
-        .font(.inter(13, relativeTo: .footnote))
-        .foregroundStyle(Palette.mutedForeground)
-        .accessibilityIdentifier("story-tags")
+      StorySourcesView(main: groups.main, more: groups.more, topic: topic, lang: lang) {
+        web = StoryLink(url: $0)
+      }
+      .padding(.bottom, Spacing.xl)
     }
   }
 
@@ -346,10 +198,12 @@ private struct StoryContent: View {
 
   private var cardContent: ShareCardContent {
     let meta = StoryDetail.meta(item, lang: lang)
+    var image: UIImage?
+    if case .ready(let picture) = hero { image = picture.image }
     return ShareCardContent(
       topic: meta.topic, topicColor: meta.topicColor,
       dateLine: StoryDetail.dateLine(item, lang: lang) ?? "",
       headline: headline?.text ?? item.title, tags: item.tags,
-      summary: StoryDetail.summaryText(item, lang: lang), image: hero)
+      summary: StoryDetail.summaryText(item, lang: lang), image: image)
   }
 }

@@ -128,33 +128,89 @@ extension TopicColor {
 
 /// Colors from packages/ui/tokens.css (light, then dark), adjusted by the
 /// reader's appearance, accent and highlight (apps/web/src/styles.css
-/// data-reader-bg, data-accent, data-highlight).
-public enum Palette {
-  private static var prefs: ReaderPrefs { ReaderStyle.current }
+/// data-reader-bg, data-accent, data-highlight). `Palette.background` and the
+/// rest read the reader's live prefs; `Palette.of(prefs)` gives the colors of
+/// a look the reader has not picked, for the live style previews.
+public struct PaletteLook {
+  let p: ReaderPrefs
 
-  public static var background: Color {
-    switch prefs.appearance {
+  public var background: Color {
+    switch p.appearance {
     case .cream: Color(hex: "#faf6ec")
     case .gray: Color(hex: "#e4e4df")
-    case .black: Color(hex: "#000000")
-    default: Color(light: "#ffffff", dark: "#1f1e1d")
+    case .black, .night: Color(hex: "#000000")
+    case .eink: Color(light: "#ffffff", dark: "#000000")
+    case .system, .light, .dark: Color(light: "#ffffff", dark: "#1f1e1d")
     }
   }
-  public static var foreground: Color {
-    prefs.appearance == .cream ? Color(hex: "#2b2620") : Color(light: "#1f1e1d", dark: "#f5f4ee")
+
+  public var foreground: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#2b2620")
+    case .eink: Color(light: "#0a0a0a", dark: "#fafafa")
+    case .night: Color(hex: "#ecdfc8")
+    default: Color(light: "#1f1e1d", dark: "#f5f4ee")
+    }
   }
-  public static let body = Color(light: "#3d3d3a", dark: "#d6d4cc")
-  public static var card: Color {
-    prefs.appearance == .black ? Color(hex: "#0b0b0b") : Color(light: "#ffffff", dark: "#262624")
+
+  public var body: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#3b352c")
+    case .eink: Color(light: "#1a1a1a", dark: "#ececec")
+    case .night: Color(hex: "#cfc3ad")
+    default: Color(light: "#3d3d3a", dark: "#d6d4cc")
+    }
   }
-  public static var muted: Color {
-    prefs.appearance == .black ? Color(hex: "#151515") : Color(light: "#f5f5f3", dark: "#30302e")
+
+  public var card: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#fffcf3")
+    case .black: Color(hex: "#0b0b0b")
+    case .night: Color(hex: "#0d0b08")
+    case .eink: Color(light: "#ffffff", dark: "#000000")
+    default: Color(light: "#ffffff", dark: "#262624")
+    }
   }
-  public static let mutedForeground = Color(light: "#64635d", dark: "#a19f96")
-  public static let quietForeground = Color(light: "#66655f", dark: "#9c9a92")
-  public static let border = Color(light: "#1f1e1d1a", dark: "#ffffff1a")
-  public static var accent: Color {
-    switch prefs.accent {
+
+  public var muted: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#f0e9d8")
+    case .black: Color(hex: "#151515")
+    case .night: Color(hex: "#17130e")
+    case .eink: Color(light: "#f0f0f0", dark: "#161616")
+    default: Color(light: "#f5f5f3", dark: "#30302e")
+    }
+  }
+
+  public var mutedForeground: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#6b6254")
+    case .eink: Color(light: "#3a3a3a", dark: "#c6c6c6")
+    case .night: Color(hex: "#a99b88")
+    default: Color(light: "#64635d", dark: "#a19f96")
+    }
+  }
+
+  public var quietForeground: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#6e6557")
+    case .eink: Color(light: "#3a3a3a", dark: "#c6c6c6")
+    case .night: Color(hex: "#9a8d7b")
+    default: Color(light: "#66655f", dark: "#9c9a92")
+    }
+  }
+
+  public var border: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#2b26201f")
+    case .eink: Color(light: "#00000066", dark: "#ffffff66")
+    default: Color(light: "#1f1e1d1a", dark: "#ffffff1a")
+    }
+  }
+
+  public var accent: Color {
+    if p.appearance == .eink { return Color(light: "#000000", dark: "#ffffff") }
+    return switch p.accent {
     case .yellow: Color(light: "#8f4300", dark: "#f5c518")
     case .blue: Color(light: "#1d4ed8", dark: "#8db4ff")
     case .green: Color(light: "#0e7044", dark: "#5bd39a")
@@ -162,11 +218,29 @@ public enum Palette {
     case .violet: Color(light: "#6a3fd0", dark: "#bba2ff")
     }
   }
-  public static let primary = Color(light: "#1f1e1d", dark: "#f5f4ee")
-  public static let primaryForeground = Color(light: "#ffffff", dark: "#1f1e1d")
+
+  public var primary: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#2b2620")
+    case .eink: Color(light: "#000000", dark: "#ffffff")
+    case .night: Color(hex: "#ecdfc8")
+    default: Color(light: "#1f1e1d", dark: "#f5f4ee")
+    }
+  }
+
+  public var primaryForeground: Color {
+    switch p.appearance {
+    case .cream: Color(hex: "#faf6ec")
+    case .eink: Color(light: "#ffffff", dark: "#000000")
+    case .night: Color(hex: "#14110d")
+    default: Color(light: "#ffffff", dark: "#1f1e1d")
+    }
+  }
+
   /// The yellow signal: logo mark and the AI;DR dot. Never text on light.
-  public static var signal: Color {
-    switch prefs.accent {
+  public var signal: Color {
+    if p.appearance == .eink { return Color(light: "#000000", dark: "#ffffff") }
+    return switch p.accent {
     case .yellow: Color(hex: "#f5c518")
     case .blue: Color(hex: "#4c8dff")
     case .green: Color(hex: "#2bb673")
@@ -174,38 +248,83 @@ public enum Palette {
     case .violet: Color(hex: "#8b5cf6")
     }
   }
-  public static var signalInk: Color {
-    switch prefs.accent {
+
+  public var signalInk: Color {
+    if p.appearance == .eink { return Color(light: "#ffffff", dark: "#000000") }
+    return switch p.accent {
     case .yellow: Color(hex: "#0a0a0a")
     case .green: Color(hex: "#04140c")
     case .blue, .rose, .violet: Color(hex: "#ffffff")
     }
   }
+
   /// Keyword highlights: numbers and money. "one" uses the accent for every
   /// keyword; "none" leaves keywords in the text color.
-  public static var keywordNumber: Color {
-    switch prefs.highlight {
+  public var keywordNumber: Color {
+    switch p.effectiveHighlight {
     case .topic: Color(light: "#8f4300", dark: "#f5c518")
     case .one: accent
     case .none: foreground
     }
   }
+
   /// Keyword highlights: companies, products, people.
-  public static var keywordEntity: Color {
-    switch prefs.highlight {
+  public var keywordEntity: Color {
+    switch p.effectiveHighlight {
     case .topic: Color(light: "#1d4ed8", dark: "#a0c3ec")
     case .one: accent
     case .none: foreground
     }
   }
+
   /// A topic's dot or label color under the reader's highlight choice.
-  public static func topic(_ color: TopicColor) -> Color {
-    switch prefs.highlight {
+  public func topic(_ color: TopicColor) -> Color {
+    switch p.effectiveHighlight {
     case .topic: color.color
     case .one: accent
     case .none: mutedForeground
     }
   }
+
+  /// The wash a row sits on: its topic ink at a low opacity, a soft glow in
+  /// dark mode. Clear without a topic, and in E-ink, which has no tint.
+  public func tint(_ topic: TopicColor?) -> Color {
+    guard p.tintedSurfaces, let topic else { return .clear }
+    let light = UIColor(hex: topic.light).withAlphaComponent(0.075)
+    let dark = UIColor(hex: topic.dark).withAlphaComponent(p.appearance == .night ? 0.10 : 0.13)
+    return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+  }
+}
+
+public enum Palette {
+  private static var look: PaletteLook { PaletteLook(p: ReaderStyle.current) }
+
+  /// The colors of `prefs`, whatever the reader has picked.
+  public static func of(_ prefs: ReaderPrefs) -> PaletteLook { PaletteLook(p: prefs) }
+
+  public static var background: Color { look.background }
+  public static var foreground: Color { look.foreground }
+  public static var body: Color { look.body }
+  public static var card: Color { look.card }
+  public static var muted: Color { look.muted }
+  public static var mutedForeground: Color { look.mutedForeground }
+  public static var quietForeground: Color { look.quietForeground }
+  public static var border: Color { look.border }
+  public static var accent: Color { look.accent }
+  public static var primary: Color { look.primary }
+  public static var primaryForeground: Color { look.primaryForeground }
+  /// The yellow signal: logo mark and the AI;DR dot. Never text on light.
+  public static var signal: Color { look.signal }
+  public static var signalInk: Color { look.signalInk }
+  public static var keywordNumber: Color { look.keywordNumber }
+  public static var keywordEntity: Color { look.keywordEntity }
+
+  /// A topic's dot or label color under the reader's highlight choice.
+  public static func topic(_ color: TopicColor) -> Color { look.topic(color) }
+
+  /// The wash a row sits on: its topic ink at a low opacity, a soft glow in
+  /// dark mode. Clear without a topic, and in E-ink, which has no tint.
+  public static func tint(_ topic: TopicColor?) -> Color { look.tint(topic) }
 }
 
 /// Spacing on the 4pt grid (apps/web/DESIGN.md).

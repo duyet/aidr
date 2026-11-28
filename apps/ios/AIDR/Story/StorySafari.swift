@@ -16,8 +16,3 @@ struct StorySafariView: UIViewControllerRepresentable {
 
   func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
-
-enum StoryLinks {
-  /// The web's own submit page: no account needed, no new endpoint.
-  static let submit = URL(string: "https://aidr.today/submit")!
-}

@@ -23,3 +23,8 @@
 - Launch screen: the AI;DR logo tile on the page color instead of a blank
   screen.
 - CI uploads master builds to TestFlight once the App Store Connect secrets are set.
+- Story page redesigned like a magazine page: the picture shows whole over a blurred copy of itself (a link card keeps its text), pulls down into a stretchy header, then a big tight headline, the AI;DR summary in a readable column, sources as cards and tags. One calm glass bar replaces the tab bar: Read the source, and a Share menu (link, copy AI;DR, image).
+- Thumbnails everywhere share one look: rounded, hairline border, soft shadow, shown whole over a blurred copy, and a topic-colored gradient with the topic glyph while loading or when the picture is blank. Pictures are decoded and cached off the main thread.
+- Today rows sit on a surface tinted from their topic (a soft glow in dark). Every row opens the full story, zooming out of its thumbnail; a digest bullet with no story opens its day page. Filters, digest views and Show more spring into place, with light haptics.
+- Style presets at the top of Settings, each with a live preview: iOS, Newspaper, E-ink (no color, no motion, gray pictures) and Night (warm text, dimmed pictures). Change one choice after a preset and it reads Custom. E-ink and Night are also looks in Appearance.
+- "Updated 1m ago" on Today counts from the last fetch on this phone. The switch track in Settings is dark enough to read. "Send a test now" is for debug builds only.

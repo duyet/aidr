@@ -1,0 +1,81 @@
+import AIDRKit
+import Observation
+import SwiftUI
+
+/// Where the story's picture stands. A story with no picture, or only a blank
+/// one, has no hero at all.
+enum HeroState {
+  case absent
+  case loading
+  case ready(PipelineImage)
+}
+
+/// How far the story is scrolled, for the hero alone. Only the hero reads
+/// `offset`, so a scroll frame redraws the hero and not the whole page.
+@MainActor
+@Observable
+final class StoryScroll {
+  /// Negative while the reader pulls down past the top.
+  var offset: CGFloat = 0
+}
+
+/// The picture at its own shape over a heavily blurred, darkened copy of
+/// itself, so a link card keeps its text. A soft scrim carries it into the
+/// page and holds the caption. Pulling down stretches it.
+struct StoryHero: View {
+  let state: HeroState
+  let topic: TopicColor
+  let glyph: String
+  let caption: String?
+  let scroll: StoryScroll
+
+  private var picture: PipelineImage? {
+    guard case .ready(let picture) = state else { return nil }
+    return picture
+  }
+
+  var body: some View {
+    // The box follows the picture's own shape, kept between square and 2:1.
+    let aspect = min(max(picture?.aspect ?? 1.6, 1.0), 2.0)
+    let pull = Motion.enabled ? max(0, -scroll.offset) : 0
+    Color.clear
+      .aspectRatio(aspect, contentMode: .fit)
+      .overlay {
+        layers(aspect: aspect)
+          .readerImageFilter()
+          .scaleEffect(1 + pull / 280, anchor: .bottom)
+      }
+      .overlay(alignment: .bottom) { scrim }
+      .animation(Motion.spring, value: aspect)
+      .accessibilityHidden(true)
+      .accessibilityIdentifier("story-hero")
+  }
+
+  @ViewBuilder private func layers(aspect: CGFloat) -> some View {
+    if let picture {
+      PictureLayers(picture: picture, boxAspect: aspect, blur: 28)
+    } else {
+      TopicPlaceholder(topic: topic, glyph: glyph, glyphSize: 44)
+    }
+  }
+
+  private var scrim: some View {
+    ZStack(alignment: .bottomLeading) {
+      LinearGradient(
+        stops: [
+          .init(color: Palette.background.opacity(0), location: 0),
+          .init(color: Palette.background.opacity(0.85), location: 0.7),
+          .init(color: Palette.background, location: 1),
+        ], startPoint: .top, endPoint: .bottom)
+      if let caption {
+        Text(caption)
+          .font(.inter(12, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+          .padding(.horizontal, Spacing.xl)
+          .padding(.bottom, 6)
+      }
+    }
+    .frame(height: caption == nil ? 48 : 64)
+    .allowsHitTesting(false)
+  }
+}

@@ -1,8 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// The day block ("28 • AI;DR / THỨ BẢY · THÁNG 11 2026"), the view and count
-/// switches, and the numbered digest rows.
+/// The view and count switches, and the numbered digest rows. A row opens the
+/// story it cites; a bullet that cites none opens the day page.
 struct DigestSection: View {
   let store: TodayStore
   let feed: Feed
@@ -20,11 +20,6 @@ struct DigestSection: View {
     let all = TodayDigest.rows(feed, lang: lang, category: category, tag: tag)
     let rows = Array(all.prefix(limit))
     VStack(alignment: .leading, spacing: 0) {
-      if let tldr = feed.tldr, let parts = EditionDate.parts(tldr.date, lang: lang) {
-        DayBlock(day: parts.day, line: parts.line)
-          .padding(.horizontal, Spacing.lg)
-          .padding(.bottom, Spacing.sm)
-      }
       if TodayDigest.rows(feed, lang: lang, category: nil).isEmpty {
         Text(lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.")
           .font(.inter(14, relativeTo: .body))
@@ -35,12 +30,12 @@ struct DigestSection: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.bottom, Spacing.xs)
         ForEach(rows) { row in
-          DigestLink(row: row, learned: feed.learnedKeywords, view: prefs.digestView)
-            .padding(.horizontal, Spacing.lg)
+          DigestLink(row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date)
+            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
         }
         if all.count > limit {
           Button {
-            withAnimation(.snappy) { store.digestLimit = TodayDigest.next(after: limit) }
+            withAnimation(Motion.spring) { store.digestLimit = TodayDigest.next(after: limit) }
           } label: {
             Label(lang == .vi ? "Xem thêm" : "Show more", systemImage: "chevron.down")
               .labelStyle(TrailingIconLabelStyle())
@@ -55,6 +50,7 @@ struct DigestSection: View {
         }
       }
     }
+    .animation(Motion.spring, value: rows.map(\.rank))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("today-digest")
   }
@@ -66,36 +62,6 @@ private struct TrailingIconLabelStyle: LabelStyle {
       configuration.title
       configuration.icon.font(.system(size: 11, weight: .semibold))
     }
-  }
-}
-
-private struct DayBlock: View {
-  let day: String
-  let line: String
-
-  var body: some View {
-    HStack(alignment: .center, spacing: Spacing.md) {
-      Text(day)
-        .font(.headline(44, .semibold, relativeTo: .largeTitle))
-        .tracking(-1.2)
-        .monospacedDigit()
-        .foregroundStyle(Palette.foreground)
-      VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 6) {
-          Circle().fill(Palette.signal).frame(width: 6, height: 6)
-          Text("AI;DR")
-            .font(.mono(11, weight: .semibold))
-            .tracking(1.1)
-            .foregroundStyle(Palette.accent)
-        }
-        Text(line)
-          .font(.mono(11))
-          .tracking(1.1)
-          .foregroundStyle(Palette.mutedForeground)
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("day-block")
   }
 }
 
@@ -119,7 +85,6 @@ private struct DigestControls: View {
           get: { prefsStore.prefs.digestView },
           set: { value in
             guard value != prefsStore.prefs.digestView else { return }
-            store.scrollToDigest = true
             prefsStore.prefs.digestView = value
           }))
       SegmentedPills(
@@ -131,10 +96,7 @@ private struct DigestControls: View {
           set: { value in
             guard value != (store.digestLimit ?? prefsStore.prefs.digestCount) else { return }
             store.digestLimit = value
-            if value != prefsStore.prefs.digestCount {
-              store.scrollToDigest = true
-              prefsStore.prefs.digestCount = value
-            }
+            if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
           }))
       Spacer(minLength: 0)
     }
@@ -157,17 +119,20 @@ struct PillOption<Value: Hashable>: Identifiable {
   }
 }
 
-/// A small capsule with one selectable pill per option.
+/// A small capsule with one selectable pill per option. The selected pill
+/// slides to the new choice.
 struct SegmentedPills<Value: Hashable>: View {
   let options: [PillOption<Value>]
   @Binding var selection: Value
+
+  @Namespace private var space
 
   var body: some View {
     HStack(spacing: 2) {
       ForEach(options) { option in
         let isOn = option.value == selection
         Button {
-          selection = option.value
+          withAnimation(Motion.spring) { selection = option.value }
         } label: {
           Group {
             if let symbol = option.symbol {
@@ -178,7 +143,9 @@ struct SegmentedPills<Value: Hashable>: View {
           }
           .foregroundStyle(isOn ? Palette.primaryForeground : Palette.mutedForeground)
           .frame(minWidth: 36, minHeight: 30)
-          .background(isOn ? Palette.primary : Color.clear, in: Capsule())
+          .background {
+            if isOn { Capsule().fill(Palette.primary).matchedGeometryEffect(id: "selected", in: space) }
+          }
           .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -193,24 +160,33 @@ struct SegmentedPills<Value: Hashable>: View {
   }
 }
 
-/// A digest row that opens the first story it cites.
+/// A digest row that opens the first story it cites, or the day page when it cites none.
 private struct DigestLink: View {
   let row: DigestRow
   let learned: [String]
   let view: ReaderDigestView
+  /// The edition date, yyyy-MM-dd.
+  let day: String?
+
+  @Environment(\.storyOpener) private var opener
+
+  private var origin: String { "digest-\(row.itemId ?? "day-\(row.rank)")" }
 
   var body: some View {
-    Group {
-      if let id = row.itemId {
-        NavigationLink(value: Route.story(id: id)) {
-          DigestRowView(row: row, learned: learned, view: view)
-        }
-        .buttonStyle(.plain)
-      } else {
-        DigestRowView(row: row, learned: learned, view: view)
+    Button {
+      switch row.target(day: day) {
+      case .story(let id): opener?.open(.story(id: id), origin)
+      case .day(let date): opener?.open(.day(date: date), origin)
+      case nil: break
       }
+    } label: {
+      DigestRowView(row: row, learned: learned, view: view, zoomID: origin)
+        .contentShape(Rectangle())
     }
+    .buttonStyle(PressableRowStyle())
+    .scrollFade()
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("digest-row-\(row.rank)")
   }
 }
@@ -219,6 +195,7 @@ struct DigestRowView: View {
   let row: DigestRow
   let learned: [String]
   let view: ReaderDigestView
+  var zoomID = ""
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
@@ -230,13 +207,17 @@ struct DigestRowView: View {
         .lineSpacing(2)
         .lineLimit(view == .rows2 ? 2 : 3)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .zoomSourceUnless(view == .image, zoomID)
       if view == .image {
-        Thumbnail(url: row.thumbnail)
+        StoryPicture(
+          url: row.thumbnail, boxAspect: 4.0 / 3.0, topic: row.topicColor,
+          glyph: TopicGlyph.symbol(forCategory: row.topic)
+        )
+        .frame(width: 84)
+        .zoomSource(zoomID)
       }
     }
-    .padding(.vertical, 13)
-    .overlay(alignment: .bottom) { Rectangle().fill(Palette.border).frame(height: 0.5) }
-    .contentShape(Rectangle())
+    .modifier(RowChrome(topic: row.topicColor))
   }
 
   private var attributed: AttributedString {
@@ -274,23 +255,5 @@ struct DigestRowView: View {
       out += more
     }
     return out
-  }
-}
-
-struct Thumbnail: View {
-  let url: URL?
-  var size: CGFloat = 56
-
-  var body: some View {
-    AsyncImage(url: url) { phase in
-      if let image = phase.image {
-        image.resizable().scaledToFill()
-      } else {
-        Palette.muted
-      }
-    }
-    .frame(width: size, height: size)
-    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-    .accessibilityHidden(true)
   }
 }

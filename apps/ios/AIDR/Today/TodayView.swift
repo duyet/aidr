@@ -9,6 +9,8 @@ struct TodayView: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.scenePhase) private var scenePhase
   @State private var path: [Route] = []
+  @Namespace private var zoomSpace
+  @State private var zoomOrigin: String?
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -23,6 +25,11 @@ struct TodayView: View {
         )
         .routeDestinations(lang: lang)
     }
+    .environment(\.storyZoom, StoryZoom(namespace: zoomSpace, origin: $zoomOrigin))
+    .environment(\.storyOpener, StoryOpener { route, origin in
+      zoomOrigin = origin
+      push(route)
+    })
     .task { await store.refresh() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }
@@ -30,8 +37,20 @@ struct TodayView: View {
     // A notification tap sets pendingStoryID; open that story here.
     .onChange(of: appState.pendingStoryID, initial: true) { _, id in
       guard let id else { return }
+      zoomOrigin = nil
       path.append(.story(id: id))
       appState.pendingStoryID = nil
+    }
+  }
+
+  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
+  private func push(_ route: Route) {
+    if Motion.enabled {
+      path.append(route)
+    } else {
+      var transaction = Transaction()
+      transaction.disablesAnimations = true
+      withTransaction(transaction) { path.append(route) }
     }
   }
 
@@ -105,47 +124,40 @@ private struct TodayPage: View {
     // A filter that left the feed on refresh no longer applies.
     let category = chips.contains { TodayStories.sameCategory($0.name, store.category) } ? store.category : nil
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
-    ScrollViewReader { proxy in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt ?? feed.updatedDate) }
-          if let date = today.date, let heading = TodayFormat.dayHeading(date, lang: lang) {
-            // "updated 9m ago" ticks every minute.
-            TimelineView(.everyMinute) { context in
-              DayHeader(
-                heading: heading,
-                summary: TodayFormat.summary(
-                  count: today.stories.count, updatedAt: feed.updatedDate, now: context.date, lang: lang)
-              )
-            }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.top, Spacing.xs)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt ?? store.freshAt) }
+        if let date = today.date, let heading = TodayFormat.dayHeading(date, lang: lang) {
+          // "updated 9m ago" ticks every minute, counted from the last fetch
+          // this phone made, not from the server's clock.
+          TimelineView(.everyMinute) { context in
+            DayHeader(
+              heading: heading,
+              summary: TodayFormat.summary(
+                count: today.stories.count, updatedAt: store.freshAt ?? feed.updatedDate, now: context.date,
+                lang: lang)
+            )
           }
-          CategoryChips(chips: chips, total: today.stories.count, selected: $store.category, lang: lang)
-            .padding(.top, Spacing.md)
-          if !tags.isEmpty {
-            TagChips(chips: tags, selected: $store.tag, lang: lang)
-          }
-          DigestSection(store: store, feed: feed, lang: lang, category: category, tag: tag)
-            .id("digest")
-            .padding(.top, Spacing.lg)
-          RankedSection(
-            stories: TodayStories.filter(today.stories, category: category, tag: tag),
-            filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang
-          )
-          .padding(.top, Spacing.xl)
+          .padding(.horizontal, Spacing.lg)
+          .padding(.top, Spacing.xs)
         }
-        .padding(.bottom, Spacing.xxl)
+        CategoryChips(chips: chips, total: today.stories.count, selected: $store.category, lang: lang)
+          .padding(.top, Spacing.md)
+        if !tags.isEmpty {
+          TagChips(chips: tags, selected: $store.tag, lang: lang)
+        }
+        DigestSection(store: store, feed: feed, lang: lang, category: category, tag: tag)
+          .id("digest")
+          .padding(.top, Spacing.md)
+        RankedSection(
+          stories: TodayStories.filter(today.stories, category: category, tag: tag),
+          filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang
+        )
+        .padding(.top, Spacing.xl)
       }
-      .refreshable { await refresh() }
-      .task {
-        // The digest switch rebuilds the tab tree; land back on the digest.
-        guard store.scrollToDigest else { return }
-        store.scrollToDigest = false
-        await Task.yield()
-        proxy.scrollTo("digest", anchor: .top)
-      }
+      .padding(.bottom, Spacing.xxl)
     }
+    .refreshable { await refresh() }
   }
 }
 
@@ -166,16 +178,25 @@ private struct OfflineNote: View {
   }
 }
 
-/// "Thứ Bảy, 28 thg 11, 2026" and, under it, "36 tin · cập nhật 9 phút trước".
+/// "AI;DR", then "Thứ Bảy, 28 thg 11, 2026" and, under it, "36 tin · cập nhật 9 phút trước".
 private struct DayHeader: View {
   let heading: String
   let summary: String
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 6) {
+        Circle().fill(Palette.signal).frame(width: 6, height: 6)
+        Text("AI;DR")
+          .font(.mono(11, weight: .semibold))
+          .tracking(1.1)
+          .foregroundStyle(Palette.accent)
+      }
       Text(heading)
-        .font(.headline(23, .semibold, relativeTo: .title2))
-        .tracking(-0.3)
+        .font(.headline(28, .bold, relativeTo: .title))
+        .tracking(-0.6)
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
         .foregroundStyle(Palette.foreground)
       Text(summary)
         .font(.inter(13, relativeTo: .footnote))

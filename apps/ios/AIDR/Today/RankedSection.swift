@@ -33,9 +33,12 @@ struct RankedSection: View {
           ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
-              isLead: index == 0)
+              place: "ranked", isLead: index == 0
+            )
+            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }
         }
+        .animation(Motion.spring, value: stories.map(\.id))
       }
     }
   }
@@ -64,7 +67,8 @@ struct SearchResultsView: View {
             .accessibilityIdentifier("search-count")
           ForEach(Array(results.enumerated()), id: \.element.id) { index, story in
             StoryRow(
-              story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)")
+              story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)",
+              place: "search")
           }
         }
         .padding(.bottom, Spacing.xxl)

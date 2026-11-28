@@ -8,6 +8,7 @@ struct CustomizeSections: View {
   let lang: Lang
 
   var body: some View {
+    PresetSection(store: store, lang: lang)
     appearance
     text
     accent
@@ -34,11 +35,13 @@ struct CustomizeSections: View {
     Look(value: .gray, vi: "Xám", en: "Gray", fill: Color(hex: "#e4e4df"), ink: Color(hex: "#1f1e1d")),
     Look(value: .dark, vi: "Tối", en: "Dark", fill: Color(hex: "#1f1e1d"), ink: Color(hex: "#f5f4ee")),
     Look(value: .black, vi: "Đen", en: "Black", fill: Color(hex: "#000000"), ink: Color(hex: "#f5f4ee")),
+    Look(value: .eink, vi: "E-ink", en: "E-ink", fill: Color(hex: "#ffffff"), ink: Color(hex: "#000000")),
+    Look(value: .night, vi: "Đêm", en: "Night", fill: Color(hex: "#000000"), ink: Color(hex: "#ecdfc8")),
   ]
 
   private var appearance: some View {
     Section {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: 3), spacing: Spacing.lg) {
+      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: 4), spacing: Spacing.lg) {
         ForEach(Self.looks, id: \.value) { look in
           let selected = store.prefs.appearance == look.value
           Button {
@@ -280,13 +283,13 @@ struct CustomizeSections: View {
       }
 
       Toggle(t("Ảnh thu nhỏ", "Thumbnails"), isOn: $store.prefs.thumbnails)
-        .tint(Palette.signal)
+        .tint(Palette.accent)
         .accessibilityIdentifier("settings-thumbnails")
       Toggle(t("Tóm tắt", "Summaries"), isOn: $store.prefs.summaries)
-        .tint(Palette.signal)
+        .tint(Palette.accent)
         .accessibilityIdentifier("settings-summaries")
       Toggle(t("Hai ngôn ngữ", "Both languages"), isOn: $store.prefs.bilingual)
-        .tint(Palette.signal)
+        .tint(Palette.accent)
         .accessibilityIdentifier("settings-bilingual")
     } header: {
       SettingsHeader(text: t("Bố cục", "Layout"), lang: lang)

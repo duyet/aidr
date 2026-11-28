@@ -14,14 +14,14 @@ struct CategoryChips: View {
       Chip(
         label: lang == .vi ? "Tất cả" : "All", count: total, dot: nil,
         isOn: selected == nil
-      ) { selected = nil }
+      ) { withAnimation(Motion.spring) { selected = nil } }
       .accessibilityIdentifier("chip-all")
       ForEach(chips) { chip in
         let isOn = TodayStories.sameCategory(selected, chip.name)
         Chip(
           label: chip.name, count: chip.count,
           dot: Palette.topic(Topic.color(forCategory: chip.name)), isOn: isOn
-        ) { selected = isOn ? nil : chip.name }
+        ) { withAnimation(Motion.spring) { selected = isOn ? nil : chip.name } }
         .accessibilityIdentifier("chip-\(chip.name)")
       }
     }
@@ -46,7 +46,7 @@ struct TagChips: View {
         Chip(
           label: "#" + chip.name, count: chip.count,
           dot: Palette.topic(Topic.color(forTag: chip.name)), isOn: isOn
-        ) { selected = isOn ? nil : chip.name }
+        ) { withAnimation(Motion.spring) { selected = isOn ? nil : chip.name } }
         .accessibilityIdentifier("tag-\(chip.name)")
       }
     }

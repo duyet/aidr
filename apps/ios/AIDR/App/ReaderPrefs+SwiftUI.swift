@@ -5,9 +5,9 @@ extension ReaderAppearance {
   /// nil follows the system.
   var colorScheme: ColorScheme? {
     switch self {
-    case .system: nil
+    case .system, .eink: nil
     case .light, .cream, .gray: .light
-    case .dark, .black: .dark
+    case .dark, .black, .night: .dark
     }
   }
 }

@@ -2,65 +2,70 @@ import AIDRKit
 import SwiftUI
 
 /// One story in the ranked list or in search results: highlighted title,
-/// "• Category · host · 9 giờ", optional summary and thumbnail. Opens the
-/// story. The lead story of the newspaper layout is a big card.
+/// "• Category · host · 9 giờ", optional summary and thumbnail, on a surface
+/// tinted from its topic. Opens the story, zooming out of the thumbnail. The
+/// lead story of the newspaper layout is a big picture over its headline.
 struct StoryRow: View {
   let story: TodayStory
   let learned: [String]
   let lang: Lang
   /// "ranked-row-3" / "search-result-3".
   let identifier: String
+  /// "ranked" / "search": which list, so a story in two lists has two zoom sources.
+  var place = "ranked"
   var isLead = false
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.storyOpener) private var opener
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var newspaper: Bool { prefs.layout == .newspaper }
   private var imageURL: URL? { story.item.imageUrl.flatMap(URL.init(string:)) }
+  private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
+  private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
+  private var origin: String { "\(place)-\(story.id)" }
+  private var showsThumb: Bool { prefs.thumbnails && !newspaper && imageURL != nil }
 
   var body: some View {
-    NavigationLink(value: Route.story(id: story.id)) {
+    Button {
+      opener?.open(.story(id: story.id), origin)
+    } label: {
       Group {
         if isLead && newspaper { lead } else { row }
       }
-      .padding(.vertical, prefs.layout == .comfortable ? 18 : 13)
-      .padding(.horizontal, Spacing.lg)
-      .overlay(alignment: .bottom) {
-        Rectangle().fill(Palette.border).frame(height: 0.5).padding(.horizontal, Spacing.lg)
-      }
+      .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(PressableRowStyle())
+    .scrollFade()
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(identifier)
   }
 
   private var row: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
-      text(titleSize: newspaper ? 18 : 15, lines: prefs.layout == .compact ? 2 : 3)
+      text(titleSize: newspaper ? 18 : 16, lines: prefs.layout == .compact ? 3 : 4)
+        .zoomSourceUnless(showsThumb, origin)
       // The web's newspaper layout drops row thumbnails.
-      if prefs.thumbnails && !newspaper, let imageURL {
-        Thumbnail(url: imageURL)
+      if showsThumb {
+        StoryPicture(url: imageURL, boxAspect: 4.0 / 3.0, topic: topic, glyph: glyph)
+          .frame(width: 92)
+          .zoomSource(origin)
       }
     }
   }
 
   private var lead: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      if prefs.thumbnails, let imageURL {
-        AsyncImage(url: imageURL) { phase in
-          if let image = phase.image {
-            image.resizable().scaledToFill()
-          } else {
-            Palette.muted
-          }
-        }
-        .frame(maxWidth: .infinity)
-        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .accessibilityHidden(true)
+      if prefs.thumbnails, imageURL != nil {
+        StoryPicture(
+          url: imageURL, boxAspect: 16.0 / 9.0, topic: topic, glyph: glyph, maxPixel: 900, radius: 12
+        )
+        .zoomSource(origin)
       }
-      text(titleSize: 24, lines: 5)
+      text(titleSize: 26, lines: 5)
+        .zoomSourceUnless(prefs.thumbnails && imageURL != nil, origin)
     }
   }
 
@@ -92,7 +97,7 @@ struct StoryRow: View {
   /// story's category ink, the accent, or none.
   private func title(size: CGFloat) -> AttributedString {
     let ink: Color? =
-      switch prefs.highlight {
+      switch prefs.effectiveHighlight {
       case .topic: Palette.topic(Topic.color(forCategory: story.item.category))
       case .one: Palette.accent
       case .none: nil
@@ -135,5 +140,12 @@ struct StoryRow: View {
       parts.append(TodayFormat.ago(date, now: .now, lang: lang, short: true))
     }
     return parts.joined(separator: " · ")
+  }
+}
+
+extension View {
+  /// `zoomSource` for the part of a row that has no thumbnail to zoom from.
+  @ViewBuilder func zoomSourceUnless(_ hasThumb: Bool, _ id: String) -> some View {
+    if hasThumb { self } else { zoomSource(id) }
   }
 }

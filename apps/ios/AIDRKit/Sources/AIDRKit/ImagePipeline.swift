@@ -1,0 +1,107 @@
+import CoreGraphics
+import ImageIO
+import UIKit
+
+/// A decoded story picture, already shrunk for the screen.
+public struct PipelineImage: @unchecked Sendable {
+  public let image: UIImage
+  /// Width over height of the picture as the publisher made it.
+  public let aspect: CGFloat
+  /// A near-black or near-white flat picture, such as a dark link card whose
+  /// text is a few pixels. It says nothing, so a placeholder is better.
+  public let isBlank: Bool
+}
+
+/// Downloads story pictures, shrinks them with ImageIO and keeps them in
+/// memory. Decoding runs off the main thread, so a fast scroll never waits on
+/// a JPEG. The URLCache keeps the bytes on disk. These are third-party hosts:
+/// no X-AIDR-Client header goes with them, only API calls carry it.
+public final class ImagePipeline: @unchecked Sendable {
+  public static let shared = ImagePipeline()
+
+  private final class Entry {
+    let value: PipelineImage
+    init(_ value: PipelineImage) { self.value = value }
+  }
+
+  private let cache = NSCache<NSString, Entry>()
+  private let session: URLSession
+
+  public init(session: URLSession = .shared) {
+    self.session = session
+    cache.countLimit = 200
+  }
+
+  private func key(_ url: URL, _ maxPixel: Int) -> NSString {
+    "\(maxPixel)|\(url.absoluteString)" as NSString
+  }
+
+  /// A picture already decoded at this size, for the first frame of a row.
+  public func cached(_ url: URL, maxPixel: Int) -> PipelineImage? {
+    cache.object(forKey: key(url, maxPixel))?.value
+  }
+
+  /// The picture at `url`, no larger than `maxPixel` on its long side. Nil on any failure.
+  public func load(_ url: URL, maxPixel: Int) async -> PipelineImage? {
+    if let hit = cached(url, maxPixel: maxPixel) { return hit }
+    var request = URLRequest(url: url)
+    request.cachePolicy = .returnCacheDataElseLoad
+    request.timeoutInterval = 20
+    guard let (data, response) = try? await session.data(for: request) else { return nil }
+    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
+    let decoded = await Task.detached(priority: .userInitiated) {
+      Self.decode(data, maxPixel: maxPixel)
+    }.value
+    guard let decoded else { return nil }
+    cache.setObject(Entry(decoded), forKey: key(url, maxPixel))
+    return decoded
+  }
+
+  /// Shrinks `data` to `maxPixel` with ImageIO, so the full bitmap is never built.
+  public static func decode(_ data: Data, maxPixel: Int) -> PipelineImage? {
+    let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+    guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else { return nil }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+    ]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+      cg.width > 0, cg.height > 0
+    else { return nil }
+    return PipelineImage(
+      image: UIImage(cgImage: cg, scale: 1, orientation: .up),
+      aspect: CGFloat(cg.width) / CGFloat(cg.height),
+      isBlank: isBlank(cg))
+  }
+
+  /// Mean and spread of the luminance over a 16 by 16 sample. Flat and
+  /// near-black, or flat and near-white, is blank.
+  public static func isBlank(_ image: CGImage) -> Bool {
+    let side = 16
+    var pixels = [UInt8](repeating: 0, count: side * side * 4)
+    let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+      guard
+        let context = CGContext(
+          data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+          bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return false }
+      context.interpolationQuality = .medium
+      context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+      return true
+    }
+    guard drawn else { return false }
+    var lumas: [Double] = []
+    lumas.reserveCapacity(side * side)
+    for i in stride(from: 0, to: pixels.count, by: 4) {
+      let r = Double(pixels[i]), g = Double(pixels[i + 1]), b = Double(pixels[i + 2])
+      lumas.append((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255)
+    }
+    let mean = lumas.reduce(0, +) / Double(lumas.count)
+    let variance = lumas.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(lumas.count)
+    let spread = variance.squareRoot()
+    return (mean < 0.07 && spread < 0.05) || (mean > 0.97 && spread < 0.02)
+  }
+}

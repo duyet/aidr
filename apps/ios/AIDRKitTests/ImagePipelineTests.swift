@@ -1,0 +1,57 @@
+import AIDRKit
+import Testing
+import UIKit
+
+struct ImagePipelineTests {
+  private func png(width: Int, height: Int, draw: (CGContext, CGSize) -> Void) -> Data {
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    let size = CGSize(width: width, height: height)
+    return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+      draw(context.cgContext, size)
+    }
+  }
+
+  @Test func decodingShrinksToTheLongSideAndKeepsTheAspect() throws {
+    let data = png(width: 2000, height: 1000) { context, size in
+      let colors = [UIColor.red, .green, .blue, .orange]
+      for (i, color) in colors.enumerated() {
+        context.setFillColor(color.cgColor)
+        context.fill(CGRect(x: size.width / 4 * CGFloat(i), y: 0, width: size.width / 4, height: size.height))
+      }
+    }
+    let decoded = try #require(ImagePipeline.decode(data, maxPixel: 500))
+    #expect(decoded.image.cgImage?.width == 500)
+    #expect(abs(decoded.aspect - 2) < 0.01)
+    #expect(!decoded.isBlank)
+  }
+
+  @Test func aDarkCardWithTinyTextIsBlank() throws {
+    let data = png(width: 1200, height: 630) { context, size in
+      context.setFillColor(UIColor(white: 0.03, alpha: 1).cgColor)
+      context.fill(CGRect(origin: .zero, size: size))
+      context.setFillColor(UIColor(white: 0.35, alpha: 1).cgColor)
+      context.fill(CGRect(x: 40, y: 40, width: 90, height: 6))
+    }
+    #expect(try #require(ImagePipeline.decode(data, maxPixel: 300)).isBlank)
+  }
+
+  @Test func aFlatWhiteImageIsBlankButALightPhotoIsNot() throws {
+    let white = png(width: 400, height: 300) { context, size in
+      context.setFillColor(UIColor.white.cgColor)
+      context.fill(CGRect(origin: .zero, size: size))
+    }
+    #expect(try #require(ImagePipeline.decode(white, maxPixel: 200)).isBlank)
+    let stripes = png(width: 400, height: 300) { context, size in
+      for i in 0..<10 {
+        context.setFillColor(UIColor(white: i % 2 == 0 ? 0.95 : 0.55, alpha: 1).cgColor)
+        context.fill(CGRect(x: 0, y: size.height / 10 * CGFloat(i), width: size.width, height: size.height / 10))
+      }
+    }
+    #expect(!(try #require(ImagePipeline.decode(stripes, maxPixel: 200)).isBlank))
+  }
+
+  @Test func garbageIsNotAnImage() {
+    #expect(ImagePipeline.decode(Data("not an image".utf8), maxPixel: 200) == nil)
+  }
+}

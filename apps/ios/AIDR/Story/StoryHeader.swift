@@ -1,0 +1,93 @@
+import AIDRKit
+import SwiftUI
+
+/// The line above the headline, the headline, the byline and the freshness
+/// line. The headline is big and tight, in New York when the reader picks serif.
+struct StoryHeader: View {
+  let item: Item
+  let isComplete: Bool
+  let fetchedAt: Date?
+  let isOffline: Bool
+  let lang: Lang
+
+  private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      metaLine
+      headlineBlock
+      byline
+    }
+  }
+
+  private var metaLine: some View {
+    let meta = StoryDetail.meta(item, lang: lang)
+    var out = AttributedString()
+    if let topic = meta.topic {
+      var dot = AttributedString("● ")
+      dot.swiftUI.font = .system(size: 8)
+      dot.swiftUI.foregroundColor = Palette.topic(meta.topicColor)
+      dot.swiftUI.baselineOffset = 1.5
+      var name = AttributedString(topic)
+      name.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
+      name.swiftUI.foregroundColor = Palette.foreground
+      name.swiftUI.kern = 0.7
+      out += dot + name
+    }
+    if !meta.parts.isEmpty {
+      var rest = AttributedString((meta.topic == nil ? "" : "  ·  ") + meta.parts.joined(separator: "  ·  "))
+      rest.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
+      rest.swiftUI.kern = 0.7
+      out += rest
+    }
+    return Text(out)
+      .foregroundStyle(Palette.mutedForeground)
+      .padding(.bottom, Spacing.md)
+      .accessibilityIdentifier("story-meta")
+  }
+
+  @ViewBuilder private var headlineBlock: some View {
+    if let headline {
+      Text(
+        StoryKeywordText.attributed(
+          headline.text, tags: item.tags, size: 32, base: .semibold, ink: Palette.foreground, style: .title,
+          headline: true)
+      )
+      .tracking(-0.8)
+      .lineSpacing(1)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("story-headline")
+      .padding(.bottom, Spacing.md)
+    }
+  }
+
+  private var byline: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      if let byline = StoryDetail.byline(item, lang: lang) {
+        Text(byline)
+          .font(.inter(13, relativeTo: .footnote))
+          .foregroundStyle(Palette.mutedForeground)
+      }
+      if headline?.isOriginal == true {
+        Text("Tiêu đề gốc tiếng Anh, chưa có bản dịch")
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(Palette.quietForeground)
+      }
+      freshness
+    }
+    .padding(.bottom, Spacing.xl)
+  }
+
+  /// "Cập nhật 5 phút trước", refreshed every minute; "Ngoại tuyến · bản lưu lúc 07:12" on a saved copy.
+  @ViewBuilder private var freshness: some View {
+    if isComplete, let fetchedAt {
+      TimelineView(.everyMinute) { context in
+        Text(StoryFreshness.line(fetchedAt: fetchedAt, now: context.date, lang: lang, offline: isOffline))
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(isOffline ? Palette.accent : Palette.quietForeground)
+          .accessibilityIdentifier("story-freshness")
+      }
+    }
+  }
+}

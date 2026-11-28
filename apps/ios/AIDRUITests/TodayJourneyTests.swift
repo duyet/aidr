@@ -63,6 +63,34 @@ final class TodayJourneyTests: XCTestCase {
     capture(comfortable, "today-comfortable-en")
   }
 
+  /// The style presets on Today: Newspaper in Vietnamese, E-ink in English, Night in Vietnamese.
+  /// Each shows its own paper, type, row surfaces and picture filter.
+  @MainActor
+  func testPresetNewspaperVietnamese() {
+    presetJourney(preset: "newspaper", language: "vi", locale: "vi_VN", json: Self.newspaperPrefs)
+  }
+
+  @MainActor
+  func testPresetEinkEnglish() {
+    presetJourney(preset: "eink", language: "en", locale: "en_US", json: Self.einkPrefs)
+  }
+
+  @MainActor
+  func testPresetNightVietnamese() {
+    presetJourney(preset: "night", language: "vi", locale: "vi_VN", json: Self.nightPrefs)
+  }
+
+  @MainActor
+  private func presetJourney(preset: String, language: String, locale: String, json: String) {
+    let app = launch(language: language, locale: locale, prefs: Self.plist(json))
+    assertDigest(app)
+    capture(app, "today-preset-\(preset)-top-\(language)")
+    scroll(app, until: "ranked-header")
+    XCTAssertTrue(element(app, "ranked-row-1").waitForExistence(timeout: 5))
+    Thread.sleep(forTimeInterval: 3)
+    capture(app, "today-preset-\(preset)-ranked-\(language)")
+  }
+
   /// Online launch writes the snapshot; a relaunch against an unreachable API
   /// still paints the edition from disk and says it is offline.
   @MainActor
@@ -147,6 +175,16 @@ final class TodayJourneyTests: XCTestCase {
   static let defaultPrefs = "<7b7d>"
   static let darkPrefs = "<7b22617070656172616e6365223a226461726b227d>"
 
+  /// The look fields of each preset (ReaderPreset.apply), as the JSON the app saves.
+  static let newspaperPrefs = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"rose","highlight":"one","layout":"newspaper"}"#
+  static let einkPrefs = #"{"appearance":"eink","textSize":"xLarge","highlight":"none","layout":"comfortable"}"#
+  static let nightPrefs = #"{"appearance":"night","highlight":"one","layout":"comfortable"}"#
+
+  /// JSON as the plist data literal `-aidr.prefs` takes: <7b7d> is {}.
+  static func plist(_ json: String) -> String {
+    "<" + json.utf8.map { String(format: "%02x", $0) }.joined() + ">"
+  }
+
   @MainActor
   private func launch(language: String, locale: String, prefs: String = TodayJourneyTests.defaultPrefs) -> XCUIApplication {
     let app = XCUIApplication()
@@ -198,7 +236,7 @@ final class TodayJourneyTests: XCTestCase {
       XCTFail("digest row 1 never appeared")
       return
     }
-    XCTAssertTrue(element(app, "day-block").exists)
+    XCTAssertTrue(element(app, "day-header").exists)
     // Let the first thumbnails arrive before the screenshot.
     _ = app.images.firstMatch.waitForExistence(timeout: 5)
     Thread.sleep(forTimeInterval: 4)

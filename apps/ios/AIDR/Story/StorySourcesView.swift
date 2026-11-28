@@ -1,48 +1,64 @@
 import AIDRKit
 import SwiftUI
 
-/// The story's sources: the article and the `source` rows, then
+/// The story's sources as cards: the article and the `source` rows, then
 /// "+ N more" for supporting posts and discussion threads. A tap opens the
 /// link in Safari.
 struct StorySourcesView: View {
   let main: [StorySourceRow]
   let more: [StorySourceRow]
+  let topic: TopicColor
   let lang: Lang
   let open: (URL) -> Void
 
   @State private var showMore = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
+    VStack(alignment: .leading, spacing: Spacing.sm + 2) {
       Text(lang == .vi ? "NGUỒN" : "SOURCES")
         .font(.inter(12, .bold, relativeTo: .caption))
         .tracking(0.9)
         .foregroundStyle(Palette.mutedForeground)
-        .padding(.bottom, Spacing.xs)
+        .padding(.bottom, 2)
       ForEach(main) { row in
-        SourceRowView(row: row, lang: lang, open: open)
+        SourceCard(row: row, topic: topic, lang: lang, open: open)
       }
       if !more.isEmpty {
-        DisclosureGroup(isExpanded: $showMore) {
-          ForEach(more) { row in
-            SourceRowView(row: row, lang: lang, open: open)
-          }
+        Button {
+          withAnimation(Motion.spring) { showMore.toggle() }
         } label: {
-          Text(lang == .vi ? "+ \(more.count) nguồn khác" : "+ \(more.count) more")
-            .font(.inter(13.5, .medium, relativeTo: .subheadline))
-            .foregroundStyle(Palette.accent)
+          HStack {
+            Text(lang == .vi ? "+ \(more.count) nguồn khác" : "+ \(more.count) more")
+              .font(.inter(13.5, .medium, relativeTo: .subheadline))
+              .foregroundStyle(Palette.accent)
+            Spacer()
+            Image(systemName: "chevron.down")
+              .font(.system(size: 12, weight: .semibold))
+              .foregroundStyle(Palette.mutedForeground)
+              .rotationEffect(.degrees(showMore ? 180 : 0))
+          }
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
         }
-        .tint(Palette.accent)
-        .padding(.top, Spacing.md)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("story-more-sources")
+        if showMore {
+          ForEach(more) { row in
+            SourceCard(row: row, topic: topic, lang: lang, open: open)
+              .transition(.opacity.combined(with: .move(edge: .top)))
+          }
+        }
       }
     }
+    .frame(maxWidth: 620, alignment: .leading)
     .accessibilityIdentifier("story-sources")
   }
 }
 
-private struct SourceRowView: View {
+private struct SourceCard: View {
   let row: StorySourceRow
+  let topic: TopicColor
   let lang: Lang
   let open: (URL) -> Void
 
@@ -51,6 +67,7 @@ private struct SourceRowView: View {
       if let url = row.url { open(url) }
     } label: {
       HStack(alignment: .top, spacing: Spacing.md) {
+        avatar
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 6) {
             Text(row.label)
@@ -75,12 +92,13 @@ private struct SourceRowView: View {
             Text("“\(quote)”")
               .font(.inter(14, relativeTo: .subheadline))
               .foregroundStyle(Palette.body)
-              .lineSpacing(2)
+              .lineSpacing(3)
               .lineLimit(4)
               .multilineTextAlignment(.leading)
+              .padding(.top, 2)
           }
         }
-        Spacer(minLength: 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
         if row.url != nil {
           Image(systemName: "arrow.up.right")
             .font(.system(size: 12, weight: .semibold))
@@ -88,12 +106,23 @@ private struct SourceRowView: View {
             .padding(.top, 3)
         }
       }
-      .padding(.vertical, 10)
+      .padding(14)
+      .background { RowBackground(topic: topic, radius: 16) }
       .contentShape(Rectangle())
-      .overlay(alignment: .bottom) { Rectangle().fill(Palette.border).frame(height: 0.5) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(PressableRowStyle())
     .disabled(row.url == nil)
+  }
+
+  /// The first letter of the outlet or author on a topic wash.
+  private var avatar: some View {
+    Text(String(row.label.drop { $0 == "@" }.prefix(1)).uppercased())
+      .font(.inter(14, .semibold, relativeTo: .subheadline))
+      .foregroundStyle(Palette.topic(topic))
+      .frame(width: 34, height: 34)
+      .background(Palette.muted, in: Circle())
+      .overlay(Circle().strokeBorder(Palette.border, lineWidth: 0.5))
+      .accessibilityHidden(true)
   }
 
   private var role: String? {

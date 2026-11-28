@@ -16,15 +16,15 @@ final class TodayStore {
   private(set) var savedAt: Date?
   private var lastSuccess: Date?
 
-  // Screen state lives here, not in the views: a preference change rebuilds
-  // the tab tree (RootView `.id(prefs)`) and the reader keeps their place.
+  /// When this phone last got the edition: the last good fetch, else the disk copy.
+  var freshAt: Date? { lastSuccess ?? savedAt }
+
+  // Screen state lives here, not in the views, so a rebuilt page keeps the reader's place.
   var query = ""
   var category: String?
   var tag: String?
   /// Digest rows on screen; nil follows the reader's digest count preference.
   var digestLimit: Int?
-  /// Set by the digest switch so the rebuilt page scrolls back to the digest.
-  var scrollToDigest = false
 
   private let api: APIClient
   private let snapshots: SnapshotStore

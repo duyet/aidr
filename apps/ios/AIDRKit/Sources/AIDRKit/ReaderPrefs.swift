@@ -7,6 +7,10 @@ import Observation
 
 public enum ReaderAppearance: String, Codable, CaseIterable, Sendable {
   case system, light, cream, gray, dark, black
+  /// E-ink: pure white or black paper, near-black text, no color, no motion.
+  case eink
+  /// Night: black paper, warm text, dimmed images.
+  case night
 }
 
 public enum ReaderLanguage: String, Codable, CaseIterable, Sendable {
