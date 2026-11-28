@@ -68,7 +68,7 @@ public struct ContentMeta: Codable, Sendable, Equatable {
   /// Bumped when the stored shape stops being readable; older entries are dropped.
   public var schema: Int
 
-  public static let currentSchema = 1
+  public static let currentSchema = 2
 
   public init(
     fetchedAt: Date, validatedAt: Date? = nil, etag: String? = nil, provisional: Bool = false,
@@ -257,14 +257,11 @@ public struct ContentCache: Sendable {
     try manager.createDirectory(at: folder, withIntermediateDirectories: true)
   }
 
-  private static func encoder() -> JSONEncoder {
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .secondsSince1970
-    return encoder
-  }
-
+  // Dates use the default strategy, the seconds Date itself stores. Converting
+  // to seconds since 1970 rounds, so a fetchedAt read back from disk would no
+  // longer equal the one the download returned.
   static func envelope(_ data: Data, _ meta: ContentMeta) throws -> Data {
-    var out = try encoder().encode(meta)
+    var out = try JSONEncoder().encode(meta)
     out.append(0x0A)
     out.append(data)
     return out
@@ -272,9 +269,7 @@ public struct ContentCache: Sendable {
 
   static func parse(_ file: Data) -> ContentEntry? {
     guard let newline = file.firstIndex(of: 0x0A) else { return nil }
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .secondsSince1970
-    guard let meta = try? decoder.decode(ContentMeta.self, from: Data(file[file.startIndex..<newline])) else { return nil }
+    guard let meta = try? JSONDecoder().decode(ContentMeta.self, from: Data(file[file.startIndex..<newline])) else { return nil }
     return ContentEntry(data: Data(file[file.index(after: newline)...]), meta: meta)
   }
 }

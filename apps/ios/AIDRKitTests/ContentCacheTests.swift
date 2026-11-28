@@ -15,9 +15,10 @@ struct ContentCacheTests {
   @Test func aBodyAndItsMetaComeBackExactly() throws {
     let cache = ContentCache(directory: dir)
     #expect(cache.read(.feed) == nil)
-    let meta = ContentMeta(
-      fetchedAt: Date(timeIntervalSince1970: 1_795_800_000), validatedAt: Date(timeIntervalSince1970: 1_795_800_060),
-      etag: "W/\"abc\"", provisional: true)
+    // Clock dates, not whole seconds: a fetch compares the fetchedAt it returned
+    // with the one read back later, so sub-second digits must survive.
+    let now = Date()
+    let meta = ContentMeta(fetchedAt: now, validatedAt: now.addingTimeInterval(60.123_456), etag: "W/\"abc\"", provisional: true)
     let body = Data("{\"a\":1}\nsecond line\n".utf8)  // a body may contain newlines
     try cache.write(body, meta: meta, for: .week("2026-W47"))
     let entry = try #require(ContentCache(directory: dir).read(.week("2026-W47")))
