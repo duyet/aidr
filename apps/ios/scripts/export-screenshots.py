@@ -22,6 +22,9 @@ for test in manifest:
         human = a.get("suggestedHumanReadableName") or exported
         # "today-vi_0_6F1C...png" -> "today-vi"
         name = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", pathlib.Path(human).stem)
+        # upload-artifact rejects " : < > | * ? and newlines; XCTest's own
+        # failure attachments carry quotes ('Failed to tap "Weeks" Button').
+        name = re.sub(r'[":<>|*?\r\n\\/]+', "-", name).strip("- ")
         dest = out / f"{name}{pathlib.Path(exported).suffix}"
         shutil.copyfile(src / exported, dest)
         print(dest)
