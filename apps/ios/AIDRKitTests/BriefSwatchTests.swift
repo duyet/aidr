@@ -44,7 +44,7 @@ struct BriefSwatchTests {
     let gray = Array(repeating: Self.gray, count: 9)
     let topic = Topic.color(forCategory: "Models")
     #expect(BriefSwatch.cells(sample: gray, tint: topic) == BriefSwatch.cells(sample: nil, tint: topic))
-    #expect(BriefSwatch.cells(sample: nil, tint: topic).allSatisfy(\.isColorful))
+    #expect(BriefSwatch.cells(sample: nil, tint: topic).allSatisfy { $0.isColorful })
   }
 
   @Test func aColorfulCellKeepsItsOwnHueAndStaysVivid() {
