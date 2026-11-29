@@ -80,14 +80,14 @@ public enum ShareCardBackground: Hashable, Sendable, Codable {
 }
 
 /// A built-in background photo. The JPEGs live in the app's asset catalog as
-/// "share-<id>"; AIDRKit only names them, so the card draws them with
+/// "SharePhoto-<id>"; AIDRKit only names them, so the card draws them with
 /// `UIImage(named:)` from whichever app hosts it.
 public struct ShareCardPhoto: Sendable, Identifiable, Equatable {
   public let id: String
   public let en: String
   public let vi: String
 
-  public var asset: String { "share-\(id)" }
+  public var asset: String { "SharePhoto-\(id)" }
   public func name(_ lang: Lang) -> String { lang == .vi ? vi : en }
 }
 

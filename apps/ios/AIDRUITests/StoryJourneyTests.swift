@@ -119,6 +119,9 @@ final class StoryJourneyTests: XCTestCase {
     // A built-in photo behind the card.
     let dusk = app.buttons["share-bg-photo-dusk"]
     XCTAssertTrue(dusk.waitForExistence(timeout: 5), "photo swatch missing")
+    // The row opens centered on the selected swatch: scroll back to the photos.
+    for _ in 0..<6 where !dusk.isHittable { second.swipeRight() }
+    XCTAssertTrue(dusk.isHittable, "photo swatch not reachable")
     try? FileManager.default.removeItem(atPath: dump)
     dusk.tap()
     Thread.sleep(forTimeInterval: 2.5)
