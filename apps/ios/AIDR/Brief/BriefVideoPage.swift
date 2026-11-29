@@ -113,16 +113,6 @@ struct BriefVideoPage: View {
     switch player.state {
     case .loading:
       ProgressView().controlSize(.large).tint(.white)
-    case .failed:
-      VStack(spacing: Spacing.md) {
-        Text(lang == .vi ? "Không phát được ở đây" : "Can’t play here")
-          .font(.inter(15, .medium, relativeTo: .subheadline))
-          .foregroundStyle(.white)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 8)
-          .background(.black.opacity(0.55), in: Capsule())
-        watchButton(prominent: true)
-      }
     case .idle where !mounted && !autoplays:
       Button { started = true } label: {
         Image(systemName: "play.fill")
@@ -145,8 +135,9 @@ struct BriefVideoPage: View {
       LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
         .frame(height: insets.top + 90)
       Spacer()
-      LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
-        .frame(height: insets.bottom + 190)
+      // Dark enough under the tab bar that its glass draws dark over any poster.
+      LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
+        .frame(height: insets.bottom + 250)
     }
     .ignoresSafeArea()
     .allowsHitTesting(false)
@@ -155,19 +146,9 @@ struct BriefVideoPage: View {
 
   private var chrome: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack {
-        Text(lang == .vi ? "BẢN TIN VIDEO" : "VIDEO BRIEFING")
-          .font(.mono(11, weight: .semibold))
-          .tracking(1)
-          .foregroundStyle(BriefInk.text)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 8)
-          .glassEffect(.regular.tint(.black.opacity(0.3)), in: Capsule())
-        Spacer()
-      }
-      .padding(.top, insets.top + 28)
-      .padding(.trailing, BriefCustomizeButton.reserved)
       Spacer()
+      // Chip, note and button live in the bottom band under the title: the
+      // poster carries its own logo and headline higher up, and they stay clear.
       if let title = video.title {
         Text(title)
           .font(.headline(19, .semibold, relativeTo: .headline))
@@ -177,7 +158,24 @@ struct BriefVideoPage: View {
           .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
       }
       HStack(spacing: Spacing.md) {
-        if player.state != .failed { watchButton(prominent: false) }
+        Text(lang == .vi ? "BẢN TIN VIDEO" : "VIDEO BRIEFING")
+          .font(.mono(11, weight: .semibold))
+          .tracking(1)
+          .foregroundStyle(BriefInk.text)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 8)
+          .glassEffect(.regular.tint(.black.opacity(0.3)), in: Capsule())
+        if player.state == .failed {
+          Text(lang == .vi ? "Không phát được ở đây" : "Can’t play here")
+            .font(.inter(14, .medium, relativeTo: .subheadline))
+            .foregroundStyle(BriefInk.text.opacity(0.85))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+      }
+      .padding(.top, Spacing.sm)
+      HStack(spacing: Spacing.md) {
+        watchButton(prominent: player.state == .failed)
         Spacer()
         soundButton
       }
