@@ -28,14 +28,17 @@ final class SettingsModel {
   /// Walks the cache folder off the main actor.
   func refreshStorage() async {
     let content = self.content
-    storedBytes = await Task.detached { content.cache.size() }.value
+    storedBytes = await Task.detached { content.cache.size() + ImagePipeline.shared.diskBytes }.value
     lastChecked = content.cached(.feed)?.meta.validatedAt
   }
 
-  /// Removes every saved edition, story, day, week and month. The next open fetches them again.
+  /// Removes every saved edition, story, day, week and month, and the picture caches. The next open fetches them again.
   func clearStorage() async {
     let content = self.content
-    await Task.detached { content.cache.clear() }.value
+    await Task.detached {
+      content.cache.clear()
+      ImagePipeline.shared.clearCaches()
+    }.value
     editionUpdated = nil
     await refreshStorage()
   }

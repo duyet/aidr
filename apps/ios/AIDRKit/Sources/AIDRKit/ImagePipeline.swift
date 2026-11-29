@@ -71,6 +71,25 @@ public final class ImagePipeline: @unchecked Sendable {
     return await task.value
   }
 
+  /// The byte caches under the pipeline: the session's and the process-wide one.
+  private var urlCaches: [URLCache] {
+    var caches: [URLCache] = []
+    for candidate in [session.configuration.urlCache, URLCache.shared] {
+      if let candidate, !caches.contains(where: { $0 === candidate }) { caches.append(candidate) }
+    }
+    return caches
+  }
+
+  /// Bytes the URLCache keeps on disk for pictures, for Settings.
+  public var diskBytes: Int { urlCaches.reduce(0) { $0 + $1.currentDiskUsage } }
+
+  /// Empties the decoded pictures in memory and the URLCache bytes under them,
+  /// so every picture downloads again. A load already running still finishes.
+  public func clearCaches() {
+    cache.removeAllObjects()
+    for urlCache in urlCaches { urlCache.removeAllCachedResponses() }
+  }
+
   /// Starts loading a picture the reader is about to reach.
   public func prefetch(_ url: URL, maxPixel: Int) {
     Task(priority: .utility) { _ = await load(url, maxPixel: maxPixel) }

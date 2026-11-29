@@ -51,6 +51,33 @@ struct ImagePipelineTests {
     #expect(!(try #require(ImagePipeline.decode(stripes, maxPixel: 200)).isBlank))
   }
 
+  @Test func clearingEmptiesTheMemoryCacheAndTheURLCache() async throws {
+    let data = png(width: 40, height: 40) { context, size in
+      context.setFillColor(UIColor.orange.cgColor)
+      context.fill(CGRect(origin: .zero, size: size))
+    }
+    let server = StubServer { _ in Reply(headers: ["Content-Type": "image/png"], body: data) }
+    let urlCache = URLCache(memoryCapacity: 1_000_000, diskCapacity: 1_000_000)
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [StubURLProtocol.self]
+    config.urlCache = urlCache
+    let pipeline = ImagePipeline(session: URLSession(configuration: config))
+    let url = server.base.appending(path: "a.png")
+    let request = URLRequest(url: url)
+    let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+    urlCache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
+
+    _ = try #require(await pipeline.load(url, maxPixel: 40))
+    #expect(pipeline.cached(url, maxPixel: 40) != nil)
+    #expect(urlCache.cachedResponse(for: request) != nil)
+
+    pipeline.clearCaches()
+
+    #expect(pipeline.cached(url, maxPixel: 40) == nil)
+    #expect(urlCache.cachedResponse(for: request) == nil)
+    #expect(urlCache.currentMemoryUsage == 0)
+  }
+
   @Test func garbageIsNotAnImage() {
     #expect(ImagePipeline.decode(Data("not an image".utf8), maxPixel: 200) == nil)
   }
