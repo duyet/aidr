@@ -36,6 +36,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-cache-size").exists, "stored size row")
     XCTAssertTrue(element(app, "settings-cache-checked").exists, "last checked row")
     capture(app, "settings-storage-en")
+    let checkedBefore = element(app, "settings-cache-checked").label
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
@@ -44,6 +45,13 @@ final class SettingsJourneyTests: XCTestCase {
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
     XCTAssertTrue(confirm.firstMatch.waitForExistence(timeout: 5), "clearing asks first")
     capture(app, "settings-storage-confirm-en")
+    // Confirming empties the stored content: the last-checked row goes back to "Never".
+    confirm.firstMatch.tap()
+    let checked = element(app, "settings-cache-checked")
+    expectation(for: NSPredicate(format: "label != %@", checkedBefore), evaluatedWith: checked)
+    waitForExpectations(timeout: 10)
+    scroll(app, to: "settings-cache-size", up: false)
+    capture(app, "settings-storage-cleared-en")
   }
 
   @MainActor
