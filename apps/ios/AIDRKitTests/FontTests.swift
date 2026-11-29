@@ -19,6 +19,13 @@ struct FontTests {
     #expect(abs(size(.large) - 17) < 0.5)
   }
 
+  @Test func theSliderStepsExcludeSystemAndMapTheIPhoneSizeToTheNearest() {
+    #expect(ReaderTextSize.fixedSteps == [.small, .medium, .large, .xLarge, .xxLarge, .xxxLarge])
+    #expect(ReaderTextSize.nearest(to: .large) == .large)
+    #expect(ReaderTextSize.nearest(to: .extraSmall) == .small)
+    #expect(ReaderTextSize.nearest(to: .accessibilityExtraLarge) == .xxxLarge)
+  }
+
   @Test func readerTextSizeScalesEveryStep() {
     let steps: [ReaderTextSize] = [.small, .medium, .large, .xLarge, .xxLarge, .xxxLarge]
     let sizes = steps.map { size($0) }
