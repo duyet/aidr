@@ -216,9 +216,11 @@ final class InteractionTests: XCTestCase {
     // Drag the thumb to the right end, as a reader does; adjust(toNormalizedSliderPosition:)
     // is the fallback. The "Size" row names the step: "XXX large" is the end.
     let largest = app.staticTexts["XXX large"]
-    for attempt in 0..<4 where !largest.exists {
-      guard slider.exists else { break }
-      if attempt == 0 || attempt == 2 {
+    func atEnd() -> Bool { largest.exists || (slider.exists && slider.normalizedSliderPosition >= 0.99) }
+    for attempt in 0..<4 where !atEnd() {
+      // A drag can scroll the sheet, so bring the slider back before each try.
+      guard Driver.reveal(app, slider) else { break }
+      if attempt == 1 || attempt == 3 {
         let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: slider.normalizedSliderPosition, dy: 0.5))
         thumb.press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.1, dy: 0.5)))
       } else {
@@ -226,6 +228,8 @@ final class InteractionTests: XCTestCase {
       }
       Thread.sleep(forTimeInterval: 1.5)
     }
+    // The Size row sits above the slider and may have scrolled off; bring it back to read it.
+    Driver.reveal(app, largest)
     attachShot(app, "interaction-settings-dark-large")
     if !largest.exists {
       return failWithScreen(app, "interaction-text-size", "the Size row never reached XXX large")
