@@ -68,9 +68,41 @@ struct ShareCardTests {
     #expect(ShareCardPalette.solids.count == 6)
     #expect(ShareCardPalette.gradients[0].hex.first == "#f5c518", "the first gradient is the AI;DR yellow")
     #expect(ShareCardPalette.backgrounds(withBlur: true).first == .blur)
-    #expect(ShareCardPalette.backgrounds(withBlur: false).count == 12)
+    #expect(ShareCardPalette.backgrounds(withBlur: false).count == 22, "ten photos, six gradients, six solids")
+    #expect(ShareCardPalette.backgrounds(withBlur: false).first == .photo("fog"), "photos lead the row")
+    #expect(ShareCardPalette.backgrounds(withBlur: true, withCustom: true).count == 24)
     let ids = ShareCardPalette.backgrounds(withBlur: true).map(ShareCardPalette.identifier)
     #expect(Set(ids).count == ids.count)
+  }
+
+  @Test func everyPhotoHasABilingualNameAndAnAsset() {
+    #expect(ShareCardPalette.photos.count == 10)
+    for photo in ShareCardPalette.photos {
+      #expect(!photo.en.isEmpty && !photo.vi.isEmpty && photo.en != photo.vi, photo.id)
+      #expect(UIImage(named: photo.asset) != nil, "\(photo.asset) is not in the asset catalog")
+      let name = ShareCardPalette.name(.photo(photo.id), lang: .vi)
+      #expect(name.hasSuffix(photo.vi))
+    }
+  }
+
+  @Test func aPhotoBackgroundDrawsThePhoto() throws {
+    var fog = ShareCardStyle()
+    fog.background = .photo("fog")
+    var aurora = ShareCardStyle()
+    aurora.background = .photo("aurora")
+    let a = try #require(ShareCardRenderer.render(content(), style: fog)?.pngData())
+    let b = try #require(ShareCardRenderer.render(content(), style: aurora)?.pngData())
+    #expect(a != b)
+  }
+
+  @Test func theCustomBackgroundDrawsTheReadersPhoto() throws {
+    var style = ShareCardStyle()
+    style.background = .custom
+    var withPhoto = content()
+    withPhoto.custom = solidImage()
+    let a = try #require(ShareCardRenderer.render(withPhoto, style: style)?.pngData())
+    let b = try #require(ShareCardRenderer.render(content(), style: style)?.pngData())
+    #expect(a != b)
   }
 
   @Test func defaultsSitInsideTheirSliders() {

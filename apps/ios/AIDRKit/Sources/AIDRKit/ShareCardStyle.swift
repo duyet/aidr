@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The three canvases of "Share as image". Sizes are points; the PNG is 3x.
-public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable {
+public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codable {
   /// 4:5, the feed post.
   case portrait
   /// 1:1.
@@ -67,16 +67,49 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable {
   }
 }
 
-/// What sits behind the card.
-public enum ShareCardBackground: Hashable, Sendable {
-  /// The story image, blurred. Needs an image; without one the first gradient stands in.
+/// What sits behind the card. Codable: the composer remembers the last one.
+public enum ShareCardBackground: Hashable, Sendable, Codable {
+  /// The story image, blurred. Needs an image; without one the first photo stands in.
   case blur
+  /// A built-in photo, by `ShareCardPhoto.id`.
+  case photo(String)
+  /// The reader's own photo from the library (`ShareCardMemory`). Without the file the first photo stands in.
+  case custom
   case gradient(Int)
   case solid(Int)
 }
 
-/// The swatches: six gradients (the first is the AI;DR yellow) and six solids.
+/// A built-in background photo. The JPEGs live in the app's asset catalog as
+/// "share-<id>"; AIDRKit only names them, so the card draws them with
+/// `UIImage(named:)` from whichever app hosts it.
+public struct ShareCardPhoto: Sendable, Identifiable, Equatable {
+  public let id: String
+  public let en: String
+  public let vi: String
+
+  public var asset: String { "share-\(id)" }
+  public func name(_ lang: Lang) -> String { lang == .vi ? vi : en }
+}
+
+/// The swatches: ten photos, six gradients (the first is the AI;DR yellow) and six solids.
 public enum ShareCardPalette {
+  /// Generated with FLUX schnell (Apache-2.0), 768x1344 JPEG. See apps/ios/README.md.
+  public static let photos: [ShareCardPhoto] = [
+    ShareCardPhoto(id: "fog", en: "Fog", vi: "Sương mù"),
+    ShareCardPhoto(id: "ocean", en: "Sea", vi: "Biển"),
+    ShareCardPhoto(id: "dusk", en: "Dusk", vi: "Chạng vạng"),
+    ShareCardPhoto(id: "city", en: "City", vi: "Thành phố"),
+    ShareCardPhoto(id: "leaves", en: "Leaves", vi: "Lá"),
+    ShareCardPhoto(id: "dunes", en: "Dunes", vi: "Cồn cát"),
+    ShareCardPhoto(id: "aurora", en: "Aurora", vi: "Cực quang"),
+    ShareCardPhoto(id: "paper", en: "Fibre paper", vi: "Giấy sợi"),
+    ShareCardPhoto(id: "concrete", en: "Concrete", vi: "Bê tông"),
+    ShareCardPhoto(id: "bloom", en: "Bloom", vi: "Hoa"),
+  ]
+
+  public static func photo(_ id: String) -> ShareCardPhoto? { photos.first { $0.id == id } }
+  public static var firstPhoto: ShareCardBackground { .photo(photos[0].id) }
+
   public struct Swatch: Sendable {
     public let hex: [String]
     public let en: String
@@ -103,9 +136,12 @@ public enum ShareCardPalette {
     Swatch(hex: ["#0f766e"], en: "Teal", vi: "Xanh ngọc"),
   ]
 
-  /// Every background in swatch order. `.blur` leads when `withBlur`.
-  public static func backgrounds(withBlur: Bool) -> [ShareCardBackground] {
+  /// Every background in swatch order: the blurred story image when `withBlur`,
+  /// the photos, the reader's own photo when `withCustom`, then gradients and solids.
+  public static func backgrounds(withBlur: Bool, withCustom: Bool = false) -> [ShareCardBackground] {
     var out: [ShareCardBackground] = withBlur ? [.blur] : []
+    out += photos.map { ShareCardBackground.photo($0.id) }
+    if withCustom { out.append(.custom) }
     out += gradients.indices.map { ShareCardBackground.gradient($0) }
     out += solids.indices.map { ShareCardBackground.solid($0) }
     return out
@@ -124,23 +160,29 @@ public enum ShareCardPalette {
   public static func name(_ background: ShareCardBackground, lang: Lang) -> String {
     switch background {
     case .blur: lang == .vi ? "Ảnh mờ" : "Blurred image"
+    case .photo(let id):
+      (lang == .vi ? "Ảnh: " : "Photo: ") + (photo(id)?.name(lang) ?? photos[0].name(lang))
+    case .custom: lang == .vi ? "Ảnh của bạn" : "Your photo"
     case .gradient(let i): gradients[min(max(i, 0), gradients.count - 1)].name(lang)
     case .solid(let i): solids[min(max(i, 0), solids.count - 1)].name(lang)
     }
   }
 
-  /// A stable id for tests and accessibility: "blur", "gradient-2", "solid-0".
+  /// A stable id for tests and accessibility: "blur", "photo-fog", "custom", "gradient-2", "solid-0".
   public static func identifier(_ background: ShareCardBackground) -> String {
     switch background {
     case .blur: "blur"
+    case .photo(let id): "photo-\(id)"
+    case .custom: "custom"
     case .gradient(let i): "gradient-\(i)"
     case .solid(let i): "solid-\(i)"
     }
   }
 }
 
-/// The composer's controls. Equatable and Sendable so a view can re-render on change.
-public struct ShareCardStyle: Equatable, Sendable {
+/// The composer's controls. Equatable and Sendable so a view can re-render on
+/// change; Codable so `ShareCardMemory` can keep the last choice.
+public struct ShareCardStyle: Equatable, Sendable, Codable {
   public static let paddingRange: ClosedRange<Double> = 0...48
   public static let radiusRange: ClosedRange<Double> = 0...36
   public static let shadowRange: ClosedRange<Double> = 0...1
@@ -155,4 +197,34 @@ public struct ShareCardStyle: Equatable, Sendable {
   public var shadow: Double = 0.4
 
   public init() {}
+
+  /// Missing or unknown keys fall back to the default, so a saved value from
+  /// an older build never resets everything.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let d = ShareCardStyle()
+    aspect = (try? c.decodeIfPresent(ShareCardAspect.self, forKey: .aspect)) ?? d.aspect
+    background = (try? c.decodeIfPresent(ShareCardBackground.self, forKey: .background)) ?? d.background
+    padding = (try? c.decodeIfPresent(Double.self, forKey: .padding)) ?? d.padding
+    cornerRadius = (try? c.decodeIfPresent(Double.self, forKey: .cornerRadius)) ?? d.cornerRadius
+    shadow = (try? c.decodeIfPresent(Double.self, forKey: .shadow)) ?? d.shadow
+  }
+
+  /// This style as it can be drawn for a story that has (or lacks) an image,
+  /// and a reader who has (or lacks) a saved photo. A choice that cannot be
+  /// drawn (blur without an image, a deleted custom file, a photo this build
+  /// no longer ships) becomes the first photo; sliders are clamped to their range.
+  public func resolved(hasStoryImage: Bool, hasCustom: Bool) -> ShareCardStyle {
+    var out = self
+    switch background {
+    case .blur where !hasStoryImage: out.background = ShareCardPalette.firstPhoto
+    case .custom where !hasCustom: out.background = ShareCardPalette.firstPhoto
+    case .photo(let id) where ShareCardPalette.photo(id) == nil: out.background = ShareCardPalette.firstPhoto
+    default: break
+    }
+    out.padding = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
+    out.cornerRadius = min(max(cornerRadius, Self.radiusRange.lowerBound), Self.radiusRange.upperBound)
+    out.shadow = min(max(shadow, Self.shadowRange.lowerBound), Self.shadowRange.upperBound)
+    return out
+  }
 }

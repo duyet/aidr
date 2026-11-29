@@ -1,4 +1,5 @@
 import AIDRKit
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -9,12 +10,46 @@ struct ShareComposer: View {
   let lang: Lang
 
   @Environment(\.dismiss) private var dismiss
-  @State private var style = ShareCardStyle()
+  @State private var style: ShareCardStyle
+  /// The reader's own background photo, from `ShareCardMemory`.
+  @State private var custom: UIImage?
+  /// Bumps when the photo is replaced, so the PNG is drawn again.
+  @State private var customVersion = 0
+  @State private var picking = false
+  @State private var pick: PhotosPickerItem?
+  @State private var importFailed = false
   @State private var rendered: ShareCardImage?
   @State private var renderedPreview: UIImage?
 
+  private let memory = ShareCardMemory.live
+
+  /// Opens on the last background and sliders the reader used.
+  init(content: ShareCardContent, lang: Lang) {
+    self.content = content
+    self.lang = lang
+    let memory = ShareCardMemory.live
+    _style = State(initialValue: memory.restore(hasStoryImage: content.image != nil))
+    _custom = State(initialValue: memory.hasCustom ? memory.customImage() : nil)
+  }
+
   private var backgrounds: [ShareCardBackground] {
-    ShareCardPalette.backgrounds(withBlur: content.image != nil)
+    ShareCardPalette.backgrounds(withBlur: content.image != nil, withCustom: custom != nil)
+  }
+
+  private var lastPhoto: ShareCardBackground? {
+    ShareCardPalette.photos.last.map { ShareCardBackground.photo($0.id) }
+  }
+
+  /// The content with the reader's photo, for the preview and the PNG.
+  private var cardContent: ShareCardContent {
+    var out = content
+    out.custom = custom
+    return out
+  }
+
+  private struct RenderKey: Equatable {
+    let style: ShareCardStyle
+    let customVersion: Int
   }
 
   var body: some View {
@@ -39,7 +74,19 @@ struct ShareComposer: View {
         ToolbarItem(placement: .confirmationAction) { shareButton }
       }
     }
-    .task(id: style) { await render() }
+    .task(id: RenderKey(style: style, customVersion: customVersion)) { await render() }
+    .onChange(of: style) { _, new in memory.save(new) }
+    .photosPicker(isPresented: $picking, selection: $pick, matching: .images)
+    .onChange(of: pick) { _, item in
+      guard let item else { return }
+      pick = nil
+      Task { await importPhoto(item) }
+    }
+    .alert(
+      lang == .vi ? "Không dùng được ảnh này" : "Couldn’t use that photo", isPresented: $importFailed
+    ) {
+      Button("OK", role: .cancel) {}
+    }
     .presentationDetents([.large])
     .presentationDragIndicator(.visible)
   }
@@ -50,7 +97,7 @@ struct ShareComposer: View {
     let size = style.aspect.size
     let room = CGSize(width: available.width - 2 * Spacing.xl, height: available.height - 2 * Spacing.lg)
     let scale = max(min(room.width / size.width, room.height / size.height), 0.1)
-    return ShareCardView(content: content, style: style)
+    return ShareCardView(content: cardContent, style: style)
       .frame(width: size.width, height: size.height)
       .scaleEffect(scale)
       .frame(width: size.width * scale, height: size.height * scale)
@@ -73,16 +120,24 @@ struct ShareComposer: View {
       .pickerStyle(.segmented)
       .accessibilityIdentifier("share-aspect")
 
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 14) {
-          ForEach(backgrounds, id: \.self) { background in
-            swatch(background)
+      ScrollViewReader { proxy in
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 14) {
+            ForEach(backgrounds, id: \.self) { background in
+              swatch(background)
+                .id(background)
+              if background == lastPhoto, custom == nil {
+                addSwatch
+              }
+            }
           }
+          .padding(.vertical, 8)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 8)
+        // The selection ring sits 5 pt outside its swatch: the margin keeps
+        // the first and the last swatch whole at the ends of the row.
+        .contentMargins(.horizontal, 12, for: .scrollContent)
+        .onAppear { proxy.scrollTo(style.background, anchor: .center) }
       }
-      .scrollClipDisabled()
 
       HStack(spacing: Spacing.lg) {
         slider(lang == .vi ? "Lề" : "Padding", value: $style.padding, range: ShareCardStyle.paddingRange)
@@ -96,7 +151,40 @@ struct ShareComposer: View {
     .padding(.bottom, Spacing.xs)
   }
 
-  private func swatch(_ background: ShareCardBackground) -> some View {
+  /// "+" opens the system photo picker, which runs out of process: no
+  /// photo-library permission is asked.
+  private var addSwatch: some View {
+    Button {
+      picking = true
+    } label: {
+      Image(systemName: "plus")
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+        .frame(width: 34, height: 34)
+        .background(Palette.muted, in: Circle())
+        .overlay(Circle().strokeBorder(Palette.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(lang == .vi ? "Thêm ảnh từ thư viện" : "Add a photo from your library")
+    .accessibilityIdentifier("share-bg-add")
+  }
+
+  /// The reader's own photo carries a menu (long-press, or the VoiceOver actions) to replace or remove it.
+  @ViewBuilder private func swatch(_ background: ShareCardBackground) -> some View {
+    if background == .custom {
+      swatchButton(background)
+        .contextMenu {
+          Button(lang == .vi ? "Đổi ảnh" : "Replace photo", systemImage: "photo") { picking = true }
+          Button(lang == .vi ? "Xóa ảnh" : "Remove photo", systemImage: "trash", role: .destructive) { removeCustom() }
+        }
+        .accessibilityAction(named: lang == .vi ? "Đổi ảnh" : "Replace photo") { picking = true }
+        .accessibilityAction(named: lang == .vi ? "Xóa ảnh" : "Remove photo") { removeCustom() }
+    } else {
+      swatchButton(background)
+    }
+  }
+
+  private func swatchButton(_ background: ShareCardBackground) -> some View {
     let selected = style.background == background
     return Button {
       style.background = background
@@ -123,11 +211,40 @@ struct ShareComposer: View {
       if let image = content.image {
         Image(uiImage: image).resizable().scaledToFill().blur(radius: 5)
       }
+    case .photo(let id):
+      if let photo = ShareCardPalette.photo(id), let image = UIImage(named: photo.asset) {
+        Image(uiImage: image).resizable().scaledToFill()
+      }
+    case .custom:
+      if let custom { Image(uiImage: custom).resizable().scaledToFill() }
     case .gradient(let index):
       ShareCardPalette.gradient(index)
     case .solid(let index):
       ShareCardPalette.solid(index)
     }
+  }
+
+  // MARK: Custom photo
+
+  /// Saves the pick downscaled, off the main thread, and selects it.
+  private func importPhoto(_ item: PhotosPickerItem) async {
+    do {
+      guard let data = try await item.loadTransferable(type: Data.self) else { throw ShareCardMemory.Failure.unreadable }
+      let memory = memory
+      try await Task.detached { try memory.saveCustom(data) }.value
+      custom = memory.customImage()
+      customVersion += 1
+      style.background = .custom
+    } catch {
+      importFailed = true
+    }
+  }
+
+  private func removeCustom() {
+    memory.removeCustom()
+    custom = nil
+    customVersion += 1
+    if style.background == .custom { style.background = ShareCardPalette.firstPhoto }
   }
 
   private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {

@@ -44,6 +44,14 @@ then archives without signing. Artifacts:
 `.agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive` pushes the branch,
 waits for the run and downloads all three.
 
+## Share image backgrounds
+
+"Share as image" offers the blurred story image, ten built-in photos, the reader's own photo, six gradients and six solids.
+
+- The ten photos (`fog`, `ocean`, `dusk`, `city`, `leaves`, `dunes`, `aurora`, `paper`, `concrete`, `bloom`) are 768x1344 JPEGs in `AIDR/Resources/Assets.xcassets/SharePhoto-*.imageset`, about 600 KB in total. They were generated with FLUX.1 schnell (Apache-2.0), whose license allows shipping the output in the app.
+- The "+" swatch opens `PhotosPicker`, which runs out of process, so the app asks for no photo-library read permission (only `NSPhotoLibraryAddUsageDescription`, for Save Image). The pick is downscaled to 1600 px on its long side and saved as `Application Support/AIDR/share/custom.jpg`, excluded from backup.
+- The last background, aspect, padding, corner and shadow are saved in UserDefaults (`aidr.share.style`) and restored at the next open. Blur with no story image, or a missing custom file, opens on the first photo (`ShareCardMemory`).
+
 ## TestFlight
 
 The `testflight` job in `ios.yml` runs after `build` on every master push

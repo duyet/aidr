@@ -16,10 +16,12 @@ public struct ShareCardContent {
   public var summary: String
   /// Already downloaded: ImageRenderer does not wait for AsyncImage.
   public var image: UIImage?
+  /// The reader's own background photo, already loaded, for `.custom`.
+  public var custom: UIImage?
 
   public init(
     topic: String?, topicColor: TopicColor, dateLine: String, headline: String, tags: [String],
-    summary: String, image: UIImage?
+    summary: String, image: UIImage?, custom: UIImage? = nil
   ) {
     self.topic = topic
     self.topicColor = topicColor
@@ -28,12 +30,14 @@ public struct ShareCardContent {
     self.tags = tags
     self.summary = summary
     self.image = image
+    self.custom = custom
   }
 }
 
 /// The story card on its background. The preview draws it live and
 /// `ShareCardRenderer` draws the same view into the PNG. Colors are fixed to
-/// the light palette so the card reads the same in every appearance.
+/// the light palette so the card reads the same in every appearance. The card
+/// is an opaque white surface, so its text reads on any background, bright photos included.
 public struct ShareCardView: View {
   private let content: ShareCardContent
   private let style: ShareCardStyle
@@ -58,7 +62,7 @@ public struct ShareCardView: View {
   public var body: some View {
     let size = style.aspect.size
     ZStack {
-      ShareCardBackdrop(background: style.background, image: content.image, size: size)
+      ShareCardBackdrop(background: style.background, image: content.image, custom: content.custom, size: size)
       card.padding(style.padding)
     }
     .frame(width: size.width, height: size.height)
@@ -176,10 +180,15 @@ public struct ShareCardView: View {
 struct ShareCardBackdrop: View {
   let background: ShareCardBackground
   let image: UIImage?
+  let custom: UIImage?
   let size: CGSize
 
   var body: some View {
     switch background {
+    case .photo(let id):
+      photo(ShareCardPalette.photo(id).flatMap { UIImage(named: $0.asset) })
+    case .custom:
+      photo(custom ?? ShareCardPalette.photo(ShareCardPalette.photos[0].id).flatMap { UIImage(named: $0.asset) })
     case .blur:
       if let image {
         Image(uiImage: image)
@@ -191,12 +200,27 @@ struct ShareCardBackdrop: View {
           .saturation(1.25)
           .overlay(Color.black.opacity(0.10))
       } else {
-        ShareCardPalette.gradient(0)
+        photo(UIImage(named: ShareCardPalette.photos[0].asset))
       }
     case .gradient(let index):
       ShareCardPalette.gradient(index)
     case .solid(let index):
       ShareCardPalette.solid(index)
+    }
+  }
+
+  /// Aspect-fill, with a faint dark wash so the card's edge and shadow still
+  /// read on a pale photo. Without the picture the AI;DR yellow stands in.
+  @ViewBuilder private func photo(_ image: UIImage?) -> some View {
+    if let image {
+      Image(uiImage: image)
+        .resizable()
+        .scaledToFill()
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .overlay(Color.black.opacity(0.12))
+    } else {
+      ShareCardPalette.gradient(0)
     }
   }
 }
