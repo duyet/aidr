@@ -10,7 +10,9 @@ on:
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # Master runs append to the perf history and publish ios-latest, so a newer
+  # push waits for them instead of cancelling them. Branch runs still cancel.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:
   contents: write
