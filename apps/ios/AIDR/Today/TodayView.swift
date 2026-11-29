@@ -20,9 +20,10 @@ struct TodayView: View {
         .toolbar { masthead }
         .searchable(
           text: $store.query,
-          placement: .navigationBarDrawer(displayMode: .always),
+          placement: .toolbar,
           prompt: lang == .vi ? "Tìm trong tin đã tải" : "Search stories"
         )
+        .searchToolbarBehavior(.minimize)
         .routeDestinations(lang: lang)
     }
     .environment(\.storyZoom, StoryZoom(namespace: zoomSpace, origin: $zoomOrigin))
@@ -60,6 +61,9 @@ struct TodayView: View {
       .accessibilityElement(children: .combine)
     }
     .sharedBackgroundVisibility(.hidden)
+    if store.feed != nil {
+      ToolbarItem(placement: .topBarTrailing) { DigestMenu(store: store, lang: lang) }
+    }
     ToolbarItem(placement: .topBarTrailing) {
       Button {
         appState.showSettings = true
@@ -132,16 +136,16 @@ private struct TodayPage: View {
             )
           }
           .padding(.horizontal, Spacing.lg)
-          .padding(.top, Spacing.xs)
+          .padding(.top, 2)
         }
-        CategoryChips(chips: chips, total: today.stories.count, selected: $store.category, lang: lang)
-          .padding(.top, Spacing.md)
-        if !tags.isEmpty {
-          TagChips(chips: tags, selected: $store.tag, lang: lang)
-        }
+        FilterChips(
+          chips: chips, tags: tags, total: today.stories.count, category: $store.category,
+          tag: $store.tag, lang: lang
+        )
+        .padding(.top, Spacing.xs)
         DigestSection(store: store, feed: feed, lang: lang, category: category, tag: tag)
           .id("digest")
-          .padding(.top, Spacing.md)
+          .padding(.top, 2)
         RankedSection(
           stories: TodayStories.filter(today.stories, category: category, tag: tag),
           filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang
@@ -171,29 +175,36 @@ private struct OfflineNote: View {
   }
 }
 
-/// "AI;DR", then "Thứ Bảy, 28 thg 11, 2026" and, under it, "36 tin · cập nhật 9 phút trước".
+/// "Thứ Bảy, 28 thg 11, 2026 · 36 tin · cập nhật 9 phút trước" on one line. The
+/// summary drops under the date when the line would not fit (VI, large text).
 private struct DayHeader: View {
   let heading: String
   let summary: String
 
+  private var title: some View {
+    Text(heading)
+      .font(.headline(17, .semibold, relativeTo: .headline))
+      .tracking(-0.2)
+      .foregroundStyle(Palette.foreground)
+  }
+
+  private var detail: some View {
+    Text(summary)
+      .font(.inter(12.5, relativeTo: .footnote))
+      .foregroundStyle(Palette.mutedForeground)
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 6) {
-        Circle().fill(Palette.signal).frame(width: 6, height: 6)
-        Text("AI;DR")
-          .font(.mono(11, weight: .semibold))
-          .tracking(1.1)
-          .foregroundStyle(Palette.accent)
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        title
+        detail
       }
-      Text(heading)
-        .font(.headline(28, .bold, relativeTo: .title))
-        .tracking(-0.6)
-        .lineLimit(2)
-        .minimumScaleFactor(0.8)
-        .foregroundStyle(Palette.foreground)
-      Text(summary)
-        .font(.inter(13, relativeTo: .footnote))
-        .foregroundStyle(Palette.mutedForeground)
+      .fixedSize(horizontal: true, vertical: false)
+      VStack(alignment: .leading, spacing: 2) {
+        title
+        detail
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)

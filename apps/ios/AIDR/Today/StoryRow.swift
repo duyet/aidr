@@ -73,7 +73,7 @@ struct StoryRow: View {
   }
 
   private func text(titleSize: CGFloat, lines: Int) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: prefs.layout == .compact ? 3 : 6) {
       Text(title(size: titleSize))
         .lineSpacing(newspaper ? 1 : 2)
         .lineLimit(lines)

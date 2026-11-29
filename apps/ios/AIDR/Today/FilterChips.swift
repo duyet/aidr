@@ -1,53 +1,49 @@
 import AIDRKit
 import SwiftUI
 
-/// "All" plus one chip per category, with a colored dot and the count. The
-/// selected chip inverts, as on the web.
-struct CategoryChips: View {
+/// One scrolling row: "All" and a chip per category with a colored dot and the
+/// count, a divider, then the trending tags that match today's stories. The
+/// selected chip inverts, as on the web. A category and a tag filter together.
+struct FilterChips: View {
   let chips: [TodayChip]
+  let tags: [TodayChip]
   let total: Int
-  @Binding var selected: String?
+  @Binding var category: String?
+  @Binding var tag: String?
   let lang: Lang
 
   var body: some View {
-    ChipRow(trigger: selected) {
+    ChipRow(trigger: [category, tag].compactMap { $0 }.joined(separator: "|")) {
       Chip(
         label: lang == .vi ? "Tất cả" : "All", count: total, dot: nil,
-        isOn: selected == nil
-      ) { withAnimation(Motion.spring) { selected = nil } }
+        isOn: category == nil
+      ) { withAnimation(Motion.spring) { category = nil } }
       .accessibilityIdentifier("chip-all")
       ForEach(chips) { chip in
-        let isOn = TodayStories.sameCategory(selected, chip.name)
+        let isOn = TodayStories.sameCategory(category, chip.name)
         Chip(
           label: chip.name, count: chip.count,
           dot: Palette.topic(Topic.color(forCategory: chip.name)), isOn: isOn
-        ) { withAnimation(Motion.spring) { selected = isOn ? nil : chip.name } }
+        ) { withAnimation(Motion.spring) { category = isOn ? nil : chip.name } }
         .accessibilityIdentifier("chip-\(chip.name)")
       }
-    }
-  }
-}
-
-/// Trending tags that match today's stories; one filters the lists.
-struct TagChips: View {
-  let chips: [TodayChip]
-  @Binding var selected: String?
-  let lang: Lang
-
-  var body: some View {
-    ChipRow(trigger: selected) {
-      Text(lang == .vi ? "XU HƯỚNG" : "TRENDING")
-        .font(.mono(10.5, weight: .semibold))
-        .tracking(1)
-        .foregroundStyle(Palette.mutedForeground)
-        .padding(.trailing, Spacing.xs)
-      ForEach(chips) { chip in
-        let isOn = selected == chip.name
-        Chip(
-          label: "#" + chip.name, count: chip.count,
-          dot: Palette.topic(Topic.color(forTag: chip.name)), isOn: isOn
-        ) { withAnimation(Motion.spring) { selected = isOn ? nil : chip.name } }
-        .accessibilityIdentifier("tag-\(chip.name)")
+      if !tags.isEmpty {
+        HStack(spacing: Spacing.xs) {
+          Rectangle().fill(Palette.border).frame(width: 1, height: 18)
+          Image(systemName: "chart.line.uptrend.xyaxis")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Palette.mutedForeground)
+            .accessibilityLabel(lang == .vi ? "Xu hướng" : "Trending")
+        }
+        .padding(.horizontal, Spacing.xs)
+        ForEach(tags) { chip in
+          let isOn = tag == chip.name
+          Chip(
+            label: "#" + chip.name, count: chip.count,
+            dot: Palette.topic(Topic.color(forTag: chip.name)), isOn: isOn
+          ) { withAnimation(Motion.spring) { tag = isOn ? nil : chip.name } }
+          .accessibilityIdentifier("tag-\(chip.name)")
+        }
       }
     }
   }
@@ -56,7 +52,7 @@ struct TagChips: View {
 /// A horizontally scrolling row that fades out at whichever edge has more
 /// chips behind it.
 private struct ChipRow<Content: View>: View {
-  let trigger: String?
+  let trigger: String
   @ViewBuilder let content: Content
 
   @State private var fadeLeading = false
@@ -112,9 +108,9 @@ private struct Chip: View {
       }
       .foregroundStyle(isOn ? Palette.primaryForeground : Palette.foreground)
       .padding(.horizontal, Spacing.md)
-      .frame(minHeight: 34)
+      .frame(minHeight: 30)
       .background(isOn ? Palette.primary : Palette.muted, in: Capsule())
-      // 34pt pill, 44pt target.
+      // 30pt pill, 40pt target.
       .padding(.vertical, 5)
       .contentShape(Rectangle())
     }

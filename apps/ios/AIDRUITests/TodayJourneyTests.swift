@@ -140,8 +140,12 @@ final class TodayJourneyTests: XCTestCase {
     chip.tap()
 
     // A trending tag filters too (when today's stories match one).
+    // Tags share the chips' row, after the categories: swipe it left to bring one on screen.
     let tagChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
     if tagChip.waitForExistence(timeout: 3) {
+      for _ in 0..<4 where !tagChip.isHittable {
+        element(app, "chip-all").swipeLeft()
+      }
       tagChip.tap()
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
@@ -150,6 +154,10 @@ final class TodayJourneyTests: XCTestCase {
 
     // The digest switch writes the preference, rebuilds the tree and lands
     // back on the digest, now with thumbnails.
+    // The switch lives in the toolbar's digest menu.
+    let menu = element(app, "digest-menu")
+    XCTAssertTrue(menu.waitForExistence(timeout: 5), "digest menu")
+    menu.tap()
     let imageView = element(app, "digest-view-image")
     XCTAssertTrue(imageView.waitForExistence(timeout: 5), "digest view switch")
     imageView.tap()
@@ -158,7 +166,14 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-digest-image-\(lang)")
 
     // Search over every loaded story.
-    let field = app.searchFields.firstMatch
+    // The field is minimized to a toolbar button until it is tapped.
+    var field = app.searchFields.firstMatch
+    if !field.waitForExistence(timeout: 2) {
+      let search = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS[c] 'tìm'")).firstMatch
+      XCTAssertTrue(search.waitForExistence(timeout: 5), "search button")
+      search.tap()
+      field = app.searchFields.firstMatch
+    }
     XCTAssertTrue(field.waitForExistence(timeout: 5), "search field")
     field.tap()
     field.typeText("ai")
