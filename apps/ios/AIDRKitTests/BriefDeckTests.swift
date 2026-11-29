@@ -48,6 +48,31 @@ struct BriefDeckTests {
     #expect(plain.backdropURL(base: base) == nil)
   }
 
+  @Test func theCoverPreviewsTheFirstStoriesAndEachOneIsAPageOfTheDeck() throws {
+    let feed = try Fixtures.feed()
+    for lang in [Lang.en, .vi] {
+      let deck = BriefDeck.build(feed: feed, lang: lang)
+      guard case .cover(let cover) = deck.pages[0] else { Issue.record("no cover"); return }
+      #expect(cover.top.map(\.position) == Array(1...BriefDeck.topCount))
+      let ids = Set(deck.pages.map(\.id))
+      for story in cover.top { #expect(ids.contains(story.pageId), "a tap on \(story.pageId) has nowhere to go") }
+    }
+  }
+
+  @Test func theVietnameseCoverPreviewsOnlyVietnameseBullets() throws {
+    let feed = try Fixtures.feed()
+    let deck = BriefDeck.build(feed: feed, lang: .vi)
+    guard case .cover(let cover) = deck.pages[0] else { Issue.record("no cover"); return }
+    #expect(cover.top.map(\.row.text) == Digest.rows(feed, lang: .vi).prefix(BriefDeck.topCount).map(\.text))
+  }
+
+  @Test func withoutImagesThePreviewsHaveNoPictureToLoad() throws {
+    let deck = BriefDeck.build(feed: try Fixtures.feed(), lang: .en, withImages: false)
+    guard case .cover(let cover) = deck.pages[0] else { Issue.record("no cover"); return }
+    #expect(!cover.top.isEmpty)
+    #expect(cover.top.allSatisfy { $0.imageURL == nil })
+  }
+
   @Test func dayVideoSitsRightAfterTheCover() throws {
     let video = BriefVideo(id: "yABZuABIHNU", isShort: true, title: "Day")
     let deck = BriefDeck.build(feed: try Fixtures.feed(), lang: .en, video: video)

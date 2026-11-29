@@ -127,19 +127,18 @@ struct BriefTimelineTests {
     #expect(timeline.tail == .loading, "not failed: the saved day was enough, and the background read failing is not shown")
   }
 
-  @Test func storiesLoadWhenTheReaderArrivesOnTheDay() async throws {
+  @Test func aDayLoadsItsStoriesAsSoonAsItIsAddedSoItsPreviewHasPictures() async throws {
     let source = FakeBriefSource()
     await source.serve(BriefDayFixture.day("2026-11-27"))
     let story = try BriefDayFixture.item(id: "00000001")
     await source.know("00000001", story)
     let timeline = make(source)
     timeline.start(after: "2026-11-28")
-    #expect(await until { timeline.sections.count == 1 })
-    #expect(imageURL(timeline, page: 1) == nil)
-
-    timeline.arrived(on: "2026-11-27")
+    // The reader has not arrived: the day page already previews the picture.
     #expect(await until { imageURL(timeline, page: 1) != nil })
     #expect(imageURL(timeline, page: 1)?.absoluteString == "https://example.com/a.jpg")
+    guard case .day(let header) = timeline.sections[0].pages[0] else { Issue.record("no opening page"); return }
+    #expect(header.top.first?.imageURL?.absoluteString == "https://example.com/a.jpg")
   }
 
   func imageURL(_ timeline: BriefTimeline, page: Int) -> URL? {

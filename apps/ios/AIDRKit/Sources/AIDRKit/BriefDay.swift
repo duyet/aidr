@@ -23,14 +23,19 @@ public struct BriefDayHeader: Equatable, Sendable {
   public var count: Int
   /// Stories the brief shows for the day.
   public var shown: Int
+  /// The day's first stories, previewed on the page with their pictures.
+  public var top: [BriefStory] = []
 
   /// The whole line, for VoiceOver.
   public var line: String { "\(title) · \(detail)" }
 
-  public static func make(date: String, count: Int, shown: Int, lang: Lang) -> BriefDayHeader {
+  public static func make(
+    date: String, count: Int, shown: Int, lang: Lang, top: [BriefStory] = []
+  ) -> BriefDayHeader {
     BriefDayHeader(
       date: date, title: "\(weekday(date, lang: lang)), \(shortDate(date, lang: lang))",
-      detail: ArchiveCalendar.storiesLabel(count, lang: lang), count: count, shown: shown)
+      detail: ArchiveCalendar.storiesLabel(count, lang: lang), count: count, shown: shown,
+      top: Array(top.prefix(BriefDeck.topCount)))
   }
 
   static func weekday(_ date: String, lang: Lang) -> String {
@@ -72,10 +77,7 @@ public enum BriefDayBuilder {
     guard !bullets.isEmpty else { return nil }
     let date = data.day.date
     let ranked = Dictionary(data.day.stories.map { ($0.storyId, $0) }, uniquingKeysWith: { first, _ in first })
-    var pages: [BriefPage] = [
-      .day(BriefDayHeader.make(date: date, count: data.day.total, shown: bullets.count, lang: lang))
-    ]
-    if let video = data.video { pages.append(.video(video)) }
+    var stories: [BriefStory] = []
     for bullet in bullets {
       let item = bullet.storyId.flatMap { items[$0] }
       let category = item?.category ?? bullet.storyId.flatMap { ranked[$0]?.category }
@@ -90,12 +92,18 @@ public enum BriefDayBuilder {
       let row = DigestRow(
         rank: bullet.rank, text: bullet.text, topic: topic, topicColor: color, tags: tags,
         thumbnail: item?.imageUrl.flatMap(URL.init(string:)), itemId: bullet.storyId, extraCount: 0)
-      pages.append(
-        .story(
-          BriefStory(
-            day: date, row: row, position: bullet.rank, total: bullets.count,
-            imageURL: withImages ? row.thumbnail : nil)))
+      stories.append(
+        BriefStory(
+          day: date, row: row, position: bullet.rank, total: bullets.count,
+          imageURL: withImages ? row.thumbnail : nil))
     }
+    var pages: [BriefPage] = [
+      .day(
+        BriefDayHeader.make(
+          date: date, count: data.day.total, shown: bullets.count, lang: lang, top: stories))
+    ]
+    if let video = data.video { pages.append(.video(video)) }
+    pages += stories.map { BriefPage.story($0) }
     return BriefDaySection(date: date, pages: pages, storyIds: bullets.compactMap(\.storyId))
   }
 }
@@ -134,6 +142,17 @@ public struct BriefFlow: Equatable, Sendable {
   public func date(of pageId: String) -> String? {
     if pageId == "tail" { return segments.last?.date }
     return segments.first { $0.pages.contains { $0.id == pageId } }?.date
+  }
+
+  /// The story that colors the backdrop of a page's day: the first with a
+  /// picture, else the first. The closing page belongs to the last day.
+  public func lead(of pageId: String) -> BriefStory? {
+    let segment =
+      pageId == "tail" ? segments.last : segments.first { $0.pages.contains { $0.id == pageId } }
+    let stories: [BriefStory] = (segment?.pages ?? []).compactMap {
+      if case .story(let story) = $0 { story } else { nil }
+    }
+    return stories.first { $0.imageURL != nil } ?? stories.first
   }
 
   /// Where a page sits inside its own day, for the progress bar. The closing
