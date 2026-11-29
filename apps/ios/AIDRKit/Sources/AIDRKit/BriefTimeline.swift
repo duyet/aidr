@@ -22,6 +22,8 @@ public final class BriefTimeline {
   private let firstDate: String
   private let limit: Int
   private let withImages: Bool
+  /// The wait before the one automatic retry of a failed day read.
+  private let retryDelay: Duration
 
   private var anchor: String?
   /// The oldest day already tried.
@@ -35,13 +37,14 @@ public final class BriefTimeline {
 
   public init(
     lang: Lang, source: BriefDaySource, firstDate: String = ArchiveCalendar.firstDate, limit: Int = 8,
-    withImages: Bool = true
+    withImages: Bool = true, retryDelay: Duration = .seconds(1)
   ) {
     self.lang = lang
     self.source = source
     self.firstDate = firstDate
     self.limit = limit
     self.withImages = withImages
+    self.retryDelay = retryDelay
   }
 
   /// Starts the walk below `date`, the day of today's brief. The same day
@@ -95,7 +98,7 @@ public final class BriefTimeline {
       var found = cached
       if found == nil {
         do {
-          found = try await source.fetch(next)
+          found = try await fetchRetryingOnce(next)
         } catch {
           if current == generation { tail = .failed }
           return
@@ -110,6 +113,17 @@ public final class BriefTimeline {
         if cached != nil { refresh(next) }
         return
       }
+    }
+  }
+
+  /// One failed read is often a blip (a dropped connection, a 5xx), so ask
+  /// once more after a short wait before the reader sees an error.
+  private func fetchRetryingOnce(_ date: String) async throws -> BriefDayData? {
+    do {
+      return try await source.fetch(date)
+    } catch {
+      try await Task.sleep(for: retryDelay)
+      return try await source.fetch(date)
     }
   }
 
