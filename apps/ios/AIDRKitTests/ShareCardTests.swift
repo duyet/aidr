@@ -78,7 +78,7 @@ struct ShareCardTests {
   @Test func everyPhotoHasABilingualNameAndAnAsset() {
     #expect(ShareCardPalette.photos.count == 10)
     for photo in ShareCardPalette.photos {
-      #expect(!photo.en.isEmpty && !photo.vi.isEmpty && photo.en != photo.vi, photo.id)
+      #expect(!photo.en.isEmpty && !photo.vi.isEmpty && photo.en != photo.vi, "\(photo.id)")
       #expect(UIImage(named: photo.asset) != nil, "\(photo.asset) is not in the asset catalog")
       let name = ShareCardPalette.name(.photo(photo.id), lang: .vi)
       #expect(name.hasSuffix(photo.vi))
