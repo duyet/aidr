@@ -205,15 +205,14 @@ final class InteractionTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "the sheet turns dark")
 
+    // The slider only shows once "Match iPhone text size" is off; it is on by default.
+    let match = Driver.element(app, "settings-text-system")
+    XCTAssertTrue(Driver.reveal(app, match), "match iPhone text size toggle")
+    // The switch sits at the right end of the row.
+    match.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     let slider = Driver.element(app, "settings-text-size")
-    var found = false
-    for direction in 0..<2 where !found {
-      for _ in 0..<12 {
-        if slider.exists && slider.isHittable { found = true; break }
-        if direction == 0 { app.swipeUp() } else { app.swipeDown() }
-      }
-    }
-    guard found else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
+    XCTAssertTrue(slider.waitForExistence(timeout: 5), "the slider appears when matching is off")
+    guard Driver.reveal(app, slider) else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
     // Drag the thumb to the right end, as a reader does; adjust(toNormalizedSliderPosition:)
     // is the fallback. The "Size" row names the step: "XXX large" is the end.
     let largest = app.staticTexts["XXX large"]
@@ -246,6 +245,9 @@ final class InteractionTests: XCTestCase {
     sizes.lifetime = .keepAlways
     add(sizes)
     attachShot(app, "interaction-today-dark-large")
+    XCTAssertTrue(
+      rowAfter > rowBefore || headerAfter > headerBefore,
+      "larger text must grow Today: row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
   }
 
   /// Puts the default look back through the app's own Reset button.

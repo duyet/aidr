@@ -40,8 +40,7 @@ final class SettingsJourneyTests: XCTestCase {
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
-    scroll(app, to: "settings-cache-clear", up: false)
-    element(app, "settings-cache-clear").tap()
+    Driver.tap(app, element(app, "settings-cache-clear"))
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
     XCTAssertTrue(confirm.firstMatch.waitForExistence(timeout: 5), "clearing asks first")
     capture(app, "settings-storage-confirm-en")
@@ -115,8 +114,7 @@ final class SettingsJourneyTests: XCTestCase {
 
     scroll(app, to: "settings-appearance-cream")
     XCTAssertTrue(element(app, "settings-appearance-cream").isSelected, "Newspaper is cream paper")
-    scroll(app, to: "settings-accent-violet")
-    element(app, "settings-accent-violet").tap()
+    Driver.tap(app, element(app, "settings-accent-violet"))
     XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
     scroll(app, to: "settings-preset-newspaper", up: false)
     XCTAssertTrue(element(app, "settings-preset-custom").waitForExistence(timeout: 5), "one change after a preset is Custom")
