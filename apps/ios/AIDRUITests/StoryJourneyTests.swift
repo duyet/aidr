@@ -115,6 +115,34 @@ final class StoryJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 2.5)
     capture(app, "story-share-composer-story-\(tag)")
     attachPNG(dump, "story-share-card-9x16-\(tag)")
+
+    // A built-in photo behind the card.
+    let dusk = app.buttons["share-bg-photo-dusk"]
+    XCTAssertTrue(dusk.waitForExistence(timeout: 5), "photo swatch missing")
+    try? FileManager.default.removeItem(atPath: dump)
+    dusk.tap()
+    Thread.sleep(forTimeInterval: 2.5)
+    XCTAssertTrue(dusk.isSelected, "photo swatch not selected after tap")
+    capture(app, "story-share-composer-photo-\(tag)")
+    attachPNG(dump, "story-share-card-photo-\(tag)")
+
+    // The "+" swatch that adds a photo from the library (the picker is not driven).
+    let add = app.buttons["share-bg-add"]
+    XCTAssertTrue(add.waitForExistence(timeout: 5), "+ swatch missing")
+    for _ in 0..<4 where !add.isHittable { dusk.swipeLeft() }
+    Thread.sleep(forTimeInterval: 0.6)
+    capture(app, "story-share-composer-add-\(tag)")
+
+    // Reopening the composer shows the remembered choice.
+    app.buttons["share-close"].tap()
+    XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5))
+    app.descendants(matching: .any)["story-share-menu"].tap()
+    app.descendants(matching: .any)["story-share-image"].tap()
+    XCTAssertTrue(app.descendants(matching: .any)["share-preview"].waitForExistence(timeout: 10), "composer did not reopen")
+    Thread.sleep(forTimeInterval: 3)
+    XCTAssertTrue(app.buttons["share-bg-photo-dusk"].isSelected, "the photo was not remembered")
+    XCTAssertTrue(app.buttons["9:16"].isSelected, "the aspect was not remembered")
+    capture(app, "story-share-composer-remembered-\(tag)")
   }
 
   @MainActor
