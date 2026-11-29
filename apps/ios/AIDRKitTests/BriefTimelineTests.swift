@@ -8,12 +8,15 @@ actor FakeBriefSource: BriefDaySource {
   var saved: [String: BriefDayData] = [:]
   var network: [String: BriefDayData] = [:]
   var failing: Set<String> = []
+  /// Dates that fail on the first read only.
+  var failingOnce: Set<String> = []
   var stories: [String: Item] = [:]
   private(set) var fetched: [String] = []
 
   func save(_ day: BriefDayData) { saved[day.day.date] = day }
   func serve(_ day: BriefDayData) { network[day.day.date] = day }
   func fail(_ date: String) { failing.insert(date) }
+  func failOnce(_ date: String) { failingOnce.insert(date) }
   func recover(_ date: String) { failing.remove(date) }
   func know(_ id: String, _ item: Item) { stories[id] = item }
 
@@ -22,6 +25,7 @@ actor FakeBriefSource: BriefDaySource {
   func fetch(_ date: String) async throws -> BriefDayData? {
     fetched.append(date)
     if failing.contains(date) { throw APIError.http(status: 503) }
+    if failingOnce.remove(date) != nil { throw APIError.http(status: 503) }
     return network[date]
   }
 
@@ -35,7 +39,7 @@ actor FakeBriefSource: BriefDaySource {
 @MainActor
 struct BriefTimelineTests {
   func make(_ source: FakeBriefSource, first: String = "2026-08-15") -> BriefTimeline {
-    BriefTimeline(lang: .en, source: source, firstDate: first)
+    BriefTimeline(lang: .en, source: source, firstDate: first, retryDelay: .milliseconds(20))
   }
 
   func until(_ what: String = "", _ condition: @MainActor () -> Bool) async -> Bool {
@@ -100,6 +104,17 @@ struct BriefTimelineTests {
     timeline.retry()
     #expect(await until { timeline.sections.count == 2 })
     #expect(timeline.tail == .loading)
+  }
+
+  @Test func aBlipIsRetriedOnceBeforeTheReaderSeesAnError() async {
+    let source = FakeBriefSource()
+    await source.serve(BriefDayFixture.day("2026-11-27"))
+    await source.failOnce("2026-11-27")
+    let timeline = make(source)
+    timeline.start(after: "2026-11-28")
+    #expect(await until { timeline.sections.count == 1 })
+    #expect(timeline.tail == .loading, "the second read answered, so no error page")
+    #expect(await source.fetched == ["2026-11-27", "2026-11-27"])
   }
 
   @Test func aDaySeenBeforeOpensWithNoNetwork() async {
