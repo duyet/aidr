@@ -63,6 +63,42 @@ enum Driver {
     return labels
   }
 
+  /// Scrolls the screen until `element` sits clear of the bars, so a tap or a
+  /// drag on it has a valid activation point. Scans up, then down, until the
+  /// element exists, then nudges it by short drags (a swipe's fling carries
+  /// it past). True when it got there.
+  @discardableResult
+  static func reveal(_ app: XCUIApplication, _ element: XCUIElement, maxSteps: Int = 30) -> Bool {
+    let height = app.windows.firstMatch.frame.height
+    func clear() -> Bool {
+      guard element.exists, element.isHittable else { return false }
+      let middle = element.frame.midY
+      return middle > 150 && middle < height - 120
+    }
+    for step in 0..<maxSteps {
+      if clear() {
+        // Let the scroll settle, then confirm it is still clear.
+        Thread.sleep(forTimeInterval: 0.4)
+        if clear() { return true }
+      }
+      if element.exists, !element.frame.isEmpty {
+        // On screen but under a bar or off the edge: drag it toward the middle.
+        nudge(app, down: element.frame.midY <= height / 2)
+      } else if step < 10 {
+        app.swipeUp()
+      } else {
+        app.swipeDown()
+      }
+    }
+    return clear()
+  }
+
+  /// Reveals `element` and taps it.
+  static func tap(_ app: XCUIApplication, _ element: XCUIElement) {
+    reveal(app, element)
+    element.tap()
+  }
+
   /// Taps a tab by its visible label. Tab buttons carry the SF Symbol name as
   /// identifier. After a scroll down, iOS 26 shrinks the tab bar to one pill
   /// holding only the selected tab. A screen already at its top cannot scroll
