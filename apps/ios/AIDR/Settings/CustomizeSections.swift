@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// The sections that mirror the website's Customize panel. Each choice writes
 /// to the shared ReaderPrefsStore, so the app behind the sheet changes at once.
@@ -94,14 +95,28 @@ struct CustomizeSections: View {
     .xxxLarge: ("Lớn nhất", "XXX large"),
   ]
 
-  private var sizeIndex: Binding<Double> {
+  /// On follows the iPhone's text size. Off hands the size to the slider,
+  /// starting from the step nearest the iPhone's own.
+  private var matchesSystem: Binding<Bool> {
     Binding(
-      get: { Double(ReaderTextSize.allCases.firstIndex(of: store.prefs.textSize) ?? 0) },
-      set: { store.prefs.textSize = ReaderTextSize.allCases[min(max(Int($0.rounded()), 0), ReaderTextSize.allCases.count - 1)] })
+      get: { store.prefs.textSize == .system },
+      set: {
+        store.prefs.textSize = $0 ? .system : .nearest(to: UIApplication.shared.preferredContentSizeCategory)
+      })
+  }
+
+  private var sizeIndex: Binding<Double> {
+    let steps = ReaderTextSize.fixedSteps
+    return Binding(
+      get: { Double(steps.firstIndex(of: store.prefs.textSize) ?? 0) },
+      set: { store.prefs.textSize = steps[min(max(Int($0.rounded()), 0), steps.count - 1)] })
   }
 
   private var text: some View {
     Section {
+      Toggle(t("Theo cỡ chữ của iPhone", "Match iPhone text size"), isOn: matchesSystem)
+        .tint(Palette.accent)
+        .accessibilityIdentifier("settings-text-system")
       VStack(alignment: .leading, spacing: Spacing.sm) {
         HStack {
           Text(t("Cỡ chữ", "Size"))
@@ -111,13 +126,15 @@ struct CustomizeSections: View {
             .font(.inter(14, relativeTo: .callout))
             .foregroundStyle(Palette.mutedForeground)
         }
-        HStack(spacing: Spacing.md) {
-          Text("A").font(.inter(13, .semibold, relativeTo: .caption)).foregroundStyle(Palette.mutedForeground)
-          Slider(value: sizeIndex, in: 0...Double(ReaderTextSize.allCases.count - 1), step: 1)
-            .tint(Palette.accent)
-            .accessibilityLabel(t("Cỡ chữ", "Text size"))
-            .accessibilityIdentifier("settings-text-size")
-          Text("A").font(.inter(24, .semibold, relativeTo: .title2)).foregroundStyle(Palette.mutedForeground)
+        if store.prefs.textSize != .system {
+          HStack(spacing: Spacing.md) {
+            Text("A").font(.inter(13, .semibold, relativeTo: .caption)).foregroundStyle(Palette.mutedForeground)
+            Slider(value: sizeIndex, in: 0...Double(ReaderTextSize.fixedSteps.count - 1), step: 1)
+              .tint(Palette.accent)
+              .accessibilityLabel(t("Cỡ chữ", "Text size"))
+              .accessibilityIdentifier("settings-text-size")
+            Text("A").font(.inter(24, .semibold, relativeTo: .title2)).foregroundStyle(Palette.mutedForeground)
+          }
         }
       }
       fontPicker(t("Chữ nội dung", "Body font"), selection: $store.prefs.bodyFont, id: "settings-body-font")

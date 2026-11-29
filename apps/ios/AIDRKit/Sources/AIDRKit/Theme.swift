@@ -27,6 +27,22 @@ extension ReaderFontFamily {
 }
 
 extension ReaderTextSize {
+  /// The fixed steps the slider walks, small to xxxLarge. "system" is the toggle.
+  public static let fixedSteps: [ReaderTextSize] = allCases.filter { $0 != .system }
+
+  /// The fixed step nearest the iPhone's own text size, so turning "match
+  /// iPhone" off keeps the text where it is.
+  public static func nearest(to category: UIContentSizeCategory) -> ReaderTextSize {
+    switch category {
+    case .extraSmall, .small: .small
+    case .medium: .medium
+    case .large: .large
+    case .extraLarge: .xLarge
+    case .extraExtraLarge: .xxLarge
+    default: .xxxLarge  // extraExtraExtraLarge and the accessibility sizes
+    }
+  }
+
   /// nil follows the iPhone's Dynamic Type setting.
   var contentSizeCategory: UIContentSizeCategory? {
     switch self {
