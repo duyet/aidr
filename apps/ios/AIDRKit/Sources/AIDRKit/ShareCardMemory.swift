@@ -6,7 +6,8 @@ import UIKit
 /// aspect, padding, corner, shadow) in UserDefaults, and the reader's own
 /// background photo as a file under Application Support/AIDR/share/custom.jpg,
 /// excluded from backup. Both locations can be replaced for tests.
-public struct ShareCardMemory: Sendable {
+/// UserDefaults is thread-safe, so the struct is safe to hand to a background task.
+public struct ShareCardMemory: @unchecked Sendable {
   public static let defaultsKey = "aidr.share.style"
   /// The long side of a saved custom photo, in pixels.
   public static let customMaxPixel = 1600
