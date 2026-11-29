@@ -110,6 +110,8 @@ struct BriefPager: View {
     }
     .onChange(of: list.map(\.id)) { old, new in followNewDay(old: old, new: new) }
     .preferredColorScheme(onArtwork ? .dark : nil)
+    .onChange(of: onArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
+    .onDisappear { appState.onDarkArtwork = false }
   }
 
   private func settle() {

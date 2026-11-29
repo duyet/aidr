@@ -24,6 +24,7 @@ struct RootView: View {
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var lang: Lang { prefs.language.resolve() }
+  private var onArtwork: Bool { app.onDarkArtwork && selection == .brief }
 
   var body: some View {
     @Bindable var app = app
@@ -44,7 +45,11 @@ struct RootView: View {
     // The list tabs tuck the bar away while they scroll. The AI;DR tab pages
     // vertically, and a bar that shrinks at every swipe is in the way there.
     .tabBarMinimizeBehavior(selection == .brief ? .never : .onScrollDown)
-    .tint(Palette.foreground)
+    // On artwork the bar is forced dark and the selected item white. Left to
+    // itself the glass bar picks light or dark from the picture under it,
+    // and a tint resolved from the reader's palette can then match the bar.
+    .toolbarColorScheme(onArtwork ? .dark : nil, for: .tabBar)
+    .tint(onArtwork ? Color.white : Palette.foreground)
     .background(Palette.background)
     .id(systemTypeSize)
     .preferredColorScheme(prefs.appearance.colorScheme)
