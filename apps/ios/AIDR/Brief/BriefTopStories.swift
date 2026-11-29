@@ -41,7 +41,6 @@ private struct BriefTopRow: View {
   let lang: Lang
   let idPrefix: String
   let onOpen: (String) -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     Button { onOpen(story.pageId) } label: {
@@ -55,7 +54,7 @@ private struct BriefTopRow: View {
             .foregroundStyle(Palette.mutedForeground)
           Text(headline)
             .font(.inter(16, .medium, relativeTo: .body))
-            .lineLimit(typeSize.isAccessibilitySize ? 2 : 3)
+            .lineLimit(2)
             .multilineTextAlignment(.leading)
             .foregroundStyle(Palette.foreground)
         }
@@ -79,6 +78,6 @@ private struct BriefTopRow: View {
   }
 
   private var headline: String {
-    BriefDeck.teaser(story.row.text, maxLength: 96) ?? story.row.text
+    BriefDeck.teaser(story.row.text, maxLength: 120) ?? story.row.text
   }
 }

@@ -43,7 +43,7 @@ struct BriefBlend: View {
     return BriefSwatch.cells(sample: sample, tint: tint).map { cell in
       // Dark paper takes darker hues, or the muted text loses its contrast.
       let k = dark ? 0.72 : 1
-      return Color(red: cell.r * k, green: cell.g * k, blue: cell.b * k).opacity(dark ? 0.16 : 0.13)
+      return Color(red: cell.r * k, green: cell.g * k, blue: cell.b * k).opacity(dark ? 0.18 : 0.13)
     }
   }
 
