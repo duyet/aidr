@@ -20,18 +20,18 @@ struct BriefEndPage: View {
     VStack(alignment: .leading, spacing: 0) {
       Spacer(minLength: Spacing.xl)
       Image(systemName: "checkmark")
-        .font(.system(size: 30, weight: .bold))
+        .font(.system(size: 24, weight: .bold))
         .foregroundStyle(Palette.signalInk)
-        .frame(width: 72, height: 72)
+        .frame(width: 56, height: 56)
         .background(Palette.signal, in: Circle())
         .accessibilityHidden(true)
       Text(lang == .vi ? "Hết rồi!" : "You’re all caught up")
-        .font(.headline(40, .semibold, relativeTo: .largeTitle))
+        .font(.headline(36, .bold, relativeTo: .largeTitle))
         .tracking(-1)
         .lineLimit(2)
         .minimumScaleFactor(0.7)
         .foregroundStyle(Palette.foreground)
-        .padding(.top, Spacing.xl)
+        .padding(.top, Spacing.lg)
       Text(lang == .vi ? "Bạn đã đọc hết AI;DR hôm nay." : "That was today’s AI;DR.")
         .font(.inter(16, relativeTo: .body))
         .foregroundStyle(Palette.mutedForeground)
@@ -74,7 +74,6 @@ struct BriefEndPage: View {
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(Palette.background)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-end")
   }
@@ -120,6 +119,15 @@ struct BriefEndPage: View {
         }
       }
       .accessibilityHidden(true)
+    }
+    .padding(Spacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(
+      ReaderStyle.current.cardSurfaces ? Palette.card.opacity(0.7) : Color.clear,
+      in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(title)

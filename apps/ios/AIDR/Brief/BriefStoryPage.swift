@@ -128,7 +128,7 @@ struct BriefImageCard: View {
   let url: URL
 
   var body: some View {
-    BriefImage(urls: [url], maxPixel: ImagePipeline.card) { image in
+    BriefImage(urls: [url], maxPixel: ImagePipeline.card, replacesPlaceholder: true) { image in
       image.resizable().scaledToFit()
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
@@ -147,7 +147,8 @@ struct BriefImageCard: View {
 }
 
 /// A 48 pixel copy of the story image scaled up under a dark wash (no letter
-/// stays legible), or a gradient in the topic's color when there is no image.
+/// stays legible), or a soft mesh in the topic's color when there is no image.
+/// The E-ink and Newspaper looks have flat dark paper instead of the mesh.
 struct BriefBackdrop: View {
   let url: URL?
   let tint: TopicColor?
@@ -155,7 +156,7 @@ struct BriefBackdrop: View {
   var body: some View {
     GeometryReader { geo in
       ZStack(alignment: .top) {
-        gradient
+        mesh
         if let url {
           BriefImage(urls: [url], maxPixel: ImagePipeline.backdrop) { image in
             image.resizable().interpolation(.high).scaledToFill()
@@ -180,10 +181,15 @@ struct BriefBackdrop: View {
   }
 
   /// Also the placeholder while an image loads or when it fails.
-  private var gradient: some View {
-    let base = tint.map { Color(hex: $0.dark) } ?? Color(hex: "#6b6a64")
-    return LinearGradient(
-      colors: [base.opacity(0.85), base.opacity(0.4), Color(hex: "#161513")],
-      startPoint: .topLeading, endPoint: .bottomTrailing)
+  private var mesh: some View {
+    ZStack {
+      Color(hex: "#161513")
+      if ReaderStyle.current.cardSurfaces {
+        BriefMesh(
+          colors: BriefSwatch.cells(sample: nil, tint: tint).map {
+            Color(red: $0.r, green: $0.g, blue: $0.b).opacity(0.5)
+          })
+      }
+    }
   }
 }
