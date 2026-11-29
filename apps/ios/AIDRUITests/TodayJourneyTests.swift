@@ -159,7 +159,7 @@ final class TodayJourneyTests: XCTestCase {
     // The digest switch writes the preference, rebuilds the tree and lands
     // back on the digest, now with thumbnails.
     // The switch lives in the toolbar's digest menu.
-    let menu = element(app, "digest-menu")
+    let menu = app.buttons.matching(identifier: "digest-menu").firstMatch
     XCTAssertTrue(menu.waitForExistence(timeout: 5), "digest menu")
     menu.tap()
     let imageView = element(app, "digest-view-image")
