@@ -58,9 +58,11 @@ private struct BriefTopRow: View {
             .multilineTextAlignment(.leading)
             .foregroundStyle(Palette.foreground)
         }
+        // A row never squeezes its text to fit: ViewThatFits drops a row instead.
+        .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
       }
-      .padding(.vertical, Spacing.md)
+      .padding(.vertical, 10)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
