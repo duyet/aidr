@@ -79,6 +79,17 @@ struct ShareCardMemoryTests {
     #expect(memory.restore(hasStoryImage: true).background == .photo("fog"), "file gone")
   }
 
+  @Test func resetForgetsTheStyleAndThePhoto() throws {
+    let memory = memory()
+    var style = ShareCardStyle()
+    style.background = .solid(2)
+    memory.save(style)
+    try memory.saveCustom(jpeg(width: 200, height: 200))
+    memory.reset()
+    #expect(memory.restore(hasStoryImage: true) == ShareCardStyle())
+    #expect(!memory.hasCustom)
+  }
+
   @Test func anUnknownPhotoOrCorruptDataDoesNotBreakRestore() {
     let memory = memory()
     var style = ShareCardStyle()

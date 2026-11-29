@@ -5,7 +5,13 @@ import SwiftUI
 /// `-aidr.ui.settings YES` opens the Settings sheet at launch.
 /// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
 /// the saved ones are put back, so the next launch starts clean.
+/// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
 enum SettingsHooks {
+  @MainActor
+  static func resetShareMemory() {
+    if UserDefaults.standard.bool(forKey: "aidr.ui.shareReset") { ShareCardMemory.live.reset() }
+  }
+
   static var showSettings: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.settings") }
 
   @MainActor

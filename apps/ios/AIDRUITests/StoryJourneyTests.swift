@@ -169,6 +169,8 @@ final class StoryJourneyTests: XCTestCase {
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
       "-aidr.prefs", TodayJourneyTests.plist(prefs ?? "{}"),
+      // The composer remembers its last choice: every launch starts from the default.
+      "-aidr.ui.shareReset", "YES",
     ]
     for (key, value) in extra { app.launchEnvironment[key] = value }
     app.launch()

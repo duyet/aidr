@@ -72,6 +72,12 @@ public struct ShareCardMemory: @unchecked Sendable {
     try file.setResourceValues(excluded)
   }
 
+  /// Forgets the saved style and the custom photo (the UI journey starts clean).
+  public func reset() {
+    defaults.removeObject(forKey: Self.defaultsKey)
+    removeCustom()
+  }
+
   public func removeCustom() {
     try? FileManager.default.removeItem(at: customURL)
   }

@@ -13,6 +13,7 @@ struct AIDRApp: App {
     // Set before launch finishes so a tap that cold-starts the app is delivered.
     UNUserNotificationCenter.current().delegate = notifyDelegate
     SettingsHooks.applyPrefs()
+    SettingsHooks.resetShareMemory()
     // The previous cache layout (feed.json, archive/, Caches stories/) is
     // unused now; its files would sit on disk for ever.
     Task.detached(priority: .utility) { ContentCache.removeLegacyFiles() }
