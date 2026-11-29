@@ -62,6 +62,8 @@ tr.fail-row td { padding-top: 0; color: var(--muted); font-size: 12.5px; }
 
 .perf { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px 28px; }
 .metric { display: grid; gap: 4px; min-width: 0; }
+.perf-group { font-size: 13px; font-weight: 600; margin: 20px 0 10px; color: var(--muted); letter-spacing: .02em; }
+.perf-group:first-child { margin-top: 0; }
 .metric .v { font-size: 20px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
 .metric svg { width: 100%; height: 44px; display: block; }
 .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 20px; color: var(--muted); }
@@ -235,7 +237,8 @@ $("gen").textContent = fmtDate(DATA.generatedAt);
 
 // Tests over time
 (function testsChart() {
-  const runs = DATA.runs.slice().reverse().filter((r) => r.unit || r.ui);
+  // A run whose test step never started reports 0 of 0; leave it out so the line does not drop to zero.
+  const runs = DATA.runs.slice().reverse().filter((r) => (r.unit && r.unit.total > 0) || (r.ui && r.ui.total > 0));
   if (!runs.length) { $("tests-chart").append(el("div", { class: "empty", text: "No test summaries yet." })); return; }
   const W = 1000, H = 190, padL = 34, padB = 22, padT = 12;
   const max = Math.max(...runs.map((r) => Math.max(r.unit ? r.unit.total : 0, r.ui ? r.ui.total : 0)));
@@ -271,32 +274,67 @@ $("gen").textContent = fmtDate(DATA.generatedAt);
     box.append(el("div", { class: "empty", text: "No performance records yet. Each master build adds one to history.jsonl on the ios-metrics branch: cold launch, time to first story, scroll, memory and app size." }));
     return;
   }
-  const names = [...new Set(recs.flatMap((r) => Object.keys(r.metrics || {})))].sort();
-  const grid = el("div", { class: "perf" });
-  for (const name of names) {
-    const pts = recs.map((r) => r.metrics && r.metrics[name]).map((m, i) => m ? { i, v: m.value, unit: m.unit, sha: recs[i].sha } : null).filter(Boolean);
-    if (!pts.length) continue;
-    const last = pts[pts.length - 1];
-    const prev = pts.slice(-11, -1).map((p) => p.v).sort((a, b) => a - b);
-    const med = prev.length ? prev[Math.floor(prev.length / 2)] : null;
-    const delta = med ? (last.v - med) / med : null;
-    const W = 230, H = 44;
-    const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
-    const sx = (k) => 4 + (W - 8) * (pts.length === 1 ? 0.5 : k / (pts.length - 1));
-    const sy = (v) => 4 + (H - 8) * (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo));
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", "aria-hidden": "true" });
-    const line = pts.map((p, k) => sx(k) + "," + sy(p.v)).join(" ");
-    svg.append(s("polygon", { points: sx(0) + "," + H + " " + line + " " + sx(pts.length - 1) + "," + H, fill: "var(--sunk)" }));
-    svg.append(s("polyline", { points: line, fill: "none", stroke: "var(--fg)", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }));
-    svg.append(s("circle", { cx: sx(pts.length - 1), cy: sy(last.v), r: 3, fill: "var(--accent)" }));
-    const worse = delta != null && Math.abs(delta) > 0.2;
-    grid.append(el("div", { class: "metric" },
-      el("span", { class: "label", text: name }),
-      el("span", { class: "v", text: fmtNum(last.v) + " " + (last.unit || "") }),
-      svg,
-      el("span", { class: worse ? "s-warn" : "muted", text: delta == null ? pts.length + " record" + (pts.length > 1 ? "s" : "") : (delta > 0 ? "+" : "") + Math.round(delta * 100) + "% vs median of last " + prev.length })));
+  // Known keys from apps/ios/scripts/perf-metrics.py, in reading order. Lower is
+  // better for all of them; a key not listed here shows under "Other" by name.
+  const MB = (v, unit) => unit === "bytes" ? [v / 1048576, "MB"] : unit === "kB" ? [v / 1024, "MB"] : [v, unit];
+  const KNOWN = [
+    ["Launch and speed", [
+      ["perf.coldlaunch.", "Cold launch to first frame"],
+      ["perf.timetofirstcontentwarm.", "First story, warm start"],
+      ["perf.timetofirstcontentwarmoffline.", "First story, offline"],
+      ["perf.storyopentransition.", "Open a story"],
+      ["perf.scroll.ossignpost_scroll_dragging", "Scroll drag"],
+      ["perf.scroll.ossignpost_scroll_deceleration", "Scroll settle"],
+      ["perf.journey.clock_time", "Reading journey"],
+    ]],
+    ["Memory and CPU", [
+      ["perf.journey.memory_physical_peak", "Peak memory"],
+      ["perf.journey.memory_physical_absolute", "Memory after the journey"],
+      ["perf.journey.memory_physical", "Memory growth"],
+      ["perf.journey.cpu_time", "CPU time, journey"],
+    ]],
+    ["App size", [["build.ipa_bytes", "IPA download"], ["build.app_binary_bytes", "App binary"]]],
+    ["CI time", [["tests.unit_seconds", "Unit tests"], ["tests.ui_seconds", "UI tests"], ["tests.perf_seconds", "Perf tests"]]],
+  ];
+  const names = [...new Set(recs.flatMap((r) => Object.keys(r.metrics || {})))];
+  const used = new Set();
+  const pick = (prefix) => names.find((n) => !used.has(n) && n.startsWith(prefix));
+  const groups = KNOWN.map(([title, rows]) => [title, rows.map(([prefix, label]) => {
+    const n = pick(prefix); if (n) used.add(n); return n && [n, label];
+  }).filter(Boolean)]);
+  // Pass and fail counts are already in the builds table.
+  const other = names.filter((n) => !used.has(n) && !/^tests\.(unit|ui|perf)_(passed|failed)$/.test(n)).sort();
+  if (other.length) groups.push(["Other", other.map((n) => [n, n])]);
+  for (const [title, rows] of groups) {
+    if (!rows.length) continue;
+    const grid = el("div", { class: "perf" });
+    for (const [name, label] of rows) {
+      const pts = recs.map((r) => r.metrics && r.metrics[name]).map((m, i) => m ? { i, v: m.value, unit: m.unit, sha: recs[i].sha } : null).filter(Boolean);
+      if (!pts.length) continue;
+      const last = pts[pts.length - 1];
+      const prev = pts.slice(-11, -1).map((p) => p.v).sort((a, b) => a - b);
+      const med = prev.length ? prev[Math.floor(prev.length / 2)] : null;
+      const delta = med ? (last.v - med) / med : null;
+      const W = 230, H = 44;
+      const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+      const sx = (k) => 4 + (W - 8) * (pts.length === 1 ? 0.5 : k / (pts.length - 1));
+      const sy = (v) => 4 + (H - 8) * (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo));
+      const svg = s("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", "aria-hidden": "true" });
+      const line = pts.map((p, k) => sx(k) + "," + sy(p.v)).join(" ");
+      svg.append(s("polygon", { points: sx(0) + "," + H + " " + line + " " + sx(pts.length - 1) + "," + H, fill: "var(--sunk)" }));
+      svg.append(s("polyline", { points: line, fill: "none", stroke: "var(--fg)", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }));
+      svg.append(s("circle", { cx: sx(pts.length - 1), cy: sy(last.v), r: 3, fill: "var(--accent)" }));
+      const worse = delta != null && delta > 0.2;
+      const [v, unit] = MB(last.v, last.unit);
+      grid.append(el("div", { class: "metric", title: name },
+        el("span", { class: "label", text: label }),
+        el("span", { class: "v", text: fmtNum(v) + " " + (unit || "") }),
+        svg,
+        el("span", { class: worse ? "s-warn" : "muted", text: delta == null ? pts.length + " record" + (pts.length > 1 ? "s" : "") : (delta > 0 ? "+" : "") + Math.round(delta * 100) + "% vs median of last " + prev.length })));
+    }
+    box.append(el("h3", { class: "perf-group", text: title }), grid);
   }
-  box.append(grid);
+  box.append(el("p", { class: "muted", text: recs.length + " master build" + (recs.length > 1 ? "s" : "") + " recorded. Debug build on the CI simulator (" + (recs[recs.length - 1].simulator || "iPhone simulator") + "): compare runs with each other, not with a phone. Lower is better for every number; amber marks a value over 20% above the recent median." }));
 })();
 function fmtNum(v) { return Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : Number(v.toPrecision(3)).toString(); }
 
