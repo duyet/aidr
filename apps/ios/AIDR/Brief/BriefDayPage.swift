@@ -2,12 +2,13 @@ import AIDRKit
 import SwiftUI
 
 /// The page that opens an older day: "Thứ Sáu, 27/11 · 54 tin". It is the
-/// seam between two editions, so it is quiet and plain: the date, how many
-/// stories the day had, and the way on.
+/// seam between two editions: the date, how many stories the day had, its
+/// first stories with their pictures, and the way on.
 struct BriefDayPage: View {
   let header: BriefDayHeader
   let lang: Lang
   let insets: EdgeInsets
+  let onOpen: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -21,14 +22,14 @@ struct BriefDayPage: View {
         Spacer()
       }
       .padding(.trailing, BriefCustomizeButton.reserved)
-      Spacer(minLength: Spacing.xl)
       Text(lang == .vi ? "TRƯỚC ĐÓ" : "EARLIER")
         .font(.mono(12, weight: .semibold))
         .tracking(1.3)
         .foregroundStyle(Palette.mutedForeground)
+        .padding(.top, Spacing.xl)
       Text(header.title)
-        .font(.headline(46, .semibold, relativeTo: .largeTitle))
-        .tracking(-1.2)
+        .font(.headline(42, .bold, relativeTo: .largeTitle))
+        .tracking(-1)
         .lineLimit(3)
         .minimumScaleFactor(0.6)
         .foregroundStyle(Palette.foreground)
@@ -42,7 +43,9 @@ struct BriefDayPage: View {
           .foregroundStyle(Palette.accent)
       }
       .padding(.top, Spacing.md)
-      Rectangle().fill(Palette.border).frame(height: 0.5).padding(.vertical, Spacing.xl)
+      BriefTopStories(stories: header.top, lang: lang, idPrefix: "brief-day-thumb", onOpen: onOpen)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, Spacing.xl)
       NavigationLink(value: Route.day(date: header.date)) {
         Label(allStories, systemImage: "list.bullet")
           .font(.inter(16, .medium, relativeTo: .body))
@@ -50,8 +53,8 @@ struct BriefDayPage: View {
       }
       .buttonStyle(.glass)
       .controlSize(.large)
+      .frame(maxWidth: .infinity)
       .accessibilityIdentifier("brief-day-open")
-      Spacer(minLength: Spacing.xl)
       HStack(spacing: Spacing.sm) {
         Image(systemName: "chevron.up")
           .symbolEffect(.pulse, isActive: !reduceMotion)
@@ -59,22 +62,13 @@ struct BriefDayPage: View {
       }
       .font(.inter(14, .medium, relativeTo: .subheadline))
       .foregroundStyle(Palette.mutedForeground)
+      .padding(.top, Spacing.md)
+      .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background {
-      Palette.background
-        .overlay(alignment: .bottomTrailing) {
-          Text(";")
-            .font(.inter(300, .bold))
-            .foregroundStyle(Palette.signal.opacity(0.12))
-            .offset(x: 24, y: 80)
-            .accessibilityHidden(true)
-        }
-        .clipped()
-    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-day")
   }
@@ -131,7 +125,6 @@ struct BriefTailPage: View {
     .padding(.top, insets.top)
     .padding(.bottom, insets.bottom)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Palette.background)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-tail")
   }

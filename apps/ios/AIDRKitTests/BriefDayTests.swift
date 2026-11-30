@@ -92,6 +92,36 @@ struct BriefDayTests {
   }
 }
 
+struct BriefDayPreviewTests {
+  @Test func anOlderDayPreviewsItsFirstStoriesAndEachOneIsOfItsPages() throws {
+    let section = try #require(BriefDayBuilder.section(BriefDayFixture.day("2026-11-27", bullets: 6), lang: .en))
+    guard case .day(let header) = section.pages[0] else { Issue.record("no opening page"); return }
+    #expect(header.top.count == BriefDeck.topCount, "capped, though the day shows 6")
+    #expect(header.top.map(\.position) == Array(1...BriefDeck.topCount))
+    let ids = Set(section.pages.map(\.id))
+    for story in header.top { #expect(ids.contains(story.pageId)) }
+    #expect(header.top[0].pageId == "story-2026-11-27-1", "dated, so it never collides with today's")
+  }
+
+  @Test func theBackdropTakesItsColorsFromTheFirstStoryWithAPicture() throws {
+    let day = BriefDayFixture.day("2026-11-27", bullets: 3)
+    let picture = try BriefDayFixture.item(id: "00000002")
+    let section = try #require(
+      BriefDayBuilder.section(day, items: ["00000002": picture], lang: .en))
+    let deck = BriefDeck.build(feed: try Fixtures.feed(), lang: .en)
+    let flow = BriefFlow(deck: deck, past: [section], tail: .loading)
+    #expect(flow.lead(of: "day-2026-11-27")?.position == 2)
+    #expect(flow.lead(of: "tail")?.day == "2026-11-27", "the closing page belongs to the last day")
+    let today = try #require(flow.lead(of: "cover"))
+    #expect(today.day == nil, "today's own story")
+    #expect(flow.lead(of: "nope") == nil)
+
+    let plain = try #require(BriefDayBuilder.section(day, lang: .en))
+    let bare = BriefFlow(deck: deck, past: [plain], tail: nil)
+    #expect(bare.lead(of: "day-2026-11-27")?.position == 1, "no picture anywhere: the first story's topic")
+  }
+}
+
 struct BriefFlowTests {
   func makeFlow(tail: BriefTail? = .loading) throws -> BriefFlow {
     let feed = try Fixtures.feed()

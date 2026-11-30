@@ -1,7 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// Page one: the day block of Today, drawn large.
+/// Page one: the day block of Today, drawn large, and the day's first
+/// stories with their pictures. Each opens its page.
 struct BriefCoverPage: View {
   let cover: BriefCover
   let lang: Lang
@@ -9,6 +10,7 @@ struct BriefCoverPage: View {
   /// The feed's own update time, for the freshness line.
   let updatedAt: Date?
   let insets: EdgeInsets
+  let onOpen: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -22,44 +24,13 @@ struct BriefCoverPage: View {
         Spacer()
       }
       .padding(.trailing, BriefCustomizeButton.reserved)
-      Spacer(minLength: Spacing.xl)
-      Text(cover.day)
-        .font(.headline(140, .semibold, relativeTo: .largeTitle))
-        .tracking(-6)
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .foregroundStyle(Palette.foreground)
-        .accessibilityIdentifier("brief-cover-day")
-      HStack(spacing: 7) {
-        Circle().fill(Palette.signal).frame(width: 8, height: 8)
-        Text("AI;DR")
-          .font(.mono(13, weight: .semibold))
-          .tracking(1.3)
-          .foregroundStyle(Palette.accent)
-      }
-      .padding(.top, Spacing.xs)
-      Text(cover.line)
-        .font(.mono(13))
-        .tracking(1.3)
-        .foregroundStyle(Palette.mutedForeground)
-        .padding(.top, 6)
-      Rectangle().fill(Palette.border).frame(height: 0.5).padding(.vertical, Spacing.xl)
-      Text(meta)
-        .font(.mono(13, weight: .medium))
-        .tracking(0.6)
-        .foregroundStyle(Palette.mutedForeground)
-      freshness
-      if let teaser = cover.teaser {
-        Text(teaser)
-          .font(.headline(22, .medium, relativeTo: .title3))
-          .lineSpacing(3)
-          .lineLimit(4)
-          .minimumScaleFactor(0.8)
-          .foregroundStyle(Palette.foreground)
-          .padding(.top, Spacing.md)
-      }
-      Spacer(minLength: Spacing.xl)
+      dateBlock
+        .padding(.top, Spacing.xl)
+      metaLine
+        .padding(.top, Spacing.sm)
+      BriefTopStories(stories: cover.top, lang: lang, idPrefix: "brief-cover-thumb", onOpen: onOpen)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, Spacing.xl)
       HStack(spacing: Spacing.sm) {
         Image(systemName: "chevron.up")
           .symbolEffect(.pulse, isActive: !reduceMotion)
@@ -67,24 +38,66 @@ struct BriefCoverPage: View {
       }
       .font(.inter(14, .medium, relativeTo: .subheadline))
       .foregroundStyle(Palette.mutedForeground)
+      .padding(.top, Spacing.sm)
+      .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background {
-      Palette.background
-        .overlay(alignment: .topTrailing) {
-          Text(";")
-            .font(.inter(300, .bold))
-            .foregroundStyle(Palette.signal.opacity(0.16))
-            .offset(x: 24, y: 40)
-            .accessibilityHidden(true)
-        }
-        .clipped()
-    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-cover")
+  }
+
+  /// "29" with the weekday and month beside it, or under it when the text is large.
+  private var dateBlock: some View {
+    let number = Text(cover.day)
+      .font(.headline(96, .bold, relativeTo: .largeTitle))
+      .tracking(-4)
+      .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .foregroundStyle(Palette.foreground)
+    let parts = cover.line.components(separatedBy: " · ")
+    let caption = VStack(alignment: .leading, spacing: 2) {
+      Text(parts.first ?? cover.line)
+        .font(.mono(13, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+      if parts.count > 1 {
+        Text(parts.dropFirst().joined(separator: " · "))
+          .font(.mono(13))
+          .foregroundStyle(Palette.mutedForeground)
+      }
+    }
+    .tracking(1.3)
+    return ViewThatFits(in: .horizontal) {
+      HStack(alignment: .lastTextBaseline, spacing: Spacing.md) {
+        number.accessibilityIdentifier("brief-cover-day")
+        caption
+      }
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        number.accessibilityIdentifier("brief-cover-day")
+        caption
+      }
+    }
+  }
+
+  /// "8 stories · 2 min read" and the freshness line, on one line when they fit.
+  private var metaLine: some View {
+    let metaText = Text(meta)
+      .font(.mono(13, weight: .medium))
+      .tracking(0.6)
+      .foregroundStyle(Palette.mutedForeground)
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.md) {
+        metaText
+        freshness
+      }
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        metaText
+        freshness
+      }
+    }
   }
 
   /// Refreshes every minute; offline it names when the saved copy is from.
@@ -96,7 +109,6 @@ struct BriefCoverPage: View {
         Label(text, systemImage: offline ? "wifi.slash" : "clock")
           .font(.inter(12.5, .medium, relativeTo: .caption))
           .foregroundStyle(Palette.mutedForeground)
-          .padding(.top, 6)
           .accessibilityIdentifier("brief-freshness")
       }
     }

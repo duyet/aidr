@@ -11,6 +11,7 @@ final class BriefJourneyTests: XCTestCase {
   func testBriefVietnamese() {
     // 2026-10-15 is a day whose VI archive has a video.
     let app = launch(language: "vi", locale: "vi_VN", env: ["AIDR_BRIEF_VIDEO_DATE": "2026-10-15"])
+    awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-vi")
     awaitVideoPage(app)
     XCTAssertTrue(swipe(toPage: "video-", in: app), "video page missing")
@@ -22,6 +23,7 @@ final class BriefJourneyTests: XCTestCase {
     assertEnd(app)
     capture(app, "brief-end-vi")
     assertOlderDay(app, language: "vi")
+    awaitThumbnails(app, "brief-day-thumb-1")
     capture(app, "brief-day-vi")
     XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
     Thread.sleep(forTimeInterval: 4)
@@ -33,6 +35,7 @@ final class BriefJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     XCTAssertTrue(element(app, "brief-customize").exists, "Aa button missing")
     XCTAssertTrue(element(app, "brief-freshness").exists, "freshness line missing")
+    awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-en")
     XCTAssertTrue(swipe(to: "story-1", in: app))
     Thread.sleep(forTimeInterval: 4)
@@ -41,10 +44,58 @@ final class BriefJourneyTests: XCTestCase {
     assertEnd(app)
     capture(app, "brief-end-en")
     assertOlderDay(app, language: "en")
+    awaitThumbnails(app, "brief-day-thumb-1")
     capture(app, "brief-day-en")
-    XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
+    // A tap on a day's thumbnail opens that story, not the first one.
+    let thumb = element(app, "brief-day-thumb-2")
+    XCTAssertTrue(thumb.waitForExistence(timeout: 5), "day page has no second thumbnail")
+    thumb.tap()
+    let opened = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH 'brief-progress-story-' AND identifier ENDSWITH '-2'")
+    ).firstMatch
+    XCTAssertTrue(waitFor(opened), "the thumbnail did not open story 2 of that day")
     Thread.sleep(forTimeInterval: 4)
     capture(app, "brief-day-story-en")
+  }
+
+  /// A tap on a cover thumbnail jumps to that story's page.
+  @MainActor
+  func testCoverThumbnailOpensItsStory() {
+    let app = launch(language: "en", locale: "en_US")
+    awaitThumbnails(app, "brief-cover-thumb-2")
+    element(app, "brief-cover-thumb-2").tap()
+    XCTAssertTrue(waitFor(element(app, "brief-progress-story-2")), "the thumbnail did not open story 2")
+    XCTAssertFalse(element(app, "brief-progress-cover").exists)
+    Thread.sleep(forTimeInterval: 3)
+    capture(app, "brief-cover-thumb-open-en")
+  }
+
+  /// Large text: the previews give up rows instead of clipping, and the
+  /// pages stay whole.
+  @MainActor
+  func testCoverAndDayAtLargeText() {
+    let app = launch(
+      language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(#"{"textSize":"xxxLarge"}"#))
+    awaitThumbnails(app, "brief-cover-thumb-1")
+    XCTAssertTrue(element(app, "brief-cover-day").exists)
+    capture(app, "brief-cover-large-en")
+    assertEnd(app)
+    assertOlderDay(app, language: "en")
+    awaitThumbnails(app, "brief-day-thumb-1")
+    XCTAssertTrue(element(app, "brief-day-open").isHittable, "the way to the whole day is pushed off screen")
+    capture(app, "brief-day-large-en")
+  }
+
+  /// E-ink and Newspaper keep flat paper under the same pages.
+  @MainActor
+  func testFlatPresetsKeepPaper() {
+    let eink = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(TodayJourneyTests.einkPrefs))
+    awaitThumbnails(eink, "brief-cover-thumb-1")
+    capture(eink, "brief-cover-eink-en")
+    eink.terminate()
+    let paper = launch(language: "en", locale: "en_US", prefs: TodayJourneyTests.plist(TodayJourneyTests.newspaperPrefs))
+    awaitThumbnails(paper, "brief-cover-thumb-1")
+    capture(paper, "brief-cover-newspaper-en")
   }
 
   /// No images: every page is the topic gradient. Dark appearance.
@@ -52,6 +103,7 @@ final class BriefJourneyTests: XCTestCase {
   func testGradientPagesInDarkMode() {
     let app = launch(
       language: "en", locale: "en_US", env: ["AIDR_BRIEF_NO_IMAGES": "1"], dark: true)
+    awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-dark-en")
     XCTAssertTrue(swipe(to: "story-2", in: app))
     XCTAssertTrue(element(app, "brief-story-2-plain").exists, "page should draw the gradient")
@@ -60,6 +112,7 @@ final class BriefJourneyTests: XCTestCase {
     assertEnd(app)
     capture(app, "brief-end-dark-en")
     assertOlderDay(app, language: "en")
+    awaitThumbnails(app, "brief-day-thumb-1")
     capture(app, "brief-day-dark-en")
     XCTAssertTrue(swipe(toPage: "story-", in: app, max: 3), "yesterday's first story missing")
     Thread.sleep(forTimeInterval: 1)
@@ -116,7 +169,8 @@ final class BriefJourneyTests: XCTestCase {
   /// AI;DR tab.
   @MainActor
   private func launch(
-    language: String, locale: String, env: [String: String] = [:], dark: Bool = false
+    language: String, locale: String, env: [String: String] = [:], dark: Bool = false,
+    prefs: String? = nil
   ) -> XCUIApplication {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
@@ -125,6 +179,7 @@ final class BriefJourneyTests: XCTestCase {
     // given as plist data): the simulator's own appearance is shared with
     // the other journeys and did not reach the app.
     if dark { args += ["-aidr.prefs", "<7b22617070656172616e6365223a226461726b227d>"] }  // {"appearance":"dark"}
+    if let prefs { args += ["-aidr.prefs", prefs] }
     app.launchArguments = args
     app.launchEnvironment = env
     app.launch()
@@ -141,6 +196,18 @@ final class BriefJourneyTests: XCTestCase {
     }
     Thread.sleep(forTimeInterval: 1)
     return app
+  }
+
+  /// A preview row is there, and its pictures have had a moment to load.
+  @MainActor
+  private func awaitThumbnails(_ app: XCUIApplication, _ id: String) {
+    XCTAssertTrue(element(app, id).waitForExistence(timeout: 20), "\(id) missing: the page has no preview")
+    Thread.sleep(forTimeInterval: 4)
+  }
+
+  @MainActor
+  private func waitFor(_ element: XCUIElement, timeout: TimeInterval = 8) -> Bool {
+    element.waitForExistence(timeout: timeout)
   }
 
   private func day(offset: Int) -> String {

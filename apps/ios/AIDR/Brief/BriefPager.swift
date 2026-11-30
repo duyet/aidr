@@ -67,6 +67,7 @@ struct BriefPager: View {
     let insets = BriefInsets.pages
     let list = pages
     ZStack(alignment: .top) {
+      blend
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
           ForEach(list) { item in
@@ -119,6 +120,32 @@ struct BriefPager: View {
     if settled != id { settled = id }
   }
 
+  /// One backdrop for the cover, day, end and closing pages, in the colors of
+  /// the day the reader is on. It stays put while pages scroll over it, and
+  /// fades to the next day's colors slowly. Story and video pages cover it.
+  private var blend: some View {
+    let key = flow.date(of: currentId)
+    let lead = flow.lead(of: currentId)
+    return ZStack {
+      if let key {
+        BriefBlend(lead: lead?.backdropURL(base: ThumbSource.base), tint: lead?.row.topicColor)
+          .id(key)
+          .transition(.opacity)
+      } else {
+        Palette.background.ignoresSafeArea()
+      }
+    }
+    .animation(reduceMotion ? nil : .easeInOut(duration: 1.4), value: key)
+  }
+
+  /// A tap on a preview thumbnail: scroll to that story's page. Without an
+  /// animation the scroll view reports no phase change, so settle here.
+  private func open(_ id: String) {
+    guard pages.contains(where: { $0.id == id }) else { return }
+    withAnimation(reduceMotion ? nil : .smooth) { page = id }
+    if reduceMotion { settle() }
+  }
+
   /// A day that finished loading while the reader waited on the closing page
   /// goes into view, instead of landing above them.
   private func followNewDay(old: [String], new: [String]) {
@@ -143,7 +170,8 @@ struct BriefPager: View {
   @ViewBuilder private func pageView(_ item: BriefPage, insets: EdgeInsets) -> some View {
     switch item {
     case .cover(let cover):
-      BriefCoverPage(cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, insets: insets)
+      BriefCoverPage(
+        cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, insets: insets, onOpen: open)
     case .video(let video):
       BriefVideoPage(
         video: video, lang: lang, insets: insets,
@@ -158,7 +186,7 @@ struct BriefPager: View {
           withAnimation(reduceMotion ? nil : .smooth) { page = pages.first?.id }
         })
     case .day(let header):
-      BriefDayPage(header: header, lang: lang, insets: insets)
+      BriefDayPage(header: header, lang: lang, insets: insets, onOpen: open)
     case .tail(let state):
       BriefTailPage(state: state, lang: lang, insets: insets, onRetry: onRetry)
     }

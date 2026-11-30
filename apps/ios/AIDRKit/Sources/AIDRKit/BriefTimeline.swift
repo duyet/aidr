@@ -137,6 +137,9 @@ public final class BriefTimeline {
     items[section.date] = known
     sections.append(section)
     sections.sort { $0.date > $1.date }
+    // Its first stories are previewed on the day page with their pictures, so
+    // they load now, not when the reader gets there.
+    enrich(section.date)
     return true
   }
 

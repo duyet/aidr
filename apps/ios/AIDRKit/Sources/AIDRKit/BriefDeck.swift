@@ -8,8 +8,9 @@ public struct BriefCover: Equatable, Sendable {
   public var line: String
   public var storyCount: Int
   public var minutes: Int
-  /// The lead bullet's first sentence.
-  public var teaser: String?
+  /// The day's first stories, which the cover previews with their pictures.
+  /// Each one is also a story page of the deck, so a tap has somewhere to go.
+  public var top: [BriefStory] = []
 }
 
 public struct BriefStory: Equatable, Sendable, Identifiable {
@@ -23,6 +24,9 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var imageURL: URL?
 
   public var id: Int { position }
+
+  /// The page id of this story in the endless list.
+  public var pageId: String { BriefPage.story(self).id }
 
   /// The small copy under the page: the site's /api/thumb when the story has an
   /// id (it needs 48 pixels and the thumbnail is 144), else the picture itself.
@@ -73,6 +77,10 @@ public struct BriefDeck: Equatable, Sendable {
 
   public var isEmpty: Bool { pages.isEmpty }
 
+  /// Stories a cover or day page previews at most. The page shows fewer when
+  /// the screen or the text size leaves no room for more.
+  public static let topCount = 4
+
   public init(pages: [BriefPage], date: String?, learned: [String]) {
     self.pages = pages
     self.date = date
@@ -87,18 +95,18 @@ public struct BriefDeck: Equatable, Sendable {
       return BriefDeck(pages: [], date: feed.tldr?.date, learned: [])
     }
     let parts = EditionDate.parts(tldr.date, lang: lang)
+    let stories = rows.map {
+      BriefStory(
+        day: nil, row: $0, position: $0.rank, total: rows.count,
+        imageURL: withImages ? $0.thumbnail : nil)
+    }
     let cover = BriefCover(
       date: tldr.date, day: parts?.day ?? "", line: parts?.line ?? tldr.date,
-      storyCount: rows.count, minutes: readMinutes(rows), teaser: teaser(rows[0].text))
+      storyCount: rows.count, minutes: readMinutes(rows),
+      top: Array(stories.prefix(topCount)))
     var pages: [BriefPage] = [.cover(cover)]
     if let video { pages.append(.video(video)) }
-    for row in rows {
-      pages.append(
-        .story(
-          BriefStory(
-            day: nil, row: row, position: row.rank, total: rows.count,
-            imageURL: withImages ? row.thumbnail : nil)))
-    }
+    pages += stories.map { BriefPage.story($0) }
     pages.append(.end)
     return BriefDeck(pages: pages, date: tldr.date, learned: feed.learnedKeywords)
   }
