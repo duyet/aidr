@@ -8,7 +8,9 @@ import {
   complete,
   estimateSeconds,
   fromModel,
+  headlineOverlap,
   pacingProblems,
+  screenLine,
   speakable,
   statSpoken,
   templateScript,
@@ -71,6 +73,23 @@ test("a headline marks exactly one span, the screen's one focal point", () => {
       headline
     );
   }
+});
+
+test("a title that restates the first sentence still gets a headline the voice did not say", () => {
+  const story = {
+    rank: 1,
+    title: "OpenAI ships a new model for coding agents today",
+    text: "OpenAI ships a new model for coding agents today. Teams can point it at a private repository and keep the weights there.",
+    source: "example.com",
+    category: "Models",
+  };
+  const line = screenLine(story.title, story.text.split(/(?<=[.!?])\s+/));
+  const copy = templateStory(story);
+  assert.ok(headlineOverlap(line.join(" "), story.text.split(".")[0]) <= 0.7);
+  assert.ok(
+    headlineOverlap(copy.headline, copy.voice[0]) <= 0.7,
+    copy.headline,
+  );
 });
 
 test("a headline that only restates the first voice sentence is rejected; one that adds to it passes", () => {

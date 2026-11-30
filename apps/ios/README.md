@@ -85,6 +85,12 @@ Tester email addresses are left out. There is nothing to fix when the pull
 finds no crash. Apple can also send a webhook for the same feed. The daily
 pull is the path that runs here.
 
+Push Notifications is enabled on the App ID. The Release archive requests
+`aps-environment` of `production` (`AIDR/AIDR.entitlements`). Debug builds omit
+that entitlement so the simulator tests do not need a push profile. The app
+does not register a device token yet. An APNs auth key is created once under
+Certificates, Identifiers & Profiles, Keys. One key covers every app.
+
 One-time setup:
 
 1. **Join the Apple Developer Program** ($99 a year) at
