@@ -51,7 +51,7 @@ struct BriefDayPage: View {
           .font(.inter(16, .medium, relativeTo: .body))
           .padding(.horizontal, Spacing.xs)
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .controlSize(.large)
       .frame(maxWidth: .infinity)
       .accessibilityIdentifier("brief-day-open")
@@ -106,7 +106,7 @@ struct BriefTailPage: View {
             .font(.inter(16, .semibold, relativeTo: .body))
             .padding(.horizontal, Spacing.xs)
         }
-        .buttonStyle(.glass)
+        .aidrGlassButton()
         .controlSize(.large)
         .accessibilityIdentifier("brief-tail-retry")
       case .start:

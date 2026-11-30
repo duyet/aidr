@@ -46,7 +46,7 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 
 ## 3. Binary and repo (before the first upload)
 
-- [ ] 3.1 Built with Xcode 26 and the iOS 26 SDK (required since 28 Apr 2026, source 6). Deployment target iOS 26.0. Version and build set in `project.yml`.
+- [ ] 3.1 Built with Xcode 26 and the iOS 26 SDK (required since 28 Apr 2026, source 6). Deployment target iOS 18.0. The binary is still built with the iOS 26 or 27 SDK. Version and build set in `project.yml`.
 - [ ] 3.2 iPhone only, portrait only (`TARGETED_DEVICE_FAMILY: "1"`). If iPad is added: 13 inch screenshots become required and the layout must be tested on iPad (2.4.1, source 17).
 - [ ] 3.3 `PrivacyInfo.xcprivacy` from privacy.md is in the app target. Run the three `rg` checks in privacy.md. Product > Archive > Generate Privacy Report lists the same APIs. (source 6, 11)
 - [ ] 3.4 Privacy Policy row in Settings opens `https://aidr.today/privacy` (5.1.1(i), source 1).

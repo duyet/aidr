@@ -235,8 +235,8 @@ struct BriefCustomizeButton: View {
         .foregroundStyle(onArtwork ? Color.white : Palette.foreground)
         .frame(width: 38, height: 38)
         // Over artwork the glass is tinted dark, so the glyph reads on any image.
-        .glassEffect(
-          onArtwork ? .regular.tint(.black.opacity(0.35)).interactive() : .regular.interactive(),
+        .aidrGlass(
+          onArtwork ? .tinted(.black.opacity(0.35), interactive: true) : .regularInteractive,
           in: Circle())
     }
     .buttonStyle(.plain)
