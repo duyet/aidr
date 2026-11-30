@@ -83,7 +83,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "cf": "1.0.0-rc.6",
+    "cf": "1.0.0-rc.7",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "miniflare": "5.20260918.0-alpha",
