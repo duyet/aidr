@@ -85,7 +85,7 @@ struct BriefPager: View {
         if phase == .idle { settle() }
       }
       // The chrome sits in the safe area, so it needs no inset math.
-      if let progress = flow.progress(of: currentId) {
+      if let progress = flow.progress(of: currentId), !appState.briefChromeHidden {
         BriefProgressBar(
           fraction: Double(progress.position) / Double(max(progress.total, 1)), onArtwork: onArtwork,
           label: lang == .vi ? "Tiến độ" : "Progress", value: "\(progress.position)/\(progress.total)",
@@ -108,7 +108,10 @@ struct BriefPager: View {
     .onChange(of: list.map(\.id)) { old, new in followNewDay(old: old, new: new) }
     .preferredColorScheme(onArtwork ? .dark : nil)
     .onChange(of: onArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
-    .onDisappear { appState.onDarkArtwork = false }
+    .onDisappear {
+      appState.onDarkArtwork = false
+      appState.briefChromeHidden = false
+    }
   }
 
   private func settle() {
