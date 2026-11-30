@@ -181,7 +181,7 @@ test("edition from a day page: linked bullets only, Vietnamese matched by story 
   assert.deepEqual(stories[0].urls, ["https://img.example/a1b2c3d4.png"]);
   await assert.rejects(
     buildStories({
-      enMd: "## AI;DR\n" + bullet("one", ids[0], "story"),
+      enMd: `## AI;DR\n${bullet("one", ids[0], "story")}`,
       viMd: "",
       count: 6,
       story: async () => ({}),

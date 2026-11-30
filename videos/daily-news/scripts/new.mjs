@@ -51,7 +51,7 @@ if (imgs.length) {
   const inputs = imgs.flatMap((p) => ["-i", join(dir, p)]);
   const cells = imgs
     .map(
-      (p, i) =>
+      (_, i) =>
         `[${i}:v]scale=480:270:force_original_aspect_ratio=increase,crop=480:270[c${i}]`
     )
     .join(";");

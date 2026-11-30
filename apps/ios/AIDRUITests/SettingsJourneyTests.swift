@@ -207,8 +207,9 @@ final class SettingsJourneyTests: XCTestCase {
   @MainActor
   private func scroll(_ app: XCUIApplication, to id: String, up: Bool = true) {
     let row = element(app, id)
-    for _ in 0..<10 where !(row.exists && row.isHittable) {
-      if up { app.swipeUp() } else { app.swipeDown() }
+    let scroller = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app
+    for _ in 0..<12 where !(row.exists && row.isHittable) {
+      if up { scroller.swipeUp() } else { scroller.swipeDown() }
     }
     XCTAssertTrue(row.exists, "\(id) never scrolled into view")
     Thread.sleep(forTimeInterval: 1)
