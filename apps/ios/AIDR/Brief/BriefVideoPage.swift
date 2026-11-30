@@ -4,7 +4,8 @@ import UIKit
 
 /// The day's video as a full-screen vertical page, like a Reel. It autoplays
 /// muted once the page settles and is removed (so it stops) the moment the
-/// reader leaves. A tap turns sound on and off. The poster stays up until the
+/// reader leaves. A tap hides the title, the buttons and the bars, and a
+/// second tap brings them back. The poster stays up until the
 /// first frame plays, and stays for good when the player cannot start, with a
 /// way out to YouTube.
 struct BriefVideoPage: View {
@@ -16,6 +17,9 @@ struct BriefVideoPage: View {
   @State private var player = BriefPlayer()
   /// Set by the reader's tap when autoplay is off.
   @State private var started = false
+  /// Title, buttons and bars are off the picture.
+  @State private var clear = false
+  @Environment(AppState.self) private var appState
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Reduce Motion and the system's video autoplay setting both keep a video
@@ -29,14 +33,17 @@ struct BriefVideoPage: View {
       ZStack {
         backdrop(in: page.size)
         stage(in: page.size)
-        // A tap anywhere on a playing video toggles sound; swipes still page.
-        // It sits out otherwise, so the buttons under it keep working.
-        Color.clear.contentShape(Rectangle())
-          .onTapGesture { player.toggleMute() }
-          .allowsHitTesting(showsVideo)
-          .accessibilityHidden(true)
-        scrims
+          .onTapGesture { if showsVideo { clear = true } }
+        scrims.opacity(clear ? 0 : 1)
         chrome
+          .opacity(clear ? 0 : 1)
+          .allowsHitTesting(!clear)
+        // Covers the picture only while the bars are hidden, so a second tap
+        // brings the title and the buttons back. Swipes still page.
+        Color.clear.contentShape(Rectangle())
+          .onTapGesture { clear = false }
+          .allowsHitTesting(showsVideo && clear)
+          .accessibilityHidden(true)
         Color.clear.frame(width: 1, height: 1)
           .accessibilityElement()
           .accessibilityIdentifier("brief-video-state")
@@ -47,10 +54,19 @@ struct BriefVideoPage: View {
     .background(Color(hex: "#161513"))
     .environment(\.colorScheme, .dark)
     .onChange(of: mounted, initial: true) { _, isMounted in player.mounted(isMounted) }
-    .onChange(of: active) { _, isActive in if !isActive { started = false } }
+    .onChange(of: active) { _, isActive in
+      if !isActive {
+        started = false
+        clear = false
+      }
+    }
+    .onChange(of: clear) { _, on in
+      appState.briefChromeHidden = on && active
+    }
     .sensoryFeedback(.selection, trigger: player.muted)
+    .onDisappear { appState.briefChromeHidden = false }
     .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("brief-video")
+    .accessibilityIdentifier(clear ? "brief-video-clear" : "brief-video")
   }
 
   // MARK: Layers

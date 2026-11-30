@@ -10,6 +10,9 @@ final class AppState {
   /// scheme on the window. The tab bar draws dark then, and a tint resolved
   /// from the reader's palette can come out dark on it.
   var onDarkArtwork = false
+  /// The video page is showing only the picture. The tab bar and the brief
+  /// progress hide with it. A second tap puts them back.
+  var briefChromeHidden = false
   /// The list the open story belongs to, in reading order. A sideways swipe
   /// moves to the next or previous id.
   var storyIDs: [String] = []
