@@ -145,11 +145,19 @@ final class TodayJourneyTests: XCTestCase {
     if tagChip.waitForExistence(timeout: 3) {
       let window = app.windows.firstMatch
       let rowY = element(app, "chip-all").frame.midY / window.frame.height
-      for _ in 0..<6 where tagChip.frame.maxX > window.frame.width - 8 || tagChip.frame.minX < 0 {
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: rowY))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: rowY))
+      // Tags sit in the same row as the categories. A tag left of the screen
+      // needs a rightward drag; a leftward drag only reveals tags past the right edge.
+      for _ in 0..<8 {
+        let frame = tagChip.frame
+        if frame.minX >= 8 && frame.maxX <= window.frame.width - 8 { break }
+        let towardRight = frame.minX < 8
+        let startX: CGFloat = towardRight ? 0.2 : 0.8
+        let endX: CGFloat = towardRight ? 0.8 : 0.2
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: rowY))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: rowY))
         start.press(forDuration: 0.05, thenDragTo: end)
       }
+      XCTAssertTrue(tagChip.isHittable, "tag chip is on screen")
       tagChip.tap()
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")

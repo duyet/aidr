@@ -193,11 +193,12 @@ jobs:
           if-no-files-found: warn
 
   # Signs the Release build with the App Store Connect API key and uploads it.
-  # Runs on master and on manual dispatch only, and skips itself until the
-  # four secrets exist (apps/ios/README.md, "TestFlight").
+  # Runs after build on master and on manual dispatch. A failed UI test does
+  # not skip it: this job archives again and uploads that archive. Its steps
+  # skip until the four secrets exist (apps/ios/README.md, "TestFlight").
   testflight:
     needs: build
-    if: ${{ github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
     runs-on: macos-26
     timeout-minutes: 45
     env:

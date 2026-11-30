@@ -55,8 +55,9 @@ waits for the run and downloads all three.
 ## TestFlight
 
 The `testflight` job in `ios.yml` runs after `build` on every master push
-that touches `apps/ios/**`, and on `gh workflow run ios.yml --ref master`. It
-skips itself until the four secrets below exist. It archives a Release build,
+that touches `apps/ios/**`, and on `gh workflow run ios.yml --ref master`. A
+failed UI test does not skip it. It skips its steps until the four secrets
+below exist. It archives a Release build,
 signs it with automatic signing through the App Store Connect API key, uploads
 it, and uses the workflow run number as the build number.
 
