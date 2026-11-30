@@ -172,7 +172,7 @@ private struct StoryContent: View {
     .safeAreaInset(edge: .bottom) {
       StoryActionBar(
         item: item, lang: lang, headline: headline?.text ?? item.title,
-        readSource: StoryDetail.safeURL(item.url).map { source in { web = StoryLink(url: source) } },
+        readSource: { web = StoryLink(url: StoryShare.page(item, lang: lang)) },
         shareImage: { composing = true }, copied: $copied)
     }
     .task(id: item.imageUrl) { await loadHero() }
