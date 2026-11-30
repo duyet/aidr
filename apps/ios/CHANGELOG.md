@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/duyet/aidr/compare/ios-v0.1.3...ios-v0.1.4) (2026-11-30)
+
+
+### ✨ Features
+
+* **ios:** run on iOS 18 and later ([#1163](https://github.com/duyet/aidr/issues/1163)) ([f28f8eb](https://github.com/duyet/aidr/commit/f28f8eb5d848014137532fa5a1ca2cf9446ce8cf))
+
 ## [0.1.3](https://github.com/duyet/aidr/compare/ios-v0.1.2...ios-v0.1.3) (2026-11-30)
 
 
