@@ -23,7 +23,6 @@ struct BriefCoverPage: View {
           .foregroundStyle(Palette.foreground)
         Spacer()
       }
-      .padding(.trailing, BriefCustomizeButton.reserved)
       dateBlock
         .padding(.top, Spacing.xl)
       metaLine

@@ -32,7 +32,6 @@ struct BriefStoryPage: View {
               ? "Tin \(story.position) trên \(story.total)" : "Story \(story.position) of \(story.total)")
       }
       .padding(.top, insets.top + 28)
-      .padding(.trailing, BriefCustomizeButton.reserved)
       if let url = story.imageURL {
         BriefImageCard(url: url).padding(.top, Spacing.lg)
       }
