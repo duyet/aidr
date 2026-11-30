@@ -336,7 +336,7 @@ struct NotifyTests {
     await scheduler(center, defaults: defaults).noteFreshItems(
       feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
     #expect(center.pending.isEmpty)
-    #expect(NotifySeen.load(defaults) == ["old"])
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
   }
 
   @Test func aNewStoryPostsOneBannerWithANilTrigger() async throws {
@@ -358,7 +358,7 @@ struct NotifyTests {
     #expect(posted.content.threadIdentifier == "aidr.new")
     #expect(posted.content.userInfo["storyId"] as? String == "new")
     #expect(posted.trigger == nil)
-    #expect(NotifySeen.load(defaults) == ["old", "new", "also"])
+    #expect(NotifySeen.load(defaults) == Set(["old", "new", "also"]))
 
     await sut.noteFreshItems(
       feed: try Self.stories([
@@ -407,7 +407,7 @@ struct NotifyTests {
         Self.story("new", title: "English only", summary: "Not for this banner"),
       ]), lang: .vi)
     #expect(center.pending.isEmpty)
-    #expect(NotifySeen.load(defaults) == ["old"])
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
   }
 
   @Test func anEmptyFeedDoesNotClearTheSeenSet() async throws {
@@ -418,7 +418,7 @@ struct NotifyTests {
     let empty = try APIClient.decode(Feed.self, from: Data(#"{"days":[]}"#.utf8))
     await sut.noteFreshItems(feed: empty, lang: .en)
     await sut.noteFreshItems(feed: try Self.stories([Self.story("x", titleVi: "Chỉ tiếng Việt")]), lang: .en)
-    #expect(NotifySeen.load(defaults) == ["old"])
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
     #expect(center.pending.isEmpty)
   }
 
@@ -434,7 +434,7 @@ struct NotifyTests {
         Self.story("new", title: "New", summary: "Body"),
       ]), lang: .en)
     #expect(center.pending.isEmpty)
-    #expect(NotifySeen.load(defaults) == ["old", "new"])
+    #expect(NotifySeen.load(defaults) == Set(["old", "new"]))
   }
 
   @Test func switchOffStoresTheNewIdAndPostsNothing() async throws {
@@ -449,7 +449,7 @@ struct NotifyTests {
         Self.story("new", title: "New", summary: "Body"),
       ]), lang: .en)
     #expect(center.pending.isEmpty)
-    #expect(NotifySeen.load(defaults) == ["old", "new"])
+    #expect(NotifySeen.load(defaults) == Set(["old", "new"]))
   }
 
   @Test func seenIdsStopAtTwoHundred() {
