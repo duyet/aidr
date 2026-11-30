@@ -7,14 +7,35 @@ import UIKit
 struct CustomizeSections: View {
   @Bindable var store: ReaderPrefsStore
   let lang: Lang
+  @State private var showMore = false
 
   var body: some View {
     PresetSection(store: store, lang: lang)
-    appearance
     text
-    accent
-    highlight
-    layout
+    Section {
+      Button {
+        showMore.toggle()
+      } label: {
+        HStack {
+          Text(t("Thêm", "More"))
+            .font(.inter(16, .medium, relativeTo: .body))
+            .foregroundStyle(Palette.foreground)
+          Spacer()
+          Image(systemName: showMore ? "chevron.up" : "chevron.down")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+        }
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("settings-more")
+    }
+    .listRowBackground(Palette.muted)
+    if showMore {
+      appearance
+      accent
+      highlight
+      layout
+    }
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }

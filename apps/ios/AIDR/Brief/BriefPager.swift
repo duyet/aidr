@@ -93,10 +93,6 @@ struct BriefPager: View {
         )
         .padding(.top, 4)
       }
-      BriefCustomizeButton(lang: lang, onArtwork: onArtwork) { appState.showSettings = true }
-        .padding(.top, 20)
-        .padding(.trailing, Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
     .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: settled) { old, new in
       old != nil && new != nil
@@ -216,32 +212,6 @@ struct BriefProgressBar: View {
     .accessibilityLabel(label)
     .accessibilityValue(value)
     .accessibilityIdentifier("brief-progress-\(pageId)")
-  }
-}
-
-/// Opens the Customize sheet (RootView presents it).
-struct BriefCustomizeButton: View {
-  /// Room a page's top row leaves at its trailing edge for this button.
-  static let reserved: CGFloat = 48
-
-  let lang: Lang
-  let onArtwork: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Text("Aa")
-        .font(.inter(15, .semibold))
-        .foregroundStyle(onArtwork ? Color.white : Palette.foreground)
-        .frame(width: 38, height: 38)
-        // Over artwork the glass is tinted dark, so the glyph reads on any image.
-        .glassEffect(
-          onArtwork ? .regular.tint(.black.opacity(0.35)).interactive() : .regular.interactive(),
-          in: Circle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(lang == .vi ? "Tùy chỉnh" : "Customize")
-    .accessibilityIdentifier("brief-customize")
   }
 }
 

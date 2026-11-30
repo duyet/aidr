@@ -16,6 +16,7 @@ final class SettingsJourneyTests: XCTestCase {
     let app = launch(language: "vi", locale: "vi_VN")
     assertSettings(app)
     capture(app, "settings-main-vi")
+    openMore(app)
     scroll(app, to: "settings-layout")
     capture(app, "settings-layout-vi")
     scroll(app, to: "settings-notify-time")
@@ -30,6 +31,7 @@ final class SettingsJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
     capture(app, "settings-main-en")
+    openMore(app)
     scroll(app, to: "settings-layout")
     capture(app, "settings-layout-en")
     scroll(app, to: "settings-cache-clear")
@@ -112,6 +114,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "settings-preset-custom").exists, "a preset is not Custom")
     capture(app, "settings-preset-newspaper-en")
 
+    openMore(app)
     scroll(app, to: "settings-appearance-cream")
     XCTAssertTrue(element(app, "settings-appearance-cream").isSelected, "Newspaper is cream paper")
     Driver.tap(app, element(app, "settings-accent-violet"))
@@ -136,6 +139,7 @@ final class SettingsJourneyTests: XCTestCase {
     assertSettings(app)
     XCTAssertTrue(element(app, "settings-preset-eink").isSelected)
     capture(app, "settings-eink-en")
+    openMore(app)
     scroll(app, to: "settings-layout")
     capture(app, "settings-eink-layout-en")
   }
@@ -190,6 +194,12 @@ final class SettingsJourneyTests: XCTestCase {
     }
     // Let the screen behind the sheet settle, then the sheet's own animation.
     Thread.sleep(forTimeInterval: 2)
+  }
+
+  @MainActor
+  private func openMore(_ app: XCUIApplication) {
+    scroll(app, to: "settings-more")
+    element(app, "settings-more").tap()
   }
 
   /// Swipes until the row is on screen. The form builds rows lazily, so a row
