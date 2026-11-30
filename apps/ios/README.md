@@ -76,7 +76,11 @@ git. Add people to the two groups once in App Store Connect. Later builds are
 attached for you. The marketing version is `MARKETING_VERSION` in
 `project.yml`. The build number is the Actions run number, so a retry of the
 same 0.1.x is still a new build. A failed UI test does not skip the upload.
-The upload steps skip until the four secrets below exist.
+The upload steps skip until the four secrets below exist. After the
+upload, the job asks App Store Connect for that build number. A missing or
+rejected build fails the job and opens a `[testflight-upload …]` issue. The
+issue says what the next agent should re-run. A build that is still
+processing is a success.
 
 TestFlight crash feedback is pulled once a day by
 `.github/workflows/ios-crashes.yml`. A new crash opens a GitHub issue titled
