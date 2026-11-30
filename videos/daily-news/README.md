@@ -59,6 +59,11 @@ node scripts/new.mjs                     # fetch edition + media, assets-sheet.j
 # write editions/<date>/script.json      # the agent: replace every TODO, rewrite the voice, delete _bullet
 # in parallel, a sonnet subagent writes script.vi.json from the edition's text_vi (Vietnamese hosts)
 node scripts/publish.mjs <date> --steps render   # daily.mjs --render per language: 4K MP4s + covers, fills STATUS.json
+node scripts/r2-preview.mjs --file editions/<date>/renders/<cut>.mp4
+# opens http://127.0.0.1:8788 and streams that file with Range requests.
+# Add --upload --date <date> --lang en --fmt 16x9 to put the same file at
+# r2://aidr-daily/daily/<date>/<lang>-<fmt>.mp4 (wrangler, same key overwrites).
+# R2 egress is $0. Storage past 10 GB is $0.015/GB-month. The preview does not read R2.
 # review snap-*/ contact sheets and the renders
 node scripts/publish.mjs <date> --steps upload,attach   # YouTube (serial, owner's Chrome), then the day page
 node scripts/publish.mjs <date> --steps telegram        # staging chat first
