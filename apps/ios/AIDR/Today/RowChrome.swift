@@ -12,13 +12,14 @@ struct RowChrome: ViewModifier {
   func body(content: Content) -> some View {
     if prefsStore.prefs.cardSurfaces {
       content
-        .padding(comfortable ? 16 : 14)
+        .padding(.horizontal, comfortable ? 16 : 12)
+        .padding(.vertical, comfortable ? 16 : 9)
         .background { RowBackground(topic: topic) }
         .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, 5)
+        .padding(.vertical, comfortable ? 5 : 3)
     } else {
       content
-        .padding(.vertical, comfortable ? 18 : 13)
+        .padding(.vertical, comfortable ? 18 : 10)
         .padding(.horizontal, Spacing.lg)
         .overlay(alignment: .bottom) {
           Rectangle().fill(Palette.border).frame(height: 0.5).padding(.horizontal, Spacing.lg)

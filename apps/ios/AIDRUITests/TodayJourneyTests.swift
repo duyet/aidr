@@ -140,8 +140,16 @@ final class TodayJourneyTests: XCTestCase {
     chip.tap()
 
     // A trending tag filters too (when today's stories match one).
+    // Tags share the chips' row, after the categories: swipe it left to bring one on screen.
     let tagChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
     if tagChip.waitForExistence(timeout: 3) {
+      let window = app.windows.firstMatch
+      let rowY = element(app, "chip-all").frame.midY / window.frame.height
+      for _ in 0..<6 where tagChip.frame.maxX > window.frame.width - 8 || tagChip.frame.minX < 0 {
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: rowY))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: rowY))
+        start.press(forDuration: 0.05, thenDragTo: end)
+      }
       tagChip.tap()
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
@@ -150,6 +158,10 @@ final class TodayJourneyTests: XCTestCase {
 
     // The digest switch writes the preference, rebuilds the tree and lands
     // back on the digest, now with thumbnails.
+    // The switch lives in the toolbar's digest menu.
+    let menu = app.buttons.matching(identifier: "digest-menu").firstMatch
+    XCTAssertTrue(menu.waitForExistence(timeout: 5), "digest menu")
+    menu.tap()
     let imageView = element(app, "digest-view-image")
     XCTAssertTrue(imageView.waitForExistence(timeout: 5), "digest view switch")
     imageView.tap()
@@ -158,7 +170,14 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-digest-image-\(lang)")
 
     // Search over every loaded story.
-    let field = app.searchFields.firstMatch
+    // The field is minimized to a toolbar button until it is tapped.
+    var field = app.searchFields.firstMatch
+    if !field.waitForExistence(timeout: 2) {
+      let search = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS[c] 'tìm'")).firstMatch
+      XCTAssertTrue(search.waitForExistence(timeout: 5), "search button")
+      search.tap()
+      field = app.searchFields.firstMatch
+    }
     XCTAssertTrue(field.waitForExistence(timeout: 5), "search field")
     field.tap()
     field.typeText("ai")
@@ -211,10 +230,10 @@ final class TodayJourneyTests: XCTestCase {
     let window = app.windows.firstMatch
     let height = window.frame.height
     for _ in 0..<30 {
-      // Clear of the navigation bar and search field above 150pt.
-      if target.exists, target.frame.minY > 150, up || target.frame.minY < height * fraction { return }
+      // Clear of the navigation bar above 110pt.
+      if target.exists, target.frame.minY > 110, up || target.frame.minY < height * fraction { return }
       // Overshot: the target sits under the bars, so step back down the page.
-      let back = up || (target.exists && target.frame.minY <= 150)
+      let back = up || (target.exists && target.frame.minY <= 110)
       // Drag from the left margin, where no row's tap target starts a navigation.
       let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: back ? 0.45 : 0.75))
       let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: back ? 0.7 : 0.45))
