@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS = {
   tldrCols: 2,
   /** Image / 2 rows / 3 rows masthead choice; persisted from the toggle. */
   tldrView: DEFAULT_TLDR_VIEW,
-  thumbs: false,
+  thumbs: true,
   summaries: false,
   /** Vote arrows and counts in ranked rows. */
   votes: false,

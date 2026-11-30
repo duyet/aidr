@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { useTheme } from "next-themes";
+import { useState } from "react";
 import type { EventParams } from "../../lib/analytics/events";
 import { track } from "../../lib/analytics/track";
 import { useLang } from "../../lib/lang-context";
@@ -177,6 +178,7 @@ export function Customize({
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();
   const { theme, setTheme } = useTheme();
+  const [more, setMore] = useState(false);
   const mode = modeOf(prefs.bg, theme);
 
   const lead = (next: Lang) => {
@@ -281,69 +283,11 @@ export function Customize({
         </div>
       </section>
 
-      <PrefChoice
-        pref="layout"
-        label={{ vi: "Bố cục", en: "Layout" }}
-        options={LAYOUTS}
-      />
-
-      <div className="flex flex-col gap-2.5">
-        <Choice
-          label={<Bi vi="Ngôn ngữ" en="Language" inline />}
-          value={prefs.bilingual ? "both" : lang}
-          options={choiceOptions(LANGS)}
-          onPick={pickLang}
-          disabled={langDisabled}
-        />
-        <Choice
-          label={<Bi vi="Hiện trước" en="Shown first" inline />}
-          description={
-            <Bi
-              vi="Ở chế độ song ngữ, chọn ngôn ngữ đứng trên"
-              en="In bilingual mode, pick which language leads"
-              inline
-            />
-          }
-          value={prefs.bilingualFirst}
-          options={choiceOptions(LEADS)}
-          onPick={pickLead}
-          disabled={langDisabled}
-        />
-      </div>
-
       <Choice
         label={<Bi vi="Chế độ" en="Mode" inline />}
         value={mode}
         options={choiceOptions(MODES)}
         onPick={pickMode}
-      />
-
-      <Choice
-        label={<Bi vi="Nền" en="Background" inline />}
-        value={BACKGROUNDS.some((o) => o.value === prefs.bg) ? prefs.bg : null}
-        options={choiceOptions(BACKGROUNDS)}
-        onPick={pickBg}
-      />
-
-      <PrefChoice
-        pref="accent"
-        label={{ vi: "Màu nhấn", en: "Accent" }}
-        options={ACCENTS}
-      />
-      <PrefChoice
-        pref="highlight"
-        label={{ vi: "Làm nổi bật theo chủ đề", en: "Highlight by topic" }}
-        options={HIGHLIGHTS}
-      />
-      <PrefChoice
-        pref="headFont"
-        label={{ vi: "Phông tiêu đề", en: "Headlines" }}
-        options={FONTS}
-      />
-      <PrefChoice
-        pref="font"
-        label={{ vi: "Phông nội dung", en: "Body" }}
-        options={FONTS}
       />
 
       <Choice
@@ -353,92 +297,163 @@ export function Customize({
         onPick={pickSize}
       />
 
-      <PrefChoice
-        pref="newsCols"
-        label={{ vi: "Số cột báo giấy", en: "Newspaper columns" }}
-        options={numbers(NEWS_COLS)}
-      />
+      <Button
+        onClick={() => setMore((open) => !open)}
+        className="btn-soft self-start"
+      >
+        <Bi vi={more ? "Ít hơn" : "Thêm"} en={more ? "Less" : "More"} inline />
+      </Button>
 
-      <section className="flex flex-col gap-2.5">
-        <h3 className={EYEBROW}>
-          <Bi vi="Hiển thị" en="Show" inline />
-        </h3>
-        <Toggle
-          label={<Bi vi="Thẻ AI;DR" en="AI;DR card" inline />}
-          checked={prefs.sections.tldr}
-          onChange={(on) => setSection("tldr", on)}
-        />
-        <PrefChoice
-          inline
-          pref="tldrCount"
-          label={{ vi: "Số ý AI;DR", en: "AI;DR items" }}
-          options={numbers(TLDR_COUNTS)}
-        />
-        <PrefChoice
-          inline
-          pref="tldrCols"
-          label={{ vi: "Số cột AI;DR", en: "AI;DR columns" }}
-          options={numbers(TLDR_COLS)}
-        />
-        <PrefChoice
-          inline
-          pref="tldrView"
-          label={{ vi: "AI;DR dạng", en: "AI;DR as" }}
-          options={TLDR_VIEWS}
-        />
-        <Toggle
-          label={<Bi vi="Cột bên phải" en="Right column" inline />}
-          checked={prefs.sidebar}
-          onChange={(on) => setFlag("sidebar", on)}
-        />
-        <Toggle
-          label={<Bi vi="Trending" en="Trending" inline />}
-          checked={prefs.sections.trending}
-          onChange={(on) => setSection("trending", on)}
-        />
-        <Toggle
-          label={<Bi vi="Ảnh nhỏ" en="Thumbnails" inline />}
-          checked={prefs.thumbs}
-          onChange={(on) => setFlag("thumbs", on)}
-        />
-        <Toggle
-          label={<Bi vi="Số bình chọn" en="Votes" inline />}
-          checked={prefs.votes}
-          onChange={(on) => setFlag("votes", on)}
-        />
-        <Toggle
-          label={<Bi vi="Tóm tắt dưới tiêu đề" en="Summaries" inline />}
-          checked={prefs.summaries}
-          onChange={(on) => setFlag("summaries", on)}
-        />
-        <Toggle
-          label={<Bi vi="Chủ đề" en="Categories" inline />}
-          checked={prefs.sections.categories}
-          onChange={(on) => setSection("categories", on)}
-        />
-        <Toggle
-          label={<Bi vi="Danh sách tin xếp hạng" en="Ranked list" inline />}
-          checked={prefs.sections.days}
-          onChange={(on) => setSection("days", on)}
-        />
-        <PrefChoice
-          inline
-          pref="feedDays"
-          label={{ vi: "Số ngày hiển thị", en: "Days shown" }}
-          options={numbers(FEED_DAYS)}
-        />
-        <Toggle
-          label={
-            <Bi
-              vi="Tải thêm ngày khi cuộn"
-              en="Load more days on scroll"
-              inline
+      {more && (
+        <>
+          <PrefChoice
+            pref="layout"
+            label={{ vi: "Bố cục", en: "Layout" }}
+            options={LAYOUTS}
+          />
+
+          <div className="flex flex-col gap-2.5">
+            <Choice
+              label={<Bi vi="Ngôn ngữ" en="Language" inline />}
+              value={prefs.bilingual ? "both" : lang}
+              options={choiceOptions(LANGS)}
+              onPick={pickLang}
+              disabled={langDisabled}
             />
-          }
-          checked={prefs.infiniteDays}
-          onChange={(on) => setFlag("infiniteDays", on)}
-        />
-      </section>
+            <Choice
+              label={<Bi vi="Hiện trước" en="Shown first" inline />}
+              description={
+                <Bi
+                  vi="Ở chế độ song ngữ, chọn ngôn ngữ đứng trên"
+                  en="In bilingual mode, pick which language leads"
+                  inline
+                />
+              }
+              value={prefs.bilingualFirst}
+              options={choiceOptions(LEADS)}
+              onPick={pickLead}
+              disabled={langDisabled}
+            />
+          </div>
+
+          <Choice
+            label={<Bi vi="Nền" en="Background" inline />}
+            value={
+              BACKGROUNDS.some((o) => o.value === prefs.bg) ? prefs.bg : null
+            }
+            options={choiceOptions(BACKGROUNDS)}
+            onPick={pickBg}
+          />
+
+          <PrefChoice
+            pref="accent"
+            label={{ vi: "Màu nhấn", en: "Accent" }}
+            options={ACCENTS}
+          />
+          <PrefChoice
+            pref="highlight"
+            label={{ vi: "Làm nổi bật theo chủ đề", en: "Highlight by topic" }}
+            options={HIGHLIGHTS}
+          />
+          <PrefChoice
+            pref="headFont"
+            label={{ vi: "Phông tiêu đề", en: "Headlines" }}
+            options={FONTS}
+          />
+          <PrefChoice
+            pref="font"
+            label={{ vi: "Phông nội dung", en: "Body" }}
+            options={FONTS}
+          />
+
+          <PrefChoice
+            pref="newsCols"
+            label={{ vi: "Số cột báo giấy", en: "Newspaper columns" }}
+            options={numbers(NEWS_COLS)}
+          />
+
+          <section className="flex flex-col gap-2.5">
+            <h3 className={EYEBROW}>
+              <Bi vi="Hiển thị" en="Show" inline />
+            </h3>
+            <Toggle
+              label={<Bi vi="Thẻ AI;DR" en="AI;DR card" inline />}
+              checked={prefs.sections.tldr}
+              onChange={(on) => setSection("tldr", on)}
+            />
+            <PrefChoice
+              inline
+              pref="tldrCount"
+              label={{ vi: "Số ý AI;DR", en: "AI;DR items" }}
+              options={numbers(TLDR_COUNTS)}
+            />
+            <PrefChoice
+              inline
+              pref="tldrCols"
+              label={{ vi: "Số cột AI;DR", en: "AI;DR columns" }}
+              options={numbers(TLDR_COLS)}
+            />
+            <PrefChoice
+              inline
+              pref="tldrView"
+              label={{ vi: "AI;DR dạng", en: "AI;DR as" }}
+              options={TLDR_VIEWS}
+            />
+            <Toggle
+              label={<Bi vi="Cột bên phải" en="Right column" inline />}
+              checked={prefs.sidebar}
+              onChange={(on) => setFlag("sidebar", on)}
+            />
+            <Toggle
+              label={<Bi vi="Trending" en="Trending" inline />}
+              checked={prefs.sections.trending}
+              onChange={(on) => setSection("trending", on)}
+            />
+            <Toggle
+              label={<Bi vi="Ảnh nhỏ" en="Thumbnails" inline />}
+              checked={prefs.thumbs}
+              onChange={(on) => setFlag("thumbs", on)}
+            />
+            <Toggle
+              label={<Bi vi="Số bình chọn" en="Votes" inline />}
+              checked={prefs.votes}
+              onChange={(on) => setFlag("votes", on)}
+            />
+            <Toggle
+              label={<Bi vi="Tóm tắt dưới tiêu đề" en="Summaries" inline />}
+              checked={prefs.summaries}
+              onChange={(on) => setFlag("summaries", on)}
+            />
+            <Toggle
+              label={<Bi vi="Chủ đề" en="Categories" inline />}
+              checked={prefs.sections.categories}
+              onChange={(on) => setSection("categories", on)}
+            />
+            <Toggle
+              label={<Bi vi="Danh sách tin xếp hạng" en="Ranked list" inline />}
+              checked={prefs.sections.days}
+              onChange={(on) => setSection("days", on)}
+            />
+            <PrefChoice
+              inline
+              pref="feedDays"
+              label={{ vi: "Số ngày hiển thị", en: "Days shown" }}
+              options={numbers(FEED_DAYS)}
+            />
+            <Toggle
+              label={
+                <Bi
+                  vi="Tải thêm ngày khi cuộn"
+                  en="Load more days on scroll"
+                  inline
+                />
+              }
+              checked={prefs.infiniteDays}
+              onChange={(on) => setFlag("infiniteDays", on)}
+            />
+          </section>
+        </>
+      )}
 
       <Button
         onClick={reset}

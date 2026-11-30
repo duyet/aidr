@@ -1,6 +1,49 @@
 import AIDRKit
 import SwiftUI
 
+/// A story that was not on the list last time, or that climbed.
+enum RankMark: String {
+  case fresh = "new"
+  case up
+}
+
+/// Remembers one day's order. The first look is quiet.
+enum RankBoard {
+  private struct Snap: Codable {
+    var ids: [String]
+    var marks: [String: String]
+  }
+
+  static func marks(date: String, ids: [String]) -> [String: RankMark] {
+    guard !date.isEmpty else { return [:] }
+    let key = "aidr.ranks.\(date)"
+    let saved = (UserDefaults.standard.string(forKey: key)).flatMap { raw in
+      try? JSONDecoder().decode(Snap.self, from: Data(raw.utf8))
+    }
+    let previous = saved?.ids ?? []
+    if previous == ids, let saved {
+      return saved.marks.compactMapValues(RankMark.init(rawValue:))
+    }
+    var out: [String: RankMark] = [:]
+    if !previous.isEmpty {
+      let before = Dictionary(uniqueKeysWithValues: previous.enumerated().map { ($1, $0) })
+      for (index, id) in ids.enumerated() {
+        guard let was = before[id] else {
+          out[id] = .fresh
+          continue
+        }
+        let rose = was - index
+        if rose >= 3 || (was >= 5 && index < 5) { out[id] = .up }
+      }
+    }
+    let snap = Snap(ids: ids, marks: out.mapValues(\.rawValue))
+    if let data = try? JSONEncoder().encode(snap), let text = String(data: data, encoding: .utf8) {
+      UserDefaults.standard.set(text, forKey: key)
+    }
+    return out
+  }
+}
+
 /// "TIN XẾP HẠNG HÔM NAY": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
@@ -8,6 +51,7 @@ struct RankedSection: View {
   let filtered: Bool
   let learned: [String]
   let lang: Lang
+  var marks: [String: RankMark] = [:]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -33,7 +77,8 @@ struct RankedSection: View {
           ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
-              place: "ranked", isLead: index == 0, neighbors: stories.map(\.id)
+              place: "ranked", isLead: index == 0, neighbors: stories.map(\.id),
+              mark: marks[story.id]
             )
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }

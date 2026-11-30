@@ -141,7 +141,7 @@ export const DEFAULT_PREFS: Prefs = {
   tldrCols: 2,
   tldrView: DEFAULT_TLDR_VIEW,
   newsCols: 2,
-  thumbs: false,
+  thumbs: true,
   votes: false,
   sidebar: true,
   summaries: false,

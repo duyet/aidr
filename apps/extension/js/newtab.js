@@ -7,6 +7,7 @@ import {
 } from "./highlight.js";
 import { t, uiLang } from "./i18n.js";
 import { icon } from "./icons.js";
+import { loadRankMarks } from "./rank-marks.js";
 import { tagSiteLinks, withExtRef } from "./ref.js";
 import {
   applyAppearance,
@@ -1093,7 +1094,7 @@ function filteredDays(digest) {
     .filter((day) => day.items.length > 0);
 }
 
-function renderStoryRow(settings, story, index, hot, showVotes) {
+function renderStoryRow(settings, story, index, hot, showVotes, mark) {
   const lang = primaryLang(settings);
   const titles = titleRows(story, settings);
   const mainTitle = titles[0] || {
@@ -1175,6 +1176,20 @@ function renderStoryRow(settings, story, index, hot, showVotes) {
       lang === "vi"
         ? "Tiêu đề gốc tiếng Anh — chưa có bản dịch"
         : "Original English title — no Vietnamese translation yet";
+    titleLine.append(badge);
+  }
+  if (mark === "new" || mark === "up") {
+    const badge = el(
+      "span",
+      "row-mark",
+      mark === "new"
+        ? lang === "vi"
+          ? "Mới"
+          : "New"
+        : lang === "vi"
+          ? "Lên"
+          : "Up"
+    );
     titleLine.append(badge);
   }
   const titleWrap = el("span", "story-title", titleLine);
@@ -1557,6 +1572,10 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
   const list = el("div", "day-list np-columns");
   section.append(list);
   const firstRank = fromLead ? 2 : 1;
+  const marks = loadRankMarks(
+    day.date,
+    items.map((story) => story.id).filter(Boolean)
+  );
   let expanded = false;
   const paint = () => {
     list.replaceChildren();
@@ -1565,7 +1584,14 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
       const hot =
         !fromLead && i === 0 && story.rank_score > 0 && items.length > 1;
       list.append(
-        renderStoryRow(settings, story, firstRank + i, hot, showVotes)
+        renderStoryRow(
+          settings,
+          story,
+          firstRank + i,
+          hot,
+          showVotes,
+          marks.get(story.id)
+        )
       );
     });
     section.querySelector(".day-more")?.remove();

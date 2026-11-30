@@ -3438,6 +3438,19 @@ html[data-theme="dark"] .story-topic-colored {
   line-height: 1.08;
 }
 
+.row-mark {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
 /* Ranked-list rows: a thumbnail sized by --thumb-size and an optional
    two-line summary. The prefs hide rules above toggle both. */
 .row-thumb {
