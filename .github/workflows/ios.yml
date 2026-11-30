@@ -12,6 +12,10 @@ on:
         description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.1. Empty runs tests only."
         required: false
         default: ""
+      upload_only:
+        description: "Skip tests and upload the current ref to TestFlight now."
+        required: false
+        default: "false"
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -24,6 +28,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ inputs.upload_only != 'true' }}
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
@@ -204,7 +209,7 @@ jobs:
   # (apps/ios/README.md, "TestFlight").
   testflight:
     needs: build
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'ios-v') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.upload_only == 'true' || startsWith(inputs.release_tag, 'ios-v')) }}
     runs-on: macos-26
     timeout-minutes: 70
     env:
@@ -269,12 +274,12 @@ jobs:
           echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v7
-        if: steps.secrets.outputs.ready == 'true'
+        if: ${{ steps.secrets.outputs.ready == 'true' && startsWith(inputs.release_tag, 'ios-v') }}
         with:
           node-version: 26
 
       - name: Set TestFlight What to Test
-        if: steps.secrets.outputs.ready == 'true'
+        if: ${{ steps.secrets.outputs.ready == 'true' && startsWith(inputs.release_tag, 'ios-v') }}
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_NUMBER: ${{ github.run_number }}
