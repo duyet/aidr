@@ -353,6 +353,34 @@ const listOf = (xs) =>
 const sentencesOf = (t) =>
   t.split(/(?<=[.!?])\s+(?=[A-Z0-9"“$])/).filter(Boolean);
 
+/** Words in `text` whose stem was not already said in `said`. */
+function wordsNotSaid(text, said) {
+  const heard = new Set(stems(said));
+  return words(text).filter((word) => !heard.has(stems(word)[0]));
+}
+
+/**
+ * A headline the first spoken sentence did not already say. The title wins
+ * when it adds something. Otherwise a later sentence, then a fixed line, so
+ * the daily job still has a script when every model restates the voice.
+ */
+export function screenLine(title, sentences) {
+  const said = sentences[0] || "";
+  const titleLine = words(phrase(words(title), 9));
+  if (headlineOverlap(titleLine.join(" "), said) <= HEADLINE_OVERLAP)
+    return titleLine;
+  const pools = [...sentences.slice(1), sentences.slice(1).join(" ")];
+  for (const pool of pools) {
+    const fresh = wordsNotSaid(pool, said).slice(0, 9);
+    if (
+      fresh.length >= WORD_LIMITS.headline[0] &&
+      headlineOverlap(fresh.join(" "), said) <= HEADLINE_OVERLAP
+    )
+      return fresh;
+  }
+  return ["See", "the", "ranked", "brief"];
+}
+
 export function templateStory(s) {
   const title = (s.title ?? s.text).replace(/\s*\([^)]*\)\s*$/, "");
   const tw = words(title);
@@ -361,13 +389,7 @@ export function templateStory(s) {
   const voice = [sents[0]];
   if (sents[1] && words(sents[0]).length + words(sents[1]).length <= 30)
     voice.push(sents[1]);
-  // A title the first sentence already says gives way to the bullet's next sentence, so the screen adds to it.
-  const fromTitle = words(phrase(tw, 9));
-  const head =
-    headlineOverlap(fromTitle.join(" "), sents[0]) > HEADLINE_OVERLAP &&
-    sents[1]
-      ? words(phrase(words(sents[1]), 9))
-      : fromTitle;
+  const head = screenLine(title, sents);
   const m = money(s.text) ?? figure(s.text);
   const isFigure = (w) => m && numbers(w).includes(numbers(m)[0]);
   const from = Math.max(

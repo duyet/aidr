@@ -2,9 +2,12 @@ name: YouTube Backfill
 run-name: YouTube Backfill${{ inputs.date && format(' {0}', inputs.date) || '' }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 # Uploads the daily videos the daily run never posted to YouTube, oldest day first, and records the ids on the day
-# pages. YouTube only: no Facebook, no Telegram (no secrets for them here). Dry run is the default and prints the
-# plan; untick it for a live, public upload. No schedule. See videos/daily-news/README.md "Backfill YouTube".
+# pages the iPhone app reads. YouTube only: no Facebook, no Telegram. A manual run prints the plan unless dry_run
+# is unticked. The schedule is live, after the daily reel, and keeps the daily run's upload budget. See
+# videos/daily-news/README.md "Backfill YouTube".
 on:
+  schedule:
+    - cron: "30 6 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -40,6 +43,8 @@ jobs:
     env:
       CI: "true"
       AIDR_NO_HEYGEN: "1"
+      # schedule → live; a manual run is live only when dry_run is unticked.
+      LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
       ANYROUTER_API_KEY: ${{ secrets.ANYROUTER_API_KEY }}
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
@@ -77,10 +82,9 @@ jobs:
 
       - name: Backfill
         env:
-          LIMIT: ${{ inputs.limit }}
+          LIMIT: ${{ inputs.limit || '4' }}
           ONLY_DATE: ${{ inputs.date }}
-          RESERVE: ${{ inputs.reserve }}
-          LIVE: ${{ inputs.dry_run == false }}
+          RESERVE: ${{ inputs.reserve || '3' }}
         run: |
           args=(--limit "$LIMIT" --reserve "$RESERVE")
           [ -n "$ONLY_DATE" ] && args+=(--date "$ONLY_DATE")
