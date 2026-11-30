@@ -14,6 +14,9 @@ struct BriefStoryPage: View {
   let learned: [String]
   let lang: Lang
   let insets: EdgeInsets
+  var neighbors: [String] = []
+
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -53,6 +56,9 @@ struct BriefStoryPage: View {
         .controlSize(.large)
         .padding(.top, Spacing.xl)
         .accessibilityIdentifier("brief-read-more")
+        .simultaneousGesture(TapGesture().onEnded {
+          if !neighbors.isEmpty { appState.storyIDs = neighbors }
+        })
       }
     }
     .padding(.horizontal, Spacing.xl)

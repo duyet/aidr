@@ -153,6 +153,13 @@ struct BriefPager: View {
     withAnimation(reduceMotion ? nil : .smooth) { page = first }
   }
 
+  private var storyIDs: [String] {
+    pages.compactMap { page in
+      if case .story(let story) = page { return story.row.itemId }
+      return nil
+    }
+  }
+
   /// Warms the images of the next two story pages.
   private func prefetchImages(after id: String) {
     let ids = pages.map(\.id)
@@ -177,7 +184,8 @@ struct BriefPager: View {
         video: video, lang: lang, insets: insets,
         active: settled == item.id && currentId == item.id && scenePhase == .active)
     case .story(let story):
-      BriefStoryPage(story: story, learned: learned, lang: lang, insets: insets)
+      BriefStoryPage(
+        story: story, learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
     case .end:
       BriefEndPage(
         date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,

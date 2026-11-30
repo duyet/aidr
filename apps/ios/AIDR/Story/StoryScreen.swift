@@ -10,18 +10,23 @@ struct StoryScreen: View {
   let id: String
   let lang: Lang
 
+  @State private var shownID: String
   @State private var store: StoryStore
+  @State private var drag: CGFloat = 0
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
 
   init(id: String, lang: Lang) {
     self.id = id
     self.lang = lang
+    _shownID = State(initialValue: id)
     _store = State(initialValue: StoryStore(id: id))
   }
 
   var body: some View {
     content
+      .offset(x: drag)
+      .simultaneousGesture(storySwipe)
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
       // The action bar takes the tab bar's place, so a story has one bottom bar.
@@ -39,16 +44,60 @@ struct StoryScreen: View {
       }
       .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
+      .onChange(of: shownID) { _, new in
+        store = StoryStore(id: new)
+        Task { await store.load() }
+      }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.refresh() } }
       }
+      .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
+      .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
+  }
+
+  /// A sideways drag moves along the list that opened this story. A vertical
+  /// drag stays with the page scroll.
+  private var storySwipe: some Gesture {
+    DragGesture(minimumDistance: 18, coordinateSpace: .local)
+      .onChanged { value in
+        let dx = value.translation.width
+        let dy = value.translation.height
+        guard abs(dx) > abs(dy) * 1.2 else { return }
+        let step = dx < 0 ? 1 : -1
+        let allowed = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) != nil
+        drag = allowed ? dx : dx * 0.15
+      }
+      .onEnded { value in
+        let dx = value.translation.width
+        let dy = value.translation.height
+        guard abs(dx) > abs(dy) * 1.2 else {
+          withAnimation(.snappy) { drag = 0 }
+          return
+        }
+        if dx <= -56 { turn(1) }
+        else if dx >= 56 { turn(-1) }
+        else { withAnimation(.snappy) { drag = 0 } }
+      }
+  }
+
+  private func turn(_ step: Int) {
+    guard let next = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) else {
+      withAnimation(.snappy) { drag = 0 }
+      return
+    }
+    withAnimation(.snappy(duration: 0.28)) {
+      drag = 0
+      shownID = next
+    }
   }
 
   @ViewBuilder private var content: some View {
     if let item = store.item {
       StoryContent(
         item: item, isComplete: store.isComplete, fetchedAt: store.fetchedAt, isOffline: store.isOffline,
-        lang: lang, refresh: { await store.refresh() })
+        lang: lang, refresh: { await store.refresh() }
+      )
+      .id(item.id)
     } else if store.failed {
       ContentUnavailableView {
         Label(lang == .vi ? "Không tải được tin" : "Couldn't load the story", systemImage: "wifi.slash")

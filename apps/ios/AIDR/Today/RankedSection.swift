@@ -33,7 +33,7 @@ struct RankedSection: View {
           ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
-              place: "ranked", isLead: index == 0
+              place: "ranked", isLead: index == 0, neighbors: stories.map(\.id)
             )
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }
@@ -68,7 +68,7 @@ struct SearchResultsView: View {
           ForEach(Array(results.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)",
-              place: "search")
+              place: "search", neighbors: results.map(\.id))
           }
         }
         .padding(.bottom, Spacing.xxl)
