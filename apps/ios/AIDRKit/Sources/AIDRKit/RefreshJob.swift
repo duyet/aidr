@@ -2,8 +2,8 @@ import Foundation
 import os
 
 /// The refresh the background task and the foreground share: fetch the feed,
-/// keep it for the next launch, reschedule the daily notification with it, and
-/// warm the image cache for the digest.
+/// keep it for the next launch, reschedule the daily notification, note a new
+/// story, and warm the image cache for the digest.
 public enum RefreshJob {
   /// BGTaskSchedulerPermittedIdentifiers in project.yml.
   public static let taskID = "oneni.aidr.app.refresh"
@@ -63,6 +63,7 @@ public enum RefreshJob {
       return false
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
+    await notifier.noteFreshItems(feed: feed, lang: lang)
     await prefetch(prefetchURLs(feed, lang: lang, base: content.api.base), session: session)
     return true
   }

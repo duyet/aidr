@@ -68,12 +68,16 @@ public enum NotifyError: Error, Equatable {
 /// only that the edition is ready, so a reader who stops opening the app and
 /// whose background refresh never runs still gets a daily nudge without a stale
 /// headline. Every refresh replaces all four under fixed identifiers.
+/// `noteFreshItems`, after a fetch, posts one more banner immediately when a
+/// story was not in the previous snapshot. Rescheduling from the cache does not.
 @MainActor
 public final class NotifyScheduler {
   public static let shared = NotifyScheduler()
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
   public static let testID = "aidr.test"
+  /// One immediate banner. A later fetch replaces a pending one with this id.
+  public static let freshID = "aidr.notify.fresh"
 
   public typealias ImageFetch = @Sendable (URL) async throws -> Data
 
@@ -134,6 +138,29 @@ public final class NotifyScheduler {
   @discardableResult
   public func scheduleDaily(feed: Feed?, lang: Lang, minutes: Int) async -> [UNNotificationRequest] {
     await run(feed: feed, lang: lang, minutes: minutes, requireEnabled: false)
+  }
+
+  /// Remembers this feed's story ids, then posts one banner for the first id the
+  /// previous snapshot did not have. The snapshot after install is silent.
+  /// An empty ranked list writes nothing: wiping the seen ids would make the next
+  /// good feed look like that first snapshot and stay silent. The switch and the
+  /// system permission are read after the save, so turning notifications on later
+  /// does not replay a backlog. A failed add is logged and does not throw.
+  public func noteFreshItems(feed: Feed, lang: Lang) async {
+    let ids = NotifyContent.rankedIDs(feed, lang: lang)
+    guard !ids.isEmpty else { return }
+    let previous = NotifySeen.load(defaults)
+    NotifySeen.save(ids, defaults)
+    guard let notice = NotifyContent.fresh(previous: previous, feed: feed, lang: lang) else { return }
+    guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
+    let content = await makeContent(notice)
+    center.removePending([Self.freshID])
+    let request = UNNotificationRequest(identifier: Self.freshID, content: content, trigger: nil)
+    do {
+      try await center.add(request)
+    } catch {
+      Self.log.error("fresh notification failed: \(error.localizedDescription, privacy: .public)")
+    }
   }
 
   /// Reschedules when the reader turned the daily notification on and the system allows it.

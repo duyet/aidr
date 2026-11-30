@@ -81,6 +81,30 @@ struct NotifyTests {
     NotifyScheduler(center: center, fetchImage: fetch, now: { now }, calendar: Self.calendar, defaults: defaults)
   }
 
+  func enabledDefaults() -> UserDefaults {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    defaults.set(true, forKey: SettingsKey.notifyEnabled)
+    return defaults
+  }
+
+  /// One day of stories. `title` defaults to empty so a Vietnamese-only row does not invent an English headline.
+  static func stories(_ rows: [[String: Any]]) throws -> Feed {
+    let data = try JSONSerialization.data(withJSONObject: ["days": [["date": "2026-11-30", "items": rows]]])
+    return try APIClient.decode(Feed.self, from: data)
+  }
+
+  static func story(
+    _ id: String, title: String = "", titleVi: String? = nil, summary: String? = nil, summaryVi: String? = nil,
+    image: String? = nil
+  ) -> [String: Any] {
+    var object: [String: Any] = ["id": id, "title": title]
+    if let titleVi { object["title_vi"] = titleVi }
+    if let summary { object["summary"] = summary }
+    if let summaryVi { object["summary_vi"] = summaryVi }
+    if let image { object["image_url"] = image }
+    return object
+  }
+
   func day(_ request: UNNotificationRequest) throws -> DateComponents {
     let trigger = try #require(request.trigger as? UNCalendarNotificationTrigger)
     #expect(!trigger.repeats, "each request is one occurrence; a repeat would show a stale headline")
@@ -302,6 +326,139 @@ struct NotifyTests {
     // Switch off: only keep the saved edition warm.
     let off = NotifyPrefs.earliestRefresh(now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal)
     #expect(off == Self.date(23))
+  }
+
+  // MARK: A story the last snapshot did not have
+
+  @Test func firstSnapshotStoresIdsAndPostsNothing() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    await scheduler(center, defaults: defaults).noteFreshItems(
+      feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
+    #expect(center.pending.isEmpty)
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
+  }
+
+  @Test func aNewStoryPostsOneBannerWithANilTrigger() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
+    await sut.noteFreshItems(
+      feed: try Self.stories([
+        Self.story("old", title: "Old", summary: "Seen"),
+        Self.story("new", title: "Fresh chip", summary: "Faster by **2x**.", image: "https://example.com/new.jpg"),
+        Self.story("also", title: "Also new", summary: "Second"),
+      ]), lang: .en)
+    let posted = try #require(center.pending.first { $0.identifier == NotifyScheduler.freshID })
+    #expect(center.pending.count == 1)
+    #expect(posted.content.title == "Fresh chip")
+    #expect(posted.content.body == "Faster by 2x.")
+    #expect(posted.content.subtitle == "+ 1 more")
+    #expect(posted.content.threadIdentifier == "aidr.new")
+    #expect(posted.content.userInfo["storyId"] as? String == "new")
+    #expect(posted.trigger == nil)
+    #expect(NotifySeen.load(defaults) == Set(["old", "new", "also"]))
+
+    await sut.noteFreshItems(
+      feed: try Self.stories([
+        Self.story("old", title: "Old", summary: "Seen"),
+        Self.story("new", title: "Fresh chip", summary: "Faster by **2x**."),
+        Self.story("also", title: "Also new", summary: "Second"),
+        Self.story("later", title: "Later", summary: "Third"),
+      ]), lang: .en)
+    #expect(center.pending.count == 1)
+    #expect(center.pending.first?.identifier == NotifyScheduler.freshID)
+    #expect(center.pending.first?.content.title == "Later")
+    #expect(center.pending.first?.trigger == nil)
+  }
+
+  @Test func freshUsesThatLanguagesSummaryAndCountsTheRest() throws {
+    let feed = try Self.stories([
+      Self.story(
+        "a", title: "English headline", titleVi: "Tin mới", summary: "English body", summaryVi: "Nội dung **mới**.",
+        image: "https://example.com/a.jpg"),
+      Self.story("b", titleVi: "Tin nữa", summaryVi: "   "),
+      Self.story("c", title: "Only English", summary: "Skip me"),
+    ])
+    let notice = try #require(NotifyContent.fresh(previous: ["seen"], feed: feed, lang: .vi))
+    #expect(notice.title == "Tin mới")
+    #expect(notice.body == "Nội dung mới.")
+    #expect(notice.subtitle == "+ 1 tin nữa")
+    #expect(notice.storyID == "a")
+    #expect(notice.threadID == "aidr.new")
+    #expect(notice.imageURLs.map(\.absoluteString) == ["https://example.com/a.jpg"])
+    let bare = try #require(
+      NotifyContent.fresh(previous: ["seen"], feed: try Self.stories([Self.story("a", titleVi: "Chỉ đề")]), lang: .vi))
+    #expect(bare.body == "Chỉ đề")
+    #expect(bare.subtitle == nil)
+    #expect(NotifyContent.fresh(previous: [], feed: feed, lang: .en) == nil)
+  }
+
+  @Test func aVietnameseRefreshIgnoresAStoryThatHasOnlyAnEnglishTitle() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(
+      feed: try Self.stories([Self.story("old", titleVi: "Tin cũ", summaryVi: "Đã thấy")]), lang: .vi)
+    await sut.noteFreshItems(
+      feed: try Self.stories([
+        Self.story("old", titleVi: "Tin cũ", summaryVi: "Đã thấy"),
+        Self.story("new", title: "English only", summary: "Not for this banner"),
+      ]), lang: .vi)
+    #expect(center.pending.isEmpty)
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
+  }
+
+  @Test func anEmptyFeedDoesNotClearTheSeenSet() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
+    let empty = try APIClient.decode(Feed.self, from: Data(#"{"days":[]}"#.utf8))
+    await sut.noteFreshItems(feed: empty, lang: .en)
+    await sut.noteFreshItems(feed: try Self.stories([Self.story("x", titleVi: "Chỉ tiếng Việt")]), lang: .en)
+    #expect(NotifySeen.load(defaults) == Set(["old"]))
+    #expect(center.pending.isEmpty)
+  }
+
+  @Test func deniedAuthorizationStoresTheNewIdAndPostsNothing() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
+    center.status = .denied
+    await sut.noteFreshItems(
+      feed: try Self.stories([
+        Self.story("old", title: "Old", summary: "Seen"),
+        Self.story("new", title: "New", summary: "Body"),
+      ]), lang: .en)
+    #expect(center.pending.isEmpty)
+    #expect(NotifySeen.load(defaults) == Set(["old", "new"]))
+  }
+
+  @Test func switchOffStoresTheNewIdAndPostsNothing() async throws {
+    let defaults = enabledDefaults()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(feed: try Self.stories([Self.story("old", title: "Old", summary: "Seen")]), lang: .en)
+    defaults.set(false, forKey: SettingsKey.notifyEnabled)
+    await sut.noteFreshItems(
+      feed: try Self.stories([
+        Self.story("old", title: "Old", summary: "Seen"),
+        Self.story("new", title: "New", summary: "Body"),
+      ]), lang: .en)
+    #expect(center.pending.isEmpty)
+    #expect(NotifySeen.load(defaults) == Set(["old", "new"]))
+  }
+
+  @Test func seenIdsStopAtTwoHundred() {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    NotifySeen.save((0..<250).map(String.init), defaults)
+    let stored = defaults.stringArray(forKey: NotifySeen.key)
+    #expect(stored?.count == 200)
+    #expect(stored?.first == "0")
+    #expect(stored?.last == "199")
   }
 
   // MARK: Permission and the switch

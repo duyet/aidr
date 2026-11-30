@@ -1,6 +1,6 @@
 import Foundation
 
-/// What one daily notification says. Pure: the scheduler turns it into a request.
+/// What one notification says. Pure: the scheduler turns it into a request.
 public struct NotifyContent: Equatable, Sendable {
   public var title: String
   public var subtitle: String?
@@ -13,6 +13,33 @@ public struct NotifyContent: Equatable, Sendable {
 
   /// Rows the Today digest shows; "+ N tin nữa" counts the rest of them.
   static let digestShown = 8
+
+  /// Newest day's stories that have a title in `lang`, in feed order.
+  /// A missing title is left out. `Item.title(in:)` does not borrow the other language.
+  static func rankedIDs(_ feed: Feed, lang: Lang) -> [String] {
+    rankedItems(feed, lang: lang).map(\.id)
+  }
+
+  /// The first story in `lang` that `previous` does not contain.
+  /// Nil when `previous` is empty (the snapshot after install) and when nothing new has a title in `lang`.
+  public static func fresh(previous: Set<String>, feed: Feed, lang: Lang) -> NotifyContent? {
+    guard !previous.isEmpty else { return nil }
+    let novel = rankedItems(feed, lang: lang).filter { !previous.contains($0.id) }
+    guard let top = novel.first, let title = top.title(in: lang) else { return nil }
+    let summary = plainText(lang == .vi ? (top.summaryVi ?? "") : (top.summary ?? ""))
+    let more = novel.count - 1
+    return NotifyContent(
+      title: title,
+      subtitle: more == 0 ? nil : (lang == .vi ? "+ \(more) tin nữa" : "+ \(more) more"),
+      body: summary.isEmpty ? title : summary,
+      threadID: "aidr.new",
+      storyID: top.id,
+      imageURLs: [top.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
+  }
+
+  static func rankedItems(_ feed: Feed, lang: Lang) -> [Item] {
+    (feed.days.first?.items ?? []).filter { $0.title(in: lang) != nil }
+  }
 
   /// The edition's top digest bullet in `lang`. Nil when that language has no digest:
   /// VI never falls back to the EN bullets.
@@ -93,4 +120,18 @@ public struct NotifyContent: Equatable, Sendable {
   }
 
   static let userInfoStoryKey = "storyId"
+}
+
+/// Story ids the last non-empty refresh already saw. Capped so a long feed cannot grow the defaults forever.
+public enum NotifySeen {
+  public static let key = "aidr.notify.seenItemIds"
+  static let cap = 200
+
+  public static func load(_ defaults: UserDefaults) -> Set<String> {
+    Set(defaults.stringArray(forKey: key) ?? [])
+  }
+
+  public static func save(_ ids: [String], _ defaults: UserDefaults) {
+    defaults.set(Array(ids.prefix(cap)), forKey: key)
+  }
 }
