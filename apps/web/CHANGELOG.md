@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.22](https://github.com/duyet/aidr/compare/web-v0.1.21...web-v0.1.22) (2026-11-30)
+
+
+### ✨ Features
+
+* **today:** show thumbs and mark stories that moved ([#1182](https://github.com/duyet/aidr/issues/1182)) ([7a92807](https://github.com/duyet/aidr/commit/7a92807b0d1c4a6ebe3f2ba91b429252af82ab26))
+
 ## [0.1.21](https://github.com/duyet/aidr/compare/web-v0.1.20...web-v0.1.21) (2026-11-30)
 
 
