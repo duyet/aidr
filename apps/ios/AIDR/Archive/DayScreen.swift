@@ -8,6 +8,7 @@ struct DayScreen: View {
   let lang: Lang
   @State private var model: ArchiveDayModel
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(AppState.self) private var appState
 
   init(date: String, lang: Lang) {
     self.date = date
@@ -48,6 +49,9 @@ struct DayScreen: View {
       }
     }
     .task(id: ArchiveLoadKey(page: model.date, lang: lang)) { await model.load(lang: lang) }
+    .onChange(of: model.day?.stories.map(\.storyId) ?? [], initial: true) { _, ids in
+      if !ids.isEmpty { appState.storyIDs = ids }
+    }
     .refreshable { await model.load(lang: lang) }
     .accessibilityIdentifier("day-screen")
     .onChange(of: scenePhase) { _, phase in

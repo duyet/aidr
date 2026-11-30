@@ -126,7 +126,7 @@ struct SettingsScreen: View {
       if model.authorization == .denied {
         SettingsFootnote(text: t("Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone.", "Notifications are off for AI;DR in iPhone Settings."))
       } else {
-        SettingsFootnote(text: t("Mỗi ngày một thông báo với tin nổi bật nhất và ảnh. Tin được tải khi bạn mở ứng dụng, hoặc khi iPhone làm mới nền.", "One notification a day with the top story and its picture. The story is fetched when you open the app, or when iPhone refreshes it in the background."))
+        SettingsFootnote(text: t("Mỗi ngày một thông báo với tin nổi bật nhất và ảnh. Một biểu ngữ hiện khi ứng dụng làm mới và thấy tin mới. Tin được tải khi bạn mở ứng dụng, hoặc khi iPhone làm mới nền.", "One notification a day with the top story and its picture. A banner appears when a refresh finds a new story. The story is fetched when you open the app, or when iPhone refreshes it in the background."))
       }
     }
     .listRowBackground(Palette.muted)

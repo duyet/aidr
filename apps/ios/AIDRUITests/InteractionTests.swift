@@ -198,6 +198,9 @@ final class InteractionTests: XCTestCase {
     let aa = app.buttons["settings-button"]
     XCTAssertTrue(aa.waitForExistence(timeout: 10), "Aa button")
     aa.tap()
+    let more = Driver.element(app, "settings-more")
+    XCTAssertTrue(Driver.reveal(app, more), "More disclosure")
+    more.tap()
     let dark = Driver.element(app, "settings-appearance-dark")
     XCTAssertTrue(dark.waitForExistence(timeout: 20), "dark swatch")
     dark.tap()
@@ -263,7 +266,7 @@ final class InteractionTests: XCTestCase {
     ]
     app.launch()
     let reset = Driver.element(app, "settings-reset")
-    guard Driver.element(app, "settings-appearance-system").waitForExistence(timeout: 45) else { return }
+    guard Driver.element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
     for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
     if reset.exists { reset.tap() }
     Thread.sleep(forTimeInterval: 1)

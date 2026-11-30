@@ -14,6 +14,9 @@ struct BriefStoryPage: View {
   let learned: [String]
   let lang: Lang
   let insets: EdgeInsets
+  var neighbors: [String] = []
+
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -29,7 +32,6 @@ struct BriefStoryPage: View {
               ? "Tin \(story.position) trên \(story.total)" : "Story \(story.position) of \(story.total)")
       }
       .padding(.top, insets.top + 28)
-      .padding(.trailing, BriefCustomizeButton.reserved)
       if let url = story.imageURL {
         BriefImageCard(url: url).padding(.top, Spacing.lg)
       }
@@ -53,6 +55,9 @@ struct BriefStoryPage: View {
         .controlSize(.large)
         .padding(.top, Spacing.xl)
         .accessibilityIdentifier("brief-read-more")
+        .simultaneousGesture(TapGesture().onEnded {
+          if !neighbors.isEmpty { appState.storyIDs = neighbors }
+        })
       }
     }
     .padding(.horizontal, Spacing.xl)

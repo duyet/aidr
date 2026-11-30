@@ -2,9 +2,9 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The calm bottom bar of the story page, in Liquid Glass: one primary action,
-/// "Read the source", and one Share menu that holds the link, the AI;DR text
-/// and the image card. It replaces the tab bar while a story is open.
+/// The calm bottom bar of the story page, in Liquid Glass: a small button that
+/// opens the story on aidr.today, and one Share menu that holds the link, the
+/// AI;DR text and the image card. It replaces the tab bar while a story is open.
 struct StoryActionBar: View {
   let item: Item
   let lang: Lang
@@ -55,18 +55,19 @@ struct StoryActionBar: View {
 
   private func readButton(_ action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      HStack(spacing: 8) {
-        Text(lang == .vi ? "Đọc bài gốc" : "Read the source")
-        Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .bold))
+      HStack(spacing: 6) {
+        Text("aidr.today")
+        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
       }
-      .font(.inter(16, .semibold, relativeTo: .body))
+      .font(.inter(14, .semibold, relativeTo: .footnote))
       .foregroundStyle(Palette.primaryForeground)
-      .frame(maxWidth: .infinity)
-      .frame(height: 54)
+      .padding(.horizontal, 14)
+      .frame(height: 40)
       .aidrGlass(.tinted(Palette.primary, interactive: true), in: Capsule())
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
+    .accessibilityLabel(lang == .vi ? "Mở tin trên aidr.today" : "Open this story on aidr.today")
     .accessibilityIdentifier("story-read-source")
   }
 

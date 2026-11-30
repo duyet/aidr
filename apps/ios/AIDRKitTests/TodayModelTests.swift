@@ -135,4 +135,13 @@ struct TodayModelTests {
     let trending = try APIClient.decode([TrendingTag].self, from: Data(json.utf8))
     #expect(TodayStories.tagChips(trending, stories: stories) == [TodayChip(name: "nvidia", count: 2)])
   }
+
+  @Test func neighborsStepAlongTheOpenList() {
+    let ids = ["a", "b", "c"]
+    #expect(StoryNeighbors.adjacent("b", in: ids, step: 1) == "c")
+    #expect(StoryNeighbors.adjacent("b", in: ids, step: -1) == "a")
+    #expect(StoryNeighbors.adjacent("a", in: ids, step: -1) == nil)
+    #expect(StoryNeighbors.adjacent("c", in: ids, step: 1) == nil)
+    #expect(StoryNeighbors.adjacent("missing", in: ids, step: 1) == nil)
+  }
 }

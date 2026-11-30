@@ -132,6 +132,11 @@ struct StoryDetailTests {
         == "Only title\nhttps://aidr.today/abcdef12?lang=en&utm_source=share&utm_medium=social&utm_campaign=story&utm_content=aidr-abcdef12")
   }
 
+  @Test func pageOpensTheAidrStory() throws {
+    let story = try story()
+    #expect(StoryShare.page(story, lang: .vi).absoluteString == "https://aidr.today/138a03cd?lang=vi")
+  }
+
   @Test func shareLinkCarriesItsOwnSlot() throws {
     let story = try story()
     #expect(StoryShare.link(story, lang: .vi, slot: "link").absoluteString.hasSuffix("utm_content=link-138a03cd"))

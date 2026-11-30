@@ -21,7 +21,6 @@ struct BriefDayPage: View {
           .foregroundStyle(Palette.foreground)
         Spacer()
       }
-      .padding(.trailing, BriefCustomizeButton.reserved)
       Text(lang == .vi ? "TRƯỚC ĐÓ" : "EARLIER")
         .font(.mono(12, weight: .semibold))
         .tracking(1.3)

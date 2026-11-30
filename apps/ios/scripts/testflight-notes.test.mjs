@@ -3,6 +3,9 @@ import crypto from "node:crypto";
 import test from "node:test";
 import {
   formatReleaseNotes,
+  marketingVersion,
+  notesFromSubjects,
+  reviewReady,
   signAppStoreJwt,
   versionFromTag,
 } from "./testflight-notes.mjs";
@@ -18,6 +21,38 @@ const BODY = `## [0.1.1](https://github.com/duyet/aidr/compare/ios-v0.1.0...ios-
 
 * **ios:** keep the selected tab readable on dark artwork pages ([afeed40](https://github.com/duyet/aidr/commit/afeed407d5e1))
 `;
+
+test("recent commits become What to Test when there is no release", () => {
+  const notes = notesFromSubjects(
+    [
+      "feat(ios): swipe between stories",
+      "fix(ios): keep the tab readable",
+      "chore(deps): bump hono",
+      "Merge branch 'x'",
+      "",
+    ],
+    "0.1.2"
+  );
+  assert.match(notes, /AI;DR 0\.1\.2/);
+  assert.match(notes, /Features\n- Swipe between stories/);
+  assert.match(notes, /Bug Fixes\n- Keep the tab readable/);
+  assert.doesNotMatch(notes, /Merge branch|hono/);
+});
+
+test("marketing version is read from the Xcode spec", () => {
+  assert.equal(
+    marketingVersion(
+      "settings:\n  MARKETING_VERSION: 0.1.1 # x-release-please-version\n"
+    ),
+    "0.1.1"
+  );
+});
+
+test("external review needs a phone with a country code", () => {
+  assert.equal(reviewReady("+84901234567"), true);
+  assert.equal(reviewReady("0901234567"), false);
+  assert.equal(reviewReady(""), false);
+});
 
 test("version comes from the ios tag", () => {
   assert.equal(versionFromTag("ios-v0.1.1"), "0.1.1");

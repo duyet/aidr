@@ -12,6 +12,10 @@ on:
         description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.1. Empty runs tests only."
         required: false
         default: ""
+      upload_only:
+        description: "Skip tests and upload this ref to TestFlight. The archive still uses Xcode 27."
+        required: false
+        default: "false"
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -24,6 +28,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ inputs.upload_only != 'true' }}
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
@@ -35,6 +40,9 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
+
+      - name: TestFlight notes
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs
 
       - name: Select Xcode
         run: |
@@ -197,18 +205,17 @@ jobs:
           path: apps/ios/build/summary
           if-no-files-found: warn
 
-  # Signs the tagged Release build and uploads it. Release-please dispatches
-  # this with release_tag=ios-v0.1.x after it cuts the tag. A normal master
-  # push does not upload. A failed UI test does not skip the upload: this job
-  # archives again. Its steps skip until the four secrets exist
-  # (apps/ios/README.md, "TestFlight").
+  # Signs the Release build with Xcode 27 (iOS 27 SDK) and uploads it.
+  # App Store Connect rejects an iOS 26.5 SDK binary after April 2027
+  # (ITMS-90725). The phone minimum stays iOS 26. Release-please dispatches
+  # this with release_tag=ios-v0.1.x. upload_only skips the test job.
   testflight:
     needs: build
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'ios-v') }}
-    runs-on: macos-26
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.upload_only == 'true' || startsWith(inputs.release_tag, 'ios-v')) }}
+    runs-on: xcode-27
     timeout-minutes: 70
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -230,11 +237,13 @@ jobs:
 
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ready == 'true'
+        with:
+          fetch-depth: 50
 
       - name: Prepare
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sudo xcode-select -s /Applications/Xcode_27.1.app
           xcodebuild -version
           brew install xcodegen
           xcodegen generate
@@ -273,12 +282,13 @@ jobs:
         with:
           node-version: 26
 
-      - name: Set TestFlight What to Test
+      - name: Submit to internal and external testers
         if: steps.secrets.outputs.ready == 'true'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_NUMBER: ${{ github.run_number }}
           ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+          ASC_CONTACT_PHONE: ${{ secrets.ASC_CONTACT_PHONE }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/testflight-notes.mjs
 

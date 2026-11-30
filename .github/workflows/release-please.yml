@@ -79,7 +79,8 @@ jobs:
             *) echo "::error::iOS release tag must look like ios-v0.1.1, got ${TAG}" && exit 1 ;;
           esac
           for _ in 1 2 3 4 5 6; do
-            if gh workflow run ios.yml --ref "$TAG" -f release_tag="$TAG"; then
+            # This step has no checkout, so gh cannot guess the repo from git.
+            if gh workflow run ios.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f release_tag="$TAG"; then
               echo "Dispatched TestFlight for $TAG"
               exit 0
             fi

@@ -172,6 +172,16 @@ public enum TodayStories {
   }
 }
 
+/// The story on either side of the one on screen, in the list that opened it.
+public enum StoryNeighbors {
+  public static func adjacent(_ id: String, in ids: [String], step: Int) -> String? {
+    guard step != 0, let index = ids.firstIndex(of: id) else { return nil }
+    let next = index + step
+    guard ids.indices.contains(next) else { return nil }
+    return ids[next]
+  }
+}
+
 public enum TodayDigest {
   /// "Show more" steps: 8, then 12, then 16 rows.
   public static let steps = [8, 12, 16]

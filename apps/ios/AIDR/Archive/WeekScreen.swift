@@ -8,6 +8,7 @@ struct WeekScreen: View {
   let lang: Lang
   @State private var model: ArchiveWeekModel
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(AppState.self) private var appState
 
   init(week: String, lang: Lang) {
     self.week = week
@@ -45,6 +46,9 @@ struct WeekScreen: View {
       }
     }
     .task(id: model.week) { await model.load() }
+    .onChange(of: stories.map(\.itemId), initial: true) { _, ids in
+      if !ids.isEmpty { appState.storyIDs = ids }
+    }
     .refreshable { await model.load() }
     .accessibilityIdentifier("week-screen")
     .onChange(of: scenePhase) { _, phase in
@@ -136,9 +140,40 @@ struct WeekScreen: View {
               WeekStoryRow(story: story, model: model, lang: lang)
             }
           }
-          .padding(.top, Spacing.md)
+          .padding(.top, Spacing.lg)
         }
       }
+    }
+  }
+}
+
+/// How a weekly story sits on the page. Rank 1 is the cover essay. The next
+/// two are features. The rest are notes. One value picks the type size and the
+/// thumbnail, so the page does not grow a new branch per row.
+private enum WeekTile {
+  case lead, feature, note
+
+  static func of(rank: Int) -> WeekTile {
+    switch rank {
+    case 1: .lead
+    case 2, 3: .feature
+    default: .note
+    }
+  }
+
+  var side: CGFloat {
+    switch self {
+    case .lead: 0
+    case .feature: 112
+    case .note: 52
+    }
+  }
+
+  var title: CGFloat {
+    switch self {
+    case .lead: 28
+    case .feature: 18
+    case .note: 16
     }
   }
 }
@@ -148,44 +183,17 @@ private struct WeekStoryRow: View {
   let model: ArchiveWeekModel
   let lang: Lang
 
+  private var tile: WeekTile { .of(rank: story.rank) }
+
   var body: some View {
     NavigationLink(value: Route.story(id: story.itemId)) {
-      VStack(alignment: .leading, spacing: 10) {
-        if story.rank == 1, story.imageUrl != nil {
-          Color.clear
-            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-            .overlay { ArchiveThumb(
-                url: URL(string: story.imageUrl ?? ""), width: nil, height: nil, radius: 0, maxPixel: ImagePipeline.card) }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .accessibilityHidden(true)
-        }
-        HStack(alignment: .top, spacing: Spacing.md) {
-          VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-              Text(String(format: "%02d", story.rank))
-                .font(.mono(12, weight: .semibold))
-                .foregroundStyle(Palette.accent)
-              ArchiveEyebrow(category: story.category, host: story.source, lang: lang)
-            }
-            ArchiveHeadline(text: story.title(in: lang) ?? "", size: story.rank == 1 ? 22 : 17, weight: .semibold)
-              .multilineTextAlignment(.leading)
-            if let text = story.text(in: lang) {
-              Text(text)
-                .font(.inter(15, relativeTo: .body))
-                .lineSpacing(3)
-                .foregroundStyle(Palette.body)
-                .multilineTextAlignment(.leading)
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          if story.rank != 1, story.imageUrl != nil {
-            ArchiveThumb(url: model.thumb(story), width: 72, height: 72, radius: 10)
-          }
+      Group {
+        switch tile {
+        case .lead: lead
+        case .feature, .note: compact
         }
       }
-      .padding(.vertical, 16)
       .contentShape(Rectangle())
-      .overlay(alignment: .bottom) { ArchiveHairline() }
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
@@ -194,5 +202,65 @@ private struct WeekStoryRow: View {
       [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source].compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("week-story-\(story.rank)")
+  }
+
+  private var lead: some View {
+    VStack(alignment: .leading, spacing: Spacing.md) {
+      if story.imageUrl != nil {
+        Color.clear
+          .aspectRatio(16.0 / 9.0, contentMode: .fit)
+          .overlay {
+            ArchiveThumb(
+              url: URL(string: story.imageUrl ?? ""), width: nil, height: nil, radius: 0,
+              maxPixel: ImagePipeline.card)
+          }
+          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          .accessibilityHidden(true)
+      }
+      meta
+      ArchiveHeadline(text: story.title(in: lang) ?? "", size: tile.title, weight: .semibold)
+        .multilineTextAlignment(.leading)
+      if let text = story.text(in: lang) {
+        Text(text)
+          .font(.inter(17, relativeTo: .body))
+          .lineSpacing(6)
+          .foregroundStyle(Palette.body)
+          .multilineTextAlignment(.leading)
+      }
+    }
+    .padding(.bottom, Spacing.xl)
+  }
+
+  private var compact: some View {
+    HStack(alignment: .top, spacing: Spacing.md) {
+      VStack(alignment: .leading, spacing: 6) {
+        meta
+        ArchiveHeadline(text: story.title(in: lang) ?? "", size: tile.title, weight: .semibold)
+          .multilineTextAlignment(.leading)
+        if tile == .feature, let text = story.text(in: lang) {
+          Text(text)
+            .font(.inter(15, relativeTo: .subheadline))
+            .lineSpacing(3)
+            .foregroundStyle(Palette.body)
+            .lineLimit(3)
+            .multilineTextAlignment(.leading)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if story.imageUrl != nil {
+        ArchiveThumb(url: model.thumb(story), width: tile.side, height: tile.side, radius: tile == .feature ? 12 : 8)
+      }
+    }
+    .padding(.vertical, 14)
+    .overlay(alignment: .bottom) { ArchiveHairline() }
+  }
+
+  private var meta: some View {
+    HStack(spacing: 8) {
+      Text(String(format: "%02d", story.rank))
+        .font(.mono(12, weight: .semibold))
+        .foregroundStyle(Palette.accent)
+      ArchiveEyebrow(category: story.category, host: story.source, lang: lang)
+    }
   }
 }

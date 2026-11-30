@@ -93,10 +93,6 @@ struct BriefPager: View {
         )
         .padding(.top, 4)
       }
-      BriefCustomizeButton(lang: lang, onArtwork: onArtwork) { appState.showSettings = true }
-        .padding(.top, 20)
-        .padding(.trailing, Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
     .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: settled) { old, new in
       old != nil && new != nil
@@ -153,6 +149,13 @@ struct BriefPager: View {
     withAnimation(reduceMotion ? nil : .smooth) { page = first }
   }
 
+  private var storyIDs: [String] {
+    pages.compactMap { page in
+      if case .story(let story) = page { return story.row.itemId }
+      return nil
+    }
+  }
+
   /// Warms the images of the next two story pages.
   private func prefetchImages(after id: String) {
     let ids = pages.map(\.id)
@@ -177,7 +180,8 @@ struct BriefPager: View {
         video: video, lang: lang, insets: insets,
         active: settled == item.id && currentId == item.id && scenePhase == .active)
     case .story(let story):
-      BriefStoryPage(story: story, learned: learned, lang: lang, insets: insets)
+      BriefStoryPage(
+        story: story, learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
     case .end:
       BriefEndPage(
         date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,
@@ -216,32 +220,6 @@ struct BriefProgressBar: View {
     .accessibilityLabel(label)
     .accessibilityValue(value)
     .accessibilityIdentifier("brief-progress-\(pageId)")
-  }
-}
-
-/// Opens the Customize sheet (RootView presents it).
-struct BriefCustomizeButton: View {
-  /// Room a page's top row leaves at its trailing edge for this button.
-  static let reserved: CGFloat = 48
-
-  let lang: Lang
-  let onArtwork: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Text("Aa")
-        .font(.inter(15, .semibold))
-        .foregroundStyle(onArtwork ? Color.white : Palette.foreground)
-        .frame(width: 38, height: 38)
-        // Over artwork the glass is tinted dark, so the glyph reads on any image.
-        .aidrGlass(
-          onArtwork ? .tinted(.black.opacity(0.35), interactive: true) : .regularInteractive,
-          in: Circle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(lang == .vi ? "Tùy chỉnh" : "Customize")
-    .accessibilityIdentifier("brief-customize")
   }
 }
 

@@ -50,6 +50,28 @@ extension View {
       self
     }
   }
+
+  /// The list tabs tuck the bar while scrolling. The brief pins it, because
+  /// that tab already scrolls vertically. Older than iOS 26 keeps the bar put.
+  @ViewBuilder
+  func aidrTabBarMinimize(pinned: Bool) -> some View {
+    if #available(iOS 26, *) {
+      self.tabBarMinimizeBehavior(pinned ? .never : .onScrollDown)
+    } else {
+      self
+    }
+  }
+}
+
+extension ToolbarContent {
+  @ToolbarContentBuilder
+  func aidrHiddenSharedBackground() -> some ToolbarContent {
+    if #available(iOS 26, *) {
+      self.sharedBackgroundVisibility(.hidden)
+    } else {
+      self
+    }
+  }
 }
 
 struct AidrGlassGroup<Content: View>: View {

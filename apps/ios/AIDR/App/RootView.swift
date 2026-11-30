@@ -44,7 +44,7 @@ struct RootView: View {
     }
     // The list tabs tuck the bar away while they scroll. The AI;DR tab pages
     // vertically, and a bar that shrinks at every swipe is in the way there.
-    .tabBarMinimizeBehavior(selection == .brief ? .never : .onScrollDown)
+    .aidrTabBarMinimize(pinned: selection == .brief)
     // On artwork the bar is forced dark and the selected item white. Left to
     // itself the glass bar picks light or dark from the picture under it,
     // and a tint resolved from the reader's palette can then match the bar.
