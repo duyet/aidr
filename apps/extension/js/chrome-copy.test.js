@@ -293,7 +293,7 @@ test("3 rows clamps titles to 3 lines and overlays behind panels blur", () => {
     "story-dialog-overlay",
     "intro-dialog-backdrop",
   ]) {
-    const rule = css.match(new RegExp("\\." + selector + " \\{[^}]*\\}"))[0];
+    const rule = css.match(new RegExp(`\\.${selector} \\{[^}]*\\}`))[0];
     assert.match(rule, /backdrop-filter:\s*blur\(4px\)/, selector);
   }
 });

@@ -25,13 +25,7 @@
 // appears when the cut has an id). It goes to $TELEGRAM_STAGING_CHAT_ID (from .env.local) unless --chat is given; --prod posts to
 // the real channels. --telegram-mode card keeps the old Worker path (YouTube thumbnail card; needs the attached ids).
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   findReel,

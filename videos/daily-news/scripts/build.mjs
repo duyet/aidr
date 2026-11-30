@@ -182,10 +182,6 @@ const esc = (s) =>
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const pad2 = (n) => String(n).padStart(2, "0");
 
-function dayOfYear(d) {
-  const t = new Date(`${d}T00:00:00Z`);
-  return Math.floor((t - Date.UTC(t.getUTCFullYear(), 0, 0)) / 864e5);
-}
 function probe(file) {
   return Number(
     execFileSync("ffprobe", [

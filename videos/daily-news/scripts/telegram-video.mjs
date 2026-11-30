@@ -75,7 +75,7 @@ export function probeMedia(file) {
   };
 }
 
-export const tgCopyPath = (src) => src.replace(/\.mp4$/i, "") + "-tg.mp4";
+export const tgCopyPath = (src) => `${src.replace(/\.mp4$/i, "")}-tg.mp4`;
 
 /** ffmpeg args for the Telegram copy. `kbps` set = target video bitrate (size retry), else CRF. */
 export function tgEncodeArgs(src, dst, fmt, kbps) {
