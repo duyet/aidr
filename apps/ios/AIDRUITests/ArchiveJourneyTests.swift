@@ -39,6 +39,8 @@ final class ArchiveJourneyTests: XCTestCase {
     let dayCount = days.count
     XCTAssertGreaterThan(dayCount, 1, "no edition days in the month grid")
     days.element(boundBy: dayCount / 2).tap()
+    if !waitFor(app, "calendar-open-day", timeout: 10) { failWithTree(app, "calendar-open-day") }
+    elements(app, prefix: "calendar-open-day").firstMatch.tap()
     if !waitFor(app, "day-screen", timeout: 20) { failWithTree(app, "day-screen") }
     // The digest renders at once; the ranked list is lazy and only builds
     // its rows when they scroll into view.
