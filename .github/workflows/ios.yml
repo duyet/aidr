@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs
 
       - name: Select Xcode
         run: |
@@ -211,6 +211,9 @@ jobs:
   # this with release_tag=ios-v0.1.x. upload_only skips the test job.
   testflight:
     needs: build
+    permissions:
+      contents: read
+      issues: write
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.upload_only == 'true' || startsWith(inputs.release_tag, 'ios-v')) }}
     runs-on: xcode-27
     timeout-minutes: 70
@@ -289,12 +292,19 @@ jobs:
           echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v7
-        if: steps.secrets.outputs.ready == 'true'
+        if: always() && steps.secrets.outputs.ready == 'true'
         with:
           node-version: 26
 
+      - name: Confirm the build is in App Store Connect
+        if: success() && steps.secrets.outputs.ready == 'true'
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+        run: node scripts/testflight-confirm.mjs
+
       - name: Submit to internal and external testers
-        if: steps.secrets.outputs.ready == 'true'
+        if: success() && steps.secrets.outputs.ready == 'true'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_NUMBER: ${{ github.run_number }}
@@ -302,6 +312,18 @@ jobs:
           ASC_CONTACT_PHONE: ${{ secrets.ASC_CONTACT_PHONE }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/testflight-notes.mjs
+
+      - name: Open a pickup ticket
+        if: failure() && steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          excerpt=""
+          if [ -f build/upload.log ]; then excerpt=$(tail -n 40 build/upload.log); fi
+          LOG_EXCERPT="$excerpt" node scripts/testflight-confirm.mjs follow-up
 
       - name: Remove the key
         if: always()
