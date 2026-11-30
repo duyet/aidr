@@ -88,7 +88,7 @@ test("a title that restates the first sentence still gets a headline the voice d
   assert.ok(headlineOverlap(line.join(" "), story.text.split(".")[0]) <= 0.7);
   assert.ok(
     headlineOverlap(copy.headline, copy.voice[0]) <= 0.7,
-    copy.headline,
+    copy.headline
   );
 });
 
