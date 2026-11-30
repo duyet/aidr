@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.5](https://github.com/duyet/aidr/compare/ios-v0.1.4...ios-v0.1.5) (2026-11-30)
+
+
+### ✨ Features
+
+* **ios:** tap the video to hide the title and the bars ([#1184](https://github.com/duyet/aidr/issues/1184)) ([05298d0](https://github.com/duyet/aidr/commit/05298d075468bc6124a5dad02634e8dc0d06f331))
+* **today:** show thumbs and mark stories that moved ([#1182](https://github.com/duyet/aidr/issues/1182)) ([7a92807](https://github.com/duyet/aidr/commit/7a92807b0d1c4a6ebe3f2ba91b429252af82ab26))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** clear the lint errors that fail every master run ([#1178](https://github.com/duyet/aidr/issues/1178)) ([d7b3c36](https://github.com/duyet/aidr/commit/d7b3c36c22b52d80986329bf1c060e2ecbdd3921))
+
 ## [0.1.4](https://github.com/duyet/aidr/compare/ios-v0.1.3...ios-v0.1.4) (2026-11-30)
 
 
