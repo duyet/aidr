@@ -126,7 +126,7 @@ Zip: `https://aidr.today/aidr.zip` redirects (302) to the `aidr.zip` asset of th
 
 Versioning: release-please opens **separate** release PRs from one config and
 manifest per component (`.github/release-please-<component>.json` and
-`.github/.release-please-<component>.json`). Leave those PRs for a human to merge.
+`.github/.release-please-<component>.json`). Leave the website, extension, and email release PRs for a human. An agent may merge the iOS one when testers would notice the changes. See [`AGENTS.md`](AGENTS.md).
 
 - Website (`apps/web`) → `chore(web): release X.Y.Z`, tags `web-v*`
 - Chrome extension (`apps/extension`) → `chore(extension): release X.Y.Z`, tags `aidr-v*`
