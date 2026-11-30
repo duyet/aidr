@@ -14,6 +14,33 @@ public struct NotifyContent: Equatable, Sendable {
   /// Rows the Today digest shows; "+ N tin nữa" counts the rest of them.
   static let digestShown = 8
 
+  /// Today's stories that have a title in `lang`, in feed order.
+  public static func rankedIDs(_ feed: Feed, lang: Lang) -> [String] {
+    rankedItems(feed, lang: lang).map(\.id)
+  }
+
+  /// A banner for stories that were not in `previous`. Nil on the first snapshot,
+  /// and nil when nothing new has a title in `lang`. The body is that story's summary.
+  public static func fresh(previous: Set<String>, feed: Feed, lang: Lang) -> NotifyContent? {
+    guard !previous.isEmpty else { return nil }
+    let novel = rankedItems(feed, lang: lang).filter { !previous.contains($0.id) }
+    guard let top = novel.first, let title = top.title(in: lang) else { return nil }
+    let more = novel.count - 1
+    let summary = plainText(lang == .vi ? (top.summaryVi ?? "") : (top.summary ?? ""))
+    let images = [top.imageUrl].compactMap { $0.flatMap(URL.init(string:)) }
+    return NotifyContent(
+      title: title,
+      subtitle: more == 0 ? nil : (lang == .vi ? "+ \(more) tin nữa" : "+ \(more) more"),
+      body: summary.isEmpty ? title : summary,
+      threadID: "aidr.new",
+      storyID: top.id,
+      imageURLs: images)
+  }
+
+  static func rankedItems(_ feed: Feed, lang: Lang) -> [Item] {
+    (feed.days.first?.items ?? []).filter { $0.title(in: lang) != nil }
+  }
+
   /// The edition's top digest bullet in `lang`. Nil when that language has no digest:
   /// VI never falls back to the EN bullets.
   public static func edition(_ feed: Feed, lang: Lang) -> NotifyContent? {
@@ -93,4 +120,17 @@ public struct NotifyContent: Equatable, Sendable {
   }
 
   static let userInfoStoryKey = "storyId"
+}
+
+/// The item ids the last refresh already told the reader about.
+enum NotifySeen {
+  static let key = "aidr.notify.seenItemIds"
+
+  static func load(_ defaults: UserDefaults) -> Set<String> {
+    Set(defaults.stringArray(forKey: key) ?? [])
+  }
+
+  static func save(_ ids: [String], _ defaults: UserDefaults) {
+    defaults.set(Array(ids.prefix(200)), forKey: key)
+  }
 }

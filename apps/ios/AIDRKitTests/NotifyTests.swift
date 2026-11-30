@@ -66,6 +66,14 @@ struct NotifyTests {
     calendar.date(from: DateComponents(year: 2026, month: 11, day: 28, hour: hour, minute: minute))!
   }
 
+  static func feed(_ rows: [(id: String, title: String, summary: String)]) throws -> Feed {
+    let items = rows.map { row in
+      #"{"id":"\#(row.id)","title":"\#(row.title)","summary":"\#(row.summary)"}"#
+    }.joined(separator: ",")
+    let json = #"{"days":[{"date":"2026-11-30","items":[\#(items)]}]}"#
+    return try APIClient.decode(Feed.self, from: Data(json.utf8))
+  }
+
   nonisolated static func png(width: Int = 64, height: Int = 40) -> Data {
     let size = CGSize(width: width, height: height)
     return UIGraphicsImageRenderer(size: size).pngData { context in
@@ -209,6 +217,44 @@ struct NotifyTests {
     #expect(max(image.size.width, image.size.height) <= 1024)
     #expect(jpeg.starts(with: [0xFF, 0xD8]), "a JPEG, whatever the source format")
     #expect(throws: NotifyError.undecodableImage) { try NotifyScheduler.jpegData(from: Data("x".utf8)) }
+  }
+
+  @Test func aNewStoryBecomesTheBannerAndTheFirstSnapshotStaysQuiet() throws {
+    let first = try Self.feed([("old", "Old", "Seen")])
+    #expect(NotifyContent.fresh(previous: [], feed: first, lang: .en) == nil)
+    let next = try Self.feed([
+      ("old", "Old", "Seen"),
+      ("new", "New chip", "Faster by **2x**."),
+    ])
+    let notice = try #require(NotifyContent.fresh(previous: ["old"], feed: next, lang: .en))
+    #expect(notice.title == "New chip")
+    #expect(notice.body == "Faster by 2x.")
+    #expect(notice.storyID == "new")
+    #expect(notice.subtitle == nil)
+    let two = try Self.feed([
+      ("new", "New chip", "Faster by **2x**."),
+      ("also", "Also new", "Second"),
+    ])
+    #expect(NotifyContent.fresh(previous: ["old"], feed: two, lang: .en)?.subtitle == "+ 1 more")
+    #expect(NotifyContent.fresh(previous: ["old", "new"], feed: next, lang: .en) == nil)
+    #expect(NotifyContent.fresh(previous: ["old"], feed: next, lang: .vi) == nil)
+  }
+
+  @Test func noteFreshItemsPostsTheNewStoryWhenNotificationsAreOn() async throws {
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    defaults.set(true, forKey: SettingsKey.notifyEnabled)
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: defaults)
+    await sut.noteFreshItems(feed: try Self.feed([("old", "Old", "Seen")]), lang: .en)
+    #expect(center.pending.isEmpty, "the first snapshot has no earlier list to call new")
+    await sut.noteFreshItems(
+      feed: try Self.feed([
+        ("old", "Old", "Seen"),
+        ("new", "New chip", "Faster by **2x**."),
+      ]), lang: .en)
+    let posted = try #require(center.pending.first { $0.identifier == NotifyScheduler.freshID })
+    #expect(posted.content.title == "New chip")
+    #expect(posted.content.body == "Faster by 2x.")
   }
 
   // MARK: Races, staleness, timing

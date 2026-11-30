@@ -63,6 +63,7 @@ public enum RefreshJob {
       return false
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
+    await notifier.noteFreshItems(feed: feed, lang: lang)
     await prefetch(prefetchURLs(feed, lang: lang, base: content.api.base), session: session)
     return true
   }

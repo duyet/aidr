@@ -74,6 +74,8 @@ public final class NotifyScheduler {
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
   public static let testID = "aidr.test"
+  /// Replaced when a later refresh finds a newer story, so only one banner is pending.
+  public static let freshID = "aidr.notify.fresh"
 
   public typealias ImageFetch = @Sendable (URL) async throws -> Data
 
@@ -134,6 +136,25 @@ public final class NotifyScheduler {
   @discardableResult
   public func scheduleDaily(feed: Feed?, lang: Lang, minutes: Int) async -> [UNNotificationRequest] {
     await run(feed: feed, lang: lang, minutes: minutes, requireEnabled: false)
+  }
+
+  /// Posts one banner when this feed has stories the last refresh did not, then
+  /// remembers those ids. The first snapshot is silent. Off or denied does not post,
+  /// and still moves the remembered set so enabling later is not a backlog.
+  public func noteFreshItems(feed: Feed, lang: Lang) async {
+    let ids = NotifyContent.rankedIDs(feed, lang: lang)
+    let previous = NotifySeen.load(defaults)
+    NotifySeen.save(ids, defaults)
+    guard let notice = NotifyContent.fresh(previous: previous, feed: feed, lang: lang) else { return }
+    guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
+    let request = UNNotificationRequest(
+      identifier: Self.freshID, content: await makeContent(notice),
+      trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
+    do {
+      try await center.add(request)
+    } catch {
+      Self.log.error("new-item notification failed: \(error.localizedDescription, privacy: .public)")
+    }
   }
 
   /// Reschedules when the reader turned the daily notification on and the system allows it.
