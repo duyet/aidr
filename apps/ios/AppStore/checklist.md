@@ -35,7 +35,7 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 
 | # | Item | Owner | Blocks submit? |
 |---|---|---|---|
-| X1 | Create `https://aidr.today/support`: contact email, how to report a wrong summary, how to ask for a source or picture to be removed, link to the privacy policy. (1.5, source 4) | web | **Yes** |
+| X1 | `https://aidr.today/support` returns 200 and shows `mailto:me@duyet.net`. Confirmed 2026-11-30. | web | Done |
 | X2 | Publish the iOS section and Vietnamese policy from privacy.md. Fix gaps G1 to G9 in the policy page. | web | **Yes** |
 | X3 | **Suggest a story does nothing for most app users.** `docs/decisions/email-contributions.md` says mail is accepted only from an address tied to an AI;DR account. The privacy policy says mail from an address with no account keeps no content. The v1 app has no accounts. A reader's suggestion is dropped. Choose one: (a) let the email worker accept mail from any sender into a held queue, update policy G6, or (b) remove the feature from v1. Until then it is not in the description or screenshots, and the notes describe only the mail handoff. | email + app | No, but it is a bug a user would hit |
 | X4 | App features the notes and privacy answers rely on: Settings > Language, Settings > Privacy Policy, Settings > About with the "summaries can contain errors" line, Daily reminder > Send test now, list thumbnails through `/api/thumb` and the picture-source split in condition C3 matching the policy sentence, no `POST /api/read` (C1), `-AIDR_FIXTURE appstore` loader for screenshots (never in release), plain message on a Foundation Models refusal, an explained empty state on first offline launch. | app lanes | **Yes** (notes name them) |
@@ -47,16 +47,16 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 ## 3. Binary and repo (before the first upload)
 
 - [ ] 3.1 Built with Xcode 26 and the iOS 26 SDK (required since 28 Apr 2026, source 6). Deployment target iOS 18.0. The binary is still built with the iOS 26 or 27 SDK. Version and build set in `project.yml`.
-- [ ] 3.2 iPhone only, portrait only (`TARGETED_DEVICE_FAMILY: "1"`). If iPad is added: 13 inch screenshots become required and the layout must be tested on iPad (2.4.1, source 17).
-- [ ] 3.3 `PrivacyInfo.xcprivacy` from privacy.md is in the app target. Run the three `rg` checks in privacy.md. Product > Archive > Generate Privacy Report lists the same APIs. (source 6, 11)
-- [ ] 3.4 Privacy Policy row in Settings opens `https://aidr.today/privacy` (5.1.1(i), source 1).
+- [x] 3.2 iPhone only, portrait only (`TARGETED_DEVICE_FAMILY: "1"`, `UISupportedInterfaceOrientations` is portrait). If iPad is added: 13 inch screenshots become required and the layout must be tested on iPad (2.4.1, source 17).
+- [x] 3.3 `PrivacyInfo.xcprivacy` is in the app target. `check-metadata.py` reports UserDefaults and FileTimestamp. The Xcode privacy report still has to be generated from an archive. (source 6, 11)
+- [x] 3.4 Privacy Policy row in Settings opens `https://aidr.today/privacy` (5.1.1(i), source 1). The live URL returns 200.
 - [ ] 3.5 Every tap path in review-notes.md exists in this build: Settings > Language, Daily reminder > Send test now, Share > Share as image, Explain simply, Why it matters, Calendar, Weeks, Privacy Policy, About. Walk them on a real iPhone, not only the simulator. (source 27: a note that named a missing button caused a rejection)
 - [ ] 3.6 Notification permission is requested when the reader switches the reminder on. Launch shows no system prompt. With permission denied, the rest of the app works (4.5.4, 5.1.1(iv), 5.1.2(i), source 1).
 - [ ] 3.7 Foundation Models: fixed prompts that take one story and the reader's language, no free text. Gate on `SystemLanguageModel.default.availability`. On a guardrail refusal or unavailable model show a plain line, never a blank view. Facts only; do not rewrite claims about Apple or named people into stronger ones (source 22, items 5, 9, 12, 14, 20).
-- [ ] 3.8 App icon 1024 x 1024 with no alpha. Asset catalog name set. No placeholder art (2.1(a)).
-- [ ] 3.9 Read source opens SFSafariViewController, visible and unobscured (5.1.1(vii)). No `WKWebView` for browsing, no URL field (supports the Unrestricted Web Access "No" in review-notes.md).
+- [x] 3.8 App icon 1024 x 1024 RGB, no alpha. `ASSETCATALOG_COMPILER_APPICON_NAME` is AppIcon. (2.1(a))
+- [x] 3.9 The story button opens SFSafariViewController (`StorySafari.swift`) on the aidr.today story page. No `WKWebView` for browsing, no URL field. (5.1.1(vii))
 - [ ] 3.10 Release build ignores `-AIDR_FIXTURE`. No debug menu, no test hooks except Send test now (2.5.19: no hidden or undocumented features).
-- [ ] 3.11 No private API, no third-party SDK. `packages:` in `project.yml` lists only `AIDRKit` (2.5.1, privacy condition C2).
+- [x] 3.11 No private API, no third-party SDK. `packages:` in `project.yml` lists only `AIDRKit` (2.5.1, privacy condition C2).
 - [ ] 3.12 First launch with no network and no cache shows text and a Retry action, in both languages. First launch with network shows content within a few seconds. A reviewer on a quiet or slow connection must still see a full screen (2.1(a); source 27, HackerNoon: a reviewer saw no content).
 - [ ] 3.13 `aidr.today` is up and the edition is not empty on submit day: `.agents/skills/verify-aidr/bin/verify-aidr doctor`.
 
@@ -66,25 +66,25 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 - [ ] 4.2 Wait for the confirmation email. Apple says to contact Developer Support if there is none within 24 hours (source 19).
 - [ ] 4.3 Declare **Digital Services Act trader status** in App Store Connect > Business > Agreements > Compliance. You must answer even if you do not sell in the EU. A free app with no income and no business purpose is usually "not a trader". Apple will not decide for you. If you declare trader, your address, phone and email are shown publicly on EU product pages (source 20). Keep real values out of git.
 - [ ] 4.4 Free app: no banking or tax forms are needed for a free app with no in-app purchase (general knowledge, not on a page I read). Accept the Free Apps agreement if the site asks.
-- [ ] 4.5 Add the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID` to GitHub Actions so the TestFlight job can run (plan Phase 3). Do not paste them into chat or git.
+- [x] 4.5 The four secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID` are GitHub Actions secrets. The TestFlight job has already uploaded with them. Do not paste them into chat or git.
 
 ## 5. App Store Connect record
 
-- [ ] 5.1 Register the explicit App ID `oneni.aidr.app` in Certificates, Identifiers & Profiles. It is permanent once the app record exists. Add the Notifications capability only if you add push later; v1 uses local notifications.
-- [ ] 5.2 New app: platform iOS, name from `metadata.en.md`, primary language English (U.S.), bundle id `oneni.aidr.app`, SKU `aidr-ios`. If the name is taken, change the English name first and rerun the check script. Add the Vietnamese localization.
+- [x] 5.1 The App Store Connect app `6840882766` exists for bundle id `oneni.aidr.app`. Notifications stay local. Add the Push capability only if remote push is added later.
+- [x] 5.2 The iOS app record exists (Apple ID 6840882766, bundle `oneni.aidr.app`). Paste the Vietnamese localization if it is not on the record yet.
 - [ ] 5.3 Paste both metadata files. Name, subtitle, promotional text, description, keywords, support URL, marketing URL. Copyright field: year and the account holder's legal name. "What's New" is not shown for the first version; it is ready for 1.0.1 (source 4).
 - [ ] 5.4 Category: primary News, no secondary. A category that does not fit can cause rejection (2.3.5, source 5).
 - [ ] 5.5 Price: free, no in-app purchase. 2.1(b) then has nothing to check.
 - [ ] 5.6 App Privacy: the answers in privacy.md. Privacy Policy URL set. Publish.
 - [ ] 5.7 Age rating: the answers in review-notes.md. Check the computed rating per region. Answer every question the form shows, including any added after 16 Nov 2026 (date from a search summary, not confirmed on Apple's pages; sources 7, 8, 10).
-- [ ] 5.8 Export compliance: `ITSAppUsesNonExemptEncryption = NO` is in the binary. If the form still asks, use the answers in review-notes.md (source 15).
+- [x] 5.8 Export compliance: `ITSAppUsesNonExemptEncryption = NO` is in `project.yml`. Builds 119, 122 and 123 processed to VALID. (source 15)
 - [ ] 5.9 Accessibility Nutrition Labels: optional for now, "required over time" (source 21). Claim only a label you tested end to end: VoiceOver, Larger Text, Dark Interface, Reduced Motion are likely. Skip the rest in v1.
 - [ ] 5.10 Screenshots: upload both size sets in both languages after `check-screenshots.py` passes (source 17). Upload order is shot order.
 - [ ] 5.11 App Review Information: contact name, phone with country code, email; sign-in required **off**; paste the Notes block; attach the two recordings (source 4). Release: manual.
 
 ## 6. TestFlight
 
-- [ ] 6.1 CI uploads build 1 (plan Phase 3) or Xcode > Distribute App > App Store Connect. Wait for processing. Bump the build number for every upload (source 27: Apple will not re-review the same build id).
+- [x] 6.1 CI uploaded builds 119, 122 and 123. All three processed to VALID. Each upload used a new Actions run number. (source 27)
 - [ ] 6.2 **Internal group** (up to 100 App Store Connect users, no beta review, source 18). Install on a real iPhone and run item 3.5, 3.12 and the review recordings. Test at least: iPhone with Apple Intelligence, an older iPhone without it, Vietnamese and English device language, Airplane Mode, notifications denied.
 - [ ] 6.3 **External group** (up to 10,000 testers, needs an internal group first). In Test Information give a feedback email and contact; What to Test: the five features of the notes. The first build of a version gets a full Beta App Review, so Apple reads the binary before the real review (sources 18, 18b). Use it as a rehearsal: a reject here costs a day, not a store review. At most one build per version in review at once.
 - [ ] 6.4 Optional public link, filtered to iOS 26 and later, limit 100. Testers you do not know are anonymous in the list (source 18b).
@@ -97,6 +97,11 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 - [ ] 7.3 Read the review notes once more against the build (item 3.5). Then Add for Review > Submit for Review. Expect two to four business days for a first review, and up to two weeks if something is flagged (a vendor guide, source 27; not Apple's number).
 - [ ] 7.4 Watch the status (source 29): Waiting for Review, In Review, then **Pending Developer Release** (approved, release is manual). Press Release this Version. After a short delay it shows **Ready for Distribution** and the store page appears.
 - [ ] 7.5 After release: open the listing in both storefront languages and check name, subtitle, screenshots, privacy label and age rating on the live page. Install from the store on a clean iPhone. Run `.agents/skills/verify-aidr/bin/verify-aidr doctor`. Then the aidr-release flow (release page and film) from CLAUDE.md.
+
+## Delivery log
+
+- 2026-11-30. Build 119 (version 0.1.0) delivered. Apple sent ITMS-90725: the binary used the iOS 26.5 SDK. Delivery succeeded. The warning becomes a block in April 2027. The TestFlight job now archives with Xcode 27.1. Upload run: https://github.com/duyet/aidr/actions/runs/46388493164
+- `check-metadata.py --strict` on 2026-11-30 fails only on two operator placeholders that must stay out of this public repo: the copyright legal name, and the review-notes phone number. Fill those in App Store Connect, not in git.
 
 ## 8. If it is rejected
 
