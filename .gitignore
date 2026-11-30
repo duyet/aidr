@@ -12,6 +12,7 @@ dist
 .tmp-gsc/
 apps/web/public/aidr.zip
 apps/web/public/news-tab.zip
+.local
 
 # Subset woff2 built from node_modules by apps/web/scripts/subset-fonts.ts on
 # every dev/build start.
