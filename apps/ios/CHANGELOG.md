@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.1.1](https://github.com/duyet/aidr/compare/ios-v0.1.0...ios-v0.1.1) (2026-11-30)
+
+
+### ✨ Features
+
+* **ios:** compact Today, stories start higher ([04c044f](https://github.com/duyet/aidr/commit/04c044fab71c6fcb3c7b6b9eb2d425e2cf897301))
+* **ios:** endless days and a vertical video page in the AI;DR tab ([22ef756](https://github.com/duyet/aidr/commit/22ef7562ef53b9fc0bb0533b1cbfa9ead61ae963))
+* **ios:** magazine story page, style presets, tinted rows and zoom navigation ([47404f2](https://github.com/duyet/aidr/commit/47404f2f3010f91dca3b0837265f8ae7bf5dc4ab))
+* **ios:** redesign the AI;DR tab pages with thumbnails and a blended backdrop ([1e9525f](https://github.com/duyet/aidr/commit/1e9525f71fd768eac880057f478b8f816b6dfea6))
+* **ios:** share image gets built-in photos, your own photo, and remembers the last background ([0d9e019](https://github.com/duyet/aidr/commit/0d9e019e6446110ed5184a77a895f4ee6e22ed7d))
+* **ios:** the brief cover and day pages carry their top stories, and a lead color grid ([218e137](https://github.com/duyet/aidr/commit/218e137b672e6b2e48dbaec0afcdcb0bbc974a0f))
+* **ios:** UI interaction tests and simulator perf tests with a tracked history ([1ca9253](https://github.com/duyet/aidr/commit/1ca9253f906ea9ccb6f33d06aa17dd0270c89cfc))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** a day or week is final by when its copy was fetched, not by today ([ebc62c5](https://github.com/duyet/aidr/commit/ebc62c5b416fea815c5483b36955d01fb93b01ef))
+* **ios:** a null source url or a bad array element no longer fails the whole feed ([52ec6c4](https://github.com/duyet/aidr/commit/52ec6c41c150adbc011a5ca481194b735806785e))
+* **ios:** calendar, day, week and weeks screens follow a language change ([6e6e4ae](https://github.com/duyet/aidr/commit/6e6e4ae791b48a99eff9acb0aa28aa007bfd52c6))
+* **ios:** Clear cache also empties the picture caches ([9f503ae](https://github.com/duyet/aidr/commit/9f503aee4fc47321177c77dd4e9472144861646d))
+* **ios:** content cache dates read back exactly as they were written ([40f8476](https://github.com/duyet/aidr/commit/40f8476976e3fa9b3a5deae2d94d98e81e717e29))
+* **ios:** daily notification survives races, stays current and stops blocking main ([a83ceb5](https://github.com/duyet/aidr/commit/a83ceb5e7d9567b14c86369e5a50b4e9dc3d679b))
+* **ios:** keep the selected tab readable on dark artwork pages ([afeed40](https://github.com/duyet/aidr/commit/afeed407d5e1d18f85fb3ed07e97ce148a9a3ee9))
+* **ios:** keep the video backdrop inside the page; steady offline UI assertion ([6e7a365](https://github.com/duyet/aidr/commit/6e7a3654022562ab355cf87e277d91ea98a7b54a))
+* **ios:** Match iPhone text size toggle, so the slider never shrinks the default ([429e12c](https://github.com/duyet/aidr/commit/429e12c7bc6c594fe1efb9d331586bc3452520a9))
+* **ios:** move the video chip, fallback note and button off the poster text ([8743c22](https://github.com/duyet/aidr/commit/8743c22294639a0aba5c785bb00b974ccc231e15))
+* **ios:** offline relaunch still asks the overridden origin; clamp last-checked time ([61f3f47](https://github.com/duyet/aidr/commit/61f3f47b797df1d738a5ab8fff88f42f6db6ab71))
+* **ios:** own AppState in RootHost and import UIKit where images are drawn ([98521c9](https://github.com/duyet/aidr/commit/98521c93b84e57ea4ea93d07022dc82fe0f18df2))
+* **ios:** photo assets use their catalog names; the journey scrolls the row back to the photos ([1e54385](https://github.com/duyet/aidr/commit/1e5438563dc569b3fa2df8ab042746319d357707))
+* **ios:** preview rows keep their two-line headlines and a row is dropped instead of squeezing ([0a0cd25](https://github.com/duyet/aidr/commit/0a0cd25b90a1e6d33f3df04af5807d689bcd9df2))
+* **ios:** read brief days through ContentClient ([c22b27b](https://github.com/duyet/aidr/commit/c22b27bb5841c690a991787b71fda0f23ff3b31a))
+* **ios:** retry a failed day read once before the day-before error ([22407d2](https://github.com/duyet/aidr/commit/22407d2bbe8e99de9cf1c9826d17b822fa7d02ce))
+* **ios:** row thumbnails via /api/thumb, story bar identifiers and backdrop, single Today refresh ([5eccd42](https://github.com/duyet/aidr/commit/5eccd42aa2657f14c7225ac0d855acafdc07ba33))
+* **ios:** share card test passes its failure note as a Comment ([d10adac](https://github.com/duyet/aidr/commit/d10adac3c3a61a5034eaefb596eec820efe087ab))
+* **ios:** ShareCardMemory crosses to a background task under strict concurrency ([485e2f4](https://github.com/duyet/aidr/commit/485e2f456e57ed827654ae45a0fb3d4655046219))
+* **ios:** Today journey scrolls on a short day, one story is not plural ([5da481a](https://github.com/duyet/aidr/commit/5da481a04aa34dffadd51a795e706c625e8e96a4))
+* **ios:** two-line preview headlines, so the fourth story fits under the cover and day pages ([adf95f8](https://github.com/duyet/aidr/commit/adf95f87c94cca6f4ec086872abbe6a01af7c52d))
+* **ios:** video page layout, language change in the AI;DR tab ([305057e](https://github.com/duyet/aidr/commit/305057e04edaecd6bfe8a6324e384b94e853a9b2))
+
+
+### ⚡ Performance
+
+* **ios:** send ?lang= on feed, story and public so the origin caches them ([601e30d](https://github.com/duyet/aidr/commit/601e30d3e5dd04f3460224da4e52d10d5778f9c7))
+
+
+### ♻️ Refactoring
+
+* **ios:** one ContentCache for feed, stories, days, weeks and months ([8ba455c](https://github.com/duyet/aidr/commit/8ba455c979202386d8760be05e6b99d678af9fb4))
+* **ios:** read every screen through ContentClient and delete SnapshotStore and StoryCache ([441abc3](https://github.com/duyet/aidr/commit/441abc378cbaea444f4108c957e0ab7ba8962c84))
+
 ## 0.1.0 (build 1)
 
 - First build. The Today tab shows the AI;DR edition: category chips with counts,
