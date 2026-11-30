@@ -58,15 +58,25 @@ TestFlight uploads a tagged release, not every master push. release-please
 keeps the iPhone app on its own config (`.github/release-please-ios.json`)
 and manifest (`.github/.release-please-ios.json`), separate from the website
 (`web-v*`), the Chrome extension (`aidr-v*`) and the email Worker (`email-v*`).
-The app stays on 0.1.x: every release is a patch. Merging the release PR
-(`chore(ios): release 0.1.x`, left for a human) tags `ios-v0.1.x`, writes
+The app stays on 0.1.x: every release is a patch. An agent merges
+`chore(ios): release 0.1.x` when master has a feature or a fix a tester would
+notice since the last `ios-v*` tag, and iOS CI for that work is green. A
+CI-only or docs-only diff waits. That merge tags `ios-v0.1.x`, writes
 `apps/ios/CHANGELOG.md`, and dispatches `ios.yml` on that tag. The job
-archives that commit, signs it, uploads it, and sets TestFlight's What to
-Test from the generated changelog. The marketing version is
-`MARKETING_VERSION` in `project.yml`. The build number is the Actions run
-number, so a retry of the same 0.1.x is still a new build. A failed UI test
-does not skip the upload. The upload steps skip until the four secrets
-below exist.
+archives that commit, signs it, uploads it, and files the build with testers.
+What to Test is the release changelog, or the recent feature and fix subjects
+when the dispatch has no `ios-v` tag. The Test Information form is filled with
+feedback email `me@duyet.net`, `https://aidr.today`, and
+`https://aidr.today/privacy`. The build is added to the Internal and External
+groups (created if missing). Internal testers can install when processing
+finishes. External testers can install after Apple approves Beta App Review.
+That review is submitted only when the GitHub secret `ASC_CONTACT_PHONE` is
+set in international form (`+` and a country code). The number stays out of
+git. Add people to the two groups once in App Store Connect. Later builds are
+attached for you. The marketing version is `MARKETING_VERSION` in
+`project.yml`. The build number is the Actions run number, so a retry of the
+same 0.1.x is still a new build. A failed UI test does not skip the upload.
+The upload steps skip until the four secrets below exist.
 
 One-time setup:
 

@@ -12,7 +12,7 @@ Telegram Instant View contract and manual checklist: [`docs/decisions/telegram-i
 
 ## Releases
 
-After user-visible changes ship, run the aidr-release flow: release page plus release film (Opus); never merge release-please PRs yourself. Skill `.agents/skills/aidr-release/`.
+After user-visible website changes ship, run the aidr-release flow: release page plus release film (Opus). Never merge website, extension, or email release-please PRs. The iOS exception is in [`AGENTS.md`](AGENTS.md): merge `chore(ios): release 0.1.x` when there is enough for testers. Skill `.agents/skills/aidr-release/`.
 
 ## Deploy
 
