@@ -7,6 +7,11 @@ on:
       - "apps/ios/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.1. Empty runs tests only."
+        required: false
+        default: ""
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -192,15 +197,16 @@ jobs:
           path: apps/ios/build/summary
           if-no-files-found: warn
 
-  # Signs the Release build with the App Store Connect API key and uploads it.
-  # Runs after build on master and on manual dispatch. A failed UI test does
-  # not skip it: this job archives again and uploads that archive. Its steps
-  # skip until the four secrets exist (apps/ios/README.md, "TestFlight").
+  # Signs the tagged Release build and uploads it. Release-please dispatches
+  # this with release_tag=ios-v0.1.x after it cuts the tag. A normal master
+  # push does not upload. A failed UI test does not skip the upload: this job
+  # archives again. Its steps skip until the four secrets exist
+  # (apps/ios/README.md, "TestFlight").
   testflight:
     needs: build
-    if: ${{ !cancelled() && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'ios-v') }}
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -260,7 +266,21 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee build/upload.log
-          echo "Uploaded build ${{ github.run_number }} to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 26
+
+      - name: Set TestFlight What to Test
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/testflight-notes.mjs
 
       - name: Remove the key
         if: always()

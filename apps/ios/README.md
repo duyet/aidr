@@ -54,12 +54,19 @@ waits for the run and downloads all three.
 
 ## TestFlight
 
-The `testflight` job in `ios.yml` runs after `build` on every master push
-that touches `apps/ios/**`, and on `gh workflow run ios.yml --ref master`. A
-failed UI test does not skip it. It skips its steps until the four secrets
-below exist. It archives a Release build,
-signs it with automatic signing through the App Store Connect API key, uploads
-it, and uses the workflow run number as the build number.
+TestFlight uploads a tagged release, not every master push. release-please
+keeps the iPhone app on its own config (`.github/release-please-ios.json`)
+and manifest (`.github/.release-please-ios.json`), separate from the website
+(`web-v*`), the Chrome extension (`aidr-v*`) and the email Worker (`email-v*`).
+The app stays on 0.1.x: every release is a patch. Merging the release PR
+(`chore(ios): release 0.1.x`, left for a human) tags `ios-v0.1.x`, writes
+`apps/ios/CHANGELOG.md`, and dispatches `ios.yml` on that tag. The job
+archives that commit, signs it, uploads it, and sets TestFlight's What to
+Test from the generated changelog. The marketing version is
+`MARKETING_VERSION` in `project.yml`. The build number is the Actions run
+number, so a retry of the same 0.1.x is still a new build. A failed UI test
+does not skip the upload. The upload steps skip until the four secrets
+below exist.
 
 One-time setup:
 
@@ -91,9 +98,11 @@ One-time setup:
    gh secret set ASC_KEY_P8 < AuthKey_<key id>.p8
    ```
 
-7. **Upload a build:** `gh workflow run ios.yml --ref master`. Apple processes
-   it for 5 to 30 minutes. `ITSAppUsesNonExemptEncryption = NO` answers export
-   compliance.
+7. **Upload a build:** merge the open `chore(ios): release 0.1.x` pull
+   request. release-please tags it and starts the upload. To send a tag that
+   already exists: `gh workflow run ios.yml --ref ios-v0.1.1 -f release_tag=ios-v0.1.1`.
+   Apple processes it for 5 to 30 minutes. `ITSAppUsesNonExemptEncryption = NO`
+   answers export compliance.
 8. **Install on the iPhone.** App Store Connect, the app, TestFlight, Internal
    Testing: create a group and add yourself. Install the TestFlight app on the
    iPhone, sign in with the same Apple ID and accept the invite. Later builds

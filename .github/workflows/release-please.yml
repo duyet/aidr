@@ -8,10 +8,13 @@ name: Release Please
 # PRs; this workflow never auto-merges them.
 #
 # When the extension run cuts a release, the same job packs the extension and
-# attaches both zips to it. This cannot live in a separate `on: release`
-# workflow: the release is created with GITHUB_TOKEN, and events from that
-# token do not start other workflows. Run manually with `tag` to attach the
-# zips to a release that already exists.
+# attaches both zips to it. When the iOS run cuts a release, it dispatches
+# ios.yml on that ios-v* tag so TestFlight uploads the tagged build and uses
+# the generated changelog as What to Test. Neither can live in a separate
+# `on: release` workflow: the release is created with GITHUB_TOKEN, and events
+# from that token do not start other workflows. `workflow_dispatch` does.
+# Run manually with `tag` to attach the zips to an extension release that
+# already exists.
 
 on:
   push:
@@ -26,6 +29,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: release-please-${{ github.ref }}
@@ -54,12 +58,35 @@ jobs:
           manifest-file: .github/.release-please-extension.json
       # Bumps MARKETING_VERSION in apps/ios/project.yml (x-release-please-version).
       - name: Release iOS
+        id: ios
         if: ${{ inputs.tag == '' }}
         uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: .github/release-please-ios.json
           manifest-file: .github/.release-please-ios.json
+
+      # The tag exists only after the step above. Retry: GitHub can take a
+      # moment to resolve a tag that was just created.
+      - name: Dispatch TestFlight for the iOS release
+        if: ${{ steps.ios.outputs['apps/ios--release_created'] == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ios.outputs['apps/ios--tag_name'] }}
+        run: |
+          case "$TAG" in
+            ios-v[0-9]*) ;;
+            *) echo "::error::iOS release tag must look like ios-v0.1.1, got ${TAG}" && exit 1 ;;
+          esac
+          for _ in 1 2 3 4 5 6; do
+            if gh workflow run ios.yml --ref "$TAG" -f release_tag="$TAG"; then
+              echo "Dispatched TestFlight for $TAG"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::could not dispatch ios.yml for $TAG"
+          exit 1
       - name: Release email
         if: ${{ inputs.tag == '' }}
         uses: googleapis/release-please-action@v5

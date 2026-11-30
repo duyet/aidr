@@ -130,7 +130,7 @@ manifest per component (`.github/release-please-<component>.json` and
 
 - Website (`apps/web`) → `chore(web): release X.Y.Z`, tags `web-v*`
 - Chrome extension (`apps/extension`) → `chore(extension): release X.Y.Z`, tags `aidr-v*`
-- iPhone app (`apps/ios`) → `chore(ios): release X.Y.Z`, tags `ios-v*`. Bumps `MARKETING_VERSION` in `project.yml`; the build number is the CI run number.
+- iPhone app (`apps/ios`) → `chore(ios): release 0.1.x`, tags `ios-v*`. Stays on 0.1.x. Bumps `MARKETING_VERSION` in `project.yml`. Merging the release PR uploads that tag to TestFlight and uses the generated changelog as What to Test. The build number is the Actions run number.
 - Email Worker (`apps/email`) → `chore(email): release X.Y.Z`, tags `email-v*`
 
 Commits that touch each package path (and scopes like `feat(web):` /
