@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/duyet/aidr/compare/ios-v0.1.1...ios-v0.1.2) (2026-11-30)
+
+
+### ✨ Features
+
+* **ios:** lay the weekly issue out as a magazine ([4669a0b](https://github.com/duyet/aidr/commit/4669a0b1a0434d214f1ed40d8ff744a2ea1dae79))
+* **ios:** select a calendar day in place ([263b8d8](https://github.com/duyet/aidr/commit/263b8d89f2cffcdcd710903401a4a24174a82ffd))
+
 ## [0.1.1](https://github.com/duyet/aidr/compare/ios-v0.1.0...ios-v0.1.1) (2026-11-30)
 
 
