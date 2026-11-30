@@ -135,6 +135,8 @@ const GITHUB_OPTIONAL = [
   "ASC_ISSUER_ID",
   "ASC_KEY_P8",
   "APPLE_TEAM_ID",
+  // TestFlight Beta App Review. Absent → internal group only.
+  "ASC_CONTACT_PHONE",
 ] as const;
 
 const args = new Set(process.argv.slice(2));
