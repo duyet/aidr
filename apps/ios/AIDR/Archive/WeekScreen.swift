@@ -8,6 +8,7 @@ struct WeekScreen: View {
   let lang: Lang
   @State private var model: ArchiveWeekModel
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(AppState.self) private var appState
 
   init(week: String, lang: Lang) {
     self.week = week
@@ -45,6 +46,9 @@ struct WeekScreen: View {
       }
     }
     .task(id: model.week) { await model.load() }
+    .onChange(of: stories.map(\.itemId), initial: true) { _, ids in
+      if !ids.isEmpty { appState.storyIDs = ids }
+    }
     .refreshable { await model.load() }
     .accessibilityIdentifier("week-screen")
     .onChange(of: scenePhase) { _, phase in

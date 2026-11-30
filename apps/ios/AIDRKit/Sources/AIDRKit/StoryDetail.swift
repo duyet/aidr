@@ -214,6 +214,12 @@ public enum StoryDetail {
 public enum StoryShare {
   public static let origin = "https://aidr.today"
 
+  /// The story page on aidr.today, with no share tags.
+  public static func page(_ item: Item, lang: Lang) -> URL {
+    let id8 = String(item.id.prefix(8))
+    return URL(string: "\(origin)/\(id8)?lang=\(lang.rawValue)") ?? URL(string: origin)!
+  }
+
   /// The story permalink in `lang`, tagged `utm_content=<slot>-<id8>`.
   public static func link(_ item: Item, lang: Lang, slot: String) -> URL {
     let id8 = String(item.id.prefix(8))

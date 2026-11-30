@@ -14,8 +14,11 @@ struct StoryRow: View {
   /// "ranked" / "search": which list, so a story in two lists has two zoom sources.
   var place = "ranked"
   var isLead = false
+  /// The list this row belongs to, so a swipe on the story can move along it.
+  var neighbors: [String] = []
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
@@ -31,6 +34,7 @@ struct StoryRow: View {
 
   var body: some View {
     Button {
+      if !neighbors.isEmpty { appState.storyIDs = neighbors }
       opener?.open(.story(id: story.id), origin)
     } label: {
       Group {

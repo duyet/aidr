@@ -113,6 +113,7 @@ private struct TodayPage: View {
   let refresh: @MainActor () async -> Void
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
@@ -121,6 +122,7 @@ private struct TodayPage: View {
     // A filter that left the feed on refresh no longer applies.
     let category = chips.contains { TodayStories.sameCategory($0.name, store.category) } ? store.category : nil
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
+    let ranked = TodayStories.filter(today.stories, category: category, tag: tag)
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt) }
@@ -147,7 +149,7 @@ private struct TodayPage: View {
           .id("digest")
           .padding(.top, 2)
         RankedSection(
-          stories: TodayStories.filter(today.stories, category: category, tag: tag),
+          stories: ranked,
           filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang
         )
         .padding(.top, Spacing.xl)
@@ -155,6 +157,10 @@ private struct TodayPage: View {
       .padding(.bottom, Spacing.xxl)
     }
     .refreshable { await refresh() }
+    .onAppear { appState.storyIDs = ranked.map(\.id) }
+    .onChange(of: ranked.map(\.id), initial: true) { _, ids in
+      appState.storyIDs = ids
+    }
   }
 }
 
