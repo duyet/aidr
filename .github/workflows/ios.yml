@@ -207,7 +207,7 @@ jobs:
 
   # Signs the Release build with Xcode 27 (iOS 27 SDK) and uploads it.
   # App Store Connect rejects an iOS 26.5 SDK binary after April 2027
-  # (ITMS-90725). The phone minimum stays iOS 26. Release-please dispatches
+  # (ITMS-90725). The phone minimum is iOS 18. Release-please dispatches
   # this with release_tag=ios-v0.1.x. upload_only skips the test job.
   testflight:
     needs: build
@@ -269,12 +269,23 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           set -o pipefail
-          xcodebuild -exportArchive -archivePath build/AIDR.xcarchive \
-            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee build/upload.log
+          ok=0
+          for attempt in 1 2 3; do
+            rm -rf build/export
+            if xcodebuild -exportArchive -archivePath build/AIDR.xcarchive \
+              -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "build/upload-${attempt}.log"; then
+              ok=1
+              cp "build/upload-${attempt}.log" build/upload.log
+              break
+            fi
+            echo "Upload attempt ${attempt} failed. App Store Connect timed out last time, so this retries." >> "$GITHUB_STEP_SUMMARY"
+            sleep 45
+          done
+          [ "$ok" = 1 ]
           echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v7
