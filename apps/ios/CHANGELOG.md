@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.3](https://github.com/duyet/aidr/compare/ios-v0.1.2...ios-v0.1.3) (2026-11-30)
+
+
+### ✨ Features
+
+* **ios:** drop Aa from the AI;DR tab and shorten Settings ([#1155](https://github.com/duyet/aidr/issues/1155)) ([185eafa](https://github.com/duyet/aidr/commit/185eafaa4bdcb7afbc01c68bf15042672e90ece7))
+* **ios:** enable Push Notifications on the release build ([#1168](https://github.com/duyet/aidr/issues/1168)) ([61c606d](https://github.com/duyet/aidr/commit/61c606db1e35ca6cde4dc29470ea1b592dfd0483))
+* **ios:** flatten the app icon ([#1159](https://github.com/duyet/aidr/issues/1159)) ([0dc9297](https://github.com/duyet/aidr/commit/0dc92972ce9908e49a4f1794ebd327e3f464519d))
+* **ios:** notify when a refresh finds a new story ([#1167](https://github.com/duyet/aidr/issues/1167)) ([f3c2006](https://github.com/duyet/aidr/commit/f3c2006d0673976709bfd3a777551051ed4cf721))
+* **ios:** open a ticket when TestFlight reports a crash ([#1169](https://github.com/duyet/aidr/issues/1169)) ([989683d](https://github.com/duyet/aidr/commit/989683d1a0b00acf0428ef469c818380bc4e0179))
+* **ios:** swipe between stories ([#1156](https://github.com/duyet/aidr/issues/1156)) ([8ec5cfc](https://github.com/duyet/aidr/commit/8ec5cfccf894a5182844f1f431fc050d23097cbf))
+
 ## [0.1.2](https://github.com/duyet/aidr/compare/ios-v0.1.1...ios-v0.1.2) (2026-11-30)
 
 
