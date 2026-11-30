@@ -22,7 +22,7 @@ The repo is public. Keep the real phone number and name out of git. Put them in 
 Paste the whole block. Update the tap paths if the build changes.
 
 ```text
-AI;DR is a native SwiftUI app for iPhone (iOS 26 and later). It is not a web view. There is no account, no sign-in, no purchase and no demo account. Everything works on first launch. The app opens in the device language (English or Vietnamese); change it with the Aa button > Language.
+AI;DR is a native SwiftUI app for iPhone (iOS 18 and later). Liquid Glass draws on iOS 26. Older phones get the same controls on a material fill. It is not a web view. There is no account, no sign-in, no purchase and no demo account. Everything works on first launch. The app opens in the device language (English or Vietnamese); change it with the Aa button > Language.
 
 TABS
 Today: the ranked AI news of the day with topic filters and search.

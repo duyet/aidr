@@ -48,7 +48,7 @@ struct BriefEndPage: View {
               .foregroundStyle(Palette.signalInk)
               .padding(.horizontal, Spacing.xs)
           }
-          .buttonStyle(.glassProminent)
+          .aidrGlassButton(prominent: true)
           .tint(Palette.signal)
           .controlSize(.large)
           .accessibilityIdentifier("brief-share")
@@ -57,7 +57,7 @@ struct BriefEndPage: View {
           Label(lang == .vi ? "Đọc lại" : "Read again", systemImage: "arrow.counterclockwise")
             .font(.inter(16, .medium, relativeTo: .body))
         }
-        .buttonStyle(.glass)
+        .aidrGlassButton()
         .controlSize(.large)
       }
       if hasEarlier {

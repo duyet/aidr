@@ -84,7 +84,7 @@ private struct MonthHeader: View {
       } label: {
         Text(lang == .vi ? "Hôm nay" : "Today").font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .disabled(model.isCurrentMonth)
       .accessibilityIdentifier("calendar-today")
       Button {
@@ -92,7 +92,7 @@ private struct MonthHeader: View {
       } label: {
         Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .buttonBorderShape(.circle)
       .disabled(!model.hasPrevious)
       .accessibilityLabel(lang == .vi ? "Tháng trước" : "Previous month")
@@ -102,7 +102,7 @@ private struct MonthHeader: View {
       } label: {
         Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .buttonBorderShape(.circle)
       .disabled(!model.hasNext)
       .accessibilityLabel(lang == .vi ? "Tháng sau" : "Next month")
@@ -387,7 +387,7 @@ private struct AgendaRow: View {
               .padding(.horizontal, 10)
               .padding(.vertical, 6)
           }
-          .buttonStyle(.glass)
+          .aidrGlassButton()
           .accessibilityLabel(lang == .vi ? "Mở ngày này" : "Open this day")
           .accessibilityIdentifier("calendar-open-day")
         }

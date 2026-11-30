@@ -146,7 +146,7 @@ struct ShareComposer: View {
       }
     }
     .padding(Spacing.lg)
-    .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
+    .aidrGlass(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     .padding(.horizontal, Spacing.md)
     .padding(.bottom, Spacing.xs)
   }

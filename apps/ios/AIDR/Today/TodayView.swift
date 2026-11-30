@@ -23,7 +23,7 @@ struct TodayView: View {
           placement: .toolbar,
           prompt: lang == .vi ? "Tìm trong tin đã tải" : "Search stories"
         )
-        .searchToolbarBehavior(.minimize)
+        .aidrSearchToolbar()
         .routeDestinations(lang: lang)
     }
     .environment(\.storyZoom, StoryZoom(namespace: zoomSpace, origin: $zoomOrigin))
@@ -60,7 +60,7 @@ struct TodayView: View {
       .fixedSize()
       .accessibilityElement(children: .combine)
     }
-    .sharedBackgroundVisibility(.hidden)
+    .aidrHiddenSharedBackground()
     if store.feed != nil {
       ToolbarItem(placement: .topBarTrailing) { DigestMenu(store: store, lang: lang) }
     }
@@ -95,7 +95,7 @@ struct TodayView: View {
         Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
       } actions: {
         Button(lang == .vi ? "Thử lại" : "Try again") { Task { await store.refresh() } }
-          .buttonStyle(.glassProminent)
+          .aidrGlassButton(prominent: true)
       }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

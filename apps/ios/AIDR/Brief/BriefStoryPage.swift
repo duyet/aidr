@@ -50,7 +50,7 @@ struct BriefStoryPage: View {
             .foregroundStyle(Palette.signalInk)
             .padding(.horizontal, Spacing.xs)
         }
-        .buttonStyle(.glassProminent)
+        .aidrGlassButton(prominent: true)
         .tint(Palette.signal)
         .controlSize(.large)
         .padding(.top, Spacing.xl)
@@ -83,7 +83,7 @@ struct BriefStoryPage: View {
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
-      .glassEffect(.regular, in: Capsule())
+      .aidrGlass(.regular, in: Capsule())
     }
   }
 

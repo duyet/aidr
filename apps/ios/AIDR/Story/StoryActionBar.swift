@@ -21,11 +21,11 @@ struct StoryActionBar: View {
           .foregroundStyle(Palette.foreground)
           .padding(.horizontal, Spacing.lg)
           .padding(.vertical, Spacing.sm + 2)
-          .glassEffect(.regular, in: .capsule)
+          .aidrGlass(.regular, in: Capsule())
           .transition(.opacity.combined(with: .move(edge: .bottom)))
           .accessibilityIdentifier("story-copied")
       }
-      GlassEffectContainer(spacing: Spacing.md) {
+      AidrGlassGroup(spacing: Spacing.md) {
         HStack(spacing: Spacing.md) {
           if let readSource { readButton(readSource) }
           shareMenu
@@ -63,7 +63,7 @@ struct StoryActionBar: View {
       .foregroundStyle(Palette.primaryForeground)
       .padding(.horizontal, 14)
       .frame(height: 40)
-      .glassEffect(.regular.tint(Palette.primary).interactive(), in: .capsule)
+      .aidrGlass(.tinted(Palette.primary, interactive: true), in: Capsule())
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
@@ -95,7 +95,7 @@ struct StoryActionBar: View {
         .font(.system(size: 19, weight: .semibold))
         .foregroundStyle(Palette.foreground)
         .frame(width: 54, height: 54)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .aidrGlass(.regularInteractive, in: Circle())
         .contentShape(Circle())
     }
     .accessibilityLabel(lang == .vi ? "Chia sẻ" : "Share")

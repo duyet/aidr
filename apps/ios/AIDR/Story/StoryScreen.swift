@@ -105,7 +105,7 @@ struct StoryScreen: View {
         Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
       } actions: {
         Button(lang == .vi ? "Thử lại" : "Try again") { Task { await store.refresh() } }
-          .buttonStyle(.glassProminent)
+          .aidrGlassButton(prominent: true)
       }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

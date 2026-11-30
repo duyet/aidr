@@ -119,7 +119,7 @@ struct BriefVideoPage: View {
           .font(.system(size: 30))
           .foregroundStyle(.white)
           .frame(width: 76, height: 76)
-          .glassEffect(.regular.tint(.black.opacity(0.3)).interactive(), in: Circle())
+          .aidrGlass(.tinted(.black.opacity(0.3), interactive: true), in: Circle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(lang == .vi ? "Phát video" : "Play video")
@@ -164,7 +164,7 @@ struct BriefVideoPage: View {
           .foregroundStyle(BriefInk.text)
           .padding(.horizontal, 12)
           .padding(.vertical, 8)
-          .glassEffect(.regular.tint(.black.opacity(0.3)), in: Capsule())
+          .aidrGlass(.tinted(.black.opacity(0.3), interactive: false), in: Capsule())
         if player.state == .failed {
           Text(lang == .vi ? "Không phát được ở đây" : "Can’t play here")
             .font(.inter(14, .medium, relativeTo: .subheadline))
@@ -197,7 +197,7 @@ struct BriefVideoPage: View {
           if prominent {
             Capsule().fill(Palette.signal)
           } else {
-            Capsule().fill(.clear).glassEffect(.regular.tint(.black.opacity(0.3)), in: Capsule())
+            Capsule().fill(.clear).aidrGlass(.tinted(.black.opacity(0.3), interactive: false), in: Capsule())
           }
         }
     }
@@ -210,7 +210,7 @@ struct BriefVideoPage: View {
         .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(BriefInk.text)
         .frame(width: 44, height: 44)
-        .glassEffect(.regular.tint(.black.opacity(0.3)).interactive(), in: Circle())
+        .aidrGlass(.tinted(.black.opacity(0.3), interactive: true), in: Circle())
     }
     .buttonStyle(.plain)
     .opacity(showsVideo ? 1 : 0)

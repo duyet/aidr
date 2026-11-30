@@ -273,7 +273,7 @@ struct ArchiveStepper: View {
         Label(previousTitle, systemImage: "chevron.left")
           .font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .disabled(!canGoPrevious)
       .accessibilityIdentifier("archive-previous")
       Spacer(minLength: 0)
@@ -284,7 +284,7 @@ struct ArchiveStepper: View {
         }
         .font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .buttonStyle(.glass)
+      .aidrGlassButton()
       .disabled(!canGoNext)
       .accessibilityIdentifier("archive-next")
     }

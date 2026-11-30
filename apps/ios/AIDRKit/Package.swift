@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
   name: "AIDRKit",
-  platforms: [.iOS(.v26)],
+  platforms: [.iOS(.v18)],
   products: [.library(name: "AIDRKit", targets: ["AIDRKit"])],
   targets: [.target(name: "AIDRKit")]
 )
