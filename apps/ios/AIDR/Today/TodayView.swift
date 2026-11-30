@@ -114,6 +114,7 @@ private struct TodayPage: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
+  @State private var marks: [String: RankMark] = [:]
 
   var body: some View {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
@@ -150,7 +151,8 @@ private struct TodayPage: View {
           .padding(.top, 2)
         RankedSection(
           stories: ranked,
-          filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang
+          filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang,
+          marks: marks
         )
         .padding(.top, Spacing.xl)
       }
@@ -160,6 +162,9 @@ private struct TodayPage: View {
     .onAppear { appState.storyIDs = ranked.map(\.id) }
     .onChange(of: ranked.map(\.id), initial: true) { _, ids in
       appState.storyIDs = ids
+    }
+    .onChange(of: today.stories.map(\.id), initial: true) { _, ids in
+      marks = RankBoard.marks(date: today.date ?? "", ids: ids)
     }
   }
 }

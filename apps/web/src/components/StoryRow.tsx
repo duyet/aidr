@@ -12,6 +12,7 @@ import {
 import { timeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
 import { publisherHost } from "../lib/publisher-host";
+import type { RankMark } from "../lib/rank-marks";
 import { storyPath } from "../lib/slug";
 import { type TopicColor, topicColor } from "../lib/topic-color";
 import type { FeedItem, Lang } from "../lib/types";
@@ -118,6 +119,7 @@ export function StoryRow({
   selectedTag,
   titleAs = FEED_TITLE_TAG,
   showVotes = true,
+  mark,
 }: {
   item: FeedItem;
   index: number;
@@ -129,6 +131,8 @@ export function StoryRow({
   titleAs?: StoryTitleTag;
   /** False while no story on the page has a vote (see `anyVotes`). */
   showVotes?: boolean;
+  /** Set when this refresh added the story, or moved it up the day. */
+  mark?: RankMark;
 }) {
   const TitleTag = titleAs;
   const { prefs } = usePrefs();
@@ -335,6 +339,17 @@ export function StoryRow({
                   />
                 </a>
               </TitleTag>
+              {mark && (
+                <span className="ml-1.5 align-middle rounded-full bg-accent/15 px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em] text-accent">
+                  {mark === "new"
+                    ? lang === "vi"
+                      ? "Mới"
+                      : "New"
+                    : lang === "vi"
+                      ? "Lên"
+                      : "Up"}
+                </span>
+              )}
               {title.fallbackFromEnglish && (
                 <span
                   className="ml-1.5 align-middle font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground"

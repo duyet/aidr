@@ -16,6 +16,7 @@ struct StoryRow: View {
   var isLead = false
   /// The list this row belongs to, so a swipe on the story can move along it.
   var neighbors: [String] = []
+  var mark: RankMark? = nil
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
@@ -136,6 +137,14 @@ struct StoryRow: View {
         .font(.inter(12.5, relativeTo: .caption))
         .foregroundStyle(Palette.mutedForeground)
         .lineLimit(1)
+      if let mark {
+        Text(mark == .fresh ? (lang == .vi ? "Mới" : "New") : (lang == .vi ? "Lên" : "Up"))
+          .font(.mono(10, weight: .semibold))
+          .foregroundStyle(Palette.accent)
+          .padding(.horizontal, 6)
+          .padding(.vertical, 1)
+          .background(Palette.accent.opacity(0.15), in: Capsule())
+      }
     }
   }
 

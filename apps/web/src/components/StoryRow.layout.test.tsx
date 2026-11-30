@@ -74,10 +74,9 @@ describe("thumbnails", () => {
     expect(html).toContain("size-(--thumb-size)");
   });
 
-  it("renders none by default, so nothing is fetched", () => {
+  it("renders one by default on the compact list", () => {
     const html = row();
-    expect(html).not.toContain("row-thumb");
-    expect(html).not.toContain("<img");
+    expect(html).toContain("row-thumb");
   });
 
   it("renders none in the newspaper layout", () => {

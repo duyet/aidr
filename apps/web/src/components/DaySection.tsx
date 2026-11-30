@@ -1,11 +1,48 @@
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { dayArchivePath } from "../lib/day-archive";
 import { formatDayHeading } from "../lib/lang";
+import { type RankMark, rankMarks } from "../lib/rank-marks";
 import type { DayGroup, Lang } from "../lib/types";
 import { Bi } from "./Bi";
 import { CategoryLabel } from "./CategoryLabel";
 import { anyVotes, StoryRow } from "./StoryRow";
+
+function useDayMarks(date: string, ids: string[]): Map<string, RankMark> {
+  const key = ids.join("\n");
+  const [marks, setMarks] = useState<Map<string, RankMark>>(() => new Map());
+  useEffect(() => {
+    const storageKey = `aidr.ranks.${date}`;
+    let previous: string[] = [];
+    let kept: Record<string, RankMark> = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null") as {
+        ids?: unknown;
+        marks?: Record<string, RankMark>;
+      } | null;
+      if (saved && Array.isArray(saved.ids)) {
+        previous = saved.ids.filter((id) => typeof id === "string");
+      }
+      if (saved?.marks) kept = saved.marks;
+    } catch {
+      previous = [];
+    }
+    const same =
+      previous.length === ids.length &&
+      previous.every((id, index) => id === ids[index]);
+    const next = same
+      ? new Map(Object.entries(kept))
+      : rankMarks(previous, ids);
+    setMarks(next);
+    if (!same) {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ ids, marks: Object.fromEntries(next) })
+      );
+    }
+  }, [date, key]);
+  return marks;
+}
 
 const LABEL =
   "text-[12.5px] font-bold uppercase leading-tight tracking-[0.07em] text-foreground";
@@ -42,6 +79,10 @@ export function DaySection({
   const total = day.totalItems ?? day.items.length;
   const visible =
     limit === undefined || expanded ? day.items : day.items.slice(0, limit);
+  const marks = useDayMarks(
+    day.date,
+    visible.map((item) => item.id)
+  );
   const hidden = total - visible.length;
 
   async function loadMore() {
@@ -121,6 +162,7 @@ export function DaySection({
             }
             selectedTag={selectedTag}
             showVotes={showVotes}
+            mark={marks.get(item.id)}
           />
         ))}
       </div>
