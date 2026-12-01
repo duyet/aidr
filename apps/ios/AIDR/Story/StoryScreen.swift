@@ -13,6 +13,7 @@ struct StoryScreen: View {
   @State private var shownID: String
   @State private var store: StoryStore
   @State private var drag: CGFloat = 0
+  @State private var pageWidth: CGFloat = 400
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
 
@@ -26,6 +27,7 @@ struct StoryScreen: View {
   var body: some View {
     content
       .offset(x: drag)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
       .simultaneousGesture(storySwipe)
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
@@ -44,10 +46,6 @@ struct StoryScreen: View {
       }
       .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
-      .onChange(of: shownID) { _, new in
-        store = StoryStore(id: new)
-        Task { await store.load() }
-      }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.refresh() } }
       }
@@ -80,14 +78,36 @@ struct StoryScreen: View {
       }
   }
 
+  /// A page turn: the story leaves in the swipe's direction while the next
+  /// one loads from the disk cache, then the next slides in from the other
+  /// side. With motion off it swaps in place.
   private func turn(_ step: Int) {
     guard let next = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) else {
       withAnimation(.snappy) { drag = 0 }
       return
     }
-    withAnimation(.snappy(duration: 0.28)) {
-      drag = 0
+    let incoming = StoryStore(id: next)
+    Task { await incoming.load() }
+    let swap = {
       shownID = next
+      store = incoming
+    }
+    guard Motion.enabled else {
+      drag = 0
+      swap()
+      return
+    }
+    let out = -CGFloat(step) * pageWidth
+    withAnimation(.easeIn(duration: 0.16)) {
+      drag = out
+    } completion: {
+      var jump = Transaction()
+      jump.disablesAnimations = true
+      withTransaction(jump) {
+        swap()
+        drag = -out
+      }
+      withAnimation(.snappy(duration: 0.3)) { drag = 0 }
     }
   }
 
@@ -153,6 +173,10 @@ private struct StoryContent: View {
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
   private var topic: TopicColor { Topic.color(forCategory: item.category) }
 
+  private var hasHero: Bool {
+    if case .absent = hero { false } else { true }
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -160,6 +184,11 @@ private struct StoryContent: View {
         column
       }
     }
+    // The picture runs up under the status bar and the navigation bar, so a
+    // story opens full bleed. With no picture the headline stays below them.
+    .ignoresSafeArea(.container, edges: hasHero ? Edge.Set.top : [])
+    .toolbarBackgroundVisibility(hasHero ? .hidden : .automatic, for: .navigationBar)
+    .aidrHeroUnderBar(hasHero)
     // Only a pull past the top is tracked: the hero stretches, and scrolling down costs nothing.
     .onScrollGeometryChange(
       for: CGFloat.self, of: { min(0, $0.contentOffset.y + $0.contentInsets.top) }

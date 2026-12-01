@@ -51,6 +51,17 @@ extension View {
     }
   }
 
+  /// A story picture under the navigation bar stays sharp: iOS 26 would blur
+  /// the top edge of the scroll view behind the bar.
+  @ViewBuilder
+  func aidrHeroUnderBar(_ on: Bool) -> some View {
+    if #available(iOS 26, *) {
+      self.scrollEdgeEffectHidden(on, for: .top)
+    } else {
+      self
+    }
+  }
+
   /// The list tabs tuck the bar while scrolling. The brief pins it, because
   /// that tab already scrolls vertically. Older than iOS 26 keeps the bar put.
   @ViewBuilder
