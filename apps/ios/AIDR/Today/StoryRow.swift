@@ -14,6 +14,8 @@ struct StoryRow: View {
   /// "ranked" / "search": which list, so a story in two lists has two zoom sources.
   var place = "ranked"
   var isLead = false
+  /// 1-based place in the ranked list. Search rows leave it off.
+  var rank: Int? = nil
   /// The list this row belongs to, so a swipe on the story can move along it.
   var neighbors: [String] = []
   var mark: RankMark? = nil
@@ -52,12 +54,19 @@ struct StoryRow: View {
   }
 
   private var row: some View {
-    HStack(alignment: .top, spacing: Spacing.md) {
-      text(titleSize: newspaper ? 18 : 16, lines: prefs.layout == .compact ? 3 : 4)
+    HStack(alignment: .top, spacing: 12) {
+      if let rank {
+        Text("\(rank)")
+          .font(.mono(15, weight: .semibold))
+          .foregroundStyle(Palette.topic(topic))
+          .frame(width: 22, alignment: .trailing)
+          .padding(.top, 1)
+      }
+      text(titleSize: 16, lines: 3)
         .zoomSourceUnless(showsThumb, origin)
       if showsThumb {
-        StoryPicture(url: thumbURL, boxAspect: 1, topic: topic, glyph: glyph, maxPixel: 288)
-          .frame(width: 76)
+        StoryPicture(url: thumbURL, boxAspect: 1, topic: topic, glyph: glyph, maxPixel: 288, radius: 12)
+          .frame(width: 64)
           .zoomSource(origin)
       }
     }
@@ -88,8 +97,7 @@ struct StoryRow: View {
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(1)
       }
-      // The web's newspaper layout always shows summaries.
-      if prefs.summaries || newspaper, let summary = story.summary {
+      if let summary = story.summary {
         Text(summary)
           .font(.inter(13, relativeTo: .footnote))
           .lineSpacing(2)
