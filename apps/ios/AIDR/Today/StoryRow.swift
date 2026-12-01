@@ -125,6 +125,8 @@ struct StoryRow: View {
   /// Names and figures in the title take the same two keyword inks as the
   /// digest, so the list reads in one voice, not a color per topic.
   private func title(size: CGFloat) -> AttributedString {
+    // With highlights off, keywords keep the regular weight too.
+    let strong: InterFont = prefs.effectiveHighlight == .none ? .regular : .semibold
     func face(_ weight: InterFont) -> Font {
       newspaper ? .headline(size, weight, relativeTo: .headline) : .inter(size, weight)
     }
@@ -133,10 +135,10 @@ struct StoryRow: View {
       var piece = AttributedString(segment.text)
       switch segment.kind {
       case .num:
-        piece.swiftUI.font = face(.semibold)
+        piece.swiftUI.font = face(strong)
         piece.swiftUI.foregroundColor = Palette.keywordNumber
       case .entity:
-        piece.swiftUI.font = face(.semibold)
+        piece.swiftUI.font = face(strong)
         piece.swiftUI.foregroundColor = Palette.keywordEntity
       case nil:
         piece.swiftUI.font = face(.regular)
