@@ -196,15 +196,17 @@ struct DigestRowView: View {
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
-  /// "• Anthropic  New", the same line a ranked row ends with.
+  /// "• ANTHROPIC  New" under the bullet.
   private var meta: some View {
     HStack(spacing: 6) {
       if let topic = row.topic {
         Circle()
           .fill(row.topicColor.map(Palette.topic) ?? Palette.mutedForeground)
           .frame(width: 6, height: 6)
-        Text(topic)
-          .font(.inter(12.5, relativeTo: .caption))
+        // Topics are tag slugs ("openai"), so they read as a small caps label.
+        Text(topic.uppercased())
+          .font(.mono(11, weight: .medium))
+          .tracking(0.8)
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(1)
       }
