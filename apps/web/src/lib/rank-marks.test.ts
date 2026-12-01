@@ -7,7 +7,10 @@ describe("rankMarks", () => {
   });
 
   it("marks a story that was not in the list, and one that jumped into the top", () => {
-    const marks = rankMarks(["a", "b", "c", "d", "e", "f"], ["f", "a", "b", "g"]);
+    const marks = rankMarks(
+      ["a", "b", "c", "d", "e", "f"],
+      ["f", "a", "b", "g"]
+    );
     expect(marks.get("g")).toBe("new");
     expect(marks.get("f")).toBe("up");
     expect(marks.has("a")).toBe(false);
