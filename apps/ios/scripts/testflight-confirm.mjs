@@ -13,6 +13,18 @@ const APP_ID = "6840882766";
 const REPO = "duyet/aidr";
 const BAD = new Set(["FAILED", "INVALID"]);
 
+/** Apple creates the build record after the upload returns. Keep asking. */
+export async function waitForBuild(lookup, pauses = 12, pause = () => {}) {
+  let status = { found: false, processingState: "" };
+  for (let attempt = 0; attempt < pauses; attempt++) {
+    status = await lookup();
+    if (!followUpNeeded(status)) return status;
+    if (status.found && BAD.has(status.processingState)) return status;
+    if (attempt < pauses - 1) await pause();
+  }
+  return status;
+}
+
 export function followUpNeeded({ found, processingState }) {
   if (!found) {
     return "Actions finished the upload step, and App Store Connect has no build with this number.";
@@ -153,7 +165,9 @@ async function lookup(build) {
 async function confirm() {
   const build = process.env.BUILD_NUMBER || "";
   if (!build) throw new Error("BUILD_NUMBER is required");
-  const status = await lookup(build);
+  const status = await waitForBuild(() => lookup(build), 12, () =>
+    new Promise((resolve) => setTimeout(resolve, 15_000))
+  );
   const reason = followUpNeeded(status);
   if (!reason) {
     console.log(`build ${build} is ${status.processingState || "present"}`);

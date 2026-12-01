@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { followUpNeeded, logExcerpt, ticket } from "./testflight-confirm.mjs";
+import {
+  followUpNeeded,
+  logExcerpt,
+  ticket,
+  waitForBuild,
+} from "./testflight-confirm.mjs";
 
 test("a build Apple is still processing does not need a ticket", () => {
   assert.equal(
@@ -19,6 +24,18 @@ test("a missing or rejected build needs a ticket", () => {
     followUpNeeded({ found: true, processingState: "FAILED" }),
     /FAILED/
   );
+});
+
+test("a build that appears after the upload returns is accepted", async () => {
+  let calls = 0;
+  const status = await waitForBuild(async () => {
+    calls += 1;
+    return calls < 3
+      ? { found: false, processingState: "" }
+      : { found: true, processingState: "VALID" };
+  });
+  assert.equal(status.processingState, "VALID");
+  assert.equal(calls, 3);
 });
 
 test("the ticket tells the next agent where to look and what to re-run", () => {
