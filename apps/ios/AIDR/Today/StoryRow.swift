@@ -31,7 +31,7 @@ struct StoryRow: View {
   private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
   private var origin: String { "\(place)-\(story.id)" }
-  private var showsThumb: Bool { prefs.thumbnails && !newspaper && thumbURL != nil }
+  private var showsThumb: Bool { prefs.thumbnails && thumbURL != nil }
 
   var body: some View {
     Button {
@@ -41,7 +41,7 @@ struct StoryRow: View {
       Group {
         if isLead && newspaper { lead } else { row }
       }
-      .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable))
+      .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
       .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
@@ -55,7 +55,6 @@ struct StoryRow: View {
     HStack(alignment: .top, spacing: Spacing.md) {
       text(titleSize: newspaper ? 18 : 16, lines: prefs.layout == .compact ? 3 : 4)
         .zoomSourceUnless(showsThumb, origin)
-      // The web's newspaper layout drops row thumbnails.
       if showsThumb {
         StoryPicture(url: thumbURL, boxAspect: 1, topic: topic, glyph: glyph, maxPixel: 288)
           .frame(width: 76)
