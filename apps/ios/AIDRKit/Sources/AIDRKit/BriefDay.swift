@@ -144,17 +144,6 @@ public struct BriefFlow: Equatable, Sendable {
     return segments.first { $0.pages.contains { $0.id == pageId } }?.date
   }
 
-  /// The story that colors the backdrop of a page's day: the first with a
-  /// picture, else the first. The closing page belongs to the last day.
-  public func lead(of pageId: String) -> BriefStory? {
-    let segment =
-      pageId == "tail" ? segments.last : segments.first { $0.pages.contains { $0.id == pageId } }
-    let stories: [BriefStory] = (segment?.pages ?? []).compactMap {
-      if case .story(let story) = $0 { story } else { nil }
-    }
-    return stories.first { $0.imageURL != nil } ?? stories.first
-  }
-
   /// Where a page sits inside its own day, for the progress bar. The closing
   /// page has none.
   public func progress(of pageId: String) -> (position: Int, total: Int)? {

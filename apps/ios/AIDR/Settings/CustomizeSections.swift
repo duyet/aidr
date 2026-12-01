@@ -25,6 +25,7 @@ struct CustomizeSections: View {
             .font(.inter(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(Palette.mutedForeground)
         }
+        .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("settings-more")

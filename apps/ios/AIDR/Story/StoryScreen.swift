@@ -13,6 +13,7 @@ struct StoryScreen: View {
   @State private var shownID: String
   @State private var store: StoryStore
   @State private var drag: CGFloat = 0
+  @State private var pageWidth: CGFloat = 400
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
 
@@ -26,6 +27,7 @@ struct StoryScreen: View {
   var body: some View {
     content
       .offset(x: drag)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
       .simultaneousGesture(storySwipe)
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
@@ -44,10 +46,6 @@ struct StoryScreen: View {
       }
       .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
-      .onChange(of: shownID) { _, new in
-        store = StoryStore(id: new)
-        Task { await store.load() }
-      }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.refresh() } }
       }
@@ -80,14 +78,36 @@ struct StoryScreen: View {
       }
   }
 
+  /// A page turn: the story leaves in the swipe's direction while the next
+  /// one loads from the disk cache, then the next slides in from the other
+  /// side. With motion off it swaps in place.
   private func turn(_ step: Int) {
     guard let next = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) else {
       withAnimation(.snappy) { drag = 0 }
       return
     }
-    withAnimation(.snappy(duration: 0.28)) {
-      drag = 0
+    let incoming = StoryStore(id: next)
+    Task { await incoming.load() }
+    let swap = {
       shownID = next
+      store = incoming
+    }
+    guard Motion.enabled else {
+      drag = 0
+      swap()
+      return
+    }
+    let out = -CGFloat(step) * pageWidth
+    withAnimation(.easeIn(duration: 0.16)) {
+      drag = out
+    } completion: {
+      var jump = Transaction()
+      jump.disablesAnimations = true
+      withTransaction(jump) {
+        swap()
+        drag = -out
+      }
+      withAnimation(.snappy(duration: 0.3)) { drag = 0 }
     }
   }
 
@@ -153,6 +173,10 @@ private struct StoryContent: View {
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
   private var topic: TopicColor { Topic.color(forCategory: item.category) }
 
+  private var hasHero: Bool {
+    if case .absent = hero { false } else { true }
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -160,6 +184,11 @@ private struct StoryContent: View {
         column
       }
     }
+    // The picture runs up under the status bar and the navigation bar, so a
+    // story opens full bleed. With no picture the headline stays below them.
+    .ignoresSafeArea(.container, edges: hasHero ? Edge.Set.top : [])
+    .toolbarBackgroundVisibility(hasHero ? .hidden : .automatic, for: .navigationBar)
+    .aidrHeroUnderBar(hasHero)
     // Only a pull past the top is tracked: the hero stretches, and scrolling down costs nothing.
     .onScrollGeometryChange(
       for: CGFloat.self, of: { min(0, $0.contentOffset.y + $0.contentInsets.top) }
@@ -192,7 +221,7 @@ private struct StoryContent: View {
     } else {
       let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
       StoryHero(
-        state: hero, topic: topic, glyph: TopicGlyph.symbol(forCategory: item.category),
+        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
         caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll)
     }
   }
@@ -226,6 +255,7 @@ private struct StoryContent: View {
       StorySummary(item: item, isComplete: isComplete, lang: lang)
       sourcesBlock
       if !item.tags.isEmpty { StoryTags(tags: item.tags) }
+      StoryReadNext(currentID: item.id, lang: lang)
     }
     .padding(.horizontal, Spacing.xl - 4)
     .padding(.top, Spacing.sm)
@@ -255,5 +285,67 @@ private struct StoryContent: View {
       dateLine: StoryDetail.dateLine(item, lang: lang) ?? "",
       headline: headline?.text ?? item.title, tags: item.tags,
       summary: StoryDetail.summaryText(item, lang: lang), image: image)
+  }
+}
+
+/// The next stories in the list that opened this one, from the cached feed,
+/// as flat rows with a thumbnail when the story has one. Read once per story,
+/// not on every redraw.
+private struct StoryReadNext: View {
+  let currentID: String
+  let lang: Lang
+
+  @Environment(AppState.self) private var appState
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+  @State private var stories: [TodayStory] = []
+  @State private var learned: [String] = []
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if !stories.isEmpty {
+        Text(lang == .vi ? "ĐỌC TIẾP" : "READ NEXT")
+          .font(.mono(11, weight: .semibold))
+          .tracking(1.1)
+          .foregroundStyle(Palette.mutedForeground)
+          .padding(.top, Spacing.xl)
+          .padding(.bottom, Spacing.xs)
+          .accessibilityAddTraits(.isHeader)
+        ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
+          StoryRow(
+            story: story, learned: learned, lang: lang, identifier: "read-next-\(index + 1)",
+            place: "read-next",
+            neighbors: appState.storyIDs.contains(story.id) ? appState.storyIDs : stories.map(\.id)
+          )
+          // The rows bring their own gutter; the column already has one.
+          .padding(.horizontal, -Spacing.lg)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("story-read-next")
+    // A plain push: the zoom origin belongs to the row that opened this story.
+    .environment(\.storyOpener, nil)
+    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { load() }
+  }
+
+  private func load() {
+    guard let feed = ContentClient.live.cachedFeed()?.value else {
+      stories = []
+      return
+    }
+    let ordered = feed.days.flatMap {
+      TodayStories.visible($0.items, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    }
+    let byID = Dictionary(ordered.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let ids = appState.storyIDs
+    let after = ids.firstIndex(of: currentID).map { Array(ids[($0 + 1)...].prefix(3)) } ?? []
+    var picked = after.compactMap { byID[$0] }
+    if picked.count < 3 {
+      let taken = Set(picked.map(\.id) + [currentID])
+      picked += ordered.filter { !taken.contains($0.id) }.prefix(3 - picked.count)
+    }
+    stories = picked
+    learned = feed.learnedKeywords
   }
 }

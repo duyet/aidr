@@ -2,9 +2,10 @@ import AIDRKit
 import SwiftUI
 
 /// One story in the ranked list or in search results: highlighted title,
-/// "• Category · host · 9 giờ", optional summary and thumbnail, on a surface
-/// tinted from its topic. Opens the story, zooming out of the thumbnail. The
-/// lead story of the newspaper layout is a big picture over its headline.
+/// "• Category · host · 9 giờ", optional summary and thumbnail, flat on the
+/// page. Opens the story, zooming out of the thumbnail. The lead story of the
+/// newspaper layout is a big picture over its headline. Outside Today, where
+/// no opener is set, the row is a plain navigation link.
 struct StoryRow: View {
   let story: TodayStory
   let learned: [String]
@@ -36,15 +37,20 @@ struct StoryRow: View {
   private var showsThumb: Bool { prefs.thumbnails && thumbURL != nil }
 
   var body: some View {
-    Button {
-      if !neighbors.isEmpty { appState.storyIDs = neighbors }
-      opener?.open(.story(id: story.id), origin)
-    } label: {
-      Group {
-        if isLead && newspaper { lead } else { row }
+    Group {
+      if let opener {
+        Button {
+          if !neighbors.isEmpty { appState.storyIDs = neighbors }
+          opener.open(.story(id: story.id), origin)
+        } label: {
+          label
+        }
+      } else {
+        NavigationLink(value: Route.story(id: story.id)) { label }
+          .simultaneousGesture(TapGesture().onEnded {
+            if !neighbors.isEmpty { appState.storyIDs = neighbors }
+          })
       }
-      .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
-      .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
     .scrollFade()
@@ -53,19 +59,27 @@ struct StoryRow: View {
     .accessibilityIdentifier(identifier)
   }
 
+  private var label: some View {
+    Group {
+      if isLead && newspaper { lead } else { row }
+    }
+    .modifier(RowChrome(topic: topic, comfortable: prefs.layout == .comfortable, flat: true))
+    .contentShape(Rectangle())
+  }
+
   private var row: some View {
     HStack(alignment: .top, spacing: 12) {
       if let rank {
         Text("\(rank)")
           .font(.mono(15, weight: .semibold))
-          .foregroundStyle(Palette.topic(topic))
+          .foregroundStyle(Palette.mutedForeground)
           .frame(width: 22, alignment: .trailing)
           .padding(.top, 1)
       }
       text(titleSize: 16, lines: 3)
         .zoomSourceUnless(showsThumb, origin)
       if showsThumb {
-        StoryPicture(url: thumbURL, boxAspect: 1, topic: topic, glyph: glyph, maxPixel: 288, radius: 12)
+        StoryPicture(url: thumbURL, boxAspect: 1, glyph: glyph, maxPixel: 288, radius: 12)
           .frame(width: 64)
           .zoomSource(origin)
       }
@@ -76,7 +90,7 @@ struct StoryRow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       if prefs.thumbnails, imageURL != nil {
         StoryPicture(
-          url: imageURL, boxAspect: 16.0 / 9.0, topic: topic, glyph: glyph, maxPixel: 900, radius: 12
+          url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: 12
         )
         .zoomSource(origin)
       }
@@ -108,27 +122,27 @@ struct StoryRow: View {
     }
   }
 
-  /// Names and figures in the title take the reader's highlight color: the
-  /// story's category ink, the accent, or none.
+  /// Names and figures in the title take the same two keyword inks as the
+  /// digest, so the list reads in one voice, not a color per topic.
   private func title(size: CGFloat) -> AttributedString {
-    let ink: Color? =
-      switch prefs.effectiveHighlight {
-      case .topic: Palette.topic(Topic.color(forCategory: story.item.category))
-      case .one: Palette.accent
-      case .none: nil
-      }
+    // With highlights off, keywords keep the regular weight too.
+    let strong: InterFont = prefs.effectiveHighlight == .none ? .regular : .semibold
     func face(_ weight: InterFont) -> Font {
       newspaper ? .headline(size, weight, relativeTo: .headline) : .inter(size, weight)
     }
     var out = AttributedString()
     for segment in Highlight.keywords(story.title, tags: story.item.tags, learned: learned) {
       var piece = AttributedString(segment.text)
-      if segment.kind == nil || ink == nil {
+      switch segment.kind {
+      case .num:
+        piece.swiftUI.font = face(strong)
+        piece.swiftUI.foregroundColor = Palette.keywordNumber
+      case .entity:
+        piece.swiftUI.font = face(strong)
+        piece.swiftUI.foregroundColor = Palette.keywordEntity
+      case nil:
         piece.swiftUI.font = face(.regular)
         piece.swiftUI.foregroundColor = Palette.foreground
-      } else {
-        piece.swiftUI.font = face(.semibold)
-        piece.swiftUI.foregroundColor = ink
       }
       out += piece
     }
@@ -144,14 +158,7 @@ struct StoryRow: View {
         .font(.inter(12.5, relativeTo: .caption))
         .foregroundStyle(Palette.mutedForeground)
         .lineLimit(1)
-      if let mark {
-        Text(mark == .fresh ? (lang == .vi ? "Mới" : "New") : (lang == .vi ? "Lên" : "Up"))
-          .font(.mono(10, weight: .semibold))
-          .foregroundStyle(Palette.accent)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 1)
-          .background(Palette.accent.opacity(0.15), in: Capsule())
-      }
+      if let mark { RankMarkText(mark: mark, lang: lang) }
     }
   }
 
@@ -163,6 +170,36 @@ struct StoryRow: View {
       parts.append(TodayFormat.ago(date, now: .now, lang: lang, short: true))
     }
     return parts.joined(separator: " · ")
+  }
+}
+
+/// "New" or "↑3" at the end of a row's meta line, in the accent, with no
+/// fill behind it. It stays whole when the meta line truncates.
+struct RankMarkText: View {
+  let mark: RankMark
+  let lang: Lang
+
+  var body: some View {
+    Text(text)
+      .font(.inter(12, .semibold, relativeTo: .caption))
+      .foregroundStyle(Palette.accent)
+      .fixedSize()
+      .layoutPriority(1)
+      .accessibilityLabel(label)
+  }
+
+  private var text: String {
+    switch mark {
+    case .fresh: lang == .vi ? "Mới" : "New"
+    case .up(let places): "↑\(places)"
+    }
+  }
+
+  private var label: String {
+    switch mark {
+    case .fresh: lang == .vi ? "Tin mới" : "New story"
+    case .up(let places): lang == .vi ? "Lên \(places) hạng" : "Up \(places) places"
+    }
   }
 }
 

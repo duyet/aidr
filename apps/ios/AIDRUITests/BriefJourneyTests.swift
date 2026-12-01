@@ -264,7 +264,7 @@ final class BriefJourneyTests: XCTestCase {
   /// The end page names the days read: the two seeded days plus today.
   @MainActor
   private func assertEnd(_ app: XCUIApplication) {
-    XCTAssertTrue(swipe(to: "end", in: app), "end page missing")
+    if !swipe(to: "end", in: app) { failWithScreen(app, "brief-end", "end page missing") }
     let days = element(app, "brief-read-days")
     XCTAssertTrue(days.waitForExistence(timeout: 5))
     XCTAssertTrue(days.label.contains("3"), "expected 3 days read, got: \(days.label)")

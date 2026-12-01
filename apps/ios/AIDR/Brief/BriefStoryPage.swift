@@ -8,7 +8,7 @@ enum BriefInk {
   static let text = Color.white
 }
 
-/// One digest bullet over its story image, or over a topic-colored gradient.
+/// One digest bullet on dark paper, under its story image when it has one.
 struct BriefStoryPage: View {
   let story: BriefStory
   let learned: [String]
@@ -39,7 +39,6 @@ struct BriefStoryPage: View {
       Text(attributed)
         .lineSpacing(4)
         .minimumScaleFactor(0.6)
-        .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
       if let id = story.row.itemId {
@@ -63,7 +62,7 @@ struct BriefStoryPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background { BriefBackdrop(url: story.backdropURL(base: ThumbSource.base), tint: story.row.topicColor) }
+    .background { Color(hex: "#161513").ignoresSafeArea() }
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
@@ -148,53 +147,5 @@ struct BriefImageCard: View {
     }
     .frame(maxWidth: .infinity, maxHeight: 240)
     .accessibilityHidden(true)
-  }
-}
-
-/// A 48 pixel copy of the story image scaled up under a dark wash (no letter
-/// stays legible), or a soft mesh in the topic's color when there is no image.
-/// The E-ink and Newspaper looks have flat dark paper instead of the mesh.
-struct BriefBackdrop: View {
-  let url: URL?
-  let tint: TopicColor?
-
-  var body: some View {
-    GeometryReader { geo in
-      ZStack(alignment: .top) {
-        mesh
-        if let url {
-          BriefImage(urls: [url], maxPixel: ImagePipeline.backdrop) { image in
-            image.resizable().interpolation(.high).scaledToFill()
-              .frame(width: geo.size.width, height: geo.size.height)
-              .clipped()
-              .opacity(0.6)
-          } placeholder: {
-            Color.clear
-          }
-        }
-        LinearGradient(
-          stops: [
-            .init(color: .black.opacity(0.35), location: 0),
-            .init(color: .black.opacity(0.3), location: 0.4),
-            .init(color: .black.opacity(0.88), location: 1),
-          ], startPoint: .top, endPoint: .bottom)
-      }
-      .frame(width: geo.size.width, height: geo.size.height)
-    }
-    .ignoresSafeArea()
-    .accessibilityHidden(true)
-  }
-
-  /// Also the placeholder while an image loads or when it fails.
-  private var mesh: some View {
-    ZStack {
-      Color(hex: "#161513")
-      if ReaderStyle.current.cardSurfaces {
-        BriefMesh(
-          colors: BriefSwatch.cells(sample: nil, tint: tint).map {
-            Color(red: $0.r, green: $0.g, blue: $0.b).opacity(0.5)
-          })
-      }
-    }
   }
 }
