@@ -93,8 +93,35 @@ public struct APIClient: Sendable {
     return request
   }
 
+  /// Waits before each retry of a transient failure: one flaky request on a
+  /// bad connection should not leave a screen empty.
+  static let retryDelays: [Duration] = [.milliseconds(400), .milliseconds(1200)]
+
+  /// `session.data` that retries a dropped or timed-out connection and a 5xx
+  /// answer, then gives up with the last error or response. Any other status
+  /// (404 included) is an answer and returns at once.
+  func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    for delay in Self.retryDelays {
+      do {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (500..<600).contains(http.statusCode) else {
+          return (data, response)
+        }
+      } catch let error as URLError where Self.isTransient(error) {}
+      try await Task.sleep(for: delay)
+    }
+    return try await session.data(for: request)
+  }
+
+  static func isTransient(_ error: URLError) -> Bool {
+    switch error.code {
+    case .timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost: true
+    default: false
+    }
+  }
+
   func get(_ path: String, query: [URLQueryItem] = []) async throws -> Data {
-    let (data, response) = try await session.data(for: urlRequest(path, query: query))
+    let (data, response) = try await send(urlRequest(path, query: query))
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
     guard (200..<300).contains(status) else { throw APIError.http(status: status) }
     return data

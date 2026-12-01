@@ -65,7 +65,7 @@ public struct ContentClient: Sendable {
     let existing = cache.read(key)
     var request = Self.request(api, key)
     if let etag = existing?.meta.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
-    let (body, response) = try await api.session.data(for: request)
+    let (body, response) = try await api.send(request)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     let now = Date()
