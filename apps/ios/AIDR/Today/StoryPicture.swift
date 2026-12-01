@@ -10,13 +10,11 @@ enum ThumbSource {
 /// soft shadow. A picture whose shape differs from the box is never cropped:
 /// it sits whole over a blurred, darkened copy of itself, so a link card keeps
 /// its text. A square-ish picture fills the box. While it loads, when it
-/// fails, and when it is blank, a soft topic gradient with the topic glyph
-/// stands in.
+/// fails, and when it is blank, a gray tile with the topic glyph stands in.
 struct StoryPicture: View {
   let url: URL?
   /// Width over height of the box.
   let boxAspect: CGFloat
-  var topic: TopicColor?
   var glyph = TopicGlyph.fallback
   var maxPixel = 420
   var radius: CGFloat = 10
@@ -33,7 +31,7 @@ struct StoryPicture: View {
           if let picture, !picture.isBlank {
             PictureLayers(picture: picture, boxAspect: boxAspect)
           } else {
-            TopicPlaceholder(topic: topic, glyph: glyph)
+            TopicPlaceholder(glyph: glyph)
           }
         }
         .readerImageFilter()
@@ -65,7 +63,9 @@ struct StoryPicture: View {
   }
 }
 
-/// The picture whole over a blurred copy, or filling the box when the shapes agree.
+/// The picture whole over a blurred copy, or filling the box when the shapes
+/// agree. Both fill layers are clipped to the box, so a tall picture never
+/// spills over what sits below it.
 struct PictureLayers: View {
   let picture: PipelineImage
   let boxAspect: CGFloat
@@ -76,32 +76,31 @@ struct PictureLayers: View {
     if abs(log(picture.aspect / boxAspect)) > log(1.35) {
       ZStack {
         Color.black
-        image.scaledToFill().scaleEffect(1.15).blur(radius: blur)
+        Color.clear
+          .overlay { image.scaledToFill().scaleEffect(1.15).blur(radius: blur) }
+          .clipped()
         Color.black.opacity(0.34)
         image.scaledToFit()
       }
     } else {
-      image.scaledToFill()
+      Color.clear
+        .overlay { image.scaledToFill() }
+        .clipped()
     }
   }
 }
 
-/// A soft topic-colored gradient with the topic glyph.
+/// A gray tile with the topic glyph.
 struct TopicPlaceholder: View {
-  let topic: TopicColor?
   let glyph: String
   var glyphSize: CGFloat = 22
 
   var body: some View {
-    let color = (topic ?? Topic.neutral).color
     ZStack {
       Palette.muted
-      LinearGradient(
-        colors: [color.opacity(0.30), color.opacity(0.08)], startPoint: .topLeading,
-        endPoint: .bottomTrailing)
       Image(systemName: glyph)
         .font(.system(size: glyphSize, weight: .medium))
-        .foregroundStyle(color.opacity(0.85))
+        .foregroundStyle(Palette.mutedForeground)
     }
   }
 }

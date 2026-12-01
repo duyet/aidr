@@ -164,7 +164,7 @@ private struct TodayPage: View {
       appState.storyIDs = ids
     }
     .onChange(of: today.stories.map(\.id), initial: true) { _, ids in
-      marks = RankBoard.marks(date: today.date ?? "", ids: ids)
+      marks = RankBoard.marks(list: "ranked-\(lang.rawValue)", date: today.date ?? "", ids: ids)
     }
   }
 }

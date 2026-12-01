@@ -192,7 +192,7 @@ private struct StoryContent: View {
     } else {
       let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
       StoryHero(
-        state: hero, topic: topic, glyph: TopicGlyph.symbol(forCategory: item.category),
+        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
         caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll)
     }
   }
@@ -226,6 +226,7 @@ private struct StoryContent: View {
       StorySummary(item: item, isComplete: isComplete, lang: lang)
       sourcesBlock
       if !item.tags.isEmpty { StoryTags(tags: item.tags) }
+      StoryReadNext(currentID: item.id, lang: lang)
     }
     .padding(.horizontal, Spacing.xl - 4)
     .padding(.top, Spacing.sm)
@@ -255,5 +256,61 @@ private struct StoryContent: View {
       dateLine: StoryDetail.dateLine(item, lang: lang) ?? "",
       headline: headline?.text ?? item.title, tags: item.tags,
       summary: StoryDetail.summaryText(item, lang: lang), image: image)
+  }
+}
+
+/// The next stories in the list that opened this one, from the cached feed,
+/// as flat rows with a thumbnail when the story has one. Read once per story,
+/// not on every redraw.
+private struct StoryReadNext: View {
+  let currentID: String
+  let lang: Lang
+
+  @Environment(AppState.self) private var appState
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+  @State private var stories: [TodayStory] = []
+  @State private var learned: [String] = []
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if !stories.isEmpty {
+        Text(lang == .vi ? "ĐỌC TIẾP" : "READ NEXT")
+          .font(.mono(11, weight: .semibold))
+          .tracking(1.1)
+          .foregroundStyle(Palette.mutedForeground)
+          .padding(.top, Spacing.xl)
+          .padding(.bottom, Spacing.xs)
+          .accessibilityAddTraits(.isHeader)
+        ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
+          StoryRow(
+            story: story, learned: learned, lang: lang, identifier: "read-next-\(index + 1)",
+            place: "read-next", neighbors: appState.storyIDs
+          )
+          // The rows bring their own gutter; the column already has one.
+          .padding(.horizontal, -Spacing.lg)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("story-read-next")
+    .task(id: currentID) { load() }
+  }
+
+  private func load() {
+    guard let feed = ContentClient.live.cachedFeed()?.value else { return }
+    let ordered = feed.days.flatMap {
+      TodayStories.visible($0.items, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    }
+    let byID = Dictionary(ordered.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let ids = appState.storyIDs
+    let after = ids.firstIndex(of: currentID).map { Array(ids[($0 + 1)...].prefix(3)) } ?? []
+    var picked = after.compactMap { byID[$0] }
+    if picked.count < 3 {
+      let taken = Set(picked.map(\.id) + [currentID])
+      picked += ordered.filter { !taken.contains($0.id) }.prefix(3 - picked.count)
+    }
+    stories = picked
+    learned = feed.learnedKeywords
   }
 }

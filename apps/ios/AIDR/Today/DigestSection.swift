@@ -12,9 +12,11 @@ struct DigestSection: View {
   let tag: String?
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
+  @State private var marks: [String: RankMark] = [:]
 
   var body: some View {
     let prefs = prefsStore.prefs
+    let order = TodayDigest.rows(feed, lang: lang, category: nil).compactMap(\.itemId)
     // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
     let all = TodayDigest.rows(feed, lang: lang, category: category, tag: tag)
@@ -30,7 +32,7 @@ struct DigestSection: View {
         ForEach(rows) { row in
           DigestLink(
             row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date,
-            thumb: thumbs[row.rank])
+            thumb: thumbs[row.rank], mark: row.itemId.flatMap { marks[$0] }, lang: lang)
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
         }
         if all.count > limit {
@@ -51,6 +53,9 @@ struct DigestSection: View {
       }
     }
     .animation(Motion.spring, value: rows.map(\.rank))
+    .onChange(of: order, initial: true) { _, ids in
+      marks = RankBoard.marks(list: "digest-\(lang.rawValue)", date: feed.tldr?.date ?? "", ids: ids)
+    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("today-digest")
   }
@@ -129,6 +134,8 @@ private struct DigestLink: View {
   let day: String?
   /// The row's /api/thumb picture, if its story has one.
   let thumb: URL?
+  let mark: RankMark?
+  let lang: Lang
 
   @Environment(\.storyOpener) private var opener
 
@@ -142,7 +149,7 @@ private struct DigestLink: View {
       case nil: break
       }
     } label: {
-      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, zoomID: origin)
+      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, zoomID: origin, mark: mark, lang: lang)
         .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
@@ -159,21 +166,26 @@ struct DigestRowView: View {
   let view: ReaderDigestView
   var thumb: URL?
   var zoomID = ""
+  var mark: RankMark?
+  var lang: Lang = .en
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
       Text(String(format: "%02d", row.rank))
         .font(.mono(12, weight: .medium))
         .foregroundStyle(Palette.mutedForeground)
-        .padding(.top, 2)
-      Text(attributed)
-        .lineSpacing(2)
-        .lineLimit(view == .rows2 ? 2 : 3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .zoomSourceUnless(thumb != nil, zoomID)
+        .padding(.top, 3)
+      VStack(alignment: .leading, spacing: 6) {
+        Text(attributed)
+          .lineSpacing(2)
+          .lineLimit(view == .rows2 ? 2 : 3)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if row.topic != nil || mark != nil { meta }
+      }
+      .zoomSourceUnless(thumb != nil, zoomID)
       if thumb != nil {
         StoryPicture(
-          url: thumb, boxAspect: 1, topic: row.topicColor,
+          url: thumb, boxAspect: 1,
           glyph: TopicGlyph.symbol(forCategory: row.topic), maxPixel: 288, radius: 14
         )
         .frame(width: 64)
@@ -183,19 +195,24 @@ struct DigestRowView: View {
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
+  /// "• Anthropic  New", the same line a ranked row ends with.
+  private var meta: some View {
+    HStack(spacing: 6) {
+      if let topic = row.topic {
+        Circle()
+          .fill(row.topicColor.map(Palette.topic) ?? Palette.mutedForeground)
+          .frame(width: 6, height: 6)
+        Text(topic)
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+          .lineLimit(1)
+      }
+      if let mark { RankMarkText(mark: mark, lang: lang) }
+    }
+  }
+
   private var attributed: AttributedString {
     var out = AttributedString()
-    if let topic = row.topic {
-      var dot = AttributedString("● ")
-      dot.swiftUI.font = .system(size: 8)
-      dot.swiftUI.foregroundColor = row.topicColor.map(Palette.topic) ?? Palette.mutedForeground
-      dot.swiftUI.baselineOffset = 1.5
-      var label = AttributedString(topic.uppercased() + "  ")
-      label.swiftUI.font = .mono(11, weight: .medium)
-      label.swiftUI.foregroundColor = Palette.mutedForeground
-      label.swiftUI.kern = 0.8
-      out += dot + label
-    }
     for segment in Highlight.keywords(row.text, tags: row.tags, learned: learned) {
       var piece = AttributedString(segment.text)
       switch segment.kind {

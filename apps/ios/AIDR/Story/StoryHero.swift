@@ -24,7 +24,6 @@ final class StoryScroll {
 /// page and holds the caption. Pulling down stretches it.
 struct StoryHero: View {
   let state: HeroState
-  let topic: TopicColor
   let glyph: String
   let caption: String?
   let scroll: StoryScroll
@@ -55,7 +54,7 @@ struct StoryHero: View {
     if let picture {
       PictureLayers(picture: picture, boxAspect: aspect, blur: 28)
     } else {
-      TopicPlaceholder(topic: topic, glyph: glyph, glyphSize: 44)
+      TopicPlaceholder(glyph: glyph, glyphSize: 44)
     }
   }
 

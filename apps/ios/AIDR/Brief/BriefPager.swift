@@ -67,7 +67,7 @@ struct BriefPager: View {
     let insets = BriefInsets.pages
     let list = pages
     ZStack(alignment: .top) {
-      blend
+      Palette.background.ignoresSafeArea()
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
           ForEach(list) { item in
@@ -119,24 +119,6 @@ struct BriefPager: View {
     if settled != id { settled = id }
   }
 
-  /// One backdrop for the cover, day, end and closing pages, in the colors of
-  /// the day the reader is on. It stays put while pages scroll over it, and
-  /// fades to the next day's colors slowly. Story and video pages cover it.
-  private var blend: some View {
-    let key = flow.date(of: currentId)
-    let lead = flow.lead(of: currentId)
-    return ZStack {
-      if let key {
-        BriefBlend(lead: lead?.backdropURL(base: ThumbSource.base), tint: lead?.row.topicColor)
-          .id(key)
-          .transition(.opacity)
-      } else {
-        Palette.background.ignoresSafeArea()
-      }
-    }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 1.4), value: key)
-  }
-
   /// A tap on a preview thumbnail: scroll to that story's page. Without an
   /// animation the scroll view reports no phase change, so settle here.
   private func open(_ id: String) {
@@ -165,9 +147,6 @@ struct BriefPager: View {
     guard let index = ids.firstIndex(of: id) else { return }
     for case .story(let story) in pages[(index + 1)...].prefix(2) {
       if let url = story.imageURL {
-        if let backdrop = story.backdropURL(base: ThumbSource.base) {
-          ImagePipeline.shared.prefetch(backdrop, maxPixel: ImagePipeline.backdrop)
-        }
         ImagePipeline.shared.prefetch(url, maxPixel: ImagePipeline.card)
       }
     }
