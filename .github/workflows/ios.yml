@@ -6,6 +6,12 @@ on:
     paths:
       - "apps/ios/**"
       - ".github/workflows/ios.yml"
+      # Notes, store copy and design files never reach the build.
+      - "!apps/ios/**/*.md"
+      - "!apps/ios/AppStore/**"
+      - "!apps/ios/design/**"
+      - "!apps/ios/docs/**"
+      - "!apps/ios/perf/**"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -20,8 +26,9 @@ on:
 concurrency:
   group: ios-${{ github.ref }}
   # Master runs append to the perf history and publish ios-latest, so a newer
-  # push waits for them instead of cancelling them. Branch runs still cancel.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  # push waits for them instead of cancelling them. Only a branch push cancels
+  # its older run: a dispatch (the ios-v* TestFlight release) is never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
 
 permissions:
   contents: write
@@ -32,7 +39,7 @@ jobs:
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     defaults:
@@ -50,38 +57,87 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate project
-        run: xcodegen generate
-
-      - name: Pick simulator
+      # Start the boot now and wait for it later, so it overlaps the XcodeGen
+      # install and the compile instead of adding its own two minutes.
+      - name: Pick and boot simulator
         id: sim
         run: |
           udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$udid" || true
-          # Wait for the boot to finish: an xcodebuild started before it can
-          # fail with "Unable to find a device matching the provided destination".
-          xcrun simctl bootstatus "$udid" -b
 
-      - name: Unit tests
-        id: unit
+      # The UI journey and the perf run only matter when the app can have
+      # changed. A push that touches no app, package, UI test or project file
+      # (scripts, notes, CHANGELOG) runs the unit tests and the archive only.
+      # A dispatch (release, upload) always runs everything.
+      - name: Decide scope
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          ui=true
+          if [ "$EVENT" = push ]; then
+            base="$BEFORE"
+            # A new branch has no previous commit: compare with master.
+            if [ -z "${base//0/}" ]; then base=master; fi
+            if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$GITHUB_SHA" --paginate --jq '.files[].filename') && [ -n "$files" ]; then
+              if echo "$files" | grep -qE '^(apps/ios/(AIDR|AIDRKit|AIDRUITests)/|apps/ios/project\.yml$|\.github/workflows/ios\.yml$)'; then
+                ui=true
+              else
+                ui=false
+              fi
+            fi
+          fi
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
+          echo "UI journey and perf: $ui" >> "$GITHUB_STEP_SUMMARY"
+        working-directory: .
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      # Compile app, unit tests and UI tests once. The three test steps below
+      # reuse it with test-without-building instead of building again.
+      - name: Build for testing
+        id: build
+        timeout-minutes: 25
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild test -project AIDR.xcodeproj -scheme AIDR \
+          # Xcode can fail with "Unable to find a device matching the provided
+          # destination" when it starts before the simulator has booted.
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild build-for-testing -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd -quiet 2>&1 | tee build/build.log
+
+      - name: Unit tests
+        id: unit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd \
             -only-testing:AIDRKitTests \
             -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/unit.log
 
       - name: UI tests (screenshot journey)
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' }}
+        timeout-minutes: 50
         run: |
           set -o pipefail
-          xcodebuild test -project AIDR.xcodeproj -scheme AIDR \
+          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
 
@@ -91,11 +147,13 @@ jobs:
         id: perf
         continue-on-error: true
         timeout-minutes: 25
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        # The history is master only, so a branch push skips the ten minutes.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
         run: |
           set -o pipefail
-          xcodebuild test -project AIDR.xcodeproj -scheme AIDR \
+          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd \
             -only-testing:AIDRUITests/PerformanceTests \
             -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/perf.log
 
@@ -120,6 +178,7 @@ jobs:
       - name: Archive unsigned IPA
         id: archive
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        timeout-minutes: 25
         run: |
           set -o pipefail
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
@@ -157,7 +216,7 @@ jobs:
       # which does not trigger this workflow.
       - name: Append to the ios-metrics history
         continue-on-error: true
-        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && github.ref == 'refs/heads/master' }}
+        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && steps.perf.outcome != 'skipped' && github.ref == 'refs/heads/master' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/perf-history.py append build/perf-metrics/record.json
@@ -210,7 +269,6 @@ jobs:
   # (ITMS-90725). The phone minimum is iOS 18. Release-please dispatches
   # this with release_tag=ios-v0.1.x. upload_only skips the test job.
   testflight:
-    needs: build
     permissions:
       contents: read
       issues: write
