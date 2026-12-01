@@ -115,7 +115,8 @@ public struct APIClient: Sendable {
 
   static func isTransient(_ error: URLError) -> Bool {
     switch error.code {
-    case .timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost: true
+    // Offline is not transient: the screen shows its saved copy at once.
+    case .timedOut, .networkConnectionLost, .cannotConnectToHost: true
     default: false
     }
   }
