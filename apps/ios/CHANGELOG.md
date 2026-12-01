@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7](https://github.com/duyet/aidr/compare/ios-v0.1.6...ios-v0.1.7) (2026-12-01)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** retry a transient fetch failure once or twice ([db41a44](https://github.com/duyet/aidr/commit/db41a44e695b57c04f367a821adc87302dd7dbf7))
+* **ios:** show the offline state at once instead of retrying ([c56ef1b](https://github.com/duyet/aidr/commit/c56ef1b825ca9698712c89c59a90cbcd61ebd9ce))
+
 ## [0.1.6](https://github.com/duyet/aidr/compare/ios-v0.1.5...ios-v0.1.6) (2026-12-01)
 
 
