@@ -211,7 +211,7 @@ final class SettingsJourneyTests: XCTestCase {
     for _ in 0..<12 where !(row.exists && row.isHittable) {
       if up { scroller.swipeUp() } else { scroller.swipeDown() }
     }
-    XCTAssertTrue(row.exists, "\(id) never scrolled into view")
+    if !row.exists { failWithScreen(app, "settings-scroll-\(id)", "\(id) never scrolled into view") }
     Thread.sleep(forTimeInterval: 1)
   }
 

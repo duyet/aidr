@@ -37,7 +37,7 @@ final class ArchiveJourneyTests: XCTestCase {
     // A day from the middle of the grid.
     let days = elements(app, prefix: "calendar-day-")
     let dayCount = days.count
-    XCTAssertGreaterThan(dayCount, 1, "no edition days in the month grid")
+    XCTAssertGreaterThan(dayCount, 0, "no edition days in the month grid")
     days.element(boundBy: dayCount / 2).tap()
     if !waitFor(app, "calendar-open-day", timeout: 10) { failWithTree(app, "calendar-open-day") }
     elements(app, prefix: "calendar-open-day").firstMatch.tap()
@@ -109,15 +109,16 @@ final class ArchiveJourneyTests: XCTestCase {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
   }
 
-  /// The grid is up and at least two edition days have loaded.
+  /// The grid is up and at least one edition day has loaded. A month's first
+  /// days have only one or two editions, so more would never come.
   @MainActor
   private func waitForCalendar(_ app: XCUIApplication) {
     if !waitFor(app, "calendar-grid", timeout: 30) { failWithTree(app, "calendar-grid") }
     let deadline = Date().addingTimeInterval(60)
-    while Date() < deadline && elements(app, prefix: "calendar-day-").count < 2 {
+    while Date() < deadline && elements(app, prefix: "calendar-day-").count < 1 {
       Thread.sleep(forTimeInterval: 1)
     }
-    if elements(app, prefix: "calendar-day-").count <= 1 { failWithTree(app, "calendar") }
+    if elements(app, prefix: "calendar-day-").count < 1 { failWithTree(app, "calendar") }
     // Thumbnails of the agenda rows.
     Thread.sleep(forTimeInterval: 5)
   }
