@@ -130,6 +130,10 @@ jobs:
             -only-testing:AIDRKitTests \
             -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/unit.log
 
+      # Two cloned simulators run the test classes side by side. The journeys
+      # wait on live data and fixed settle times, not on CPU, so the 3-core
+      # runner keeps up with two. Each test launches its own app and keeps its
+      # cache inside its own run, so a clone needs nothing from another.
       - name: UI tests (screenshot journey)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' }}
         timeout-minutes: 50
@@ -138,6 +142,7 @@ jobs:
           xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
+            -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
 
@@ -172,6 +177,10 @@ jobs:
             test -d "build/$r.xcresult" || continue
             xcrun xcresulttool get test-results summary --path "build/$r.xcresult" --compact > "build/summary/$r.json"
             python3 scripts/test-summary.py "build/summary/$r.json" "$r" | tee -a build/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
+            # Per-test seconds: the slowest cases are where the next cut comes from.
+            xcrun xcresulttool get test-results tests --path "build/$r.xcresult" --compact > "build/summary/$r-tests.json" || continue
+            python3 scripts/test-durations.py "build/summary/$r-tests.json" "$r" 60 > "build/summary/$r-durations.md" || true
+            cat "build/summary/$r-durations.md" >> "$GITHUB_STEP_SUMMARY"
           done
           cp build/*.log build/summary/ 2>/dev/null || true
 
