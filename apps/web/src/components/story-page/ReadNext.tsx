@@ -76,7 +76,11 @@ function ReadNextRow({
       <a
         href={storyPath(item, lang)}
         data-kb=""
-        className="grid grid-cols-[minmax(0,1fr)_64px] items-start gap-3 rounded-md py-2.5 transition-colors hover:bg-muted/60"
+        className={
+          thumb
+            ? "grid grid-cols-[minmax(0,1fr)_64px] items-start gap-3 py-2.5"
+            : "block py-2.5"
+        }
       >
         <span className="min-w-0">
           <span className="block text-[13.5px] leading-[1.4] font-medium text-foreground [overflow-wrap:anywhere]">
@@ -117,14 +121,7 @@ function ReadNextRow({
             decoding="async"
             className="aspect-[16/10] w-16 rounded-lg bg-muted object-cover"
           />
-        ) : (
-          <span
-            aria-hidden
-            className="grid aspect-[16/10] w-16 place-items-center rounded-lg bg-muted font-semibold text-muted-foreground"
-          >
-            ;
-          </span>
-        )}
+        ) : null}
       </a>
     </li>
   );
