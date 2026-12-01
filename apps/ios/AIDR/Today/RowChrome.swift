@@ -1,16 +1,17 @@
 import AIDRKit
 import SwiftUI
 
-/// What a Today row sits on. A card: topic wash, hairline border, comfortable
-/// padding. Or, for the newspaper layout and E-ink, a plain ruled row.
+/// What a row sits on. A card is the topic wash. `flat` is a hairline only,
+/// which is the Today list.
 struct RowChrome: ViewModifier {
   let topic: TopicColor?
   var comfortable = false
+  var flat = false
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
 
   func body(content: Content) -> some View {
-    if prefsStore.prefs.cardSurfaces {
+    if prefsStore.prefs.cardSurfaces && !flat {
       content
         .padding(.horizontal, comfortable ? 16 : 12)
         .padding(.vertical, comfortable ? 16 : 9)

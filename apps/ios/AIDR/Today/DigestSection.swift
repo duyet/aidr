@@ -167,20 +167,20 @@ struct DigestRowView: View {
         .foregroundStyle(Palette.mutedForeground)
         .padding(.top, 2)
       Text(attributed)
-        .lineSpacing(1)
+        .lineSpacing(2)
         .lineLimit(view == .rows2 ? 2 : 3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .zoomSourceUnless(view == .image, zoomID)
-      if view == .image {
+        .zoomSourceUnless(thumb != nil, zoomID)
+      if thumb != nil {
         StoryPicture(
           url: thumb, boxAspect: 1, topic: row.topicColor,
-          glyph: TopicGlyph.symbol(forCategory: row.topic), maxPixel: 288
+          glyph: TopicGlyph.symbol(forCategory: row.topic), maxPixel: 288, radius: 14
         )
-        .frame(width: 72)
+        .frame(width: 64)
         .zoomSource(zoomID)
       }
     }
-    .modifier(RowChrome(topic: row.topicColor))
+    .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
   private var attributed: AttributedString {
