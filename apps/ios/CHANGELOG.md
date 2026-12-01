@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.6](https://github.com/duyet/aidr/compare/ios-v0.1.5...ios-v0.1.6) (2026-12-01)
+
+
+### ✨ Features
+
+* **ios:** lay Today out as flat rows with thumbnails ([#1190](https://github.com/duyet/aidr/issues/1190)) ([45ad174](https://github.com/duyet/aidr/commit/45ad174638107bb7faa72fdc97c1004a3a99a440))
+* **ios:** quiet Today and AI;DR pages, mark what moved ([ff2206f](https://github.com/duyet/aidr/commit/ff2206f7ac64cac36811bccb8c8340721e56e4d9))
+* **ios:** turn story pages with a slide and run the picture under the bars ([4554f93](https://github.com/duyet/aidr/commit/4554f93cec3b286612f89df768719170b35a4e04))
+* **today:** match the ranked row and drop the read-next card ([#1191](https://github.com/duyet/aidr/issues/1191)) ([37a3305](https://github.com/duyet/aidr/commit/37a3305eebffb206888029e5d19cf0e9521e9801))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep keywords regular weight with highlights off ([aa4155f](https://github.com/duyet/aidr/commit/aa4155f3334c33e8a52730907a1ddb3e049d5df1))
+* **ios:** keep Today's zoom origin, refresh Read next, key marks by bilingual ([19907df](https://github.com/duyet/aidr/commit/19907df4fceb3a9eca3a168257569e8e1e1b1ea6))
+* **ios:** make the Settings More row tappable at its centre and fit the calendar test to a new month ([18d46f3](https://github.com/duyet/aidr/commit/18d46f303f5c64a245f79c9c21badf4f7dd1d1b8))
+* **ios:** show digest topics as a small caps label ([014ad82](https://github.com/duyet/aidr/commit/014ad8296cd6a726c00cee16cbc49f49e0f23d7d))
+* **ios:** wait for App Store Connect to list the new build ([#1188](https://github.com/duyet/aidr/issues/1188)) ([8741b46](https://github.com/duyet/aidr/commit/8741b46959e878251723ed6f849afde26b5efc4d))
+
 ## [0.1.5](https://github.com/duyet/aidr/compare/ios-v0.1.4...ios-v0.1.5) (2026-11-30)
 
 
