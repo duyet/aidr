@@ -94,11 +94,16 @@ function renderPanel({
   return { prefs: () => saved, onLangChange };
 }
 
-async function openPanel(trigger = "Reader preferences") {
+/** Opens Aa, then More, where most settings live, as a reader does. */
+async function openPanel(trigger = "Reader preferences", { more = true } = {}) {
   const button = screen.getByRole("button", { name: trigger });
   button.focus();
   fireEvent.click(button);
   await settle();
+  if (more) {
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await settle();
+  }
   return button;
 }
 
@@ -145,7 +150,7 @@ describe("PrefsPanel trigger and drawer", () => {
 
   it("names the trigger and the drawer in Vietnamese", async () => {
     renderPanel({ lang: "vi" });
-    await openPanel("Tuỳ chỉnh hiển thị");
+    await openPanel("Tuỳ chỉnh hiển thị", { more: false });
     expect(
       screen.getByRole("dialog", { name: "Tuỳ chỉnh giao diện" })
     ).toBeTruthy();
@@ -166,6 +171,21 @@ describe("PrefsPanel trigger and drawer", () => {
     renderPanel();
     await openPanel();
     expect(screen.getByRole("dialog").getAttribute("data-side")).toBe("bottom");
+  });
+});
+
+describe("PrefsPanel first view", () => {
+  it("opens on the mode and text size, and More shows the rest", async () => {
+    renderPanel();
+    await openPanel(undefined, { more: false });
+    expect(screen.getByRole("radiogroup", { name: "Mode" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Text size" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await settle();
+    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Less" })).toBeTruthy();
   });
 });
 
@@ -213,22 +233,22 @@ describe("PrefsPanel agent access", () => {
       expect(labels, `${label} is missing from the snapshot`).toContain(label);
     }
 
-    const result = await act(() =>
-      agent.act({
-        steps: [
-          { ref: "Layout", action: "setValue", args: ["newspaper"] },
-          { ref: "Accent", action: "setValue", args: ["violet"] },
-          { ref: "AI;DR columns", action: "setValue", args: ["3"] },
-          { ref: "Days shown", action: "setValue", args: ["7"] },
-          { ref: "Trending", action: "setChecked", args: [false] },
-          {
-            ref: "Load more days on scroll",
-            action: "setChecked",
-            args: [true],
-          },
-        ],
-      })
-    );
+    // Outside React's act(): the agent waits frames for each value to take,
+    // and act() would hold the re-render until the whole call ends.
+    const result = await agent.act({
+      steps: [
+        { ref: "Layout", action: "setValue", args: ["newspaper"] },
+        { ref: "Accent", action: "setValue", args: ["violet"] },
+        { ref: "AI;DR columns", action: "setValue", args: ["3"] },
+        { ref: "Days shown", action: "setValue", args: ["7"] },
+        { ref: "Trending", action: "setChecked", args: [false] },
+        {
+          ref: "Load more days on scroll",
+          action: "setChecked",
+          args: [true],
+        },
+      ],
+    });
     expect(result.ok, result.error?.message).toBe(true);
     expect(prefs()).toMatchObject({
       layout: "newspaper",
