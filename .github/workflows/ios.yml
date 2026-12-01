@@ -130,10 +130,9 @@ jobs:
             -only-testing:AIDRKitTests \
             -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/unit.log
 
-      # Two cloned simulators run the test classes side by side. The journeys
-      # wait on live data and fixed settle times, not on CPU, so the 3-core
-      # runner keeps up with two. Each test launches its own app and keeps its
-      # cache inside its own run, so a clone needs nothing from another.
+      # Parallel clones (-parallel-testing-worker-count 2) were tried on this
+      # runner: the step hit its 50 minute limit with no result bundle (run
+      # 46690606072), against 41 minutes serial. Do not retry without data.
       - name: UI tests (screenshot journey)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' }}
         timeout-minutes: 50
@@ -142,7 +141,6 @@ jobs:
           xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
-            -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
 
