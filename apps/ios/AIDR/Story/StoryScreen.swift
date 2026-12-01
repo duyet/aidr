@@ -284,7 +284,8 @@ private struct StoryReadNext: View {
         ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
           StoryRow(
             story: story, learned: learned, lang: lang, identifier: "read-next-\(index + 1)",
-            place: "read-next", neighbors: appState.storyIDs
+            place: "read-next",
+            neighbors: appState.storyIDs.contains(story.id) ? appState.storyIDs : stories.map(\.id)
           )
           // The rows bring their own gutter; the column already has one.
           .padding(.horizontal, -Spacing.lg)
@@ -294,11 +295,16 @@ private struct StoryReadNext: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    .task(id: currentID) { load() }
+    // A plain push: the zoom origin belongs to the row that opened this story.
+    .environment(\.storyOpener, nil)
+    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { load() }
   }
 
   private func load() {
-    guard let feed = ContentClient.live.cachedFeed()?.value else { return }
+    guard let feed = ContentClient.live.cachedFeed()?.value else {
+      stories = []
+      return
+    }
     let ordered = feed.days.flatMap {
       TodayStories.visible($0.items, lang: lang, bilingual: prefsStore.prefs.bilingual)
     }

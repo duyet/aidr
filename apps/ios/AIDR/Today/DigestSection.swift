@@ -16,14 +16,15 @@ struct DigestSection: View {
 
   var body: some View {
     let prefs = prefsStore.prefs
-    let order = TodayDigest.rows(feed, lang: lang, category: nil).compactMap(\.itemId)
+    let full = TodayDigest.rows(feed, lang: lang, category: nil)
+    let order = full.compactMap(\.itemId)
     // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
     let all = TodayDigest.rows(feed, lang: lang, category: category, tag: tag)
     let rows = Array(all.prefix(limit))
     let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)
     VStack(alignment: .leading, spacing: 0) {
-      if TodayDigest.rows(feed, lang: lang, category: nil).isEmpty {
+      if full.isEmpty {
         Text(lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.")
           .font(.inter(14, relativeTo: .body))
           .foregroundStyle(Palette.mutedForeground)
