@@ -253,6 +253,7 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
     laidOutFor = bounds.size
     minimumZoomScale = 1
     zoomScale = 1
+    isScrollEnabled = false
     imageView.frame = CGRect(origin: .zero, size: fitted())
     contentSize = imageView.frame.size
     maximumZoomScale = zoomLimit()
@@ -284,7 +285,11 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
 
   func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
 
-  func scrollViewDidZoom(_ scrollView: UIScrollView) { center() }
+  func scrollViewDidZoom(_ scrollView: UIScrollView) {
+    center()
+    // Nothing to scroll at zoom 1: the drag belongs to paging and closing.
+    isScrollEnabled = isZoomed
+  }
 
   @objc private func doubleTapped(_ tap: UITapGestureRecognizer) {
     let animated = Motion.enabled
@@ -315,10 +320,6 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
       // Only a mostly downward drag on the fitted picture closes; a sideways one pages.
       let velocity = closePan.velocity(in: self)
       return !isZoomed && velocity.y > abs(velocity.x)
-    }
-    if gestureRecognizer === panGestureRecognizer, !isZoomed {
-      // Nothing to scroll at zoom 1: leave the drag to paging and closing.
-      return false
     }
     return super.gestureRecognizerShouldBegin(gestureRecognizer)
   }

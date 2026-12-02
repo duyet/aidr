@@ -155,8 +155,10 @@ final class StoryJourneyTests: XCTestCase {
     let counter = app.descendants(matching: .any)["story-gallery-counter"]
     if counter.exists {
       XCTAssertTrue(counter.label.hasPrefix("1 / "), "counter starts at 1, got: \(counter.label)")
-      app.swipeLeft()
-      XCTAssertTrue(Driver.poll(timeout: 5) { counter.label.hasPrefix("2 / ") }, "paging moves the counter")
+      app.images["story-gallery-image"].firstMatch.swipeLeft()
+      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
+        return failWithScreen(app, "story-gallery-paging", "paging did not move the counter: \(counter.label)")
+      }
       Thread.sleep(forTimeInterval: 1.5)
       capture(app, "story-gallery-second-en")
       app.swipeRight()
