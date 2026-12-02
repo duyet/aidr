@@ -221,19 +221,26 @@ final class InteractionTests: XCTestCase {
     }
     XCTAssertTrue(slider.exists, "the slider appears when matching is off")
     guard Driver.reveal(app, slider) else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
-    // Drag the thumb to the right end, as a reader does; adjust(toNormalizedSliderPosition:)
-    // is the fallback. The slider's position, not the step's name, decides: the name
-    // sits above the slider and can be scrolled off.
+    // Drag the thumb to the right end, as a reader does. The slider's value is the
+    // step index (0...5), so the last step is "5"; its position property is not reliable.
+    // The title row above names the step: "XXX large".
     let largest = app.staticTexts["XXX large"]
-    func atEnd() -> Bool { slider.exists && slider.normalizedSliderPosition >= 0.99 }
-    for attempt in 0..<4 where !atEnd() {
+    func atEnd() -> Bool { slider.exists && (slider.value as? String) == "5" }
+    func thumbOffset() -> CGVector {
+      let step = Double((slider.value as? String) ?? "") ?? 0
+      return CGVector(dx: 0.03 + 0.94 * step / 5, dy: 0.5)
+    }
+    for attempt in 0..<9 where !atEnd() {
       // A drag can scroll the sheet, so bring the slider back before each try.
       guard Driver.reveal(app, slider) else { break }
-      if attempt == 1 || attempt == 3 {
-        let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: slider.normalizedSliderPosition, dy: 0.5))
-        thumb.press(forDuration: 0.2, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.1, dy: 0.5)))
-      } else {
+      switch attempt % 3 {
+      case 0:
         slider.adjust(toNormalizedSliderPosition: 1.0)
+      case 1:
+        slider.coordinate(withNormalizedOffset: thumbOffset())
+          .press(forDuration: 0.3, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1.2, dy: 0.5)))
+      default:
+        slider.swipeRight()
       }
       Thread.sleep(forTimeInterval: 1.5)
     }

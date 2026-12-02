@@ -157,7 +157,8 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-appearance-cream").isSelected, "Newspaper is cream paper")
     Driver.tap(app, element(app, "settings-accent-violet"))
     XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
-    scroll(app, to: "settings-preset-newspaper", up: false)
+    // The top of the sheet: language, then the style header that says Custom.
+    scroll(app, to: "settings-language", up: false)
     XCTAssertTrue(element(app, "settings-preset-custom").waitForExistence(timeout: 5), "one change after a preset is Custom")
     XCTAssertFalse(element(app, "settings-preset-newspaper").isSelected)
 
