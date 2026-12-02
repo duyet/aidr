@@ -26,6 +26,29 @@ struct RefreshJobTests {
     #expect(content.cachedFeed()?.value == (try Fixtures.feed()), "the screens read what the job stored")
   }
 
+  /// A refresh saves the digest's stories, so they open whole on a plane, not
+  /// only as the feed's short copy, and a second refresh soon after asks for none.
+  @Test func aRefreshSavesTheDigestStoriesForOffline() async throws {
+    let feedBody = try Fixtures.data("feed")
+    let storyBody = try Fixtures.data("story")
+    let server = StubServer { request in
+      Reply(body: request.url?.path().hasPrefix("/api/story/") == true ? storyBody : feedBody)
+    }
+    let content = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    let notifier = NotifyScheduler(center: FakeCenter(), defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let storyRequests = { server.requests.filter { $0.url?.path().hasPrefix("/api/story/") == true } }
+
+    let ids = RefreshJob.digestStoryIDs(try Fixtures.feed(), lang: .en)
+    #expect(!ids.isEmpty, "the fixture's digest names stories")
+    #expect(content.cachedStory(ids[0]) == nil)
+    #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
+    for id in ids { #expect(content.cachedStory(id) != nil, "story \(id) opens offline") }
+    #expect(storyRequests().count == ids.count)
+
+    #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
+    #expect(storyRequests().count == ids.count, "fresh copies are not asked for again")
+  }
+
   @Test func aFailedFetchKeepsTheSavedEdition() async throws {
     let body = try Fixtures.data("feed")
     let up = Flag(true)

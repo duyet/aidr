@@ -3,7 +3,9 @@ import os
 
 /// The refresh the background task and the foreground share: fetch the feed,
 /// keep it for the next launch, reschedule the daily notification, note a new
-/// story, and warm the image cache for the digest.
+/// story, save the digest's stories, and warm the image cache for the digest.
+/// The saved stories open whole with no connection, not only as the feed's
+/// short copy.
 public enum RefreshJob {
   /// BGTaskSchedulerPermittedIdentifiers in project.yml.
   public static let taskID = "oneni.aidr.app.refresh"
@@ -32,6 +34,14 @@ public enum RefreshJob {
     var seen = Set<URL>()
     return ThumbURL.digest(feed, lang: lang, base: base).sorted { $0.key < $1.key }.prefix(limit).map(\.value)
       .filter { seen.insert($0).inserted }
+  }
+
+  /// The digest's stories, in reading order: the first story of each bullet.
+  public static func digestStoryIDs(_ feed: Feed, lang: Lang, limit: Int = RefreshJob.prefetchLimit) -> [String] {
+    var seen = Set<String>()
+    return Digest.bullets(feed.tldr, lang: lang).compactMap(\.itemIds.first)
+      .filter { seen.insert($0).inserted }
+      .prefix(limit).map { $0 }
   }
 
   /// True when the edition is current: fresh in the cache, or fetched now. A
@@ -64,6 +74,7 @@ public enum RefreshJob {
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
     await notifier.noteFreshItems(feed: feed, lang: lang)
+    await saveStories(digestStoryIDs(feed, lang: lang), content: content)
     await prefetch(prefetchURLs(feed, lang: lang, base: content.api.base), session: session)
     return true
   }
@@ -83,6 +94,22 @@ public enum RefreshJob {
   /// A 343 KB feed decodes in a few milliseconds; they are not the main actor's to spend.
   nonisolated static func decodeFeed(_ data: Data) async throws -> Feed {
     try APIClient.decode(Feed.self, from: data)
+  }
+
+  /// Stories go through the content cache, so a copy checked in the last ten
+  /// minutes costs nothing and an older one is revalidated with its ETag. Text
+  /// first: it is what a reader needs offline, and it is small.
+  static func saveStories(_ ids: [String], content: ContentClient) async {
+    var rest = ids[...]
+    while !rest.isEmpty, !Task.isCancelled {
+      let batch = Array(rest.prefix(4))
+      rest = rest.dropFirst(4)
+      await withTaskGroup(of: Void.self) { group in
+        for id in batch {
+          group.addTask { _ = try? await content.load(.story(id)) }
+        }
+      }
+    }
   }
 
   /// Four at a time, stopping when the task is cancelled (a background task has about 30 seconds).
