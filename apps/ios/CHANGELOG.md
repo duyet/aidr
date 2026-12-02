@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/duyet/aidr/compare/ios-v0.1.7...ios-v0.1.8) (2026-12-02)
+
+
+### ✨ Features
+
+* **ios:** inline share line, compact sources, card text sizes ([227e56b](https://github.com/duyet/aidr/commit/227e56b2ca67c1b8f9d6960fa80ec2f7869770dc))
+
 ## [0.1.7](https://github.com/duyet/aidr/compare/ios-v0.1.6...ios-v0.1.7) (2026-12-01)
 
 
