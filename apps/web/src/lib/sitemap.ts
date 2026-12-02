@@ -27,6 +27,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/privacy",
   "/terms",
   "/mcp",
+  "/ios",
   "/contribute",
   "/subscribe",
   "/data",

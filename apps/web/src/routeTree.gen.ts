@@ -19,6 +19,7 @@ import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as DataRouteImport } from './routes/data'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as FeedbackRouteImport } from './routes/feedback'
+import { Route as IosRouteImport } from './routes/ios'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -121,6 +122,11 @@ const ExtensionRoute = ExtensionRouteImport.update({
 const FeedbackRoute = FeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IosRoute = IosRouteImport.update({
+  id: '/ios',
+  path: '/ios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MailRoute = MailRouteImport.update({
@@ -402,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/data': typeof DataRoute
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
+  '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
@@ -467,6 +474,7 @@ export interface FileRoutesByTo {
   '/data': typeof DataRoute
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
+  '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
@@ -533,6 +541,7 @@ export interface FileRoutesById {
   '/data': typeof DataRoute
   '/extension': typeof ExtensionRoute
   '/feedback': typeof FeedbackRoute
+  '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
@@ -600,6 +609,7 @@ export interface FileRouteTypes {
     | '/data'
     | '/extension'
     | '/feedback'
+    | '/ios'
     | '/mail'
     | '/mcp'
     | '/privacy'
@@ -665,6 +675,7 @@ export interface FileRouteTypes {
     | '/data'
     | '/extension'
     | '/feedback'
+    | '/ios'
     | '/mail'
     | '/mcp'
     | '/privacy'
@@ -730,6 +741,7 @@ export interface FileRouteTypes {
     | '/data'
     | '/extension'
     | '/feedback'
+    | '/ios'
     | '/mail'
     | '/mcp'
     | '/privacy'
@@ -796,6 +808,7 @@ export interface RootRouteChildren {
   DataRoute: typeof DataRoute
   ExtensionRoute: typeof ExtensionRoute
   FeedbackRoute: typeof FeedbackRoute
+  IosRoute: typeof IosRoute
   MailRoute: typeof MailRoute
   McpRoute: typeof McpRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -904,6 +917,13 @@ declare module '@tanstack/react-router' {
       path: '/feedback'
       fullPath: '/feedback'
       preLoaderRoute: typeof FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ios': {
+      id: '/ios'
+      path: '/ios'
+      fullPath: '/ios'
+      preLoaderRoute: typeof IosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mail': {
@@ -1354,6 +1374,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataRoute: DataRoute,
   ExtensionRoute: ExtensionRoute,
   FeedbackRoute: FeedbackRoute,
+  IosRoute: IosRoute,
   MailRoute: MailRoute,
   McpRoute: McpRoute,
   PrivacyRoute: PrivacyRoute,

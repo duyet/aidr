@@ -91,6 +91,8 @@ export const NAV_TARGETS = [
   "/privacy",
   "/terms",
   "/sign-in",
+  "/ios",
+  "testflight",
   "extension",
   "telegram",
   "github",
@@ -128,6 +130,8 @@ const LINK_PLACEMENTS = [
   "tab_bar",
   "story_end",
   "home_rail",
+  "ios_page",
+  "story_page",
 ] as const;
 /** Mirrors SUBSCRIBE_SOURCES in worker/subscribe/handlers.ts (test-enforced). */
 export const SUBSCRIBE_SOURCES = ["news", "extension"] as const;

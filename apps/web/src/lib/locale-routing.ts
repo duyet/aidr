@@ -109,6 +109,7 @@ const LOCALIZED_SSR_PATHS = new Set([
   "/mcp",
   "/contribute",
   "/contribute/new",
+  "/ios",
   "/release",
   "/subscribe",
 ]);

@@ -102,6 +102,24 @@ export const CHROME_SHORT_URL = `${SITE_URL}${CHROME_SHORT_PATH}`;
 export const EXTENSION_PATH = "/subscribe";
 export const EXTENSION_URL = `${SITE_URL}${EXTENSION_PATH}`;
 
+/** The iPhone app showcase page. */
+export const IOS_PATH = "/ios";
+export const IOS_URL = `${SITE_URL}${IOS_PATH}`;
+/** Public TestFlight beta. The only install route until the App Store listing is live. */
+export const IOS_TESTFLIGHT_URL = "https://testflight.apple.com/join/PJHB5ReB";
+export const IOS_APP_STORE_ID = "6840882766";
+export const IOS_APP_STORE_URL = `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`;
+/**
+ * Flip to `true` once version 1.0 is live on the App Store. It switches the
+ * install link and its label (`lib/ios-app.ts`) and turns on the
+ * `apple-itunes-app` smart banner on /ios. Never show an App Store badge while
+ * it is `false`: Apple rejects metadata that points at an app that is not out.
+ */
+export const IOS_APP_STORE_LIVE: boolean = false;
+export const IOS_INSTALL_URL = IOS_APP_STORE_LIVE
+  ? IOS_APP_STORE_URL
+  : IOS_TESTFLIGHT_URL;
+
 /**
  * Public syndication paths. These live here, not in the server-only builders,
  * so client components (/subscribe) and the Worker routes cannot drift on the
