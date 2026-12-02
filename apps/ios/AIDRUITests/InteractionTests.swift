@@ -73,11 +73,12 @@ final class InteractionTests: XCTestCase {
     let app = launchToday()
     Driver.row(app, 1).tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
-    // The share control is a Menu in the story's bottom bar; its first item is the system share sheet.
+    // The share control is a Menu on the line above the sources; its first item is the system share sheet.
     let menu = app.buttons.matching(identifier: "story-share-menu").firstMatch
     guard menu.waitForExistence(timeout: 15) else {
-      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story bar")
+      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story page")
     }
+    for _ in 0..<6 where !menu.isHittable { app.swipeUp() }
     menu.tap()
     let share = app.buttons.matching(identifier: "story-share").firstMatch
     guard share.waitForExistence(timeout: 10) else {

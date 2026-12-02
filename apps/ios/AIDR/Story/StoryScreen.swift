@@ -4,7 +4,7 @@ import UIKit
 
 /// The story page, laid out like a magazine page: the picture whole over a
 /// blurred copy of itself, a big tight headline, the AI;DR summary in a
-/// readable measure, sources as cards, tags, and a calm glass action bar.
+/// readable measure, a share line, the sources, and tags.
 /// Loads from the disk cache first, so a revisit works offline.
 struct StoryScreen: View {
   let id: String
@@ -31,19 +31,8 @@ struct StoryScreen: View {
       .simultaneousGesture(storySwipe)
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
-      // The action bar takes the tab bar's place, so a story has one bottom bar.
+      // A story reads full height: no tab bar and no bottom bar.
       .toolbarVisibility(.hidden, for: .tabBar)
-      .toolbar {
-        ToolbarItem(placement: .primaryAction) {
-          Button {
-            appState.showSettings = true
-          } label: {
-            Text("Aa").font(.inter(16, .semibold, relativeTo: .body))
-          }
-          .accessibilityLabel(lang == .vi ? "Cỡ chữ và giao diện" : "Text size and look")
-          .accessibilityIdentifier("story-aa")
-        }
-      }
       .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in
@@ -143,7 +132,6 @@ private struct StoryContent: View {
 
   @State private var hero: HeroState
   @State private var scroll = StoryScroll()
-  @State private var copied = false
   @State private var web: StoryLink?
   @State private var composing = false
 
@@ -171,7 +159,6 @@ private struct StoryContent: View {
   }
 
   private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
-  private var topic: TopicColor { Topic.color(forCategory: item.category) }
 
   private var hasHero: Bool {
     if case .absent = hero { false } else { true }
@@ -196,14 +183,7 @@ private struct StoryContent: View {
       scroll.offset = offset
     }
     .refreshable { await refresh() }
-    // Before the action bar: an identifier on a container replaces its children's.
     .accessibilityIdentifier("story-screen")
-    .safeAreaInset(edge: .bottom) {
-      StoryActionBar(
-        item: item, lang: lang, headline: headline?.text ?? item.title,
-        readSource: { web = StoryLink(url: StoryShare.page(item, lang: lang)) },
-        shareImage: { composing = true }, copied: $copied)
-    }
     .task(id: item.imageUrl) { await loadHero() }
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
@@ -253,6 +233,12 @@ private struct StoryContent: View {
     VStack(alignment: .leading, spacing: 0) {
       StoryHeader(item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang)
       StorySummary(item: item, isComplete: isComplete, lang: lang)
+      StoryActions(
+        item: item, lang: lang, headline: headline?.text ?? item.title,
+        readSource: { web = StoryLink(url: StoryShare.page(item, lang: lang)) },
+        shareImage: { composing = true }
+      )
+      .padding(.bottom, Spacing.md)
       sourcesBlock
       if !item.tags.isEmpty { StoryTags(tags: item.tags) }
       StoryReadNext(currentID: item.id, lang: lang)
@@ -267,7 +253,7 @@ private struct StoryContent: View {
   @ViewBuilder private var sourcesBlock: some View {
     let groups = StoryDetail.sources(item)
     if !groups.main.isEmpty || !groups.more.isEmpty {
-      StorySourcesView(main: groups.main, more: groups.more, topic: topic, lang: lang) {
+      StorySourcesView(main: groups.main, more: groups.more, lang: lang) {
         web = StoryLink(url: $0)
       }
       .padding(.bottom, Spacing.xl)

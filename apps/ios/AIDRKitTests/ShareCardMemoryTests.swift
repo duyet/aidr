@@ -45,6 +45,8 @@ struct ShareCardMemoryTests {
     style.padding = 40
     style.cornerRadius = 4
     style.shadow = 0
+    style.headlineScale = 1.3
+    style.summaryScale = 0.9
     memory.save(style)
     #expect(memory.restore(hasStoryImage: true) == style)
     #expect(memory.restore(hasStoryImage: false) == style, "a photo needs no story image")
@@ -108,6 +110,16 @@ struct ShareCardMemoryTests {
     let style = try JSONDecoder().decode(ShareCardStyle.self, from: json)
     #expect(style.aspect == .story && style.padding == 12)
     #expect(style.background == ShareCardStyle().background && style.shadow == ShareCardStyle().shadow)
+    #expect(style.headlineScale == 1 && style.summaryScale == 1, "a style saved before text sizes keeps the default size")
+  }
+
+  @Test func aTextSizeOutsideItsSliderIsClamped() {
+    var style = ShareCardStyle()
+    style.headlineScale = 9
+    style.summaryScale = 0
+    let out = style.resolved(hasStoryImage: true, hasCustom: false)
+    #expect(out.headlineScale == ShareCardStyle.textScaleRange.upperBound)
+    #expect(out.summaryScale == ShareCardStyle.textScaleRange.lowerBound)
   }
 
   @Test func aBigPhotoIsSavedAtOneThousandSixHundredPixelsAndLeftOutOfBackup() throws {

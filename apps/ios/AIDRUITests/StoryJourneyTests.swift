@@ -34,18 +34,6 @@ final class StoryJourneyTests: XCTestCase {
     try presetPage(preset: "night", language: "vi", locale: "vi_VN", json: TodayJourneyTests.nightPrefs)
   }
 
-  /// "Aa" in the nav bar opens the shared Customize sheet without leaving the story.
-  @MainActor func testAaOpensSettings() throws {
-    let app = launch(language: "en", locale: "en_US")
-    try openFirstStory(app)
-    let aa = app.buttons["story-aa"]
-    XCTAssertTrue(aa.waitForExistence(timeout: 10), "Aa button missing from the story nav bar")
-    Thread.sleep(forTimeInterval: 3)
-    aa.tap()
-    Thread.sleep(forTimeInterval: 2)
-    capture(app, "story-aa-settings-en")
-  }
-
   /// Online open caches the story; a relaunch against an unreachable API still reads it.
   @MainActor func testStoryOpensOffline() throws {
     let online = launch(language: "en", locale: "en_US")
@@ -80,7 +68,7 @@ final class StoryJourneyTests: XCTestCase {
     try openFirstStory(app)
     XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.descendants(matching: .any)["story-meta"].exists)
-    // The glass bar replaces the tab bar on a story page.
+    // The share line sits above the sources.
     XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5), "Share menu")
     // Let the hero image arrive before the screenshot.
     Thread.sleep(forTimeInterval: 5)
@@ -93,7 +81,9 @@ final class StoryJourneyTests: XCTestCase {
     capture(app, "story-sources-\(tag)")
 
     // One Share menu holds the link, the AI;DR text and the image card.
-    app.descendants(matching: .any)["story-share-menu"].tap()
+    let menu = app.descendants(matching: .any)["story-share-menu"]
+    scroll(app, until: menu, swipes: 6, down: true)
+    menu.tap()
     let shareImage = app.descendants(matching: .any)["story-share-image"]
     XCTAssertTrue(shareImage.waitForExistence(timeout: 5), "Share as image in the menu")
     XCTAssertTrue(app.descendants(matching: .any)["story-copy"].exists, "Copy AI;DR in the menu")

@@ -186,6 +186,8 @@ public struct ShareCardStyle: Equatable, Sendable, Codable {
   public static let paddingRange: ClosedRange<Double> = 0...48
   public static let radiusRange: ClosedRange<Double> = 0...36
   public static let shadowRange: ClosedRange<Double> = 0...1
+  /// Text size as a multiple of the aspect's own size.
+  public static let textScaleRange: ClosedRange<Double> = 0.8...1.4
 
   public var aspect: ShareCardAspect = .portrait
   public var background: ShareCardBackground = .gradient(0)
@@ -195,6 +197,10 @@ public struct ShareCardStyle: Equatable, Sendable, Codable {
   public var cornerRadius: Double = 22
   /// 0 is flat, 1 is the deepest shadow.
   public var shadow: Double = 0.4
+  /// The headline's size, as a multiple of the aspect's own.
+  public var headlineScale: Double = 1
+  /// The AI;DR text's size, as a multiple of the default.
+  public var summaryScale: Double = 1
 
   public init() {}
 
@@ -208,6 +214,8 @@ public struct ShareCardStyle: Equatable, Sendable, Codable {
     padding = (try? c.decodeIfPresent(Double.self, forKey: .padding)) ?? d.padding
     cornerRadius = (try? c.decodeIfPresent(Double.self, forKey: .cornerRadius)) ?? d.cornerRadius
     shadow = (try? c.decodeIfPresent(Double.self, forKey: .shadow)) ?? d.shadow
+    headlineScale = (try? c.decodeIfPresent(Double.self, forKey: .headlineScale)) ?? d.headlineScale
+    summaryScale = (try? c.decodeIfPresent(Double.self, forKey: .summaryScale)) ?? d.summaryScale
   }
 
   /// This style as it can be drawn for a story that has (or lacks) an image,
@@ -225,6 +233,8 @@ public struct ShareCardStyle: Equatable, Sendable, Codable {
     out.padding = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
     out.cornerRadius = min(max(cornerRadius, Self.radiusRange.lowerBound), Self.radiusRange.upperBound)
     out.shadow = min(max(shadow, Self.shadowRange.lowerBound), Self.shadowRange.upperBound)
+    out.headlineScale = min(max(headlineScale, Self.textScaleRange.lowerBound), Self.textScaleRange.upperBound)
+    out.summaryScale = min(max(summaryScale, Self.textScaleRange.lowerBound), Self.textScaleRange.upperBound)
     return out
   }
 }

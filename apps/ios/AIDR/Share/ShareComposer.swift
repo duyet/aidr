@@ -144,6 +144,13 @@ struct ShareComposer: View {
         slider(lang == .vi ? "Bo góc" : "Radius", value: $style.cornerRadius, range: ShareCardStyle.radiusRange)
         slider(lang == .vi ? "Bóng" : "Shadow", value: $style.shadow, range: ShareCardStyle.shadowRange)
       }
+
+      HStack(spacing: Spacing.lg) {
+        slider(lang == .vi ? "Cỡ tiêu đề" : "Heading size", value: $style.headlineScale, range: ShareCardStyle.textScaleRange)
+          .accessibilityIdentifier("share-headline-size")
+        slider(lang == .vi ? "Cỡ nội dung" : "Text size", value: $style.summaryScale, range: ShareCardStyle.textScaleRange)
+          .accessibilityIdentifier("share-summary-size")
+      }
     }
     .padding(Spacing.lg)
     .aidrGlass(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
