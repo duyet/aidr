@@ -1,0 +1,124 @@
+import AIDRKit
+import Foundation
+import Testing
+
+/// The App Store fixture (`-AIDR_FIXTURE appstore`, screenshots.md): every
+/// route a screen reads decodes with the app's own decoders, in both
+/// languages, with today's dates, and the listing names no real company,
+/// product or person.
+struct AppStoreFixtureTests {
+  /// 2026-12-02 10:00 in the audience zone.
+  static let now = Date(timeIntervalSince1970: 1_796_180_400)
+
+  static func fixture() throws -> AppStoreFixture {
+    let url = try #require(Bundle.main.url(forResource: "appstore", withExtension: "json"), "appstore.json is not in the app bundle")
+    return try AppStoreFixture(data: Data(contentsOf: url))
+  }
+
+  static func get(_ fixture: AppStoreFixture, _ path: String) throws -> AppStoreFixture.Reply {
+    try fixture.reply(to: #require(URL(string: "https://fixture.invalid/\(path)")), now: now)
+  }
+
+  static func feed(_ fixture: AppStoreFixture) throws -> Feed {
+    try APIClient.decode(Feed.self, from: get(fixture, "api/feed?days=3&lang=en").body)
+  }
+
+  @Test func feedIsTodaysEditionInBothLanguages() throws {
+    let feed = try Self.feed(Self.fixture())
+    let tldr = try #require(feed.tldr)
+    #expect(tldr.date == ArchiveCalendar.today(Self.now))
+    #expect(feed.days.map(\.date) == [tldr.date])
+    let items = feed.days.flatMap(\.items)
+    #expect((10...12).contains(items.count))
+    for item in items {
+      #expect(item.title(in: .en) != nil && item.title(in: .vi) != nil, "\(item.id) needs both titles")
+      #expect(item.summary?.isEmpty == false && item.summaryVi?.isEmpty == false, "\(item.id) needs both summaries")
+      #expect(Topic.isKnownCategory(item.category), "\(item.id) category")
+      #expect(!item.sources.isEmpty)
+      #expect((item.publishedDate ?? .distantPast) < Self.now)
+    }
+    #expect(tldr.bulletsEn.count >= 5 && tldr.bulletsEn.count == tldr.bulletsVi.count)
+    let ids = Set(items.map(\.id))
+    for bullet in tldr.bulletsEn + tldr.bulletsVi {
+      #expect(bullet.itemIds.allSatisfy(ids.contains), "a bullet cites a story the feed lacks")
+    }
+    #expect(Set(feed.categories.map(\.name)).count >= 8, "the topic chips need several categories")
+  }
+
+  @Test func everyStoryOpensByItsShortId() throws {
+    let fixture = try Self.fixture()
+    for item in try Self.feed(fixture).days.flatMap(\.items) {
+      let reply = try Self.get(fixture, "api/story/\(item.id.prefix(8))?lang=en")
+      #expect(reply.status == 200)
+      #expect(try APIClient.decode(Item.self, from: reply.body) == item)
+    }
+  }
+
+  @Test func whatTheFixtureLacksIsNotFound() throws {
+    let fixture = try Self.fixture()
+    for path in ["date/2026-12-01.md?lang=en", "api/public?lang=en", "api/story/00000000", "api/thumb/00000000?u=x", "favicon.ico"] {
+      #expect(try Self.get(fixture, path).status == 404, "\(path)")
+    }
+  }
+
+  /// The calendar shot shows the previous month, so every day of it has an edition.
+  @Test func previousMonthHasAnEditionEveryDay() throws {
+    let fixture = try Self.fixture()
+    let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
+    let reply = try Self.get(fixture, "api/calendar?month=\(month)")
+    let decoded = try JSONDecoder().decode(ArchiveMonth.self, from: reply.body)
+    #expect(decoded.days.map(\.date) == ArchiveCalendar.monthDates(month))
+    #expect(decoded.summaries(lang: .vi).allSatisfy { $0.leadTitle != nil && $0.count > 0 })
+    #expect(Set(decoded.days.map(\.count)).count > 5, "the heat map needs a spread of counts")
+  }
+
+  @Test func weekHasRankedStoriesInBothLanguages() throws {
+    let fixture = try Self.fixture()
+    let week = try #require(ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today(Self.now)))
+    let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Self.get(fixture, "api/week/\(week)").body)
+    #expect(edition.isProvisional)
+    #expect(edition.stories(in: .en).count == 10 && edition.stories(in: .vi).count == 10)
+    #expect(edition.intro(in: .vi) != nil)
+  }
+
+  /// Rows ask through /api/thumb, the story and brief pages by the picture's own URL.
+  @Test func picturesAreDrawnTilesForBothShapes() throws {
+    let fixture = try Self.fixture()
+    for item in try Self.feed(fixture).days.flatMap(\.items) {
+      let direct = try #require(item.imageUrl.flatMap { URL(string: $0) })
+      #expect(direct.host() == "example.org")
+      let thumb = try #require(ThumbURL.url(base: AppStoreFixture.base, itemId: item.id, image: item.imageUrl))
+      for url in [direct, thumb] {
+        let reply = fixture.reply(to: url, now: Self.now)
+        #expect(reply.status == 200 && reply.contentType == "image/png")
+        let picture = try #require(ImagePipeline.decode(reply.body, maxPixel: 288), "\(url) is not an image")
+        #expect(!picture.isBlank, "\(url) would show the gray placeholder")
+      }
+    }
+  }
+
+  /// Guideline 5.2.1: no third-party names in the listing. The highlight
+  /// keyword list is the app's own list of company and product names.
+  @Test func namesNoRealCompanyProductOrPerson() throws {
+    let fixture = try Self.fixture()
+    let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
+    let week = try #require(ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today(Self.now)))
+    let bodies = try ["api/feed", "api/calendar?month=\(month)", "api/week/\(week)"].map { try Self.get(fixture, $0).body }
+    let text = bodies.compactMap { String(data: $0, encoding: .utf8) }.joined(separator: "\n")
+    let extra = [
+      "Hugging", "Samsung", "Tesla", "Baidu", "Tencent", "IBM", "Intel", "AMD", "Qualcomm", "Adobe", "ByteDance",
+      "TikTok", "Reddit", "YouTube", "Twitter", "LinkedIn", "Facebook", "Instagram", "ChatGPT", "Sora", "Midjourney",
+      "Huawei", "Xiaomi", "Cohere", "Databricks",
+    ]
+    for name in Highlight.titleKeywords + extra {
+      let pattern = "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: name))(?![\\p{L}\\p{N}])"
+      #expect(text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) == nil, "names \(name)")
+    }
+    let hosts = try NSRegularExpression(pattern: "https?:\\\\?/\\\\?/([^/\\\\\"?]+)")
+    let found = Set(hosts.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+      Range($0.range(at: 1), in: text).map { String(text[$0]) }
+    })
+    #expect(!found.isEmpty)
+    #expect(found.isSubset(of: ["example.org", "example.com", "example.net", "aidr.today"]), "\(found)")
+  }
+}

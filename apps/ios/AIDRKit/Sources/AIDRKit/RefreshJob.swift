@@ -17,8 +17,10 @@ public enum RefreshJob {
   @MainActor
   public static func readerLang() -> Lang { ReaderPrefsStore.shared.prefs.language.resolve() }
 
-  /// AIDR_API_BASE points the app at another origin, as TodayStore does.
+  /// AIDR_API_BASE points the app at another origin, as TodayStore does. The
+  /// App Store fixture answers on an origin that never resolves.
   public static func defaultClient() -> APIClient {
+    if AppStoreFixture.isRequested { return APIClient(base: AppStoreFixture.base) }
     if let raw = ProcessInfo.processInfo.environment["AIDR_API_BASE"], let base = URL(string: raw) {
       return APIClient(base: base)
     }

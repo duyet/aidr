@@ -1,0 +1,305 @@
+import Foundation
+import UIKit
+import os
+
+/// The App Store screenshot fixture (`-AIDR_FIXTURE appstore`, see
+/// apps/ios/AppStore/screenshots.md). It answers the API from stories written
+/// for the listing, so every screen runs its real code with no network: the
+/// feed, a story, a month, a week, and the pictures, which are drawn here from
+/// the topic color and glyph. It names no real company, product or person and
+/// carries no publisher photo. Dates are today's, so the shots never go stale.
+public struct AppStoreFixture: Sendable {
+  /// `-AIDR_FIXTURE appstore` on the launch line.
+  public static let argument = "AIDR_FIXTURE"
+  public static let value = "appstore"
+  /// The origin the app asks in fixture mode. `.invalid` never resolves, so a
+  /// request that misses the fixture fails instead of reaching aidr.today.
+  public static let base = URL(string: "https://fixture.invalid")!
+  /// Its own content cache, so a feed saved from the live site never paints.
+  public static let cacheDirectory = URL.temporaryDirectory.appending(path: "aidr-fixture", directoryHint: .isDirectory)
+
+  public static var isRequested: Bool { UserDefaults.standard.string(forKey: argument) == value }
+
+  struct Source: Decodable, Sendable {
+    let kind: String
+    let author: String
+    let url: String
+    let quote: String
+  }
+
+  struct Story: Decodable, Sendable {
+    let id: String
+    let category: String
+    let tags: [String]
+    let hoursAgo: Double
+    let points: Int
+    let url: String
+    let title: String
+    let titleVi: String
+    let summary: String
+    let summaryVi: String
+    let sources: [Source]
+
+    var shortId: String { String(id.prefix(8)) }
+  }
+
+  struct Bullet: Decodable, Sendable {
+    let story: String
+    let en: String
+    let vi: String
+  }
+
+  struct Content: Decodable, Sendable {
+    let stories: [Story]
+    let digest: [Bullet]
+    let learnedKeywords: [String]
+    let weekIntroEn: String
+    let weekIntroVi: String
+  }
+
+  public struct Reply: Sendable, Equatable {
+    public var status: Int
+    public var contentType: String
+    public var body: Data
+  }
+
+  let content: Content
+
+  public init(data: Data) throws {
+    content = try APIClient.decode(Content.self, from: data)
+  }
+
+  /// The answer for any URL, whatever its host: the API by path, and the
+  /// pictures, which the rows ask for through /api/thumb and the story and
+  /// brief pages ask for by their own URL.
+  public func reply(to url: URL, now: Date = Date()) -> Reply {
+    let parts = url.path().split(separator: "/").map(String.init)
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    switch parts.count {
+    case 2 where parts == ["api", "feed"]:
+      return json(feed(now: now))
+    case 3 where parts[0] == "api" && parts[1] == "story":
+      return story(parts[2]).map { json(item($0, now: now)) } ?? .notFound
+    case 2 where parts == ["api", "calendar"]:
+      return query.first { $0.name == "month" }?.value.flatMap { month($0, now: now) }.map(json) ?? .notFound
+    case 3 where parts[0] == "api" && parts[1] == "week":
+      return week(parts[2], now: now).map(json) ?? .notFound
+    case 3 where parts[0] == "api" && parts[1] == "thumb":
+      return story(parts[2]).map { picture($0, square: true) } ?? .notFound
+    case 2 where parts[0] == "tiles" && parts[1].hasSuffix(".png"):
+      return story(String(parts[1].dropLast(4))).map { picture($0, square: false) } ?? .notFound
+    default:
+      return .notFound
+    }
+  }
+
+  // MARK: Routes
+
+  private func story(_ id: String) -> Story? {
+    content.stories.first { $0.shortId == id.prefix(8) }
+  }
+
+  static func pictureURL(_ story: Story) -> String { "https://example.org/tiles/\(story.shortId).png" }
+
+  private func feed(now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    var counts: [String: Int] = [:]
+    var tags: [String: Int] = [:]
+    for story in content.stories {
+      counts[story.category, default: 0] += 1
+      for tag in story.tags { tags[tag, default: 0] += 1 }
+    }
+    let byId = Dictionary(uniqueKeysWithValues: content.stories.map { ($0.id, $0) })
+    func bullets(_ text: (Bullet) -> String) -> [[String: Any]] {
+      content.digest.compactMap { bullet in
+        guard let story = byId[bullet.story] else { return nil }
+        return [
+          "text": text(bullet), "item_ids": [story.id], "image_url": Self.pictureURL(story),
+          "image_item_id": story.id,
+        ] as [String: Any]
+      }
+    }
+    return [
+      "tldr": ["date": today, "bullets_en": bullets(\.en), "bullets_vi": bullets(\.vi)] as [String: Any],
+      "days": [
+        ["date": today, "items": content.stories.map { item($0, now: now) }, "category_counts": counts] as [String: Any]
+      ],
+      "categories": counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }
+        .map { ["name": $0.key, "count": $0.value] as [String: Any] },
+      "trending": tags.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(6)
+        .map { ["tag": $0.key, "count": $0.value] as [String: Any] },
+      "learned_keywords": content.learnedKeywords,
+      "total_stories": content.stories.count,
+      "updated_at": Int64(now.timeIntervalSince1970 * 1000),
+    ]
+  }
+
+  private func item(_ story: Story, now: Date) -> [String: Any] {
+    let published = Int64(now.timeIntervalSince1970 - story.hoursAgo * 3600)
+    let rank = content.stories.firstIndex { $0.id == story.id } ?? 0
+    return [
+      "id": story.id, "url": story.url, "title": story.title, "title_vi": story.titleVi,
+      "summary": story.summary, "summary_vi": story.summaryVi, "category": story.category,
+      "published_at": published, "points": story.points, "comments": 0,
+      "rank_score": Double(content.stories.count - rank), "source_id": "example", "tags": story.tags,
+      "image_url": Self.pictureURL(story), "vote_net": 0,
+      "permalink": "https://aidr.today/\(story.shortId)",
+      "sources": story.sources.enumerated().map { index, source in
+        [
+          "kind": source.kind, "author": source.author, "url": source.url, "quote": source.quote,
+          "posted_at": published - Int64(index + 1) * 1800,
+        ] as [String: Any]
+      },
+    ]
+  }
+
+  /// Every day of the month up to today has an edition, led by one of the stories.
+  private func month(_ month: String, now: Date) -> [String: Any]? {
+    let today = ArchiveCalendar.today(now)
+    guard ArchiveCalendar.daysInMonth(month) != nil else { return nil }
+    let stories = content.stories
+    let days: [[String: Any]] = ArchiveCalendar.monthDates(month)
+      .filter { ArchiveCalendar.isArchiveDate($0, today: today) }
+      .compactMap { date in
+        guard let day = ArchiveCalendar.epochDay(date) else { return nil }
+        let lead = stories[day % stories.count]
+        return [
+          "date": date, "count": 9 + (day * 37) % 29, "lead_id": lead.id, "title": lead.title,
+          "title_vi": lead.titleVi, "image_url": Self.pictureURL(lead), "tags": lead.tags,
+        ] as [String: Any]
+      }
+    return ["month": month, "days": days]
+  }
+
+  /// Ten stories per issue, in an order that changes from week to week.
+  private func week(_ week: String, now: Date) -> [String: Any]? {
+    guard let bounds = ArchiveCalendar.weekBounds(week), let issue = ArchiveCalendar.issue(week) else { return nil }
+    let stories = content.stories
+    let ranked = (0..<min(10, stories.count)).map { stories[($0 + issue) % stories.count] }
+    return [
+      "week": week, "issue": issue, "start_date": bounds.start, "end_date": bounds.end,
+      "intro_en": content.weekIntroEn, "intro_vi": content.weekIntroVi,
+      "provisional": week == ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today(now)),
+      "created_at": Int64(now.timeIntervalSince1970 * 1000),
+      "stories": ranked.enumerated().map { index, story in
+        [
+          "rank": index + 1, "item_id": story.id, "title": story.title, "title_vi": story.titleVi,
+          "text_en": story.summary, "text_vi": story.summaryVi, "category": story.category,
+          "source": URL(string: story.url)?.host() ?? "example.org", "image_url": Self.pictureURL(story),
+        ] as [String: Any]
+      },
+    ]
+  }
+
+  private func json(_ object: [String: Any]) -> Reply {
+    let body = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+    return Reply(status: 200, contentType: "application/json", body: body)
+  }
+
+  private func picture(_ story: Story, square: Bool) -> Reply {
+    let seed = content.stories.firstIndex { $0.id == story.id } ?? 0
+    let size = square ? CGSize(width: 600, height: 600) : CGSize(width: 1200, height: 900)
+    return Reply(status: 200, contentType: "image/png", body: Self.tile(category: story.category, seed: seed, size: size))
+  }
+
+  // MARK: Pictures
+
+  /// A picture the project draws itself: a diagonal gradient in the topic's
+  /// two inks, a few soft rings, and the topic glyph in white.
+  static func tile(category: String, seed: Int, size: CGSize) -> Data {
+    let color = Topic.color(forCategory: category)
+    let deep = uiColor(color.light)
+    let bright = uiColor(color.dark)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+      let cg = context.cgContext
+      let colors = [deep.cgColor, bright.cgColor] as CFArray
+      if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+        cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+      }
+      let side = min(size.width, size.height)
+      for ring in 0..<3 {
+        let radius = side * (0.32 + 0.18 * CGFloat((seed + ring) % 3))
+        let x = size.width * CGFloat((seed * 37 + ring * 53) % 100) / 100
+        let y = size.height * CGFloat((seed * 61 + ring * 29) % 100) / 100
+        cg.setFillColor(UIColor.white.withAlphaComponent(0.07 + 0.04 * CGFloat(ring)).cgColor)
+        cg.fillEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+      }
+      let config = UIImage.SymbolConfiguration(pointSize: side * 0.3, weight: .semibold)
+      if let glyph = UIImage(systemName: TopicGlyph.symbol(forCategory: category), withConfiguration: config)?
+        .withTintColor(UIColor.white.withAlphaComponent(0.92), renderingMode: .alwaysOriginal)
+      {
+        let box = glyph.size
+        glyph.draw(in: CGRect(x: (size.width - box.width) / 2, y: (size.height - box.height) / 2, width: box.width, height: box.height))
+      }
+    }
+  }
+
+  static func uiColor(_ hex: String) -> UIColor {
+    let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+    return UIColor(
+      red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
+      blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+  }
+}
+
+extension AppStoreFixture.Reply {
+  static let notFound = AppStoreFixture.Reply(status: 404, contentType: "text/plain", body: Data("not in the fixture".utf8))
+}
+
+extension AppStoreFixture {
+  /// Called first at launch. With `-AIDR_FIXTURE appstore`, every http(s)
+  /// request of the shared session is answered from `appstore.json` in
+  /// `bundle`, and the caches start empty. A fixture that is missing or does
+  /// not decode stops the app: a screenshot run must never fall back to the live site.
+  @discardableResult
+  public static func installIfRequested(bundle: Bundle = .main) -> Bool {
+    guard isRequested else { return false }
+    guard let url = bundle.url(forResource: "appstore", withExtension: "json") else {
+      fatalError("-AIDR_FIXTURE appstore: appstore.json is not in the app bundle")
+    }
+    let fixture: AppStoreFixture
+    do {
+      fixture = try AppStoreFixture(data: Data(contentsOf: url))
+    } catch {
+      fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
+    }
+    try? FileManager.default.removeItem(at: cacheDirectory)
+    URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 0)
+    AppStoreFixtureProtocol.fixture.withLock { $0 = fixture }
+    URLProtocol.registerClass(AppStoreFixtureProtocol.self)
+    return true
+  }
+}
+
+/// Answers every http(s) request of the shared session from the fixture.
+final class AppStoreFixtureProtocol: URLProtocol, @unchecked Sendable {
+  static let fixture = OSAllocatedUnfairLock<AppStoreFixture?>(initialState: nil)
+
+  override class func canInit(with request: URLRequest) -> Bool {
+    ["http", "https"].contains(request.url?.scheme?.lowercased() ?? "")
+  }
+
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    guard let url = request.url, let fixture = Self.fixture.withLock({ $0 }) else {
+      client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+      return
+    }
+    let reply = fixture.reply(to: url)
+    let headers = ["Content-Type": reply.contentType, "Cache-Control": "no-store"]
+    guard let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: headers)
+    else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+      return
+    }
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: reply.body)
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
+}

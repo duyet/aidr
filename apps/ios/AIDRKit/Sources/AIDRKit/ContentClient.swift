@@ -34,9 +34,11 @@ public struct ContentClient: Sendable {
   /// tests point it at an unreachable one to prove the cache paints offline).
   /// With that override every read of the feed or a story asks the origin, so
   /// a relaunch seconds after an online run still finds out it is offline
-  /// instead of trusting a copy checked a moment ago.
+  /// instead of trusting a copy checked a moment ago. The App Store fixture
+  /// keeps its own cache, so a copy of the live feed never paints.
   public static let live = ContentClient(
     api: RefreshJob.defaultClient(),
+    cache: AppStoreFixture.isRequested ? ContentCache(directory: AppStoreFixture.cacheDirectory) : ContentCache(),
     alwaysRevalidate: ProcessInfo.processInfo.environment["AIDR_API_BASE"] != nil)
 
   /// The cached entry, whatever its age.
