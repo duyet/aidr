@@ -122,7 +122,8 @@ final class InteractionTests: XCTestCase {
     let allChip = Driver.element(app, "chip-all")
     if !allChip.isHittable { app.swipeDown() }
     allChip.tap()
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) == all }, "All restores the digest")
+    // The count, not the labels: the live feed can refresh mid-test and add a "New" mark to a row.
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All restores the digest")
   }
 
   /// Pulling the list down refreshes in place: no offline note, content stays.

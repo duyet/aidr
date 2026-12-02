@@ -43,8 +43,9 @@ final class ArchiveJourneyTests: XCTestCase {
     elements(app, prefix: "calendar-open-day").firstMatch.tap()
     if !waitFor(app, "day-screen", timeout: 20) { failWithTree(app, "day-screen") }
     // The digest renders at once; the ranked list is lazy and only builds
-    // its rows when they scroll into view.
-    if !waitFor(app, "day-digest-", timeout: 45) { failWithTree(app, "day") }
+    // its rows when they scroll into view. A day just past midnight has
+    // ranked stories before its first AI;DR, so either one fills the page.
+    if !waitFor(app, "day-digest-", timeout: 45, or: "day-story-") { failWithTree(app, "day") }
     Thread.sleep(forTimeInterval: 5)
     capture(app, "archive-day-\(suffix)")
     for _ in 0..<12 where elements(app, prefix: "day-story-").count == 0 { app.swipeUp() }
@@ -126,10 +127,11 @@ final class ArchiveJourneyTests: XCTestCase {
   /// Polls for an element whose identifier starts with `prefix`. A plain poll, so a
   /// miss leaves no per-poll debug attachments (their names break the CI upload).
   @MainActor
-  private func waitFor(_ app: XCUIApplication, _ prefix: String, timeout: TimeInterval) -> Bool {
+  private func waitFor(_ app: XCUIApplication, _ prefix: String, timeout: TimeInterval, or other: String? = nil) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
       if elements(app, prefix: prefix).count > 0 { return true }
+      if let other, elements(app, prefix: other).count > 0 { return true }
       Thread.sleep(forTimeInterval: 1)
     }
     return false
