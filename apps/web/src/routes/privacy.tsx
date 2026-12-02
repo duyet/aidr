@@ -170,8 +170,8 @@ function PrivacyPage() {
           </li>
         </ul>
         <p>
-          No account, no ads, and no sale of data. We use the data only to show
-          the digest and report traffic totals.
+          No ads and no sale of data. Accounts exist only on the website. We use
+          the data only to show the digest and report traffic totals.
         </p>
       </PageSection>
 
@@ -198,7 +198,7 @@ function PrivacyPage() {
         </p>
       </PageSection>
 
-      <PageSection title="iPhone app">
+      <PageSection title="iPhone app" id="iphone-app">
         <ul>
           <li>
             The app has no account and no sign-in. It loads no analytics,
@@ -247,8 +247,8 @@ function PrivacyPage() {
 
       <PageSection title="Changes">
         <p>
-          If data handling changes, we update this page and the extension
-          listing before the new version ships.
+          If data handling changes, we update this page, the extension listing
+          and the App Store listing before the new version ships.
         </p>
       </PageSection>
 

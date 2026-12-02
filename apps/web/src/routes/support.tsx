@@ -25,6 +25,10 @@ export const Route = createFileRoute("/support")({
 
 const SECTIONS: [string, string][] = [
   [
+    "iPhone app: how to install",
+    "The app is in a public beta on TestFlight while version 1.0 waits for the App Store. Open the beta link on your iPhone (iOS 18 or later), install Apple's free TestFlight app if you do not have it, then tap Accept and Install. The app is for iPhone only and needs no account.",
+  ],
+  [
     "A summary or translation is wrong",
     "Every summary and translation is written by AI and can be wrong. Open the story and use Read source to check the original. Email us the story link and what is wrong, and we fix or remove it.",
   ],
