@@ -35,6 +35,24 @@ final class StoryJourneyTests: XCTestCase {
   }
 
   /// Online open caches the story; a relaunch against an unreachable API still reads it.
+  /// A sideways swipe pages along the list that opened the story: left shows
+  /// the next story, right brings the first one back, and neither leaves the
+  /// story screen.
+  @MainActor func testSwipePagesBetweenStories() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    let headline = app.descendants(matching: .any)["story-headline"]
+    XCTAssertTrue(headline.waitForExistence(timeout: 10))
+    let first = headline.label
+    app.swipeLeft()
+    let next = expectation(for: NSPredicate(format: "exists == true AND label != %@", first), evaluatedWith: headline)
+    wait(for: [next], timeout: 10)
+    XCTAssertTrue(app.descendants(matching: .any)["story-screen"].exists, "a swipe stays on the story screen")
+    app.swipeRight()
+    let back = expectation(for: NSPredicate(format: "exists == true AND label == %@", first), evaluatedWith: headline)
+    wait(for: [back], timeout: 10)
+  }
+
   @MainActor func testStoryOpensOffline() throws {
     let online = launch(language: "en", locale: "en_US")
     try openFirstStory(online)

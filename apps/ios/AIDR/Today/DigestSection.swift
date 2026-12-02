@@ -140,17 +140,16 @@ private struct DigestLink: View {
 
   @Environment(\.storyOpener) private var opener
 
-  private var origin: String { "digest-\(row.itemId ?? "day-\(row.rank)")" }
 
   var body: some View {
     Button {
       switch row.target(day: day) {
-      case .story(let id): opener?.open(.story(id: id), origin)
-      case .day(let date): opener?.open(.day(date: date), origin)
+      case .story(let id): opener?.open(.story(id: id))
+      case .day(let date): opener?.open(.day(date: date))
       case nil: break
       }
     } label: {
-      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, zoomID: origin, mark: mark, lang: lang)
+      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, mark: mark, lang: lang)
         .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
@@ -166,7 +165,6 @@ struct DigestRowView: View {
   let learned: [String]
   let view: ReaderDigestView
   var thumb: URL?
-  var zoomID = ""
   var mark: RankMark?
   var lang: Lang = .en
 
@@ -183,14 +181,12 @@ struct DigestRowView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         if row.topic != nil || mark != nil { meta }
       }
-      .zoomSourceUnless(thumb != nil, zoomID)
       if thumb != nil {
         StoryPicture(
           url: thumb, boxAspect: 1,
           glyph: TopicGlyph.symbol(forCategory: row.topic), maxPixel: 288, radius: 14
         )
         .frame(width: 64)
-        .zoomSource(zoomID)
       }
     }
     .modifier(RowChrome(topic: row.topicColor, flat: true))

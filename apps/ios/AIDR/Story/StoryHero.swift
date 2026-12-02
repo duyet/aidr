@@ -21,7 +21,8 @@ final class StoryScroll {
 
 /// The picture at its own shape over a heavily blurred, darkened copy of
 /// itself, so a link card keeps its text. A soft scrim carries it into the
-/// page and holds the caption. Pulling down stretches it.
+/// page and holds the caption. Pulling down grows it upward, so a cropped
+/// picture opens out to its whole shape instead of the page leaving.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
@@ -40,9 +41,15 @@ struct StoryHero: View {
     Color.clear
       .aspectRatio(aspect, contentMode: .fit)
       .overlay {
-        layers(aspect: aspect)
-          .readerImageFilter()
-          .scaleEffect(1 + pull / 280, anchor: .bottom)
+        GeometryReader { box in
+          // The box gains the pull above it; past a third taller than the
+          // picture's shape, PictureLayers shows the picture whole.
+          let height = box.size.height + pull
+          layers(aspect: box.size.width / max(height, 1))
+            .readerImageFilter()
+            .frame(width: box.size.width, height: height)
+            .offset(y: -pull)
+        }
       }
       .overlay(alignment: .bottom) { scrim }
       .animation(Motion.spring, value: aspect)

@@ -9,8 +9,6 @@ struct TodayView: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.scenePhase) private var scenePhase
   @State private var path: [Route] = []
-  @Namespace private var zoomSpace
-  @State private var zoomOrigin: String?
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -26,11 +24,7 @@ struct TodayView: View {
         .aidrSearchToolbar()
         .routeDestinations(lang: lang)
     }
-    .environment(\.storyZoom, StoryZoom(namespace: zoomSpace, origin: $zoomOrigin))
-    .environment(\.storyOpener, StoryOpener { route, origin in
-      zoomOrigin = origin
-      push(route)
-    })
+    .environment(\.storyOpener, StoryOpener { route in push(route) })
     .task { await store.refreshIfStale() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }

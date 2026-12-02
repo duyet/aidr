@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One story in the ranked list or in search results: highlighted title,
 /// "• Category · host · 9 giờ", optional summary and thumbnail, flat on the
-/// page. Opens the story, zooming out of the thumbnail. The lead story of the
+/// page. Opens the story. The lead story of the
 /// newspaper layout is a big picture over its headline. Outside Today, where
 /// no opener is set, the row is a plain navigation link.
 struct StoryRow: View {
@@ -12,8 +12,6 @@ struct StoryRow: View {
   let lang: Lang
   /// "ranked-row-3" / "search-result-3".
   let identifier: String
-  /// "ranked" / "search": which list, so a story in two lists has two zoom sources.
-  var place = "ranked"
   var isLead = false
   /// 1-based place in the ranked list. Search rows leave it off.
   var rank: Int? = nil
@@ -33,7 +31,6 @@ struct StoryRow: View {
   private var thumbURL: URL? { ThumbURL.url(base: ThumbSource.base, itemId: story.id, image: story.item.imageUrl) }
   private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
-  private var origin: String { "\(place)-\(story.id)" }
   private var showsThumb: Bool { prefs.thumbnails && thumbURL != nil }
 
   var body: some View {
@@ -41,7 +38,7 @@ struct StoryRow: View {
       if let opener {
         Button {
           if !neighbors.isEmpty { appState.storyIDs = neighbors }
-          opener.open(.story(id: story.id), origin)
+          opener.open(.story(id: story.id))
         } label: {
           label
         }
@@ -77,11 +74,9 @@ struct StoryRow: View {
           .padding(.top, 1)
       }
       text(titleSize: 16, lines: 3)
-        .zoomSourceUnless(showsThumb, origin)
       if showsThumb {
         StoryPicture(url: thumbURL, boxAspect: 1, glyph: glyph, maxPixel: 288, radius: 12)
           .frame(width: 64)
-          .zoomSource(origin)
       }
     }
   }
@@ -92,10 +87,8 @@ struct StoryRow: View {
         StoryPicture(
           url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: 12
         )
-        .zoomSource(origin)
       }
       text(titleSize: 26, lines: 5)
-        .zoomSourceUnless(prefs.thumbnails && imageURL != nil, origin)
     }
   }
 
@@ -200,12 +193,5 @@ struct RankMarkText: View {
     case .fresh: lang == .vi ? "Tin mới" : "New story"
     case .up(let places): lang == .vi ? "Lên \(places) hạng" : "Up \(places) places"
     }
-  }
-}
-
-extension View {
-  /// `zoomSource` for the part of a row that has no thumbnail to zoom from.
-  @ViewBuilder func zoomSourceUnless(_ hasThumb: Bool, _ id: String) -> some View {
-    if hasThumb { self } else { zoomSource(id) }
   }
 }

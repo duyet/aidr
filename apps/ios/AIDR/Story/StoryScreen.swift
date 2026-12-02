@@ -5,119 +5,108 @@ import UIKit
 /// The story page, laid out like a magazine page: the picture whole over a
 /// blurred copy of itself, a big tight headline, the AI;DR summary in a
 /// readable measure, a share line, the sources, and tags.
-/// Loads from the disk cache first, so a revisit works offline.
+///
+/// The pages of the list that opened the story sit side by side in a paging
+/// scroll view, so a sideways swipe drags the next or previous story in with
+/// it, already painted from the disk cache. The page scrolls vertically inside
+/// it and the system keeps each drag on its first axis.
 struct StoryScreen: View {
   let id: String
   let lang: Lang
 
-  @State private var shownID: String
-  @State private var store: StoryStore
-  @State private var drag: CGFloat = 0
-  @State private var pageWidth: CGFloat = 400
-  /// The axis a drag picked on its first movement, kept until the finger lifts.
-  @State private var dragAxis: Axis?
-  /// True while a finger is down. A cancelled drag never calls onEnded; this resets it.
-  @GestureState private var dragging = false
+  @State private var shownID: String?
+  @State private var chrome = StoryChrome()
   @Environment(AppState.self) private var appState
-  @Environment(\.scenePhase) private var scenePhase
 
   init(id: String, lang: Lang) {
     self.id = id
     self.lang = lang
     _shownID = State(initialValue: id)
+  }
+
+  /// The list that opened this story, or the story alone.
+  private var ids: [String] {
+    let list = appState.storyIDs
+    return list.contains(id) ? list : [id]
+  }
+
+  var body: some View {
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: 0) {
+        ForEach(ids, id: \.self) { storyID in
+          StoryPage(id: storyID, lang: lang, isCurrent: storyID == (shownID ?? id), chrome: chrome)
+            .containerRelativeFrame(.horizontal)
+        }
+      }
+      .scrollTargetLayout()
+    }
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $shownID)
+    .scrollIndicators(.hidden)
+    // The pages decide for themselves: one with a picture runs it up under the bars.
+    .ignoresSafeArea(.container, edges: .top)
+    .background(Palette.background)
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbarBackgroundVisibility(chrome.heroUnderBar ? .hidden : .automatic, for: .navigationBar)
+    // A story reads full height: no tab bar and no bottom bar.
+    .toolbarVisibility(.hidden, for: .tabBar)
+    .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
+    .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
+  }
+
+  private func turn(_ step: Int) {
+    guard let next = StoryNeighbors.adjacent(shownID ?? id, in: ids, step: step) else { return }
+    if Motion.enabled {
+      withAnimation(.snappy) { shownID = next }
+    } else {
+      shownID = next
+    }
+  }
+}
+
+/// What the shown page tells the screen around it.
+@MainActor
+@Observable
+final class StoryChrome {
+  /// The shown page has a picture under the navigation bar.
+  var heroUnderBar = false
+}
+
+/// One story in the pager, with its own store: painted from the disk cache
+/// (or the feed's copy) at once, then refreshed.
+private struct StoryPage: View {
+  let id: String
+  let lang: Lang
+  let isCurrent: Bool
+  let chrome: StoryChrome
+
+  @State private var store: StoryStore
+  @Environment(\.scenePhase) private var scenePhase
+
+  init(id: String, lang: Lang, isCurrent: Bool, chrome: StoryChrome) {
+    self.id = id
+    self.lang = lang
+    self.isCurrent = isCurrent
+    self.chrome = chrome
     _store = State(initialValue: StoryStore(id: id))
   }
 
   var body: some View {
     content
-      .offset(x: drag)
-      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-      .simultaneousGesture(storySwipe)
-      .onChange(of: dragging) { _, down in
-        guard !down, dragAxis != nil else { return }
-        dragAxis = nil
-        withAnimation(.snappy) { drag = 0 }
-      }
-      .background(Palette.background)
-      .navigationBarTitleDisplayMode(.inline)
-      // A story reads full height: no tab bar and no bottom bar.
-      .toolbarVisibility(.hidden, for: .tabBar)
-      .modifier(ZoomDestination(storyID: id))
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in
-        if phase == .active { Task { await store.refresh() } }
+        if phase == .active, isCurrent { Task { await store.refresh() } }
       }
-      .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
-      .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
-  }
-
-  /// A sideways drag moves along the list that opened this story; a vertical
-  /// drag scrolls the page. The first movement picks the axis and the drag
-  /// keeps it until the finger lifts: a sideways swipe freezes the scroll,
-  /// and a scroll or a pull to refresh never slides the page.
-  private var storySwipe: some Gesture {
-    DragGesture(minimumDistance: 18, coordinateSpace: .local)
-      .updating($dragging) { _, state, _ in state = true }
-      .onChanged { value in
-        let dx = value.translation.width
-        let dy = value.translation.height
-        if dragAxis == nil { dragAxis = abs(dx) > abs(dy) * 1.2 ? .horizontal : .vertical }
-        guard dragAxis == .horizontal else { return }
-        let step = dx < 0 ? 1 : -1
-        let allowed = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) != nil
-        drag = allowed ? dx : dx * 0.15
-      }
-      .onEnded { value in
-        let axis = dragAxis
-        dragAxis = nil
-        guard axis == .horizontal else { return }
-        let dx = value.translation.width
-        if dx <= -56 { turn(1) }
-        else if dx >= 56 { turn(-1) }
-        else { withAnimation(.snappy) { drag = 0 } }
-      }
-  }
-
-  /// A page turn: the story leaves in the swipe's direction while the next
-  /// one loads from the disk cache, then the next slides in from the other
-  /// side. With motion off it swaps in place.
-  private func turn(_ step: Int) {
-    guard let next = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) else {
-      withAnimation(.snappy) { drag = 0 }
-      return
-    }
-    let incoming = StoryStore(id: next)
-    Task { await incoming.load() }
-    let swap = {
-      shownID = next
-      store = incoming
-    }
-    guard Motion.enabled else {
-      drag = 0
-      swap()
-      return
-    }
-    let out = -CGFloat(step) * pageWidth
-    withAnimation(.easeIn(duration: 0.16)) {
-      drag = out
-    } completion: {
-      var jump = Transaction()
-      jump.disablesAnimations = true
-      withTransaction(jump) {
-        swap()
-        drag = -out
-      }
-      withAnimation(.snappy(duration: 0.3)) { drag = 0 }
-    }
+      // The pages beside the shown one are drawn but not read out.
+      .accessibilityHidden(!isCurrent)
   }
 
   @ViewBuilder private var content: some View {
     if let item = store.item {
       StoryContent(
         item: item, isComplete: store.isComplete, fetchedAt: store.fetchedAt, isOffline: store.isOffline,
-        lang: lang, refresh: { await store.refresh() }
+        lang: lang, isCurrent: isCurrent, chrome: chrome
       )
-      .scrollDisabled(dragAxis == .horizontal)
       .id(item.id)
     } else if store.failed {
       ContentUnavailableView {
@@ -140,7 +129,8 @@ private struct StoryContent: View {
   let fetchedAt: Date?
   let isOffline: Bool
   let lang: Lang
-  let refresh: () async -> Void
+  let isCurrent: Bool
+  let chrome: StoryChrome
 
   @State private var hero: HeroState
   @State private var scroll = StoryScroll()
@@ -152,14 +142,15 @@ private struct StoryContent: View {
 
   init(
     item: Item, isComplete: Bool, fetchedAt: Date?, isOffline: Bool, lang: Lang,
-    refresh: @escaping () async -> Void
+    isCurrent: Bool, chrome: StoryChrome
   ) {
     self.item = item
     self.isComplete = isComplete
     self.fetchedAt = fetchedAt
     self.isOffline = isOffline
     self.lang = lang
-    self.refresh = refresh
+    self.isCurrent = isCurrent
+    self.chrome = chrome
     // Paint the first frame from whatever size the rows already decoded, so the zoom lands on a picture.
     if let url = StoryDetail.safeURL(item.imageUrl) {
       let pipeline = ImagePipeline.shared
@@ -186,15 +177,18 @@ private struct StoryContent: View {
     // The picture runs up under the status bar and the navigation bar, so a
     // story opens full bleed. With no picture the headline stays below them.
     .ignoresSafeArea(.container, edges: hasHero ? Edge.Set.top : [])
-    .toolbarBackgroundVisibility(hasHero ? .hidden : .automatic, for: .navigationBar)
     .aidrHeroUnderBar(hasHero)
-    // Only a pull past the top is tracked: the hero stretches, and scrolling down costs nothing.
+    .onChange(of: isCurrent && hasHero, initial: true) { _, under in
+      if isCurrent { chrome.heroUnderBar = under }
+    }
+    // Only a pull past the top is tracked: the hero grows to show the whole
+    // picture, and scrolling down costs nothing. A story refreshes when it
+    // opens and when the app comes back, so the pull is the picture's.
     .onScrollGeometryChange(
       for: CGFloat.self, of: { min(0, $0.contentOffset.y + $0.contentInsets.top) }
     ) { _, offset in
       scroll.offset = offset
     }
-    .refreshable { await refresh() }
     .accessibilityIdentifier("story-screen")
     .task(id: item.imageUrl) { await loadHero() }
     .fullScreenCover(item: $web) { link in
@@ -311,7 +305,6 @@ private struct StoryReadNext: View {
         ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
           StoryRow(
             story: story, learned: learned, lang: lang, identifier: "read-next-\(index + 1)",
-            place: "read-next",
             neighbors: appState.storyIDs.contains(story.id) ? appState.storyIDs : stories.map(\.id)
           )
           // The rows bring their own gutter; the column already has one.
@@ -322,7 +315,7 @@ private struct StoryReadNext: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    // A plain push: the zoom origin belongs to the row that opened this story.
+    // Rows here push with their own NavigationLink, onto whichever stack shows the story.
     .environment(\.storyOpener, nil)
     .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { load() }
   }
