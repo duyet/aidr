@@ -121,38 +121,26 @@ const FEATURES: {
   },
 ];
 
-/** Simulator captures from the iOS CI screenshot journey, one set per language. */
-const SHOTS: { key: string; en: string; vi: string; tall: boolean }[] = [
+/** In-app screens from the App Store fixture capture (no publisher photos), one set per language, all 1206 x 2622. */
+const SHOTS: { key: string; en: string; vi: string }[] = [
   {
     key: "today",
     en: "Today: the ranked stories",
     vi: "Hôm nay: tin đã xếp hạng",
-    tall: true,
   },
   {
     key: "brief",
     en: "AI;DR: the day's digest",
     vi: "AI;DR: bản tin trong ngày",
-    tall: true,
   },
-  {
-    key: "story",
-    en: "A story with its sources",
-    vi: "Một tin kèm nguồn",
-    tall: true,
-  },
+  { key: "story", en: "A story with its sources", vi: "Một tin kèm nguồn" },
   {
     key: "share",
-    en: "Share a story as an image",
-    vi: "Chia sẻ tin dạng ảnh",
-    tall: false,
+    en: "Make a share card your way",
+    vi: "Tự chỉnh thẻ ảnh để chia sẻ",
   },
-  {
-    key: "calendar",
-    en: "Every past edition",
-    vi: "Mọi số báo trước đây",
-    tall: true,
-  },
+  { key: "customize", en: "Read it your way", vi: "Đọc theo cách của bạn" },
+  { key: "calendar", en: "Every past edition", vi: "Mọi số báo trước đây" },
 ];
 
 function Screenshots({ lang }: { lang: "en" | "vi" }) {
@@ -169,7 +157,7 @@ function Screenshots({ lang }: { lang: "en" | "vi" }) {
               src={`/media/ios/${s.key}-${lang}.webp`}
               alt={caption}
               width={600}
-              height={s.tall ? 1304 : 1067}
+              height={1304}
               loading="lazy"
               decoding="async"
               className="w-full rounded-[22px] border border-border bg-muted"

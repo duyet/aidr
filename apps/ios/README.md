@@ -11,11 +11,11 @@ Public beta: [TestFlight](https://testflight.apple.com/join/PJHB5ReB). Showcase 
 <img src="../web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
 <img src="../web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
 <img src="../web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
-<img src="../web/public/media/ios/share-en.webp" alt="Share a story as an image" width="160">
+<img src="../web/public/media/ios/share-en.webp" alt="Make a share card your way" width="160">
 <img src="../web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
 </p>
 
-The pictures are simulator captures from the CI screenshot journey (the `ios-screenshots` artifact of an `ios.yml` run), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
+The pictures are the App Store fixture captures (`ios-screenshots.yml`, neutral sample stories, no publisher photos), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
 
 | | |
 |---|---|

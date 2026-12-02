@@ -40,7 +40,7 @@ The native SwiftUI app ([`apps/ios`](apps/ios/README.md)) reads the same edition
 <img src="apps/web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
 <img src="apps/web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
 <img src="apps/web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
-<img src="apps/web/public/media/ios/share-en.webp" alt="Share a story as an image" width="160">
+<img src="apps/web/public/media/ios/share-en.webp" alt="Make a share card your way" width="160">
 <img src="apps/web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
 </p>
 
