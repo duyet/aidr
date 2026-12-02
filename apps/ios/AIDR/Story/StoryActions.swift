@@ -1,0 +1,81 @@
+import AIDRKit
+import SwiftUI
+import UIKit
+
+/// One quiet line above the sources: a link that opens the story on
+/// aidr.today, and a Share menu that holds the link, the AI;DR text and the
+/// image card.
+struct StoryActions: View {
+  let item: Item
+  let lang: Lang
+  let headline: String
+  let readSource: () -> Void
+  let shareImage: () -> Void
+
+  @State private var copied = false
+
+  var body: some View {
+    HStack(spacing: Spacing.lg) {
+      Button(action: readSource) {
+        HStack(spacing: 4) {
+          Text("aidr.today")
+          Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold))
+        }
+        .foregroundStyle(Palette.accent)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(lang == .vi ? "Mở tin trên aidr.today" : "Open this story on aidr.today")
+      .accessibilityIdentifier("story-read-source")
+      if copied {
+        Label(lang == .vi ? "Đã chép" : "Copied", systemImage: "checkmark")
+          .foregroundStyle(Palette.mutedForeground)
+          .transition(.opacity)
+          .accessibilityIdentifier("story-copied")
+      }
+      Spacer(minLength: 0)
+      shareMenu
+    }
+    .font(.inter(13.5, .medium, relativeTo: .footnote))
+    .animation(Motion.spring, value: copied)
+    .task(id: copied) {
+      guard copied else { return }
+      try? await Task.sleep(for: .seconds(1.8))
+      copied = false
+    }
+    .sensoryFeedback(.success, trigger: copied) { _, now in now }
+  }
+
+  private var shareMenu: some View {
+    Menu {
+      ShareLink(
+        item: StoryShare.link(item, lang: lang, slot: "link"), preview: SharePreview(headline)
+      ) {
+        Label(lang == .vi ? "Chia sẻ liên kết" : "Share link", systemImage: "link")
+      }
+      .accessibilityIdentifier("story-share")
+      Button {
+        UIPasteboard.general.string = StoryShare.copyText(item, lang: lang)
+        copied = true
+      } label: {
+        Label(lang == .vi ? "Chép AI;DR" : "Copy AI;DR", systemImage: "doc.on.doc")
+      }
+      .accessibilityIdentifier("story-copy")
+      Button(action: shareImage) {
+        Label(lang == .vi ? "Chia sẻ ảnh" : "Share as image", systemImage: "photo.on.rectangle.angled")
+      }
+      .accessibilityIdentifier("story-share-image")
+    } label: {
+      HStack(spacing: 5) {
+        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
+        Text(lang == .vi ? "Chia sẻ" : "Share")
+      }
+      .foregroundStyle(Palette.foreground)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .accessibilityLabel(lang == .vi ? "Chia sẻ" : "Share")
+    .accessibilityIdentifier("story-share-menu")
+  }
+}

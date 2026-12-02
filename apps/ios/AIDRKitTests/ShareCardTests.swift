@@ -110,6 +110,18 @@ struct ShareCardTests {
     #expect(ShareCardStyle.paddingRange.contains(style.padding))
     #expect(ShareCardStyle.radiusRange.contains(style.cornerRadius))
     #expect(ShareCardStyle.shadowRange.contains(style.shadow))
+    #expect(ShareCardStyle.textScaleRange.contains(style.headlineScale))
+    #expect(ShareCardStyle.textScaleRange.contains(style.summaryScale))
     #expect(style.aspect == .portrait)
+  }
+
+  @Test func theTextSizesChangeThePixels() throws {
+    var big = ShareCardStyle()
+    big.headlineScale = ShareCardStyle.textScaleRange.upperBound
+    var bigText = ShareCardStyle()
+    bigText.summaryScale = ShareCardStyle.textScaleRange.upperBound
+    let base = try #require(ShareCardRenderer.render(content(), style: ShareCardStyle())?.pngData())
+    #expect(try #require(ShareCardRenderer.render(content(), style: big)?.pngData()) != base)
+    #expect(try #require(ShareCardRenderer.render(content(), style: bigText)?.pngData()) != base)
   }
 }

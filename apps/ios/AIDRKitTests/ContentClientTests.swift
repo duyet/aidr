@@ -77,6 +77,23 @@ struct ContentClientTests {
     #expect(content.cached(.feed)?.data == body)
   }
 
+  @Test func aTransientServerErrorIsRetriedAndTheContentLoads() async throws {
+    let body = try Fixtures.data("feed")
+    let calls = OSAllocatedUnfairLock(initialState: 0)
+    let server = StubServer { _ in
+      calls.withLock { $0 += 1; return $0 } == 1 ? Reply(status: 503) : Reply(body: body)
+    }
+    let fetched = try #require(try await client(server).fetch(.feed))
+    #expect(fetched.data == body)
+    #expect(server.requests.count == 2)
+  }
+
+  @Test func aMissingDayIsAnAnswerAndIsNotRetried() async throws {
+    let server = StubServer { _ in Reply(status: 404) }
+    #expect(try await client(server).fetch(.day("2026-11-20", .en)) == nil)
+    #expect(server.requests.count == 1)
+  }
+
   @Test func concurrentCallersShareOneRequest() async throws {
     let server = try origin(slow: 0.4)
     let content = client(server)

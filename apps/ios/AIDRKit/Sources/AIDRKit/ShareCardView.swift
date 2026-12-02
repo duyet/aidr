@@ -76,7 +76,9 @@ public struct ShareCardView: View {
     let hasImage = content.image != nil
     return VStack(alignment: .leading, spacing: 10) {
       metaLine
-      Text(attributed(content.headline, size: aspect.headlineSize, base: .semibold, emphasis: .semibold))
+      Text(
+        attributed(
+          content.headline, size: aspect.headlineSize * style.headlineScale, base: .semibold, emphasis: .semibold))
         .tracking(-0.4)
         .lineSpacing(1)
         .lineLimit(aspect.headlineLines)
@@ -135,7 +137,7 @@ public struct ShareCardView: View {
           .tracking(1)
           .foregroundStyle(Ink.foreground)
       }
-      Text(attributed(content.summary, size: 13.5, base: .regular, emphasis: .semibold))
+      Text(attributed(content.summary, size: 13.5 * style.summaryScale, base: .regular, emphasis: .semibold))
         .lineSpacing(3)
         .lineLimit(lines)
         .multilineTextAlignment(.leading)

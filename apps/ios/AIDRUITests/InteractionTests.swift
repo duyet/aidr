@@ -73,11 +73,12 @@ final class InteractionTests: XCTestCase {
     let app = launchToday()
     Driver.row(app, 1).tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
-    // The share control is a Menu in the story's bottom bar; its first item is the system share sheet.
+    // The share control is a Menu on the line above the sources; its first item is the system share sheet.
     let menu = app.buttons.matching(identifier: "story-share-menu").firstMatch
     guard menu.waitForExistence(timeout: 15) else {
-      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story bar")
+      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story page")
     }
+    for _ in 0..<6 where !menu.isHittable { app.swipeUp() }
     menu.tap()
     let share = app.buttons.matching(identifier: "story-share").firstMatch
     guard share.waitForExistence(timeout: 10) else {
@@ -121,7 +122,8 @@ final class InteractionTests: XCTestCase {
     let allChip = Driver.element(app, "chip-all")
     if !allChip.isHittable { app.swipeDown() }
     allChip.tap()
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) == all }, "All restores the digest")
+    // The count, not the labels: the live feed can refresh mid-test and add a "New" mark to a row.
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All restores the digest")
   }
 
   /// Pulling the list down refreshes in place: no offline note, content stays.
