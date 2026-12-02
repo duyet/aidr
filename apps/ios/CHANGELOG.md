@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.9](https://github.com/duyet/aidr/compare/ios-v0.1.8...ios-v0.1.9) (2026-12-02)
+
+
+### ✨ Features
+
+* **ios:** save the digest's stories for offline reading ([a5e1657](https://github.com/duyet/aidr/commit/a5e1657e254ce7272fd92443e513aabdfa494071))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** lock a story drag to the axis it starts on ([d45503c](https://github.com/duyet/aidr/commit/d45503c0f33056857e0d3901f970d64e44e13501))
+
 ## [0.1.8](https://github.com/duyet/aidr/compare/ios-v0.1.7...ios-v0.1.8) (2026-12-02)
 
 
