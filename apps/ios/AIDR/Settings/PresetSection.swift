@@ -116,7 +116,7 @@ private struct PresetPreview: View {
       }
       HStack(alignment: .top, spacing: 8) {
         VStack(alignment: .leading, spacing: 3) {
-          Text(lang.pick("Nvidia tăng 4,6% sau báo cáo của Bloomberg", "Nvidia rebounds 4.6% after Bloomberg's report"))
+          Text(lang.pick("Model mở tăng 4,6% trên benchmark lập trình", "Open model climbs 4.6% on a coding benchmark"))
             .font(.system(size: 13, weight: .semibold, design: p.headFont.design))
             .foregroundStyle(look.foreground)
             .lineLimit(3)

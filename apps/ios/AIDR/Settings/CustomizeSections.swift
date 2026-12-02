@@ -167,10 +167,10 @@ struct CustomizeSections: View {
       fontPicker(t("Chữ nội dung", "Body font"), selection: $store.prefs.bodyFont, id: "settings-body-font")
       fontPicker(t("Chữ tiêu đề", "Headline font"), selection: $store.prefs.headFont, id: "settings-head-font")
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        Text(t("Nvidia tăng 4,6% sau báo cáo của Bloomberg về chip Blackwell", "Nvidia rebounds 4.6% after Bloomberg's report on Blackwell chips"))
+        Text(t("Model mở tăng 4,6% trên benchmark lập trình sau bản cập nhật", "Open model climbs 4.6% on a coding benchmark after an update"))
           .font(.headline(20, .semibold, relativeTo: .title3))
           .foregroundStyle(Palette.foreground)
-        Text(t("Cổ phiếu hồi phục sau khi 200 tỷ USD vốn hóa từng bốc hơi.", "Shares recovered after $200 billion in value vanished."))
+        Text(t("Điểm số tăng sau một đợt huấn luyện 2 triệu USD.", "Scores rose after a $2 million training run."))
           .font(.inter(15, relativeTo: .body))
           .foregroundStyle(Palette.body)
       }
@@ -263,18 +263,18 @@ struct CustomizeSections: View {
 
   /// A digest row's look: topic dot and label, then keywords in their colors.
   private var highlightPreview: some View {
-    let sample = t("Nvidia tăng 4,6% sau báo cáo của Bloomberg về chip Blackwell", "Nvidia rebounds 4.6% after Bloomberg's report on Blackwell chips")
+    let sample = t("Model mở tăng 4,6% trên benchmark lập trình sau bản cập nhật", "Open model climbs 4.6% on a coding benchmark after an update")
     var out = AttributedString()
     var dot = AttributedString("● ")
     dot.swiftUI.font = .system(size: 8)
-    dot.swiftUI.foregroundColor = Palette.topic(Topic.color(forTag: "Nvidia"))
+    dot.swiftUI.foregroundColor = Palette.topic(Topic.color(forTag: "benchmark"))
     dot.swiftUI.baselineOffset = 1.5
-    var label = AttributedString("NVIDIA  ")
+    var label = AttributedString("BENCHMARK  ")
     label.swiftUI.font = .mono(11, weight: .medium)
     label.swiftUI.foregroundColor = Palette.mutedForeground
     label.swiftUI.kern = 0.8
     out += dot + label
-    for segment in Highlight.keywords(sample, tags: ["Nvidia", "Bloomberg", "Blackwell"]) {
+    for segment in Highlight.keywords(sample, tags: ["benchmark", "model"]) {
       var piece = AttributedString(segment.text)
       switch segment.kind {
       case .num:
