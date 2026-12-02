@@ -2,14 +2,19 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// One quiet line above the sources: a link that opens the story on
-/// aidr.today, and a Share menu that holds the link, the AI;DR text and the
-/// image card.
+/// One quiet line under the summary: a link that opens the story on
+/// aidr.today, the sources, and a Share menu that holds the link, the AI;DR
+/// text and the image card. `lang` is the reader's language for the labels;
+/// `textLang` is the column on screen, which the link and the copy carry.
 struct StoryActions: View {
   let item: Item
   let lang: Lang
+  let textLang: Lang
   let headline: String
+  /// Rows in the sources sheet; no button when there are none.
+  let sourceCount: Int
   let readSource: () -> Void
+  let showSources: () -> Void
   let shareImage: () -> Void
 
   @State private var copied = false
@@ -35,6 +40,7 @@ struct StoryActions: View {
           .accessibilityIdentifier("story-copied")
       }
       Spacer(minLength: 0)
+      if sourceCount > 0 { sourcesButton }
       shareMenu
     }
     .font(.inter(13.5, .medium, relativeTo: .footnote))
@@ -47,16 +53,36 @@ struct StoryActions: View {
     .sensoryFeedback(.success, trigger: copied) { _, now in now }
   }
 
+  /// "5 sources", "1 source", "5 nguồn".
+  private var sourcesLabel: String {
+    lang == .vi ? "\(sourceCount) nguồn" : "\(sourceCount) \(sourceCount == 1 ? "source" : "sources")"
+  }
+
+  private var sourcesButton: some View {
+    Button(action: showSources) {
+      HStack(spacing: 5) {
+        Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
+        Text(sourcesLabel)
+      }
+      .foregroundStyle(Palette.foreground)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(sourcesLabel)
+    .accessibilityIdentifier("story-sources-button")
+  }
+
   private var shareMenu: some View {
     Menu {
       ShareLink(
-        item: StoryShare.link(item, lang: lang, slot: "link"), preview: SharePreview(headline)
+        item: StoryShare.link(item, lang: textLang, slot: "link"), preview: SharePreview(headline)
       ) {
         Label(lang == .vi ? "Chia sẻ liên kết" : "Share link", systemImage: "link")
       }
       .accessibilityIdentifier("story-share")
       Button {
-        UIPasteboard.general.string = StoryShare.copyText(item, lang: lang)
+        UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
       } label: {
         Label(lang == .vi ? "Chép AI;DR" : "Copy AI;DR", systemImage: "doc.on.doc")

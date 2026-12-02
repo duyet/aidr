@@ -22,12 +22,15 @@ final class StoryScroll {
 /// The picture at its own shape over a heavily blurred, darkened copy of
 /// itself, so a link card keeps its text. A soft scrim carries it into the
 /// page and holds the caption. Pulling down grows it upward, so a cropped
-/// picture opens out to its whole shape instead of the page leaving.
+/// picture opens out to its whole shape instead of the page leaving. A tap
+/// opens the pictures full screen.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
   let caption: String?
   let scroll: StoryScroll
+  let openLabel: String
+  let open: () -> Void
 
   private var picture: PipelineImage? {
     guard case .ready(let picture) = state else { return nil }
@@ -53,7 +56,14 @@ struct StoryHero: View {
       }
       .overlay(alignment: .bottom) { scrim }
       .animation(Motion.spring, value: aspect)
-      .accessibilityHidden(true)
+      .contentShape(Rectangle())
+      .onTapGesture { if picture != nil { open() } }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(openLabel)
+      .accessibilityAddTraits([.isButton, .isImage])
+      .accessibilityAction { if picture != nil { open() } }
+      // A placeholder has nothing to open.
+      .accessibilityHidden(picture == nil)
       .accessibilityIdentifier("story-hero")
   }
 

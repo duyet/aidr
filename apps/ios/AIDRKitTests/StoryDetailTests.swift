@@ -114,6 +114,45 @@ struct StoryDetailTests {
     #expect(StoryDetail.publisherHost(URL(string: "https://www.Techmeme.com/x")) == "techmeme.com")
   }
 
+  // MARK: Language columns
+
+  @Test func aColumnCountsOnlyItsOwnTitleOrSummary() throws {
+    let story = try story()
+    #expect(StoryDetail.hasText(story, lang: .vi))
+    #expect(StoryDetail.hasText(story, lang: .en))
+    // English only: the Vietnamese column is missing, even though a VI reader would see the marked original.
+    let english = try item(#"{"id":"abcdef123","url":"https://a.b","title":"Only English","summary":"Text."}"#)
+    #expect(!StoryDetail.hasText(english, lang: .vi))
+    #expect(StoryDetail.hasText(english, lang: .en))
+    // A Vietnamese summary with no Vietnamese title still makes a Vietnamese column.
+    let summaryOnly = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T","summary_vi":"Tóm tắt."}"#)
+    #expect(StoryDetail.hasText(summaryOnly, lang: .vi))
+    let blank = try item(#"{"id":"abcdef123","url":"https://a.b","title":"","title_vi":"Chỉ tiếng Việt","summary":"  "}"#)
+    #expect(!StoryDetail.hasText(blank, lang: .en))
+  }
+
+  // MARK: Pictures
+
+  @Test func picturesStartWithTheHeroAndListEachImageOnce() throws {
+    let story = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/hero.png"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://v.example/poster.jpg"},{"type":"image","url":"https://img.example/second.jpg"},{"type":"image","url":"javascript:alert(1)"}]}}"#)
+    #expect(story.media.count == 4)
+    #expect(StoryDetail.pictures(story).map(\.absoluteString) == ["https://img.example/hero.png", "https://img.example/second.jpg"])
+  }
+
+  @Test func aStoryWithNoManifestHasOnlyItsHero() throws {
+    let story = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png"}"#)
+    #expect(StoryDetail.pictures(story).map(\.absoluteString) == ["https://img.example/hero.png"])
+    let bare = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T"}"#)
+    #expect(StoryDetail.pictures(bare).isEmpty)
+  }
+
+  @Test func aBrokenManifestKeepsTheStory() throws {
+    let story = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T","media_manifest":"oops"}"#)
+    #expect(story.title == "T")
+    #expect(story.media.isEmpty)
+  }
+
   // MARK: Copy and share
 
   @Test func copyAIDRMatchesTheWebFormat() throws {

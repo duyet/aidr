@@ -53,6 +53,126 @@ final class StoryJourneyTests: XCTestCase {
     wait(for: [back], timeout: 10)
   }
 
+  /// The sources live behind a button on the share line: it names the count,
+  /// opens a sheet that lists every source, and a row opens its link over it.
+  @MainActor func testSourcesOpenInASheet() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    let button = app.descendants(matching: .any)["story-sources-button"]
+    scroll(app, until: button, swipes: 6)
+    XCTAssertTrue(button.isHittable, "Sources button on the share line")
+    let count = Int(button.label.prefix { $0.isNumber }) ?? 0
+    XCTAssertGreaterThan(count, 0, "the button names the count, got: \(button.label)")
+    XCTAssertFalse(app.descendants(matching: .any)["story-sources"].exists, "the list is not inline any more")
+    button.tap()
+    let list = app.descendants(matching: .any)["story-sources"]
+    XCTAssertTrue(list.waitForExistence(timeout: 5), "the sources sheet did not open")
+    Thread.sleep(forTimeInterval: 1)
+    capture(app, "story-sources-sheet-en")
+    let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-source-' AND identifier != 'story-sources-button' AND identifier != 'story-sources-done'"))
+    XCTAssertEqual(rows.count, count, "the sheet lists as many sources as the button says")
+    let first = rows.firstMatch
+    XCTAssertTrue(first.isHittable)
+    first.tap()
+    // Safari covers the sheet.
+    XCTAssertTrue(Driver.poll(timeout: 15) { !list.isHittable }, "the source link did not open")
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "story-sources-safari-en")
+  }
+
+  /// A Vietnamese reader can read the story's English column: the switch
+  /// starts on Vietnamese, English swaps the headline, and the next story
+  /// starts on Vietnamese again. An English reader gets no switch.
+  @MainActor func testLanguageSwitchShowsTheEnglishColumn() throws {
+    let app = launch(language: "vi", locale: "vi_VN")
+    try openFirstStory(app)
+    let vi = app.buttons["story-lang-vi"]
+    let en = app.buttons["story-lang-en"]
+    let headline = app.descendants(matching: .any)["story-headline"]
+    XCTAssertTrue(vi.waitForExistence(timeout: 10), "no language switch for a Vietnamese reader")
+    XCTAssertTrue(headline.waitForExistence(timeout: 10))
+    // Let the full story replace the feed's copy.
+    Thread.sleep(forTimeInterval: 3)
+    capture(app, "story-language-vi")
+    guard vi.isEnabled, en.isEnabled else {
+      // A story with one column shows that column and greys the other out.
+      XCTAssertTrue(vi.isEnabled ? vi.isSelected : en.isSelected, "the available column is shown")
+      return
+    }
+    XCTAssertTrue(vi.isSelected, "Vietnamese is the default")
+    let vietnamese = headline.label
+    en.tap()
+    let swapped = expectation(for: NSPredicate(format: "label != %@", vietnamese), evaluatedWith: headline)
+    wait(for: [swapped], timeout: 5)
+    XCTAssertTrue(en.isSelected)
+    Thread.sleep(forTimeInterval: 0.6)
+    capture(app, "story-language-en")
+    vi.tap()
+    let back = expectation(for: NSPredicate(format: "label == %@", vietnamese), evaluatedWith: headline)
+    wait(for: [back], timeout: 5)
+    en.tap()
+    // The next story starts on its Vietnamese column: nothing carries over.
+    app.swipeLeft()
+    let moved = expectation(for: NSPredicate(format: "label != %@", vietnamese), evaluatedWith: headline)
+    wait(for: [moved], timeout: 10)
+    Thread.sleep(forTimeInterval: 1)
+    if app.buttons["story-lang-vi"].isEnabled {
+      XCTAssertTrue(app.buttons["story-lang-vi"].isSelected, "the next story kept the English choice")
+    }
+  }
+
+  /// A tap on the picture opens it full screen: a double tap zooms in and
+  /// out, more than one picture pages with a counter, and a drag down or
+  /// the close button puts it away.
+  @MainActor func testHeroOpensTheGallery() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    let hero = app.descendants(matching: .any)["story-hero"]
+    // The first stories may have no picture: page along until one does.
+    var found = hero.waitForExistence(timeout: 10)
+    for _ in 0..<5 where !found {
+      app.swipeLeft()
+      found = hero.waitForExistence(timeout: 8)
+    }
+    guard found else {
+      capture(app, "failure-story-no-hero")
+      return XCTFail("no story with a picture in the first six")
+    }
+    // The top of the picture sits under the navigation bar.
+    hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+    let image = app.images["story-gallery-image"].firstMatch
+    XCTAssertTrue(image.waitForExistence(timeout: 5), "the gallery did not open")
+    XCTAssertTrue(app.buttons["story-gallery-close"].exists, "close button")
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "story-gallery-en")
+    let fitted = image.frame
+    image.doubleTap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { image.frame.width > fitted.width * 1.5 }, "a double tap did not zoom in")
+    capture(app, "story-gallery-zoomed-en")
+    image.doubleTap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { abs(image.frame.width - fitted.width) < 2 }, "a second double tap fits it again")
+
+    let counter = app.descendants(matching: .any)["story-gallery-counter"]
+    if counter.exists {
+      XCTAssertTrue(counter.label.hasPrefix("1 / "), "counter starts at 1, got: \(counter.label)")
+      app.swipeLeft()
+      XCTAssertTrue(Driver.poll(timeout: 5) { counter.label.hasPrefix("2 / ") }, "paging moves the counter")
+      Thread.sleep(forTimeInterval: 1.5)
+      capture(app, "story-gallery-second-en")
+      app.swipeRight()
+    }
+
+    app.swipeDown()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !app.buttons["story-gallery-close"].exists }, "a drag down did not close it")
+    XCTAssertTrue(app.descendants(matching: .any)["story-screen"].exists, "back on the story")
+
+    hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+    let close = app.buttons["story-gallery-close"]
+    XCTAssertTrue(close.waitForExistence(timeout: 5), "the gallery did not reopen")
+    close.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+  }
+
   @MainActor func testStoryOpensOffline() throws {
     let online = launch(language: "en", locale: "en_US")
     try openFirstStory(online)
@@ -86,6 +206,8 @@ final class StoryJourneyTests: XCTestCase {
     try openFirstStory(app)
     XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.descendants(matching: .any)["story-meta"].exists)
+    // Only a Vietnamese reader gets the Vietnamese and English switch.
+    XCTAssertEqual(app.descendants(matching: .any)["story-language"].exists, language == "vi", "language switch")
     // The share line sits above the sources.
     XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5), "Share menu")
     // Let the hero image arrive before the screenshot.

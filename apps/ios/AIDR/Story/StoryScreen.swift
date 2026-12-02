@@ -136,6 +136,10 @@ private struct StoryContent: View {
   @State private var scroll = StoryScroll()
   @State private var web: StoryLink?
   @State private var composing = false
+  @State private var showingSources = false
+  @State private var showingPictures = false
+  /// The column a Vietnamese reader picked for this story. Nil until they pick.
+  @State private var chosen: Lang?
 
   /// The long side the hero is decoded at.
   private static let heroPixels = 1400
@@ -161,7 +165,19 @@ private struct StoryContent: View {
     }
   }
 
-  private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
+  /// The column on screen. An English reader reads English. A Vietnamese
+  /// reader starts on Vietnamese, or English when the story has no Vietnamese.
+  private var textLang: Lang {
+    guard lang == .vi else { return .en }
+    if let chosen, StoryDetail.hasText(item, lang: chosen) { return chosen }
+    return StoryDetail.hasText(item, lang: .vi) || !StoryDetail.hasText(item, lang: .en) ? .vi : .en
+  }
+
+  private var headline: StoryHeadline? { StoryDetail.headline(item, lang: textLang) }
+
+  private var heroPicture: PipelineImage? {
+    if case .ready(let picture) = hero { picture } else { nil }
+  }
 
   private var hasHero: Bool {
     if case .absent = hero { false } else { true }
@@ -197,6 +213,20 @@ private struct StoryContent: View {
     .sheet(isPresented: $composing) {
       ShareComposer(content: cardContent, lang: lang)
     }
+    .sheet(isPresented: $showingSources) {
+      let groups = StoryDetail.sources(item)
+      StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
+    }
+    .fullScreenCover(isPresented: $showingPictures) {
+      StoryGallery(urls: StoryDetail.pictures(item), first: heroPicture, lang: lang)
+    }
+  }
+
+  private func openPictures() {
+    guard !StoryDetail.pictures(item).isEmpty else { return }
+    var transaction = Transaction()
+    transaction.disablesAnimations = !Motion.enabled
+    withTransaction(transaction) { showingPictures = true }
   }
 
   // MARK: Hero
@@ -208,7 +238,8 @@ private struct StoryContent: View {
       let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
       StoryHero(
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
-        caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll)
+        caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll,
+        openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures)
     }
   }
 
@@ -234,18 +265,28 @@ private struct StoryContent: View {
 
   // MARK: Text
 
-  /// The reading column: headline, summary, sources, tags.
+  /// The reading column: the language switch, headline, summary, the share
+  /// line with the sources, tags.
   private var column: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      StoryHeader(item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang)
-      StorySummary(item: item, isComplete: isComplete, lang: lang)
+    let sources = StoryDetail.sources(item)
+    return VStack(alignment: .leading, spacing: 0) {
+      if lang == .vi {
+        StoryLanguageSwitch(item: item, shown: textLang) { column in
+          withAnimation(Motion.quick) { chosen = column }
+        }
+        .padding(.bottom, Spacing.lg)
+      }
+      StoryHeader(
+        item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
+      StorySummary(item: item, isComplete: isComplete, lang: textLang)
       StoryActions(
-        item: item, lang: lang, headline: headline?.text ?? item.title,
-        readSource: { web = StoryLink(url: StoryShare.page(item, lang: lang)) },
+        item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
+        sourceCount: sources.main.count + sources.more.count,
+        readSource: { web = StoryLink(url: StoryShare.page(item, lang: textLang)) },
+        showSources: { showingSources = true },
         shareImage: { composing = true }
       )
       .padding(.bottom, Spacing.md)
-      sourcesBlock
       if !item.tags.isEmpty { StoryTags(tags: item.tags) }
       StoryReadNext(currentID: item.id, lang: lang)
     }
@@ -256,27 +297,15 @@ private struct StoryContent: View {
     .frame(maxWidth: .infinity)
   }
 
-  @ViewBuilder private var sourcesBlock: some View {
-    let groups = StoryDetail.sources(item)
-    if !groups.main.isEmpty || !groups.more.isEmpty {
-      StorySourcesView(main: groups.main, more: groups.more, lang: lang) {
-        web = StoryLink(url: $0)
-      }
-      .padding(.bottom, Spacing.xl)
-    }
-  }
-
   // MARK: Share card
 
   private var cardContent: ShareCardContent {
     let meta = StoryDetail.meta(item, lang: lang)
-    var image: UIImage?
-    if case .ready(let picture) = hero { image = picture.image }
     return ShareCardContent(
       topic: meta.topic, topicColor: meta.topicColor,
       dateLine: StoryDetail.dateLine(item, lang: lang) ?? "",
       headline: headline?.text ?? item.title, tags: item.tags,
-      summary: StoryDetail.summaryText(item, lang: lang), image: image)
+      summary: StoryDetail.summaryText(item, lang: textLang), image: heroPicture?.image)
   }
 }
 

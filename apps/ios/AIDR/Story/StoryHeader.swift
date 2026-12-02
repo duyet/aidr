@@ -3,14 +3,17 @@ import SwiftUI
 
 /// The line above the headline, the headline, the byline and the freshness
 /// line. The headline is big and tight, in New York when the reader picks serif.
+/// The headline reads `textLang`, the column on screen; the lines around it
+/// read the reader's `lang`.
 struct StoryHeader: View {
   let item: Item
   let isComplete: Bool
   let fetchedAt: Date?
   let isOffline: Bool
   let lang: Lang
+  let textLang: Lang
 
-  private var headline: StoryHeadline? { StoryDetail.headline(item, lang: lang) }
+  private var headline: StoryHeadline? { StoryDetail.headline(item, lang: textLang) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {

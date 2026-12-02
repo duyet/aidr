@@ -1,60 +1,60 @@
 import AIDRKit
 import SwiftUI
 
-/// The story's sources as a plain list: the article and the `source` rows,
-/// then "+ N more" for supporting posts and discussion threads. A tap opens
-/// the link in Safari.
-struct StorySourcesView: View {
+/// The story's sources in a sheet: the article and the `source` rows, then
+/// the supporting posts and discussion threads under their own heading. A tap
+/// opens the link in Safari over the sheet, so closing it comes back here.
+struct StorySourcesSheet: View {
   let main: [StorySourceRow]
   let more: [StorySourceRow]
   let lang: Lang
-  let open: (URL) -> Void
 
-  @State private var showMore = false
+  @State private var web: StoryLink?
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text(lang == .vi ? "NGUỒN" : "SOURCES")
-        .font(.inter(12, .bold, relativeTo: .caption))
-        .tracking(0.9)
-        .foregroundStyle(Palette.mutedForeground)
-        .padding(.bottom, Spacing.xs)
-      ForEach(main) { row in
-        SourceLine(row: row, lang: lang, open: open)
-      }
-      if !more.isEmpty {
-        if showMore {
-          ForEach(more) { row in
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(main) { row in
             SourceLine(row: row, lang: lang, open: open)
-              .transition(.opacity.combined(with: .move(edge: .top)))
           }
-        }
-        Button {
-          withAnimation(Motion.spring) { showMore.toggle() }
-        } label: {
-          HStack(spacing: 6) {
-            Text(
-              showMore
-                ? (lang == .vi ? "Thu gọn" : "Show fewer")
-                : (lang == .vi ? "+ \(more.count) nguồn khác" : "+ \(more.count) more"))
-              .font(.inter(13.5, .medium, relativeTo: .subheadline))
-              .foregroundStyle(Palette.accent)
-            Image(systemName: "chevron.down")
-              .font(.system(size: 11, weight: .semibold))
+          if !more.isEmpty {
+            Text(lang == .vi ? "BÀI LIÊN QUAN VÀ THẢO LUẬN" : "MORE POSTS AND DISCUSSION")
+              .font(.inter(12, .bold, relativeTo: .caption))
+              .tracking(0.9)
               .foregroundStyle(Palette.mutedForeground)
-              .rotationEffect(.degrees(showMore ? 180 : 0))
+              .padding(.top, Spacing.xl)
+              .padding(.bottom, Spacing.xs)
+              .accessibilityAddTraits(.isHeader)
+            ForEach(more) { row in
+              SourceLine(row: row, lang: lang, open: open)
+            }
           }
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("story-more-sources")
+        .padding(.horizontal, Spacing.xl - 4)
+        .padding(.bottom, Spacing.xl)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("story-sources")
+      }
+      .background(Palette.background)
+      .navigationTitle(lang == .vi ? "Nguồn" : "Sources")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button(lang == .vi ? "Xong" : "Done") { dismiss() }
+            .accessibilityIdentifier("story-sources-done")
+        }
       }
     }
-    .frame(maxWidth: 620, alignment: .leading)
-    .accessibilityIdentifier("story-sources")
+    .presentationDetents([.medium, .large])
+    .presentationDragIndicator(.visible)
+    .fullScreenCover(item: $web) { link in
+      StorySafariView(url: link.url).ignoresSafeArea()
+    }
   }
+
+  private func open(_ url: URL) { web = StoryLink(url: url) }
 }
 
 /// One source: a small initial, the outlet with its host on the same line,
@@ -102,6 +102,7 @@ private struct SourceLine: View {
     }
     .buttonStyle(PressableRowStyle())
     .disabled(row.url == nil)
+    .accessibilityIdentifier("story-source-\(row.id)")
   }
 
   /// "hn · aws.amazon.com  DISCUSSION"
