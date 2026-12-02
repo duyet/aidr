@@ -7,6 +7,7 @@
 **What's new in AI today?** Ranked AI news with a short daily digest, in English and Vietnamese.
 
 [![Website](https://img.shields.io/badge/Website-aidr.today-111111?style=for-the-badge)](https://aidr.today)
+[![iPhone](https://img.shields.io/badge/iPhone-TestFlight%20beta-000000?style=for-the-badge&logo=apple&logoColor=white)](https://aidr.today/ios)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg)
 [![Telegram VI](https://img.shields.io/badge/Telegram-@aihomnay-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/aihomnay)
 [![Telegram EN](https://img.shields.io/badge/Telegram-@aidr__today-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/aidr_today)
@@ -24,11 +25,24 @@
 | Channel | Link |
 |---|---|
 | Website | [aidr.today](https://aidr.today) |
+| iPhone app | [aidr.today/ios](https://aidr.today/ios) (public beta on [TestFlight](https://testflight.apple.com/join/PJHB5ReB)) |
 | Chrome new tab | [Chrome Web Store](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg) |
 | Telegram (Vietnamese) | [@aihomnay](https://t.me/aihomnay) |
 | Telegram (English) | [@aidr_today](https://t.me/aidr_today) |
 | Email digest | [aidr.today/subscribe](https://aidr.today/subscribe?tab=email) |
 | RSS | [aidr.today/subscribe?tab=rss](https://aidr.today/subscribe?tab=rss): [English](https://aidr.today/feed.xml?lang=en), [Vietnamese](https://aidr.today/feed.xml?lang=vi) |
+
+## iPhone app
+
+The native SwiftUI app ([`apps/ios`](apps/ios/README.md)) reads the same edition, works offline, and shares a story as an image card. Join the beta from [aidr.today/ios](https://aidr.today/ios).
+
+<p>
+<img src="apps/web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
+<img src="apps/web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
+<img src="apps/web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
+<img src="apps/web/public/media/ios/share-en.webp" alt="Share a story as an image" width="160">
+<img src="apps/web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
+</p>
 
 ## Stack
 
@@ -40,6 +54,7 @@ Cloudflare Worker (`aidr`), TanStack Start frontend, D1 as the primary store.
 |------|------|
 | `apps/web` | Site, API, ingest workflow (`@aidr/web`) |
 | `apps/extension` | Chrome MV3 new-tab (`@aidr/extension`) |
+| `apps/ios` | Native iPhone app (SwiftUI, XcodeGen) |
 | `apps/email` | Email Worker for `submit@aidr.today` (`@aidr/email`) |
 | `packages/*` | Shared libs, UI, and tsconfig bases |
 | `scripts` | Operator scripts run from the root (`sync-env`, Facebook token) |

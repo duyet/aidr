@@ -121,6 +121,67 @@ const FEATURES: {
   },
 ];
 
+/** Simulator captures from the iOS CI screenshot journey, one set per language. */
+const SHOTS: { key: string; en: string; vi: string; tall: boolean }[] = [
+  {
+    key: "today",
+    en: "Today: the ranked stories",
+    vi: "Hôm nay: tin đã xếp hạng",
+    tall: true,
+  },
+  {
+    key: "brief",
+    en: "AI;DR: the day's digest",
+    vi: "AI;DR: bản tin trong ngày",
+    tall: true,
+  },
+  {
+    key: "story",
+    en: "A story with its sources",
+    vi: "Một tin kèm nguồn",
+    tall: true,
+  },
+  {
+    key: "share",
+    en: "Share a story as an image",
+    vi: "Chia sẻ tin dạng ảnh",
+    tall: false,
+  },
+  {
+    key: "calendar",
+    en: "Every past edition",
+    vi: "Mọi số báo trước đây",
+    tall: true,
+  },
+];
+
+function Screenshots({ lang }: { lang: "en" | "vi" }) {
+  return (
+    <ul
+      className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3"
+      aria-label={lang === "vi" ? "Ảnh chụp màn hình" : "Screenshots"}
+    >
+      {SHOTS.map((s) => {
+        const caption = lang === "vi" ? s.vi : s.en;
+        return (
+          <li key={s.key} className="w-[200px] shrink-0 snap-start">
+            <img
+              src={`/media/ios/${s.key}-${lang}.webp`}
+              alt={caption}
+              width={600}
+              height={s.tall ? 1304 : 1067}
+              loading="lazy"
+              decoding="async"
+              className="w-full rounded-[22px] border border-border bg-muted"
+            />
+            <p className="mt-2 text-[13px] text-muted-foreground">{caption}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Section({
   title,
   children,
@@ -181,6 +242,8 @@ function IosPage() {
           vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên và ứng dụng TestFlight miễn phí của Apple."
         />
       </div>
+
+      <Screenshots lang={lang} />
 
       <Section title={<Bi en="What is in the app" vi="Trong ứng dụng có gì" />}>
         <ul className="grid gap-3 sm:grid-cols-2">

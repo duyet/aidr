@@ -5,10 +5,22 @@ API (`/api/feed`, `/api/public`, `/api/story/:id`, `/api/week/:week`), paints
 the last good edition from disk at launch, then refreshes. The plan lives in
 [`plans/ios-app.md`](../../plans/ios-app.md).
 
+Public beta: [TestFlight](https://testflight.apple.com/join/PJHB5ReB). Showcase page: [aidr.today/ios](https://aidr.today/ios).
+
+<p>
+<img src="../web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
+<img src="../web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
+<img src="../web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
+<img src="../web/public/media/ios/share-en.webp" alt="Share a story as an image" width="160">
+<img src="../web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
+</p>
+
+The pictures are simulator captures from the CI screenshot journey (the `ios-screenshots` artifact of an `ios.yml` run), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
+
 | | |
 |---|---|
 | Bundle id | `oneni.aidr.app` |
-| Minimum iOS | 26.0 |
+| Minimum iOS | 18.0 |
 | Swift | 6, strict concurrency |
 | Version | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` |
 | Release notes | [`CHANGELOG.md`](CHANGELOG.md) |
