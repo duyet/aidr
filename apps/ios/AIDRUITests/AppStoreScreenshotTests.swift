@@ -1,0 +1,124 @@
+import XCTest
+
+/// The App Store screenshots (apps/ios/AppStore/screenshots.md): six shots per
+/// language, read from the bundled fixture (`-AIDR_FIXTURE appstore`) with no
+/// network. Attachments are named `<lang>-<NN>-<slug>`. The ios-screenshots
+/// workflow runs this class on a 6.3 inch and a 6.9 inch iPhone with the
+/// status bar set to 9:41 and drops the alpha channel; the per-push UI run skips it.
+final class AppStoreScreenshotTests: XCTestCase {
+  override func setUp() { continueAfterFailure = false }
+
+  @MainActor
+  func testEnglish() { shoot(language: "en", locale: "en_US", calendarTab: "Calendar") }
+
+  @MainActor
+  func testVietnamese() { shoot(language: "vi", locale: "vi_VN", calendarTab: "Lịch") }
+
+  private static let dark = #"{"appearance":"dark"}"#
+  /// Cream paper, New York (the serif face) and the violet accent.
+  private static let customized = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"violet"}"#
+
+  @MainActor
+  private func shoot(language: String, locale: String, calendarTab: String) {
+    // 01 Today, then 02 a story page of the brief.
+    var app = launch(language, locale)
+    awaitToday(app)
+    attachShot(app, "\(language)-01-today")
+    Driver.openTab(app, "AI;DR")
+    require(app, "brief-cover", "the brief cover")
+    for _ in 0..<4 where !element(app, "brief-progress-story-1").exists {
+      app.swipeUp()
+      Thread.sleep(forTimeInterval: 1)
+    }
+    require(app, "brief-progress-story-1", "the brief's first story page")
+    Thread.sleep(forTimeInterval: 3)
+    attachShot(app, "\(language)-02-brief")
+    app.terminate()
+
+    // 03 The first story in dark mode.
+    app = launch(language, locale, prefs: Self.dark)
+    awaitToday(app)
+    openFirstStory(app)
+    attachShot(app, "\(language)-03-story")
+    app.terminate()
+
+    // 04 Share as image with a gradient background.
+    app = launch(language, locale)
+    awaitToday(app)
+    openFirstStory(app)
+    let menu = element(app, "story-share-menu")
+    Driver.reveal(app, menu)
+    menu.tap()
+    require(app, "story-share-image", "Share as image in the menu")
+    element(app, "story-share-image").tap()
+    require(app, "share-preview", "the share composer")
+    let gradient = app.buttons["share-bg-gradient-2"]
+    if gradient.waitForExistence(timeout: 5) { gradient.tap() }
+    Thread.sleep(forTimeInterval: 2)
+    attachShot(app, "\(language)-04-share")
+    app.terminate()
+
+    // 05 The Aa sheet with the cream look, New York and violet.
+    app = launch(language, locale, prefs: Self.customized, settings: true)
+    require(app, "settings-done", "the Aa sheet")
+    Thread.sleep(forTimeInterval: 2)
+    attachShot(app, "\(language)-05-customize")
+    app.terminate()
+
+    // 06 The calendar. The current month can be a day old, so the shot shows
+    // the full month before it.
+    app = launch(language, locale)
+    awaitToday(app)
+    Driver.openTab(app, calendarTab)
+    require(app, "calendar-grid", "the calendar")
+    let previous = element(app, "calendar-previous")
+    XCTAssertTrue(previous.waitForExistence(timeout: 10), "previous month button")
+    previous.tap()
+    // The 15th is in the grid once the month before has loaded (an edition day is a button).
+    let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND identifier ENDSWITH '-15'")).firstMatch
+    if !day.waitForExistence(timeout: 20) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
+    Thread.sleep(forTimeInterval: 3)
+    attachShot(app, "\(language)-06-calendar")
+  }
+
+  // MARK: Helpers
+
+  @MainActor
+  private func launch(_ language: String, _ locale: String, prefs: String = "{}", settings: Bool = false) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
+      "-AIDR_FIXTURE", "appstore",
+      "-aidr.ui.prefs", prefs,
+      "-aidr.ui.shareReset", "YES",
+    ]
+    if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
+    app.launch()
+    return app
+  }
+
+  @MainActor
+  private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+    app.descendants(matching: .any)[id]
+  }
+
+  @MainActor
+  private func require(_ app: XCUIApplication, _ id: String, _ what: String, timeout: TimeInterval = 20) {
+    if !element(app, id).waitForExistence(timeout: timeout) { failWithScreen(app, id, "\(what) never appeared") }
+  }
+
+  /// The digest is on screen and its pictures have had a moment to draw.
+  @MainActor
+  private func awaitToday(_ app: XCUIApplication) {
+    if !Driver.waitForDigest(app, timeout: 30) { failWithScreen(app, "today", "the fixture digest never appeared") }
+    Thread.sleep(forTimeInterval: 3)
+  }
+
+  /// Opens the story of digest row 1 and waits for its picture.
+  @MainActor
+  private func openFirstStory(_ app: XCUIApplication) {
+    Driver.row(app, 1).tap()
+    require(app, "story-headline", "the story headline")
+    Thread.sleep(forTimeInterval: 4)
+  }
+}

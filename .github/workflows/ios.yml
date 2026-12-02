@@ -142,6 +142,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
+            -skip-testing:AIDRUITests/AppStoreScreenshotTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
 
       # Simulator numbers for the history on the ios-metrics branch (apps/ios/perf/README.md).
