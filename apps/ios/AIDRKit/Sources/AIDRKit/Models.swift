@@ -143,10 +143,12 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var voteNet: Int?
   public var sources: [Source]
   public var permalink: String?
+  /// The story's other pictures and videos, in the server's order. Empty when it sent none.
+  public var media: [MediaAsset]
 
   enum CodingKeys: String, CodingKey {
     case id, url, title, titleVi, summary, summaryVi, category, publishedAt, points, comments
-    case rankScore, sourceId, tags, imageUrl, voteNet, sources, permalink
+    case rankScore, sourceId, tags, imageUrl, voteNet, sources, permalink, mediaManifest
   }
 
   public init(from decoder: Decoder) throws {
@@ -168,6 +170,8 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     voteNet = try c.decodeIfPresent(Int.self, forKey: .voteNet)
     sources = try c.decodeLossy(Source.self, forKey: .sources)
     permalink = try c.decodeIfPresent(String.self, forKey: .permalink)
+    // A manifest the app cannot read costs the story its gallery, never the story.
+    media = (try? c.decodeIfPresent(MediaManifest.self, forKey: .mediaManifest))?.assets ?? []
   }
 
   public var publishedDate: Date? {
@@ -179,6 +183,26 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     let value = lang == .vi ? titleVi : title
     return value?.isEmpty == false ? value : nil
   }
+}
+
+/// `media_manifest`: the story's pictures and videos.
+struct MediaManifest: Decodable {
+  var assets: [MediaAsset]
+
+  enum CodingKeys: String, CodingKey { case assets }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    assets = try c.decodeLossy(MediaAsset.self, forKey: .assets)
+  }
+}
+
+public struct MediaAsset: Decodable, Sendable, Equatable {
+  /// "image" or "video".
+  public var type: String
+  public var url: String
+  /// A video's still frame.
+  public var posterUrl: String?
 }
 
 public struct Source: Decodable, Sendable, Equatable {

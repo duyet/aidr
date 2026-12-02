@@ -123,6 +123,22 @@ public enum StoryDetail {
     summary(item, lang: lang).joined(separator: " ")
   }
 
+  /// True when the story has its own title or its own summary in `lang`.
+  /// The other language never counts.
+  public static func hasText(_ item: Item, lang: Lang) -> Bool {
+    item.title(in: lang) != nil || !summary(item, lang: lang).isEmpty
+  }
+
+  // MARK: Pictures
+
+  /// Every distinct picture of the story: the hero first, then the other
+  /// images in the server's order. Videos are left out.
+  public static func pictures(_ item: Item) -> [URL] {
+    var seen = Set<String>()
+    let candidates = [item.imageUrl] + item.media.filter { $0.type == "image" }.map(\.url)
+    return candidates.compactMap(safeURL).filter { seen.insert($0.absoluteString).inserted }
+  }
+
   // MARK: Links and sources
 
   /// An http(s) URL with a host, else nil. SFSafariViewController crashes on anything else.
