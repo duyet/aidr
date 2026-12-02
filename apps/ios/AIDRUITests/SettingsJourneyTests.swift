@@ -101,6 +101,44 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-large-en")
   }
 
+  /// Language is the first section of the sheet, above the preset cards.
+  @MainActor
+  func testLanguageIsTheFirstSection() {
+    let app = launch(language: "en", locale: "en_US")
+    assertSettings(app)
+    let language = element(app, "settings-language")
+    XCTAssertTrue(language.waitForExistence(timeout: 10), "language picker")
+    XCTAssertLessThan(
+      language.frame.minY, element(app, "settings-preset-ios").frame.minY, "language sits above the preset cards")
+    XCTAssertTrue(app.buttons["English"].exists || language.buttons["English"].exists, "language choices")
+    capture(app, "settings-language-first-en")
+  }
+
+  /// Text size and "match iPhone" are one row: following the iPhone shows no
+  /// slider, a fixed size shows the slider right under the switch.
+  @MainActor
+  func testTextSizeIsOneRow() {
+    let following = launch(language: "en", locale: "en_US")
+    assertSettings(following)
+    scroll(following, to: "settings-text-system")
+    XCTAssertTrue(element(following, "settings-text-system").exists, "match iPhone switch")
+    XCTAssertFalse(element(following, "settings-text-size").exists, "no slider while following the iPhone")
+    capture(following, "settings-text-system-en")
+    following.terminate()
+
+    let fixed = launch(language: "en", locale: "en_US", prefs: #"{"textSize":"medium"}"#)
+    assertSettings(fixed)
+    scroll(fixed, to: "settings-text-size")
+    let match = element(fixed, "settings-text-system")
+    let slider = element(fixed, "settings-text-size")
+    XCTAssertTrue(match.exists, "the switch stays beside the title")
+    XCTAssertGreaterThan(slider.frame.minY, match.frame.minY, "the slider sits below the switch")
+    XCTAssertLessThan(slider.frame.minY - match.frame.maxY, 60, "the slider is in the same row, not a later one")
+    XCTAssertTrue(fixed.staticTexts["Text size"].exists, "one title: Text size")
+    XCTAssertFalse(fixed.staticTexts["Match iPhone text size"].exists, "the separate toggle row is gone")
+    capture(fixed, "settings-text-size-en")
+  }
+
   /// A preset card selects and sets several choices at once, changing one
   /// choice after it shows "Custom", and Reset puts the default back.
   @MainActor

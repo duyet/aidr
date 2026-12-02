@@ -165,17 +165,19 @@ final class TodayJourneyTests: XCTestCase {
     }
 
     // The digest switch writes the preference, rebuilds the tree and lands
-    // back on the digest, now with thumbnails.
-    // The switch lives in the toolbar's digest menu.
+    // back on the digest with three lines a row. The switch lives in the
+    // toolbar's digest menu, and thumbnails always show: no "With images" choice.
     let menu = app.buttons.matching(identifier: "digest-menu").firstMatch
     XCTAssertTrue(menu.waitForExistence(timeout: 5), "digest menu")
     menu.tap()
-    let imageView = element(app, "digest-view-image")
-    XCTAssertTrue(imageView.waitForExistence(timeout: 5), "digest view switch")
-    imageView.tap()
+    let threeLines = element(app, "digest-view-rows3")
+    XCTAssertTrue(threeLines.waitForExistence(timeout: 5), "digest view switch")
+    XCTAssertTrue(element(app, "digest-view-rows2").exists, "2 lines choice")
+    XCTAssertFalse(element(app, "digest-view-image").exists, "no with-images choice: thumbnails always show")
+    threeLines.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the switch")
     Thread.sleep(forTimeInterval: 3)
-    capture(app, "today-digest-image-\(lang)")
+    capture(app, "today-digest-rows3-\(lang)")
 
     // Search over every loaded story.
     // The field is minimized to a toolbar button until it is tapped.

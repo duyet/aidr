@@ -22,8 +22,8 @@ struct SettingsScreen: View {
     @Bindable var store = prefsStore
     NavigationStack {
       Form {
-        CustomizeSections(store: store, lang: shown)
         languageSection
+        CustomizeSections(store: store, lang: shown)
         notificationSection
         storageSection
         linksSection
@@ -68,7 +68,7 @@ struct SettingsScreen: View {
       } label: {
         Text(t("Ngôn ngữ", "Language"))
       }
-      .pickerStyle(.inline)
+      .pickerStyle(.segmented)
       .labelsHidden()
       .accessibilityIdentifier("settings-language")
     } header: {

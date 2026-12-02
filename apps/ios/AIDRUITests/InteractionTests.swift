@@ -210,18 +210,22 @@ final class InteractionTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "the sheet turns dark")
 
-    // The slider only shows once "Match iPhone text size" is off; it is on by default.
+    // The slider only shows once the row's "Match iPhone" switch is off; it is on by default.
     let match = Driver.element(app, "settings-text-system")
-    XCTAssertTrue(Driver.reveal(app, match), "match iPhone text size toggle")
-    // The switch sits at the right end of the row.
-    match.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     let slider = Driver.element(app, "settings-text-size")
-    XCTAssertTrue(slider.waitForExistence(timeout: 5), "the slider appears when matching is off")
+    XCTAssertTrue(Driver.reveal(app, match), "match iPhone text size toggle")
+    // The switch sits at the trailing end of the row; tap it again if the first tap missed.
+    for _ in 0..<3 where !slider.exists {
+      match.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+      _ = slider.waitForExistence(timeout: 3)
+    }
+    XCTAssertTrue(slider.exists, "the slider appears when matching is off")
     guard Driver.reveal(app, slider) else { return failWithScreen(app, "interaction-slider", "text size slider never scrolled into view") }
     // Drag the thumb to the right end, as a reader does; adjust(toNormalizedSliderPosition:)
-    // is the fallback. The "Size" row names the step: "XXX large" is the end.
+    // is the fallback. The slider's position, not the step's name, decides: the name
+    // sits above the slider and can be scrolled off.
     let largest = app.staticTexts["XXX large"]
-    func atEnd() -> Bool { largest.exists || (slider.exists && slider.normalizedSliderPosition >= 0.99) }
+    func atEnd() -> Bool { slider.exists && slider.normalizedSliderPosition >= 0.99 }
     for attempt in 0..<4 where !atEnd() {
       // A drag can scroll the sheet, so bring the slider back before each try.
       guard Driver.reveal(app, slider) else { break }
@@ -233,12 +237,13 @@ final class InteractionTests: XCTestCase {
       }
       Thread.sleep(forTimeInterval: 1.5)
     }
-    // The Size row sits above the slider and may have scrolled off; bring it back to read it.
-    Driver.reveal(app, largest)
     attachShot(app, "interaction-settings-dark-large")
-    if !largest.exists {
-      return failWithScreen(app, "interaction-text-size", "the Size row never reached XXX large")
+    if !atEnd() {
+      return failWithScreen(app, "interaction-text-size", "the text size slider never reached the largest step")
     }
+    // The title row above the slider names the step.
+    Driver.reveal(app, largest)
+    XCTAssertTrue(largest.exists, "the row names the largest step")
 
     // The Done button sits in the sheet's navigation bar; swiping down here would dismiss the sheet.
     let done = app.buttons.matching(identifier: "settings-done").firstMatch

@@ -33,6 +33,15 @@ struct ReaderPrefsTests {
     #expect(prefs.highlight == .topic)
   }
 
+  @Test func aRetiredImageDigestViewDecodesToTheDefault() throws {
+    let json = #"{"digestView":"image","appearance":"dark"}"#
+    let prefs = try JSONDecoder().decode(ReaderPrefs.self, from: Data(json.utf8))
+    #expect(prefs.digestView == .rows2, "the thumbnails-only choice is gone; thumbnails always show")
+    #expect(prefs.appearance == .dark, "the rest of the saved prefs survive")
+    let three = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"digestView":"rows3"}"#.utf8))
+    #expect(three.digestView == .rows3)
+  }
+
   @Test func languageOverrideBeatsTheSystem() {
     #expect(ReaderLanguage.system.resolve(["vi-VN"]) == .vi)
     #expect(ReaderLanguage.en.resolve(["vi-VN"]) == .en)

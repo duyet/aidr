@@ -136,17 +136,22 @@ struct CustomizeSections: View {
 
   private var text: some View {
     Section {
-      Toggle(t("Theo cỡ chữ của iPhone", "Match iPhone text size"), isOn: matchesSystem)
-        .tint(Palette.accent)
-        .accessibilityIdentifier("settings-text-system")
+      // One row: the title and the current step, the iPhone switch at the
+      // trailing edge, and the slider below it only while the switch is off.
       VStack(alignment: .leading, spacing: Spacing.sm) {
-        HStack {
-          Text(t("Cỡ chữ", "Size"))
-          Spacer()
-          let name = Self.sizeNames[store.prefs.textSize] ?? ("", "")
-          Text(t(name.vi, name.en))
-            .font(.inter(14, relativeTo: .callout))
-            .foregroundStyle(Palette.mutedForeground)
+        HStack(spacing: Spacing.md) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(t("Cỡ chữ", "Text size"))
+            let name = Self.sizeNames[store.prefs.textSize] ?? ("", "")
+            Text(t(name.vi, name.en))
+              .font(.inter(14, relativeTo: .callout))
+              .foregroundStyle(Palette.mutedForeground)
+          }
+          Spacer(minLength: Spacing.sm)
+          Toggle(isOn: matchesSystem) { Text(t("Theo iPhone", "Match iPhone")) }
+            .fixedSize()
+            .tint(Palette.accent)
+            .accessibilityIdentifier("settings-text-system")
         }
         if store.prefs.textSize != .system {
           HStack(spacing: Spacing.md) {
@@ -304,7 +309,6 @@ struct CustomizeSections: View {
       .accessibilityIdentifier("settings-layout")
 
       Picker(t("Kiểu AI;DR", "Digest view"), selection: $store.prefs.digestView) {
-        Text(t("Ảnh", "Image")).tag(ReaderDigestView.image)
         Text(t("2 dòng", "2 lines")).tag(ReaderDigestView.rows2)
         Text(t("3 dòng", "3 lines")).tag(ReaderDigestView.rows3)
       }

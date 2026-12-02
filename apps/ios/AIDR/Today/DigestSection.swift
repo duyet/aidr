@@ -71,8 +71,8 @@ private struct TrailingIconLabelStyle: LabelStyle {
   }
 }
 
-/// The web's digest switches, in a toolbar menu: images, 2 rows or 3 rows; 8, 12
-/// or 16 items. Both write the reader's preferences.
+/// The web's digest switches, in a toolbar menu: 2 rows or 3 rows; 8, 12 or 16
+/// items. Both write the reader's preferences.
 struct DigestMenu: View {
   let store: TodayStore
   let lang: Lang
@@ -81,7 +81,6 @@ struct DigestMenu: View {
 
   private var views: [(value: ReaderDigestView, symbol: String, label: String, id: String)] {
     [
-      (.image, "photo", lang == .vi ? "Có ảnh" : "With images", "digest-view-image"),
       (.rows2, "equal", lang == .vi ? "2 dòng" : "2 lines", "digest-view-rows2"),
       (.rows3, "line.3.horizontal", lang == .vi ? "3 dòng" : "3 lines", "digest-view-rows3"),
     ]

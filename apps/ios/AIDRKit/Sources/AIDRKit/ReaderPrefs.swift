@@ -49,9 +49,11 @@ public enum ReaderLayout: String, Codable, CaseIterable, Sendable {
   case compact, comfortable, newspaper
 }
 
-/// The AI;DR digest look: thumbnails, or two or three lines per row.
+/// The AI;DR digest look: two or three lines per row. Thumbnails always show.
+/// A saved "image" (the retired thumbnails-only choice) no longer decodes, so
+/// it falls back to the default.
 public enum ReaderDigestView: String, Codable, CaseIterable, Sendable {
-  case image, rows2, rows3
+  case rows2, rows3
 }
 
 public struct ReaderPrefs: Codable, Hashable, Sendable {
