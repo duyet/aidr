@@ -281,6 +281,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
+      IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
     defaults:
       run:
         working-directory: apps/ios
@@ -288,11 +290,11 @@ jobs:
       - name: Check secrets
         id: secrets
         run: |
-          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$IOS_DIST_P12" ] && [ -n "$IOS_DIST_P12_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "TestFlight skipped: set ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and APPLE_TEAM_ID" >> "$GITHUB_STEP_SUMMARY"
+            echo "TestFlight skipped: set ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID, IOS_DIST_P12 and IOS_DIST_P12_PASSWORD" >> "$GITHUB_STEP_SUMMARY"
           fi
         working-directory: .
 
@@ -310,7 +312,20 @@ jobs:
           xcodegen generate
           mkdir -p build
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
-          sed "s/TEAM_ID/$APPLE_TEAM_ID/" ExportOptions-AppStore.plist > build/ExportOptions.plist
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 26
+
+      # One team certificate from the secrets, and this app's reused App Store
+      # profile. Automatic signing made a new certificate on every runner.
+      - name: Signing
+        id: signing
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+        run: node scripts/ci-signing.mjs setup
 
       - name: Archive signed build
         if: steps.secrets.outputs.ready == 'true'
@@ -319,12 +334,8 @@ jobs:
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/AIDR.xcarchive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" -quiet 2>&1 | tee build/archive.log
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" -quiet 2>&1 | tee build/archive.log
 
       - name: Upload to TestFlight
         if: steps.secrets.outputs.ready == 'true'
@@ -335,7 +346,6 @@ jobs:
             rm -rf build/export
             if xcodebuild -exportArchive -archivePath build/AIDR.xcarchive \
               -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
-              -allowProvisioningUpdates \
               -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
               -authenticationKeyID "$ASC_KEY_ID" \
               -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "build/upload-${attempt}.log"; then
@@ -348,11 +358,6 @@ jobs:
           done
           [ "$ok" = 1 ]
           echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/setup-node@v7
-        if: always() && steps.secrets.outputs.ready == 'true'
-        with:
-          node-version: 26
 
       - name: Confirm the build is in App Store Connect
         if: success() && steps.secrets.outputs.ready == 'true'
@@ -383,9 +388,11 @@ jobs:
           if [ -f build/upload.log ]; then excerpt=$(tail -n 40 build/upload.log); fi
           LOG_EXCERPT="$excerpt" node scripts/testflight-confirm.mjs follow-up
 
-      - name: Remove the key
+      - name: Remove the key and the keychain
         if: always()
-        run: rm -f "$RUNNER_TEMP/asc.p8"
+        run: |
+          node apps/ios/scripts/ci-signing.mjs cleanup || true
+          rm -f "$RUNNER_TEMP/asc.p8"
         working-directory: .
 
       - uses: actions/upload-artifact@v7

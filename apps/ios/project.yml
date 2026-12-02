@@ -54,6 +54,13 @@ targets:
           # Debug stays unsigned for the simulator. A push entitlement there
           # asks for a profile the test job does not have.
           CODE_SIGN_ENTITLEMENTS: AIDR/AIDR.entitlements
+          # The TestFlight job signs with the team's one Apple Distribution
+          # certificate and passes the profile name in AIDR_PROFILE
+          # (scripts/ci-signing.mjs). Set here, not on the command line, so the
+          # AIDRKit package target is not handed a profile it cannot use.
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: $(AIDR_PROFILE)
   AIDRKitTests:
     type: bundle.unit-test
     platform: iOS
