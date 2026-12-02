@@ -1,6 +1,6 @@
 # Screenshots
 
-Apple's page was read on 2026-11-28 (source 17). This file is a contract for the UI tests. At the time of writing, `apps/ios` on `feat/ios-app` has one UI test (`TodayJourneyTests.testLaunchScreenshot`, attachment `today-en`). The tests below do not exist yet. The Phase 1 lanes must meet this contract. Do not claim a shot is automated until its test exists.
+Apple's page was read on 2026-11-28 (source 17). This file is a contract for the UI tests. `AppStoreScreenshotTests` takes the six shots below. Run it with `gh workflow run ios-screenshots.yml --ref master`; the run uploads the `appstore-screenshots` artifact (`screenshots/6.3/*.png`, `screenshots/6.9/*.png`) after `check-screenshots.py` passes.
 
 ## Sizes
 
@@ -26,20 +26,20 @@ Other rules from the same page: 1 to 10 screenshots per size, `.png` or `.jpg`, 
 | Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story`. `scripts/export-screenshots.py` already writes `<attachment name>.png`. |
 | Launch arguments, English | `-AppleLanguages (en) -AppleLocale en_US -AIDR_FIXTURE appstore` |
 | Launch arguments, Vietnamese | `-AppleLanguages (vi) -AppleLocale vi_VN -AIDR_FIXTURE appstore` |
-| `-AIDR_FIXTURE appstore` | A new flag the app lane must add. It loads `AIDR/Resources/Fixtures/appstore.json` and bundled pictures and makes no network call. |
+| `-AIDR_FIXTURE appstore` | `AppStoreFixture` (AIDRKit) answers every request from `AIDR/Resources/Fixtures/appstore.json` with today's dates, and draws the pictures in the app. It makes no network call. |
 | Status bar | `xcrun simctl status_bar <udid> override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100` before the run |
 | Simulators | iPhone 17 Pro (1206 x 2622, the class `scripts/pick-simulator.py` already prefers) and iPhone 17 Pro Max (1320 x 2868). Same test, two runs. |
 | Output | `screenshots/6.3/<attachment>.png` and `screenshots/6.9/<attachment>.png` |
 | Gate | `python3 apps/ios/AppStore/check-screenshots.py screenshots` checks size, alpha channel, names and that English and Vietnamese match |
 
-Simulator screenshots from `XCUIScreen` are in device pixels, so no resize is needed. They may carry an alpha channel. If `check-screenshots.py` says so, flatten them: `magick in.png -background white -alpha remove -alpha off out.png` (or `sips`).
+Simulator screenshots from `XCUIScreen` are in device pixels, so no resize is needed. XCTest writes them with an alpha channel. The workflow flattens them with `scripts/flatten-png.py` before the check.
 
 ## Fixture rule (5.2.1, 2.3.1, 2.3.7)
 
 The live feed carries publisher photos from news sites and social posts and names of AI companies. Do not put those in the store listing. A screenshot is part of your metadata. Third-party photos, logos and brand names there are your use, not a reader's.
 
 - Use `appstore.json`: 10 to 12 stories with headlines and summaries written for the fixture. Neutral, generic wording. No real company, product or person names. No publisher logos.
-- Pictures are bundled tiles the project made itself (topic gradient plus a glyph).
+- Pictures are tiles the app draws itself (topic gradient plus the topic glyph), served for both the `/api/thumb` and the direct picture URL.
 - Source lines show a plain domain such as `example.org`.
 - Keep the real layout, ranking, topic chips and highlights. Guideline 2.3 wants screenshots that "accurately reflect the app's core experience" and 2.3.3 wants the app in use, not title art.
 
@@ -51,10 +51,10 @@ Order matters. App Store search shows the first one to three images (source 5). 
 |---|---|---|---|---|---|
 | 01 | `today` | Today tab at the top of the list: masthead, topic chips, 4 to 5 ranked rows with pictures | Today's AI news, ranked | Tin AI hôm nay, đã xếp hạng | Yes |
 | 02 | `brief` | AI;DR tab, a story page of the swipeable brief | The whole day, one swipe at a time | Cả ngày, mỗi lần vuốt một tin | Yes |
-| 03 | `story` | Tap row 1. Story screen with highlighted title, picture, summary, sources. **Dark mode** (`-AppleInterfaceStyle Dark`), as Apple suggests one dark shot | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Yes |
+| 03 | `story` | Tap row 1. Story screen with highlighted title, picture, summary, sources. **Dark mode** (reader prefs `{"appearance":"dark"}`; the simulator appearance did not reach the app), as Apple suggests one dark shot | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Yes |
 | 04 | `share` | Story > Share > Share as image sheet. Gradient background chosen, card preview with padding and rounded corners | Turn a story into an image | Biến tin thành ảnh để chia sẻ | Yes, if the sheet is reachable by accessibility ids |
 | 05 | `customize` | Aa sheet with cream look, New York font and violet accent | Read it your way | Đọc theo cách của bạn | Yes |
-| 06 | `calendar` | Calendar tab with the heat map and the weeks list below | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | Yes |
+| 06 | `calendar` | Calendar tab, the previous month (every day has an edition, whatever today's date), heat map and the day list below | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | Yes |
 
 
 Captions are optional. Raw screenshots are valid. If you add captions in a design tool, keep the screenshot visible and unchanged inside the frame.
