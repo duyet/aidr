@@ -42,8 +42,8 @@ jobs:
           max=$(python3 scripts/pick-simulator.py "iPhone 17 Pro Max" < "$RUNNER_TEMP/devices.json")
           echo "pro=$pro" >> "$GITHUB_OUTPUT"
           echo "max=$max" >> "$GITHUB_OUTPUT"
+          # One simulator at a time: booting both at once timed out on the runner.
           xcrun simctl boot "$pro" || true
-          xcrun simctl boot "$max" || true
 
       - name: Install XcodeGen
         env:
@@ -81,6 +81,7 @@ jobs:
           set -o pipefail
           capture() {
             local size=$1 udid=$2
+            xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active \
               --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
@@ -88,6 +89,7 @@ jobs:
               -destination "id=$udid" -derivedDataPath build/dd \
               -only-testing:AIDRUITests/AppStoreScreenshotTests \
               -resultBundlePath "build/shots-$size.xcresult" -quiet 2>&1 | tee "build/shots-$size.log"
+            xcrun simctl shutdown "$udid" || true
           }
           capture 6.3 "${{ steps.sim.outputs.pro }}"
           capture 6.9 "${{ steps.sim.outputs.max }}"
@@ -103,6 +105,9 @@ jobs:
             find "build/all/$size" -maxdepth 1 -name '*.png' | grep -E '/(en|vi)-[0-9]{2}-[a-z0-9-]+\.png$' \
               | xargs -I{} cp {} "build/appstore/screenshots/$size/"
           done
+          # XCTest writes RGBA; App Store Connect rejects an alpha channel.
+          find build/appstore/screenshots -name '*.png' -print0 | xargs -0 python3 scripts/flatten-png.py
+          set -o pipefail
           python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
