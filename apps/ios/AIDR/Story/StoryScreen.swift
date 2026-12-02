@@ -14,6 +14,10 @@ struct StoryScreen: View {
   @State private var store: StoryStore
   @State private var drag: CGFloat = 0
   @State private var pageWidth: CGFloat = 400
+  /// The axis a drag picked on its first movement, kept until the finger lifts.
+  @State private var dragAxis: Axis?
+  /// True while a finger is down. A cancelled drag never calls onEnded; this resets it.
+  @GestureState private var dragging = false
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
 
@@ -29,6 +33,11 @@ struct StoryScreen: View {
       .offset(x: drag)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
       .simultaneousGesture(storySwipe)
+      .onChange(of: dragging) { _, down in
+        guard !down, dragAxis != nil else { return }
+        dragAxis = nil
+        withAnimation(.snappy) { drag = 0 }
+      }
       .background(Palette.background)
       .navigationBarTitleDisplayMode(.inline)
       // A story reads full height: no tab bar and no bottom bar.
@@ -42,25 +51,27 @@ struct StoryScreen: View {
       .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
   }
 
-  /// A sideways drag moves along the list that opened this story. A vertical
-  /// drag stays with the page scroll.
+  /// A sideways drag moves along the list that opened this story; a vertical
+  /// drag scrolls the page. The first movement picks the axis and the drag
+  /// keeps it until the finger lifts: a sideways swipe freezes the scroll,
+  /// and a scroll or a pull to refresh never slides the page.
   private var storySwipe: some Gesture {
     DragGesture(minimumDistance: 18, coordinateSpace: .local)
+      .updating($dragging) { _, state, _ in state = true }
       .onChanged { value in
         let dx = value.translation.width
         let dy = value.translation.height
-        guard abs(dx) > abs(dy) * 1.2 else { return }
+        if dragAxis == nil { dragAxis = abs(dx) > abs(dy) * 1.2 ? .horizontal : .vertical }
+        guard dragAxis == .horizontal else { return }
         let step = dx < 0 ? 1 : -1
         let allowed = StoryNeighbors.adjacent(shownID, in: appState.storyIDs, step: step) != nil
         drag = allowed ? dx : dx * 0.15
       }
       .onEnded { value in
+        let axis = dragAxis
+        dragAxis = nil
+        guard axis == .horizontal else { return }
         let dx = value.translation.width
-        let dy = value.translation.height
-        guard abs(dx) > abs(dy) * 1.2 else {
-          withAnimation(.snappy) { drag = 0 }
-          return
-        }
         if dx <= -56 { turn(1) }
         else if dx >= 56 { turn(-1) }
         else { withAnimation(.snappy) { drag = 0 } }
@@ -106,6 +117,7 @@ struct StoryScreen: View {
         item: item, isComplete: store.isComplete, fetchedAt: store.fetchedAt, isOffline: store.isOffline,
         lang: lang, refresh: { await store.refresh() }
       )
+      .scrollDisabled(dragAxis == .horizontal)
       .id(item.id)
     } else if store.failed {
       ContentUnavailableView {
