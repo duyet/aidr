@@ -24,16 +24,13 @@ Trong app
 • Đọc offline: bản tin gần nhất được lưu trên iPhone, nên app mở nhanh và vẫn đọc được khi không có mạng.
 • Nhắc mỗi ngày: chọn giờ, app gửi một thông báo kèm tiêu đề nổi bật nhất và ảnh của tin.
 • Chia sẻ: gửi đường dẫn tin, hoặc tạo thẻ ảnh từ tin với nền, lề và góc bo do bạn chọn.
-• Đọc theo cách của bạn: nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ SF Pro, New York hoặc Rounded.
+• Đọc theo cách của bạn: nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ sans hoặc serif (SF Pro hoặc New York).
 
 Quyền riêng tư
 Không tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. Ngôn ngữ, cỡ chữ và giờ nhắc chỉ nằm trên iPhone của bạn.
 
 Về nội dung
 AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với việc quan trọng, hãy đọc bản gốc. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin. Mỗi tin đều dẫn về nơi đăng đầu tiên.
-
-Các tính năng Apple Intelligence cần iPhone được hỗ trợ, đã bật Apple Intelligence, iOS 26 trở lên và một ngôn ngữ được hỗ trợ. Nếu máy không đáp ứng, phần còn lại của app vẫn dùng như bình thường.
-
 ## Keywords
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
@@ -44,4 +41,4 @@ Bản đầu tiên của AI;DR cho iPhone. Tin xếp hạng hôm nay, tóm tắt
 https://aidr.today/support
 
 ## Marketing URL
-https://aidr.today
+https://aidr.today/ios

@@ -24,16 +24,13 @@ What is in the app
 • Offline: the last edition is saved on your iPhone, so the app opens fast and still reads without a connection.
 • Daily reminder: pick a time and get one notification with the top headline and its picture.
 • Share: send a story link, or turn a story into an image card with your own background, padding and rounded corners.
-• Your way to read: light, cream, gray, dark or black, text size, and SF Pro, New York or Rounded type.
+• Your way to read: light, cream, gray, dark or black, text size, and sans or serif type (SF Pro or New York).
 
 Your privacy
 No account. No ads. The app does not track you across other apps and websites. Your language, text size and reminder time stay on your iPhone.
 
 About the content
 AI;DR picks and summarizes stories with software, so it can make mistakes. For anything that matters, read the original. Headlines and pictures belong to their publishers. Every story links to the place where it was first published.
-
-The Apple Intelligence features need a supported iPhone with Apple Intelligence turned on, iOS 26 or later, and a supported language. If your iPhone does not meet this, the rest of the app works the same.
-
 ## Keywords
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
@@ -50,10 +47,10 @@ None
 https://aidr.today/support
 
 ## Marketing URL
-https://aidr.today
+https://aidr.today/ios
 
 ## Privacy Policy URL
 https://aidr.today/privacy
 
 ## Copyright
-<<operator: year and legal name of the account holder, for example "2026 Full Name">>
+2026 Duyet Le
