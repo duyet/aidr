@@ -48,6 +48,7 @@ struct StoryGallery: View {
     .presentationBackground(.clear)
     .statusBarHidden()
     .environment(\.colorScheme, .dark)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-gallery")
   }
 
