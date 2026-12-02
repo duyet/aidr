@@ -1,0 +1,123 @@
+name: ios-screenshots
+
+# App Store screenshots from the bundled fixture (apps/ios/AppStore/screenshots.md):
+# AppStoreScreenshotTests on a 6.3 inch and a 6.9 inch iPhone, status bar at
+# 9:41, checked by AppStore/check-screenshots.py and uploaded as the
+# appstore-screenshots artifact (screenshots/6.3/*.png, screenshots/6.9/*.png).
+# Dispatch only: it is not on the per-push path.
+#   gh workflow run ios-screenshots.yml --ref master
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: Pick and boot simulators
+        id: sim
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          pro=$(python3 scripts/pick-simulator.py "iPhone 17 Pro" < "$RUNNER_TEMP/devices.json")
+          max=$(python3 scripts/pick-simulator.py "iPhone 17 Pro Max" < "$RUNNER_TEMP/devices.json")
+          echo "pro=$pro" >> "$GITHUB_OUTPUT"
+          echo "max=$max" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$pro" || true
+          xcrun simctl boot "$max" || true
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build for testing
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcrun simctl bootstatus "${{ steps.sim.outputs.pro }}" -b
+          xcodebuild build-for-testing -project AIDR.xcodeproj -scheme AIDR \
+            -destination "id=${{ steps.sim.outputs.pro }}" \
+            -derivedDataPath build/dd -quiet 2>&1 | tee build/build.log
+
+      # The fixture decodes with the app's decoders and names no real company,
+      # product or person, before anything is captured from it.
+      - name: Fixture tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
+            -destination "id=${{ steps.sim.outputs.pro }}" \
+            -derivedDataPath build/dd \
+            -only-testing:AIDRKitTests/AppStoreFixtureTests \
+            -resultBundlePath build/fixture.xcresult -quiet 2>&1 | tee build/fixture.log
+
+      - name: Capture
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          capture() {
+            local size=$1 udid=$2
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active \
+              --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
+              -destination "id=$udid" -derivedDataPath build/dd \
+              -only-testing:AIDRUITests/AppStoreScreenshotTests \
+              -resultBundlePath "build/shots-$size.xcresult" -quiet 2>&1 | tee "build/shots-$size.log"
+          }
+          capture 6.3 "${{ steps.sim.outputs.pro }}"
+          capture 6.9 "${{ steps.sim.outputs.max }}"
+
+      - name: Export and check
+        if: ${{ !cancelled() }}
+        run: |
+          for size in 6.3 6.9; do
+            test -d "build/shots-$size.xcresult" || continue
+            xcrun xcresulttool export attachments --path "build/shots-$size.xcresult" --output-path "build/attachments-$size"
+            python3 scripts/export-screenshots.py "build/attachments-$size" "build/all/$size"
+            mkdir -p "build/appstore/screenshots/$size"
+            find "build/all/$size" -maxdepth 1 -name '*.png' | grep -E '/(en|vi)-[0-9]{2}-[a-z0-9-]+\.png$' \
+              | xargs -I{} cp {} "build/appstore/screenshots/$size/"
+          done
+          python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: appstore-screenshots
+          path: apps/ios/build/appstore
+          if-no-files-found: error
+
+      # Failure screens and trees, and the logs, when a shot did not come out.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: appstore-screenshots-debug
+          path: |
+            apps/ios/build/all
+            apps/ios/build/*.log
+          if-no-files-found: ignore
