@@ -117,6 +117,16 @@ function AboutPage() {
         </p>
       </div>
 
+      <div className="typeset typeset-page mt-6">
+        <p className="text-muted-foreground">
+          AI;DR also has an{" "}
+          <Link to="/ios" className={PAGE_LINK}>
+            iPhone app
+          </Link>
+          , in public beta on TestFlight, and a Chrome new-tab extension.
+        </p>
+      </div>
+
       <section id="how-it-works" className="mt-10 scroll-mt-20">
         <div className="typeset typeset-page">
           <h2>How it works</h2>

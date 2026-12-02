@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { track } from "../../lib/analytics/track";
 import { EXTENSION_VERSION } from "../../lib/extension-release";
+import { withLang } from "../../lib/locale-url";
 import { CHROME_WEB_STORE_URL } from "../../lib/site";
 import type { Lang } from "../../lib/types";
 import { ChromeMark } from "../header/ChromeMark";
@@ -83,6 +84,21 @@ export function ChromeChannel({ lang }: { lang: Lang }) {
             <ChromeMark className="size-4" aria-hidden />
             {t("Chrome Web Store", "Chrome Web Store")}
           </a>
+          <p className="text-sm text-muted-foreground">
+            {t("On iPhone? ", "Dùng iPhone? ")}
+            <a
+              href={withLang("/ios", lang)}
+              onClick={() =>
+                track("nav_click", { to: "/ios", placement: "subscribe_page" })
+              }
+              className="text-accent underline underline-offset-2 hover:no-underline"
+            >
+              {t(
+                "Get the iPhone app (beta)",
+                "Dùng thử ứng dụng iPhone (beta)"
+              )}
+            </a>
+          </p>
           {/* One column once the preview takes the right half, so the feature
               lines keep their full measure. */}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">

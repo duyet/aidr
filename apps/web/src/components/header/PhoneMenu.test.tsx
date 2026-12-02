@@ -163,18 +163,19 @@ describe("PhoneMenu sheet", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("puts the email field first, then Telegram, Facebook, Chrome, MCP and RSS", async () => {
+  it("puts the email field first, then Telegram, Facebook, Chrome, iPhone, MCP and RSS", async () => {
     render(<Harness lang="en" />);
     const { dialog } = await openFrom("header");
     const email = within(dialog).getByRole("textbox", { name: "Email" });
     const rows = within(dialog)
       .getAllByRole("link")
       .map((a) => a.textContent);
-    expect(rows.slice(0, 6)).toEqual([
+    expect(rows.slice(0, 7)).toEqual([
       "Pick the time and frequency",
       "Telegram@aidr_today",
       "FacebookEnglish Page",
       "ChromeAI news on a new tab",
+      "iPhoneTestFlight beta",
       "MCP serverFor AI assistants",
       "RSSFor feed readers",
     ]);

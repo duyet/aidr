@@ -12,6 +12,7 @@ import {
   Rss,
   Send,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import type { AriaAttributes, ComponentType } from "react";
 import type { Channel, NavTarget } from "../../lib/analytics/events";
@@ -148,6 +149,15 @@ export function followLinks(lang: Lang): SiteLink[] {
       hint: { vi: "Tin AI trên tab mới", en: "AI news on a new tab" },
       icon: ChromeMark,
       track: { channel: "extension" },
+    },
+    {
+      key: "ios",
+      href: "/ios",
+      vi: "iPhone",
+      en: "iPhone",
+      hint: { vi: "Bản beta TestFlight", en: "TestFlight beta" },
+      icon: Smartphone,
+      track: { to: "/ios" },
     },
     {
       key: "mcp",

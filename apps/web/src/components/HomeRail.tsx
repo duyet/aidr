@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Mail, Send } from "lucide-react";
+import { ArrowRight, BookOpen, Mail, Send, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { track } from "../lib/analytics/track";
 import { withLang } from "../lib/locale-url";
@@ -109,6 +109,16 @@ export function HomeRail({
         >
           <Send aria-hidden="true" />
           Telegram {telegram.handle}
+        </a>
+        <a
+          href={withLang("/ios", lang)}
+          onClick={() =>
+            track("nav_click", { to: "/ios", placement: "home_rail" })
+          }
+          className="btn-link mt-2"
+        >
+          <Smartphone aria-hidden="true" />
+          <Bi vi="Ứng dụng iPhone (beta)" en="iPhone app (beta)" inline />
         </a>
       </section>
       <section>

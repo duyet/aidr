@@ -16,6 +16,7 @@ import {
 import { archiveDateOfSec, dayArchivePath } from "../../lib/day-archive";
 import { categoryLabel, formatDayHeading } from "../../lib/lang";
 import { LangContext } from "../../lib/lang-context";
+import { withLang } from "../../lib/locale-url";
 import { usePrefs } from "../../lib/prefs";
 import { storyMarkdownUrl } from "../../lib/seo";
 import { topicStyle } from "../../lib/topic";
@@ -316,6 +317,15 @@ export function StoryPage({
               className="hover:text-foreground"
             >
               <Bi vi="Bản Markdown" en="Markdown" inline />
+            </a>
+            <a
+              href={withLang("/ios", lang)}
+              onClick={() =>
+                track("nav_click", { to: "/ios", placement: "story_page" })
+              }
+              className="hover:text-foreground"
+            >
+              <Bi vi="Ứng dụng iPhone" en="iPhone app" inline />
             </a>
             <ContentHistory
               item={item}

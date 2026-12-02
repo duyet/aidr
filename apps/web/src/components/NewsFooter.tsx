@@ -13,6 +13,7 @@ import {
   Rss,
   Send,
   ShieldCheck,
+  Smartphone,
   Workflow,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -298,6 +299,17 @@ export function NewsFooter() {
             >
               <ChromeMark />
               Chrome
+            </Link>
+            <Link
+              to="/ios"
+              search={{ lang }}
+              onClick={() =>
+                track("nav_click", { to: "/ios", placement: "footer" })
+              }
+              className={LINK_CLASS}
+            >
+              <Smartphone aria-hidden />
+              <Bi vi="Ứng dụng iPhone" en="iPhone app" inline />
             </Link>
             <Link
               to="/subscribe"
