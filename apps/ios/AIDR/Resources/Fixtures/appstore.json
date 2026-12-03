@@ -4,10 +4,7 @@
     {
       "id": "f1a00001c0ffee01",
       "category": "Models",
-      "tags": [
-        "benchmark",
-        "8B"
-      ],
+      "tags": ["benchmark", "8B"],
       "hours_ago": 1.5,
       "points": 412,
       "url": "https://example.org/news/compact-reasoning-model",
@@ -33,10 +30,7 @@
     {
       "id": "f1a00002c0ffee02",
       "category": "Research",
-      "tags": [
-        "robot",
-        "video"
-      ],
+      "tags": ["robot", "video"],
       "hours_ago": 2.2,
       "points": 388,
       "url": "https://example.com/research/robot-arm-video",
@@ -56,10 +50,7 @@
     {
       "id": "f1a00003c0ffee03",
       "category": "Chips",
-      "tags": [
-        "chip",
-        "inference"
-      ],
+      "tags": ["chip", "inference"],
       "hours_ago": 3.1,
       "points": 301,
       "url": "https://example.net/hardware/inference-chip",
@@ -79,10 +70,7 @@
     {
       "id": "f1a00004c0ffee04",
       "category": "Agents",
-      "tags": [
-        "agent",
-        "tests"
-      ],
+      "tags": ["agent", "tests"],
       "hours_ago": 3.8,
       "points": 276,
       "url": "https://example.org/dev/coding-agent-tests",
@@ -102,10 +90,7 @@
     {
       "id": "f1a00005c0ffee05",
       "category": "Open Source",
-      "tags": [
-        "dataset",
-        "charts"
-      ],
+      "tags": ["dataset", "charts"],
       "hours_ago": 4.4,
       "points": 254,
       "url": "https://example.com/data/open-chart-dataset",
@@ -125,10 +110,7 @@
     {
       "id": "f1a00006c0ffee06",
       "category": "Infra",
-      "tags": [
-        "GPU",
-        "data center"
-      ],
+      "tags": ["GPU", "data center"],
       "hours_ago": 5,
       "points": 233,
       "url": "https://example.net/infra/data-center-capacity",
@@ -148,10 +130,7 @@
     {
       "id": "f1a00007c0ffee07",
       "category": "Regulation",
-      "tags": [
-        "labels",
-        "AI images"
-      ],
+      "tags": ["labels", "AI images"],
       "hours_ago": 5.7,
       "points": 219,
       "url": "https://example.org/policy/image-labels",
@@ -171,10 +150,7 @@
     {
       "id": "f1a00008c0ffee08",
       "category": "Funding",
-      "tags": [
-        "on-device",
-        "translation"
-      ],
+      "tags": ["on-device", "translation"],
       "hours_ago": 6.3,
       "points": 198,
       "url": "https://example.com/business/translation-funding",
@@ -194,10 +170,7 @@
     {
       "id": "f1a00009c0ffee09",
       "category": "Products",
-      "tags": [
-        "offline",
-        "speech"
-      ],
+      "tags": ["offline", "speech"],
       "hours_ago": 7,
       "points": 176,
       "url": "https://example.net/apps/offline-notes",
@@ -217,10 +190,7 @@
     {
       "id": "f1a00010c0ffee10",
       "category": "Tools",
-      "tags": [
-        "citations",
-        "reports"
-      ],
+      "tags": ["citations", "reports"],
       "hours_ago": 7.6,
       "points": 154,
       "url": "https://example.org/tools/citation-checker",
@@ -240,10 +210,7 @@
     {
       "id": "f1a00011c0ffee11",
       "category": "Research",
-      "tags": [
-        "synthetic data",
-        "math"
-      ],
+      "tags": ["synthetic data", "math"],
       "hours_ago": 8.2,
       "points": 139,
       "url": "https://example.com/research/synthetic-math",
@@ -263,10 +230,7 @@
     {
       "id": "f1a00012c0ffee12",
       "category": "Releases",
-      "tags": [
-        "API",
-        "weather"
-      ],
+      "tags": ["API", "weather"],
       "hours_ago": 9,
       "points": 121,
       "url": "https://example.net/science/weather-model",
