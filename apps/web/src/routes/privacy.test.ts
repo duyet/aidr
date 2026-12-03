@@ -29,6 +29,19 @@ describe("privacy page", () => {
     for (const { name } of VENDORS) expect(page).toContain(name);
   });
 
+  it("names the iPhone app's YouTube player, notification kinds and account deletion", () => {
+    expect(page).toContain("youtube-nocookie.com");
+    for (const kind of [
+      "daily edition",
+      "new edition",
+      "trending stories",
+      "weekly edition",
+    ]) {
+      expect(page).toContain(kind);
+    }
+    expect(page).toContain("/account");
+  });
+
   it("says plainly that analytics load without a consent banner", () => {
     expect(page).toContain("no consent banner");
   });

@@ -3,6 +3,7 @@
 import { RedirectUrls } from "@clerk/shared/internal/clerk-js/redirectUrls";
 import { describe, expect, it } from "vitest";
 import { clerkProviderLocaleOptions } from "../components/ClerkRootProvider";
+import { SAFE_PARAMS } from "./analytics/url-privacy";
 import { sameOriginReturnPath, signInHref } from "./sign-in-href";
 
 function redirectParam(href: string): string | null {
@@ -27,6 +28,35 @@ describe("signInHref", () => {
       `/subscribe?settings=${token}&lang=en&q=private#top`
     );
     expect(back).toBe("/subscribe?lang=en");
+  });
+
+  it("keeps a pasted link only on the submit form's return path", () => {
+    expect(
+      sameOriginReturnPath(
+        "/contribute/new?lang=vi&url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1"
+      )
+    ).toBe("/contribute/new?lang=vi&url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1");
+    expect(
+      redirectParam(
+        signInHref("en", "/contribute/new?url=https://example.com/x")
+      )
+    ).toBe("/contribute/new?url=https%3A%2F%2Fexample.com%2Fx");
+  });
+
+  it("drops a url that the submit form would not pre-fill, and url everywhere else", () => {
+    expect(
+      sameOriginReturnPath("/contribute/new?lang=en&url=javascript:alert(1)")
+    ).toBe("/contribute/new?lang=en");
+    expect(sameOriginReturnPath("/contribute/new?url=ftp://example.com")).toBe(
+      "/contribute/new"
+    );
+    expect(sameOriginReturnPath("/abcdef12?url=https://example.com")).toBe(
+      "/abcdef12"
+    );
+    expect(sameOriginReturnPath("/contribute?url=https://example.com")).toBe(
+      "/contribute"
+    );
+    expect(SAFE_PARAMS).not.toContain("url");
   });
 
   // The header renders this link into HTML the edge cache shares, so one

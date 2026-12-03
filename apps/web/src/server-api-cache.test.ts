@@ -7,6 +7,7 @@
 import handler from "@tanstack/react-start/server-entry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
+import { weekCacheControl } from "./lib/week";
 
 vi.mock("@tanstack/react-start/server-entry", () => ({
   default: { fetch: vi.fn() },
@@ -65,6 +66,56 @@ describe("/api/thumb through the Worker response chain", () => {
     const response = await fetchPath(`${THUMB_PATH}&token=abc`);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+});
+
+/**
+ * The iPhone app reads a month in one request and a closed week once; both
+ * routes declare public policies that the wrapper used to replace with
+ * private, no-store because neither path was allowlisted (R1-PERF-3, -10).
+ */
+describe("/api/calendar and /api/week through the Worker response chain", () => {
+  const PAST_MONTH =
+    "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
+
+  function answerWith(cacheControl: string) {
+    vi.mocked(handler.fetch).mockImplementation(
+      async () =>
+        new Response("{}", {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": cacheControl,
+          },
+        })
+    );
+  }
+
+  it("keeps the public policy of a past calendar month", async () => {
+    answerWith(PAST_MONTH);
+    const response = await fetchPath("/api/calendar?month=2026-10");
+    expect(response.headers.get("cache-control")).toBe(PAST_MONTH);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, follow");
+  });
+
+  it("gives a closed week a day-long s-maxage and the open week five minutes", async () => {
+    const closed = weekCacheControl("2020-W10", Date.now());
+    expect(closed).toContain("s-maxage=86400");
+    answerWith(closed);
+    expect(
+      (await fetchPath("/api/week/2020-W10")).headers.get("cache-control")
+    ).toBe(closed);
+
+    const open = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    answerWith(open);
+    expect(
+      (await fetchPath("/api/week/2026-W49")).headers.get("cache-control")
+    ).toBe(open);
+  });
+
+  it("still turns a calendar request carrying a credential-shaped key private", async () => {
+    answerWith(PAST_MONTH);
+    const response = await fetchPath("/api/calendar?month=2026-10&token=abc");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 });
 

@@ -92,6 +92,7 @@ export function hasClerkSessionCookie(cookie: string): boolean {
 const CLERK_ROUTE_PREFIXES = [
   "/sign-in",
   "/sign-up",
+  "/account",
   "/contribute",
   "/mail",
   "/data",

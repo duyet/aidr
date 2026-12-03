@@ -45,6 +45,8 @@ describe("root locale search", () => {
     expect(isPrivateSsrPath("/mail")).toBe(true);
     expect(isPrivateSsrPath("/sign-in/account")).toBe(true);
     expect(isPrivateSsrPath("/sign-up/verify")).toBe(true);
+    expect(isLanguageNeutralSsrPath("/account")).toBe(true);
+    expect(isPrivateSsrPath("/account")).toBe(true);
   });
 
   it("preserves an explicit locale when child navigation replaces search", () => {

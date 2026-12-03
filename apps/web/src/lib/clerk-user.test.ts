@@ -62,6 +62,7 @@ describe("routeNeedsClerk", () => {
       "/sign-in",
       "/sign-in/factor-one",
       "/sign-up",
+      "/account",
       "/contribute",
       "/contribute/new",
       "/mail",
