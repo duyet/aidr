@@ -66,8 +66,9 @@ Surfaces before this branch:
 1. The GitHub cron is 5 to 22 hours late, and a fire past midnight renders
    the wrong day before its digest. This is the root cause of the evening
    video.
-2. YouTube auth: the broker URL variable is unset, so runs use a direct
-   refresh token that expires (Testing-mode apps: 7 days).
+2. YouTube auth: the broker URL variable is unset, so runs use the direct
+   refresh token. Google rejected it as expired or revoked on 12-03, 3 days
+   after the secrets were updated on 11-30.
 3. The visub translation has a single model in practice, so one upstream
    outage fails the Vietnamese cut.
 4. Duplicate runs re-voice on a fresh runner. ElevenLabs had 37,495
@@ -94,11 +95,26 @@ Target timeline for edition D (ICT):
 |---|---|---|
 | 07:00 | Email digest | |
 | 08:00 | Telegram and Facebook digest (notify) | the same ingest run's health check |
-| 08:00-08:30 | Worker `workflow_dispatch` of `daily-reel.yml` with `dry_run=false` and `date=D`. It retries each run until 10:00. | GitHub API |
-| 08:45-09:40 | Render, gate, YouTube, `day_videos`, Reel, Telegram en, visub | `agent day-video`, `day_video_posts` |
+| 08:05-08:35 | Worker `workflow_dispatch` of `daily-reel.yml` with `dry_run=false` and `date=D`, at the end of the first ingest run after 08:00. It retries each run until 10:00. | GitHub API |
+| 09:00-10:15 | Render, gate, YouTube, `day_videos`, Reel, Telegram en, visub. A run takes 45 to 100 minutes, and most take 70 to 100. | `agent day-video`, `day_video_posts` |
 | at attach | The digest gets its "▶ YouTube" button. `/api/feed`, the homepage and `/date/D` show the video. | D1 read |
 | 10:00-14:00 | The watchdog confirms each target, or alerts once with the rerun command | owner DM / issue |
 | 10:30 UTC+7 nominal | Cron backstop. It skips before 08:00 and when a live dispatched run of D exists. | |
+
+This lands the video about 09:00 to 10:15, not the full 08:00 to 09:00
+target. To hit that target, set `DISPATCH_HOUR_START = 7` in
+`worker/daily-reel-dispatch.ts`, right after the 07:00 email digest:
+
+- The video lands about 08:15 to 09:15.
+- A fast run attaches the video before the 08:00 Telegram digest, which then
+  gets its button when it is sent.
+- The cost is that the video follows the 07:00 snapshot rather than the
+  Telegram digest's.
+- The test that pins the start to notify's `DIGEST_LOCAL_HOUR` changes with
+  it.
+
+This is the owner's call. The branch keeps 08:00, "right after the morning
+digest".
 
 Idempotency:
 
@@ -154,8 +170,11 @@ clustering, prompts or a model chain.
    backstop still runs late. With the token unset, no GitHub issues are
    filed either.
 2. Set the repository variable `YOUTUBE_BROKER_URL` to the Worker's
-   `/api/internal/youtube-token` URL, so uploads stop depending on an
-   expiring refresh token.
+   `/api/internal/youtube-token` URL. Uploads then use the Worker's
+   token, which the health check keeps alive. If the Worker's own token is
+   rejected too, re-auth through the one-click mail
+   (`youtube-token-invalid`). No such issue is open on GitHub, but issues
+   are filed only when `GITHUB_ALERT_TOKEN` is set.
 3. Nothing to sequence on deploy. A master push deploys the Worker through
    CI, so the dispatch and the workflow guard ship together.
 

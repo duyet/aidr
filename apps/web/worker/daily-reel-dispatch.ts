@@ -5,8 +5,8 @@ import type { Env } from "./types.js";
 
 /**
  * Starts the day's video run (`.github/workflows/daily-reel.yml`) from the
- * ingest run right after the 08:00 digest, so the video is posted by about
- * 09:00 local. GitHub fired that workflow's own cron 5 to 22 hours late
+ * ingest run right after the 08:00 digest (about 08:05 to 08:35). A run takes
+ * 45 to 100 minutes, so the video is posted by about 09:00 to 10:15 local. GitHub fired that workflow's own cron 5 to 22 hours late
  * (2026-10-25 to 12-03), once past local midnight, where the run renders the
  * next day before its digest. The cron stays only as a backstop that skips a
  * date a live run already covers.
