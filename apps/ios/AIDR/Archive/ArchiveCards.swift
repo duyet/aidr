@@ -2,7 +2,7 @@ import AIDRKit
 import SwiftUI
 
 /// A story picture that fills whatever frame it is given: cropped to fill,
-/// never stretched. `whole` keeps a picture far from the frame's shape whole
+/// never stretched. `whole` keeps any picture not the frame's shape whole
 /// over a blurred copy of itself, so a link card's baked-in headline is not cut
 /// (DESIGN.md 2.5). Until the picture arrives, and when there is none or it is
 /// blank, the topic glyph sits on a wash of the topic color. The frame comes
@@ -17,6 +17,9 @@ struct ArchiveImageFill: View {
   var glyphSize: CGFloat = 26
   var whole = false
 
+  /// A `whole` picture fills the frame only when the shapes all but agree.
+  static let wholeFillsUpTo: CGFloat = 1.04
+
   @State private var picture: PipelineImage?
 
   var body: some View {
@@ -25,7 +28,8 @@ struct ArchiveImageFill: View {
         if let picture, !picture.isBlank {
           if whole {
             GeometryReader { box in
-              PictureLayers(picture: picture, boxAspect: box.size.width / max(box.size.height, 1))
+              PictureLayers(
+                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), fillsUpTo: Self.wholeFillsUpTo)
             }
             .transition(.opacity)
           } else {

@@ -139,6 +139,24 @@ enum StoryHeroBar {
   }
 }
 
+/// The page color behind the status and navigation bars, fading out below
+/// them.
+private struct StoryBarBackdrop: View {
+  var body: some View {
+    LinearGradient(
+      stops: [
+        .init(color: Palette.background, location: 0),
+        .init(color: Palette.background.opacity(0.9), location: 0.75),
+        .init(color: Palette.background.opacity(0), location: 1),
+      ],
+      startPoint: .top, endPoint: .bottom
+    )
+    .frame(height: StoryHeroBar.barBottom + 24)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}
+
 /// What the shown page tells the screen around it.
 @MainActor
 @Observable
@@ -277,8 +295,14 @@ private struct StoryContent: View {
     // A pull past the top has to move, or the hero cannot grow.
     .scrollBounceBehavior(.always, axes: .vertical)
     // The bar sits clear on the picture, then takes its usual edge once the
-    // text scrolls up under the clock.
+    // text scrolls up under the clock. The page color behind the clock keeps
+    // the words from running under it either way.
     .aidrHeroUnderBar(heroUnderBar)
+    .overlay(alignment: .top) {
+      StoryBarBackdrop()
+        .opacity(hasHero && !heroCoversBar ? 1 : 0)
+        .animation(Motion.quick, value: heroCoversBar)
+    }
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
