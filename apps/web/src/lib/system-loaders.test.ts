@@ -221,13 +221,11 @@ describe("loadSystemActivity", () => {
     expect(a.itemsIngestPerDay).toEqual([
       { date: "2026-01-01", fetched: 9, added: 2 },
     ]);
-    // The label's number and the SQL's window come from one constant.
     expect(a.windowDays).toBe(q.DATA_WINDOW_DAYS);
     expect(q.DATA_WINDOW_DAYS).toBe(30);
     expect(batches[0]?.join(" ")).toContain(`'-${a.windowDays} days'`);
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(5);
-    // Nothing here is migration-gated — no probe round-trips at all.
     expect(directAlls).toHaveLength(0);
   });
 });
@@ -263,7 +261,6 @@ describe("loadSystemRuns", () => {
     const runs = await q.loadSystemRuns(db);
     const llm = runs[0]?.llm;
 
-    // Aggregates survive — the run row still shows burn/failures.
     expect(llm?.calls).toBe(2);
     expect(llm?.failures).toBe(1);
     expect(llm?.tokens).toBe(100);

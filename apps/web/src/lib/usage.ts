@@ -24,10 +24,8 @@ export interface UsageEvent {
   appVersion?: string;
 }
 
-/** The request header our own apps send: `<app>/<version>`. */
 export const CLIENT_HEADER = "X-AIDR-Client";
 
-/** The closed set of app names, and the bucket each counts under. */
 const APP_BUCKETS = {
   ios: "ios-app",
   extension: "chrome-extension",

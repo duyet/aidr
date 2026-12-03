@@ -56,7 +56,6 @@ export interface RunSourceHealth {
   skipReason: SourceSkipReason | "";
   /** Consecutive runs with `fetched === 0`, carried forward by the worker. */
   emptyRuns: number;
-  /** Consecutive runs whose skip reason is `fetch_failed`. */
   failedRuns: number;
 }
 
@@ -69,13 +68,10 @@ export interface UnknownSourceHealth extends RunSourceHealth {
 
 export interface ObservedSourceHealth extends RunSourceHealth {
   observed: true;
-  /** True when the source has been silent for at least its threshold. */
   stale: boolean;
-  /** Consecutive silent runs this source is allowed before it is flagged. */
   staleAfterRuns: number;
   /** True when the last `failAfterRuns` runs all failed to fetch. */
   failing: boolean;
-  /** Consecutive failed fetches allowed before the source is flagged. */
   failAfterRuns: number;
 }
 
@@ -118,7 +114,6 @@ export interface WorkflowRunStats {
    * through `sanitizeRunStats` (a free-form JSON column, not a schema).
    */
   sourceHealth?: Record<string, RunSourceHealth>;
-  /** Ordered, self-reported workflow steps captured by migration 0012. */
   steps?: RunStepInfo[];
   new?: number;
   merged?: number;
@@ -137,9 +132,7 @@ export interface WorkflowRunStats {
   notifyReason?: Record<string, unknown>;
   /** `"dry-run"`: no email/Telegram went out, TL;DR was only previewed. */
   mode?: "dry-run";
-  /** Steps a partial run was asked for; absent when every step ran. */
   selectedSteps?: string[];
-  /** A dry run's would-be TL;DR (count + first bullets). */
   tldrPreview?: { bullets: number; en: string[]; vi: string[] };
 }
 
@@ -180,13 +173,11 @@ export interface LlmCallRow {
   /** Requested id → resolved model(s), from migration 0033. Empty when the
    *  row predates it; readers fall back to `[model]`. */
   route?: string[];
-  /** Upstream provider that served the attempt, when reported. */
   provider?: string | null;
   /** Shared by every attempt of one LLM invocation, from migration 0034. */
   callId?: string | null;
   /** USD AnyRouter charged for the attempt, from migration 0035. */
   costUsd?: number | null;
-  /** AnyRouter request id (`req_…`), from migration 0035. */
   requestId?: string | null;
 }
 
@@ -199,7 +190,6 @@ export interface RunLlmSummary {
   /** Distinct models attempted (ok or fail), first-seen order. This is a
    * model inventory, not proof of a fallback transition. */
   models: string[];
-  /** Per-attempt rows for the expandable Recent runs detail. */
   attempts: LlmCallRow[];
   /** True when this summary was built from a bounded row read that dropped
    * rows, so the counts above cover only what was read. Never set on the
@@ -240,7 +230,6 @@ function parseRunStats(raw: unknown): WorkflowRunStats | null {
   }
 }
 
-/** Days every /data chart reads from the items table. */
 export const DATA_WINDOW_DAYS = 30;
 
 /** `llm_calls` keeps only `LLM_CALL_RETENTION_DAYS` of rows, so the token
@@ -250,7 +239,6 @@ export const LLM_WINDOW_DAYS = Math.min(
   LLM_CALL_RETENTION_DAYS
 );
 
-/** Items fetched on a day, and how many of them are published. */
 export interface ItemsIngestDay {
   date: string;
   fetched: number;
@@ -304,11 +292,8 @@ export interface SystemStats {
     subscribers: number;
     sources: number;
     itemSourcesRows: number;
-    /** Vietnamese rows with a non-empty title. */
     viTitles: number;
-    /** Vietnamese rows with a non-empty summary. */
     viSummaries: number;
-    /** Title and summary edits recorded in `item_content_log`. */
     contentEdits: number;
   };
   /** D1 file size in bytes, or null when the pragma read fails. */
@@ -435,7 +420,6 @@ function splitModelChain(chain: string | undefined): string[] {
     .filter(Boolean);
 }
 
-/** Jev first, then chat models, without duplicating an id that appears in both. */
 function jevThenChat(jev: string[], chat: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -669,7 +653,6 @@ interface LlmCallDbRow {
 
 const ROUTE_HOP_RE = /^[A-Za-z0-9@][A-Za-z0-9._:/@-]{0,119}$/;
 
-/** Parses the stored JSON route, keeping only well-formed model ids. */
 export function parseLlmRoute(value: unknown): string[] {
   if (typeof value !== "string" || value.length > 1_000) return [];
   try {
@@ -948,12 +931,9 @@ export async function loadSystemOverview(
   };
 }
 
-/** Distributions feeding the items chart and the content tab — one batch. */
 export interface SystemActivity {
   itemsPerDay: DayCount[];
-  /** Fetched against added (published), by fetch day. */
   itemsIngestPerDay: ItemsIngestDay[];
-  /** Days `itemsIngestPerDay` covers. */
   windowDays: number;
   itemsByStatus: NamedCount[];
   itemsBySource: NamedCount[];
@@ -1002,7 +982,6 @@ export async function loadSystemRuns(db: DbReader): Promise<WorkflowRunRow[]> {
     );
     return attachLlmSummariesToRuns(runRows, summaries);
   } catch {
-    // Leave runs without LLM detail rather than falling back to timestamps.
     return runRows;
   }
 }
@@ -1048,7 +1027,6 @@ export async function loadRunItems(
   };
 }
 
-/** Per-run LLM call detail, keyed only by the authoritative run id. */
 export async function loadRunAttempts(
   db: DbReader,
   runId: string
@@ -1057,9 +1035,7 @@ export async function loadRunAttempts(
   return { attempts, status: "ready", truncated };
 }
 
-/** Token burn + per-day usage feeding the overview/LLM tabs — one batch. */
 export interface SystemLlm {
-  /** Days the per-day arrays cover: the query window capped by retention. */
   windowDays: number;
   llmCallsPerDay: LlmDayTaskCount[];
   llmTokensByModel: LlmDayModelCount[];
@@ -1118,7 +1094,6 @@ export interface SystemSources {
   /** Ids flagged failing: every one of the last `FETCH_FAILED_ALERT_RUNS`
    *  runs failed to fetch. Separate from `stale`, which waits a week. */
   failing: string[];
-  /** Epoch seconds of the run `health` came from, or null when unknown. */
   healthRunAt: number | null;
   /** Published items with a usable image per source, 24h against 7 days. */
   imageCoverage: ImageCoverageRow[];

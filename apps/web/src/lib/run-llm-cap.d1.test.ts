@@ -104,7 +104,6 @@ beforeAll(async () => {
   }
 
   const runs: [string, number, number][] = [
-    // Newest first, matching the runs list ORDER BY.
     [NEWEST_RUN, 3_600, NEWEST_CALLS],
     [MID_RUN, 1_800, MID_CALLS],
     [BUSY_RUN, 0, BUSY_CALLS],
@@ -165,13 +164,10 @@ describe("runs list is not starved by a high-volume run (#189 review)", () => {
     const runs = await loadSystemRuns(db);
     const byId = new Map(runs.map((r) => [r.id, r]));
 
-    // The busy run's true count, not the 2,000 cap.
     expect(byId.get(BUSY_RUN)?.llm?.calls).toBe(BUSY_CALLS);
-    // The runs an operator expands first are not silently omitted.
     expect(byId.get(MID_RUN)?.llm?.calls).toBe(MID_CALLS);
     expect(byId.get(NEWEST_RUN)?.llm?.calls).toBe(NEWEST_CALLS);
 
-    // Nothing was dropped, so nothing needs to be flagged as truncated.
     for (const id of [BUSY_RUN, MID_RUN, NEWEST_RUN]) {
       expect(byId.get(id)?.llm?.truncated).toBeUndefined();
     }
@@ -202,13 +198,11 @@ describe("runs list is not starved by a high-volume run (#189 review)", () => {
   });
 
   it("caps only the per-run detail endpoint, and says so", async () => {
-    // The row cap still exists for the expanded run's per-call table.
     const busy = await loadRunAttempts(db, BUSY_RUN);
     expect(busy.status).toBe("ready");
     expect(busy.attempts).toHaveLength(2_000);
     expect(busy.truncated).toBe(true);
 
-    // A run under the cap is unaffected.
     const newest = await loadRunAttempts(db, NEWEST_RUN);
     expect(newest.attempts).toHaveLength(NEWEST_CALLS);
     expect(newest.truncated).toBe(false);
