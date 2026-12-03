@@ -334,7 +334,6 @@ body {
   background-color: var(--muted-foreground);
 }
 
-/* Visibility toggles and newspaper text layout. */
 .app-shell[data-thumbs="off"] .row-thumb,
 .app-shell[data-layout="newspaper"] .row-thumb {
   display: none;
@@ -1443,7 +1442,6 @@ html[data-theme="dark"]
   text-transform: uppercase;
 }
 
-/* AI;DR day number: 28px/600/-0.03em. */
 .tldr-day {
   font-size: 28px;
   font-weight: 600;
@@ -2574,47 +2572,6 @@ html[data-theme="dark"]
   font-size: 0.9rem;
 }
 
-/* Legacy form styles kept for any leftover markup */
-.settings-form {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.settings-form label,
-.settings-form fieldset {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: 0.85em;
-}
-
-.settings-form legend,
-.settings-form .lbl {
-  color: var(--muted-foreground);
-  font-size: 0.85em;
-}
-
-.settings-form input[type="text"],
-.settings-form input[type="url"],
-.settings-form input[type="number"],
-.settings-form input[type="color"],
-.settings-form select {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.35rem 0.45rem;
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-}
-
-.settings-form input[type="range"] {
-  width: 100%;
-  accent-color: var(--accent);
-}
-
 .checks {
   display: grid;
   gap: 0.25rem;
@@ -3222,11 +3179,9 @@ html[data-theme="dark"] .story-topic-colored {
   background: var(--muted);
 }
 
-/* ------------------------------------------------------------------------
-   Redesign v2 utility classes (apps/web/src/styles.css:1018-1250). This
+/* Redesign v2 utility classes (apps/web/src/styles.css:1018-1250). This
    stylesheet has no @layer, so the page-wide data-attribute hide rules above
-   keep winning by specificity. Existing extension classes are kept; new
-   markup adds these alongside them. */
+   keep winning by specificity. */
 
 /* Topic color helpers. Callers set --tc-light/--tc-dark inline per element;
    these rules pick the one for the active theme. The base values are
@@ -3417,7 +3372,6 @@ html[data-theme="dark"] .story-topic-colored {
   opacity: 0.5;
 }
 
-/* Section labels and the home lead headline. */
 .section-label {
   color: var(--foreground);
   font-size: 12.5px;
@@ -3516,11 +3470,9 @@ html[data-theme="dark"] .story-topic-colored {
   }
 }
 
-/* ------------------------------------------------------------------------
-   Redesign home layout and components (web index.tsx, HomeRail, LeadStory,
-   DayHeader, HeaderBar). The new markup uses these alongside the legacy
-   classes above; spacing comes from --home-section-gap/--home-col-gap/
-   --home-rail-gap rather than divider lines. */
+/* Home layout (web index.tsx, HomeRail, LeadStory, DayHeader, HeaderBar):
+   spacing comes from --home-section-gap/--home-col-gap/--home-rail-gap
+   rather than divider lines. */
 
 /* Two-column home from 900px: feed, then a 300px rail (270px in newspaper).
    Below that the rail follows the feed. */
@@ -3744,7 +3696,6 @@ html[data-theme="dark"] .story-topic-colored {
   padding-top: 1.25rem;
 }
 
-/* Web HomeRail cards and links. */
 .rail-heading {
   display: flex;
   align-items: center;

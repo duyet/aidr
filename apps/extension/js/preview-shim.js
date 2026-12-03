@@ -49,7 +49,7 @@ function memoryArea(prefix) {
   };
 }
 
-export function installPreviewShim() {
+function installPreviewShim() {
   const existing = globalThis.chrome;
   if (existing?.storage?.sync?.get) return;
 

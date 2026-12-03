@@ -52,7 +52,6 @@ const ICONS = {
   ],
 };
 
-/** A decorative Lucide icon as an inline SVG element. */
 export function icon(name, className = "") {
   const svg = document.createElementNS(SVG_NS, "svg");
   for (const [key, value] of Object.entries({

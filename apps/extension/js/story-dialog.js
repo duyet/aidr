@@ -6,8 +6,6 @@ import { topicColor } from "./topic-color.js";
 
 const THUMB_MARK = new URL("../icons/thumb-mark.svg", import.meta.url).href;
 
-/** Create an element with attributes and children. Matches the helper in
- * settings-panel.js / newtab.js so story-dialog.js is self-contained. */
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -401,7 +399,6 @@ function paintStory(story, ctx) {
     main.append(wrap);
   }
 
-  // Website aside order: votes, media, topics, meta.
   aside.append(storyVotes(story, lang));
   paintThumbnail(aside, story);
   paintTopics(aside, story, lang);
@@ -471,7 +468,7 @@ function thumbIcon(direction) {
  * account session (requests use credentials: "omit"), so both thumbs link to
  * sign-in on aidr.today, the same as a signed-out reader on the site.
  */
-export function storyVotes(story, lang) {
+function storyVotes(story, lang) {
   const copy = VOTE_COPY[lang === "en" ? "en" : "vi"];
   const href = withExtRef(siteUrl("/sign-in", lang), "vote", lang);
   const net = typeof story?.vote_net === "number" ? story.vote_net : 0;

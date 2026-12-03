@@ -64,7 +64,6 @@ export const DEFAULT_SETTINGS = {
   layout: "compact",
   accent: "yellow",
   highlight: "topic",
-  /** Show the other language under the leading one. */
   bilingual: false,
   bilingualFirst: "vi",
   tldrCols: 2,
@@ -72,7 +71,6 @@ export const DEFAULT_SETTINGS = {
   tldrView: DEFAULT_TLDR_VIEW,
   thumbs: true,
   summaries: false,
-  /** Vote arrows and counts in ranked rows. */
   votes: false,
   /** The right column: trending, newsletter, Telegram, this week. */
   rail: true,
@@ -253,8 +251,7 @@ export function applyAppearance(settings) {
   const shell = document.querySelector(".app-shell");
   if (shell instanceof HTMLElement) {
     const onOff = (value) => (value ? "on" : "off");
-    // Exact hooks the website styles.css keys page-wide rules off. Other
-    // owners wire the new markup/CSS; this only publishes the resolved prefs.
+    // Exact hooks the website styles.css keys page-wide rules off.
     shell.dataset.readerBg = settings.bg;
     shell.dataset.layout = settings.layout;
     shell.dataset.accent = settings.accent;

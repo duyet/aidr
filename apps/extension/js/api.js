@@ -345,7 +345,7 @@ async function readJson(url, cache = "default") {
 }
 
 /** Saved digest plus when it was saved. Null when nothing is cached. */
-export async function readCacheEntry(apiBase, lang = "vi") {
+async function readCacheEntry(apiBase, lang = "vi") {
   try {
     const key = cacheSlot(apiBase, lang);
     const bag = await asChrome().storage.local.get(key);

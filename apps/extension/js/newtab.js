@@ -37,8 +37,7 @@ import {
 } from "./update.js";
 import { lastClosedEdition } from "./week.js";
 
-/** Web-home copy the extension's i18n pack does not carry yet. Kept local so
- *  i18n.js stays owned by its own agent; the values mirror apps/web. */
+/** Web-home copy the extension's i18n pack does not carry yet; the values mirror apps/web. */
 const HOME_COPY = {
   vi: {
     today: "Hôm nay",
@@ -460,7 +459,6 @@ function applyChrome(settings) {
       );
     }
   }
-  // New web-home chrome: section nav, rail and footer carry both languages.
   localize(document.querySelector(".home-rail"), settings);
   localize($("home-sections"), settings);
   localize(document.querySelector(".site-footer"), settings);
@@ -1329,7 +1327,6 @@ function renderVotes(settings, story) {
 }
 
 /** Web LeadStory: the day's top story above the ranked list. */
-/** Web LeadStory: the day's top story above the ranked list. */
 function renderLeadStory(settings, story) {
   const lang = primaryLang(settings);
   const article = el("article", "lead-story");
@@ -1640,9 +1637,6 @@ function renderHomeSections(settings) {
 
 /** Reorder DOM sections to match settings.sectionOrder. Categories, AI;DR
  * and the feed live in the main column; Trending belongs at the top of the
- * rail. Moving into the right host keeps the redesigned grid intact. */
-/** Reorder DOM sections to match settings.sectionOrder. Categories, AI;DR
- * and the feed live in the main column; Trending belongs at the top of the
  * rail. Categories sit with the day header (the web's fixed order) until the
  * reader moves them below the AI;DR card. */
 function applySectionOrder(settings) {
@@ -1691,7 +1685,6 @@ function applyBriefLayout() {
   page.classList.toggle("is-brief", brief);
 }
 
-/** Web DayHeader: the big date, a story count and prev/next arrows. */
 /** Web DayHeader: the big date, a story count and prev/next arrows. */
 function renderDayHeader(settings, digest) {
   const root = $("day-header");
@@ -1743,8 +1736,6 @@ function renderDayHeader(settings, digest) {
   if (next) next.setAttribute("aria-label", homeCopy(settings, "nextDay"));
 }
 
-/** Web HomeRail's subscribe + this-week blocks (Trending is rendered by
- *  renderChips into #trending inside the same rail). */
 /** Web HomeRail's subscribe + this-week blocks (Trending is rendered by
  *  renderChips into #trending inside the same rail). */
 function renderRail(settings) {
