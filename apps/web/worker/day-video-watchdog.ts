@@ -50,6 +50,16 @@ const DAY_VIDEO_TARGETS = {
 type DayVideoTarget = keyof typeof DAY_VIDEO_TARGETS;
 
 /** What a rerun cannot fix once a target stays missing: its credentials. */
+const YOUTUBE_TARGETS: ReadonlySet<DayVideoTarget> = new Set([
+  "youtube",
+  "short",
+  "youtubeVi",
+]);
+
+/** A stuck YouTube target is almost always an expired refresh token (Testing-mode tokens die after 7 days). */
+const YOUTUBE_REAUTH_HINT =
+  "YouTube re-auth: open the one-click link in the \"[aidr] YouTube sign-in stopped working\" mail, or run node .agents/skills/aidr-youtube-upload/bin/yt-oauth.mjs. Uploads use the Worker's token only when the repository variable YOUTUBE_BROKER_URL is set to the Worker's /api/internal/youtube-token URL; unset, they use the Actions secret YOUTUBE_REFRESH_TOKEN, which a re-auth does not update. Publish the OAuth consent screen so tokens stop expiring.";
+
 const TARGET_CREDENTIALS: Record<DayVideoTarget, string> = {
   youtube: "YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN",
   short: "YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN",
@@ -194,6 +204,9 @@ function dayVideoVerdict(
             `${DAY_VIDEO_TARGETS[t.target]}: ${t.why}${t.state === "missing" ? streakNote(t.days) : ""}`
         ),
         runLine,
+        ...(stuck.some((t) => YOUTUBE_TARGETS.has(t.target))
+          ? [YOUTUBE_REAUTH_HINT]
+          : []),
         ...(credentials.length
           ? [
               `A rerun cannot fix a target that stays missing day after day. Check its credentials first (GitHub Actions secrets for ${DAILY_REEL_WORKFLOW}): ${credentials.join("; ")}`,
