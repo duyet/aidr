@@ -123,6 +123,10 @@ class PublicFakeD1 {
     if (sql.startsWith("SELECT youtube_id, short_id, title")) {
       return null;
     }
+    // getFeed: the window's day videos.
+    if (sql.startsWith("SELECT date, youtube_id, short_id, title")) {
+      return { results: [] };
+    }
     // getPublicDigest: top stories.
     if (
       sql.startsWith(

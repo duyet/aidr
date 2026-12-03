@@ -18,15 +18,25 @@ import {
   shouldCheckDayVideo,
 } from "../day-video-watchdog.js";
 import { type PriorRun, runHealthCheck } from "../health.js";
-import { formatAlertDm, resetOwnerDmRejections } from "../owner-alerts.js";
+import {
+  dailySummaryKey,
+  formatAlertDm,
+  resetOwnerDmRejections,
+} from "../owner-alerts.js";
 import type { Env } from "../types.js";
 
 const DATE = "2026-10-14";
-/** 20:30 in Asia/Ho_Chi_Minh on DATE: the window's second check. */
-const NOW = Date.UTC(2026, 9, 14, 13, 30);
-/** 22:30 local: no later run lands inside the window. */
-const LAST = Date.UTC(2026, 9, 14, 15, 30);
+/** 10:30 in Asia/Ho_Chi_Minh on DATE: the window's second check. */
+const NOW = Date.UTC(2026, 9, 14, 3, 30);
+/** 13:30 local: no later run lands inside the window. */
+const LAST = Date.UTC(2026, 9, 14, 6, 30);
 const RUN_URL = "https://github.com/duyet/aidr/actions/runs/101";
+/** The window overlaps the owner's 09:00-12:00 daily summary. A run that
+ *  already sent it keeps the summary out of the DMs these tests count. */
+const SUMMARY_SENT = {
+  started_at: Math.floor(NOW / 1000) - 3600,
+  stats: JSON.stringify({ alerts: [dailySummaryKey(DATE)] }),
+};
 const TOKEN = "page-token-secret";
 
 interface Run {
@@ -70,7 +80,7 @@ const posted: World = {
       description: `Today\nhttps://aidr.today/date/${DATE}?utm_source=facebook`,
     },
   ],
-  runs: [{ id: 101, created_at: "2026-10-14T09:40:58Z" }],
+  runs: [{ id: 101, created_at: "2026-10-14T01:40:58Z" }],
 };
 
 /** D1 with the day video row, the recorded posts and the prior runs; every
@@ -103,7 +113,7 @@ function env(world: World, extra: Partial<Env> = {}): Env {
       }
       return {
         results: sql.includes("FROM workflow_runs")
-          ? (world.history ?? [])
+          ? (world.history ?? [SUMMARY_SENT])
           : [],
       };
     },
@@ -181,7 +191,7 @@ describe("shouldCheckDayVideo", () => {
     alerts: [alert],
   });
 
-  it("checks only inside the evening window", () => {
+  it("checks only inside its window", () => {
     const at = (hour: number) => shouldCheckDayVideo(hour, DATE, [], NOW);
     expect(at(DAY_VIDEO_CHECK_HOUR_START - 1)).toBe(false);
     expect(at(DAY_VIDEO_CHECK_HOUR_START)).toBe(true);
@@ -189,9 +199,9 @@ describe("shouldCheckDayVideo", () => {
     expect(at(DAY_VIDEO_CHECK_HOUR_END)).toBe(false);
   });
 
-  it("pages the owner once per evening", () => {
+  it("pages the owner once a day", () => {
     expect(
-      shouldCheckDayVideo(21, DATE, [ran(1, DAY_VIDEO_ALERT_KEY)], NOW)
+      shouldCheckDayVideo(11, DATE, [ran(1, DAY_VIDEO_ALERT_KEY)], NOW)
     ).toBe(false);
   });
 
@@ -199,15 +209,15 @@ describe("shouldCheckDayVideo", () => {
   // yesterday's alert may still sit in the last 12 runs.
   it("still checks when the only alert is yesterday's", () => {
     expect(
-      shouldCheckDayVideo(21, DATE, [ran(24, DAY_VIDEO_ALERT_KEY)], NOW)
+      shouldCheckDayVideo(11, DATE, [ran(24, DAY_VIDEO_ALERT_KEY)], NOW)
     ).toBe(true);
   });
 
   it("stops checking once today is confirmed, not after yesterday's", () => {
     const today = ran(1, dayVideoConfirmedKey(DATE));
     const yesterday = ran(24, dayVideoConfirmedKey("2026-10-13"));
-    expect(shouldCheckDayVideo(21, DATE, [today], NOW)).toBe(false);
-    expect(shouldCheckDayVideo(21, DATE, [yesterday], NOW)).toBe(true);
+    expect(shouldCheckDayVideo(11, DATE, [today], NOW)).toBe(false);
+    expect(shouldCheckDayVideo(11, DATE, [yesterday], NOW)).toBe(true);
   });
 });
 
@@ -215,9 +225,9 @@ describe("isLastDayVideoCheck", () => {
   const local = (h: number, m: number) => Date.UTC(2026, 9, 14, h - 7, m);
 
   it("is the run after which no run lands in the window", () => {
-    expect(isLastDayVideoCheck(local(20, 0))).toBe(false);
-    expect(isLastDayVideoCheck(local(22, 29))).toBe(false);
-    expect(isLastDayVideoCheck(local(22, 31))).toBe(true);
+    expect(isLastDayVideoCheck(local(10, 0))).toBe(false);
+    expect(isLastDayVideoCheck(local(13, 29))).toBe(false);
+    expect(isLastDayVideoCheck(local(13, 31))).toBe(true);
   });
 });
 
@@ -248,7 +258,7 @@ describe("checkDayVideo", () => {
       `${DATE}: YouTube 16:9, YouTube Short, Facebook Reel, Telegram (en), YouTube (vi), Telegram (vi) missing`
     );
     expect(issue.evidence).toContain(
-      "No daily-reel run today: the GitHub cron has not fired"
+      "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one"
     );
     expect(issue.evidence).toContain(
       `Rerun (idempotent, skips what is posted): ${rerunCommand(DATE)}`
@@ -329,7 +339,7 @@ describe("checkDayVideo", () => {
     serve(world);
     const issue = alertOf(await checkDayVideo(env(world), DATE, NOW));
     expect(issue.evidence).toContain(
-      "No daily-reel run today: the GitHub cron has not fired"
+      "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one"
     );
   });
 
@@ -364,7 +374,7 @@ describe("checkDayVideo", () => {
       posts: [],
       reels: [],
       runs: [
-        { id: 101, created_at: "2026-10-14T13:20:00Z", status: "in_progress" },
+        { id: 101, created_at: "2026-10-14T03:20:00Z", status: "in_progress" },
       ],
     };
     serve(world);
@@ -387,11 +397,11 @@ describe("checkDayVideo", () => {
       runs: [
         {
           id: 300,
-          created_at: "2026-10-14T13:20:00Z",
+          created_at: "2026-10-14T03:20:00Z",
           status: "in_progress",
           title: `Daily Reel ${DATE} ${DRY_RUN_TITLE}`,
         },
-        { id: 101, created_at: "2026-10-14T09:40:58Z" },
+        { id: 101, created_at: "2026-10-14T01:40:58Z" },
       ],
     };
     serve(world);
@@ -530,7 +540,7 @@ describe("runHealthCheck", () => {
   const githubCalls = () =>
     requests.filter((r) => r.url.startsWith("https://api.github.com/"));
 
-  it("DMs the owner once the evening check finds a gap", async () => {
+  it("DMs the owner once the morning check finds a gap", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const world: World = { ...posted, dayVideo: null };
     serve(world);
@@ -564,7 +574,7 @@ describe("runHealthCheck", () => {
     expect(dms()[0]).toContain(rerunCommand(DATE));
   });
 
-  it("does not DM the same gap again later that evening", async () => {
+  it("does not DM the same gap again later that day", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const world: World = { ...posted, dayVideo: null };
     serve(world);
@@ -583,6 +593,7 @@ describe("runHealthCheck", () => {
           started_at: Math.floor(NOW / 1000),
           stats: JSON.stringify({ alerts: keys }),
         },
+        SUMMARY_SENT,
       ],
     };
     serve(later);
@@ -611,6 +622,7 @@ describe("runHealthCheck", () => {
           started_at: Math.floor(NOW / 1000),
           stats: JSON.stringify({ alerts: keys }),
         },
+        SUMMARY_SENT,
       ],
     };
     serve(later);
@@ -639,9 +651,11 @@ describe("runHealthCheck", () => {
     expect(dms()[0]).toContain("Top warnings: none");
   });
 
+  // 08:30 local: inside the dispatch window, which without a token makes no
+  // request either.
   it("stays quiet before the deadline", async () => {
     vi.useFakeTimers({
-      now: Date.UTC(2026, 9, 14, 9, 0),
+      now: Date.UTC(2026, 9, 14, 1, 30),
       toFake: ["Date"],
     });
     serve({ ...posted, dayVideo: null });

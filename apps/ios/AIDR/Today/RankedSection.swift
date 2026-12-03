@@ -9,6 +9,8 @@ struct RankedSection: View {
   let learned: [String]
   let lang: Lang
   var marks: [String: RankMark] = [:]
+  /// Stories the Telegram channel posted as trending in `lang`: their rows carry a badge.
+  var trending: Set<String> = []
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -35,7 +37,7 @@ struct RankedSection: View {
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
               isLead: index == 0, rank: index + 1, neighbors: stories.map(\.id),
-              mark: marks[story.id]
+              mark: marks[story.id], trending: trending.contains(story.id)
             )
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }

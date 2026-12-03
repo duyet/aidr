@@ -177,8 +177,13 @@ const FEED_BATCH = {
   older: 4,
   learnedKeywords: 5,
   topicDaily: 6,
-  sources: 7,
+  dayVideos: 7,
+  sources: 8,
 } as const;
+
+/** The `day_videos` columns a day group or a day page shows. */
+const DAY_VIDEO_COLUMNS =
+  "youtube_id, short_id, title, youtube_id_vi, short_id_vi, title_vi";
 
 function attachSourcesAndTopics(
   batched: D1Result[],
@@ -494,6 +499,11 @@ export async function getFeed(
       .bind(since),
     learnedKeywordsStmt(db),
     topicDailyCountsStmt(db, yesterday),
+    db
+      .prepare(
+        `SELECT date, ${DAY_VIDEO_COLUMNS} FROM day_videos WHERE date >= ? AND date <= ?`
+      )
+      .bind(archiveDateOfSec(since) ?? "", archiveDateOfSec(until - 1) ?? ""),
   ];
   if (detail) {
     stmts.push(
@@ -572,12 +582,21 @@ export async function getFeed(
     }
   }
 
+  const videosByDate = new Map(
+    ((batched[FEED_BATCH.dayVideos]?.results ?? []) as { date: string }[]).map(
+      (row) => [row.date, parseDayVideoRow(row)]
+    )
+  );
+
   return boundFeedResponse({
     tldr: withTldrImages(
       resolveTldrForDisplay(tldr, items),
       imageUrlByItemId(items)
     ),
-    days: groupByDay(items, readCounts),
+    days: groupByDay(items, readCounts).map((day) => ({
+      ...day,
+      videos: videosByDate.get(day.date) ?? parseDayVideoRow(null),
+    })),
     categories: (catsRes.results ?? []) as { name: string; count: number }[],
     trending,
     learnedKeywords,
@@ -698,8 +717,7 @@ export async function getDayArchive(
       .bind(end),
     db
       .prepare(
-        `SELECT youtube_id, short_id, title, youtube_id_vi, short_id_vi, title_vi
-         FROM day_videos WHERE date = ? LIMIT 1`
+        `SELECT ${DAY_VIDEO_COLUMNS} FROM day_videos WHERE date = ? LIMIT 1`
       )
       .bind(date),
   ]);

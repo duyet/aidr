@@ -24,7 +24,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     var app = launch(language, locale)
     awaitToday(app)
     attachShot(app, "\(language)-01-today")
-    Driver.openTab(app, "AI;DR")
+    Driver.openTab(app, "Feed")
     require(app, "brief-cover", "the brief cover")
     for _ in 0..<4 where !element(app, "brief-progress-story-1").exists {
       app.swipeUp()
@@ -91,6 +91,8 @@ final class AppStoreScreenshotTests: XCTestCase {
       "-AIDR_FIXTURE", "appstore",
       "-aidr.ui.prefs", prefs,
       "-aidr.ui.shareReset", "YES",
+      // The app opens on Feed; shot 01 and the stories start on Today.
+      "-aidr.ui.tab", "today",
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     app.launch()

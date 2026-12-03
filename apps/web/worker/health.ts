@@ -7,6 +7,13 @@ import {
   parseClusterGate,
 } from "./cluster-gate.js";
 import {
+  DAILY_REEL_DISPATCH_PREFIX,
+  dailyReelDispatchKey,
+  dispatchDailyReel,
+  dispatchFailedIssue,
+  shouldDispatchDailyReel,
+} from "./daily-reel-dispatch.js";
+import {
   checkDayVideo,
   DAY_VIDEO_CONFIRMED_PREFIX,
   dayVideoConfirmedKey,
@@ -89,7 +96,11 @@ export function sourceBlockedKey(id: string): string {
 export const ALERT_COOLDOWN_MS = 6 * 3600 * 1000;
 const HISTORY_RUNS = 12;
 /** `stats.alerts` keys that record a finished check, not a problem. */
-export const MARKER_PREFIXES = ["daily-summary:", DAY_VIDEO_CONFIRMED_PREFIX];
+export const MARKER_PREFIXES = [
+  "daily-summary:",
+  DAY_VIDEO_CONFIRMED_PREFIX,
+  DAILY_REEL_DISPATCH_PREFIX,
+];
 
 const FAILURE_RE = /\b(fail(ed|ure|s)?|errors?)\b/i;
 /** Steps with their own rule, or bookkeeping, excluded from "step failed". */
@@ -651,6 +662,20 @@ export async function runHealthCheck(
     const youtubeToken = await keepYoutubeTokenAlive(env, nowMs);
     if (youtubeToken) issues.push(youtubeToken);
     const markers: string[] = [];
+    if (shouldDispatchDailyReel(local.hour, local.date, history)) {
+      const dispatch = await dispatchDailyReel(env, local.date, nowMs);
+      if (dispatch.kind === "no-token") {
+        console.warn(
+          "daily-reel dispatch: GITHUB_ALERT_TOKEN is not set, the cron backstop starts the run"
+        );
+      } else if (dispatch.kind === "failed") {
+        console.warn(`daily-reel dispatch failed: ${dispatch.why}`);
+        if (dispatch.lasting)
+          issues.push(dispatchFailedIssue(local.date, dispatch.why));
+      } else {
+        markers.push(dailyReelDispatchKey(local.date));
+      }
+    }
     if (shouldCheckDayVideo(local.hour, local.date, history, nowMs)) {
       const dayVideo = await checkDayVideo(env, local.date, nowMs);
       if (dayVideo.kind === "alert") issues.push(dayVideo.issue);
