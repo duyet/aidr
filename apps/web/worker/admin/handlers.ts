@@ -123,13 +123,14 @@ import { fields, isRecord } from "./input.js";
 export async function writeAudit(
   env: Env,
   action: string,
-  detail?: string
+  detail?: string,
+  actor?: string | null
 ): Promise<void> {
   try {
     await env.DB.prepare(
-      "INSERT INTO admin_audit (ts, action, detail) VALUES (?, ?, ?)"
+      "INSERT INTO admin_audit (ts, action, detail, actor) VALUES (?, ?, ?, ?)"
     )
-      .bind(Date.now(), action, detail ?? null)
+      .bind(Date.now(), action, detail ?? null, actor ?? null)
       .run();
   } catch {
     // table not migrated yet
@@ -186,7 +187,8 @@ interface PushItemsResult {
  */
 export async function pushItems(
   env: Env,
-  itemsInput: PushItemInput | PushItemInput[]
+  itemsInput: PushItemInput | PushItemInput[],
+  actor: string | null
 ): Promise<PushItemsResult | HandlerError> {
   const items = Array.isArray(itemsInput) ? itemsInput : [itemsInput];
 
@@ -327,6 +329,12 @@ export async function pushItems(
     await env.DB.batch(statements);
   }
 
+  await writeAudit(
+    env,
+    "items.push",
+    `inserted=${inserted} updated=${updated}`,
+    actor
+  );
   return { inserted, updated, ids };
 }
 
@@ -342,7 +350,8 @@ export async function listSources(env: Env) {
 export async function upsertSource(
   env: Env,
   id: unknown,
-  input: unknown
+  input: unknown,
+  actor: string | null
 ): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
@@ -373,13 +382,15 @@ export async function upsertSource(
       enabled === false ? 0 : 1
     )
     .run();
+  await writeAudit(env, "sources.upsert", String(id), actor);
 
   return { ok: true, id };
 }
 
 export async function deleteSource(
   env: Env,
-  id: unknown
+  id: unknown,
+  actor: string | null
 ): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
@@ -390,6 +401,7 @@ export async function deleteSource(
   if ((result.meta?.changes ?? 0) === 0) {
     return { error: "source not found", status: 404 };
   }
+  await writeAudit(env, "sources.delete", String(id), actor);
   return { ok: true, id };
 }
 
@@ -523,7 +535,8 @@ export async function unmergeItems(
     dangling?: unknown;
     decisions?: unknown;
     dryRun?: unknown;
-  }
+  },
+  actor: string | null
 ): Promise<UnmergeResult | HandlerError> {
   if (input.dryRun !== undefined && typeof input.dryRun !== "boolean") {
     return { error: "dryRun must be a boolean", status: 400 };
@@ -563,12 +576,9 @@ export async function unmergeItems(
   }
   const counts = countUnmerge(plan);
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
-  return {
-    dryRun: false,
-    counts,
-    applied: await applyUnmerge(env.DB, plan),
-    plan,
-  };
+  const applied = await applyUnmerge(env.DB, plan);
+  await writeAudit(env, "unmerge.apply", `batch=${applied.batchId}`, actor);
+  return { dryRun: false, counts, applied, plan };
 }
 
 /**
@@ -638,7 +648,8 @@ export interface UndoUnmergeResult {
  */
 export async function undoUnmerge(
   env: Env,
-  input: { batchId?: unknown; canonicalIds?: unknown; dryRun?: unknown }
+  input: { batchId?: unknown; canonicalIds?: unknown; dryRun?: unknown },
+  actor: string | null
 ): Promise<UndoUnmergeResult | HandlerError> {
   const batchId = parseBatchId(input.batchId);
   if (batchId === null) {
@@ -657,11 +668,9 @@ export async function undoUnmerge(
   if ("error" in scoped) return { error: scoped.error, status: 400 };
   const plan = planUndo(batchId, scoped.records, state);
   if (input.dryRun !== false) return { dryRun: true, plan };
-  return {
-    dryRun: false,
-    plan,
-    applied: await applyUndo(env.DB, plan, Date.now()),
-  };
+  const applied = await applyUndo(env.DB, plan, Date.now());
+  await writeAudit(env, "unmerge.undo", `batch=${batchId}`, actor);
+  return { dryRun: false, plan, applied };
 }
 
 export interface BackfillTagsResult {
@@ -680,7 +689,8 @@ export interface BackfillTagsResult {
  */
 export async function backfillTags(
   env: Env,
-  input: { dryRun?: unknown }
+  input: { dryRun?: unknown },
+  actor: string | null
 ): Promise<BackfillTagsResult | HandlerError> {
   if (input.dryRun !== undefined && typeof input.dryRun !== "boolean") {
     return { error: "dryRun must be a boolean", status: 400 };
@@ -693,12 +703,9 @@ export async function backfillTags(
     recent: plan.recent.length,
   };
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
-  return {
-    dryRun: false,
-    counts,
-    plan,
-    applied: await applyTagBackfill(env.DB, plan),
-  };
+  const applied = await applyTagBackfill(env.DB, plan);
+  await writeAudit(env, "tags.backfill", `batch=${applied.batchId}`, actor);
+  return { dryRun: false, counts, plan, applied };
 }
 
 /**
@@ -850,7 +857,7 @@ export async function listNotifications(env: Env) {
 export async function listAudit(env: Env) {
   try {
     const { results } = await env.DB.prepare(
-      "SELECT ts, action, detail FROM admin_audit ORDER BY ts DESC LIMIT 50"
+      "SELECT ts, action, detail, actor FROM admin_audit ORDER BY ts DESC LIMIT 50"
     ).all();
     return { audit: results ?? [] };
   } catch {
@@ -1082,7 +1089,8 @@ let reprocessInFlight = false;
 
 export async function reprocessToday(
   env: Env,
-  input: ReprocessInput
+  input: ReprocessInput,
+  actor: string | null
 ): Promise<ReprocessResult | HandlerError> {
   if (reprocessInFlight) {
     return { error: "reprocess already running", status: 409 };
@@ -1155,6 +1163,12 @@ export async function reprocessToday(
       if (statements.length > 0) await env.DB.batch(statements);
     }
 
+    await writeAudit(
+      env,
+      "reprocess.today",
+      `processed=${items.length} scored=${scoredCount} translated=${translatedCount}`,
+      actor
+    );
     return {
       processed: items.length,
       scored: scoredCount,
@@ -1204,7 +1218,8 @@ function clamp(value: number, min: number, max: number): number {
 
 export async function updateItem(
   env: Env,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  actor: string | null
 ): Promise<Record<string, unknown> | HandlerError> {
   if (!input.id) {
     return { error: "id is required", status: 400 };
@@ -1254,6 +1269,7 @@ export async function updateItem(
     return { error: `unknown action "${input.action}"`, status: 400 };
   }
 
+  await writeAudit(env, "items.update", `${input.id} ${input.action}`, actor);
   const updated = await env.DB.prepare("SELECT * FROM items WHERE id = ?")
     .bind(input.id)
     .first();
@@ -1618,7 +1634,8 @@ export async function setDayVideo(
       lang,
       youtube_id: next.youtube_id,
       short_id: next.short_id,
-    })
+    }),
+    actor
   );
   // The digest usually went out before the video was uploaded.
   const digest_button = await syncDigestVideoButton(

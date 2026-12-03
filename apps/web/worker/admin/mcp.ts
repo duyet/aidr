@@ -107,14 +107,14 @@ function toolErrorResult(id: unknown, error: unknown) {
 // Anonymous means no bearer token. Any presented token that fails gets checkAuth's plain 401/500, never a read-only session.
 type McpAuthState =
   | { kind: "anonymous" }
-  | { kind: "admin" }
+  | { kind: "admin"; actor: string }
   | { kind: "denied"; response: Response };
 
 export function resolveMcpAuth(request: Request, env: Env): McpAuthState {
   if (!getBearerToken(request)) return { kind: "anonymous" };
   const denied = checkAuth(request, env);
   if (denied) return { kind: "denied", response: denied };
-  return { kind: "admin" };
+  return { kind: "admin", actor: "mcp" };
 }
 
 // Disjoint registries, so tools/list never returns a write tool to an anonymous caller.
@@ -289,7 +289,7 @@ async function prepareToolCall(
       // anonymous read limit does not apply to it.
       chargeDatabase: false,
       run: async () => {
-        const result = await adminToolCall(name)(env, args);
+        const result = await adminToolCall(name)(env, args, auth.actor);
         if (isHandlerError(result)) {
           return toolErrorResult(id, result.error);
         }

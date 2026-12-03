@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { checkAdminAuth } from "../../../worker/admin/auth.js";
+import { adminActor, checkAdminAuth } from "../../../worker/admin/auth.js";
 import { matchAdminRoute } from "../../../worker/admin/routes.js";
 import type { Env } from "../../../worker/types.js";
 
@@ -31,9 +31,11 @@ async function handle(
   }
 
   const match = matchAdminRoute(method, splat.split("/").filter(Boolean));
+  let actor: string | null = null;
   if (!match?.route.public) {
     const authResponse = await checkAdminAuth(request, env);
     if (authResponse) return authResponse;
+    actor = await adminActor(request, env);
   }
   if (!match) return Response.json({ error: "not found" }, { status: 404 });
   return match.route.handle({
@@ -41,6 +43,7 @@ async function handle(
     request,
     url: new URL(request.url),
     params: match.params,
+    actor,
   });
 }
 

@@ -36,7 +36,6 @@ import {
 } from "../translation-review-queue.js";
 import type { Env } from "../types.js";
 import {
-  adminActor,
   checkAdminAuthRateLimit,
   classifyBearer,
   recordAdminAuthFailure,
@@ -90,9 +89,15 @@ export interface AdminRequest {
   request: Request;
   url: URL;
   params: Record<string, string>;
+  /** Who the gate admitted; null only on a `public` route. */
+  actor: string | null;
 }
 
-type ToolCall = (env: Env, args: Record<string, unknown>) => Promise<unknown>;
+type ToolCall = (
+  env: Env,
+  args: Record<string, unknown>,
+  actor: string
+) => Promise<unknown>;
 
 export interface AdminRoute {
   method: AdminMethod;
@@ -142,8 +147,8 @@ function decodeSegment(segment: string): string | null {
 }
 
 // pushItems still types fields it never checks; see plans/architect-admin.md.
-function pushRawItems(env: Env, items: unknown) {
-  return pushItems(env, items as Parameters<typeof pushItems>[1]);
+function pushRawItems(env: Env, items: unknown, actor: string | null) {
+  return pushItems(env, items as Parameters<typeof pushItems>[1], actor);
 }
 
 async function regenerate({ env, request }: AdminRequest, date?: string) {
@@ -214,8 +219,7 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "translation-reviews/:attemptId/resolve",
-    async handle({ env, request, params }) {
-      const actor = await adminActor(request, env);
+    async handle({ env, request, params, actor }) {
       if (!actor) return unauthorized();
       const read = await readJsonBody(request);
       if ("error" in read || !isRecord(read.body)) {
@@ -243,19 +247,19 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "items",
-    async handle({ env, request }) {
+    async handle({ env, request, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
       // Moderation updates ({ id, action }) share this route with item
       // pushes, which have no `action` field.
       if (isRecord(read.body) && "action" in read.body) {
-        return handlerResponse(await updateItem(env, read.body));
+        return handlerResponse(await updateItem(env, read.body, actor));
       }
-      return handlerResponse(await pushRawItems(env, read.body));
+      return handlerResponse(await pushRawItems(env, read.body, actor));
     },
     tool: {
       name: "push_items",
-      call: (env, args) => pushRawItems(env, args.items),
+      call: (env, args, actor) => pushRawItems(env, args.items, actor),
     },
   },
   {
@@ -267,40 +271,41 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "PUT",
     path: "sources/:id",
-    async handle({ env, request, params }) {
+    async handle({ env, request, params, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
-      return handlerResponse(await upsertSource(env, params.id, read.body));
+      return handlerResponse(
+        await upsertSource(env, params.id, read.body, actor)
+      );
     },
     tool: {
       name: "upsert_source",
-      call: (env, args) => upsertSource(env, args.id, args),
+      call: (env, args, actor) => upsertSource(env, args.id, args, actor),
     },
   },
   {
     method: "DELETE",
     path: "sources/:id",
-    handle: async ({ env, params }) =>
-      handlerResponse(await deleteSource(env, params.id)),
+    handle: async ({ env, params, actor }) =>
+      handlerResponse(await deleteSource(env, params.id, actor)),
     tool: {
       name: "delete_source",
-      call: (env, args) => deleteSource(env, args.id),
+      call: (env, args, actor) => deleteSource(env, args.id, actor),
     },
   },
   {
     method: "PUT",
     path: "day-videos/:date",
-    async handle({ env, request, params }) {
+    async handle({ env, request, params, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
-      const actor = await adminActor(request, env);
       return handlerResponse(
         await setDayVideo(env, params.date, read.body, actor)
       );
     },
     tool: {
       name: "set_day_video",
-      call: (env, args) =>
+      call: (env, args, actor) =>
         setDayVideo(
           env,
           args.date,
@@ -310,7 +315,7 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
             short: args.short,
             title: args.title,
           },
-          "mcp"
+          actor
         ),
     },
   },
@@ -438,7 +443,7 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "reprocess",
-    async handle({ env, request }) {
+    async handle({ env, request, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
       // reprocessToday still types `steps`, which nothing checks; see
@@ -446,7 +451,8 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       return handlerResponse(
         await reprocessToday(
           env,
-          (read.body ?? {}) as Parameters<typeof reprocessToday>[1]
+          (read.body ?? {}) as Parameters<typeof reprocessToday>[1],
+          actor
         )
       );
     },
@@ -470,10 +476,10 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "unmerge",
-    async handle({ env, request }) {
+    async handle({ env, request, actor }) {
       const read = await readOptionalJsonObject(request);
       if ("error" in read) return badRequest(read.error);
-      return handlerResponse(await unmergeItems(env, read.body));
+      return handlerResponse(await unmergeItems(env, read.body, actor));
     },
   },
   {
@@ -488,19 +494,19 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "unmerge/undo",
-    async handle({ env, request }) {
+    async handle({ env, request, actor }) {
       const read = await readOptionalJsonObject(request);
       if ("error" in read) return badRequest(read.error);
-      return handlerResponse(await undoUnmerge(env, read.body));
+      return handlerResponse(await undoUnmerge(env, read.body, actor));
     },
   },
   {
     method: "POST",
     path: "tags/backfill",
-    async handle({ env, request }) {
+    async handle({ env, request, actor }) {
       const read = await readOptionalJsonObject(request);
       if ("error" in read) return badRequest(read.error);
-      return handlerResponse(await backfillTags(env, read.body));
+      return handlerResponse(await backfillTags(env, read.body, actor));
     },
   },
   // The dated path 404s on a server without it, so an early CLI call cannot
@@ -529,8 +535,7 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "jev-verdicts/:verdictId/override",
-    async handle({ env, request, params }) {
-      const actor = await adminActor(request, env);
+    async handle({ env, request, params, actor }) {
       if (!actor) return unauthorized();
       const read = await readJsonBody(request);
       if ("error" in read || !isRecord(read.body)) {

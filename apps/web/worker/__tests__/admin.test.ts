@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminActor, checkAuth } from "../admin/auth.js";
 import {
+  backfillTags,
   deleteSource,
   getLlmCalls,
   isHandlerError,
@@ -9,6 +10,8 @@ import {
   regenerateTldr,
   reprocessToday,
   triggerIngest,
+  undoUnmerge,
+  unmergeItems,
   updateItem,
   upsertSource,
 } from "../admin/handlers.js";
@@ -19,7 +22,36 @@ import * as llm from "../llm.js";
 import { tldrSnapshotDate } from "../tldr.js";
 import type { Env } from "../types.js";
 
+vi.mock("../unmerge/load.js", async (orig) => ({
+  ...(await orig<typeof import("../unmerge/load.js")>()),
+  loadUnmergeSnapshot: vi.fn(async () => ({})),
+}));
+vi.mock("../unmerge/plan.js", async (orig) => ({
+  ...(await orig<typeof import("../unmerge/plan.js")>()),
+  parseUnmergePairs: vi.fn(() => ({ pairs: [] })),
+  planUnmerge: vi.fn(() => ({ canonicals: [] })),
+}));
+vi.mock("../unmerge/report.js", () => ({ countUnmerge: vi.fn(() => ({})) }));
+vi.mock("../unmerge/apply.js", async (orig) => ({
+  ...(await orig<typeof import("../unmerge/apply.js")>()),
+  applyUnmerge: vi.fn(async () => ({ batchId: 1234 })),
+}));
+vi.mock("../unmerge/undo.js", async (orig) => ({
+  ...(await orig<typeof import("../unmerge/undo.js")>()),
+  loadUndo: vi.fn(async () => ({ records: [{}], state: {} })),
+  scopeUndoRecords: vi.fn(() => ({ records: [{}] })),
+  planUndo: vi.fn(() => ({})),
+  applyUndo: vi.fn(async () => ({ batchId: 5678 })),
+}));
+vi.mock("../tag-backfill.js", async (orig) => ({
+  ...(await orig<typeof import("../tag-backfill.js")>()),
+  loadTagBackfill: vi.fn(async () => ({ rows: [], known: {} })),
+  planTagBackfill: vi.fn(() => ({ tag: [], noMatch: [], recent: [] })),
+  applyTagBackfill: vi.fn(async () => ({ batchId: 9012 })),
+}));
+
 class FakeD1 {
+  auditRows: { action: string; detail: unknown; actor: unknown }[] = [];
   items = new Map<string, Record<string, unknown>>();
   sources = new Map<string, Record<string, unknown>>();
   translations = new Map<string, Record<string, unknown>>();
@@ -508,10 +540,12 @@ class FakeD1 {
     }
 
     if (sql.startsWith("INSERT INTO admin_audit")) {
+      const [, action, detail, actor] = args;
+      this.auditRows.push({ action: action as string, detail, actor });
       return { success: true };
     }
 
-    if (sql.startsWith("SELECT ts, action, detail FROM admin_audit")) {
+    if (sql.startsWith("SELECT ts, action, detail, actor FROM admin_audit")) {
       return { results: [] };
     }
 
@@ -1371,6 +1405,83 @@ describe("triggerIngest", () => {
       return epoch(b.started_at) - epoch(a.started_at);
     })[0];
     expect(last?.id).toBe(result.id);
+  });
+});
+
+describe("admin audit actor", () => {
+  const actor = "clerk:user_1";
+  const audit = (env: Env) => (env.DB as unknown as FakeD1).auditRows;
+
+  it("pushItems records the actor", async () => {
+    const env = makeEnv();
+    await pushItems(env, { url: "https://e.x/a", title: "A" }, actor);
+    expect(audit(env)).toEqual([
+      { action: "items.push", detail: "inserted=1 updated=0", actor },
+    ]);
+  });
+
+  it("pushItems rejected input leaves no audit row", async () => {
+    const env = makeEnv();
+    await pushItems(env, [], actor);
+    expect(audit(env)).toEqual([]);
+  });
+
+  it("upsertSource and deleteSource record the actor", async () => {
+    const env = makeEnv();
+    await upsertSource(env, "s1", { name: "S", type: "push" }, actor);
+    await deleteSource(env, "s1", actor);
+    expect(audit(env)).toEqual([
+      { action: "sources.upsert", detail: "s1", actor },
+      { action: "sources.delete", detail: "s1", actor },
+    ]);
+  });
+
+  it("deleteSource of a missing id leaves no audit row", async () => {
+    const env = makeEnv();
+    await deleteSource(env, "missing", actor);
+    expect(audit(env)).toEqual([]);
+  });
+
+  it("updateItem records the actor, id and action", async () => {
+    const env = makeEnv();
+    (env.DB as unknown as FakeD1).items.set("i1", {
+      id: "i1",
+      published_at: 1,
+      status: "published",
+      tags: "[]",
+    });
+    await updateItem(env, { id: "i1", action: "reject" }, actor);
+    expect(audit(env)).toEqual([
+      { action: "items.update", detail: "i1 reject", actor },
+    ]);
+  });
+
+  it("reprocessToday records the actor", async () => {
+    const env = makeEnv();
+    await reprocessToday(env, { steps: [] }, actor);
+    expect(audit(env)).toEqual([
+      {
+        action: "reprocess.today",
+        detail: "processed=0 scored=0 translated=0",
+        actor,
+      },
+    ]);
+  });
+
+  it("unmerge, undo and tag backfill record the actor only when applied", async () => {
+    const env = makeEnv();
+    await unmergeItems(env, { pairs: [{}], dryRun: true }, actor);
+    await backfillTags(env, {}, actor);
+    expect(audit(env)).toEqual([]);
+
+    await unmergeItems(env, { pairs: [{}], dryRun: false }, actor);
+    await undoUnmerge(env, { batchId: 1234, dryRun: false }, actor);
+    await backfillTags(env, { dryRun: false }, actor);
+    expect(audit(env)).toEqual([
+      { action: "unmerge.apply", detail: "batch=1234", actor },
+      { action: "unmerge.undo", detail: "batch=1234", actor },
+      { action: "tags.backfill", detail: "batch=9012", actor },
+    ]);
   });
 });
 

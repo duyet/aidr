@@ -318,7 +318,7 @@ const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "items", body: { id: "i1", action: "reject" } },
     200,
-    { fn: "updateItem", args: [{ id: "i1", action: "reject" }] },
+    { fn: "updateItem", args: [{ id: "i1", action: "reject" }, "admin-token"] },
   ],
   [
     {
@@ -327,7 +327,10 @@ const ROWS: [Call, number, unknown][] = [
       body: [{ url: "https://e.x/a", title: "A" }],
     },
     200,
-    { fn: "pushItems", args: [[{ url: "https://e.x/a", title: "A" }]] },
+    {
+      fn: "pushItems",
+      args: [[{ url: "https://e.x/a", title: "A" }], "admin-token"],
+    },
   ],
   [
     {
@@ -336,7 +339,10 @@ const ROWS: [Call, number, unknown][] = [
       body: { url: "https://e.x/a", title: "A" },
     },
     200,
-    { fn: "pushItems", args: [{ url: "https://e.x/a", title: "A" }] },
+    {
+      fn: "pushItems",
+      args: [{ url: "https://e.x/a", title: "A" }, "admin-token"],
+    },
   ],
   [
     { method: "POST", path: "items", rawBody: "{" },
@@ -353,13 +359,13 @@ const ROWS: [Call, number, unknown][] = [
     200,
     {
       fn: "upsertSource",
-      args: ["s1", { name: "S", type: "push", id: "other" }],
+      args: ["s1", { name: "S", type: "push", id: "other" }, "admin-token"],
     },
   ],
   [
     { method: "PUT", path: "sources//s1", body: null },
     200,
-    { fn: "upsertSource", args: ["s1", null] },
+    { fn: "upsertSource", args: ["s1", null, "admin-token"] },
   ],
   [
     { method: "PUT", path: "sources/s1", rawBody: "nope" },
@@ -369,7 +375,7 @@ const ROWS: [Call, number, unknown][] = [
   [
     { method: "DELETE", path: "sources/s1" },
     200,
-    { fn: "deleteSource", args: ["s1"] },
+    { fn: "deleteSource", args: ["s1", "admin-token"] },
   ],
   [
     {
@@ -479,12 +485,12 @@ const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "reprocess", body: { steps: ["score"] } },
     200,
-    { fn: "reprocessToday", args: [{ steps: ["score"] }] },
+    { fn: "reprocessToday", args: [{ steps: ["score"] }, "admin-token"] },
   ],
   [
     { method: "POST", path: "reprocess", body: null },
     200,
-    { fn: "reprocessToday", args: [{}] },
+    { fn: "reprocessToday", args: [{}, "admin-token"] },
   ],
   [
     { method: "POST", path: "reprocess", rawBody: "{" },
@@ -509,12 +515,12 @@ const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "unmerge", body: { pairs: [], dryRun: true } },
     200,
-    { fn: "unmergeItems", args: [{ pairs: [], dryRun: true }] },
+    { fn: "unmergeItems", args: [{ pairs: [], dryRun: true }, "admin-token"] },
   ],
   [
     { method: "POST", path: "unmerge" },
     200,
-    { fn: "unmergeItems", args: [{}] },
+    { fn: "unmergeItems", args: [{}, "admin-token"] },
   ],
   [
     { method: "POST", path: "unmerge", body: "x" },
@@ -529,17 +535,17 @@ const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "unmerge/undo", body: { batchId: 3 } },
     200,
-    { fn: "undoUnmerge", args: [{ batchId: 3 }] },
+    { fn: "undoUnmerge", args: [{ batchId: 3 }, "admin-token"] },
   ],
   [
     { method: "POST", path: "tags/backfill", body: { dryRun: false } },
     200,
-    { fn: "backfillTags", args: [{ dryRun: false }] },
+    { fn: "backfillTags", args: [{ dryRun: false }, "admin-token"] },
   ],
   [
     { method: "POST", path: "tags/backfill" },
     200,
-    { fn: "backfillTags", args: [{}] },
+    { fn: "backfillTags", args: [{}, "admin-token"] },
   ],
   [
     { method: "POST", path: "tldr/regenerate" },
