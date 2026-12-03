@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
+import { clusterSimilar } from "../cluster-llm.js";
 import {
   articleId,
   buildMergePlan,
   type Cluster,
   clusterByTitleSimilarity,
-  clusterSimilar,
   type ExistingCandidate,
   evidenceTokens,
   isTitleNearDuplicate,

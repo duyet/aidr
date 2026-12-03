@@ -961,7 +961,7 @@ ORDER BY week DESC, hits DESC
   Do not wrap `open-run` in `safeStep`.
 - Per-model caps in `worker/llm/timeouts.ts`: score `SCORE_SLICE_MAX_MS` 70s, TL;DR
   `TLDR_SLICE_MAX_MS` 135s, translate first token `TRANSLATE_FIRST_TOKEN_MS`
-  35s. Cluster (`worker/dedupe.ts`): `CLUSTER_SLICE_MAX_MS` 45s inside the
+  35s. Cluster (`worker/cluster-llm.ts`): `CLUSTER_SLICE_MAX_MS` 45s inside the
   120s `CLUSTER_TIMEOUT_MS`. Served cluster calls finish within 30s; at 90s
   a stalled first hop left each later id 13.3s, under the 20s first-token
   cutoff (#672). Each extra chain id also holds back a fallback floor: with

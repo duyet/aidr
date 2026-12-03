@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { clusterSimilar } from "../../worker/dedupe";
+import { clusterSimilar } from "../../worker/cluster-llm";
 import { RELEVANCE_THRESHOLD } from "../../worker/ingest/context";
 import { callAnyrouter } from "../../worker/llm/call";
 import { withLlmCallContext } from "../../worker/llm/call-log";

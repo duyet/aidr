@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
+import { clusterPrompt, requestClusters } from "../cluster-llm.js";
 import {
   addClusterRefs,
   type ClusterRefCounts,
   EMPTY_CLUSTER_REFS,
   parseClusterRefs,
 } from "../cluster-refs.js";
-import { type Cluster, clusterPrompt, requestClusters } from "../dedupe.js";
+import type { Cluster } from "../dedupe.js";
 import { resetUnavailableModels } from "../llm/breaker.js";
 import { buildRunStats, serializeRunStats } from "../run-stats.js";
 import { sanitizeRunStatsJson } from "../telemetry-safe.js";

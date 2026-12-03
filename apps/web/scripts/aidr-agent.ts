@@ -74,7 +74,7 @@ import type {
   UnmergeResult,
 } from "../worker/admin/handlers";
 import type { ClientUsageReport } from "../worker/client-usage";
-import { clusterPrompt } from "../worker/dedupe";
+import { clusterPrompt } from "../worker/cluster-llm";
 import type { DiagnosticsReport } from "../worker/diagnostics";
 import {
   evaluateImageCoverage,

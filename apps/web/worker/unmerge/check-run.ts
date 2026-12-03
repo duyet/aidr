@@ -7,8 +7,9 @@
  * budget, after any 429 (#656), and when the chain is exhausted; a rerun
  * resumes from the stored verdicts.
  */
+
+import { requestClusters } from "../cluster-llm.js";
 import { addClusterRefs, EMPTY_CLUSTER_REFS } from "../cluster-refs.js";
-import { requestClusters } from "../dedupe.js";
 import { setLlmCallLogger, withLlmCallContext } from "../llm/call-log.js";
 import { createD1LlmCallLogger, flushLlmCallWrites } from "../llm-call-log.js";
 import { sanitizeError } from "../telemetry-safe.js";

@@ -4,7 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
-import { clusterSimilar, MAX_NEW_ITEMS_IN_CLUSTER_PROMPT } from "../dedupe.js";
+import {
+  clusterSimilar,
+  MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
+} from "../cluster-llm.js";
 import {
   JEV_PANEL_MAX_DEBATE_ROUNDS,
   JEV_PANEL_MAX_JUDGES,

@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
-import { clusterSimilar } from "../dedupe.js";
+import { clusterSimilar } from "../cluster-llm.js";
 import {
   resetJevScoreReviewMemo,
   reviewScoredItemsWithJevPanel,
@@ -599,7 +599,7 @@ describe("prompt injection: output side", () => {
  */
 describe("prompt injection: every LLM call site is covered", () => {
   const COVERED: Record<string, string> = {
-    "dedupe.ts": "dedupe clustering prompt",
+    "cluster-llm.ts": "dedupe clustering prompt",
     "jev-panel/executor.ts": "JEV panel judge prompt",
     "llm/call.ts": "model chain call shared by every prompt below",
     "llm/complete-json.ts": "JSON completion wrapper for the prompts below",
