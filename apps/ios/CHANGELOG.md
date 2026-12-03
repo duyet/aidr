@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/duyet/aidr/compare/ios-v0.1.11...ios-v0.1.12) (2026-12-03)
+
+
+### ⚡ Performance
+
+* **ios:** set the budgets from the first measured run ([d90f9fe](https://github.com/duyet/aidr/commit/d90f9fe3556301451b56741634d7ae2efe6880da))
+
 ## [0.1.11](https://github.com/duyet/aidr/compare/ios-v0.1.10...ios-v0.1.11) (2026-12-03)
 
 
