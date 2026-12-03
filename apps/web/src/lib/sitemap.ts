@@ -50,7 +50,6 @@ export interface SitemapUrl {
   lastmod?: string;
   changefreq?: string;
   priority?: string;
-  /** Absolute `<image:image><image:loc>`; adds the image namespace. */
   image?: string;
   imageTitle?: string;
 }
@@ -339,7 +338,6 @@ export function buildSitemapIndexXml(entries: SitemapIndexEntry[]): string {
 interface SitemapMonthRow {
   month: string | null;
   count: number;
-  /** Newest `published_at` in the month. */
   newest: number | null;
   /** Newest stored content/translation update in the month. */
   updated?: number | null;
