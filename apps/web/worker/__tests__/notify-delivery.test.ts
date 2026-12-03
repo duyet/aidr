@@ -234,6 +234,104 @@ describe("notifications delivery idempotency", () => {
     }
   });
 
+  // The row is the only record a later run reads: its status decides whether
+  // the story is picked again, attempts how many tries are left, and
+  // last_error is what an operator sees, the fallback note on a sent post too.
+  it("stores each send outcome as its own row state", async () => {
+    const s = store();
+    try {
+      const outcomes = [
+        [
+          "sent0001",
+          { ok: true, messageId: "601", error: "fallback ok: photo:none_sent" },
+        ],
+        ["rejected", { ok: false, error: "Bad Request: chat not found" }],
+        [
+          "unknown1",
+          { ok: false, ambiguous: true, error: "no answer from Telegram" },
+        ],
+        [
+          "withheld",
+          {
+            ok: false,
+            withheld: true,
+            error: "withheld: reads as source copy",
+          },
+        ],
+        [
+          "deferred",
+          { ok: false, budgetExhausted: true, error: "Too many subrequests." },
+        ],
+      ] as const;
+      for (const [key, result] of outcomes) {
+        await recordDelivery(s.env, "telegram", "chat", key, result);
+      }
+      const read = () =>
+        s.sqlite
+          .prepare(
+            "SELECT item_id, status, attempts, message_id, last_error FROM notifications ORDER BY item_id"
+          )
+          .all();
+      expect(read()).toEqual([
+        {
+          item_id: "deferred",
+          status: "failed",
+          attempts: 0,
+          message_id: null,
+          last_error: "Too many subrequests.",
+        },
+        {
+          item_id: "rejected",
+          status: "failed",
+          attempts: 1,
+          message_id: null,
+          last_error: "Bad Request: chat not found",
+        },
+        {
+          item_id: "sent0001",
+          status: "sent",
+          attempts: 1,
+          message_id: "601",
+          last_error: "fallback ok: photo:none_sent",
+        },
+        {
+          item_id: "unknown1",
+          status: "ambiguous",
+          attempts: 1,
+          message_id: null,
+          last_error: "no answer from Telegram",
+        },
+        {
+          item_id: "withheld",
+          status: "failed",
+          attempts: 1,
+          message_id: null,
+          last_error: "withheld: reads as source copy",
+        },
+      ]);
+
+      // A deferral after a real try keeps that try's count: it was not one.
+      await recordDelivery(s.env, "telegram", "chat", "rejected", {
+        ok: false,
+        budgetExhausted: true,
+        error: "Too Many Requests: retry after 5",
+      });
+      expect(
+        s.sqlite
+          .prepare(
+            "SELECT status, attempts, last_error FROM notifications WHERE item_id = 'rejected'"
+          )
+          .get()
+      ).toEqual({
+        status: "failed",
+        attempts: 1,
+        last_error: "Too Many Requests: retry after 5",
+      });
+    } finally {
+      s.close();
+    }
+  });
+
   it("keeps channels independent", async () => {
     const s = store();
     try {

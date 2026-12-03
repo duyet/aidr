@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hydrateStory } from "../notify/index.js";
 import { telegramNotifier } from "../notify/telegram.js";
 import {
+  markMediaHostRejected,
   resetAlertDedupe,
   resetMediaHostHealth,
 } from "../notify/telegram-host-health.js";
@@ -504,6 +505,7 @@ describe("Telegram video delivery", () => {
         ? { ok: false, description: "wrong file identifier" }
         : { ok: true, result: { message_id: 9 } }
     );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const result = await telegramNotifier.sendStory(
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
@@ -516,6 +518,31 @@ describe("Telegram video delivery", () => {
       "sendVideo",
       "sendPhoto",
     ]);
+    // Log searches key on this exact line, field order included.
+    const logged = warn.mock.calls
+      .map((c) => String(c[0]))
+      .find((line) => line.includes("telegram_story_fallback"));
+    expect(logged).toBe(
+      JSON.stringify({
+        event: "telegram_story_fallback",
+        story: "abcdef1234567890",
+        reasons: ["sendVideo@cdn.example:wrong file identifier"],
+        delivered: true,
+      })
+    );
+    warn.mockRestore();
+  });
+
+  it("skips a video host Telegram refused earlier and names it", async () => {
+    markMediaHostRejected("cdn.example");
+    const f = stubFetch({ [VIDEO]: { file: mp4(10, true) } });
+    const result = await telegramNotifier.sendStory(
+      env,
+      story([{ type: "video", url: VIDEO, poster_url: poster }])
+    );
+    expect(result).toMatchObject({ ok: true, messageId: "5" });
+    expect(result.error).toBe("fallback ok: video:host_rejected@cdn.example");
+    expect(f.tg().map((c) => c.url.split("/").pop())).toEqual(["sendPhoto"]);
   });
 
   describe("story 7b847b25 (Odyssey-3): three http videos behind a 301", () => {

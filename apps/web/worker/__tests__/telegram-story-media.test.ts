@@ -229,6 +229,50 @@ describe("a Telegram 429", () => {
   });
 });
 
+describe("a Telegram 429 after a photo rejection", () => {
+  it("still reports the lost picture as not posted, with no fallback note", async () => {
+    const answers: Record<string, object> = {
+      sendPhoto: {
+        ok: false,
+        description: "Bad Request: wrong file identifier",
+      },
+      sendMessage: {
+        ok: false,
+        error_code: 429,
+        description: "Too Many Requests: retry after 5",
+      },
+    };
+    const fetchMock = vi.fn(
+      async (url: string) =>
+        new Response(JSON.stringify(answers[url.split("/").pop() as string]), {
+          status: 200,
+        })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await telegramNotifier.sendStory(
+      ENV,
+      hydrateStory(row({ image_url: "https://cdn.example/lead.jpg" }))
+    );
+
+    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result.error).toBe("Too Many Requests: retry after 5");
+    expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[1]).toBe(
+      "telegram story e549b0f1 not posted: sendPhoto:Bad Request: wrong file identifier@cdn.example; photo:none_sent"
+    );
+    expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[3]).toBeUndefined();
+    expect(
+      warn.mock.calls.some((c) =>
+        String(c[0]).includes("telegram_story_fallback")
+      )
+    ).toBe(false);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("an album drops only the items Telegram cannot take", () => {
   const manifest = (urls: string[]) =>
     JSON.stringify({
