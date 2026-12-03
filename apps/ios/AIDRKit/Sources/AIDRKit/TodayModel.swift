@@ -189,6 +189,14 @@ public enum TodayDigest {
     steps.first { $0 > limit } ?? limit
   }
 
+  /// The stories a swipe pages through from a story the digest opened: the
+  /// ranked list when it holds the story, else the digest's own stories, so
+  /// a story the ranked list left out still has neighbors.
+  public static func pages(opening id: String, ranked: [String], digest: [String]) -> [String] {
+    if ranked.contains(id) { return ranked }
+    return digest.contains(id) ? digest : ranked
+  }
+
   /// Up to 16 digest rows; with a category, only the rows whose first cited
   /// story is in it. Rows keep the rank they have in the whole digest.
   public static func rows(_ feed: Feed, lang: Lang, category: String?, tag: String? = nil) -> [DigestRow] {
