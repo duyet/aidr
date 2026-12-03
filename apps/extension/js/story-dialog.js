@@ -1,6 +1,6 @@
 import { fetchStory } from "./api.js";
-import { safeHttpUrl } from "./settings.js";
 import { withExtRef } from "./ref.js";
+import { safeHttpUrl } from "./settings.js";
 import { NEWS_SITE, siteUrl, storyPermalink } from "./site-url.js";
 import { topicColor } from "./topic-color.js";
 
@@ -96,7 +96,8 @@ function pickSummary(story, lang) {
 
 function fmtTime(epochSec, lang) {
   const d = new Date(
-    (epochSec > 1e12 ? Math.floor(epochSec / 1000) : Math.floor(epochSec)) * 1000
+    (epochSec > 1e12 ? Math.floor(epochSec / 1000) : Math.floor(epochSec)) *
+      1000
   );
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleString(lang === "vi" ? "vi-VN" : "en-US", {
@@ -118,7 +119,10 @@ function publisherHost(url) {
 
 function splitParagraphs(text) {
   return text
-    ? text.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)
+    ? text
+        .split(/\n\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
     : [];
 }
 
@@ -152,8 +156,7 @@ export function openStoryDialog({
   const lang = language === "en" ? "en" : "vi";
   const copy = copyFor(lang);
   const canonicalPermalink = permalink || siteUrl("/", lang);
-  const hasVi = (story) =>
-    Boolean(story?.title_vi || story?.summary_vi);
+  const hasVi = (story) => Boolean(story?.title_vi || story?.summary_vi);
   let showBilingual = bilingual;
 
   const overlay = document.createElement("div");
@@ -207,7 +210,10 @@ export function openStoryDialog({
   siteLink.target = "_blank";
   siteLink.rel = "noopener noreferrer";
   siteLink.textContent = copy.site;
-  foot.append(sharePermalinkRow(storyPermalink(itemId, lang), canonicalPermalink, copy), siteLink);
+  foot.append(
+    sharePermalinkRow(storyPermalink(itemId, lang), canonicalPermalink, copy),
+    siteLink
+  );
 
   panel.append(head, body, foot);
   overlay.append(panel);
@@ -529,22 +535,14 @@ function paintMeta(aside, story, lang) {
   aside.append(el("div", { className: "story-dialog-meta" }, [text]));
 }
 
-function paintBilingualColumn(
-  titleEn,
-  titleVi,
-  parasEn,
-  parasVi,
-  vi
-) {
+function paintBilingualColumn(titleEn, titleVi, parasEn, parasVi, vi) {
   const col = document.createElement("div");
   col.className = "story-dialog-bilingual-col";
   const h3 = document.createElement("h3");
   h3.className = "story-dialog-bilingual-title";
-  h3.textContent = vi ? (titleVi || titleEn) : titleEn;
+  h3.textContent = vi ? titleVi || titleEn : titleEn;
   if (vi && !titleVi) {
-    h3.append(
-      el("span", { className: "en-badge" }, [" EN"]),
-    );
+    h3.append(el("span", { className: "en-badge" }, [" EN"]));
   }
   col.append(h3);
   const prose = document.createElement("div");
@@ -597,9 +595,7 @@ function paintSources(body, story, lang) {
     row.className = "story-dialog-source-row";
     const kind = document.createElement("span");
     kind.className = "story-dialog-source-kind";
-    kind.textContent = source.kind
-      ? source.kind.toUpperCase()
-      : "SOURCE";
+    kind.textContent = source.kind ? source.kind.toUpperCase() : "SOURCE";
     row.append(kind);
     if (source.author) {
       const author = document.createElement("span");

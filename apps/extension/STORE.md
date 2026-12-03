@@ -19,13 +19,13 @@ pnpm --filter @aidr/web pack-cws
 # → apps/extension/dist/aidr-cws.zip
 ```
 
-| | |
-|---|---|
-| File | `apps/extension/dist/aidr-cws.zip` |
-| Version | `0.1.21` (must match `manifest.json` + `package.json`; release-please owns the bump) |
-| Layout | `manifest.json` at zip **root** (not under `aidr/`) |
-| Store flavor | no `optional_host_permissions`, `connect-src` = `aidr.today` only |
-| Do **not** upload | `https://aidr.today/aidr.zip` / `public/aidr.zip` (nested Load unpacked zip) |
+|                   |                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| File              | `apps/extension/dist/aidr-cws.zip`                                                   |
+| Version           | `0.1.21` (must match `manifest.json` + `package.json`; release-please owns the bump) |
+| Layout            | `manifest.json` at zip **root** (not under `aidr/`)                                  |
+| Store flavor      | no `optional_host_permissions`, `connect-src` = `aidr.today` only                    |
+| Do **not** upload | `https://aidr.today/aidr.zip` / `public/aidr.zip` (nested Load unpacked zip)         |
 
 Visibility: keep the existing listing **Public**. This upload is an update, not a new item.
 
@@ -188,18 +188,18 @@ Fetch GET /api/public and GET /api/feed to paint the new-tab digest. No other or
 
 Certify honestly; must match https://aidr.today/privacy.
 
-| Question | Answer |
-|---|---|
-| Privacy policy | `https://aidr.today/privacy` (HTTPS, no login) |
-| Remote code | **No** — all JS ships in the package |
-| Single purpose | New-tab AI;DR digest from aidr.today only |
-| User data collected | **Website content** (public story titles, URLs, summaries, tags, thumbs) used only to paint the new tab |
-| Not collected | Personally identifiable info, health, financial, authentication, personal communications, location, web history, user activity beyond the public feed fetch, website content unrelated to the digest |
-| Sold to third parties | **No** |
-| Used for creditworthiness | **No** |
-| Used for ads / ad personalization | **No** |
-| Transferred for unrelated purpose | **No** |
-| Limited Use certification | **Yes** — collection only for the single purpose |
+| Question                          | Answer                                                                                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy policy                    | `https://aidr.today/privacy` (HTTPS, no login)                                                                                                                                                       |
+| Remote code                       | **No** — all JS ships in the package                                                                                                                                                                 |
+| Single purpose                    | New-tab AI;DR digest from aidr.today only                                                                                                                                                            |
+| User data collected               | **Website content** (public story titles, URLs, summaries, tags, thumbs) used only to paint the new tab                                                                                              |
+| Not collected                     | Personally identifiable info, health, financial, authentication, personal communications, location, web history, user activity beyond the public feed fetch, website content unrelated to the digest |
+| Sold to third parties             | **No**                                                                                                                                                                                               |
+| Used for creditworthiness         | **No**                                                                                                                                                                                               |
+| Used for ads / ad personalization | **No**                                                                                                                                                                                               |
+| Transferred for unrelated purpose | **No**                                                                                                                                                                                               |
+| Limited Use certification         | **Yes** — collection only for the single purpose                                                                                                                                                     |
 
 Data handling note for reviewers: settings + digest cache stay in `chrome.storage` on-device. The digest is fetched from `https://aidr.today` over HTTPS. Opening the intro video loads a YouTube embed from `https://www.youtube-nocookie.com` only after the reader presses play.
 
@@ -212,17 +212,17 @@ See [`store/README.md`](./store/README.md). Regenerate all of them with
 headless Chrome frame of the real unpacked new tab with the live digest.
 Do **not** invent screenshots with an image model.
 
-| Asset | Size | Dashboard slot | File |
-|---|---|---|---|
-| Store icon | 128×128 | Store icon | `icons/icon128.png` (also in package) |
-| Screenshot 1 — AI;DR digest | **1280×800** | Global screenshots | `store/en-1-digest.jpg` |
-| Screenshot 2 — ranked story rows | **1280×800** | Global screenshots | `store/en-2-stories.jpg` |
-| Screenshot 3 — day card image view | **1280×800** | Global screenshots | `store/en-3-day-card.jpg` |
-| Screenshot 4 — dark theme | **1280×800** | Global screenshots | `store/en-4-dark.jpg` |
-| Screenshot 5 — settings (density, theme) | **1280×800** | Global screenshots | `store/en-5-settings.jpg` |
-| Vietnamese screenshots 1–5 | **1280×800** | Localized screenshots → Vietnamese | `store/vi-1-digest.jpg` … `store/vi-5-settings.jpg` |
-| Small promo tile | **440×280** | Small promo tile | `store/promo-440x280.jpg` |
-| Marquee | **1400×560** | Marquee promo tile | `store/marquee-1400x560.jpg` |
+| Asset                                    | Size         | Dashboard slot                     | File                                                |
+| ---------------------------------------- | ------------ | ---------------------------------- | --------------------------------------------------- |
+| Store icon                               | 128×128      | Store icon                         | `icons/icon128.png` (also in package)               |
+| Screenshot 1 — AI;DR digest              | **1280×800** | Global screenshots                 | `store/en-1-digest.jpg`                             |
+| Screenshot 2 — ranked story rows         | **1280×800** | Global screenshots                 | `store/en-2-stories.jpg`                            |
+| Screenshot 3 — day card image view       | **1280×800** | Global screenshots                 | `store/en-3-day-card.jpg`                           |
+| Screenshot 4 — dark theme                | **1280×800** | Global screenshots                 | `store/en-4-dark.jpg`                               |
+| Screenshot 5 — settings (density, theme) | **1280×800** | Global screenshots                 | `store/en-5-settings.jpg`                           |
+| Vietnamese screenshots 1–5               | **1280×800** | Localized screenshots → Vietnamese | `store/vi-1-digest.jpg` … `store/vi-5-settings.jpg` |
+| Small promo tile                         | **440×280**  | Small promo tile                   | `store/promo-440x280.jpg`                           |
+| Marquee                                  | **1400×560** | Marquee promo tile                 | `store/marquee-1400x560.jpg`                        |
 
 All JPEG, no alpha channel. Check with
 `sips -g pixelWidth -g pixelHeight -g hasAlpha apps/extension/store/*.jpg`.

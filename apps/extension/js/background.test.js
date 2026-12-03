@@ -31,7 +31,10 @@ test("prefetchForSettings warms the cache once, then stays quiet", async () => {
     return {
       ok: true,
       headers: { get: () => "application/json" },
-      json: async () => ({ tldr: null, stories: [{ id: "a", url: "https://a" }] }),
+      json: async () => ({
+        tldr: null,
+        stories: [{ id: "a", url: "https://a" }],
+      }),
     };
   };
   assert.equal(await prefetchForSettings(), true);
