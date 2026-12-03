@@ -12,6 +12,8 @@ struct StoryGallery: View {
   /// The hero as the page already shows it.
   let first: PipelineImage?
   let lang: Lang
+  /// The story page's namespace, shared with its hero, for the zoom in and out.
+  var transition: Namespace.ID? = nil
 
   @State private var index = 0
   /// How far the reader drags the picture down to close it.
@@ -60,6 +62,10 @@ struct StoryGallery: View {
         .animation(Motion.quick, value: chromeHidden)
     }
     .presentationBackground(.clear)
+    // The drag down below is the only way out by gesture: the zoom's own
+    // would fight the picture's pan and pinch.
+    .interactiveDismissDisabled()
+    .galleryZoomDestination(transition)
     .statusBarHidden()
     .persistentSystemOverlays(chromeShown ? .automatic : .hidden)
     .environment(\.colorScheme, .dark)
@@ -149,7 +155,8 @@ struct StoryGallery: View {
     }
   }
 
-  /// A drag down carries the picture off the bottom before the cover goes.
+  /// A drag down carries the picture off the bottom before the cover goes,
+  /// unless the cover zooms back into the hero from where the drag left it.
   private func close(flyOut: Bool) {
     var still = Transaction()
     still.disablesAnimations = true
@@ -157,7 +164,7 @@ struct StoryGallery: View {
       withTransaction(still) { dismiss() }
       return
     }
-    guard flyOut else {
+    guard flyOut, transition == nil else {
       dismiss()
       return
     }

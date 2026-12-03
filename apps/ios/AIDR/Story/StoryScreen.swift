@@ -167,6 +167,7 @@ private struct StoryContent: View {
   @State private var composing = false
   @State private var showingSources = false
   @State private var showingPictures = false
+  @Namespace private var pictureZoom
   /// The column a Vietnamese reader picked for this story. Nil until they pick.
   @State private var chosen: Lang?
 
@@ -249,7 +250,7 @@ private struct StoryContent: View {
       StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
     }
     .fullScreenCover(isPresented: $showingPictures) {
-      StoryGallery(urls: StoryDetail.pictures(item), first: heroPicture, lang: lang)
+      StoryGallery(urls: StoryDetail.pictures(item), first: heroPicture, lang: lang, transition: pictureZoom)
     }
   }
 
@@ -270,7 +271,7 @@ private struct StoryContent: View {
       StoryHero(
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
         caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll,
-        openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures)
+        openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
     }
   }
 

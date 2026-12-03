@@ -31,6 +31,8 @@ struct StoryHero: View {
   let scroll: StoryScroll
   let openLabel: String
   let open: () -> Void
+  /// The page's namespace: the gallery grows out of the hero and back into it.
+  var transition: Namespace.ID? = nil
 
   private var picture: PipelineImage? {
     guard case .ready(let picture) = state else { return nil }
@@ -67,6 +69,7 @@ struct StoryHero: View {
       // A placeholder has nothing to open.
       .accessibilityHidden(picture == nil)
       .accessibilityIdentifier("story-hero")
+      .galleryZoomSource(transition)
   }
 
   @ViewBuilder private func layers(aspect: CGFloat) -> some View {
