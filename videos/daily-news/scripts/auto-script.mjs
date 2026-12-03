@@ -598,7 +598,7 @@ export function videoModels(spec) {
   return [...new Set([SCRIPT_MODEL, ...workerChatChain()])];
 }
 
-/** One streamed chat completion from anyrouter (the request shape apps/web/worker/llm.ts sends). */
+/** One streamed chat completion from anyrouter (the request shape apps/web/worker/llm/transport.ts sends). */
 export async function complete({
   model,
   messages,
@@ -618,7 +618,7 @@ export async function complete({
     body: JSON.stringify({
       model,
       messages,
-      // Claude ids reject temperature with a 400 (acceptsTemperature in apps/web/worker/llm.ts).
+      // Claude ids reject temperature with a 400 (acceptsTemperature in apps/web/worker/llm/transport.ts).
       ...(model.startsWith("anthropic/") ? {} : { temperature: 0.4 }),
       max_tokens: 8192,
       stream: true,
