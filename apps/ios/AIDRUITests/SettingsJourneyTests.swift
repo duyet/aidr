@@ -169,7 +169,7 @@ final class SettingsJourneyTests: XCTestCase {
     let stayedEnglish = ["Today", "Weeks", "Calendar"].filter { app.tabBars.buttons[$0].exists }
     capture(app, "settings-language-tabs-vi")
 
-    element(app, "settings-button").tap()
+    app.buttons.matching(identifier: "settings-button").firstMatch.tap()
     let system = element(app, "settings-language-system")
     if system.waitForExistence(timeout: 10) { system.tap() }
     let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
