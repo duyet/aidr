@@ -266,7 +266,18 @@ export function planCi(runs, index, { failedJobs, textOf }) {
       }
       continue;
     }
-    const item = ciTicket(run, failedJobs(run));
+    const jobs = failedJobs(run);
+    // A run cancelled in the queue lists no failed job; one rerun tells a
+    // flaky runner from a real failure before an issue is filed.
+    if (!jobs.length && (run.attempt ?? 1) < 2) {
+      actions.push({
+        type: "rerun",
+        runId: run.databaseId,
+        name: run.workflowName,
+      });
+      continue;
+    }
+    const item = ciTicket(run, jobs);
     if (!open) {
       actions.push({ type: "create", ...item });
     } else if (!textOf(open.number).includes(run.headSha.slice(0, 8))) {
@@ -479,6 +490,8 @@ export function writer({ dryRun, run = gh, log = console.log }) {
         ["issue", "comment", String(number), ...repo, "--body-file", "-"],
         body
       ),
+    rerun: (runId) =>
+      write(["run", "rerun", String(runId), ...repo, "--failed"]),
     close: (number, body) =>
       write(["issue", "close", String(number), ...repo, "--comment", body]),
     addLabels: (number, labels) =>
@@ -501,7 +514,12 @@ export function apply(actions, w, log = console.log) {
     if (action.type === "comment") w.comment(action.number, action.body);
     if (action.type === "close") w.close(action.number, action.body);
     if (action.type === "label") w.addLabels(action.number, action.labels);
-    if (action.type !== "create") log(`${action.type} #${action.number}`);
+    if (action.type === "rerun") {
+      w.rerun(action.runId);
+      log(`rerun ${action.name} run ${action.runId}`);
+    } else if (action.type !== "create") {
+      log(`${action.type} #${action.number}`);
+    }
   }
 }
 
@@ -643,7 +661,7 @@ async function intake({
       "--limit",
       "100",
       "--json",
-      "databaseId,workflowName,status,conclusion,headSha,url,createdAt",
+      "databaseId,workflowName,status,conclusion,headSha,url,createdAt,attempt",
     ]);
     actions.push(...planCi(runs, index, { failedJobs, textOf }));
   } catch (error) {

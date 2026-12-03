@@ -1,6 +1,14 @@
 import { digestPaintKey, fetchDigest, hydrateDigest } from "./api.js";
 import { bindAidrDialogLink, openStoryDialogLazy } from "./dialog-link.js";
 import {
+  dayBefore,
+  dayOgDateParts,
+  formatDayHeading,
+  SNAPSHOT_DATE,
+  shortTimeAgo,
+  timeAgo,
+} from "./format.js";
+import {
   highlightKeywords,
   setLearnedKeywords,
   tagsForHighlight,
@@ -119,13 +127,6 @@ function localize(root, settings) {
   }
 }
 
-/** The calendar day before `date` (YYYY-MM-DD). */
-function dayBefore(date) {
-  if (!SNAPSHOT_DATE.test(date)) return "";
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
-}
-
 function $(id) {
   return document.getElementById(id);
 }
@@ -139,19 +140,6 @@ function looksVietnamese(text) {
 /** Categories are the site's own taxonomy and stay in English on both locales. */
 function categoryLabel(name) {
   return name;
-}
-
-function timeAgo(epoch, lang) {
-  const started = epoch > 1e12 ? Math.floor(epoch / 1000) : Math.floor(epoch);
-  const diff = Math.max(0, Math.floor(Date.now() / 1000) - started);
-  if (lang === "vi") {
-    if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))} phút trước`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)} giờ trước`;
-    return `${Math.floor(diff / 86400)} ngày trước`;
-  }
-  if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
 }
 
 /** One language's bullets from its own column. No cross-language fallback:
@@ -240,11 +228,6 @@ function el(tag, className, ...children) {
   if (className) node.className = className;
   node.append(...children.filter((child) => child != null && child !== false));
   return node;
-}
-
-/** The feed's "7 giờ" / "7h": the relative time without its "ago". */
-function shortTimeAgo(epoch, lang) {
-  return timeAgo(epoch, lang).replace(/ (trước|ago)$/, "");
 }
 
 /** A category with its color on a dot and the name in the surrounding text
@@ -431,18 +414,6 @@ let filterTag = null;
 let filterCategories = new Set();
 let pushSettings = async () => {};
 
-function formatDayHeading(date, lang) {
-  const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 function applyChrome(settings) {
   const lang = uiLang(settings);
   const tagline = $("brand-tagline");
@@ -571,27 +542,7 @@ async function maybeOfferUnpackedUpdate(settings) {
   }
 }
 
-const SNAPSHOT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const INTRO_VIDEO_ID = "tynoWx03zDc";
-
-function dayOgDateParts(date, lang) {
-  if (!SNAPSHOT_DATE.test(date)) return null;
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return null;
-  const locale = lang === "vi" ? "vi-VN" : "en-US";
-  const fmt = (options) =>
-    new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(
-      parsed
-    );
-  return {
-    day: date.slice(8, 10),
-    weekday: fmt({ weekday: "long" }).toUpperCase(),
-    monthYear:
-      lang === "vi"
-        ? `THÁNG ${Number(date.slice(5, 7))} ${date.slice(0, 4)}`
-        : fmt({ month: "long", year: "numeric" }).toUpperCase(),
-  };
-}
 
 function dayPageUrl(date, lang) {
   return withExtRef(`https://aidr.today/date/${date}`, "day", lang);

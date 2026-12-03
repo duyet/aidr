@@ -5,6 +5,7 @@ import type { IngestContext } from "../ingest/context.js";
 import {
   demotedCanonicalStatements,
   demotedVoteConflictDelete,
+  RERANK_UPDATE_SQL,
   writeItems,
 } from "../ingest/write.js";
 import { rankScore, rankSignals } from "../ranking.js";
@@ -460,5 +461,44 @@ describe("writeItems: an official post takes the canonical", () => {
         .prepare("SELECT COUNT(*) AS n FROM item_votes WHERE item_id = 'canon'")
         .get()
     ).toEqual({ n: 0 });
+  });
+});
+
+describe("RERANK_UPDATE_SQL writes only moved scores", () => {
+  // D1 bills every row an UPDATE touches; ~400 rows every 30 minutes would
+  // burn the free write quota on rows whose rank did not change.
+  function changes(db: DatabaseSync, rows: { id: string; r: number }[]) {
+    return Number(
+      db.prepare(RERANK_UPDATE_SQL).run(JSON.stringify(rows)).changes
+    );
+  }
+
+  it("skips equal scores and writes moved and unscored rows", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec("CREATE TABLE items (id TEXT PRIMARY KEY, rank_score REAL)");
+    db.exec(
+      "INSERT INTO items VALUES ('same', 1.5), ('moved', 2), ('none', NULL)"
+    );
+    expect(
+      changes(db, [
+        { id: "same", r: 1.5 },
+        { id: "moved", r: 1.75 },
+        { id: "none", r: 0 },
+      ])
+    ).toBe(2);
+    expect(
+      db.prepare("SELECT id, rank_score FROM items ORDER BY id").all()
+    ).toEqual([
+      { id: "moved", rank_score: 1.75 },
+      { id: "none", rank_score: 0 },
+      { id: "same", rank_score: 1.5 },
+    ]);
+  });
+
+  it("a second pass over unchanged scores writes nothing", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec("CREATE TABLE items (id TEXT PRIMARY KEY, rank_score REAL)");
+    db.exec("INSERT INTO items VALUES ('a', 0.1)");
+    expect(changes(db, [{ id: "a", r: 0.1 + 1e-12 }])).toBe(0);
   });
 });

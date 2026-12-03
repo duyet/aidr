@@ -56,7 +56,27 @@ function isLocaleKeyedSsrPath(pathname: string): boolean {
   return isLocalizedSsrPath(pathname) || ARCHIVE_SSR_PATH.test(pathname);
 }
 /** Bump to orphan every stored page after a markup-shape change. */
-const EDGE_CACHE_VERSION = "2";
+const EDGE_CACHE_VERSION = "3";
+
+/** A story id with no row: briefly stored so a crawler walking ids costs one lookup per minute. */
+const NOT_FOUND_FRESH_S = 60;
+/** A legacy story URL's canonical 307 never changes for a given id. */
+const CANONICAL_REDIRECT_FRESH_S = 3600;
+const STORY_SSR_PATH = /^\/(?:[^/]*-)?[0-9a-f]{8,64}$/;
+/** Params these routes read; they declare no `validateSearch` beyond the root's. */
+const LOCALE_ONLY_PARAMS = new Set(["lang", "locale"]);
+
+function readsOnlyLocaleParams(pathname: string): boolean {
+  if (STORY_SSR_PATH.test(pathname) || ARCHIVE_SSR_PATH.test(pathname)) {
+    return true;
+  }
+  // /data reads its own filters.
+  return (
+    pathname.replace(/\/+$/, "") !== "/data" &&
+    isLanguageNeutralSsrPath(pathname) &&
+    !isPrivateSsrPath(pathname)
+  );
+}
 
 type WaitUntil = { waitUntil?: (p: Promise<unknown>) => void } | undefined;
 
@@ -69,11 +89,18 @@ export function isTrackingParam(name: string): boolean {
   );
 }
 
-/** Origin + path + non-tracking params, sorted. Hash never reaches a Worker. */
+/**
+ * Origin + path + the params the route reads, sorted. Pages that read only
+ * the locale keep nothing else, so `?x=N` cannot mint a new key. Everywhere
+ * else tracking params are dropped. Hash never reaches a Worker.
+ */
 export function normalizedCacheUrl(rawUrl: string): URL {
   const url = new URL(rawUrl);
+  const localeOnly = readsOnlyLocaleParams(url.pathname);
   const kept = [...url.searchParams.entries()]
-    .filter(([name]) => !isTrackingParam(name))
+    .filter(([name]) =>
+      localeOnly ? LOCALE_ONLY_PARAMS.has(name) : !isTrackingParam(name)
+    )
     .sort(([a, av], [b, bv]) =>
       a === b ? av.localeCompare(bv) : a.localeCompare(b)
     );
@@ -182,6 +209,7 @@ const CLIENT_CC = "x-aidr-client-cc";
 const CLIENT_VARY = "x-aidr-client-vary";
 const STORED_AT = "x-aidr-stored-at";
 const FRESH = "x-aidr-fresh";
+const STALE_FOR = "x-aidr-stale-for";
 
 function nowSeconds(): number {
   return Math.floor(Date.now() / 1000);
@@ -201,7 +229,10 @@ function toStored(response: Response, fresh: number): Response {
   stored.headers.delete("vary");
   stored.headers.set(STORED_AT, String(nowSeconds()));
   stored.headers.set(FRESH, String(fresh));
-  stored.headers.set("cache-control", `s-maxage=${fresh + EDGE_CACHE_STALE_S}`);
+  // A 404 or redirect is never served stale: the story may exist a minute later.
+  const staleFor = response.status === 200 ? EDGE_CACHE_STALE_S : 0;
+  stored.headers.set(STALE_FOR, String(staleFor));
+  stored.headers.set("cache-control", `s-maxage=${fresh + staleFor}`);
   return stored;
 }
 
@@ -213,7 +244,7 @@ function toClient(hit: Response, state: CacheState): Response {
   );
   const vary = out.headers.get(CLIENT_VARY);
   if (vary) out.headers.set("vary", vary);
-  for (const h of [CLIENT_CC, CLIENT_VARY, STORED_AT, FRESH]) {
+  for (const h of [CLIENT_CC, CLIENT_VARY, STORED_AT, FRESH, STALE_FOR]) {
     out.headers.delete(h);
   }
   return out;
@@ -227,7 +258,8 @@ function entryState(hit: Response): "HIT" | "STALE" | "EXPIRED" {
   const age = entryAge(hit);
   const fresh = Number(hit.headers.get(FRESH) ?? 0);
   if (age <= fresh) return "HIT";
-  if (age <= fresh + EDGE_CACHE_STALE_S) return "STALE";
+  const staleFor = Number(hit.headers.get(STALE_FOR) ?? EDGE_CACHE_STALE_S);
+  if (age <= fresh + staleFor) return "STALE";
   return "EXPIRED";
 }
 
@@ -384,9 +416,27 @@ export async function cachedSsrResponse(
     key,
     ctx,
     render,
-    (response) => withSettledHint(response, sharedMaxAge(response)),
+    (response) =>
+      briefFresh(key, response) ??
+      withSettledHint(response, sharedMaxAge(response)),
     globalCache
   );
+}
+
+/**
+ * Fresh seconds for a story 404 or canonical 307, whose own headers are
+ * `private, no-store` and stay so for the client. Null for anything else.
+ */
+function briefFresh(key: Request, response: Response): number | null {
+  const { pathname } = new URL(key.url);
+  const isStory = STORY_SSR_PATH.test(pathname);
+  if (!(isStory || ARCHIVE_SSR_PATH.test(pathname))) return null;
+  if (response.headers.has("set-cookie")) return 0;
+  if (response.status === 404) return NOT_FOUND_FRESH_S;
+  if (isStory && response.status === 307 && response.headers.has("location")) {
+    return CANONICAL_REDIRECT_FRESH_S;
+  }
+  return null;
 }
 
 /**

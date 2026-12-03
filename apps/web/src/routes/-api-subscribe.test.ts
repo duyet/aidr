@@ -78,8 +78,13 @@ describe("POST /api/subscribe", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, pending: true });
     expect(insert?.sql).toContain("VALUES (?, ?, ?, ?, 0,");
-    // Re-submitting the form must never un-confirm an existing reader.
-    expect(insert?.sql).not.toMatch(/confirmed\s*=/);
+    // Re-submitting the form must never un-confirm an existing reader: the
+    // conflict update sets no confirmed column, and it only touches a row that
+    // is still pending (A5), so a confirmed reader is not rewritten either.
+    const [, onConflict = ""] = String(insert?.sql).split("DO UPDATE SET");
+    const [setClause = "", whereClause = ""] = onConflict.split("WHERE");
+    expect(setClause).not.toMatch(/confirmed\s*=/);
+    expect(whereClause).toMatch(/subscribers\.confirmed\s*=\s*0/);
   });
 
   it("keeps the confirmation mail alive through the request's waitUntil", async () => {

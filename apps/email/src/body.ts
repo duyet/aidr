@@ -26,11 +26,17 @@ export interface SplitBody {
 }
 
 export function htmlToText(html: string): string {
+  // Cap first: the anchor pattern rescans on every unclosed `<a`, so cost
+  // grows with input size.
   return html
+    .slice(0, MAX_BODY_CHARS)
     .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<a\s[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 $1 ")
+    .replace(
+      /<a\s[^>]{0,200}?href\s*=\s*"([^"]{1,2000})"[^>]{0,200}>([\s\S]{0,1000}?)<\/a>/gi,
+      "$2 $1 "
+    )
     .replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d)[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^>]{1,500}>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

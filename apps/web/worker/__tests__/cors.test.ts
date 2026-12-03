@@ -31,7 +31,6 @@ describe("isAllowedOrigin", () => {
   it("allows blog, home, news, and local dev", () => {
     expect(isAllowedOrigin("https://blog.duyet.net")).toBe(true);
     expect(isAllowedOrigin("https://duyet.net")).toBe(true);
-    expect(isAllowedOrigin("http://localhost:3000")).toBe(true);
     expect(isAllowedOrigin("https://evil.example")).toBe(false);
     expect(isAllowedOrigin("https://duyet-blog.pages.dev")).toBe(true);
     expect(isAllowedOrigin("https://random.pages.dev")).toBe(false);
@@ -39,9 +38,32 @@ describe("isAllowedOrigin", () => {
 
   it("allows any https *.duyet.net origin and localhost ports", () => {
     expect(isAllowedOrigin("https://insights.duyet.net")).toBe(true);
-    expect(isAllowedOrigin("http://localhost:5173")).toBe(true);
     expect(isAllowedOrigin("https://duyet.net.evil.com")).toBe(false);
     expect(isAllowedOrigin("https://notduyet.net")).toBe(false);
+  });
+});
+
+describe("isAllowedOrigin preview and local hosts", () => {
+  it("allows only the exact preview hosts, not any lookalike", () => {
+    expect(isAllowedOrigin("https://aidr.pages.dev")).toBe(true);
+    expect(isAllowedOrigin("https://aidr-evil.pages.dev")).toBe(false);
+    expect(isAllowedOrigin("https://duyet-attacker.pages.dev")).toBe(false);
+    expect(isAllowedOrigin("https://duyet-blog-x.pages.dev")).toBe(false);
+    expect(isAllowedOrigin("https://x.duyet-blog.pages.dev")).toBe(false);
+  });
+
+  it("trusts localhost only when the request itself is local", () => {
+    const prod = "https://aidr.today/api/subscribe";
+    const local = "http://localhost:3014/api/subscribe";
+    expect(isAllowedOrigin("http://localhost:5173", prod)).toBe(false);
+    expect(isAllowedOrigin("http://127.0.0.1:3000", prod)).toBe(false);
+    expect(isAllowedOrigin("http://localhost:5173")).toBe(false);
+    expect(isAllowedOrigin("http://localhost:5173", local)).toBe(true);
+  });
+
+  it("sends no ACAO to a localhost page on a production request", () => {
+    const res = preflight(subscribeRequest("OPTIONS", "http://localhost:3000"));
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });
 

@@ -85,8 +85,8 @@ import { webhookNotifier } from "./webhook.js";
  *
  * Notify runs last in the hourly Workflow, and the subrequest budget is per
  * Workflow instance, so fetch, LLM and D1 work earlier in the run can leave it
- * empty. A send the runtime refuses for that reason (`budgetExhausted`) posted
- * nothing: it stops every later send in this dispatch, costs no attempt, and
+ * empty, and Telegram can answer 429. A send refused for either reason
+ * (`budgetExhausted`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
  * the next hourly run sends it.
  */
 

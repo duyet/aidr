@@ -604,7 +604,7 @@ describe("Telegram video delivery", () => {
     );
     expect(result).toMatchObject({ ok: true, messageId: "3" });
     expect(result.error).toBe(
-      "fallback ok: video:oversized; sendPhoto:bad photo; photo:none_sent"
+      "fallback ok: video:oversized; sendPhoto:bad photo@img.example; photo:none_sent"
     );
   });
 

@@ -73,7 +73,7 @@ export function renderHomeMarkdown(digest: PublicDigest, lang: Lang): string {
     );
   }
   digest.stories.forEach((story, index) => {
-    const title = vi ? (story.title_vi ?? story.title) : story.title;
+    const title = vi ? story.title_vi?.trim() || story.title : story.title;
     const meta = [
       story.category ? inlineText(story.category) : null,
       publisherHost(story.url),

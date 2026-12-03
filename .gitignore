@@ -46,3 +46,6 @@ skills-lock.json
 # the "brag" reels. Not project source.
 brag-output/
 .commandcode/
+
+# Python bytecode
+__pycache__/

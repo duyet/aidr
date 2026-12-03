@@ -1,6 +1,5 @@
 import {
-  RANK_SIGNAL_COLUMNS,
-  RANK_SIGNAL_JOIN,
+  RANK_SIGNAL_COLUMNS_ONE,
   type RankSignalRow,
   rankScoreForRow,
   rowRankSignals,
@@ -36,16 +35,9 @@ interface RankRow extends RankSignalRow {
 }
 
 const RANK_ROW_SQL = `SELECT id, status, published_at, llm_importance, llm_quality, category,
-            ${RANK_SIGNAL_COLUMNS}
-     FROM items ${RANK_SIGNAL_JOIN}
+            ${RANK_SIGNAL_COLUMNS_ONE}
+     FROM items
      WHERE items.id = ?`;
-
-async function loadRankRow(
-  db: D1Database,
-  itemId: string
-): Promise<RankRow | null> {
-  return db.prepare(RANK_ROW_SQL).bind(itemId).first<RankRow>();
-}
 
 export function nextVote(
   current: VoteValue | null,
@@ -66,46 +58,49 @@ export async function applyVote(
     return { ok: false, error: "Invalid vote" };
   }
 
-  const before = await loadRankRow(db, input.itemId);
+  const [storyRead, voteRead] = await db.batch([
+    db.prepare(RANK_ROW_SQL).bind(input.itemId),
+    db
+      .prepare("SELECT value FROM item_votes WHERE item_id = ? AND user_id = ?")
+      .bind(input.itemId, input.userId),
+  ]);
+  const before = (storyRead.results as RankRow[] | undefined)?.[0];
   if (before?.status !== "published") {
     return { ok: false, error: "Story not found" };
   }
-
-  const existing = await db
-    .prepare("SELECT value FROM item_votes WHERE item_id = ? AND user_id = ?")
-    .bind(input.itemId, input.userId)
-    .first<{ value: number }>();
-  const raw = existing?.value;
+  const raw = (voteRead.results as { value: number }[] | undefined)?.[0]?.value;
   const current: VoteValue | null = raw === 1 || raw === -1 ? raw : null;
   const next = nextVote(current, input.value);
   const nowMs = input.nowMs ?? Date.now();
   const updatedAt = Math.floor(nowMs / 1000);
 
-  if (next === null) {
-    await db
-      .prepare("DELETE FROM item_votes WHERE item_id = ? AND user_id = ?")
-      .bind(input.itemId, input.userId)
-      .run();
-  } else {
-    await db
-      .prepare(
-        `INSERT INTO item_votes (item_id, user_id, value, updated_at)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(item_id, user_id) DO UPDATE SET
-           value = excluded.value,
-           updated_at = excluded.updated_at`
-      )
-      .bind(input.itemId, input.userId, next, updatedAt)
-      .run();
-  }
-
-  const after = await loadRankRow(db, input.itemId);
-  if (!after) return { ok: false, error: "Story not found" };
+  // The rank needs the new net, which only this user's own change moves, so
+  // it is computed from the read above and the write and score land together.
+  const after: RankRow = {
+    ...before,
+    vote_net: (before.vote_net ?? 0) - (current ?? 0) + (next ?? 0),
+  };
   const rank = rankScoreForRow(after, nowMs);
-  await db
-    .prepare("UPDATE items SET rank_score = ? WHERE id = ?")
-    .bind(rank, input.itemId)
-    .run();
+  const write =
+    next === null
+      ? db
+          .prepare("DELETE FROM item_votes WHERE item_id = ? AND user_id = ?")
+          .bind(input.itemId, input.userId)
+      : db
+          .prepare(
+            `INSERT INTO item_votes (item_id, user_id, value, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(item_id, user_id) DO UPDATE SET
+               value = excluded.value,
+               updated_at = excluded.updated_at`
+          )
+          .bind(input.itemId, input.userId, next, updatedAt);
+  await db.batch([
+    write,
+    db
+      .prepare("UPDATE items SET rank_score = ? WHERE id = ?")
+      .bind(rank, input.itemId),
+  ]);
 
   return {
     ok: true,

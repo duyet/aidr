@@ -1,3 +1,4 @@
+import { decodeHtmlEntitiesOnce } from "../../src/lib/plain-text.js";
 import { SourceFetchError } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
@@ -6,14 +7,7 @@ const NEWS_URL = "https://x.ai/news";
 const NEWS_LOC = /^https:\/\/x\.ai\/news\/([^/?#]+)$/i;
 
 function decodeHtml(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlEntitiesOnce(value).replace(/\s+/g, " ").trim();
 }
 
 function titleFromSlug(slug: string): string {
