@@ -17,7 +17,7 @@ on:
         options: [apply, dry-run]
         default: apply
       screenshots_run:
-        description: ios-screenshots run id (empty = latest successful run on this branch's repo)
+        description: ios-screenshots run id (empty = latest successful run on the branch this workflow runs from)
         required: false
         default: ""
 
@@ -54,10 +54,11 @@ jobs:
           RUN_ID: ${{ inputs.screenshots_run }}
         run: |
           if [ -z "$RUN_ID" ]; then
-            RUN_ID=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ios-screenshots.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            # Same branch only: shots from a feature branch must never reach the listing by default.
+            RUN_ID=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ios-screenshots.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           fi
-          if [ -z "$RUN_ID" ]; then echo "No successful ios-screenshots run. Dispatch ios-screenshots.yml first." >&2; exit 1; fi
-          echo "Screenshots from run $RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$RUN_ID" ]; then echo "No successful ios-screenshots run on $GITHUB_REF_NAME. Dispatch ios-screenshots.yml there first." >&2; exit 1; fi
+          gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json headBranch,headSha --jq '"Screenshots from run '"$RUN_ID"' (" + .headBranch + " " + .headSha + ")"' >> "$GITHUB_STEP_SUMMARY"
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n appstore-screenshots -D "$RUNNER_TEMP/appstore"
           python3 AppStore/check-screenshots.py "$RUNNER_TEMP/appstore/screenshots"
 
@@ -67,9 +68,10 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          ASC_REVIEW_CONTACT_FIRST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_FIRST_NAME }}
-          ASC_REVIEW_CONTACT_LAST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_LAST_NAME }}
-          ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL }}
+          # None of these secrets exist yet (2026-12-03); unset ones keep what App Store Connect holds.
+          ASC_REVIEW_CONTACT_FIRST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_FIRST_NAME || secrets.ASC_CONTACT_FIRST }}
+          ASC_REVIEW_CONTACT_LAST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_LAST_NAME || secrets.ASC_CONTACT_LAST }}
+          ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL || secrets.ASC_CONTACT_EMAIL }}
           ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
         run: |
           set -o pipefail

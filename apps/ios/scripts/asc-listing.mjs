@@ -12,7 +12,8 @@
 //
 // Auth: ASC_KEY_ID, ASC_ISSUER_ID and the .p8 key as ASC_KEY_P8 (contents) or
 // ASC_KEY_PATH / ASC_KEY_P8_PATH (file). Review contact: ASC_REVIEW_CONTACT_FIRST_NAME,
-// ASC_REVIEW_CONTACT_LAST_NAME, ASC_REVIEW_CONTACT_EMAIL, ASC_REVIEW_CONTACT_PHONE;
+// ASC_REVIEW_CONTACT_LAST_NAME, ASC_REVIEW_CONTACT_EMAIL, ASC_REVIEW_CONTACT_PHONE
+// (or ASC_CONTACT_FIRST, _LAST, _EMAIL, _PHONE, as testflight-notes.mjs reads them);
 // an unset one keeps the value App Store Connect already has.
 
 import crypto from "node:crypto";
@@ -406,10 +407,15 @@ function keyPem() {
 function contact() {
   const env = process.env;
   return {
-    contactFirstName: env.ASC_REVIEW_CONTACT_FIRST_NAME || undefined,
-    contactLastName: env.ASC_REVIEW_CONTACT_LAST_NAME || undefined,
-    contactEmail: env.ASC_REVIEW_CONTACT_EMAIL || undefined,
-    contactPhone: env.ASC_REVIEW_CONTACT_PHONE || undefined,
+    // ASC_CONTACT_* are the names testflight-notes.mjs reads.
+    contactFirstName:
+      env.ASC_REVIEW_CONTACT_FIRST_NAME || env.ASC_CONTACT_FIRST || undefined,
+    contactLastName:
+      env.ASC_REVIEW_CONTACT_LAST_NAME || env.ASC_CONTACT_LAST || undefined,
+    contactEmail:
+      env.ASC_REVIEW_CONTACT_EMAIL || env.ASC_CONTACT_EMAIL || undefined,
+    contactPhone:
+      env.ASC_REVIEW_CONTACT_PHONE || env.ASC_CONTACT_PHONE || undefined,
   };
 }
 
@@ -583,11 +589,17 @@ async function main() {
     releaseType: "MANUAL",
   };
   if (version) {
+    const build = (await asc("GET", `/v1/appStoreVersions/${version.id}/build`))
+      .data;
     console.log(
-      `version ${version.attributes.versionString} (${state(version)})`
+      `version ${version.attributes.versionString} (${state(version)}), attached build: ${build ? `${build.attributes.version} (${build.attributes.processingState})` : "none"}`
     );
     const rows = diff(version.attributes, versionWant);
     report("version", rows);
+    if (build && rows.some((r) => r.field === "versionString"))
+      console.log(
+        `    build ${build.attributes.version} is attached to ${version.attributes.versionString}: check it after the change and attach a ${want.versionString} build after the version string changes`
+      );
     if (args.apply && rows.length)
       await asc("PATCH", `/v1/appStoreVersions/${version.id}`, {
         data: {
@@ -690,7 +702,7 @@ async function main() {
           : " (EMPTY in App Store Connect)")
     );
     console.log(
-      `    contact not in env, existing values kept: ${kept.join(", ")}; set ASC_REVIEW_CONTACT_*`
+      `    contact not in env, existing values kept: ${kept.join(", ")}; set ASC_REVIEW_CONTACT_* or ASC_CONTACT_*`
     );
   }
   if (want.notesPlaceholder)

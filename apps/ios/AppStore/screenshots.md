@@ -30,7 +30,7 @@ python3 apps/ios/AppStore/check-screenshots.py apps/ios/build/appstore/screensho
 
 What the run does: builds the AIDR scheme for testing (Debug), runs `AppStoreFixtureTests`, boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name or English and Vietnamese sets that differ. On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
 
-Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots artifact, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
+Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots run on the same branch, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
 
 ## Capture contract
 
