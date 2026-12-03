@@ -8,6 +8,11 @@ final class ReleaseSmokeTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor
+  private func one(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+    Driver.element(app, id).firstMatch
+  }
+
+  @MainActor
   func testReleaseIgnoresHooksAndHasNoTestButton() {
     #if DEBUG
     XCTFail("ReleaseSmokeTests runs only under the AIDRRelease scheme (Release configuration)")
@@ -24,28 +29,28 @@ final class ReleaseSmokeTests: XCTestCase {
       return failWithScreen(app, "release-tabs", "the tab bar never appeared")
     }
     XCTAssertFalse(
-      Driver.element(app, "settings-done").waitForExistence(timeout: 5), "Release opened Settings from a launch hook")
+      one(app, "settings-done").waitForExistence(timeout: 5), "Release opened Settings from a launch hook")
     XCTAssertFalse(
-      Driver.element(app, "settings-button").exists, "Release opened on Today from a launch hook; it opens on Feed")
+      one(app, "settings-button").exists, "Release opened on Today from a launch hook; it opens on Feed")
 
     app.tabBars.buttons["Today"].tap()
-    let aa = Driver.element(app, "settings-button")
+    let aa = one(app, "settings-button")
     guard aa.waitForExistence(timeout: 45) else {
       return failWithScreen(app, "release-today", "Today never showed its Settings button")
     }
     aa.tap()
-    guard Driver.element(app, "settings-preset-ios").waitForExistence(timeout: 45) else {
+    guard one(app, "settings-preset-ios").waitForExistence(timeout: 45) else {
       return failWithScreen(app, "release-settings", "the Settings sheet never opened")
     }
 
     let scroller = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app
-    let toggle = Driver.element(app, "settings-notify-toggle")
+    let toggle = one(app, "settings-notify-toggle")
     for _ in 0..<15 where !(toggle.exists && toggle.isHittable) { scroller.swipeUp() }
     guard toggle.exists else {
       return failWithScreen(app, "release-notify", "the notification switch never scrolled into view")
     }
     XCTAssertFalse(
-      Driver.element(app, "settings-notify-weekly").exists,
+      one(app, "settings-notify-weekly").exists,
       "Release showed notification rows with the permission unanswered")
     let flip = app.switches["settings-notify-toggle"].exists ? app.switches["settings-notify-toggle"] : toggle
     flip.tap()
@@ -58,9 +63,9 @@ final class ReleaseSmokeTests: XCTestCase {
     }
     alert.buttons["Allow"].tap()
 
-    let weekly = Driver.element(app, "settings-notify-weekly")
-    let testButton = Driver.element(app, "settings-test-button")
-    let edition = Driver.element(app, "settings-edition-age")
+    let weekly = one(app, "settings-notify-weekly")
+    let testButton = one(app, "settings-test-button")
+    let edition = one(app, "settings-edition-age")
     _ = weekly.waitForExistence(timeout: 20)
     var sawWeekly = false
     var sawTestButton = false
