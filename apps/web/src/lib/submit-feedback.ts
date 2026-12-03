@@ -59,7 +59,6 @@ function isSafeDetail(detail: string): boolean {
   return true;
 }
 
-/** Pull a short plain-text reason out of whatever Start threw or resolved. */
 function detailOf(err: unknown): string | null {
   if (typeof err === "string") return isSafeDetail(err) ? err.trim() : null;
   if (err instanceof Error) {
@@ -106,7 +105,6 @@ export function submitErrorMessage(err: unknown, lang: Lang): string {
   return localized(GENERIC, lang);
 }
 
-/** A readable form of any throw shape, used only for classification. */
 function describe(err: unknown): string {
   if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;

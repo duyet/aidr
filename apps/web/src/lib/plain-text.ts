@@ -32,7 +32,6 @@ export function decodeHtmlEntitiesOnce(text: string): string {
 const TITLE_MARKER_RE =
   /^\s*(?:(?:update[ds]?|breaking(?:\s+news)?|cập\s+nhật|tin\s+nóng)\s*:\s*)+/iu;
 
-/** Strips the wire marker from a headline. Never returns an empty title. */
 export function stripTitleMarker(title: string): string {
   const stripped = title.replace(TITLE_MARKER_RE, "");
   return stripped.trim() ? stripped : title;

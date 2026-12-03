@@ -34,7 +34,6 @@ export function releasePath(release: Release): string {
   return releasePathForVersion(release.version);
 }
 
-/** Older and newer neighbours in `RELEASES` (newest first). */
 export function releaseNeighbours(release: Release): {
   prev?: Release;
   next?: Release;

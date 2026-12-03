@@ -34,7 +34,6 @@ export const TOPIC_COLOR_PALETTE: readonly TopicColor[] = [
   { light: "#be123c", dark: "#fb7185" }, // rose
 ] as const;
 
-/** Canonical story categories emitted by the scoring pipeline. */
 export const CATEGORY_NAMES = [
   "Models",
   "Regulation",
@@ -81,7 +80,6 @@ export const NEUTRAL_CATEGORY_COLOR: TopicColor = {
   dark: "#a3a3a3",
 };
 
-/** Whether a raw category is in the canonical scoring taxonomy. */
 export function isKnownCategory(category: string | null | undefined): boolean {
   const canonical = category?.trim().toLowerCase();
   return Boolean(canonical && CATEGORY_COLOR_BY_NAME.has(canonical));

@@ -33,7 +33,6 @@ export interface OpenWeekEdition extends WeekEdition {
 
 export interface WeekEditionLoad {
   edition: WeekEdition;
-  /** True when a stored snapshot was served (the closed §10b path). */
   stored: boolean;
 }
 

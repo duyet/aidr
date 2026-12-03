@@ -17,7 +17,6 @@ export const PAGE_TITLE =
 export const SECTION_TITLE =
   "text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-foreground sm:text-[20px]";
 
-/** The lead paragraph under a page title. */
 export const PAGE_LEAD = "text-[16px] leading-[1.6] text-body";
 
 /** A grouped-tools panel: card fill, hairline, 10px radius. */
