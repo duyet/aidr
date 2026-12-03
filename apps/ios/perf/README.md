@@ -49,12 +49,15 @@ read 2.43 s on every build and could not show a regression.
 `scripts/perf-budgets.json` caps four metrics. The compare step fails the build
 when one is over its `max`; the 20 percent comparison above still only warns.
 
-| Metric | Budget | Measured when set |
+| Metric | Budget | Measured when set (run 47125240757, 2026-12-03) |
 |---|---|---|
-| `build.ipa_bytes` | 2,300,000 bytes | 1,954,856 (master run 239) |
-| `build.app_binary_bytes` | 3,700,000 bytes | 3,139,056 (master run 239) |
-| `perf.journey.memory_physical_peak` | 165,000 kB | 134,470 kB (master run 239) |
-| `perf.feeddecode.clock_time_monotonic` | 1.0 s | first measured on this change |
+| `build.ipa_bytes` | 2,400,000 bytes | 2,045,044 |
+| `build.app_binary_bytes` | 4,000,000 bytes | 3,359,656 |
+| `perf.journey.memory_physical_peak` | 165,000 kB | 140,843 kB |
+| `perf.feeddecode.clock_time_monotonic` | 0.04 s | 0.0209 s |
+
+Each budget sits 15 to 20 percent above the measured value for the sizes and
+memory, and about twice it for the decode, whose runner noise is larger.
 
 The perf tests run on master and on dispatches only, so a branch push checks
 the two sizes and the decode benchmark and lists the journey as not measured.
