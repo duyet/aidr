@@ -103,8 +103,8 @@ describe("live AnyRouter model chains", () => {
     }
   });
 
-  it("puts the cluster id that served on 2026-10-30 first", () => {
-    expect(idsOf("ANYROUTER_MODEL")[0]).toBe("z-ai/glm-latest");
+  it("puts the cluster id that served 8 of 8 on 2026-12-03 first", () => {
+    expect(idsOf("ANYROUTER_MODEL")[0]).toBe("deepseek/deepseek-v4-flash");
   });
 
   const chains = [

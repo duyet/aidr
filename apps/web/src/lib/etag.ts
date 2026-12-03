@@ -1,6 +1,6 @@
 /**
  * Conditional GET for JSON APIs that only change once per 30-minute edition
- * (/api/feed, /api/public). Polling clients such as the Chrome extension send
+ * (/api/feed, /api/public, /api/story/:id, /api/week/:week, /date/<day>.md). Polling clients such as the Chrome extension send
  * `If-None-Match` and get an empty 304 instead of the full body; the edge
  * cache can answer revalidations the same way.
  *

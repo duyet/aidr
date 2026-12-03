@@ -6,6 +6,7 @@
  * a cookie/Accept-Language pick stays private). Story text is publisher data,
  * so it is flattened to one line and Markdown-escaped before it is written.
  */
+
 import {
   dayArchiveCacheControl,
   dayArchiveMarkdownPath,
@@ -14,6 +15,7 @@ import {
 } from "./day-archive";
 import { youtubeWatchUrl } from "./day-video";
 import { readSession } from "./db";
+import { withEtag } from "./etag";
 import { type DayArchive, getDayArchive } from "./feed-queries";
 import { formatDayHeading, resolveLocale } from "./lang";
 import {
@@ -275,10 +277,13 @@ export async function handleDayMarkdownRequest(
     url.search,
     dayArchiveCacheControl(date, nowMs)
   );
-  return markdownTextResponse(renderDayMarkdown(archive, lang), 200, method, {
-    "Cache-Control": cacheControl,
-    "Content-Language": lang,
-    Link: `<${absoluteSiteUrl(dayArchivePath(date), lang)}>; rel="canonical"`,
-    ...(vary ? { Vary: vary } : {}),
-  });
+  return withEtag(
+    request,
+    markdownTextResponse(renderDayMarkdown(archive, lang), 200, method, {
+      "Cache-Control": cacheControl,
+      "Content-Language": lang,
+      Link: `<${absoluteSiteUrl(dayArchivePath(date), lang)}>; rel="canonical"`,
+      ...(vary ? { Vary: vary } : {}),
+    })
+  );
 }

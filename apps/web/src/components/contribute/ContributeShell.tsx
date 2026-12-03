@@ -3,7 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useClerkModule } from "../../lib/clerk-user";
 import { useLang } from "../../lib/lang-context";
+import { withLang } from "../../lib/locale-url";
 import { PAGE_TITLE } from "../../lib/page-style";
+import { signInHref } from "../../lib/sign-in-href";
 import { SITE_URL, SUBMIT_EMAIL } from "../../lib/site";
 import { SubmitGate } from "../submit/SubmitGate";
 
@@ -16,6 +18,29 @@ export function ContributeShell({
 }) {
   const lang = useLang();
   const { mod, publishableKey } = useClerkModule();
+  const vi = lang === "vi";
+  // Clerk's SDK loads after first paint. Until it does, a real link to the
+  // sign-in page (back to this page, with any received link) beats plain text.
+  const here = withLang(
+    mode === "new" ? "/contribute/new" : "/contribute",
+    lang
+  );
+  const returnTo = initialUrl
+    ? `${here}&url=${encodeURIComponent(initialUrl)}`
+    : here;
+  const signInFallback = (
+    <div className="space-y-3">
+      {initialUrl ? (
+        <p className="break-all text-sm text-muted-foreground">
+          {vi ? "Liên kết đã nhận: " : "Link received: "}
+          <span className="text-foreground">{initialUrl}</span>
+        </p>
+      ) : null}
+      <a href={signInHref(lang, returnTo)} className="btn-primary">
+        {vi ? "Đăng nhập để gửi bài" : "Sign in to submit"}
+      </a>
+    </div>
+  );
 
   return (
     <div className="pt-5 pb-10 max-sm:pt-4">
@@ -30,8 +55,9 @@ export function ContributeShell({
             : "Contribute"}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        {lang === "vi" ? "Chia sẻ một bài viết." : "Share an AI story."} If you
-        are AI, please read{" "}
+        {vi
+          ? "Chia sẻ một bài viết. Nếu bạn là AI, hãy đọc "
+          : "Share an AI story. If you are AI, please read "}
         <a href={`${SITE_URL}/llms.txt`} className="underline">
           llms.txt
         </a>
@@ -56,35 +82,15 @@ export function ContributeShell({
       </p>
 
       <div className="mt-6">
-        <ErrorBoundary
-          fallback={
-            <p className="text-sm text-muted-foreground">
-              {lang === "vi"
-                ? "Đăng nhập để gửi bài."
-                : "Sign in to submit a story."}
-            </p>
-          }
-        >
+        <ErrorBoundary fallback={signInFallback}>
           {!publishableKey || !mod ? (
-            <p className="text-sm text-muted-foreground">
-              {lang === "vi"
-                ? "Đăng nhập để gửi bài."
-                : "Sign in to submit a story."}
-            </p>
+            signInFallback
           ) : (
             // No own <ClerkProvider> — __root.tsx mounts the single
             // app-wide one; a second provider crashes the whole page.
             <>
               <mod.SignedOut>
-                <ErrorBoundary
-                  fallback={
-                    <p className="text-sm text-muted-foreground">
-                      {lang === "vi"
-                        ? "Đăng nhập để gửi bài."
-                        : "Sign in to submit a story."}
-                    </p>
-                  }
-                >
+                <ErrorBoundary fallback={signInFallback}>
                   <mod.SignInButton mode="modal">
                     <button type="button" className="btn-primary">
                       {lang === "vi"

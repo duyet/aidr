@@ -168,6 +168,21 @@ describe("Accept: text/markdown on page URLs", () => {
   });
 });
 
+describe("Apple App Site Association", () => {
+  it("answers JSON at the well-known path, not the SPA shell", async () => {
+    const res = await fetchPath(
+      "/.well-known/apple-app-site-association",
+      BROWSER_ACCEPT
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/json");
+    expect(await res.json()).toEqual({
+      webcredentials: { apps: ["P4A6CR6C3X.oneni.aidr.app"] },
+    });
+    expect(handler.fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("Markdown URL aliases", () => {
   it.each([
     ["/index.md?lang=en", "# AI;DR: today's ranked AI news"],

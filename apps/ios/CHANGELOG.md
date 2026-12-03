@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.11](https://github.com/duyet/aidr/compare/ios-v0.1.10...ios-v0.1.11) (2026-12-03)
+
+
+### ✨ Features
+
+* **ios:** add a strip of small pictures to the gallery ([f901424](https://github.com/duyet/aidr/commit/f901424490982f6f036cf24133ebe8b7d260ac4e))
+* **ios:** archive cards, swipeable week strip, day highlights and week banner ([44da7d2](https://github.com/duyet/aidr/commit/44da7d2f5a39205ebbca6cce3afbd6707ebd59b2))
+* **ios:** open on a Feed tab, fix Read more, add Contribute ([ec10411](https://github.com/duyet/aidr/commit/ec104110cfd6be62d144086a6a4ac2e6565f4be8))
+* **ios:** redesign the Settings language rows and style cards ([ee5e9bf](https://github.com/duyet/aidr/commit/ee5e9bf1f7b4760c3fe047501f53cdae5eed9246))
+* **ios:** trending, edition-ready and weekly notifications ([342d1d2](https://github.com/duyet/aidr/commit/342d1d2f0c242d88d768c4f20594462ff605295e))
+* **ios:** write the App Store listing from the repo through the ASC API ([ab14b5c](https://github.com/duyet/aidr/commit/ab14b5c072598d7faac15d5befe2b1945057338e))
+* **ios:** zoom the gallery out of the story picture ([ea6cc40](https://github.com/duyet/aidr/commit/ea6cc40922963b99d98216c16664ce93cc192b2b))
+* **loop:** file deduped issues, fix auto-fix ones, ship and revert ([5867be1](https://github.com/duyet/aidr/commit/5867be1b77b0eda7d53d3e0c07692778978c87e7))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** align the style header, let cards reach the edge, steady the language test ([654ddfe](https://github.com/duyet/aidr/commit/654ddfee4de5aee203becf4e5b02d5c35ac71c94))
+* **ios:** do not shadow the calendar selection in settle ([42fb01f](https://github.com/duyet/aidr/commit/42fb01f8cfdf703983e7ed413c380581f70f2dbe))
+* **ios:** fill card pictures, keep the first calendar selection, read the strip selection in tests ([d927270](https://github.com/duyet/aidr/commit/d92727018cc8aaf13f0890c167d4272f0bf5b36b))
+* **ios:** remove tapped-away gallery buttons from the screen ([4e8348c](https://github.com/duyet/aidr/commit/4e8348cc11f018da3bb8498cc7d03ce31524dae4))
+* **ios:** take hidden gallery buttons out of the accessibility tree ([4ec9be8](https://github.com/duyet/aidr/commit/4ec9be888c9b7243ed04215c39d3cc96c8107c2f))
+* **ios:** take listing screenshots from the same branch and show the attached build ([dddecd3](https://github.com/duyet/aidr/commit/dddecd3f123895b43dda8b6d75b393b4cee33b38))
+
 ## [0.1.10](https://github.com/duyet/aidr/compare/ios-v0.1.9...ios-v0.1.10) (2026-12-03)
 
 
