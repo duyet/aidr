@@ -63,7 +63,9 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
    5. **Pass:** `gh issue comment <n> --body "Fixed in <sha> (https://github.com/duyet/aidr/commit/<sha>). CI <run url> green; live smoke passed."`, then `gh issue close <n> --reason completed` and remove the `auto-fix`, `auto-fix:wip` and `auto-fix:failed` labels.
    6. **Fail (any run red or any smoke check fails): revert at once.** In `$R`: `git revert --no-edit -m 1 <sha>` when `<sha>` is a merge commit, else `git revert --no-edit <sha>`. Then `pnpm ship` and watch its runs the same way. Comment the failing evidence on the issue and remove `auto-fix:wip`. If the issue already has `auto-fix:failed`, swap `auto-fix` for `needs-owner`; otherwise add `auto-fix:failed`, and the next run tries once more. **Stop shipping for this run.** Leave the other fix branches for the next run.
 
-7. **Clean up** each finished fix: `git worktree remove <worktree>`, `git branch -D fix/issue-<n>`, and delete `<worktree>.log`. Keep the branch and worktree of a fix you did not get to ship.
+7. **Clean up**, whether shipping passed, failed or never started:
+   - Release master: `git -C "$R" switch --detach`. The loop's worktree holds `master` only during a run; left attached, it blocks everyone else from checking out master.
+   - For each finished fix: `git worktree remove <worktree>`, `git branch -D fix/issue-<n>`, and delete `<worktree>.log`. Keep the branch and worktree of a fix you did not get to ship.
 
 8. **Notify once**, only when something changed (an issue filed, a fix shipped or reverted, an issue sent to the owner): `node $L/issue-loop.mjs notify "<message>"`. A failed notice goes in `changes.md`; it must not fail the run.
 

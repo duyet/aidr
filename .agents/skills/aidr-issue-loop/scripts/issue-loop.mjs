@@ -345,10 +345,9 @@ export function writer({ dryRun, run = gh, log = console.log }) {
 }
 
 export function apply(actions, w, log = console.log) {
-  const used = new Set(
-    actions.flatMap((action) => action.labels || []).filter((l) => LABELS[l])
-  );
-  for (const label of used) w.label(label);
+  // Every label, not only the ones these actions use: triage adds auto-fix
+  // and needs-owner with plain gh, which fails on a missing label.
+  for (const label of Object.keys(LABELS)) w.label(label);
   for (const action of actions) {
     if (action.type === "create") log(w.create(action).trim() || action.title);
     if (action.type === "comment") w.comment(action.number, action.body);
@@ -369,24 +368,40 @@ function ascToken(env) {
   return signAppStoreJwt(pem, { keyId, issuer });
 }
 
-async function testflightTickets(token, now) {
-  const feedback = await asc(
-    token,
-    `/v1/apps/${APP_ID}/betaFeedbackScreenshotSubmissions?limit=50&sort=-createdDate&fields[betaFeedbackScreenshotSubmissions]=createdDate,comment,deviceModel,osVersion`
-  );
-  const builds = await asc(
-    token,
-    `/v1/builds?filter[app]=${APP_ID}&filter[processingState]=FAILED,INVALID&sort=-uploadedDate&limit=20&fields[builds]=version,processingState,uploadedDate`
-  );
-  return [
-    ...(await crashTickets(token)).map(crashTicket),
-    ...(feedback?.data || [])
-      .filter((row) => recent(row.attributes?.createdDate, now))
-      .map(feedbackTicket),
-    ...(builds?.data || [])
-      .filter((row) => recent(row.attributes?.uploadedDate, now))
-      .map(buildTicket),
-  ];
+/** Each source on its own, so one bad query does not stop the others. */
+async function testflightTickets(token, now, notes) {
+  const sources = {
+    crashes: async () => (await crashTickets(token)).map(crashTicket),
+    feedback: async () => {
+      const listed = await asc(
+        token,
+        `/v1/apps/${APP_ID}/betaFeedbackScreenshotSubmissions?limit=50&sort=-createdDate&fields[betaFeedbackScreenshotSubmissions]=createdDate,comment,deviceModel,osVersion`
+      );
+      return (listed?.data || [])
+        .filter((row) => recent(row.attributes?.createdDate, now))
+        .map(feedbackTicket);
+    },
+    builds: async () => {
+      const listed = await asc(
+        token,
+        `/v1/builds?filter[app]=${APP_ID}&filter[processingState]=FAILED,INVALID&sort=-uploadedDate&limit=20&fields[builds]=version,processingState,uploadedDate`
+      );
+      return (listed?.data || [])
+        .filter((row) => recent(row.attributes?.uploadedDate, now))
+        .map(buildTicket);
+    },
+  };
+  const tickets = [];
+  let failed = false;
+  for (const [name, read] of Object.entries(sources)) {
+    try {
+      tickets.push(...(await read()));
+    } catch (error) {
+      failed = true;
+      notes.push(`TestFlight ${name}: ${redact(error.message || error)}`);
+    }
+  }
+  return { tickets, failed };
 }
 
 function failedJobs(run) {
@@ -443,12 +458,9 @@ async function intake({ dryRun, env = process.env }) {
   if (!token) {
     notes.push("App Store Connect key missing: TestFlight sources skipped.");
   } else {
-    try {
-      tickets = await testflightTickets(token, Date.now());
-    } catch (error) {
-      failed = true;
-      notes.push(`TestFlight: ${redact(error.message || error)}`);
-    }
+    const read = await testflightTickets(token, Date.now(), notes);
+    tickets = read.tickets;
+    failed = read.failed;
   }
   const actions = [...planLabels(issues), ...planTickets(tickets, index)];
   try {
@@ -611,18 +623,26 @@ export function masterHolder(porcelain) {
   return null;
 }
 
+export function isWorktree(porcelain, path) {
+  return String(porcelain).split("\n").includes(`worktree ${path}`);
+}
+
 function repoRoot() {
   return dirname(
     git(["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim()
   );
 }
 
+/**
+ * The loop's worktree on master, at origin/master. It holds master only
+ * during a run: SKILL.md step 7 detaches it, so the owner can check out
+ * master elsewhere between runs.
+ */
 function shipRoot() {
   const root = repoRoot();
   const mine = join(root, ".claude", "worktrees", "issue-loop");
-  const holder = masterHolder(
-    git(["-C", root, "worktree", "list", "--porcelain"])
-  );
+  const porcelain = git(["-C", root, "worktree", "list", "--porcelain"]);
+  const holder = masterHolder(porcelain);
   if (holder && holder !== mine) {
     throw new Error(
       `master is checked out at ${holder}; the loop ships only from ${mine}`
@@ -641,7 +661,11 @@ function shipRoot() {
       `local master has ${ahead.trim()} commits origin/master lacks; push or move them first`
     );
   }
-  if (!holder) git(["-C", root, "worktree", "add", "-q", mine, "master"]);
+  if (!isWorktree(porcelain, mine)) {
+    git(["-C", root, "worktree", "add", "-q", mine, "master"]);
+  } else if (holder !== mine) {
+    git(["-C", mine, "switch", "-q", "master"]);
+  }
   git(["-C", mine, "merge", "-q", "--ff-only", "origin/master"]);
   return mine;
 }

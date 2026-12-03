@@ -5,7 +5,7 @@
     {
       "id": "desk:github-issues",
       "playbook": "github-issues",
-      "extra": "Skip issues labelled auto-fix, auto-fix:wip or needs-owner: local:issue-loop owns auto-fix issues and lands them on master, and needs-owner waits for the owner."
+      "extra": "Skip issues labelled auto-fix or auto-fix:wip: local:issue-loop owns them and lands them on master."
     },
     {
       "id": "local:bugsink",

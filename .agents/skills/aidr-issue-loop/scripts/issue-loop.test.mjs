@@ -9,6 +9,8 @@ import {
   feedbackTicket,
   fingerprint,
   indexIssues,
+  isWorktree,
+  LABELS,
   labelsFor,
   masterHolder,
   planCi,
@@ -171,8 +173,27 @@ test("dry run never reaches GitHub, labels included", () => {
     () => {}
   );
   assert.equal(calls.length, 0);
-  assert.equal(lines.length, 6);
+  assert.equal(lines.length, Object.keys(LABELS).length + 4);
   assert.ok(lines.every((line) => line.startsWith("DRY_RUN gh ")));
+});
+
+test("every run creates the loop's own labels, even with nothing to file", () => {
+  const calls = [];
+  apply(
+    [],
+    writer({ dryRun: false, run: (args) => calls.push(args) }),
+    () => {}
+  );
+  const created = calls.map((args) => args[2]);
+  for (const label of [
+    "auto-fix",
+    "auto-fix:wip",
+    "auto-fix:failed",
+    "needs-owner",
+  ]) {
+    assert.ok(created.includes(label), label);
+  }
+  assert.ok(calls.every((args) => args.includes("--force")));
 });
 
 test("a live write sends the body on stdin, not on the command line", () => {
@@ -303,4 +324,9 @@ test("ship-root finds who holds master", () => {
   ].join("\n");
   assert.equal(masterHolder(porcelain), "/repo/.claude/worktrees/issue-loop");
   assert.equal(masterHolder("worktree /repo\nHEAD 1\ndetached\n"), null);
+  assert.equal(
+    isWorktree(porcelain, "/repo/.claude/worktrees/issue-loop"),
+    true
+  );
+  assert.equal(isWorktree(porcelain, "/repo/.claude/worktrees/issue"), false);
 });
