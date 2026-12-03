@@ -11,6 +11,7 @@ import { chunk } from "../chunk.js";
 import {
   buildItemSourceBindArgs,
   nn,
+  prepareItemContentChangeLog,
   prepareTranslationQaInvalidation,
 } from "../d1-bind.js";
 import { fetchOgData } from "../enrich.js";
@@ -141,37 +142,48 @@ async function backfillContentRow(
   }
   onPlanned();
 
-  await env.DB.prepare(
-    `UPDATE items SET
+  // One batch: a failure after the first source insert used to leave a
+  // partial list that the old "already has sources" guard then skipped forever.
+  // The log row reads the stored summary, so it goes before the update.
+  const statements: D1PreparedStatement[] = [];
+  if (plan.summary !== null) {
+    statements.push(
+      prepareItemContentChangeLog(env.DB, {
+        id: row.id,
+        field: "summary",
+        text: plan.summary,
+        reason: "backfill",
+      })
+    );
+  }
+  statements.push(
+    env.DB.prepare(
+      `UPDATE items SET
                        summary = COALESCE(?, summary),
                        image_url = ?,
                        media_manifest = ?
                      WHERE id = ?`
-  )
-    .bind(
+    ).bind(
       nn(plan.summary),
       nn(plan.imageUrl),
       serializeMediaManifest(plan.mediaManifest),
       nn(row.id)
     )
-    .run();
+  );
   if (plan.summary !== null) {
-    await prepareTranslationQaInvalidation(env.DB, row.id).run();
+    statements.push(prepareTranslationQaInvalidation(env.DB, row.id));
   }
-
-  if (sources.length === 0) return;
-  const { results: existingSources } = await env.DB.prepare(
-    "SELECT 1 FROM item_sources WHERE item_id = ? LIMIT 1"
-  )
-    .bind(row.id)
-    .all();
-  if ((existingSources ?? []).length > 0) return;
-
-  for (const sourceArgs of buildItemSourceBindArgs(row.id, sources)) {
-    await env.DB.prepare(INSERT_ITEM_SOURCE_SQL)
-      .bind(...sourceArgs)
-      .run();
+  if (sources.length > 0) {
+    statements.push(
+      env.DB.prepare("DELETE FROM item_sources WHERE item_id = ?").bind(
+        nn(row.id)
+      ),
+      ...buildItemSourceBindArgs(row.id, sources).map((args) =>
+        env.DB.prepare(INSERT_ITEM_SOURCE_SQL).bind(...args)
+      )
+    );
   }
+  await env.DB.batch(statements);
 }
 
 /** Backfills existing (pre-enrichment) published items still missing a
