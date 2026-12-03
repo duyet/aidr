@@ -7,8 +7,11 @@ import {
   type PriorRun,
   parsePriorRun,
   SOURCE_FAILING_RUNS,
+  STUCK_SEND_GIVE_UP_MS,
+  STUCK_SEND_MS,
   sourceBlockedKey,
   sourceFailingKey,
+  stuckSendKey,
   TELEGRAM_QUIET_MS,
 } from "../health.js";
 import { emptySourceHealth } from "../source-health.js";
@@ -43,6 +46,24 @@ const tldrFailedRun: PriorRun = {
 describe("evaluateHealth", () => {
   it("is quiet for a healthy run", () => {
     expect(keys({})).toEqual([]);
+  });
+
+  it("alerts once per row on a send stuck in sending, never on a fresh claim", () => {
+    const row = (itemId: string, ageMs: number) => ({
+      channel: "telegram",
+      itemId,
+      claimedAtMs: NOW - ageMs,
+    });
+    const sendingRows = [
+      row("fresh", STUCK_SEND_MS - 1),
+      row("stuck-a", STUCK_SEND_MS),
+      row("stuck-b", 2 * HOUR),
+      row("ancient", STUCK_SEND_GIVE_UP_MS + 1),
+    ];
+    expect(keys({ sendingRows })).toEqual([
+      stuckSendKey("telegram", "stuck-a"),
+      stuckSendKey("telegram", "stuck-b"),
+    ]);
   });
 
   it("names a source the host refuses, under its own key", () => {

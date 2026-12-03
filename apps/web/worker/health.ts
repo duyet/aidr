@@ -93,6 +93,14 @@ export function sourceFailingKey(id: string): string {
 export function sourceBlockedKey(id: string): string {
   return `source-blocked:${id}`;
 }
+/** A `sending` row this old has no recorded outcome: the run died after the claim. */
+export const STUCK_SEND_MS = 15 * 60 * 1000;
+/** Rows older than this stop alerting, so one dead row does not page forever. */
+export const STUCK_SEND_GIVE_UP_MS = 24 * 3600 * 1000;
+/** Per-row key, so each stuck send keeps its own cooldown. */
+export function stuckSendKey(channel: string, itemId: string): string {
+  return `send-stuck:${channel}:${itemId}`;
+}
 export const ALERT_COOLDOWN_MS = 6 * 3600 * 1000;
 const HISTORY_RUNS = 12;
 /** `stats.alerts` keys that record a finished check, not a problem. */
@@ -132,6 +140,12 @@ export interface LlmTaskCount {
   models: ModelStat[];
 }
 
+export interface StuckSend {
+  channel: string;
+  itemId: string;
+  claimedAtMs: number;
+}
+
 export interface HealthInput {
   nowMs: number;
   localHour: number;
@@ -152,6 +166,8 @@ export interface HealthInput {
   /** This run's per-source health, streaks carried in. Absent when the run
    *  ended before the fetch outcome was settled. */
   sourceHealth?: Record<string, SourceRunHealth>;
+  /** Notification rows still `sending`. The dispatcher never reclaims them. */
+  sendingRows?: StuckSend[];
 }
 
 function tldrFailed(steps: RunStepInfo[]): boolean | null {
@@ -202,6 +218,17 @@ export function evaluateHealth(input: HealthInput): HealthIssue[] {
       severity: "warning",
       title: "Source fetch failing",
       detail: `${id}: fetch failed ${health.failedRuns} runs in a row`,
+    });
+  }
+
+  for (const row of input.sendingRows ?? []) {
+    const ageMs = input.nowMs - row.claimedAtMs;
+    if (ageMs < STUCK_SEND_MS || ageMs > STUCK_SEND_GIVE_UP_MS) continue;
+    issues.push({
+      key: stuckSendKey(row.channel, row.itemId),
+      severity: "warning",
+      title: "Notification send stuck",
+      detail: `${row.channel} ${row.itemId}: claimed ${Math.floor(ageMs / 60000)} min ago with no outcome recorded. It is never retried, so it may or may not have been posted.`,
     });
   }
 
@@ -349,6 +376,26 @@ async function readTelegramLastPost(env: Env): Promise<Record<string, number>> {
     if (ms !== null) last[row.channel] = ms;
   }
   return last;
+}
+
+async function readSendingRows(env: Env): Promise<StuckSend[]> {
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT channel, item_id, posted_at FROM notifications
+       WHERE status = 'sending' ORDER BY posted_at DESC LIMIT 50`
+    ).all<{ channel: string; item_id: string; posted_at: unknown }>();
+    const rows: StuckSend[] = [];
+    for (const row of results ?? []) {
+      const claimedAtMs = toMs(row.posted_at);
+      if (claimedAtMs !== null) {
+        rows.push({ channel: row.channel, itemId: row.item_id, claimedAtMs });
+      }
+    }
+    return rows;
+  } catch (error) {
+    console.error("health-check sending rows read failed:", error);
+    return [];
+  }
 }
 
 interface ModelStatRow {
@@ -623,15 +670,23 @@ export async function runHealthCheck(
   if (input.dryRun) return [];
   try {
     const nowMs = Date.now();
-    const [history, telegramLastPostMs, llm, window, imageCoverage, traffic] =
-      await Promise.all([
-        readHistory(env, input.runId),
-        readTelegramLastPost(env),
-        readLlmCounts(env, input.runId),
-        readRateWindow(env, input.runId, nowMs),
-        readImageCoverage(env),
-        fetchTraffic(env, nowMs),
-      ]);
+    const [
+      history,
+      telegramLastPostMs,
+      llm,
+      window,
+      imageCoverage,
+      traffic,
+      sendingRows,
+    ] = await Promise.all([
+      readHistory(env, input.runId),
+      readTelegramLastPost(env),
+      readLlmCounts(env, input.runId),
+      readRateWindow(env, input.runId, nowMs),
+      readImageCoverage(env),
+      fetchTraffic(env, nowMs),
+      readSendingRows(env),
+    ]);
     if (traffic.status !== "ok") {
       console.warn(
         `health-check traffic skipped: ${traffic.status} (${traffic.reason})`
@@ -646,6 +701,7 @@ export async function runHealthCheck(
       llm,
       history,
       sourceHealth: input.sourceHealth,
+      sendingRows,
     });
     issues.push(
       ...evaluateViEnglish(
