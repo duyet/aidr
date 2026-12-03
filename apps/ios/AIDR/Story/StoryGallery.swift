@@ -31,8 +31,6 @@ struct StoryGallery: View {
 
   /// VoiceOver keeps the buttons: a hidden close button cannot be found.
   private var chromeShown: Bool { !chromeHidden || voiceOver }
-  /// A drag down fades them out with the black behind the picture.
-  private var showsChrome: Bool { chromeShown && drag == 0 }
 
   var body: some View {
     let fade = 1 - min(abs(drag) / 420, 1)
@@ -56,11 +54,14 @@ struct StoryGallery: View {
       .tabViewStyle(.page(indexDisplayMode: .never))
       .offset(y: drag)
       .ignoresSafeArea()
-      chrome
-        .opacity(showsChrome ? 1 : 0)
-        .allowsHitTesting(showsChrome)
-        .accessibilityHidden(!showsChrome)
-        .animation(Motion.quick, value: chromeHidden)
+      // Tapped away, they leave the screen and the accessibility tree; a
+      // drag down only fades them out with the black behind the picture.
+      if chromeShown {
+        chrome
+          .opacity(drag == 0 ? 1 : 0)
+          .allowsHitTesting(drag == 0)
+          .transition(.opacity)
+      }
     }
     .presentationBackground(.clear)
     // The drag down below is the only way out by gesture: the zoom's own
@@ -145,7 +146,7 @@ struct StoryGallery: View {
   }
 
   private func toggleChrome() {
-    chromeHidden.toggle()
+    withAnimation(Motion.quick) { chromeHidden.toggle() }
   }
 
   private func release(distance: CGFloat, velocity: CGFloat) {

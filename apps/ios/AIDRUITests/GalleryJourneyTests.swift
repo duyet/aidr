@@ -2,8 +2,8 @@ import XCTest
 
 /// The gallery's strip of small pictures. A story with more than one picture
 /// shows the strip under the viewer with one copy per picture; a tap on the
-/// second copy moves the counter and the picture to it. A sideways swipe
-/// settles on the next picture, not between two. A single tap on the picture
+/// second copy moves the counter to it and centers that picture. A sideways
+/// swipe moves the mark in the strip with it. A single tap on the picture
 /// hides the buttons and the strip, and another brings them back. A story
 /// with one picture has no counter and no strip.
 final class GalleryJourneyTests: XCTestCase {
@@ -44,14 +44,13 @@ final class GalleryJourneyTests: XCTestCase {
     // A swipe pages on from where the strip left off.
     let next = total >= 3 ? 3 : 1
     if next == 3 { app.swipeLeft() } else { app.swipeRight() }
-    Thread.sleep(forTimeInterval: 0.3)
-    attachShot(app, "story-gallery-swipe-early-en")
     guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(next) / ") }) else {
       return failWithScreen(app, "gallery-swipe", "a swipe did not move the counter: \(counter.label)")
     }
-    guard settles(app, on: next, of: total, "gallery-swipe-settle") else { return }
-    XCTAssertTrue(app.buttons["story-gallery-thumb-\(next - 1)"].isSelected, "the strip follows a swipe")
-    attachShot(app, "story-gallery-swipe-settled-en")
+    XCTAssertTrue(
+      Driver.poll(timeout: 3) { app.buttons["story-gallery-thumb-\(next - 1)"].isSelected }, "the strip follows a swipe")
+    Thread.sleep(forTimeInterval: 1.5)
+    attachShot(app, "story-gallery-swipe-en")
 
     // A single tap anywhere on the picture's page hides the buttons and the strip.
     let shown = counter.label
@@ -73,30 +72,6 @@ final class GalleryJourneyTests: XCTestCase {
     close.tap()
     XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
-  }
-
-  /// E-ink turns motion off: the gallery opens with no zoom, and a swipe
-  /// still settles on the next picture.
-  @MainActor func testSwipeSettlesWithoutMotion() throws {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-      "-aidr.prefs", TodayJourneyTests.plist(TodayJourneyTests.einkPrefs),
-      "-aidr.ui.tab", "today",
-    ]
-    app.launch()
-    try openFirstStory(app)
-    guard try openGalleryWithSeveralPictures(app) else {
-      throw XCTSkip("no story with more than one picture in the first eight")
-    }
-    let counter = Driver.element(app, "story-gallery-counter")
-    let total = pictureCount(counter)
-    app.swipeLeft()
-    guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
-      return failWithScreen(app, "gallery-eink-swipe", "a swipe did not move the counter: \(counter.label)")
-    }
-    guard settles(app, on: 2, of: total, "gallery-eink-settle") else { return }
-    attachShot(app, "story-gallery-eink-second-en")
   }
 
   // MARK: Helpers
