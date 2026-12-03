@@ -9,6 +9,7 @@ import { nn, prepareContentChangeLogs } from "./d1-bind.js";
 import { sha256Hex } from "./hash.js";
 import { FALSY } from "./jev-panel/config.js";
 import { callAnyrouter } from "./llm/call.js";
+import { parseModels } from "./llm/transport.js";
 import { VI_STYLE } from "./llm/vi-style.js";
 import {
   buildGlossaryBlock,
@@ -171,13 +172,6 @@ export function buildEnglishCandidateQuery(limit = QA_CAP): string {
            LIMIT ${safeLimit}`;
 }
 
-function parseModelChain(spec: string | undefined): string[] {
-  return (spec ?? "")
-    .split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-}
-
 function isConcreteModelId(model: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model);
 }
@@ -203,7 +197,7 @@ export function resolveIndependentReviewerChain(
     ? env.ANYROUTER_REVIEW_MODEL
     : env.ANYROUTER_QA_MODEL;
   const requested = [
-    ...new Set(parseModelChain(configured).filter(isConcreteModelId)),
+    ...new Set(parseModels(configured).filter(isConcreteModelId)),
   ];
   if (requested.length === 0) {
     return {
@@ -214,8 +208,8 @@ export function resolveIndependentReviewerChain(
     };
   }
   const generator = new Set([
-    ...parseModelChain(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL),
-    ...parseModelChain(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL),
+    ...parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL),
+    ...parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL),
   ]);
   const chain = requested
     .filter((model) => model !== "anyrouter/auto" && !generator.has(model))
@@ -243,7 +237,7 @@ export function resolveEnglishGeneratorChain(
 ): string | null {
   const chain = [
     ...new Set(
-      parseModelChain(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL)
+      parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL)
         .filter(
           (model) => model !== "anyrouter/auto" && isConcreteModelId(model)
         )
@@ -1316,9 +1310,10 @@ export async function ratePendingTranslations(
 
     const generator = [
       ...new Set(
-        parseModelChain(
-          env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL
-        ).slice(0, QA_MAX_MODEL_ATTEMPTS)
+        parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL).slice(
+          0,
+          QA_MAX_MODEL_ATTEMPTS
+        )
       ),
     ].join(",");
     const canRepair =
