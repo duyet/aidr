@@ -74,6 +74,29 @@ Proof standards:
 - Report the run URL, the runner label and `xcodebuild -version` from the
   "Select Xcode" step log.
 
+A failed UI test runs once more (`-retry-tests-on-failure -test-iterations 2`).
+A test that fails twice fails the run. A pass on the second try leaves a
+"passed on retry" annotation and a row in the step summary: report it as a
+flaky test with its name, do not call the run clean.
+
+## TestFlight release
+
+`drive` never uploads. A release is the `testflight` job of a dispatched run
+(release-please dispatches it on each `ios-v*` tag). To check one:
+
+```bash
+gh run list --workflow ios.yml --event workflow_dispatch -L 5
+gh run view <run-id> --json jobs --jq '.jobs[]|{name,conclusion}'
+```
+
+The `testflight` job is the release. The `build` job in the same run is the
+test pass on the tag and does not gate the upload. When it did not land, follow
+"When a release does not land" in `apps/ios/README.md`: `gh run rerun <run-id>
+--failed` for a confirm, tester or upload failure (the re-run skips a build
+App Store Connect already has), or re-ship from master with
+`gh workflow run ios.yml --ref master -f release_tag=<tag> -f upload_only=true`.
+Only do either when the task asks for an upload.
+
 ## Cleanup
 
 ```bash

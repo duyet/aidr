@@ -86,13 +86,18 @@ That review is submitted only when the GitHub secret `ASC_CONTACT_PHONE` is
 set in international form (`+` and a country code). The number stays out of
 git. Add people to the two groups once in App Store Connect. Later builds are
 attached for you. The marketing version is `MARKETING_VERSION` in
-`project.yml`. The build number is the Actions run number, so a retry of the
-same 0.1.x is still a new build. A failed UI test does not skip the upload.
-The upload steps skip until the four secrets below exist. After the
-upload, the job asks App Store Connect for that build number. A missing or
-rejected build fails the job and opens a `[testflight-upload …]` issue. The
-issue says what the next agent should re-run. A build that is still
-processing is a success.
+`project.yml`. The build number is the Actions run number. A new dispatch of
+the same 0.1.x is a new build; a re-run of a failed job keeps its number. The
+`testflight` job does not wait for the test job, so a failed UI test does not
+skip the upload (the tag is a commit master CI already tested). The upload
+steps skip until the secrets below exist. After the upload, the job asks App
+Store Connect for that build number every 30 seconds for up to 20 minutes.
+Apple has taken close to 3 minutes to create the record, and a shorter wait
+reported 0.1.5, 0.1.7 and 0.1.10 missing when they had landed. A build that is
+still processing is a success. A missing or rejected build fails the job and
+opens one `[testflight-upload <build>] <tag> did not land` issue per tag. It
+names the step that failed and the command to run. A second failed run for the
+same tag comments on that issue, and the run that lands the tag closes it.
 
 TestFlight crash feedback is pulled once a day by
 `.github/workflows/ios-crashes.yml`. A new crash opens a GitHub issue titled
@@ -139,7 +144,7 @@ One-time setup:
 
 7. **Upload a build:** merge the open `chore(ios): release 0.1.x` pull
    request. release-please tags it and starts the upload. To send a tag that
-   already exists: `gh workflow run ios.yml --ref ios-v0.1.1 -f release_tag=ios-v0.1.1`.
+   already exists, see "When a release does not land" below.
    Apple processes it for 5 to 30 minutes. `ITSAppUsesNonExemptEncryption = NO`
    answers export compliance.
 8. **Install on the iPhone.** App Store Connect, the app, TestFlight, Internal
@@ -151,6 +156,35 @@ One-time setup:
 The App Store listing, privacy answers and review notes are in
 [`AppStore/`](AppStore/), with the submission checklist in
 [`AppStore/checklist.md`](AppStore/checklist.md).
+
+### When a release does not land
+
+Read the issue, then the run's step summary. In order:
+
+- **Confirm or tester step failed, or the upload timed out:**
+  `gh run rerun <run id> --failed`. The re-run keeps the build number, and its
+  Preflight step skips the archive and the upload when App Store Connect
+  already has that build. It then confirms and files the build with testers.
+  An upload attempt that gets "Redundant Binary Upload" counts as uploaded.
+- **The pipeline was broken when the tag was cut** (signing, scripts): fix it
+  on master, then re-ship the tag with master's workflow:
+
+  ```bash
+  gh workflow run ios.yml --ref master -f release_tag=ios-v0.1.10 -f upload_only=true
+  ```
+
+  Both jobs check out the tag's source. The `testflight` job takes
+  `apps/ios/scripts` from the dispatched ref. Preflight fails when the tag's
+  `project.yml` has another `MARKETING_VERSION`, or when it predates manual
+  signing (tags before `ios-v0.1.9`). Those cannot be re-shipped: cut the next
+  release instead. Drop `upload_only` to run the tests on the tag as well.
+- **The app code is wrong:** fix it on master and cut the next release. A newer
+  build replaces an older one for testers, so an old tag rarely needs re-shipping.
+
+The UI journey reads live `aidr.today`, so a failed UI test runs once more
+(`-retry-tests-on-failure -test-iterations 2`). A test that fails twice fails
+the run. A test that passes on the second try leaves a "passed on retry"
+warning on the run and a row in the step summary.
 
 ## Install the IPA with Sideloadly
 
