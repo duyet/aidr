@@ -83,6 +83,9 @@ export interface FeedResponse {
   days: DayGroup[];
   categories: { name: string; count: number }[];
   trending: { tag: string; count: number }[];
+  /** Stories the Telegram notifier posted as trending posts in the last 48
+   * hours, newest first. Set by /api/feed only. */
+  trending_posts?: import("./trending-posts").TrendingPost[];
   learnedKeywords?: string[];
   totalStories: number;
   updatedAt: number;

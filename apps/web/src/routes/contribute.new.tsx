@@ -2,6 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContributeShell } from "../components/contribute/ContributeShell";
 import { headRouteInput } from "../lib/head-route";
 import { localizedPageHead } from "../lib/seo";
+import { validateSubmitSearch } from "../lib/submit-prefill";
+
+function ContributeNew() {
+  const { url } = Route.useSearch();
+  return <ContributeShell mode="new" initialUrl={url} />;
+}
 
 export const Route = createFileRoute("/contribute/new")({
   head: ({ match }) =>
@@ -11,5 +17,6 @@ export const Route = createFileRoute("/contribute/new")({
       lang: match.context.lang,
       route: headRouteInput(match),
     }),
-  component: () => <ContributeShell mode="new" />,
+  validateSearch: validateSubmitSearch,
+  component: ContributeNew,
 });
