@@ -68,6 +68,7 @@ import {
   withRouteIndexabilityHeaders,
 } from "./lib/route-indexability";
 import { handleFeedXmlRequest, RSS_CACHE_CONTROL } from "./lib/rss";
+import { withSecurityHeaders } from "./lib/security-headers";
 import { classifyServerFnPath } from "./lib/server-fn-registry";
 import { isServerFnBasePath, isServerFnPath } from "./lib/server-fn-request";
 import {
@@ -470,7 +471,7 @@ export default {
       } catch {
         // Telemetry must never fail a request.
       }
-      return withServerTiming(response);
+      return withServerTiming(withSecurityHeaders(response));
     });
   },
 };
