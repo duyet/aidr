@@ -163,7 +163,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
     vi.tap()
     let switched = app.staticTexts["Cài đặt"].firstMatch.waitForExistence(timeout: 10)
-    element(app, "settings-done").tap()
+    app.buttons.matching(identifier: "settings-done").firstMatch.tap()
     let tabs = ["Hôm nay", "Feed", "Tuần", "Lịch"]
     let shown = tabs.map { app.tabBars.buttons[$0].waitForExistence(timeout: 10) }
     let stayedEnglish = ["Today", "Weeks", "Calendar"].filter { app.tabBars.buttons[$0].exists }
@@ -173,7 +173,7 @@ final class SettingsJourneyTests: XCTestCase {
     let system = element(app, "settings-language-system")
     if system.waitForExistence(timeout: 10) { system.tap() }
     let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
-    element(app, "settings-done").tap()
+    app.buttons.matching(identifier: "settings-done").firstMatch.tap()
     let tabsBack = app.tabBars.buttons["Today"].waitForExistence(timeout: 10)
 
     XCTAssertTrue(switched, "one tap on Tiếng Việt turns the sheet Vietnamese")
