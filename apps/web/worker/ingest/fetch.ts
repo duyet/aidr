@@ -30,18 +30,24 @@ export interface FetchedSource {
 }
 
 export async function loadSources(ctx: IngestContext): Promise<SourceRow[]> {
-  const { step, env } = ctx;
-  return safeStep(step, "load-sources", [], async () => {
-    await ensureVendorBlogSources(env.DB);
-    // Deliberately NOT `WHERE enabled = 1`: the disabled rows are loaded
-    // too so the fetch loop can skip them while the per-source health map
-    // still records an explicit `disabled` reason for them. Same single
-    // round trip as before.
-    const { results } = await env.DB.prepare(
-      "SELECT id, type, config, enabled FROM sources"
-    ).all<SourceRow>();
-    return results ?? [];
-  });
+  const { step, env, steps } = ctx;
+  return safeStep(
+    step,
+    "load-sources",
+    [],
+    async () => {
+      await ensureVendorBlogSources(env.DB);
+      // Deliberately NOT `WHERE enabled = 1`: the disabled rows are loaded
+      // too so the fetch loop can skip them while the per-source health map
+      // still records an explicit `disabled` reason for them. Same single
+      // round trip as before.
+      const { results } = await env.DB.prepare(
+        "SELECT id, type, config, enabled FROM sources"
+      ).all<SourceRow>();
+      return results ?? [];
+    },
+    { steps }
+  );
 }
 
 /** Seeds a zeroed health row for every source, enabled or not, so the
@@ -101,7 +107,16 @@ export async function fetchSources(
             async () => {
               const adapter = adapters[source.type];
               if (!adapter) return [];
-              const config = JSON.parse(source.config || "{}");
+              // A malformed config never parses on a retry; fail now instead of
+              // waiting out the backoff four times.
+              let config: unknown;
+              try {
+                config = JSON.parse(source.config || "{}");
+              } catch {
+                throw new NonRetryableError(
+                  `invalid source config for ${source.id}`
+                );
+              }
               try {
                 return await adapter.fetchItems(config, sinceEpochSec, {
                   githubToken: ctx.env.GITHUB_ALERT_TOKEN,

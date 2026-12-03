@@ -112,9 +112,62 @@ describe("safeStep engine interruptions", () => {
       { steps }
     );
 
-    expect(steps).toEqual([]);
+    expect(steps).toEqual([
+      {
+        name: "write-d1",
+        action: "failed",
+        reason: expect.any(String),
+      },
+    ]);
     expect(fetchMock).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
+  });
+
+  // A step that returned its fallback looked like a plain success on the run
+  // (a failed load-sources read as "0 sources"). The step line is what
+  // /api/health and the step-failed alert read.
+  it("records a failed step line when the fallback stands in for the result", async () => {
+    const steps: RunStepInfo[] = [];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("ok"))
+    );
+
+    const result = await safeStep(
+      stepFailingWith(new Error("D1_ERROR: database is locked")),
+      "load-sources",
+      [] as string[],
+      async () => ["a"],
+      { steps }
+    );
+
+    expect(result).toEqual([]);
+    expect(steps).toEqual([
+      {
+        name: "load-sources",
+        action: "failed",
+        reason: expect.any(String),
+      },
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("leaves a provider outage off the step line", async () => {
+    const steps: RunStepInfo[] = [];
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await safeStep(
+      stepFailingWith(
+        new Error("anyrouter chain exhausted: a/b: anyrouter request timed out")
+      ),
+      "translate",
+      "fallback",
+      async () => "value",
+      { steps }
+    );
+
+    expect(steps).toEqual([]);
   });
 
   // An exhausted model chain is a provider outage the step already absorbs by
