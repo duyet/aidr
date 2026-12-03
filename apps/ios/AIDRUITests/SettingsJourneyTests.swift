@@ -239,6 +239,7 @@ final class SettingsJourneyTests: XCTestCase {
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
       "-aidr.ui.prefs", prefs,
       "-aidr.notify.enabled", "YES",
+      "-aidr.ui.tab", "today",
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     app.launch()
