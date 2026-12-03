@@ -9,7 +9,16 @@ import { reportDeliveryFailure } from "../bugsink.js";
 import { MAX_MEDIA_URL_LENGTH } from "../media.js";
 import { hydrateStory, type StoryRow } from "../notify/index.js";
 import { resolveStoryMedia, telegramNotifier } from "../notify/telegram.js";
+import {
+  resetAlertDedupe,
+  resetMediaHostHealth,
+} from "../notify/telegram-host-health.js";
 import type { Env } from "../types.js";
+
+beforeEach(() => {
+  resetMediaHostHealth();
+  resetAlertDedupe();
+});
 
 vi.mock("../bugsink.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../bugsink.js")>()),

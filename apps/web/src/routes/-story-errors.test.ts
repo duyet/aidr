@@ -17,6 +17,7 @@ vi.mock("cloudflare:workers", () => ({
 const fetchStory = vi.hoisted(() => vi.fn());
 vi.mock("../lib/story-fn", () => ({ fetchStory }));
 
+import { EDGE_FRESH_HINT_HEADER } from "../lib/edge-cache-window";
 import { NOT_FOUND_HEADER } from "../lib/not-found-status";
 import { Route as PageRoute } from "./$slug";
 import { Route as ApiRoute } from "./api/story.$id";
@@ -116,5 +117,18 @@ describe("/<slug> page", () => {
     const out = headers({ loaderData: { kind: "missing" }, match });
     expect(out[NOT_FOUND_HEADER]).toBe("1");
     expect(out["Cache-Control"]).toBe("private, no-store");
+  });
+
+  // Ranks stop moving 72h after publish; only then may the Worker cache hold
+  // the page for hours. A fresh story must keep re-rendering.
+  it("asks for the long Worker cache only once a story is settled", () => {
+    const at = (ageS: number) => ({
+      kind: "story",
+      item: { published_at: Date.now() / 1000 - ageS },
+    });
+    const settled = headers({ loaderData: at(73 * 3600), match });
+    const fresh = headers({ loaderData: at(3600), match });
+    expect(settled[EDGE_FRESH_HINT_HEADER]).toBeTruthy();
+    expect(fresh[EDGE_FRESH_HINT_HEADER]).toBeUndefined();
   });
 });

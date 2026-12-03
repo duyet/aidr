@@ -19,7 +19,9 @@
  */
 import {
   EDGE_CACHE_FRESH_MAX_S,
+  EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_CACHE_STALE_S,
+  EDGE_FRESH_HINT_HEADER,
 } from "./edge-cache-window";
 import {
   GLOBAL_WRITE_INTERVAL_S,
@@ -147,9 +149,29 @@ function edgeCache(): Cache | null {
 
 type CacheState = "HIT" | "STALE" | "R2" | "MISS";
 
+/** A route asked for the settled window and the response may be stored. */
+function settledHint(response: Response): number {
+  return response.headers.get(EDGE_FRESH_HINT_HEADER)
+    ? EDGE_CACHE_SETTLED_FRESH_S
+    : 0;
+}
+
+/** Fresh seconds for a response that declared `declared`, hint included. */
+function withSettledHint(response: Response, declared: number): number {
+  return declared > 0 ? Math.max(declared, settledHint(response)) : 0;
+}
+
+function withoutHint(response: Response): Response {
+  if (!response.headers.has(EDGE_FRESH_HINT_HEADER)) return response;
+  const out = new Response(response.body, response);
+  out.headers.delete(EDGE_FRESH_HINT_HEADER);
+  return out;
+}
+
 function stamp(response: Response, state: CacheState): Response {
   // Cached and freshly built responses may have immutable headers.
   const out = new Response(response.body, response);
+  out.headers.delete(EDGE_FRESH_HINT_HEADER);
   out.headers.set(EDGE_CACHE_HEADER, state);
   // Readable by the page (same origin) so web-vitals can split by cache.
   out.headers.append("server-timing", `aidr-cache;desc=${state}`);
@@ -215,7 +237,7 @@ async function renderStaged(
 ): Promise<Response> {
   const response = await render();
   markStageIfWaited("ssr");
-  return response;
+  return withoutHint(response);
 }
 
 /** Keys with a background revalidation in flight in this isolate. */
@@ -256,7 +278,12 @@ async function serveThroughCache(
 ): Promise<Response> {
   const shared = globalCache && isGloballyCachedKey(key) ? globalCache : null;
   const freshFor = (response: Response) =>
-    Math.min(declaredFresh(response), EDGE_CACHE_FRESH_MAX_S);
+    Math.min(
+      declaredFresh(response),
+      settledHint(response) > 0
+        ? EDGE_CACHE_SETTLED_FRESH_S
+        : EDGE_CACHE_FRESH_MAX_S
+    );
   const served = (entry: Response, state: CacheState) => {
     logServed(key, state, entryAge(entry), shared !== null);
     return toClient(entry, state);
@@ -334,7 +361,7 @@ async function serveThroughCache(
   markStageIfWaited("ssr");
   logServed(key, "MISS", null, shared !== null);
   const fresh = freshFor(response);
-  if (fresh <= 0) return response;
+  if (fresh <= 0) return withoutHint(response);
   await settle(store(response, fresh, copy));
   return stamp(response, "MISS");
 }
@@ -352,7 +379,14 @@ export async function cachedSsrResponse(
   const cache = edgeCache();
   const key = cache ? edgeCacheKey(request) : null;
   if (!(cache && key)) return renderStaged(render);
-  return serveThroughCache(cache, key, ctx, render, sharedMaxAge, globalCache);
+  return serveThroughCache(
+    cache,
+    key,
+    ctx,
+    render,
+    (response) => withSettledHint(response, sharedMaxAge(response)),
+    globalCache
+  );
 }
 
 /**
@@ -406,7 +440,9 @@ export async function cachedLocaleResponse(
     ctx,
     render,
     (response) =>
-      response.status !== 200 || response.headers.has("set-cookie") ? 0 : fresh,
+      response.status !== 200 || response.headers.has("set-cookie")
+        ? 0
+        : withSettledHint(response, fresh),
     globalCache
   );
 }

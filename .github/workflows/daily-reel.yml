@@ -306,7 +306,8 @@ jobs:
       - name: Fail when the YouTube upload did not post
         if: ${{ always() && steps.youtube.outcome == 'failure' }}
         run: |
-          echo "The YouTube upload step failed (see its log)." >&2
+          echo "The YouTube upload step failed (see its log). Facebook and Telegram posted independently." >&2
+          echo "::error title=YouTube upload failed::An expired or revoked token needs a re-auth: open the one-click link in the '[aidr] YouTube sign-in stopped working' mail, or run .agents/skills/aidr-youtube-upload/bin/yt-oauth.mjs. Set the repository variable YOUTUBE_BROKER_URL to the Worker's /api/internal/youtube-token URL so uploads use the Worker's token. Then rerun: gh workflow run daily-reel.yml -f dry_run=false -f date=${{ steps.date.outputs.date }}"
           exit 1
 
       - name: Fail when the Reel did not post

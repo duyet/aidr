@@ -2,6 +2,10 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { StoryPage as StoryPermalink } from "../components/story-page/StoryPage";
+import {
+  EDGE_FRESH_HINT_HEADER,
+  STORY_SETTLED_AGE_S,
+} from "../lib/edge-cache-window";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
@@ -50,7 +54,12 @@ export const Route = createFileRoute("/$slug")({
     }
     const explicitLocale =
       match.search.lang !== undefined && match.search.locale === undefined;
+    // A settled story no longer changes, so the Worker cache keeps it for
+    // hours: SEO crawlers walk the archive and each miss is a full render.
+    const settled =
+      Date.now() / 1000 - loaderData.item.published_at > STORY_SETTLED_AGE_S;
     return {
+      ...(settled ? { [EDGE_FRESH_HINT_HEADER]: "settled" } : {}),
       "Cache-Control": explicitLocale
         ? STORY_PAGE_CACHE_CONTROL
         : "private, no-store",

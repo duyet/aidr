@@ -65,6 +65,10 @@ export interface SendResult {
    *  answer (timeout, dropped connection, proxy error page), so the message
    *  may already be posted. It must not be sent again, now or on a later run. */
   ambiguous?: boolean;
+  /** Set with `ambiguous` when the unknown outcome was expected and already
+   *  checked (a Facebook timeout whose Page feed read found no post): the
+   *  dispatcher records it and reports at info level, not as a bug. */
+  quiet?: boolean;
   /** Set when the Worker refused to make the request at all: the Workflow
    *  instance spent its subrequest budget earlier in the run. Nothing left
    *  the isolate, so it is safe to send again, and it costs no attempt. */

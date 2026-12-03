@@ -236,4 +236,65 @@ describe("Facebook Page posts", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  describe("a timeout with no answer", () => {
+    const cfg = () =>
+      env({
+        FACEBOOK_PAGE_ID: "123456",
+        FACEBOOK_PAGE_ACCESS_TOKEN: "page-token",
+      });
+    const stub = (feed: () => Response) => {
+      const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") throw new Error("The operation timed out");
+        return feed();
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    };
+    const feedOf = (message: string, created: Date) =>
+      new Response(
+        JSON.stringify({
+          data: [{ id: "123_9", message, created_time: created.toISOString() }],
+        }),
+        { status: 200 }
+      );
+
+    it("is sent when the Page feed already shows the post, with no second POST", async () => {
+      const post = buildFacebookDigest(digest);
+      const fetchMock = stub(() => feedOf(post.message, new Date()));
+      const result = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(result).toEqual({ ok: true, messageId: "123_9" });
+      const posts = fetchMock.mock.calls.filter(
+        (call) => (call[1] as RequestInit | undefined)?.method === "POST"
+      );
+      expect(posts).toHaveLength(1);
+    });
+
+    it("stays unknown, quiet and unretried when the feed does not show it", async () => {
+      stub(() => feedOf("something else", new Date()));
+      const result = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(result).toMatchObject({ ok: false, ambiguous: true, quiet: true });
+      expect(result.error).toContain("not in the Page feed yet");
+    });
+
+    it("ignores an older post with the same text", async () => {
+      const post = buildFacebookDigest(digest);
+      stub(() => feedOf(post.message, new Date(Date.now() - 3_600_000)));
+      const result = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(result).toMatchObject({ ok: false, ambiguous: true });
+    });
+
+    it("stays unknown when the token cannot read the feed", async () => {
+      stub(
+        () =>
+          new Response(
+            JSON.stringify({ error: { code: 200, message: "no permission" } }),
+            { status: 403 }
+          )
+      );
+      const result = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(result).toMatchObject({ ok: false, ambiguous: true, quiet: true });
+      expect(result.error).toContain("feed not readable");
+    });
+  });
 });

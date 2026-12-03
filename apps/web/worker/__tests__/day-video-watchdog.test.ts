@@ -496,6 +496,9 @@ describe("checkDayVideo", () => {
     ).toContain(
       "YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN; FACEBOOK_PAGE_ID, FACEBOOK_PAGE_ACCESS_TOKEN"
     );
+    expect(
+      issue.evidence?.find((e) => e.startsWith("YouTube re-auth:"))
+    ).toContain("YOUTUBE_BROKER_URL");
   });
 
   it("keeps a first missed day as a plain rerun, with no credential line", async () => {
@@ -514,6 +517,7 @@ describe("checkDayVideo", () => {
     const issue = alertOf(await checkDayVideo(env(world), DATE, NOW));
     expect(issue.evidence?.join("\n")).not.toContain("days in a row");
     expect(issue.evidence?.join("\n")).not.toContain("A rerun cannot fix");
+    expect(issue.evidence?.join("\n")).not.toContain("YouTube re-auth:");
   });
 
   it("puts the rerun command in the owner DM", async () => {
