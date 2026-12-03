@@ -567,6 +567,7 @@ private struct MonthAgenda: View {
           .padding(.top, Spacing.md)
       }
     }
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("calendar-agenda")
   }
 }
