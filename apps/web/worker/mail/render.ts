@@ -1,5 +1,6 @@
 import { dayArchivePath } from "../../src/lib/day-archive.js";
 import { youtubeThumbnailUrl } from "../../src/lib/day-video.js";
+import { highlightKeywords } from "../../src/lib/keyword-highlight.js";
 import { absoluteSiteUrl, withSiteLang } from "../../src/lib/locale-url.js";
 import { type MailFont, normalizeMailFont } from "../../src/lib/mail-font.js";
 import {
@@ -7,6 +8,7 @@ import {
   normalizeMailFormat,
 } from "../../src/lib/mail-format.js";
 import { SITE_URL } from "../../src/lib/site.js";
+import { categoryColor } from "../../src/lib/topic-color.js";
 import { formatWeekRange, weekPath } from "../../src/lib/week.js";
 import { isGeneratedOgCard } from "../media.js";
 import { splitSentences } from "../sentences.js";
@@ -697,6 +699,22 @@ function metaLine(story: DigestStory, accent: boolean, lang: MailLang): string {
   return `<div style="font-family:${SANS};line-height:1.4">${parts.join(`<span style="color:${FAINT};padding:0 6px">·</span>`)}</div>`;
 }
 
+/** Escaped text with the website's key names (numbers with a unit, company
+ *  and product names) in the story category's light ink: plain colored text,
+ *  no underline, no background. The mail is light-only, so the light shade
+ *  (4.5:1 on white) is the only one used. `<font>` repeats the color for
+ *  Gmail links. Same matcher as the site (`highlightKeywords`). */
+export function keywordHtml(text: string, category?: string): string {
+  const { light } = categoryColor(category);
+  return highlightKeywords(text)
+    .map((s) =>
+      s.kind
+        ? `<span style="color:${light};font-weight:600"><font color="${light}">${escapeHtml(s.text)}</font></span>`
+        : escapeHtml(s.text)
+    )
+    .join("");
+}
+
 /** A real image for full-width use: http(s), not a generated OG card. */
 function largeImageSrc(imageUrl: string | undefined): string | null {
   const safe = imageUrl ? safeHref(imageUrl) : null;
@@ -730,8 +748,8 @@ export function leadStory(
           <tr>
             <td valign="top" style="vertical-align:top">
               ${metaLine(story, true, lang)}
-              <a class="m-fg" href="${safe}" target="_blank" style="display:block;padding-top:2px;font-family:${d.family};font-size:${d.lead}px;line-height:${d.leadLh};font-weight:700;color:${FG};text-decoration:none"><font class="m-fg" color="${FG}"><span class="m-head">${escapeHtml(headline)}</span></font></a>
-              <div class="m-fg m-body" style="padding-top:6px;font-family:${SANS};font-size:14px;line-height:1.55;color:${BODY}">${escapeHtml(story.text.trim())}</div>
+              <a class="m-fg" href="${safe}" target="_blank" style="display:block;padding-top:2px;font-family:${d.family};font-size:${d.lead}px;line-height:${d.leadLh};font-weight:700;color:${FG};text-decoration:none"><font class="m-fg" color="${FG}"><span class="m-head">${keywordHtml(headline, story.category)}</span></font></a>
+              <div class="m-fg m-body" style="padding-top:6px;font-family:${SANS};font-size:14px;line-height:1.55;color:${BODY}">${keywordHtml(story.text.trim(), story.category)}</div>
               ${link(href, readLabel, `display:inline-block;margin-top:8px;font-family:${SANS};font-size:13px;color:${MUTED};text-decoration:underline`, "m-link m-tap")}
             </td>
             ${image ? thumbCell(image, headline, href) : ""}
@@ -770,8 +788,8 @@ export function storyRow(
   const thumb =
     format === "design" ? thumbCell(story.imageUrl, headline, href) : "";
   const text = `${metaLine(story, false, lang)}
-              <a class="m-fg" href="${safe}" target="_blank" style="display:block;padding-top:4px;font-family:${d.family};font-size:${d.row}px;line-height:${d.rowLh};font-weight:${d.rowWeight};color:${FG};text-decoration:none"><font class="m-fg" color="${FG}">${escapeHtml(headline)}</font></a>
-              ${summary ? `<div class="m-fg m-body" style="padding-top:3px;font-family:${SANS};font-size:13px;line-height:1.5;color:${BODY}">${escapeHtml(summary)}</div>` : ""}`;
+              <a class="m-fg" href="${safe}" target="_blank" style="display:block;padding-top:4px;font-family:${d.family};font-size:${d.row}px;line-height:${d.rowLh};font-weight:${d.rowWeight};color:${FG};text-decoration:none"><font class="m-fg" color="${FG}">${keywordHtml(headline, story.category)}</font></a>
+              ${summary ? `<div class="m-fg m-body" style="padding-top:3px;font-family:${SANS};font-size:13px;line-height:1.5;color:${BODY}">${keywordHtml(summary, story.category)}</div>` : ""}`;
   return `<tr>
       <td class="m-pad" style="padding:0 ${PAD}">
         <div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>

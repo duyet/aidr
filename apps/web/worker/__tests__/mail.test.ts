@@ -332,6 +332,56 @@ describe("renderDigestEmail", () => {
     );
   });
 
+  it("colors key names in the story category ink, in EN and VI, and leaves plain text alone", () => {
+    const en = digest({
+      lang: "en",
+      stories: [
+        story(1, {
+          category: "Models",
+          headline: "OpenAI raises $6.6B for new models",
+          text: "OpenAI raises $6.6B for new models. Anthropic grew 40% this year.",
+        }),
+      ],
+    });
+    const ink =
+      '<span style="color:#1d4ed8;font-weight:600"><font color="#1d4ed8">';
+    expect(en.html).toContain(`${ink}OpenAI</font></span>`);
+    expect(en.html).toContain(`${ink}$6.6B</font></span>`);
+    expect(en.html).toContain(`${ink}40%</font></span>`);
+    expect(en.html).toContain(" raises ");
+    expect(en.html).not.toContain(`${ink}raises`);
+    expect(en.html).not.toContain("background:#1d4ed8");
+
+    const vi = digest({
+      lang: "vi",
+      stories: [
+        story(1, {
+          category: "Models",
+          headline: "OpenAI huy động 6,6 tỷ USD",
+          text: "OpenAI huy động 6,6 tỷ USD. Mức tăng 40% so với năm trước.",
+        }),
+      ],
+    });
+    expect(vi.html).toContain(`${ink}OpenAI</font></span>`);
+    expect(vi.html).toContain(`${ink}6,6 tỷ USD</font></span>`);
+    expect(vi.html).toContain(" huy động ");
+    expect(vi.html).not.toContain(`${ink}huy`);
+  });
+
+  it("keeps the subject, preheader and plain text free of keyword markup", () => {
+    const { subject, text, html } = digest({
+      stories: [
+        story(1, {
+          headline: "OpenAI raises $6.6B",
+          text: "OpenAI raises $6.6B. More.",
+        }),
+      ],
+    });
+    expect(subject).not.toContain("<");
+    expect(text).not.toContain("<span");
+    expect(html).not.toContain("<title><span");
+  });
+
   it("omits the video block when the day has no video", () => {
     const { html, text } = digest({ video: null });
     expect(html).not.toContain("i.ytimg.com");
