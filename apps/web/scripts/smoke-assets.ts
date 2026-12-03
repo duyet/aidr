@@ -32,7 +32,6 @@ async function html(url: string): Promise<string> {
   return res.text();
 }
 
-/** Every failure across the pages, empty when all assets load. */
 async function brokenAssets(base: string): Promise<string[]> {
   const pages = deployCheckPages(await html(`${base}/?lang=en`));
   const bust = `smoke=${Date.now()}`;

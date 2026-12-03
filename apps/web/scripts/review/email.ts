@@ -255,7 +255,6 @@ export function listRouteFiles(dir = join(WEB, "src/routes")): string[] {
     .map((e) => relative(dir, join(e.parentPath, e.name)));
 }
 
-/** Today's live edition from the public API. */
 export async function loadEdition(): Promise<EmailEdition> {
   const res = await fetch("https://aidr.today/api/public?lang=en");
   if (!res.ok) throw new Error(`/api/public answered ${res.status}`);

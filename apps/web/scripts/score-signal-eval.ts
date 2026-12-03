@@ -258,8 +258,6 @@ async function run(): Promise<void> {
   console.error(`run: done, ${failed} failed`);
 }
 
-// ---- decodes --------------------------------------------------------------
-
 /** Production decode: `scoreJudgmentFromJev` (argmax level for quality). */
 function argmaxQuality(
   answers: Record<string, SystemOneAnswer>
@@ -325,8 +323,6 @@ function kindOf(answers: Record<string, SystemOneAnswer>): string {
   }
   return "";
 }
-
-// ---- report ---------------------------------------------------------------
 
 function group(sourceId: string): string {
   if (sourceId === "hn") return "hn";

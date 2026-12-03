@@ -82,8 +82,6 @@ export function benchEnv(
   } as unknown as Env;
 }
 
-// ---- blind back-translation instrument ----------------------------------
-
 const STOP = new Set(
   "that this with from have been will into their about which when what were they them than then also more most over just only some such your said says like after before while where there these those other could would should".split(
     " "

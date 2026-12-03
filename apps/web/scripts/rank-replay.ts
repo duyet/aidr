@@ -465,8 +465,6 @@ const productionFormula: Formula = (i) =>
     category: i.category,
   });
 
-// ---- data ---------------------------------------------------------------
-
 interface RawData {
   fetchedAt: number;
   items: Array<Record<string, unknown>>;
@@ -607,7 +605,6 @@ function buildItems(raw: RawData, overrides: Overrides = {}): ReplayItem[] {
   });
 }
 
-/** ICT calendar day (`tldr_snapshots.date`) of an epoch-ms instant. */
 function ictDate(ms: number): string {
   return new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 }
@@ -629,8 +626,6 @@ function snapshotIds(raw: RawData): Map<string, Set<string>> {
   return out;
 }
 
-// ---- gold set -----------------------------------------------------------
-
 export type GoldLabel = "rise" | "fall" | "neutral";
 
 interface GoldRow {
@@ -650,8 +645,6 @@ function loadGold(file: string): Map<string, GoldRow> {
   const parsed = JSON.parse(readFileSync(file, "utf-8")) as GoldFile;
   return new Map(parsed.items.map((row) => [row.id, row]));
 }
-
-// ---- duplicate-event heuristic -----------------------------------------
 
 const STOP = new Set(
   "a an the of to in on for and or with as at by from is are was be its it this that new how why what after over into out up about via vs says say will can could more than not you your our we i".split(
@@ -710,8 +703,6 @@ function duplicateSlots(top: Prepared[]): number {
   const roots = new Set(top.map((_, i) => find(i)));
   return top.length - roots.size;
 }
-
-// ---- metrics ------------------------------------------------------------
 
 export interface Metrics {
   tldrOverlapTop8: number;
@@ -783,7 +774,6 @@ function rankAt(
   return { ordered, scores };
 }
 
-/** Positions item `target` moves when its vote net changes by `delta`. */
 function positionMove(
   formula: Formula,
   ordered: Prepared[],
@@ -981,8 +971,6 @@ function checkProductionMatches(prepared: Prepared[], hours: number[]): void {
     `rank-replay: "${PRODUCTION_LEVERS}" equals rankScore on ${checked} item-hours (max |diff| ${worst.toExponential(1)})`
   );
 }
-
-// ---- cli ----------------------------------------------------------------
 
 interface Args {
   days: number;

@@ -410,7 +410,6 @@ function checkProof(
   return why;
 }
 
-/** One entry per automatic row. An empty list is a pass. */
 export function autoChecks(input: CopyInput): AutoResult {
   const lines = linesOf(input.docs);
   if (!lines.length) throw new Error("no copy to review");
@@ -425,7 +424,6 @@ export function autoChecks(input: CopyInput): AutoResult {
 const readRepo = (path: string) =>
   readFileSync(resolve(REPO_ROOT, path), "utf8");
 
-/** Reads copy files (default: the three marketing files) plus the evidence docs. */
 export function loadCopy(files: readonly string[] = DEFAULT_FILES): CopyInput {
   return {
     docs: files.map((f) => {

@@ -167,8 +167,6 @@ function titleOf(
   return stories.get(id)?.title || sources.get(id)?.title || undefined;
 }
 
-// --- numbers -------------------------------------------------------------
-
 const MAGNITUDE_WORDS =
   "nghìn tỷ|ngàn tỷ|trillion|billion|million|thousand|nghìn|ngàn|triệu|tỷ|tỉ|tn|bn|mn";
 const NUMBER_RE = new RegExp(
@@ -233,8 +231,6 @@ function sourceText(source: DigestSource): string {
     .join("\n");
 }
 
-// --- voice ---------------------------------------------------------------
-
 const QUOTED_RE = /["“][^"”]*["”]/g;
 const FIRST_PERSON_EN =
   /\b(?:I|I['’](?:m|ve|ll|d)|we|We|we['’](?:re|ve|ll)|[Oo]ur|[Oo]urs|[Mm]y)\b/;
@@ -255,8 +251,6 @@ function voiceIssues(lang: Lang, text: string): string[] {
   if (EMOJI_RE.test(text)) issues.push("emoji in the text");
   return issues;
 }
-
-// --- the automatic rows ---------------------------------------------------
 
 export function autoChecks(input: DigestInput): AutoResult {
   const stories = storyById(input);
@@ -426,8 +420,6 @@ export function autoChecks(input: DigestInput): AutoResult {
   return result;
 }
 
-// --- loading ---------------------------------------------------------------
-
 function toBullets(raw: unknown): DigestBullet[] {
   const list: unknown = typeof raw === "string" && raw ? JSON.parse(raw) : raw;
   if (!Array.isArray(list)) return [];
@@ -456,7 +448,6 @@ function toBullets(raw: unknown): DigestBullet[] {
 
 const HEX_ID = /^[0-9a-f]{8,64}$/;
 
-/** Stored items for the cited ids, read-only. */
 export function loadSources(ids: string[]): DigestSource[] {
   const unique = [...new Set(ids)].filter((id) => HEX_ID.test(id));
   if (unique.length === 0) return [];
@@ -508,7 +499,6 @@ export async function loadLive(): Promise<DigestInput> {
   };
 }
 
-/** A stored edition by its ICT date key. Stories are the cited items. */
 export function loadDate(date: string): DigestInput {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`bad --date ${date}`);
   const rows = wranglerSelect(

@@ -12,7 +12,6 @@ export interface Args {
   flags: Map<string, string | true>;
 }
 
-/** The flags each command reads. */
 const COMMAND_FLAGS: Record<string, readonly string[]> = {
   audit: ["run", "runs"],
   ranking: ["limit"],
@@ -44,7 +43,6 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "story-caption": ["channel", "apply"],
 };
 
-/** Flags that take the next argument as their value. */
 const VALUE_FLAGS = new Set([
   "run",
   "runs",
