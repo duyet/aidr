@@ -5,6 +5,9 @@
 //                            crashes, tester feedback, failed App Store
 //                            builds, red master CI. Bugsink stays with the
 //                            bugsink-triage skill.
+//   monitor [--dry-run]      intake plus the live smoke (/api/health and
+//                            verify-aidr doctor); prints one NDJSON event per
+//                            red finding for the herdr-desk watch
 //   queue [--limit N]        issues the loop may fix now, and issues to triage
 //   guard <branch> [--base]  exit 1 when a fix branch touches what the loop
 //                            must never ship, or is not small
@@ -14,11 +17,11 @@
 // Every GitHub write in intake goes through writer(), which --dry-run (or
 // DRY_RUN=1) turns into a printed line.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   followUpNeeded,
   ticket as uploadTicket,
@@ -41,6 +44,7 @@ export const LABELS = {
   "needs-owner": ["5319E7", "Needs a human decision; the issue loop skips it"],
   "source:ci": ["C5DEF5", "Filed by issue intake from red master CI"],
   "source:testflight": ["C5DEF5", "Filed by issue intake from TestFlight"],
+  "source:monitor": ["C5DEF5", "Filed by the monitor from the live smoke"],
   "area:ci": ["EDEDED", "CI and repo tooling"],
   "area:ios": ["EDEDED", "iPhone app"],
   "area:web": ["EDEDED", "Website and Worker"],
@@ -94,6 +98,7 @@ export function labelsFor(key) {
     const found = Object.values(CI_WORKFLOWS).find(([slug]) => slug === id);
     return found ? ["bug", "source:ci", found[1]] : ["bug", "source:ci"];
   }
+  if (source === "live-smoke") return ["bug", "source:monitor", "area:web"];
   return null;
 }
 
@@ -275,6 +280,149 @@ export function planCi(runs, index, { failedJobs, textOf }) {
   return actions;
 }
 
+// ---------- live smoke ----------
+
+export const HEALTH_URL = "https://aidr.today/api/health";
+
+/** One smoke check from `verify-aidr doctor`'s exit code and JSON stdout. */
+export function doctorCheck(status, stdout) {
+  let report = null;
+  try {
+    report = JSON.parse(stdout);
+  } catch {
+    // Unreadable output is itself a failure, reported below.
+  }
+  if (!report) {
+    return {
+      id: "doctor",
+      ok: false,
+      detail: [`verify-aidr doctor exited ${status} with no JSON report`],
+    };
+  }
+  const detail = [];
+  const api = report.publicApi;
+  if (api && !api.ok)
+    detail.push(`public API: ${api.url} returned ${api.status}`);
+  const home = report.homepage;
+  if (home && home.status !== 200) {
+    detail.push(`homepage: ${home.url} returned ${home.status}`);
+  }
+  for (const warning of report.pipeline?.warnings || []) {
+    detail.push(`pipeline: ${warning}`);
+  }
+  const ok = status === 0 && report.ok === true;
+  if (!ok && !detail.length) detail.push(`verify-aidr doctor exited ${status}`);
+  return { id: "doctor", ok, detail };
+}
+
+export function smokeTicket(check, day) {
+  const key = `live-smoke ${check.id}`;
+  return {
+    key,
+    title: `[${key}] ${check.id === "health" ? "/api/health" : "verify-aidr doctor"} fails on aidr.today`,
+    labels: labelsFor(key),
+    body: [
+      `**Check:** ${check.id} · **First seen:** ${day}`,
+      "",
+      "## What fails",
+      "",
+      ...check.detail.map((line) => `- ${line}`),
+      "",
+      "## What to do",
+      "",
+      `Rerun \`curl -fsS ${HEALTH_URL}\` and \`.agents/skills/verify-aidr/bin/verify-aidr doctor\`. A provider outage or quota is needs-owner; a code bug may be auto-fix. The monitor closes this issue when the check passes again.`,
+    ].join("\n"),
+  };
+}
+
+/** Red: file, or comment once a day while still red. Green: close. */
+export function planSmoke(checks, index, { textOf, day }) {
+  const actions = [];
+  for (const check of checks) {
+    const open = openOf(index, `live-smoke ${check.id}`);
+    if (check.ok) {
+      if (open) {
+        actions.push({
+          type: "close",
+          number: open.number,
+          body: `${check.id} passes again on ${day}.`,
+        });
+      }
+      continue;
+    }
+    const item = smokeTicket(check, day);
+    if (!open) {
+      actions.push({ type: "create", ...item });
+    } else if (!textOf(open.number).includes(day)) {
+      actions.push({
+        type: "comment",
+        number: open.number,
+        body: `Still failing on ${day}:\n\n${check.detail.map((line) => `- ${line}`).join("\n")}`,
+      });
+    }
+  }
+  return actions;
+}
+
+/**
+ * One herdr-desk watch event per red finding. The id is the desk's dedupe
+ * key: a red workflow wakes the monitor once per failing commit, a failing
+ * smoke check once per day.
+ */
+export function monitorEvents(runs, checks, day) {
+  const events = [];
+  for (const run of latestCiRuns(runs)) {
+    if (run.conclusion === "success") continue;
+    const [slug] = CI_WORKFLOWS[run.workflowName];
+    const sha = run.headSha.slice(0, 8);
+    events.push({
+      id: `ci-failure ${slug}@${sha}`,
+      type: "ci-failure",
+      summary: `${run.workflowName} is red on master at ${sha}`,
+      url: run.url,
+    });
+  }
+  for (const check of checks) {
+    if (check.ok) continue;
+    events.push({
+      id: `live-smoke ${check.id}@${day}`,
+      type: "live-smoke",
+      summary: check.detail[0],
+    });
+  }
+  return events;
+}
+
+async function smokeChecks(root) {
+  const checks = [];
+  try {
+    const res = await fetch(HEALTH_URL, {
+      signal: AbortSignal.timeout(20_000),
+    });
+    const body = await res.json().catch(() => null);
+    checks.push({
+      id: "health",
+      ok: res.ok && body?.status === "ok",
+      detail: [
+        `GET ${HEALTH_URL} returned ${res.status}, status ${body?.status ?? "unreadable"}`,
+      ],
+    });
+  } catch (error) {
+    checks.push({
+      id: "health",
+      ok: false,
+      detail: [`GET ${HEALTH_URL} failed: ${error.message || error}`],
+    });
+  }
+  const doctor = spawnSync(
+    join(root, ".agents/skills/verify-aidr/bin/verify-aidr"),
+    ["doctor"],
+    { cwd: root, encoding: "utf8", timeout: 180_000 }
+  );
+  checks.push(doctorCheck(doctor.status, doctor.stdout || ""));
+  return checks;
+}
+
 // ---------- GitHub ----------
 
 function gh(args, input) {
@@ -357,13 +505,26 @@ export function apply(actions, w, log = console.log) {
   }
 }
 
+/**
+ * The App Store Connect private key: inline in ASC_KEY_P8, or a file named by
+ * ASC_KEY_PATH or ASC_KEY_P8_PATH (the name .env.local and sync-env use).
+ */
+export function ascKeyPem(
+  env,
+  read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "")
+) {
+  if (env.ASC_KEY_P8) return env.ASC_KEY_P8;
+  const path = (env.ASC_KEY_PATH || env.ASC_KEY_P8_PATH || "").replace(
+    /^~(?=\/)/,
+    homedir()
+  );
+  return path ? read(path) : "";
+}
+
 function ascToken(env) {
   const keyId = env.ASC_KEY_ID || "";
   const issuer = env.ASC_ISSUER_ID || "";
-  const path = env.ASC_KEY_PATH || "";
-  const pem =
-    env.ASC_KEY_P8 ||
-    (path && existsSync(path) ? readFileSync(path, "utf8") : "");
+  const pem = ascKeyPem(env);
   if (!keyId || !issuer || !pem) return null;
   return signAppStoreJwt(pem, { keyId, issuer });
 }
@@ -437,7 +598,12 @@ function textOf(number) {
   return [view?.body, ...(view?.comments || []).map((c) => c.body)].join("\n");
 }
 
-async function intake({ dryRun, env = process.env }) {
+async function intake({
+  dryRun,
+  env = process.env,
+  smoke = [],
+  log = console.log,
+}) {
   const issues = ghJson([
     "issue",
     "list",
@@ -463,8 +629,9 @@ async function intake({ dryRun, env = process.env }) {
     failed = read.failed;
   }
   const actions = [...planLabels(issues), ...planTickets(tickets, index)];
+  let runs = null;
   try {
-    const runs = ghJson([
+    runs = ghJson([
       "run",
       "list",
       "--repo",
@@ -483,12 +650,32 @@ async function intake({ dryRun, env = process.env }) {
     failed = true;
     notes.push(`CI: ${error.message || error}`);
   }
-  apply(actions, writer({ dryRun }));
-  for (const note of notes) console.log(note);
-  console.log(
-    `intake: ${tickets.length} TestFlight tickets read, ${actions.length} actions${dryRun ? " (dry run)" : ""}`
+  const day = new Date().toISOString().slice(0, 10);
+  actions.push(...planSmoke(smoke, index, { textOf, day }));
+  apply(actions, writer({ dryRun, log }), log);
+  for (const note of notes) log(note);
+  log(
+    `intake: ${tickets.length} TestFlight tickets read, ${smoke.length} smoke checks, ${actions.length} actions${dryRun ? " (dry run)" : ""}`
   );
-  if (failed) process.exitCode = 1;
+  return { failed, runs, day };
+}
+
+/**
+ * The herdr-desk watch for `local:monitor`. Logs go to stderr because stdout
+ * is the watch's NDJSON channel. A red finding is a healthy poll (exit 0 with
+ * events); only a poll that could not read CI exits non-zero.
+ */
+async function monitor({ dryRun }) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+  const smoke = await smokeChecks(root);
+  const { runs, day } = await intake({ dryRun, smoke, log: console.error });
+  if (!runs) {
+    process.exitCode = 1;
+    return;
+  }
+  for (const event of monitorEvents(runs, smoke, day)) {
+    console.log(JSON.stringify(event));
+  }
 }
 
 // ---------- queue ----------
@@ -702,7 +889,12 @@ async function main(argv) {
     return at >= 0 ? rest[at + 1] : fallback;
   };
   const dryRun = flag("--dry-run") || process.env.DRY_RUN === "1";
-  if (command === "intake") return intake({ dryRun });
+  if (command === "intake") {
+    const { failed } = await intake({ dryRun });
+    if (failed) process.exitCode = 1;
+    return;
+  }
+  if (command === "monitor") return monitor({ dryRun });
   if (command === "queue") {
     const issues = ghJson([
       "issue",
@@ -752,7 +944,7 @@ async function main(argv) {
     return;
   }
   console.error(
-    "usage: issue-loop.mjs intake [--dry-run] | queue [--limit N] | guard <branch> [--base REF] | ship-root | notify <message>"
+    "usage: issue-loop.mjs intake [--dry-run] | monitor [--dry-run] | queue [--limit N] | guard <branch> [--base REF] | ship-root | notify <message>"
   );
   process.exitCode = 2;
 }

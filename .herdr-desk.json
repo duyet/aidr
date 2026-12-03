@@ -5,19 +5,42 @@
     {
       "id": "desk:github-issues",
       "playbook": "github-issues",
-      "extra": "Skip issues labelled auto-fix or auto-fix:wip: local:issue-loop owns them and lands them on master."
+      "extra": "Skip issues labelled auto-fix or auto-fix:wip: local:issue-loop owns them and lands them on master.",
+      "agentName": "aidr-desk-claude"
     },
     {
       "id": "local:bugsink",
       "label": "Bugsink triage",
-      "agentName": "bugsink-desk",
+      "agentName": "bugsink-claude",
       "playbook": ".agents/skills/bugsink-triage/playbook.md",
       "agent": {
-        "ladder": ["opencode"],
+        "ladder": ["claude"],
         "permission": "yolo"
       },
       "maxChildren": 5,
       "schedule": "20 */3 * * *"
+    },
+    {
+      "id": "local:monitor",
+      "label": "Monitor",
+      "agentName": "monitor-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/monitor.md",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 1,
+      "schedule": [],
+      "watch": {
+        "command": [
+          "node",
+          ".agents/skills/aidr-issue-loop/scripts/issue-loop.mjs",
+          "monitor"
+        ],
+        "intervalSec": 1800,
+        "timeoutSec": 300,
+        "maxPending": 8
+      }
     },
     {
       "id": "local:issue-loop",
@@ -32,5 +55,5 @@
       "schedule": "50 */2 * * *"
     }
   ],
-  "agent": "opencode"
+  "agent": "claude"
 }

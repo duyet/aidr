@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   apply,
+  ascKeyPem,
   buildTicket,
   checkDiff,
   claimedByPrs,
   crashTicket,
+  doctorCheck,
   feedbackTicket,
   fingerprint,
   indexIssues,
@@ -13,8 +15,10 @@ import {
   LABELS,
   labelsFor,
   masterHolder,
+  monitorEvents,
   planCi,
   planLabels,
+  planSmoke,
   planTickets,
   recent,
   selectQueue,
@@ -147,6 +151,117 @@ test("a green run closes the open CI issue, and a closed one is filed again", ()
   ]);
   const red = [run("CI", "failure", "ffffffff11", "2026-12-03T05:00:00Z")];
   assert.equal(planCi(red, closed, ciDeps())[0].type, "create");
+});
+
+test("the App Store key is read from ASC_KEY_P8_PATH, the name .env.local uses", () => {
+  const files = { "/keys/AuthKey.p8": "pem-from-file" };
+  const read = (path) => files[path] || "";
+  assert.equal(
+    ascKeyPem({ ASC_KEY_P8_PATH: "/keys/AuthKey.p8" }, read),
+    "pem-from-file"
+  );
+  assert.equal(
+    ascKeyPem({ ASC_KEY_PATH: "/keys/AuthKey.p8" }, read),
+    "pem-from-file"
+  );
+  assert.equal(
+    ascKeyPem(
+      { ASC_KEY_P8: "inline", ASC_KEY_P8_PATH: "/keys/AuthKey.p8" },
+      read
+    ),
+    "inline"
+  );
+  assert.equal(ascKeyPem({}, read), "");
+  const home = [];
+  ascKeyPem({ ASC_KEY_P8_PATH: "~/keys/AuthKey.p8" }, (path) =>
+    home.push(path)
+  );
+  assert.ok(
+    !home[0].startsWith("~"),
+    "a leading ~ is expanded like sync-env does"
+  );
+});
+
+const smoke = (id, ok, detail = [`${id} broke`]) => ({ id, ok, detail });
+const DAY = "2026-12-03";
+
+test("a failing smoke check files one issue, then one comment a day while red", () => {
+  const [created] = planSmoke([smoke("health", false)], indexIssues([]), {
+    textOf: () => "",
+    day: DAY,
+  });
+  assert.equal(created.type, "create");
+  assert.equal(fingerprint(created.title), "live-smoke health");
+  assert.deepEqual(created.labels, ["bug", "source:monitor", "area:web"]);
+  assert.match(created.body, /health broke/);
+
+  const open = indexIssues([issue(70, created.title)]);
+  assert.deepEqual(
+    planSmoke([smoke("health", false)], open, {
+      textOf: () => `First seen: ${DAY}`,
+      day: DAY,
+    }),
+    []
+  );
+  const [comment] = planSmoke([smoke("health", false)], open, {
+    textOf: () => "First seen: 2026-12-02",
+    day: DAY,
+  });
+  assert.equal(comment.type, "comment");
+  assert.equal(comment.number, 70);
+});
+
+test("a passing smoke check closes its open issue and files nothing", () => {
+  const open = indexIssues([
+    issue(71, "[live-smoke doctor] verify-aidr doctor fails on aidr.today"),
+  ]);
+  const [closed] = planSmoke([smoke("doctor", true, [])], open, {
+    textOf: () => "",
+    day: DAY,
+  });
+  assert.equal(closed.type, "close");
+  assert.equal(closed.number, 71);
+  assert.deepEqual(
+    planSmoke([smoke("doctor", true, [])], indexIssues([]), {
+      textOf: () => "",
+      day: DAY,
+    }),
+    []
+  );
+});
+
+test("doctor says which part failed, and unreadable output still fails", () => {
+  const report = {
+    ok: false,
+    publicApi: { ok: true, url: "https://aidr.today/api/public", status: 200 },
+    homepage: { url: "https://aidr.today/", status: 503 },
+    pipeline: {
+      warnings: ["summarize LLM chain down in 2 run(s) in the last 2h"],
+    },
+  };
+  const red = doctorCheck(1, JSON.stringify(report));
+  assert.equal(red.ok, false);
+  assert.deepEqual(red.detail, [
+    "homepage: https://aidr.today/ returned 503",
+    "pipeline: summarize LLM chain down in 2 run(s) in the last 2h",
+  ]);
+  assert.equal(doctorCheck(0, JSON.stringify({ ok: true })).ok, true);
+  assert.equal(doctorCheck(null, "").ok, false);
+});
+
+test("the monitor wakes once per red commit and once a day per red smoke check", () => {
+  const events = monitorEvents(
+    [
+      run("ios", "failure", "abcdef0011", "2026-12-03T02:00:00Z"),
+      run("Deploy Web Worker", "success", "abcdef0011", "2026-12-03T02:00:00Z"),
+    ],
+    [smoke("health", true, []), smoke("doctor", false, ["pipeline: down"])],
+    DAY
+  );
+  assert.deepEqual(
+    events.map((event) => event.id),
+    ["ci-failure ios@abcdef00", `live-smoke doctor@${DAY}`]
+  );
 });
 
 test("dry run never reaches GitHub, labels included", () => {

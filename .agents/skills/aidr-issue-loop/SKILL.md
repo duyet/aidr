@@ -10,6 +10,7 @@ One loop: **intake → triage → fix → ship → close or revert → notify**.
 ```bash
 L=.agents/skills/aidr-issue-loop/scripts
 node $L/issue-loop.mjs intake [--dry-run]   # file or update deduped issues
+node $L/issue-loop.mjs monitor [--dry-run]  # intake + live smoke; NDJSON events for the local:monitor watch
 node $L/issue-loop.mjs queue --limit 3      # {ready, triage} as JSON
 $L/fix <n>                                  # headless Claude fix on fix/issue-<n>, one JSON line
 node $L/issue-loop.mjs guard fix/issue-<n>  # exit 1 on a forbidden path or a big diff
@@ -29,6 +30,7 @@ node $L/issue-loop.mjs notify "<message>"   # one herdr-desk notice
 | TestFlight tester feedback | intake | `[testflight-feedback <submission>]` |
 | App Store build FAILED/INVALID | intake, and `ios.yml` after an upload | `[testflight-upload <build>]` |
 | Red push run on master (CI, Deploy Web Worker, Validate, ios, Secret scan) | intake; it closes the issue when the workflow is green again | `[ci-failure <workflow>]` |
+| `/api/health` not ok, or `verify-aidr doctor` red | `monitor` (herdr-desk `local:monitor`, every 30 min); it closes the issue when the check passes again | `[live-smoke health]`, `[live-smoke doctor]` |
 
 The title key is the dedupe key. Never change it. Intake matches keys exactly against every issue, open and closed, so it never files a second issue for one finding.
 
@@ -38,7 +40,7 @@ Labels: `source:*` and `area:*` from intake. `auto-fix` (the loop may fix and sh
 
 Write `changes.md` in the run folder as you go. Wrap every network or long command in `timeout`.
 
-1. **Intake.** Load the App Store Connect key if this machine has one (`set -a; . ./.env.local; set +a` from the main checkout; it needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` or `ASC_KEY_PATH`). Then `node $L/issue-loop.mjs intake`. A missing key skips the TestFlight sources with one line, and that is fine. A non-zero exit means a source failed: note it and go on.
+1. **Intake.** Load the App Store Connect key if this machine has one (`set -a; . ./.env.local; set +a` from the main checkout; it needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`, `ASC_KEY_PATH` or `ASC_KEY_P8_PATH`). Then `node $L/issue-loop.mjs intake`. A missing key skips the TestFlight sources with one line, and that is fine. A non-zero exit means a source failed: note it and go on.
 
 2. **Triage.** `node $L/issue-loop.mjs queue --limit 3`. For each issue in `triage`, read it (`gh issue view <n> --comments`) and label it once:
    - `auto-fix` only when all hold: the cause is in this repo's code; the fix is small (the guard caps it at 12 files and 400 lines); a test can show it; and it needs none of: a D1 migration or remote D1 write, a secret, `wrangler.toml` or a model chain, ranking, scoring, clustering or prompts (those need the `algorithm.ts` entry rule and an owner), release-please, a deploy workflow, or a product decision.
