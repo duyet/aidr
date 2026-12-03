@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { MAX_MEDIA_URL_LENGTH } from "../media.js";
 import { hydrateStory, type StoryRow } from "../notify/index.js";
-import { resolveStoryMedia, telegramNotifier } from "../notify/telegram.js";
+import {
+  fallbackReasonText,
+  resolveStoryMedia,
+  telegramNotifier,
+} from "../notify/telegram.js";
 import {
   resetAlertDedupe,
   resetMediaHostHealth,
@@ -65,6 +69,71 @@ const calls = (fetchMock: ReturnType<typeof stubTelegram>) =>
 beforeEach(() => vi.mocked(reportDeliveryFailure).mockClear());
 afterEach(() => vi.unstubAllGlobals());
 
+// The text of each reason is what the owner alert, the sent row's last_error
+// and the telegram_story_fallback log line carry, so log searches and
+// telegram-swap-card's `includes("sendPhoto:")` depend on it staying put.
+describe("a fallback reason reads as it is logged", () => {
+  it.each([
+    [
+      { code: "gallery:image:first_party_card", host: "aidr.today" },
+      "gallery:image:first_party_card@aidr.today",
+    ],
+    [{ code: "video:plan_failed", detail: "boom" }, "video:plan_failed:boom"],
+    [{ code: "video:oversized" }, "video:oversized"],
+    [
+      { code: "video:host_rejected", host: "cdn.example" },
+      "video:host_rejected@cdn.example",
+    ],
+    [
+      {
+        code: "sendVideo",
+        host: "cdn.example",
+        detail: "wrong file identifier",
+      },
+      "sendVideo@cdn.example:wrong file identifier",
+    ],
+    [
+      {
+        code: "sendMediaGroup(video)",
+        host: "cdn.example,img.example",
+        detail: "Bad Request",
+      },
+      "sendMediaGroup(video)@cdn.example,img.example:Bad Request",
+    ],
+    [
+      { code: "upload:download_http_403", host: "img.example" },
+      "upload:download_http_403@img.example",
+    ],
+    [
+      {
+        code: "sendPhoto(upload)",
+        detail: "Bad Request: IMAGE_PROCESS_FAILED",
+      },
+      "sendPhoto(upload):Bad Request: IMAGE_PROCESS_FAILED",
+    ],
+    [
+      {
+        code: "sendPhoto",
+        host: "img.example",
+        detail: "media guard: image:missing",
+      },
+      "sendPhoto:media guard: image:missing@img.example",
+    ],
+    [
+      {
+        code: "sendMediaGroup",
+        host: "a.example+b.example",
+        detail: "Bad Request",
+      },
+      "sendMediaGroup:Bad Request@a.example+b.example",
+    ],
+    [{ code: "photo:none_sent" }, "photo:none_sent"],
+    [{ code: "preview:no_publisher_url" }, "preview:no_publisher_url"],
+  ])("%o reads %s", (reason, text) => {
+    expect(fallbackReasonText(reason)).toBe(text);
+  });
+});
+
 describe("a plain-http story image", () => {
   it("is sent over https instead of dropped as unsafe_url", async () => {
     const fetchMock = stubTelegram();
@@ -85,7 +154,7 @@ describe("a plain-http story image", () => {
     const story = hydrateStory(
       row({ image_url: "https://img.example/pics/anim.gif" })
     );
-    expect(resolveStoryMedia(story).dropped).toEqual([
+    expect(resolveStoryMedia(story).dropped.map(fallbackReasonText)).toEqual([
       "image:unsupported_type:gif@img.example",
     ]);
   });

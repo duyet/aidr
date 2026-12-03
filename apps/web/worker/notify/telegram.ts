@@ -163,9 +163,31 @@ async function staticDigestCardUrl(
   return found ? dayOgPublicUrl(digest.date, digest.lang, version) : undefined;
 }
 
-function isMediaDefect(reason: string): boolean {
+/** Why a story post fell back from richer media. `host` is the media host,
+ *  or an album's hosts joined as they are logged. */
+export interface FallbackReason {
+  code: string;
+  host?: string;
+  detail?: string;
+}
+
+/** The video sends name the host ahead of Telegram's reason, so a cut alert
+ *  still shows it (#1143). The logged text keeps that order. */
+const HOST_FIRST = new Set(["sendVideo", "sendMediaGroup(video)"]);
+
+export function fallbackReasonText({
+  code,
+  host,
+  detail,
+}: FallbackReason): string {
+  if (HOST_FIRST.has(code)) return `${code}@${host}:${detail}`;
+  const why = detail === undefined ? "" : `:${detail}`;
+  return `${code}${why}${host === undefined ? "" : `@${host}`}`;
+}
+
+function isMediaDefect(reason: FallbackReason): boolean {
   return (
-    reason.startsWith("preview:") || reason.startsWith("video:plan_failed")
+    reason.code.startsWith("preview:") || reason.code === "video:plan_failed"
   );
 }
 
@@ -612,7 +634,7 @@ export function buildStoryReplyMarkup(story: StoryPayload): object {
 
 export interface StoryMedia {
   gallery: string[];
-  dropped: string[];
+  dropped: FallbackReason[];
 }
 
 function galleryImageUrls(story: StoryPayload, cap = TELEGRAM_ALBUM_CAP) {
@@ -649,9 +671,10 @@ export function resolveStoryMedia(story: StoryPayload): StoryMedia {
     // most such hosts serve the same file over https.
     const url = found.replace(/^http:/i, "https:");
     const verdict = imageVerdict("story", url);
-    if (!verdict.ok) media.dropped.push(`${verdict.reason}@${hostOf(url)}`);
+    if (!verdict.ok)
+      media.dropped.push({ code: verdict.reason, host: hostOf(url) });
     else if (isMediaHostRejected(hostOf(url))) {
-      media.dropped.push(`image:host_rejected@${hostOf(url)}`);
+      media.dropped.push({ code: "image:host_rejected", host: hostOf(url) });
     } else if (media.gallery.length < TELEGRAM_ALBUM_CAP)
       media.gallery.push(url);
   }
@@ -672,7 +695,7 @@ async function sendVideoStory(
   story: StoryPayload,
   caption: string,
   replyMarkup: object,
-  fallback: string[] = []
+  fallback: FallbackReason[] = []
 ): Promise<SendResult | null> {
   if (!story.media_manifest?.assets?.some((asset) => asset.type === "video")) {
     return null;
@@ -683,12 +706,13 @@ async function sendVideoStory(
     plan = await planVideoDelivery(story, skips);
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown";
-    fallback.push(`video:plan_failed:${message}`);
+    fallback.push({ code: "video:plan_failed", detail: message });
     console.error(`telegram video plan failed for ${story.id}: ${message}`);
     return null;
   }
   if (!plan) {
-    fallback.push(...(skips.length > 0 ? skips : ["video:none_sendable"]));
+    const codes = skips.length > 0 ? skips : ["video:none_sendable"];
+    fallback.push(...codes.map((code) => ({ code })));
     return null;
   }
   const planHosts = (
@@ -700,7 +724,7 @@ async function sendVideoStory(
   ).map(hostOf);
   const knownBad = planHosts.find(isMediaHostRejected);
   if (knownBad) {
-    fallback.push(`video:host_rejected@${knownBad}`);
+    fallback.push({ code: "video:host_rejected", host: knownBad });
     return null;
   }
   if (plan.method === "sendVideo") {
@@ -725,9 +749,11 @@ async function sendVideoStory(
     if (isHostFetchRejection(res.description)) {
       markMediaHostRejected(hostOf(plan.video.url));
     }
-    fallback.push(
-      `sendVideo@${hostOf(plan.video.url)}:${res.description ?? "unknown"}`
-    );
+    fallback.push({
+      code: "sendVideo",
+      host: hostOf(plan.video.url),
+      detail: res.description ?? "unknown",
+    });
     console.error(
       `telegram sendVideo failed for ${story.id}: ${res.description}; falling back`
     );
@@ -749,9 +775,11 @@ async function sendVideoStory(
     if (isHostFetchRejection(res.description)) {
       for (const host of hosts) markMediaHostRejected(host);
     }
-    fallback.push(
-      `sendMediaGroup(video)@${hosts.join(",")}:${res.description ?? "unknown"}`
-    );
+    fallback.push({
+      code: "sendMediaGroup(video)",
+      host: hosts.join(","),
+      detail: res.description ?? "unknown",
+    });
     console.error(
       `telegram video sendMediaGroup failed for ${story.id}: ${res.description}; falling back`
     );
@@ -988,7 +1016,10 @@ function telegramChannel(options: {
       const { story, caption, replyMarkup } = prepared;
       const { gallery, dropped } = resolveStoryMedia(story);
 
-      const fallback = dropped.map((reason) => `gallery:${reason}`);
+      const fallback: FallbackReason[] = dropped.map((reason) => ({
+        ...reason,
+        code: `gallery:${reason.code}`,
+      }));
       const video = await sendVideoStory(
         token,
         chatId,
@@ -1000,6 +1031,7 @@ function telegramChannel(options: {
       if (video) return video;
       const result = await sendPhotoOrText();
       if (fallback.length === 0) return result;
+      const reasons = fallback.map(fallbackReasonText);
       // A story without its own picture, or one a guard rule refused, is a
       // defect to look at (a bad manifest, a host Telegram cannot fetch), not
       // a silent downgrade: it reaches the owner whatever the send's outcome.
@@ -1009,7 +1041,8 @@ function telegramChannel(options: {
       if (
         fallback.some(
           (reason) =>
-            reason.startsWith("photo:") || reason.includes("media guard:")
+            reason.code.startsWith("photo:") ||
+            reason.detail?.includes("media guard:")
         )
       ) {
         const outcome =
@@ -1029,7 +1062,7 @@ function telegramChannel(options: {
         if (!expected || shouldAlertOnce(alertKey)) {
           await reportDeliveryFailure(
             env,
-            `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${fallback.join("; ")}`,
+            `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${reasons.join("; ")}`,
             { channel: options.id, kind: "story_media" },
             expected ? "info" : undefined
           );
@@ -1041,12 +1074,12 @@ function telegramChannel(options: {
         return result;
       }
       const delivered = result.status === "sent";
-      const note = `fallback ${delivered ? "ok" : "failed"}: ${fallback.join("; ")}`;
+      const note = `fallback ${delivered ? "ok" : "failed"}: ${reasons.join("; ")}`;
       console.warn(
         JSON.stringify({
           event: "telegram_story_fallback",
           story: story.id,
-          reasons: fallback,
+          reasons,
           delivered,
         })
       );
@@ -1073,7 +1106,7 @@ function telegramChannel(options: {
         async function uploadOne(photoUrl: string): Promise<SendResult | null> {
           const image = await downloadPhoto(photoUrl);
           if (!image.ok) {
-            fallback.push(`${image.reason}@${hostOf(photoUrl)}`);
+            fallback.push({ code: image.reason, host: hostOf(photoUrl) });
             return image.budgetExhausted
               ? { status: "deferred", error: image.reason }
               : null;
@@ -1095,7 +1128,10 @@ function telegramChannel(options: {
             };
           }
           if (sent.ambiguous || sent.budgetExhausted) return sendFailure(sent);
-          fallback.push(`sendPhoto(upload):${sent.description ?? "unknown"}`);
+          fallback.push({
+            code: "sendPhoto(upload)",
+            detail: sent.description ?? "unknown",
+          });
           return null;
         }
 
@@ -1115,9 +1151,11 @@ function telegramChannel(options: {
             if (photo.ambiguous || photo.budgetExhausted) {
               return sendFailure(photo);
             }
-            fallback.push(
-              `sendPhoto:${photo.description ?? "unknown"}@${hostOf(photoUrl)}`
-            );
+            fallback.push({
+              code: "sendPhoto",
+              host: hostOf(photoUrl),
+              detail: photo.description ?? "unknown",
+            });
             console.error(
               `telegram sendPhoto failed for ${story.id} ${redactUrlForLog(photoUrl)}: ${photo.description}`
             );
@@ -1161,9 +1199,11 @@ function telegramChannel(options: {
           // Out of subrequests, every fallback would be refused too.
           if (album.ambiguous || album.budgetExhausted)
             return sendFailure(album);
-          fallback.push(
-            `sendMediaGroup:${album.description ?? "unknown"}@${[...new Set(gallery.map(hostOf))].join("+")}`
-          );
+          fallback.push({
+            code: "sendMediaGroup",
+            host: [...new Set(gallery.map(hostOf))].join("+"),
+            detail: album.description ?? "unknown",
+          });
           console.error(
             `telegram sendMediaGroup failed for ${story.id}: ${album.description}; falling back to one photo`
           );
@@ -1174,16 +1214,17 @@ function telegramChannel(options: {
           if (sent) return sent;
         }
 
-        fallback.push(
-          gallery.length > 0 ? "photo:none_sent" : "photo:no_usable_image"
-        );
+        fallback.push({
+          code:
+            gallery.length > 0 ? "photo:none_sent" : "photo:no_usable_image",
+        });
         const preview = storyTextLinkPreview(story);
         if (preview.is_disabled) {
-          fallback.push(
-            story.url
+          fallback.push({
+            code: story.url
               ? "preview:unusable_publisher_url"
-              : "preview:no_publisher_url"
-          );
+              : "preview:no_publisher_url",
+          });
         }
         const msg = await callTelegram("story", token, "sendMessage", {
           chat_id: chatId,

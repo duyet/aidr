@@ -43,6 +43,7 @@ import {
   DIGEST_STORIES,
   digestCardUrl,
   digestDayUrl,
+  fallbackReasonText,
   fitHighlightDigest,
   resolveStoryMedia,
   storyTextLinkPreview,
@@ -434,7 +435,9 @@ function storyMedia(story: StoryPayload): {
   media: PostMedia;
   form: PostItem["form"];
 } {
-  const { gallery, dropped } = resolveStoryMedia(story);
+  const resolved = resolveStoryMedia(story);
+  const { gallery } = resolved;
+  const dropped = resolved.dropped.map(fallbackReasonText);
   if (gallery.length > 0) {
     return {
       media: { kind: "gallery", urls: gallery, dropped },
