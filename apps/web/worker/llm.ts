@@ -900,7 +900,7 @@ function runStreaks(runId: string): Map<string, number> {
   return streaks;
 }
 
-function isTrippedForRun(task: LlmTask, model: string): boolean {
+export function isTrippedForRun(task: LlmTask, model: string): boolean {
   const runId = currentLlmCallRunId();
   if (!runId) return false;
   return (
@@ -909,7 +909,7 @@ function isTrippedForRun(task: LlmTask, model: string): boolean {
   );
 }
 
-function recordRunOutcome(
+export function recordRunOutcome(
   task: LlmTask,
   model: string,
   timedOut: boolean

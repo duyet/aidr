@@ -1,5 +1,10 @@
 import { IMPORTANCE_RUBRIC } from "./importance-rubric.js";
-import { logLlmCall, newLlmCallId } from "./llm.js";
+import {
+  isTrippedForRun,
+  logLlmCall,
+  newLlmCallId,
+  recordRunOutcome,
+} from "./llm.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
@@ -173,6 +178,7 @@ export async function callSystemOne(
 ): Promise<SystemOneResult | null> {
   if (!isSystemOneConfigured(env)) return null;
   if (!questions || Object.keys(questions).length === 0) return null;
+  if (isTrippedForRun(task, model)) return null;
   const baseUrl = env.ANYROUTER_BASE_URL || "https://anyrouter.dev/api/v1";
   const attemptStartedAt = Date.now();
   const callId = newLlmCallId();
@@ -226,6 +232,7 @@ export async function callSystemOne(
     // slow Jev/decision call is logged as a generic provider error.
     const name = error instanceof Error ? error.name : "";
     if (name === "TimeoutError" || name === "AbortError") {
+      recordRunOutcome(task, model, true);
       console.error(`jev systemone request timed out after ${timeoutMs}ms`);
       return fail(`jev systemone request timed out after ${timeoutMs}ms`);
     }
@@ -234,6 +241,7 @@ export async function callSystemOne(
     console.error("jev systemone request failed:", message);
     return fail(`jev systemone request failed: ${message}`);
   }
+  recordRunOutcome(task, model, false);
   // Clone before reading so the original body stays readable if the same
   // Response object is observed again (chat fallback after this hop).
   let bodyRes: Response;

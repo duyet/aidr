@@ -5,8 +5,11 @@ import {
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
+  RUN_TIMEOUT_BREAKER_THRESHOLD,
   redactLlmCallEntry,
+  resetUnavailableModels,
   setLlmCallLogger,
+  withLlmCallContext,
 } from "../llm.js";
 import {
   callSystemOne,
@@ -443,6 +446,84 @@ describe("callSystemOne observability", () => {
       "anyrouter request timed out"
     );
     setLlmCallLogger(null);
+  });
+
+  describe("per-run timeout breaker", () => {
+    const q = { q: { type: "noul" as const, instructions: "x" } };
+    const hung = () =>
+      vi.fn(async () => {
+        throw new DOMException("The operation was aborted.", "TimeoutError");
+      });
+    const okBody = () =>
+      Response.json({
+        model: "jev-1.13.0",
+        answers: { q: { type: "noul", noul: 0.5 } },
+        usage: { input_tokens: 1, output_tokens: 0, cost: 0 },
+      });
+
+    beforeEach(() => resetUnavailableModels());
+
+    it("stops calling Jev for the run after N consecutive timeouts", async () => {
+      const fetchMock = hung();
+      vi.stubGlobal("fetch", fetchMock);
+      await withLlmCallContext("run-b7", async () => {
+        for (let i = 0; i < RUN_TIMEOUT_BREAKER_THRESHOLD + 3; i++)
+          expect(await callSystemOne(envWith(), "s", q, "score")).toBeNull();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(RUN_TIMEOUT_BREAKER_THRESHOLD);
+    });
+
+    it("keeps calling Jev when a success breaks the streak", async () => {
+      let n = 0;
+      const fetchMock = vi.fn(async () => {
+        n++;
+        if (n === RUN_TIMEOUT_BREAKER_THRESHOLD) return okBody();
+        throw new DOMException("aborted", "TimeoutError");
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      await withLlmCallContext("run-b7-reset", async () => {
+        for (let i = 0; i < RUN_TIMEOUT_BREAKER_THRESHOLD + 2; i++)
+          await callSystemOne(envWith(), "s", q, "score");
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(
+        RUN_TIMEOUT_BREAKER_THRESHOLD + 2
+      );
+    });
+
+    it("does not trip on non-timeout failures", async () => {
+      const fetchMock = vi.fn(async () => new Response("x", { status: 500 }));
+      vi.stubGlobal("fetch", fetchMock);
+      await withLlmCallContext("run-b7-500", async () => {
+        for (let i = 0; i < RUN_TIMEOUT_BREAKER_THRESHOLD + 2; i++)
+          await callSystemOne(envWith(), "s", q, "score");
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(
+        RUN_TIMEOUT_BREAKER_THRESHOLD + 2
+      );
+    });
+
+    it("never trips outside a run", async () => {
+      const fetchMock = hung();
+      vi.stubGlobal("fetch", fetchMock);
+      for (let i = 0; i < RUN_TIMEOUT_BREAKER_THRESHOLD + 2; i++)
+        await callSystemOne(envWith(), "s", q, "score");
+      expect(fetchMock).toHaveBeenCalledTimes(
+        RUN_TIMEOUT_BREAKER_THRESHOLD + 2
+      );
+    });
+
+    it("keeps the review task separate from score", async () => {
+      const fetchMock = hung();
+      vi.stubGlobal("fetch", fetchMock);
+      await withLlmCallContext("run-b7-task", async () => {
+        for (let i = 0; i < RUN_TIMEOUT_BREAKER_THRESHOLD; i++)
+          await callSystemOne(envWith(), "s", q, "score");
+        await callSystemOne(envWith(), "s", q, "review");
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(
+        RUN_TIMEOUT_BREAKER_THRESHOLD + 1
+      );
+    });
   });
 
   it("logs nothing when unconfigured", async () => {
