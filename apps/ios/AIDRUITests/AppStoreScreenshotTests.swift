@@ -91,6 +91,7 @@ final class AppStoreScreenshotTests: XCTestCase {
       "-AIDR_FIXTURE", "appstore",
       "-aidr.ui.prefs", prefs,
       "-aidr.ui.shareReset", "YES",
+      "-aidr.read.reset", "YES",
       // The app opens on Feed; shot 01 and the stories start on Today.
       "-aidr.ui.tab", "today",
     ]

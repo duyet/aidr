@@ -35,7 +35,11 @@ struct StoryRow: View {
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
   private var showsThumb: Bool { thumbURL != nil }
 
+  private var marks: ReadingMarks { ReadingMarks.shared }
+
   var body: some View {
+    let liked = marks.isLiked(story.id)
+    let read = marks.isRead(story.id)
     Group {
       if let opener {
         Button {
@@ -52,10 +56,25 @@ struct StoryRow: View {
       }
     }
     .buttonStyle(PressableRowStyle())
+    // A story already read sits back a little; Today never hides it.
+    .opacity(read ? 0.6 : 1)
     .scrollFade()
+    .contextMenu {
+      Button {
+        marks.toggleLike(story.id)
+      } label: {
+        Label(likeAction(liked), systemImage: liked ? "heart.slash" : "heart")
+      }
+    }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
+    .accessibilityValue(Text(read ? (lang == .vi ? "Đã đọc" : "Read") : ""))
+    .accessibilityAction(named: Text(likeAction(liked))) { marks.toggleLike(story.id) }
     .accessibilityIdentifier(identifier)
+  }
+
+  private func likeAction(_ liked: Bool) -> String {
+    liked ? (lang == .vi ? "Bỏ thích" : "Unlike") : (lang == .vi ? "Thích" : "Like")
   }
 
   private var label: some View {
@@ -155,6 +174,12 @@ struct StoryRow: View {
         .lineLimit(1)
       if trending { TrendingBadge(lang: lang) }
       if let mark { RankMarkText(mark: mark, lang: lang) }
+      if marks.isLiked(story.id) {
+        Image(systemName: "heart.fill")
+          .font(.system(size: 10, weight: .semibold))
+          .foregroundStyle(StoryLikeButton.red)
+          .accessibilityLabel(lang == .vi ? "Đã thích" : "Liked")
+      }
     }
   }
 

@@ -15,7 +15,7 @@ enum Driver {
   /// instead, which is the one that lets the test change and save them.
   static func app(offline: Bool = false, uiPrefs: String? = nil, tab: String? = "today") -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.read.reset", "YES"]
     if let tab { app.launchArguments += ["-aidr.ui.tab", tab] }
     if let uiPrefs {
       app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES"]
