@@ -42,6 +42,7 @@ struct StoryActions: View {
           .accessibilityIdentifier("story-copied")
       }
       Spacer(minLength: 0)
+      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, identifier: "story-like")
       if sourceCount > 0 { sourcesButton }
       shareButton
       moreMenu

@@ -20,6 +20,8 @@ struct BriefPager: View {
   let offline: Bool
   let updatedAt: Date?
   let readDays: BriefReadDays
+  /// Stories of each day already read, hidden or not, by edition date.
+  let readCounts: [String: Int]
   let onFinished: () -> Void
   /// The reader settled on a page of this day.
   let onArrive: (String) -> Void
@@ -34,8 +36,8 @@ struct BriefPager: View {
 
   init(
     flow: BriefFlow, lang: Lang, learned: [String], offline: Bool, updatedAt: Date?,
-    readDays: BriefReadDays, onFinished: @escaping () -> Void, onArrive: @escaping (String) -> Void,
-    onRetry: @escaping () -> Void
+    readDays: BriefReadDays, readCounts: [String: Int], onFinished: @escaping () -> Void,
+    onArrive: @escaping (String) -> Void, onRetry: @escaping () -> Void
   ) {
     self.flow = flow
     self.lang = lang
@@ -43,6 +45,7 @@ struct BriefPager: View {
     self.offline = offline
     self.updatedAt = updatedAt
     self.readDays = readDays
+    self.readCounts = readCounts
     self.onFinished = onFinished
     self.onArrive = onArrive
     self.onRetry = onRetry
@@ -105,7 +108,20 @@ struct BriefPager: View {
       if let date = flow.date(of: id) { onArrive(date) }
       prefetchImages(after: id)
     }
-    .onChange(of: list.map(\.id)) { old, new in followNewDay(old: old, new: new) }
+    .onChange(of: list.map(\.id)) { old, new in
+      keepPlace(old: old, new: new)
+      followNewDay(old: old, new: new)
+    }
+    // A story page the reader stays on for 2 seconds counts as read. It
+    // stays in view until the Feed is left and opened again.
+    .task(id: settled) {
+      guard let id = settled, case .story(let story)? = pages.first(where: { $0.id == id }),
+        let itemId = story.row.itemId
+      else { return }
+      try? await Task.sleep(for: .seconds(2))
+      guard !Task.isCancelled, settled == id, scenePhase == .active else { return }
+      ReadingMarks.shared.markRead(itemId)
+    }
     .preferredColorScheme(onArtwork ? .dark : nil)
     .onChange(of: onArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
     .onDisappear {
@@ -125,6 +141,17 @@ struct BriefPager: View {
     guard pages.contains(where: { $0.id == id }) else { return }
     withAnimation(reduceMotion ? nil : .smooth) { page = id }
     if reduceMotion { settle() }
+  }
+
+  /// The page on screen left the list (it was read, or the switch hid it):
+  /// go on to the page that followed it, at once.
+  private func keepPlace(old: [String], new: [String]) {
+    guard let current = page, !new.contains(current), let index = old.firstIndex(of: current) else { return }
+    let next = old[(index + 1)...].first(where: { new.contains($0) }) ?? new.last
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction) { page = next }
+    settle()
   }
 
   /// A day that finished loading while the reader waited on the closing page
@@ -159,7 +186,8 @@ struct BriefPager: View {
     switch item {
     case .cover(let cover):
       BriefCoverPage(
-        cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, insets: insets, onOpen: open)
+        cover: cover, lang: lang, offline: offline, updatedAt: updatedAt, readCount: readCounts[cover.date] ?? 0,
+        insets: insets, onOpen: open)
     case .video(let video):
       BriefVideoPage(
         video: video, lang: lang, insets: insets,
@@ -170,12 +198,14 @@ struct BriefPager: View {
     case .end:
       BriefEndPage(
         date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,
-        updatedAt: updatedAt, hasEarlier: flow.segments.count > 1 || flow.tail != nil, insets: insets,
+        updatedAt: updatedAt, hasEarlier: flow.segments.count > 1 || flow.tail != nil,
+        readCount: flow.segments.first.flatMap { readCounts[$0.date] } ?? 0, insets: insets,
         onRestart: {
           withAnimation(reduceMotion ? nil : .smooth) { page = pages.first?.id }
         })
     case .day(let header):
-      BriefDayPage(header: header, lang: lang, insets: insets, onOpen: open)
+      BriefDayPage(
+        header: header, lang: lang, readCount: readCounts[header.date] ?? 0, insets: insets, onOpen: open)
     case .tail(let state):
       BriefTailPage(state: state, lang: lang, insets: insets, onRetry: onRetry)
     }

@@ -20,6 +20,10 @@ private struct BriefTabContent: View {
   @State private var store: BriefStore
   @State private var timeline: BriefTimeline
   @State private var path = NavigationPath()
+  /// The read stories the Feed hides. Taken when the Feed comes into view and
+  /// when the switch changes, never live: a page read while on screen stays
+  /// until the reader leaves the Feed and comes back.
+  @State private var hiddenIds: Set<String>
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -30,6 +34,7 @@ private struct BriefTabContent: View {
         lang: lang,
         source: ArchiveBriefSource(client: .live(), lang: lang),
         withImages: BriefStore.imagesEnabled()))
+    _hiddenIds = State(initialValue: ReadingMarks.shared.read.ids)
   }
 
   var body: some View {
@@ -46,6 +51,16 @@ private struct BriefTabContent: View {
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refresh() } }
     }
+    // Back from a story: the story just read leaves the Feed.
+    .onChange(of: path.isEmpty) { _, empty in
+      if empty { takeHidden() }
+    }
+    .onChange(of: ReadingMarks.shared.showRead) { _, _ in takeHidden() }
+  }
+
+  private func takeHidden() {
+    let ids = ReadingMarks.shared.read.ids
+    if ids != hiddenIds { hiddenIds = ids }
   }
 
   /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
@@ -62,12 +77,16 @@ private struct BriefTabContent: View {
   @ViewBuilder private var content: some View {
     let deck = store.deck
     if !deck.isEmpty {
+      let shown = BriefReadFilter.apply(
+        deck: deck, past: timeline.sections, read: hiddenIds, showRead: ReadingMarks.shared.showRead)
       BriefPager(
-        flow: BriefFlow(deck: deck, past: timeline.sections, tail: timeline.tail), lang: lang,
+        flow: BriefFlow(deck: shown.deck, past: shown.past, tail: timeline.tail), lang: lang,
         learned: deck.learned, offline: store.refreshFailed, updatedAt: store.feed?.updatedDate,
-        readDays: store.readDays, onFinished: { store.finish() },
+        readDays: store.readDays, readCounts: shown.read, onFinished: { store.finish() },
         onArrive: { timeline.arrived(on: $0) }, onRetry: { timeline.retry() }
       )
+      // Back from another tab: stories read there leave the Feed too.
+      .onAppear { takeHidden() }
       .task(id: deck.date) {
         if let date = deck.date { timeline.start(after: date) }
       }

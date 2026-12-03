@@ -7,6 +7,8 @@ import SwiftUI
 struct BriefDayPage: View {
   let header: BriefDayHeader
   let lang: Lang
+  /// The day's stories already read, hidden or not.
+  var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,9 +44,15 @@ struct BriefDayPage: View {
           .foregroundStyle(Palette.accent)
       }
       .padding(.top, Spacing.md)
-      BriefTopStories(stories: header.top, lang: lang, idPrefix: "brief-day-thumb", onOpen: onOpen)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, Spacing.xl)
+      if header.shown == 0 {
+        BriefCaughtUp(lang: lang, readCount: readCount, idPrefix: "brief-day")
+          .frame(maxHeight: .infinity, alignment: .top)
+          .padding(.top, Spacing.xl)
+      } else {
+        BriefTopStories(stories: header.top, lang: lang, idPrefix: "brief-day-thumb", onOpen: onOpen)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .padding(.top, Spacing.xl)
+      }
       NavigationLink(value: Route.day(date: header.date)) {
         Label(allStories, systemImage: "list.bullet")
           .font(.inter(16, .medium, relativeTo: .body))
@@ -54,15 +62,17 @@ struct BriefDayPage: View {
       .controlSize(.large)
       .frame(maxWidth: .infinity)
       .accessibilityIdentifier("brief-day-open")
-      HStack(spacing: Spacing.sm) {
-        Image(systemName: "chevron.up")
-          .symbolEffect(.pulse, isActive: !reduceMotion)
-        Text(lang == .vi ? "Vuốt lên để đọc \(header.shown) tin chính" : "Swipe up for the top \(header.shown)")
+      if header.shown > 0 {
+        HStack(spacing: Spacing.sm) {
+          Image(systemName: "chevron.up")
+            .symbolEffect(.pulse, isActive: !reduceMotion)
+          Text(lang == .vi ? "Vuốt lên để đọc \(header.shown) tin chính" : "Swipe up for the top \(header.shown)")
+        }
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .foregroundStyle(Palette.mutedForeground)
+        .padding(.top, Spacing.md)
+        .frame(maxWidth: .infinity)
       }
-      .font(.inter(14, .medium, relativeTo: .subheadline))
-      .foregroundStyle(Palette.mutedForeground)
-      .padding(.top, Spacing.md)
-      .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
