@@ -325,9 +325,6 @@ struct CustomizeSections: View {
         .accessibilityIdentifier("settings-digest-count")
       }
 
-      Toggle(t("Ảnh thu nhỏ", "Thumbnails"), isOn: $store.prefs.thumbnails)
-        .tint(Palette.accent)
-        .accessibilityIdentifier("settings-thumbnails")
       Toggle(t("Tóm tắt", "Summaries"), isOn: $store.prefs.summaries)
         .tint(Palette.accent)
         .accessibilityIdentifier("settings-summaries")

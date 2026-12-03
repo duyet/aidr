@@ -22,20 +22,25 @@ final class StoryStore {
   init(id: String, content: ContentClient = .live) {
     self.id = id
     self.content = content
+    // The first frame has to be the story. Waiting for `.task` is why the next
+    // page was blank for a moment after a swipe.
+    paintFromCache()
+  }
+
+  private func paintFromCache() {
+    if let cached = content.cachedStory(id) {
+      item = cached.value
+      fetchedAt = cached.meta.fetchedAt
+      isComplete = true
+    } else if let partial = content.cachedFeed()?.value.itemsById[id] {
+      item = partial
+    }
   }
 
   /// Paints from the cache at once, then asks for the story unless a copy was
   /// checked in the last ten minutes. The screen is never blanked to reload.
   func load() async {
-    if item == nil {
-      if let cached = content.cachedStory(id) {
-        item = cached.value
-        fetchedAt = cached.meta.fetchedAt
-        isComplete = true
-      } else if let partial = content.cachedFeed()?.value.itemsById[id] {
-        item = partial
-      }
-    }
+    if item == nil { paintFromCache() }
     await update(force: false)
   }
 

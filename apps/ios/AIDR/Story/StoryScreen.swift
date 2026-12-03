@@ -7,14 +7,17 @@ import UIKit
 /// readable measure, a share line, the sources, and tags.
 ///
 /// The pages of the list that opened the story sit side by side in a paging
-/// scroll view, so a sideways swipe drags the next or previous story in with
-/// it, already painted from the disk cache. The page scrolls vertically inside
-/// it and the system keeps each drag on its first axis.
+/// scroll view. The page on each side is built before the finger moves, from
+/// the disk cache, so a swipe does not open onto a blank page. The page
+/// scrolls vertically inside it and the system keeps each drag on its first axis.
 struct StoryScreen: View {
   let id: String
   let lang: Lang
 
   @State private var shownID: String?
+  /// The last page the pager actually settled on. `shownID` can clear for a
+  /// frame while the scroll view retargets; the neighbors stay built around this.
+  @State private var parked: String
   @State private var chrome = StoryChrome()
   @Environment(AppState.self) private var appState
 
@@ -22,6 +25,7 @@ struct StoryScreen: View {
     self.id = id
     self.lang = lang
     _shownID = State(initialValue: id)
+    _parked = State(initialValue: id)
   }
 
   /// The list that opened this story, or the story alone.
@@ -30,12 +34,31 @@ struct StoryScreen: View {
     return list.contains(id) ? list : [id]
   }
 
+  /// The page on screen, and the one on each side.
+  private var focus: String { shownID ?? parked }
+
+  private var nearIDs: Set<String> {
+    guard let index = ids.firstIndex(of: focus) else { return [focus] }
+    let lower = ids.index(index, offsetBy: -1, limitedBy: ids.startIndex) ?? ids.startIndex
+    let upper = ids.index(index, offsetBy: 1, limitedBy: ids.index(before: ids.endIndex)) ?? index
+    return Set(ids[lower...upper])
+  }
+
   var body: some View {
     ScrollView(.horizontal) {
-      LazyHStack(spacing: 0) {
+      // Not lazy: the next page has to exist before the swipe, or the first
+      // frames of it are the empty scroll background.
+      HStack(spacing: 0) {
         ForEach(ids, id: \.self) { storyID in
-          StoryPage(id: storyID, lang: lang, isCurrent: storyID == (shownID ?? id), chrome: chrome)
-            .containerRelativeFrame(.horizontal)
+          Group {
+            if nearIDs.contains(storyID) {
+              StoryPage(id: storyID, lang: lang, isCurrent: storyID == focus, chrome: chrome)
+            } else {
+              Palette.background
+            }
+          }
+          .containerRelativeFrame(.horizontal)
+          .id(storyID)
         }
       }
       .scrollTargetLayout()
@@ -43,6 +66,12 @@ struct StoryScreen: View {
     .scrollTargetBehavior(.paging)
     .scrollPosition(id: $shownID)
     .scrollIndicators(.hidden)
+    .onChange(of: shownID) { _, next in
+      if let next { parked = next }
+    }
+    // A right swipe turns the page. iOS 26 also treats a drag anywhere on the
+    // page as back, which was sending a pull and a previous-story swipe home.
+    .background(StoryPopGate(allowsEdgePop: ids.first == focus))
     // The pages decide for themselves: one with a picture runs it up under the bars.
     .ignoresSafeArea(.container, edges: .top)
     .background(Palette.background)
@@ -55,7 +84,7 @@ struct StoryScreen: View {
   }
 
   private func turn(_ step: Int) {
-    guard let next = StoryNeighbors.adjacent(shownID ?? id, in: ids, step: step) else { return }
+    guard let next = StoryNeighbors.adjacent(focus, in: ids, step: step) else { return }
     if Motion.enabled {
       withAnimation(.snappy) { shownID = next }
     } else {
@@ -158,7 +187,7 @@ private struct StoryContent: View {
     // Paint the first frame from whatever size the rows already decoded, so the zoom lands on a picture.
     if let url = StoryDetail.safeURL(item.imageUrl) {
       let pipeline = ImagePipeline.shared
-      let known = [Self.heroPixels, 900, 420].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
+      let known = [Self.heroPixels, 900, 420, 288].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
       _hero = State(initialValue: known.map { $0.isBlank ? HeroState.absent : HeroState.ready($0) } ?? HeroState.loading)
     } else {
       _hero = State(initialValue: .absent)
@@ -193,6 +222,8 @@ private struct StoryContent: View {
     // The picture runs up under the status bar and the navigation bar, so a
     // story opens full bleed. With no picture the headline stays below them.
     .ignoresSafeArea(.container, edges: hasHero ? Edge.Set.top : [])
+    // A pull past the top has to move, or the hero cannot grow.
+    .scrollBounceBehavior(.always, axes: .vertical)
     .aidrHeroUnderBar(hasHero)
     .onChange(of: isCurrent && hasHero, initial: true) { _, under in
       if isCurrent { chrome.heroUnderBar = under }
@@ -367,5 +398,56 @@ private struct StoryReadNext: View {
     }
     stories = picked
     learned = feed.learnedKeywords
+  }
+}
+
+/// The pager owns sideways drags. iOS 26 pops when a drag starts anywhere on
+/// the page (`interactiveContentPopGestureRecognizer`); that was taking the
+/// previous-story swipe and a pull at the top. The edge swipe still goes back,
+/// and only from the first story, where there is no previous page.
+private struct StoryPopGate: UIViewControllerRepresentable {
+  var allowsEdgePop: Bool
+
+  func makeUIViewController(context: Context) -> Gate {
+    let gate = Gate()
+    gate.view.isUserInteractionEnabled = false
+    gate.view.backgroundColor = .clear
+    return gate
+  }
+
+  func updateUIViewController(_ gate: Gate, context: Context) {
+    gate.allowsEdgePop = allowsEdgePop
+    gate.apply()
+  }
+
+  final class Gate: UIViewController {
+    var allowsEdgePop = true
+
+    override func didMove(toParent parent: UIViewController?) {
+      super.didMove(toParent: parent)
+      if parent != nil { apply() }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+      super.viewDidAppear(animated)
+      apply()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+      super.viewDidDisappear(animated)
+      setPop(edge: true, content: true)
+    }
+
+    func apply() {
+      setPop(edge: allowsEdgePop, content: false)
+    }
+
+    private func setPop(edge: Bool, content: Bool) {
+      guard let nav = navigationController else { return }
+      nav.interactivePopGestureRecognizer?.isEnabled = edge
+      if #available(iOS 26, *) {
+        nav.interactiveContentPopGestureRecognizer?.isEnabled = content
+      }
+    }
   }
 }

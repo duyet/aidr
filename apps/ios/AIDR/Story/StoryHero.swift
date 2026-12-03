@@ -21,9 +21,9 @@ final class StoryScroll {
 
 /// The picture at its own shape over a heavily blurred, darkened copy of
 /// itself, so a link card keeps its text. A soft scrim carries it into the
-/// page and holds the caption. Pulling down grows it upward, so a cropped
-/// picture opens out to its whole shape instead of the page leaving. A tap
-/// opens the pictures full screen.
+/// page and holds the caption. The frame follows the picture down to a tall
+/// phone shape, so a short scroll shows the rest of it. Pulling past the top
+/// opens whatever is still cropped. A tap opens the pictures full screen.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
@@ -38,8 +38,10 @@ struct StoryHero: View {
   }
 
   var body: some View {
-    // The box follows the picture's own shape, kept between square and 2:1.
-    let aspect = min(max(picture?.aspect ?? 1.6, 1.0), 2.0)
+    // The box follows the picture, from a tall 9:16 up to a wide 2:1. A square
+    // crop was hiding the bottom of post pictures; this lets a short scroll
+    // bring that part on screen.
+    let aspect = min(max(picture?.aspect ?? 1.6, 0.56), 2.0)
     let pull = Motion.enabled ? max(0, -scroll.offset) : 0
     Color.clear
       .aspectRatio(aspect, contentMode: .fit)

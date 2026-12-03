@@ -31,7 +31,7 @@ struct StoryRow: View {
   private var thumbURL: URL? { ThumbURL.url(base: ThumbSource.base, itemId: story.id, image: story.item.imageUrl) }
   private var topic: TopicColor { Topic.color(forCategory: story.item.category) }
   private var glyph: String { TopicGlyph.symbol(forCategory: story.item.category) }
-  private var showsThumb: Bool { prefs.thumbnails && thumbURL != nil }
+  private var showsThumb: Bool { thumbURL != nil }
 
   var body: some View {
     Group {
@@ -83,7 +83,7 @@ struct StoryRow: View {
 
   private var lead: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      if prefs.thumbnails, imageURL != nil {
+      if imageURL != nil {
         StoryPicture(
           url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: 12
         )

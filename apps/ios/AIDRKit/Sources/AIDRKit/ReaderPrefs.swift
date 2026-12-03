@@ -69,7 +69,8 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var layout: ReaderLayout = .compact
   public var digestView: ReaderDigestView = .rows2
   public var digestCount: Int = 8
-  /// Thumbnails in the ranked list.
+  /// Kept so a saved value still decodes. Rows ignore it: a story with a
+  /// picture always shows the thumbnail.
   public var thumbnails: Bool = true
   /// Summary lines under ranked-list titles.
   public var summaries: Bool = false

@@ -160,7 +160,7 @@ private struct DayRanked: View {
           ForEach(day.stories) { story in
             RankedRow(
               story: story, item: stories.item(story.storyId), lang: lang,
-              thumbs: prefsStore.prefs.thumbnails, summaries: prefsStore.prefs.summaries, stories: stories)
+              thumbs: true, summaries: prefsStore.prefs.summaries, stories: stories)
           }
         }
         if day.moreCount > 0, let url = URL(string: "https://aidr.today/date/\(day.date)?lang=\(lang.rawValue)") {
