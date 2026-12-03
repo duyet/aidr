@@ -55,8 +55,8 @@ The first one to three show in search results, so the native work comes first. F
 
 | # | Slug | Screen and steps | Caption EN | Caption VI | Test status |
 |---|---|---|---|---|---|
-| 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | Exists as `02-brief`; rename the slug and tab label (F4) |
-| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | Exists as `01-today`; launch with `-aidr.ui.tab today` after the Feed rename |
+| 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | Exists as `02-brief` (opens the "Feed" tab since the Feed lane); rename the slug (F4) |
+| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | Exists as `01-today` (launches with `-aidr.ui.tab today`); renumber (F4) |
 | 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Exists |
 | 04 | `share` | Story > Share > Share as image, gradient background, card preview | Turn a story into an image | Biến tin thành ảnh để chia sẻ | Exists |
 | 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | **New** (integrator, F4) |
@@ -74,4 +74,4 @@ Not shown on purpose: Contribute (website account, see review-2026-12.md F1); an
 - No other platform's name or imagery (2.3.10). No device frames with Apple logos.
 - Captions match what the app does (2.3.1). Notifications are local and depend on refreshes; the caption makes no "instant" or "breaking" promise.
 - Icon and screenshots fit a 4+ audience even though the rating is 13+ (2.3.8). Fixture headlines carry no violence or abuse wording.
-- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Tuần / Weeks, Lịch / Calendar, Chia sẻ ảnh / Share as image). Check the Vietnamese Feed label once the Feed lane lands.
+- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Tuần / Weeks, Lịch / Calendar, Chia sẻ ảnh / Share as image). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.
