@@ -14,17 +14,25 @@ struct RootView: View {
   let app: AppState
   @State private var today = TodayStore()
   @State private var prefsStore = ReaderPrefsStore.shared
-  @State private var selection = AppTab.today
+  @State private var selection = AppTab.atLaunch
   /// The system Dynamic Type setting. Font sizes are computed when a view
   /// is built and UIFontMetrics is not observable, so a change of the system
   /// setting rebuilds the tree.
   @Environment(\.dynamicTypeSize) private var systemTypeSize
 
-  private enum AppTab: Hashable { case today, brief, weeks, calendar }
+  private enum AppTab: String, Hashable {
+    case today, feed, weeks, calendar
+
+    /// A reader starts on Feed. `-aidr.ui.tab today|feed|weeks|calendar`
+    /// (UI tests) picks another tab at launch.
+    static var atLaunch: AppTab {
+      UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) ?? .feed
+    }
+  }
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var lang: Lang { prefs.language.resolve() }
-  private var onArtwork: Bool { app.onDarkArtwork && selection == .brief }
+  private var onArtwork: Bool { app.onDarkArtwork && selection == .feed }
 
   var body: some View {
     @Bindable var app = app
@@ -32,7 +40,8 @@ struct RootView: View {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
       }
-      Tab("AI;DR", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.brief) {
+      // "Feed" in both languages: it is the word Vietnamese apps use too.
+      Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang)
       }
       Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
@@ -42,10 +51,10 @@ struct RootView: View {
         CalendarTab(lang: lang)
       }
     }
-    // The list tabs tuck the bar away while they scroll. The AI;DR tab pages
+    // The list tabs tuck the bar away while they scroll. The Feed tab pages
     // vertically, and a bar that shrinks at every swipe is in the way there.
-    .aidrTabBarMinimize(pinned: selection == .brief)
-    .toolbar(app.briefChromeHidden && selection == .brief ? .hidden : .automatic, for: .tabBar)
+    .aidrTabBarMinimize(pinned: selection == .feed)
+    .toolbar(app.briefChromeHidden && selection == .feed ? .hidden : .automatic, for: .tabBar)
     // On artwork the bar is forced dark and the selected item white. Left to
     // itself the glass bar picks light or dark from the picture under it,
     // and a tint resolved from the reader's palette can then match the bar.

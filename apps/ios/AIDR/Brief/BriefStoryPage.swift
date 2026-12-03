@@ -17,6 +17,7 @@ struct BriefStoryPage: View {
   var neighbors: [String] = []
 
   @Environment(AppState.self) private var appState
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -42,7 +43,7 @@ struct BriefStoryPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
       if let id = story.row.itemId {
-        NavigationLink(value: Route.story(id: id)) {
+        Button { open(id) } label: {
           Label(lang == .vi ? "Đọc tiếp" : "Read more", systemImage: "arrow.right")
             .labelStyle(BriefTrailingIconLabelStyle())
             .font(.inter(16, .semibold, relativeTo: .body))
@@ -54,9 +55,6 @@ struct BriefStoryPage: View {
         .controlSize(.large)
         .padding(.top, Spacing.xl)
         .accessibilityIdentifier("brief-read-more")
-        .simultaneousGesture(TapGesture().onEnded {
-          if !neighbors.isEmpty { appState.storyIDs = neighbors }
-        })
       }
     }
     .padding(.horizontal, Spacing.xl)
@@ -66,6 +64,16 @@ struct BriefStoryPage: View {
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
+  }
+
+  /// The list goes in before the push: the story screen reads it once, when it opens.
+  private func open(_ id: String) {
+    guard let opener else {
+      assertionFailure("BriefStoryPage needs a StoryOpener from BriefTab")
+      return
+    }
+    appState.storyIDs = neighbors.contains(id) ? neighbors : [id]
+    opener.open(.story(id: id))
   }
 
   @ViewBuilder private var topicChip: some View {

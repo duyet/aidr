@@ -73,23 +73,18 @@ final class InteractionTests: XCTestCase {
     let app = launchToday()
     Driver.row(app, 1).tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
-    // The share control is a Menu on the line above the sources; its first item is the system share sheet.
-    let menu = app.buttons.matching(identifier: "story-share-menu").firstMatch
-    guard menu.waitForExistence(timeout: 15) else {
-      return failWithScreen(app, "interaction-share-menu", "Share menu button missing from the story page")
-    }
-    for _ in 0..<6 where !menu.isHittable { app.swipeUp() }
-    menu.tap()
+    // Share sits on the line above the sources: one tap opens the system share sheet.
     let share = app.buttons.matching(identifier: "story-share").firstMatch
-    guard share.waitForExistence(timeout: 10) else {
-      return failWithScreen(app, "interaction-share-item", "Share link item missing from the menu")
+    guard share.waitForExistence(timeout: 15) else {
+      return failWithScreen(app, "interaction-share", "Share button missing from the story page")
     }
+    for _ in 0..<6 where !share.isHittable { app.swipeUp() }
     share.tap()
     let sheet = Driver.poll(timeout: 15) {
       app.otherElements["ActivityListView"].exists
         || app.navigationBars["UIActivityContentView"].exists
         || app.buttons["Copy"].exists
-        || !menu.isHittable
+        || !share.isHittable
     }
     Thread.sleep(forTimeInterval: 1)
     attachShot(app, "interaction-share-sheet")
@@ -165,8 +160,8 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 10) { Driver.element(app, "calendar-month").label != thisMonth }, "month changed")
     let lastMonth = Driver.element(app, "calendar-month").label
 
-    // A visit to the AI;DR tab, then back to Calendar and Today.
-    Driver.openTab(app, "AI;DR")
+    // A visit to the Feed tab, then back to Calendar and Today.
+    Driver.openTab(app, "Feed")
     Thread.sleep(forTimeInterval: 2)
     Driver.openTab(app, "Calendar")
     XCTAssertTrue(Driver.element(app, "calendar-month").waitForExistence(timeout: 10), "calendar again")

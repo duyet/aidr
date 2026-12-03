@@ -1,6 +1,6 @@
 import XCTest
 
-/// The AI;DR tab: cover, a story page, the end page with the days read, the
+/// The Feed tab: cover, a story page, the end page with the days read, the
 /// day video, and the older days after today, in VI and EN and in dark mode.
 /// Screenshots are kept for the CI artifact. Content is live, so these assert
 /// structure.
@@ -33,7 +33,7 @@ final class BriefJourneyTests: XCTestCase {
   @MainActor
   func testBriefEnglish() {
     let app = launch(language: "en", locale: "en_US")
-    XCTAssertFalse(element(app, "brief-customize").exists, "AI;DR tab has an Aa button")
+    XCTAssertFalse(element(app, "brief-customize").exists, "Feed tab has an Aa button")
     XCTAssertTrue(element(app, "brief-freshness").exists, "freshness line missing")
     awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-en")
@@ -56,6 +56,67 @@ final class BriefJourneyTests: XCTestCase {
     XCTAssertTrue(waitFor(opened), "the thumbnail did not open story 2 of that day")
     Thread.sleep(forTimeInterval: 4)
     capture(app, "brief-day-story-en")
+  }
+
+  /// Read more on a story page past the first opens that story on screen,
+  /// not a blank page: the pager of stories opens on the story's own page,
+  /// and the page before it is the brief's previous story.
+  @MainActor
+  func testReadMoreOpensTheStoryOnScreen() {
+    let app = launch(language: "en", locale: "en_US")
+    var opened = false
+    for position in 3...5 {
+      XCTAssertTrue(swipe(to: "story-\(position)", in: app), "story \(position) missing")
+      Thread.sleep(forTimeInterval: 1)
+      let page = app.descendants(matching: .any).matching(
+        NSPredicate(format: "identifier BEGINSWITH %@", "brief-story-\(position)-")
+      ).firstMatch
+      let more = page.buttons["brief-read-more"]
+      guard more.waitForExistence(timeout: 5), more.isHittable else { continue }
+      capture(app, "brief-read-more-page-en")
+      more.tap()
+      opened = true
+      break
+    }
+    guard opened else { return failWithScreen(app, "brief-read-more", "no story page from 3 to 5 has Read more") }
+    XCTAssertTrue(element(app, "story-screen").waitForExistence(timeout: 15), "Read more did not open a story")
+    var first = ""
+    let shown = Driver.poll(timeout: 15) {
+      first = Driver.onScreen(app, "story-headline")?.label ?? ""
+      return !first.isEmpty
+    }
+    if !shown { return failWithScreen(app, "brief-read-more-blank", "the story opened on a page with no headline on screen") }
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "brief-read-more-story-en")
+    // The story is not alone: a right swipe shows the brief's story before it.
+    app.swipeRight()
+    var previous = ""
+    let paged = Driver.poll(timeout: 10) {
+      previous = Driver.onScreen(app, "story-headline")?.label ?? ""
+      return !previous.isEmpty && previous != first
+    }
+    if !paged { return failWithScreen(app, "brief-read-more-previous", "a right swipe did not show the story before") }
+    capture(app, "brief-read-more-previous-en")
+  }
+
+  /// Contribute on the cover opens the sheet; Send opens the aidr.today
+  /// submit page in Safari with the link.
+  @MainActor
+  func testContributeFromTheCover() {
+    let app = launch(language: "vi", locale: "vi_VN")
+    let button = element(app, "brief-contribute")
+    XCTAssertTrue(button.waitForExistence(timeout: 10), "no Contribute on the cover")
+    button.tap()
+    let field = app.textFields["contribute-url"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5), "the contribute sheet did not open")
+    field.tap()
+    field.typeText("example.com/ai-news?a=1&b=2")
+    Thread.sleep(forTimeInterval: 1)
+    capture(app, "brief-contribute-vi")
+    app.buttons["contribute-send"].tap()
+    XCTAssertTrue(Driver.poll(timeout: 15) { !field.isHittable }, "Send did not open the submit page")
+    Thread.sleep(forTimeInterval: 4)
+    capture(app, "brief-contribute-safari-vi")
   }
 
   /// A tap on a cover thumbnail jumps to that story's page.
@@ -165,8 +226,8 @@ final class BriefJourneyTests: XCTestCase {
 
   // MARK: Helpers
 
-  /// Launches with the two days before today already read, and opens the
-  /// AI;DR tab.
+  /// Launches with the two days before today already read, on the Feed tab
+  /// (the launch tab; tapped too, so the test does not depend on it).
   @MainActor
   private func launch(
     language: String, locale: String, env: [String: String] = [:], dark: Bool = false,
@@ -175,6 +236,7 @@ final class BriefJourneyTests: XCTestCase {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
     args += ["-brief.finishedDays", "(\"\(day(offset: -2))\",\"\(day(offset: -1))\")"]
+    args += ["-aidr.ui.tab", "feed"]
     // Dark mode through the reader prefs (JSON in UserDefaults "aidr.prefs",
     // given as plist data): the simulator's own appearance is shared with
     // the other journeys and did not reach the app.
@@ -183,8 +245,8 @@ final class BriefJourneyTests: XCTestCase {
     app.launchArguments = args
     app.launchEnvironment = env
     app.launch()
-    let tab = app.tabBars.buttons["AI;DR"]
-    XCTAssertTrue(tab.waitForExistence(timeout: 15), "AI;DR tab missing")
+    let tab = app.tabBars.buttons["Feed"]
+    XCTAssertTrue(tab.waitForExistence(timeout: 15), "Feed tab missing")
     tab.tap()
     if !element(app, "brief-cover").waitForExistence(timeout: 45) {
       capture(app, "failure-brief")

@@ -8,13 +8,13 @@ enum Driver {
   /// Reader prefs {} as plist data for the "aidr.prefs" key (all defaults).
   static let defaultPrefs = "<7b7d>"
 
-  /// English, default prefs for this launch only. `offline` points the API at
+  /// English, default prefs for this launch only, opening on Today (the app opens on Feed). `offline` points the API at
   /// a closed port, so the app paints from its disk snapshot and nothing else.
   /// `uiPrefs` (JSON) replaces the prefs through the app's own launch hook
   /// instead, which is the one that lets the test change and save them.
   static func app(offline: Bool = false, uiPrefs: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
     if let uiPrefs {
       app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES"]
     } else {
@@ -34,6 +34,17 @@ enum Driver {
 
   static func waitForDigest(_ app: XCUIApplication, timeout: TimeInterval = 60) -> Bool {
     row(app, 1).waitForExistence(timeout: timeout)
+  }
+
+  /// The element with `id` that lies inside the window and takes a tap, if
+  /// one does. Pages off to the side carry the same identifiers.
+  static func onScreen(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
+    let window = app.windows.firstMatch.frame
+    return app.descendants(matching: .any).matching(identifier: id).allElementsBoundByIndex.first { element in
+      let frame = element.frame
+      return element.exists && element.isHittable && frame.minX >= window.minX - 1 && frame.maxX <= window.maxX + 1
+        && frame.midY > window.minY && frame.midY < window.maxY
+    }
   }
 
   /// Polls `condition` until it holds or `timeout` passes.
