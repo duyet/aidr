@@ -2,7 +2,8 @@ import AIDRKit
 import SwiftUI
 
 /// A row of small copies of the story's pictures under the gallery. The one
-/// on screen is lit and ringed and kept in view; a tap on another goes to it.
+/// on screen is lit and ringed and kept in view; a tap on another goes
+/// straight to it, as Photos does, without sliding past the ones between.
 /// The row sits centered while it fits and scrolls once it does not.
 struct GalleryFilmstrip: View {
   let urls: [URL]
@@ -45,7 +46,10 @@ struct GalleryFilmstrip: View {
   private func thumb(_ page: Int) -> some View {
     Button {
       guard page != index else { return }
-      withAnimation(Motion.quick) { index = page }
+      // An animated page change could stop between two pictures.
+      var jump = Transaction()
+      jump.disablesAnimations = true
+      withTransaction(jump) { index = page }
     } label: {
       GalleryThumb(url: urls[page], placeholder: page == 0 ? first : nil, selected: page == index)
     }

@@ -59,6 +59,7 @@ struct StoryGallery: View {
       chrome
         .opacity(showsChrome ? 1 : 0)
         .allowsHitTesting(showsChrome)
+        .accessibilityHidden(!showsChrome)
         .animation(Motion.quick, value: chromeHidden)
     }
     .presentationBackground(.clear)
