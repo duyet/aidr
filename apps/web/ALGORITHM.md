@@ -548,8 +548,9 @@ click-to-play `youtube-nocookie.com` facade.
 
 The Telegram digest gets a second button, "▶ YouTube"
 (`https://youtu.be/<id>`, the language's 16:9 id, else its Short), when the
-day has a video in that channel's language. The video is usually uploaded
-after the 08:00 digest, so a set (and a post to the language's own channel,
+day has a video in that channel's language. The Worker starts the video run
+right after the 08:00 digest (see "Daily video dispatch"), so the video
+lands after the digest, and a set (and a post to the language's own channel,
 not a `chat_id` override) also edits the sent digest with
 `editMessageReplyMarkup`, using the chat and message id on the digest's
 `notifications` row (`status = 'sent'`). Clearing the video removes the
@@ -874,8 +875,25 @@ ORDER BY week DESC, hits DESC
   subscriber's email, so it uses the same `sendOwnerDm` and never a language
   channel id; with `TELEGRAM_OWNER_CHAT_ID` unset only the
   `OWNER_NOTIFY_EMAIL` email goes out.
+- Daily video dispatch (`worker/daily-reel-dispatch.ts`, same step): from
+  08:00 to 10:00 local (01:00–03:00 UTC), after notify has sent the digest,
+  it starts the day's live `daily-reel.yml` run with `workflow_dispatch`
+  (`ref: master`, `dry_run: "false"`, `date`) using `GITHUB_ALERT_TOKEN`
+  (needs Actions read and write on the repo). It first lists the workflow's
+  dispatched runs and does nothing when one is titled `Daily Reel <date>`
+  (a dry run's title ends in `(dry run)`), since a second run re-voices the
+  cut on a fresh runner. A started or found run records
+  `daily-reel-dispatch:<date>` in `stats.alerts`, which stops the retries;
+  the window stays inside the 12-run history that holds it. No token only
+  logs. A refused token (401, 403, 404, 422) raises
+  `daily-reel-dispatch-failed` with the manual command; any other failure
+  retries on the next run. GitHub fired the workflow's own 02:30 UTC cron 5
+  to 22 hours late from 10-25 to 12-03, once past local midnight, where it
+  rendered the next day before its digest. The cron (03:30 UTC) is now a
+  backstop: its `plan` job skips before 08:00 local and when a dispatched
+  live run of the date exists.
 - Daily video watchdog (`worker/day-video-watchdog.ts`, same step): during
-  20–23h local (13:00–16:00 UTC) it confirms the day's video against each
+  10–14h local (03:00–07:00 UTC) it confirms the day's video against each
   record: `day_videos.youtube_id`, `short_id` and `youtube_id_vi` (the
   Vietnamese page's video, the subtitled or the Vietnamese-voice cut), a
   Page Reel whose caption mentions `aidr.today/date/<date>` (Graph, the
@@ -887,22 +905,23 @@ ORDER BY week DESC, hits DESC
   records the posts already in `STATUS.json` again, so a failed record is
   filled in by the next run), and the Worker's card post
   (`POST /api/admin/day-videos/:date/telegram` without `chat_id`). The
-  20h start is the deadline: the 02:30 UTC cron fired 7 h late on 10-12 and
-  10-13, this repo's 06:17 UTC `live-budget` cron fired up to 9 h late, and
-  the English posts took under 20 minutes, so even a 9 h late run has
-  posted by 13:00 UTC. The
+  10h start is the deadline: the dispatch starts the run from 08:00 and a
+  run takes 45 to 100 minutes (timeout 120), so by 10:00 every target is
+  posted or its run is still going. The window ends at 14h so it stays
+  inside the 12-run health history (about 6 hours) that holds its markers;
+  the cron backstop, which GitHub fires hours late, can land after it. The
   `daily-reel.yml` runs of the date (GitHub API, with `GITHUB_ALERT_TOKEN`
   when set, else without a token from shared Cloudflare IPs) are context
   only: the latest run's link in the alert, and a live run (not titled
   `(dry run)`) still in progress waits. A run's date is the `date` input in
   its `run-name`, else the local day it was created. A failed GitHub lookup
   only loses that context. Once every target is confirmed,
-  `day-video-ok:<date>` in `stats.alerts` skips the rest of the evening's
+  `day-video-ok:<date>` in `stats.alerts` skips the rest of the day's
   checks. A missing target raises `day-video-missing` once a day, with the
   rerun command
   (`gh workflow run daily-reel.yml -R duyet/aidr -f dry_run=false -f date=<date>`).
   A failed lookup, or a run of the date still in progress, waits for the
-  window's last check (the first run whose next ingest starts after 23h);
+  window's last check (the first run whose next ingest starts after 14h);
   if that run never comes, it is not reported. The rerun skips every post
   already made (the cached `STATUS.json`, the day page, the Page's Reels),
   so it fills only the gaps; rerun before local midnight, since a past date
