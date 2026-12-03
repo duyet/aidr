@@ -57,6 +57,7 @@ struct BriefStoryPage: View {
           .accessibilityIdentifier("brief-read-more")
           Spacer(minLength: 0)
           StoryLikeButton(id: id, lang: lang, onArtwork: true, size: 22, identifier: "brief-like")
+            .frame(width: 52, height: 52)
             .aidrGlass(.regularInteractive, in: Circle())
         }
         .padding(.top, Spacing.xl)

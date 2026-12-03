@@ -42,7 +42,7 @@ struct StoryLikeButton: View {
             .foregroundStyle(ink)
         }
       }
-      .frame(minWidth: 44, minHeight: 44)
+      .frame(minWidth: 32, minHeight: 44)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

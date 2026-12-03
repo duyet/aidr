@@ -22,7 +22,9 @@ struct StoryActions: View {
   @State private var contributing = false
 
   var body: some View {
-    HStack(spacing: Spacing.lg) {
+    // Five controls share the line: a tighter gap keeps "aidr.today" and the
+    // sources count on one line each on a 6.3 inch phone.
+    HStack(spacing: Spacing.md) {
       Button(action: readSource) {
         HStack(spacing: 4) {
           Text("aidr.today")
