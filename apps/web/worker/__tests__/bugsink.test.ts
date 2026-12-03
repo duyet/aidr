@@ -51,6 +51,10 @@ describe("reportPipelineException", () => {
     ],
     ["Execution timed out after 240000ms", "step timed out"],
     [
+      "internal error; reference = 3drvsbs8lluvehacolt0j7ij",
+      "platform internal error",
+    ],
+    [
       "Connection closed: this Durable Object instance is no longer active. Reconnect or retry the request.",
       "durable object instance went away",
     ],
@@ -101,6 +105,10 @@ describe("reportPipelineException", () => {
     ["a real app error", new Error("D1_ERROR: no such table: items")],
     ["an aborted provider request", new Error("Provider request timed out")],
     ["a non-error value", { code: "ENOENT" }],
+    [
+      "an app message that mentions an internal error",
+      new Error("translate failed: internal error; reference = abc in reply"),
+    ],
     ["nothing", null],
     ["an empty string", "   "],
   ])("does not mistake %s for an interruption", (_label, error) => {

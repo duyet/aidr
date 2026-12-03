@@ -144,6 +144,13 @@ export async function reportHealthAlert(
  * replays the step, so none of these is an app bug and none belongs in a
  * Bugsink issue.
  *
+ * The runtime's own opaque fault (`internal error; reference = <id>`, the whole
+ * message, no stack) is in the same class even though nothing replays it: the
+ * platform hides the cause behind the reference. On 2026-11-20 02:01Z one
+ * burst gave every step of a run its own reference, 28 Bugsink issues in 4
+ * seconds (#1141), 50 minutes before Cloudflare posted an R2 and Durable
+ * Objects availability incident.
+ *
  * The value is a short reason, not a tag, because `workflow-step.ts` writes it
  * onto the run's step line — that is where the signal has to land once the
  * Bugsink report is gone. */
@@ -161,6 +168,7 @@ const ENGINE_INTERRUPTIONS: ReadonlyArray<readonly [RegExp, string]> = [
     "durable object storage reset",
   ],
   [/internal workflows error/i, "internal workflows error"],
+  [/^internal error; reference = [a-z0-9]+$/i, "platform internal error"],
   [/(?:execution|step) timed out after \d+\s*ms/i, "step timed out"],
 ];
 
