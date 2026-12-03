@@ -1,4 +1,5 @@
 import type { Env } from "../types.js";
+import { fields } from "./input.js";
 
 export interface ClerkPayload {
   sub: string;
@@ -64,20 +65,12 @@ function base64UrlDecodeJson(input: string): Record<string, unknown> | null {
   }
 }
 
-function claim(value: unknown, key: string): unknown {
-  return value !== null && typeof value === "object"
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
 // A set `metadata.role` shadows `publicMetadata.role`, even when it is not
 // "admin". The org role (`o.rol`) is not application admin.
 function claimRole(raw: Record<string, unknown>): string | undefined {
-  const metadataRole = claim(raw.metadata, "role");
+  const metadataRole = fields(raw.metadata).role;
   const role =
-    metadataRole !== undefined
-      ? metadataRole
-      : claim(raw.publicMetadata, "role");
+    metadataRole !== undefined ? metadataRole : fields(raw.publicMetadata).role;
   return typeof role === "string" ? role : undefined;
 }
 

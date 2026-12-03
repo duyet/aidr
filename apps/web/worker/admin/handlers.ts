@@ -118,6 +118,7 @@ import {
   type UndoPlan,
 } from "../unmerge/undo.js";
 import { SELECT_RECENT_WORKFLOW_RUNS_SQL } from "../workflow-run.js";
+import { fields, isRecord } from "./input.js";
 
 export async function writeAudit(
   env: Env,
@@ -334,31 +335,25 @@ export async function listSources(env: Env) {
   return results ?? [];
 }
 
-interface UpsertSourceInput {
-  name: string;
-  type: string;
-  config?: Record<string, unknown>;
-  enabled?: boolean;
-}
-
 /**
  * `type` must be a key in worker/sources/registry.ts's `adapters` export,
  * or 'push' (items arrive via the push API; the fetch step skips it).
  */
 export async function upsertSource(
   env: Env,
-  id: string,
-  input: UpsertSourceInput
-): Promise<{ ok: true; id: string } | HandlerError> {
+  id: unknown,
+  input: unknown
+): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
   }
-  if (!input?.name || !input?.type) {
+  const { name, type, config, enabled } = fields(input);
+  if (!name || !type) {
     return { error: "name and type are required", status: 400 };
   }
-  const validType = input.type === "push" || input.type in adapters;
+  const validType = type === "push" || String(type) in adapters;
   if (!validType) {
-    return { error: `unknown source type "${input.type}"`, status: 400 };
+    return { error: `unknown source type "${type}"`, status: 400 };
   }
 
   await env.DB.prepare(
@@ -372,10 +367,10 @@ export async function upsertSource(
   )
     .bind(
       id,
-      input.name,
-      input.type,
-      JSON.stringify(input.config ?? {}),
-      input.enabled === false ? 0 : 1
+      name,
+      type,
+      JSON.stringify(config ?? {}),
+      enabled === false ? 0 : 1
     )
     .run();
 
@@ -384,8 +379,8 @@ export async function upsertSource(
 
 export async function deleteSource(
   env: Env,
-  id: string
-): Promise<{ ok: true; id: string } | HandlerError> {
+  id: unknown
+): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
   }
@@ -1194,14 +1189,6 @@ export async function listItems(env: Env, limitParam?: string | null) {
   return { items: results ?? [] };
 }
 
-interface UpdateItemInput {
-  id: string;
-  action: "reject" | "restore" | "rate";
-  importance?: number;
-  quality?: number;
-  relevance?: number;
-}
-
 interface ItemRow extends RankSignalRow {
   id: string;
   published_at: number;
@@ -1217,9 +1204,9 @@ function clamp(value: number, min: number, max: number): number {
 
 export async function updateItem(
   env: Env,
-  input: UpdateItemInput
+  input: Record<string, unknown>
 ): Promise<Record<string, unknown> | HandlerError> {
-  if (!input?.id) {
+  if (!input.id) {
     return { error: "id is required", status: 400 };
   }
   const row = await env.DB.prepare(
@@ -1243,15 +1230,15 @@ export async function updateItem(
   } else if (input.action === "rate") {
     const importance =
       input.importance !== undefined
-        ? clamp(input.importance, 0, 10)
+        ? clamp(Number(input.importance), 0, 10)
         : (row.llm_importance ?? 0);
     const quality =
       input.quality !== undefined
-        ? clamp(input.quality, 0, 10)
+        ? clamp(Number(input.quality), 0, 10)
         : (row.llm_quality ?? 0);
     const relevance =
       input.relevance !== undefined
-        ? clamp(input.relevance, 0, 1)
+        ? clamp(Number(input.relevance), 0, 1)
         : row.llm_relevance;
 
     const rank = rankScoreForRow(row, Date.now(), { importance, quality });
@@ -1434,17 +1421,6 @@ export async function decideSubmission(
   return { ok: true };
 }
 
-interface SetDayVideoInput {
-  /** Language of the video: "en" (default) or "vi". Never falls back. */
-  lang?: unknown;
-  /** 16:9 video for desktop: URL or 11-char id; null/"" clears it. */
-  video?: unknown;
-  /** 9:16 Short for mobile: URL or 11-char id; null/"" clears it. */
-  short?: unknown;
-  /** Display title; null/"" clears it. */
-  title?: unknown;
-}
-
 interface DayVideoRecord {
   date: string;
   lang: Lang;
@@ -1528,7 +1504,7 @@ function hasAnyDayVideoId(row: DayVideoRow): boolean {
 export async function setDayVideo(
   env: Env,
   date: unknown,
-  input: SetDayVideoInput,
+  input: unknown,
   actor: string | null
 ): Promise<
   { ok: true; video: DayVideoRecord; digest_button: string } | HandlerError
@@ -1536,7 +1512,7 @@ export async function setDayVideo(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   const langField = dayVideoLang(input.lang);
@@ -1713,11 +1689,6 @@ export async function deleteDayVideo(
   return { ok: true, date, lang: scope, deleted: true };
 }
 
-interface RecordDayVideoPostInput {
-  channel?: unknown;
-  ref?: unknown;
-}
-
 const DAY_VIDEO_POST_REF_MAX = 100;
 
 /**
@@ -1728,7 +1699,7 @@ const DAY_VIDEO_POST_REF_MAX = 100;
 export async function recordDayVideoPost(
   env: Env,
   date: unknown,
-  input: RecordDayVideoPostInput
+  input: unknown
 ): Promise<
   | { ok: true; date: string; channel: DayVideoPostChannel; ref: string }
   | HandlerError
@@ -1736,7 +1707,7 @@ export async function recordDayVideoPost(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   if (!isDayVideoPostChannel(input.channel)) {
@@ -1761,21 +1732,15 @@ export async function recordDayVideoPost(
   return { ok: true, date, channel: input.channel, ref };
 }
 
-interface SendDayVideoTelegramInput {
-  lang?: unknown;
-  /** Override target chat (e.g. the staging channel); default is the
-   *  language's configured channel. */
-  chat_id?: unknown;
-}
-
 /**
  * Post a day's video (the given language's `youtube_id`) to Telegram. 404 when
  * that language has no 16:9 video — the other language's is never used.
+ * `chat_id` overrides the language's configured channel (a staging chat).
  */
 export async function sendDayVideoTelegram(
   env: Env,
   date: unknown,
-  input: SendDayVideoTelegramInput
+  input: unknown
 ): Promise<
   | {
       ok: true;
@@ -1789,7 +1754,7 @@ export async function sendDayVideoTelegram(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   if (input.lang !== "en" && input.lang !== "vi") {
@@ -1814,7 +1779,8 @@ export async function sendDayVideoTelegram(
       status: 404,
     };
   }
-  const chat = (input.chat_id as string | undefined)?.trim();
+  const chat =
+    typeof input.chat_id === "string" ? input.chat_id.trim() : undefined;
   const chatId = chat ?? telegramChatId(env, lang).id;
   if (!chatId) {
     return {

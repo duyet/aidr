@@ -1245,6 +1245,22 @@ describe("updateItem", () => {
     expect(row?.llm_quality).toBe(0);
     expect(row?.rank_score).not.toBe(1);
   });
+
+  it("rate reads numeric strings and null as numbers, as JSON callers send them", async () => {
+    const env = makeEnv();
+    seed(env, "item-4");
+    await updateItem(env, {
+      id: "item-4",
+      action: "rate",
+      importance: "7",
+      quality: null,
+      relevance: "2",
+    });
+    const row = (env.DB as unknown as FakeD1).items.get("item-4");
+    expect(row?.llm_importance).toBe(7);
+    expect(row?.llm_quality).toBe(0);
+    expect(row?.llm_relevance).toBe(1);
+  });
 });
 
 describe("triggerIngest", () => {
