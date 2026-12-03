@@ -23,7 +23,7 @@ final class ArchiveJourneyTests: XCTestCase {
     capture(app, "archive-calendar-dark")
     if waitFor(app, "calendar-highlight-", timeout: 45) {
       app.swipeUp()
-      Thread.sleep(forTimeInterval: 4)
+      Thread.sleep(forTimeInterval: 2)
       capture(app, "archive-calendar-highlights-dark")
       for _ in 0..<4 { app.swipeDown() }
     }
@@ -33,14 +33,14 @@ final class ArchiveJourneyTests: XCTestCase {
     if weekCells.count > 0 {
       Driver.tap(app, weekCells.element(boundBy: 0))
       if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week-dark") }
-      Thread.sleep(forTimeInterval: 5)
+      Thread.sleep(forTimeInterval: 3)
       capture(app, "archive-week-dark")
       app.navigationBars.buttons.firstMatch.tap()
     }
 
     openTab(app, "Tuần")
     if !waitFor(app, "weeks-row-", timeout: 20) { failWithTree(app, "weeks-dark") }
-    Thread.sleep(forTimeInterval: 8)
+    Thread.sleep(forTimeInterval: 4)
     capture(app, "archive-weeks-dark")
   }
 
@@ -105,11 +105,11 @@ final class ArchiveJourneyTests: XCTestCase {
     // The selected day's highlights, then its week's edition, as cards.
     if !waitFor(app, "calendar-highlight-", timeout: 45) { failWithTree(app, "calendar-highlights") }
     Driver.reveal(app, elements(app, prefix: "calendar-highlight-").firstMatch)
-    Thread.sleep(forTimeInterval: 4)
+    Thread.sleep(forTimeInterval: 2)
     capture(app, "archive-calendar-highlights-\(suffix)")
     if !waitFor(app, "calendar-edition-story-", timeout: 45) { failWithTree(app, "calendar-edition") }
     Driver.reveal(app, elements(app, prefix: "calendar-edition-story-").firstMatch)
-    Thread.sleep(forTimeInterval: 4)
+    Thread.sleep(forTimeInterval: 2)
     capture(app, "archive-calendar-edition-\(suffix)")
 
     Driver.tap(app, elements(app, prefix: "calendar-open-day").firstMatch)
@@ -136,7 +136,7 @@ final class ArchiveJourneyTests: XCTestCase {
     capture(app, "archive-week-\(suffix)")
     app.swipeUp()
     app.swipeUp()
-    Thread.sleep(forTimeInterval: 3)
+    Thread.sleep(forTimeInterval: 2)
     capture(app, "archive-week-cards-\(suffix)")
     app.navigationBars.buttons.firstMatch.tap()
 
@@ -147,7 +147,7 @@ final class ArchiveJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 8)
     capture(app, "archive-weeks-\(suffix)")
     app.swipeUp()
-    Thread.sleep(forTimeInterval: 4)
+    Thread.sleep(forTimeInterval: 2)
     capture(app, "archive-weeks-more-\(suffix)")
   }
 
