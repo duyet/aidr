@@ -201,8 +201,12 @@ function PrivacyPage() {
       <PageSection title="iPhone app" id="iphone-app">
         <ul>
           <li>
-            The app has no account and no sign-in. It loads no analytics,
+            Reading needs no account and no sign-in. The app loads no analytics,
             advertising or tracking code, and it does not ask to track you.
+            Contribute opens aidr.today/contribute in an in-app Safari view,
+            where sending a story needs an aidr.today website account. You can
+            delete that account at any time at{" "}
+            <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>.
           </li>
           <li>
             It asks aidr.today for the public edition. Like any server,
@@ -224,13 +228,17 @@ function PrivacyPage() {
             applies.
           </li>
           <li>
-            The daily reminder is a local notification scheduled on your iPhone.
-            It uses no push token and no server. Share as image builds the
-            picture on your iPhone and uploads nothing. Suggest a story opens
-            aidr.today/submit, covered by the website sections above.
+            Notifications (the daily edition, a new edition, trending stories
+            and the weekly edition) are local notifications made on your iPhone
+            after it checks aidr.today. They use no push token and no server.
+            Turn each kind off in the app, or all of them in iOS Settings. The
+            Feed tab can play the day's AI;DR video in YouTube's embedded player
+            (youtube-nocookie.com), which the app loads in a web view. YouTube
+            receives your IP address and applies Google's privacy policy. Share
+            as image builds the picture on your iPhone and uploads nothing.
           </li>
           <li>
-            Your choices: turn the reminder off in the app or in iOS Settings,
+            Your choices: turn notifications off in the app or in iOS Settings,
             and delete the app to remove its data. We keep nothing about you on
             our servers from the app.
           </li>
