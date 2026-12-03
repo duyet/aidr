@@ -100,7 +100,7 @@ final class TodayJourneyTests: XCTestCase {
     online.terminate()
 
     let offline = XCUIApplication()
-    offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
     offline.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9"
     offline.launch()
     XCTAssertTrue(row(offline, 1).waitForExistence(timeout: 5), "cached digest did not paint")
@@ -217,7 +217,10 @@ final class TodayJourneyTests: XCTestCase {
   @MainActor
   private func launch(language: String, locale: String, prefs: String = TodayJourneyTests.defaultPrefs) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-aidr.prefs", prefs]
+    // The app opens on Feed; these journeys start on Today.
+    app.launchArguments = [
+      "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-aidr.prefs", prefs, "-aidr.ui.tab", "today",
+    ]
     app.launch()
     return app
   }

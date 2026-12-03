@@ -129,11 +129,11 @@ final class PerformanceTests: XCTestCase {
 
   // MARK: Memory and CPU
 
-  /// Today, a story, back, the AI;DR tab, and back to Today.
+  /// Today, a story, back, the Feed tab, and back to Today.
   @MainActor
   private func journey(_ app: XCUIApplication) {
     openStoryAndBack(app)
-    Driver.openTab(app, "AI;DR")
+    Driver.openTab(app, "Feed")
     Thread.sleep(forTimeInterval: 3)
     Driver.openTab(app, "Today")
     _ = Driver.row(app, 1).waitForExistence(timeout: 10)

@@ -18,20 +18,26 @@ struct StoryScreen: View {
   /// The last page the pager actually settled on. `shownID` can clear for a
   /// frame while the scroll view retargets; the neighbors stay built around this.
   @State private var parked: String
+  /// The list that opened this story, or the story alone. Read once: the
+  /// app-wide list changes when another tab or screen opens a story.
+  @State private var ids: [String]
   @State private var chrome = StoryChrome()
   @Environment(AppState.self) private var appState
 
-  init(id: String, lang: Lang) {
+  init(id: String, lang: Lang, list: [String] = []) {
     self.id = id
     self.lang = lang
     _shownID = State(initialValue: id)
     _parked = State(initialValue: id)
+    _ids = State(initialValue: Self.pages(list, opening: id))
   }
 
-  /// The list that opened this story, or the story alone.
-  private var ids: [String] {
-    let list = appState.storyIDs
-    return list.contains(id) ? list : [id]
+  /// `list` once per id, in order, when it holds `id`; else `id` alone.
+  /// Repeated ids would break the pager's identity and its scroll position.
+  static func pages(_ list: [String], opening id: String) -> [String] {
+    var seen = Set<String>()
+    let unique = list.filter { seen.insert($0).inserted }
+    return unique.contains(id) ? unique : [id]
   }
 
   /// The page on screen, and the one on each side.
@@ -45,30 +51,39 @@ struct StoryScreen: View {
   }
 
   var body: some View {
-    ScrollView(.horizontal) {
-      // Not lazy: the next page has to exist before the swipe, or the first
-      // frames of it are the empty scroll background.
-      HStack(spacing: 0) {
-        ForEach(ids, id: \.self) { storyID in
-          Group {
-            if nearIDs.contains(storyID) {
-              StoryPage(id: storyID, lang: lang, isCurrent: storyID == focus, chrome: chrome)
-            } else {
-              Palette.background
+    ScrollViewReader { proxy in
+      ScrollView(.horizontal) {
+        // Not lazy: the next page has to exist before the swipe, or the first
+        // frames of it are the empty scroll background.
+        HStack(spacing: 0) {
+          ForEach(ids, id: \.self) { storyID in
+            Group {
+              if nearIDs.contains(storyID) {
+                StoryPage(id: storyID, lang: lang, isCurrent: storyID == focus, chrome: chrome)
+              } else {
+                Palette.background
+              }
             }
+            .containerRelativeFrame(.horizontal)
+            .id(storyID)
           }
-          .containerRelativeFrame(.horizontal)
-          .id(storyID)
         }
+        .scrollTargetLayout()
       }
-      .scrollTargetLayout()
+      .scrollTargetBehavior(.paging)
+      .scrollPosition(id: $shownID)
+      .scrollIndicators(.hidden)
+      // The page on screen is always the focused one, never the placeholder at
+      // offset zero, also when the list arrives after the first layout.
+      .onAppear { reveal(proxy) }
+      .onChange(of: ids) { _, _ in reveal(proxy) }
     }
-    .scrollTargetBehavior(.paging)
-    .scrollPosition(id: $shownID)
-    .scrollIndicators(.hidden)
     .onChange(of: shownID) { _, next in
       if let next { parked = next }
     }
+    // A screen that opened on its story alone takes the list set right after
+    // the push, while the reader is still on the first page.
+    .onChange(of: appState.storyIDs) { _, list in adopt(list) }
     // A right swipe turns the page. iOS 26 also treats a drag anywhere on the
     // page as back, which was sending a pull and a previous-story swipe home.
     .background(StoryPopGate(allowsEdgePop: ids.first == focus))
@@ -81,6 +96,25 @@ struct StoryScreen: View {
     .toolbarVisibility(.hidden, for: .tabBar)
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
+  }
+
+  private func adopt(_ list: [String]) {
+    guard ids == [id], focus == id else { return }
+    let next = Self.pages(list, opening: id)
+    if next != ids { ids = next }
+  }
+
+  private func reveal(_ proxy: ScrollViewProxy) {
+    let target = focus
+    scroll(proxy, to: target)
+    // Once more after this layout pass, for a list that changed in it.
+    Task { @MainActor in scroll(proxy, to: target) }
+  }
+
+  private func scroll(_ proxy: ScrollViewProxy, to target: String) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction) { proxy.scrollTo(target, anchor: .leading) }
   }
 
   private func turn(_ step: Int) {
