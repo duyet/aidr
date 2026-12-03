@@ -1,0 +1,27 @@
+name: Setup pnpm
+description: Node, pnpm and a best-effort pnpm store cache.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26
+
+    - uses: pnpm/action-setup@v6
+
+    # A lookup that prints nothing must skip the cache, not fail the job (#1218).
+    - name: Get pnpm store directory
+      id: store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent || true)" >> "$GITHUB_OUTPUT"
+
+    - name: Setup pnpm cache
+      if: steps.store.outputs.path != ''
+      continue-on-error: true
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-store-

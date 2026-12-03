@@ -175,6 +175,60 @@ describe("an imageless story is never lost", () => {
   });
 });
 
+describe("a media rejection names the host Telegram refused", () => {
+  const manifest = (urls: string[]) =>
+    JSON.stringify({ assets: urls.map((url) => ({ type: "image", url })) });
+
+  it("tags the single-photo and album reasons with the image host", async () => {
+    stubTelegram({
+      ok: false,
+      description: "Bad Request: wrong file identifier",
+    });
+    await telegramNotifier.sendStory(
+      ENV,
+      hydrateStory(row({ image_url: "https://cdn.example/lead.jpg" }))
+    );
+    await telegramNotifier.sendStory(
+      ENV,
+      hydrateStory(
+        row({
+          media_manifest: manifest([
+            "https://a.example/1.jpg",
+            "https://b.example/2.jpg",
+          ]),
+        })
+      )
+    );
+    const reasons = vi
+      .mocked(reportDeliveryFailure)
+      .mock.calls.map((call) => String(call[1]));
+    expect(reasons[0]).toContain(
+      "sendPhoto:Bad Request: wrong file identifier@cdn.example"
+    );
+    expect(reasons[1]).toContain(
+      "sendMediaGroup:Bad Request: wrong file identifier@a.example+b.example"
+    );
+  });
+});
+
+describe("a Telegram 429", () => {
+  it("is retryable and stops the fallback chain instead of spending an attempt", async () => {
+    const fetchMock = stubTelegram({
+      ok: false,
+      error_code: 429,
+      description: "Too Many Requests: retry after 5",
+      parameters: { retry_after: 5 },
+    });
+    const result = await telegramNotifier.sendStory(
+      ENV,
+      hydrateStory(row({ image_url: "https://img.example/lead.jpg" }))
+    );
+    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result.error).toContain("retry after 5");
+    expect(calls(fetchMock)).toHaveLength(1);
+  });
+});
+
 describe("an album drops only the items Telegram cannot take", () => {
   const manifest = (urls: string[]) =>
     JSON.stringify({

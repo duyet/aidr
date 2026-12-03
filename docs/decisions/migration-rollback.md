@@ -781,6 +781,12 @@ manual `DELETE` or `UPDATE`):
   sign-in nonces. Dropping it falls back to the `YOUTUBE_REFRESH_TOKEN` Worker
   secret; if Google rotated that token, sign in again from the emailed link.
 
+## 0081_notifications_posted_idx.sql
+
+- Rollback: `DROP INDEX IF EXISTS idx_notifications_channel_posted;`. The index
+  only serves the feed's recent-sent-posts query; dropping it brings back the
+  full scan and sort, with no data change.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

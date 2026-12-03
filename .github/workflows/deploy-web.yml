@@ -17,15 +17,30 @@ permissions:
   deployments: write
 
 jobs:
+  # A push deploys only after CI and Validate pass on this commit. A manual
+  # dispatch skips both gates and stays the hotfix path.
+  ci:
+    name: CI
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  validate:
+    name: Validate
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/validate.yml
+
   # Idempotent: a no-op when nothing is pending. Runs before every deploy so the
   # migration gate in `deploy` sees a migration added by the same push. Its
   # concurrency group never cancels, so superseding a deploy cannot kill it.
   migrate:
     name: Apply D1 migrations
+    needs: [ci, validate]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     uses: ./.github/workflows/migrate-d1.yml
     with:
       verify-live: false
-    secrets: inherit
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
   deploy:
     name: Deploy aidr Worker
@@ -42,23 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      - uses: pnpm/action-setup@v6
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+      - uses: ./.github/actions/setup-pnpm
 
       - name: Install dependencies
         run: |

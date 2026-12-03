@@ -131,7 +131,7 @@ pnpm sync-env --workers      # Worker only
 pnpm sync-env --github       # GitHub only (repo + production env)
 ```
 
-Alias: `pnpm config`. Non-secret config stays in `wrangler.toml` `[vars]`. Key list: `.env.example`.
+Non-secret config stays in `wrangler.toml` `[vars]`. Key list: `.env.example`.
 
 ## Extension release
 

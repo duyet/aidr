@@ -97,19 +97,6 @@ jobs:
       AIDR_NO_HEYGEN: "1"
       # schedule → live; dispatch → live only when dry_run is unticked.
       LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
-      ANYROUTER_API_KEY: ${{ secrets.ANYROUTER_API_KEY }}
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-      NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
-      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-      YOUTUBE_BROKER_SECRET: ${{ secrets.YOUTUBE_BROKER_SECRET }}
-      YOUTUBE_BROKER_URL: ${{ vars.YOUTUBE_BROKER_URL }}
-      FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
-      FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_EN_CHAT_ID: ${{ secrets.TELEGRAM_EN_CHAT_ID }}
-      TELEGRAM_VI_CHAT_ID: ${{ secrets.TELEGRAM_VI_CHAT_ID }}
     defaults:
       run:
         working-directory: videos/daily-news
@@ -181,10 +168,14 @@ jobs:
         run: npx --yes hyperframes@0.8.96 browser ensure
 
       - name: Write script.json
+        env:
+          ANYROUTER_API_KEY: ${{ secrets.ANYROUTER_API_KEY }}
         run: node scripts/auto-script.mjs --date "${{ steps.date.outputs.date }}"
 
       - name: Render
         id: render
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: node scripts/publish.mjs "${{ steps.date.outputs.date }}" --lang en --steps render --render-published
 
       - name: Gate
@@ -216,6 +207,13 @@ jobs:
         id: youtube
         if: ${{ !cancelled() && env.LIVE == 'true' && steps.gate.outcome == 'success' }}
         continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_BROKER_SECRET: ${{ secrets.YOUTUBE_BROKER_SECRET }}
+          YOUTUBE_BROKER_URL: ${{ vars.YOUTUBE_BROKER_URL }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
         run: |
           if { [ -z "$YOUTUBE_BROKER_URL" ] || [ -z "$YOUTUBE_BROKER_SECRET" ]; } && { [ -z "$YOUTUBE_REFRESH_TOKEN" ] || [ -z "$YOUTUBE_CLIENT_ID" ] || [ -z "$YOUTUBE_CLIENT_SECRET" ]; }; then
             echo "YouTube: no YOUTUBE_BROKER_URL/SECRET and no YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN; skipping upload and attach"
@@ -227,10 +225,19 @@ jobs:
         id: facebook
         if: ${{ !cancelled() && env.LIVE == 'true' && steps.gate.outcome == 'success' }}
         continue-on-error: true
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
         run: node scripts/publish.mjs "${{ steps.date.outputs.date }}" --lang en --steps facebook --prod
 
       - name: Telegram
         if: ${{ !cancelled() && env.LIVE == 'true' && steps.check.outputs.hand != 'true' && steps.gate.outcome == 'success' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_EN_CHAT_ID: ${{ secrets.TELEGRAM_EN_CHAT_ID }}
+          TELEGRAM_VI_CHAT_ID: ${{ secrets.TELEGRAM_VI_CHAT_ID }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
         run: node scripts/publish.mjs "${{ steps.date.outputs.date }}" --lang en --steps telegram --prod
 
       # Vietnamese subtitles over the English cut: reuses this runner's English
@@ -249,6 +256,9 @@ jobs:
         id: visub
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         continue-on-error: true
+        env:
+          ANYROUTER_API_KEY: ${{ secrets.ANYROUTER_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: node scripts/publish.mjs "${{ steps.date.outputs.date }}" --lang visub --steps render,gate --render-published
 
       - name: Vietnamese subtitles posting plan (dry run)
@@ -259,6 +269,13 @@ jobs:
         id: visub_youtube
         if: ${{ !cancelled() && env.LIVE == 'true' && steps.visub.outcome == 'success' }}
         continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_BROKER_SECRET: ${{ secrets.YOUTUBE_BROKER_SECRET }}
+          YOUTUBE_BROKER_URL: ${{ vars.YOUTUBE_BROKER_URL }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
         run: |
           if { [ -z "$YOUTUBE_BROKER_URL" ] || [ -z "$YOUTUBE_BROKER_SECRET" ]; } && { [ -z "$YOUTUBE_REFRESH_TOKEN" ] || [ -z "$YOUTUBE_CLIENT_ID" ] || [ -z "$YOUTUBE_CLIENT_SECRET" ]; }; then
             echo "YouTube: no YOUTUBE_BROKER_URL/SECRET and no YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN; skipping the Vietnamese subtitles upload and attach"
@@ -269,6 +286,11 @@ jobs:
       - name: Telegram (Vietnamese subtitles)
         id: visub_telegram
         if: ${{ !cancelled() && env.LIVE == 'true' && steps.check.outputs.hand != 'true' && steps.visub.outcome == 'success' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_EN_CHAT_ID: ${{ secrets.TELEGRAM_EN_CHAT_ID }}
+          TELEGRAM_VI_CHAT_ID: ${{ secrets.TELEGRAM_VI_CHAT_ID }}
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
         run: node scripts/publish.mjs "${{ steps.date.outputs.date }}" --lang visub --steps telegram --prod
 
       - name: Upload Vietnamese subtitles artifact

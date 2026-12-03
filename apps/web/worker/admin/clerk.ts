@@ -19,11 +19,16 @@ interface Jwk {
 
 const CLOCK_SKEW_SECONDS = 10;
 const JWKS_TTL_MS = 10 * 60 * 1000;
+const JWKS_TIMEOUT_MS = 3000;
+const JWKS_FAILURE_TTL_MS = 30 * 1000;
 
 // Module-scope JWKS cache, keyed by issuer. Cloudflare Workers reuse the
 // module scope across requests within the same isolate, so this amortizes
 // the JWKS fetch without needing KV/Durable Objects.
 const jwksCache = new Map<string, { keys: Jwk[]; fetchedAt: number }>();
+// A failed lookup is remembered too: without it every forged token with a
+// well-formed header refetches through our own /__clerk proxy.
+const jwksFailedAt = new Map<string, number>();
 
 function base64UrlDecode(input: string): Uint8Array {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/");
@@ -50,13 +55,30 @@ async function fetchJwks(issuer: string): Promise<Jwk[]> {
     return cached.keys;
   }
 
-  const res = await fetch(`${issuer.replace(/\/$/, "")}/.well-known/jwks.json`);
-  if (!res.ok) return cached?.keys ?? [];
+  const failedAt = jwksFailedAt.get(issuer);
+  if (failedAt !== undefined && Date.now() - failedAt < JWKS_FAILURE_TTL_MS) {
+    return cached?.keys ?? [];
+  }
 
-  const body = (await res.json()) as { keys?: Jwk[] };
-  const keys = body.keys ?? [];
-  jwksCache.set(issuer, { keys, fetchedAt: Date.now() });
-  return keys;
+  try {
+    const res = await fetch(
+      `${issuer.replace(/\/$/, "")}/.well-known/jwks.json`,
+      { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) }
+    );
+    if (!res.ok) throw new Error(`jwks status ${res.status}`);
+    const body = (await res.json()) as { keys?: Jwk[] };
+    const keys = body.keys ?? [];
+    jwksCache.set(issuer, { keys, fetchedAt: Date.now() });
+    jwksFailedAt.delete(issuer);
+    return keys;
+  } catch (error) {
+    jwksFailedAt.set(issuer, Date.now());
+    console.warn(
+      "clerk jwks lookup failed:",
+      error instanceof Error ? error.message : "error"
+    );
+    return cached?.keys ?? [];
+  }
 }
 
 export async function verifyClerkToken(

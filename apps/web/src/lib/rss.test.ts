@@ -345,13 +345,13 @@ describe("rendered locale helpers", () => {
   it("keeps a whitespace-only translation from being treated as a translation", () => {
     const blank = item({ title_vi: "   ", summary_vi: "  " });
     expect(renderedTitle(blank, "vi")).toBe(blank.title);
-    expect(renderedSummary(blank, "vi")).toBe(blank.summary);
+    expect(renderedSummary(blank, "vi")).toBeNull();
   });
 
-  it("uses the stored other-language summary rather than nothing", () => {
+  it("never shows the other language's summary", () => {
     const onlyVi = item({ summary: null, summary_vi: "Chỉ có tiếng Việt." });
-    expect(renderedSummary(onlyVi, "en" as Lang)).toBe("Chỉ có tiếng Việt.");
-    const onlyEn = item({ summary: "English only." });
-    expect(renderedSummary(onlyEn, "vi")).toBe("English only.");
+    expect(renderedSummary(onlyVi, "en" as Lang)).toBeNull();
+    const onlyEn = item({ summary: "English only.", summary_vi: null });
+    expect(renderedSummary(onlyEn, "vi")).toBeNull();
   });
 });

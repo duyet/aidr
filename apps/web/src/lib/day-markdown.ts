@@ -138,7 +138,7 @@ export function renderDayMarkdown(archive: DayArchive, lang: Lang): string {
     let bytes = encoder.encode(lines.join("\n")).length;
     let shown = 0;
     for (const item of items.slice(0, DAY_MARKDOWN_MAX_STORIES)) {
-      const title = vi ? (item.title_vi ?? item.title) : item.title;
+      const title = vi ? item.title_vi?.trim() || item.title : item.title;
       const meta = [item.category, publisherHost(item.url)]
         .filter((part): part is string => Boolean(part))
         .map(inlineText)

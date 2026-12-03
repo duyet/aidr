@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { chunk } from "../chunk.js";
 import type { CanonicalUpdate, MergePlan } from "../dedupe.js";
@@ -30,6 +31,7 @@ import {
   tallyScored,
 } from "../ingest/score.js";
 import {
+  carrySourceStreaks,
   previousHealthFromStreaks,
   resolveSkipReasons,
   tallySourceOutcomes,
@@ -587,6 +589,53 @@ describe("translate step timeouts", () => {
       expect(stepTimeoutMs(config.timeout)).toBeGreaterThan(
         TRANSLATE_TIMEOUT_MS
       );
+    }
+  });
+});
+
+describe("carrySourceStreaks", () => {
+  function ctxOver(sqlite: DatabaseSync) {
+    return {
+      step: { do: async (_name: string, fn: () => unknown) => fn() },
+      env: {
+        DB: {
+          prepare: (sql: string) => {
+            const statement = sqlite.prepare(sql);
+            return {
+              bind: (...args: never[]) => ({
+                all: async () => ({ results: statement.all(...args) }),
+              }),
+            };
+          },
+        },
+      },
+      runId: "now",
+      steps: [],
+    } as never;
+  }
+
+  // A run whose load-sources failed wrote `sourceHealth: {}`. Reading that as
+  // "no streaks" reset every source's empty and failure streak to zero.
+  it("skips a previous run that recorded no source health", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    try {
+      sqlite.exec(
+        `CREATE TABLE workflow_runs (id TEXT, started_at INTEGER, stats TEXT)`
+      );
+      const streaks = { ...emptySourceHealth(), emptyRuns: 4, failedRuns: 2 };
+      sqlite
+        .prepare("INSERT INTO workflow_runs VALUES (?, ?, ?)")
+        .run("old", 100, JSON.stringify({ sourceHealth: { hn: streaks } }));
+      sqlite
+        .prepare("INSERT INTO workflow_runs VALUES (?, ?, ?)")
+        .run("broken", 200, JSON.stringify({ sourceHealth: {} }));
+      const health = { hn: emptySourceHealth() };
+
+      await carrySourceStreaks(ctxOver(sqlite), health, [source("hn")]);
+
+      expect(health.hn.emptyRuns).toBeGreaterThan(4);
+    } finally {
+      sqlite.close();
     }
   });
 });
