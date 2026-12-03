@@ -84,6 +84,10 @@ export const DECAY_TIME_CONSTANT_HOURS = 36;
 export const DECAY_RAMP_START_HOURS = 24;
 export const DECAY_RAMP_TIME_CONSTANT_HOURS = 24;
 
+/** Quality enters rank_score as QUALITY_FLOOR + QUALITY_WEIGHT x (quality / 10). */
+export const QUALITY_FLOOR = 0.6;
+export const QUALITY_WEIGHT = 0.4;
+
 /** Ceiling on engagement x sourceBoost. HN points and outlet count each
  * saturate, so a stale story with both cannot hold the top on volume alone. */
 export const ENGAGEMENT_BOOST_CAP = 3.25;
@@ -144,7 +148,8 @@ export function rankScoreWithoutBreaking({
 }: RankScoreInput): number {
   const ageHours = Math.max(0, (now - publishedAt) / (1000 * 60 * 60));
   importance = clampScore(importance);
-  const qualityFactor = 0.6 + 0.4 * (clampScore(quality) / 10);
+  const qualityFactor =
+    QUALITY_FLOOR + QUALITY_WEIGHT * (clampScore(quality) / 10);
   let decay = Math.exp(-ageHours / DECAY_TIME_CONSTANT_HOURS);
   if (ageHours > DECAY_RAMP_START_HOURS) {
     decay *= Math.exp(
