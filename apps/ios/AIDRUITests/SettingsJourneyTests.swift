@@ -21,6 +21,9 @@ final class SettingsJourneyTests: XCTestCase {
     scroll(app, to: "settings-layout")
     capture(app, "settings-layout-vi")
     scroll(app, to: "settings-notify-time")
+    // The test button sits below the per-kind switches: the form builds it
+    // only once it scrolls near the screen.
+    scroll(app, to: "settings-test-button")
     XCTAssertTrue(element(app, "settings-test-button").exists, "test notification button")
     capture(app, "settings-notify-vi")
     scroll(app, to: "settings-version")
