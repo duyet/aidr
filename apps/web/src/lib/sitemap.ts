@@ -123,7 +123,11 @@ export function buildSitemapXml(urls: SitemapUrl[]): string {
 /** Crawlers follow the header's sign-in link from every story, each with its
  *  own `redirect_url`, so no cache can serve them: about 9% of fetch CPU in
  *  the week to 2026-10-26. The pages are already noindex. */
-export const ROBOTS_DISALLOW_PATHS = ["/sign-in", "/sign-up"] as const;
+export const ROBOTS_DISALLOW_PATHS = [
+  "/sign-in",
+  "/sign-up",
+  "/account",
+] as const;
 
 /** SEO-audit crawlers, kept off the whole site. They send no readers, and in
  *  the 24h to 2026-10-31 they rendered about 3.4K story pages for roughly

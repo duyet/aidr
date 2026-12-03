@@ -163,7 +163,7 @@ describe("robotsTxt", () => {
 
   it("keeps crawlers off the auth pages and never off a sitemap page", () => {
     const disallowed = robotsGroups(robotsTxt()).get("*") ?? [];
-    expect(disallowed).toEqual(["/sign-in", "/sign-up"]);
+    expect(disallowed).toEqual(["/sign-in", "/sign-up", "/account"]);
     const blocked = (path: string) =>
       disallowed.some((prefix) => prefix && path.startsWith(prefix));
     expect(blocked("/sign-in?redirect_url=%2Fabcdef12")).toBe(true);

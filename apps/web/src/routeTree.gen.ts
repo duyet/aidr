@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as BrandRouteImport } from './routes/brand'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ChangelogRouteImport } from './routes/changelog'
@@ -92,6 +93,11 @@ const SlugRoute = SlugRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrandRoute = BrandRouteImport.update({
@@ -402,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/$slug': typeof SlugRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/brand': typeof BrandRoute
   '/calendar': typeof CalendarRoute
   '/changelog': typeof ChangelogRoute
@@ -468,6 +475,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/$slug': typeof SlugRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/brand': typeof BrandRoute
   '/calendar': typeof CalendarRoute
   '/changelog': typeof ChangelogRoute
@@ -535,6 +543,7 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/$slug': typeof SlugRoute
   '/about': typeof AboutRoute
+  '/account': typeof AccountRoute
   '/brand': typeof BrandRoute
   '/calendar': typeof CalendarRoute
   '/changelog': typeof ChangelogRoute
@@ -603,6 +612,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/$slug'
     | '/about'
+    | '/account'
     | '/brand'
     | '/calendar'
     | '/changelog'
@@ -669,6 +679,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/$slug'
     | '/about'
+    | '/account'
     | '/brand'
     | '/calendar'
     | '/changelog'
@@ -735,6 +746,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/$slug'
     | '/about'
+    | '/account'
     | '/brand'
     | '/calendar'
     | '/changelog'
@@ -802,6 +814,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   SlugRoute: typeof SlugRoute
   AboutRoute: typeof AboutRoute
+  AccountRoute: typeof AccountRoute
   BrandRoute: typeof BrandRoute
   CalendarRoute: typeof CalendarRoute
   ChangelogRoute: typeof ChangelogRoute
@@ -875,6 +888,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/brand': {
@@ -1368,6 +1388,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   SlugRoute: SlugRoute,
   AboutRoute: AboutRoute,
+  AccountRoute: AccountRoute,
   BrandRoute: BrandRoute,
   CalendarRoute: CalendarRoute,
   ChangelogRoute: ChangelogRoute,
