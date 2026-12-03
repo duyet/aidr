@@ -13,6 +13,18 @@
 //                            must never ship, or is not small
 //   ship-root                path of the loop's own master worktree, synced
 //   notify <message>         one herdr-desk notice
+//   sweep [--dry-run]        delete local branches and remove worktrees whose
+//                            work is already in origin/master; list the rest
+//   lanes [--dry-run]        feat/* branches ahead of master: files issues for
+//                            red ones, prints one NDJSON event per lane ready
+//                            to ship (the herdr-desk local:lanes watch)
+//   lane-fail <branch> <why> file or update the issue for a lane that could
+//                            not ship (conflict, red pnpm ship)
+//   release [--dry-run]      merge the open chore(ios): release PR when
+//                            ios.yml is green on master and a tester-visible
+//                            commit exists since the last ios-v tag; report
+//                            web-v tags with no release page. Merges no other
+//                            PR, ever.
 //
 // Every GitHub write in intake goes through writer(), which --dry-run (or
 // DRY_RUN=1) turns into a printed line.
@@ -33,6 +45,14 @@ import {
   redact,
 } from "../../../../apps/ios/scripts/testflight-crashes.mjs";
 import { signAppStoreJwt } from "../../../../apps/ios/scripts/testflight-notes.mjs";
+import { collectLanes, laneEvents, planLanes } from "./lanes.mjs";
+import {
+  isIosReleasePr,
+  latestTag,
+  missingWebPages,
+  planIosRelease,
+} from "./release.mjs";
+import { collectSweepFacts, planSweep } from "./sweep.mjs";
 
 export const REPO = "duyet/aidr";
 const RECENT_DAYS = 30;
@@ -45,6 +65,7 @@ export const LABELS = {
   "source:ci": ["C5DEF5", "Filed by issue intake from red master CI"],
   "source:testflight": ["C5DEF5", "Filed by issue intake from TestFlight"],
   "source:monitor": ["C5DEF5", "Filed by the monitor from the live smoke"],
+  "source:lanes": ["C5DEF5", "Filed by local:lanes for a lane branch"],
   "area:ci": ["EDEDED", "CI and repo tooling"],
   "area:ios": ["EDEDED", "iPhone app"],
   "area:web": ["EDEDED", "Website and Worker"],
@@ -99,6 +120,9 @@ export function labelsFor(key) {
     return found ? ["bug", "source:ci", found[1]] : ["bug", "source:ci"];
   }
   if (source === "live-smoke") return ["bug", "source:monitor", "area:web"];
+  if (source === "lane-red" || source === "lane-fail") {
+    return ["bug", "source:lanes", "area:ci"];
+  }
   return null;
 }
 
@@ -330,7 +354,7 @@ export function smokeTicket(check, day) {
   const key = `live-smoke ${check.id}`;
   return {
     key,
-    title: `[${key}] ${check.id === "health" ? "/api/health" : "verify-aidr doctor"} fails on aidr.today`,
+    title: `[${key}] ${check.title ?? (check.id === "health" ? "/api/health fails on aidr.today" : "verify-aidr doctor fails on aidr.today")}`,
     labels: labelsFor(key),
     body: [
       `**Check:** ${check.id} · **First seen:** ${day}`,
@@ -341,7 +365,8 @@ export function smokeTicket(check, day) {
       "",
       "## What to do",
       "",
-      `Rerun \`curl -fsS ${HEALTH_URL}\` and \`.agents/skills/verify-aidr/bin/verify-aidr doctor\`. A provider outage or quota is needs-owner; a code bug may be auto-fix. The monitor closes this issue when the check passes again.`,
+      check.todo ??
+        `Rerun \`curl -fsS ${HEALTH_URL}\` and \`.agents/skills/verify-aidr/bin/verify-aidr doctor\`. A provider outage or quota is needs-owner; a code bug may be auto-fix. The monitor closes this issue when the check passes again.`,
     ].join("\n"),
   };
 }
@@ -402,6 +427,107 @@ export function monitorEvents(runs, checks, day) {
     });
   }
   return events;
+}
+
+// ---------- deploy lag ----------
+
+/** What a push must touch to start deploy-web.yml; a test pins this to the workflow. */
+export const DEPLOY_PATHS = [
+  "apps/web",
+  "apps/extension",
+  "packages",
+  "pnpm-lock.yaml",
+  "package.json",
+  "pnpm-workspace.yaml",
+];
+export const DEPLOY_LAG_MS = 60 * 60 * 1000;
+
+/**
+ * Master is "behind" when a commit that should deploy has waited over an hour
+ * since the last green Deploy Web Worker run. Docs-only pushes never start the
+ * workflow, so only the oldest undeployed code commit counts.
+ * facts: {masterSha, lastGreenSha, pendingSinceMs, now, latest}
+ */
+export function deployLagCheck(facts) {
+  const { masterSha, lastGreenSha, pendingSinceMs, now, latest } = facts;
+  const id = "deploy-lag";
+  if (!lastGreenSha) {
+    return {
+      id,
+      ok: true,
+      detail: ["no green Deploy Web Worker run to compare"],
+    };
+  }
+  if (pendingSinceMs == null || lastGreenSha === masterSha) {
+    return { id, ok: true, detail: [] };
+  }
+  const waited = now - pendingSinceMs;
+  if (waited <= DEPLOY_LAG_MS) return { id, ok: true, detail: [] };
+  const state = latest
+    ? `latest Deploy Web Worker run: ${latest.status === "completed" ? latest.conclusion : latest.status} at ${latest.headSha.slice(0, 8)} ${latest.url || ""}`.trim()
+    : "no Deploy Web Worker run for master";
+  return {
+    id,
+    ok: false,
+    title: "production is behind master",
+    todo: "Read the latest Deploy Web Worker run. A red run has its own [ci-failure deploy-web] issue; a missing run means the push never started it (dispatch it with `gh workflow run deploy-web.yml`). The monitor closes this issue when the last green deploy catches up.",
+    detail: [
+      `master ${masterSha.slice(0, 8)} is not deployed; the last green deploy ran ${lastGreenSha.slice(0, 8)}`,
+      `the oldest undeployed code change is ${Math.round(waited / 60000)} min old (limit ${DEPLOY_LAG_MS / 60000})`,
+      state,
+    ],
+  };
+}
+
+function deployLagFacts(root) {
+  runGit(["fetch", "-q", "origin", "master"], { cwd: root });
+  const runs = ghJson([
+    "run",
+    "list",
+    "--repo",
+    REPO,
+    "--workflow",
+    "deploy-web.yml",
+    "--branch",
+    "master",
+    "--limit",
+    "30",
+    "--json",
+    "status,conclusion,headSha,url,createdAt",
+  ]);
+  const byNewest = [...runs].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+  const lastGreen = byNewest.find(
+    (r) => r.status === "completed" && r.conclusion === "success"
+  );
+  const masterSha = runGit(["rev-parse", "origin/master"], {
+    cwd: root,
+  }).trim();
+  let pendingSinceMs = null;
+  if (lastGreen) {
+    const times = runGit(
+      [
+        "log",
+        "--reverse",
+        "--format=%ct",
+        `${lastGreen.headSha}..origin/master`,
+        "--",
+        ...DEPLOY_PATHS,
+      ],
+      { cwd: root }
+    )
+      .split("\n")
+      .filter(Boolean);
+    if (times.length) pendingSinceMs = Number(times[0]) * 1000;
+  }
+  return {
+    masterSha,
+    lastGreenSha: lastGreen?.headSha || null,
+    pendingSinceMs,
+    now: Date.now(),
+    latest: byNewest[0] || null,
+  };
 }
 
 async function smokeChecks(root) {
@@ -494,6 +620,19 @@ export function writer({ dryRun, run = gh, log = console.log }) {
       write(["run", "rerun", String(runId), ...repo, "--failed"]),
     close: (number, body) =>
       write(["issue", "close", String(number), ...repo, "--comment", body]),
+    /**
+     * The only merge in this script. It refuses any PR that is not the iOS
+     * release-please PR, so a web, extension, email or main release PR is
+     * never merged from here, whatever calls this.
+     */
+    mergeIosRelease: (pr) => {
+      if (!isIosReleasePr(pr)) {
+        throw new Error(
+          `refusing to merge #${pr?.number}: not the iOS release PR`
+        );
+      }
+      return write(["pr", "merge", String(pr.number), ...repo, "--squash"]);
+    },
     addLabels: (number, labels) =>
       write([
         "issue",
@@ -686,6 +825,14 @@ async function intake({
 async function monitor({ dryRun }) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
   const smoke = await smokeChecks(root);
+  try {
+    smoke.push(deployLagCheck(deployLagFacts(root)));
+  } catch (error) {
+    // No check is better than a false red: the deploy-lag issue stays as it is.
+    console.error(
+      `deploy-lag: skipped: ${redact(String(error.message || error))}`
+    );
+  }
   const { runs, day } = await intake({ dryRun, smoke, log: console.error });
   if (!runs) {
     process.exitCode = 1;
@@ -817,6 +964,16 @@ const git = (args) =>
     stdio: ["ignore", "pipe", "inherit"],
   });
 
+/** git with a working directory, for the readers in sweep, lanes and release. */
+function runGit(args, { cwd } = {}) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
 /** Path of the worktree that has master checked out, or null. */
 export function masterHolder(porcelain) {
   for (const block of String(porcelain).split("\n\n")) {
@@ -897,6 +1054,253 @@ function notify(message, dryRun) {
   );
 }
 
+// ---------- lanes, sweep, release ----------
+
+/**
+ * Issues for lane branches. `lanes` is every feat/* branch ahead of master,
+ * already classified. A red lane files `[lane-red <branch>]`, then one comment
+ * per new failing commit; it closes when the branch is no longer red.
+ * `[lane-fail <branch>]` (a lane that could not ship) closes only when the
+ * branch is no longer ahead of master.
+ * `extra` is lanes that a caller reports as failed: {branch, sha, detail}.
+ */
+export function planLaneIssues(lanes, index, { textOf, extra = [] }) {
+  const actions = [];
+  const ahead = new Set(lanes.map((lane) => lane.branch));
+  const failing = new Map();
+  for (const lane of lanes) {
+    if (lane.action === "fix") {
+      failing.set(`lane-red ${lane.branch}`, {
+        lane,
+        detail: "CI is red on the branch head.",
+      });
+    }
+  }
+  for (const item of extra) {
+    failing.set(`lane-fail ${item.branch}`, {
+      lane: item,
+      detail: item.detail,
+    });
+  }
+  for (const [key, { lane, detail }] of failing) {
+    const sha = lane.sha.slice(0, 8);
+    const open = openOf(index, key);
+    const body = [
+      `**Branch:** ${lane.branch} · **Commit:** ${sha}`,
+      "",
+      "## What happens",
+      "",
+      detail,
+      "",
+      "## What to do",
+      "",
+      `Fix it on \`${lane.branch}\` (rebase on origin/master if it conflicts). local:lanes ships the branch once it is green and idle for 30 minutes.`,
+    ].join("\n");
+    if (!open) {
+      actions.push({
+        type: "create",
+        key,
+        title: `[${key}] ${lane.branch} cannot ship`,
+        labels: labelsFor(key),
+        body,
+      });
+    } else if (!textOf(open.number).includes(sha)) {
+      actions.push({
+        type: "comment",
+        number: open.number,
+        body: `Still blocked at ${sha}: ${detail}`,
+      });
+    }
+  }
+  for (const [key, issues] of index) {
+    const [source, branch] = key.split(" ");
+    if (source !== "lane-red" && source !== "lane-fail") continue;
+    const open = issues.find((issue) => issue.state === "OPEN");
+    if (!open || failing.has(key)) continue;
+    // lane-fail stays until the branch is merged or gone; lane-red when CI is not red.
+    if (source === "lane-fail" && ahead.has(branch)) continue;
+    actions.push({
+      type: "close",
+      number: open.number,
+      body: ahead.has(branch)
+        ? `${branch} is no longer red.`
+        : `${branch} is merged or gone.`,
+    });
+  }
+  return actions;
+}
+
+function fetchMaster(root) {
+  runGit(["fetch", "-q", "--tags", "origin", "master"], { cwd: root });
+}
+
+const allIssues = () =>
+  ghJson([
+    "issue",
+    "list",
+    "--repo",
+    REPO,
+    "--state",
+    "all",
+    "--limit",
+    "1000",
+    "--json",
+    "number,title,state,labels",
+  ]);
+
+const HOLD_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "lanes-hold.txt"
+);
+
+/** The herdr-desk watch for `local:lanes`; stdout is NDJSON, logs go to stderr. */
+async function lanes({ dryRun }) {
+  const root = repoRoot();
+  fetchMaster(root);
+  const ciRuns = (branch) =>
+    ghJson([
+      "run",
+      "list",
+      "--repo",
+      REPO,
+      "--branch",
+      branch,
+      "--limit",
+      "10",
+      "--json",
+      "status,conclusion,headSha",
+    ]) || [];
+  const hold = existsSync(HOLD_FILE)
+    ? readFileSync(HOLD_FILE, "utf8")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith("#"))
+    : [];
+  const planned = planLanes(collectLanes(runGit, root, ciRuns, { hold }));
+  const actions = planLaneIssues(planned, indexIssues(allIssues()), {
+    textOf,
+  });
+  if (actions.length)
+    apply(actions, writer({ dryRun, log: console.error }), console.error);
+  const day = new Date().toISOString().slice(0, 10);
+  for (const lane of planned) {
+    console.error(`lane ${lane.branch}: ${lane.action} (${lane.reason})`);
+  }
+  for (const event of laneEvents(planned, day, dryRun)) {
+    console.log(JSON.stringify(event));
+  }
+}
+
+async function laneFail(branch, detail, { dryRun }) {
+  const root = repoRoot();
+  const sha = runGit(["rev-parse", branch], { cwd: root }).trim();
+  const actions = planLaneIssues([], indexIssues(allIssues()), {
+    textOf,
+    extra: [{ branch, sha, detail }],
+  }).filter((action) => action.type !== "close");
+  apply(actions, writer({ dryRun }));
+}
+
+function sweep({ dryRun }) {
+  const root = repoRoot();
+  fetchMaster(root);
+  const plan = planSweep(collectSweepFacts(runGit, root));
+  const verb = dryRun ? "DRY_RUN would " : "";
+  for (const tree of plan.removeWorktrees) {
+    console.log(`${verb}remove worktree ${tree.path}`);
+    if (!dryRun) runGit(["worktree", "remove", tree.path], { cwd: root });
+  }
+  for (const branch of plan.deleteBranches) {
+    console.log(`${verb}delete branch ${branch}`);
+    if (!dryRun) runGit(["branch", "-D", branch], { cwd: root });
+  }
+  if (!dryRun) runGit(["worktree", "prune"], { cwd: root });
+  const keptTrees = plan.kept.filter((k) => k.type === "worktree");
+  const keptBranches = plan.kept.filter((k) => k.type === "branch");
+  console.log(`kept ${keptTrees.length} worktrees:`);
+  for (const k of keptTrees) console.log(`  ${k.name} (${k.reason}) ${k.path}`);
+  console.log(
+    `kept ${keptBranches.length} branches with commits origin/master lacks:`
+  );
+  for (const k of keptBranches) console.log(`  ${k.name}`);
+  console.log(
+    `sweep: ${plan.removeWorktrees.length} worktrees, ${plan.deleteBranches.length} branches${dryRun ? " (dry run)" : " removed"}`
+  );
+}
+
+function release({ dryRun }) {
+  const root = repoRoot();
+  fetchMaster(root);
+  const prs = ghJson([
+    "pr",
+    "list",
+    "--repo",
+    REPO,
+    "--state",
+    "open",
+    "--limit",
+    "100",
+    "--json",
+    "number,title,headRefName,isDraft,mergeable,statusCheckRollup",
+  ]);
+  const iosRuns = ghJson([
+    "run",
+    "list",
+    "--repo",
+    REPO,
+    "--workflow",
+    "ios.yml",
+    "--branch",
+    "master",
+    "--event",
+    "push",
+    "--limit",
+    "20",
+    "--json",
+    "status,conclusion,headSha,createdAt",
+  ])
+    .filter((r) => r.status === "completed" && SETTLED.has(r.conclusion))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const tags = runGit(["tag", "--list"], { cwd: root })
+    .split("\n")
+    .filter(Boolean);
+  const tag = latestTag(tags, "ios-v");
+  const range = tag ? `${tag}..origin/master` : "origin/master";
+  const subjectsSinceTag = runGit(["log", "--format=%s", range], { cwd: root })
+    .split("\n")
+    .filter(Boolean);
+  const plan = planIosRelease({ prs, iosRuns, subjectsSinceTag, tag });
+  let merged = false;
+  if (plan.merge) {
+    const pr = prs.find((p) => p.number === plan.merge);
+    writer({ dryRun }).mergeIosRelease(pr);
+    merged = !dryRun;
+  }
+  const files = runGit(
+    [
+      "ls-tree",
+      "--name-only",
+      "origin/master",
+      "apps/web/src/content/releases/",
+    ],
+    { cwd: root }
+  )
+    .split("\n")
+    .map((f) => f.split("/").pop());
+  const missing = missingWebPages(tags, files);
+  console.log(
+    JSON.stringify(
+      {
+        dryRun,
+        ios: { tag, ...plan, merged },
+        web: { missingPages: missing.map((v) => `web-v${v}`) },
+      },
+      null,
+      2
+    )
+  );
+}
+
 // ---------- cli ----------
 
 async function main(argv) {
@@ -953,6 +1357,16 @@ async function main(argv) {
     else console.log(`guard: ${branch} ok`);
     return;
   }
+  if (command === "sweep") return sweep({ dryRun });
+  if (command === "lanes") return lanes({ dryRun });
+  if (command === "lane-fail") {
+    const [branch, ...why] = rest.filter((arg) => arg !== "--dry-run");
+    if (!branch || !why.length) {
+      throw new Error("usage: lane-fail <branch> <reason>");
+    }
+    return laneFail(branch, why.join(" "), { dryRun });
+  }
+  if (command === "release") return release({ dryRun });
   if (command === "ship-root") {
     console.log(shipRoot());
     return;
@@ -962,7 +1376,7 @@ async function main(argv) {
     return;
   }
   console.error(
-    "usage: issue-loop.mjs intake [--dry-run] | monitor [--dry-run] | queue [--limit N] | guard <branch> [--base REF] | ship-root | notify <message>"
+    "usage: issue-loop.mjs intake [--dry-run] | monitor [--dry-run] | queue [--limit N] | guard <branch> [--base REF] | ship-root | notify <message> | sweep | lanes | lane-fail <branch> <reason> | release"
   );
   process.exitCode = 2;
 }

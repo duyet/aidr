@@ -43,6 +43,43 @@
       }
     },
     {
+      "id": "local:lanes",
+      "label": "Lanes",
+      "agentName": "lanes-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/lanes.md",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 1,
+      "schedule": [],
+      "watch": {
+        "command": [
+          "env",
+          "DRY_RUN=1",
+          "node",
+          ".agents/skills/aidr-issue-loop/scripts/issue-loop.mjs",
+          "lanes"
+        ],
+        "intervalSec": 900,
+        "timeoutSec": 280,
+        "maxPending": 6
+      }
+    },
+    {
+      "id": "local:release",
+      "label": "Release",
+      "agentName": "release-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/release.md",
+      "extra": "DRY_RUN=1",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 1,
+      "schedule": "30 2 * * *"
+    },
+    {
       "id": "local:issue-loop",
       "label": "Issue loop",
       "agentName": "issue-loop-desk",

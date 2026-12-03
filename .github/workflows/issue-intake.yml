@@ -36,7 +36,7 @@ jobs:
           node-version: 26
 
       - name: Intake tests
-        run: node --test .agents/skills/aidr-issue-loop/scripts/issue-loop.test.mjs apps/ios/scripts/testflight-crashes.test.mjs
+        run: node --test .agents/skills/aidr-issue-loop/scripts/*.test.mjs apps/ios/scripts/testflight-crashes.test.mjs
 
       # A missing App Store Connect key skips the TestFlight sources; CI
       # still runs.
