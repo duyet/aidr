@@ -115,6 +115,37 @@ describe("huggingNewsAdapter", () => {
     expect(items.map((item) => item.title)).toEqual(["Open Model Ships"]);
   });
 
+  it("reads yesterday's sitemap when today's is not published yet after UTC midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-04T00:05:00.000Z"));
+    try {
+      const urls: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation(async (url: string) => {
+          if (!url.includes("sitemap")) {
+            throw new DOMException("timed out", "TimeoutError");
+          }
+          urls.push(url);
+          return url.endsWith("2026-12-04.xml")
+            ? new Response("", { status: 404 })
+            : new Response(
+                "<url><loc>https://huggingnews.com/ai/late-night-story-1a2b3c4d</loc><lastmod>2026-12-03T23:50:00.000Z</lastmod></url>"
+              );
+        })
+      );
+
+      const items = await huggingNewsAdapter.fetchItems({}, 0);
+      expect(items.map((item) => item.title)).toEqual(["Late Night Story"]);
+      expect(urls.sort()).toEqual([
+        "https://huggingnews.com/sitemaps/stories-2026-12-03.xml",
+        "https://huggingnews.com/sitemaps/stories-2026-12-04.xml",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reports parse_failed when the feed is not JSON and the sitemap also fails", async () => {
     vi.stubGlobal(
       "fetch",
