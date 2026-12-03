@@ -74,10 +74,9 @@ export const DIGEST_SIZES = [3, 5, 10] as const;
 export type DigestSize = (typeof DIGEST_SIZES)[number];
 const SUBSCRIBE_IP_LIMIT = 8;
 // Per address, whatever the caller's IP: a rotating-IP loop must not be able
-// to fill one inbox with confirm or settings-change mail.
+// to fill one inbox. No hourly cap: a reader whose first confirm mail never
+// arrived signs up again at once and must get it again (#723).
 const SUBSCRIBE_ADDRESS_DAILY_LIMIT = 3;
-const SUBSCRIBE_ADDRESS_HOURLY_LIMIT = 1;
-const ONE_HOUR_SEC = 60 * 60;
 
 export function normalizeDigestSize(value: unknown): DigestSize {
   const n = typeof value === "string" ? Number(value) : value;
@@ -206,17 +205,11 @@ export async function subscribe(
     key: addressKey,
     now,
   } as const;
-  const addressBlocked =
-    (await checkRateLimit(env.DB, {
-      ...addressWindow,
-      windowSec: ONE_HOUR_SEC,
-      limit: SUBSCRIBE_ADDRESS_HOURLY_LIMIT,
-    })) ||
-    (await checkRateLimit(env.DB, {
-      ...addressWindow,
-      windowSec: ONE_DAY_SEC,
-      limit: SUBSCRIBE_ADDRESS_DAILY_LIMIT,
-    }));
+  const addressBlocked = await checkRateLimit(env.DB, {
+    ...addressWindow,
+    windowSec: ONE_DAY_SEC,
+    limit: SUBSCRIBE_ADDRESS_DAILY_LIMIT,
+  });
   if (addressBlocked) return { ok: true, pending: true };
   await env.DB.prepare(
     "INSERT INTO subscribe_attempts (ip_hash, created_at) VALUES (?, ?)"

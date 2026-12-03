@@ -96,17 +96,17 @@ afterEach(() => {
 });
 
 describe("subscribe limits per address", () => {
-  it("mails a pending address once an hour, even from rotating IPs", async () => {
+  it("mails a pending address at most 3 times a day, even from rotating IPs", async () => {
     const start = Date.UTC(2026, 11, 4, 8);
-    const first = await post(EMAIL, "203.0.113.1", start);
-    const second = await post(EMAIL, "203.0.113.2", start + 60_000);
-    const third = await post(EMAIL, null, start + 120_000);
-    expect(second).toEqual(first);
-    expect(third).toEqual(first);
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const answers = [];
+    for (let i = 0; i < 5; i++) {
+      answers.push(await post(EMAIL, `203.0.113.${i + 1}`, start + i * 60_000));
+    }
+    for (const answer of answers) expect(answer).toEqual(answers[0]);
+    await vi.waitFor(() => expect(sent).toHaveLength(3));
   });
 
-  it("allows 3 mails a day, one per hour, then none until the window moves", async () => {
+  it("allows 3 mails a day, then none until the window moves", async () => {
     const start = Date.UTC(2026, 11, 4, 0);
     for (let hour = 0; hour < 6; hour++) {
       await post(EMAIL, null, start + hour * 3_700_000);
@@ -124,9 +124,10 @@ describe("subscribe limits per address", () => {
       )
       .run(EMAIL);
     const start = Date.UTC(2026, 11, 4, 8);
-    await post(EMAIL, "203.0.113.1", start);
-    await post(EMAIL, "203.0.113.2", start + 1000);
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    for (let i = 0; i < 5; i++) {
+      await post(EMAIL, `203.0.113.${i + 1}`, start + i * 1000);
+    }
+    await vi.waitFor(() => expect(sent).toHaveLength(3));
   });
 
   it("does not let one address use up another's budget", async () => {
