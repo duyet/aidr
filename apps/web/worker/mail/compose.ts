@@ -9,7 +9,7 @@ export interface ContentPick {
   excerpt?: string;
 }
 
-export interface WrapInput {
+interface WrapInput {
   templateId: string;
   source: string;
   picks?: ContentPick[];

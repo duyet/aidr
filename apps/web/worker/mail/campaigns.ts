@@ -35,7 +35,7 @@ export interface CampaignRow {
   failed_count: number;
 }
 
-export interface SubscriberListRow {
+interface SubscriberListRow {
   email: string;
   lang: string;
   timezone: string | null;
@@ -141,7 +141,7 @@ export async function getCampaign(
   return row;
 }
 
-export interface SaveCampaignInput {
+interface SaveCampaignInput {
   id?: string;
   template_id?: string;
   subject?: string;

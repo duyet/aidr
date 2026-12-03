@@ -21,7 +21,7 @@ export function safeHref(raw: string): string | null {
   }
 }
 
-export type HrefTagger = (href: string) => string;
+type HrefTagger = (href: string) => string;
 
 function inline(text: string, tagHref: HrefTagger): string {
   let html = escapeHtml(text);

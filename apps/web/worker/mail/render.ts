@@ -42,8 +42,8 @@ export const TELEGRAM_URL: Record<MailLang, string> = {
   en: "https://t.me/aidr_today",
   vi: "https://t.me/aihomnay",
 };
-export const YOUTUBE_URL = "https://youtube.com/@_duyet";
-export const CHROME_EXTENSION_URL =
+const YOUTUBE_URL = "https://youtube.com/@_duyet";
+const CHROME_EXTENSION_URL =
   "https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg";
 
 /** Column width and side padding. 600 is the email standard. */
@@ -114,11 +114,11 @@ const SERIF_FONT_HREF =
 
 export type MailLang = "en" | "vi";
 
-export function normalizeMailLang(value: unknown): MailLang {
+function normalizeMailLang(value: unknown): MailLang {
   return value === "en" ? "en" : "vi";
 }
 
-export interface NoteEmailInput {
+interface NoteEmailInput {
   subject: string;
   preheader?: string;
   bodyMd: string;
@@ -155,7 +155,7 @@ export interface DigestVideo {
   title?: string | null;
 }
 
-export interface DigestEmailInput {
+interface DigestEmailInput {
   date: string;
   stories: DigestStory[];
   lang: MailLang;
@@ -201,12 +201,12 @@ function weeklyTag(meta: WeeklyMailMeta, lang: MailLang): string {
 }
 
 /** `AI;DR Weekly #3 · Oct 5 – 11, 2026` (no number for a rolling digest). */
-export function weeklyHeading(meta: WeeklyMailMeta, lang: MailLang): string {
+function weeklyHeading(meta: WeeklyMailMeta, lang: MailLang): string {
   return `${weeklyTag(meta, lang)} · ${formatWeekRange(meta.start_date, meta.end_date, lang)}`;
 }
 
 /** Lead headline after the issue tag, trimmed to the inbox width. */
-export function weeklySubjectLine(
+function weeklySubjectLine(
   meta: WeeklyMailMeta,
   lang: MailLang,
   leadHeadline?: string
@@ -285,7 +285,7 @@ function weekdayOf(date: string, lang: MailLang): string | null {
 
 /** How a daily mail labels its video. Day videos go up in the afternoon,
  *  after the morning send, so the mail usually carries yesterday's. */
-export type VideoRecency = "today" | "yesterday";
+type VideoRecency = "today" | "yesterday";
 
 /** Null for any other day, so an older video is never called yesterday's. */
 function videoRecency(
@@ -327,8 +327,7 @@ const VIDEO_COPY: Record<
   },
 };
 
-/** Reading time at ~200 words a minute, at least one. */
-export function readMinutes(stories: DigestStory[]): number {
+function readMinutes(stories: DigestStory[]): number {
   const words = stories
     .map((s) => `${s.headline ?? ""} ${s.text}`)
     .join(" ")
@@ -343,7 +342,6 @@ function countLine(n: number, minutes: number, lang: MailLang): string {
     : `${n} ${n === 1 ? "story" : "stories"} · ${minutes} min read`;
 }
 
-/** Drops a trailing "(Bloomberg)"-style publisher tag from a title. */
 function cleanHeadline(title: string): string {
   return title
     .trim()
@@ -351,7 +349,7 @@ function cleanHeadline(title: string): string {
     .trim();
 }
 
-export function storyHeadline(story: DigestStory): string {
+function storyHeadline(story: DigestStory): string {
   const h = story.headline ? cleanHeadline(story.headline) : "";
   return h || splitSentences(story.text)[0] || story.text.trim();
 }
@@ -368,7 +366,6 @@ function tokens(text: string): string[] {
     .filter((t) => t.length > 1);
 }
 
-/** Share of the first text's words that the second repeats (0..1). */
 export function headlineOverlap(text: string, other: string): number {
   const head = new Set(tokens(text));
   if (head.size === 0) return 0;
@@ -440,7 +437,7 @@ export function digestSubjectLine(
 }
 
 /** Inbox preview line, written on purpose rather than story 1's text. */
-export function digestPreheader(
+function digestPreheader(
   date: string,
   lang: MailLang,
   count: number,
@@ -490,9 +487,7 @@ function wrapHtml(opts: {
   lang: MailLang;
   subject: string;
   preheader: string;
-  /** Rows inside the white card. */
   innerRows: string;
-  /** Rows under the card, on the page background. */
   footerRows: string;
   font?: MailFont;
 }): string {
@@ -553,8 +548,7 @@ interface HeaderMeta {
   switchHref: string;
 }
 
-/** Wordmark; the digest adds date, count and a language switch. */
-export function headerBlock(
+function headerBlock(
   lang: MailLang,
   homeHref: string,
   meta?: HeaderMeta,
@@ -598,7 +592,7 @@ function youtubeHref(
 /** Dark card with the 16:9 YouTube thumbnail (mqdefault always exists;
  *  hqdefault is 4:3 with black bars), the recency kicker, the title and
  *  the day the video covers. */
-export function videoBlock(
+function videoBlock(
   video: DigestVideo,
   recency: VideoRecency,
   href: string,
@@ -632,11 +626,7 @@ const WEEK_VIDEOS_LABEL: Record<MailLang, string> = {
   vi: "Video tóm tắt trong tuần",
 };
 
-/** Weekly: one text link per day video, no thumbnails. */
-export function weekVideosBlock(
-  videos: WeekVideoLink[],
-  lang: MailLang
-): string {
+function weekVideosBlock(videos: WeekVideoLink[], lang: MailLang): string {
   const label = WEEK_VIDEOS_LABEL[lang];
   const rows = videos
     .map(
@@ -704,7 +694,7 @@ function metaLine(story: DigestStory, accent: boolean, lang: MailLang): string {
  *  no underline, no background. The mail is light-only, so the light shade
  *  (4.5:1 on white) is the only one used. `<font>` repeats the color for
  *  Gmail links. Same matcher as the site (`highlightKeywords`). */
-export function keywordHtml(text: string, category?: string): string {
+function keywordHtml(text: string, category?: string): string {
   const { light } = categoryColor(category);
   return highlightKeywords(text)
     .map((s) =>
@@ -729,8 +719,7 @@ function largeImage(src: string, alt: string, className: string): string {
   return `<img class="${className}" src="${escapeHtml(src)}" width="${INNER_PX}" alt="${escapeHtml(alt)}" style="display:block;width:100%;max-width:${INNER_PX}px;height:auto;border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;${ALT_STYLE}">`;
 }
 
-/** Story 1: large image, category · source, big headline, its summary. */
-export function leadStory(
+function leadStory(
   story: DigestStory,
   href: string,
   lang: MailLang,
@@ -771,8 +760,6 @@ function thumbCell(
           </td>`;
 }
 
-/** Compact row: source, linked headline, one sentence,
- *  a 64px thumbnail (`design`) or a full-width image above (`large`). */
 export function storyRow(
   story: DigestStory,
   href: string,
@@ -809,7 +796,7 @@ export function storyRow(
 
 /** Weekly masthead: a dark band under the header with the issue number and
  *  the week range, so the weekly reads as its own edition. */
-export function weeklyMasthead(
+function weeklyMasthead(
   meta: WeeklyMailMeta,
   lang: MailLang,
   font: MailFont = "sans"
@@ -843,7 +830,7 @@ function introBlock(intro: string): string {
 
 /** "In this issue": every headline as a link (anchors are unreliable in
  *  email, so each goes to the story). Weekly only, three or more stories. */
-export function issueIndexBlock(
+function issueIndexBlock(
   items: { headline: string; href: string }[],
   lang: MailLang
 ): string {
@@ -870,11 +857,7 @@ export function issueIndexBlock(
  *  everyone else. Padding lives on the <td>, not the <a> — Gmail otherwise
  *  shrinks the pill to the text box and paints a blue underline through the
  *  label. <font color> is the last colour Gmail still honours on links. */
-export function ctaButton(
-  label: string,
-  url: string,
-  fullWidth = false
-): string {
+function ctaButton(label: string, url: string, fullWidth = false): string {
   const safe = safeHref(url);
   if (!safe) return "";
   const href = escapeHtml(safe);
@@ -907,12 +890,7 @@ function ctaRow(label: string, url: string): string {
     </tr>`;
 }
 
-/** "Was today's edition useful?" with Yes / Not really pills. */
-export function feedbackBlock(
-  date: string,
-  lang: MailLang,
-  token: string
-): string {
+function feedbackBlock(date: string, lang: MailLang, token: string): string {
   const vi = lang === "vi";
   const pill = (vote: 0 | 1, label: string) =>
     `<td style="padding-right:8px"><a class="m-fg m-rule" href="${escapeHtml(feedbackUrl(date, lang, vote, token))}" target="_blank" style="display:inline-block;padding:4px 12px;border:1px solid ${PILL};border-radius:999px;font-family:${SANS};font-size:12px;line-height:18px;font-weight:400;color:${FG};text-decoration:none"><font class="m-fg" color="${FG}">${escapeHtml(label)}</font></a></td>`;
@@ -930,11 +908,7 @@ export function feedbackBlock(
     </tr>`;
 }
 
-/** Telegram (per language), YouTube and the Chrome extension. */
-export function channelsBlock(
-  lang: MailLang,
-  campaign: string = "digest"
-): string {
+function channelsBlock(lang: MailLang, campaign: string = "digest"): string {
   const vi = lang === "vi";
   const items = [
     {
@@ -987,7 +961,7 @@ interface FooterOpts {
   weekly?: boolean;
 }
 
-export function footerBlock(o: FooterOpts): string {
+function footerBlock(o: FooterOpts): string {
   const vi = o.lang === "vi";
   const style = `color:${MUTED};text-decoration:underline`;
   const sep = `<span style="color:${FAINT};padding:0 6px">·</span>`;
@@ -1379,7 +1353,7 @@ export function settingsUrl(token: string, lang: MailLang = "vi"): string {
   );
 }
 
-export function oneClickUnsubscribeUrl(token: string): string {
+function oneClickUnsubscribeUrl(token: string): string {
   return `${SITE_URL}/api/subscribe?token=${encodeURIComponent(token)}`;
 }
 

@@ -1,4 +1,4 @@
-export interface EmailTemplate {
+interface EmailTemplate {
   id: string;
   name: string;
   description: string;
