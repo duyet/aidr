@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { loadStoryRanking } from "../../../worker/notify/story-ranking.js";
 import { readSession } from "../../lib/db";
+import { withEtag } from "../../lib/etag";
 import {
   API_CONTENT_LANGUAGE,
   apiErrorResponse,
@@ -66,21 +67,24 @@ export const Route = createFileRoute("/api/story/$id")({
               ? await loadStoryRanking(db, item.id)
               : undefined;
           const policy = localeCacheControl(url.search, STORY_CACHE_CONTROL);
-          return Response.json(
-            {
-              ...item,
-              ...(ranking ? { ranking } : {}),
-              lang,
-              available_langs: ["en", "vi"],
-              permalink: absoluteSiteUrl(storyPath(item), lang),
-            },
-            {
-              headers: {
-                "Cache-Control": policy.cacheControl,
-                "Content-Language": API_CONTENT_LANGUAGE,
-                ...(policy.vary ? { Vary: policy.vary } : {}),
+          return withEtag(
+            request,
+            Response.json(
+              {
+                ...item,
+                ...(ranking ? { ranking } : {}),
+                lang,
+                available_langs: ["en", "vi"],
+                permalink: absoluteSiteUrl(storyPath(item), lang),
               },
-            }
+              {
+                headers: {
+                  "Cache-Control": policy.cacheControl,
+                  "Content-Language": API_CONTENT_LANGUAGE,
+                  ...(policy.vary ? { Vary: policy.vary } : {}),
+                },
+              }
+            )
           );
         } catch (e) {
           console.error("story.$id:", e);
