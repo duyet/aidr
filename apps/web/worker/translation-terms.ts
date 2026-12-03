@@ -65,7 +65,6 @@ export function keepTermLabel(term: string): string {
  * "harnessing" and "exploited" are ordinary English a journalist translates. */
 const WHOLE_WORD_TERMS = new Set<string>(["harness", "exploit"]);
 
-/** Prose form used in VI_STYLE. */
 export const KEEP_ENGLISH_PROSE =
   "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine";
 
@@ -299,7 +298,6 @@ function isTitleCase(title: string): boolean {
   return caps / words.length >= 0.6;
 }
 
-/** Capitalized words that are not the first word of a sentence. */
 function midSentenceCapitals(text: string): Set<string> {
   const out = new Set<string>();
   for (const sentence of text.split(/(?<=[.!?:;·•—–])\s+|\n+/)) {
@@ -733,7 +731,6 @@ function isOutletDomain(name: string): boolean {
   return OUTLET_DOMAINS.has(name.toLowerCase().replace(/^www\./, ""));
 }
 
-/** One source: a known outlet, an @handle, or an outlet's domain. */
 function isSource(name: string): boolean {
   return (
     KNOWN_OUTLETS.has(name) || HANDLE_RE.test(name) || isOutletDomain(name)
@@ -899,7 +896,7 @@ export function stripSourceBoilerplate(text: string): string {
   );
 }
 
-export interface ProtectedTerms {
+interface ProtectedTerms {
   /** Product, model, company, and person names; acronyms. */
   names: string[];
   /** Keep-English jargon stems found in the source. */

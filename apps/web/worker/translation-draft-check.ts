@@ -699,7 +699,6 @@ export function draftIssuesByCheck(
   };
 }
 
-/** Issues in one translated item, as instructions for the repair prompt. */
 export function translationDraftIssues(
   source: TranslationText,
   candidate: TranslationText,

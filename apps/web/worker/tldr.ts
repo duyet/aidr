@@ -95,7 +95,6 @@ export function shouldPersistTldr(result: {
   return result.bullets_en.length > 0 || result.bullets_vi.length > 0;
 }
 
-/** Useful digest size: min(8, itemCount), and at least 2 when itemCount >= 2. */
 export function usefulTldrFloor(itemCount: number): number {
   if (itemCount < 2) return Math.max(0, itemCount);
   return Math.min(8, itemCount);
@@ -149,8 +148,7 @@ export function shouldRefreshExistingSnapshot(opts: {
   );
 }
 
-/** True when a stored snapshot must be rebuilt now, whatever its age. */
-export function snapshotNeedsRebuild(
+function snapshotNeedsRebuild(
   existing: { bullets_en: unknown[]; bullets_vi: unknown[] },
   itemCount: number,
   hasTitleVi = false
@@ -189,7 +187,7 @@ export function fallbackTldrFromItems(
   return { bullets_en, bullets_vi };
 }
 
-export interface TldrRunStats {
+interface TldrRunStats {
   generated: boolean;
   /** A degraded refresh left the stored model digest in place. */
   kept?: boolean;

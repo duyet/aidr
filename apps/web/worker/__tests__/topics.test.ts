@@ -5,8 +5,6 @@ import {
   normalizeTopicName,
   normalizeTopics,
   parseTopicMappingResponse,
-  rankTopics,
-  topRankedTopics,
   unionTopics,
 } from "../topics.js";
 import type { Env } from "../types.js";
@@ -145,26 +143,6 @@ describe("parseTopicMappingResponse", () => {
   });
 });
 
-describe("rankTopics", () => {
-  it("counts occurrences and sorts most-frequent first", () => {
-    const result = rankTopics([["a", "b"], ["a"], ["a", "c"], ["b"]], 10);
-    expect(result).toEqual([
-      { topic: "a", count: 3 },
-      { topic: "b", count: 2 },
-      { topic: "c", count: 1 },
-    ]);
-  });
-
-  it("respects the limit", () => {
-    const result = rankTopics([["a"], ["b"], ["c"]], 2);
-    expect(result).toHaveLength(2);
-  });
-
-  it("returns [] for no items", () => {
-    expect(rankTopics([], 10)).toEqual([]);
-  });
-});
-
 const env: Env = {
   DB: {} as D1Database,
   NEWS_INGEST: {} as Workflow,
@@ -299,31 +277,5 @@ describe("normalizeTopics", () => {
     );
     expect(result.get("item1")).toEqual([]);
     expect(statements).toHaveLength(0);
-  });
-});
-
-describe("topRankedTopics", () => {
-  it("scans items.tags for published items in the window and ranks them", async () => {
-    const db = {
-      prepare() {
-        return {
-          bind: () => ({
-            all: async () => ({
-              results: [
-                { tags: JSON.stringify(["llm", "openai"]) },
-                { tags: JSON.stringify(["llm"]) },
-                { tags: "not json" },
-              ],
-            }),
-          }),
-        };
-      },
-    } as unknown as D1Database;
-
-    const result = await topRankedTopics(db, { sinceSec: 0, limit: 10 });
-    expect(result).toEqual([
-      { topic: "llm", count: 2 },
-      { topic: "openai", count: 1 },
-    ]);
   });
 });
