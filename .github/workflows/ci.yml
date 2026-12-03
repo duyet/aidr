@@ -67,6 +67,7 @@ jobs:
         run: |
           pnpm run test
           node --test apps/ios/scripts/testflight-notes.test.mjs
+          node --test .agents/skills/aidr-issue-loop/scripts/issue-loop.test.mjs
         env:
           NODE_ENV: test
           CI: true

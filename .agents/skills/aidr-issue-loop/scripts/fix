@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# fix <issue-number> — one headless Claude run that fixes a GitHub issue on
+# branch fix/issue-<n>, in its own worktree, and commits locally. It never
+# pushes. Prints one JSON line: issue, branch, worktree, commits, result, guard.
+#
+# Env: FIX_MODEL (sonnet), FIX_EFFORT (high), FIX_TIMEOUT (45m).
+set -euo pipefail
+
+n="${1:?usage: fix <issue-number>}"
+[[ "$n" =~ ^[0-9]+$ ]] || { echo "fix: issue number expected, got $n" >&2; exit 2; }
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
+branch="fix/issue-$n"
+wt="$root/.claude/worktrees/issue-$n"
+log="$root/.claude/worktrees/issue-$n.log"
+
+git -C "$root" fetch -q origin master
+if [[ ! -d "$wt" ]]; then
+  if git -C "$root" show-ref -q --verify "refs/heads/$branch"; then
+    git -C "$root" worktree add -q "$wt" "$branch"
+  else
+    git -C "$root" worktree add -q -b "$branch" "$wt" origin/master
+  fi
+fi
+
+commits="$(git -C "$wt" rev-list --count origin/master..HEAD)"
+result="resumed"
+if [[ "$commits" == 0 ]]; then
+  (cd "$wt" && pnpm install --frozen-lockfile --prefer-offline >/dev/null 2>&1) || true
+  brief="$(sed "s/{{n}}/$n/g" "$here/../fix-brief.md")"
+  status=0
+  (cd "$wt" && timeout "${FIX_TIMEOUT:-45m}" claude -p \
+    --model "${FIX_MODEL:-sonnet}" --effort "${FIX_EFFORT:-high}" \
+    --dangerously-skip-permissions "$brief") >"$log" 2>&1 || status=$?
+  commits="$(git -C "$wt" rev-list --count origin/master..HEAD)"
+  last="$(grep -E '^(DONE|BLOCKED):' "$log" | tail -1 || true)"
+  if [[ "$status" != 0 ]]; then result="claude exited $status"
+  elif [[ -n "$last" ]]; then result="$last"
+  else result="no DONE or BLOCKED line"; fi
+fi
+
+guard="skipped"
+if [[ "$commits" != 0 ]]; then
+  guard="$(cd "$wt" && node "$here/issue-loop.mjs" guard HEAD 2>&1 | tr '\n' ' ' || true)"
+fi
+jq -cn --arg issue "$n" --arg branch "$branch" --arg worktree "$wt" \
+  --arg commits "$commits" --arg result "$result" --arg guard "$guard" --arg log "$log" \
+  '{issue: ($issue|tonumber), branch: $branch, worktree: $worktree,
+    commits: ($commits|tonumber), result: $result, guard: $guard, log: $log}'

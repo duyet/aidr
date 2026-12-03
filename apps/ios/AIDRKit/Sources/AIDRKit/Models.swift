@@ -16,13 +16,16 @@ public struct Feed: Decodable, Sendable, Equatable {
   public var days: [Day]
   public var categories: [CategoryCount]
   public var trending: [TrendingTag]
+  /// Stories the Telegram channels posted as trending in the last 48 hours, per language.
+  /// Empty when the server sends none.
+  public var trendingPosts: [TrendingPost]
   public var learnedKeywords: [String]
   public var totalStories: Int?
   /// Milliseconds since the epoch.
   public var updatedAt: Int64?
 
   enum CodingKeys: String, CodingKey {
-    case tldr, days, categories, trending, learnedKeywords, totalStories, updatedAt
+    case tldr, days, categories, trending, trendingPosts, learnedKeywords, totalStories, updatedAt
   }
 
   public init(from decoder: Decoder) throws {
@@ -31,6 +34,7 @@ public struct Feed: Decodable, Sendable, Equatable {
     days = try c.decodeLossy(Day.self, forKey: .days)
     categories = try c.decodeLossy(CategoryCount.self, forKey: .categories)
     trending = try c.decodeLossy(TrendingTag.self, forKey: .trending)
+    trendingPosts = try c.decodeLossy(TrendingPost.self, forKey: .trendingPosts)
     learnedKeywords = try c.decodeLossy(String.self, forKey: .learnedKeywords)
     totalStories = try c.decodeIfPresent(Int.self, forKey: .totalStories)
     updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt)

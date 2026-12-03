@@ -11,15 +11,17 @@ export function SubmitForm({
   userId,
   userName,
   getToken,
+  initialUrl,
   onSubmitted,
 }: {
   userId: string;
   userName: string;
   getToken: () => Promise<string | null>;
+  initialUrl?: string;
   onSubmitted: () => void;
 }) {
   const lang = useLang();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl ?? "");
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");

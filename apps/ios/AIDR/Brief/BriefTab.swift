@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// The AI;DR tab: today's digest as a swipeable brief, then older days, one
+/// The Feed tab: today's digest as a swipeable brief, then older days, one
 /// after another, for as long as the reader keeps going.
 ///
 /// The store and the timeline are built for one language, so a change of
@@ -19,6 +19,7 @@ private struct BriefTabContent: View {
   let lang: Lang
   @State private var store: BriefStore
   @State private var timeline: BriefTimeline
+  @State private var path = NavigationPath()
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -32,15 +33,29 @@ private struct BriefTabContent: View {
   }
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       content
         .background(Palette.background)
         .toolbar(.hidden, for: .navigationBar)
         .routeDestinations(lang: lang)
     }
+    // Read more sets the story list first, then pushes, so the story screen
+    // opens on the full list and never on a placeholder page.
+    .environment(\.storyOpener, StoryOpener { route in push(route) })
     .task { await store.refresh() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refresh() } }
+    }
+  }
+
+  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
+  private func push(_ route: Route) {
+    if Motion.enabled {
+      path.append(route)
+    } else {
+      var transaction = Transaction()
+      transaction.disablesAnimations = true
+      withTransaction(transaction) { path.append(route) }
     }
   }
 

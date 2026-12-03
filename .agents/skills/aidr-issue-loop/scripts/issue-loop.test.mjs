@@ -1,0 +1,447 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  apply,
+  ascKeyPem,
+  buildTicket,
+  checkDiff,
+  claimedByPrs,
+  crashTicket,
+  doctorCheck,
+  feedbackTicket,
+  fingerprint,
+  indexIssues,
+  isWorktree,
+  LABELS,
+  labelsFor,
+  masterHolder,
+  monitorEvents,
+  planCi,
+  planLabels,
+  planSmoke,
+  planTickets,
+  recent,
+  selectQueue,
+  writer,
+} from "./issue-loop.mjs";
+
+const issue = (number, title, state = "OPEN", labels = [], extra = {}) => ({
+  number,
+  title,
+  state,
+  labels: labels.map((name) => ({ name })),
+  createdAt: `2026-11-${String(number % 28 || 1).padStart(2, "0")}T00:00:00Z`,
+  ...extra,
+});
+
+const ticket = (key, dedupe = "all") => ({
+  key,
+  title: `[${key}] something broke`,
+  body: "body",
+  labels: ["bug", "source:testflight", "area:ios"],
+  dedupe,
+});
+
+test("the title prefix is the dedupe key, also for older filers", () => {
+  assert.equal(
+    fingerprint("[bugsink AIDR-7] Telegram rejects"),
+    "bugsink AIDR-7"
+  );
+  assert.equal(
+    fingerprint("[testflight-upload 188] ios-v0.1.7 did not land"),
+    "testflight-upload 188"
+  );
+  assert.equal(fingerprint("perf: serve story pages"), null);
+});
+
+test("a finding that already has an issue files nothing new", () => {
+  const index = indexIssues([
+    issue(1, "[testflight-crash aa] crash", "OPEN", [
+      "bug",
+      "source:testflight",
+      "area:ios",
+    ]),
+    issue(2, "[testflight-crash bb] crash", "CLOSED"),
+  ]);
+  const actions = planTickets(
+    [ticket("testflight-crash aa"), ticket("testflight-crash bb")],
+    index
+  );
+  assert.deepEqual(actions, []);
+});
+
+test("an open issue filed by an older script gains the loop's labels", () => {
+  const actions = planLabels([
+    issue(1198, "[testflight-upload 188] did not land"),
+    issue(1200, "[testflight-upload 192] did not land", "OPEN", ["bug"]),
+    issue(1201, "[ci-failure ios] ios is red on master"),
+    issue(900, "[testflight-upload 100] did not land", "CLOSED"),
+    issue(1144, "[bugsink AIDR-131] Telegram", "OPEN", ["bug"]),
+  ]);
+  assert.deepEqual(actions, [
+    {
+      type: "label",
+      number: 1198,
+      labels: ["bug", "source:testflight", "area:ios"],
+    },
+    { type: "label", number: 1200, labels: ["source:testflight", "area:ios"] },
+    { type: "label", number: 1201, labels: ["bug", "source:ci", "area:ios"] },
+  ]);
+  assert.equal(labelsFor("bugsink AIDR-1"), null);
+});
+
+test("the same finding twice in one run is one issue", () => {
+  const actions = planTickets(
+    [ticket("testflight-crash cc"), ticket("testflight-crash cc")],
+    indexIssues([])
+  );
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].type, "create");
+});
+
+const run = (workflowName, conclusion, headSha, createdAt, extra = {}) => ({
+  databaseId: 7,
+  workflowName,
+  status: "completed",
+  conclusion,
+  headSha,
+  url: `https://github.com/duyet/aidr/actions/runs/${headSha}`,
+  createdAt,
+  ...extra,
+});
+const ciDeps = (text = "") => ({
+  failedJobs: () => ["Lint, test, types: Test"],
+  textOf: () => text,
+});
+
+test("red master CI files one issue per workflow, from the newest run", () => {
+  const actions = planCi(
+    [
+      run("CI", "failure", "bbbbbbbb11", "2026-12-03T02:00:00Z"),
+      run("CI", "success", "aaaaaaaa11", "2026-12-03T01:00:00Z"),
+      run("Daily Reel", "failure", "cccccccc11", "2026-12-03T03:00:00Z"),
+      run("ios", "cancelled", "dddddddd11", "2026-12-03T03:00:00Z"),
+    ],
+    indexIssues([]),
+    ciDeps()
+  );
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].type, "create");
+  assert.equal(actions[0].title, "[ci-failure ci] CI is red on master");
+  assert.deepEqual(actions[0].labels, ["bug", "source:ci", "area:ci"]);
+  assert.match(actions[0].body, /Lint, test, types: Test/);
+});
+
+test("a red workflow with an open issue gets one comment per new commit", () => {
+  const index = indexIssues([issue(50, "[ci-failure ci] CI is red on master")]);
+  const red = [run("CI", "failure", "bbbbbbbb11", "2026-12-03T02:00:00Z")];
+  assert.deepEqual(planCi(red, index, ciDeps("Still red at bbbbbbbb")), []);
+  const [comment] = planCi(red, index, ciDeps("first at aaaaaaaa"));
+  assert.equal(comment.type, "comment");
+  assert.equal(comment.number, 50);
+  assert.match(comment.body, /bbbbbbbb/);
+});
+
+test("a green run closes the open CI issue, and a closed one is filed again", () => {
+  const open = indexIssues([issue(50, "[ci-failure ci] CI is red on master")]);
+  const green = [run("CI", "success", "eeeeeeee11", "2026-12-03T04:00:00Z")];
+  assert.equal(planCi(green, open, ciDeps())[0].type, "close");
+  const closed = indexIssues([
+    issue(50, "[ci-failure ci] CI is red on master", "CLOSED"),
+  ]);
+  const red = [run("CI", "failure", "ffffffff11", "2026-12-03T05:00:00Z")];
+  assert.equal(planCi(red, closed, ciDeps())[0].type, "create");
+});
+
+test("the App Store key is read from ASC_KEY_P8_PATH, the name .env.local uses", () => {
+  const files = { "/keys/AuthKey.p8": "pem-from-file" };
+  const read = (path) => files[path] || "";
+  assert.equal(
+    ascKeyPem({ ASC_KEY_P8_PATH: "/keys/AuthKey.p8" }, read),
+    "pem-from-file"
+  );
+  assert.equal(
+    ascKeyPem({ ASC_KEY_PATH: "/keys/AuthKey.p8" }, read),
+    "pem-from-file"
+  );
+  assert.equal(
+    ascKeyPem(
+      { ASC_KEY_P8: "inline", ASC_KEY_P8_PATH: "/keys/AuthKey.p8" },
+      read
+    ),
+    "inline"
+  );
+  assert.equal(ascKeyPem({}, read), "");
+  const home = [];
+  ascKeyPem({ ASC_KEY_P8_PATH: "~/keys/AuthKey.p8" }, (path) =>
+    home.push(path)
+  );
+  assert.ok(
+    !home[0].startsWith("~"),
+    "a leading ~ is expanded like sync-env does"
+  );
+});
+
+const smoke = (id, ok, detail = [`${id} broke`]) => ({ id, ok, detail });
+const DAY = "2026-12-03";
+
+test("a failing smoke check files one issue, then one comment a day while red", () => {
+  const [created] = planSmoke([smoke("health", false)], indexIssues([]), {
+    textOf: () => "",
+    day: DAY,
+  });
+  assert.equal(created.type, "create");
+  assert.equal(fingerprint(created.title), "live-smoke health");
+  assert.deepEqual(created.labels, ["bug", "source:monitor", "area:web"]);
+  assert.match(created.body, /health broke/);
+
+  const open = indexIssues([issue(70, created.title)]);
+  assert.deepEqual(
+    planSmoke([smoke("health", false)], open, {
+      textOf: () => `First seen: ${DAY}`,
+      day: DAY,
+    }),
+    []
+  );
+  const [comment] = planSmoke([smoke("health", false)], open, {
+    textOf: () => "First seen: 2026-12-02",
+    day: DAY,
+  });
+  assert.equal(comment.type, "comment");
+  assert.equal(comment.number, 70);
+});
+
+test("a passing smoke check closes its open issue and files nothing", () => {
+  const open = indexIssues([
+    issue(71, "[live-smoke doctor] verify-aidr doctor fails on aidr.today"),
+  ]);
+  const [closed] = planSmoke([smoke("doctor", true, [])], open, {
+    textOf: () => "",
+    day: DAY,
+  });
+  assert.equal(closed.type, "close");
+  assert.equal(closed.number, 71);
+  assert.deepEqual(
+    planSmoke([smoke("doctor", true, [])], indexIssues([]), {
+      textOf: () => "",
+      day: DAY,
+    }),
+    []
+  );
+});
+
+test("doctor says which part failed, and unreadable output still fails", () => {
+  const report = {
+    ok: false,
+    publicApi: { ok: true, url: "https://aidr.today/api/public", status: 200 },
+    homepage: { url: "https://aidr.today/", status: 503 },
+    pipeline: {
+      warnings: ["summarize LLM chain down in 2 run(s) in the last 2h"],
+    },
+  };
+  const red = doctorCheck(1, JSON.stringify(report));
+  assert.equal(red.ok, false);
+  assert.deepEqual(red.detail, [
+    "homepage: https://aidr.today/ returned 503",
+    "pipeline: summarize LLM chain down in 2 run(s) in the last 2h",
+  ]);
+  assert.equal(doctorCheck(0, JSON.stringify({ ok: true })).ok, true);
+  assert.equal(doctorCheck(null, "").ok, false);
+});
+
+test("the monitor wakes once per red commit and once a day per red smoke check", () => {
+  const events = monitorEvents(
+    [
+      run("ios", "failure", "abcdef0011", "2026-12-03T02:00:00Z"),
+      run("Deploy Web Worker", "success", "abcdef0011", "2026-12-03T02:00:00Z"),
+    ],
+    [smoke("health", true, []), smoke("doctor", false, ["pipeline: down"])],
+    DAY
+  );
+  assert.deepEqual(
+    events.map((event) => event.id),
+    ["ci-failure ios@abcdef00", `live-smoke doctor@${DAY}`]
+  );
+});
+
+test("dry run never reaches GitHub, labels included", () => {
+  const calls = [];
+  const lines = [];
+  const w = writer({
+    dryRun: true,
+    run: (args) => calls.push(args),
+    log: (line) => lines.push(line),
+  });
+  apply(
+    [
+      {
+        type: "create",
+        title: "[ci-failure ci] x",
+        body: "b",
+        labels: ["source:ci"],
+      },
+      { type: "comment", number: 1, body: "b" },
+      { type: "close", number: 2, body: "b" },
+      { type: "label", number: 3, labels: ["area:ios"] },
+    ],
+    w,
+    () => {}
+  );
+  assert.equal(calls.length, 0);
+  assert.equal(lines.length, Object.keys(LABELS).length + 4);
+  assert.ok(lines.every((line) => line.startsWith("DRY_RUN gh ")));
+});
+
+test("every run creates the loop's own labels, even with nothing to file", () => {
+  const calls = [];
+  apply(
+    [],
+    writer({ dryRun: false, run: (args) => calls.push(args) }),
+    () => {}
+  );
+  const created = calls.map((args) => args[2]);
+  for (const label of [
+    "auto-fix",
+    "auto-fix:wip",
+    "auto-fix:failed",
+    "needs-owner",
+  ]) {
+    assert.ok(created.includes(label), label);
+  }
+  assert.ok(calls.every((args) => args.includes("--force")));
+});
+
+test("a live write sends the body on stdin, not on the command line", () => {
+  const calls = [];
+  const w = writer({
+    dryRun: false,
+    run: (args, input) => calls.push({ args, input }),
+  });
+  w.create({ title: "t", body: "secret-free body", labels: ["bug"] });
+  assert.deepEqual(calls[0].args.slice(0, 2), ["issue", "create"]);
+  assert.ok(calls[0].args.includes("-"));
+  assert.equal(calls[0].input, "secret-free body");
+});
+
+test("tester feedback is one issue per submission, without addresses", () => {
+  const item = feedbackTicket({
+    id: "AbC123",
+    attributes: {
+      createdDate: "2026-12-01T00:00:00Z",
+      comment: "Text overlaps the header, write me at tester@example.com",
+      deviceModel: "iPhone17,1",
+    },
+  });
+  assert.equal(item.key, "testflight-feedback AbC123");
+  assert.equal(fingerprint(item.title), item.key);
+  assert.doesNotMatch(item.title + item.body, /example\.com/);
+  assert.equal(
+    recent("2026-12-01T00:00:00Z", Date.parse("2026-12-03T00:00:00Z")),
+    true
+  );
+  assert.equal(
+    recent("2026-10-01T00:00:00Z", Date.parse("2026-12-03T00:00:00Z")),
+    false
+  );
+});
+
+test("a failed App Store build keeps the ios.yml title, so both filers dedupe", () => {
+  const item = buildTicket({
+    attributes: { version: "193", processingState: "INVALID" },
+  });
+  assert.equal(item.key, "testflight-upload 193");
+  assert.equal(fingerprint(item.title), item.key);
+  assert.match(item.body, /INVALID/);
+  const crash = crashTicket({
+    key: "abc",
+    title: "[testflight-crash abc] x",
+    body: "",
+  });
+  assert.equal(fingerprint(crash.title), crash.key);
+});
+
+test("the queue skips claimed, owner-held and untriaged issues", () => {
+  const issues = [
+    issue(10, "old fix", "OPEN", ["auto-fix"]),
+    issue(11, "red ci", "OPEN", ["auto-fix", "source:ci"]),
+    issue(12, "resumed", "OPEN", ["auto-fix", "auto-fix:wip"]),
+    issue(13, "has a PR", "OPEN", ["auto-fix"]),
+    issue(14, "owner call", "OPEN", ["bug", "needs-owner"]),
+    issue(15, "new bug", "OPEN", ["bug"]),
+    issue(16, "assigned bug", "OPEN", ["bug"], { assignees: [{ login: "x" }] }),
+    issue(17, "feature idea", "OPEN", []),
+  ];
+  const prs = [
+    { title: "fix: thing", body: "Fixes #13", headRefName: "fix/x" },
+  ];
+  const { ready, triage } = selectQueue(issues, prs, 3);
+  assert.deepEqual(
+    ready.map((i) => i.number),
+    [12, 11, 10]
+  );
+  assert.deepEqual(
+    triage.map((i) => i.number),
+    [15]
+  );
+  assert.deepEqual(
+    [...claimedByPrs([{ title: "", body: "", headRefName: "fix/issue-42" }])],
+    [42]
+  );
+});
+
+test("the guard refuses what the loop must never ship", () => {
+  const blocked = [
+    "apps/web/migrations/0090_x.sql",
+    "apps/web/wrangler.toml",
+    "apps/web/ALGORITHM.md",
+    "apps/web/src/content/releases/algorithm.ts",
+    "apps/web/worker/ranking.ts",
+    "apps/web/worker/llm.ts",
+    "apps/web/worker/ingest/score.ts",
+    "apps/web/worker/jev-panel/core.ts",
+    ".release-please-manifest.json",
+    "apps/web/CHANGELOG.md",
+    ".env.local",
+    ".github/workflows/deploy-web.yml",
+    ".agents/skills/aidr-issue-loop/SKILL.md",
+  ];
+  for (const path of blocked) {
+    assert.equal(checkDiff(`1\t1\t${path}`).length, 1, path);
+  }
+  assert.deepEqual(
+    checkDiff(
+      "10\t2\tapps/web/src/routes/index.tsx\n5\t0\tapps/web/src/routes/index.test.tsx"
+    ),
+    []
+  );
+});
+
+test("the guard keeps fixes small and non-empty", () => {
+  assert.equal(checkDiff("").length, 1);
+  const wide = Array.from(
+    { length: 13 },
+    (_, i) => `1\t0\tapps/web/src/f${i}.ts`
+  ).join("\n");
+  assert.match(checkDiff(wide)[0], /13 files/);
+  assert.match(checkDiff("300\t200\tapps/web/src/a.ts")[0], /500 lines/);
+});
+
+test("ship-root finds who holds master", () => {
+  const porcelain = [
+    "worktree /repo",
+    "HEAD 1",
+    "branch refs/heads/integ/trial",
+    "",
+    "worktree /repo/.claude/worktrees/issue-loop",
+    "HEAD 2",
+    "branch refs/heads/master",
+    "",
+  ].join("\n");
+  assert.equal(masterHolder(porcelain), "/repo/.claude/worktrees/issue-loop");
+  assert.equal(masterHolder("worktree /repo\nHEAD 1\ndetached\n"), null);
+  assert.equal(
+    isWorktree(porcelain, "/repo/.claude/worktrees/issue-loop"),
+    true
+  );
+  assert.equal(isWorktree(porcelain, "/repo/.claude/worktrees/issue"), false);
+});

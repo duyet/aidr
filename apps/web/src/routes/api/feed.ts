@@ -9,6 +9,7 @@ import {
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
 import { localeCacheControl } from "../../lib/locale-url";
+import { getTrendingPosts } from "../../lib/trending-posts";
 
 const FEED_CACHE_CONTROL =
   "public, max-age=60, s-maxage=120, stale-while-revalidate=300";
@@ -44,18 +45,22 @@ export const Route = createFileRoute("/api/feed")({
         // document at /feed.xml cannot drift apart.
         const { days, before } = feedDaysAndBefore(url.searchParams);
         try {
-          const feed = await getFeed(readSession(db), {
-            category: url.searchParams.get("category") ?? undefined,
-            q: url.searchParams.get("q") ?? undefined,
-            days,
-            before,
-            readOrder: wantsReadOrder(url.searchParams),
-          });
+          const session = readSession(db);
+          const [feed, trending_posts] = await Promise.all([
+            getFeed(session, {
+              category: url.searchParams.get("category") ?? undefined,
+              q: url.searchParams.get("q") ?? undefined,
+              days,
+              before,
+              readOrder: wantsReadOrder(url.searchParams),
+            }),
+            getTrendingPosts(session),
+          ]);
           const policy = localeCacheControl(url.search, FEED_CACHE_CONTROL);
           return withEtag(
             request,
             Response.json(
-              { ...feed, lang, available_langs: ["en", "vi"] },
+              { ...feed, trending_posts, lang, available_langs: ["en", "vi"] },
               {
                 headers: {
                   "Cache-Control": policy.cacheControl,

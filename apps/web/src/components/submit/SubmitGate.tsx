@@ -10,10 +10,12 @@ export function SubmitGate({
   useUser,
   useAuth,
   mode = "list",
+  initialUrl,
 }: {
   useUser: any;
   useAuth: any;
   mode?: "list" | "new";
+  initialUrl?: string;
 }) {
   const { user } = useUser();
   const { getToken } = useAuth();
@@ -35,6 +37,7 @@ export function SubmitGate({
           userId={user.id}
           userName={userName}
           getToken={getToken}
+          initialUrl={initialUrl}
           onSubmitted={() =>
             void navigate({ to: "/contribute", search: { lang } })
           }
