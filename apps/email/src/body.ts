@@ -6,7 +6,7 @@
 
 export const MAX_BODY_CHARS = 20_000;
 export const MAX_OWN_TEXT_CHARS = 2000;
-export const MAX_LINKS = 10;
+const MAX_LINKS = 10;
 
 const FORWARD_SUBJECT = /^\s*(fwd?|tr|wg|rv|chuyển tiếp)\s*:/i;
 const REPLY_SUBJECT = /^\s*(re|aw|sv)\s*:/i;
@@ -16,7 +16,7 @@ const QUOTE_HEADER =
   /^\s*(on .{3,200} wrote:|vào .{3,200} đã viết:|-{2,}\s*original message\s*-{2,}|from: .+@.+)$/i;
 const SIGNATURE = /^-- ?$/;
 
-export interface SplitBody {
+interface SplitBody {
   /** Lines the user wrote above any quote, signature or forward marker. */
   own: string;
   /** The quoted or forwarded part (empty for a plain message). */
@@ -93,7 +93,7 @@ const TRACKING_PARAM = /^(utm_.+|fbclid|gclid|mc_cid|mc_eid|ref_src|igshid)$/i;
 
 /** Drops tracking params and the fragment so the exact-URL dedupe in
  *  `submitStory` sees one story as one URL. */
-export function canonicalizeUrl(raw: string): string | null {
+function canonicalizeUrl(raw: string): string | null {
   let url: URL;
   try {
     url = new URL(raw.replace(/[.,;:!?]+$/, ""));
