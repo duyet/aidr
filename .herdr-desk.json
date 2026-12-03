@@ -4,7 +4,8 @@
   "tasks": [
     {
       "id": "desk:github-issues",
-      "playbook": "github-issues"
+      "playbook": "github-issues",
+      "extra": "Skip issues labelled auto-fix, auto-fix:wip or needs-owner: local:issue-loop owns auto-fix issues and lands them on master, and needs-owner waits for the owner."
     },
     {
       "id": "local:bugsink",
@@ -12,13 +13,23 @@
       "agentName": "bugsink-desk",
       "playbook": ".agents/skills/bugsink-triage/playbook.md",
       "agent": {
-        "ladder": [
-          "opencode"
-        ],
+        "ladder": ["opencode"],
         "permission": "yolo"
       },
       "maxChildren": 5,
       "schedule": "20 */3 * * *"
+    },
+    {
+      "id": "local:issue-loop",
+      "label": "Issue loop",
+      "agentName": "issue-loop-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/playbook.md",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 3,
+      "schedule": "50 */2 * * *"
     }
   ],
   "agent": "opencode"
