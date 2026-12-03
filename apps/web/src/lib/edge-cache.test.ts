@@ -10,6 +10,10 @@ import {
   normalizedCacheUrl,
   sharedMaxAge,
 } from "./edge-cache";
+import {
+  EDGE_CACHE_SETTLED_FRESH_S,
+  EDGE_FRESH_HINT_HEADER,
+} from "./edge-cache-window";
 import { type GlobalHtmlCache, globalHtmlCache } from "./global-html-cache";
 import { hasCanonicalLocaleQuery } from "./locale-url";
 import {
@@ -575,6 +579,96 @@ describe("cachedLocaleResponse", () => {
       SHARED,
       render
     );
+    expect(fake.put).not.toHaveBeenCalled();
+  });
+});
+
+describe("settled story hint", () => {
+  const STORY = "https://aidr.today/74c9e10c?lang=en";
+  const settled = (headers: Record<string, string> = {}) =>
+    page({ [EDGE_FRESH_HINT_HEADER]: "settled", ...headers });
+
+  it("keeps a settled story fresh for hours, not the 300s it declares, and hides the hint", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => settled());
+    const first = await cachedSsrResponse(get(STORY), ctx, render);
+    await Promise.all(pending);
+    expect(first.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    advance(EDGE_CACHE_SETTLED_FRESH_S - 1);
+    const hit = await cachedSsrResponse(get(STORY), ctx, render);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    expect(render).toHaveBeenCalledOnce();
+    advance(2);
+    const stale = await cachedSsrResponse(get(STORY), ctx, render);
+    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  it("does not hold a story that is still moving past 300s", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    await cachedSsrResponse(get(STORY), ctx, render);
+    await Promise.all(pending);
+    advance(301);
+    const next = await cachedSsrResponse(get(STORY), ctx, render);
+    expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  it("never stores a hinted response that is private, set-cookie or not 200", async () => {
+    const { ctx } = setup();
+    for (const res of [
+      settled({ "cache-control": "private, no-store" }),
+      settled({ "set-cookie": "a=b" }),
+      new Response("x", {
+        status: 404,
+        headers: { [EDGE_FRESH_HINT_HEADER]: "settled" },
+      }),
+    ]) {
+      const out = await cachedSsrResponse(get(STORY), ctx, async () => res);
+      expect(out.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    }
+    expect(fake.put).not.toHaveBeenCalled();
+  });
+
+  it("holds a bare story per language and still bypasses signed-in readers", async () => {
+    const { ctx, pending } = setup();
+    const bare = (lang: string) => async () =>
+      settled({
+        "cache-control": "private, no-store",
+        vary: "Cookie, Accept-Language",
+        "content-language": lang,
+      });
+    const url = "https://aidr.today/74c9e10c";
+    await cachedLocaleResponse(
+      get(url),
+      ctx,
+      "en",
+      "public, max-age=60, s-maxage=300",
+      bare("en")
+    );
+    await Promise.all(pending);
+    advance(3000);
+    const hit = await cachedLocaleResponse(
+      get(url),
+      ctx,
+      "en",
+      "public, max-age=60, s-maxage=300",
+      bare("en")
+    );
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(hit.headers.get("cache-control")).toBe("private, no-store");
+    expect(hit.headers.get("vary")).toBe("Cookie, Accept-Language");
+    expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    const render = vi.fn(bare("en"));
+    fake.put.mockClear();
+    await cachedLocaleResponse(
+      get(url, { cookie: "__session=abc" }),
+      ctx,
+      "en",
+      "public, max-age=60, s-maxage=300",
+      render
+    );
+    expect(render).toHaveBeenCalledOnce();
     expect(fake.put).not.toHaveBeenCalled();
   });
 });
