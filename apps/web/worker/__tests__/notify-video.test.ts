@@ -509,7 +509,9 @@ describe("Telegram video delivery", () => {
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
     expect(result).toMatchObject({ ok: true, messageId: "9" });
-    expect(result.error).toBe("fallback ok: sendVideo:wrong file identifier");
+    expect(result.error).toBe(
+      "fallback ok: sendVideo@cdn.example:wrong file identifier"
+    );
     expect(f.tg().map((c) => c.url.split("/").pop())).toEqual([
       "sendVideo",
       "sendPhoto",
@@ -669,6 +671,32 @@ describe("Telegram video delivery", () => {
     );
     expect(result).toMatchObject({ ok: false, ambiguous: true });
     expect(methods(f)).toEqual(["sendMediaGroup"]);
+  });
+
+  it("names each album host ahead of Telegram's reason when the video album is rejected", async () => {
+    // #1143: the alert cut Telegram's description and never said which host
+    // Telegram failed to fetch. Hosts come first so a cut keeps them.
+    const f = stubFetch({ [VIDEO]: { file: mp4(10, true) } }, (method) =>
+      method === "sendMediaGroup"
+        ? {
+            ok: false,
+            description:
+              'Bad Request: failed to send message #1 with the error message "WEBPAGE_CURL_FAILED"',
+          }
+        : { ok: true, result: { message_id: 9 } }
+    );
+    const result = await telegramNotifier.sendStory(
+      env,
+      story([
+        { type: "video", url: VIDEO, poster_url: poster },
+        { type: "image", url: "https://img.example/a.jpg" },
+      ])
+    );
+    expect(result.ok).toBe(true);
+    expect(result.error).toContain(
+      'sendMediaGroup(video)@cdn.example,img.example,img.example:Bad Request: failed to send message #1 with the error message "WEBPAGE_CURL_FAILED"'
+    );
+    expect(methods(f)[0]).toBe("sendMediaGroup");
   });
 
   it("sends a video album as one message and does not send a follow-up", async () => {
