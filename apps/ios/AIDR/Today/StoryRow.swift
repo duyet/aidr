@@ -158,15 +158,7 @@ struct StoryRow: View {
     }
   }
 
-  private var metaLine: String {
-    var parts: [String] = []
-    if let category = story.item.category, !category.isEmpty { parts.append(category) }
-    if let host = TodayFormat.host(story.item.url) { parts.append(host) }
-    if let date = story.item.publishedDate {
-      parts.append(TodayFormat.ago(date, now: .now, lang: lang, short: true))
-    }
-    return parts.joined(separator: " · ")
-  }
+  private var metaLine: String { TodayFormat.rowMeta(story.item, now: .now, lang: lang) }
 }
 
 /// "New" or "↑3" at the end of a row's meta line, in the accent, with no

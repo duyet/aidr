@@ -82,7 +82,9 @@ public struct ShareCardView: View {
         .tracking(-0.4)
         .lineSpacing(1)
         .lineLimit(aspect.headlineLines)
+        .minimumScaleFactor(ShareCardAspect.headlineMinimumScale)
         .multilineTextAlignment(.leading)
+        .layoutPriority(1)
       if let image = content.image { hero(image, maxHeight: heroHeight(image, aspect: aspect)) }
       if !content.summary.isEmpty { summaryBlock(lines: aspect.summaryLines + (hasImage ? 0 : 4)) }
       Spacer(minLength: 0)

@@ -86,7 +86,7 @@ struct StoryHeader: View {
   @ViewBuilder private var freshness: some View {
     if isComplete, let fetchedAt {
       TimelineView(.everyMinute) { context in
-        Text(StoryFreshness.line(fetchedAt: fetchedAt, now: context.date, lang: lang, offline: isOffline))
+        Text(Freshness.line(updatedAt: fetchedAt, offline: isOffline, lang: lang, now: context.date) ?? "")
           .font(.inter(12.5, relativeTo: .caption))
           .foregroundStyle(isOffline ? Palette.accent : Palette.quietForeground)
           .accessibilityIdentifier("story-freshness")

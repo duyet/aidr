@@ -37,7 +37,7 @@ struct WeekScreen: View {
     }
     .id(model.week)
     .background(Palette.background)
-    .navigationTitle(ArchiveCalendar.weekNumber(model.week))
+    .navigationTitle(ArchiveCalendar.weekTitle(model.week, lang: lang))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
@@ -59,9 +59,9 @@ struct WeekScreen: View {
 
   private var stories: [ArchiveWeekStory] { model.edition?.stories(in: lang) ?? [] }
 
-  /// A collage of the week's top pictures under a scrim, with the issue,
-  /// the week and the title on it. Its height is fixed, so pictures arriving
-  /// never move the page.
+  /// A collage of the week's top pictures under a scrim, with the issue and
+  /// the title on it; the dates sit under it, on the page. Its height is
+  /// fixed, so pictures arriving never move the page.
   private var banner: some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     return WeekCollage(stories: model.edition.map { ArchiveCollage.pick($0, lang: lang) } ?? [])
@@ -78,20 +78,13 @@ struct WeekScreen: View {
       }
       .overlay(alignment: .bottomLeading) {
         VStack(alignment: .leading, spacing: 8) {
-          HStack(spacing: 8) {
-            if let issue = model.issue {
-              Text(ArchiveCalendar.issueLabel(issue, lang: lang))
-                .font(.inter(12, .bold, relativeTo: .caption))
-                .foregroundStyle(Palette.primaryForeground)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(Palette.accent, in: Capsule())
-            }
-            Text(ArchiveWeekStrip.label(model.week, lang: lang) ?? model.week)
-              .font(.mono(12, weight: .semibold))
-              .foregroundStyle(.white)
-              .lineLimit(1)
-              .minimumScaleFactor(0.7)
+          if let issue = model.issue {
+            Text(ArchiveCalendar.issueLabel(issue, lang: lang))
+              .font(.inter(12, .bold, relativeTo: .caption))
+              .foregroundStyle(Palette.primaryForeground)
+              .padding(.horizontal, 10)
+              .padding(.vertical, 4)
+              .background(Palette.accent, in: Capsule())
           }
           Text(lang == .vi ? "AI;DR Tuần Này" : "AI;DR Weekly")
             .font(.headline(30, .semibold, relativeTo: .title))
@@ -188,7 +181,7 @@ private struct WeekCollage: View {
       let rest = Array(stories.dropFirst().prefix(4))
       let main = rest.isEmpty ? geo.size.width : (geo.size.width - gap) * 0.6
       HStack(spacing: gap) {
-        tile(stories.first, glyph: 34, maxPixel: 900)
+        tile(stories.first, glyph: 34, maxPixel: 900, whole: true)
           .frame(width: main)
         if !rest.isEmpty {
           side(rest)
@@ -226,10 +219,12 @@ private struct WeekCollage: View {
     }
   }
 
-  private func tile(_ story: ArchiveWeekStory?, glyph: CGFloat = 18, maxPixel: Int = 420) -> some View {
+  private func tile(_ story: ArchiveWeekStory?, glyph: CGFloat = 18, maxPixel: Int = 420, whole: Bool = false)
+    -> some View
+  {
     ArchiveImageFill(
       url: story?.imageUrl.flatMap(URL.init(string:)), category: story?.category, maxPixel: maxPixel,
-      glyphSize: glyph
+      glyphSize: glyph, whole: whole
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
@@ -247,7 +242,7 @@ private struct WeekStoryCard: View {
       ArchiveStoryCard(
         title: story.title(in: lang) ?? "", category: story.category,
         meta: ArchiveCardMeta.line(rank: story.rank, host: story.source),
-        imageURL: story.imageUrl.flatMap(URL.init(string:)), blurb: story.text(in: lang), blurbLines: blurbLines,
+        imageURL: story.imageUrl.flatMap(URL.init(string:)), blurb: story.blurb(in: lang), blurbLines: blurbLines,
         style: style, lang: lang)
     }
     .buttonStyle(.plain)

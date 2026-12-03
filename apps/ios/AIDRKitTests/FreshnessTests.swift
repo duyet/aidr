@@ -1,0 +1,55 @@
+import AIDRKit
+import Foundation
+import Testing
+
+/// Every screen words its freshness the same way, and a saved copy says when
+/// it was saved on the phone's own clock.
+struct FreshnessTests {
+  let saved = Date(timeIntervalSince1970: 1_795_849_920)  // 07:12:00 UTC
+
+  @Test func aMinuteOldCopyWasUpdatedJustNow() {
+    let now = saved.addingTimeInterval(20)
+    #expect(Freshness.line(updatedAt: saved, offline: false, lang: .en, now: now) == "Updated just now")
+    #expect(Freshness.line(updatedAt: saved, offline: false, lang: .vi, now: now) == "Cập nhật vừa xong")
+  }
+
+  @Test func olderCopiesCountTheTimeInTheReadersLanguage() throws {
+    let now = saved.addingTimeInterval(5 * 60)
+    let en = try #require(Freshness.line(updatedAt: saved, offline: false, lang: .en, now: now))
+    #expect(en.hasPrefix("Updated ") && en.contains("5"))
+    let vi = try #require(Freshness.line(updatedAt: saved, offline: false, lang: .vi, now: now))
+    #expect(vi.hasPrefix("Cập nhật ") && vi.contains("5") && vi.contains("phút"))
+  }
+
+  @Test func noTimeAndOnlineSaysNothing() {
+    #expect(Freshness.line(updatedAt: nil, offline: false, lang: .en) == nil)
+  }
+
+  @Test func offlineNamesTheSaveTimeOnA24HourClock() {
+    let now = saved.addingTimeInterval(3 * 3600)
+    #expect(
+      Freshness.line(updatedAt: saved, offline: true, lang: .vi, now: now, timeZone: .gmt, hour24: true)
+        == "Ngoại tuyến · bản lưu lúc 07:12")
+    #expect(
+      Freshness.line(updatedAt: saved, offline: true, lang: .en, now: now, timeZone: .gmt, hour24: true)
+        == "Offline · saved 07:12")
+  }
+
+  @Test func offlineFollowsATwelveHourPhone() {
+    let en = Freshness.offlineNote(savedAt: saved, lang: .en, timeZone: .gmt, hour24: false)
+    #expect(en.hasPrefix("Offline · saved 7:12"))
+    #expect(en.contains("AM"))
+    #expect(!en.contains("07:12"))
+  }
+
+  @Test func offlineWithNoSaveTimeSaysOffline() {
+    #expect(Freshness.offlineNote(savedAt: nil, lang: .en) == "Offline")
+    #expect(Freshness.offlineNote(savedAt: nil, lang: .vi) == "Ngoại tuyến")
+    #expect(Freshness.line(updatedAt: nil, offline: true, lang: .vi) == "Ngoại tuyến")
+  }
+
+  @Test func theHourCycleComesFromTheRegion() {
+    #expect(Freshness.deviceUses24Hour(Locale(identifier: "en_GB")))
+    #expect(!Freshness.deviceUses24Hour(Locale(identifier: "en_US")))
+  }
+}

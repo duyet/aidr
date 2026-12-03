@@ -86,6 +86,10 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(button.isHittable, "Sources button on the share line")
     let count = Int(button.label.prefix { $0.isNumber }) ?? 0
     XCTAssertGreaterThan(count, 0, "the button names the count, got: \(button.label)")
+    let metas = app.descendants(matching: .any).matching(identifier: "story-meta").allElementsBoundByIndex.map(\.label)
+    XCTAssertTrue(
+      metas.contains { $0.contains("\(count) SOURCE") },
+      "the line above the headline names the same count as the button (\(count)), got: \(metas)")
     XCTAssertFalse(app.descendants(matching: .any)["story-sources"].exists, "the list is not inline any more")
     button.tap()
     let list = app.descendants(matching: .any)["story-sources"]
@@ -99,8 +103,7 @@ final class StoryJourneyTests: XCTestCase {
     first.tap()
     // Safari covers the sheet.
     XCTAssertTrue(Driver.poll(timeout: 15) { !list.isHittable }, "the source link did not open")
-    Thread.sleep(forTimeInterval: 2)
-    capture(app, "story-sources-safari-en")
+    captureSafari(app, "story-sources-safari-en")
   }
 
   /// A Vietnamese reader can read the story's English column: the switch
@@ -265,13 +268,13 @@ final class StoryJourneyTests: XCTestCase {
     second.tap()
     Thread.sleep(forTimeInterval: 2)
     capture(app, "story-share-composer-2-\(tag)")
-    attachPNG(dump, "story-share-card-\(tag)")
+    attachPNG(dump, "story-share-card-\(tag)", attach: !tag.hasPrefix("dark"))
 
     try? FileManager.default.removeItem(atPath: dump)
     app.buttons["9:16"].tap()
     Thread.sleep(forTimeInterval: 2.5)
     capture(app, "story-share-composer-story-\(tag)")
-    attachPNG(dump, "story-share-card-9x16-\(tag)")
+    attachPNG(dump, "story-share-card-9x16-\(tag)", attach: !tag.hasPrefix("dark"))
 
     // A built-in photo behind the card.
     let dusk = app.buttons["share-bg-photo-dusk"]
@@ -284,7 +287,7 @@ final class StoryJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 2.5)
     XCTAssertTrue(dusk.isSelected, "photo swatch not selected after tap")
     capture(app, "story-share-composer-photo-\(tag)")
-    attachPNG(dump, "story-share-card-photo-\(tag)")
+    attachPNG(dump, "story-share-card-photo-\(tag)", attach: !tag.hasPrefix("dark"))
 
     // The "+" swatch that adds a photo from the library (the picker is not driven).
     let add = app.buttons["share-bg-add"]
@@ -362,6 +365,28 @@ final class StoryJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 0.6)
   }
 
+  /// Safari draws its page out of process and can take a while on a cold
+  /// runner. True once the page shows any text, so a capture is not blank.
+  @MainActor
+  private func safariShowsPage(_ app: XCUIApplication, timeout: TimeInterval = 30) -> Bool {
+    let page = app.webViews.firstMatch
+    return Driver.poll(timeout: timeout) { page.exists && (page.staticTexts.count > 0 || page.links.count > 0) }
+  }
+
+  /// Captures Safari once its page has drawn; else leaves a note under the
+  /// same name, so a blank screen never passes for the page.
+  @MainActor
+  private func captureSafari(_ app: XCUIApplication, _ name: String) {
+    if safariShowsPage(app) {
+      capture(app, name)
+    } else {
+      let note = XCTAttachment(string: "Safari did not draw the page within 30 s; no screenshot.")
+      note.name = "\(name)-not-drawn"
+      note.lifetime = .keepAlways
+      add(note)
+    }
+  }
+
   @MainActor
   private func capture(_ app: XCUIApplication, _ name: String) {
     let shot = XCTAttachment(screenshot: app.screenshot())
@@ -371,12 +396,15 @@ final class StoryJourneyTests: XCTestCase {
   }
 
   /// The PNG the share sheet would receive, written by the app (AIDR_SHARE_CARD_DUMP).
+  /// The dark run checks the card was drawn and attaches nothing: the card is
+  /// light in every appearance (ShareCardTests), so it would be a copy.
   @MainActor
-  private func attachPNG(_ path: String, _ name: String) {
+  private func attachPNG(_ path: String, _ name: String, attach: Bool = true) {
     guard let data = FileManager.default.contents(atPath: path) else {
       XCTFail("the rendered share card was not written to \(path)")
       return
     }
+    guard attach else { return }
     let png = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
     png.name = name
     png.lifetime = .keepAlways

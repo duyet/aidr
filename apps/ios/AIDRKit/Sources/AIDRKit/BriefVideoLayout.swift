@@ -1,23 +1,28 @@
 import CoreGraphics
 import Foundation
 
-/// How a vertical video sits in a full-screen page, like a Reel: it fills the
-/// page height. A phone is taller than 9:16, so filling the height crops the
-/// sides. The crop is capped, because the daily reel keeps its captions close
-/// to the edges; past the cap the video narrows and the page's blurred
-/// backdrop shows above and below it.
+/// How a vertical video sits in its page. The daily reel prints its captions
+/// close to the edges and runs a ticker along its foot, so it is never
+/// cropped and never sits under the title band: it shows whole, as large as
+/// fits between the top of the page and the band, over the page's blurred
+/// backdrop.
 public enum BriefVideoLayout {
-  /// Most of the video's width that may be cropped on each side.
-  public static let maxCropPerSide: CGFloat = 0.05
+  /// The largest frame of `aspect` that fits `area` whole.
+  public static func frame(in area: CGSize, aspect: CGFloat) -> CGSize {
+    guard area.width > 0, area.height > 0, aspect > 0 else { return .zero }
+    let height = min(area.height, area.width / aspect)
+    return CGSize(width: height * aspect, height: height)
+  }
 
-  /// The size of the video frame for a page. The frame is centered in the page.
-  public static func frame(in page: CGSize, aspect: CGFloat) -> CGSize {
-    guard page.width > 0, page.height > 0, aspect > 0 else { return .zero }
-    let filled = CGSize(width: page.height * aspect, height: page.height)
-    if filled.width <= page.width { return filled }
-    // Wider than the page: the sides are cropped. Keep the crop under the cap.
-    let width = max(page.width, min(filled.width, page.width / (1 - 2 * maxCropPerSide)))
-    return CGSize(width: width, height: width / aspect)
+  /// Where the video sits in a page whose top `top` points hold the status
+  /// bar and whose bottom `bottom` points hold the title and buttons:
+  /// centered in the space between them.
+  public static func stage(in page: CGSize, top: CGFloat, bottom: CGFloat, aspect: CGFloat) -> CGRect {
+    let area = CGSize(width: page.width, height: max(0, page.height - top - bottom))
+    let size = frame(in: area, aspect: aspect)
+    return CGRect(
+      x: (page.width - size.width) / 2, y: top + (area.height - size.height) / 2, width: size.width,
+      height: size.height)
   }
 }
 

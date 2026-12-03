@@ -115,6 +115,22 @@ struct ShareCardTests {
     #expect(style.aspect == .portrait)
   }
 
+  /// The card is drawn light in every appearance, so a dark-mode share looks
+  /// the same as a light-mode one.
+  @Test func aDarkAppearanceDrawsTheSameCard() throws {
+    let style = ShareCardStyle()
+    func render(_ scheme: ColorScheme) -> Data? {
+      let renderer = ImageRenderer(content: ShareCardView(content: content(), style: style).environment(\.colorScheme, scheme))
+      renderer.scale = ShareCardAspect.renderScale
+      renderer.proposedSize = ProposedViewSize(style.aspect.size)
+      renderer.isOpaque = true
+      return renderer.uiImage?.pngData()
+    }
+    let light = try #require(render(.light))
+    let dark = try #require(render(.dark))
+    #expect(light == dark)
+  }
+
   @Test func theTextSizesChangeThePixels() throws {
     var big = ShareCardStyle()
     big.headlineScale = ShareCardStyle.textScaleRange.upperBound

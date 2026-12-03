@@ -19,6 +19,8 @@ struct BriefVideoPage: View {
   @State private var started = false
   /// Title, buttons and bars are off the picture.
   @State private var clear = false
+  /// The band under the video that holds the title and the buttons.
+  @State private var bandHeight: CGFloat = 0
   @Environment(AppState.self) private var appState
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -87,13 +89,17 @@ struct BriefVideoPage: View {
     .accessibilityHidden(true)
   }
 
-  private func frameSize(in page: CGSize) -> CGSize {
-    if video.isShort { return BriefVideoLayout.frame(in: page, aspect: 9.0 / 16.0) }
-    return CGSize(width: page.width, height: page.width * 9.0 / 16.0)
+  private func stageRect(in page: CGSize) -> CGRect {
+    if video.isShort {
+      return BriefVideoLayout.stage(
+        in: page, top: insets.top + Spacing.md, bottom: bandHeight, aspect: 9.0 / 16.0)
+    }
+    let height = page.width * 9.0 / 16.0
+    return CGRect(x: 0, y: (page.height - height) / 2, width: page.width, height: height)
   }
 
   private func stage(in page: CGSize) -> some View {
-    let size = frameSize(in: page)
+    let rect = stageRect(in: page)
     return ZStack {
       if mounted, let html = BriefPlayerHTML.document(videoId: video.id) {
         BriefYouTubePlayer(html: html, player: player)
@@ -101,10 +107,9 @@ struct BriefVideoPage: View {
       }
       if !showsVideo { poster }
     }
-    .frame(width: size.width, height: size.height)
+    .frame(width: rect.width, height: rect.height)
     .clipped()
-    // The frame may be wider than the page (a capped crop). The page, not the
-    // frame, is what the rest of the stack lays out against.
+    .position(x: rect.midX, y: rect.midY)
     .frame(width: page.width, height: page.height)
     .accessibilityHidden(true)
   }
@@ -162,9 +167,16 @@ struct BriefVideoPage: View {
 
   private var chrome: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Spacer()
-      // Chip, note and button live in the bottom band under the title: the
-      // poster carries its own logo and headline higher up, and they stay clear.
+      Spacer(minLength: 0)
+      band
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  /// The title, the chip and the buttons, in a band under the video. Its
+  /// height is measured, so the video sits above it and never under it.
+  private var band: some View {
+    VStack(alignment: .leading, spacing: 0) {
       if let title = video.title {
         Text(title)
           .font(.headline(19, .semibold, relativeTo: .headline))
@@ -197,9 +209,10 @@ struct BriefVideoPage: View {
       }
       .padding(.top, Spacing.md)
     }
+    .padding(.top, Spacing.md)
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in bandHeight = height })
   }
 
   private func watchButton(prominent: Bool) -> some View {

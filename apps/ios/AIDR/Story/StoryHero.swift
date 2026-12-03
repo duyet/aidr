@@ -59,6 +59,7 @@ struct StoryHero: View {
         }
       }
       .overlay(alignment: .bottom) { scrim }
+      .overlay(alignment: .top) { statusScrim.offset(y: -pull) }
       .animation(Motion.spring, value: aspect)
       .contentShape(Rectangle())
       .onTapGesture { if picture != nil { open() } }
@@ -79,6 +80,20 @@ struct StoryHero: View {
       TopicPlaceholder(glyph: glyph, glyphSize: 44)
     }
   }
+
+  /// The page color fading down from the top edge, so the clock and the back
+  /// button read over a bright picture in either appearance.
+  private var statusScrim: some View {
+    LinearGradient(
+      colors: [Palette.background.opacity(0.6), Palette.background.opacity(0)], startPoint: .top, endPoint: .bottom
+    )
+    .frame(height: Self.statusScrimHeight)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  /// The status bar's height on a Dynamic Island phone, plus a little fade.
+  static let statusScrimHeight: CGFloat = 100
 
   private var scrim: some View {
     ZStack(alignment: .bottomLeading) {

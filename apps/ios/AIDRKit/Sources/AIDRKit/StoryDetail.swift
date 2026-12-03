@@ -12,9 +12,9 @@ public struct StorySourceRow: Equatable, Sendable, Identifiable {
   public var url: URL?
 }
 
-/// The line above the headline: "AGENTS · 27 THG 11, 2026 · 23:37 · 6 NGUỒN".
+/// The line above the headline: "TÁC NHÂN · 27 THG 11, 2026 · 23:37 · 6 NGUỒN".
 public struct StoryMetaLine: Equatable, Sendable {
-  /// The story's category as the web shows it, upper case. Nil when the story has none.
+  /// The story's category in the reader's language, upper case. Nil when the story has none.
   public var topic: String?
   public var topicColor: TopicColor
   /// Date, clock and source count, upper case, in the order they read.
@@ -55,9 +55,11 @@ public enum StoryDetail {
     formatter("HH:mm", locale: "en_US_POSIX").string(from: date)
   }
 
-  /// Sources that carried the story: every row but the discussion threads.
-  public static func outlets(_ item: Item) -> Int {
-    item.sources.filter { $0.kind != "discussion" }.count
+  /// The rows the sources sheet lists, so the line above the headline and the
+  /// sources button name the same number.
+  public static func sourceCount(_ item: Item) -> Int {
+    let rows = sources(item)
+    return rows.main.count + rows.more.count
   }
 
   /// "27 THG 11, 2026" in capitals, or nil when the story has no date.
@@ -72,13 +74,13 @@ public enum StoryDetail {
       parts.append(line)
       parts.append(clock(date))
     }
-    let count = outlets(item)
+    let count = sourceCount(item)
     if count > 0 {
       parts.append(lang == .vi ? "\(count) NGUỒN" : "\(count) \(count == 1 ? "SOURCE" : "SOURCES")")
     }
     let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines)
     return StoryMetaLine(
-      topic: category?.isEmpty == false ? category?.uppercased(with: locale) : nil,
+      topic: category.flatMap { $0.isEmpty ? nil : Topic.label($0, lang: lang).uppercased(with: locale) },
       topicColor: Topic.color(forCategory: item.category),
       parts: parts)
   }

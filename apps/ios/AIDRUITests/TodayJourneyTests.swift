@@ -192,7 +192,12 @@ final class TodayJourneyTests: XCTestCase {
     field.tap()
     field.typeText("ai")
     XCTAssertTrue(element(app, "search-result-1").waitForExistence(timeout: 10), "search results")
-    Thread.sleep(forTimeInterval: 2)
+    // Return puts the keyboard away, and its first-run typing tip with it,
+    // which otherwise covers the results in the capture.
+    field.typeText("\n")
+    XCTAssertTrue(Driver.poll(timeout: 5) { app.keyboards.count == 0 }, "the keyboard stayed up")
+    XCTAssertTrue(element(app, "search-result-1").exists, "results left with the keyboard")
+    Thread.sleep(forTimeInterval: 1)
     capture(app, "today-search-\(lang)")
   }
 

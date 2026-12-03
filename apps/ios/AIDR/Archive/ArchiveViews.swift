@@ -171,21 +171,19 @@ struct ArchiveFreshness: View {
   }
 
   private func label(now: Date) -> String {
-    let locale = Locale(identifier: lang == .vi ? "vi_VN" : "en_US")
-    if offline {
-      guard let updatedAt else { return lang == .vi ? "Ngoại tuyến" : "Offline" }
-      let time = updatedAt.formatted(Date.FormatStyle().hour().minute().locale(locale))
-      return lang == .vi ? "Ngoại tuyến · bản lưu lúc \(time)" : "Offline · saved \(time)"
+    Freshness.line(updatedAt: updatedAt, offline: offline, lang: lang, now: now) ?? ""
+  }
+}
+
+extension View {
+  /// For a tab with no navigation bar: the page color sits behind the status
+  /// bar, so rows scrolling up never run under the clock.
+  func statusBarBackdrop() -> some View {
+    safeAreaInset(edge: .top, spacing: 0) {
+      Color.clear
+        .frame(height: 0)
+        .background(Palette.background, ignoresSafeAreaEdges: .top)
     }
-    guard let updatedAt else { return "" }
-    if now.timeIntervalSince(updatedAt) < 60 {
-      return lang == .vi ? "Vừa cập nhật" : "Updated just now"
-    }
-    let formatter = RelativeDateTimeFormatter()
-    formatter.locale = locale
-    formatter.unitsStyle = .short
-    let relative = formatter.localizedString(for: updatedAt, relativeTo: now)
-    return (lang == .vi ? "Cập nhật " : "Updated ") + relative
   }
 }
 

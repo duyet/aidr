@@ -33,6 +33,19 @@ struct ArchiveWeekTests {
     #expect(edition.intro(in: .vi) == nil)  // blank, and never the English intro
   }
 
+  /// /api/week can send the headline again as the blurb; the card prints it once.
+  @Test func aBlurbThatRepeatsTheHeadlineIsDropped() throws {
+    let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.json.utf8))
+    let first = try #require(edition.stories.first { $0.rank == 1 })
+    #expect(first.blurb(in: .en) == "First.")
+    let repeated = Self.json.replacingOccurrences(of: #""text_en":"First.""#, with: #""text_en":"  First ""#)
+    let again = try APIClient.decode(ArchiveWeekEdition.self, from: Data(repeated.utf8))
+    let lead = try #require(again.stories.first { $0.rank == 1 })
+    #expect(lead.text(in: .en) == "First")
+    #expect(lead.blurb(in: .en) == nil)
+    #expect(lead.blurb(in: .vi) == "Thứ nhất.")
+  }
+
   @Test func provisionalFlagReads() throws {
     let open = Self.json.replacingOccurrences(of: "\"created_at\"", with: "\"provisional\":true,\"created_at\"")
     #expect(try APIClient.decode(ArchiveWeekEdition.self, from: Data(open.utf8)).isProvisional)

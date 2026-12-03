@@ -19,6 +19,7 @@ struct RootView: View {
   /// is built and UIFontMetrics is not observable, so a change of the system
   /// setting rebuilds the tree.
   @Environment(\.dynamicTypeSize) private var systemTypeSize
+  @Environment(\.colorScheme) private var colorScheme
 
   private enum AppTab: String, Hashable {
     case today, feed, weeks, calendar
@@ -33,32 +34,36 @@ struct RootView: View {
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var lang: Lang { prefs.language.resolve() }
   private var onArtwork: Bool { app.onDarkArtwork && selection == .feed }
+  /// The tab bar's scheme, pinned: left to itself the glass picks light or
+  /// dark from the picture under it, and the selected item, tinted for the
+  /// reader's appearance, can vanish into it. On artwork it is dark.
+  private var barScheme: ColorScheme { onArtwork ? .dark : (prefs.appearance.colorScheme ?? colorScheme) }
 
   var body: some View {
     @Bindable var app = app
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
+          .toolbarColorScheme(barScheme, for: .tabBar)
       }
       // "Feed" in both languages: it is the word Vietnamese apps use too.
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang)
+          .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
         WeeksTab(lang: lang)
+          .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar", value: AppTab.calendar) {
         CalendarTab(lang: lang)
+          .toolbarColorScheme(barScheme, for: .tabBar)
       }
     }
     // The list tabs tuck the bar away while they scroll. The Feed tab pages
     // vertically, and a bar that shrinks at every swipe is in the way there.
     .aidrTabBarMinimize(pinned: selection == .feed)
     .toolbar(app.briefChromeHidden && selection == .feed ? .hidden : .automatic, for: .tabBar)
-    // On artwork the bar is forced dark and the selected item white. Left to
-    // itself the glass bar picks light or dark from the picture under it,
-    // and a tint resolved from the reader's palette can then match the bar.
-    .toolbarColorScheme(onArtwork ? .dark : nil, for: .tabBar)
     .tint(onArtwork ? Color.white : Palette.foreground)
     .background(Palette.background)
     .id(systemTypeSize)

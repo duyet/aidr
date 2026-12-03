@@ -61,6 +61,7 @@ struct CalendarTab: View {
         .padding(.bottom, Spacing.xxl)
       }
       .background(Palette.background)
+      .statusBarBackdrop()
       .toolbar(.hidden, for: .navigationBar)
       .refreshable { await model.load(lang: lang, force: true) }
       .routeDestinations(lang: lang)
@@ -318,7 +319,6 @@ private struct StripDay: View {
       .overlay {
         if isSelected { shape.strokeBorder(Palette.accent, lineWidth: 2) }
       }
-      .opacity(open ? 1 : 0.5)
       .contentShape(shape)
     }
     .buttonStyle(.plain)
@@ -408,7 +408,7 @@ private struct WeekCell: View {
       } else {
         Text(ArchiveCalendar.weekNumber(week))
           .font(.mono(11))
-          .foregroundStyle(Palette.mutedForeground.opacity(0.6))
+          .foregroundStyle(Palette.mutedForeground)
           .frame(maxWidth: .infinity)
           .frame(height: cellHeight)
           .overlay(dashed)
@@ -710,7 +710,8 @@ private struct AgendaRow: View {
   let lang: Lang
 
   var body: some View {
-    HStack(alignment: .top, spacing: 14) {
+    NavigationLink(value: Route.day(date: summary.date)) {
+      HStack(alignment: .top, spacing: 14) {
         VStack(spacing: 2) {
           Text("\(Int(summary.date.suffix(2)) ?? 0)")
             .font(.headline(26, .medium, relativeTo: .title))
@@ -738,24 +739,23 @@ private struct AgendaRow: View {
             .foregroundStyle(Palette.mutedForeground)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        VStack(spacing: 8) {
-          if let thumb {
-            ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
-          }
-          NavigationLink(value: Route.day(date: summary.date)) {
-            Text(lang == .vi ? "Mở" : "Open")
-              .font(.inter(12, .semibold, relativeTo: .caption))
-              .padding(.horizontal, 10)
-              .padding(.vertical, 6)
-          }
-          .aidrGlassButton()
-          .accessibilityLabel(lang == .vi ? "Mở ngày này" : "Open this day")
-          .accessibilityIdentifier("calendar-open-day")
+        if let thumb {
+          ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
         }
+        Image(systemName: "chevron.right")
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(Palette.mutedForeground)
+          .frame(height: 54)
+          .accessibilityHidden(true)
       }
       .padding(.vertical, 12)
       .overlay(alignment: .bottom) { ArchiveHairline() }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("agenda-row-\(summary.date)")
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(PressableRowStyle())
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityHint(lang == .vi ? "Mở ngày này" : "Opens this day")
+    .accessibilityIdentifier("calendar-open-day")
   }
 }

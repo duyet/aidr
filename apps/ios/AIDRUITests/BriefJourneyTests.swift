@@ -115,8 +115,7 @@ final class BriefJourneyTests: XCTestCase {
     capture(app, "brief-contribute-vi")
     app.buttons["contribute-send"].tap()
     XCTAssertTrue(Driver.poll(timeout: 15) { !field.isHittable }, "Send did not open the submit page")
-    Thread.sleep(forTimeInterval: 4)
-    capture(app, "brief-contribute-safari-vi")
+    captureSafari(app, "brief-contribute-safari-vi")
   }
 
   /// A tap on a cover thumbnail jumps to that story's page.
@@ -369,6 +368,28 @@ final class BriefJourneyTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
     }
     Thread.sleep(forTimeInterval: 1)
+  }
+
+  /// Safari draws its page out of process and can take a while on a cold
+  /// runner. True once the page shows any text, so a capture is not blank.
+  @MainActor
+  private func safariShowsPage(_ app: XCUIApplication, timeout: TimeInterval = 30) -> Bool {
+    let page = app.webViews.firstMatch
+    return Driver.poll(timeout: timeout) { page.exists && (page.staticTexts.count > 0 || page.links.count > 0) }
+  }
+
+  /// Captures Safari once its page has drawn; else leaves a note under the
+  /// same name, so a blank screen never passes for the page.
+  @MainActor
+  private func captureSafari(_ app: XCUIApplication, _ name: String) {
+    if safariShowsPage(app) {
+      capture(app, name)
+    } else {
+      let note = XCTAttachment(string: "Safari did not draw the page within 30 s; no screenshot.")
+      note.name = "\(name)-not-drawn"
+      note.lifetime = .keepAlways
+      add(note)
+    }
   }
 
   @MainActor

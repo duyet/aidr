@@ -142,6 +142,14 @@ struct ArchiveCalendarTests {
     #expect(ArchiveCalendar.weekNumber("2026-W47") == "W47")
   }
 
+  /// The weekly screen's title is a word a reader says, not the "W49" code.
+  @Test func weekTitleSpellsTheWeekOut() {
+    #expect(ArchiveCalendar.weekTitle("2026-W49", lang: .en) == "Week 49")
+    #expect(ArchiveCalendar.weekTitle("2026-W49", lang: .vi) == "Tuần 49")
+    #expect(ArchiveCalendar.weekTitle("2027-W01", lang: .en) == "Week 1")
+    #expect(ArchiveCalendar.weekTitle("nope", lang: .en) == "nope")
+  }
+
   @Test func weekRangesMatchTheWeb() {
     #expect(ArchiveCalendar.weekRange("2026-W47", lang: .vi) == "16 – 22 tháng 11, 2026")
     #expect(ArchiveCalendar.weekRange("2026-W47", lang: .en) == "Nov 16 – 22, 2026")
