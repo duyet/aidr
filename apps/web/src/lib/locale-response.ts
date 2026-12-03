@@ -26,7 +26,7 @@ export const SSR_NEUTRAL_CACHE_CONTROL =
   "public, max-age=300, s-maxage=600, stale-while-revalidate=3600";
 export const LOCALE_PRIVATE_CACHE_CONTROL = "private, no-store";
 export const LOCALE_VARY = "Cookie, Accept-Language";
-export const LOCALE_REDIRECT_STATUS = 307;
+const LOCALE_REDIRECT_STATUS = 307;
 /**
  * Status for a locale redirect that will never be undone. Only legacy story
  * permutations (`/{category}/{slug}`, over-long id hashes) qualify: they resolve
@@ -191,7 +191,7 @@ export function localeErrorResponse(
   return new Response(body, { status: 400, headers });
 }
 
-export type ApiLocaleResolution =
+type ApiLocaleResolution =
   | { ok: true; locale: Extract<LocaleResolution, { ok: true }> }
   | { ok: false; response: Response };
 

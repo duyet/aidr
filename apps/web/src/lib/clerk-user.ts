@@ -14,7 +14,7 @@ export type ClerkModule = ClerkTanStackMod & {
   SignedOut: (props: { children?: ReactNode }) => ReactNode;
 };
 
-export interface ClerkModuleState {
+interface ClerkModuleState {
   mod: ClerkModule | null;
   publishableKey: string | undefined;
   /** Starts the SDK download and nothing else. It never mounts the provider,
@@ -59,11 +59,6 @@ export function loadClerkModule(): Promise<ClerkModule> {
   return clerkModulePromise;
 }
 
-/**
- * Shared across every Clerk consumer (AuthButtons via wrapWithProvider={false},
- * SuggestTranslation, the submit/sign-in pages). ClerkRootProvider owns the
- * ONE <ClerkProvider> and publishes the module here once loaded.
- */
 export const ClerkModuleContext = createContext<ClerkModuleState>(EMPTY_STATE);
 
 export function useClerkModule(): ClerkModuleState {
@@ -142,8 +137,6 @@ export function getClerkPublishableKey(): string | undefined {
   return env?.VITE_CLERK_PUBLISHABLE_KEY || env?.CLERK_PUBLISHABLE_KEY;
 }
 
-/** RequestInit fragment for authed server-fn calls — empty when there's no
- * token, so callers can spread it unconditionally: `...bearerHeaders(token)`. */
 export function bearerHeaders(token: string | null) {
   return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
 }

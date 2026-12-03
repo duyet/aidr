@@ -24,7 +24,7 @@ export const ASSET_RETENTION_MS = 48 * 60 * 60 * 1000;
  * one that built it: a build that stays live for a day renders HTML naming
  * its files until the moment it is replaced.
  */
-export interface AssetHistory {
+interface AssetHistory {
   /** The live build's own files (`assets/index-abc.js`). */
   readonly built: readonly string[];
   /** Earlier builds' files → epoch ms of the deploy that replaced the last build emitting them. */
@@ -90,7 +90,7 @@ export function parseAssetHistory(raw: unknown, now: number): AssetHistory {
   return { built, retired };
 }
 
-export interface AssetCarryPlan {
+interface AssetCarryPlan {
   /** History to publish with the new build. */
   history: { built: string[]; retired: Record<string, number> };
   /** Live files the new build lacks and must re-ship. */
@@ -225,7 +225,7 @@ export function assetBodyProblem(
 export const REQUEST_TIMEOUT_MS = 15_000;
 
 /** Limit on the whole carry step; after it the deploy goes on with what it has. */
-export const CARRY_DEADLINE_MS = 5 * 60 * 1000;
+const CARRY_DEADLINE_MS = 5 * 60 * 1000;
 
 export function timedFetch(
   url: string,
@@ -302,7 +302,6 @@ async function readLiveHistory(
   }
 }
 
-/** The history to carry from. Never throws: see `carryLiveAssets`. */
 async function liveHistory(
   get: Get,
   base: string,
@@ -409,18 +408,15 @@ export interface CarryOptions {
   /** Asset paths the new build emitted (`assets/index-abc.js`). */
   built: readonly string[];
   now: number;
-  /** Writes one carried file into the build output. */
   save: (path: string, bytes: Uint8Array) => void;
   warn: (message: string) => void;
   timeoutMs?: number;
   /** Limit on the whole step, history read included. */
   deadlineMs?: number;
-  /** Waits between download attempts. */
   sleep?: (ms: number) => Promise<void>;
 }
 
-export interface CarryResult {
-  /** History to publish with the new build. */
+interface CarryResult {
   history: AssetCarryPlan["history"];
   carried: number;
   attempted: number;

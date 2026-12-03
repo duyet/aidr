@@ -25,7 +25,7 @@ import type { Lang } from "./types";
 /** Settled days follow the page; a recent day's card refreshes hourly (the
  * pipeline's own cadence) instead of the page's 5 minutes, since each render
  * fetches up to six remote images. */
-export function dayOgCacheControl(date: string): string {
+function dayOgCacheControl(date: string): string {
   return isSettledArchiveDate(date, Date.now())
     ? dayArchiveCacheControl(date, Date.now())
     : "public, max-age=600, s-maxage=3600, stale-while-revalidate=3600";
@@ -33,14 +33,14 @@ export function dayOgCacheControl(date: string): string {
 
 /** A recent day with no story yet: its first stories should show within
  *  minutes, so the card is neither stored nor cached for long. */
-export const EMPTY_RECENT_CACHE_CONTROL = "public, max-age=300";
+const EMPTY_RECENT_CACHE_CONTROL = "public, max-age=300";
 
 /** Source photos are kept this long in R2 so EN and VI renders, and later
  *  hourly re-renders, reuse them instead of re-fetching from the publisher
  *  (some CDNs throttle repeat fetches). */
 const SOURCE_PHOTO_MAX_AGE_MS = 7 * 86_400_000;
 
-export async function sourcePhotoKey(url: string): Promise<string> {
+async function sourcePhotoKey(url: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(url)
@@ -51,7 +51,7 @@ export async function sourcePhotoKey(url: string): Promise<string> {
   return `src/${hex}`;
 }
 
-export async function fetchTilePhoto(
+async function fetchTilePhoto(
   url: string,
   bucket: R2Bucket | undefined,
   images: ImagesBinding | undefined
@@ -89,14 +89,14 @@ export async function fetchTilePhoto(
 
 /** The bindings a day card render reads. Optional so local dev and node
  *  tests can omit them, like the route's env. */
-export interface DayOgRenderEnv {
+interface DayOgRenderEnv {
   DB?: D1Database;
   ASSETS?: Fetcher;
   OG_CACHE?: R2Bucket;
   IMAGES?: ImagesBinding;
 }
 
-export interface DayOgRender {
+interface DayOgRender {
   response: Response;
   /** False for an unsettled day's empty card: served, never stored. */
   store: boolean;

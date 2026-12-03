@@ -47,13 +47,13 @@ const BODY_H = DAY_OG_HEIGHT - PAD * 2 - HEADER;
 
 export { hasDayOgCopy };
 
-export interface DayCardModel {
+interface DayCardModel {
   date: string;
   lang: Lang;
   layout: DayCardLayout;
 }
 
-export function dayCardStory(
+function dayCardStory(
   item: FeedItem,
   image: StoryOgImage | null,
   lang: Lang,

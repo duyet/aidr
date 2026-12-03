@@ -1,8 +1,3 @@
-/**
- * Read side of the edition calendar: per audience-zone day of one month,
- * the published story count, the top-ranked story, two runner-ups and the
- * three most common categories. Never writes.
- */
 import { type CalendarDay, type CalendarMonth, shiftMonth } from "./calendar";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
@@ -28,7 +23,6 @@ interface CategoryRow {
   category: string;
 }
 
-/** Stored tags JSON → string[]; malformed or missing rows are untagged. */
 function parseTags(raw: string | null): string[] {
   try {
     const v = JSON.parse(raw || "[]");
@@ -90,7 +84,6 @@ export async function getCalendarMonth(
   for (const r of (categoriesRes.results ?? []) as CategoryRow[]) {
     categoriesByDay.set(r.d, [...(categoriesByDay.get(r.d) ?? []), r.category]);
   }
-  // Rows arrive ordered by day then rank, so the first row of a day is its lead.
   const byDay = new Map<string, CalendarDay>();
   for (const r of (storiesRes.results ?? []) as StoryRow[]) {
     const day = byDay.get(r.d);

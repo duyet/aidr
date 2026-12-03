@@ -30,7 +30,6 @@ export function modelLogoUrl(model: string): string | null {
   return PROVIDER_LOGO[provider] ?? null;
 }
 
-/** Logo URL for every chain id that has a mark. Keys are the raw model ids. */
 export function logosForModels(ids: readonly string[]): Record<string, string> {
   const logos: Record<string, string> = {};
   for (const id of ids) {
@@ -50,7 +49,6 @@ export function isValidAnyrouterModel(model: string): boolean {
   );
 }
 
-/** Public AnyRouter model detail page; encode each path segment defensively. */
 export function anyrouterModelUrl(model: string): string {
   const value = model.trim();
   const path = isValidAnyrouterModel(value)

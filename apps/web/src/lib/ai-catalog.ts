@@ -26,7 +26,7 @@ import { WEBMCP_FORM_ANNOTATIONS, WEBMCP_TOOLS } from "./webmcp";
 
 /** Bumped when the catalog's own shape changes (not when a tool changes —
  *  a tool change is a tool change and needs no catalog version). */
-export const AI_CATALOG_VERSION = "1.0.0";
+const AI_CATALOG_VERSION = "1.0.0";
 
 export function aiCatalogDocument(): unknown {
   return {
@@ -35,9 +35,6 @@ export function aiCatalogDocument(): unknown {
     name: SITE_NAME,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    // Cross-reference, not a second claim: the MCP transport and the
-    // browser transport read the same module, and the version here moves
-    // with it.
     discoveryVersion: AGENT_DISCOVERY_VERSION,
     transport: {
       type: "webmcp",
@@ -56,13 +53,9 @@ export function aiCatalogDocument(): unknown {
       description: tool.description,
       parameters: tool.inputSchema,
       annotations: tool.annotations,
-      // The REST equivalent, so a client that cannot speak WebMCP still
-      // learns the surface from this document.
       restPath: `${SITE_URL}${tool.restPath}`,
       auth: "none",
     })),
-    // Declared so a reader sees which forms were considered and why the
-    // credential ones are absent, rather than inferring an oversight.
     forms: WEBMCP_FORM_ANNOTATIONS.map((form) => ({
       id: form.id,
       name: form.name,
@@ -72,8 +65,6 @@ export function aiCatalogDocument(): unknown {
       agentCallable: form.agentCallable,
       ...(form.reason ? { notCallableReason: form.reason } : {}),
     })),
-    // The load-bearing product rule, stated once at the document level as
-    // well as on every tool.
     trust: {
       untrustedContent: true,
       statement:

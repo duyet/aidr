@@ -1,5 +1,4 @@
-/** First <title> in a document is what browsers and crawlers use. */
-export const NOT_FOUND_ROUTE_ID = "/$";
+const NOT_FOUND_ROUTE_ID = "/$";
 
 export function firstHtmlTitle(html: string): string | null {
   const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);

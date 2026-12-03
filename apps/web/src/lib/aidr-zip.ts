@@ -116,7 +116,7 @@ interface ZipEntry {
 }
 
 /** CWS package: no optional loopback hosts, connect-src aidr.today only. */
-export function storeFlavorManifest(raw: unknown): unknown {
+function storeFlavorManifest(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const next: Record<string, unknown> = { ...raw };
   delete next.optional_host_permissions;
@@ -266,7 +266,6 @@ export function buildAidrZip(root: string): Buffer {
   return buildZip(root, { nested: true, storeFlavor: false });
 }
 
-/** PKZIP with `manifest.json` at archive root for Chrome Web Store upload. */
 export function buildCwsZip(root: string): Buffer {
   return buildZip(root, { nested: false, storeFlavor: true });
 }

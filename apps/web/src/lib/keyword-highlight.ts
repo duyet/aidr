@@ -14,7 +14,7 @@ import { highlightTitle, tagsForHighlight } from "./highlight";
  * word (USD, VND, đô la), a multiplier (10x), or a leading "~" / "≈".
  */
 
-export type KeywordKind = "num" | "entity";
+type KeywordKind = "num" | "entity";
 
 export interface KeywordSegment {
   text: string;

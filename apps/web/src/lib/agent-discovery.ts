@@ -769,7 +769,6 @@ function textResponse(body: string, contentType: string): Response {
   });
 }
 
-/** Worker-owned agent discovery paths (not the SPA shell). */
 export async function handleAgentDiscovery(
   request: Request
 ): Promise<Response | null> {
@@ -807,8 +806,6 @@ export async function handleAgentDiscovery(
     return empty(jsonResponse(mcpServerCard(), "application/json"));
   }
   if (path === "/.well-known/ai-catalog.json") {
-    // The browser-registered tool inventory, derived from the same contract
-    // module the MCP transport serves. See `src/lib/ai-catalog.ts`.
     return empty(jsonResponse(aiCatalogDocument(), "application/json"));
   }
   if (path === "/.well-known/agent-skills/index.json") {

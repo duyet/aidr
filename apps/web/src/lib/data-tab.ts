@@ -1,4 +1,4 @@
-export const DATA_TABS = [
+const DATA_TABS = [
   "overview",
   "audience",
   "content",

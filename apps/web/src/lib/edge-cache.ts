@@ -82,7 +82,7 @@ type WaitUntil = { waitUntil?: (p: Promise<unknown>) => void } | undefined;
 
 const TRACKING_PARAMS = new Set(["ref", "fbclid", "gclid"]);
 
-export function isTrackingParam(name: string): boolean {
+function isTrackingParam(name: string): boolean {
   const key = name.toLowerCase();
   return (
     TRACKING_PARAMS.has(key) || key.startsWith("utm_") || key.startsWith("mc_")
@@ -272,10 +272,8 @@ async function renderStaged(
   return withoutHint(response);
 }
 
-/** Keys with a background revalidation in flight in this isolate. */
 const revalidating = new Set<string>();
 
-/** One Workers Logs line per document served through the cache. */
 function logServed(
   key: Request,
   state: CacheState,
