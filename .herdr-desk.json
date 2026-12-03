@@ -56,7 +56,6 @@
       "watch": {
         "command": [
           "env",
-          "DRY_RUN=1",
           "node",
           ".agents/skills/aidr-issue-loop/scripts/issue-loop.mjs",
           "lanes"
@@ -71,7 +70,7 @@
       "label": "Release",
       "agentName": "release-desk",
       "playbook": ".agents/skills/aidr-issue-loop/release.md",
-      "extra": "DRY_RUN=1",
+      "extra": "DRY_RUN=0",
       "agent": {
         "ladder": ["claude"],
         "permission": "yolo"
