@@ -3,8 +3,10 @@ import SwiftUI
 import UIKit
 
 /// The story's pictures full screen on black: fitted, pinch or double tap to
-/// zoom, a sideways swipe to the next one, a drag down to put them away. Each
-/// is decoded at full size; the first paints from the hero until it arrives.
+/// zoom, a sideways swipe to the next one, a drag down to put them away. A
+/// single tap hides the buttons and the strip of small pictures under them,
+/// or brings them back. Each picture is decoded at full size; the first
+/// paints from the hero until it arrives.
 struct StoryGallery: View {
   let urls: [URL]
   /// The hero as the page already shows it.
@@ -15,12 +17,20 @@ struct StoryGallery: View {
   /// How far the reader drags the picture down to close it.
   @State private var drag: CGFloat = 0
   @State private var loaded: [URL: PipelineImage] = [:]
+  /// The reader tapped the buttons and the strip away.
+  @State private var chromeHidden = false
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
   /// The long side a picture is decoded at. ImageIO never scales one up.
   static let fullPixels = 3072
   /// A drag this far, or a flick, closes the gallery.
   private static let closeDistance: CGFloat = 140
+
+  /// VoiceOver keeps the buttons: a hidden close button cannot be found.
+  private var chromeShown: Bool { !chromeHidden || voiceOver }
+  /// A drag down fades them out with the black behind the picture.
+  private var showsChrome: Bool { chromeShown && drag == 0 }
 
   var body: some View {
     let fade = 1 - min(abs(drag) / 420, 1)
@@ -34,6 +44,7 @@ struct StoryGallery: View {
               ? (lang == .vi ? "Ảnh \(page + 1) trên \(urls.count)" : "Picture \(page + 1) of \(urls.count)")
               : (lang == .vi ? "Ảnh của tin" : "Story picture"),
             loaded: { loaded[urls[page]] = $0 },
+            tap: toggleChrome,
             drag: { drag = $0 },
             release: release
           )
@@ -43,10 +54,14 @@ struct StoryGallery: View {
       .tabViewStyle(.page(indexDisplayMode: .never))
       .offset(y: drag)
       .ignoresSafeArea()
-      chrome.opacity(drag == 0 ? 1 : 0)
+      chrome
+        .opacity(showsChrome ? 1 : 0)
+        .allowsHitTesting(showsChrome)
+        .animation(Motion.quick, value: chromeHidden)
     }
     .presentationBackground(.clear)
     .statusBarHidden()
+    .persistentSystemOverlays(chromeShown ? .automatic : .hidden)
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-gallery")
@@ -57,7 +72,26 @@ struct StoryGallery: View {
     return loaded[urls[index]] ?? (index == 0 ? first : nil)
   }
 
+  /// The close, counter and share buttons on top; the strip of pictures at
+  /// the bottom, over a shade that keeps it readable on a light picture.
   private var chrome: some View {
+    VStack(spacing: 0) {
+      topBar
+      Spacer(minLength: 0)
+      if urls.count > 1 {
+        GalleryFilmstrip(urls: urls, first: first, lang: lang, index: $index)
+          .padding(.bottom, Spacing.sm)
+          .background(alignment: .bottom) {
+            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+              .frame(height: GalleryFilmstrip.side + 96)
+              .ignoresSafeArea(edges: .bottom)
+              .allowsHitTesting(false)
+          }
+      }
+    }
+  }
+
+  private var topBar: some View {
     HStack(spacing: Spacing.md) {
       Button { close(flyOut: false) } label: {
         Image(systemName: "xmark")
@@ -72,6 +106,7 @@ struct StoryGallery: View {
         Text("\(index + 1) / \(urls.count)")
           .font(.inter(14, .semibold, relativeTo: .subheadline))
           .monospacedDigit()
+          .contentTransition(.numericText(value: Double(index)))
           .padding(.horizontal, Spacing.md)
           .frame(minHeight: 32)
           .aidrGlass(.regular, in: Capsule())
@@ -82,7 +117,6 @@ struct StoryGallery: View {
     }
     .foregroundStyle(.white)
     .padding(.horizontal, Spacing.lg)
-    .frame(maxHeight: .infinity, alignment: .top)
     .padding(.top, Spacing.sm)
   }
 
@@ -101,6 +135,10 @@ struct StoryGallery: View {
     } else {
       Color.clear.frame(width: 44, height: 44)
     }
+  }
+
+  private func toggleChrome() {
+    chromeHidden.toggle()
   }
 
   private func release(distance: CGFloat, velocity: CGFloat) {
@@ -139,6 +177,7 @@ private struct GalleryPage: View {
   let lang: Lang
   let label: String
   let loaded: (PipelineImage) -> Void
+  let tap: () -> Void
   let drag: (CGFloat) -> Void
   let release: (CGFloat, CGFloat) -> Void
 
@@ -148,7 +187,7 @@ private struct GalleryPage: View {
   var body: some View {
     Group {
       if let shown = picture ?? placeholder {
-        ZoomableImage(image: shown.image, label: label, drag: drag, release: release)
+        ZoomableImage(image: shown.image, label: label, tap: tap, drag: drag, release: release)
           .readerImageFilter()
       } else if failed {
         VStack(spacing: Spacing.sm) {
@@ -157,8 +196,14 @@ private struct GalleryPage: View {
             .font(.inter(14, relativeTo: .subheadline))
         }
         .foregroundStyle(.white.opacity(0.6))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: tap)
       } else {
         ProgressView().tint(.white)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .contentShape(Rectangle())
+          .onTapGesture(perform: tap)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -180,6 +225,7 @@ private struct GalleryPage: View {
 private struct ZoomableImage: UIViewRepresentable {
   let image: UIImage
   let label: String
+  let tap: () -> Void
   let drag: (CGFloat) -> Void
   let release: (CGFloat, CGFloat) -> Void
 
@@ -197,16 +243,19 @@ private struct ZoomableImage: UIViewRepresentable {
 
   private func update(_ view: ZoomView) {
     view.imageView.accessibilityLabel = label
+    view.onTap = tap
     view.onDrag = drag
     view.onRelease = release
   }
 }
 
 /// The picture fitted at zoom 1, centered at every zoom. A double tap zooms
-/// in on the point tapped or back out. At zoom 1 a downward drag is the
-/// close gesture, not a scroll.
+/// in on the point tapped or back out; a single tap, once it is clearly not
+/// the first of two, is passed on. At zoom 1 a downward drag is the close
+/// gesture, not a scroll.
 final class ZoomView: UIScrollView, UIScrollViewDelegate {
   let imageView = UIImageView()
+  var onTap: () -> Void = {}
   var onDrag: (CGFloat) -> Void = { _ in }
   var onRelease: (CGFloat, CGFloat) -> Void = { _, _ in }
 
@@ -230,6 +279,9 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
     let doubleTap = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
     doubleTap.numberOfTapsRequired = 2
     addGestureRecognizer(doubleTap)
+    let singleTap = UITapGestureRecognizer(target: self, action: #selector(singleTapped))
+    singleTap.require(toFail: doubleTap)
+    addGestureRecognizer(singleTap)
     closePan.addTarget(self, action: #selector(closePanned(_:)))
     addGestureRecognizer(closePan)
   }
@@ -290,6 +342,8 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
     // Nothing to scroll at zoom 1: the drag belongs to paging and closing.
     isScrollEnabled = isZoomed
   }
+
+  @objc private func singleTapped() { onTap() }
 
   @objc private func doubleTapped(_ tap: UITapGestureRecognizer) {
     let animated = Motion.enabled
