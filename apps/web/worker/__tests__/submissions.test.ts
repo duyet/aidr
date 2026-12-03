@@ -267,7 +267,7 @@ const env: Env = {
 
 /** Anyrouter only answers large prompts inline when the request sets
  * `stream: true`, so every mocked response is an SSE body (matches
- * llm.ts's streamCompletion, which this module's calls go through). */
+ * llm/transport.ts's streamCompletion, which this module's calls go through). */
 function chatResponse(content: string): Response {
   return new Response(
     `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`,

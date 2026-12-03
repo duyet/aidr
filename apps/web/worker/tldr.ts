@@ -24,7 +24,7 @@ export const TLDR_REFRESH_MS = 3 * 60 * 60 * 1000;
 export const TLDR_INPUT_MAX_ATTEMPTS = 3;
 
 /** Bump with any edit to the TL;DR prompt, `VI_STYLE` or the repair step in
- * `worker/llm.ts`: the hash cannot see text that lives there. */
+ * `worker/llm/tldr.ts`: the hash cannot see text that lives there. */
 export const TLDR_PROMPT_VERSION = "1";
 
 export const TLDR_MAX_ITEMS = 16;

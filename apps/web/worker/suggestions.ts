@@ -185,7 +185,7 @@ function clampRating(value: unknown): number {
 
 /**
  * Defensively parses the review model's JSON, tolerating fences/prose (via
- * llm.ts's shared parseJson) and dropping any entry that isn't shaped like
+ * llm/json.ts's shared parseJson) and dropping any entry that isn't shaped like
  * a verdict. A suggestion id absent from the response is simply left
  * pending — never treated as accepted.
  */

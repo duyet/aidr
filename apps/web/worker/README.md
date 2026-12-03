@@ -8,7 +8,7 @@ sources, ranks items, and publishes the daily edition. Primary store is D1
 | Phase   | Modules                                                                                                              |
 | ------- | -------------------------------------------------------------------------------------------------------------------- |
 | Consume | `sources/` (registry, adapters), `dedupe.ts`, `enrich.ts`                                                            |
-| Rank    | `llm.ts`, `ranking.ts`, `tldr.ts` → `tldr_snapshots`                                                                 |
+| Rank    | `llm/`, `ranking.ts`, `tldr.ts` → `tldr_snapshots`                                                                 |
 | Publish | `digest/edition.ts` shared by `subscribe/send.ts` (email) and `notify/` (Telegram VI, Telegram EN, optional webhook) |
 
 ## Sources

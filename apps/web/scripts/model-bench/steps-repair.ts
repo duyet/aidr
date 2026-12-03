@@ -24,7 +24,7 @@ import type { KnowledgeRule } from "../../worker/translation-knowledge";
 import { benchDir, d1, interleave, write } from "./build";
 import type { Case, CaseResult, StepDef } from "./steps";
 
-/** Prod's per-batch translate timeout (llm.ts TRANSLATE_BATCH_TIMEOUT_MS). */
+/** Prod's per-batch translate timeout (llm/translate.ts TRANSLATE_BATCH_TIMEOUT_MS). */
 const REPAIR_TIMEOUT_MS = 70_000;
 
 /** Active rules as `loadActiveRules` returns them (bad_vi parsed). */

@@ -646,7 +646,7 @@ function weekVideosBlock(videos: WeekVideoLink[], lang: MailLang): string {
     </tr>`;
 }
 
-/** Vietnamese labels for the category taxonomy (worker/llm.ts CATEGORIES)
+/** Vietnamese labels for the category taxonomy (worker/llm/categories.ts CATEGORIES)
  *  in the mail. The site keeps categories in English (src/lib/lang.ts
  *  categoryLabel); the Vietnamese mail reads them as words. Unknown names
  *  pass through unchanged. */

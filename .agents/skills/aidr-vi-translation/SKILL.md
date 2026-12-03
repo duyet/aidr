@@ -13,7 +13,7 @@ The house style lives in code. Read it before writing or editing a translation. 
 
 Read, in this order:
 
-1. `apps/web/worker/llm.ts` — `VI_STYLE` and `RULES_OVERVIEW`. `RULES_OVERVIEW` is an exact string locked by `worker/__tests__/llm.test.ts`. It is the short card in the translate user message. It is not appended inside `viSystemPrompt`.
+1. `apps/web/worker/llm/vi-style.ts` and `apps/web/worker/llm/translate.ts` — `VI_STYLE` and `RULES_OVERVIEW`. `RULES_OVERVIEW` is an exact string locked by `worker/__tests__/llm.test.ts`. It is the short card in the translate user message. It is not appended inside `viSystemPrompt`.
 2. `apps/web/worker/translation-terms.ts` — `KEEP_ENGLISH_TERMS` and `KEEP_ENGLISH_PROSE`. They must agree. `open-source` is not a keep term.
 3. `apps/web/worker/translation-knowledge.ts` — `viSystemPrompt` builds the system prompt as `VI_STYLE` plus the glossary. A missing `translation_knowledge` table still returns the overview.
 4. `apps/web/worker/translation-draft-check.ts` — `translationDraftIssues` is the repair gate. The source it sees is the stripped, clipped text from `sentSource`.
@@ -46,13 +46,13 @@ Change the smallest of these, then the test that locks it:
 
 | Change | File | Test |
 |---|---|---|
-| Voice, examples, calques | `VI_STYLE` in `llm.ts` | `llm.test.ts` |
-| The short card the model sees | `RULES_OVERVIEW` in `llm.ts` | the exact-string assertion in `llm.test.ts` |
+| Voice, examples, calques | `VI_STYLE` in `llm/vi-style.ts` | `llm.test.ts` |
+| The short card the model sees | `RULES_OVERVIEW` in `llm/translate.ts` | the exact-string assertion in `llm.test.ts` |
 | A term that must survive in English | `translation-terms.ts` | `translation-terms.test.ts` |
 | What counts as a bad draft (calque, magnitude, gloss, Title Case, doubled word, garbled word, decimal point, `$` figure, English headline, length) | `translation-draft-check.ts`, `vi-syllable.ts`, `vi-lexicon.ts` (regenerate with `scripts/gen-vi-lexicon.ts`) | `translation-draft-check.test.ts`, `vi-syllable.test.ts` |
 
 Before a new check ships, count what it would send back for repair: `pnpm exec tsx scripts/vi-audit.ts --days 7` (from `apps/web`, read-only D1) prints rows per check.
-| How TL;DR VI bullets relate to the EN ones | `tldrPrompt` in `llm.ts` | `llm.test.ts` |
+| How TL;DR VI bullets relate to the EN ones | `tldrPrompt` in `llm/tldr.ts` | `llm.test.ts` |
 | Which model translates | `wrangler.toml` chains, locked by `schedule.test.ts` | probe first |
 
 A `VI_STYLE` example must state only facts that are in the bad line. Do not add an AI-safety clause, a hedge, or a word such as `vừa` or `rõ rệt` that the source did not have.
@@ -91,7 +91,7 @@ Do not rewrite stored production translations or write production D1 unless the 
 
 ```bash
 pnpm --filter @aidr/web exec vitest run worker/__tests__/llm.test.ts worker/__tests__/translation-terms.test.ts worker/__tests__/translation-draft-check.test.ts worker/__tests__/vi-syllable.test.ts
-pnpm exec biome check apps/web/worker/llm.ts apps/web/worker/translation-terms.ts apps/web/worker/translation-draft-check.ts apps/web/worker/vi-syllable.ts
+pnpm exec biome check apps/web/worker/llm apps/web/worker/translation-terms.ts apps/web/worker/translation-draft-check.ts apps/web/worker/vi-syllable.ts
 ```
 
 Run `schedule.test.ts` as well when the model chain changes. Do not run the full `@aidr/web` suite. Do not `wrangler deploy`. A push to `master` deploys.

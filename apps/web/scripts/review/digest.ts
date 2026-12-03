@@ -60,7 +60,7 @@ export interface DigestInput {
   sources: DigestSource[];
 }
 
-/** The prompt asks for "about 2 sentences or 180-240 characters" (worker/llm.ts,
+/** The prompt asks for "about 2 sentences or 180-240 characters" (worker/llm/tldr.ts,
  * the TL;DR prompt; ALGORITHM.md section 10). The check allows this much slack
  * either side before a bullet counts as a headline or a paragraph. */
 export const BULLET_TARGET = { min: 180, max: 240 } as const;

@@ -153,7 +153,7 @@ export function resolveJevPanelWorkflowConfig(
   >,
   /**
    * Categories a judge may name. Passed in rather than imported so this
-   * module stays free of an `llm.ts` cycle; a non-empty list makes an
+   * module stays free of an `llm/` cycle; a non-empty list makes an
    * off-enum category an invalid judgment instead of a bogus value.
    */
   categoryOptions: readonly string[] = [],

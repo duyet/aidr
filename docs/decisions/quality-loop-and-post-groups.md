@@ -11,7 +11,7 @@ posts and supporting posts.
 Every item below is in the repo now.
 
 - **Generation guidance.** `VI_STYLE` and its bad to good examples
-  (`worker/llm.ts`), and the keep-English list (`worker/translation-terms.ts`).
+  (`worker/llm/vi-style.ts`), and the keep-English list (`worker/translation-terms.ts`).
 - **Deterministic check after translation.** `translationDraftIssues` and
   `tldrBulletIssues` (`worker/translation-draft-check.ts`): keep terms,
   knowledge-rule phrases, magnitudes, versions, stutter, calques (`CALQUES`).
