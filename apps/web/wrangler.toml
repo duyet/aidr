@@ -121,6 +121,15 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 #                            via the prod client (translation-eval gen, 3-item
 #                            translate): 7 of 12 batches, call p50 12s;
 #                            5 batches 502 or time out at 35s on every try.
+#   deepseek/deepseek-v4-flash 2026-12-03 (#1207). Streaming json_object via
+#                            the prod client on the local key: cluster gold
+#                            2 of 2 reps, F1 1.0, p50 7.3s; translate 6 of 6
+#                            (quality 0.914 against gemma's 0.900), p50 18.5s;
+#                            VI→EN 4 of 4, p50 2.9s. Prod key, small prompt:
+#                            2 of 2 in 1-5s; gemma-latest 1 of 2 in the same
+#                            probe (one 502 upstream_exhausted from
+#                            "openrouter-pool" after 31s). Its own upstream,
+#                            so a Gemma pool outage does not take it.
 #   z-ai/glm-latest          2026-10-10 rolling alias → glm-5.2. Cluster 2 of
 #                            2, p50 7.6s. glm-flash-latest (→ glm-4.7-flash)
 #                            writes reasoning prose before JSON: not used.
@@ -173,7 +182,13 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 # 10-30) takes the last slot. The timeout breaker is per task and model,
 # but the 429 skip is per model: a luna 429 on cluster also skips TL;DR's head.
 # Translate, summarize and TL;DR stay off Sonnet: see those chains.
-ANYROUTER_MODEL = "z-ai/glm-latest,google/gemma-latest,openai/gpt-5.6-luna"
+# 2026-12-03 (#1207, prod llm_calls, 24h): cluster glm-latest 3 of 44 (40
+# timeouts), gemma-latest 1 of 41, luna 24 of 40; score fallback glm 3 of 27,
+# gemma 2 of 24, luna 8 of 22. Gemma's pool is out of quota (502
+# upstream_exhausted). deepseek/deepseek-v4-flash takes its slot: cluster gold
+# F1 1.0 with no false merge, score band hit 0.25 against glm's 0.75 on 8
+# cases, so glm keeps the head.
+ANYROUTER_MODEL = "z-ai/glm-latest,deepseek/deepseek-v4-flash,openai/gpt-5.6-luna"
 # Translate tries Gemma first, then Laguna (2026-11-07). User directive for
 # better Vietnamese translation. Each extra id still reserves a 20s fallback
 # slice (2026-10-02). Laguna stays second as the proven fallback: it served
@@ -204,7 +219,13 @@ ANYROUTER_MODEL = "z-ai/glm-latest,google/gemma-latest,openai/gpt-5.6-luna"
 # 2026-11-17 (local model bench): poolside/laguna-s-2.1 is dead — 404 on every
 # translate attempt, 0 valid cases. gemma-latest: quality 0.918, 3/3 valid.
 # Laguna leaves the chain; the fallback notes above are now archival.
-ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest"
+# 2026-12-03 (#1207, prod llm_calls, 24h): gemma-latest served 189 of 2464
+# translate and 34 of 276 summarize calls (1111 502 upstream_exhausted, 772
+# 404, 297 503). With no fallback, the "translate chain down" alert fired in
+# 21 of 46 runs and summarize in 31. Gemma stays first (2026-11-07
+# directive); deepseek/deepseek-v4-flash is the fallback: translate bench 6 of
+# 6, quality 0.914 against gemma's 0.900 on the same cases.
+ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash"
 # TL;DR keeps two ids: every extra id reserves a 20s fallback slice out of
 # the first hop's budget, and Laguna needs 102-119s on the 26K VI prompt.
 # 2026-10-10 tldr bench (3 cases): gpt-5.6-luna quality 1.0, p50 37s,
@@ -229,7 +250,9 @@ ANYROUTER_TLDR_MODEL = "openai/gpt-5.6-luna"
 # 2026-11-17 (local model bench): laguna 404 on all 3 vi→en attempts; it leaves
 # this chain too. gemma-latest was only 1/3 valid here (502s) — probe a stronger
 # vi→en generator later (z-ai/glm-latest scored 0.903, 3/3 in the same bench).
-ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest"
+# 2026-12-03 (#1207): same Gemma pool outage; deepseek/deepseek-v4-flash is
+# the fallback (VI→EN bench 4 of 4, quality 0.816 against gemma's 0.821).
+ANYROUTER_ENGLISH_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash"
 # Translation semantic review: explicit concrete ids, disjoint from every
 # generator id; missing/overlapping config fails closed. Max 2 ids.
 # Review probe on 3 prod pairs with provider.require_parameters (first
