@@ -23,4 +23,11 @@ describe("parseAnthropicNews", () => {
     });
     expect(items[0].publishedAt).toBe(Date.UTC(2026, 6, 24));
   });
+
+  it("decodes numeric and named entities in a title once", () => {
+    const html = `<a href="/news/x"><time>Jul 24, 2026</time><h4>Anthropic&#8217;s &amp; &#x2014; &amp;#39;</h4></a>`;
+    expect(parseAnthropicNews(html)[0].title).toBe(
+      "Anthropic\u2019s & \u2014 &#39;"
+    );
+  });
 });

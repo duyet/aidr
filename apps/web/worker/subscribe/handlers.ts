@@ -73,6 +73,10 @@ export type SubscribeSource = (typeof SUBSCRIBE_SOURCES)[number];
 export const DIGEST_SIZES = [3, 5, 10] as const;
 export type DigestSize = (typeof DIGEST_SIZES)[number];
 const SUBSCRIBE_IP_LIMIT = 8;
+// Per address, whatever the caller's IP: a rotating-IP loop must not be able
+// to fill one inbox. No hourly cap: a reader whose first confirm mail never
+// arrived signs up again at once and must get it again (#723).
+const SUBSCRIBE_ADDRESS_DAILY_LIMIT = 3;
 
 export function normalizeDigestSize(value: unknown): DigestSize {
   const n = typeof value === "string" ? Number(value) : value;
@@ -192,6 +196,27 @@ export async function subscribe(
     console.warn("subscribe: no cf context; skipping rate limit");
   }
 
+  // Over the limit the answer stays the same as for any other address, so it
+  // reveals nothing, but no mail is queued and no row changes.
+  const addressKey = await hashIp(`address:${email.toLowerCase()}`);
+  const addressWindow = {
+    table: "subscribe_attempts",
+    column: "ip_hash",
+    key: addressKey,
+    now,
+  } as const;
+  const addressBlocked = await checkRateLimit(env.DB, {
+    ...addressWindow,
+    windowSec: ONE_DAY_SEC,
+    limit: SUBSCRIBE_ADDRESS_DAILY_LIMIT,
+  });
+  if (addressBlocked) return { ok: true, pending: true };
+  await env.DB.prepare(
+    "INSERT INTO subscribe_attempts (ip_hash, created_at) VALUES (?, ?)"
+  )
+    .bind(addressKey, now)
+    .run();
+
   // A confirmed address keeps its settings until the mailbox owner clicks
   // the link. The response matches a new signup, so it does not reveal
   // whether the address is subscribed.
@@ -235,7 +260,8 @@ export async function subscribe(
        lang = excluded.lang, timezone = excluded.timezone,
        digest_size = excluded.digest_size, mail_format = excluded.mail_format,
        mail_font = excluded.mail_font,
-       frequency = excluded.frequency, weekly_day = excluded.weekly_day`
+       frequency = excluded.frequency, weekly_day = excluded.weekly_day
+     WHERE subscribers.confirmed = 0`
   )
     .bind(
       email,
@@ -265,6 +291,7 @@ export async function subscribe(
   )
     .bind(email)
     .first<{ confirmed: number; unsubscribe_token: string }>();
+  if (row?.confirmed === 1) return { ok: true, pending: true };
 
   // Confirmation mail is best-effort — the row stays pending if EMAIL is down
   // and the subscriber can submit the form again.

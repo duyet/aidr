@@ -20,13 +20,20 @@ import crypto from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  ascClient,
+  fetchWithTimeout,
+  redact,
+  signAppStoreJwt,
+} from "./asc-client.mjs";
 
-const ASC = "https://api.appstoreconnect.apple.com";
 export const BUNDLE_ID = "oneni.aidr.app";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const IOS = path.resolve(HERE, "..");
 const _STORE = path.join(IOS, "AppStore");
 export const NOTES_BYTES = 4000;
+export const MAX_SHOTS_PER_SET = 10;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 /** metadata file -> App Store Connect locale. */
 export const LOCALES = { "metadata.en.md": "en-US", "metadata.vi.md": "vi" };
@@ -316,6 +323,16 @@ export function diff(current, desired) {
   return out;
 }
 
+/**
+ * Old screenshots to delete before uploading. A set holds ${MAX_SHOTS_PER_SET}, so
+ * only as many as the new ones would push over the cap go early; the rest are
+ * deleted after the upload, so a failed upload leaves the old listing intact.
+ */
+export function deleteBeforeUpload(current, incoming) {
+  const over = Math.max(0, current.length + incoming - MAX_SHOTS_PER_SET);
+  return { early: current.slice(0, over), late: current.slice(over) };
+}
+
 export function show(value) {
   if (value === null || value === undefined) return "(empty)";
   if (typeof value !== "string") return JSON.stringify(value);
@@ -325,66 +342,9 @@ export function show(value) {
     : JSON.stringify(one);
 }
 
-export function redact(text) {
-  return String(text).replace(/\+[0-9][0-9\s()-]{6,}/g, "+[redacted]");
-}
+export { redact, signAppStoreJwt };
 
-export function signAppStoreJwt(
-  pem,
-  { keyId, issuer, now = Math.floor(Date.now() / 1000) }
-) {
-  const header = Buffer.from(
-    JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" })
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      iss: issuer,
-      iat: now,
-      exp: now + 19 * 60,
-      aud: "appstoreconnect-v1",
-    })
-  ).toString("base64url");
-  const data = `${header}.${payload}`;
-  const signature = crypto.sign("sha256", Buffer.from(data), {
-    key: crypto.createPrivateKey(pem),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${data}.${signature.toString("base64url")}`;
-}
-
-function api(token) {
-  return async function asc(method, p, body) {
-    const response = await fetch(p.startsWith("http") ? p : ASC + p, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const text = await response.text();
-    let json = null;
-    try {
-      json = text ? JSON.parse(text) : null;
-    } catch {
-      json = null;
-    }
-    if (!response.ok) {
-      const detail =
-        json?.errors
-          ?.map((e) => e.detail || e.title)
-          .filter(Boolean)
-          .join("; ") || text.slice(0, 300);
-      const error = new Error(
-        redact(`${method} ${p} -> ${response.status} ${detail}`)
-      );
-      error.status = response.status;
-      throw error;
-    }
-    return json;
-  };
-}
+const api = (token) => ascClient(token);
 
 async function getOrNull(asc, p) {
   try {
@@ -785,11 +745,13 @@ async function main() {
           },
         })
       ).data;
-    for (const old of current)
+    const { early, late } = deleteBeforeUpload(current, group.shots.length);
+    for (const old of early)
       await asc("DELETE", `/v1/appScreenshots/${old.id}`);
     const ids = [];
     for (const shot of group.shots)
       ids.push(await uploadScreenshot(asc, set.id, shot));
+    for (const old of late) await asc("DELETE", `/v1/appScreenshots/${old.id}`);
     await asc(
       "PATCH",
       `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`,
@@ -826,11 +788,15 @@ async function uploadScreenshot(asc, setId, shot) {
       (op.requestHeaders || []).map((h) => [h.name, h.value])
     );
     const part = data.subarray(op.offset, op.offset + op.length);
-    const response = await fetch(op.url, {
-      method: op.method,
-      headers,
-      body: part,
-    });
+    const response = await fetchWithTimeout(
+      op.url,
+      {
+        method: op.method,
+        headers,
+        body: part,
+      },
+      { timeoutMs: UPLOAD_TIMEOUT_MS }
+    );
     if (!response.ok)
       throw new Error(
         `upload ${shot.fileName} part at ${op.offset} -> ${response.status}`

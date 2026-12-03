@@ -132,6 +132,27 @@ test("red master CI files one issue per workflow, from the newest run", () => {
   assert.match(actions[0].body, /Lint, test, types: Test/);
 });
 
+test("a red run with no failed job is rerun once, then filed if still red", () => {
+  const noJobs = { failedJobs: () => [], textOf: () => "" };
+  const first = [run("ios", "failure", "99999999aa", "2026-12-03T06:00:00Z")];
+  const [rerun] = planCi(first, indexIssues([]), noJobs);
+  assert.equal(rerun.type, "rerun");
+  assert.equal(rerun.runId, 7);
+  const second = [
+    run("ios", "failure", "99999999aa", "2026-12-03T06:00:00Z", { attempt: 2 }),
+  ];
+  assert.equal(planCi(second, indexIssues([]), noJobs)[0].type, "create");
+});
+
+test("a red run that lists a failed job is filed without a rerun", () => {
+  const [action] = planCi(
+    [run("CI", "failure", "88888888aa", "2026-12-03T06:00:00Z")],
+    indexIssues([]),
+    ciDeps()
+  );
+  assert.equal(action.type, "create");
+});
+
 test("a red workflow with an open issue gets one comment per new commit", () => {
   const index = indexIssues([issue(50, "[ci-failure ci] CI is red on master")]);
   const red = [run("CI", "failure", "bbbbbbbb11", "2026-12-03T02:00:00Z")];

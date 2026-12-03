@@ -85,7 +85,7 @@ export async function carrySourceStreaks(
   sourceHealth: Record<string, SourceRunHealth>,
   sources: readonly SourceRow[]
 ): Promise<void> {
-  const { step, env, runId } = ctx;
+  const { step, env, runId, steps } = ctx;
   const previousStreaks = await safeStep(
     step,
     "carry-source-streaks",
@@ -94,6 +94,7 @@ export async function carrySourceStreaks(
       const { results } = await env.DB.prepare(
         `SELECT stats FROM workflow_runs
              WHERE id != ? AND stats IS NOT NULL AND stats LIKE '%"sourceHealth"%'
+               AND stats NOT LIKE '%"sourceHealth":{}%'
                AND ${NOT_DRY_RUN_SQL}
              ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC
              LIMIT 1`
@@ -101,7 +102,8 @@ export async function carrySourceStreaks(
         .bind(runId)
         .all<{ stats: string | null }>();
       return parsePreviousStreaks(results?.[0]?.stats ?? null);
-    }
+    },
+    { steps }
   );
   // `load-sources` already read `type` for every row, so the push ids come
   // free — no second query, and the same rows the fetch loop skipped.

@@ -18,39 +18,40 @@
 
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { signAppStoreJwt } from "./testflight-notes.mjs";
+import { ascClient, signAppStoreJwt } from "./asc-client.mjs";
 
-const ASC = "https://api.appstoreconnect.apple.com";
 const BUNDLE_ID = process.env.BUNDLE_ID || "oneni.aidr.app";
 const PROFILE_NAME = process.env.PROFILE_NAME || "AIDR App Store CI";
 const WWDR = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer";
 const TEMP = process.env.RUNNER_TEMP || "build";
 const KEYCHAIN = join(TEMP, "ci-sign.keychain-db");
 
-async function asc(method, path, body) {
-  const token = signAppStoreJwt(readFileSync(process.env.ASC_KEY_PATH, "utf8"), {
+const asc = ascClient(() =>
+  signAppStoreJwt(readFileSync(process.env.ASC_KEY_PATH, "utf8"), {
     keyId: process.env.ASC_KEY_ID,
     issuer: process.env.ASC_ISSUER_ID,
-  });
-  const response = await fetch(`${ASC}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 600)}`);
-  return text ? JSON.parse(text) : null;
-}
+  })
+);
 
 function sh(cmd, args, env) {
-  return execFileSync(cmd, args, { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
+  return execFileSync(cmd, args, {
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, ...env },
+  });
 }
 
 function summary(line) {
-  if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`, { flag: "a" });
+  if (process.env.GITHUB_STEP_SUMMARY)
+    writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`, { flag: "a" });
   console.log(line);
 }
 
@@ -58,9 +59,22 @@ function summary(line) {
 async function certificateId(p12, password) {
   // macOS ships LibreSSL; OpenSSL 3 reads the same file only with -legacy.
   const read = (extra) =>
-    sh("/usr/bin/openssl", ["pkcs12", ...extra, "-in", p12, "-clcerts", "-nokeys", "-passin", "env:P12_PASS"], {
-      P12_PASS: password,
-    });
+    sh(
+      "/usr/bin/openssl",
+      [
+        "pkcs12",
+        ...extra,
+        "-in",
+        p12,
+        "-clcerts",
+        "-nokeys",
+        "-passin",
+        "env:P12_PASS",
+      ],
+      {
+        P12_PASS: password,
+      }
+    );
   let pem;
   try {
     pem = read([]);
@@ -69,10 +83,22 @@ async function certificateId(p12, password) {
   }
   const pemFile = join(TEMP, "ci-sign.pem");
   writeFileSync(pemFile, pem);
-  const der = sh("/usr/bin/openssl", ["x509", "-in", pemFile, "-outform", "DER"]).toString("base64");
-  const { data } = await asc("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200");
+  const der = sh("/usr/bin/openssl", [
+    "x509",
+    "-in",
+    pemFile,
+    "-outform",
+    "DER",
+  ]).toString("base64");
+  const { data } = await asc(
+    "GET",
+    "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200"
+  );
   const match = data.find((cert) => cert.attributes.certificateContent === der);
-  if (!match) throw new Error("IOS_DIST_P12 holds no Apple Distribution certificate this team still has. It was revoked or expired: make a new one.");
+  if (!match)
+    throw new Error(
+      "IOS_DIST_P12 holds no Apple Distribution certificate this team still has. It was revoked or expired: make a new one."
+    );
   return match.id;
 }
 
@@ -82,15 +108,24 @@ async function profile(certId) {
     "GET",
     `/v1/profiles?filter[name]=${encodeURIComponent(PROFILE_NAME)}&include=certificates,bundleId&limit=20`
   );
-  for (const p of found.data.filter((p) => p.attributes.name === PROFILE_NAME)) {
+  for (const p of found.data.filter(
+    (p) => p.attributes.name === PROFILE_NAME
+  )) {
     const certs = p.relationships?.certificates?.data?.map((c) => c.id) ?? [];
-    if (p.attributes.profileState === "ACTIVE" && certs.includes(certId)) return p;
+    if (p.attributes.profileState === "ACTIVE" && certs.includes(certId))
+      return p;
     // Expired, invalid, or made for another certificate: replace it.
     await asc("DELETE", `/v1/profiles/${p.id}`);
   }
-  const bundles = await asc("GET", `/v1/bundleIds?filter[identifier]=${BUNDLE_ID}&limit=20`);
-  const bundle = bundles.data.find((b) => b.attributes.identifier === BUNDLE_ID);
-  if (!bundle) throw new Error(`No bundle id ${BUNDLE_ID} in App Store Connect`);
+  const bundles = await asc(
+    "GET",
+    `/v1/bundleIds?filter[identifier]=${BUNDLE_ID}&limit=20`
+  );
+  const bundle = bundles.data.find(
+    (b) => b.attributes.identifier === BUNDLE_ID
+  );
+  if (!bundle)
+    throw new Error(`No bundle id ${BUNDLE_ID} in App Store Connect`);
   const made = await asc("POST", "/v1/profiles", {
     data: {
       type: "profiles",
@@ -101,7 +136,9 @@ async function profile(certId) {
       },
     },
   });
-  summary(`Made the App Store profile "${PROFILE_NAME}" (first run, or the old one was replaced).`);
+  summary(
+    `Made the App Store profile "${PROFILE_NAME}" (first run, or the old one was replaced).`
+  );
   return made.data;
 }
 
@@ -119,19 +156,42 @@ async function setup() {
     join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles"),
   ]) {
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, `${p.attributes.uuid}.mobileprovision`), content);
+    writeFileSync(
+      join(folder, `${p.attributes.uuid}.mobileprovision`),
+      content
+    );
   }
 
   const keychainPassword = randomBytes(18).toString("base64url");
-  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${keychainPassword}`);
+  if (process.env.GITHUB_ACTIONS)
+    console.log(`::add-mask::${keychainPassword}`);
   sh("security", ["create-keychain", "-p", keychainPassword, KEYCHAIN]);
   sh("security", ["set-keychain-settings", "-lut", "21600", KEYCHAIN]);
   sh("security", ["unlock-keychain", "-p", keychainPassword, KEYCHAIN]);
   const wwdr = join(TEMP, "AppleWWDRCAG3.cer");
   sh("curl", ["-fsSL", "-o", wwdr, WWDR]);
   sh("security", ["import", wwdr, "-k", KEYCHAIN, "-T", "/usr/bin/codesign"]);
-  sh("security", ["import", p12, "-k", KEYCHAIN, "-P", password, "-T", "/usr/bin/codesign", "-T", "/usr/bin/security"]);
-  sh("security", ["set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", keychainPassword, KEYCHAIN]);
+  sh("security", [
+    "import",
+    p12,
+    "-k",
+    KEYCHAIN,
+    "-P",
+    password,
+    "-T",
+    "/usr/bin/codesign",
+    "-T",
+    "/usr/bin/security",
+  ]);
+  sh("security", [
+    "set-key-partition-list",
+    "-S",
+    "apple-tool:,apple:,codesign:",
+    "-s",
+    "-k",
+    keychainPassword,
+    KEYCHAIN,
+  ]);
   const existing = sh("security", ["list-keychains", "-d", "user"])
     .toString()
     .split("\n")
@@ -159,8 +219,13 @@ async function setup() {
 </plist>
 `
   );
-  if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `profile=${PROFILE_NAME}\n`, { flag: "a" });
-  summary(`Signing with the team's Apple Distribution certificate and the profile "${PROFILE_NAME}".`);
+  if (process.env.GITHUB_OUTPUT)
+    writeFileSync(process.env.GITHUB_OUTPUT, `profile=${PROFILE_NAME}\n`, {
+      flag: "a",
+    });
+  summary(
+    `Signing with the team's Apple Distribution certificate and the profile "${PROFILE_NAME}".`
+  );
 }
 
 function cleanup() {

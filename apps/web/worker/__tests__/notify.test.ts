@@ -1090,7 +1090,7 @@ describe("telegramNotifier gating", () => {
     );
     expect(result).toMatchObject({ ok: true, messageId: "31" });
     expect(result.error).toBe(
-      "fallback ok: sendPhoto:wrong file identifier; photo:none_sent"
+      "fallback ok: sendPhoto:wrong file identifier@img.example; photo:none_sent"
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const first = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);

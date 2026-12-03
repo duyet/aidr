@@ -6,7 +6,7 @@ Shared React components and design tokens, imported as source (`index.tsx`). The
 
 | Import                   | Contents                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `@aidr/ui`               | The components in `ui/` (button, card, tabs, sheet, and others), `AuthButtons`, `ThemeProvider`. |
+| `@aidr/ui`               | The components in `ui/` (button, card, tabs, sheet, and others), `ThemeProvider`. |
 | `@aidr/ui/ThemeProvider` | Light and dark theme provider.                                                                   |
 | `@aidr/ui/tokens.css`    | Design tokens for color and type.                                                                |
 | `@aidr/ui/styles.css`    | Base styles.                                                                                     |
