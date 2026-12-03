@@ -103,6 +103,7 @@ private struct WeekCard: View {
             maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22)
         }
         .clipped()
+        .layoutPriority(1)
         .overlay(alignment: .topLeading) { badge.padding(hero ? 12 : 8) }
       VStack(alignment: .leading, spacing: hero ? 8 : 6) {
         Text(ArchiveWeekStrip.label(week, lang: lang) ?? week)

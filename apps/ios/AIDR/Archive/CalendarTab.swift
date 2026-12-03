@@ -104,7 +104,9 @@ struct CalendarTab: View {
   private func settle() {
     guard let week = stripWeek else { return }
     settledWeek = week
-    if let selectedDate, ArchiveCalendar.isoWeek(ofDate: selectedDate) == week { return }
+    // Before the month's days arrive the selection is the agenda's to make.
+    guard let selectedDate else { return }
+    if ArchiveCalendar.isoWeek(ofDate: selectedDate) == week { return }
     if let next = ArchiveWeekStrip.selection(in: week, keeping: selectedDate, today: model.today) {
       selectedDate = next
     }

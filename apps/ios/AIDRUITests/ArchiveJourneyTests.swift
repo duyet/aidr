@@ -58,7 +58,8 @@ final class ArchiveJourneyTests: XCTestCase {
     if !strip.waitForExistence(timeout: 10) { failWithTree(app, "strip") }
     let current = label.label
     XCTAssertTrue(current.hasPrefix("Week "), "strip label reads \(current)")
-    let dayBefore = selectedAgendaDay(app)
+    if !Driver.poll(timeout: 20, { !selectedStripDay(app).isEmpty }) { failWithTree(app, "strip-selection") }
+    let dayBefore = selectedStripDay(app)
 
     // This week is the last page: a swipe toward the future stays put.
     strip.swipeLeft()
@@ -68,9 +69,9 @@ final class ArchiveJourneyTests: XCTestCase {
     strip.swipeRight()
     if !Driver.poll(timeout: 8, { label.label != current }) { failWithTree(app, "strip-swipe") }
     let earlier = label.label
-    // The selection moved into the earlier week, so the day under the grid changed.
+    // The selection moved into the earlier week.
     let moved = Driver.poll(timeout: 20) {
-      let day = selectedAgendaDay(app)
+      let day = selectedStripDay(app)
       return !day.isEmpty && day != dayBefore
     }
     XCTAssertTrue(moved, "the selected day did not follow the strip (was \(dayBefore))")
@@ -185,11 +186,21 @@ final class ArchiveJourneyTests: XCTestCase {
     }
   }
 
-  /// The date of the agenda row under the grid ("agenda-row-2026-12-02"), or "".
+  /// The identifier of the selected strip day ("calendar-strip-day-2026-12-02"),
+  /// or "". One snapshot of the tree: the strip holds every week's days.
   @MainActor
-  private func selectedAgendaDay(_ app: XCUIApplication) -> String {
-    let row = elements(app, prefix: "agenda-row-").firstMatch
-    return row.exists ? row.identifier : ""
+  private func selectedStripDay(_ app: XCUIApplication) -> String {
+    guard let root = try? app.snapshot() else { return "" }
+    var found = ""
+    func walk(_ node: any XCUIElementSnapshot) {
+      if node.identifier.hasPrefix("calendar-strip-day-"), node.isSelected {
+        found = node.identifier
+        return
+      }
+      for child in node.children where found.isEmpty { walk(child) }
+    }
+    walk(root)
+    return found
   }
 
   @MainActor

@@ -27,12 +27,14 @@ public enum ArchiveWeekStrip {
 
   /// The day to select after paging to `week`: the weekday the reader had,
   /// moved inside the archive (not before the first edition, not after today).
-  /// Monday when nothing was selected. Nil for a week with no archive day.
+  /// The week's newest archive day when nothing was selected. Nil for a week
+  /// with no archive day.
   public static func selection(in week: String, keeping selected: String?, today: String) -> String? {
     guard let dates = ArchiveCalendar.weekDates(week) else { return nil }
     let open = dates.filter { ArchiveCalendar.isArchiveDate($0, today: today) }
     guard let first = open.first, let last = open.last else { return nil }
-    let wanted = dates[selected.flatMap { ArchiveCalendar.weekdayMon0($0) } ?? 0]
+    guard let index = selected.flatMap({ ArchiveCalendar.weekdayMon0($0) }) else { return last }
+    let wanted = dates[index]
     return min(max(wanted, first), last)
   }
 

@@ -119,6 +119,8 @@ struct ArchiveStoryCard: View {
             glyphSize: style == .hero ? 30 : 22)
         }
         .clipped()
+        // The picture takes its full width first; the text gets the rest.
+        .layoutPriority(1)
         .overlay(alignment: .topLeading) {
           if let category {
             ArchiveTopicChip(category: category, lang: lang).padding(style == .hero ? 12 : 8)

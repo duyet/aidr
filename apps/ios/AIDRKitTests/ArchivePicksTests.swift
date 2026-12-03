@@ -34,8 +34,9 @@ struct ArchivePicksTests {
     #expect(ArchiveWeekStrip.selection(in: "2026-W33", keeping: "2026-11-23", today: "2026-12-03") == "2026-08-15")
     // A Sunday in this week moves back to today, never a future day.
     #expect(ArchiveWeekStrip.selection(in: "2026-W49", keeping: "2026-11-29", today: "2026-12-03") == "2026-12-03")
-    // Nothing selected yet: Monday.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W48", keeping: nil, today: "2026-12-03") == "2026-11-23")
+    // Nothing selected yet: the week's newest archive day.
+    #expect(ArchiveWeekStrip.selection(in: "2026-W48", keeping: nil, today: "2026-12-03") == "2026-11-29")
+    #expect(ArchiveWeekStrip.selection(in: "2026-W49", keeping: nil, today: "2026-12-03") == "2026-12-03")
     // A week after today has no day to select.
     #expect(ArchiveWeekStrip.selection(in: "2026-W50", keeping: nil, today: "2026-12-03") == nil)
   }
