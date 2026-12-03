@@ -469,3 +469,68 @@ describe("unsubscribe erases the reader everywhere (#833)", () => {
     ]);
   });
 });
+
+describe("subscribe input normalization", () => {
+  const rows = (table: string) =>
+    sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number };
+
+  it("stores defaults for values it does not recognise, and the source row", async () => {
+    await subscribe(
+      env,
+      "garbage@aidr-test.dev",
+      "fr",
+      "UTC+7",
+      "somewhere",
+      null,
+      "7",
+      "bogus",
+      "bogus",
+      "bogus",
+      "bogus",
+      schedule
+    );
+    expect(
+      sqlite
+        .prepare(
+          "SELECT lang, timezone, digest_size, mail_format, mail_font, frequency, weekly_day FROM subscribers WHERE email = ?"
+        )
+        .get("garbage@aidr-test.dev")
+    ).toEqual({
+      lang: "vi",
+      timezone: "Asia/Ho_Chi_Minh",
+      digest_size: 5,
+      mail_format: "design",
+      mail_font: "sans",
+      frequency: "daily",
+      weekly_day: 1,
+    });
+    expect(
+      sqlite
+        .prepare("SELECT source FROM subscriber_sources WHERE email = ?")
+        .get("garbage@aidr-test.dev")
+    ).toEqual({ source: "news" });
+  });
+
+  it("answers 400 for a bad or reserved-domain address without touching the database", async () => {
+    const before = rows("subscribe_attempts").n;
+    for (const email of [undefined, 42, "no-at-sign", "a@example.com"]) {
+      expect(
+        await subscribe(
+          env,
+          email,
+          "en",
+          undefined,
+          undefined,
+          "203.0.113.9",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          schedule
+        )
+      ).toEqual({ error: "invalid email", status: 400 });
+    }
+    expect(rows("subscribe_attempts").n).toBe(before);
+  });
+});
