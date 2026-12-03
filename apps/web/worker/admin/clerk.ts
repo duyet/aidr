@@ -153,11 +153,7 @@ export async function verifyClerkToken(
   return null;
 }
 
-/**
- * Extracts a role claim from Clerk session-token public-metadata shapes:
- * `metadata.role` or `publicMetadata.role`. Org role is not application
- * admin.
- */
+// Org role is not application admin.
 function claimRole(payload: ClerkPayload): unknown {
   const metadata = payload.metadata as { role?: unknown } | undefined;
   if (metadata?.role !== undefined) return metadata.role;
@@ -170,11 +166,6 @@ function claimRole(payload: ClerkPayload): unknown {
   return undefined;
 }
 
-/**
- * Admin decision for a verified Clerk payload: true when the subject's
- * user id is in the comma-separated `env.NEWS_ADMIN_USER_IDS` allowlist, or
- * when a recognized role claim equals "admin".
- */
 export function isClerkAdmin(payload: ClerkPayload, env: Env): boolean {
   const allowlist = (env.NEWS_ADMIN_USER_IDS ?? "")
     .split(",")

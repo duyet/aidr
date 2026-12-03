@@ -66,12 +66,7 @@ interface JsonRpcRequest {
   };
 }
 
-/**
- * The operator tool registry lives in `worker/mcp/admin-tools.ts` as pure
- * data, so the published server card can name the operator tools without
- * importing `worker/admin/handlers.js` (and with it `worker/llm.js` and
- * `cloudflare:workers`).
- */
+// Pure-data registry so the server card can name operator tools without importing handlers (and llm, cloudflare:workers).
 export { ADMIN_MCP_TOOLS, type AdminMcpToolName } from "../mcp/admin-tools.js";
 
 /**
@@ -179,15 +174,7 @@ async function callAdminTool(
   }
 }
 
-/**
- * The admin gate, unchanged. Anonymous is defined as "no bearer token",
- * which is the exact predicate `checkAuth` itself uses to read a token —
- * so the boundary between the two paths is the same credential the gate
- * has always judged. A request that presents ANY bearer token still gets
- * `checkAuth`'s plain HTTP 401/500 Response, byte for byte, because a
- * client that tried to authenticate and failed must not silently degrade
- * into a read-only session.
- */
+// Anonymous means no bearer token. Any presented token that fails gets checkAuth's plain 401/500, never a read-only session.
 type McpAuthState =
   | { kind: "anonymous" }
   | { kind: "admin" }
@@ -200,9 +187,7 @@ export function resolveMcpAuth(request: Request, env: Env): McpAuthState {
   return { kind: "admin" };
 }
 
-/** Public read tools first, then the operator tools for an admin. Two
- *  non-overlapping registries concatenated — `tools/list` can therefore
- *  never return a write tool to an anonymous caller. */
+// Disjoint registries, so tools/list never returns a write tool to an anonymous caller.
 function toolsForAuth(state: McpAuthState) {
   if (state.kind !== "admin") return [...PUBLIC_READ_TOOLS];
   return [...PUBLIC_READ_TOOLS, ...ADMIN_MCP_TOOLS];
@@ -219,22 +204,8 @@ const VALIDATORS = {
   (args: Record<string, unknown>) => Validated<unknown>
 >;
 
-/**
- * Hand-rolled MCP server over stateless JSON-RPC 2.0 / HTTP (no session,
- * every request re-authenticates).
- *
- * Two tools registries, resolved from the caller's auth state:
- *
- *  - anonymous: the read-only tools from the shared contract
- *    (`src/lib/public-read-tools.ts`) plus `resources/list` /
- *    `resources/read`, rate limited per IP because the path is
- *    unauthenticated and reaches D1.
- *  - admin: the same read tools PLUS the six operator tools, and no
- *    anonymous rate limit. Auth failure returns checkAuth's plain HTTP
- *    401/500 Response directly (not a JSON-RPC error object) — chosen
- *    for consistency with the REST admin routes, which share the same
- *    checkAuth gate.
- */
+// Stateless JSON-RPC 2.0 over HTTP; every request re-authenticates. Anonymous gets read tools and resources, rate limited per IP.
+// Admin gets all tools, unlimited; auth failure is checkAuth's plain HTTP response, as on the REST admin routes.
 export async function handleMcpRequest(
   request: Request,
   env: Env
@@ -358,10 +329,6 @@ async function dispatchCall(
   return await prepared.run();
 }
 
-/**
- * A tool/resource call resolved into: an immediate error response, or a
- * deferred `run` that will touch the database. `chargeDatabase` says which.
- */
 type PreparedCall =
   | { ok: false; response: Response }
   | { ok: true; chargeDatabase: boolean; run: () => Promise<Response> };

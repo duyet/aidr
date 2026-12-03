@@ -149,7 +149,7 @@ export function isHandlerError(value: unknown): value is HandlerError {
   );
 }
 
-export interface PushItemInput {
+interface PushItemInput {
   url: string;
   title: string;
   summary?: string;
@@ -171,20 +171,14 @@ export interface PushItemInput {
   source_lang?: SourceLanguage;
 }
 
-export interface PushItemsResult {
+interface PushItemsResult {
   inserted: number;
   updated: number;
   ids: string[];
 }
 
 /**
- * Upserts one or more externally-pushed items into `items` (and, when a
- * Vietnamese title is supplied, `translations`). Pushed items default to
- * source_id 'push' and status 'new' unless a score field (relevance /
- * importance / quality) is supplied, in which case they are considered
- * pre-scored and marked 'published' directly.
- *
- * Note: items inserted this way are *not* picked up by the hourly
+ * Items inserted this way are *not* picked up by the hourly
  * workflow's scoring pass — its dedupe step skips ids that already exist
  * in `items`. A 'new' status pushed item keeps rank_score 0 until scored
  * by a future push or manual update. This is an accepted limitation.
@@ -340,7 +334,7 @@ export async function listSources(env: Env) {
   return results ?? [];
 }
 
-export interface UpsertSourceInput {
+interface UpsertSourceInput {
   name: string;
   type: string;
   config?: Record<string, unknown>;
@@ -349,10 +343,7 @@ export interface UpsertSourceInput {
 
 /**
  * `type` must be a key in worker/sources/registry.ts's `adapters` export,
- * or the literal 'push' pseudo-type (items arrive via the push API, no
- * adapter fetch). worker/ingest/fetch.ts's fetch step already no-ops for
- * unknown adapter types (`if (!adapter) return [];`), so a 'push' source
- * is safely skipped by the hourly workflow without further changes there.
+ * or 'push' (items arrive via the push API; the fetch step skips it).
  */
 export async function upsertSource(
   env: Env,
@@ -407,7 +398,7 @@ export async function deleteSource(
   return { ok: true, id };
 }
 
-export interface TriggerIngestInput {
+interface TriggerIngestInput {
   force?: unknown;
   dryRun?: unknown;
   steps?: unknown;
@@ -885,9 +876,7 @@ const STORY_CAPTION_CHANNELS: Record<string, Lang> = {
 
 export interface StoryCaptionResult {
   dryRun: boolean;
-  /** False when the rebuilt caption is the one already posted. */
   changed: boolean;
-  /** True only when Telegram took the edit. */
   edited: boolean;
   channel: string;
   itemId: string;
@@ -1008,12 +997,6 @@ export async function reviseStoryCaption(
 const DEFAULT_LLM_CALLS_LIMIT = 100;
 const MAX_LLM_CALLS_LIMIT = 500;
 
-/**
- * Newest-first rows from `llm_calls` (see migrations/0013_llm_calls.sql),
- * one row per anyrouter model attempt. `limitParam` comes straight from a
- * query string, so it's parsed defensively: anything non-numeric or <= 0
- * falls back to the default, and the result is always capped.
- */
 function sanitizeAdminLlmCall(
   row: Record<string, unknown>
 ): Record<string, unknown> {
@@ -1063,12 +1046,12 @@ export async function getLlmCalls(env: Env, limitParam?: string | null) {
   return { calls: results.map(sanitizeAdminLlmCall) };
 }
 
-export interface ReprocessInput {
+interface ReprocessInput {
   steps?: ("score" | "translate")[];
   scope?: "today";
 }
 
-export interface ReprocessResult {
+interface ReprocessResult {
   processed: number;
   scored: number;
   translated: number;
@@ -1085,8 +1068,6 @@ interface ReprocessItemRow extends RankSignalRow {
   fetched_at: number;
 }
 
-/** Epoch seconds for the start of the current UTC day — matches
- * `items.published_at`'s stored unit (see worker/time.ts / workflow.ts). */
 function startOfTodayUtcSec(): number {
   return Math.floor(Date.UTC(...splitUtcDate(new Date())) / 1000);
 }
@@ -1101,15 +1082,9 @@ function splitUtcDate(d: Date): [number, number, number] {
   return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
 }
 
-// Workers isolate-scope guard: fine for this single-instance admin action,
-// not a distributed lock. See task doc for rationale.
+// Isolate-scope guard, not a distributed lock: fine for one admin action.
 let reprocessInFlight = false;
 
-/**
- * Re-runs scoring and/or translation over today's already-published items,
- * writing results back with UPDATE (score) / upsert-by-id (translate) —
- * never INSERT of a new items row, so this cannot create duplicates.
- */
 export async function reprocessToday(
   env: Env,
   input: ReprocessInput
@@ -1202,11 +1177,6 @@ export async function reprocessToday(
 const DEFAULT_ITEMS_LIMIT = 50;
 const MAX_ITEMS_LIMIT = 200;
 
-/**
- * Newest-first rows from `items` across all statuses (published / rejected /
- * merged / new), for the moderation surface. `limitParam` parsed the same
- * defensive way as getLlmCalls.
- */
 export async function listItems(env: Env, limitParam?: string | null) {
   const parsed = limitParam ? Number(limitParam) : Number.NaN;
   const limit =
@@ -1224,7 +1194,7 @@ export async function listItems(env: Env, limitParam?: string | null) {
   return { items: results ?? [] };
 }
 
-export interface UpdateItemInput {
+interface UpdateItemInput {
   id: string;
   action: "reject" | "restore" | "rate";
   importance?: number;
@@ -1245,14 +1215,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/**
- * Moderation mutation for a single item, by id: reject/restore flip
- * `status`; rate updates the given llm_* fields (clamped to their valid
- * ranges) and recomputes rank_score from its cluster's rank signals and
- * published_at (seconds, matches items.published_at's unit — see
- * reprocessToday above) and the current time. Always UPDATE-by-id, never
- * INSERT; 404s when the id doesn't exist.
- */
 export async function updateItem(
   env: Env,
   input: UpdateItemInput
@@ -1311,8 +1273,7 @@ export async function updateItem(
   return (updated ?? {}) as Record<string, unknown>;
 }
 
-/** How far back an admin regenerate may rewrite a closed date. */
-export const TLDR_REGENERATE_MAX_DAYS = 14;
+const TLDR_REGENERATE_MAX_DAYS = 14;
 
 /**
  * Rebuilds the TL;DR row for `date` (default today, ICT) through
@@ -1430,7 +1391,6 @@ export async function listTranslationKnowledge(
   return listKnowledge(env, status);
 }
 
-/** Activate, park or disable one translation-knowledge rule. */
 export async function decideTranslationKnowledge(
   env: Env,
   body: { id?: string; status?: string }
@@ -1474,7 +1434,7 @@ export async function decideSubmission(
   return { ok: true };
 }
 
-export interface SetDayVideoInput {
+interface SetDayVideoInput {
   /** Language of the video: "en" (default) or "vi". Never falls back. */
   lang?: unknown;
   /** 16:9 video for desktop: URL or 11-char id; null/"" clears it. */
@@ -1485,8 +1445,7 @@ export interface SetDayVideoInput {
   title?: unknown;
 }
 
-/** The record returned for the language that was written. */
-export interface DayVideoRecord {
+interface DayVideoRecord {
   date: string;
   lang: Lang;
   youtube_id: string | null;
@@ -1523,7 +1482,6 @@ function dayVideoLang(value: unknown): { lang: Lang } | HandlerError {
   return { error: 'lang must be "en" or "vi"', status: 400 };
 }
 
-/** The language's own columns of a row; the other language is never read. */
 function dayVideoForLang(row: DayVideoRow | null, lang: Lang) {
   return lang === "vi"
     ? {
@@ -1696,11 +1654,6 @@ export async function setDayVideo(
   return { ok: true, video: next, digest_button };
 }
 
-/**
- * Remove a day's video. Without `lang` the whole row goes (both languages);
- * with `lang` only that language's fields are cleared, and the row goes when
- * no id remains in either language.
- */
 export async function deleteDayVideo(
   env: Env,
   date: unknown,
@@ -1760,9 +1713,8 @@ export async function deleteDayVideo(
   return { ok: true, date, lang: scope, deleted: true };
 }
 
-export interface RecordDayVideoPostInput {
+interface RecordDayVideoPostInput {
   channel?: unknown;
-  /** `<chat_id>/<message_id>` of the post. */
   ref?: unknown;
 }
 
@@ -1809,7 +1761,7 @@ export async function recordDayVideoPost(
   return { ok: true, date, channel: input.channel, ref };
 }
 
-export interface SendDayVideoTelegramInput {
+interface SendDayVideoTelegramInput {
   lang?: unknown;
   /** Override target chat (e.g. the staging channel); default is the
    *  language's configured channel. */
@@ -1830,7 +1782,6 @@ export async function sendDayVideoTelegram(
       chat_id: string;
       message_id: string;
       digest_button?: string;
-      /** Whether the channel post was recorded in `day_video_posts`. */
       recorded?: boolean;
     }
   | HandlerError

@@ -77,7 +77,7 @@ vi.mock("../admin/clerk.js", async () => {
   };
 });
 
-describe("checkAdminAuth / isRequestAdmin (Clerk path mocked, no real JWKS fetch)", () => {
+describe("checkAdminAuth (Clerk path mocked, no real JWKS fetch)", () => {
   it("checkAuth-style bearer still passes checkAdminAuth", async () => {
     const { checkAdminAuth } = await import("../admin/auth.js");
     const env = makeEnv();
@@ -124,13 +124,6 @@ describe("checkAdminAuth / isRequestAdmin (Clerk path mocked, no real JWKS fetch
     });
     const res = await checkAdminAuth(req, env);
     expect(res?.status).toBe(401);
-  });
-
-  it("isRequestAdmin returns false (not a thrown error) with no Authorization header", async () => {
-    const { isRequestAdmin } = await import("../admin/auth.js");
-    const env = makeEnv();
-    const req = new Request("https://x/");
-    expect(await isRequestAdmin(req, env)).toBe(false);
   });
 });
 
