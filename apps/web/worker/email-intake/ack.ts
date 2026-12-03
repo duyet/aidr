@@ -1,15 +1,7 @@
+import { escapeHtml } from "../../src/lib/escape-html.js";
 import { SUBMIT_EMAIL } from "../../src/lib/site.js";
 import { notesFrom } from "../mail/send.js";
 import type { Env } from "../types.js";
-
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 interface AckMail {
   /** The validated sender address; never a Reply-To the sender chose. */

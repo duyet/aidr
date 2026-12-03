@@ -1,9 +1,7 @@
+import { AUDIENCE_UTC_OFFSET_SEC } from "../../worker/time.js";
 import { type CalendarDay, type CalendarMonth, shiftMonth } from "./calendar";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
-
-/** Audience zone is fixed UTC+7 (see `day-archive.ts`). */
-const AUDIENCE_OFFSET_SEC = 7 * 3600;
 
 const STORIES_PER_DAY = 3;
 const CATEGORIES_PER_DAY = 3;
@@ -43,7 +41,7 @@ export async function getCalendarMonth(
 ): Promise<CalendarMonth> {
   const start = dayBoundsSec(`${month}-01`).start;
   const end = dayBoundsSec(`${shiftMonth(month, 1)}-01`).start;
-  const dayExpr = `date(i.published_at + ${AUDIENCE_OFFSET_SEC}, 'unixepoch')`;
+  const dayExpr = `date(i.published_at + ${AUDIENCE_UTC_OFFSET_SEC}, 'unixepoch')`;
   const [storiesRes, categoriesRes, firstRes] = await db.batch([
     db
       .prepare(

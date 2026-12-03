@@ -1,3 +1,4 @@
+import { escapeHtml } from "./escape-html";
 import {
   fallbackLang,
   type LocaleResolution,
@@ -156,15 +157,6 @@ export function apiErrorResponse(
       "X-Robots-Tag": NOINDEX_NOFOLLOW_ROBOTS,
     },
   });
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export function localeErrorResponse(

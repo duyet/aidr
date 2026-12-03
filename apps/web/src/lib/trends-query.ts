@@ -1,3 +1,7 @@
+import {
+  AUDIENCE_SQL_OFFSET,
+  AUDIENCE_UTC_OFFSET_SEC,
+} from "../../worker/time.js";
 import type { DbReader } from "./db";
 import {
   buildTrends,
@@ -10,8 +14,6 @@ import {
  *  worker/topic-learning.ts), a fixed UTC+7 with no DST. Every query buckets
  *  on that same day so topics and categories line up. Topics need two
  *  mentions in the window, which drops one-off tags before rows leave D1. */
-const TZ = "+7 hours";
-const TZ_SECONDS = 7 * 3600;
 const TOPIC_SQL = `WITH win AS (
     SELECT day, topic, count FROM topic_daily
     WHERE day >= date('now', ?1, ?2)
@@ -35,13 +37,17 @@ const TODAY_SQL = "SELECT date('now', ?1) AS today";
 export async function loadSystemTrends(db: DbReader): Promise<SystemTrends> {
   const offset = `-${TREND_DAYS - 1} days`;
   const [topics, categories, today] = await db.batch([
-    db.prepare(TOPIC_SQL).bind(TZ, offset),
-    db.prepare(CATEGORY_SQL).bind(TZ, offset, TZ_SECONDS),
-    db.prepare(TODAY_SQL).bind(TZ),
+    db.prepare(TOPIC_SQL).bind(AUDIENCE_SQL_OFFSET, offset),
+    db
+      .prepare(CATEGORY_SQL)
+      .bind(AUDIENCE_SQL_OFFSET, offset, AUDIENCE_UTC_OFFSET_SEC),
+    db.prepare(TODAY_SQL).bind(AUDIENCE_SQL_OFFSET),
   ]);
   const day =
     (today?.results?.[0] as { today?: string } | undefined)?.today ??
-    new Date(Date.now() + TZ_SECONDS * 1000).toISOString().slice(0, 10);
+    new Date(Date.now() + AUDIENCE_UTC_OFFSET_SEC * 1000)
+      .toISOString()
+      .slice(0, 10);
   return buildTrends(
     (topics?.results ?? []) as TrendRow[],
     (categories?.results ?? []) as TrendRow[],

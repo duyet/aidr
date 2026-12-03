@@ -292,7 +292,7 @@ describe("buildDigestEmail", () => {
     expect(subject.length).toBeLessThanOrEqual(60);
     expect(html).toContain(`<title>${subject}</title>`);
     // The preheader is written on purpose, not story 1's text cut mid-sentence.
-    expect(html).toContain("Sunday's 3 AI stories in 1 minute.");
+    expect(html).toContain("Sunday&#39;s 3 AI stories in 1 minute.");
     expect(html).not.toContain(`opacity:0;mso-hide:all">${long}`);
     // The lead's image is unsafe, so no lead image; story 3 keeps its photo.
     expect(html).toContain(`src="${photo}"`);

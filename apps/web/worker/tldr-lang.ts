@@ -1,10 +1,6 @@
-/** Vietnamese diacritics (plus đ). English titles never contain these. */
-const VI_DIACRITIC_RE =
-  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+import { looksVietnamese } from "../src/lib/display-title.js";
 
-export function looksVietnamese(text: string): boolean {
-  return VI_DIACRITIC_RE.test(text);
-}
+export { looksVietnamese };
 
 function bulletTexts(bullets: unknown[]): string[] {
   const out: string[] = [];

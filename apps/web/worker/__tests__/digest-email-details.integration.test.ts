@@ -198,7 +198,7 @@ describe("renderEditionEmail day video", () => {
   it("shows yesterday's video, labelled with its date, when today has none", async () => {
     insertDayVideo("2026-10-09", { en: YESTERDAY_ID, titleEn: "Friday brief" });
     const { html, text } = await dailyMail("en");
-    expect(html).toContain("Yesterday's video brief");
+    expect(html).toContain("Yesterday&#39;s video brief");
     expect(html).toContain("Friday, October 9, 2026");
     expect(html).toContain("Friday brief");
     expect(html).toContain(
@@ -207,7 +207,7 @@ describe("renderEditionEmail day video", () => {
     expect(html).toContain(
       `https://youtu.be/${YESTERDAY_ID}?utm_source=email&amp;utm_medium=digest&amp;utm_campaign=digest-2026-10-10&amp;utm_content=video`
     );
-    expect(html).not.toContain("Today's video brief");
+    expect(html).not.toContain("Today&#39;s video brief");
     expect(text).toContain(
       `Yesterday's video brief (Friday, October 9, 2026): https://youtu.be/${YESTERDAY_ID}?`
     );
@@ -217,10 +217,10 @@ describe("renderEditionEmail day video", () => {
     insertDayVideo("2026-10-09", { en: YESTERDAY_ID });
     insertDayVideo(DATE, { en: TODAY_ID });
     const { html } = await dailyMail("en");
-    expect(html).toContain("Today's video brief");
+    expect(html).toContain("Today&#39;s video brief");
     expect(html).toContain(`youtu.be/${TODAY_ID}`);
     expect(html).not.toContain(YESTERDAY_ID);
-    expect(html).not.toContain("Yesterday's video brief");
+    expect(html).not.toContain("Yesterday&#39;s video brief");
   });
 
   it("falls back per language: a row for today without a vi video uses yesterday's vi video", async () => {
@@ -241,8 +241,8 @@ describe("renderEditionEmail day video", () => {
     const { html, text } = await dailyMail("en");
     expect(html).not.toContain("i.ytimg.com");
     expect(html).not.toContain("youtu.be");
-    expect(html).not.toContain("Yesterday's video brief");
-    expect(html).not.toContain("Today's video brief");
+    expect(html).not.toContain("Yesterday&#39;s video brief");
+    expect(html).not.toContain("Today&#39;s video brief");
     expect(html).not.toContain("plus");
     expect(text).not.toContain("youtu.be");
   });
@@ -257,7 +257,7 @@ describe("renderWeeklyEmail week videos", () => {
     });
     insertDayVideo("2026-10-09", { en: "WeekVideo09", vi: "WeekVideoVi" });
     const en = await renderWeeklyEmail(env, WEEK, "en", "token", "design");
-    expect(en.html).toContain("This week's video briefs");
+    expect(en.html).toContain("This week&#39;s video briefs");
     expect(en.html).toContain("Tuesday brief");
     expect(en.html).toContain("utm_content=video-2026-10-06");
     expect(en.html.indexOf("WeekVideo06")).toBeLessThan(
@@ -281,7 +281,7 @@ describe("renderWeeklyEmail week videos", () => {
       "token",
       "design"
     );
-    expect(html).not.toContain("This week's video briefs");
+    expect(html).not.toContain("This week&#39;s video briefs");
     expect(html).not.toContain("youtu.be");
   });
 });

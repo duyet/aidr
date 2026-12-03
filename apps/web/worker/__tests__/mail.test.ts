@@ -300,7 +300,7 @@ describe("renderDigestEmail", () => {
       ">AI;DR</span>",
       "Saturday, October 10, 2026",
       "Company 1 ships model 1</span>",
-      "Today's video brief",
+      "Today&#39;s video brief",
       "Company 5 ships model 5",
       "See all 8 stories on aidr.today",
       "t.me/aidr_today",
@@ -326,7 +326,7 @@ describe("renderDigestEmail", () => {
     );
     expect(html).toContain("&#9654;");
     expect(html).toContain("YouTube · Saturday, October 10, 2026");
-    expect(html).toContain("Today's stories in under two minutes");
+    expect(html).toContain("Today&#39;s stories in under two minutes");
     expect(text).toContain(
       "Today's video brief (Saturday, October 10, 2026): https://youtu.be/R3j93-pO9ac?"
     );
@@ -385,18 +385,18 @@ describe("renderDigestEmail", () => {
   it("omits the video block when the day has no video", () => {
     const { html, text } = digest({ video: null });
     expect(html).not.toContain("i.ytimg.com");
-    expect(html).not.toContain("'s video brief");
+    expect(html).not.toContain("&#39;s video brief");
     expect(text).not.toContain("youtu.be");
   });
 
   it("labels yesterday's video as yesterday's and drops anything older", () => {
     const yesterday = digest({ video: { ...VIDEO, date: "2026-10-09" } });
-    expect(yesterday.html).toContain("Yesterday's video brief");
+    expect(yesterday.html).toContain("Yesterday&#39;s video brief");
     expect(yesterday.html).toContain(
-      "Yesterday's stories in under two minutes"
+      "Yesterday&#39;s stories in under two minutes"
     );
-    expect(yesterday.html).toContain(", plus yesterday's video brief.");
-    expect(yesterday.html).not.toContain("Today's video brief");
+    expect(yesterday.html).toContain(", plus yesterday&#39;s video brief.");
+    expect(yesterday.html).not.toContain("Today&#39;s video brief");
 
     const older = digest({ video: { ...VIDEO, date: "2026-10-08" } });
     expect(older.html).not.toContain("i.ytimg.com");
@@ -425,14 +425,14 @@ describe("renderDigestEmail", () => {
       ],
     });
     expect(html).not.toContain("i.ytimg.com");
-    expect(html).not.toContain("Today's video brief");
+    expect(html).not.toContain("Today&#39;s video brief");
     const order = [
       "Company 5 ships model 5",
-      "This week's video briefs",
+      "This week&#39;s video briefs",
       "Tuesday</span>",
       "Tuesday brief",
       "Friday</span>",
-      "The day's stories in under two minutes",
+      "The day&#39;s stories in under two minutes",
       "Read the full week on aidr.today",
     ].map((needle) => html.indexOf(needle));
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -620,7 +620,7 @@ describe("renderDigestEmail", () => {
   it("writes a padded preheader instead of story 1's text", () => {
     const { html } = digest({ video: VIDEO });
     expect(html).toContain(
-      "Saturday's 5 AI stories in 1 minute, plus today's video brief. Headline, source and one line each.&zwnj;&nbsp;"
+      "Saturday&#39;s 5 AI stories in 1 minute, plus today&#39;s video brief. Headline, source and one line each.&zwnj;&nbsp;"
     );
   });
 
@@ -794,7 +794,7 @@ describe("renderDigestEmail", () => {
       const { html } = digest({ format: "no-images", video: VIDEO });
       expect(imageCount(html)).toBe(0);
       expect(html).not.toContain("i.ytimg.com");
-      expect(html).toContain("Today's video brief");
+      expect(html).toContain("Today&#39;s video brief");
       expect(html).toContain("See all stories on aidr.today");
     });
 

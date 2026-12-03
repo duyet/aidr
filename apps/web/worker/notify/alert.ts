@@ -1,3 +1,5 @@
+import { escapeHtml } from "../../src/lib/escape-html.js";
+
 export type AlertSeverity = "info" | "warning" | "error" | "critical";
 
 interface AlertMetric {
@@ -48,14 +50,7 @@ export function severityEmoji(severity: AlertSeverity): string {
   return SEVERITY_EMOJI[severity];
 }
 
-export function escapeHtml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+export { escapeHtml };
 
 export function healthOk(snapshot: HealthSnapshot): boolean {
   return snapshot.services.every((service) => service.ok);
