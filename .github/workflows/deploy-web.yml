@@ -45,10 +45,11 @@ jobs:
   deploy:
     name: Deploy aidr Worker
     needs: migrate
-    # Job-level so a newer push cancels only a stale deploy, never a migration.
+    # Never cancels: a newer push waits, so it cannot cut a deploy or its
+    # rollback part way. Job-level so it never queues a migration either.
     concurrency:
       group: deploy-web-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -85,6 +86,24 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+
+      # The version the rollback step restores. Taken before the deploy
+      # replaces it. A lookup failure only warns: the deploy still runs, and
+      # the rollback step then fails loudly instead of guessing a version.
+      - name: Record previous Worker version
+        id: previous
+        run: |
+          version_id=$(pnpm --filter @aidr/web exec wrangler deployments list --name aidr --json \
+            | jq -r 'max_by(.created_on) | .versions | max_by(.percentage) | .version_id // empty') || version_id=""
+          if [ -z "$version_id" ]; then
+            echo "::warning::Could not read the live Worker version; a failed smoke cannot be rolled back automatically"
+          else
+            echo "Live version before deploy: $version_id"
+          fi
+          echo "version_id=$version_id" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "7df185a18b98382c3240fa7ac4a37075"
 
       - name: Deploy @aidr/web
         id: deploy
@@ -194,3 +213,20 @@ jobs:
           echo "If this is 404, the webhook route is not deployed." >&2
           echo "Re-push it with: pnpm sync-env --workers" >&2
           exit 1
+
+      # A smoke failed on a Worker that did deploy: put the previous version
+      # back. The job stays red. Migrations are additive only (ALGORITHM.md,
+      # Ops pitfalls), so the old code still runs on the migrated schema.
+      - name: Roll back Worker after failed smoke
+        if: ${{ failure() && steps.deploy.outcome == 'success' }}
+        run: |
+          if [ -z "$PREVIOUS_VERSION_ID" ]; then
+            echo "::error::No previous Worker version was recorded; roll back by hand: wrangler rollback --name aidr"
+            exit 1
+          fi
+          pnpm --filter @aidr/web exec wrangler rollback "$PREVIOUS_VERSION_ID" \
+            --name aidr --yes --message "Auto rollback: post-deploy smoke failed (${GITHUB_SHA::7})"
+        env:
+          PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "7df185a18b98382c3240fa7ac4a37075"
