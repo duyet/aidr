@@ -1,6 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { rankScore } from "../ranking.js";
+import {
+  RANK_SIGNAL_COLUMNS,
+  RANK_SIGNAL_COLUMNS_ONE,
+  RANK_SIGNAL_JOIN,
+  rankScore,
+} from "../ranking.js";
 import { applyVote, listReaderVotes, nextVote } from "../votes.js";
 
 const ITEM = "a".repeat(64);
@@ -9,9 +14,23 @@ const NOW = Date.UTC(2026, 9, 4, 12);
 
 function d1(db: DatabaseSync): D1Database {
   return {
+    async batch(
+      statements: { all(): Promise<unknown>; run(): Promise<unknown> }[]
+    ) {
+      const out: unknown[] = [];
+      for (const statement of statements) {
+        out.push(
+          (statement as { isRead?: boolean }).isRead
+            ? await statement.all()
+            : await statement.run()
+        );
+      }
+      return out;
+    },
     prepare(sql: string) {
       let args: unknown[] = [];
       const stmt = {
+        isRead: /^\s*select/i.test(sql),
         bind(...values: unknown[]) {
           args = values;
           return stmt;
@@ -84,6 +103,35 @@ describe("nextVote", () => {
     expect(nextVote(1, -1)).toBe(-1);
     expect(nextVote(-1, -1)).toBeNull();
     expect(nextVote(-1, 1)).toBe(1);
+  });
+});
+
+describe("RANK_SIGNAL_COLUMNS_ONE", () => {
+  it("returns the same rank signals as the grouped join the bulk re-rank uses", () => {
+    const { db } = seed();
+    db.exec(`INSERT INTO items VALUES ('${"c".repeat(64)}', 'merged', 1, 5, 5, 'Models', 0, 'x', 99, 7, 'https://m/1', '${ITEM}');
+      INSERT INTO items VALUES ('${"d".repeat(64)}', 'merged', 1, 5, 5, 'Models', 0, 'hn', 3, 50, 'https://m/2', '${ITEM}');
+      INSERT INTO item_votes VALUES ('${ITEM}', 'u1', 1, 1), ('${ITEM}', 'u2', 1, 1), ('${ITEM}', 'u3', -1, 1)`);
+    const members = (json: string) =>
+      (JSON.parse(json) as unknown[]).map((m) => JSON.stringify(m)).sort();
+    for (const id of [ITEM, OTHER]) {
+      const one = db
+        .prepare(
+          `SELECT ${RANK_SIGNAL_COLUMNS_ONE} FROM items WHERE items.id = ?`
+        )
+        .get(id) as Record<string, never>;
+      const all = db
+        .prepare(
+          `SELECT ${RANK_SIGNAL_COLUMNS} FROM items ${RANK_SIGNAL_JOIN} WHERE items.id = ?`
+        )
+        .get(id) as Record<string, never>;
+      expect(one.vote_net).toBe(id === ITEM ? 1 : 0);
+      expect(members(one.merged_members)).toEqual(members(all.merged_members));
+      expect({ ...one, merged_members: 0 }).toEqual({
+        ...all,
+        merged_members: 0,
+      });
+    }
   });
 });
 
