@@ -201,11 +201,20 @@ describe("live AnyRouter model chains", () => {
   // translate chains, Laguna second as the proven fallback. Nemotron drops off.
   // 2026-11-17 (local model bench): Laguna is dead — 404 on every translate
   // attempt, 0 valid. Gemma scored 0.918 with 3/3 valid, so it runs alone.
-  it("runs translation on Gemma alone after Laguna went dead", () => {
-    expect(idsOf("ANYROUTER_TRANSLATE_MODEL")).toEqual(["google/gemma-latest"]);
-    expect(idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL")).toEqual([
-      "google/gemma-latest",
-    ]);
+  // 2026-12-03 (#1207): Gemma's pool ran out of quota and it served 189 of
+  // 2464 translate calls in 24h, so a single-id chain left most stories
+  // untranslated. Gemma stays first per the directive, with a fallback on
+  // another upstream.
+  it("keeps Gemma first on both translate chains, with a fallback behind it", () => {
+    for (const name of [
+      "ANYROUTER_TRANSLATE_MODEL",
+      "ANYROUTER_ENGLISH_TRANSLATE_MODEL",
+    ]) {
+      expect(idsOf(name), name).toEqual([
+        "google/gemma-latest",
+        "deepseek/deepseek-v4-flash",
+      ]);
+    }
   });
 
   // Over 7 days to 2026-10-14, gemini-3-flash served 1 of 6 TL;DR fallback

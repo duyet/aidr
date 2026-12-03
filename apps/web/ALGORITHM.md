@@ -3296,8 +3296,13 @@ then this chat chain:
 
 - `z-ai/glm-latest` (rolling alias, served `glm-5.2`). First since
   2026-10-30: cluster 16 of 38 over 24h, against gemma-latest 3 of 41.
-- `google/gemma-latest` (rolling alias, served `gemma-4-31b` on 2026-10-10)
+- `deepseek/deepseek-v4-flash` (since 2026-12-03, #1207; cluster gold F1 1.0
+  with no false merge)
 - `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
+
+`google/gemma-latest` left this chain on 2026-12-03: it served 1 of 41
+cluster calls and 2 of 24 score fallbacks in 24h, its pool answering 502
+`upstream_exhausted` or timing out.
 
 `@preset/aidr` and `anthropic/claude-sonnet-5-5` left this chain on
 2026-10-30. The preset served 0 of 22 cluster calls in 24h and now routes to
@@ -3320,9 +3325,13 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR and translate each run on one model without Jev: TL;DR on
-`openai/gpt-5.6-luna`, translate and the VI→EN generator on
-`google/gemma-latest` (all concrete ids). `poolside/laguna-s-2.1` left every
+TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate,
+summarize and the VI→EN generator run `google/gemma-latest`, then
+`deepseek/deepseek-v4-flash` (all concrete ids). The fallback came back on
+2026-12-03 (#1207): alone, gemma-latest served 189 of 2464 translate and 34
+of 276 summarize calls in 24h, and the translate and summarize chains were
+down in 21 and 31 of 46 runs. DeepSeek runs on its own upstream, so the
+Gemma pool's outage does not take it too. `poolside/laguna-s-2.1` left every
 generator chain on 2026-11-17: the local model bench got 404/502 on every
 attempt in translate, tldr and vi→en, while luna and gemma served their cases.
 The translation reviewer

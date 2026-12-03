@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-03",
+    text: {
+      en: "Translation has a fallback again. In the last 24 hours google/gemma-latest finished only 189 of 2,464 translation calls and 34 of 276 English summaries, because the provider pool behind it ran out of quota. Most stories still got their Vietnamese version from later retries, but often late. Gemma still goes first. When it fails, deepseek/deepseek-v4-flash now does the job, in both directions. On the same test stories it translated 6 of 6, scoring 0.914 against Gemma's 0.900. Story grouping, and scoring when typesafe/jev fails, now try z-ai/glm-latest, then deepseek/deepseek-v4-flash, then openai/gpt-5.6-luna. Gemma finished 1 of 41 grouping calls, so it leaves that chain. On the hand-checked grouping set DeepSeek found every pair and merged nothing wrongly.",
+      vi: "Phần dịch đã có model dự phòng trở lại. Trong 24 giờ qua, google/gemma-latest chỉ hoàn thành 189 trên 2.464 lần dịch và 34 trên 276 bản tóm tắt tiếng Anh, vì nguồn cung cấp phía sau nó đã hết hạn mức. Phần lớn tin vẫn có bản tiếng Việt nhờ các lần thử lại sau đó, nhưng thường bị chậm. Gemma vẫn được thử trước. Khi Gemma lỗi, deepseek/deepseek-v4-flash sẽ dịch thay, cho cả hai chiều. Trên cùng các tin thử, DeepSeek dịch được 6 trên 6, đạt 0,914 điểm so với 0,900 của Gemma. Việc gom tin trùng, và chấm điểm khi typesafe/jev lỗi, giờ thử z-ai/glm-latest, rồi deepseek/deepseek-v4-flash, rồi openai/gpt-5.6-luna. Gemma chỉ hoàn thành 1 trên 41 lần gom tin nên bị bỏ khỏi chuỗi này. Trên bộ tin gom nhóm đã kiểm tra thủ công, DeepSeek tìm ra mọi cặp tin trùng và không gộp nhầm tin nào.",
+    },
+  },
+  {
     date: "2026-11-17",
     text: {
       en: "poolside/laguna-s-2.1 is gone from the model chains. A bench on Nov 17 got an error on every attempt: 404 on translation, 404 and 502 on the daily TL;DR. Keeping it as a fallback only spent time before giving up. Vietnamese and English translation now use google/gemma-latest alone, and the daily TL;DR uses openai/gpt-5.6-luna alone. In the same bench gemma translated 3 of 3 cases and luna wrote 2 of 2 TL;DRs.",
