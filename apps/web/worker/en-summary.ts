@@ -15,11 +15,12 @@
  * (worker/digest/edition.ts: language columns do not fall back to each other).
  */
 
+import { llmTriesGateSql } from "./backfill.js";
 import { escapePromptPayload } from "./translation-review.js";
 
 /** Rows per run. The step runs every 30 minutes and covers fresh items too
  * (it runs after `write`), so 24 drains ~1,100 rows a day. */
-const BACKFILL_EN_SUMMARY_CAP = 24;
+export const BACKFILL_EN_SUMMARY_CAP = 24;
 export const EN_SUMMARY_BATCH_SIZE = 4;
 /** Hard ceiling on a generated summary. 2–4 sentences fit well under this. */
 const EN_SUMMARY_MAX_CHARS = 700;
@@ -44,13 +45,15 @@ export function enSummarySql(alias = "i"): string {
  * the source changes.
  */
 export function buildMissingEnSummaryQuery(
-  limit = BACKFILL_EN_SUMMARY_CAP
+  limit = BACKFILL_EN_SUMMARY_CAP,
+  nowSec?: number
 ): string {
   return `SELECT id, title, summary, source_revision FROM items
           WHERE status = 'published'
             AND source_lang = 'en'
             AND summary IS NOT NULL AND TRIM(summary) != ''
             AND (summary_en IS NULL OR summary_en_revision IS NOT source_revision)
+            ${llmTriesGateSql("en-summary", "items.id", nowSec)}
           ORDER BY (summary LIKE '%[…]' OR summary LIKE '%[...]' OR summary LIKE '%[&#8230;]'
                     OR summary LIKE '%Read more' OR summary LIKE '%Continue reading') DESC,
                    published_at DESC

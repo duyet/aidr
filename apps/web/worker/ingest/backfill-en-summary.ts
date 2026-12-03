@@ -1,4 +1,6 @@
+import { clearLlmTries, recordLlmTries } from "../backfill.js";
 import {
+  BACKFILL_EN_SUMMARY_CAP,
   buildMissingEnSummaryQuery,
   EN_SUMMARY_BATCH_SIZE,
   EN_SUMMARY_NO_TEXT,
@@ -83,7 +85,10 @@ export async function backfillEnSummaries(
     [] as MissingEnSummaryRow[],
     async () => {
       const { results } = await env.DB.prepare(
-        buildMissingEnSummaryQuery()
+        buildMissingEnSummaryQuery(
+          BACKFILL_EN_SUMMARY_CAP,
+          Math.floor(Date.now() / 1000)
+        )
       ).all<MissingEnSummaryRow>();
       return results ?? [];
     }
@@ -128,6 +133,12 @@ export async function backfillEnSummaries(
           let partTokens = 0;
           let partRejected: RowRejection[] = [];
           try {
+            await recordLlmTries(
+              env.DB,
+              "en-summary",
+              rows.map((row) => row.id),
+              Math.floor(Date.now() / 1000)
+            );
             const out = await summarizeEnglish(
               env,
               rows.map((row, i) => ({
@@ -152,7 +163,10 @@ export async function backfillEnSummaries(
                   row.source_revision
                 )
                 .run();
-              if ((res.meta?.changes ?? 0) > 0) count++;
+              if ((res.meta?.changes ?? 0) > 0) {
+                count++;
+                await clearLlmTries(env.DB, "en-summary", [row.id]);
+              }
             }
           } catch (error) {
             console.error("backfill-en-summary batch failed:", error);
