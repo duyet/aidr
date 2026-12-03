@@ -69,6 +69,7 @@ const required = [
   "js/api.js",
   "js/settings.js",
   "js/newtab.js",
+  "js/format.js",
   "js/options.js",
   "js/i18n.js",
   "js/boot.js",
