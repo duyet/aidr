@@ -41,28 +41,14 @@ describe("isClerkAdmin", () => {
     expect(isClerkAdmin(makePayload({ sub: "user_123" }), env)).toBe(false);
   });
 
-  it("is true for metadata.role === 'admin'", () => {
-    const env = makeEnv();
-    const payload = makePayload({ metadata: { role: "admin" } });
-    expect(isClerkAdmin(payload, env)).toBe(true);
+  it("is true for the admin role", () => {
+    expect(isClerkAdmin(makePayload({ role: "admin" }), makeEnv())).toBe(true);
   });
 
-  it("is true for publicMetadata.role === 'admin'", () => {
-    const env = makeEnv();
-    const payload = makePayload({ publicMetadata: { role: "admin" } });
-    expect(isClerkAdmin(payload, env)).toBe(true);
-  });
-
-  it("is false for the shortened o.rol === 'admin' claim (org role is not site admin)", () => {
-    const env = makeEnv();
-    const payload = makePayload({ o: { rol: "admin" } });
-    expect(isClerkAdmin(payload, env)).toBe(false);
-  });
-
-  it("is false when a role claim is present but not 'admin'", () => {
-    const env = makeEnv();
-    const payload = makePayload({ metadata: { role: "member" } });
-    expect(isClerkAdmin(payload, env)).toBe(false);
+  it("is false for any other role", () => {
+    expect(isClerkAdmin(makePayload({ role: "member" }), makeEnv())).toBe(
+      false
+    );
   });
 });
 

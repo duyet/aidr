@@ -5,8 +5,23 @@ export interface ClerkPayload {
   iss: string;
   exp: number;
   nbf?: number;
-  [key: string]: unknown;
+  role?: string;
+  name?: string;
+  first_name?: string;
+  given_name?: string;
+  last_name?: string;
+  family_name?: string;
+  username?: string;
 }
+
+const NAME_CLAIMS = [
+  "name",
+  "first_name",
+  "given_name",
+  "last_name",
+  "family_name",
+  "username",
+] as const;
 
 interface Jwk {
   kty: string;
@@ -47,6 +62,39 @@ function base64UrlDecodeJson(input: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+function claim(value: unknown, key: string): unknown {
+  return value !== null && typeof value === "object"
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
+// A set `metadata.role` shadows `publicMetadata.role`, even when it is not
+// "admin". The org role (`o.rol`) is not application admin.
+function claimRole(raw: Record<string, unknown>): string | undefined {
+  const metadataRole = claim(raw.metadata, "role");
+  const role =
+    metadataRole !== undefined
+      ? metadataRole
+      : claim(raw.publicMetadata, "role");
+  return typeof role === "string" ? role : undefined;
+}
+
+function parseClerkClaims(raw: Record<string, unknown>): ClerkPayload | null {
+  const iss = typeof raw.iss === "string" ? raw.iss : null;
+  const sub = typeof raw.sub === "string" ? raw.sub : null;
+  const exp = typeof raw.exp === "number" ? raw.exp : null;
+  if (!iss || !sub || exp === null) return null;
+  const payload: ClerkPayload = { sub, iss, exp };
+  if (typeof raw.nbf === "number") payload.nbf = raw.nbf;
+  const role = claimRole(raw);
+  if (role !== undefined) payload.role = role;
+  for (const key of NAME_CLAIMS) {
+    const value = raw[key];
+    if (typeof value === "string") payload[key] = value;
+  }
+  return payload;
 }
 
 async function fetchJwks(issuer: string): Promise<Jwk[]> {
@@ -90,14 +138,12 @@ export async function verifyClerkToken(
   const [headerPart, payloadPart, signaturePart] = parts;
 
   const header = base64UrlDecodeJson(headerPart);
-  const payload = base64UrlDecodeJson(payloadPart);
-  if (!header || !payload) return null;
+  const raw = base64UrlDecodeJson(payloadPart);
+  if (!header || !raw) return null;
   if (header.alg !== "RS256") return null;
 
-  const iss = typeof payload.iss === "string" ? payload.iss : null;
-  const sub = typeof payload.sub === "string" ? payload.sub : null;
-  const exp = typeof payload.exp === "number" ? payload.exp : null;
-  if (!iss || !sub || exp === null) return null;
+  const payload = parseClerkClaims(raw);
+  if (!payload) return null;
 
   // Fail closed: without a configured issuer, `iss` is attacker-controlled
   // and the JWKS below would be fetched from the attacker's host.
@@ -110,18 +156,15 @@ export async function verifyClerkToken(
     "https://aidr.today/__clerk",
     "https://clerk.aidr.today",
   ]);
-  if (!allowed.has(iss)) return null;
+  if (!allowed.has(payload.iss)) return null;
 
   const now = Math.floor(Date.now() / 1000);
-  if (exp + CLOCK_SKEW_SECONDS < now) return null;
-  if (
-    typeof payload.nbf === "number" &&
-    payload.nbf - CLOCK_SKEW_SECONDS > now
-  ) {
+  if (payload.exp + CLOCK_SKEW_SECONDS < now) return null;
+  if (payload.nbf !== undefined && payload.nbf - CLOCK_SKEW_SECONDS > now) {
     return null;
   }
 
-  const keys = await fetchJwks(iss);
+  const keys = await fetchJwks(payload.iss);
   const kid = typeof header.kid === "string" ? header.kid : undefined;
   const candidates = kid ? keys.filter((k) => k.kid === kid) : keys;
 
@@ -144,26 +187,13 @@ export async function verifyClerkToken(
         signature as BufferSource,
         signedData as BufferSource
       );
-      if (valid) return payload as ClerkPayload;
+      if (valid) return payload;
     } catch {
       // try next candidate key
     }
   }
 
   return null;
-}
-
-// Org role is not application admin.
-function claimRole(payload: ClerkPayload): unknown {
-  const metadata = payload.metadata as { role?: unknown } | undefined;
-  if (metadata?.role !== undefined) return metadata.role;
-
-  const publicMetadata = payload.publicMetadata as
-    | { role?: unknown }
-    | undefined;
-  if (publicMetadata?.role !== undefined) return publicMetadata.role;
-
-  return undefined;
 }
 
 export function isClerkAdmin(payload: ClerkPayload, env: Env): boolean {
@@ -173,5 +203,5 @@ export function isClerkAdmin(payload: ClerkPayload, env: Env): boolean {
     .filter(Boolean);
   if (allowlist.includes(payload.sub)) return true;
 
-  return claimRole(payload) === "admin";
+  return payload.role === "admin";
 }
