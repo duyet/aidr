@@ -6,7 +6,7 @@ describe("highlightBulletText", () => {
   const item = {
     title: "Pop!_OS bans AI-generated code from much of its codebase",
     title_vi: "Pop!_OS cấm mã AI trong phần lớn phần mềm",
-    source_lang: "en",
+    source_lang: "en" as const,
     summary:
       "System76 will not ship generated code in the desktop. A second sentence stays off the line.",
     summary_vi:
@@ -229,7 +229,7 @@ describe("highlightBulletText", () => {
         const item = {
           title,
           title_vi: title,
-          source_lang: "en",
+          source_lang: "en" as const,
           summary: `${sentence} A second sentence stays off the line.`,
           summary_vi: `${sentence} Câu sau không được đưa vào.`,
         };

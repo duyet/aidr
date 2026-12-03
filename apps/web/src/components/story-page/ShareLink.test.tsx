@@ -4,7 +4,12 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareLink } from "./ShareLink";
 
-const item = { id: "abcdef12deadbeef", title: "A story", title_vi: null };
+const item = {
+  id: "abcdef12deadbeef",
+  title: "A story",
+  title_vi: null,
+  source_lang: "en" as const,
+};
 
 function setup(onFallback = vi.fn()) {
   render(

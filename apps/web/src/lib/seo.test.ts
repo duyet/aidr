@@ -187,6 +187,7 @@ describe("homepageHead", () => {
     const story = {
       id: "abcdef12deadbeef",
       title: "Stripe buys OpenRouter",
+      source_lang: "en" as const,
       summary: null,
       image_url: null,
       category: null,
