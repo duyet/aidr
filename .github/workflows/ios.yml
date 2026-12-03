@@ -386,8 +386,8 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" -quiet 2>&1 | tee build/archive.log
 
-      # An attempt can time out after Apple took the file. The next attempt
-      # then gets "Redundant Binary Upload", which means it is there.
+      # An attempt can time out after Apple took the file. "Redundant Binary
+      # Upload", or the build showing up in App Store Connect, means it is there.
       - name: Upload to TestFlight
         id: upload
         if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
@@ -402,7 +402,7 @@ jobs:
               -authenticationKeyID "$ASC_KEY_ID" \
               -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "build/upload-${attempt}.log"; then
               ok=1
-            elif grep -q "Redundant Binary Upload" "build/upload-${attempt}.log"; then
+            elif grep -q "Redundant Binary Upload" "build/upload-${attempt}.log" || node scripts/testflight-confirm.mjs exists; then
               echo "Attempt ${attempt}: App Store Connect already has build $BUILD_NUMBER." >> "$GITHUB_STEP_SUMMARY"
               ok=1
             fi
