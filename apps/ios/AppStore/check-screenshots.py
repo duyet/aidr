@@ -9,7 +9,8 @@ for example 6.3/en-01-today.png. See screenshots.md. Standard library only.
 
 Checks: accepted pixel size for the folder, PNG without alpha channel or
 tRNS chunk (Apple rejects transparency, source 17), at most 10 files per
-language and size, the same shots in English and Vietnamese.
+language and size, and exactly the shots of the table in screenshots.md
+(number and slug) in both English and Vietnamese.
 """
 import pathlib
 import re
@@ -18,7 +19,19 @@ import sys
 
 CLASSES = {"6.3": {(1206, 2622), (1179, 2556)}, "6.9": {(1320, 2868), (1290, 2796), (1260, 2736)}}
 NAME = re.compile(r"^(en|vi)-(\d\d)-([a-z0-9-]+)\.png$")
+SHOTS_DOC = pathlib.Path(__file__).with_name("screenshots.md")
+SHOT_ROW = re.compile(r"^\|\s*(\d\d)\s*\|\s*`([a-z0-9-]+)`\s*\|")
 errors = []
+
+
+def expected_shots(doc=SHOTS_DOC):
+    """The "NN-slug" of every row of the shot table in screenshots.md."""
+    shots = set()
+    for line in doc.read_text(encoding="utf-8").splitlines():
+        m = SHOT_ROW.match(line)
+        if m:
+            shots.add(m.group(1) + "-" + m.group(2))
+    return shots
 
 
 def png_info(path):
@@ -37,6 +50,9 @@ def png_info(path):
 
 def main(root):
     root = pathlib.Path(root)
+    expected = expected_shots()
+    if not expected:
+        errors.append(f"{SHOTS_DOC}: no shot table found")
     found = 0
     for cls, sizes in CLASSES.items():
         folder = root / cls
@@ -65,6 +81,12 @@ def main(root):
         if per_lang["en"] != per_lang["vi"]:
             diff = sorted(per_lang["en"] ^ per_lang["vi"])
             errors.append(f"{cls}: English and Vietnamese sets differ: {diff}")
+        for lang, shots in per_lang.items():
+            if shots != expected:
+                errors.append(
+                    f"{cls}/{lang}: shots differ from the table in screenshots.md: "
+                    f"missing {sorted(expected - shots)}, unexpected {sorted(shots - expected)}"
+                )
         print(f"{cls}: en {len(per_lang['en'])}, vi {len(per_lang['vi'])}")
     if not found:
         errors.append("no screenshots found")
@@ -74,6 +96,7 @@ def main(root):
     sys.exit(1 if errors else 0)
 
 
-if len(sys.argv) != 2:
-    sys.exit(__doc__)
-main(sys.argv[1])
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])

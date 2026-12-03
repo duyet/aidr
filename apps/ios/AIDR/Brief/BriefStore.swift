@@ -32,9 +32,6 @@ final class BriefStore {
     readDays = readDaysStore.load()
   }
 
-  /// Test hooks, like AIDR_API_BASE: AIDR_BRIEF_NO_IMAGES draws every page
-  /// with the gradient, AIDR_BRIEF_VIDEO_DATE reads that day's video (the UI
-  /// test needs a day that has one; the page then names that day).
   var deck: BriefDeck {
     guard let feed else { return BriefDeck(pages: [], date: nil, learned: []) }
     return BriefDeck.build(feed: feed, lang: lang, video: video, withImages: withImages)
@@ -42,10 +39,15 @@ final class BriefStore {
 
   var withImages: Bool { Self.imagesEnabled(environment) }
 
+  /// Debug builds: AIDR_BRIEF_NO_IMAGES=1 draws every page with the gradient.
   nonisolated static func imagesEnabled(
     _ environment: [String: String] = ProcessInfo.processInfo.environment
   ) -> Bool {
-    environment["AIDR_BRIEF_NO_IMAGES"] != "1"
+    #if DEBUG
+    return environment["AIDR_BRIEF_NO_IMAGES"] != "1"
+    #else
+    return true
+    #endif
   }
 
   /// A feed the server confirmed in the last two minutes is used as is, and a
@@ -63,17 +65,32 @@ final class BriefStore {
     await refreshVideo()
   }
 
-  /// The brief's own day and language only. A day with no video leaves the
-  /// brief without the page; a failed read keeps a video already found for
-  /// this same day, and never one from another day. The feed failure above
-  /// is what tells the reader they are offline.
+  /// The brief's own day and language only. Today's video comes with the
+  /// feed; a feed without the field (an older server, a saved copy) falls back
+  /// to the day's Markdown page. A day with no video leaves the brief without
+  /// the page; a failed read keeps a video already found for this same day,
+  /// and never one from another day. The feed failure above is what tells the
+  /// reader they are offline.
   private func refreshVideo() async {
-    guard let date = environment["AIDR_BRIEF_VIDEO_DATE"] ?? feed?.tldr?.date else { return }
+    guard let date = videoDate else { return }
+    if let day = feed?.days.first(where: { $0.date == date }), day.videos != nil {
+      video = day.video(in: lang)
+      return
+    }
     do {
       video = try await content.api.dayVideo(date: date, lang: lang)
     } catch {
       if video?.date != date { video = nil }
     }
+  }
+
+  /// Debug builds: AIDR_BRIEF_VIDEO_DATE reads that day's video (the UI test
+  /// needs a day that has one; the page then names that day).
+  private var videoDate: String? {
+    #if DEBUG
+    if let date = environment["AIDR_BRIEF_VIDEO_DATE"] { return date }
+    #endif
+    return feed?.tldr?.date
   }
 
   /// The end page appeared: today counts as read.

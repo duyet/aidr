@@ -208,7 +208,7 @@ final class StoryJourneyTests: XCTestCase {
 
     let offline = XCUIApplication()
     offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
-    offline.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9"
+    offline.launchEnvironment["AIDR_OFFLINE"] = "1"
     offline.launch()
     try openFirstStory(offline)
     XCTAssertTrue(offline.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10), "cached story did not paint")

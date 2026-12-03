@@ -272,6 +272,7 @@ final class InteractionTests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
+      "-aidr.ui.notifyAuth", "authorized",
     ]
     app.launch()
     let reset = Driver.element(app, "settings-reset")

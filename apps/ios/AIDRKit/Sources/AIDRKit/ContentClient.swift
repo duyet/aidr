@@ -30,16 +30,16 @@ public struct ContentClient: Sendable {
     self.alwaysRevalidate = alwaysRevalidate
   }
 
-  /// The client the app shares: the production origin, or AIDR_API_BASE (the UI
-  /// tests point it at an unreachable one to prove the cache paints offline).
-  /// With that override every read of the feed or a story asks the origin, so
-  /// a relaunch seconds after an online run still finds out it is offline
-  /// instead of trusting a copy checked a moment ago. The App Store fixture
-  /// keeps its own cache, so a copy of the live feed never paints.
+  /// The client the app shares: the production origin. Under the Debug-only
+  /// AIDR_OFFLINE hook (the UI tests prove the cache paints offline) every
+  /// read of the feed or a story asks the origin, so a relaunch seconds after
+  /// an online run still finds out it is offline instead of trusting a copy
+  /// checked a moment ago. The App Store fixture keeps its own cache, so a
+  /// copy of the live feed never paints.
   public static let live = ContentClient(
     api: RefreshJob.defaultClient(),
-    cache: AppStoreFixture.isRequested ? ContentCache(directory: AppStoreFixture.cacheDirectory) : ContentCache(),
-    alwaysRevalidate: ProcessInfo.processInfo.environment["AIDR_API_BASE"] != nil)
+    cache: DebugHooks.fixtureCacheDirectory.map { ContentCache(directory: $0) } ?? ContentCache(),
+    alwaysRevalidate: DebugHooks.offline())
 
   /// The cached entry, whatever its age.
   public func cached(_ key: ContentKey) -> ContentEntry? { cache.read(key) }

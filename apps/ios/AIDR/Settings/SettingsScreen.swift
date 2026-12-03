@@ -368,10 +368,11 @@ struct SettingsScreen: View {
     }
   }
 
-  /// A reader who turned notifications off in iPhone Settings sees the switch off.
+  /// A reader who turned notifications off in iPhone Settings, or who never
+  /// answered the prompt, sees the switch off.
   private func syncAuthorization() async {
     await model.refreshAuthorization()
-    if notifyEnabled, model.authorization == .denied {
+    if notifyEnabled != model.authorization.keepsSwitchOn(notifyEnabled) {
       notifyEnabled = false
       model.cancel()
     }

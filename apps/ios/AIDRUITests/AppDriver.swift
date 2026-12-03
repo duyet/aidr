@@ -8,19 +8,19 @@ enum Driver {
   /// Reader prefs {} as plist data for the "aidr.prefs" key (all defaults).
   static let defaultPrefs = "<7b7d>"
 
-  /// English, default prefs for this launch only, opening on Today (the app opens on Feed). `offline` points the API at
-  /// a closed port, so the app paints from its disk snapshot and nothing else.
+  /// English, default prefs for this launch only, opening on Today (the app opens on Feed). `offline` fails every API
+  /// call as with no connection, so the app paints from its disk snapshot and the picture cache.
   /// `uiPrefs` (JSON) replaces the prefs through the app's own launch hook
   /// instead, which is the one that lets the test change and save them.
   static func app(offline: Bool = false, uiPrefs: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
     if let uiPrefs {
-      app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES"]
+      app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized"]
     } else {
       app.launchArguments += ["-aidr.prefs", defaultPrefs]
     }
-    if offline { app.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9" }
+    if offline { app.launchEnvironment["AIDR_OFFLINE"] = "1" }
     return app
   }
 
@@ -141,6 +141,27 @@ enum Driver {
     let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: down ? 0.45 : 0.7))
     let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: down ? 0.7 : 0.45))
     start.press(forDuration: 0.05, thenDragTo: end)
+  }
+
+  /// Distinct colors, 4 bits per channel, in a screenshot. A drawn picture
+  /// holds hundreds; text on paper and the gray placeholder tile hold a few dozen.
+  static func colorCount(_ shot: XCUIScreenshot) -> Int {
+    guard let image = shot.image.cgImage else { return 0 }
+    let width = image.width
+    let height = image.height
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    let space = CGColorSpaceCreateDeviceRGB()
+    pixels.withUnsafeMutableBytes { buffer in
+      let context = CGContext(
+        data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    }
+    var seen = Set<Int>()
+    for offset in stride(from: 0, to: pixels.count, by: 4) {
+      seen.insert(Int(pixels[offset] >> 4) << 8 | Int(pixels[offset + 1] >> 4) << 4 | Int(pixels[offset + 2] >> 4))
+    }
+    return seen.count
   }
 
   /// Mean brightness of a screenshot, 0 (black) to 1 (white), by drawing it

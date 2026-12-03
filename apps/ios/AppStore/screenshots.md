@@ -28,7 +28,7 @@ gh run download <run-id> -n appstore-screenshots -D apps/ios/build/appstore   # 
 python3 apps/ios/AppStore/check-screenshots.py apps/ios/build/appstore/screenshots
 ```
 
-What the run does: builds the AIDR scheme for testing (Debug), runs `AppStoreFixtureTests`, boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name or English and Vietnamese sets that differ. On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
+What the run does: builds the AIDR scheme for testing (Debug), runs `AppStoreFixtureTests`, boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name, English and Vietnamese sets that differ, or shots that are not exactly the table below (number and slug; `AppStore/test_check_screenshots.py` keeps that rule honest). On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
 
 Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots run on the same branch, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
 
@@ -37,7 +37,7 @@ Upload order in App Store Connect is the shot number. Never upload a set the che
 | Item | Value |
 |---|---|
 | Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story` |
-| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE appstore`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab (Feed lane) |
+| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE appstore`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab; `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized` shows the notification switches |
 | `-AIDR_FIXTURE appstore` | `AppStoreFixture` (AIDRKit) answers every request from `AIDR/Resources/Fixtures/appstore.json` with today's dates and draws the pictures in the app. No network call. |
 | Status bar | `xcrun simctl status_bar <udid> override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100` |
 
@@ -55,14 +55,14 @@ The first one to three show in search results, so the native work comes first. F
 
 | # | Slug | Screen and steps | Caption EN | Caption VI | Test status |
 |---|---|---|---|---|---|
-| 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | Exists as `02-brief` (opens the "Feed" tab since the Feed lane); rename the slug (F4) |
-| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | Exists as `01-today` (launches with `-aidr.ui.tab today`); renumber (F4) |
-| 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Exists |
-| 04 | `share` | Story > Share > Share as image, gradient background, card preview | Turn a story into an image | Biến tin thành ảnh để chia sẻ | Exists |
-| 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | **New** (integrator, F4) |
-| 06 | `calendar` | Calendar tab, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | Exists |
-| 07 | `customize` | Settings sheet, style cards with cream look, serif type, violet accent | Read it your way | Đọc theo cách của bạn | Exists; check it still frames the style cards after the Settings redesign |
-| 08 | `notifications` | Settings scrolled to Notifications: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | **New** (integrator, F4). The switch only turns on after the system grants permission: tap "Allow" on the SpringBoard alert with `addUIInterruptionMonitor` or `XCUIApplication(bundleIdentifier: "com.apple.springboard")` |
+| 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | `AppStoreScreenshotTests`, `01-feed` |
+| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | `AppStoreScreenshotTests`, `02-today` (launches with `-aidr.ui.tab today`) |
+| 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | `AppStoreScreenshotTests`, `03-story` |
+| 04 | `share` | Story > Share > Share as image, gradient background, card preview | Turn a story into an image | Biến tin thành ảnh để chia sẻ | `AppStoreScreenshotTests`, `04-share` |
+| 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
+| 06 | `calendar` | Calendar tab, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | `AppStoreScreenshotTests`, `06-calendar` |
+| 07 | `customize` | Settings sheet, style cards with cream look, serif type, violet accent | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize`; check it still frames the style cards after the Settings redesign |
+| 08 | `notifications` | Settings scrolled to Notifications: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds) |
 
 Eight shots per language and size: inside Apple's limit of 10. Captions are optional; raw screenshots are valid. If captions are added in a design tool, keep the screenshot visible and unchanged inside the frame and keep caption text free of pricing words.
 

@@ -1,0 +1,75 @@
+import XCTest
+
+/// Runs only under the AIDRRelease scheme (ios.yml, job release-smoke): the one
+/// launch of the Release configuration. The launch hooks of the UI journeys
+/// are compiled out of it, so the app must ignore them, and the Debug-only
+/// "Send a test now" button must not be in Settings.
+final class ReleaseSmokeTests: XCTestCase {
+  override func setUp() { continueAfterFailure = false }
+
+  @MainActor
+  func testReleaseIgnoresHooksAndHasNoTestButton() {
+    #if DEBUG
+    XCTFail("ReleaseSmokeTests runs only under the AIDRRelease scheme (Release configuration)")
+    #else
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      "-aidr.ui.tab", "today", "-aidr.ui.settings", "YES", "-aidr.ui.notifyAuth", "authorized",
+    ]
+    app.launch()
+
+    let feedTab = app.tabBars.buttons["Feed"]
+    guard feedTab.waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "release-tabs", "the tab bar never appeared")
+    }
+    XCTAssertFalse(
+      Driver.element(app, "settings-done").waitForExistence(timeout: 5), "Release opened Settings from a launch hook")
+    XCTAssertFalse(
+      Driver.element(app, "settings-button").exists, "Release opened on Today from a launch hook; it opens on Feed")
+
+    app.tabBars.buttons["Today"].tap()
+    let aa = Driver.element(app, "settings-button")
+    guard aa.waitForExistence(timeout: 45) else {
+      return failWithScreen(app, "release-today", "Today never showed its Settings button")
+    }
+    aa.tap()
+    guard Driver.element(app, "settings-preset-ios").waitForExistence(timeout: 45) else {
+      return failWithScreen(app, "release-settings", "the Settings sheet never opened")
+    }
+
+    let scroller = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app
+    let toggle = Driver.element(app, "settings-notify-toggle")
+    for _ in 0..<15 where !(toggle.exists && toggle.isHittable) { scroller.swipeUp() }
+    guard toggle.exists else {
+      return failWithScreen(app, "release-notify", "the notification switch never scrolled into view")
+    }
+    XCTAssertFalse(
+      Driver.element(app, "settings-notify-weekly").exists,
+      "Release showed notification rows with the permission unanswered")
+    toggle.tap()
+    let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+    guard alert.waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "release-permission", "the notification permission alert never appeared")
+    }
+    alert.buttons["Allow"].tap()
+
+    let weekly = Driver.element(app, "settings-notify-weekly")
+    let testButton = Driver.element(app, "settings-test-button")
+    let edition = Driver.element(app, "settings-edition-age")
+    _ = weekly.waitForExistence(timeout: 20)
+    var sawWeekly = false
+    var sawTestButton = false
+    for _ in 0..<15 {
+      if weekly.exists { sawWeekly = true }
+      if testButton.exists { sawTestButton = true }
+      if sawWeekly && edition.exists && edition.isHittable { break }
+      scroller.swipeUp()
+    }
+    if testButton.exists { sawTestButton = true }
+    attachShot(app, "release-smoke-settings")
+    XCTAssertTrue(sawWeekly, "the notification rows never rendered, so the test button check proves nothing")
+    XCTAssertFalse(sawTestButton, "Release shows the Debug-only test notification button")
+    #endif
+  }
+}

@@ -1,8 +1,8 @@
 import Foundation
 
-/// The day's YouTube video for one language, read from the day page's public
-/// Markdown twin (`/date/YYYY-MM-DD.md?lang=vi`, its "## Video" section).
-/// There is no JSON field for it yet.
+/// The day's YouTube video for one language. The feed carries it for the days
+/// it holds (`Day.video(in:)`); an older day is read from the day page's
+/// public Markdown twin (`/date/YYYY-MM-DD.md?lang=vi`, its "## Video" section).
 public struct BriefVideo: Equatable, Sendable {
   public var id: String
   /// A 9:16 Short rather than the 16:9 briefing.

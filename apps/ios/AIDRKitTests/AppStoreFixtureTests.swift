@@ -45,6 +45,21 @@ struct AppStoreFixtureTests {
     #expect(Set(feed.categories.map(\.name)).count >= 8, "the topic chips need several categories")
   }
 
+  @Test func theFeedNamesTrendingStoriesOnlyWhenAsked() throws {
+    let url = try #require(Bundle.main.url(forResource: "appstore", withExtension: "json"))
+    let data = try Data(contentsOf: url)
+    let plain = try Self.feed(AppStoreFixture(data: data))
+    #expect(plain.trendingPosts.isEmpty, "the screenshots show no Trending strip")
+
+    let trending = try Self.feed(AppStoreFixture(data: data, trending: true))
+    for lang in [Lang.en, .vi] {
+      let strip = TrendingNow.stories(trending, lang: lang)
+      #expect(strip.count == 3, "\(lang) strip")
+      let firstThree = Set(trending.days.flatMap(\.items).prefix(3).map(\.id))
+      #expect(Set(strip.map(\.id)) == firstThree, "the strip is the first three stories")
+    }
+  }
+
   @Test func everyStoryOpensByItsShortId() throws {
     let fixture = try Self.fixture()
     for item in try Self.feed(fixture).days.flatMap(\.items) {

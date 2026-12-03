@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import UIKit
 import os
@@ -19,6 +20,8 @@ public struct AppStoreFixture: Sendable {
   public static let cacheDirectory = URL.temporaryDirectory.appending(path: "aidr-fixture", directoryHint: .isDirectory)
 
   public static var isRequested: Bool { UserDefaults.standard.string(forKey: argument) == value }
+  /// `-aidr.ui.fixtureTrending YES`: the fixture feed names trending stories.
+  public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
 
   struct Source: Decodable, Sendable {
     let kind: String
@@ -64,9 +67,12 @@ public struct AppStoreFixture: Sendable {
   }
 
   let content: Content
+  /// The feed also carries `trending_posts` (the first three stories, both languages).
+  let trending: Bool
 
-  public init(data: Data) throws {
+  public init(data: Data, trending: Bool = false) throws {
     content = try APIClient.decode(Content.self, from: data)
+    self.trending = trending
   }
 
   /// The answer for any URL, whatever its host: the API by path, and the
@@ -119,7 +125,7 @@ public struct AppStoreFixture: Sendable {
         ] as [String: Any]
       }
     }
-    return [
+    var object: [String: Any] = [
       "tldr": ["date": today, "bullets_en": bullets(\.en), "bullets_vi": bullets(\.vi)] as [String: Any],
       "days": [
         ["date": today, "items": content.stories.map { item($0, now: now) }, "category_counts": counts] as [String: Any]
@@ -132,6 +138,13 @@ public struct AppStoreFixture: Sendable {
       "total_stories": content.stories.count,
       "updated_at": Int64(now.timeIntervalSince1970 * 1000),
     ]
+    if trending {
+      let posted = Int64(now.timeIntervalSince1970) - 3600
+      object["trending_posts"] = content.stories.prefix(3).enumerated().flatMap { index, story -> [[String: Any]] in
+        ["en", "vi"].map { ["id": story.id, "lang": $0, "posted_at": posted - Int64(index) * 60] as [String: Any] }
+      }
+    }
+    return object
   }
 
   private func item(_ story: Story, now: Date) -> [String: Any] {
@@ -262,7 +275,7 @@ extension AppStoreFixture {
     }
     let fixture: AppStoreFixture
     do {
-      fixture = try AppStoreFixture(data: Data(contentsOf: url))
+      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
     }
@@ -303,3 +316,4 @@ final class AppStoreFixtureProtocol: URLProtocol, @unchecked Sendable {
 
   override func stopLoading() {}
 }
+#endif

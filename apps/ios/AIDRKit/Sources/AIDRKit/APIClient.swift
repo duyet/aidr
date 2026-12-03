@@ -48,15 +48,19 @@ public struct APIClient: Sendable {
   public let base: URL
   let session: URLSession
   public let identity: ClientIdentity
+  /// Every call fails as with no connection. Pictures are not API calls and still load.
+  let offline: Bool
 
   public init(
     base: URL = APIClient.production,
     session: URLSession = .shared,
-    identity: ClientIdentity = ClientIdentity()
+    identity: ClientIdentity = ClientIdentity(),
+    offline: Bool = false
   ) {
     self.base = base
     self.session = session
     self.identity = identity
+    self.offline = offline
   }
 
   /// The origin caches a response publicly only when the query names one
@@ -101,6 +105,7 @@ public struct APIClient: Sendable {
   /// answer, then gives up with the last error or response. Any other status
   /// (404 included) is an answer and returns at once.
   func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+    if offline { throw URLError(.notConnectedToInternet) }
     for delay in Self.retryDelays {
       do {
         let (data, response) = try await session.data(for: request)

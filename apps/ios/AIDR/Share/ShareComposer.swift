@@ -293,11 +293,13 @@ struct ShareComposer: View {
     dumpForUITests(png)
   }
 
-  /// The UI journey cannot read the app's memory. When it passes a path in
-  /// AIDR_SHARE_CARD_DUMP, the PNG the share sheet would get is written there
-  /// so the CI artifact can show the real output.
+  /// The UI journey cannot read the app's memory. In Debug builds, when it
+  /// passes a path in AIDR_SHARE_CARD_DUMP, the PNG the share sheet would get
+  /// is written there so the CI artifact can show the real output.
   private func dumpForUITests(_ png: Data) {
+    #if DEBUG
     guard let path = ProcessInfo.processInfo.environment["AIDR_SHARE_CARD_DUMP"] else { return }
     try? png.write(to: URL(fileURLWithPath: path), options: .atomic)
+    #endif
   }
 }

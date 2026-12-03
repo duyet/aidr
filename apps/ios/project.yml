@@ -61,6 +61,8 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: $(AIDR_PROFILE)
+          # The screenshot fixture is for the Debug screenshot run only.
+          EXCLUDED_SOURCE_FILE_NAMES: appstore.json
   AIDRKitTests:
     type: bundle.unit-test
     platform: iOS
@@ -94,4 +96,15 @@ schemes:
       config: Debug
       targets:
         - AIDRKitTests
+        - AIDRUITests
+  # The Release configuration is launched once, by the release-smoke job in
+  # ios.yml. The unit tests are left out: they need a testable build.
+  AIDRRelease:
+    build:
+      targets:
+        AIDR: all
+        AIDRUITests: [test]
+    test:
+      config: Release
+      targets:
         - AIDRUITests
