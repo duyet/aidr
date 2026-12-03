@@ -64,6 +64,7 @@ describe("story token metadata helpers", () => {
       tags: [],
       sources: [],
       llm_tokens: 787,
+      source_lang: "en",
       image_url: null,
     };
     const html = renderToStaticMarkup(
@@ -93,6 +94,7 @@ describe("story token metadata helpers", () => {
       tags: [],
       sources: [],
       llm_tokens: 0,
+      source_lang: "en",
       image_url: null,
     };
     const html = renderToStaticMarkup(

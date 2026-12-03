@@ -42,6 +42,7 @@ function story(overrides: Partial<FeedItem> = {}): FeedItem {
       },
     ],
     llm_tokens: 0,
+    source_lang: "en",
     image_url: null,
     ...overrides,
   };
@@ -77,6 +78,7 @@ function storyRow(item: FeedItem): Record<string, unknown> {
     source_id: item.source_id,
     tags: JSON.stringify(item.tags),
     llm_tokens: item.llm_tokens,
+    source_lang: item.source_lang,
     image_url: item.image_url,
   };
 }

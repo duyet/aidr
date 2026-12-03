@@ -61,6 +61,7 @@ function item(id: string, title: string, category: string): FeedItem {
     tags: [],
     sources: [],
     llm_tokens: 0,
+    source_lang: "en",
     image_url: null,
   };
 }

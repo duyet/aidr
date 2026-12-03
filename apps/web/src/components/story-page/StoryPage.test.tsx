@@ -55,6 +55,7 @@ const item: FeedItem = {
     },
   ],
   llm_tokens: 1200,
+  source_lang: "en",
   image_url: null,
 };
 

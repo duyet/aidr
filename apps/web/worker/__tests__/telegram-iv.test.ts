@@ -46,6 +46,7 @@ const item = (over: Partial<FeedItem> = {}): FeedItem => ({
     },
   ],
   llm_tokens: 100,
+  source_lang: "en",
   image_url: "https://img.example/thumb.jpg",
   ...over,
 });

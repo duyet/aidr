@@ -31,6 +31,7 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     tags: [],
     sources: [],
     llm_tokens: 0,
+    source_lang: "en",
     image_url: "https://cdn.example.com/photo.png",
     ...overrides,
   };

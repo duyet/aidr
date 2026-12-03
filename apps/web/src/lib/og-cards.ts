@@ -30,7 +30,7 @@ const ITEM_ID_RE = /^[0-9a-f]{8,64}$/;
  *  the same `mapStoryRow` the story page uses, so both sides hash the same
  *  item. */
 const CARD_ITEM_COLUMNS = `i.id, i.url, i.title, t.title AS title_vi,
-  i.category, i.published_at, i.image_url, i.media_manifest`;
+  i.category, i.published_at, i.source_lang, i.image_url, i.media_manifest`;
 
 export interface RenderedCard {
   hash: string;

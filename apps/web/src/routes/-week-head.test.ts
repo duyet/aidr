@@ -24,6 +24,7 @@ const baseItem: FeedItem = {
   tags: [],
   sources: [],
   llm_tokens: 0,
+  source_lang: "en",
   image_url: null,
 };
 const item: FeedItem = baseItem;
