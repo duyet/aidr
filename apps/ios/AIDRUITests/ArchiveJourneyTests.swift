@@ -16,10 +16,71 @@ final class ArchiveJourneyTests: XCTestCase {
 
   @MainActor
   func testCalendarDark() {
+    continueAfterFailure = false
     let app = launch(language: "vi", locale: "vi_VN", dark: true)
     openTab(app, "Lịch")
     waitForCalendar(app)
     capture(app, "archive-calendar-dark")
+    if waitFor(app, "calendar-highlight-", timeout: 45) {
+      app.swipeUp()
+      Thread.sleep(forTimeInterval: 2)
+      capture(app, "archive-calendar-highlights-dark")
+      for _ in 0..<4 { app.swipeDown() }
+    }
+
+    // A week in dark mode.
+    let weekCells = elements(app, prefix: "calendar-week-")
+    if weekCells.count > 0 {
+      Driver.tap(app, weekCells.element(boundBy: 0))
+      if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week-dark") }
+      Thread.sleep(forTimeInterval: 3)
+      capture(app, "archive-week-dark")
+      app.navigationBars.buttons.firstMatch.tap()
+    }
+
+    openTab(app, "Tuần")
+    if !waitFor(app, "weeks-row-", timeout: 20) { failWithTree(app, "weeks-dark") }
+    Thread.sleep(forTimeInterval: 4)
+    capture(app, "archive-weeks-dark")
+  }
+
+  /// The week strip pages a week back on a swipe right, the selected day
+  /// follows it, and it never pages past the current week.
+  @MainActor
+  func testCalendarWeekSwipe() {
+    continueAfterFailure = false
+    let app = launch(language: "en", locale: "en_US")
+    openTab(app, "Calendar")
+    waitForCalendar(app)
+    let label = app.staticTexts.matching(identifier: "calendar-strip-label").firstMatch
+    if !label.waitForExistence(timeout: 10) { failWithTree(app, "strip-label") }
+    let strip = app.descendants(matching: .any).matching(identifier: "calendar-strip").firstMatch
+    if !strip.waitForExistence(timeout: 10) { failWithTree(app, "strip") }
+    let current = label.label
+    XCTAssertTrue(current.hasPrefix("Week "), "strip label reads \(current)")
+    if !Driver.poll(timeout: 20, { !selectedStripDay(app).isEmpty }) { failWithTree(app, "strip-selection") }
+    let dayBefore = selectedStripDay(app)
+
+    // This week is the last page: a swipe toward the future stays put.
+    strip.swipeLeft()
+    Thread.sleep(forTimeInterval: 1.5)
+    XCTAssertEqual(label.label, current, "the strip paged past the current week")
+
+    strip.swipeRight()
+    if !Driver.poll(timeout: 8, { label.label != current }) { failWithTree(app, "strip-swipe") }
+    let earlier = label.label
+    // The selection moved into the earlier week.
+    let moved = Driver.poll(timeout: 20) {
+      let day = selectedStripDay(app)
+      return !day.isEmpty && day != dayBefore
+    }
+    XCTAssertTrue(moved, "the selected day did not follow the strip (was \(dayBefore))")
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "archive-calendar-swiped-en")
+
+    // The arrow pages forward again.
+    Driver.tap(app, app.buttons.matching(identifier: "calendar-strip-next").firstMatch)
+    XCTAssertTrue(Driver.poll(timeout: 8, { label.label == current }), "next did not return from \(earlier)")
   }
 
   // MARK: Journey
@@ -40,7 +101,18 @@ final class ArchiveJourneyTests: XCTestCase {
     XCTAssertGreaterThan(dayCount, 0, "no edition days in the month grid")
     days.element(boundBy: dayCount / 2).tap()
     if !waitFor(app, "calendar-open-day", timeout: 10) { failWithTree(app, "calendar-open-day") }
-    elements(app, prefix: "calendar-open-day").firstMatch.tap()
+
+    // The selected day's highlights, then its week's edition, as cards.
+    if !waitFor(app, "calendar-highlight-", timeout: 45) { failWithTree(app, "calendar-highlights") }
+    Driver.reveal(app, elements(app, prefix: "calendar-highlight-").firstMatch)
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "archive-calendar-highlights-\(suffix)")
+    if !waitFor(app, "calendar-edition-story-", timeout: 45) { failWithTree(app, "calendar-edition") }
+    Driver.reveal(app, elements(app, prefix: "calendar-edition-story-").firstMatch)
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "archive-calendar-edition-\(suffix)")
+
+    Driver.tap(app, elements(app, prefix: "calendar-open-day").firstMatch)
     if !waitFor(app, "day-screen", timeout: 20) { failWithTree(app, "day-screen") }
     // The digest renders at once; the ranked list is lazy and only builds
     // its rows when they scroll into view. A day just past midnight has
@@ -57,11 +129,15 @@ final class ArchiveJourneyTests: XCTestCase {
     waitForCalendar(app)
     let weekCells = elements(app, prefix: "calendar-week-")
     XCTAssertGreaterThan(weekCells.count, 0, "no linked weeks in the month grid")
-    weekCells.element(boundBy: 0).tap()
+    Driver.tap(app, weekCells.element(boundBy: 0))
     if !waitFor(app, "week-screen", timeout: 20) { failWithTree(app, "week-screen") }
     if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week") }
     Thread.sleep(forTimeInterval: 5)
     capture(app, "archive-week-\(suffix)")
+    app.swipeUp()
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "archive-week-cards-\(suffix)")
     app.navigationBars.buttons.firstMatch.tap()
 
     // Weeks list
@@ -70,6 +146,9 @@ final class ArchiveJourneyTests: XCTestCase {
     // Let the rows fetch their editions and thumbnails.
     Thread.sleep(forTimeInterval: 8)
     capture(app, "archive-weeks-\(suffix)")
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 2)
+    capture(app, "archive-weeks-more-\(suffix)")
   }
 
   // MARK: Helpers
@@ -78,6 +157,8 @@ final class ArchiveJourneyTests: XCTestCase {
   private func launch(language: String, locale: String, dark: Bool = false) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+    // Start on the calendar once the app reads a start tab; the tests still tap their tab.
+    app.launchArguments += ["-aidr.ui.tab", "calendar"]
     // Dark through the reader prefs (JSON data in UserDefaults "aidr.prefs", as the
     // Brief journey does): the system style launch argument does not reach the app.
     // Launch-scoped, so no other test inherits dark mode.
@@ -103,6 +184,23 @@ final class ArchiveJourneyTests: XCTestCase {
     } else {
       app.buttons[label].firstMatch.tap()
     }
+  }
+
+  /// The identifier of the selected strip day ("calendar-strip-day-2026-12-02"),
+  /// or "". One snapshot of the tree: the strip holds every week's days.
+  @MainActor
+  private func selectedStripDay(_ app: XCUIApplication) -> String {
+    guard let root = try? app.snapshot() else { return "" }
+    var found = ""
+    func walk(_ node: any XCUIElementSnapshot) {
+      if node.identifier.hasPrefix("calendar-strip-day-"), node.isSelected {
+        found = node.identifier
+        return
+      }
+      for child in node.children where found.isEmpty { walk(child) }
+    }
+    walk(root)
+    return found
   }
 
   @MainActor

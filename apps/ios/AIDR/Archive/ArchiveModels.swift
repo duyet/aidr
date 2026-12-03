@@ -129,6 +129,22 @@ final class ArchiveMonthModel {
 
   func goToday() { month = currentMonth }
 
+  /// Shows `target` when it is inside the archive (the week strip follows the
+  /// selected day into another month).
+  func show(month target: String) {
+    guard target >= ArchiveCalendar.firstMonth, target <= currentMonth else { return }
+    month = target
+  }
+
+  /// Paints the days of a month other than the one shown, for a strip week
+  /// that crosses a month edge. The shown month's status does not change.
+  func prefetch(month target: String) async {
+    guard target != month, target >= ArchiveCalendar.firstMonth, target <= currentMonth else { return }
+    if months[target] == nil, let cached = await client.cachedMonth(target) { apply(cached) }
+    if let meta = metas[target], ContentKey.month(target).freshness(meta, now: Date()) != .stale { return }
+    if let fresh = try? await client.fetchMonth(target) { apply(fresh) }
+  }
+
   /// `force` is pull to refresh. Otherwise a month the cache says is fresh
   /// (the current month for five minutes) or final (a past month fetched after
   /// it settled) makes no request.
@@ -182,6 +198,64 @@ final class ArchiveMonthModel {
   /// A thumbnail for a day's lead, from the picture the month response named.
   func thumb(_ summary: ArchiveDaySummary) -> URL? {
     summary.leadId.flatMap { client.thumbURL(itemId: $0, image: summary.leadImageUrl) }
+  }
+}
+
+/// The selected day under the calendar: its highlights (ArchiveHighlights),
+/// read from the day twin, disk first, with their pictures fetched by id.
+@MainActor
+@Observable
+final class ArchiveDayPreview {
+  enum Phase { case idle, loading, loaded, empty, failed }
+
+  let stories: ArchiveStories
+  private let client: ArchiveClient
+  private(set) var date: String?
+  private(set) var lang: Lang?
+  private(set) var day: ArchiveDay?
+  private(set) var phase: Phase = .idle
+
+  init(client: ArchiveClient = .live()) {
+    self.client = client
+    self.stories = ArchiveStories(client: client)
+  }
+
+  var highlights: [ArchiveHighlight] { day.map { ArchiveHighlights.pick($0) } ?? [] }
+
+  func load(date: String, lang: Lang) async {
+    if date != self.date || lang != self.lang {
+      self.date = date
+      self.lang = lang
+      day = nil
+      phase = .loading
+    }
+    if day == nil, let cached = await client.cachedDay(date, lang: lang) {
+      guard date == self.date, lang == self.lang else { return }
+      day = cached.value
+      phase = .loaded
+      if ContentKey.day(date, lang).freshness(cached.meta, now: Date()) == .final {
+        await prefetch()
+        return
+      }
+    }
+    do {
+      let fresh = try await client.fetchDay(date, lang: lang)
+      guard date == self.date, lang == self.lang else { return }
+      if let fresh {
+        day = fresh.value
+        phase = .loaded
+      } else if day == nil {
+        phase = .empty
+      }
+    } catch {
+      guard date == self.date, lang == self.lang else { return }
+      if day == nil { phase = .failed }
+    }
+    await prefetch()
+  }
+
+  private func prefetch() async {
+    await stories.ensure(highlights.compactMap(\.storyId))
   }
 }
 
@@ -314,10 +388,6 @@ final class ArchiveWeekModel {
     refreshFailed = false
   }
 
-  func thumb(_ story: ArchiveWeekStory) -> URL? {
-    client.thumbURL(itemId: story.itemId, image: story.imageUrl)
-  }
-
   func load() async {
     let target = week
     today = ArchiveCalendar.today()
@@ -366,10 +436,6 @@ final class ArchiveWeeksModel {
 
   /// The newest edition write among the rows.
   var updatedAt: Date? { editions.values.compactMap(\.updatedDate).max() }
-
-  func thumb(_ story: ArchiveWeekStory) -> URL? {
-    client.thumbURL(itemId: story.itemId, image: story.imageUrl)
-  }
 
   private func isFinal(_ week: String) -> Bool {
     guard let meta = metas[week] else { return false }

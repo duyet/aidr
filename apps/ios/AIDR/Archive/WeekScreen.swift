@@ -19,7 +19,8 @@ struct WeekScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        header
+        banner
+        info
         ArchiveStepper(
           previousTitle: lang == .vi ? "Số trước" : "Previous",
           nextTitle: lang == .vi ? "Số sau" : "Next",
@@ -58,36 +59,64 @@ struct WeekScreen: View {
 
   private var stories: [ArchiveWeekStory] { model.edition?.stories(in: lang) ?? [] }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 8) {
-        if let issue = model.issue {
-          Text(ArchiveCalendar.issueLabel(issue, lang: lang))
-            .font(.inter(12, .bold, relativeTo: .caption))
-            .foregroundStyle(Palette.primaryForeground)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Palette.accent, in: Capsule())
-        }
-        Text(ArchiveCalendar.weekRange(model.week, lang: lang) ?? model.week)
-          .font(.mono(12, weight: .semibold))
-          .foregroundStyle(Palette.foreground)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-        Spacer(minLength: 0)
-        Text(
-          (lang == .vi ? "Tuần " : "Week ") + String(ArchiveCalendar.weekNumber(model.week).dropFirst())
+  /// A collage of the week's top pictures under a scrim, with the issue,
+  /// the week and the title on it. Its height is fixed, so pictures arriving
+  /// never move the page.
+  private var banner: some View {
+    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+    return WeekCollage(stories: model.edition.map { ArchiveCollage.pick($0, lang: lang) } ?? [])
+      .frame(height: 248)
+      .overlay {
+        LinearGradient(
+          stops: [
+            .init(color: .black.opacity(0), location: 0.3),
+            .init(color: .black.opacity(0.8), location: 1),
+          ],
+          startPoint: .top, endPoint: .bottom
         )
-        .font(.mono(11))
-        .tracking(1)
-        .foregroundStyle(Palette.mutedForeground)
-        .textCase(.uppercase)
+        .allowsHitTesting(false)
       }
-      Text(lang == .vi ? "AI;DR Tuần Này" : "AI;DR Weekly")
-        .font(.headline(28, .semibold, relativeTo: .title))
-        .tracking(-0.6)
+      .overlay(alignment: .bottomLeading) {
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(spacing: 8) {
+            if let issue = model.issue {
+              Text(ArchiveCalendar.issueLabel(issue, lang: lang))
+                .font(.inter(12, .bold, relativeTo: .caption))
+                .foregroundStyle(Palette.primaryForeground)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Palette.accent, in: Capsule())
+            }
+            Text(ArchiveWeekStrip.label(model.week, lang: lang) ?? model.week)
+              .font(.mono(12, weight: .semibold))
+              .foregroundStyle(.white)
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
+          }
+          Text(lang == .vi ? "AI;DR Tuần Này" : "AI;DR Weekly")
+            .font(.headline(30, .semibold, relativeTo: .title))
+            .tracking(-0.6)
+            .foregroundStyle(.white)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .padding(Spacing.lg)
+      }
+      .clipShape(shape)
+      .overlay(shape.strokeBorder(Palette.border, lineWidth: 0.5))
+      .padding(.top, Spacing.sm)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("week-banner")
+  }
+
+  private var info: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(ArchiveCalendar.weekRange(model.week, lang: lang) ?? model.week)
+        .font(.mono(12, weight: .semibold))
         .foregroundStyle(Palette.foreground)
-        .accessibilityAddTraits(.isHeader)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
       if model.edition?.isProvisional == true {
         HStack(spacing: 6) {
           Circle().fill(Palette.signal).frame(width: 6, height: 6)
@@ -106,11 +135,8 @@ struct WeekScreen: View {
       }
       ArchiveFreshness(updatedAt: model.updatedAt, offline: model.refreshFailed && model.edition != nil, lang: lang)
     }
-    .padding(Spacing.lg)
+    .padding(.top, Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.border, lineWidth: 1))
-    .padding(.top, Spacing.sm)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("week-header")
   }
@@ -135,9 +161,13 @@ struct WeekScreen: View {
         if stories.isEmpty {
           ArchiveNote(text: lang == .vi ? "Chưa có bản tiếng Việt cho tuần này." : "No English edition for this week yet.")
         } else {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(stories) { story in
-              WeekStoryRow(story: story, model: model, lang: lang)
+          VStack(alignment: .leading, spacing: Spacing.lg) {
+            // The cover story whole, the next two as features, the rest two to a row.
+            ForEach(stories.prefix(3)) { story in
+              WeekStoryCard(story: story, style: .hero, blurbLines: story.rank == 1 ? nil : 3, lang: lang)
+            }
+            ArchiveCardPairs(items: Array(stories.dropFirst(3))) { story in
+              WeekStoryCard(story: story, style: .tile, lang: lang)
             }
           }
           .padding(.top, Spacing.lg)
@@ -147,53 +177,78 @@ struct WeekScreen: View {
   }
 }
 
-/// How a weekly story sits on the page. Rank 1 is the cover essay. The next
-/// two are features. The rest are notes. One value picks the type size and the
-/// thumbnail, so the page does not grow a new branch per row.
-private enum WeekTile {
-  case lead, feature, note
+/// The banner's pictures: the cover story large on the left, up to four
+/// more beside it. With no pictures yet, the topic placeholder fills it.
+private struct WeekCollage: View {
+  let stories: [ArchiveWeekStory]
+  private let gap: CGFloat = 3
 
-  static func of(rank: Int) -> WeekTile {
-    switch rank {
-    case 1: .lead
-    case 2, 3: .feature
-    default: .note
+  var body: some View {
+    GeometryReader { geo in
+      let rest = Array(stories.dropFirst().prefix(4))
+      let main = rest.isEmpty ? geo.size.width : (geo.size.width - gap) * 0.6
+      HStack(spacing: gap) {
+        tile(stories.first, glyph: 34, maxPixel: 900)
+          .frame(width: main)
+        if !rest.isEmpty {
+          side(rest)
+        }
+      }
+    }
+    .background(Palette.muted)
+  }
+
+  @ViewBuilder
+  private func side(_ rest: [ArchiveWeekStory]) -> some View {
+    VStack(spacing: gap) {
+      switch rest.count {
+      case 1:
+        tile(rest[0])
+      case 2:
+        tile(rest[0])
+        tile(rest[1])
+      case 3:
+        tile(rest[0])
+        HStack(spacing: gap) {
+          tile(rest[1])
+          tile(rest[2])
+        }
+      default:
+        HStack(spacing: gap) {
+          tile(rest[0])
+          tile(rest[1])
+        }
+        HStack(spacing: gap) {
+          tile(rest[2])
+          tile(rest[3])
+        }
+      }
     }
   }
 
-  var side: CGFloat {
-    switch self {
-    case .lead: 0
-    case .feature: 112
-    case .note: 52
-    }
-  }
-
-  var title: CGFloat {
-    switch self {
-    case .lead: 28
-    case .feature: 18
-    case .note: 16
-    }
+  private func tile(_ story: ArchiveWeekStory?, glyph: CGFloat = 18, maxPixel: Int = 420) -> some View {
+    ArchiveImageFill(
+      url: story?.imageUrl.flatMap(URL.init(string:)), category: story?.category, maxPixel: maxPixel,
+      glyphSize: glyph
+    )
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
-private struct WeekStoryRow: View {
+/// One weekly story as a card that opens the story.
+private struct WeekStoryCard: View {
   let story: ArchiveWeekStory
-  let model: ArchiveWeekModel
+  let style: ArchiveStoryCard.Style
+  var blurbLines: Int? = 3
   let lang: Lang
-
-  private var tile: WeekTile { .of(rank: story.rank) }
 
   var body: some View {
     NavigationLink(value: Route.story(id: story.itemId)) {
-      Group {
-        switch tile {
-        case .lead: lead
-        case .feature, .note: compact
-        }
-      }
-      .contentShape(Rectangle())
+      ArchiveStoryCard(
+        title: story.title(in: lang) ?? "", category: story.category,
+        meta: ArchiveCardMeta.line(rank: story.rank, host: story.source),
+        imageURL: story.imageUrl.flatMap(URL.init(string:)), blurb: story.text(in: lang), blurbLines: blurbLines,
+        style: style, lang: lang)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
@@ -202,65 +257,5 @@ private struct WeekStoryRow: View {
       [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source].compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("week-story-\(story.rank)")
-  }
-
-  private var lead: some View {
-    VStack(alignment: .leading, spacing: Spacing.md) {
-      if story.imageUrl != nil {
-        Color.clear
-          .aspectRatio(16.0 / 9.0, contentMode: .fit)
-          .overlay {
-            ArchiveThumb(
-              url: URL(string: story.imageUrl ?? ""), width: nil, height: nil, radius: 0,
-              maxPixel: ImagePipeline.card)
-          }
-          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-          .accessibilityHidden(true)
-      }
-      meta
-      ArchiveHeadline(text: story.title(in: lang) ?? "", size: tile.title, weight: .semibold)
-        .multilineTextAlignment(.leading)
-      if let text = story.text(in: lang) {
-        Text(text)
-          .font(.inter(17, relativeTo: .body))
-          .lineSpacing(6)
-          .foregroundStyle(Palette.body)
-          .multilineTextAlignment(.leading)
-      }
-    }
-    .padding(.bottom, Spacing.xl)
-  }
-
-  private var compact: some View {
-    HStack(alignment: .top, spacing: Spacing.md) {
-      VStack(alignment: .leading, spacing: 6) {
-        meta
-        ArchiveHeadline(text: story.title(in: lang) ?? "", size: tile.title, weight: .semibold)
-          .multilineTextAlignment(.leading)
-        if tile == .feature, let text = story.text(in: lang) {
-          Text(text)
-            .font(.inter(15, relativeTo: .subheadline))
-            .lineSpacing(3)
-            .foregroundStyle(Palette.body)
-            .lineLimit(3)
-            .multilineTextAlignment(.leading)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      if story.imageUrl != nil {
-        ArchiveThumb(url: model.thumb(story), width: tile.side, height: tile.side, radius: tile == .feature ? 12 : 8)
-      }
-    }
-    .padding(.vertical, 14)
-    .overlay(alignment: .bottom) { ArchiveHairline() }
-  }
-
-  private var meta: some View {
-    HStack(spacing: 8) {
-      Text(String(format: "%02d", story.rank))
-        .font(.mono(12, weight: .semibold))
-        .foregroundStyle(Palette.accent)
-      ArchiveEyebrow(category: story.category, host: story.source, lang: lang)
-    }
   }
 }
