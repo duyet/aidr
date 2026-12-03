@@ -17,11 +17,7 @@ import {
   validateSearchNews,
 } from "../../src/lib/public-read-tools.js";
 import { classifyClient, recordUsage } from "../../src/lib/usage.js";
-import {
-  ADMIN_MCP_TOOLS,
-  type AdminMcpToolName,
-  isAdminMcpToolName,
-} from "../mcp/admin-tools.js";
+import { ADMIN_MCP_TOOLS, isAdminMcpToolName } from "../mcp/admin-tools.js";
 import { runPublicReadTool } from "../mcp/public-tools.js";
 import {
   checkAnonymousMcpReadLimit,
@@ -39,21 +35,9 @@ import {
   checkAuth,
   recordAdminAuthFailure,
 } from "./auth.js";
-import {
-  deleteDayVideo,
-  deleteSource,
-  getDiagnostics,
-  getStatus,
-  isHandlerError,
-  listSources,
-  previewRanking,
-  previewTldr,
-  pushItems,
-  sendDayVideoTelegram,
-  setDayVideo,
-  triggerIngest,
-  upsertSource,
-} from "./handlers.js";
+import { isHandlerError } from "./handlers.js";
+import { fields } from "./input.js";
+import { adminToolCall } from "./routes.js";
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -118,60 +102,6 @@ function toolErrorResult(id: unknown, error: unknown) {
     content: [{ type: "text", text: JSON.stringify({ error: String(error) }) }],
     isError: true,
   });
-}
-
-async function callAdminTool(
-  env: Env,
-  name: AdminMcpToolName,
-  args: Record<string, unknown>
-) {
-  switch (name) {
-    case "push_items":
-      return pushItems(env, args.items as Parameters<typeof pushItems>[1]);
-    case "list_sources":
-      return listSources(env);
-    case "upsert_source":
-      return upsertSource(
-        env,
-        args.id as string,
-        args as unknown as Parameters<typeof upsertSource>[2]
-      );
-    case "delete_source":
-      return deleteSource(env, args.id as string);
-    case "trigger_ingest":
-      return triggerIngest(env, {
-        force: args.force,
-        dryRun: args.dryRun,
-        steps: args.steps,
-      });
-    case "get_status":
-      return getStatus(env);
-    case "get_diagnostics":
-      return getDiagnostics(env);
-    case "preview_ranking":
-      return previewRanking(env, args.limit);
-    case "preview_tldr":
-      return previewTldr(env);
-    case "set_day_video":
-      return setDayVideo(
-        env,
-        args.date,
-        {
-          lang: args.lang,
-          video: args.video,
-          short: args.short,
-          title: args.title,
-        },
-        "mcp"
-      );
-    case "delete_day_video":
-      return deleteDayVideo(env, args.date, args.lang);
-    case "send_day_video_telegram":
-      return sendDayVideoTelegram(env, args.date, {
-        lang: args.lang,
-        chat_id: args.chat_id,
-      });
-  }
 }
 
 // Anonymous means no bearer token. Any presented token that fails gets checkAuth's plain 401/500, never a read-only session.
@@ -352,17 +282,14 @@ async function prepareToolCall(
   }
 
   if (auth.kind === "admin" && isAdminMcpToolName(name)) {
-    const args =
-      params?.arguments && typeof params.arguments === "object"
-        ? (params.arguments as Record<string, unknown>)
-        : {};
+    const args = fields(params?.arguments);
     return {
       ok: true,
       // An operator tool is a credentialed, already-bounded action; the
       // anonymous read limit does not apply to it.
       chargeDatabase: false,
       run: async () => {
-        const result = await callAdminTool(env, name, args);
+        const result = await adminToolCall(name)(env, args);
         if (isHandlerError(result)) {
           return toolErrorResult(id, result.error);
         }

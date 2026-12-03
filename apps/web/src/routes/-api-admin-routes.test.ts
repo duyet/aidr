@@ -124,6 +124,9 @@ vi.mock("../lib/og-cards", async (orig) => ({
 
 const handlers = await import("../../worker/admin/handlers.js");
 const { Route } = await import("./api/admin.$");
+const { ADMIN_ROUTES, matchAdminRoute } = await import(
+  "../../worker/admin/routes.js"
+);
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 type Handler = (args: {
@@ -892,6 +895,26 @@ describe("admin REST routes", () => {
     }
     for (const mock of Object.values(handlers)) {
       if (vi.isMockFunction(mock)) expect(mock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("has GET /me as its only route that skips the gate", () => {
+    expect(
+      ADMIN_ROUTES.filter((route) => route.public).map(
+        (route) => `${route.method} ${route.path}`
+      )
+    ).toEqual(["GET me"]);
+  });
+
+  it("has a row for every route in the table", () => {
+    const reached = new Set(
+      ROWS.map(
+        ([r]) =>
+          matchAdminRoute(r.method, r.path.split("/").filter(Boolean))?.route
+      )
+    );
+    for (const route of ADMIN_ROUTES) {
+      expect(reached.has(route), `${route.method} ${route.path}`).toBe(true);
     }
   });
 

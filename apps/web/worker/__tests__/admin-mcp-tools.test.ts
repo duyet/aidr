@@ -24,6 +24,7 @@ vi.mock("../admin/handlers.js", async (orig) => ({
 const handlers = await import("../admin/handlers.js");
 const { ADMIN_MCP_TOOL_NAMES } = await import("../mcp/admin-tools.js");
 const { handleMcpRequest } = await import("../admin/mcp.js");
+const { ADMIN_ROUTES } = await import("../admin/routes.js");
 
 const TOKEN = ["admin", "mcp", "test"].join("-");
 
@@ -145,6 +146,13 @@ describe("admin MCP tools", () => {
     expect(new Set(ROWS.map(([name]) => name))).toEqual(
       new Set(ADMIN_MCP_TOOL_NAMES)
     );
+  });
+
+  it("runs each operator tool through exactly one route", () => {
+    const names = ADMIN_ROUTES.flatMap((route) =>
+      route.tool ? [route.tool.name] : []
+    );
+    expect([...names].sort()).toEqual([...ADMIN_MCP_TOOL_NAMES].sort());
   });
 
   it.each(ROWS)("%s %o reaches %s", async (name, args, fn, expected) => {
