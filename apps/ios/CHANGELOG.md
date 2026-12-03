@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.10](https://github.com/duyet/aidr/compare/ios-v0.1.9...ios-v0.1.10) (2026-12-03)
+
+
+### ✨ Features
+
+* **ios:** drop the with-images digest choice, one text size row, language first in Settings ([6094ef6](https://github.com/duyet/aidr/commit/6094ef66fbda338530db84227da3ed6addeb639b))
+* **ios:** read a story's pictures and language columns in AIDRKit ([4cd7f7d](https://github.com/duyet/aidr/commit/4cd7f7d7d0480739769ca6a7b56257ea174860e1))
+* **ios:** serve a bundled App Store fixture with -AIDR_FIXTURE appstore ([0516f2a](https://github.com/duyet/aidr/commit/0516f2ab83b8d61a14da87da16cbe210c6ab4852))
+* **ios:** sources sheet, picture gallery and VI/EN switch on the story ([d246a44](https://github.com/duyet/aidr/commit/d246a447b45e6ab2bb9d474d5dd092f1fcea6c6b))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep the gallery buttons' own accessibility ids ([c423e16](https://github.com/duyet/aidr/commit/c423e166da2d60692cf86a2af8999812b5499306))
+* **ios:** let the gallery page sideways at zoom 1 ([b6995a5](https://github.com/duyet/aidr/commit/b6995a58067f92e3baa960859516322637c1b60b))
+* **ios:** page between stories live and let a pull open the picture ([94f2ade](https://github.com/duyet/aidr/commit/94f2ade190af44a81c92fb9536a40b724d497414))
+* **ios:** page stories in place and always show thumbnails ([bedc4e0](https://github.com/duyet/aidr/commit/bedc4e0f5de18b31997f585753fd106367f1aba5))
+* **ios:** use neutral sample headlines in Settings ([3d8bbd4](https://github.com/duyet/aidr/commit/3d8bbd4dc112fcb988b71179b5f7420b07fd8443))
+* **web:** show in-app screens of one size on /ios ([a379286](https://github.com/duyet/aidr/commit/a37928682361f9109f86c88cf6fb6bb654cbff55))
+
 ## [0.1.9](https://github.com/duyet/aidr/compare/ios-v0.1.8...ios-v0.1.9) (2026-12-02)
 
 
