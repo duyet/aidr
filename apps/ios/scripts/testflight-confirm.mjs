@@ -18,13 +18,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import {
-  marketingVersion,
-  signAppStoreJwt,
-  versionFromTag,
-} from "./testflight-notes.mjs";
+import { ascClient, signAppStoreJwt } from "./asc-client.mjs";
+import { marketingVersion, versionFromTag } from "./testflight-notes.mjs";
 
-const ASC = "https://api.appstoreconnect.apple.com";
 const APP_ID = "6840882766";
 const REPO = "duyet/aidr";
 const BAD = new Set(["FAILED", "INVALID"]);
@@ -231,15 +227,8 @@ function output(name, value) {
     appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
-async function asc(token, path) {
-  const response = await fetch(`${ASC}${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-  });
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`${path} -> ${response.status} ${text.slice(0, 180)}`);
-  }
-  return text ? JSON.parse(text) : null;
+function asc(token, path) {
+  return ascClient(token)("GET", path);
 }
 
 function gh(args, options = {}) {
