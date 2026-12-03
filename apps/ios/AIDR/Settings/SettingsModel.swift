@@ -21,7 +21,11 @@ final class SettingsModel {
   private let content = ContentClient.live
 
   func refreshAuthorization() async {
-    authorization = SettingsHooks.notifyAuthorization ?? (await scheduler.authorization())
+    if let hooked = SettingsHooks.notifyAuthorization {
+      authorization = hooked
+    } else {
+      authorization = await scheduler.authorization()
+    }
     editionUpdated = content.cachedFeed()?.value.updatedDate
   }
 

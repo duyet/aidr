@@ -47,8 +47,12 @@ final class ReleaseSmokeTests: XCTestCase {
     XCTAssertFalse(
       Driver.element(app, "settings-notify-weekly").exists,
       "Release showed notification rows with the permission unanswered")
-    toggle.tap()
+    let flip = app.switches["settings-notify-toggle"].exists ? app.switches["settings-notify-toggle"] : toggle
+    flip.tap()
     let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+    if !alert.waitForExistence(timeout: 8) {
+      flip.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    }
     guard alert.waitForExistence(timeout: 30) else {
       return failWithScreen(app, "release-permission", "the notification permission alert never appeared")
     }

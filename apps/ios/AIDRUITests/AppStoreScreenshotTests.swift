@@ -78,10 +78,12 @@ final class AppStoreScreenshotTests: XCTestCase {
     // 08 Settings scrolled to Notifications, every switch on. The permission
     // is answered by the launch hook: the system alert is not part of the shot.
     app = launch(language, locale, settings: true, notifications: true)
-    require(app, "settings-notify-weekly", "the notification switches", timeout: 45)
+    require(app, "settings-done", "the Settings sheet", timeout: 45)
+    let toggle = element(app, "settings-notify-toggle")
     let weekly = element(app, "settings-notify-weekly")
-    for _ in 0..<12 where !weekly.isHittable { app.swipeUp() }
-    if !element(app, "settings-notify-toggle").isHittable { Driver.nudge(app, down: true) }
+    for _ in 0..<12 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+    require(app, "settings-notify-weekly", "the notification switches")
+    for _ in 0..<8 where !(weekly.isHittable && toggle.isHittable) { Driver.nudge(app) }
     Thread.sleep(forTimeInterval: 2)
     attachShot(app, "\(language)-08-notifications")
     app.terminate()

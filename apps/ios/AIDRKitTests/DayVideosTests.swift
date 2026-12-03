@@ -59,7 +59,7 @@ struct DayVideosTests {
 
   // MARK: The Feed tab
 
-  private func store(
+  private func makeStore(
     _ lang: Lang, feed: Data, dayPage: String? = nil
   ) -> (BriefStore, StubServer) {
     let server = StubServer { request in
@@ -79,14 +79,14 @@ struct DayVideosTests {
   }
 
   @Test func todaysVideoComesWithTheFeedAndCostsNoDayRequest() async {
-    let (store, server) = store(.en, feed: Self.feedJSON(videos: #"{"en":\#(Self.english),"vi":null}"#))
+    let (store, server) = makeStore(.en, feed: Self.feedJSON(videos: #"{"en":\#(Self.english),"vi":null}"#))
     await store.refresh()
     #expect(store.video?.id == "BBBBBBBBBBB")
     #expect(dayRequests(server) == 0)
   }
 
   @Test func aLanguageWithNoVideoShowsNoneAndAsksNothingMore() async {
-    let (store, server) = store(.vi, feed: Self.feedJSON(videos: #"{"en":\#(Self.english),"vi":null}"#))
+    let (store, server) = makeStore(.vi, feed: Self.feedJSON(videos: #"{"en":\#(Self.english),"vi":null}"#))
     await store.refresh()
     #expect(store.video == nil)
     #expect(dayRequests(server) == 0, "the feed already said VI has none")
@@ -94,7 +94,7 @@ struct DayVideosTests {
 
   @Test func aFeedWithoutTheFieldFallsBackToTheDayPage() async {
     let page = "## Video\n\nTitle\n\n- YouTube: https://www.youtube.com/watch?v=awZlqVfdbuc\n"
-    let (store, server) = store(.en, feed: Self.feedJSON(videos: nil), dayPage: page)
+    let (store, server) = makeStore(.en, feed: Self.feedJSON(videos: nil), dayPage: page)
     await store.refresh()
     #expect(store.video?.id == "awZlqVfdbuc")
     #expect(store.video?.date == "2026-11-28")

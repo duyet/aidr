@@ -355,6 +355,13 @@ jobs:
             if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
           done
 
+      - name: Export screenshots
+        if: always()
+        run: |
+          test -d build/release-smoke.xcresult || exit 0
+          xcrun xcresulttool export attachments --path build/release-smoke.xcresult --output-path build/attachments
+          python3 scripts/export-screenshots.py build/attachments build/screenshots
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -362,6 +369,7 @@ jobs:
           path: |
             apps/ios/build/release-smoke.xcresult
             apps/ios/build/release-smoke.log
+            apps/ios/build/screenshots
           if-no-files-found: warn
 
   # Signs the Release build with Xcode 27 (iOS 27 SDK) and uploads it.
