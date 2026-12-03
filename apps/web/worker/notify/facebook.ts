@@ -219,6 +219,87 @@ function readGraph(raw: string): { id?: string; error?: GraphError } | null {
   }
 }
 
+/** Slack for clock skew and for the post being stamped before the request
+ *  that timed out was sent. */
+const RECONCILE_WINDOW_MS = 120_000;
+
+/** The Page's recent posts, read once. The id of the one whose text is
+ *  `message`, `null` when the read worked and shows none, `undefined` when
+ *  the read itself failed (a token with no read permission, a timeout). */
+async function findPostedMessage(
+  token: string,
+  pageId: string,
+  message: string,
+  version: string,
+  since: number
+): Promise<string | null | undefined> {
+  try {
+    const res = await fetch(
+      `${GRAPH_ORIGIN}/${version}/${encodeURIComponent(pageId)}/feed?fields=id,message,created_time&limit=10`,
+      {
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+    const parsed = JSON.parse(await res.text()) as {
+      data?: { id?: unknown; message?: unknown; created_time?: unknown }[];
+      error?: unknown;
+    } | null;
+    if (!res.ok || parsed?.error || !Array.isArray(parsed?.data)) {
+      return undefined;
+    }
+    const wanted = oneLine(message);
+    for (const post of parsed.data) {
+      const created = Date.parse(String(post.created_time ?? ""));
+      if (
+        typeof post.id === "string" &&
+        typeof post.message === "string" &&
+        oneLine(post.message) === wanted &&
+        created >= since - RECONCILE_WINDOW_MS
+      ) {
+        return post.id;
+      }
+    }
+    return null;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The POST got no answer, so the post may be on the Page. Read the Page feed
+ * (idempotent, never a second POST) and report it as sent when it is there.
+ * Otherwise the outcome stays unknown and is never retried: `quiet`, because
+ * a timeout with the post missing from the feed (or a token that cannot read
+ * it) is an expected, recorded outcome, not a bug to alert on.
+ */
+async function reconcileUnanswered(
+  token: string,
+  pageId: string,
+  message: string,
+  version: string,
+  startedAt: number,
+  reason: string
+): Promise<SendResult> {
+  const found = await findPostedMessage(
+    token,
+    pageId,
+    message,
+    version,
+    startedAt
+  );
+  if (found) return { ok: true, messageId: found };
+  return {
+    ok: false,
+    ambiguous: true,
+    quiet: true,
+    error:
+      found === null
+        ? `${reason} (not in the Page feed yet)`
+        : `${reason} (feed not readable)`,
+  };
+}
+
 async function publishLink(
   token: string,
   pageId: string,
@@ -235,6 +316,7 @@ async function publishLink(
   }
   let status = 0;
   let raw = "";
+  const startedAt = Date.now();
   try {
     const res = await fetch(
       `${GRAPH_ORIGIN}/${version}/${encodeURIComponent(pageId)}/feed`,
@@ -258,11 +340,15 @@ async function publishLink(
         error: error instanceof Error ? error.message : String(error),
       };
     }
-    return {
-      ok: false,
-      ambiguous: true,
-      error: `no answer from Facebook: ${error instanceof Error ? error.message : String(error)}`,
-    };
+    const reason = `no answer from Facebook: ${error instanceof Error ? error.message : String(error)}`;
+    return reconcileUnanswered(
+      token,
+      pageId,
+      message,
+      version,
+      startedAt,
+      reason
+    );
   }
 
   const graph = readGraph(raw);
