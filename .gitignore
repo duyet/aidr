@@ -45,3 +45,4 @@ skills-lock.json
 # Video pipeline scratch: compositions, render output and vendored assets for
 # the "brag" reels. Not project source.
 brag-output/
+.commandcode/
