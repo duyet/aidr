@@ -129,11 +129,9 @@ export function renderedTitle(item: FeedItem, lang: Lang): string {
   return item.title;
 }
 
-/** Rendered-locale summary, with the same honest cross-language fallback. */
+/** Rendered-locale summary. The two summary columns never stand in for each other. */
 export function renderedSummary(item: FeedItem, lang: Lang): string | null {
-  const primary = lang === "vi" ? item.summary_vi : item.summary;
-  const other = lang === "vi" ? item.summary : item.summary_vi;
-  return primary?.trim() || other?.trim() || null;
+  return (lang === "vi" ? item.summary_vi : item.summary)?.trim() || null;
 }
 
 function clip(value: string, max: number): string {
