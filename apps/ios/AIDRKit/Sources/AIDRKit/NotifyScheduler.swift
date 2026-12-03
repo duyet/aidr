@@ -80,6 +80,9 @@ public final class NotifyScheduler {
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
   public static let testID = "aidr.test"
+  /// What the pending daily requests say, so a refresh with nothing new
+  /// downloads no picture and replaces nothing.
+  static let dailySignatureKey = "aidr.notify.daily.signature"
   /// Immediate banners: the prefix plus the edition date, the story id or the week.
   public static let editionReadyPrefix = "aidr.notify.edition."
   public static let trendingPrefix = "aidr.notify.trending."
@@ -132,6 +135,7 @@ public final class NotifyScheduler {
   public func cancelDaily() {
     generation += 1
     cancelledGeneration = generation
+    defaults.removeObject(forKey: Self.dailySignatureKey)
     center.removePending(Self.dailyIDs)
   }
 
@@ -208,7 +212,8 @@ public final class NotifyScheduler {
 
   /// Reschedules when the reader turned the daily notification on and the system allows it.
   /// The switch is read again after the images download, so turning it off
-  /// while a refresh is mid-flight sticks.
+  /// while a refresh is mid-flight sticks. When the four requests would say
+  /// exactly what the last schedule wrote, nothing is downloaded or replaced.
   public func rescheduleIfEnabled(feed: Feed?, lang: Lang) async {
     guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
     guard NotifyPrefs.daily(defaults) else {
@@ -228,28 +233,34 @@ public final class NotifyScheduler {
     feed: Feed?, lang: Lang, minutes: Int, requireEnabled: Bool, token: Int
   ) async -> [UNNotificationRequest] {
     let fires = fireDates(minutes: minutes, count: Self.dailyIDs.count)
-    var requests: [UNNotificationRequest] = []
-    for (index, fire) in fires.enumerated() {
-      let content: NotifyContent
+    let planned = fires.enumerated().map { index, fire -> (fire: Date, content: NotifyContent) in
       if index == 0, let feed, let edition = NotifyContent.edition(feed, lang: lang),
         NotifyContent.isCurrent(editionDate: feed.tldr?.date ?? "", fire: fire, timeZone: calendar.timeZone)
       {
-        content = edition
-      } else {
-        content = .generic(for: fire, lang: lang, timeZone: calendar.timeZone)
+        return (fire, edition)
       }
-      var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+      return (fire, NotifyContent.generic(for: fire, lang: lang, timeZone: calendar.timeZone))
+    }
+    let signature = Self.signature(planned, timeZone: calendar.timeZone)
+    if requireEnabled, defaults.string(forKey: Self.dailySignatureKey) == signature { return [] }
+    var requests: [UNNotificationRequest] = []
+    for (index, plan) in planned.enumerated() {
+      var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fire)
       parts.calendar = calendar
       parts.timeZone = calendar.timeZone
       let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
       requests.append(
         UNNotificationRequest(
-          identifier: Self.dailyIDs[index], content: await makeContent(content), trigger: trigger))
+          identifier: Self.dailyIDs[index], content: await makeContent(plan.content), trigger: trigger))
     }
     // Nothing below may be replaced by a later caller before it is checked:
     // an image download is the long part, and it is over.
     guard token == generation, !Task.isCancelled, !requireEnabled || (NotifyPrefs.enabled(defaults) && NotifyPrefs.daily(defaults))
-    else { return [] }
+    else {
+      Self.discardAttachments(requests)
+      return []
+    }
+    defaults.removeObject(forKey: Self.dailySignatureKey)
     center.removePending(Self.dailyIDs)
     var added: [UNNotificationRequest] = []
     for request in requests {
@@ -261,9 +272,33 @@ public final class NotifyScheduler {
         Self.log.error("could not schedule \(request.identifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
       }
     }
+    Self.discardAttachments(requests.filter { request in !added.contains { $0 === request } })
     // The reader turned the notification off while the last add was in flight.
-    if token <= cancelledGeneration { center.removePending(Self.dailyIDs) }
+    if token <= cancelledGeneration {
+      center.removePending(Self.dailyIDs)
+    } else if added.count == requests.count, token == generation {
+      defaults.set(signature, forKey: Self.dailySignatureKey)
+    }
     return added
+  }
+
+  /// Everything the four requests say and when they fire, in the time zone they fire in.
+  static func signature(_ planned: [(fire: Date, content: NotifyContent)], timeZone: TimeZone) -> String {
+    let lines = planned.map { plan in
+      let c = plan.content
+      return [
+        String(plan.fire.timeIntervalSince1970), c.title, c.subtitle ?? "", c.body, c.threadID, c.storyID ?? "",
+        c.imageURLs.map(\.absoluteString).joined(separator: " "),
+      ].joined(separator: "\u{1F}")
+    }
+    return ([timeZone.identifier] + lines).joined(separator: "\n")
+  }
+
+  /// A picture written for a request that was never added would stay in the temp folder.
+  private static func discardAttachments(_ requests: [UNNotificationRequest]) {
+    for request in requests {
+      for attachment in request.content.attachments { try? FileManager.default.removeItem(at: attachment.url) }
+    }
   }
 
   /// "Send a test now": the same content, in two seconds. False when nothing was scheduled.

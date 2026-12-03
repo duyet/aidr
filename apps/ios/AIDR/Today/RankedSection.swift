@@ -32,17 +32,18 @@ struct RankedSection: View {
         .foregroundStyle(Palette.mutedForeground)
         .padding(Spacing.lg)
       } else {
+        let ids = stories.map(\.id)
         LazyVStack(alignment: .leading, spacing: 0) {
           ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "ranked-row-\(index + 1)",
-              isLead: index == 0, rank: index + 1, neighbors: stories.map(\.id),
+              isLead: index == 0, rank: index + 1, neighbors: ids,
               mark: marks[story.id], trending: trending.contains(story.id)
             )
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
           }
         }
-        .animation(Motion.spring, value: stories.map(\.id))
+        .animation(Motion.spring, value: ids)
       }
     }
   }
@@ -60,6 +61,7 @@ struct SearchResultsView: View {
     if results.isEmpty {
       ContentUnavailableView.search(text: query)
     } else {
+      let ids = results.map(\.id)
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
           Text(lang == .vi ? "\(results.count) KẾT QUẢ" : "\(results.count) RESULTS")
@@ -72,7 +74,7 @@ struct SearchResultsView: View {
           ForEach(Array(results.enumerated()), id: \.element.id) { index, story in
             StoryRow(
               story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)",
-              neighbors: results.map(\.id))
+              neighbors: ids)
           }
         }
         .padding(.bottom, Spacing.xxl)

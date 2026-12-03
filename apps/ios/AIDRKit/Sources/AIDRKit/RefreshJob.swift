@@ -49,9 +49,10 @@ public enum RefreshJob {
 
   /// True when the edition is current: fresh in the cache, or fetched now. A
   /// failure keeps the saved edition and the pending notifications as they are.
-  /// The feed comes from `ContentClient`: a copy checked in the last two
-  /// minutes is used as is, an older one is revalidated with its ETag, and a
-  /// second caller while one is in flight awaits it instead of asking again.
+  /// The feed comes from `ContentClient.feed`: a copy checked in the last two
+  /// minutes is used as is, an older one is revalidated with its ETag, a
+  /// second caller while one is in flight awaits it instead of asking again,
+  /// and the screens reuse the body this run decoded.
   @MainActor
   @discardableResult
   public static func run(
@@ -63,14 +64,7 @@ public enum RefreshJob {
   ) async -> Bool {
     let feed: Feed
     do {
-      let loaded: ContentFetch?
-      if force {
-        loaded = try await content.fetch(.feed)
-      } else {
-        loaded = try await content.load(.feed)
-      }
-      guard let loaded else { return false }
-      feed = try await decodeFeed(loaded.data)
+      feed = try await content.feed(force: force).value
     } catch {
       log.error("refresh failed: \(error.localizedDescription, privacy: .public)")
       return false
@@ -90,23 +84,18 @@ public enum RefreshJob {
   public static func reschedule(
     content: ContentClient = .live, notifier: NotifyScheduler = .shared, lang: Lang = RefreshJob.readerLang()
   ) async {
-    if let saved = content.cachedFeed() {
+    if let saved = await content.savedFeed() {
       await notifier.rescheduleIfEnabled(feed: saved.value, lang: lang)
     } else {
       await run(content: content, notifier: notifier, lang: lang)
     }
   }
 
-  /// A 343 KB feed decodes in a few milliseconds; they are not the main actor's to spend.
-  nonisolated static func decodeFeed(_ data: Data) async throws -> Feed {
-    try APIClient.decode(Feed.self, from: data)
-  }
-
-  /// Stories go through the content cache, so a copy checked in the last ten
-  /// minutes costs nothing and an older one is revalidated with its ETag. Text
-  /// first: it is what a reader needs offline, and it is small.
+  /// Saves the stories the phone does not have yet. One already saved is not
+  /// asked for again, whatever its age: the story screen revalidates it when
+  /// it opens. Text first: it is what a reader needs offline, and it is small.
   static func saveStories(_ ids: [String], content: ContentClient) async {
-    var rest = ids[...]
+    var rest = ids.filter { !content.cache.contains(.story($0)) }[...]
     while !rest.isEmpty, !Task.isCancelled {
       let batch = Array(rest.prefix(4))
       rest = rest.dropFirst(4)

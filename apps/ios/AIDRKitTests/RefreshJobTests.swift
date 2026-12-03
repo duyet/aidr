@@ -49,6 +49,35 @@ struct RefreshJobTests {
     #expect(storyRequests().count == ids.count, "fresh copies are not asked for again")
   }
 
+  /// A story already on the phone is not asked for on every refresh, however
+  /// old: the story screen revalidates it when it opens. A new digest story is.
+  @Test func storiesAlreadySavedAreNotAskedForAgainWhateverTheirAge() async throws {
+    let feedBody = try Fixtures.data("feed")
+    let storyBody = try Fixtures.data("story")
+    let server = StubServer { request in
+      Reply(body: request.url?.path().hasPrefix("/api/story/") == true ? storyBody : feedBody)
+    }
+    let content = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    let notifier = NotifyScheduler(center: FakeCenter(), defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let storyRequests = { server.requests.filter { $0.url?.path().hasPrefix("/api/story/") == true } }
+    let ids = RefreshJob.digestStoryIDs(try Fixtures.feed(), lang: .en)
+    #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
+    #expect(storyRequests().count == ids.count)
+
+    // Eleven minutes on, every saved copy is past its ten fresh minutes.
+    let old = ContentMeta(fetchedAt: Date().addingTimeInterval(-11 * 60))
+    for id in ids {
+      let entry = try #require(content.cache.read(.story(id)))
+      try content.cache.write(entry.data, meta: old, for: .story(id))
+    }
+    #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session, force: true))
+    #expect(storyRequests().count == ids.count, "no story is asked for again")
+
+    content.cache.remove(.story(ids[0]))
+    #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
+    #expect(storyRequests().count == ids.count + 1, "the one story the phone lacks is fetched")
+  }
+
   @Test func aFailedFetchKeepsTheSavedEdition() async throws {
     let body = try Fixtures.data("feed")
     let up = Flag(true)

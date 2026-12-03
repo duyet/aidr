@@ -22,7 +22,7 @@ final class SettingsModel {
 
   func refreshAuthorization() async {
     authorization = await scheduler.authorization()
-    editionUpdated = content.cachedFeed()?.value.updatedDate
+    editionUpdated = await content.savedFeed()?.value.updatedDate
   }
 
   /// Walks the cache folder off the main actor.
@@ -61,7 +61,7 @@ final class SettingsModel {
 
   func sendTest(lang: Lang) async {
     test = .sending
-    let sent = await scheduler.sendTest(feed: content.cachedFeed()?.value, lang: lang)
+    let sent = await scheduler.sendTest(feed: await content.savedFeed()?.value, lang: lang)
     test = sent ? .sent : .failed
   }
 }
