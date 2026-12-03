@@ -290,12 +290,6 @@ const TOOL_BY_NAME = new Map<string, PublicReadToolDefinition>(
   PUBLIC_READ_TOOLS.map((tool) => [tool.name, tool])
 );
 
-export function publicReadTool(
-  name: string
-): PublicReadToolDefinition | undefined {
-  return TOOL_BY_NAME.get(name);
-}
-
 export function isPublicReadToolName(
   name: unknown
 ): name is PublicReadToolName {

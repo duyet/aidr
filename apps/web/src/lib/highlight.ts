@@ -68,10 +68,6 @@ export function setLearnedKeywords(keywords: string[]): void {
   learnedKeywordsCache = keywords.filter((k) => k.trim().length > 0);
 }
 
-export function getLearnedKeywords(): string[] {
-  return learnedKeywordsCache;
-}
-
 /** Merges the item's own tags with title-keyword fallbacks, de-duped
  * case-insensitively, tags first so scored topics win attribution. */
 export function tagsForHighlight(itemTags: string[]): string[] {

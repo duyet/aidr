@@ -17,10 +17,8 @@ import {
 } from "../../worker/weekly.js";
 import { readSession } from "./db";
 import { getItemsByIds } from "./feed-queries";
-import type { FeedItem, Lang } from "./types";
 import { isOpenWeek, lastClosedWeek, weekBounds, weekIssue } from "./week";
 import type { WeekEdition, WeekStory } from "./week-model";
-import { weekStoryText } from "./week-model";
 import { getWeekEdition } from "./week-queries";
 
 /** How many stories the provisional edition carries. Same cap as the closed
@@ -99,27 +97,4 @@ export async function buildOpenWeekEdition(
     updated_at: nowMs,
     provisional: true,
   };
-}
-
-/** True when a language has nothing to show; the caller 404s like the
- * closed edition. */
-export function openWeekHasStories(
-  edition: OpenWeekEdition,
-  lang: Lang
-): boolean {
-  return edition.stories.some((s) => weekStoryText(s, lang) !== null);
-}
-
-/** How many lines a "provisional" eyebrow should say we are carrying; for
- * the /weeks index pill. `stories.length` after the language filter. */
-export function openWeekStoryCount(
-  edition: OpenWeekEdition,
-  lang: Lang
-): number {
-  return edition.stories.filter((s) => weekStoryText(s, lang) !== null).length;
-}
-
-/** The lead item for thumbnails; null when there is one. */
-export function openWeekLead(edition: OpenWeekEdition): FeedItem | undefined {
-  return edition.stories[0]?.item;
 }

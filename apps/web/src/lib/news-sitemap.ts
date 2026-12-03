@@ -31,7 +31,6 @@ import { storyPath } from "./slug";
 import type { FeedItem, Lang } from "./types";
 
 export const NEWS_NAMESPACE = "http://www.google.com/schemas/sitemap-news/0.9";
-export const NEWS_SITEMAP_CONTENT_TYPE = "application/xml; charset=utf-8";
 /** The Google News recency window. Older stories belong in the plain shards. */
 export const NEWS_SITEMAP_WINDOW_DAYS = 2;
 export const NEWS_SITEMAP_MAX_ENTRIES = 1000;
