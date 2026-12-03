@@ -92,11 +92,11 @@ describe("notifications delivery idempotency", () => {
     const s = store();
     try {
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "101",
       });
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "102",
       });
       const rows = s.rows();
@@ -114,11 +114,11 @@ describe("notifications delivery idempotency", () => {
       // `lang` is not a delivery identity: the EN and VI passes write the
       // SAME (channel, item_id) row.
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "201",
       });
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "202",
       });
       expect(s.rows()).toHaveLength(1);
@@ -134,7 +134,7 @@ describe("notifications delivery idempotency", () => {
     try {
       const viKey = digestKey("2026-08-17");
       await recordDelivery(s.env, "telegram", "chat", viKey, {
-        ok: true,
+        status: "sent",
         messageId: "301",
       });
       expect(s.rows()).toHaveLength(1);
@@ -149,12 +149,12 @@ describe("notifications delivery idempotency", () => {
     const s = store();
     try {
       await recordDelivery(s.env, "telegram", "chat", "digest:2026-08-17", {
-        ok: false,
+        status: "rejected",
         error: "timeout",
       });
       expect(s.rows()[0]?.status).toBe("failed");
       await recordDelivery(s.env, "telegram", "chat", "digest:2026-08-17", {
-        ok: true,
+        status: "sent",
         messageId: "401",
       });
       const rows = s.rows();
@@ -214,12 +214,11 @@ describe("notifications delivery idempotency", () => {
       expect(await pick("telegram")).toEqual(["ambiguous1", "rejected01"]);
 
       await recordDelivery(s.env, "telegram", "chat", "ambiguous1", {
-        ok: false,
-        ambiguous: true,
+        status: "unknown",
         error: "no answer from Telegram: The operation timed out.",
       });
       await recordDelivery(s.env, "telegram", "chat", "rejected01", {
-        ok: false,
+        status: "rejected",
         error: "Bad Request: wrong file identifier",
       });
 
@@ -243,25 +242,22 @@ describe("notifications delivery idempotency", () => {
       const outcomes = [
         [
           "sent0001",
-          { ok: true, messageId: "601", error: "fallback ok: photo:none_sent" },
-        ],
-        ["rejected", { ok: false, error: "Bad Request: chat not found" }],
-        [
-          "unknown1",
-          { ok: false, ambiguous: true, error: "no answer from Telegram" },
-        ],
-        [
-          "withheld",
           {
-            ok: false,
-            withheld: true,
-            error: "withheld: reads as source copy",
+            status: "sent",
+            messageId: "601",
+            error: "fallback ok: photo:none_sent",
           },
         ],
         [
-          "deferred",
-          { ok: false, budgetExhausted: true, error: "Too many subrequests." },
+          "rejected",
+          { status: "rejected", error: "Bad Request: chat not found" },
         ],
+        ["unknown1", { status: "unknown", error: "no answer from Telegram" }],
+        [
+          "withheld",
+          { status: "withheld", error: "withheld: reads as source copy" },
+        ],
+        ["deferred", { status: "deferred", error: "Too many subrequests." }],
       ] as const;
       for (const [key, result] of outcomes) {
         await recordDelivery(s.env, "telegram", "chat", key, result);
@@ -312,8 +308,7 @@ describe("notifications delivery idempotency", () => {
 
       // A deferral after a real try keeps that try's count: it was not one.
       await recordDelivery(s.env, "telegram", "chat", "rejected", {
-        ok: false,
-        budgetExhausted: true,
+        status: "deferred",
         error: "Too Many Requests: retry after 5",
       });
       expect(
@@ -336,11 +331,11 @@ describe("notifications delivery idempotency", () => {
     const s = store();
     try {
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "501",
       });
       await recordDelivery(s.env, "webhook", "https://hook", "abcdef12", {
-        ok: true,
+        status: "sent",
         messageId: "502",
       });
       expect(s.rows()).toHaveLength(2);

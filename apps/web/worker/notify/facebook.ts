@@ -275,10 +275,9 @@ async function reconcileUnanswered(
     version,
     startedAt
   );
-  if (found) return { ok: true, messageId: found };
+  if (found) return { status: "sent", messageId: found };
   return {
-    ok: false,
-    ambiguous: true,
+    status: "unknown",
     quiet: true,
     error:
       found === null
@@ -296,8 +295,7 @@ async function publishLink(
 ): Promise<SendResult> {
   if (ENGAGEMENT_BAIT.test(message)) {
     return {
-      ok: false,
-      ambiguous: true,
+      status: "unknown",
       error: "refused: engagement bait",
     };
   }
@@ -322,8 +320,7 @@ async function publishLink(
   } catch (error) {
     if (isSubrequestLimitError(error)) {
       return {
-        ok: false,
-        budgetExhausted: true,
+        status: "deferred",
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -339,7 +336,7 @@ async function publishLink(
   }
 
   const graph = readGraph(raw);
-  if (graph?.id && !graph.error) return { ok: true, messageId: graph.id };
+  if (graph?.id && !graph.error) return { status: "sent", messageId: graph.id };
 
   const code = graph?.error?.code;
   const detail = redact(graph?.error?.message ?? raw, token);
@@ -355,9 +352,9 @@ async function publishLink(
     );
   }
   if (code !== undefined && TERMINAL_CODES.has(code)) {
-    return { ok: false, ambiguous: true, error };
+    return { status: "unknown", error };
   }
-  return { ok: false, error };
+  return { status: "rejected", error };
 }
 
 export const facebookEnNotifier: Notifier = {

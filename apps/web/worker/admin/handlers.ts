@@ -970,8 +970,8 @@ export async function reviseStoryCaption(
     post.kind,
     prepared
   );
-  if (!edit.ok) {
-    return { error: `edit failed: ${edit.error ?? "unknown"}`, status: 502 };
+  if (edit.status !== "sent") {
+    return { error: `edit failed: ${edit.error}`, status: 502 };
   }
   await env.DB.prepare(
     `UPDATE notify_posts SET caption = ?, caption_hash = ?
@@ -1831,9 +1831,9 @@ export async function sendDayVideoTelegram(
     youtubeId: stored.youtube_id,
     title: stored.title,
   });
-  if (!sent.ok) {
+  if (sent.status !== "sent") {
     return {
-      error: `telegram send failed: ${sent.error ?? "unknown"}${sent.ambiguous ? " (outcome unknown; check the chat before retrying)" : ""}`,
+      error: `telegram send failed: ${sent.error}${sent.status === "unknown" ? " (outcome unknown; check the chat before retrying)" : ""}`,
       status: 502,
     };
   }

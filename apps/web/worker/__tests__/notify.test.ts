@@ -630,7 +630,7 @@ describe("telegram channels", () => {
       } as unknown as Env,
       digest
     );
-    expect(result).toEqual({ ok: true, messageId: "41" });
+    expect(result).toEqual({ status: "sent", messageId: "41" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMessage");
     const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
@@ -940,8 +940,7 @@ describe("telegramNotifier gating", () => {
       } as Env,
       story({ image_url: "https://img.example/story.jpg" })
     );
-    expect(result.ok).toBe(true);
-    expect(result.messageId).toBe("7");
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendPhoto");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/sendMessage");
@@ -977,7 +976,7 @@ describe("telegramNotifier gating", () => {
         },
       })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "21" });
+    expect(result).toMatchObject({ status: "sent", messageId: "21" });
     expect(result.error).toBe("fallback ok: video:size_unknown");
     // Call 0 is the bounded video preflight; the mock is not a real MP4 so the
     // video is skipped and the poster photo album is sent as before.
@@ -1043,7 +1042,7 @@ describe("telegramNotifier gating", () => {
         },
       })
     );
-    expect(result.messageId).toBe("22");
+    expect(result).toMatchObject({ status: "sent", messageId: "22" });
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/sendPhoto");
     const photo = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
@@ -1074,7 +1073,7 @@ describe("telegramNotifier gating", () => {
       { TELEGRAM_BOT_TOKEN: "token", TELEGRAM_CHAT_ID: "chat" } as Env,
       story({ image_url: "https://img.example/hotlink-hostile.png" })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "31" });
+    expect(result).toMatchObject({ status: "sent", messageId: "31" });
     expect(result.error).toBe(
       "fallback ok: sendPhoto:wrong file identifier@img.example; photo:none_sent"
     );
@@ -1106,7 +1105,7 @@ describe("telegramNotifier gating", () => {
       { TELEGRAM_BOT_TOKEN: "token", TELEGRAM_CHAT_ID: "chat" } as Env,
       story({ image_url: "https://aidr.today/api/og/abcdef12.png?lang=vi" })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "32" });
+    expect(result).toMatchObject({ status: "sent", messageId: "32" });
     expect(result.error).toBe(
       "fallback ok: gallery:image:first_party_card@aidr.today; photo:no_usable_image"
     );
@@ -1143,7 +1142,7 @@ describe("telegramNotifier gating", () => {
         },
       })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "51" });
+    expect(result).toMatchObject({ status: "sent", messageId: "51" });
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
     const third = JSON.parse(fetchMock.mock.calls[2]?.[1]?.body as string);
@@ -1193,7 +1192,7 @@ describe("telegramNotifier gating", () => {
       { TELEGRAM_BOT_TOKEN: "token", TELEGRAM_CHAT_ID: "chat" } as Env,
       story({ image_url: big })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "41" });
+    expect(result).toMatchObject({ status: "sent", messageId: "41" });
     expect(result.error).toMatch(/^fallback ok: sendPhoto:/);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[1]?.[0]).toBe(big);
@@ -1237,7 +1236,7 @@ describe("telegramNotifier gating", () => {
         tgEnv,
         story({ image_url: "https://img.example/slow.jpg" })
       );
-      expect(result).toMatchObject({ ok: false, ambiguous: true });
+      expect(result).toMatchObject({ status: "unknown" });
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendPhoto");
     });
@@ -1251,7 +1250,7 @@ describe("telegramNotifier gating", () => {
         tgEnv,
         story({ media_manifest: twoImages })
       );
-      expect(result).toMatchObject({ ok: false, ambiguous: true });
+      expect(result).toMatchObject({ status: "unknown" });
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
     });
@@ -1268,7 +1267,7 @@ describe("telegramNotifier gating", () => {
       expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
       const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
       expect(result).toEqual({
-        ok: true,
+        status: "sent",
         messageId: "7",
         post: { kind: "album", caption: body.media[0].caption },
       });
@@ -1288,7 +1287,7 @@ describe("telegramNotifier gating", () => {
         date: "2026-08-17",
         bullets: [],
       });
-      expect(result).toMatchObject({ ok: false, ambiguous: true });
+      expect(result).toMatchObject({ status: "unknown" });
     });
 
     // The two production events behind #463 were a first-page timeout on both
@@ -1303,8 +1302,8 @@ describe("telegramNotifier gating", () => {
           date: "2026-08-17",
           bullets: [],
         });
-        expect(result).toMatchObject({ ok: false, ambiguous: true });
-        expect(result.messageId).toBeUndefined();
+        expect(result).toMatchObject({ status: "unknown" });
+        expect(result).not.toHaveProperty("messageId");
       }
     });
 
@@ -1321,7 +1320,7 @@ describe("telegramNotifier gating", () => {
       const existing = { status: "ambiguous" as const, attempts: 1 };
       expect(shouldSendDigest(existing, 12)).toBe(false);
       expect(classifyDigestSkip(existing, 12)).toBe("outcome_unknown");
-      expect(result.ok).toBe(false);
+      expect(result.status).toBe("unknown");
     });
 
     it("still treats a JSON error from Telegram as a definite rejection", async () => {
@@ -1342,7 +1341,7 @@ describe("telegramNotifier gating", () => {
         date: "2026-08-17",
         bullets: [],
       });
-      expect(result).toEqual({ ok: false, error: "chat not found" });
+      expect(result).toEqual({ status: "rejected", error: "chat not found" });
     });
   });
 
@@ -1361,7 +1360,7 @@ describe("telegramNotifier gating", () => {
       } as Env,
       story({ image_url: null, media_manifest: null })
     );
-    expect(result).toMatchObject({ ok: true, messageId: "9" });
+    expect(result).toMatchObject({ status: "sent", messageId: "9" });
     expect(result.error).toBe("fallback ok: photo:no_usable_image");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMessage");
@@ -1492,7 +1491,7 @@ describe("helpers", () => {
       } as Env,
       story({ id: "NOTHEX", image_url: "https://img.example/favicon.png" })
     );
-    expect(result.ok).toBe(true);
+    expect(result.status).toBe("sent");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMessage");
   });

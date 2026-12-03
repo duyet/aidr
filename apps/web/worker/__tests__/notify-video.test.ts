@@ -320,7 +320,7 @@ describe("Telegram video delivery", () => {
     expect(f.tg()).toHaveLength(1);
     const { url, body } = f.tg()[0];
     expect(result).toEqual({
-      ok: true,
+      status: "sent",
       messageId: "5",
       post: { kind: "video", caption: body?.caption },
     });
@@ -510,7 +510,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result).toMatchObject({ ok: true, messageId: "9" });
+    expect(result).toMatchObject({ status: "sent", messageId: "9" });
     expect(result.error).toBe(
       "fallback ok: sendVideo@cdn.example:wrong file identifier"
     );
@@ -540,7 +540,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result).toMatchObject({ ok: true, messageId: "5" });
+    expect(result).toMatchObject({ status: "sent", messageId: "5" });
     expect(result.error).toBe("fallback ok: video:host_rejected@cdn.example");
     expect(f.tg().map((c) => c.url.split("/").pop())).toEqual(["sendPhoto"]);
   });
@@ -575,7 +575,7 @@ describe("Telegram video delivery", () => {
       const f = stubFetch(origins());
       const result = await telegramNotifier.sendStory(env, story(assets));
       expect(result).toMatchObject({
-        ok: true,
+        status: "sent",
         messageId: "5",
         post: { kind: "video" },
       });
@@ -592,7 +592,7 @@ describe("Telegram video delivery", () => {
       const result = await telegramNotifier.sendStory(env, story(assets));
       expect(f.tg()).toHaveLength(1);
       expect(f.tg()[0].url).toContain("/sendPhoto");
-      expect(result).toMatchObject({ ok: true });
+      expect(result).toMatchObject({ status: "sent" });
       expect(result.error).toBe(
         "fallback ok: video:oversized; video:oversized; video:oversized"
       );
@@ -620,7 +620,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result).toMatchObject({ ok: true, messageId: "3" });
+    expect(result).toMatchObject({ status: "sent", messageId: "3" });
     expect(result.error).toBe(
       "fallback ok: video:oversized; sendPhoto:bad photo@img.example; photo:none_sent"
     );
@@ -648,7 +648,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO }])
     );
-    expect(result).toMatchObject({ ok: false, ambiguous: true });
+    expect(result).toMatchObject({ status: "unknown" });
     expect(result.error).toContain("HTTP 502");
     expect(sendVideo).toHaveBeenCalledTimes(1);
     expect(f.tg()).toHaveLength(0);
@@ -679,7 +679,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result).toMatchObject({ ok: false, ambiguous: true });
+    expect(result).toMatchObject({ status: "unknown" });
     expect(methods(f)).toEqual(["sendVideo"]);
   });
 
@@ -696,7 +696,7 @@ describe("Telegram video delivery", () => {
         { type: "image", url: "https://img.example/a.jpg" },
       ])
     );
-    expect(result).toMatchObject({ ok: false, ambiguous: true });
+    expect(result).toMatchObject({ status: "unknown" });
     expect(methods(f)).toEqual(["sendMediaGroup"]);
   });
 
@@ -719,7 +719,7 @@ describe("Telegram video delivery", () => {
         { type: "image", url: "https://img.example/a.jpg" },
       ])
     );
-    expect(result.ok).toBe(true);
+    expect(result.status).toBe("sent");
     expect(result.error).toContain(
       'sendMediaGroup(video)@cdn.example,img.example,img.example:Bad Request: failed to send message #1 with the error message "WEBPAGE_CURL_FAILED"'
     );
@@ -743,7 +743,7 @@ describe("Telegram video delivery", () => {
     expect(methods(f)).toEqual(["sendMediaGroup"]);
     const media = f.tg()[0].body?.media as Array<{ caption?: string }>;
     expect(result).toEqual({
-      ok: true,
+      status: "sent",
       messageId: "9",
       post: { kind: "album", caption: media[0]?.caption },
     });
@@ -763,7 +763,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result.ok).toBe(true);
+    expect(result.status).toBe("sent");
     expect(methods(f)).toEqual(["sendVideo"]);
     expect(f.tg()[0].body?.thumbnail).toBeUndefined();
   });
@@ -778,7 +778,7 @@ describe("Telegram video delivery", () => {
       env,
       story([{ type: "video", url: VIDEO, poster_url: poster }])
     );
-    expect(result.ok).toBe(true);
+    expect(result.status).toBe("sent");
     expect(methods(f)).toEqual(["sendPhoto"]);
     expect(f.tg()[0].body?.photo).toBe(poster);
   });

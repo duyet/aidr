@@ -378,14 +378,15 @@ export async function editDigestReplyMarkup(
   youtubeId: string | null
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const res = await callTelegram("digest", token, "editMessageReplyMarkup", {
     chat_id: chatId,
     message_id: Number(messageId),
     reply_markup: buildDigestReplyMarkup(digest, youtubeId),
   });
   if (res.ok || /message is not modified/i.test(res.description ?? "")) {
-    return { ok: true, messageId };
+    return { status: "sent", messageId };
   }
   return sendFailure(res);
 }
@@ -448,7 +449,8 @@ export async function editStoryCaption(
   post: PreparedStoryPost
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const target = { chat_id: chatId, message_id: Number(messageId) };
   const caption = storyPostCaption(kind, post);
   const res =
@@ -467,7 +469,7 @@ export async function editStoryCaption(
           ...(kind === "album" ? {} : { reply_markup: post.replyMarkup }),
         });
   if (res.ok || /message is not modified/i.test(res.description ?? "")) {
-    return { ok: true, messageId, post: { kind, caption } };
+    return { status: "sent", messageId, post: { kind, caption } };
   }
   return sendFailure(res);
 }
@@ -714,7 +716,7 @@ async function sendVideoStory(
     });
     if (res.ok) {
       return {
-        ok: true,
+        status: "sent",
         messageId: telegramMessageId(res.result),
         post: { kind: "video", caption },
       };
@@ -756,7 +758,7 @@ async function sendVideoStory(
     return null;
   }
   return {
-    ok: true,
+    status: "sent",
     messageId: telegramMessageId(res.result),
     post: { kind: "album", caption: albumCaption },
   };
@@ -796,12 +798,10 @@ function telegramMessageId(result: TelegramResponse["result"]): string {
 }
 
 function sendFailure(res: TelegramResponse): SendResult {
-  return {
-    ok: false,
-    error: res.description ?? "unknown",
-    ...(res.ambiguous ? { ambiguous: true } : {}),
-    ...(res.budgetExhausted ? { budgetExhausted: true } : {}),
-  };
+  const error = res.description ?? "unknown";
+  if (res.ambiguous) return { status: "unknown", error };
+  if (res.budgetExhausted) return { status: "deferred", error };
+  return { status: "rejected", error };
 }
 
 /**
@@ -975,7 +975,7 @@ function telegramChannel(options: {
         TELEGRAM_MEDIA_TIMEOUT_MS
       );
       if (!res.ok) return sendFailure(res);
-      return { ok: true, messageId: telegramMessageId(res.result) };
+      return { status: "sent", messageId: telegramMessageId(res.result) };
     },
 
     async sendStory(env: Env, payload: StoryPayload): Promise<SendResult> {
@@ -983,7 +983,7 @@ function telegramChannel(options: {
       const chatId = options.chatId(env);
       const prepared = await prepareStoryPost(env, payload);
       if ("withheld" in prepared) {
-        return { ok: false, withheld: true, error: prepared.withheld };
+        return { status: "withheld", error: prepared.withheld };
       }
       const { story, caption, replyMarkup } = prepared;
       const { gallery, dropped } = resolveStoryMedia(story);
@@ -1012,17 +1012,19 @@ function telegramChannel(options: {
             reason.startsWith("photo:") || reason.includes("media guard:")
         )
       ) {
-        const outcome = result.ok
-          ? "posted without its own media"
-          : result.ambiguous
-            ? "outcome unknown"
-            : "not posted";
+        const outcome =
+          result.status === "sent"
+            ? "posted without its own media"
+            : result.status === "unknown"
+              ? "outcome unknown"
+              : "not posted";
         // A story that still went out (as text with the publisher preview)
         // only lost its picture to a host Telegram cannot fetch: expected,
         // so info. Not posted, unknown, or a data defect (a missing
         // publisher URL, a failed video plan) stays an error. An expected
         // downgrade alerts once an hour per channel, not once per story.
-        const expected = result.ok && !fallback.some(isMediaDefect);
+        const expected =
+          result.status === "sent" && !fallback.some(isMediaDefect);
         const alertKey = `${options.id}:${outcome}`;
         if (!expected || shouldAlertOnce(alertKey)) {
           await reportDeliveryFailure(
@@ -1035,14 +1037,17 @@ function telegramChannel(options: {
       }
       // A downgrade (video -> photo -> text) is silent unless the reason lands
       // somewhere: `last_error` keeps it on the sent row, the log on the Worker.
-      if (result.ambiguous || result.budgetExhausted) return result;
-      const note = `fallback ${result.ok ? "ok" : "failed"}: ${fallback.join("; ")}`;
+      if (result.status === "unknown" || result.status === "deferred") {
+        return result;
+      }
+      const delivered = result.status === "sent";
+      const note = `fallback ${delivered ? "ok" : "failed"}: ${fallback.join("; ")}`;
       console.warn(
         JSON.stringify({
           event: "telegram_story_fallback",
           story: story.id,
           reasons: fallback,
-          delivered: result.ok,
+          delivered,
         })
       );
       return {
@@ -1070,7 +1075,7 @@ function telegramChannel(options: {
           if (!image.ok) {
             fallback.push(`${image.reason}@${hostOf(photoUrl)}`);
             return image.budgetExhausted
-              ? { ok: false, budgetExhausted: true, error: image.reason }
+              ? { status: "deferred", error: image.reason }
               : null;
           }
           const sent = await uploadTelegramPhoto(
@@ -1084,7 +1089,10 @@ function telegramChannel(options: {
             image
           );
           if (sent.ok) {
-            return { ok: true, messageId: telegramMessageId(sent.result) };
+            return {
+              status: "sent",
+              messageId: telegramMessageId(sent.result),
+            };
           }
           if (sent.ambiguous || sent.budgetExhausted) return sendFailure(sent);
           fallback.push(`sendPhoto(upload):${sent.description ?? "unknown"}`);
@@ -1099,7 +1107,7 @@ function telegramChannel(options: {
             const photo = await sendOne(photoUrl);
             if (photo.ok) {
               return {
-                ok: true,
+                status: "sent",
                 messageId: telegramMessageId(photo.result),
                 post: { kind: "photo", caption },
               };
@@ -1143,7 +1151,7 @@ function telegramChannel(options: {
           });
           if (album.ok) {
             return {
-              ok: true,
+              status: "sent",
               messageId: telegramMessageId(album.result),
               post: { kind: "album", caption: albumCaption },
             };
@@ -1186,7 +1194,7 @@ function telegramChannel(options: {
         });
         if (!msg.ok) return sendFailure(msg);
         return {
-          ok: true,
+          status: "sent",
           messageId: telegramMessageId(msg.result),
           post: { kind: "text", caption },
         };
@@ -1290,7 +1298,8 @@ export async function sendDayVideoToTelegram(
   post: DayVideoPost
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const caption = buildDayVideoCaption(post);
   const reply_markup = buildDayVideoReplyMarkup(post);
   const photo = await callTelegram("day_video", token, "sendPhoto", {
@@ -1301,7 +1310,7 @@ export async function sendDayVideoToTelegram(
     reply_markup,
   });
   if (photo.ok) {
-    return { ok: true, messageId: telegramMessageId(photo.result) };
+    return { status: "sent", messageId: telegramMessageId(photo.result) };
   }
   if (photo.ambiguous || photo.budgetExhausted) return sendFailure(photo);
   console.error(
@@ -1318,5 +1327,5 @@ export async function sendDayVideoToTelegram(
     },
   });
   if (!text.ok) return sendFailure(text);
-  return { ok: true, messageId: telegramMessageId(text.result) };
+  return { status: "sent", messageId: telegramMessageId(text.result) };
 }

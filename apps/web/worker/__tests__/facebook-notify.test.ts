@@ -85,7 +85,7 @@ describe("Facebook Page posts", () => {
       }),
       digest
     );
-    expect(result).toEqual({ ok: true, messageId: "111_222" });
+    expect(result).toEqual({ status: "sent", messageId: "111_222" });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
       string,
       RequestInit,
@@ -172,8 +172,7 @@ describe("Facebook Page posts", () => {
       )
     );
     const blocked = await facebookEnNotifier.sendStory(page, story);
-    expect(blocked.ok).toBe(false);
-    expect(blocked.ambiguous).toBe(true);
+    expect(blocked.status).toBe("unknown");
     expect(blocked.error).not.toContain("page-token");
 
     vi.stubGlobal(
@@ -189,8 +188,7 @@ describe("Facebook Page posts", () => {
       )
     );
     const limited = await facebookEnNotifier.sendDigest(page, digest);
-    expect(limited.ok).toBe(false);
-    expect(limited.ambiguous).toBeUndefined();
+    expect(limited.status).toBe("rejected");
   });
 
   it("treats a dropped connection as already possibly posted", async () => {
@@ -207,8 +205,7 @@ describe("Facebook Page posts", () => {
       }),
       digest
     );
-    expect(result.ambiguous).toBe(true);
-    expect(result.ok).toBe(false);
+    expect(result.status).toBe("unknown");
   });
 
   it("refuses engagement bait before calling Facebook", async () => {
@@ -230,8 +227,7 @@ describe("Facebook Page posts", () => {
       }
     );
     expect(result).toMatchObject({
-      ok: false,
-      ambiguous: true,
+      status: "unknown",
       error: "refused: engagement bait",
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -263,7 +259,7 @@ describe("Facebook Page posts", () => {
       const post = buildFacebookDigest(digest);
       const fetchMock = stub(() => feedOf(post.message, new Date()));
       const result = await facebookEnNotifier.sendDigest(cfg(), digest);
-      expect(result).toEqual({ ok: true, messageId: "123_9" });
+      expect(result).toEqual({ status: "sent", messageId: "123_9" });
       const posts = fetchMock.mock.calls.filter(
         (call) => (call[1] as RequestInit | undefined)?.method === "POST"
       );
@@ -273,7 +269,7 @@ describe("Facebook Page posts", () => {
     it("stays unknown, quiet and unretried when the feed does not show it", async () => {
       stub(() => feedOf("something else", new Date()));
       const result = await facebookEnNotifier.sendDigest(cfg(), digest);
-      expect(result).toMatchObject({ ok: false, ambiguous: true, quiet: true });
+      expect(result).toMatchObject({ status: "unknown", quiet: true });
       expect(result.error).toContain("not in the Page feed yet");
     });
 
@@ -286,7 +282,7 @@ describe("Facebook Page posts", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       const found = await facebookEnNotifier.sendDigest(cfg(), digest);
-      expect(found).toEqual({ ok: true, messageId: "123_9" });
+      expect(found).toEqual({ status: "sent", messageId: "123_9" });
 
       vi.stubGlobal(
         "fetch",
@@ -298,8 +294,7 @@ describe("Facebook Page posts", () => {
       );
       const missing = await facebookEnNotifier.sendDigest(cfg(), digest);
       expect(missing).toMatchObject({
-        ok: false,
-        ambiguous: true,
+        status: "unknown",
         quiet: true,
       });
       expect(missing.error).toContain("Facebook 502");
@@ -309,7 +304,7 @@ describe("Facebook Page posts", () => {
       const post = buildFacebookDigest(digest);
       stub(() => feedOf(post.message, new Date(Date.now() - 3_600_000)));
       const result = await facebookEnNotifier.sendDigest(cfg(), digest);
-      expect(result).toMatchObject({ ok: false, ambiguous: true });
+      expect(result).toMatchObject({ status: "unknown" });
     });
 
     it("stays unknown when the token cannot read the feed", async () => {
@@ -321,7 +316,7 @@ describe("Facebook Page posts", () => {
           )
       );
       const result = await facebookEnNotifier.sendDigest(cfg(), digest);
-      expect(result).toMatchObject({ ok: false, ambiguous: true, quiet: true });
+      expect(result).toMatchObject({ status: "unknown", quiet: true });
       expect(result.error).toContain("feed not readable");
     });
   });

@@ -289,7 +289,7 @@ describe("editStoryCaption", () => {
     async (kind: StoryPostKind, method, button) => {
       const result = await editStoryCaption(env, "@vi", "42", kind, post);
 
-      expect(result).toMatchObject({ ok: true, messageId: "42" });
+      expect(result).toMatchObject({ status: "sent", messageId: "42" });
       expect(calls.map((call) => call.method)).toEqual([method]);
       const body = calls[0]?.body ?? {};
       expect(body.message_id).toBe(42);
@@ -315,7 +315,7 @@ describe("editStoryCaption", () => {
       )
     );
     expect(await editStoryCaption(env, "@vi", "42", "photo", post)).toEqual({
-      ok: true,
+      status: "sent",
       messageId: "42",
       post: { kind: "photo", caption: post.caption },
     });

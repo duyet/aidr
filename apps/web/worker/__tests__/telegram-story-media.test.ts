@@ -74,7 +74,7 @@ describe("a plain-http story image", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const [photo] = calls(fetchMock);
     expect(photo?.method).toBe("sendPhoto");
     expect(photo?.body.photo).toBe("https://img.example/pics/lead.jpg");
@@ -100,7 +100,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const [text] = calls(fetchMock);
     expect(calls(fetchMock)).toHaveLength(1);
     expect(text?.method).toBe("sendMessage");
@@ -122,7 +122,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true });
+    expect(result).toMatchObject({ status: "sent" });
     expect(result.error).toBe("fallback ok: photo:no_usable_image");
     expect(calls(fetchMock)[0]?.body.link_preview_options.url).toBe(
       "https://huggingface.co/papers/2610.18072"
@@ -144,7 +144,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     expect(result.error).toBe(
       "fallback ok: photo:no_usable_image; preview:no_publisher_url"
     );
@@ -166,7 +166,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result.ok).toBe(false);
+    expect(result.status).toBe("rejected");
     expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
     expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[1]).toContain(
       "photo:no_usable_image"
@@ -223,7 +223,7 @@ describe("a Telegram 429", () => {
       ENV,
       hydrateStory(row({ image_url: "https://img.example/lead.jpg" }))
     );
-    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result).toMatchObject({ status: "deferred" });
     expect(result.error).toContain("retry after 5");
     expect(calls(fetchMock)).toHaveLength(1);
   });
@@ -257,7 +257,7 @@ describe("a Telegram 429 after a photo rejection", () => {
       hydrateStory(row({ image_url: "https://cdn.example/lead.jpg" }))
     );
 
-    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result).toMatchObject({ status: "deferred" });
     expect(result.error).toBe("Too Many Requests: retry after 5");
     expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
     expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[1]).toBe(
@@ -293,7 +293,7 @@ describe("an album drops only the items Telegram cannot take", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "8" });
+    expect(result).toMatchObject({ status: "sent", messageId: "8" });
     const sent = calls(fetchMock);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.method).toBe("sendMediaGroup");
@@ -319,7 +319,7 @@ describe("an album drops only the items Telegram cannot take", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const sent = calls(fetchMock);
     expect(sent.map((call) => call.method)).toEqual(["sendPhoto"]);
     expect(sent[0]?.body.photo).toBe("https://img.example/one.jpg");

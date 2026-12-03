@@ -80,7 +80,7 @@ export async function recordStoryPost(
         .bind(storyId, channel, key)
         .run();
     }
-    if (!result.ok || !result.post || !result.messageId) return;
+    if (result.status !== "sent" || !result.post || !result.messageId) return;
     await env.DB.prepare(
       `INSERT OR REPLACE INTO notify_posts
          (channel, item_id, message_id, kind, caption_hash, caption, sent_at)

@@ -23,7 +23,7 @@ const TEXT_CAP = 500;
 const BULLET_CAP = 160;
 
 const NOT_WIRED: SendResult = {
-  ok: false,
+  status: "rejected",
   error: "threads poster is not wired",
 };
 

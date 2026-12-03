@@ -47,31 +47,34 @@ export interface DailyDigest {
   citedItemIds?: string[];
 }
 
-export interface SendResult {
-  ok: boolean;
-  messageId?: string;
-  error?: string;
-  /** Set on a failure whose outcome is unknown: the channel gave no usable
-   *  answer (timeout, dropped connection, proxy error page), so the message
-   *  may already be posted. It must not be sent again, now or on a later run. */
-  ambiguous?: boolean;
-  /** Set with `ambiguous` when the unknown outcome was expected and already
-   *  checked (a Facebook timeout whose Page feed read found no post): the
-   *  dispatcher records it and reports at info level, not as a bug. */
-  quiet?: boolean;
-  /** Set when nothing was posted and a later run may send again at no cost
-   *  in attempts: the Worker refused the request because the Workflow
-   *  instance spent its subrequest budget, or Telegram answered 429. */
-  budgetExhausted?: boolean;
-  /** Set when the story was not sent because its copy failed a check that
-   *  only runs at send time (a Vietnamese summary that reads as source copy
-   *  and has no clean rewrite). Nothing left the isolate. It is not a
-   *  delivery failure: no owner alert, and trending tries its next story.
-   *  The attempt still counts, so a story is withheld at most
-   *  NOTIFY_MAX_ATTEMPTS times. */
-  withheld?: boolean;
-  post?: StoryPost;
-}
+/**
+ * What a send did. `error` is the text stored as `last_error`: on `sent`
+ * it is the note a send carries (the fallbacks it took), on the others why
+ * nothing is known to be posted.
+ *
+ * - `rejected`: the channel refused it and nothing was posted. It costs an
+ *   attempt and is retried up to NOTIFY_MAX_ATTEMPTS.
+ * - `unknown`: the channel gave no usable answer (timeout, dropped
+ *   connection, proxy error page), or refused in a way that must not be
+ *   retried, so the message may be posted. It is never sent again. `quiet`
+ *   marks an unknown outcome that was expected and already checked (a
+ *   Facebook timeout whose Page feed read found no post): it is reported at
+ *   info level, not as a bug.
+ * - `deferred`: nothing was posted and a later run may send again at no
+ *   cost in attempts: the Workflow instance spent its subrequest budget, or
+ *   Telegram answered 429.
+ * - `withheld`: the copy failed a check that only runs at send time (a
+ *   Vietnamese summary that reads as source copy and has no clean rewrite).
+ *   Nothing left the isolate, so there is no owner alert and trending tries
+ *   its next story. The attempt still counts, so a story is withheld at most
+ *   NOTIFY_MAX_ATTEMPTS times.
+ */
+export type SendResult =
+  | { status: "sent"; messageId: string; post?: StoryPost; error?: string }
+  | { status: "rejected"; error: string }
+  | { status: "unknown"; error: string; quiet?: true }
+  | { status: "deferred"; error: string }
+  | { status: "withheld"; error: string };
 
 /** How a story post was sent. `photo` and `video` carry the caption and the
  *  Read button, `album` carries the Read link in its caption, `text` is a

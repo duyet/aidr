@@ -75,7 +75,7 @@ import { webhookNotifier } from "./webhook.js";
  * Delivery state lives in the `notifications` table: digest rows keyed
  * `digest:<date>`, the highlight `digest:<date>:top`, story rows keyed by
  * item id. Failed sends retry on
- * later hourly runs up to NOTIFY_MAX_ATTEMPTS. An `ambiguous` send (no usable
+ * later hourly runs up to NOTIFY_MAX_ATTEMPTS. An `unknown` send (no usable
  * answer, so the message may be posted) is never retried.
  *
  * Every send is claimed before it goes out (`claimDelivery`): one atomic
@@ -86,7 +86,7 @@ import { webhookNotifier } from "./webhook.js";
  * Notify runs last in the hourly Workflow, and the subrequest budget is per
  * Workflow instance, so fetch, LLM and D1 work earlier in the run can leave it
  * empty, and Telegram can answer 429. A send refused for either reason
- * (`budgetExhausted`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
+ * (`deferred`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
  * the next hourly run sends it.
  */
 
@@ -767,7 +767,7 @@ async function sendDigestHighlight(
     const pick = await pickDigestHighlight(env, date, notifier.lang);
     picked.pick = pick;
     if (typeof pick === "string") {
-      return { ok: false, error: `skipped: ${pick}` };
+      return { status: "rejected", error: `skipped: ${pick}` };
     }
     const sent = await notifier.sendStory(env, pick.story);
     if (pick.passedOver.length === 0) return sent;
@@ -782,10 +782,10 @@ async function sendDigestHighlight(
   }
   await recordDelivery(env, notifier.id, target, key, result);
   if (pick) await recordStoryPost(env, notifier.id, key, pick.story.id, result);
-  if (result.withheld) {
+  if (result.status === "withheld") {
     console.warn(`notify(${notifier.id}) highlight ${result.error}`);
-  } else if (!result.ok && !result.budgetExhausted) {
-    const message = `${notifier.id} highlight ${failureLabel(result)}: ${result.error ?? "unknown"}`;
+  } else if (result.status !== "sent" && result.status !== "deferred") {
+    const message = `${notifier.id} highlight ${failureLabel(result)}: ${result.error}`;
     console.error(`notify(${message})`);
     if (pick) {
       await reportDeliveryFailure(
@@ -854,11 +854,11 @@ export async function syncDigestVideoButton(
       { date, lang },
       youtubeId
     );
-    if (result.ok) return "updated";
+    if (result.status === "sent") return "updated";
     console.error(
       `notify(${channel.id}) digest video button not updated for ${date}: ${result.error}`
     );
-    return `edit failed: ${result.error ?? "unknown"}`;
+    return `edit failed: ${result.error}`;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(
@@ -900,6 +900,13 @@ export async function claimDelivery(
   return (result.meta?.changes ?? 0) > 0;
 }
 
+const ROW_STATUS = {
+  sent: "sent",
+  unknown: "ambiguous",
+  rejected: "failed",
+  withheld: "failed",
+} as const satisfies Record<Exclude<SendResult["status"], "deferred">, string>;
+
 /**
  * Delivery state is keyed by (channel, item_id) only. `lang` is NOT part of
  * the key: an EN/VI comparison must never create a second row or a second
@@ -907,8 +914,8 @@ export async function claimDelivery(
  * so a retry updates one row.
  *
  * Status is `sending` (claimed by `claimDelivery`, outcome not yet recorded),
- * `sent`, `failed` (the channel rejected it, nothing was posted,
- * retried up to NOTIFY_MAX_ATTEMPTS) or `ambiguous` (no usable answer, the
+ * `sent`, `failed` (`rejected` or `withheld`: nothing was posted,
+ * retried up to NOTIFY_MAX_ATTEMPTS) or `ambiguous` (an `unknown` send: the
  * message may be posted). An `ambiguous` row is final like `sent`: the
  * trending query and the digest gate both skip it, so an unknown outcome costs
  * at most a missed post and never a second one. It is not counted as a post.
@@ -922,7 +929,7 @@ export async function recordDelivery(
   key: string,
   result: SendResult
 ): Promise<void> {
-  if (result.budgetExhausted) {
+  if (result.status === "deferred") {
     await env.DB.prepare(
       `INSERT INTO notifications (channel, item_id, target, status, attempts, message_id, last_error, posted_at)
        VALUES (?, ?, ?, 'failed', 0, NULL, ?, ?)
@@ -930,7 +937,7 @@ export async function recordDelivery(
          status = 'failed',
          last_error = excluded.last_error`
     )
-      .bind(nn(channel), nn(key), nn(target), result.error ?? null, Date.now())
+      .bind(nn(channel), nn(key), nn(target), result.error, Date.now())
       .run();
     return;
   }
@@ -948,8 +955,8 @@ export async function recordDelivery(
       nn(channel),
       nn(key),
       nn(target),
-      result.ok ? "sent" : result.ambiguous ? "ambiguous" : "failed",
-      result.messageId ?? null,
+      ROW_STATUS[result.status],
+      result.status === "sent" ? result.messageId : null,
       result.error ?? null,
       Date.now()
     )
@@ -963,9 +970,8 @@ async function attemptSend(
     return await send();
   } catch (error) {
     return {
-      ok: false,
+      status: isSubrequestLimitError(error) ? "deferred" : "rejected",
       error: error instanceof Error ? error.message : String(error),
-      ...(isSubrequestLimitError(error) ? { budgetExhausted: true } : {}),
     };
   }
 }
@@ -974,13 +980,13 @@ const BUDGET_SPENT_ERROR =
   "skipped: subrequest budget spent earlier in this run";
 
 function failureLabel(result: SendResult): string {
-  return result.ambiguous
+  return result.status === "unknown"
     ? "outcome unknown (may be posted, will not retry)"
     : "failed";
 }
 
 function failureLevel(result: SendResult): "info" | undefined {
-  return result.quiet ? "info" : undefined;
+  return result.status === "unknown" && result.quiet ? "info" : undefined;
 }
 
 export async function dispatchStoryNotifications(
@@ -1056,14 +1062,14 @@ export async function dispatchStoryNotifications(
         const result = await attemptSend(() =>
           notifier.sendDigest(env, digest)
         );
-        if (result.budgetExhausted) {
+        if (result.status === "deferred") {
           budgetSpent = true;
           digestReason = "send_failed";
           digestError = result.error;
           console.error(
             `notify(${notifier.id}) digest deferred: ${result.error}`
           );
-        } else if (!result.ok) {
+        } else if (result.status !== "sent") {
           digestReason = "send_failed";
           digestError = result.error;
           console.error(
@@ -1071,7 +1077,7 @@ export async function dispatchStoryNotifications(
           );
           await reportDeliveryFailure(
             env,
-            `${notifier.id} digest ${failureLabel(result)}: ${result.error ?? "unknown"}`,
+            `${notifier.id} digest ${failureLabel(result)}: ${result.error}`,
             { channel: notifier.id, kind: "digest" },
             failureLevel(result)
           );
@@ -1079,10 +1085,10 @@ export async function dispatchStoryNotifications(
           digestReason = "sent";
         }
         await recordDelivery(env, notifier.id, target, key, result);
-        if (result.ok || result.ambiguous) {
+        if (result.status === "sent" || result.status === "unknown") {
           await recordDigestItems(env, notifier.id, digest.date, shownIds);
         }
-        if (result.ok) sent[notifier.id]++;
+        if (result.status === "sent") sent[notifier.id]++;
       }
     }
 
@@ -1103,14 +1109,15 @@ export async function dispatchStoryNotifications(
         highlight = "skipped";
       } else if (outcome) {
         const { result } = outcome;
-        if (result.budgetExhausted) budgetSpent = true;
-        highlight = result.ok
-          ? "sent"
-          : result.ambiguous
-            ? "outcome_unknown"
-            : "send_failed";
+        if (result.status === "deferred") budgetSpent = true;
+        highlight =
+          result.status === "sent"
+            ? "sent"
+            : result.status === "unknown"
+              ? "outcome_unknown"
+              : "send_failed";
         highlightStory = outcome.storyId;
-        if (result.ok) sent[notifier.id]++;
+        if (result.status === "sent") sent[notifier.id]++;
       }
     }
 
@@ -1236,7 +1243,7 @@ export async function dispatchStoryNotifications(
           const result = await attemptSend(() =>
             notifier.sendStory(env, story)
           );
-          if (result.withheld) {
+          if (result.status === "withheld") {
             trendingReason = "none_unposted";
             console.warn(
               `notify(${notifier.id}) trending ${story.id} ${result.error}`
@@ -1245,20 +1252,20 @@ export async function dispatchStoryNotifications(
             continue;
           }
           slots--;
-          if (result.budgetExhausted) {
+          if (result.status === "deferred") {
             budgetSpent = true;
             trendingReason = "send_failed";
             console.error(
               `notify(${notifier.id}) trending deferred for ${story.id}: ${result.error}`
             );
-          } else if (!result.ok) {
+          } else if (result.status !== "sent") {
             trendingReason = "send_failed";
             console.error(
               `notify(${notifier.id}) trending failed for ${story.id}: ${result.error}`
             );
             await reportDeliveryFailure(
               env,
-              `${notifier.id} trending ${failureLabel(result)}: ${result.error ?? "unknown"}`,
+              `${notifier.id} trending ${failureLabel(result)}: ${result.error}`,
               { channel: notifier.id, kind: "trending" },
               failureLevel(result)
             );
@@ -1267,7 +1274,7 @@ export async function dispatchStoryNotifications(
           }
           await recordDelivery(env, notifier.id, target, story.id, result);
           await recordStoryPost(env, notifier.id, story.id, story.id, result);
-          if (result.ok) sent[notifier.id]++;
+          if (result.status === "sent") sent[notifier.id]++;
         }
       }
     }
@@ -1306,24 +1313,26 @@ export async function previewDigest(
     }
     const notifier = telegramPreviewNotifier(lang, chatId);
     const result = await notifier.sendDigest(env, digest);
-    out[lang] = result.ok
-      ? `sent ${result.messageId}`
-      : `failed: ${result.error}`;
-    if (!result.ok) continue;
+    out[lang] =
+      result.status === "sent"
+        ? `sent ${result.messageId}`
+        : `failed: ${result.error}`;
+    if (result.status !== "sent") continue;
     // The digest is already in the staging chat: a failure here is reported,
     // not thrown.
     let storyId = "";
     const top = await attemptSend(async () => {
       const pick = await pickDigestHighlight(env, date, lang);
       if (typeof pick === "string") {
-        return { ok: false, error: `skipped: ${pick}` };
+        return { status: "rejected", error: `skipped: ${pick}` };
       }
       storyId = pick.story.id;
       return notifier.sendStory(env, pick.story);
     });
-    out[`${lang}:top`] = top.ok
-      ? `sent ${top.messageId} (story ${storyId})`
-      : `failed: ${top.error}`;
+    out[`${lang}:top`] =
+      top.status === "sent"
+        ? `sent ${top.messageId} (story ${storyId})`
+        : `failed: ${top.error}`;
   }
   return out;
 }
@@ -1356,12 +1365,12 @@ export async function forceSendDigest(
       result = await notifier.sendDigest(env, digest);
     } catch (error) {
       result = {
-        ok: false,
+        status: "rejected",
         error: error instanceof Error ? error.message : String(error),
       };
     }
     await recordDelivery(env, notifier.id, target, key, result);
-    if (result.ok || result.ambiguous) {
+    if (result.status === "sent" || result.status === "unknown") {
       await recordDigestItems(
         env,
         notifier.id,
@@ -1374,12 +1383,12 @@ export async function forceSendDigest(
         )
       );
     }
-    if (result.ok && notifier.postsDigestHighlight) {
+    if (result.status === "sent" && notifier.postsDigestHighlight) {
       await reopenSkippedHighlight(env, notifier.id, date);
       await sendDigestHighlight(env, notifier, target, date);
     }
-    if (result.ok) sent++;
-    else return { sent, reason: result.error ?? "send failed" };
+    if (result.status === "sent") sent++;
+    else return { sent, reason: result.error };
   }
   if (enabled === 0) {
     return { sent: 0, reason: "no channel configured" };
