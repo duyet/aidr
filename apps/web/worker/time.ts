@@ -17,8 +17,8 @@ export const AUDIENCE_TIMEZONE = "Asia/Ho_Chi_Minh";
 
 /** Local audience hours [start, end) when readers are awake. Trending posts
  *  go out only in this window, and a quiet channel is only unexpected in it. */
-export const ACTIVE_HOUR_START = 9;
-export const ACTIVE_HOUR_END = 23;
+const ACTIVE_HOUR_START = 9;
+const ACTIVE_HOUR_END = 23;
 
 export function isActiveHour(localHour: number): boolean {
   return localHour >= ACTIVE_HOUR_START && localHour < ACTIVE_HOUR_END;

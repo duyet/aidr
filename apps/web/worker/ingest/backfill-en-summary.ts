@@ -22,7 +22,6 @@ interface RowRejection {
   issues: string[];
 }
 
-/** Rows named in the step note; the rest are counted. */
 const NOTE_MAX_ROWS = 3;
 
 /** True when boilerplate stripping (`sentSource`, what the model would see)

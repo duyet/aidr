@@ -16,7 +16,7 @@ import { RANK_SIGNAL_COLUMNS, RANK_SIGNAL_JOIN } from "./ranking.js";
  */
 
 export const BACKFILL_CONTENT_CAP = 15;
-/** Hourly drain for missing title_vi. 15 left today's EN badges up for
+/** Per-run drain for missing title_vi. 15 left today's EN badges up for
  * many hours after a failed ingest translate; 45 is 15 workflow slices
  * of TRANSLATE_BATCH_SIZE and still well under the step budget. */
 export const BACKFILL_TRANSLATE_CAP = 45;
@@ -142,14 +142,13 @@ export function huggingNewsDetailUrl(itemUrl: string): string {
   return `${itemUrl}/__data.json`;
 }
 
-export interface BackfillFetchResult {
+interface BackfillFetchResult {
   summary?: string;
   imageUrl?: string;
   mediaManifest?: MediaManifest;
 }
 
-export interface BackfillPlan {
-  /** Null keeps the stored summary. */
+interface BackfillPlan {
   summary: string | null;
   imageUrl: string | null;
   mediaManifest: MediaManifest;

@@ -11,7 +11,7 @@ import {
 } from "./topics.js";
 import type { Env } from "./types.js";
 
-export interface RescoreRow extends RankableRow {
+interface RescoreRow extends RankableRow {
   id: string;
   title: string;
   summary: string | null;

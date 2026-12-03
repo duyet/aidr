@@ -30,7 +30,7 @@ export interface UtmTag {
   content?: string;
 }
 
-export interface UtmOptions {
+interface UtmOptions {
   /** Tag a non-aidr.today link too (YouTube, Chrome Web Store). */
   external?: boolean;
   /** The caller built the URL from our own origin, which may be a fork's. */

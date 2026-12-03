@@ -395,7 +395,7 @@ export function clusterByTitleSimilarity(
 }
 
 /** How far apart an official post and a rewrite of it may be published. */
-export const OFFICIAL_REWRITE_WINDOW_SEC = 36 * 60 * 60;
+const OFFICIAL_REWRITE_WINDOW_SEC = 36 * 60 * 60;
 
 /** Headline words of a follow-up story (market reaction, rollout, review,
  * legal or security fallout, an event recap), which the cluster prompt keeps
@@ -411,7 +411,6 @@ const LAUNCH_VERB_RE =
 
 export interface OfficialRewriteInput {
   title: string;
-  /** Epoch seconds. */
   publishedAt: number;
   /** `official` orgs of the item's source (`officialSourceFor`), if any. */
   officialOrgs?: readonly string[];
@@ -523,7 +522,6 @@ export function clusterOfficialRewrites(
   );
 }
 
-/** Union LLM clusters with title-similarity clusters so either signal wins. */
 export function mergeClusters(groups: Cluster[][]): Cluster[] {
   const newSeen = new Set<number>();
   const existingSeen = new Set<string>();
@@ -645,7 +643,7 @@ function normalizeClusters(
 
 /** The model's clusters, the chain id that served them and how its answer
  *  referenced the prompt's items (null when no model answered). */
-export interface LlmClusters {
+interface LlmClusters {
   clusters: Cluster[];
   model: string | null;
   refs: ClusterRefCounts | null;
@@ -656,19 +654,17 @@ const NO_LLM_CLUSTERS: LlmClusters = { clusters: [], model: null, refs: null };
 /** One served cluster call: `wellFormed` is false when the answer had no
  *  `clusters` array, which normalizes to no clusters like a real "no
  *  match". A caller that stores the answer as a verdict must tell them apart. */
-export interface ServedClusters extends NormalizedClusters {
+interface ServedClusters extends NormalizedClusters {
   model: string;
   wellFormed: boolean;
 }
 
-export interface ClusterRequestOptions {
+interface ClusterRequestOptions {
   task: LlmTask;
   /** How the prompt names the existing side's window. */
   existingWindow: string;
 }
 
-/** The cluster prompt for `newItems` (past `MAX_NEW_ITEMS_IN_CLUSTER_PROMPT`
- *  are cut) against `recentItems`, each named by its `existingAlias`. */
 export function clusterPrompt(
   newItems: readonly ClusterNewInput[],
   recentItems: readonly ClusterExistingInput[],
@@ -774,7 +770,7 @@ export async function clusterSimilar(
   }
 }
 
-export type CanonicalSelection =
+type CanonicalSelection =
   | { type: "existing"; id: string }
   | {
       type: "new";
@@ -784,7 +780,7 @@ export type CanonicalSelection =
       demotes?: string;
     };
 
-export interface CanonicalPreference {
+interface CanonicalPreference {
   /** New items from an official source that clear the relevance bar. */
   officialNew?: ReadonlySet<number>;
   /** Existing items from an official source. */
@@ -892,7 +888,6 @@ export interface MergeCandidate {
   /** Scored under the relevance bar, so it is written `rejected` and can
    * never be its cluster's canonical. */
   belowBar?: boolean;
-  /** Normalized media already collected for this candidate, if any. */
   imageUrl?: string | null;
   mediaManifest?: MediaManifest | null;
   /** From an official source (`officialSourceFor`) and above the relevance

@@ -21,7 +21,7 @@ type Category = typeof import("./llm.js")["CATEGORIES"][number];
 
 /** A category the kind table weighs, or "" for an unscored row or a name
  *  the scorer's list does not have. */
-export type StoryCategory = Category | "";
+type StoryCategory = Category | "";
 
 /** Multiplier per story kind, keyed by the scorer's category. Model and
  *  tech launches, government action (most breaking news) and agent
@@ -61,7 +61,6 @@ export function storyKindWeight(category: StoryCategory): number {
   return category === "" ? 1 : STORY_KIND_WEIGHTS[category];
 }
 
-/** Independent-source corroboration in rank_score. */
 export const SOURCE_RANK_WEIGHT = 0.12;
 export const SOURCE_RANK_CAP = 8;
 
@@ -221,7 +220,7 @@ export function rankSignals(
 /** Net reader votes, one grouped scan. Ranking queries leave `items`
  * unaliased (`VOTE_NET_JOIN_ITEMS`). Feed and story reads alias it as `i`. */
 export const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
-export const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
+const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
     SELECT item_id, SUM(value) AS vote_net
     FROM item_votes GROUP BY item_id
   ) AS vote_sum ON vote_sum.item_id = items.id`;
@@ -319,7 +318,7 @@ export function rankScoreForRow(
 }
 
 /** Published items from a bound epoch-second start, with every `rankScore`
- *  input the hourly re-rank needs. */
+ *  input the re-rank needs. */
 export function buildRerankQuery(): string {
   return `SELECT id, published_at, llm_importance, llm_quality, category,
                  ${RANK_SIGNAL_COLUMNS}

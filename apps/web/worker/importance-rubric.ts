@@ -19,7 +19,6 @@ export const IMPORTANCE_BANDS = [
   },
 ] as const;
 
-/** One-line rubric, highest band first. */
 export const IMPORTANCE_RUBRIC = IMPORTANCE_BANDS.map(
   (band) => `${band.range}: ${band.meaning}.`
 ).join(" ");

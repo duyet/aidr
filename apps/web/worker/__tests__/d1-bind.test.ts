@@ -4,14 +4,11 @@ import {
   buildItemSourceBindArgs,
   buildTranslationBindArgs,
   ITEM_BIND_ARITY,
-  ITEM_MEDIA_MANIFEST_BIND_INDEX,
-  ITEM_SOURCE_LANG_BIND_INDEX,
   MAX_SOURCES_PER_ITEM,
   nn,
   prepareContentChangeLogs,
   prepareItemContentChangeLog,
   prepareLoggedTranslationUpsert,
-  TRANSLATION_BIND_ARITY,
   TRANSLATION_QA_INVALIDATION_SQL,
   TRANSLATION_UPSERT_SQL,
 } from "../d1-bind.js";
@@ -71,8 +68,7 @@ describe("buildItemBindArgs", () => {
       '{"version":1,"assets":[]}', // media_manifest
     ]);
     expect(args).toHaveLength(ITEM_BIND_ARITY);
-    expect(args[ITEM_SOURCE_LANG_BIND_INDEX]).toBe("en");
-    expect(ITEM_MEDIA_MANIFEST_BIND_INDEX).toBe(ITEM_BIND_ARITY - 1);
+    expect(args[20]).toBe("en");
   });
 
   it("passes through llm scores when present, including a zero relevance", () => {
@@ -202,8 +198,8 @@ describe("buildItemBindArgs", () => {
     });
 
     expect(args[19]).toBe("https://example.com/manifest.png");
-    expect(args[ITEM_SOURCE_LANG_BIND_INDEX]).toBe("en");
-    expect(JSON.parse(args[ITEM_MEDIA_MANIFEST_BIND_INDEX] as string)).toEqual({
+    expect(args[20]).toBe("en");
+    expect(JSON.parse(args[21] as string)).toEqual({
       version: 1,
       assets: [{ type: "image", url: "https://example.com/manifest.png" }],
     });
@@ -234,8 +230,8 @@ describe("buildItemBindArgs", () => {
     });
 
     expect(args[19]).toBe("https://example.com/poster.jpg");
-    expect(args[ITEM_SOURCE_LANG_BIND_INDEX]).toBe("en");
-    expect(JSON.parse(args[ITEM_MEDIA_MANIFEST_BIND_INDEX] as string)).toEqual({
+    expect(args[20]).toBe("en");
+    expect(JSON.parse(args[21] as string)).toEqual({
       version: 1,
       assets: [
         {
@@ -265,8 +261,8 @@ describe("buildItemBindArgs", () => {
       now: 1700000100000,
     });
     expect(args[19]).toBeNull();
-    expect(args[ITEM_SOURCE_LANG_BIND_INDEX]).toBe("en");
-    expect(JSON.parse(args[ITEM_MEDIA_MANIFEST_BIND_INDEX] as string)).toEqual({
+    expect(args[20]).toBe("en");
+    expect(JSON.parse(args[21] as string)).toEqual({
       version: 1,
       assets: [],
     });
@@ -289,10 +285,8 @@ describe("buildItemBindArgs", () => {
 
     expect(args).not.toContain(undefined);
     expect(args[19]).toBe("https://example.com/og.png");
-    expect(args[ITEM_SOURCE_LANG_BIND_INDEX]).toBe("en");
-    expect(args[ITEM_MEDIA_MANIFEST_BIND_INDEX]).toBe(
-      '{"version":1,"assets":[]}'
-    );
+    expect(args[20]).toBe("en");
+    expect(args[21]).toBe('{"version":1,"assets":[]}');
   });
 });
 
@@ -352,7 +346,7 @@ describe("buildTranslationBindArgs", () => {
     });
     expect(args).not.toContain(undefined);
     expect(args).toEqual(["abc123", "vi", "en", "vi", "Tiêu đề", "Tóm tắt"]);
-    expect(args).toHaveLength(TRANSLATION_BIND_ARITY);
+    expect(args).toHaveLength(6);
   });
 });
 
