@@ -10,7 +10,6 @@ export interface UnmergeCounts {
   needsDecision: number;
   canonicalsChanged: number;
   columnChanges: Record<string, number>;
-  /** Assets taken off canonicals' stored manifests. */
   foreignAssetsRemoved: number;
   sourceRowsMoved: number;
   sourceRowsAmbiguous: number;

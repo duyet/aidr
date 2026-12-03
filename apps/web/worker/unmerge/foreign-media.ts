@@ -7,7 +7,6 @@ import {
   parseMediaManifest,
 } from "../media.js";
 
-/** The columns of an `items` row the media check reads. */
 export interface MediaCheckRow {
   id: string;
   source_id: string;
@@ -19,19 +18,18 @@ export interface MediaCheckRow {
 
 /** How much a merged member's headline has in common with its canonical's.
  * Same buckets as the #733 measurement. */
-export type OverlapBucket = "near-duplicate" | "shared-2+" | "shared-0-1";
+type OverlapBucket = "near-duplicate" | "shared-2+" | "shared-0-1";
 
-export interface CarriedMedia {
+interface CarriedMedia {
   canonicalId: string;
   mergedId: string;
   bucket: OverlapBucket;
   /** How the member's picture sits in the canonical's manifest. */
   via: "image" | "share-card";
-  /** The carried asset is the one a reader sees first. */
   leads: boolean;
 }
 
-export interface ForeignMediaReport {
+interface ForeignMediaReport {
   pairs: Record<OverlapBucket, number>;
   canonicals: Record<OverlapBucket, number>;
   /** Published stories whose lead picture is a low-overlap member's. These
@@ -47,7 +45,7 @@ function sharedTokens(a: string, b: string): number {
   return [...significantTitleTokens(a)].filter((t) => tb.has(t)).length;
 }
 
-export function overlapBucket(
+function overlapBucket(
   canonicalTitle: string,
   memberTitle: string
 ): OverlapBucket {

@@ -69,28 +69,26 @@ export function scopeUndoRecords(
   return { records: records.filter((r) => scope.has(r.canonicalId)) };
 }
 
-export function undoAuditSql(batchId: number): string {
+function undoAuditSql(batchId: number): string {
   return `SELECT id, detail FROM admin_audit
   WHERE ts = ${batchId}
     AND action IN ('${UNMERGE_AUDIT_ROW}', '${UNMERGE_AUDIT_SOURCES}', '${UNMERGE_AUDIT_TRANSLATION}')
   ORDER BY id`;
 }
 
-/** What the touched targets hold now. */
-export interface UndoState {
+interface UndoState {
   items: ReadonlyMap<string, Record<string, unknown>>;
   sources: ReadonlyMap<string, readonly StoredSource[]>;
   translations: ReadonlyMap<string, TranslationText>;
 }
 
-export interface UndoCanonical {
+interface UndoCanonical {
   canonicalId: ItemId;
   /** `undo`: every target still holds what the apply wrote. `noop`: every
    * target already holds its pre-apply value. `conflict`: anything else;
    * nothing is written. */
   state: "undo" | "noop" | "conflict";
   conflicts: string[];
-  /** The inverse of the apply's change set. */
   changes: ChangeSet;
 }
 
@@ -99,7 +97,6 @@ export interface UndoPlan {
   canonicals: UndoCanonical[];
 }
 
-/** The row's state with its changes' `side` applied. */
 function stateWith(row: RowTarget, side: "before" | "after"): RowState {
   return {
     ...row.guard,
@@ -120,9 +117,7 @@ function inverseRow(row: RowTarget): RowTarget {
 }
 
 /** Groups the apply's target rows by canonical and inverts each. */
-export function inverseChangeSets(
-  records: readonly TargetAudit[]
-): ChangeSet[] {
+function inverseChangeSets(records: readonly TargetAudit[]): ChangeSet[] {
   const sets = new Map<string, ChangeSet>();
   for (const record of records) {
     const set = sets.get(record.canonicalId) ?? {
@@ -226,7 +221,6 @@ function idList(ids: readonly string[]): string {
   return ids.map((id) => `'${parseItemId(id) ?? ""}'`).join(", ");
 }
 
-/** The batch's audit records and the current state of every target. */
 export async function loadUndo(
   select: SelectRows,
   batchId: number
@@ -272,7 +266,6 @@ export async function loadUndo(
   return { records, state: { items, sources, translations } };
 }
 
-/** Writes the canonicals in state `undo`, each in one guarded batch. */
 export function applyUndo(
   db: D1Database,
   plan: UndoPlan,
