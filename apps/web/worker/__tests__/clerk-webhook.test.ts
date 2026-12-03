@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -16,8 +17,6 @@ import {
   decodeClerkWebhookSecret,
   handleClerkWebhook,
   parseClerkUserEvent,
-  svixSignatureHeader,
-  svixSignedContent,
   verifyClerkWebhookSignature,
 } from "../clerk-webhook.js";
 
@@ -38,6 +37,20 @@ const SECRET = fixtureSecret("0".repeat(32));
 const TOO_SHORT_SECRET = fixtureSecret("too-short");
 const NOW_SEC = 1_800_000_000;
 const NOW_MS = NOW_SEC * 1000;
+
+/** The `svix-signature` header Clerk would send for this delivery. */
+function svixSignatureHeader(
+  secret: string,
+  id: string,
+  timestamp: string,
+  body: string
+): string {
+  const key = Buffer.from(secret.slice("whsec_".length), "base64");
+  const mac = createHmac("sha256", key)
+    .update(`${id}.${timestamp}.${body}`)
+    .digest("base64");
+  return `v1,${mac}`;
+}
 
 interface Recorded {
   sql: string;
@@ -237,12 +250,8 @@ describe("verifyClerkWebhookSignature", () => {
     ).resolves.toEqual({
       verified: true,
       reason: "verified",
-      id: "msg_1",
       timestamp: NOW_SEC,
     });
-    expect(svixSignedContent("msg_1", String(NOW_SEC), body)).toBe(
-      `msg_1.${NOW_SEC}.${body}`
-    );
   });
 
   it("rejects a signature that does not match the body", async () => {

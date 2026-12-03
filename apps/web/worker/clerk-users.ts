@@ -16,7 +16,7 @@
 import { toEpochSeconds } from "./time.js";
 
 export const CLERK_USERS_MIGRATION = "0026_clerk_users.sql";
-export const CLERK_USERS_TABLE = "clerk_users";
+const CLERK_USERS_TABLE = "clerk_users";
 
 /** Read-side handle: the raw binding or a `withSession()` handle. */
 type DbLike = Pick<D1Database, "prepare" | "batch">;
@@ -85,7 +85,7 @@ function bindArgs(row: ClerkUserSyncRow): unknown[] {
   ];
 }
 
-export function prepareClerkUserUpsert(
+function prepareClerkUserUpsert(
   db: Pick<D1Database, "prepare">,
   row: ClerkUserSyncRow
 ): D1PreparedStatement {
@@ -103,7 +103,7 @@ const STALE_TOMBSTONE_SQL = `EXISTS (
        AND deleted_at > ?
   )`;
 
-export function clerkVerifiedEmailStatements(
+function clerkVerifiedEmailStatements(
   db: Pick<D1Database, "prepare">,
   userId: string,
   emails: readonly string[],
@@ -192,7 +192,6 @@ export async function softDeleteClerkUser(
   await db.prepare(CLERK_USER_DELETE_SQL).bind(at, at, id).run();
 }
 
-/** COUNT of live (non-deleted) mirrored accounts. Never infers from a page. */
 /** Addresses Clerk has verified for this live account, primary included. */
 export async function listVerifiedEmails(
   db: Pick<D1Database, "prepare">,
@@ -207,6 +206,7 @@ export async function listVerifiedEmails(
   return (results ?? []).map((row) => row.email);
 }
 
+/** COUNT of live (non-deleted) mirrored accounts. Never infers from a page. */
 export async function countClerkUsers(
   db: Pick<D1Database, "prepare">
 ): Promise<number> {
@@ -222,12 +222,12 @@ const BACKFILL_MAX_PAGES = 20;
 const CLERK_TIMEOUT_MS = 10_000;
 const MAX_EMAIL_LENGTH = 320;
 
-export interface ClerkBackfillEnv {
+interface ClerkBackfillEnv {
   DB?: D1Database;
   CLERK_SECRET_KEY?: string;
 }
 
-export interface ClerkBackfillResult {
+interface ClerkBackfillResult {
   status: "ok" | "unconfigured" | "error";
   /** Accounts written to D1 by this run. */
   synced: number;
@@ -383,7 +383,7 @@ export function parseClerkUserList(
   return rows;
 }
 
-export type ClerkUserSyncStatus =
+type ClerkUserSyncStatus =
   | "ok"
   | "unconfigured"
   | "not_found"
@@ -391,7 +391,7 @@ export type ClerkUserSyncStatus =
   | "error";
 
 /** Minimum gap between on-demand Clerk reads for one account. */
-export const CLERK_SYNC_MIN_INTERVAL_SEC = 10;
+const CLERK_SYNC_MIN_INTERVAL_SEC = 10;
 
 /**
  * Atomically claims this user's sync slot. False when a sync was claimed
