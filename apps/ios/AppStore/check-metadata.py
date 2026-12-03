@@ -12,8 +12,9 @@ Sources are in sources.md.
 
 It also fails on pricing words (guideline 2.3.7) in any localized field and in
 every string of the screenshot fixture (AIDR/Resources/Fixtures/appstore.json),
-whose text is drawn inside the screenshots, and on review notes that name a
-control only Debug builds have.
+whose text is drawn inside the screenshots, on review notes that name a
+control only Debug builds have, on "no account" claims while the app has a
+Contribute feature, and on "no URL field" claims while ContributeSheet has one.
 """
 import json
 import pathlib
@@ -59,6 +60,14 @@ FIXTURE = HERE.parent / "AIDR" / "Resources" / "Fixtures" / "appstore.json"
 # Settings controls compiled only into Debug builds (#if DEBUG). A note that names
 # one sends the reviewer to a button the Release build lacks (2.1(a)).
 DEBUG_ONLY = ["Send a test now", "Gửi thử ngay"]
+# The app has Contribute (website account, link field). Claims that deny either are false.
+CONTRIBUTE_DIR = HERE.parent / "AIDR" / "Contribute"
+CONTRIBUTE_SHEET = CONTRIBUTE_DIR / "ContributeSheet.swift"
+NO_ACCOUNT_CLAIMS = [
+    r"nothing to sign in", r"(?<!needs )no accounts?\b", r"no sign-?in", r"no login",
+    r"không cần đăng nhập", r"không (có )?tài khoản",
+]
+NO_URL_FIELD_CLAIMS = [r"no url field", r"no way to type a url", r"không có ô nhập (url|đường dẫn|liên kết)"]
 # Apple's own product names are fine in the description, never in keywords.
 ALLOWED_IN_TEXT = {"apple", "iphone"}
 
@@ -165,6 +174,7 @@ def check_metadata(fname):
             err(f"{fname}: unknown heading '{h}'")
     for h, body in sec.items():
         text_checks(f"{fname} {h}", body)
+        check_contribute_claims(f"{fname} {h}", body)
         low = fold(body)
         if h != "Keywords":
             for t in TRADEMARKS:
@@ -239,6 +249,7 @@ def check_review_notes():
     if n > NOTES_BYTES:
         err(f"review-notes.md: notes are {n} bytes, limit {NOTES_BYTES}")
     text_checks("review-notes.md notes", block)
+    check_contribute_claims("review-notes.md", path.read_text(encoding="utf-8"))
     for name in DEBUG_ONLY:
         if name.casefold() in block.casefold():
             err(f"review-notes.md: notes name '{name}', which only Debug builds have")
@@ -281,6 +292,19 @@ def check_privacy():
                 err(f"privacy.md: reason {r} is not listed for {cat}")
         if not a.get("NSPrivacyAccessedAPITypeReasons"):
             err(f"privacy.md: {cat} has no reason")
+
+
+def check_contribute_claims(label, text):
+    """False claims about accounts and URL fields, while Contribute exists in the app."""
+    low = text.casefold()
+    if CONTRIBUTE_DIR.is_dir():
+        for p in NO_ACCOUNT_CLAIMS:
+            if re.search(p, low):
+                err(f"{label}: claims no account/sign-in (/{p}/) but apps/ios/AIDR/Contribute exists; say reading needs no account and Contribute uses an aidr.today account")
+    if CONTRIBUTE_SHEET.exists() and "TextField" in CONTRIBUTE_SHEET.read_text(encoding="utf-8"):
+        for p in NO_URL_FIELD_CLAIMS:
+            if re.search(p, low):
+                err(f"{label}: claims no URL field (/{p}/) but ContributeSheet.swift has a TextField")
 
 
 def check_all_docs():

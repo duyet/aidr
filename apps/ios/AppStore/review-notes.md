@@ -10,7 +10,7 @@ Written for the integrated 0.1.x build: the first tab is **Feed** (was "AI;DR") 
 
 | Field | Value |
 |---|---|
-| Sign-in required | Off. The app has no account. No demo account exists, so none is given (2.1(a)). |
+| Sign-in required | Off. Reading needs no account. Contribute uses an aidr.today website account (not needed to review the app, so no demo account is given; 2.1(a)). That account can be deleted at https://aidr.today/account. |
 | Contact first name, last name | <<operator: first and last name of the person who answers App Review>> |
 | Contact phone | <<operator: international format with +, for example +84...>> |
 | Contact email | <<operator: monitored inbox>> |
@@ -21,10 +21,10 @@ The repo is public. Keep the real phone number and name out of git. Put them in 
 
 ## App Review Information: Notes
 
-Paste the whole block. The `<<operator:…>>` line must be replaced before submit (`check-metadata.py --strict` fails until it is).
+Paste the whole block. No operator line is left in it; the contact rows above still need real values before submit (`check-metadata.py --strict` fails until they are).
 
 ```text
-AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. There is no account, no sign-in, no purchase and no ads, so there is no demo account. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
+AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account and there is no purchase and no ads, so there is no demo account. Only Contribute (step 8) needs an aidr.today website account. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
 
 TABS
 Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing).
@@ -40,7 +40,7 @@ TEST STEPS
 6. Notifications: Aa > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
 The other kinds are also local. They fire after a refresh (app open or iOS background refresh) finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state, so they may not fire during review.
 7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
-8. Contribute (Aa > About): opens aidr.today in a Safari view. Sending a story needs an aidr.today website account. <<operator: name the in-app account deletion path (integrator fix F1), or delete step 8 if Contribute is not in this build>>
+8. Contribute: on the Feed cover, tap Contribute. A sheet opens with a link field; Send opens aidr.today in a Safari view, where sending a story needs an aidr.today website account. Delete that account at https://aidr.today/account (sign in there, then Delete account). Settings > About > Suggest a story is a link that leaves the app for aidr.today in Safari.
 
 PRIVACY (5.1.1, 5.1.2)
 No tracking, no third-party SDK. The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > About > Privacy). Support: https://aidr.today/support.
@@ -65,14 +65,14 @@ The block above is the short form. This is the walk to do on the TestFlight buil
 6. Weeks tab. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar tab. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
 7. Aa (top right of Today). Language: Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards) and text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
 8. Notifications: Allow notifications on. [System prompt now, not before.] Allow. Daily edition on, Time = now + 2 minutes. Wait. [Banner with today's top headline and picture, in the foreground too. Tap opens the story.] Turn Allow notifications off. [No more banners.] On a second run deny the prompt. [Switch stays off; "Open iPhone Settings" row; the app works.]
-9. Contribute (Aa > About). [aidr.today contribute page in a Safari view, with a sign-in prompt.] Account deletion path from inside the app, per integrator fix F1. [The deletion page opens directly.]
+9. Contribute: Feed cover > Contribute. [Sheet with a link field; Send opens aidr.today in a Safari view, with a sign-in prompt.] Account deletion: open https://aidr.today/account in Safari and sign in. [Account page with Delete account.] The in-app Settings row for it is pending (checklist X3a); until it lands, this website path is the deletion path.
 10. About links: Privacy, Support, About aidr.today. [Each opens and returns 200.]
 11. Offline: Airplane Mode on, force-quit, relaunch. [Today: saved edition with "Offline · saved HH:mm"; saved stories open.] Delete and reinstall with Airplane Mode on. [Today: "Couldn't load", Try again; no crash, no blank screen.]
 12. Reinstall online, open once, lock the phone. [No banner storm: the first refresh after install only records state.]
 
 ## Demo and content: what the reviewer sees
 
-- No demo mode and no demo account are needed: the app has no login and every feature works on first launch.
+- No demo mode and no demo account are needed: every reading feature works on first launch without an account.
 - The reviewer sees the live edition from aidr.today, the same data the website shows that day. Check `.agents/skills/verify-aidr/bin/verify-aidr doctor` on submit day so the edition is not empty (checklist 3.13).
 - `-AIDR_FIXTURE appstore` is a launch argument used only by the CI screenshot run (`AppStoreScreenshotTests`, `ios-screenshots.yml`). It swaps the network for `AIDR/Resources/Fixtures/appstore.json`: neutral sample stories with no real company, product, person or publisher photo. A reader cannot turn it on. Integrator fix F3 compiles it out of Release builds.
 - If App Review asks why the screenshots differ from the live content: the screenshots are the real app UI with sample stories, so the listing does not reuse publishers' photos and brand names (5.2.1, 2.3.7). Layout, ranking, chips and highlights are the app's own.
@@ -111,9 +111,9 @@ Expected result: **13+**. On Apple's page "Infrequent realistic violence" is a 1
 Decision on Unrestricted Web Access (2.3.6 wants honest answers):
 
 - Apple's definition: "Users can navigate to any webpage within the app or freely browse the web. May include: embedded browser functionality or browser app." It is a 16+ item.
-- The app opens a known page (the story on aidr.today, a source link, a Settings link) in SFSafariViewController. There is no address bar and no way to type a URL. The Feed video is a YouTube player with touches turned off. Readers can follow links on an opened page.
+- The app opens a known page (the story on aidr.today, a source link, a Settings link) in SFSafariViewController. There is no address bar. The only link field is Contribute; it sends the link to aidr.today and never opens it. The Feed video is a YouTube player with touches turned off. Readers can follow links on an opened page.
 - Chosen answer: **No**. The app is not a browser. If App Review disagrees and sets 16+, accept it. That changes the rating only.
-- Required for this answer: no `WKWebView` for general browsing, no URL field, SFSafariViewController visible and not obscured (5.1.1(vii)).
+- Required for this answer: no `WKWebView` for general browsing, no address bar for browsing, SFSafariViewController visible and not obscured (5.1.1(vii)).
 
 AI output and the rating: the app has no chat and no on-device model. Summaries are written on the server and only shown. A summary can restate a sensitive story; the "Infrequent" answers cover it.
 

@@ -13,7 +13,7 @@ Xếp hạng, tóm tắt, dẫn nguồn
 Mỗi ngày một bản tin AI đã xếp hạng, bằng tiếng Việt và tiếng Anh. Vuốt qua từng tin, đọc khi mất mạng, nhận thông báo và chia sẻ tin dưới dạng ảnh.
 
 ## Description
-AI;DR đọc tin AI trong ngày và gom thành một bản tin đã xếp hạng, bằng tiếng Việt và tiếng Anh. Mỗi tin có phần tóm tắt ngắn do AI;DR viết và đường dẫn tới nơi đăng đầu tiên. Không cần đăng nhập.
+AI;DR đọc tin AI trong ngày và gom thành một bản tin đã xếp hạng, bằng tiếng Việt và tiếng Anh. Mỗi tin có phần tóm tắt ngắn do AI;DR viết và đường dẫn tới nơi đăng đầu tiên. Đọc tin không cần tài khoản. Mục Đóng góp dùng tài khoản trên website aidr.today, bạn có thể xóa tại https://aidr.today/account.
 
 Trong app
 • Feed: bản tin trong ngày, mỗi trang một tin. Vuốt lên để sang tin kế tiếp, chạm Đọc tiếp để xem trọn tin. Có ngày kèm video ngắn của ngày đó.
@@ -26,7 +26,7 @@ Trong app
 • Đọc theo cách của bạn: ngôn ngữ, nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ sans hoặc serif (SF Pro hoặc New York).
 
 Quyền riêng tư
-Không tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. Ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ nằm trên iPhone của bạn.
+Đọc tin không cần tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. Ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ nằm trên iPhone của bạn.
 
 Về nội dung
 AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với việc quan trọng, hãy đọc bản gốc. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin. Mỗi tin đều dẫn về nơi đăng đầu tiên.

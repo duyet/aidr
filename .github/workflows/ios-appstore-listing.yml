@@ -48,6 +48,10 @@ jobs:
           node --test scripts/asc-listing.test.mjs
           python3 AppStore/check-metadata.py
 
+      - name: Strict pack check (apply only)
+        if: ${{ inputs.mode == 'apply' }}
+        run: python3 AppStore/check-metadata.py --strict
+
       - name: Download screenshots
         env:
           GH_TOKEN: ${{ github.token }}

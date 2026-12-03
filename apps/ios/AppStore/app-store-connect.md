@@ -92,7 +92,7 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 |---|---|
 | Sign-in required | **Off** (no account, no demo account) |
 | Contact name, phone, email | operator only, never in git (review-notes.md table) |
-| Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while the Contribute line is a placeholder) |
+| Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
 | Attachment | the screen recording named in review-notes.md |
 
 ## Version Release

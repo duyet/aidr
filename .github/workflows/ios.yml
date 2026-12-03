@@ -55,7 +55,7 @@ jobs:
           ref: ${{ inputs.release_tag }}
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
 
       - name: Select Xcode
         run: |
