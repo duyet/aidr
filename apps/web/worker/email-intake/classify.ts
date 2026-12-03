@@ -19,7 +19,7 @@ export interface InboundFields {
   storyLang: "vi" | "en" | null;
 }
 
-export type EmailIntent =
+type EmailIntent =
   | { kind: "submission"; url: string; title: string; note: string }
   | {
       kind: "suggestion";
@@ -46,7 +46,7 @@ export function cleanSubject(subject: string): string {
 }
 
 /** `title: …` / `summary: …` (or the Vietnamese labels) on the first line. */
-export function parseFieldEdit(
+function parseFieldEdit(
   text: string
 ): { field: "title" | "summary"; text: string } | null {
   const match = text.match(

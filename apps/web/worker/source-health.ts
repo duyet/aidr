@@ -17,13 +17,7 @@
  *    costs no extra read on the request path no matter how long the streak
  *    gets.
  */
-import {
-  DEFAULT_STALE_AFTER_RUNS,
-  FETCH_FAILED_ALERT_RUNS,
-  findSourceSpec,
-  staleAfterRunsFor,
-  USER_SOURCE_ID,
-} from "./sources/catalog.js";
+import { USER_SOURCE_ID } from "./sources/catalog.js";
 
 /**
  * Why a source delivered nothing this run. Closed set, ordered from the most
@@ -109,68 +103,6 @@ export function parseSourceHealth(value: unknown): SourceRunHealth | null {
     emptyRuns: num(raw.emptyRuns),
     failedRuns: num(raw.failedRuns),
   };
-}
-
-/**
- * A source is stale when it has produced nothing for `staleAfterRuns` runs in
- * a row. A *disabled* source is not stale — it is off, which the dashboard
- * already shows and which is not a failure.
- *
- * `type` is the source row's adapter key, and `push` is the only intentional
- * no-adapter type: `upsert_source` accepts it for any id, no such row is ever
- * fetched, so a streak of 0 is not silence. The dashboard already reads
- * staleness off the same type (`mergeSourceHealth` in
- * `src/lib/system-queries.ts`), so the writer exempts *every* push id rather
- * than just `user` — otherwise the two sides disagree on an operator push row
- * and its streak climbs forever with nothing reading it. The `user` id stays
- * exempt on its own, so a caller holding only an id cannot turn the
- * submissions row into a false alarm. A typo'd type is not `push` and still
- * goes stale.
- */
-export function isSourceStale(
-  health: SourceRunHealth,
-  id: string,
-  type?: string
-): boolean {
-  if (health.skipReason === "disabled") return false;
-  if (type === "push" || id === USER_SOURCE_ID) return false;
-  return health.emptyRuns >= staleAfterRunsFor(id);
-}
-
-export interface SourceStaleVerdict {
-  stale: boolean;
-  emptyRuns: number;
-  threshold: number;
-}
-
-export function sourceStaleVerdict(
-  health: SourceRunHealth,
-  id: string,
-  type?: string
-): SourceStaleVerdict {
-  return {
-    stale: isSourceStale(health, id, type),
-    emptyRuns: health.emptyRuns,
-    threshold: staleAfterRunsFor(id),
-  };
-}
-
-/**
- * A source is failing when its last `FETCH_FAILED_ALERT_RUNS` runs all failed
- * to fetch (48 runs, one day at the 30-minute cadence). It is the second alarm
- * beside `isSourceStale`: stale waits a week of silence on purpose, because a
- * quiet feed is normal, but a non-2xx on every run for a day is never normal.
- * Disabled and `push` rows are exempt for the same reasons as in
- * `isSourceStale`.
- */
-export function isSourceFailing(
-  health: SourceRunHealth,
-  id: string,
-  type?: string
-): boolean {
-  if (health.skipReason === "disabled") return false;
-  if (type === "push" || id === USER_SOURCE_ID) return false;
-  return health.failedRuns >= FETCH_FAILED_ALERT_RUNS;
 }
 
 export function nextEmptyRuns(previous: number, fetched: number): number {
@@ -306,10 +238,3 @@ export function describeSkipReason(reason: SourceSkipReason | ""): string {
       return "disabled";
   }
 }
-
-export {
-  DEFAULT_STALE_AFTER_RUNS,
-  FETCH_FAILED_ALERT_RUNS,
-  findSourceSpec,
-  staleAfterRunsFor,
-};

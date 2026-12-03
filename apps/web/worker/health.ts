@@ -70,7 +70,7 @@ import { keepYoutubeTokenAlive } from "./youtube-token.js";
  *  exceptional story), so a fault is "more than a day", with slack for a
  *  late digest. A shorter window fired on normal days. */
 export const TELEGRAM_QUIET_MS = 26 * 3600 * 1000;
-export const LLM_FAILURE_RATE = 0.5;
+const LLM_FAILURE_RATE = 0.5;
 /** Provider 429s in one run at which the owner is told the quota is spent. */
 export const LLM_RATE_LIMIT_BURST = 5;
 /** Alert key for a 429 burst. Starts with `llm`, so it routes to the router repo. */
@@ -82,8 +82,8 @@ export function llmTaskFailingKey(task: string): string {
   return `llm-task-failing:${task}`;
 }
 /** Below this many chain calls the rate is noise. */
-export const LLM_MIN_CALLS = 4;
-export const TLDR_FAIL_STREAK = 3;
+const LLM_MIN_CALLS = 4;
+const TLDR_FAIL_STREAK = 3;
 export const SOURCE_FAILING_RUNS = 3;
 /** Per-source key, so each source keeps its own cooldown. */
 export function sourceFailingKey(id: string): string {
@@ -140,7 +140,7 @@ export interface LlmTaskCount {
   models: ModelStat[];
 }
 
-export interface StuckSend {
+interface StuckSend {
   channel: string;
   itemId: string;
   claimedAtMs: number;
@@ -311,7 +311,7 @@ export function applyCooldown(
   return issues.filter((issue) => !recent.has(issue.key));
 }
 
-export function healthAlertEvent(issue: HealthIssue, nowMs: number) {
+function healthAlertEvent(issue: HealthIssue, nowMs: number) {
   return {
     severity: issue.severity,
     source: "aidr.health",

@@ -1,18 +1,13 @@
 import { sha256Hex } from "./hash.js";
 
-export type RateLimitColumn = "user_id" | "ip_hash";
+type RateLimitColumn = "user_id" | "ip_hash";
 
-export interface RateLimitQuery {
+interface RateLimitQuery {
   sql: string;
   params: unknown[];
 }
 
-/**
- * Pure query builder: counts rows in `table` matching `column = key` whose
- * `created_at` falls within the last `windowSec` seconds of `now`
- * (defaults to `Date.now()`, epoch ms — every `created_at` column this is
- * used against is stored in ms, matching `Date.now()` at insert time).
- */
+/** Every `created_at` column this is used against is epoch ms, so `now` is too. */
 export function buildRateLimitQuery(args: {
   table: string;
   column: RateLimitColumn;
@@ -28,9 +23,7 @@ export function buildRateLimitQuery(args: {
   };
 }
 
-/** Thin executor around buildRateLimitQuery: returns true when `key` has
- * already hit or exceeded `limit` within the window (i.e. the caller
- * should be blocked). */
+/** True when `key` has reached `limit` within the window: block the caller. */
 export async function checkRateLimit(
   db: D1Database,
   args: {
@@ -89,7 +82,7 @@ export interface InsertLimits {
   now?: number;
 }
 
-export type ExceededLimit = "pending" | "daily" | "ip";
+type ExceededLimit = "pending" | "daily" | "ip";
 
 function pendingCountSql(args: InsertLimits): string {
   const statuses = args.pendingStatuses

@@ -8,22 +8,21 @@ import {
 } from "../../src/lib/system-queries.js";
 import {
   carrySourceEmptyRuns,
-  DEFAULT_STALE_AFTER_RUNS,
   describeSkipReason,
   emptySourceHealth,
-  FETCH_FAILED_ALERT_RUNS,
-  isSourceFailing,
-  isSourceStale,
   nextEmptyRuns,
   nextFailedRuns,
   parsePreviousStreaks,
   parseSourceHealth,
   resolveSkipReason,
   type SourceRunHealth,
-  sourceStaleVerdict,
-  staleAfterRunsFor,
 } from "../source-health.js";
-import { SOURCE_REGISTRY } from "../sources/catalog.js";
+import {
+  DEFAULT_STALE_AFTER_RUNS,
+  FETCH_FAILED_ALERT_RUNS,
+  SOURCE_REGISTRY,
+  staleAfterRunsFor,
+} from "../sources/catalog.js";
 
 /** The lowest value any future per-source `staleAfterRuns` override may take
  *  without re-deriving the measurement. arXiv freezes across a weekend for
@@ -224,11 +223,7 @@ describe("empty-run streak", () => {
     );
     expect(carried.external.fetched).toBe(0);
     expect(carried.external.emptyRuns).toBe(0);
-    expect(isSourceStale(carried.external, "external", "push")).toBe(false);
     expect(carried["rss-external"].emptyRuns).toBe(past + 1);
-    expect(isSourceStale(carried["rss-external"], "rss-external", "rss")).toBe(
-      true
-    );
   });
 
   it("keeps holding `user` at 0 when the caller has no type information", () => {
@@ -270,39 +265,50 @@ describe("empty-run streak", () => {
 describe("fetch-failure streak", () => {
   it("alerts after 48 failed runs, one day at the 30-minute cadence", () => {
     expect(FETCH_FAILED_ALERT_RUNS).toBe(48);
-    expect(isSourceFailing(health({ failedRuns: 47 }), "xai")).toBe(false);
-    expect(isSourceFailing(health({ failedRuns: 48 }), "xai")).toBe(true);
+    const { failing } = mergeSourceHealth(
+      [ingestRow({ id: "xai" }), ingestRow({ id: "mistral" })],
+      {
+        sourceHealth: {
+          xai: { ...emptySourceHealth(), failedRuns: 48 },
+          mistral: { ...emptySourceHealth(), failedRuns: 47 },
+        },
+      }
+    );
+    expect(failing).toEqual(["xai"]);
   });
 
   it("fires long before the 336-run empty-feed threshold would", () => {
     // 135 failed runs is where reddit-* sat before anyone looked.
-    const reddit = health({
-      fetched: 0,
-      skipReason: "fetch_failed",
-      emptyRuns: 135,
-      failedRuns: 135,
-    });
-    expect(isSourceStale(reddit, "reddit-ml")).toBe(false);
-    expect(isSourceFailing(reddit, "reddit-ml")).toBe(true);
+    const { stale, failing } = mergeSourceHealth(
+      [ingestRow({ id: "reddit-ml" })],
+      {
+        sourceHealth: {
+          "reddit-ml": {
+            ...emptySourceHealth(),
+            fetched: 0,
+            skipReason: "fetch_failed",
+            emptyRuns: 135,
+            failedRuns: 135,
+          },
+        },
+      }
+    );
+    expect(stale).toEqual([]);
+    expect(failing).toEqual(["reddit-ml"]);
   });
 
   it("is not tripped by a quiet feed, however long it stays quiet", () => {
-    const quiet = health({
-      skipReason: "empty",
-      emptyRuns: 600,
-      failedRuns: 0,
+    const { failing } = mergeSourceHealth([ingestRow({ id: "mistral" })], {
+      sourceHealth: {
+        mistral: {
+          ...emptySourceHealth(),
+          skipReason: "empty",
+          emptyRuns: 600,
+          failedRuns: 0,
+        },
+      },
     });
-    expect(isSourceFailing(quiet, "mistral")).toBe(false);
-  });
-
-  it("exempts disabled and push rows", () => {
-    const failing = health({ failedRuns: 500 });
-    expect(isSourceFailing({ ...failing, skipReason: "disabled" }, "xai")).toBe(
-      false
-    );
-    expect(isSourceFailing(failing, "external", "push")).toBe(false);
-    expect(isSourceFailing(failing, "user")).toBe(false);
-    expect(isSourceFailing(failing, "external", "rss")).toBe(true);
+    expect(failing).toEqual([]);
   });
 
   it("advances only on fetch_failed and resets on anything else", () => {
@@ -333,7 +339,6 @@ describe("fetch-failure streak", () => {
       new Set()
     );
     expect(carried.blocked.failedRuns).toBe(48);
-    expect(isSourceFailing(carried.blocked, "blocked")).toBe(true);
     expect(carried.recovered.failedRuns).toBe(0);
     expect(carried.quiet.failedRuns).toBe(0);
     expect(carried.fresh.failedRuns).toBe(1);
@@ -382,21 +387,16 @@ describe("fetch-failure streak", () => {
 
 describe("stale detector", () => {
   it("flags a source only once it passes its own threshold", () => {
-    expect(isSourceStale(health({ emptyRuns: 47 }), "hn")).toBe(false);
-    expect(isSourceStale(health({ emptyRuns: 48 }), "hn")).toBe(false);
+    const staleAt = (emptyRuns: number) =>
+      mergeSourceHealth([ingestRow({ id: "hn" })], {
+        sourceHealth: { hn: { ...emptySourceHealth(), emptyRuns } },
+      }).stale;
+    expect(staleAt(48)).toEqual([]);
     expect(
-      isSourceStale(health({ emptyRuns: 335 }), "hn"),
+      staleAt(335),
       "the documented default is 336 consecutive runs (7 days at the 30-minute cadence)"
-    ).toBe(false);
-    expect(isSourceStale(health({ emptyRuns: 336 }), "hn")).toBe(true);
-  });
-
-  it("never calls a disabled source stale", () => {
-    // `off` is a decision, not a fault. Flagging it would train an operator to
-    // ignore the alarm.
-    expect(
-      isSourceStale(health({ emptyRuns: 9999, skipReason: "disabled" }), "hn")
-    ).toBe(false);
+    ).toEqual([]);
+    expect(staleAt(336)).toEqual(["hn"]);
   });
 
   it("keeps the default above the quietest real feed in the registry", () => {
@@ -435,50 +435,6 @@ describe("stale detector", () => {
     for (const spec of SOURCE_REGISTRY) {
       expect(sourceStaleThreshold(spec.id)).toBe(staleAfterRunsFor(spec.id));
     }
-  });
-
-  it("reports the streak and threshold together for the dashboard", () => {
-    expect(sourceStaleVerdict(health({ emptyRuns: 400 }), "hn")).toEqual({
-      stale: true,
-      emptyRuns: 400,
-      threshold: 336,
-    });
-  });
-
-  it("does not call the push source stale, and still flags a silent feed", () => {
-    // `user` is type `push`: no adapter on purpose, items arrive through
-    // submissions. A fetch of 0 is honest and must not become a stale alarm.
-    // `arstechnica-ai` is a real feed; the same streak is still rot.
-    const past = DEFAULT_STALE_AFTER_RUNS + 100;
-    expect(sourceStaleVerdict(health({ emptyRuns: past }), "user")).toEqual({
-      stale: false,
-      emptyRuns: past,
-      threshold: DEFAULT_STALE_AFTER_RUNS,
-    });
-    expect(
-      sourceStaleVerdict(health({ emptyRuns: past }), "arstechnica-ai")
-    ).toEqual({
-      stale: true,
-      emptyRuns: past,
-      threshold: DEFAULT_STALE_AFTER_RUNS,
-    });
-  });
-
-  it("exempts any id whose type is push, and only that type", () => {
-    // The reader (`mergeSourceHealth`) keys off the row type, so the detector
-    // does too. A typo'd type is not `"push"` and stays visible.
-    const past = DEFAULT_STALE_AFTER_RUNS + 100;
-    expect(isSourceStale(health({ emptyRuns: past }), "external", "push")).toBe(
-      false
-    );
-    expect(
-      sourceStaleVerdict(health({ emptyRuns: past }), "external", "push")
-    ).toMatchObject({ stale: false, emptyRuns: past });
-    expect(isSourceStale(health({ emptyRuns: past }), "external", "rss")).toBe(
-      true
-    );
-    // `user` stays exempt on its own, so a caller with no type cannot false-alarm.
-    expect(isSourceStale(health({ emptyRuns: past }), "user")).toBe(false);
   });
 });
 
@@ -538,7 +494,6 @@ describe("read-model merge", () => {
   });
 
   it("does not report a push source stale when the stored streak is past the threshold", () => {
-    // This is the path `/data` uses (`mergeSourceHealth`), not `isSourceStale`.
     // The row type is `push` and the stored streak is already over 336.
     const past = DEFAULT_STALE_AFTER_RUNS + 100;
     const { health: merged, stale } = mergeSourceHealth(

@@ -24,7 +24,7 @@ import {
 } from "./workflow-run.js";
 
 const MINUTE_MS = 60 * 1000;
-export const DIAGNOSTICS_RUNS = 10;
+const DIAGNOSTICS_RUNS = 10;
 export const DIAGNOSTICS_ALERT_WINDOW_MS = 48 * 3600 * 1000;
 /** Alerts count as open for this long after they fire. */
 const OPEN_ALERT_MS = 24 * 3600 * 1000;
@@ -38,11 +38,11 @@ export const STUCK_AGE_SEC = 24 * 3600;
 /** `fresh`: a live run finished within `RUN_FRESH_SEC`. `late`: the newest
  * finished run is older. `stuck`: the newest run is still open past the
  * 25-minute coalesce window. */
-export type IngestVerdict = "fresh" | "late" | "stuck" | "none";
+type IngestVerdict = "fresh" | "late" | "stuck" | "none";
 /** The newest finished live run. */
-export type LastRunVerdict = "ok" | "degraded" | "failed" | "none";
+type LastRunVerdict = "ok" | "degraded" | "failed" | "none";
 
-export interface DiagnosticsRun {
+interface DiagnosticsRun {
   id: string;
   startedAt: string | null;
   /** Null until the run records its `close-run` step. */
@@ -54,13 +54,13 @@ export interface DiagnosticsRun {
   failedSteps: string[];
 }
 
-export interface DiagnosticsAlert {
+interface DiagnosticsAlert {
   runId: string;
   at: string | null;
   keys: string[];
 }
 
-export interface StuckCounts {
+interface StuckCounts {
   /** English rows the en-summary backfill skips: no text after boilerplate
    * at their current revision. */
   enSummaryNoText: number;
@@ -71,7 +71,7 @@ export interface StuckCounts {
   unscoredOver24h: number;
 }
 
-export interface DiagnosticsSources {
+interface DiagnosticsSources {
   stale: string[];
   failing: string[];
   /** Enabled sources with a silent or failing streak, longest first. */

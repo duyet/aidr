@@ -360,7 +360,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         await freshnessCheck(ctx);
       }
 
-      // 5. Build the edition and publish it. A dry run previews the TL;DR
+      // Build the edition and publish it. A dry run previews the TL;DR
       // and records email/notify as skipped without calling either sender.
       if (!skipUnselectedStep(ctx, "tldr")) {
         const tldrStats = await generateTldr(ctx);

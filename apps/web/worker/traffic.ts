@@ -19,23 +19,23 @@ export const TRAFFIC_SCRIPT_NAME = "aidr";
 export const CF_ACCOUNT_ID = "7df185a18b98382c3240fa7ac4a37075";
 
 const HOUR_MS = 3600 * 1000;
-export const TRAFFIC_WINDOW_HOURS = 48;
-export const TRAFFIC_BASELINE_DAYS = 7;
+const TRAFFIC_WINDOW_HOURS = 48;
+const TRAFFIC_BASELINE_DAYS = 7;
 /** An hour is read only once it ended this long ago, so analytics
  * ingestion lag cannot read as a quiet hour. */
 export const TRAFFIC_SETTLE_MS = 10 * 60 * 1000;
 /** Baselines and the backtest behind these four: ALGORITHM.md, "Ops
  * pitfalls", traffic and response time. */
-export const TRAFFIC_LOW_RATIO = 0.4;
-export const TRAFFIC_SLOW_RATIO = 2;
-export const TRAFFIC_ALERT_HOURS = 3;
-export const TRAFFIC_MIN_BASELINE = 300;
+const TRAFFIC_LOW_RATIO = 0.4;
+const TRAFFIC_SLOW_RATIO = 2;
+const TRAFFIC_ALERT_HOURS = 3;
+const TRAFFIC_MIN_BASELINE = 300;
 export const TRAFFIC_LOW_KEY = "traffic-low";
 export const TRAFFIC_SLOW_KEY = "traffic-slow";
 const GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 const GRAPHQL_TIMEOUT_MS = 10_000;
 
-export interface TrafficHour {
+interface TrafficHour {
   /** Hour start, ISO UTC. */
   hour: string;
   /** Every invocation: page and API requests, the ingest Workflow, the

@@ -48,7 +48,7 @@ export const SELECT_RECENT_WORKFLOW_RUNS_SQL = `SELECT * FROM workflow_runs ORDE
 
 const PERSIST_ATTEMPTS = 3;
 
-export interface WorkflowRunRecord {
+interface WorkflowRunRecord {
   id: string;
   startedAt: number;
   finishedAt: number;
@@ -58,7 +58,7 @@ export interface WorkflowRunRecord {
   statsJson: string;
 }
 
-export interface D1BoundStatement {
+interface D1BoundStatement {
   run: () => Promise<unknown>;
   first: <T>() => Promise<T | null>;
   all?: () => Promise<{ results?: unknown[] } | unknown>;
@@ -105,7 +105,7 @@ function d1DidNotWrite(result: unknown): boolean {
 }
 
 /** D1 `.first()`, `.all().results[0]`, or a row-shaped object. */
-export function d1RowId(result: unknown): string | undefined {
+function d1RowId(result: unknown): string | undefined {
   if (!result || typeof result !== "object") return undefined;
   const rec = result as { id?: unknown; results?: unknown[] };
   if (typeof rec.id === "string" && rec.id.length > 0) return rec.id;
@@ -121,7 +121,7 @@ export function d1RowId(result: unknown): string | undefined {
   return undefined;
 }
 
-export function d1Session(db: D1Runner): D1Runner {
+function d1Session(db: D1Runner): D1Runner {
   if (typeof db.withSession === "function") {
     return db.withSession("first-primary");
   }
@@ -154,7 +154,7 @@ export async function persistWorkflowRun(
   assertWriteOk(result);
 }
 
-export type OpenedRunStepName = "create" | "open-run";
+type OpenedRunStepName = "create" | "open-run";
 
 /** Row written at Workflow `create()` and again at `run()` start so
  * `/api/system` lastRun.id matches the POST id before fetch/LLM. */

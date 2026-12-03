@@ -13,9 +13,9 @@
  */
 
 const GA4_API_BASE = "https://analyticsdata.googleapis.com/v1beta";
-export const GA4_REPORT_TIMEOUT_MS = 15_000;
+const GA4_REPORT_TIMEOUT_MS = 15_000;
 
-export interface Ga4DateRange {
+interface Ga4DateRange {
   startDate: string;
   endDate: string;
 }
@@ -34,12 +34,12 @@ export interface RunReportRequest {
 }
 
 /** One row as strings + finite numbers, in the order requested. */
-export interface Ga4TableRow {
+interface Ga4TableRow {
   dimensions: string[];
   metrics: (number | null)[];
 }
 
-export interface Ga4Table {
+interface Ga4Table {
   dimensionHeaders: string[];
   metricHeaders: string[];
   rows: Ga4TableRow[];
