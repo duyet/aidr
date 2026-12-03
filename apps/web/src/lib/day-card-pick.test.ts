@@ -1,5 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { pickDayCardItems } from "./day-card-pick";
+import { hasDayOgCopy, pickDayCardItems } from "./day-card-pick";
+
+describe("hasDayOgCopy", () => {
+  it("english card takes a title without Vietnamese diacritics", () => {
+    expect(
+      hasDayOgCopy({ title: "OpenAI ships a model", title_vi: null }, "en")
+    ).toBe(true);
+  });
+
+  it("english card drops a title with Vietnamese diacritics", () => {
+    expect(
+      hasDayOgCopy({ title: "Việt Nam ra mắt mô hình", title_vi: null }, "en")
+    ).toBe(false);
+  });
+
+  it("vietnamese card needs a Vietnamese headline, never the English title", () => {
+    expect(
+      hasDayOgCopy({ title: "OpenAI ships a model", title_vi: null }, "vi")
+    ).toBe(false);
+    expect(
+      hasDayOgCopy(
+        { title: "OpenAI ships a model", title_vi: "OpenAI ra mắt mô hình" },
+        "vi"
+      )
+    ).toBe(true);
+    expect(
+      hasDayOgCopy({ title: "Việt Nam ra mắt mô hình", title_vi: null }, "vi")
+    ).toBe(true);
+  });
+
+  it("vietnamese card drops a translation that is still English", () => {
+    expect(
+      hasDayOgCopy(
+        { title: "OpenAI ships a model", title_vi: "OpenAI ships a model" },
+        "vi"
+      )
+    ).toBe(false);
+  });
+});
 
 describe("pickDayCardItems", () => {
   it("keeps rank order inside the photo group, then the text tiles", () => {
