@@ -22,6 +22,9 @@ struct BriefCoverPage: View {
           .tracking(-0.3)
           .foregroundStyle(Palette.foreground)
         Spacer()
+        ContributeButton(lang: lang, title: lang == .vi ? "Đóng góp tin" : "Contribute")
+          .controlSize(.small)
+          .accessibilityIdentifier("brief-contribute")
       }
       dateBlock
         .padding(.top, Spacing.xl)

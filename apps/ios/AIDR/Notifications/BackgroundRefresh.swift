@@ -31,7 +31,8 @@ enum BackgroundRefresh {
     let request = BGAppRefreshTaskRequest(identifier: RefreshJob.taskID)
     let defaults = UserDefaults.standard
     request.earliestBeginDate = NotifyPrefs.earliestRefresh(
-      now: Date(), enabled: NotifyPrefs.enabled(defaults), minutes: NotifyPrefs.minutes(defaults))
+      now: Date(), enabled: NotifyPrefs.enabled(defaults) && NotifyPrefs.daily(defaults),
+      minutes: NotifyPrefs.minutes(defaults))
     do {
       try BGTaskScheduler.shared.submit(request)
     } catch {

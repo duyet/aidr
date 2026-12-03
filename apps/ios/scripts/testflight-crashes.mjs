@@ -1,18 +1,11 @@
-// Pulls TestFlight crash feedback and opens one GitHub issue per crash.
-// Apple can also send a webhook. This job is the pull. The same crash
-// frame does not open a second issue.
+// Turns TestFlight crash feedback into one ticket per crash frame. The
+// issue-loop intake (.agents/skills/aidr-issue-loop) files them, so the
+// same frame does not open a second issue.
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { signAppStoreJwt } from "./testflight-notes.mjs";
 
 const ASC = "https://api.appstoreconnect.apple.com";
-const APP_ID = "6840882766";
-const REPO = "duyet/aidr";
+export const APP_ID = "6840882766";
 
 export function redact(text) {
   return String(text)
@@ -71,16 +64,7 @@ export function ticket(submission, log) {
   };
 }
 
-export function unseen(existingTitles, tickets) {
-  return tickets.filter(
-    (item) =>
-      !existingTitles.some((title) =>
-        title.includes(`[testflight-crash ${item.key}]`)
-      )
-  );
-}
-
-async function asc(token, path) {
+export async function asc(token, path) {
   const response = await fetch(`${ASC}${path}`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -106,69 +90,14 @@ function logText(json) {
   return "";
 }
 
-function existingTitles() {
-  const raw = execFileSync(
-    "gh",
-    [
-      "issue",
-      "list",
-      "--repo",
-      REPO,
-      "--state",
-      "all",
-      "--limit",
-      "100",
-      "--search",
-      "testflight-crash in:title",
-      "--json",
-      "title",
-    ],
-    { encoding: "utf8" }
-  );
-  return JSON.parse(raw).map((row) => row.title);
-}
-
-function fileIssue(item) {
-  const bodyFile = join(tmpdir(), `crash-${item.submissionId}.md`);
-  writeFileSync(bodyFile, item.body);
-  return execFileSync(
-    "gh",
-    [
-      "issue",
-      "create",
-      "--repo",
-      REPO,
-      "--title",
-      item.title,
-      "--body-file",
-      bodyFile,
-    ],
-    { encoding: "utf8" }
-  ).trim();
-}
-
-async function main() {
-  const keyId = process.env.ASC_KEY_ID || "";
-  const issuer = process.env.ASC_ISSUER_ID || "";
-  const keyPath = process.env.ASC_KEY_PATH || "";
-  if (!keyId || !issuer || !keyPath) {
-    throw new Error("ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH are required");
-  }
-  const token = signAppStoreJwt(readFileSync(keyPath, "utf8"), {
-    keyId,
-    issuer,
-  });
+/** The newest crash submissions as tickets, one per submission. */
+export async function crashTickets(token) {
   const listed = await asc(
     token,
     `/v1/apps/${APP_ID}/betaFeedbackCrashSubmissions?limit=50&sort=-createdDate&fields[betaFeedbackCrashSubmissions]=createdDate,comment,deviceModel,osVersion`
   );
-  const submissions = listed?.data || [];
-  if (!submissions.length) {
-    console.log("no TestFlight crash submissions");
-    return;
-  }
   const tickets = [];
-  for (const submission of submissions) {
+  for (const submission of listed?.data || []) {
     const log = logText(
       await asc(
         token,
@@ -177,26 +106,5 @@ async function main() {
     );
     tickets.push(ticket(submission, log));
   }
-  const fresh = unseen(existingTitles(), tickets);
-  if (!fresh.length) {
-    console.log("every crash already has a ticket");
-    return;
-  }
-  for (const item of fresh) {
-    if (process.env.DRY_RUN === "1") {
-      console.log(`would file ${item.title}`);
-      continue;
-    }
-    console.log(fileIssue(item));
-  }
-}
-
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  main().catch((error) => {
-    console.error(redact(error.message || error));
-    process.exit(1);
-  });
+  return tickets;
 }

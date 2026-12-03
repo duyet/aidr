@@ -1,5 +1,6 @@
 import { reportPipelineException } from "./bugsink.js";
 import { CLUSTER_GATE_KEY_PREFIX } from "./cluster-gate.js";
+import { DAILY_REEL_DISPATCH_ALERT_KEY } from "./daily-reel-dispatch.js";
 import { DAY_VIDEO_ALERT_KEY } from "./day-video-watchdog.js";
 import type { HealthIssue, PriorRun } from "./health.js";
 import { IMAGE_COVERAGE_KEY_PREFIX } from "./image-coverage.js";
@@ -145,6 +146,8 @@ function suggestion(issue: HealthIssue): string {
     return "Check notify reasons on the run page and the bot's rights in the channel.";
   if (issue.key === DAY_VIDEO_ALERT_KEY)
     return "Run the rerun command above. Every step checks what is already posted, so it only fills the gaps.";
+  if (issue.key === DAILY_REEL_DISPATCH_ALERT_KEY)
+    return "Give GITHUB_ALERT_TOKEN Actions read and write on the repo, or start the run by hand with the command above.";
   if (issue.key.startsWith(CLUSTER_GATE_KEY_PREFIX))
     return "Search the Worker logs for `cluster gate:` to see the rejected links. If the model keeps linking unrelated stories, re-run the cluster gold set (scripts/cluster-gold-eval.ts) and move it down ANYROUTER_MODEL in wrangler.toml.";
   if (issue.key.startsWith(VI_ENGLISH_KEY_PREFIX))
@@ -403,6 +406,8 @@ export async function github<T>(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`GitHub ${method} ${path} HTTP ${res.status}`);
+  // A workflow dispatch answers 204 with no body.
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 

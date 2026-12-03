@@ -6,10 +6,12 @@ import {
   dayFeedParams,
   homepageFeedUrl,
 } from "../lib/homepage-feed";
+import { formatDayHeading } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
 import type { DayGroup, FeedResponse, Lang } from "../lib/types";
 import { Bi } from "./Bi";
 import { DaySection } from "./DaySection";
+import { DayVideo } from "./DayVideo";
 import { LeadStory } from "./LeadStory";
 import { anyVotes } from "./StoryRow";
 
@@ -169,9 +171,20 @@ export function FeedDays({
         ]
       : days;
   const showVotes = anyVotes(days.flatMap((day) => day.items));
+  // The newest day's video in this language leads the day, as on its day
+  // page. The 16:9 cut wins on phones too: a full-height Short here would
+  // push the day's stories below the fold.
+  const video = q ? null : (top?.videos?.[lang] ?? null);
 
   return (
     <>
+      {video && top && (
+        <DayVideo
+          video={video.youtube_id ? { ...video, short_id: null } : video}
+          fallbackTitle={`AI;DR — ${formatDayHeading(top.date, lang)}`}
+          lang={lang}
+        />
+      )}
       {lead && <LeadStory item={lead} lang={lang} />}
       {showList &&
         ranked.map((day, i) => {

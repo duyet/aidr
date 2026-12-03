@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 
 /// One quiet line under the summary: a link that opens the story on
-/// aidr.today, the sources, and a Share menu that holds the link, the AI;DR
-/// text and the image card. `lang` is the reader's language for the labels;
+/// aidr.today, the sources, Share (one tap: the story link with its title),
+/// and a "more" menu that holds the AI;DR text, the image card and a way to
+/// suggest a story. `lang` is the reader's language for the labels;
 /// `textLang` is the column on screen, which the link and the copy carry.
 struct StoryActions: View {
   let item: Item
@@ -18,6 +19,7 @@ struct StoryActions: View {
   let shareImage: () -> Void
 
   @State private var copied = false
+  @State private var contributing = false
 
   var body: some View {
     HStack(spacing: Spacing.lg) {
@@ -41,7 +43,8 @@ struct StoryActions: View {
       }
       Spacer(minLength: 0)
       if sourceCount > 0 { sourcesButton }
-      shareMenu
+      shareButton
+      moreMenu
     }
     .font(.inter(13.5, .medium, relativeTo: .footnote))
     .animation(Motion.spring, value: copied)
@@ -51,6 +54,7 @@ struct StoryActions: View {
       copied = false
     }
     .sensoryFeedback(.success, trigger: copied) { _, now in now }
+    .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
   }
 
   /// "5 sources", "1 source", "5 nguồn".
@@ -73,14 +77,28 @@ struct StoryActions: View {
     .accessibilityIdentifier("story-sources-button")
   }
 
-  private var shareMenu: some View {
-    Menu {
-      ShareLink(
-        item: StoryShare.link(item, lang: textLang, slot: "link"), preview: SharePreview(headline)
-      ) {
-        Label(lang == .vi ? "Chia sẻ liên kết" : "Share link", systemImage: "link")
+  /// The aidr.today link in the column on screen, with the headline as the
+  /// subject and the message, straight to the system share sheet.
+  private var shareButton: some View {
+    ShareLink(
+      item: StoryShare.link(item, lang: textLang, slot: "link"),
+      subject: Text(headline), message: Text(headline), preview: SharePreview(headline)
+    ) {
+      HStack(spacing: 5) {
+        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
+        Text(lang == .vi ? "Chia sẻ" : "Share")
       }
-      .accessibilityIdentifier("story-share")
+      .foregroundStyle(Palette.foreground)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(lang == .vi ? "Chia sẻ liên kết" : "Share link")
+    .accessibilityIdentifier("story-share")
+  }
+
+  private var moreMenu: some View {
+    Menu {
       Button {
         UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
@@ -92,16 +110,21 @@ struct StoryActions: View {
         Label(lang == .vi ? "Chia sẻ ảnh" : "Share as image", systemImage: "photo.on.rectangle.angled")
       }
       .accessibilityIdentifier("story-share-image")
-    } label: {
-      HStack(spacing: 5) {
-        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
-        Text(lang == .vi ? "Chia sẻ" : "Share")
+      Divider()
+      Button {
+        contributing = true
+      } label: {
+        Label(lang == .vi ? "Gợi ý tin" : "Suggest a story", systemImage: "plus.bubble")
       }
-      .foregroundStyle(Palette.foreground)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
+      .accessibilityIdentifier("story-suggest")
+    } label: {
+      Image(systemName: "ellipsis")
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+        .frame(minWidth: 32, minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .accessibilityLabel(lang == .vi ? "Chia sẻ" : "Share")
+    .accessibilityLabel(lang == .vi ? "Thêm" : "More")
     .accessibilityIdentifier("story-share-menu")
   }
 }

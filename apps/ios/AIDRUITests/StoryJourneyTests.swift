@@ -53,6 +53,29 @@ final class StoryJourneyTests: XCTestCase {
     wait(for: [back], timeout: 10)
   }
 
+  /// Suggest a story, from the more menu of a story: the contribute sheet
+  /// opens in the reader's language with the link field and Send.
+  @MainActor func testSuggestAStoryOpensTheContributeSheet() throws {
+    let app = launch(language: "vi", locale: "vi_VN")
+    try openFirstStory(app)
+    let menu = app.descendants(matching: .any)["story-share-menu"]
+    scroll(app, until: menu, swipes: 6)
+    XCTAssertTrue(menu.isHittable, "more menu on the share line")
+    menu.tap()
+    let suggest = app.descendants(matching: .any)["story-suggest"]
+    XCTAssertTrue(suggest.waitForExistence(timeout: 5), "Suggest a story in the menu")
+    suggest.tap()
+    let field = app.textFields["contribute-url"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5), "the contribute sheet did not open")
+    XCTAssertTrue(app.buttons["contribute-send"].exists, "Send button")
+    XCTAssertTrue(
+      app.navigationBars["Đóng góp tin"].exists || app.staticTexts["Đóng góp tin"].exists, "the sheet is in Vietnamese")
+    Thread.sleep(forTimeInterval: 1)
+    capture(app, "story-suggest-vi")
+    app.buttons["contribute-close"].tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !field.exists }, "Close did not put the sheet away")
+  }
+
   /// The sources live behind a button on the share line: it names the count,
   /// opens a sheet that lists every source, and a row opens its link over it.
   @MainActor func testSourcesOpenInASheet() throws {
@@ -184,7 +207,7 @@ final class StoryJourneyTests: XCTestCase {
     online.terminate()
 
     let offline = XCUIApplication()
-    offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
     offline.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9"
     offline.launch()
     try openFirstStory(offline)
@@ -210,8 +233,9 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["story-meta"].exists)
     // Only a Vietnamese reader gets the Vietnamese and English switch.
     XCTAssertEqual(app.descendants(matching: .any)["story-language"].exists, language == "vi", "language switch")
-    // The share line sits above the sources.
-    XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5), "Share menu")
+    // The share line sits above the sources: Share in one tap, and a menu for the rest.
+    XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5), "More menu")
+    XCTAssertTrue(app.buttons["story-share"].exists, "Share is a button of its own, not a menu item")
     // Let the hero image arrive before the screenshot.
     Thread.sleep(forTimeInterval: 5)
     capture(app, "story-top-\(tag)")
@@ -222,13 +246,14 @@ final class StoryJourneyTests: XCTestCase {
     scroll(app, until: app.descendants(matching: .any)["story-tags"], swipes: 6)
     capture(app, "story-sources-\(tag)")
 
-    // One Share menu holds the link, the AI;DR text and the image card.
+    // The more menu holds the AI;DR text, the image card and Suggest a story.
     let menu = app.descendants(matching: .any)["story-share-menu"]
     scroll(app, until: menu, swipes: 6, down: true)
     menu.tap()
     let shareImage = app.descendants(matching: .any)["story-share-image"]
     XCTAssertTrue(shareImage.waitForExistence(timeout: 5), "Share as image in the menu")
     XCTAssertTrue(app.descendants(matching: .any)["story-copy"].exists, "Copy AI;DR in the menu")
+    XCTAssertTrue(app.descendants(matching: .any)["story-suggest"].exists, "Suggest a story in the menu")
     capture(app, "story-share-menu-\(tag)")
     shareImage.tap()
     XCTAssertTrue(app.descendants(matching: .any)["share-preview"].waitForExistence(timeout: 10), "composer did not open")
@@ -303,6 +328,8 @@ final class StoryJourneyTests: XCTestCase {
       "-aidr.prefs", TodayJourneyTests.plist(prefs ?? "{}"),
       // The composer remembers its last choice: every launch starts from the default.
       "-aidr.ui.shareReset", "YES",
+      // The app opens on Feed; the stories here open from Today's rows.
+      "-aidr.ui.tab", "today",
     ]
     for (key, value) in extra { app.launchEnvironment[key] = value }
     app.launch()

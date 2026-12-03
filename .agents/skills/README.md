@@ -11,6 +11,7 @@ Each folder here is one skill with a `SKILL.md`. `.claude/skills`, `.cursor/skil
 | `verify-aidr-ios` | Build and prove the iPhone app (`apps/ios`) on GitHub macOS runners and download screenshots and the unsigned IPA. Entry: `bin/verify-aidr-ios doctor`, then `drive`. |
 | `aidr-ops` | Validate and sync secrets and Worker config, and deploy. Run it before `pnpm sync-env` or any deploy. |
 | `bugsink-triage` | Triage new production errors from Bugsink and file or fix them. |
+| `aidr-issue-loop` | File deduped issues from TestFlight and red master CI, fix the `auto-fix` ones with headless Claude, ship them with `pnpm ship`, revert on red. herdr-desk job `local:issue-loop`. |
 
 ## Release and announce
 

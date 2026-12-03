@@ -60,6 +60,12 @@ struct BriefEndPage: View {
         .aidrGlassButton()
         .controlSize(.large)
       }
+      ContributeButton(
+        lang: lang, title: lang == .vi ? "Gửi tin AI;DR còn thiếu" : "Send a story we missed",
+        systemImage: "plus.bubble"
+      )
+      .padding(.top, Spacing.md)
+      .accessibilityIdentifier("brief-end-contribute")
       if hasEarlier {
         HStack(spacing: Spacing.sm) {
           Image(systemName: "chevron.up")
