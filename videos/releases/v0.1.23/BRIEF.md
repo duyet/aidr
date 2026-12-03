@@ -6,7 +6,7 @@ destination: youtube (16:9 video, 9:16 Short), release page hero
 aspect: 1920x1080 and 1080x1920 (rendered at 1080p on a low-memory Linux host)
 language: en, vi
 length: 29.5s
-narration: no (music and effects only, as v0.1.18; no ElevenLabs key on this host)
+narration: no (music and effects only, as v0.1.18; this lane spends no ElevenLabs quota and touches no secrets)
 ---
 
 ## Intent

@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy and framing for the v0.1.23 film, music and effects only (no voice-over, as v0.1.18: no ElevenLabs on this host). Copy follows apps/web/src/content/releases/v0.1.23.ts. Each scene frames one station of the launch film's machine beside one real capture. Without a voice, a tag's `at` is seconds into its scene and `durations` sets each section's length. `view` / `view9` are the capture crop as fractions [x, y, w, h?] of the desktop / mobile capture. `plateDay` is the letter on the TL;DR press plate.",
+  "$comment": "Copy and framing for the v0.1.23 film, music and effects only (no voice-over, as v0.1.18: this lane spends no ElevenLabs quota and touches no secrets). Copy follows apps/web/src/content/releases/v0.1.23.ts. Each scene frames one station of the launch film's machine beside one real capture. Without a voice, a tag's `at` is seconds into its scene and `durations` sets each section's length. `view` / `view9` are the capture crop as fractions [x, y, w, h?] of the desktop / mobile capture. `plateDay` is the letter on the TL;DR press plate.",
   "version": "0.1.23",
   "headline": "An iPhone page, video up front",
   "dates": "Dec 1 – 4, 2026",
