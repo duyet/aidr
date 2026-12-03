@@ -7,9 +7,11 @@ struct StoryLikesTests {
 
   @Test func aSecondTapTakesTheLikeBack() {
     var likes = StoryLikes()
-    #expect(likes.toggle("abcdef0123456789", at: Self.now))
+    let liked = likes.toggle("abcdef0123456789", at: Self.now)
+    #expect(liked)
     #expect(likes.contains("abcdef01"), "the Feed's short id names the same story")
-    #expect(!likes.toggle("ABCDEF01", at: Self.now))
+    let again = likes.toggle("ABCDEF01", at: Self.now)
+    #expect(!again)
     #expect(!likes.contains("abcdef0123456789"))
     #expect(likes.stamps.isEmpty)
   }
