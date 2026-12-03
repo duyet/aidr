@@ -51,15 +51,13 @@ final class AccountJourneyTests: XCTestCase {
     return app
   }
 
-  /// Swipes the form until the Sign in button is on screen. The form builds
-  /// rows lazily, so it may not exist before then.
+  /// Scrolls the form until the Sign in button sits clear of the bars. The form
+  /// builds rows lazily, so it may not exist before then, and a plain swipe
+  /// flings it past the top.
   @MainActor
   private func revealSignIn(_ app: XCUIApplication) -> XCUIElement {
     let button = app.descendants(matching: .any)["settings-account-sign-in"]
-    for _ in 0..<12 where !(button.exists && button.isHittable) {
-      app.swipeUp()
-    }
-    if !(button.exists && button.isHittable) {
+    if !Driver.reveal(app, button) {
       failWithScreen(app, "account-sign-in", "the Account section has no Sign in button")
     }
     Thread.sleep(forTimeInterval: 1)
