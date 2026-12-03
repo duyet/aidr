@@ -209,3 +209,116 @@ describe("verifyClerkToken issuer gate", () => {
     fetchSpy.mockRestore();
   });
 });
+
+describe("a signed token's claims", () => {
+  const issuer = "https://signed.example/__clerk";
+  const env = makeEnv({ CLERK_ISSUER: issuer });
+  const b64url = (bytes: Uint8Array) =>
+    btoa(String.fromCharCode(...bytes))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  const enc = (o: unknown) =>
+    b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const keys = crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"]
+  );
+
+  async function sign(claims: Record<string, unknown>): Promise<string> {
+    const { privateKey } = await keys;
+    const body = `${enc({ alg: "RS256", kid: "k1" })}.${enc({
+      iss: issuer,
+      sub: "user_9",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      ...claims,
+    })}`;
+    const signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      privateKey,
+      new TextEncoder().encode(body)
+    );
+    return `${body}.${b64url(new Uint8Array(signature))}`;
+  }
+
+  async function verifyAndDecide(claims: Record<string, unknown>) {
+    const { publicKey } = await keys;
+    const jwk = await crypto.subtle.exportKey("jwk", publicKey);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () =>
+        Response.json({ keys: [{ ...jwk, kid: "k1" }] })
+      );
+    const { verifyClerkToken } =
+      await vi.importActual<typeof import("../admin/clerk.js")>(
+        "../admin/clerk.js"
+      );
+    const payload = await verifyClerkToken(await sign(claims), env);
+    fetchSpy.mockRestore();
+    return { payload, admin: payload ? isClerkAdmin(payload, env) : null };
+  }
+
+  it.each([
+    ["no role claim", {}, false],
+    ["metadata.role admin", { metadata: { role: "admin" } }, true],
+    ["publicMetadata.role admin", { publicMetadata: { role: "admin" } }, true],
+    [
+      "metadata.role member shadowing publicMetadata admin",
+      { metadata: { role: "member" }, publicMetadata: { role: "admin" } },
+      false,
+    ],
+    [
+      "metadata.role null shadowing publicMetadata admin",
+      { metadata: { role: null }, publicMetadata: { role: "admin" } },
+      false,
+    ],
+    [
+      "a metadata string, falling through to publicMetadata",
+      { metadata: "admin", publicMetadata: { role: "admin" } },
+      true,
+    ],
+    [
+      "metadata without a role, falling through to publicMetadata",
+      { metadata: {}, publicMetadata: { role: "admin" } },
+      true,
+    ],
+    ["a non-string role", { metadata: { role: ["admin"] } }, false],
+    ["the org role", { o: { rol: "admin" } }, false],
+  ])("%s decides admin=%s", async (_label, claims, admin) => {
+    expect((await verifyAndDecide(claims)).admin).toBe(admin);
+  });
+
+  it("keeps the name claims a reader's display name is built from", async () => {
+    const { payload } = await verifyAndDecide({
+      name: "Ada L",
+      first_name: "Ada",
+      last_name: "L",
+      given_name: "A",
+      family_name: "Lov",
+      username: "ada",
+    });
+    expect(payload).toMatchObject({
+      sub: "user_9",
+      iss: issuer,
+      name: "Ada L",
+      first_name: "Ada",
+      last_name: "L",
+      given_name: "A",
+      family_name: "Lov",
+      username: "ada",
+    });
+  });
+
+  it("rejects a token that is not valid yet", async () => {
+    const { payload } = await verifyAndDecide({
+      nbf: Math.floor(Date.now() / 1000) + 600,
+    });
+    expect(payload).toBeNull();
+  });
+});

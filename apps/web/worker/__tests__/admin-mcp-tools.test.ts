@@ -1,0 +1,180 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const echo = vi.hoisted(
+  () => (fn: string) =>
+    vi.fn(async (_env: unknown, ...args: unknown[]) => ({ fn, args }))
+);
+
+vi.mock("../admin/handlers.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers.js")>()),
+  deleteDayVideo: echo("deleteDayVideo"),
+  deleteSource: echo("deleteSource"),
+  getDiagnostics: echo("getDiagnostics"),
+  getStatus: echo("getStatus"),
+  listSources: echo("listSources"),
+  previewRanking: echo("previewRanking"),
+  previewTldr: echo("previewTldr"),
+  pushItems: echo("pushItems"),
+  sendDayVideoTelegram: echo("sendDayVideoTelegram"),
+  setDayVideo: echo("setDayVideo"),
+  triggerIngest: echo("triggerIngest"),
+  upsertSource: echo("upsertSource"),
+}));
+
+const handlers = await import("../admin/handlers.js");
+const { ADMIN_MCP_TOOL_NAMES } = await import("../mcp/admin-tools.js");
+const { handleMcpRequest } = await import("../admin/mcp.js");
+
+const TOKEN = ["admin", "mcp", "test"].join("-");
+
+async function callTool(name: string, args: unknown) {
+  const request = new Request("https://aidr.today/api/mcp", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${TOKEN}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name, arguments: args },
+    }),
+  });
+  const env = {
+    DB: {
+      prepare() {
+        throw new Error("no D1 in this test");
+      },
+    },
+    NEWS_ADMIN_TOKEN: TOKEN,
+  } as never;
+  const res = await handleMcpRequest(request, env);
+  const json = (await res.json()) as {
+    result: { content: { text: string }[]; isError?: boolean };
+  };
+  return {
+    status: res.status,
+    isError: json.result.isError ?? false,
+    payload: JSON.parse(json.result.content[0].text),
+  };
+}
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+type HandlerName = keyof typeof handlers;
+
+// [tool, arguments, handler it reaches, the exact arguments after env].
+const ROWS: [string, unknown, HandlerName, unknown[]][] = [
+  [
+    "push_items",
+    { items: { url: "https://e.x/a", title: "A" }, extra: 1 },
+    "pushItems",
+    [{ url: "https://e.x/a", title: "A" }],
+  ],
+  ["push_items", [], "pushItems", [undefined]],
+  ["list_sources", "x", "listSources", []],
+  ["list_sources", null, "listSources", []],
+  [
+    "upsert_source",
+    { id: "s1", name: "S", type: "push", enabled: false },
+    "upsertSource",
+    ["s1", { id: "s1", name: "S", type: "push", enabled: false }],
+  ],
+  ["upsert_source", { name: "S" }, "upsertSource", [undefined, { name: "S" }]],
+  ["delete_source", { id: "s1" }, "deleteSource", ["s1"]],
+  ["delete_source", {}, "deleteSource", [undefined]],
+  [
+    "trigger_ingest",
+    { force: true, dryRun: true, steps: ["fetch"], other: 1 },
+    "triggerIngest",
+    [{ force: true, dryRun: true, steps: ["fetch"] }],
+  ],
+  [
+    "trigger_ingest",
+    {},
+    "triggerIngest",
+    [{ force: undefined, dryRun: undefined, steps: undefined }],
+  ],
+  ["get_status", {}, "getStatus", []],
+  ["get_diagnostics", {}, "getDiagnostics", []],
+  ["preview_ranking", { limit: 5 }, "previewRanking", [5]],
+  ["preview_ranking", {}, "previewRanking", [undefined]],
+  ["preview_tldr", {}, "previewTldr", []],
+  [
+    "set_day_video",
+    {
+      date: "2026-01-02",
+      lang: "vi",
+      video: "abcdefghijk",
+      short: null,
+      title: "T",
+      other: 1,
+    },
+    "setDayVideo",
+    [
+      "2026-01-02",
+      { lang: "vi", video: "abcdefghijk", short: null, title: "T" },
+      "mcp",
+    ],
+  ],
+  [
+    "delete_day_video",
+    { date: "2026-01-02", lang: "en" },
+    "deleteDayVideo",
+    ["2026-01-02", "en"],
+  ],
+  [
+    "delete_day_video",
+    { date: "2026-01-02" },
+    "deleteDayVideo",
+    ["2026-01-02", undefined],
+  ],
+  [
+    "send_day_video_telegram",
+    { date: "2026-01-02", lang: "en", chat_id: "@x", other: 1 },
+    "sendDayVideoTelegram",
+    ["2026-01-02", { lang: "en", chat_id: "@x" }],
+  ],
+];
+
+describe("admin MCP tools", () => {
+  it("covers every operator tool", () => {
+    expect(new Set(ROWS.map(([name]) => name))).toEqual(
+      new Set(ADMIN_MCP_TOOL_NAMES)
+    );
+  });
+
+  it.each(ROWS)("%s %o reaches %s", async (name, args, fn, expected) => {
+    const res = await callTool(name, args);
+    expect(res.status).toBe(200);
+    expect(res.isError).toBe(false);
+    expect(res.payload.fn).toBe(fn);
+    const mock = vi.mocked(handlers[fn] as (...a: unknown[]) => unknown);
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock.mock.calls[0].slice(1)).toStrictEqual(expected);
+  });
+
+  it("returns a handler error as an isError result with no status", async () => {
+    vi.mocked(handlers.deleteSource).mockResolvedValueOnce({
+      error: "source not found",
+      status: 404,
+    });
+    expect(await callTool("delete_source", { id: "s1" })).toEqual({
+      status: 200,
+      isError: true,
+      payload: { error: "source not found" },
+    });
+  });
+
+  it("lets a thrown ingest trigger escape the request", async () => {
+    vi.mocked(handlers.triggerIngest).mockRejectedValueOnce(
+      new Error("create failed")
+    );
+    await expect(callTool("trigger_ingest", {})).rejects.toThrow(
+      "create failed"
+    );
+  });
+});
