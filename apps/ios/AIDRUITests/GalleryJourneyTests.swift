@@ -2,9 +2,10 @@ import XCTest
 
 /// The gallery's strip of small pictures. A story with more than one picture
 /// shows the strip under the viewer with one copy per picture; a tap on the
-/// second copy moves the counter and the picture to it. A single tap on the
-/// picture hides the buttons and the strip, and another brings them back. A
-/// story with one picture has no counter and no strip.
+/// second copy moves the counter and the picture to it. A sideways swipe
+/// settles on the next picture, not between two. A single tap on the picture
+/// hides the buttons and the strip, and another brings them back. A story
+/// with one picture has no counter and no strip.
 final class GalleryJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -13,40 +14,16 @@ final class GalleryJourneyTests: XCTestCase {
     app.launchArguments += ["-aidr.ui.tab", "today"]
     app.launch()
     try openFirstStory(app)
-
-    let hero = Driver.element(app, "story-hero")
+    guard try openGalleryWithSeveralPictures(app) else {
+      throw XCTSkip("no story with more than one picture in the first eight")
+    }
     let counter = Driver.element(app, "story-gallery-counter")
     let strip = Driver.element(app, "story-gallery-strip")
     let close = app.buttons["story-gallery-close"]
-    // Live stories: page along until one has more than one picture.
-    for story in 0..<8 {
-      if story > 0 {
-        app.swipeLeft()
-        Thread.sleep(forTimeInterval: 1)
-      }
-      guard hero.waitForExistence(timeout: 8) else { continue }
-      // The top of the picture sits under the navigation bar.
-      hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
-      guard close.waitForExistence(timeout: 5) else {
-        return failWithScreen(app, "gallery-open", "the gallery did not open from story \(story + 1)")
-      }
-      if counter.waitForExistence(timeout: 2) {
-        try checkStrip(app, counter: counter, strip: strip, close: close)
-        return
-      }
-      XCTAssertFalse(strip.exists, "a single picture has no strip")
-      if story == 0 { attachShot(app, "story-gallery-single-en") }
-      close.tap()
-      XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
-    }
-    throw XCTSkip("no story with more than one picture in the first eight")
-  }
 
-  @MainActor
-  private func checkStrip(_ app: XCUIApplication, counter: XCUIElement, strip: XCUIElement, close: XCUIElement) throws {
     XCTAssertTrue(strip.exists, "more than one picture shows the strip")
     XCTAssertTrue(counter.label.hasPrefix("1 / "), "counter starts at 1, got: \(counter.label)")
-    let total = Int(counter.label.split(separator: "/").last?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+    let total = pictureCount(counter)
     let thumbs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-gallery-thumb-'"))
     XCTAssertEqual(thumbs.count, total, "one copy per picture")
     let first = app.buttons["story-gallery-thumb-0"]
@@ -61,16 +38,29 @@ final class GalleryJourneyTests: XCTestCase {
       return failWithScreen(app, "gallery-strip-jump", "a tap on the second copy did not move the counter: \(counter.label)")
     }
     XCTAssertTrue(Driver.poll(timeout: 3) { second.isSelected && !first.isSelected }, "the mark moved to the second copy")
-    Thread.sleep(forTimeInterval: 1.2)
+    guard settles(app, on: 2, of: total, "gallery-strip-jump-settle") else { return }
     attachShot(app, "story-gallery-strip-second-en")
 
+    // A swipe pages on from where the strip left off.
+    let next = total >= 3 ? 3 : 1
+    if next == 3 { app.swipeLeft() } else { app.swipeRight() }
+    Thread.sleep(forTimeInterval: 0.3)
+    attachShot(app, "story-gallery-swipe-early-en")
+    guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(next) / ") }) else {
+      return failWithScreen(app, "gallery-swipe", "a swipe did not move the counter: \(counter.label)")
+    }
+    guard settles(app, on: next, of: total, "gallery-swipe-settle") else { return }
+    XCTAssertTrue(app.buttons["story-gallery-thumb-\(next - 1)"].isSelected, "the strip follows a swipe")
+    attachShot(app, "story-gallery-swipe-settled-en")
+
     // A single tap anywhere on the picture's page hides the buttons and the strip.
+    let shown = counter.label
     let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
     middle.tap()
     guard Driver.poll(timeout: 4, { !close.exists || !close.isHittable }) else {
       return failWithScreen(app, "gallery-chrome-hide", "a single tap did not hide the buttons")
     }
-    XCTAssertTrue(counter.label.hasPrefix("2 / ") || !counter.exists, "a single tap does not page")
+    XCTAssertFalse(strip.exists && strip.isHittable, "the strip hides with the buttons")
     Thread.sleep(forTimeInterval: 0.6)
     attachShot(app, "story-gallery-chrome-hidden-en")
     middle.tap()
@@ -78,10 +68,84 @@ final class GalleryJourneyTests: XCTestCase {
       return failWithScreen(app, "gallery-chrome-show", "a second single tap did not bring the buttons back")
     }
     XCTAssertTrue(strip.exists, "the strip came back with the buttons")
+    XCTAssertEqual(counter.label, shown, "a single tap does not page")
 
     close.tap()
     XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
+  }
+
+  /// E-ink turns motion off: the gallery opens with no zoom, and a swipe
+  /// still settles on the next picture.
+  @MainActor func testSwipeSettlesWithoutMotion() throws {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      "-aidr.prefs", TodayJourneyTests.plist(TodayJourneyTests.einkPrefs),
+      "-aidr.ui.tab", "today",
+    ]
+    app.launch()
+    try openFirstStory(app)
+    guard try openGalleryWithSeveralPictures(app) else {
+      throw XCTSkip("no story with more than one picture in the first eight")
+    }
+    let counter = Driver.element(app, "story-gallery-counter")
+    let total = pictureCount(counter)
+    app.swipeLeft()
+    guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
+      return failWithScreen(app, "gallery-eink-swipe", "a swipe did not move the counter: \(counter.label)")
+    }
+    guard settles(app, on: 2, of: total, "gallery-eink-settle") else { return }
+    attachShot(app, "story-gallery-eink-second-en")
+  }
+
+  // MARK: Helpers
+
+  /// Pages along the stories from the open one until a gallery has a
+  /// counter, so more than one picture. False when none of eight has. A
+  /// single-picture gallery on the way must show no strip.
+  @MainActor
+  private func openGalleryWithSeveralPictures(_ app: XCUIApplication) throws -> Bool {
+    let hero = Driver.element(app, "story-hero")
+    let counter = Driver.element(app, "story-gallery-counter")
+    let strip = Driver.element(app, "story-gallery-strip")
+    let close = app.buttons["story-gallery-close"]
+    for story in 0..<8 {
+      if story > 0 {
+        app.swipeLeft()
+        Thread.sleep(forTimeInterval: 1)
+      }
+      guard hero.waitForExistence(timeout: 8) else { continue }
+      // The top of the picture sits under the navigation bar.
+      hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+      guard close.waitForExistence(timeout: 5) else {
+        failWithScreen(app, "gallery-open", "the gallery did not open from story \(story + 1)")
+        return false
+      }
+      if counter.waitForExistence(timeout: 2) { return true }
+      XCTAssertFalse(strip.exists, "a single picture has no strip")
+      close.tap()
+      XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+    }
+    return false
+  }
+
+  /// "3" from "1 / 3".
+  @MainActor
+  private func pictureCount(_ counter: XCUIElement) -> Int {
+    Int(counter.label.split(separator: "/").last?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+  }
+
+  /// Picture `page` of `total` ends up centered: a page change that stops
+  /// between two pictures fails here.
+  @MainActor
+  private func settles(_ app: XCUIApplication, on page: Int, of total: Int, _ name: String) -> Bool {
+    let label = "Picture \(page) of \(total)"
+    let picture = app.images.matching(NSPredicate(format: "identifier == 'story-gallery-image' AND label == %@", label)).firstMatch
+    let middle = app.windows.firstMatch.frame.midX
+    if Driver.poll(timeout: 4, { picture.exists && abs(picture.frame.midX - middle) < 2 }) { return true }
+    failWithScreen(app, name, "\(label) did not settle in the middle: \(picture.exists ? "\(picture.frame)" : "missing")")
+    return false
   }
 
   /// Taps the first digest row on Today, which opens the story page.
