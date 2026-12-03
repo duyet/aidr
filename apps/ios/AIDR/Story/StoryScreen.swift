@@ -92,6 +92,14 @@ struct StoryScreen: View {
     .background(Palette.background)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackgroundVisibility(chrome.heroUnderBar ? .hidden : .automatic, for: .navigationBar)
+    // The page color behind the clock and the back button, so the words never
+    // run under them once the picture has scrolled away.
+    .overlay(alignment: .top) {
+      ZStack {
+        if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
+      }
+      .animation(Motion.quick, value: chrome.heroUnderBar)
+    }
     // A story reads full height: no tab bar and no bottom bar.
     .toolbarVisibility(.hidden, for: .tabBar)
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
@@ -151,7 +159,7 @@ private struct StoryBarBackdrop: View {
       ],
       startPoint: .top, endPoint: .bottom
     )
-    .frame(height: StoryHeroBar.barBottom + 24)
+    .frame(height: StoryHeroBar.barBottom + 12)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
@@ -295,14 +303,8 @@ private struct StoryContent: View {
     // A pull past the top has to move, or the hero cannot grow.
     .scrollBounceBehavior(.always, axes: .vertical)
     // The bar sits clear on the picture, then takes its usual edge once the
-    // text scrolls up under the clock. The page color behind the clock keeps
-    // the words from running under it either way.
+    // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
-    .overlay(alignment: .top) {
-      StoryBarBackdrop()
-        .opacity(hasHero && !heroCoversBar ? 1 : 0)
-        .animation(Motion.quick, value: heroCoversBar)
-    }
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
