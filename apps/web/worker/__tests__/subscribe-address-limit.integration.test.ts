@@ -10,7 +10,11 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureMailSchema, resetMailSchemaCache } from "../mail/schema.js";
-import { subscribe } from "../subscribe/handlers.js";
+import {
+  isSubscribeError,
+  parseSubscribeBody,
+  subscribe,
+} from "../subscribe/handlers.js";
 import type { Env } from "../types.js";
 
 const migrationsDir = path.resolve(
@@ -57,20 +61,16 @@ let sent: { to: string }[];
 
 function post(email = EMAIL, ip: string | null = null, at = Date.now()) {
   vi.setSystemTime(at);
-  return subscribe(
-    env,
-    email,
-    "en",
-    undefined,
-    undefined,
-    ip,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    schedule
-  );
+  return subscribe(env, parseSignup({ email: email, lang: "en" }), {
+    ip: ip,
+    schedule: schedule,
+  });
+}
+
+function parseSignup(body: Record<string, unknown>) {
+  const input = parseSubscribeBody(body);
+  if (isSubscribeError(input)) throw new Error(input.error);
+  return input;
 }
 
 beforeEach(async () => {

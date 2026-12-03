@@ -132,6 +132,44 @@ function normalizeSource(source: unknown): SubscribeSource {
     : "news";
 }
 
+/** A signup request body that passed validation; unknown values already fell
+ * back to their defaults. */
+export interface SubscribeInput {
+  email: string;
+  lang: "en" | "vi";
+  timezone: string;
+  source: SubscribeSource;
+  digestSize: DigestSize;
+  mailFormat: MailFormat;
+  mailFont: MailFont;
+  frequency: MailFrequency;
+  weeklyDay: WeeklyDay;
+}
+
+/** Validates a POST body at the HTTP edge. Only the email can fail; `lang`
+ * defaults to 'vi' unless 'en' is given, `timezone` to DEFAULT_TIMEZONE
+ * unless it is a valid IANA name. */
+export function parseSubscribeBody(
+  body: unknown
+): SubscribeInput | SubscribeError {
+  const raw = (body ?? {}) as Record<string, unknown>;
+  const email = raw.email;
+  if (!isValidEmail(email) || !isDeliverableDomain(email)) {
+    return { error: "invalid email", status: 400 };
+  }
+  return {
+    email,
+    lang: raw.lang === "en" ? "en" : "vi",
+    timezone: isValidTimezone(raw.timezone) ? raw.timezone : DEFAULT_TIMEZONE,
+    source: normalizeSource(raw.source),
+    digestSize: normalizeDigestSize(raw.digest_size),
+    mailFormat: normalizeMailFormat(raw.mail_format),
+    mailFont: normalizeMailFont(raw.mail_font),
+    frequency: normalizeMailFrequency(raw.frequency),
+    weeklyDay: normalizeWeeklyDay(raw.weekly_day),
+  };
+}
+
 /** Hands a best-effort job to the request's `waitUntil`, so the runtime keeps
  * it alive after the response returns. */
 export type Schedule = (job: Promise<unknown>) => void;
@@ -139,36 +177,23 @@ export type Schedule = (job: Promise<unknown>) => void;
 /** Inserts a pending subscriber (double opt-in): the row stays
  * `confirmed = 0` until the confirmation link is clicked, and digests only go
  * to confirmed rows. An already-confirmed row is left unchanged; it gets a
- * mail whose link applies the submitted settings. `lang` defaults to 'vi' unless
- * 'en' is explicitly given. `timezone` defaults to DEFAULT_TIMEZONE unless
- * a valid IANA timezone string is given. */
+ * mail whose link applies the submitted settings. */
 export async function subscribe(
   env: Env,
-  email: unknown,
-  lang: unknown,
-  timezone: unknown,
-  source: unknown,
-  ip: string | null | undefined,
-  digestSize: unknown,
-  mailFormat: unknown,
-  mailFont: unknown,
-  frequency: unknown,
-  weeklyDay: unknown,
-  schedule: Schedule
+  input: SubscribeInput,
+  { ip, schedule }: { ip: string | null | undefined; schedule: Schedule }
 ): Promise<{ ok: true; pending: true } | SubscribeError> {
-  if (!isValidEmail(email) || !isDeliverableDomain(email)) {
-    return { error: "invalid email", status: 400 };
-  }
-  const normalizedLang = lang === "en" ? "en" : "vi";
-  const normalizedTimezone = isValidTimezone(timezone)
-    ? timezone
-    : DEFAULT_TIMEZONE;
-  const normalizedSource = normalizeSource(source);
-  const size = normalizeDigestSize(digestSize);
-  const format = normalizeMailFormat(mailFormat);
-  const font = normalizeMailFont(mailFont);
-  const cadence = normalizeMailFrequency(frequency);
-  const day = normalizeWeeklyDay(weeklyDay);
+  const {
+    email,
+    lang: normalizedLang,
+    timezone: normalizedTimezone,
+    source: normalizedSource,
+    digestSize: size,
+    mailFormat: format,
+    mailFont: font,
+    frequency: cadence,
+    weeklyDay: day,
+  } = input;
   const token = await deriveUnsubscribeToken(env, email);
   const now = Date.now();
 

@@ -3,6 +3,7 @@ import { preflight, withCors } from "../../../worker/subscribe/cors.js";
 import {
   getPrefsByToken,
   isSubscribeError,
+  parseSubscribeBody,
   type Schedule,
   subscribe,
   unsubscribe,
@@ -133,20 +134,13 @@ export const Route = createFileRoute("/api/subscribe")({
             Response.json({ error: "invalid JSON body" }, { status: 400 })
           );
         }
-        const result = await subscribe(
-          env,
-          body?.email,
-          body?.lang,
-          body?.timezone,
-          body?.source,
-          clientIp(request),
-          body?.digest_size,
-          body?.mail_format,
-          body?.mail_font,
-          body?.frequency,
-          body?.weekly_day,
-          await resolveWaitUntil()
-        );
+        const input = parseSubscribeBody(body);
+        const result = isSubscribeError(input)
+          ? input
+          : await subscribe(env, input, {
+              ip: clientIp(request),
+              schedule: await resolveWaitUntil(),
+            });
         if (isSubscribeError(result)) {
           return withCors(
             request,
