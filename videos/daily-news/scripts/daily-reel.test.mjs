@@ -10,7 +10,9 @@ const workflow = readFileSync(
   "utf8"
 );
 
+// The `reel` job's steps; the `plan` job before it only gates scheduled runs.
 const steps = workflow
+  .split(/^ {2}reel:\n/m)[1]
   .split(/^ {4}steps:\n/m)[1]
   .split(/^ {6}- /m)
   .filter(Boolean)

@@ -100,12 +100,12 @@ opens one `[testflight-upload <build>] <tag> did not land` issue per tag. It
 names the step that failed and the command to run. A second failed run for the
 same tag comments on that issue, and the run that lands the tag closes it.
 
-TestFlight crash feedback is pulled once a day by
-`.github/workflows/ios-crashes.yml`. A new crash opens a GitHub issue titled
-`[testflight-crash …]`. The same app frame does not open a second issue.
-Tester email addresses are left out. There is nothing to fix when the pull
-finds no crash. Apple can also send a webhook for the same feed. The daily
-pull is the path that runs here.
+TestFlight crash feedback, tester feedback and failed builds are pulled every
+two hours by `.github/workflows/issue-intake.yml` (the `aidr-issue-loop`
+skill). A new crash opens a GitHub issue titled `[testflight-crash …]`. The
+same app frame does not open a second issue. Tester email addresses are left
+out. Apple can also send a webhook for the same feed. The pull is the path
+that runs here.
 
 Push Notifications is enabled on the App ID. The Release archive requests
 `aps-environment` of `production` (`AIDR/AIDR.entitlements`). Debug builds omit

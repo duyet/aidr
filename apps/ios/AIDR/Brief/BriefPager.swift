@@ -134,10 +134,13 @@ struct BriefPager: View {
     withAnimation(reduceMotion ? nil : .smooth) { page = first }
   }
 
+  /// Every story of the loaded days, in reading order. A story that runs on
+  /// two days is listed once: the story pager needs unique ids.
   private var storyIDs: [String] {
-    pages.compactMap { page in
-      if case .story(let story) = page { return story.row.itemId }
-      return nil
+    var seen = Set<String>()
+    return pages.compactMap { page -> String? in
+      guard case .story(let story) = page, let id = story.row.itemId, seen.insert(id).inserted else { return nil }
+      return id
     }
   }
 

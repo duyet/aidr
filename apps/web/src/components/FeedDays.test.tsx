@@ -242,6 +242,62 @@ describe("lead story and ranked list", () => {
   });
 });
 
+describe("the day video", () => {
+  const withVideo: DayGroup = {
+    ...today,
+    videos: {
+      en: {
+        youtube_id: "fYgTeIlk29s",
+        short_id: "Vt8vV-f8kCA",
+        title: "AI;DR, Nov 15",
+      },
+      vi: null,
+    },
+  };
+  const players = () =>
+    screen.queryAllByRole("button", { name: /^Play video: / });
+
+  // The facade renders once per breakpoint. On the homepage both are the
+  // 16:9 cut, so a phone never gets a full-height Short above the stories.
+  it("leads today with its 16:9 video at every breakpoint", () => {
+    render(<Harness initial={feedOf([withVideo], false)} />);
+    expect(players().map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Play video: AI;DR, Nov 15",
+      "Play video: AI;DR, Nov 15",
+    ]);
+    const thumbs = [...document.querySelectorAll("img")].map((img) =>
+      img.getAttribute("src")
+    );
+    expect(thumbs.filter((src) => src?.includes("Vt8vV-f8kCA"))).toEqual([]);
+  });
+
+  it("shows nothing for a language without its own video, or on a search", () => {
+    render(
+      <LangContext.Provider value="vi">
+        <PrefsContext.Provider
+          value={{ prefs: DEFAULT_PREFS, setPrefs: () => {} }}
+        >
+          <FeedDays
+            feed={feedOf([withVideo], false)}
+            lang="vi"
+            selectedTag={null}
+            q={undefined}
+            selectedCategories={new Set()}
+            onMergeOlder={() => {}}
+            onLoadDay={() => {}}
+          />
+        </PrefsContext.Provider>
+      </LangContext.Provider>
+    );
+    expect(screen.queryAllByRole("button", { name: /^Phát video: / })).toEqual(
+      []
+    );
+    cleanup();
+    render(<Harness initial={feedOf([withVideo], false)} q="story" />);
+    expect(players()).toEqual([]);
+  });
+});
+
 describe("summaries on a lean payload", () => {
   const lean = (d: DayGroup): DayGroup => ({
     ...d,

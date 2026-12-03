@@ -362,3 +362,40 @@ describe("the collapsed homepage feed computes has_detail in SQL", () => {
     ).toEqual(cases.map(([, , expected]) => expected));
   });
 });
+
+// The iOS Feed tab and the homepage show the day's video from /api/feed, so
+// a missing field means no video above the day's stories.
+describe("the day video rides on its day in /api/feed", () => {
+  it("carries each language's video on its own day, and nulls on a day without one", async () => {
+    const today = archiveDateOfSec(publishedAt);
+    const yesterday = archiveDateOfSec(publishedAt - 86400);
+    if (!today || !yesterday) throw new Error("no archive date");
+    addStory(storyId(0), "hn", 5);
+    sqlite
+      .prepare(
+        `INSERT INTO items (id, source_id, url, title, published_at, fetched_at,
+           points, comments, rank_score, status, tags, source_lang, category)
+         VALUES (?, 'src-y', 'https://news.test/y', 'Yesterday', ?, ?, 0, 0, 1, 'published', '[]', 'en', 'Models')`
+      )
+      .run(storyId(1), publishedAt - 86400, publishedAt - 86400);
+    sqlite
+      .prepare(
+        `INSERT INTO day_videos (date, youtube_id, short_id, title, youtube_id_vi,
+           created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, 0)`
+      )
+      .run(today, "fYgTeIlk29s", "Vt8vV-f8kCA", "AI;DR today", "Qw3rTyUi0pA");
+
+    const feed = await getApiFeed("/api/feed?days=3");
+    const byDate = new Map(feed.days.map((d) => [d.date, d]));
+    expect(byDate.get(today)?.videos).toEqual({
+      en: {
+        youtube_id: "fYgTeIlk29s",
+        short_id: "Vt8vV-f8kCA",
+        title: "AI;DR today",
+      },
+      vi: { youtube_id: "Qw3rTyUi0pA", short_id: null, title: null },
+    });
+    expect(byDate.get(today)?.items.map((i) => i.id)).toEqual([storyId(0)]);
+    expect(byDate.get(yesterday)?.videos).toEqual({ en: null, vi: null });
+  });
+});

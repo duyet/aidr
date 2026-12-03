@@ -7,7 +7,13 @@ import { PAGE_TITLE } from "../../lib/page-style";
 import { SITE_URL, SUBMIT_EMAIL } from "../../lib/site";
 import { SubmitGate } from "../submit/SubmitGate";
 
-export function ContributeShell({ mode }: { mode: "list" | "new" }) {
+export function ContributeShell({
+  mode,
+  initialUrl,
+}: {
+  mode: "list" | "new";
+  initialUrl?: string;
+}) {
   const lang = useLang();
   const { mod, publishableKey } = useClerkModule();
 
@@ -93,6 +99,7 @@ export function ContributeShell({ mode }: { mode: "list" | "new" }) {
                   useUser={mod.useUser}
                   useAuth={mod.useAuth}
                   mode={mode}
+                  initialUrl={initialUrl}
                 />
               </mod.SignedIn>
             </>

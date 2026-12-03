@@ -6,6 +6,11 @@ public enum SettingsKey {
   public static let notifyEnabled = "aidr.notify.enabled"
   /// Minutes after midnight, local time.
   public static let notifyMinutes = "aidr.notify.minutes"
+  /// The kinds under the main switch. Absent means on.
+  public static let notifyDaily = "aidr.notify.daily"
+  public static let notifyEditionReady = "aidr.notify.editionReady"
+  public static let notifyTrending = "aidr.notify.trending"
+  public static let notifyWeekly = "aidr.notify.weekly"
   /// Seconds since the epoch of the last foreground refresh attempt.
   public static let lastRefresh = "aidr.refresh.last"
 }
@@ -14,7 +19,8 @@ extension Lang {
   public var locale: Locale { Locale(identifier: self == .vi ? "vi_VN" : "en_US") }
 }
 
-/// The daily notification's switch and time.
+/// The notification switches and the daily time. `enabled` is the main switch;
+/// the kinds below it default to on, so turning notifications on turns them all on.
 public enum NotifyPrefs {
   public static let defaultMinutes = 7 * 60
 
@@ -22,6 +28,22 @@ public enum NotifyPrefs {
 
   public static func enabled(_ defaults: UserDefaults = .standard) -> Bool {
     defaults.bool(forKey: SettingsKey.notifyEnabled)
+  }
+
+  /// The edition at the chosen time.
+  public static func daily(_ defaults: UserDefaults = .standard) -> Bool { kind(SettingsKey.notifyDaily, defaults) }
+
+  /// A banner as soon as a refresh finds a new edition. Part of the daily kind.
+  public static func editionReady(_ defaults: UserDefaults = .standard) -> Bool {
+    daily(defaults) && kind(SettingsKey.notifyEditionReady, defaults)
+  }
+
+  public static func trending(_ defaults: UserDefaults = .standard) -> Bool { kind(SettingsKey.notifyTrending, defaults) }
+
+  public static func weekly(_ defaults: UserDefaults = .standard) -> Bool { kind(SettingsKey.notifyWeekly, defaults) }
+
+  private static func kind(_ key: String, _ defaults: UserDefaults) -> Bool {
+    defaults.object(forKey: key) == nil ? true : defaults.bool(forKey: key)
   }
 
   /// The earliest start to ask iOS for the next background refresh. With the
