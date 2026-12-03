@@ -4,8 +4,8 @@ name: ios-appstore-listing
 # (metadata, review notes, age rating, categories, content rights) and the
 # screenshots of an ios-screenshots run, through the App Store Connect API
 # (apps/ios/scripts/asc-listing.mjs). It never submits for review.
-#   gh workflow run ios-appstore-listing.yml --ref master                       # apply, latest ios-screenshots run
-#   gh workflow run ios-appstore-listing.yml --ref master -f mode=dry-run
+#   gh workflow run ios-appstore-listing.yml --ref master                       # dry run, latest ios-screenshots run
+#   gh workflow run ios-appstore-listing.yml --ref master -f mode=apply
 #   gh workflow run ios-appstore-listing.yml --ref master -f screenshots_run=<run id>
 
 on:
@@ -14,8 +14,8 @@ on:
       mode:
         description: apply writes to App Store Connect; dry-run prints the diff only
         type: choice
-        options: [apply, dry-run]
-        default: apply
+        options: [dry-run, apply]
+        default: dry-run
       screenshots_run:
         description: ios-screenshots run id (empty = latest successful run on the branch this workflow runs from)
         required: false
