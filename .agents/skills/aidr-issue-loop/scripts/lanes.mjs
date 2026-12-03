@@ -4,11 +4,11 @@
 
 import { parseWorktrees, pidsIn } from "./sweep.mjs";
 
-export const IDLE_MIN = 30;
+const IDLE_MIN = 30;
 /** More unmerged patches than this is not a lane; a person reads it. */
-export const MAX_AHEAD = 50;
+const MAX_AHEAD = 50;
 /** An older lane is stale: master moved on, and merging it blind would undo work. */
-export const MAX_AGE_MIN = 3 * 24 * 60;
+const MAX_AGE_MIN = 3 * 24 * 60;
 
 /** green | red | running | none, from the runs of one branch at its head sha. */
 export function ciState(runs, headSha) {

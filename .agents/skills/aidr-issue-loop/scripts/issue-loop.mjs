@@ -72,7 +72,7 @@ export const LABELS = {
 };
 
 /** Push-triggered code workflows whose red master run is a ticket. */
-export const CI_WORKFLOWS = {
+const CI_WORKFLOWS = {
   CI: ["ci", "area:ci"],
   "Deploy Web Worker": ["deploy-web", "area:web"],
   Validate: ["validate", "area:web"],
@@ -80,8 +80,6 @@ export const CI_WORKFLOWS = {
   "Secret scan": ["secret-scan", "area:ci"],
 };
 const SETTLED = new Set(["success", "failure", "timed_out", "startup_failure"]);
-
-// ---------- dedupe ----------
 
 const KEY = /^\[([a-z][a-z-]*) ([^\]\s]+)\]/;
 
@@ -163,8 +161,6 @@ export function planTickets(tickets, index) {
   return actions;
 }
 
-// ---------- sources ----------
-
 export function recent(date, now = Date.now(), days = RECENT_DAYS) {
   const at = Date.parse(date || "");
   return Number.isFinite(at) && now - at <= days * 86_400_000;
@@ -230,7 +226,7 @@ export function buildTicket(build) {
 }
 
 /** The newest settled push run per watched workflow. */
-export function latestCiRuns(runs) {
+function latestCiRuns(runs) {
   const latest = new Map();
   for (const run of runs) {
     if (!CI_WORKFLOWS[run.workflowName]) continue;
@@ -243,7 +239,7 @@ export function latestCiRuns(runs) {
   return [...latest.values()];
 }
 
-export function ciTicket(run, failedJobs) {
+function ciTicket(run, failedJobs) {
   const [slug] = CI_WORKFLOWS[run.workflowName];
   const sha = run.headSha.slice(0, 8);
   const jobs = failedJobs.length
@@ -315,9 +311,7 @@ export function planCi(runs, index, { failedJobs, textOf }) {
   return actions;
 }
 
-// ---------- live smoke ----------
-
-export const HEALTH_URL = "https://aidr.today/api/health";
+const HEALTH_URL = "https://aidr.today/api/health";
 
 /** One smoke check from `verify-aidr doctor`'s exit code and JSON stdout. */
 export function doctorCheck(status, stdout) {
@@ -350,7 +344,7 @@ export function doctorCheck(status, stdout) {
   return { id: "doctor", ok, detail };
 }
 
-export function smokeTicket(check, day) {
+function smokeTicket(check, day) {
   const key = `live-smoke ${check.id}`;
   return {
     key,
@@ -428,8 +422,6 @@ export function monitorEvents(runs, checks, day) {
   }
   return events;
 }
-
-// ---------- deploy lag ----------
 
 /** What a push must touch to start deploy-web.yml; a test pins this to the workflow. */
 export const DEPLOY_PATHS = [
@@ -559,8 +551,6 @@ async function smokeChecks(root) {
   checks.push(doctorCheck(doctor.status, doctor.stdout || ""));
   return checks;
 }
-
-// ---------- GitHub ----------
 
 function gh(args, input) {
   return execFileSync("gh", args, {
@@ -843,8 +833,6 @@ async function monitor({ dryRun }) {
   }
 }
 
-// ---------- queue ----------
-
 const SKIP = new Set(["needs-owner", "wontfix", "duplicate", "invalid"]);
 const TRIAGE_SIGNAL = /^(bug|bugsink|aidr-alert|source:.+)$/;
 
@@ -897,8 +885,6 @@ export function selectQueue(issues, prs, limit = 3) {
   return { ready: ready.map(short), triage: triage.map(short) };
 }
 
-// ---------- guard ----------
-
 export const FORBIDDEN = [
   [/^apps\/web\/migrations\//, "D1 migration"],
   [/(^|\/)wrangler\.toml$/, "Worker config and model chains"],
@@ -928,7 +914,7 @@ export const FORBIDDEN = [
     "the loop itself",
   ],
 ];
-export const LIMITS = { files: 12, lines: 400 };
+const LIMITS = { files: 12, lines: 400 };
 
 /** Problems with a `git diff --numstat --no-renames` listing; [] is a pass. */
 export function checkDiff(numstat) {
@@ -955,8 +941,6 @@ export function checkDiff(numstat) {
   }
   return problems;
 }
-
-// ---------- ship root ----------
 
 const git = (args) =>
   execFileSync("git", args, {
@@ -1032,8 +1016,6 @@ function shipRoot() {
   return mine;
 }
 
-// ---------- notify ----------
-
 function notify(message, dryRun) {
   if (dryRun) {
     console.log(`DRY_RUN notify: ${message}`);
@@ -1053,8 +1035,6 @@ function notify(message, dryRun) {
     { stdio: "inherit" }
   );
 }
-
-// ---------- lanes, sweep, release ----------
 
 /**
  * Issues for lane branches. `lanes` is every feat/* branch ahead of master,
@@ -1300,8 +1280,6 @@ function release({ dryRun }) {
     )
   );
 }
-
-// ---------- cli ----------
 
 async function main(argv) {
   const [command, ...rest] = argv;

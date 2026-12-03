@@ -472,8 +472,6 @@ test("ship-root finds who holds master", () => {
   assert.equal(isWorktree(porcelain, "/repo/.claude/worktrees/issue"), false);
 });
 
-// ---------- deploy lag ----------
-
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const lagFacts = (over = {}) => ({
   masterSha: "bbbbbbbb11",
@@ -553,8 +551,6 @@ test("the deploy-lag path list is the one deploy-web.yml triggers on", () => {
   );
   assert.deepEqual(DEPLOY_PATHS, paths);
 });
-
-// ---------- lane issues and the one merge ----------
 
 const planned = (branch, action, ci = "green", sha = "abcdef0123") => ({
   branch,

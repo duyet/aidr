@@ -8,11 +8,10 @@
 import { readdirSync, readlinkSync, statSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 
-export const FRESH_MS = 10 * 60 * 1000;
+const FRESH_MS = 10 * 60 * 1000;
 /** The loop's own master worktree is re-created by ship-root; leave it be. */
 const PROTECTED = new Set(["issue-loop"]);
 
-/** Parse `git worktree list --porcelain`. */
 export function parseWorktrees(porcelain) {
   const trees = [];
   for (const block of String(porcelain).split("\n\n")) {
@@ -113,7 +112,7 @@ export function pidsIn(dir, procRoot = "/proc", self = process.pid) {
 }
 
 /** True when every commit of `ref` is in `base`, by hash or by patch. */
-export function isMerged(run, ref, base = "origin/master", cwd) {
+function isMerged(run, ref, base = "origin/master", cwd) {
   const ahead = run(["rev-list", "--count", `${base}..${ref}`], { cwd }).trim();
   if (ahead === "0") return true;
   const cherry = run(["cherry", base, ref], { cwd });

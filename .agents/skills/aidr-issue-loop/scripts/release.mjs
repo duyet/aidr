@@ -16,9 +16,9 @@ export const isIosReleasePr = (pr) =>
   IOS_TITLE.test(String(pr.title || "")) &&
   !pr.isDraft;
 
-export const versionParts = (v) => String(v).split(".").map(Number);
+const versionParts = (v) => String(v).split(".").map(Number);
 
-export function compareVersions(a, b) {
+function compareVersions(a, b) {
   const [x, y] = [versionParts(a), versionParts(b)];
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
     const d = (x[i] || 0) - (y[i] || 0);
@@ -40,11 +40,11 @@ export function latestTag(tags, prefix) {
   return found.length ? found.at(-1) : null;
 }
 
-export const testerVisible = (subjects) =>
+const testerVisible = (subjects) =>
   subjects.filter((s) => TESTER_VISIBLE.test(s));
 
 /** Failed or still-pending checks on a PR; a rollup is gh's statusCheckRollup. */
-export function checksPass(rollup) {
+function checksPass(rollup) {
   return (rollup || []).every((c) => {
     const state = c.conclusion || c.state || c.status;
     return ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(
