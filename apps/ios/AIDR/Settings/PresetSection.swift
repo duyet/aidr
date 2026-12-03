@@ -1,10 +1,11 @@
 import AIDRKit
 import SwiftUI
 
-/// Style presets, the top of the sheet: iOS, Newspaper, E-ink and Night. Each
-/// card previews its own look, drawn with that preset's palette and fonts, not
-/// the one on screen. A preset sets several preferences at once; once the
-/// reader changes one of them the header says "Custom".
+/// Style presets, near the top of the sheet: iOS, Newspaper, E-ink and Night,
+/// as a row of cards that scrolls sideways. Each card is a small page in its
+/// preset's own paper, type and accent, not the look on screen. A preset sets
+/// several preferences at once; once the reader changes one of them the
+/// header says "Custom".
 struct PresetSection: View {
   @Bindable var store: ReaderPrefsStore
   let lang: Lang
@@ -16,17 +17,28 @@ struct PresetSection: View {
   var body: some View {
     let current = store.prefs.preset
     Section {
-      LazyVGrid(
-        columns: [GridItem(.flexible(), spacing: Spacing.md), GridItem(.flexible())], spacing: Spacing.md
-      ) {
-        ForEach(ReaderPreset.allCases) { preset in
-          PresetCard(preset: preset, selected: current == preset, lang: lang, systemScheme: scheme) {
-            withAnimation(Motion.spring) { store.prefs = preset.apply(to: store.prefs) }
+      ScrollViewReader { proxy in
+        // A plain HStack, not a lazy one: every card exists, even off screen.
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(alignment: .top, spacing: Spacing.md) {
+            ForEach(ReaderPreset.allCases) { preset in
+              PresetCard(preset: preset, selected: current == preset, lang: lang, systemScheme: scheme) {
+                withAnimation(Motion.spring) { store.prefs = preset.apply(to: store.prefs) }
+              }
+              .id(preset.id)
+            }
           }
+          .padding(.vertical, Spacing.sm)
+        }
+        .contentMargins(.horizontal, Spacing.lg, for: .scrollContent)
+        // Cards slide out to the screen edge, not cut at the section's inset.
+        .scrollClipDisabled()
+        .onAppear {
+          if let current { proxy.scrollTo(current.id, anchor: .center) }
         }
       }
-      .padding(.vertical, Spacing.xs)
       .sensoryFeedback(.selection, trigger: current)
+      .listRowInsets(EdgeInsets())
     } header: {
       HStack {
         SettingsHeader(text: t("Phong cách", "Style"), lang: lang)
@@ -46,7 +58,6 @@ struct PresetSection: View {
           "A style sets several choices at once. You can still change each one below."))
     }
     .listRowBackground(Color.clear)
-    .listRowInsets(EdgeInsets(top: Spacing.sm, leading: Spacing.lg, bottom: Spacing.sm, trailing: Spacing.lg))
   }
 }
 
@@ -57,37 +68,46 @@ private struct PresetCard: View {
   let systemScheme: ColorScheme
   let choose: () -> Void
 
+  /// The page inside the ring; the ring sits 4 pt outside it.
+  private static let page = CGSize(width: 124, height: 104)
+  private static let radius: CGFloat = 14
+  private static let gap: CGFloat = 4
+
   var body: some View {
+    let pageShape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+    let ringShape = RoundedRectangle(cornerRadius: Self.radius + Self.gap, style: .continuous)
     Button(action: choose) {
       VStack(alignment: .leading, spacing: Spacing.sm) {
         PresetPreview(preset: preset, lang: lang, systemScheme: systemScheme)
-          .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-          .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-              .strokeBorder(selected ? Palette.accent : Palette.border, lineWidth: selected ? 2.5 : 1)
-          }
+          .frame(width: Self.page.width, height: Self.page.height)
+          .clipShape(pageShape)
+          .overlay { pageShape.strokeBorder(Palette.border, lineWidth: 1) }
           .overlay(alignment: .topTrailing) {
-            if selected {
-              Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 18))
-                .foregroundStyle(Palette.primaryForeground, Palette.primary)
-                .padding(6)
-            }
+            Image(systemName: "checkmark.circle.fill")
+              .font(.system(size: 20, weight: .semibold))
+              .foregroundStyle(Palette.primaryForeground, Palette.accent)
+              .padding(6)
+              .scaleEffect(selected ? 1 : 0.4)
+              .opacity(selected ? 1 : 0)
           }
-        VStack(alignment: .leading, spacing: 2) {
-          Text(preset.title(lang))
-            .font(.inter(14, selected ? .semibold : .medium, relativeTo: .subheadline))
-            .foregroundStyle(Palette.foreground)
-          Text(preset.blurb(lang))
-            .font(.inter(11.5, relativeTo: .caption))
-            .foregroundStyle(Palette.mutedForeground)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+          .padding(Self.gap)
+          .overlay {
+            ringShape
+              .strokeBorder(Palette.accent, lineWidth: 2.5)
+              .opacity(selected ? 1 : 0)
+          }
+        Text(preset.title(lang))
+          .font(.inter(14, selected ? .semibold : .medium, relativeTo: .subheadline))
+          .foregroundStyle(selected ? Palette.foreground : Palette.mutedForeground)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .padding(.horizontal, Self.gap + 2)
       }
+      .frame(width: Self.page.width + Self.gap * 2, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(PressableRowStyle())
+    .animation(Motion.quick, value: selected)
     .accessibilityElement(children: .combine)
     .accessibilityLabel(preset.title(lang) + ". " + preset.blurb(lang))
     .accessibilityAddTraits(selected ? AccessibilityTraits([.isSelected, .isButton]) : .isButton)
@@ -95,8 +115,8 @@ private struct PresetCard: View {
   }
 }
 
-/// A miniature AI;DR row in the preset's own look: its paper, its type, its
-/// accent, its image filter, and a card or a ruled row.
+/// A small page in the preset's own look: its paper, its accent on the AI;DR
+/// mark, "Aa" in its headline face and two lines of a story in its body face.
 private struct PresetPreview: View {
   let preset: ReaderPreset
   let lang: Lang
@@ -105,69 +125,28 @@ private struct PresetPreview: View {
   var body: some View {
     let p = preset.apply(to: ReaderPrefs())
     let look = Palette.of(p)
-    let scheme = p.appearance.colorScheme ?? systemScheme
-    let topic = Topic.color(forCategory: "Models")
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 4) {
-        Circle().fill(look.signal).frame(width: 5, height: 5)
+        Circle().fill(look.signal).frame(width: 6, height: 6)
         Text("AI;DR")
-          .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+          .font(.system(size: 9, weight: .bold, design: .monospaced))
           .foregroundStyle(look.accent)
       }
-      HStack(alignment: .top, spacing: 8) {
-        VStack(alignment: .leading, spacing: 3) {
-          Text(lang.pick("Model mở tăng 4,6% trên benchmark lập trình", "Open model climbs 4.6% on a coding benchmark"))
-            .font(.system(size: 13, weight: .semibold, design: p.headFont.design))
-            .foregroundStyle(look.foreground)
-            .lineLimit(3)
-          Text(lang.pick("Models · 2 giờ", "Models · 2h"))
-            .font(.system(size: 9.5, weight: .regular, design: p.bodyFont.design))
-            .foregroundStyle(look.mutedForeground)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        thumb(p, topic: topic)
-      }
-      .padding(8)
-      .background {
-        if p.cardSurfaces {
-          let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-          ZStack {
-            shape.fill(look.card)
-            shape.fill(look.tint(topic))
-          }
-          .overlay { shape.strokeBorder(look.border, lineWidth: 0.5) }
-        }
-      }
-      .overlay(alignment: .bottom) {
-        if !p.cardSurfaces { Rectangle().fill(look.border).frame(height: 0.5) }
-      }
+      Spacer(minLength: 4)
+      Text("Aa")
+        .font(.system(size: 30, weight: .semibold, design: p.headFont.design))
+        .foregroundStyle(look.foreground)
+      Text(lang.pick("Model mở tăng 4,6% trên benchmark lập trình", "Open model climbs 4.6% on a coding benchmark"))
+        .font(.system(size: 10, weight: .regular, design: p.bodyFont.design))
+        .foregroundStyle(look.mutedForeground)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(Spacing.sm + 2)
-    .frame(maxWidth: .infinity, alignment: .topLeading)
-    .frame(height: 112, alignment: .top)
+    .padding(10)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(look.background)
-    .environment(\.colorScheme, scheme)
+    .environment(\.colorScheme, p.appearance.colorScheme ?? systemScheme)
     .dynamicTypeSize(.large)
     .accessibilityHidden(true)
-  }
-
-  /// A placeholder picture: the topic gradient, then the look's image filter.
-  @ViewBuilder private func thumb(_ p: ReaderPrefs, topic: TopicColor) -> some View {
-    let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-    let color = topic.color
-    let art = ZStack {
-      LinearGradient(
-        colors: [color.opacity(0.45), color.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
-      Image(systemName: TopicGlyph.symbol(forCategory: "Models"))
-        .font(.system(size: 12, weight: .medium))
-        .foregroundStyle(color)
-    }
-    .frame(width: 38, height: 38)
-    .clipShape(shape)
-    switch p.imageFilter {
-    case .none: art
-    case .grayscale: art.grayscale(1).contrast(1.12)
-    case .dim: art.brightness(-0.16).saturation(0.8)
-    }
   }
 }

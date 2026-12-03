@@ -65,24 +65,41 @@ struct SettingsScreen: View {
   // MARK: Sections
 
   private var languageSection: some View {
-    @Bindable var store = prefsStore
-    return Section {
-      Picker(selection: $store.prefs.language) {
-        Text(t("Theo máy", "System")).tag(ReaderLanguage.system)
-        Text("Tiếng Việt").tag(ReaderLanguage.vi)
-        Text("English").tag(ReaderLanguage.en)
-      } label: {
-        Text(t("Ngôn ngữ", "Language"))
+    Section {
+      ForEach(ReaderLanguage.allCases, id: \.self) { option in
+        let selected = prefsStore.prefs.language == option
+        Button {
+          prefsStore.prefs.language = option
+        } label: {
+          HStack {
+            Text(languageName(option))
+              .foregroundStyle(Palette.foreground)
+            Spacer()
+            if selected {
+              Image(systemName: "checkmark")
+                .font(.inter(15, .semibold, relativeTo: .body))
+                .foregroundStyle(Palette.accent)
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("settings-language-\(option.rawValue)")
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .accessibilityIdentifier("settings-language")
     } header: {
       SettingsHeader(text: t("Ngôn ngữ", "Language"), lang: shown)
-    } footer: {
-      SettingsFootnote(text: t("Tin tiếng Việt và tiếng Anh là hai bản riêng, không dùng thay nhau.", "Vietnamese and English are separate editions. One never stands in for the other."))
     }
     .listRowBackground(Palette.muted)
+  }
+
+  /// Each language in its own name; only "System" follows the sheet.
+  private func languageName(_ option: ReaderLanguage) -> String {
+    switch option {
+    case .system: t("Theo máy", "System")
+    case .vi: "Tiếng Việt"
+    case .en: "English"
+    }
   }
 
   private var notificationSection: some View {
