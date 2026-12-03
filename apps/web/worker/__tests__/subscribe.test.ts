@@ -13,7 +13,6 @@ import {
   sendSettingsChangeEmail,
   sendWelcomeEmail,
   shouldSendForSubscriber,
-  snapshotHasBullets,
   topBullets,
 } from "../subscribe/send.js";
 import type { Env } from "../types.js";
@@ -76,29 +75,6 @@ describe("topBullets", () => {
       topBullets(JSON.stringify([{ text: "hi", item_ids: ["", "abc"] }]))[0]
         ?.item_id
     ).toBe("abc");
-  });
-});
-
-describe("snapshotHasBullets", () => {
-  it("returns false when both languages are empty", () => {
-    expect(snapshotHasBullets({ bullets_en: null, bullets_vi: null })).toBe(
-      false
-    );
-  });
-
-  it("returns true when either language has bullets", () => {
-    expect(
-      snapshotHasBullets({
-        bullets_en: JSON.stringify([{ text: "a" }]),
-        bullets_vi: null,
-      })
-    ).toBe(true);
-    expect(
-      snapshotHasBullets({
-        bullets_en: null,
-        bullets_vi: JSON.stringify([{ text: "a" }]),
-      })
-    ).toBe(true);
   });
 });
 

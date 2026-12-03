@@ -27,7 +27,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESERVED_DOMAIN_RE =
   /(^|\.)(example\.(com|net|org)|test|example|invalid|localhost|local)$/i;
 
-export function isDeliverableDomain(email: string): boolean {
+function isDeliverableDomain(email: string): boolean {
   const domain = email.split("@")[1] ?? "";
   return !RESERVED_DOMAIN_RE.test(domain);
 }
@@ -54,7 +54,7 @@ export function isValidTimezone(tz: unknown): tz is string {
   }
 }
 
-export interface SubscribeError {
+interface SubscribeError {
   error: string;
   status: number;
 }
@@ -78,12 +78,12 @@ const SUBSCRIBE_IP_LIMIT = 8;
 // arrived signs up again at once and must get it again (#723).
 const SUBSCRIBE_ADDRESS_DAILY_LIMIT = 3;
 
-export function normalizeDigestSize(value: unknown): DigestSize {
+function normalizeDigestSize(value: unknown): DigestSize {
   const n = typeof value === "string" ? Number(value) : value;
   return DIGEST_SIZES.includes(n as DigestSize) ? (n as DigestSize) : 5;
 }
 
-export function maskEmail(email: string): string {
+function maskEmail(email: string): string {
   const [user, domain] = email.split("@");
   if (!user || !domain) return "***";
   const head = user.slice(0, 1);
@@ -126,7 +126,7 @@ export async function deriveUnsubscribeToken(
   return crypto.randomUUID();
 }
 
-export function normalizeSource(source: unknown): SubscribeSource {
+function normalizeSource(source: unknown): SubscribeSource {
   return SUBSCRIBE_SOURCES.includes(source as SubscribeSource)
     ? (source as SubscribeSource)
     : "news";
@@ -442,7 +442,7 @@ export async function unsubscribe(
   return { ok: true };
 }
 
-export interface SubscriberPrefs {
+interface SubscriberPrefs {
   email_masked: string;
   lang: "en" | "vi";
   timezone: string;

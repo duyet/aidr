@@ -22,7 +22,6 @@ import {
   type Edition,
   loadEdition,
   type TldrBulletLike,
-  topBullets,
 } from "../digest/edition.js";
 import {
   type DigestVideo,
@@ -86,17 +85,6 @@ export function digestSizeFor(value: unknown): 3 | 5 | 10 {
 /** Digests only go out from this local hour onward — no 3am emails. */
 export const DIGEST_LOCAL_HOUR = 7;
 
-/** A snapshot is usable for a digest once it has bullets in at least one
- * language. */
-export function snapshotHasBullets(
-  snapshot: Pick<TldrSnapshotRow, "bullets_en" | "bullets_vi">
-): boolean {
-  return (
-    topBullets(snapshot.bullets_en).length > 0 ||
-    topBullets(snapshot.bullets_vi).length > 0
-  );
-}
-
 /**
  * Computes a subscriber's current local hour (0-23) and local calendar
  * date (YYYY-MM-DD) for `nowMs`, in `timezone`. Falls back to
@@ -123,8 +111,6 @@ export function getLocalHourAndDate(
   return { hour, date: `${parts.year}-${parts.month}-${parts.day}` };
 }
 
-/** A subscriber gets today's digest once it's at/after their local
- * DIGEST_LOCAL_HOUR and this local date is later than their last_sent_date. */
 export function shouldSendForSubscriber(
   sub: Pick<SubscriberRow, "last_sent_date">,
   localHour: number,
@@ -152,9 +138,7 @@ export const WEEKLY_MIN_GAP_DAYS = 4;
 
 /** `last_weekly_sent` as an end date. Before send days existed it held the
  *  ISO week key (`YYYY-Www`), whose window ends on that week's Sunday. */
-export function lastWeeklyEndDate(
-  last: string | null | undefined
-): string | null {
+function lastWeeklyEndDate(last: string | null | undefined): string | null {
   if (!last) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(last)) return last;
   return weekBounds(last)?.end ?? null;
@@ -189,7 +173,7 @@ export interface DigestBullet extends TldrBulletLike {
 }
 
 /** Extras the edition renderer loads beside the bullets. */
-export interface DigestExtras {
+interface DigestExtras {
   video?: DigestVideo | null;
   weekVideos?: DigestVideo[];
   postalAddress?: string;
@@ -255,7 +239,7 @@ export function buildDigestEmail(
  * snapshot with bullets yet — this must never break the hourly ingest
  * workflow.
  */
-export function confirmUrl(token: string): string {
+function confirmUrl(token: string): string {
   return `${SITE_URL}/api/subscribe/confirm?token=${encodeURIComponent(token)}`;
 }
 
@@ -294,7 +278,7 @@ export async function sendConfirmEmail(
   });
 }
 
-export interface RequestedPrefs {
+interface RequestedPrefs {
   lang: "en" | "vi";
   timezone: string;
   digest_size: number;
@@ -686,8 +670,7 @@ const claimStamp = (env: Pick<Env, "DB">, stamp: SendStamp) =>
 const releaseStamp = (env: Pick<Env, "DB">, stamp: SendStamp) =>
   swapStamp(env, stamp, stamp.to, stamp.from);
 
-/** One weekly digest in one language, as digest bullets. */
-export interface WeeklyMail {
+interface WeeklyMail {
   meta: WeeklyMailMeta;
   fallback: boolean;
   bullets: TldrBulletLike[];
@@ -766,7 +749,6 @@ export async function loadWeeklyMail(
   };
 }
 
-/** The newest digest of either kind, for previews. */
 export async function latestWeeklyEndDate(
   env: Pick<Env, "DB">
 ): Promise<string | null> {
