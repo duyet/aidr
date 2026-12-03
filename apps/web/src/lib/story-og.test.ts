@@ -109,14 +109,12 @@ describe("story OG image URL boundary", () => {
   });
 
   it("still accepts public hosts after trailing-dot normalization", () => {
-    // A root label on an otherwise public host stays allowed.
     expect(isSafeStoryImageUrl("https://cdn.example.com./photo.png")).toBe(
       true
     );
     expect(
       isSafeStoryImageUrl("https://notlocalhost.example.com/photo.png")
     ).toBe(true);
-    // `localhost` as a label, not as the whole name.
     expect(isSafeStoryImageUrl("https://localhost.example.com/a.png")).toBe(
       true
     );
@@ -393,9 +391,7 @@ describe("fetchStoryOgImage", () => {
         }
       );
 
-      // Branded fallback, not the redirect target's body.
       expect(result, `status ${status}`).toBeNull();
-      // Never followed: exactly one request per case, to the original URL.
       expect(init?.redirect, `status ${status}`).toBe("manual");
       expect(requested, `status ${status}`).toEqual([
         "https://cdn.example.com/photo.png?signature=secret",
@@ -431,7 +427,6 @@ describe("fetchStoryOgImage", () => {
     expect(result).toBeNull();
     expect(seen).toBeNull();
 
-    // And the rendered fallback carries none of it.
     const html = renderToStaticMarkup(storyOgCard(item(), result, "en"));
     expect(html).not.toContain("evil.example.net");
     expect(html).not.toContain("leak=1");
@@ -545,7 +540,6 @@ describe("story OG copy and renderer", () => {
   it("selects the requested locale and never includes source URL/query text", () => {
     const copy = storyOgCopy(item(), "vi");
     expect(copy.title).toBe("Một câu chuyện AI hữu ích");
-    // Categories stay in the site's own taxonomy in every locale.
     expect(copy.category).toBe("Research");
     expect(copy.host).toBe("publisher.example.com");
     expect(JSON.stringify(copy)).not.toContain("do-not-render");

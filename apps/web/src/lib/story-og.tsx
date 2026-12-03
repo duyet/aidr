@@ -10,7 +10,6 @@ import type { FeedItem, Lang } from "./types";
 export const STORY_OG_WIDTH = 1200;
 export const STORY_OG_HEIGHT = 630;
 
-/** Keep a single remote thumbnail small enough for a social-card request. */
 export const MAX_STORY_OG_IMAGE_BYTES = 1_000_000;
 /** Largest source download when a transcoder can shrink it under the cap
  *  above. Publisher heroes are often 1-3 MB 1920px JPEGs, and a day card
@@ -56,7 +55,6 @@ const TITLE_COLUMN_WIDTH = 650;
 const TITLE_COLUMN_GAP = 38;
 const IMAGE_PANEL = 360;
 
-/** Photo-led card: the photo takes the right 56% of the card, full bleed. */
 export const STORY_OG_PHOTO_WIDTH = 672;
 const PHOTO_TEXT_WIDTH = STORY_OG_WIDTH - STORY_OG_PHOTO_WIDTH;
 const PHOTO_PADDING_Y = 40;
@@ -69,21 +67,16 @@ const PHOTO_TITLE_LINE_CLAMP = 5;
 export const STORY_OG_PHOTO_TITLE_MAX_HEIGHT = Math.ceil(
   PHOTO_TITLE_LINE_CLAMP * PHOTO_TITLE_FONT_SIZE * PHOTO_TITLE_LINE_HEIGHT
 );
-/** The headline never crosses into the photo. */
 export const STORY_OG_PHOTO_TITLE_RIGHT =
   PHOTO_TEXT_WIDTH - PHOTO_PADDING_RIGHT;
 
-/** Vertical space between the header rule and the footer row. */
 export const STORY_OG_TITLE_BAND_TOP = CARD_PADDING_TOP + HEADER_BLOCK;
 export const STORY_OG_TITLE_BAND_HEIGHT =
   STORY_OG_HEIGHT - CARD_PADDING_TOP - HEADER_BLOCK - FOOTER_BLOCK - CARD_RULE;
-/** Maximum height the clamped headline may occupy. */
 export const STORY_OG_TITLE_MAX_HEIGHT = Math.ceil(
   TITLE_LINE_CLAMP * TITLE_FONT_SIZE * TITLE_LINE_HEIGHT
 );
-/** Left/right inset the card reserves for its chrome. */
 export const STORY_OG_CONTENT_INSET_X = CARD_PADDING_X;
-/** The headline column ends before the image panel starts. */
 export const STORY_OG_TITLE_COLUMN_RIGHT = CARD_PADDING_X + TITLE_COLUMN_WIDTH;
 
 const PAPER = "#f7f7f5";
@@ -447,7 +440,6 @@ export function storyOgCopy(item: FeedItem, lang: Lang): StoryOgCopy {
   };
 }
 
-/** Branded panel for a story with no usable photo. */
 function fallbackPanel(): ReactElement {
   const panelStyle = {
     display: "flex" as const,
@@ -611,7 +603,6 @@ function photoCard(
               display: "-webkit-box",
               WebkitBoxOrient: "vertical",
               WebkitLineClamp: PHOTO_TITLE_LINE_CLAMP,
-              // Satori only applies the clamp with an explicit ellipsis.
               textOverflow: "ellipsis",
               maxHeight: `${STORY_OG_PHOTO_TITLE_MAX_HEIGHT}px`,
               overflow: "hidden",
@@ -869,7 +860,6 @@ export async function storyOgHash(
     .join("");
 }
 
-/** Public card URL for a rendered hash. */
 export function storyOgPublicUrl(hash: string, lang: Lang): string {
   return `${STORY_OG_PUBLIC_ORIGIN}/${storyOgStaticKey(hash, lang)}`;
 }

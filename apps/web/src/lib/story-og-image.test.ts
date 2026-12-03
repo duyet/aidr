@@ -74,7 +74,6 @@ describe("detectRasterFormat", () => {
     expect(
       detectRasterFormat(new TextEncoder().encode("RIFFxxxxWAVE"))
     ).toBeNull();
-    // PNG signature followed by nothing usable.
     expect(detectRasterFormat(Uint8Array.from(PNG_SIGNATURE))).toBe("png");
   });
 });
@@ -144,7 +143,6 @@ describe("readRasterContainer pixel ceiling", () => {
   });
 
   it("rejects a canvas over the total pixel budget despite short sides", () => {
-    // Both sides are inside the per-side ceiling, but the area is not.
     const side = Math.floor(Math.sqrt(MAX_STORY_OG_IMAGE_PIXELS)) + 1;
     expect(side).toBeLessThan(MAX_STORY_OG_IMAGE_SIDE);
     expect(readRasterContainer(pngHeaderOnly(side, side))).toBeNull();
@@ -279,7 +277,6 @@ describe("WebP VP8L (lossless) dimensions", () => {
 
       const parsed = readRasterContainer(bytes);
       if ("rejected" in fixture) {
-        // A genuine file one pixel past the side ceiling.
         expect(parsed, fixture.name).toBeNull();
         continue;
       }
@@ -354,9 +351,7 @@ describe("WebP VP8L (lossless) dimensions", () => {
     expect(readRasterContainer(webpLosslessBytes(16_384, 1))).toBeNull();
     expect(readRasterContainer(webpLosslessBytes(1, 16_384))).toBeNull();
     expect(readRasterContainer(webpLosslessBytes(4097, 1))).toBeNull();
-    // Short sides but far too many pixels.
     expect(readRasterContainer(webpLosslessBytes(2048, 2048))).toBeNull();
-    // Exactly at both ceilings.
     expect(readRasterContainer(webpLosslessBytes(4096, 1))).not.toBeNull();
   });
 
