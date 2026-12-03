@@ -14,8 +14,10 @@ on:
       - "!apps/ios/perf/**"
   workflow_dispatch:
     inputs:
+      # Re-ship a tag with this ref's workflow and scripts:
+      #   gh workflow run ios.yml --ref master -f release_tag=ios-v0.1.10 -f upload_only=true
       release_tag:
-        description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.1. Empty runs tests only."
+        description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.10. Both jobs build the tag's source. Empty runs tests only."
         required: false
         default: ""
       upload_only:
@@ -24,7 +26,9 @@ on:
         default: "false"
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # A release re-shipped from master gets its own group, so a master push
+  # queued behind it cannot replace it.
+  group: ios-${{ inputs.release_tag || github.ref }}
   # Master runs append to the perf history and publish ios-latest, so a newer
   # push waits for them instead of cancelling them. Only a branch push cancels
   # its older run: a dispatch (the ios-v* TestFlight release) is never cancelled.
@@ -39,7 +43,7 @@ jobs:
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     defaults:
@@ -47,6 +51,8 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag }}
 
       - name: TestFlight notes
         run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs
@@ -133,14 +139,19 @@ jobs:
       # Parallel clones (-parallel-testing-worker-count 2) were tried on this
       # runner: the step hit its 50 minute limit with no result bundle (run
       # 46690606072), against 41 minutes serial. Do not retry without data.
+      # The journey reads live aidr.today, and a slow response failed the
+      # archive tests on commits that passed a run earlier (213 against 212).
+      # A failed test runs once more; failing twice fails the step, and a pass
+      # on the second try is flagged in the summary.
       - name: UI tests (screenshot journey)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' }}
-        timeout-minutes: 50
+        timeout-minutes: 60
         run: |
           set -o pipefail
           xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
+            -retry-tests-on-failure -test-iterations 2 \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -skip-testing:AIDRUITests/AppStoreScreenshotTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
@@ -178,6 +189,7 @@ jobs:
             python3 scripts/test-summary.py "build/summary/$r.json" "$r" | tee -a build/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
             # Per-test seconds: the slowest cases are where the next cut comes from.
             xcrun xcresulttool get test-results tests --path "build/$r.xcresult" --compact > "build/summary/$r-tests.json" || continue
+            python3 scripts/test-retries.py "build/summary/$r-tests.json" "$r" || true
             python3 scripts/test-durations.py "build/summary/$r-tests.json" "$r" 60 > "build/summary/$r-durations.md" || true
             cat "build/summary/$r-durations.md" >> "$GITHUB_STEP_SUMMARY"
           done
@@ -224,7 +236,7 @@ jobs:
       # which does not trigger this workflow.
       - name: Append to the ios-metrics history
         continue-on-error: true
-        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && steps.perf.outcome != 'skipped' && github.ref == 'refs/heads/master' }}
+        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && steps.perf.outcome != 'skipped' && github.ref == 'refs/heads/master' && !inputs.release_tag }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/perf-history.py append build/perf-metrics/record.json
@@ -253,7 +265,7 @@ jobs:
       # One fixed download for Sideloadly: every master build that compiles and
       # passes its unit tests replaces the IPA on the ios-latest prerelease.
       - name: Publish to the ios-latest release
-        if: ${{ !cancelled() && github.ref == 'refs/heads/master' && steps.archive.outcome == 'success' && steps.unit.outcome == 'success' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/master' && !inputs.release_tag && steps.archive.outcome == 'success' && steps.unit.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -276,13 +288,19 @@ jobs:
   # App Store Connect rejects an iOS 26.5 SDK binary after April 2027
   # (ITMS-90725). The phone minimum is iOS 18. Release-please dispatches
   # this with release_tag=ios-v0.1.x. upload_only skips the test job.
+  # It does not wait for the build job: the tag is a commit master CI already
+  # tested, and the macos-26 queue dropped three runs on 12-02 ("not acquired
+  # by Runner"), which would hold a release back for nothing.
+  # Safe to re-run: the build number is the run number, which a re-run keeps,
+  # and Preflight skips the archive and the upload when App Store Connect
+  # already has it.
   testflight:
     permissions:
       contents: read
       issues: write
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.upload_only == 'true' || startsWith(inputs.release_tag, 'ios-v')) }}
     runs-on: xcode-27
-    timeout-minutes: 70
+    timeout-minutes: 80
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -291,6 +309,8 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
       IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      BUILD_NUMBER: ${{ github.run_number }}
     defaults:
       run:
         working-directory: apps/ios
@@ -306,47 +326,71 @@ jobs:
           fi
         working-directory: .
 
+      # The tag's source, so the build is exactly what was tagged.
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ready == 'true'
         with:
+          ref: ${{ inputs.release_tag }}
           fetch-depth: 50
 
-      - name: Prepare
+      # The pipeline scripts come from the ref this run was dispatched on, so a
+      # tag re-shipped from master gets master's signing and upload fixes.
+      - name: Use this run's pipeline scripts
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app
-          xcodebuild -version
-          brew install xcodegen
-          xcodegen generate
-          mkdir -p build
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+            git checkout FETCH_HEAD -- apps/ios/scripts
+            echo "Building $(git rev-parse --short HEAD) (${RELEASE_TAG:-this ref}) with the scripts from ${GITHUB_SHA::8}." >> "$GITHUB_STEP_SUMMARY"
+          fi
+        working-directory: .
 
       - uses: actions/setup-node@v7
         if: steps.secrets.outputs.ready == 'true'
         with:
           node-version: 26
 
+      - name: Prepare
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
+          mkdir -p build
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc.p8" >> "$GITHUB_ENV"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+
+      # Fails a tag whose project.yml does not match it. Sets uploaded=true
+      # when a re-run finds this build number already in App Store Connect.
+      - name: Preflight
+        id: preflight
+        if: steps.secrets.outputs.ready == 'true'
+        run: node scripts/testflight-confirm.mjs preflight
+
       # One team certificate from the secrets, and this app's reused App Store
       # profile. Automatic signing made a new certificate on every runner.
       - name: Signing
         id: signing
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+        if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
         run: node scripts/ci-signing.mjs setup
 
       - name: Archive signed build
-        if: steps.secrets.outputs.ready == 'true'
+        id: archive
+        if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
         run: |
           set -o pipefail
+          brew install xcodegen
+          xcodegen generate
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/AIDR.xcarchive \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AIDR_PROFILE="${{ steps.signing.outputs.profile }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" -quiet 2>&1 | tee build/archive.log
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" -quiet 2>&1 | tee build/archive.log
 
+      # An attempt can time out after Apple took the file. The next attempt
+      # then gets "Redundant Binary Upload", which means it is there.
       - name: Upload to TestFlight
-        if: steps.secrets.outputs.ready == 'true'
+        id: upload
+        if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
         run: |
           set -o pipefail
           ok=0
@@ -354,10 +398,15 @@ jobs:
             rm -rf build/export
             if xcodebuild -exportArchive -archivePath build/AIDR.xcarchive \
               -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
-              -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
               -authenticationKeyID "$ASC_KEY_ID" \
               -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "build/upload-${attempt}.log"; then
               ok=1
+            elif grep -q "Redundant Binary Upload" "build/upload-${attempt}.log"; then
+              echo "Attempt ${attempt}: App Store Connect already has build $BUILD_NUMBER." >> "$GITHUB_STEP_SUMMARY"
+              ok=1
+            fi
+            if [ "$ok" = 1 ]; then
               cp "build/upload-${attempt}.log" build/upload.log
               break
             fi
@@ -365,36 +414,43 @@ jobs:
             sleep 45
           done
           [ "$ok" = 1 ]
-          echo "Uploaded build ${{ github.run_number }} (${{ inputs.release_tag }}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "Uploaded build $BUILD_NUMBER (${RELEASE_TAG:-no tag}) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Confirm the build is in App Store Connect
+        id: confirm
         if: success() && steps.secrets.outputs.ready == 'true'
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
-          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
         run: node scripts/testflight-confirm.mjs
 
       - name: Submit to internal and external testers
+        id: notes
         if: success() && steps.secrets.outputs.ready == 'true'
         env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          BUILD_NUMBER: ${{ github.run_number }}
-          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
           ASC_CONTACT_PHONE: ${{ secrets.ASC_CONTACT_PHONE }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/testflight-notes.mjs
 
+      - name: Close this tag's pickup ticket
+        if: success() && steps.secrets.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/testflight-confirm.mjs resolve
+
+      # One open issue per tag: a second failed run comments on it.
       - name: Open a pickup ticket
         if: failure() && steps.secrets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: |
-          excerpt=""
-          if [ -f build/upload.log ]; then excerpt=$(tail -n 40 build/upload.log); fi
-          LOG_EXCERPT="$excerpt" node scripts/testflight-confirm.mjs follow-up
+          CONFIRM_REASON: ${{ steps.confirm.outputs.reason }}
+          OUTCOME_PREFLIGHT: ${{ steps.preflight.outcome }}
+          OUTCOME_SIGNING: ${{ steps.signing.outcome }}
+          OUTCOME_ARCHIVE: ${{ steps.archive.outcome }}
+          OUTCOME_UPLOAD: ${{ steps.upload.outcome }}
+          OUTCOME_CONFIRM: ${{ steps.confirm.outcome }}
+          OUTCOME_NOTES: ${{ steps.notes.outcome }}
+        run: node scripts/testflight-confirm.mjs follow-up
 
       - name: Remove the key and the keychain
         if: always()
