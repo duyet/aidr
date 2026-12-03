@@ -109,7 +109,7 @@ export async function fetchSources(
               if (!adapter) return [];
               // A malformed config never parses on a retry; fail now instead of
               // waiting out the backoff four times.
-              let config: unknown;
+              let config: Record<string, unknown>;
               try {
                 config = JSON.parse(source.config || "{}");
               } catch {
