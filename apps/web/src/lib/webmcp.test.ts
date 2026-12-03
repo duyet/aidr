@@ -135,7 +135,6 @@ describe("module identity: one definition, four consumers", () => {
       const source = WEBMCP_TOOLS[index]!;
       expect(registration.name).toBe(source.name);
       expect(registration.description).toBe(source.description);
-      // Same object, not an equal one.
       expect(registration.inputSchema).toBe(source.inputSchema);
       // Annotations are copied so a host mutating them cannot corrupt the
       // catalog, but every value is the contract's.
@@ -305,7 +304,6 @@ describe("tool execution hits the public endpoints", () => {
     expect(path).toBe(
       "/api/feed?lang=en&q=a%26b%3Dc%23frag&days=7&category=Models"
     );
-    // The hostile value stayed a value: it did not add a parameter.
     const url = new URL(path, SITE_URL);
     expect([...url.searchParams.keys()]).toEqual([
       "lang",
@@ -469,7 +467,6 @@ describe("ai-catalog.json", () => {
   it("is a valid JSON-serializable document", () => {
     const round = JSON.parse(JSON.stringify(aiCatalogDocument()));
     expect(round.tools).toHaveLength(PUBLIC_READ_TOOL_NAMES.length);
-    // No undefined leaking into the wire format.
     expect(JSON.stringify(round)).not.toContain("undefined");
   });
 
@@ -532,7 +529,6 @@ describe("form annotations", () => {
     expect(JSON.parse(attributes["data-webmcp-annotations"] as string)).toEqual(
       webmcpForm("submit-story").annotations
     );
-    // No handler, no URL, no attribute a browser would act on.
     for (const key of Object.keys(attributes)) {
       expect(key.startsWith("data-")).toBe(true);
     }

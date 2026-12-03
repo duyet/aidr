@@ -67,7 +67,6 @@ export interface PublicStory {
   title_vi: string | null;
   category: string | null;
   image_url: string | null;
-  /** Bounded additive field; legacy image_url remains the primary contract. */
   media_manifest?: MediaManifest;
   published_at: number;
 }
