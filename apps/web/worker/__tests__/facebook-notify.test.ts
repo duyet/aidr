@@ -277,6 +277,34 @@ describe("Facebook Page posts", () => {
       expect(result.error).toContain("not in the Page feed yet");
     });
 
+    it("reads the feed after a 5xx too, since Facebook may have posted before failing", async () => {
+      const post = buildFacebookDigest(digest);
+      const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? new Response("bad gateway", { status: 502 })
+          : feedOf(post.message, new Date())
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const found = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(found).toEqual({ ok: true, messageId: "123_9" });
+
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, init?: RequestInit) =>
+          init?.method === "POST"
+            ? new Response("bad gateway", { status: 502 })
+            : feedOf("something else", new Date())
+        )
+      );
+      const missing = await facebookEnNotifier.sendDigest(cfg(), digest);
+      expect(missing).toMatchObject({
+        ok: false,
+        ambiguous: true,
+        quiet: true,
+      });
+      expect(missing.error).toContain("Facebook 502");
+    });
+
     it("ignores an older post with the same text", async () => {
       const post = buildFacebookDigest(digest);
       stub(() => feedOf(post.message, new Date(Date.now() - 3_600_000)));
