@@ -29,7 +29,6 @@ export type AnalyticsStubOptions = {
 
 type QueuedCall = unknown[];
 
-/** The shape array.js expects to find at `window.posthog` on load. */
 export type PosthogStub = QueuedCall[] & {
   __SV?: number;
   _i: [string, object, string][];

@@ -56,7 +56,6 @@ function pngChunk(type: string, data: number[]): number[] {
 
 export const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/** IHDR chunk for an 8-bit RGBA image with a real CRC. */
 export function pngIhdr(width: number, height: number): number[] {
   return pngChunk("IHDR", [
     ...be32(width),
@@ -84,7 +83,6 @@ export function pngFromPixels(
   height: number,
   pixel: (x: number, y: number) => [number, number, number]
 ): Uint8Array<ArrayBuffer> {
-  // One filter byte plus RGBA per pixel, per scanline.
   const raw = new Uint8Array(height * (1 + width * 4));
   for (let y = 0; y < height; y += 1) {
     const rowStart = y * (1 + width * 4);
@@ -121,7 +119,6 @@ export function syntheticStoryPhoto(
   const sunR = Math.min(width, height) * 0.22;
   return pngFromPixels(width, height, (x, y) => {
     const v = y / height;
-    // Sky gradient into a darker ground band.
     let r = 40 + v * 120;
     let g = 70 + v * 110;
     let b = 120 + v * 90;
@@ -131,7 +128,6 @@ export function syntheticStoryPhoto(
       g = 34 + t * 36;
       b = 40 + t * 30;
     }
-    // A soft sun disc.
     const d = Math.hypot(x - sunX, y - sunY);
     if (d < sunR) {
       const glow = 1 - d / sunR;
@@ -139,7 +135,6 @@ export function syntheticStoryPhoto(
       g += glow * 140;
       b += glow * 60;
     }
-    // A few diagonal bands so the blurred backdrop has visible structure.
     const band = (x + y * 0.6) % 260;
     if (band < 26) {
       r += 26;
@@ -167,7 +162,6 @@ export function pngHeaderOnly(
   ]);
 }
 
-/** A real 1x1 GIF87a with a trailer byte. */
 export function gifBytes(
   width: number,
   height: number
@@ -233,7 +227,6 @@ function riff(...chunks: number[][]): Uint8Array<ArrayBuffer> {
   return Uint8Array.from([...ascii("RIFF"), ...le32(body.length), ...body]);
 }
 
-/** Extended-format WebP whose canvas size comes from the VP8X chunk. */
 export function webpBytes(
   width: number,
   height: number
@@ -331,7 +324,6 @@ export function webpLosslessBytes(
   );
 }
 
-/** Lossy WebP whose frame size comes from the VP8 bitstream header. */
 export function webpLossyBytes(
   width: number,
   height: number
