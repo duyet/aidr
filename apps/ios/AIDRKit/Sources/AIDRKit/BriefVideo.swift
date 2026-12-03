@@ -89,13 +89,15 @@ public struct BriefVideo: Equatable, Sendable {
   }
 }
 
-extension APIClient {
+extension ContentClient {
   /// The day's video in `lang`, or nil when that language has none. VI and
-  /// EN never fall back to each other.
+  /// EN never fall back to each other. The day's Markdown goes through the
+  /// cache, as the Feed's older days do, so a refresh asks with its ETag and a
+  /// settled day is not asked for again.
   public func dayVideo(date: String, lang: Lang) async throws -> BriefVideo? {
     guard date.count == 10, date.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "-") }) else { return nil }
-    let data = try await get("date/\(date).md", query: [URLQueryItem(name: "lang", value: lang.rawValue)])
-    guard let text = String(data: data, encoding: .utf8) else { return nil }
+    guard let fetched = try await load(.day(date, lang)), let text = String(data: fetched.data, encoding: .utf8)
+    else { return nil }
     guard var video = BriefVideo.parse(markdown: text) else { return nil }
     video.date = date
     return video

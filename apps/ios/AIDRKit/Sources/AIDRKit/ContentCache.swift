@@ -132,6 +132,10 @@ extension ContentKey {
 ///   all be fetched again), readable after the first unlock.
 /// - Stories and days are capped (oldest first, reads count as use); the feed,
 ///   weeks and months are small and stay.
+/// - A 304 writes only `<name>.checked` next to the file, the time the server
+///   confirmed it, so the 0.8 MB feed is not rewritten to move one date.
+/// - Decoded bodies stay in memory (`DecodedMemo`); every write, remove and
+///   clear here forgets the file there.
 ///
 /// A value type over the file system: calls are synchronous, so decode and read
 /// from a background context when the body is large.
@@ -158,9 +162,12 @@ public struct ContentCache: Sendable {
   /// older schema. An unreadable file is removed.
   public func read(_ key: ContentKey) -> ContentEntry? {
     guard let url = fileURL(key), let file = try? Data(contentsOf: url) else { return nil }
-    guard let entry = Self.parse(file), entry.meta.schema == ContentMeta.currentSchema else {
-      try? FileManager.default.removeItem(at: url)
+    guard var entry = Self.parse(file), entry.meta.schema == ContentMeta.currentSchema else {
+      Self.removeFile(url)
       return nil
+    }
+    if let checked = Self.checkedAt(url), checked > entry.meta.validatedAt {
+      entry.meta.validatedAt = checked
     }
     if key.kind.isEvictable {
       try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path(percentEncoded: false))
@@ -172,19 +179,30 @@ public struct ContentCache: Sendable {
     guard let url = fileURL(key) else { throw CocoaError(.fileWriteInvalidFileName) }
     try prepare(url.deletingLastPathComponent())
     try Self.envelope(data, meta).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    try? FileManager.default.removeItem(at: Self.checkedURL(url))
+    DecodedMemo.shared.forget(url)
     if key.kind.isEvictable { evict() }
   }
 
   /// The server confirmed the body is current: 304, or an unchanged probe.
+  /// The body and its meta line stay as they are; only the check time is written.
   public func touch(_ key: ContentKey, validatedAt: Date) {
-    guard var entry = read(key) else { return }
-    entry.meta.validatedAt = validatedAt
-    try? write(entry.data, meta: entry.meta, for: key)
+    guard let url = fileURL(key), FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
+      let stamp = try? JSONEncoder().encode([validatedAt]),
+      (try? stamp.write(to: Self.checkedURL(url), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+    else { return }
+    DecodedMemo.shared.validated(url, at: validatedAt)
+  }
+
+  /// True when a body is saved for `key`, whatever its age. Reads no bytes.
+  public func contains(_ key: ContentKey) -> Bool {
+    guard let url = fileURL(key) else { return false }
+    return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
   }
 
   public func remove(_ key: ContentKey) {
     guard let url = fileURL(key) else { return }
-    try? FileManager.default.removeItem(at: url)
+    Self.removeFile(url)
   }
 
   /// Bytes on disk, for Settings.
@@ -195,16 +213,22 @@ public struct ContentCache: Sendable {
   /// Everything, for Settings > Clear cache. The next launch paints from the network.
   public func clear() {
     try? FileManager.default.removeItem(at: directory)
+    DecodedMemo.shared.forgetAll(under: directory)
   }
 
   /// Drops the oldest stories and days until they fit the limit.
   public func evict() {
     var entries = files(in: ContentKey.Kind.allCases.filter(\.isEvictable))
+      .filter { $0.url.pathExtension != Self.checkedExtension }
     var total = entries.reduce(0) { $0 + $1.size }
     guard total > evictableLimit else { return }
     entries.sort { $0.used < $1.used }
     for entry in entries where total > evictableLimit {
-      if (try? FileManager.default.removeItem(at: entry.url)) != nil { total -= entry.size }
+      if (try? FileManager.default.removeItem(at: entry.url)) != nil {
+        total -= entry.size
+        try? FileManager.default.removeItem(at: Self.checkedURL(entry.url))
+        DecodedMemo.shared.forget(entry.url)
+      }
     }
   }
 
@@ -222,6 +246,22 @@ public struct ContentCache: Sendable {
   }
 
   // MARK: Private
+
+  static let checkedExtension = "checked"
+
+  static func checkedURL(_ url: URL) -> URL { url.appendingPathExtension(checkedExtension) }
+
+  /// The last 304 for the file at `url`, if one came after its download.
+  private static func checkedAt(_ url: URL) -> Date? {
+    guard let data = try? Data(contentsOf: checkedURL(url)) else { return nil }
+    return (try? JSONDecoder().decode([Date].self, from: data))?.first
+  }
+
+  private static func removeFile(_ url: URL) {
+    try? FileManager.default.removeItem(at: url)
+    try? FileManager.default.removeItem(at: checkedURL(url))
+    DecodedMemo.shared.forget(url)
+  }
 
   private struct File {
     var url: URL

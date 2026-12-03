@@ -32,7 +32,7 @@ final class StoryStore {
       item = cached.value
       fetchedAt = cached.meta.fetchedAt
       isComplete = true
-    } else if let partial = content.cachedFeed()?.value.itemsById[id] {
+    } else if let partial = content.decodedFeed()?.value.itemsById[id] {
       item = partial
     }
   }
@@ -41,6 +41,7 @@ final class StoryStore {
   /// checked in the last ten minutes. The screen is never blanked to reload.
   func load() async {
     if item == nil { paintFromCache() }
+    if item == nil, let saved = await content.savedFeed() { item = saved.value.itemsById[id] }
     await update(force: false)
   }
 

@@ -22,7 +22,9 @@ public struct ContentClient: Sendable {
   public let cache: ContentCache
   /// The feed and stories are never "fresh", so every `load` asks the server.
   let alwaysRevalidate: Bool
-  private let flights = Flights()
+  private let flights = Flights<ContentKey, ContentFetch?>()
+  /// Reads of the decoded feed, so callers at the same moment share one decode.
+  let feedReads = Flights<FeedRead, Loaded<Feed>?>()
 
   public init(api: APIClient = APIClient(), cache: ContentCache = ContentCache(), alwaysRevalidate: Bool = false) {
     self.api = api
@@ -54,11 +56,15 @@ public struct ContentClient: Sendable {
   /// The cached entry when it is still fresh, else a fetch. A failed fetch with
   /// a cached entry returns the entry: the reader keeps what they have.
   public func load(_ key: ContentKey, now: Date = Date()) async throws -> ContentFetch? {
-    let revalidate = alwaysRevalidate && (key.kind == .feed || key.kind == .story)
-    if !revalidate, let entry = cache.read(key), key.freshness(entry.meta, now: now) != .stale {
+    if !revalidates(key), let entry = cache.read(key), key.freshness(entry.meta, now: now) != .stale {
       return ContentFetch(data: entry.data, meta: entry.meta, changed: false)
     }
     return try await fetch(key)
+  }
+
+  /// True when `key` is asked about on every read (`alwaysRevalidate`).
+  func revalidates(_ key: ContentKey) -> Bool {
+    alwaysRevalidate && (key.kind == .feed || key.kind == .story)
   }
 
   // MARK: Private
@@ -134,12 +140,13 @@ extension ContentKey {
   }
 }
 
-/// One task per key in flight; a caller that arrives meanwhile awaits it.
-private final class Flights: @unchecked Sendable {
-  private let tasks = OSAllocatedUnfairLock(initialState: [ContentKey: Task<ContentFetch?, Error>]())
+/// One task per key in flight; a caller that arrives meanwhile awaits it. The
+/// work runs off the caller's actor.
+final class Flights<Key: Hashable & Sendable, Output: Sendable>: @unchecked Sendable {
+  private let tasks = OSAllocatedUnfairLock(initialState: [Key: Task<Output, Error>]())
 
-  func run(_ key: ContentKey, _ work: @escaping @Sendable () async throws -> ContentFetch?) async throws -> ContentFetch? {
-    let task = tasks.withLock { (all: inout [ContentKey: Task<ContentFetch?, Error>]) -> Task<ContentFetch?, Error> in
+  func run(_ key: Key, _ work: @escaping @Sendable () async throws -> Output) async throws -> Output {
+    let task = tasks.withLock { (all: inout [Key: Task<Output, Error>]) -> Task<Output, Error> in
       if let running = all[key] { return running }
       let created = Task { [self] in
         defer { tasks.withLock { $0[key] = nil } }

@@ -19,6 +19,9 @@ struct AIDRApp: App {
     // The previous cache layout (feed.json, archive/, Caches stories/) is
     // unused now; its files would sit on disk for ever.
     Task.detached(priority: .utility) { ContentCache.removeLegacyFiles() }
+    // The saved edition decodes off the main actor while the first frame is
+    // built; the launch tab's store then finds it in memory.
+    Task.detached(priority: .userInitiated) { _ = await ContentClient.live.savedFeed() }
   }
 
   var body: some Scene {

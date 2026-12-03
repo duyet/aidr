@@ -78,7 +78,7 @@ struct TodayView: View {
       } else {
         SearchResultsView(
           results: TodayStories.visible(
-            store.index.search(store.query), lang: lang, bilingual: prefsStore.prefs.bilingual),
+            store.search(store.query), lang: lang, bilingual: prefsStore.prefs.bilingual),
           query: store.query, learned: feed.learnedKeywords, lang: lang,
           refresh: { await store.refresh() })
       }
