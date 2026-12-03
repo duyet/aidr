@@ -8,19 +8,47 @@ public struct Loaded<Value: Sendable>: Sendable {
 
 extension Loaded: Equatable where Value: Equatable {}
 
+/// How a caller reads the feed; callers of the same kind share one read.
+enum FeedRead: Hashable, Sendable {
+  case saved, load, fetch
+}
+
 /// The feed and the story as values, so a screen never touches bytes. Every
-/// reader of either goes through here: one cache, one request per key at a time.
+/// reader of either goes through here: one cache, one request per key at a
+/// time, and one decode per body. A decoded body stays in memory
+/// (`DecodedMemo`): a store SwiftUI builds again, a return to the app and a
+/// 304 all reuse it.
 extension ContentClient {
-  /// The cached feed, whatever its age; nil when there is none or it no longer decodes.
+  /// The feed when this process has decoded it already. Never reads the disk,
+  /// so a store built on the main actor can paint with it at once.
+  public func decodedFeed() -> Loaded<Feed>? { memoized(.feed) }
+
+  /// The saved feed, whatever its age: from memory, else read and decoded off
+  /// the main actor, one decode for every caller meanwhile. Nil when there is
+  /// none or it no longer decodes.
+  public func savedFeed() async -> Loaded<Feed>? {
+    if let decoded = decodedFeed() { return decoded }
+    let this = self
+    return try? await feedReads.run(.saved) { this.cachedFeed() }
+  }
+
+  /// The saved feed, whatever its age, read on the calling thread when this
+  /// process has not decoded it yet. A screen uses `decodedFeed` and `savedFeed`.
   public func cachedFeed() -> Loaded<Feed>? { cachedValue(.feed) }
 
-  /// The cached story, whatever its age.
+  /// The cached story, whatever its age. Small, so a pager page reads it at
+  /// once and paints its first frame with it.
   public func cachedStory(_ id: String) -> Loaded<Item>? { cachedValue(.story(id)) }
 
   /// The feed. `force` asks the server (a conditional request, so an unchanged
-  /// feed costs a 304); otherwise a copy checked in the last two minutes is used as is.
+  /// feed costs a 304); otherwise a copy checked in the last two minutes is used
+  /// as is. The saved feed is decoded first, so a 304 reuses it.
   public func feed(force: Bool = false) async throws -> Loaded<Feed> {
-    try await value(.feed, force: force)
+    _ = await savedFeed()
+    let this = self
+    guard let loaded = try await feedReads.run(force ? .fetch : .load, { try await this.value(.feed, force: force) as Loaded<Feed> })
+    else { throw APIError.http(status: 404) }
+    return loaded
   }
 
   /// A story, on the same terms as `feed(force:)` (a copy is fresh for ten minutes).
@@ -28,13 +56,43 @@ extension ContentClient {
     try await value(.story(id), force: force)
   }
 
-  private func cachedValue<Value: Decodable & Sendable>(_ key: ContentKey) -> Loaded<Value>? {
-    guard let entry = cache.read(key), let value = try? APIClient.decode(Value.self, from: entry.data) else { return nil }
-    return Loaded(value: value, meta: entry.meta)
+  private func memoized<Value: Sendable>(_ key: ContentKey) -> Loaded<Value>? {
+    cache.fileURL(key).flatMap { DecodedMemo.shared.loaded($0, as: Value.self) }
   }
 
+  private func cachedValue<Value: Decodable & Sendable>(_ key: ContentKey) -> Loaded<Value>? {
+    guard let url = cache.fileURL(key) else { return nil }
+    let memo = DecodedMemo.shared
+    if let hit = memo.loaded(url, as: Value.self) { return hit }
+    let token = memo.token(url)
+    guard let entry = cache.read(key), let value = try? memo.decode(Value.self, from: entry.data, for: url) else {
+      return nil
+    }
+    let loaded = Loaded(value: value, meta: entry.meta)
+    memo.store(loaded, url, token: token)
+    return loaded
+  }
+
+  /// A fresh copy in memory costs nothing; a fetch that returned the bytes
+  /// already decoded (a 304, a fresh copy on disk) reuses them with the new meta.
   private func value<Value: Decodable & Sendable>(_ key: ContentKey, force: Bool) async throws -> Loaded<Value> {
+    let memo = DecodedMemo.shared
+    let url = cache.fileURL(key)
+    if !force, !revalidates(key), let url, let hit = memo.loaded(url, as: Value.self),
+      key.freshness(hit.meta, now: Date()) != .stale
+    {
+      return hit
+    }
     guard let fetched = try await (force ? fetch(key) : load(key)) else { throw APIError.http(status: 404) }
-    return Loaded(value: try APIClient.decode(Value.self, from: fetched.data), meta: fetched.meta)
+    guard let url else { return Loaded(value: try APIClient.decode(Value.self, from: fetched.data), meta: fetched.meta) }
+    if let hit = memo.loaded(url, as: Value.self), hit.meta.fetchedAt == fetched.meta.fetchedAt,
+      hit.meta.etag == fetched.meta.etag
+    {
+      return Loaded(value: hit.value, meta: fetched.meta)
+    }
+    let token = memo.token(url)
+    let loaded = Loaded(value: try memo.decode(Value.self, from: fetched.data, for: url), meta: fetched.meta)
+    memo.store(loaded, url, token: token)
+    return loaded
   }
 }

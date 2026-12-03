@@ -68,15 +68,23 @@ final class PerformanceTests: XCTestCase {
     timeToFirstContent(Driver.app(offline: true))
   }
 
+  /// Launch on the Feed tab, where a reader starts, until the brief's cover
+  /// exists. The cover paints from the snapshot, like Today's row 1.
   @MainActor
-  private func timeToFirstContent(_ app: XCUIApplication) {
+  func testTimeToFirstContentFeed() {
+    primeSnapshot()
+    timeToFirstContent(Driver.app(tab: nil), until: "brief-cover")
+  }
+
+  @MainActor
+  private func timeToFirstContent(_ app: XCUIApplication, until id: String = "digest-row-1") {
     measure(metrics: [XCTClockMetric()], options: options(iterations: 3, manual: true)) {
       MainActor.assumeIsolated {
         startMeasuring()
         app.launch()
-        let appeared = Driver.waitForDigest(app, timeout: 30)
+        let appeared = Driver.element(app, id).waitForExistence(timeout: 30)
         stopMeasuring()
-        if !appeared { failWithScreen(app, "perf-first-content", "digest row 1 never appeared") }
+        if !appeared { failWithScreen(app, "perf-first-content", "\(id) never appeared") }
         app.terminate()
       }
     }
@@ -92,15 +100,13 @@ final class PerformanceTests: XCTestCase {
     app.swipeDown(velocity: .fast)
   }
 
-  /// Dragging and deceleration of the Today list. (XCTHitchMetric reports
-  /// nothing on the simulator, so it is not measured.)
+  /// Dragging of the Today list. Deceleration is not measured: a fling's
+  /// length is set by the swipe, so it read the same 2.43 s on every build.
+  /// XCTHitchMetric reports nothing on the simulator.
   @MainActor
   func testScroll() {
     let app = launchedToday()
-    let metrics: [XCTMetric] = [
-      XCTOSSignpostMetric.scrollDecelerationMetric, XCTOSSignpostMetric.scrollDraggingMetric,
-    ]
-    measure(metrics: metrics, options: options(iterations: 5)) {
+    measure(metrics: [XCTOSSignpostMetric.scrollDraggingMetric], options: options(iterations: 5)) {
       MainActor.assumeIsolated { scrollToday(app) }
     }
   }

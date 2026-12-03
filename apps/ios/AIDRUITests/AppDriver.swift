@@ -8,13 +8,15 @@ enum Driver {
   /// Reader prefs {} as plist data for the "aidr.prefs" key (all defaults).
   static let defaultPrefs = "<7b7d>"
 
-  /// English, default prefs for this launch only, opening on Today (the app opens on Feed). `offline` fails every API
-  /// call as with no connection, so the app paints from its disk snapshot and the picture cache.
+  /// English, default prefs for this launch only, opening on `tab` (nil: the
+  /// app's own launch tab, Feed). `offline` fails every API call as with no
+  /// connection, so the app paints from its disk snapshot and the picture cache.
   /// `uiPrefs` (JSON) replaces the prefs through the app's own launch hook
   /// instead, which is the one that lets the test change and save them.
-  static func app(offline: Bool = false, uiPrefs: String? = nil) -> XCUIApplication {
+  static func app(offline: Bool = false, uiPrefs: String? = nil, tab: String? = "today") -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    if let tab { app.launchArguments += ["-aidr.ui.tab", tab] }
     if let uiPrefs {
       app.launchArguments += ["-aidr.ui.prefs", uiPrefs, "-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized"]
     } else {
