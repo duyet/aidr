@@ -41,27 +41,133 @@ function fakeRunsDb() {
   return { db, row: () => row };
 }
 
+function memoryStorage(initialAlarm: number | null = null) {
+  const data = new Map<string, unknown>();
+  let alarm = initialAlarm;
+  return {
+    data,
+    get: vi.fn(async (key: string) => data.get(key)),
+    put: vi.fn(async (key: string, value: unknown) => {
+      data.set(key, value);
+    }),
+    delete: vi.fn(async (key: string) => data.delete(key)),
+    getAlarm: vi.fn(async () => alarm),
+    setAlarm: vi.fn(async (at: number) => {
+      alarm = at;
+    }),
+    deleteAlarm: vi.fn(async () => {
+      alarm = null;
+    }),
+    alarm: () => alarm,
+  };
+}
+
+describe("NewsIngestScheduler gate", () => {
+  it("claims the window in canStart so a second trigger is skipped before markStarted", async () => {
+    const { db } = fakeRunsDb();
+    const storage = memoryStorage();
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create: vi.fn() } } as never
+    );
+
+    const first = await scheduler.canStart();
+    const second = await scheduler.canStart();
+
+    expect(first.skipped).toBe(false);
+    expect(second).toMatchObject({ skipped: true, reason: "ran recently" });
+  });
+
+  it("lets force through the claimed window", async () => {
+    const { db } = fakeRunsDb();
+    const storage = memoryStorage();
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create: vi.fn() } } as never
+    );
+    await scheduler.canStart();
+    await expect(scheduler.canStart({ force: true })).resolves.toMatchObject({
+      skipped: false,
+    });
+  });
+
+  // The GitHub watchdog posts every 15 minutes. If a skipped tick moved the
+  // alarm, the alarm (and the GA4 and Facebook syncs on it) would never fire.
+  it("leaves the alarm alone on a skipped tick", async () => {
+    const { db } = fakeRunsDb();
+    const storage = memoryStorage();
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create: vi.fn() } } as never
+    );
+    await scheduler.canStart();
+    const armed = storage.alarm();
+    storage.setAlarm.mockClear();
+
+    await scheduler.canStart();
+
+    expect(storage.setAlarm).not.toHaveBeenCalled();
+    expect(storage.alarm()).toBe(armed);
+  });
+
+  it("arms a missing alarm on a skipped tick", async () => {
+    const { db } = fakeRunsDb();
+    const storage = memoryStorage();
+    storage.data.set("last_started_at", Date.now());
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create: vi.fn() } } as never
+    );
+
+    await scheduler.canStart();
+
+    expect(storage.alarm()).not.toBeNull();
+  });
+
+  it("does not claim the window for a dry or partial run", async () => {
+    const { db } = fakeRunsDb();
+    const storage = memoryStorage();
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create: vi.fn() } } as never
+    );
+
+    await scheduler.canStart({ scheduled: false });
+
+    expect(storage.data.has("last_started_at")).toBe(false);
+  });
+});
+
 describe("NewsIngestScheduler.startInstance", () => {
-  it("leaves the run row open when storage fails after create() succeeded", async () => {
-    const { db, row } = fakeRunsDb();
-    const create = vi.fn().mockResolvedValue({});
-    const storage = {
-      get: vi.fn().mockResolvedValue(undefined),
-      put: vi.fn().mockRejectedValue(new Error("storage down")),
-      setAlarm: vi.fn().mockResolvedValue(undefined),
-    };
+  // A failed create() must give the window back, or one transient error
+  // blocks ingest for 25 minutes.
+  it("releases the claimed window when create() fails", async () => {
+    const { db } = fakeRunsDb();
+    const create = vi.fn().mockRejectedValue(new Error("create down"));
+    const storage = memoryStorage();
+    storage.data.set("last_started_at", 1);
     const scheduler = new NewsIngestScheduler(
       { storage } as never,
       { DB: db, NEWS_INGEST: { create } } as never
     );
 
-    await expect(scheduler.tick()).rejects.toThrow(/storage down/);
+    await scheduler.tick();
 
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(row()?.error ?? null).toBeNull();
+    expect(storage.data.get("last_started_at")).toBe(1);
+  });
 
-    // The live run still holds the gate: a second tick must not start one.
+  it("holds the gate while a created run is live", async () => {
+    const { db } = fakeRunsDb();
+    const create = vi.fn().mockResolvedValue({});
+    const storage = memoryStorage();
+    const scheduler = new NewsIngestScheduler(
+      { storage } as never,
+      { DB: db, NEWS_INGEST: { create } } as never
+    );
+
+    await scheduler.tick();
     const next = await scheduler.tick();
+
     expect(next).toMatchObject({ skipped: true });
     expect(create).toHaveBeenCalledTimes(1);
   });

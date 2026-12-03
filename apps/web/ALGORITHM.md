@@ -60,8 +60,12 @@ GitHub Actions (`.github/workflows/ingest.yml`, four independent crons at
 routinely delays or skips scheduled workflows.
 
 Both paths coalesce: a new instance is skipped if one started in the last
-25 minutes. `POST /api/admin/ingest?force=1` (workflow_dispatch) bypasses
-the window.
+25 minutes. The gate claims the window when it passes, not after the
+Workflow `create()`, so two triggers that arrive together start one run; a
+failed `create()` gives the window back. A skipped tick leaves the alarm
+where it is (it only arms a missing one), so the watchdog cannot push the
+alarm, and the GA4 and Facebook syncs on it, out. `POST
+/api/admin/ingest?force=1` (workflow_dispatch) bypasses the window.
 
 `INGEST_SCHEDULER_PAUSED=true` (a Worker var or secret) stops the
 scheduler: the alarm deletes itself, and every start is skipped, forced

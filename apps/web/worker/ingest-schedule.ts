@@ -78,6 +78,7 @@ export interface IngestSchedulerRpc {
   canStart(opts?: IngestTickOpts): Promise<IngestTickResult>;
   startInstance(id: string): Promise<IngestTickResult>;
   markStarted(id: string): Promise<void>;
+  releaseStart(): Promise<void>;
   ensureArmed(): Promise<void>;
 }
 
@@ -121,7 +122,7 @@ async function startCreatedIngest(
     NEWS_INGEST: Workflow;
   },
   mode: IngestMode,
-  stub?: Pick<IngestSchedulerRpc, "markStarted">
+  stub?: Pick<IngestSchedulerRpc, "markStarted" | "releaseStart">
 ): Promise<IngestTickResult> {
   const id = crypto.randomUUID();
   const result: IngestTickResult = { id, skipped: false };
@@ -132,6 +133,9 @@ async function startCreatedIngest(
     await env.NEWS_INGEST.create(params ? { id, params } : { id });
   } catch (error) {
     await closeFailedCreate(env.DB, id, error);
+    await stub?.releaseStart().catch((releaseError) => {
+      console.error("ingest scheduler releaseStart failed:", releaseError);
+    });
     throw error;
   }
   if (stub) {
