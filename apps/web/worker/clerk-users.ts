@@ -33,15 +33,19 @@ export const CLERK_USERS_COUNT_SQL = `SELECT COUNT(*) AS c
  * when the account was created, and the webhook's own timestamp is used when
  * Clerk omits the field.
  *
+ * A delivery carrying `source_updated_at` (Clerk's own `updated_at`) older
+ * than the stored one changes nothing; equal or absent applies.
+ *
  * On conflict, keep `deleted_at` when it is newer than this delivery's
  * `updated_at`. For a webhook that value is the verified `svix-timestamp`
  * (`receivedAt`). A newer `user.updated` may clear the tombstone.
  * `user.deleted` still soft-deletes through `CLERK_USER_DELETE_SQL`.
  */
 export const CLERK_USER_UPSERT_SQL = `INSERT INTO ${CLERK_USERS_TABLE} (
-  id, email, email_verified, created_at, updated_at, deleted_at
+  id, email, email_verified, created_at, updated_at, deleted_at,
+  source_updated_at
 )
-VALUES (?, ?, ?, ?, ?, NULL)
+VALUES (?, ?, ?, ?, ?, NULL, ?)
 ON CONFLICT(id) DO UPDATE SET
   email = excluded.email,
   email_verified = excluded.email_verified,
@@ -51,7 +55,14 @@ ON CONFLICT(id) DO UPDATE SET
      AND ${CLERK_USERS_TABLE}.deleted_at > excluded.updated_at
     THEN ${CLERK_USERS_TABLE}.deleted_at
     ELSE NULL
-  END`;
+  END,
+  source_updated_at = COALESCE(
+    excluded.source_updated_at,
+    ${CLERK_USERS_TABLE}.source_updated_at
+  )
+WHERE excluded.source_updated_at IS NULL
+   OR ${CLERK_USERS_TABLE}.source_updated_at IS NULL
+   OR excluded.source_updated_at >= ${CLERK_USERS_TABLE}.source_updated_at`;
 
 /** Soft delete. Keeps the account row for audit; the count reads it out. */
 export const CLERK_USER_DELETE_SQL = `UPDATE ${CLERK_USERS_TABLE}
@@ -73,6 +84,9 @@ export interface ClerkUserSyncRow {
   createdAt: number;
   /** When D1 last saw this account (webhook receipt / backfill run). */
   updatedAt: number;
+  /** Clerk's own `updated_at` for this snapshot. An older value never
+   *  overwrites a newer stored one. */
+  sourceUpdatedAt?: number | null;
 }
 
 function bindArgs(row: ClerkUserSyncRow): unknown[] {
@@ -82,6 +96,7 @@ function bindArgs(row: ClerkUserSyncRow): unknown[] {
     row.emailVerified ? 1 : 0,
     row.createdAt,
     row.updatedAt,
+    row.sourceUpdatedAt ?? null,
   ];
 }
 
@@ -93,21 +108,24 @@ function prepareClerkUserUpsert(
 }
 
 /**
- * A delivery older than the stored tombstone must not replace addresses.
- * `receivedAt` is the verified `svix-timestamp` (`row.updatedAt`).
+ * A delivery older than the stored tombstone, or than the stored Clerk
+ * `updated_at`, must not replace addresses. `receivedAt` is the verified
+ * `svix-timestamp` (`row.updatedAt`). Runs after the upsert, so a stored
+ * `source_updated_at` above this delivery's means the upsert was refused.
  */
 const STALE_TOMBSTONE_SQL = `EXISTS (
     SELECT 1 FROM ${CLERK_USERS_TABLE}
      WHERE id = ?
-       AND deleted_at IS NOT NULL
-       AND deleted_at > ?
+       AND ((deleted_at IS NOT NULL AND deleted_at > ?)
+         OR source_updated_at > ?)
   )`;
 
 function clerkVerifiedEmailStatements(
   db: Pick<D1Database, "prepare">,
   userId: string,
   emails: readonly string[],
-  receivedAt: number
+  receivedAt: number,
+  sourceUpdatedAt: number | null
 ): D1PreparedStatement[] {
   const unique = [
     ...new Set(emails.map((email) => email.trim().toLowerCase())),
@@ -119,7 +137,7 @@ function clerkVerifiedEmailStatements(
           WHERE user_id = ?
             AND NOT ${STALE_TOMBSTONE_SQL}`
       )
-      .bind(userId, userId, receivedAt),
+      .bind(userId, userId, receivedAt, sourceUpdatedAt),
     ...unique.map((email) =>
       db
         .prepare(
@@ -131,7 +149,7 @@ function clerkVerifiedEmailStatements(
               )
               AND NOT ${STALE_TOMBSTONE_SQL}`
         )
-        .bind(email, userId, userId, receivedAt)
+        .bind(email, userId, userId, receivedAt, sourceUpdatedAt)
     ),
     ...unique.map((email) =>
       db
@@ -140,7 +158,7 @@ function clerkVerifiedEmailStatements(
            SELECT ?, ?
             WHERE NOT ${STALE_TOMBSTONE_SQL}`
         )
-        .bind(userId, email, userId, receivedAt)
+        .bind(userId, email, userId, receivedAt, sourceUpdatedAt)
     ),
   ];
 }
@@ -157,7 +175,8 @@ export async function upsertClerkUser(
           db,
           row.id,
           row.verifiedEmails,
-          row.updatedAt
+          row.updatedAt,
+          row.sourceUpdatedAt ?? null
         )
       : []),
   ]);
@@ -177,7 +196,8 @@ export async function upsertClerkUsers(
             db,
             row.id,
             row.verifiedEmails,
-            row.updatedAt
+            row.updatedAt,
+            row.sourceUpdatedAt ?? null
           )
         : []),
     ])
@@ -371,6 +391,7 @@ export function parseClerkUserList(
     const user = entry as Record<string, unknown>;
     if (!isClerkUserId(user.id)) continue;
     const email = clerkUserEmail(user);
+    const sourceUpdatedAt = epochSecondsOrNull(user.updated_at);
     rows.push({
       id: user.id,
       email,
@@ -378,6 +399,7 @@ export function parseClerkUserList(
       verifiedEmails: clerkVerifiedEmails(user),
       createdAt: epochSecondsOrNull(user.created_at) ?? nowSec,
       updatedAt: nowSec,
+      ...(sourceUpdatedAt === null ? {} : { sourceUpdatedAt }),
     });
   }
   return rows;

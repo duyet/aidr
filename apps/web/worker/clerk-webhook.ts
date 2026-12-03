@@ -189,6 +189,34 @@ interface ParsedClerkUserEvent {
   id: string;
 }
 
+/** svix-ids are kept this long: Svix retries span about a day. */
+const WEBHOOK_ID_RETENTION_SECONDS = 3 * 86_400;
+
+async function webhookIdSeen(db: D1Database, svixId: string): Promise<boolean> {
+  const hit = await db
+    .prepare("SELECT 1 AS seen FROM clerk_webhook_ids WHERE svix_id = ?")
+    .bind(svixId)
+    .first();
+  return hit !== null;
+}
+
+async function recordWebhookId(
+  db: D1Database,
+  svixId: string,
+  now: number
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        "INSERT OR IGNORE INTO clerk_webhook_ids (svix_id, received_at) VALUES (?, ?)"
+      )
+      .bind(svixId, now),
+    db
+      .prepare("DELETE FROM clerk_webhook_ids WHERE received_at < ?")
+      .bind(now - WEBHOOK_ID_RETENTION_SECONDS),
+  ]);
+}
+
 type ClerkWebhookEventResult =
   | { action: "handled"; event: ParsedClerkUserEvent }
   | { action: "ignored"; type: string };
@@ -292,6 +320,7 @@ export function parseClerkUserEvent(
           verifiedEmails: clerkVerifiedEmails(user),
           createdAt,
           updatedAt: receivedAt,
+          sourceUpdatedAt: epochSecondsOrNull(user.updated_at),
         },
       },
     },
@@ -307,7 +336,7 @@ function json(status: number, body: unknown): Response {
 
 /**
  * POST /api/webhooks/clerk. Statuses:
- * 200 acknowledged (upserted / deleted / ignored), 400 a signed but unusable
+ * 200 acknowledged (upserted / deleted / duplicate svix-id / ignored), 400 a signed but unusable
  * payload, 401 an unverifiable signature, 413 an oversized body, 500 a D1
  * write failure (Clerk retries), 503 the signing secret is not configured.
  */
@@ -361,14 +390,20 @@ export async function handleClerkWebhook(
     return json(503, { error: "D1 binding DB not configured" });
   }
 
+  const svixId = request.headers.get(SVIX_ID_HEADER) ?? "";
   try {
+    if (await webhookIdSeen(env.DB, svixId)) {
+      return json(200, { received: true, action: "duplicate" });
+    }
     if (event.type === "user.deleted") {
       await softDeleteClerkUser(env.DB, event.id, event.receivedAt);
+      await recordWebhookId(env.DB, svixId, event.receivedAt);
       return json(200, { received: true, action: "deleted" });
     }
     if (event.row) {
       await upsertClerkUser(env.DB, event.row);
     }
+    await recordWebhookId(env.DB, svixId, event.receivedAt);
     return json(200, { received: true, action: "upserted" });
   } catch (error) {
     console.error("clerk webhook sync failed:", error);
