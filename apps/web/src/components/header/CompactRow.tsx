@@ -6,8 +6,6 @@ import { SearchBox } from "../SearchBox";
 import { Brand } from "./Brand";
 import { PhoneMenuTrigger } from "./PhoneMenu";
 
-/** The phone menu bar under 700px: logo, search, Aa and the AI;DR button.
- *  Today, Weeks and Calendar live in the tab bar. */
 export function CompactHeaderRow({
   lang,
   onLangChange,

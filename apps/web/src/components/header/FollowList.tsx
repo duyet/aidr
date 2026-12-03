@@ -3,7 +3,6 @@ import { FollowEmail } from "./FollowEmail";
 import { LinkRow } from "./LinkRow";
 import { followLinks, type LinkPlacement } from "./lib";
 
-/** The email field first, then Telegram, Facebook, Chrome, MCP and RSS. */
 export function FollowList({
   placement,
   onSelect,

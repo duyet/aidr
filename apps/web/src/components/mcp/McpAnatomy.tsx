@@ -104,11 +104,6 @@ function pointOnCable(t: number): [number, number] {
   return CABLE[CABLE.length - 1];
 }
 
-/**
- * The MCP server drawn as a card cabinet. A 30-minute feeder ranks cards
- * onto a rack, each public read tool is a drawer, the operator tools sit
- * behind a lock, and an AI client pulls stories through one port.
- */
 export function McpAnatomy() {
   const lang = useLang();
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);

@@ -10,13 +10,6 @@ import {
 import { useChart } from "./chart-context"
 import { backingSize, bloomLayerStyle, resample } from "./dither-paint"
 
-/**
- * Continuous dither canvas for area and line charts. Each series is reduced to a
- * `[top, floor]` band per backing column: areas fill from their value line down
- * to their floor; lines fill only a thin glow band hugging the line. The shared
- * {@link paintColumn} renders the ordered-dither scatter, capped by the bright
- * series line, with winking stars + scrub crosshair on top.
- */
 export function CartesianCanvas() {
   const ctx = useChart()
   const canvasRef = useRef<HTMLCanvasElement>(null)

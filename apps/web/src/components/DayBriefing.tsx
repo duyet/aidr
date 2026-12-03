@@ -2,11 +2,6 @@ import { DEFAULT_AIDR_LAYOUT } from "../lib/aidr-layout";
 import type { Lang, TldrBullet } from "../lib/types";
 import { TldrBulletList } from "./TldrBulletList";
 
-/**
- * AI;DR list beside the day's video or card. Same rows as the homepage
- * digest (topic colours, keyword highlights, click opens the story dialog),
- * in one column that fits the hero's height (it scrolls inside on md+).
- */
 export function DayBriefing({
   bullets,
   date,

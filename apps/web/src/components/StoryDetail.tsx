@@ -18,12 +18,6 @@ import { summaryField, summaryParts } from "./story/story-text";
 export { fmtTime } from "./story/lib";
 
 /**
- * The expanded-story body — summary paragraphs, thumbnail, translation
- * suggestion, copy action and key sources. Shared by StoryRow's inline
- * expansion and StoryDialog so both stay in sync.
- */
-
-/**
  * @param bilingual When true (and the item has a Vietnamese translation),
  * renders the summary as two side-by-side columns (EN | VI) instead of
  * a single language — used by StoryDialog's "Dual language" toggle. Wins over

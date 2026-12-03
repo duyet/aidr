@@ -2,13 +2,6 @@ import type { AppliedChange } from "../../../worker/contributions.js";
 import type { Lang } from "../../lib/types";
 import { type DiffPart, wordDiff } from "../../lib/word-diff";
 
-export type VerdictStatus =
-  | "pending"
-  | "reviewing"
-  | "accepted"
-  | "needs_review"
-  | "rejected";
-
 export function verdictLabel(
   status: string,
   adjusted: boolean,

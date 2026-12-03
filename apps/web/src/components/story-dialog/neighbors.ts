@@ -1,7 +1,5 @@
 import type { FeedResponse } from "../../lib/types";
 
-/** The story `step` places away from `id` in the day that holds it, in the
- * feed's own order, or null at either end or when the feed lacks the story. */
 export function neighborId(
   feed: Pick<FeedResponse, "days"> | null,
   id: string,

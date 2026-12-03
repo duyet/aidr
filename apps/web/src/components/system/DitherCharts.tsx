@@ -70,8 +70,6 @@ export function ItemsAreaChart({
   );
 }
 
-export const ItemsBarChart = ItemsAreaChart;
-
 /** One daily series with the axis label that series actually has. The
  *  pipeline charts above are hardcoded to their own metrics, so audience
  *  charts (page views, active users, signups) get a generic version instead
@@ -114,42 +112,6 @@ export function DailyMetricChart({
     </BarChart>
   );
 }
-
-export function TokensLineChart({
-  data,
-  emptyLabel,
-  formatValue,
-}: {
-  data: DayCount[];
-  emptyLabel: string;
-  formatValue?: (n: number) => string;
-}) {
-  if (data.length === 0) return <EmptyNote label={emptyLabel} />;
-  const rows = data.map((d) => ({
-    day: chartDayLabel(d.date),
-    date: d.date,
-    tokens: d.count,
-  }));
-  const config: ChartConfig = {
-    tokens: { label: "Tokens", color: "purple" },
-  };
-  return (
-    <BarChart
-      data={rows}
-      config={config}
-      margins={CHART_MARGINS}
-      className="h-44 w-full"
-    >
-      <Grid strokeDasharray="2 4" />
-      <XAxis dataKey="day" />
-      <YAxis tickFormatter={formatValue} />
-      <Bar dataKey="tokens" variant="solid" />
-      <Tooltip labelKey="date" showTotal />
-    </BarChart>
-  );
-}
-
-export const TokensBarChart = TokensLineChart;
 
 const SERIES_COLORS: DitherColor[] = [
   "purple",

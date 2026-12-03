@@ -24,8 +24,6 @@ function logReason(reason: string, lang: Lang): string {
   }
 }
 
-/** Recent title and summary edits, collapsed. Shared by the expanded story
- * (StoryDetail) and the story page. */
 export function ContentHistory({
   item,
   lang,

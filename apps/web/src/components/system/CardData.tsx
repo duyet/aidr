@@ -2,8 +2,6 @@ import { Skeleton } from "@aidr/ui";
 import type { ReactNode } from "react";
 import type { SystemDataState } from "../../lib/use-system-stats";
 
-/** Local loading placeholder sized like the card body it replaces, so
- *  content popping in never shifts layout. */
 export function CardSkeleton({ tall }: { tall?: boolean }) {
   return <Skeleton className={`w-full rounded-md ${tall ? "h-52" : "h-44"}`} />;
 }

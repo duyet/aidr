@@ -50,11 +50,6 @@ function RailLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-/**
- * The home page's right rail: trending tags, the daily email and Telegram,
- * and this week's edition. It sticks below the header from 900px; below that
- * it follows the feed.
- */
 export function HomeRail({
   feed,
   lang,

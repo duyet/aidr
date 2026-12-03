@@ -15,9 +15,6 @@ const POLL_INTERVAL_MS = 2500;
  *  at their contributions page instead of a spinner that never ends. */
 const POLL_TIMEOUT_MS = 45_000;
 
-/** One free-form suggestion about a story — a fix to its title, summary or
- *  translation, or a correction in any language. The reviewer decides which
- *  fields it changes. */
 export function SuggestForm({
   itemId,
   lang,

@@ -1,6 +1,3 @@
-/** Small cover chip on the left of each index row: the lead story's
- * publisher photo, or a week-number monogram when it has none. Used on the
- * closed issues and the provisional in-progress row. */
 export function WeekThumb({
   week,
 }: {
