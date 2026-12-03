@@ -214,6 +214,92 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("pages that read only the locale", () => {
+  const base = "https://aidr.today";
+  const key = (path: string) => edgeCacheKey(get(base + path))?.url;
+
+  it("shares one key across junk params for story, day, week and neutral pages", () => {
+    for (const [clean, junk] of [
+      ["/74c9e10c?lang=en", "/74c9e10c?lang=en&msclkid=X&x=1"],
+      ["/date/2026-10-12?lang=vi", "/date/2026-10-12?x=2&lang=vi"],
+      ["/week/2026-W41?lang=en", "/week/2026-W41?lang=en&q=abc"],
+      ["/about", "/about?x=1&y=2"],
+    ]) {
+      expect(key(junk)).toBe(key(clean));
+      expect(key(clean)).not.toBeUndefined();
+    }
+  });
+
+  it("still separates languages", () => {
+    expect(key("/74c9e10c?lang=en")).not.toBe(key("/74c9e10c?lang=vi"));
+  });
+
+  it("keeps the full query where the route reads its own params", () => {
+    expect(key("/data?range=7d&lang=en")).not.toBe(key("/data?lang=en"));
+    expect(key("/release?lang=en&x=1")).not.toBe(key("/release?lang=en"));
+  });
+});
+
+describe("story 404 and canonical redirect", () => {
+  const STORY = "https://aidr.today/74c9e10c?lang=en";
+  const missing = () =>
+    new Response("nope", {
+      status: 404,
+      headers: { "cache-control": "private, no-store" },
+    });
+  const moved = () =>
+    new Response(null, {
+      status: 307,
+      headers: {
+        "cache-control": "private, no-store",
+        location: "/74c9e10c?lang=en",
+      },
+    });
+
+  it("stores a 404 for 60s, keeps the client header private and never serves it stale", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => missing());
+    const first = await cachedSsrResponse(get(STORY + "&x=1"), ctx, render);
+    await Promise.all(pending);
+    expect(first.status).toBe(404);
+    advance(59);
+    const hit = await cachedSsrResponse(get(STORY + "&y=2"), ctx, render);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(hit.status).toBe(404);
+    expect(hit.headers.get("cache-control")).toBe("private, no-store");
+    expect(render).toHaveBeenCalledOnce();
+    advance(2);
+    const after = await cachedSsrResponse(get(STORY), ctx, render);
+    expect(after.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  it("stores the canonical 307 for an hour with its Location", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => moved());
+    await cachedSsrResponse(get(STORY), ctx, render);
+    await Promise.all(pending);
+    advance(3599);
+    const hit = await cachedSsrResponse(get(STORY + "&x=1"), ctx, render);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(hit.status).toBe(307);
+    expect(hit.headers.get("location")).toBe("/74c9e10c?lang=en");
+    expect(hit.headers.get("cache-control")).toBe("private, no-store");
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it("does not store a 404 that sets a cookie or a 500", async () => {
+    const { ctx } = setup();
+    for (const res of [
+      new Response("x", { status: 404, headers: { "set-cookie": "a=b" } }),
+      new Response("x", { status: 500 }),
+    ]) {
+      await cachedSsrResponse(get(STORY), ctx, async () => res);
+    }
+    expect(fake.put).not.toHaveBeenCalled();
+  });
+});
+
 describe("cachedSsrResponse", () => {
   it("misses, stores without Vary, then hits for a differently-tracked URL", async () => {
     const { ctx, pending } = setup();
@@ -620,7 +706,7 @@ describe("settled story hint", () => {
       settled({ "cache-control": "private, no-store" }),
       settled({ "set-cookie": "a=b" }),
       new Response("x", {
-        status: 404,
+        status: 500,
         headers: { [EDGE_FRESH_HINT_HEADER]: "settled" },
       }),
     ]) {
