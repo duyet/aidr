@@ -1,19 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ClerkWebhookEnv } from "../../../worker/clerk-webhook.js";
 import { handleClerkWebhook } from "../../../worker/clerk-webhook.js";
-
-async function resolveEnv(context: any): Promise<ClerkWebhookEnv> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return (env ?? {}) as ClerkWebhookEnv;
-}
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 // Clerk signs each delivery with the instance webhook secret; the handler
 // rejects unverifiable ones with 401. `svix-signature` is a space-separated
@@ -24,7 +12,11 @@ export const Route = createFileRoute("/api/webhooks/clerk")({
   server: {
     handlers: {
       POST: async ({ request, context }: HandlerArgs) =>
-        handleClerkWebhook(request, await resolveEnv(context)),
+        handleClerkWebhook(
+          request,
+          (await resolveWorkerEnv<ClerkWebhookEnv>(context)) ??
+            ({} as ClerkWebhookEnv)
+        ),
     },
   },
 });

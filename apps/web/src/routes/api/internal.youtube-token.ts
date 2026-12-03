@@ -1,19 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { Env } from "../../../worker/types.js";
 import { handleYoutubeBrokerRequest } from "../../../worker/youtube-token.js";
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return env as Env | undefined;
-}
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 export const Route = createFileRoute("/api/internal/youtube-token")({
   server: {
@@ -25,7 +13,7 @@ export const Route = createFileRoute("/api/internal/youtube-token")({
         request: Request;
         context: any;
       }) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env) return Response.json({ error: "not found" }, { status: 404 });
         return handleYoutubeBrokerRequest(request, env);
       },

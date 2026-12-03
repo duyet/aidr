@@ -10,22 +10,10 @@ import {
   updatePrefsByToken,
 } from "../../../worker/subscribe/handlers.js";
 import type { Env } from "../../../worker/types.js";
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 async function resolveWaitUntil(): Promise<Schedule> {
   return (await import("cloudflare:workers")).waitUntil;
-}
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return env as Env | undefined;
 }
 
 function clientIp(request: Request): string | null {
@@ -50,7 +38,7 @@ export const Route = createFileRoute("/api/subscribe")({
     handlers: {
       OPTIONS: async ({ request }: HandlerArgs) => preflight(request),
       GET: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -71,7 +59,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       PATCH: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -102,7 +90,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       POST: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -150,7 +138,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       DELETE: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
