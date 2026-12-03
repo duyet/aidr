@@ -35,7 +35,7 @@ B. **One route table. Each entry carries its REST handler and, optionally, its M
 
 1. This file.
 2. Characterization tests, all green on the code as it was before the refactor:
-   - `src/routes/-api-admin-routes.test.ts`: 117 REST rows through the exported `Route`, with handler mocks that echo their arguments. It also checks that every route except `GET /me` answers 401 before any handler runs, plus error mapping, the ingest 500, the feedback fallback and the mail 404 default.
+   - `src/routes/-api-admin-routes.test.ts`: 114 REST rows through the exported `Route`, with handler mocks that echo their arguments. It also checks that every route except `GET /me` answers 401 before any handler runs, plus error mapping, the ingest 500, the feedback fallback and the mail 404 default.
    - `worker/__tests__/admin-mcp-tools.test.ts`: all 12 operator tools, checked for the exact arguments each handler gets (`toStrictEqual`), plus an isError result and a thrown ingest trigger.
    - `worker/__tests__/admin-clerk.test.ts`: signs real RS256 tokens to cover role shadowing, the name claims and `nbf`.
 3. `ClerkPayload` is parsed inside `verifyClerkToken`, and `isClerkAdmin` reads `role`.
@@ -54,5 +54,6 @@ Each item below can only get an honest type by rejecting input that is accepted 
 - `decideSuggestion`, `decideSubmission`, `decideTranslationKnowledge`: `id` is checked only for truthiness, and it flows into `worker/suggestions.ts`, `worker/submissions.ts` and `worker/translation-knowledge.ts` as a string.
 - `reprocessToday`: a non-array, non-string `steps` throws a TypeError today (a 500). Parsing it would answer 400.
 - Mail (`worker/mail/campaigns.ts`, outside `worker/admin`): `saveCampaign`, `wrapCampaign`, `upsertTemplate` and the `mail/preview` draft still cast the body.
+- `src/lib/clerk-auth-fn.ts` still casts `session.sessionClaims as ClerkPayload`. It compiles only if Clerk's `JwtPayload` is comparable to the parsed shape. The honest fix is to export `parseClerkClaims` and call it there, which is outside `worker/admin`.
 - B6 (an audit actor on every mutation) has not landed and owns the same files. Resolving the actor once after the gate is now one line in `admin.$.ts`.
 - Not done: the PLAN C3 split of `handlers.ts` into `worker/admin/handlers/*.ts`. This kickoff did not ask for it.
