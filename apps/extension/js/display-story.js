@@ -66,3 +66,32 @@ export function summaryRows(story, settings) {
     .map((lang) => ({ lang, text: own[lang] }))
     .filter((row) => row.text);
 }
+
+/** The one place a story's language is chosen. Renderers take this, never the
+ *  raw story JSON or the settings' language prefs. `raw` is for the story
+ *  dialog, which normalises its own copy. */
+export function displayStory(story, settings) {
+  const titles = titleRows(story, settings);
+  const summaries = summaryRows(story, settings);
+  return {
+    raw: story,
+    id: story.id,
+    url: story.url,
+    permalink: story.permalink,
+    category: story.category,
+    tags: story.tags || [],
+    sources: story.sources || [],
+    published_at: story.published_at,
+    image_url: story.image_url,
+    vote_net: story.vote_net,
+    rank_score: story.rank_score,
+    lang: primaryLang(settings),
+    title: titles[0] || { lang: "en", text: story.title, fallback: false },
+    secondTitle: titles[1] || null,
+    summary: summaries[0] || null,
+    secondSummary: summaries[1] || null,
+    searchText: [story.title, story.title_vi].map((text) =>
+      (text ?? "").toLowerCase()
+    ),
+  };
+}

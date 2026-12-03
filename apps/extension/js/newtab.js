@@ -1,11 +1,10 @@
 import { digestPaintKey, fetchDigest, hydrateDigest } from "./api.js";
 import { bindAidrDialogLink, openStoryDialogLazy } from "./dialog-link.js";
 import {
+  displayStory,
   isBilingual,
   primaryLang,
   secondaryLang,
-  summaryRows,
-  titleRows,
 } from "./display-story.js";
 import {
   dayBefore,
@@ -950,9 +949,8 @@ function matchesSelectedTag(story) {
   if (!filterTag) return false;
   const tag = filterTag.toLowerCase();
   return (
-    (story.tags || []).some((t) => t.toLowerCase() === tag) ||
-    story.title.toLowerCase().includes(tag) ||
-    (story.title_vi?.toLowerCase().includes(tag) ?? false)
+    story.tags.some((t) => t.toLowerCase() === tag) ||
+    story.searchText.some((text) => text.includes(tag))
   );
 }
 
@@ -984,22 +982,11 @@ function filteredDays(digest) {
 }
 
 function renderStoryRow(settings, story, index, hot, showVotes, mark) {
-  const lang = primaryLang(settings);
-  const titles = titleRows(story, settings);
-  const mainTitle = titles[0] || {
-    text: story.title,
-    lang: "en",
-    fallback: false,
-  };
-  const secondTitle = titles[1] || null;
-  const { text: title, fallback: fallbackFromEnglish } = mainTitle;
-  const summaries = summaryRows(story, settings);
-  const mainSummary = summaries[0] || null;
-  const secondSummary = summaries[1] || null;
+  const { lang, secondTitle, secondSummary } = story;
+  const { text: title, fallback: fallbackFromEnglish } = story.title;
+  const mainSummary = story.summary;
   const hasDetails =
-    Boolean(mainSummary) ||
-    (story.tags || []).length > 0 ||
-    (story.sources || []).length > 0;
+    Boolean(mainSummary) || story.tags.length > 0 || story.sources.length > 0;
 
   const row = document.createElement("div");
   row.className = index <= 3 ? "story-row story-row-top" : "story-row";
@@ -1042,7 +1029,7 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
     ) || withExtRef(NEWS_SITE, "story", lang);
   article.rel = "noreferrer";
   if (fallbackFromEnglish) article.lang = "en";
-  appendKeywords(article, title, story.tags || [], {
+  appendKeywords(article, title, story.tags, {
     ink: true,
     category: story.category,
   });
@@ -1052,7 +1039,7 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
         apiBase: settings.apiBase,
         language: lang,
         itemId: story.id,
-        digest: { items: { [story.id]: story } },
+        digest: { items: { [story.id]: story.raw } },
         permalink: article.href,
         bilingual: settings.bilingualDialog,
       })
@@ -1151,7 +1138,7 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
       p.textContent = mainSummary.text;
       detail.append(p);
     }
-    if ((story.tags || []).length) {
+    if (story.tags.length) {
       const tags = document.createElement("div");
       tags.className = "story-tags";
       for (const tag of story.tags) {
@@ -1163,7 +1150,7 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
       }
       detail.append(tags);
     }
-    const sources = story.sources || [];
+    const sources = story.sources;
     if (sources.length) {
       const list = document.createElement("div");
       list.className = "story-sources";
@@ -1268,7 +1255,7 @@ function renderVotes(settings, story) {
 
 /** Web LeadStory: the day's top story above the ranked list. */
 function renderLeadStory(settings, story) {
-  const lang = primaryLang(settings);
+  const lang = story.lang;
   const article = el("article", "lead-story");
   article.setAttribute("aria-label", homeCopy(settings, "topStory"));
 
@@ -1288,16 +1275,11 @@ function renderLeadStory(settings, story) {
   }
   body.append(kicker);
 
-  const titles = titleRows(story, settings);
-  const main = titles[0] || {
-    text: story.title,
-    lang: "en",
-    fallback: false,
-  };
+  const main = story.title;
   const link = el("a");
   link.href = storyHref(story, lang);
   if (main.fallback) link.lang = "en";
-  appendKeywords(link, main.text, story.tags || [], {
+  appendKeywords(link, main.text, story.tags, {
     ink: true,
     category: story.category,
   });
@@ -1307,39 +1289,38 @@ function renderLeadStory(settings, story) {
         apiBase: settings.apiBase,
         language: lang,
         itemId: story.id,
-        digest: { items: { [story.id]: story } },
+        digest: { items: { [story.id]: story.raw } },
         permalink: link.href,
         bilingual: settings.bilingualDialog,
       })
     );
   }
   body.append(el("h3", "lead-title lead-story-title", link));
-  if (titles[1]) {
-    const second = el("p", "bi-second", titles[1].text);
-    second.lang = titles[1].lang;
+  if (story.secondTitle) {
+    const second = el("p", "bi-second", story.secondTitle.text);
+    second.lang = story.secondTitle.lang;
     body.append(second);
   }
 
   // The site's payload carries no summary on first paint; it shows one when
   // the reader asked for summaries (or the newspaper layout, which prints them).
   if (settings.summaries || settings.layout === "newspaper") {
-    const summaries = summaryRows(story, settings);
-    if (summaries[0]) {
+    if (story.summary) {
       const summary = el(
         "p",
         "lead-story-summary np-justify",
-        summaries[0].text
+        story.summary.text
       );
-      summary.lang = summaries[0].lang;
+      summary.lang = story.summary.lang;
       body.append(summary);
     }
-    if (summaries[1]) {
+    if (story.secondSummary) {
       const second = el(
         "p",
         "bi-second lead-story-summary np-justify",
-        summaries[1].text
+        story.secondSummary.text
       );
-      second.lang = summaries[1].lang;
+      second.lang = story.secondSummary.lang;
       body.append(second);
     }
   }
@@ -1464,10 +1445,11 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
     day.date,
     items.map((story) => story.id).filter(Boolean)
   );
+  const stories = items.map((story) => displayStory(story, settings));
   let expanded = false;
   const paint = () => {
     list.replaceChildren();
-    const visible = expanded ? items : items.slice(0, DAY_STORY_LIMIT);
+    const visible = expanded ? stories : stories.slice(0, DAY_STORY_LIMIT);
     visible.forEach((story, i) => {
       const hot =
         !fromLead && i === 0 && story.rank_score > 0 && items.length > 1;
@@ -1525,7 +1507,8 @@ function renderStories(settings, digest) {
 
   // The first story of the newest day is the lead; the list below starts at 2.
   const lead = days[0]?.items?.[0];
-  if (lead) root.append(renderLeadStory(settings, lead));
+  if (lead)
+    root.append(renderLeadStory(settings, displayStory(lead, settings)));
 
   days.forEach((day, dayIndex) => {
     const fromLead = dayIndex === 0 && Boolean(lead);

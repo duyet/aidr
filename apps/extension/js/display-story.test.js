@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summaryRows, titleRows } from "./display-story.js";
+import { displayStory, summaryRows, titleRows } from "./display-story.js";
 
 const vi = { language: "vi", bilingual: false };
 const en = { language: "en", bilingual: false };
@@ -71,4 +71,34 @@ test("bilingual orders rows by the leading language and drops a missing one", ()
 
 test("the legacy both language is bilingual", () => {
   assert.equal(titleRows(translated, { language: "both" }).length, 2);
+});
+
+test("a display story carries the chosen language and no raw language columns", () => {
+  const view = displayStory({ id: "a1", ...translated, tags: ["x"] }, bothEn);
+  assert.equal(view.lang, "en");
+  assert.deepEqual(view.title, {
+    lang: "en",
+    text: "OpenAI ships a model",
+    fallback: false,
+  });
+  assert.equal(view.secondTitle.lang, "vi");
+  assert.equal(view.summary.text, "English summary");
+  assert.equal(view.secondSummary.text, "Tóm tắt tiếng Việt");
+  assert.equal("title_vi" in view, false);
+  assert.equal("summary_vi" in view, false);
+});
+
+test("a single-language display story has no second rows and defaults lists", () => {
+  const view = displayStory({ title: "Only English" }, en);
+  assert.equal(view.secondTitle, null);
+  assert.equal(view.summary, null);
+  assert.deepEqual([view.tags, view.sources], [[], []]);
+});
+
+test("the tag highlight still sees both language titles", () => {
+  const view = displayStory(translated, en);
+  assert.deepEqual(view.searchText, [
+    "openai ships a model",
+    "  openai ra mắt mô hình ",
+  ]);
 });
