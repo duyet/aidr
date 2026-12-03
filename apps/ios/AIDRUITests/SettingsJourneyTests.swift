@@ -6,8 +6,9 @@ import XCTest
 /// (the "Aa" button is Today's). `-aidr.ui.prefs <json>` sets the reader
 /// preferences for that launch only: the app puts the saved ones back after
 /// applying them, so no later test inherits a look. Only the test that taps a
-/// swatch saves, and it ends with Reset. The notification permission alert is
-/// never raised: the switch is seeded on and no test taps it.
+/// swatch saves, and it ends with Reset; the language test ends back on
+/// System. The notification permission alert is never raised: the switch is
+/// seeded on and no test taps it.
 final class SettingsJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -101,17 +102,47 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-large-en")
   }
 
-  /// Language is the first section of the sheet, above the preset cards.
+  /// Language is the first section of the sheet, above the preset cards: three
+  /// rows, System, Tiếng Việt and English, with a check on the chosen one.
   @MainActor
   func testLanguageIsTheFirstSection() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
-    let language = element(app, "settings-language")
-    XCTAssertTrue(language.waitForExistence(timeout: 10), "language picker")
+    let system = element(app, "settings-language-system")
+    XCTAssertTrue(system.waitForExistence(timeout: 10), "language rows")
+    for id in ["settings-language-vi", "settings-language-en"] {
+      XCTAssertTrue(element(app, id).exists, id)
+    }
+    XCTAssertTrue(system.isSelected, "System is the default language")
     XCTAssertLessThan(
-      language.frame.minY, element(app, "settings-preset-ios").frame.minY, "language sits above the preset cards")
-    XCTAssertTrue(app.buttons["English"].exists || language.buttons["English"].exists, "language choices")
+      element(app, "settings-language-en").frame.minY, element(app, "settings-preset-ios").frame.minY,
+      "language sits above the preset cards")
     capture(app, "settings-language-first-en")
+  }
+
+  /// One tap on a language row switches the sheet, and the old footnote about
+  /// separate editions is gone in both languages. Ends back on System, so no
+  /// later launch inherits Vietnamese.
+  @MainActor
+  func testSwitchingLanguage() {
+    let app = launch(language: "en", locale: "en_US")
+    assertSettings(app)
+    assertNoEditionsFootnote(app)
+    let vi = element(app, "settings-language-vi")
+    XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
+    vi.tap()
+    let done = element(app, "settings-done")
+    expectation(for: NSPredicate(format: "label == %@", "Xong"), evaluatedWith: done)
+    waitForExpectations(timeout: 10)
+    XCTAssertTrue(element(app, "settings-language-vi").isSelected, "Tiếng Việt is checked")
+    XCTAssertFalse(element(app, "settings-language-system").isSelected)
+    assertNoEditionsFootnote(app)
+    capture(app, "settings-language-switched-vi")
+
+    element(app, "settings-language-system").tap()
+    expectation(for: NSPredicate(format: "label == %@", "Done"), evaluatedWith: done)
+    waitForExpectations(timeout: 10)
+    XCTAssertTrue(element(app, "settings-language-system").isSelected, "back on System")
   }
 
   /// Text size and "match iPhone" are one row: following the iPhone shows no
@@ -158,7 +189,7 @@ final class SettingsJourneyTests: XCTestCase {
     Driver.tap(app, element(app, "settings-accent-violet"))
     XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
     // The top of the sheet: language, then the style header that says Custom.
-    scroll(app, to: "settings-language", up: false)
+    scroll(app, to: "settings-language-system", up: false)
     XCTAssertTrue(element(app, "settings-preset-custom").waitForExistence(timeout: 5), "one change after a preset is Custom")
     XCTAssertFalse(element(app, "settings-preset-newspaper").isSelected)
 
@@ -233,6 +264,14 @@ final class SettingsJourneyTests: XCTestCase {
     }
     // Let the screen behind the sheet settle, then the sheet's own animation.
     Thread.sleep(forTimeInterval: 2)
+  }
+
+  @MainActor
+  private func assertNoEditionsFootnote(_ app: XCUIApplication) {
+    for phrase in ["separate editions", "hai bản riêng"] {
+      let footnote = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
+      XCTAssertFalse(footnote.exists, "no footnote: \(phrase)")
+    }
   }
 
   @MainActor
