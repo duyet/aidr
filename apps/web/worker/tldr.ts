@@ -1,6 +1,7 @@
 import { dayBoundsSec } from "../src/lib/day-archive.js";
 import { stripTitleMarker } from "../src/lib/plain-text.js";
 import { selectEdition } from "./digest/select.js";
+import { sha256Hex } from "./hash.js";
 import { generateTldr, type TldrBullet } from "./llm.js";
 import { getLocalHourAndDate } from "./subscribe/send.js";
 import { AUDIENCE_TIMEZONE, toEpochSeconds } from "./time.js";
@@ -9,12 +10,22 @@ import {
   itemsHaveTitleVi,
   needsViTitleFallback,
 } from "./tldr-lang.js";
+import { loadActiveRules } from "./translation-knowledge.js";
 import { stripSourceBoilerplate } from "./translation-terms.js";
 import type { Env } from "./types.js";
 
 /** Re-run the daily snapshot this often so the homepage TL;DR tracks
  * stories that land after the first successful generate of the day. */
 export const TLDR_REFRESH_MS = 3 * 60 * 60 * 1000;
+
+/** Model calls spent on one unchanged input while the stored digest still
+ * needs a rebuild (empty or English-only VI), before the run waits for the
+ * input to change. */
+export const TLDR_INPUT_MAX_ATTEMPTS = 3;
+
+/** Bump with any edit to the TL;DR prompt, `VI_STYLE` or the repair step in
+ * `worker/llm.ts`: the hash cannot see text that lives there. */
+export const TLDR_PROMPT_VERSION = "1";
 
 export const TLDR_MAX_ITEMS = 16;
 /** The whole 24h window is the candidate pool (~120 rows on a normal day):
@@ -202,6 +213,37 @@ interface StoredTldr {
   bullets_en: string | null;
   bullets_vi: string | null;
   fallback: number | null;
+  input_hash: string | null;
+  input_attempts: number | null;
+}
+
+/** Hash of everything `generateTldr` embeds in its prompts, in prompt
+ * order: the cleaned items, the model chain, the prompt version and the
+ * active glossary rules (without their hit counters). */
+async function tldrInputHash(env: Env, rows: ItemRow[]): Promise<string> {
+  const rules = (await loadActiveRules(env)).map(
+    ({ id, kind, source_term, vi_term, bad_vi, note }) => [
+      id,
+      kind,
+      source_term,
+      vi_term,
+      bad_vi,
+      note,
+    ]
+  );
+  return sha256Hex(
+    JSON.stringify([
+      TLDR_PROMPT_VERSION,
+      env.ANYROUTER_TLDR_MODEL ?? env.ANYROUTER_MODEL ?? "",
+      cleanTldrRows(rows).map((row) => [
+        row.id,
+        row.title,
+        row.summary,
+        row.title_vi,
+      ]),
+      rules,
+    ])
+  );
 }
 
 async function loadStoredTldr(
@@ -209,7 +251,7 @@ async function loadStoredTldr(
   date: string
 ): Promise<StoredTldr | null> {
   return env.DB.prepare(
-    "SELECT date, created_at, bullets_en, bullets_vi, fallback FROM tldr_snapshots WHERE date = ?"
+    "SELECT date, created_at, bullets_en, bullets_vi, fallback, input_hash, input_attempts FROM tldr_snapshots WHERE date = ?"
   )
     .bind(date)
     .first<StoredTldr>();
@@ -274,6 +316,26 @@ export async function ensureDailyTldr(env: Env): Promise<TldrRunStats> {
       reason: "no published items in window",
     };
 
+  const inputHash = await tldrInputHash(env, results);
+  const sameInput = existing?.input_hash === inputHash;
+  const attempts = existing?.input_attempts ?? 0;
+  if (existing && sameInput) {
+    const rebuild = snapshotNeedsRebuild(
+      existingParsed ?? { bullets_en: [], bullets_vi: [] },
+      results.length,
+      itemsHaveTitleVi(results)
+    );
+    if (!rebuild || attempts >= TLDR_INPUT_MAX_ATTEMPTS) {
+      return {
+        generated: false,
+        tokens: 0,
+        reason: rebuild
+          ? `input unchanged after ${attempts} attempts for ${date}`
+          : `input unchanged for ${date}`,
+      };
+    }
+  }
+
   const composed = await composeTldr(env, results);
   if (!composed.ok) return composed.stats;
 
@@ -291,7 +353,13 @@ export async function ensureDailyTldr(env: Env): Promise<TldrRunStats> {
     };
   }
 
-  await writeSnapshot(env, date, composed);
+  await writeSnapshot(
+    env,
+    date,
+    composed,
+    inputHash,
+    sameInput ? attempts + 1 : 1
+  );
 
   return {
     generated: true,
@@ -304,23 +372,29 @@ export async function ensureDailyTldr(env: Env): Promise<TldrRunStats> {
 async function writeSnapshot(
   env: Env,
   date: string,
-  composed: Extract<ComposedTldr, { ok: true }>
+  composed: Extract<ComposedTldr, { ok: true }>,
+  inputHash: string,
+  attempts: number
 ): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO tldr_snapshots (date, bullets_en, bullets_vi, created_at, fallback)
-     VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO tldr_snapshots (date, bullets_en, bullets_vi, created_at, fallback, input_hash, input_attempts)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(date) DO UPDATE SET
        bullets_en = excluded.bullets_en,
        bullets_vi = excluded.bullets_vi,
        created_at = excluded.created_at,
-       fallback = excluded.fallback`
+       fallback = excluded.fallback,
+       input_hash = excluded.input_hash,
+       input_attempts = excluded.input_attempts`
   )
     .bind(
       date,
       JSON.stringify(composed.bullets_en),
       JSON.stringify(composed.bullets_vi),
       Date.now(),
-      composed.degraded ? 1 : 0
+      composed.degraded ? 1 : 0,
+      inputHash,
+      attempts
     )
     .run();
 }
@@ -549,7 +623,15 @@ export async function regenerateDailyTldr(
       reason: `not a model digest: ${notModel}; ${unchanged}`,
     };
   }
-  if (!opts.dryRun) await writeSnapshot(env, date, composed);
+  if (!opts.dryRun) {
+    await writeSnapshot(
+      env,
+      date,
+      composed,
+      await tldrInputHash(env, results),
+      1
+    );
+  }
   return {
     ...empty,
     generated: true,
