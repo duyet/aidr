@@ -31,7 +31,8 @@ const { sendDailyTldr } = await import("../subscribe/send.js");
 const { dispatchStoryNotifications, forceSendDigest } = await import(
   "../notify/index.js"
 );
-const { isHandlerError, regenerateTldr } = await import("../admin/handlers.js");
+const { isHandlerError } = await import("../admin/handlers/common.js");
+const { regenerateTldr } = await import("../admin/handlers/tldr.js");
 const { ensureDailyTldr, previewDailyTldr, TLDR_REFRESH_MS } = await import(
   "../tldr.js"
 );

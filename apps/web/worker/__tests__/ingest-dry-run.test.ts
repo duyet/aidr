@@ -43,9 +43,10 @@ vi.mock("../llm/tldr.js", async (original) => ({
   })),
 }));
 
-const { previewRanking, previewTldr, triggerIngest } = await import(
-  "../admin/handlers.js"
+const { previewRanking, triggerIngest } = await import(
+  "../admin/handlers/ingest.js"
 );
+const { previewTldr } = await import("../admin/handlers/tldr.js");
 const { runHealthCheck } = await import("../health.js");
 const { generateTldr, notifyChannels, sendEmailDigest } = await import(
   "../ingest/publish.js"

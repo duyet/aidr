@@ -4,7 +4,7 @@ import {
   recordDayVideoPost,
   sendDayVideoTelegram,
   setDayVideo,
-} from "../admin/handlers.js";
+} from "../admin/handlers/day-video.js";
 import type { Env } from "../types.js";
 
 type Row = {

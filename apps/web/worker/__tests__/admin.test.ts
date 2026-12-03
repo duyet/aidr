@@ -1,20 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminActor, checkAuth } from "../admin/auth.js";
+import { isHandlerError } from "../admin/handlers/common.js";
 import {
   backfillTags,
-  deleteSource,
-  getLlmCalls,
-  isHandlerError,
-  listItems,
-  pushItems,
-  regenerateTldr,
   reprocessToday,
   triggerIngest,
-  undoUnmerge,
-  unmergeItems,
-  updateItem,
-  upsertSource,
-} from "../admin/handlers.js";
+} from "../admin/handlers/ingest.js";
+import { listItems, pushItems, updateItem } from "../admin/handlers/items.js";
+import { deleteSource, upsertSource } from "../admin/handlers/sources.js";
+import { getLlmCalls } from "../admin/handlers/status.js";
+import { regenerateTldr } from "../admin/handlers/tldr.js";
+import { undoUnmerge, unmergeItems } from "../admin/handlers/unmerge.js";
 import { handleMcpRequest } from "../admin/mcp.js";
 import { sha256Hex } from "../hash.js";
 import type { IngestTickResult } from "../ingest-schedule.js";

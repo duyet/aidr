@@ -8,7 +8,10 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkDanglingUnmerge, unmergeItems } from "../admin/handlers.js";
+import {
+  checkDanglingUnmerge,
+  unmergeItems,
+} from "../admin/handlers/unmerge.js";
 import { existingAlias } from "../cluster-alias.js";
 import { backsExisting } from "../cluster-gate.js";
 import { resetUnavailableModels } from "../llm/breaker.js";

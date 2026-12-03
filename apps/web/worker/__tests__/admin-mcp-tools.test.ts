@@ -5,23 +5,49 @@ const echo = vi.hoisted(
     vi.fn(async (_env: unknown, ...args: unknown[]) => ({ fn, args }))
 );
 
-vi.mock("../admin/handlers.js", async (orig) => ({
-  ...(await orig<typeof import("../admin/handlers.js")>()),
+vi.mock("../admin/handlers/day-video.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/day-video.js")>()),
   deleteDayVideo: echo("deleteDayVideo"),
-  deleteSource: echo("deleteSource"),
-  getDiagnostics: echo("getDiagnostics"),
-  getStatus: echo("getStatus"),
-  listSources: echo("listSources"),
-  previewRanking: echo("previewRanking"),
-  previewTldr: echo("previewTldr"),
-  pushItems: echo("pushItems"),
   sendDayVideoTelegram: echo("sendDayVideoTelegram"),
   setDayVideo: echo("setDayVideo"),
-  triggerIngest: echo("triggerIngest"),
+}));
+vi.mock("../admin/handlers/sources.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/sources.js")>()),
+  deleteSource: echo("deleteSource"),
+  listSources: echo("listSources"),
   upsertSource: echo("upsertSource"),
 }));
+vi.mock("../admin/handlers/status.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/status.js")>()),
+  getDiagnostics: echo("getDiagnostics"),
+  getStatus: echo("getStatus"),
+}));
+vi.mock("../admin/handlers/ingest.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/ingest.js")>()),
+  previewRanking: echo("previewRanking"),
+  triggerIngest: echo("triggerIngest"),
+}));
+vi.mock("../admin/handlers/tldr.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/tldr.js")>()),
+  previewTldr: echo("previewTldr"),
+}));
+vi.mock("../admin/handlers/items.js", async (orig) => ({
+  ...(await orig<typeof import("../admin/handlers/items.js")>()),
+  pushItems: echo("pushItems"),
+}));
 
-const handlers = await import("../admin/handlers.js");
+const handlers = {
+  ...(await import("../admin/handlers/common.js")),
+  ...(await import("../admin/handlers/items.js")),
+  ...(await import("../admin/handlers/sources.js")),
+  ...(await import("../admin/handlers/ingest.js")),
+  ...(await import("../admin/handlers/unmerge.js")),
+  ...(await import("../admin/handlers/tldr.js")),
+  ...(await import("../admin/handlers/status.js")),
+  ...(await import("../admin/handlers/captions.js")),
+  ...(await import("../admin/handlers/moderation.js")),
+  ...(await import("../admin/handlers/day-video.js")),
+};
 const { ADMIN_MCP_TOOL_NAMES } = await import("../mcp/admin-tools.js");
 const { handleMcpRequest } = await import("../admin/mcp.js");
 const { ADMIN_ROUTES } = await import("../admin/routes.js");

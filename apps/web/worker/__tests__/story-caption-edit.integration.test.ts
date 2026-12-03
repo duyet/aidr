@@ -9,7 +9,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isHandlerError, reviseStoryCaption } from "../admin/handlers.js";
+import { reviseStoryCaption } from "../admin/handlers/captions.js";
+import { isHandlerError } from "../admin/handlers/common.js";
 import { dispatchStoryNotifications } from "../notify/index.js";
 import {
   editStoryCaption,

@@ -5,40 +5,64 @@ const echo = vi.hoisted(
     vi.fn(async (_env: unknown, ...args: unknown[]) => ({ fn, args }))
 );
 
-vi.mock("../../worker/admin/handlers.js", async (orig) => ({
-  ...(await orig<typeof import("../../worker/admin/handlers.js")>()),
+vi.mock("../../worker/admin/handlers/ingest.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/ingest.js")>()),
   backfillTags: echo("backfillTags"),
+  previewRanking: echo("previewRanking"),
+  reprocessToday: echo("reprocessToday"),
+  triggerIngest: echo("triggerIngest"),
+}));
+vi.mock("../../worker/admin/handlers/unmerge.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/unmerge.js")>()),
   checkDanglingUnmerge: echo("checkDanglingUnmerge"),
+  undoUnmerge: echo("undoUnmerge"),
+  unmergeItems: echo("unmergeItems"),
+}));
+vi.mock("../../worker/admin/handlers/moderation.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/moderation.js")>()),
   decideSubmission: echo("decideSubmission"),
   decideSuggestion: echo("decideSuggestion"),
   decideTranslationKnowledge: echo("decideTranslationKnowledge"),
+  listPendingSubmissions: echo("listPendingSubmissions"),
+  listPendingSuggestions: echo("listPendingSuggestions"),
+  listTranslationKnowledge: echo("listTranslationKnowledge"),
+}));
+vi.mock("../../worker/admin/handlers/day-video.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/day-video.js")>()),
   deleteDayVideo: echo("deleteDayVideo"),
+  recordDayVideoPost: echo("recordDayVideoPost"),
+  sendDayVideoTelegram: echo("sendDayVideoTelegram"),
+  setDayVideo: echo("setDayVideo"),
+}));
+vi.mock("../../worker/admin/handlers/sources.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/sources.js")>()),
   deleteSource: echo("deleteSource"),
+  listSources: echo("listSources"),
+  upsertSource: echo("upsertSource"),
+}));
+vi.mock("../../worker/admin/handlers/status.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/status.js")>()),
   getDiagnostics: echo("getDiagnostics"),
   getLlmCalls: echo("getLlmCalls"),
   getStatus: echo("getStatus"),
   listAudit: echo("listAudit"),
-  listItems: echo("listItems"),
   listNotifications: echo("listNotifications"),
-  listPendingSubmissions: echo("listPendingSubmissions"),
-  listPendingSuggestions: echo("listPendingSuggestions"),
-  listSources: echo("listSources"),
-  listTranslationKnowledge: echo("listTranslationKnowledge"),
-  previewRanking: echo("previewRanking"),
-  previewTldr: echo("previewTldr"),
+}));
+vi.mock("../../worker/admin/handlers/items.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/items.js")>()),
+  listItems: echo("listItems"),
   pushItems: echo("pushItems"),
-  recordDayVideoPost: echo("recordDayVideoPost"),
+  updateItem: echo("updateItem"),
+}));
+vi.mock("../../worker/admin/handlers/tldr.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/tldr.js")>()),
+  previewTldr: echo("previewTldr"),
   regenerateTldr: echo("regenerateTldr"),
-  reprocessToday: echo("reprocessToday"),
+}));
+vi.mock("../../worker/admin/handlers/captions.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/captions.js")>()),
   retryTelegramDigest: echo("retryTelegramDigest"),
   reviseStoryCaption: echo("reviseStoryCaption"),
-  sendDayVideoTelegram: echo("sendDayVideoTelegram"),
-  setDayVideo: echo("setDayVideo"),
-  triggerIngest: echo("triggerIngest"),
-  undoUnmerge: echo("undoUnmerge"),
-  unmergeItems: echo("unmergeItems"),
-  updateItem: echo("updateItem"),
-  upsertSource: echo("upsertSource"),
 }));
 vi.mock("../../worker/clerk-users.js", () => ({
   backfillClerkUsers: vi.fn(async () => ({
@@ -122,7 +146,18 @@ vi.mock("../lib/og-cards", async (orig) => ({
   ),
 }));
 
-const handlers = await import("../../worker/admin/handlers.js");
+const handlers = {
+  ...(await import("../../worker/admin/handlers/common.js")),
+  ...(await import("../../worker/admin/handlers/items.js")),
+  ...(await import("../../worker/admin/handlers/sources.js")),
+  ...(await import("../../worker/admin/handlers/ingest.js")),
+  ...(await import("../../worker/admin/handlers/unmerge.js")),
+  ...(await import("../../worker/admin/handlers/tldr.js")),
+  ...(await import("../../worker/admin/handlers/status.js")),
+  ...(await import("../../worker/admin/handlers/captions.js")),
+  ...(await import("../../worker/admin/handlers/moderation.js")),
+  ...(await import("../../worker/admin/handlers/day-video.js")),
+};
 const { Route } = await import("./api/admin.$");
 const { ADMIN_ROUTES, matchAdminRoute } = await import(
   "../../worker/admin/routes.js"

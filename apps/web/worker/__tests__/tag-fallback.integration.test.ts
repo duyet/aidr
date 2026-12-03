@@ -9,11 +9,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  backfillTags,
-  reprocessToday,
-  undoUnmerge,
-} from "../admin/handlers.js";
+import { backfillTags, reprocessToday } from "../admin/handlers/ingest.js";
+import { undoUnmerge } from "../admin/handlers/unmerge.js";
 import { backfillScores } from "../ingest/backfill-score.js";
 import type { IngestContext, NewRow } from "../ingest/context.js";
 import { EMPTY_MERGE_PLAN } from "../ingest/merge.js";

@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_REVIEW_ATTEMPTS } from "../../src/lib/submission-review.js";
-import { listPendingSubmissions } from "../admin/handlers.js";
+import { listPendingSubmissions } from "../admin/handlers/moderation.js";
 import { fetchOgData } from "../enrich.js";
 import {
   MAX_NOTE_LENGTH,
