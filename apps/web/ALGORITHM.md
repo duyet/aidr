@@ -546,6 +546,14 @@ thumbnail, text fallback), the `send_day_video_telegram` MCP tool, or
 `agent day-video-telegram <date> --lang en|vi [--chat <id>]`. The player is a
 click-to-play `youtube-nocookie.com` facade.
 
+`/api/feed` carries the same row on each day as `days[].videos`
+(`{ en, vi }`, each `{ youtube_id, short_id, title }` or `null`), read by
+one more statement in the feed's single D1 batch (the same coupling as
+above). The homepage shows the newest day's video in the reader's language
+above the lead story, the 16:9 cut on phones too (a full-height Short would
+push the stories below the fold); the iOS Feed tab can read it from the
+same field.
+
 The Telegram digest gets a second button, "▶ YouTube"
 (`https://youtu.be/<id>`, the language's 16:9 id, else its Short), when the
 day has a video in that channel's language. The Worker starts the video run

@@ -1,4 +1,5 @@
 import type { MediaManifest } from "../../worker/media.js";
+import type { DayVideo } from "./day-video";
 
 export type Lang = "en" | "vi";
 
@@ -68,6 +69,9 @@ export interface DayGroup {
   /** Set when the homepage SSR payload carries only the first stories of
    * this day: the day's true story count. Absent means `items` is whole. */
   totalItems?: number;
+  /** The day's video per language (`day_videos`), null where that language
+   * has none; one never stands in for the other. Always set by `getFeed`. */
+  videos?: Record<Lang, DayVideo | null>;
 }
 
 export interface FeedResponse {
