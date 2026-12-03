@@ -31,8 +31,6 @@ const FN_PATH = `/_serverFn/${FN_ID}`;
  */
 const HEX_FN_ID = "deadbeef".repeat(8);
 
-/** The only id shape this app's unit tests can resolve is none: no Start
- * build is running, so the registry must decline and defer to Start. */
 type Resolver = (id: string, access: { origin: "client" }) => Promise<unknown>;
 
 function resolverOver(ids: Iterable<string>): Resolver {
@@ -43,7 +41,6 @@ function resolverOver(ids: Iterable<string>): Resolver {
       : Promise.reject(new Error(`Server function info not found for ${id}`));
 }
 
-/** Headers the Start client sends for a server-function POST. */
 const TSS_HEADERS = {
   accept: "application/x-tss-framed, application/x-ndjson, application/json",
   "x-tsr-serverFn": "true",
@@ -65,7 +62,6 @@ function serverFnRequest(search = ""): Request {
   });
 }
 
-/** Stands in for Start's serialized server-function response. */
 function serialized(body: string, status = 200): Response {
   return new Response(body, {
     status,

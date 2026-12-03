@@ -32,7 +32,6 @@ function otherLang(lang: Lang): Lang {
   return lang === "vi" ? "en" : "vi";
 }
 
-/** og/twitter description: the intro in this language, else a plain line. */
 function weekDescription(edition: WeekEdition, lang: Lang): string {
   const intro = weekIntro(edition, lang);
   if (intro) return intro.length > 200 ? `${intro.slice(0, 199)}…` : intro;

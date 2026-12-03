@@ -119,7 +119,6 @@ async function resolveEnv(env?: Env): Promise<Env | undefined> {
   }
 }
 
-/** The D1 binding, or undefined outside the Workers runtime (tests, scripts). */
 async function resolveDb(env?: Env): Promise<D1Database | undefined> {
   return (await resolveEnv(env))?.DB;
 }
