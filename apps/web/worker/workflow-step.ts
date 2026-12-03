@@ -87,8 +87,15 @@ export async function safeStep<T>(
     // An exhausted model chain is a provider outage, not an app bug. The
     // fallback is returned either way; warn instead of raising an issue
     // (`health.ts` alerts on the run's LLM failure rate).
-    const log = isProviderFailure(error) ? console.warn : console.error;
+    const providerFailure = isProviderFailure(error);
+    const log = providerFailure ? console.warn : console.error;
     log(`${name} step failed:`, safeErrorMessage(error));
+    // A fallback that stands in for a real result must show on the run, or the
+    // run looks like a plain success. Provider outages are the LLM health
+    // check's job, so they stay off the step line.
+    if (steps && !providerFailure) {
+      recordStep(steps, name, "failed", safeErrorMessage(error));
+    }
     await reportPipelineException(error, { step: name, kind: "exception" });
     return fallback;
   }

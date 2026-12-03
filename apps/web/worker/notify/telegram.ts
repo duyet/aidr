@@ -872,6 +872,8 @@ interface TelegramResponse {
   ambiguous?: boolean;
   /** The Worker refused the request (subrequest budget); nothing was sent. */
   budgetExhausted?: boolean;
+  /** Telegram's own code on a definite rejection; 429 is its rate limit. */
+  error_code?: number;
   /** `sendMessage`/`sendPhoto` return one message; `sendMediaGroup` returns an array. */
   result?: { message_id?: number } | Array<{ message_id?: number }>;
   description?: string;
@@ -980,6 +982,15 @@ async function postToTelegram(
   }
   try {
     const parsed = JSON.parse(raw) as TelegramResponse | null;
+    // A 429 posted nothing and ends the fallback chain, the same as an empty
+    // subrequest budget: the row stays retryable and no attempt is spent.
+    if (parsed?.ok === false && parsed.error_code === 429) {
+      return {
+        ok: false,
+        budgetExhausted: true,
+        description: parsed.description,
+      };
+    }
     if (typeof parsed?.ok === "boolean") return parsed;
   } catch {}
   return {
@@ -1189,7 +1200,9 @@ function telegramChannel(options: {
             if (photo.ambiguous || photo.budgetExhausted) {
               return sendFailure(photo);
             }
-            fallback.push(`sendPhoto:${photo.description ?? "unknown"}`);
+            fallback.push(
+              `sendPhoto:${photo.description ?? "unknown"}@${hostOf(photoUrl)}`
+            );
             console.error(
               `telegram sendPhoto failed for ${story.id} ${redactUrlForLog(photoUrl)}: ${photo.description}`
             );
@@ -1233,7 +1246,9 @@ function telegramChannel(options: {
           // Out of subrequests, every fallback would be refused too.
           if (album.ambiguous || album.budgetExhausted)
             return sendFailure(album);
-          fallback.push(`sendMediaGroup:${album.description ?? "unknown"}`);
+          fallback.push(
+            `sendMediaGroup:${album.description ?? "unknown"}@${[...new Set(gallery.map(hostOf))].join("+")}`
+          );
           console.error(
             `telegram sendMediaGroup failed for ${story.id}: ${album.description}; falling back to one photo`
           );

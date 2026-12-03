@@ -3,11 +3,10 @@
 // 0.1.x (the ios-v tag). The build number is the Actions run number.
 
 import { execFileSync } from "node:child_process";
-import crypto from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { ascClient, redact } from "./asc-client.mjs";
 
-const ASC = "https://api.appstoreconnect.apple.com";
 const BUNDLE_ID = "oneni.aidr.app";
 const NOTE_LIMIT = 4000;
 
@@ -115,59 +114,10 @@ export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
   ).trimEnd();
 }
 
-export function signAppStoreJwt(
-  pem,
-  { keyId, issuer, now = Math.floor(Date.now() / 1000) }
-) {
-  const header = Buffer.from(
-    JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" })
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      iss: issuer,
-      iat: now,
-      exp: now + 19 * 60,
-      aud: "appstoreconnect-v1",
-    })
-  ).toString("base64url");
-  const data = `${header}.${payload}`;
-  const signature = crypto.sign("sha256", Buffer.from(data), {
-    key: crypto.createPrivateKey(pem),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${data}.${signature.toString("base64url")}`;
-}
+export { signAppStoreJwt } from "./asc-client.mjs";
 
-async function asc(token, method, path, body) {
-  const response = await fetch(`${ASC}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await response.text();
-  let json = null;
-  try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    json = null;
-  }
-  if (!response.ok) {
-    const detail =
-      json?.errors
-        ?.map((error) => error.detail || error.title)
-        .filter(Boolean)
-        .join("; ") || text.slice(0, 300);
-    const error = new Error(
-      redact(`${method} ${path} -> ${response.status} ${detail}`)
-    );
-    error.status = response.status;
-    throw error;
-  }
-  return json;
+function asc(token, method, path, body) {
+  return ascClient(token)(method, path, body);
 }
 
 function releaseBody(tag) {
@@ -200,10 +150,6 @@ export function reviewReady(phone) {
   return (
     typeof phone === "string" && phone.startsWith("+") && phone.length >= 8
   );
-}
-
-function redact(text) {
-  return String(text).replace(/\+[0-9][0-9\s()-]{6,}/g, "+[redacted]");
 }
 
 async function ensureGroup(token, appId, name, internal) {

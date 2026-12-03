@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isAuthenticatedSender } from "../src/auth.js";
+import { htmlToText } from "../src/body.js";
 import { receiveEmail } from "../src/intake.js";
 
 // The shared `aidr` D1 schema lives with the web app.
@@ -277,4 +278,25 @@ it("requires From alignment with a Cloudflare pass", () => {
     )
   ).toBe(false);
   expect(isAuthenticatedSender([], "a@example.com")).toBe(false);
+});
+
+describe("html bodies", () => {
+  it("survives a long run of unclosed anchors", () => {
+    // An unbounded anchor pattern took seconds on this input and killed the
+    // Worker before the mail was recorded.
+    const html = '<a href="x" '.repeat(2000);
+    const start = performance.now();
+    htmlToText(html);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+
+  it("keeps the link next to its text", () => {
+    expect(
+      htmlToText('<p><a href="https://example.com/a">story</a></p>')
+    ).toContain("story https://example.com/a");
+  });
+
+  it("cuts the html at the same cap as the plain text", () => {
+    expect(htmlToText("x".repeat(25_000)).length).toBe(20_000);
+  });
 });

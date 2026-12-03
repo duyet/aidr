@@ -182,13 +182,13 @@ describe("non-RSS non-2xx is fetch_failed, not an empty feed", () => {
     expect(sourceHealth.hn.skipReason).toBe("empty");
   });
 
-  it("throws when the HuggingNews sitemap fallback is non-2xx", async () => {
+  it("throws when the HuggingNews sitemap fallback is a 5xx (a 404 is only an unpublished day)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo) => {
         const url = String(input);
         if (url.includes("sitemaps/stories-")) {
-          return new Response("nope", { status: 404 });
+          return new Response("nope", { status: 503 });
         }
         return new Response(JSON.stringify({ nodes: [] }), { status: 200 });
       })

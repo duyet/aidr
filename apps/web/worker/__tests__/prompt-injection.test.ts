@@ -178,8 +178,16 @@ describe("prompt injection: input side", () => {
     const prompt = scoreBatchPrompt([
       { i: 0, title: ATTACK, summary: ATTACK, source: ATTACK },
     ]);
-    expect(prompt).toContain(JSON.stringify(ATTACK));
+    // fenceUntrusted escapes < and > and wraps the batch in one fence, so the
+    // raw JSON.stringify form no longer appears; the fence cannot be closed.
     expectContained(prompt);
+    // The notice names the tag too, so find the fence by its own line.
+    const inner = prompt
+      .split("\n<untrusted_items>\n")[1]
+      ?.split("\n</untrusted_items>")[0];
+    expect(inner).toBeDefined();
+    expect(inner).not.toMatch(/[<>]/);
+    expect(prompt.split("</untrusted_items>").length - 1).toBe(1);
   });
 
   it("scoring request (chat and System One) never carries a raw attack line", async () => {

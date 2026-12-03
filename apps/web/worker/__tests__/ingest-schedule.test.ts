@@ -284,6 +284,7 @@ describe("tickIngest", () => {
       throw new Error("workflow create rejected");
     });
     const markStarted = vi.fn();
+    const releaseStart = vi.fn().mockResolvedValue(undefined);
     await expect(
       tickIngest({
         DB: trackingDb(order, lastRunId),
@@ -295,6 +296,7 @@ describe("tickIngest", () => {
             canStart: vi.fn().mockResolvedValue({ id: null, skipped: false }),
             startInstance: vi.fn(),
             markStarted,
+            releaseStart,
             ensureArmed: vi.fn(),
           }),
         } as unknown as DurableObjectNamespace,
@@ -302,6 +304,8 @@ describe("tickIngest", () => {
     ).rejects.toThrow(/workflow create rejected/);
     expect(order).toEqual(["persist", "verify-last", "create", "close"]);
     expect(markStarted).not.toHaveBeenCalled();
+    // canStart already claimed the window; a run that never started gives it back.
+    expect(releaseStart).toHaveBeenCalledOnce();
   });
 
   it("closes the persisted run when create() rejects so the next tick is not blocked", async () => {

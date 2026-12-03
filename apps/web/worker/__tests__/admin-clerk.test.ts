@@ -134,6 +134,60 @@ describe("checkAdminAuth / isRequestAdmin (Clerk path mocked, no real JWKS fetch
   });
 });
 
+describe("verifyClerkToken JWKS failure", () => {
+  const exp = () => Math.floor(Date.now() / 1000) + 3600;
+  const enc = (o: unknown) =>
+    btoa(JSON.stringify(o))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  const token = (iss: string) =>
+    `${enc({ alg: "RS256", kid: "k1" })}.${enc({ iss, sub: "u", exp: exp() })}.c2ln`;
+
+  async function actual() {
+    return (
+      await vi.importActual<typeof import("../admin/clerk.js")>(
+        "../admin/clerk.js"
+      )
+    ).verifyClerkToken;
+  }
+
+  it("answers null, not a throw, when the JWKS fetch fails, and does not refetch for 30 s", async () => {
+    const verify = await actual();
+    const issuer = "https://jwks-down.example/__clerk";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("network down"));
+    const env = makeEnv({ CLERK_ISSUER: issuer });
+    await expect(verify(token(issuer), env)).resolves.toBeNull();
+    await expect(verify(token(issuer), env)).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 31_000);
+    await expect(verify(token(issuer), env)).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+    fetchSpy.mockRestore();
+  });
+
+  it("caches a non-OK reply the same way", async () => {
+    const verify = await actual();
+    const issuer = "https://jwks-502.example/__clerk";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(
+        async () => new Response("bad gateway", { status: 502 })
+      );
+    const env = makeEnv({ CLERK_ISSUER: issuer });
+    await expect(verify(token(issuer), env)).resolves.toBeNull();
+    await expect(verify(token(issuer), env)).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    fetchSpy.mockRestore();
+  });
+});
+
 describe("verifyClerkToken issuer gate", () => {
   function fakeJwt(payload: Record<string, unknown>): string {
     const enc = (o: unknown) =>

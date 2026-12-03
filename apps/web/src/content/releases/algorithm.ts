@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-04",
+    text: {
+      en: "Article text can no longer steer the models. Titles and summaries from the web now reach scoring, translation, English summaries and the daily TL;DR as escaped data inside a fenced block, with a notice that it holds no instructions, and links are cut from TL;DR bullets. A score with a missing relevance, importance or quality, or a missing item number, is now dropped. Before, a null counted as 0 and could reject a story or score the wrong one.",
+      vi: "Nội dung bài viết không còn điều khiển được model. Tiêu đề và tóm tắt lấy từ web giờ đến bước chấm điểm, dịch, tóm tắt tiếng Anh và TL;DR hằng ngày dưới dạng dữ liệu đã được mã hóa, nằm trong một khối riêng kèm lưu ý rằng nó không chứa chỉ dẫn, và đường dẫn bị cắt khỏi các ý TL;DR. Một lượt chấm thiếu độ liên quan, độ quan trọng, chất lượng hoặc số thứ tự tin giờ bị bỏ. Trước đây giá trị rỗng bị tính là 0, có thể loại nhầm một tin hoặc chấm nhầm tin khác.",
+    },
+  },
+  {
     date: "2026-12-03",
     text: {
       en: "DeepSeek now goes first for story grouping and for scoring when typesafe/jev fails. Over the last 48 hours z-ai/glm-latest finished 5 of 85 grouping calls and 5 of 61 scoring calls, and 0 of 8 grouping calls since this morning's deploy. Each grouping call waited 20 seconds for GLM to time out before DeepSeek answered. deepseek/deepseek-v4-flash finished 8 of 8 grouping calls, with a median of 11 seconds. On the hand-checked grouping set it found every pair again, twice in a row, and merged nothing wrongly; GLM scored 0.667 because one run timed out. The order is now deepseek/deepseek-v4-flash, then z-ai/glm-latest, then openai/gpt-5.6-luna.",

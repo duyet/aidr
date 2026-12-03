@@ -20,6 +20,7 @@ import {
 } from "./workflow-run.js";
 
 const LAST_STARTED_KEY = "last_started_at";
+const PREV_STARTED_KEY = "prev_started_at";
 
 /**
  * Singleton Durable Object that fires ingest every 30 minutes without a Worker cron
@@ -62,13 +63,12 @@ export class NewsIngestScheduler extends DurableObject<Env> {
     }
     const now = Date.now();
     const lastStartedAt = await this.ctx.storage.get<number>(LAST_STARTED_KEY);
-    if (opts.scheduled === false) {
-      await this.ensureArmed();
-    } else {
-      await this.ctx.storage.setAlarm(nextAlarmAt(now));
-    }
 
+    // A skipped tick must leave the alarm where it is: the GitHub watchdog
+    // posts every 15 minutes, so moving it here would push the alarm (and the
+    // GA4 and Facebook syncs that ride it) out forever.
     if (shouldSkipIngest(lastStartedAt, now, opts)) {
+      await this.ensureArmed();
       return {
         id: null,
         skipped: true,
@@ -76,31 +76,52 @@ export class NewsIngestScheduler extends DurableObject<Env> {
       };
     }
     if (!opts.force && (await previousRunStillOpen(this.env.DB, now))) {
+      await this.ensureArmed();
       return {
         id: null,
         skipped: true,
         reason: "previous run still open",
       };
     }
+    if (opts.scheduled === false) {
+      await this.ensureArmed();
+      return { id: null, skipped: false };
+    }
+    // Claim the window here, not after create(): two triggers that arrive
+    // together must not both pass the gate.
+    await this.ctx.storage.put(PREV_STARTED_KEY, lastStartedAt ?? null);
+    await this.ctx.storage.put(LAST_STARTED_KEY, now);
+    await this.ctx.storage.setAlarm(nextAlarmAt(now));
     return { id: null, skipped: false };
   }
 
+  /** Give the window back after a start that never produced a run, so a
+   * failed create() does not block ingest for 25 minutes. */
+  async releaseStart(): Promise<void> {
+    const previous = await this.ctx.storage.get<number | null>(
+      PREV_STARTED_KEY
+    );
+    if (typeof previous === "number") {
+      await this.ctx.storage.put(LAST_STARTED_KEY, previous);
+    } else {
+      await this.ctx.storage.delete(LAST_STARTED_KEY);
+    }
+    await this.ctx.storage.delete(PREV_STARTED_KEY);
+  }
+
   async startInstance(id: string): Promise<IngestTickResult> {
-    const now = Date.now();
     try {
       await this.env.NEWS_INGEST.create({ id });
     } catch (error) {
       console.error("ingest scheduler create failed:", error);
       await closeFailedCreate(this.env.DB, id, error);
+      await this.releaseStart();
       return {
         id,
         skipped: false,
         reason: error instanceof Error ? error.message : String(error),
       };
     }
-    // The run is live from here: a failure below must not mark its row.
-    await this.ctx.storage.put(LAST_STARTED_KEY, now);
-    await this.ctx.storage.setAlarm(nextAlarmAt(now));
     return { id, skipped: false };
   }
 

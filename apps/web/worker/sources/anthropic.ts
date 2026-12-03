@@ -1,3 +1,4 @@
+import { decodeHtmlEntitiesOnce } from "../../src/lib/plain-text.js";
 import { SourceFetchError } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
@@ -29,14 +30,7 @@ function parseNewsDate(raw: string): number | null {
 }
 
 function decodeHtml(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeHtmlEntitiesOnce(value).replace(/\s+/g, " ").trim();
 }
 
 export function parseAnthropicNews(html: string): FetchedItem[] {

@@ -856,7 +856,21 @@ describe("cors origins", () => {
   it("allows blog, home, news, and local dev", () => {
     expect(isAllowedOrigin("https://blog.duyet.net")).toBe(true);
     expect(isAllowedOrigin("https://duyet.net")).toBe(true);
-    expect(isAllowedOrigin("http://localhost:3000")).toBe(true);
+    // Localhost is trusted only when the request itself reached a local host,
+    // so a production Worker never accepts a page on someone's localhost (A27).
+    expect(
+      isAllowedOrigin(
+        "http://localhost:3000",
+        "http://localhost:3014/api/subscribe"
+      )
+    ).toBe(true);
+    expect(
+      isAllowedOrigin(
+        "http://localhost:3000",
+        "https://aidr.today/api/subscribe"
+      )
+    ).toBe(false);
+    expect(isAllowedOrigin("http://localhost:3000")).toBe(false);
     expect(isAllowedOrigin("https://evil.example")).toBe(false);
     expect(isAllowedOrigin("https://duyet-blog.pages.dev")).toBe(true);
     expect(isAllowedOrigin("https://random.pages.dev")).toBe(false);

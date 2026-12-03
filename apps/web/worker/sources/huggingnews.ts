@@ -345,21 +345,38 @@ function slugToTitle(slug: string): string {
     .join(" ");
 }
 
-async function fetchFromSitemap(): Promise<FetchedItem[]> {
-  const today = new Date();
-  const dateStr = today.toISOString().slice(0, 10);
-  const res = await fetch(`${SITEMAP_URL_PREFIX}${dateStr}.xml`, {
-    signal: AbortSignal.timeout(10_000),
-  });
+/** A day's sitemap is published during the day, so right after UTC midnight
+ * today's file does not exist yet. A 404 means "no stories yet", not a failure. */
+async function fetchSitemapDay(dateStr: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetchWithSafeRedirects(`${SITEMAP_URL_PREFIX}${dateStr}.xml`, {
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    throw new SourceFetchError(
+      "fetch_failed",
+      error instanceof Error ? error.message : "huggingnews sitemap failed"
+    );
+  }
+  if (res.status === 404) return "";
   if (!res.ok) {
     throw new SourceFetchError(
       "fetch_failed",
       `huggingnews sitemap returned ${res.status}`
     );
   }
-  const xml = await res.text();
+  return res.text();
+}
 
-  const items: FetchedItem[] = [];
+async function fetchFromSitemap(): Promise<FetchedItem[]> {
+  const now = Date.now();
+  const days = [now - 86_400_000, now].map((ms) =>
+    new Date(ms).toISOString().slice(0, 10)
+  );
+  const xml = (await Promise.all(days.map(fetchSitemapDay))).join("\n");
+
+  const items = new Map<string, FetchedItem>();
   const urlRe = /<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>/g;
   for (const match of xml.matchAll(urlRe)) {
     const url = match[1];
@@ -367,13 +384,13 @@ async function fetchFromSitemap(): Promise<FetchedItem[]> {
     const publishedAtMs = Date.parse(lastmod);
     const slugMatch = url.match(/\/([^/]+)$/);
     if (!slugMatch || Number.isNaN(publishedAtMs)) continue;
-    items.push({
+    items.set(url, {
       url,
       title: slugToTitle(slugMatch[1]),
       publishedAt: toEpochSeconds(publishedAtMs),
     });
   }
-  return items;
+  return [...items.values()];
 }
 
 export const huggingNewsAdapter: SourceAdapter = {

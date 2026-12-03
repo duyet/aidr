@@ -45,8 +45,6 @@ const MESSAGE_CAP = 63_206;
 
 /** Meta asked us to stop. Another call in the same hour makes a ban likelier. */
 const TERMINAL_CODES = new Set([10, 100, 190, 200, 368]);
-/** Try again on the next hourly run, not in a loop. */
-const RATE_LIMIT_CODES = new Set([4, 17, 32, 80001, 80006]);
 
 const ENGAGEMENT_BAIT =
   /\b(like and share|tag a friend|comment (yes|below)|share if you agree)\b/i;
@@ -358,12 +356,18 @@ async function publishLink(
   const detail = redact(graph?.error?.message ?? raw, token);
   const error = `Facebook ${code ?? status}: ${detail}`;
   // No JSON, or a 5xx: the post may already be on the Page.
-  if (!graph || status >= 500) return { ok: false, ambiguous: true, error };
+  if (!graph || status >= 500) {
+    return reconcileUnanswered(
+      token,
+      pageId,
+      message,
+      version,
+      startedAt,
+      error
+    );
+  }
   if (code !== undefined && TERMINAL_CODES.has(code)) {
     return { ok: false, ambiguous: true, error };
-  }
-  if (code !== undefined && RATE_LIMIT_CODES.has(code)) {
-    return { ok: false, error };
   }
   return { ok: false, error };
 }

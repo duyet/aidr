@@ -250,52 +250,58 @@ export async function dedupeNewRows(
 ): Promise<NewRow[]> {
   const { step, env, steps } = ctx;
   let deferred = 0;
-  const newRows = await safeStep(step, "dedupe", [] as NewRow[], async () => {
-    const candidates = collapseSameUrl(await toCandidates(fetchedBySource));
+  const newRows = await safeStep(
+    step,
+    "dedupe",
+    [] as NewRow[],
+    async () => {
+      const candidates = collapseSameUrl(await toCandidates(fetchedBySource));
 
-    const existingIds = new Set<string>();
-    for (const part of chunk(candidates, DEDUPE_IN_CHUNK)) {
-      const placeholders = part.map(() => "?").join(",");
-      const { results } = await env.DB.prepare(
-        `SELECT id FROM items WHERE id IN (${placeholders})`
-      )
-        .bind(...part.map((c) => c.id))
-        .all<{ id: string }>();
-      for (const row of results ?? []) existingIds.add(row.id);
-    }
+      const existingIds = new Set<string>();
+      for (const part of chunk(candidates, DEDUPE_IN_CHUNK)) {
+        const placeholders = part.map(() => "?").join(",");
+        const { results } = await env.DB.prepare(
+          `SELECT id FROM items WHERE id IN (${placeholders})`
+        )
+          .bind(...part.map((c) => c.id))
+          .all<{ id: string }>();
+        for (const row of results ?? []) existingIds.add(row.id);
+      }
 
-    const rows = candidates.filter((c) => !existingIds.has(c.id));
-    for (const row of await readmitOfficialRows(
-      env.DB,
-      candidates.filter((c) => existingIds.has(c.id)),
-      sources
-    )) {
-      // The fetched row for this id is the one that just arrived.
-      if (rows.some((existing) => existing.id === row.id)) continue;
-      rows.push(row);
-    }
+      const rows = candidates.filter((c) => !existingIds.has(c.id));
+      for (const row of await readmitOfficialRows(
+        env.DB,
+        candidates.filter((c) => existingIds.has(c.id)),
+        sources
+      )) {
+        // The fetched row for this id is the one that just arrived.
+        if (rows.some((existing) => existing.id === row.id)) continue;
+        rows.push(row);
+      }
 
-    // Rows inserted directly with status='new' (e.g. an accepted user
-    // submission, or an admin push) never came through a source's
-    // fetchItems() this run, so the loop above never sees them. Pull
-    // them in here so they go through the same score/merge/translate
-    // pipeline as anything freshly fetched.
-    const { results: pendingNew } = await env.DB.prepare(
-      `SELECT id, source_id, external_id, url, title, summary,
+      // Rows inserted directly with status='new' (e.g. an accepted user
+      // submission, or an admin push) never came through a source's
+      // fetchItems() this run, so the loop above never sees them. Pull
+      // them in here so they go through the same score/merge/translate
+      // pipeline as anything freshly fetched.
+      const { results: pendingNew } = await env.DB.prepare(
+        `SELECT id, source_id, external_id, url, title, summary,
                   published_at, points, comments, image_url, source_lang, media_manifest
            FROM items WHERE status = 'new'`
-    ).all<PendingNewRow>();
-    const pending = (pendingNew ?? []).map((row) =>
-      pendingRowToNewRow(row, sources)
-    );
-    const fetchedBudget = Math.max(MAX_NEW_ROWS_PER_RUN - pending.length, 0);
-    const kept = [...shareAcrossSources(rows, fetchedBudget), ...pending].slice(
-      0,
-      MAX_NEW_ROWS_PER_RUN
-    );
-    deferred = rows.length + pending.length - kept.length;
-    return kept;
-  });
+      ).all<PendingNewRow>();
+      const pending = (pendingNew ?? []).map((row) =>
+        pendingRowToNewRow(row, sources)
+      );
+      const fetchedBudget = Math.max(MAX_NEW_ROWS_PER_RUN - pending.length, 0);
+      const kept = [
+        ...shareAcrossSources(rows, fetchedBudget),
+        ...pending,
+      ].slice(0, MAX_NEW_ROWS_PER_RUN);
+      deferred = rows.length + pending.length - kept.length;
+      return kept;
+    },
+    { steps }
+  );
   recordStep(
     steps,
     "dedupe",

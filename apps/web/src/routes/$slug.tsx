@@ -30,11 +30,13 @@ export const Route = createFileRoute("/$slug")({
     if (!idPrefix) return { kind: "missing" };
     const item = await fetchStory({ data: { idPrefix } });
     if (!item) return { kind: "missing" };
+    // The edge cache keys a story by path and lang only and stores this 307,
+    // so the target must not carry the requester's other params.
     const to = storyCanonicalRedirect(
       params.slug,
       item,
       context.lang,
-      location.searchStr,
+      "",
       location.hash
     );
     if (to) throw redirect({ href: to, statusCode: 307 });

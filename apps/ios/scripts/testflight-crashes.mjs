@@ -3,8 +3,8 @@
 // same frame does not open a second issue.
 
 import { createHash } from "node:crypto";
+import { ascClient } from "./asc-client.mjs";
 
-const ASC = "https://api.appstoreconnect.apple.com";
 export const APP_ID = "6840882766";
 
 export function redact(text) {
@@ -64,21 +64,8 @@ export function ticket(submission, log) {
   };
 }
 
-export async function asc(token, path) {
-  const response = await fetch(`${ASC}${path}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-    },
-  });
-  const text = await response.text();
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(
-      redact(`${path} -> ${response.status} ${text.slice(0, 180)}`)
-    );
-  }
-  return text ? JSON.parse(text) : null;
+export function asc(token, path) {
+  return ascClient(token)("GET", path, undefined, { nullOn404: true });
 }
 
 function logText(json) {

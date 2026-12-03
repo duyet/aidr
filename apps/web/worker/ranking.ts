@@ -241,6 +241,15 @@ export const RANK_SIGNAL_JOIN = `LEFT JOIN (
   ) AS merged ON merged.canonical_id = items.id
   ${VOTE_NET_JOIN_ITEMS}`;
 
+/** `RANK_SIGNAL_COLUMNS` for one story: the same three signals read through
+ *  correlated subqueries on `items.id`, so a single vote does not aggregate
+ *  every merged item and every vote. Bulk re-ranks keep the grouped join. Use
+ *  as `SELECT …, ${RANK_SIGNAL_COLUMNS_ONE} FROM items WHERE items.id = ?`. */
+export const RANK_SIGNAL_COLUMNS_ONE = `source_id, points, comments, url AS signal_url,
+  (SELECT json_group_array(json_array(m.source_id, m.points, m.comments, m.url))
+     FROM items m WHERE m.duplicate_of = items.id AND m.status = 'merged') AS merged_members,
+  COALESCE((SELECT SUM(v.value) FROM item_votes v WHERE v.item_id = items.id), 0) AS vote_net`;
+
 export interface RankSignalRow {
   source_id: string;
   points: number | null;

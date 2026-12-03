@@ -5,10 +5,28 @@ import { buildMissingMediaQuery } from "../backfill.js";
 import { backfillContent } from "../ingest/backfill.js";
 import type { IngestContext } from "../ingest/context.js";
 import { parseMediaManifest } from "../media.js";
+import { fetchStoryDetailByUrl } from "../sources/huggingnews.js";
+
+vi.mock("../sources/huggingnews.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../sources/huggingnews.js")>()),
+  fetchStoryDetailByUrl: vi.fn(),
+}));
 
 function sqliteD1(sqlite: DatabaseSync) {
   type Input = null | number | bigint | string | NodeJS.ArrayBufferView;
   return {
+    async batch(statements: Array<{ run: () => Promise<unknown> }>) {
+      sqlite.exec("BEGIN");
+      try {
+        const out = [];
+        for (const statement of statements) out.push(await statement.run());
+        sqlite.exec("COMMIT");
+        return out;
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
     prepare(sql: string) {
       const statement = sqlite.prepare(sql);
       let args: Input[] = [];
@@ -156,6 +174,18 @@ function summarySchema(sqlite: DatabaseSync): void {
       qa_candidate_hash TEXT, qa_source_revision INTEGER, qa_direction TEXT,
       qa_reviewer_model TEXT, qa_criteria_version TEXT,
       PRIMARY KEY (item_id, lang)
+    );
+    CREATE TABLE item_content_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      item_id TEXT NOT NULL, lang TEXT NOT NULL, field TEXT NOT NULL,
+      before_text TEXT, after_text TEXT, reason TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE item_sources (
+      item_id TEXT NOT NULL, position INTEGER NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'source', author TEXT, posted_at INTEGER,
+      quote TEXT, url TEXT,
+      PRIMARY KEY (item_id, position)
     );
   `);
   sqlite.exec(SUMMARY_CHECKED_MIGRATION);
@@ -356,6 +386,120 @@ describe("backfillContent summary queue", () => {
           .prepare("SELECT summary_checked_at FROM items WHERE id = 'raced'")
           .get()
       ).toEqual({ summary_checked_at: null });
+    } finally {
+      sqlite.close();
+    }
+  });
+});
+
+describe("backfillContent history and sources", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function hugRow(sqlite: DatabaseSync, summary: string | null): void {
+    summarySchema(sqlite);
+    sqlite
+      .prepare(
+        `INSERT INTO items (id, url, source_id, status, summary, media_manifest, published_at)
+         VALUES ('hug', 'https://huggingnews.com/ai/story', 'huggingnews', 'published', ?, '{"version":1,"assets":[]}', 20)`
+      )
+      .run(summary);
+  }
+
+  // The story page shows an edit history; a backfill that rewrites the
+  // summary without a log row is an unexplained change.
+  it("logs a changed summary with reason backfill", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    try {
+      hugRow(sqlite, "A cut-off teaser …");
+      vi.mocked(fetchStoryDetailByUrl).mockResolvedValue({
+        summary: "The finished summary.",
+        sources: [],
+      } as never);
+
+      await backfillContent(context(sqlite));
+
+      expect(
+        sqlite
+          .prepare(
+            "SELECT field, before_text, after_text, reason FROM item_content_log"
+          )
+          .all()
+      ).toEqual([
+        {
+          field: "summary",
+          before_text: "A cut-off teaser …",
+          after_text: "The finished summary.",
+          reason: "backfill",
+        },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("replaces the source list, and a second run over the same row leaves it unchanged", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    try {
+      hugRow(sqlite, null);
+      sqlite.exec(
+        "INSERT INTO item_sources (item_id, position, url) VALUES ('hug', 0, 'https://old.example/partial')"
+      );
+      vi.mocked(fetchStoryDetailByUrl).mockResolvedValue({
+        summary: "The finished summary.",
+        sources: [
+          { kind: "source", url: "https://a.example/1" },
+          { kind: "discussion", url: "https://b.example/2" },
+        ],
+      } as never);
+      const read = () =>
+        sqlite
+          .prepare("SELECT position, url FROM item_sources ORDER BY position")
+          .all();
+
+      await backfillContent(context(sqlite));
+      const first = read();
+      sqlite.exec("UPDATE items SET summary = NULL, summary_checked_at = NULL");
+      await backfillContent(context(sqlite));
+
+      expect(first).toEqual([
+        { position: 0, url: "https://a.example/1" },
+        { position: 1, url: "https://b.example/2" },
+      ]);
+      expect(read()).toEqual(first);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  // A partial source list used to survive a failed insert and then block
+  // every later backfill through the existing-sources guard.
+  it("writes nothing when a source insert fails", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    try {
+      hugRow(sqlite, null);
+      sqlite.exec(
+        "CREATE TRIGGER fail_second BEFORE INSERT ON item_sources WHEN NEW.position = 1 BEGIN SELECT RAISE(ABORT, 'boom'); END"
+      );
+      vi.mocked(fetchStoryDetailByUrl).mockResolvedValue({
+        summary: "The finished summary.",
+        sources: [
+          { kind: "source", url: "https://a.example/1" },
+          { kind: "source", url: "https://b.example/2" },
+        ],
+      } as never);
+
+      await backfillContent(context(sqlite));
+
+      expect(sqlite.prepare("SELECT * FROM item_sources").all()).toEqual([]);
+      expect(
+        sqlite.prepare("SELECT summary FROM items WHERE id = 'hug'").get()
+      ).toEqual({ summary: null });
+      expect(sqlite.prepare("SELECT * FROM item_content_log").all()).toEqual(
+        []
+      );
     } finally {
       sqlite.close();
     }

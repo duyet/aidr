@@ -69,9 +69,9 @@ export interface SendResult {
    *  checked (a Facebook timeout whose Page feed read found no post): the
    *  dispatcher records it and reports at info level, not as a bug. */
   quiet?: boolean;
-  /** Set when the Worker refused to make the request at all: the Workflow
-   *  instance spent its subrequest budget earlier in the run. Nothing left
-   *  the isolate, so it is safe to send again, and it costs no attempt. */
+  /** Set when nothing was posted and a later run may send again at no cost
+   *  in attempts: the Worker refused the request because the Workflow
+   *  instance spent its subrequest budget, or Telegram answered 429. */
   budgetExhausted?: boolean;
   /** Set when the story was not sent because its copy failed a check that
    *  only runs at send time (a Vietnamese summary that reads as source copy

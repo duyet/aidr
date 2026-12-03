@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   ageRating,
+  deleteBeforeUpload,
   desiredListing,
   diff,
   displayType,
@@ -213,4 +214,13 @@ test("the JWT is ES256 and verifies with the key's public half", () => {
     Buffer.from(s, "base64url")
   );
   assert.equal(ok, true);
+});
+
+test("old screenshots are deleted after the upload unless the set would overflow", () => {
+  const old = (n) => Array.from({ length: n }, (_, i) => ({ id: `o${i}` }));
+  assert.deepEqual(deleteBeforeUpload(old(3), 3), { early: [], late: old(3) });
+  const full = deleteBeforeUpload(old(10), 4);
+  assert.deepEqual(full.early, old(4));
+  assert.equal(full.late.length, 6);
+  assert.equal(full.late.length + 4 <= 10, true);
 });
