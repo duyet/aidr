@@ -280,6 +280,7 @@ function isExplicitPublicApiPath(pathname: string): boolean {
     lower === "/api/extension" ||
     lower === "/api/feed" ||
     lower === "/api/feed/freshness" ||
+    lower === "/api/calendar" ||
     lower === "/api/health" ||
     lower === "/api/public" ||
     lower === "/api/system" ||
@@ -345,6 +346,7 @@ function classifyRoute({
     pathname === "/mail" ||
     isPathOrChild(pathname, "/sign-in") ||
     isPathOrChild(pathname, "/sign-up") ||
+    isPathOrChild(pathname, "/account") ||
     isPathOrChild(pathname, "/__clerk") ||
     isPathOrChild(pathname, "/api/admin") ||
     pathname === "/api/mcp" ||
