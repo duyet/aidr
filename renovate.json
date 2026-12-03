@@ -1,12 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
+  "extends": ["config:recommended"],
   "packageRules": [
     {
       "matchPackageNames": ["*"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest",
+        "lockFileMaintenance"
+      ],
       "groupName": "all non-major dependencies",
       "groupSlug": "all-non-major"
     },
@@ -15,6 +19,13 @@
       "matchUpdateTypes": ["major"],
       "groupName": "all major dependencies",
       "groupSlug": "all-major"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepNames": ["pnpm"],
+      "matchDepTypes": ["packageManager"],
+      "groupName": "pnpm",
+      "groupSlug": "pnpm"
     }
   ]
 }
