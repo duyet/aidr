@@ -5,9 +5,16 @@
  * comparable metrics. Nothing is written anywhere.
  *
  * Usage (from repo root):
- *   pnpm --filter @aidr/web rank-replay [--days 14] [--cache <file>] [--refresh]
- *     [--formulas production,base,base+K1,...] [--gold <file>] [--json]
- *     [--gold-candidates]
+ *   pnpm --filter @aidr/web rank-replay [--days 14] [--end <ISO time>]
+ *     [--cache <file>] [--refresh] [--formulas production,base,base+K1,...]
+ *     [--gold <file>] [--overrides <file>] [--json] [--gold-candidates]
+ *
+ * `--end` replays the N days before that instant instead of before now, so
+ * the 14 days the gold set covers (to 2026-10-16) can be replayed later.
+ * `--overrides` reads `{ "<item id>": { quality?, importance?, kind? } }`
+ * (written by `scripts/score-signal-eval.ts`) and replaces those stored
+ * scorer outputs for every formula, `production` included. `kind` is the
+ * scorer-side story kind the `JD`/`JB` levers read (#919).
  *
  * Data comes from production D1 (SELECT only): published items, items
  * merged into them, reader vote nets and the `tldr_snapshots` rows.
@@ -92,6 +99,8 @@ interface ReplayItem {
   readerSourced: boolean;
   /** Points the cluster's reader source needed to be fetched at all. */
   engagementFloor: number;
+  /** Scorer story kind from `--overrides`; "" when none was given. */
+  kind: string;
 }
 
 /** What a formula sees: `rankScore` inputs plus whether a reader source
@@ -110,6 +119,7 @@ export interface FormulaInput {
   category: string;
   title: string;
   tags: string[];
+  kind: string;
 }
 
 type Formula = (input: FormulaInput) => number;
@@ -223,8 +233,19 @@ interface Levers {
    *  2026-10-21 over 14 days on `base+K4`: floor 4 moved rise@10 from
    *  0.404 to 0.411, but fall@10 rose from 0.076 to 0.080, 5v->top5
    *  fell from 0.95 to 0.91, and stories over 36 hours old took 0.18 of
-   *  the top 30 instead of 0.16. Floor 5 was worse on fall@10 (0.084). */
+   *  the top 30 instead of 0.16. Floor 5 was worse on fall@10 (0.084).
+   *  Rejected again 2026-12-03 on the gold window (14 days to 2026-10-16,
+   *  `--end`): rise@10 0.542 to 0.539, fall@10 0.097 to 0.101 on stored
+   *  scores, and rise@10 0.544 to 0.536 on fresh Jev answers. */
   readerQualityFloor: number;
+  /** Multipliers for a story the scorer's `kind` (`--overrides`) calls
+   *  drama or breaking (#919); 1 disables. Rejected 2026-12-03 on the gold
+   *  window with fresh Jev answers (docs/evals/score-signals-2026-12-03.md):
+   *  Jev's drama kind was right on 77 of 101 (76%), breaking on 20 of 31
+   *  (65%), both under the 85% bar. `JD` lifted rise@10 from 0.544 to
+   *  0.572 but raised duplicate slots in the top 30 from 0.22 to 0.27. */
+  kindDrama: number;
+  kindBreaking: number;
 }
 
 /** The constants `worker/ranking.ts` carried on 2026-10-16, inline so the
@@ -254,6 +275,8 @@ const BASE_LEVERS: Levers = {
   breakingImportance: 8,
   breakingRiseImportance: null,
   readerQualityFloor: 0,
+  kindDrama: 1,
+  kindBreaking: 1,
 };
 
 /** The first table (PR #917 head 8155e75c): Models, Open Source,
@@ -316,6 +339,9 @@ const LEVER_PATCHES: Record<string, Partial<Levers>> = {
   BK: { breakingRiseImportance: 7 },
   Q4: { readerQualityFloor: 4 },
   Q5: { readerQualityFloor: 5 },
+  JD: { kindDrama: 1.2 },
+  JB: { kindBreaking: 1.2 },
+  JDB: { kindDrama: 1.2, kindBreaking: 1.2 },
 };
 
 /** The lever set `worker/ranking.ts` implements today. Update it in the
@@ -367,7 +393,11 @@ function buildLevers(levers: Levers): Formula {
       ? levers.kindWeights[i.category]
       : 1;
     const drama =
-      levers.drama !== 1 && storyKind(i.title) === "drama" ? levers.drama : 1;
+      (levers.drama !== 1 && storyKind(i.title) === "drama"
+        ? levers.drama
+        : 1) *
+      (i.kind === "drama" ? levers.kindDrama : 1) *
+      (i.kind === "breaking" ? levers.kindBreaking : 1);
     const breakingFrom =
       levers.breakingRiseImportance !== null && kindWeight > 1
         ? Math.min(levers.breakingImportance, levers.breakingRiseImportance)
@@ -465,9 +495,9 @@ function query(sql: string): Array<Record<string, unknown>> {
   return wranglerSelect(sql);
 }
 
-function fetchRaw(days: number): RawData {
+function fetchRaw(days: number, end: number): RawData {
   process.env.CLOUDFLARE_ACCOUNT_ID ??= ACCOUNT_ID;
-  const since = Math.floor(Date.now() / 1000) - (days + 3) * 86_400;
+  const since = Math.floor(end / 1000) - (days + 3) * 86_400;
   const items: Array<Record<string, unknown>> = [];
   const merged: Array<Record<string, unknown>> = [];
   for (let day = 0; day < days + 3; day++) {
@@ -487,10 +517,11 @@ function fetchRaw(days: number): RawData {
   const votes = query(
     "SELECT item_id, SUM(value) AS vote_net FROM item_votes GROUP BY item_id"
   );
+  const endDate = new Date(end).toISOString().slice(0, 10);
   const snapshots = query(
-    `SELECT date, bullets_en FROM tldr_snapshots WHERE date >= date('now', '-${days + 4} day')`
+    `SELECT date, bullets_en FROM tldr_snapshots WHERE date >= date('${endDate}', '-${days + 4} day') AND date <= '${endDate}'`
   );
-  return { fetchedAt: Date.now(), items, merged, votes, snapshots };
+  return { fetchedAt: end, items, merged, votes, snapshots };
 }
 
 function loadRaw(args: Args): RawData {
@@ -498,7 +529,7 @@ function loadRaw(args: Args): RawData {
   if (cache && !args.refresh && existsSync(cache)) {
     return JSON.parse(readFileSync(cache, "utf-8")) as RawData;
   }
-  const raw = fetchRaw(args.days);
+  const raw = fetchRaw(args.days, args.end ?? Date.now());
   if (cache) writeFileSync(cache, JSON.stringify(raw));
   return raw;
 }
@@ -524,7 +555,17 @@ function parseTags(raw: unknown): string[] {
   }
 }
 
-function buildItems(raw: RawData): ReplayItem[] {
+/** Scorer outputs that replace the stored ones, by item id. */
+type Overrides = Record<
+  string,
+  { quality?: number; importance?: number; kind?: string }
+>;
+
+function loadOverrides(file: string | undefined): Overrides {
+  return file ? (JSON.parse(readFileSync(file, "utf-8")) as Overrides) : {};
+}
+
+function buildItems(raw: RawData, overrides: Overrides = {}): ReplayItem[] {
   const votes = new Map(
     raw.votes.map((v) => [String(v.item_id), Number(v.vote_net ?? 0)])
   );
@@ -544,6 +585,7 @@ function buildItems(raw: RawData): ReplayItem[] {
       url: m.url ? String(m.url) : undefined,
     }));
     const signals = rankSignals(cluster);
+    const override = overrides[id] ?? {};
     return {
       id,
       title: String(row.title ?? ""),
@@ -552,14 +594,15 @@ function buildItems(raw: RawData): ReplayItem[] {
       category: String(row.category ?? ""),
       tags: parseTags(row.tags),
       publishedAt: Number(row.published_at) * 1000,
-      importance: Number(row.llm_importance ?? 5),
-      quality: Number(row.llm_quality ?? 5),
+      importance: override.importance ?? Number(row.llm_importance ?? 5),
+      quality: override.quality ?? Number(row.llm_quality ?? 5),
       points: signals.points,
       comments: signals.comments,
       sourceCount: signals.sourceCount,
       voteNet: votes.get(id) ?? 0,
       readerSourced: cluster.some((m) => hasReaderEngagement(m.sourceId)),
       engagementFloor: engagementFloorOf(cluster),
+      kind: override.kind ?? "",
     };
   });
 }
@@ -717,6 +760,7 @@ function toInput(item: ReplayItem, now: number): FormulaInput {
     category: item.category,
     title: item.title,
     tags: item.tags,
+    kind: item.kind,
   };
 }
 
@@ -942,6 +986,9 @@ function checkProductionMatches(prepared: Prepared[], hours: number[]): void {
 
 interface Args {
   days: number;
+  /** Epoch ms the replay window ends at; now when unset. */
+  end?: number;
+  overrides?: string;
   cache?: string;
   refresh: boolean;
   formulas?: string[];
@@ -964,7 +1011,11 @@ function parseArgs(argv: string[]): Args {
       args.days = Number(argv[++i]);
       if (!Number.isInteger(args.days) || args.days < 1)
         throw new Error("--days must be a positive integer");
-    } else if (a === "--cache") args.cache = argv[++i];
+    } else if (a === "--end") {
+      args.end = Date.parse(argv[++i]);
+      if (!Number.isFinite(args.end)) throw new Error("--end must be a date");
+    } else if (a === "--overrides") args.overrides = argv[++i];
+    else if (a === "--cache") args.cache = argv[++i];
     else if (a === "--refresh") args.refresh = true;
     else if (a === "--json") args.json = true;
     else if (a === "--formulas") args.formulas = argv[++i].split(",");
@@ -1009,7 +1060,7 @@ function printGoldCandidates(prepared: Prepared[], hours: number[]): void {
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
   const raw = loadRaw(args);
-  const items = buildItems(raw);
+  const items = buildItems(raw, loadOverrides(args.overrides));
   const prepared: Prepared[] = items.map((item) => ({
     item,
     tokens: tokens(item.title),

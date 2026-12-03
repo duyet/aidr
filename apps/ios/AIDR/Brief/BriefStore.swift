@@ -28,7 +28,7 @@ final class BriefStore {
     self.content = content
     self.readDaysStore = readDaysStore
     self.environment = environment
-    feed = content.cachedFeed()?.value
+    feed = content.decodedFeed()?.value
     readDays = readDaysStore.load()
   }
 
@@ -48,9 +48,11 @@ final class BriefStore {
     environment["AIDR_BRIEF_NO_IMAGES"] != "1"
   }
 
-  /// A feed the server confirmed in the last two minutes is used as is, and a
-  /// request already in flight (the launch refresh, Today's) is joined.
+  /// Paints the saved edition first when the store was built before it was
+  /// decoded. Then a feed the server confirmed in the last two minutes is used
+  /// as is, and a request already in flight (the launch refresh, Today's) is joined.
   func refresh() async {
+    if feed == nil, let saved = await content.savedFeed() { feed = saved.value }
     isRefreshing = true
     defer { isRefreshing = false }
     do {
@@ -70,7 +72,7 @@ final class BriefStore {
   private func refreshVideo() async {
     guard let date = environment["AIDR_BRIEF_VIDEO_DATE"] ?? feed?.tldr?.date else { return }
     do {
-      video = try await content.api.dayVideo(date: date, lang: lang)
+      video = try await content.dayVideo(date: date, lang: lang)
     } catch {
       if video?.date != date { video = nil }
     }

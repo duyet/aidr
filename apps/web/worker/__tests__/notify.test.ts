@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { layoutStories } from "../../src/lib/day-card-layout.js";
 import {
   DAY_CARD_CANDIDATES,
@@ -56,10 +56,19 @@ import {
   telegramNotifier,
   withTelegramUtm,
 } from "../notify/telegram.js";
+import {
+  resetAlertDedupe,
+  resetMediaHostHealth,
+} from "../notify/telegram-host-health.js";
 import type { DailyDigest, StoryPayload } from "../notify/types.js";
 import { digestEvent, storyEvent } from "../notify/webhook.js";
 import { checkIvCaption, TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
 import type { Env } from "../types.js";
+
+beforeEach(() => {
+  resetMediaHostHealth();
+  resetAlertDedupe();
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -748,7 +757,10 @@ describe("telegram channels", () => {
     await send({ youtube_id_vi: "fStNAQhJo3M" });
     expect(keyboard(0)).toHaveLength(2);
     expect(keyboard(0)[1]).toEqual([
-      { text: "▶ YouTube", url: "https://youtu.be/fStNAQhJo3M" },
+      {
+        text: "▶ YouTube",
+        url: "https://youtu.be/fStNAQhJo3M?utm_source=telegram&utm_medium=social&utm_campaign=digest-2026-10-04&utm_content=video-fStNAQhJo3M",
+      },
     ]);
     // The English video is never the Vietnamese channel's button.
     await send({ youtube_id: "B3vKYiV7rOw" });

@@ -20,11 +20,13 @@ The app lane must keep these true. Each one is checkable.
 | C1 | The app sends no open or click beacon. It never calls `POST /api/read`. That route feeds the per-story counters that move ranking. | `rg -n "api/read" apps/ios` returns nothing |
 | C2 | The app has no third-party SDK and no analytics, crash or ad code. | `apps/ios/project.yml` has no `packages:` entry except `AIDRKit` |
 | C3 | List thumbnails (Today rows, the digest, archive rows, the Brief's blurred backdrop, and the background prefetch) are requested through `/api/thumb/:id`, a 144 px square (`THUMB_SIDE` in `apps/web/src/routes/api/thumb.$id.ts`). Larger pictures (story hero, newspaper lead, Brief page card, week lead, share-card background, notification attachment) load from the publisher's server, which receives the IP, like any web server. No larger server variant exists, by decision. Checked 2026-11-28: production answers `/api/thumb` with a 302 to the publisher, so the app follows it and the publisher also sees the IP for a thumbnail until the server resizes in place (DESIGN.md B5). The copy therefore says "requested through aidr.today", never "the publisher does not see your address". The app says the same in Settings > About. | `rg -n "image_url\|api/thumb" apps/ios` shows which views use which. The policy sentence must match the result. |
-| C4 | The app stores nothing about the reader on any server. Language, text size and reminder time stay in `UserDefaults`. | code review of every non-GET request: there are none |
-| C5 | "Suggest a story" opens the system mail composer or `mailto:`. The app itself sends no mail text. | the app has no HTTP POST to a contribution endpoint |
-| C6 | The Foundation Models prompt and output never leave the device. No logging of them off device. | `rg -n "LanguageModelSession" apps/ios` shows no network call nearby |
+| C4 | The app stores nothing about the reader on any server. Language, look, text size and notification choices stay in `UserDefaults`. | code review of every non-GET request: there are none |
+| C5 | Contribute ("Suggest a story" before the Contribute sheet) only opens `https://aidr.today/contribute/new` (or `/submit`, which redirects there) in Safari or a Safari view. Anything the reader sends is sent by the website, under the website sections of the policy. The app itself posts nothing. | `rg -n "httpMethod|POST" apps/ios` returns nothing; the Contribute code only opens a URL |
+| C6 | The Foundation Models prompt and output never leave the device. No logging of them off device. (No Foundation Models code in 0.1.x.) | `rg -n "LanguageModelSession" apps/ios` shows no network call nearby |
+| C7 | The only web content inside the app is the Feed video: YouTube's IFrame player (`youtube.com/iframe_api`, host `youtube-nocookie.com`) in a `WKWebView` with touches off (`AIDR/Brief/BriefPlayer.swift`, `AIDRKit/.../BriefVideoLayout.swift`). YouTube receives the IP address and applies its own policy. It is not an SDK in the app, so it is not declared as a third-party partner on the label; the policy names it (F6 in review-2026-12.md). | `rg -n "WKWebView" apps/ios` lists only BriefPlayer |
+| C8 | Every notification (daily edition, edition ready, trending, weekly) is a local `UNNotificationRequest` built on the device. The app never calls `registerForRemoteNotifications`, so no push token exists, although the Release build carries `aps-environment` (`AIDR/AIDR.entitlements`, added in #1168). | `rg -n "registerForRemoteNotifications|deviceToken" apps/ios` returns nothing |
 
-If C5 changes (the app posts the suggestion itself), also declare Contact Info > Email Address and User Content > Other User Content, purpose App Functionality. The "optional disclosure" exemption does not fit: it needs the reader's account name shown in the form and an affirmative send each time (source 14).
+If C5 changes (the app posts a suggestion or signs the reader in itself), also declare Contact Info > Email Address and User Content > Other User Content, purpose App Functionality. The "optional disclosure" exemption does not fit: it needs the reader's account name shown in the form and an affirmative send each time (source 14).
 
 ## App Store Connect: App Privacy, question by question
 
@@ -62,6 +64,8 @@ Tracking: No. Do not add `AppTrackingTransparency` or `NSUserTrackingUsageDescri
 
 ## Privacy policy: gaps found at https://aidr.today/privacy (read 2026-11-28)
 
+Status 2026-12-03: the live page has an "iPhone app" section (`apps/web/src/routes/privacy.tsx`) and its Changes clause names the App Store listing, so G1, G3 (for the app) and G8 are done. Still open: the section says "daily reminder" only, does not name the YouTube player, and does not say how to delete a website account made through Contribute. The ready-to-paste text below has all three; it is fix F6 in review-2026-12.md (web lane).
+
 The page is dated "Effective 21 October 2026" and says it "covers https://aidr.today and the aidr Chrome new-tab extension". It has nothing for an iPhone app.
 
 | # | Gap | Why it matters | Fix |
@@ -84,11 +88,12 @@ iPhone app (AI;DR for iPhone)
 The app has no account and no sign-in.
 It loads no analytics, advertising or tracking code, and it does not ask to track you.
 The app asks aidr.today for the public edition. Like any server, aidr.today receives your IP address with each request. We never store it. A Cloudflare rate limiter keeps a one-minute counter for your IP address. We also count each API request by route, status and a coarse client type, with no identifier, to see how much each surface is read.
-The last edition, a picture cache, your language, text size and reminder time are saved on your iPhone only. Deleting the app deletes them.
+The last edition, a picture cache, your language, look, text size and notification choices are saved on your iPhone only. Deleting the app deletes them.
 Story pictures, and the picture in the daily notification, load from the publisher's site, which receives your IP address like any web server. Small list thumbnails are requested through aidr.today. When you tap Read source, the page opens in an in-app Safari view. The publisher's own policy applies there.
-The daily reminder is a local notification scheduled on your iPhone. It uses no push token and no server. You can turn it off in iOS Settings > Notifications.
+Notifications (the daily edition, a new edition, trending stories and the weekly edition) are local notifications made on your iPhone after it checks aidr.today. They use no push token. Turn each kind off in the app, or all of them in iOS Settings > Notifications.
+The Feed tab can play the day's AI;DR video in YouTube's embedded player (youtube-nocookie.com). YouTube receives your IP address and applies Google's privacy policy.
 Share as image builds the picture on your iPhone. Nothing is uploaded.
-Suggest a story opens aidr.today/submit in an in-app Safari view. Sending a story there needs a website account, covered by the website sections above.
+Contribute opens aidr.today/contribute in an in-app Safari view. Sending a story there needs a website account, covered by the website sections above, which you can delete at any time.
 The app sends its name and version (for example ios/0.1.0+12) with each request so we can count requests per app. It is not an identifier.
 Your choices and deletion: the app keeps nothing about you on our servers. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
 ```
@@ -100,11 +105,12 @@ Your choices and deletion: the app keeps nothing about you on our servers. Delet
 Ứng dụng không có tài khoản và không cần đăng nhập.
 Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi, và không xin quyền theo dõi bạn.
 Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ, aidr.today nhận địa chỉ IP của bạn trong mỗi yêu cầu. Chúng tôi không lưu địa chỉ này. Bộ giới hạn tốc độ của Cloudflare giữ một bộ đếm một phút cho địa chỉ IP của bạn. Chúng tôi cũng đếm mỗi yêu cầu API theo đường dẫn, mã trạng thái và loại ứng dụng khách ở mức đại khái, không kèm mã định danh, để biết mỗi kênh được đọc nhiều hay ít.
-Bản tin gần nhất, bộ nhớ đệm ảnh, ngôn ngữ, cỡ chữ và giờ nhắc chỉ được lưu trên iPhone của bạn. Xóa ứng dụng là xóa hết các dữ liệu này.
+Bản tin gần nhất, bộ nhớ đệm ảnh, ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ được lưu trên iPhone của bạn. Xóa ứng dụng là xóa hết các dữ liệu này.
 Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh trong thông báo hằng ngày, được tải từ máy chủ của nhà xuất bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Khi bạn chạm Đọc nguồn, trang mở trong khung Safari ngay trong ứng dụng. Chính sách riêng của nhà xuất bản áp dụng ở đó.
-Nhắc mỗi ngày là thông báo cục bộ, được hẹn giờ ngay trên iPhone. Không dùng mã push và không qua máy chủ. Bạn tắt được trong Cài đặt iOS > Thông báo.
+Thông báo (bản tin hằng ngày, bản tin mới, tin đang nổi và bản tin tuần) là thông báo cục bộ, được tạo ngay trên iPhone sau khi ứng dụng kiểm tra aidr.today. Không dùng mã push. Bạn tắt từng loại trong ứng dụng, hoặc tắt hết trong Cài đặt iOS > Thông báo.
+Tab Feed có thể phát video AI;DR của ngày trong trình phát nhúng của YouTube (youtube-nocookie.com). YouTube nhận địa chỉ IP của bạn và áp dụng chính sách quyền riêng tư của Google.
 Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone. Không có gì được tải lên.
-Gợi ý tin mở trang aidr.today/submit trong khung Safari ngay trong ứng dụng. Gửi tin ở đó cần tài khoản trên website, theo các mục về website ở trên.
+Đóng góp mở trang aidr.today/contribute trong khung Safari ngay trong ứng dụng. Gửi tin ở đó cần tài khoản trên website, theo các mục về website ở trên, và bạn có thể xóa tài khoản đó bất cứ lúc nào.
 Ứng dụng gửi tên và phiên bản của nó (ví dụ ios/0.1.0+12) trong mỗi yêu cầu để chúng tôi đếm số yêu cầu theo ứng dụng. Đây không phải mã định danh.
 Lựa chọn và xóa dữ liệu của bạn: ứng dụng không giữ gì về bạn trên máy chủ của chúng tôi. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
 ```
@@ -166,7 +172,7 @@ What each required-reason entry covers (reason texts are from a third-party copy
 
 | Category and code | Use it when the app | Keep or drop |
 |---|---|---|
-| UserDefaults `CA92.1` | reads or writes its own settings: language, text size, reminder time, `@AppStorage` | Keep. Certain. |
+| UserDefaults `CA92.1` | reads or writes its own settings: language, look, text size, notification switches and time, `@AppStorage` | Keep. Certain. |
 | FileTimestamp `C617.1` | reads dates, size or metadata of files in its own container: the feed cache age, the 200 MB image cache trimming | Keep if any cache code calls `attributesOfItem`, `contentModificationDateKey`, `creationDateKey`, `fileSize`, `stat`. Drop only if a grep finds none. |
 | DiskSpace `E174.1` | checks free space to decide whether to write or delete cache files | Add only if the app calls `volumeAvailableCapacity*` or `systemFreeSize` |
 | SystemBootTime `35F9.1` | measures elapsed time with `systemUptime`, `mach_absolute_time`, `clock_gettime` | Add only if used |
@@ -184,6 +190,6 @@ Then archive and run Product > Archive > Distribute > Generate Privacy Report in
 
 ## Other binary privacy items
 
-- No `NSUserTrackingUsageDescription`. No Contacts, Photos, Location or Camera strings. The app needs no usage-description key beyond the notification permission, which has no Info.plist key.
+- No `NSUserTrackingUsageDescription`. No Contacts, Location, Camera or photo-library read strings. One usage string: `NSPhotoLibraryAddUsageDescription` ("Save AI;DR story cards to your photo library." / "Lưu thẻ tin AI;DR vào thư viện ảnh của bạn."), used only when the reader picks Save Image for a share card. The "+" background uses `PhotosPicker`, which needs no permission. Notification permission has no Info.plist key.
 - Ask for notification permission when the reader turns the reminder on, not at first launch. The app must work without it (4.5.4, 5.1.1(iv), 5.1.2(i)).
-- No push entitlement in v1. Local notifications only.
+- The Release build carries `aps-environment = production` (owner's choice, #1168, so remote push can be added later without a new profile). 0.1.x registers no device token and sends no remote push: every notification is local (C8). An unused push entitlement is not a rejection reason. If remote push is added, the label and the policy change in the same release.

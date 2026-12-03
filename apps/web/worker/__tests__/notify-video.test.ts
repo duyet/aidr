@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hydrateStory } from "../notify/index.js";
 import { telegramNotifier } from "../notify/telegram.js";
+import {
+  resetAlertDedupe,
+  resetMediaHostHealth,
+} from "../notify/telegram-host-health.js";
 import type { StoryPayload } from "../notify/types.js";
 import {
   isMp4Container,
@@ -9,6 +13,11 @@ import {
   TELEGRAM_VIDEO_MAX_SECONDS,
 } from "../notify/video.js";
 import type { Env } from "../types.js";
+
+beforeEach(() => {
+  resetMediaHostHealth();
+  resetAlertDedupe();
+});
 
 afterEach(() => vi.unstubAllGlobals());
 

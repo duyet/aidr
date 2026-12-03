@@ -41,6 +41,7 @@ const RESERVED_TOP = new Set([
   "api",
   "sign-in",
   "sign-up",
+  "account",
   "assets",
   "cdn-cgi",
   // Day archive pages: `/date/YYYY-MM-DD`. A hex-shaped second segment

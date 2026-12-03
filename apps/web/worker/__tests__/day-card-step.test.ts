@@ -434,6 +434,28 @@ describe("prerenderDayCards", () => {
     expect(line?.action).toContain("en: 3 rendered");
     expect(line?.action).toContain("vi: 3 rendered");
   });
+
+  // /api/health and the step-failed alert read the step line with
+  // `hasFailedStep`; a clean run must not look failed, a real failure must.
+  it("names failures on the step line only when there are some", async () => {
+    const { hasFailedStep } = await import("../../src/lib/run-health.js");
+    const { bucket } = memoryBucket();
+    const stats = await prerenderDayCards(makeCtx(LIVE, bucket));
+    const clean = summarizeDayCardStats(stats);
+    expect(
+      hasFailedStep({ steps: [{ name: "day-card", action: clean }] })
+    ).toBe(false);
+    const broken = summarizeDayCardStats({
+      ...stats,
+      vi: { ...stats.vi, failed: 1, readFailed: 2 },
+    });
+    expect(broken).toContain("vi: 3 rendered");
+    expect(broken).toContain("2 read-failed");
+    expect(broken).toContain("1 failed");
+    expect(
+      hasFailedStep({ steps: [{ name: "day-card", action: broken }] })
+    ).toBe(true);
+  });
 });
 
 describe("digest eligibility gate", () => {

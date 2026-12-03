@@ -263,6 +263,23 @@ describe("handleDayMarkdownRequest", () => {
     expect(await res.text()).toContain("# AI news for");
   });
 
+  it("tags the Markdown and answers a matching If-None-Match with 304", async () => {
+    const url = "/date/2026-08-01.md?lang=en";
+    const first = await handleDayMarkdownRequest(request(url), DB, NOW);
+    const etag = first.headers.get("etag");
+    expect(etag).toMatch(/^W\/"[0-9a-f]{32}"$/);
+    const again = await handleDayMarkdownRequest(
+      request(url, { headers: { "if-none-match": etag as string } }),
+      DB,
+      NOW
+    );
+    expect(again.status).toBe(304);
+    expect(again.headers.get("cache-control")).toBe(
+      first.headers.get("cache-control")
+    );
+    expect(await again.text()).toBe("");
+  });
+
   it("keeps a header-selected language private", async () => {
     const res = await handleDayMarkdownRequest(
       request("/date/2026-08-01.md", {

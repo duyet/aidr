@@ -1,18 +1,42 @@
 import AIDRKit
 import SwiftUI
 
-/// The month heatmap, like aidr.today/calendar. A day selects the preview
-/// under the grid. A week cell opens the weekly edition.
+/// The month heatmap, like aidr.today/calendar, under a week strip that
+/// pages a week at a time. A day selects the highlights under the grid, then
+/// that week's edition. A week cell opens the weekly edition.
 struct CalendarTab: View {
   let lang: Lang
   @State private var model: ArchiveMonthModel
+  @State private var preview: ArchiveDayPreview
+  @State private var weeks: ArchiveWeeksModel
   /// The day shown under the grid. Nil until the month's days arrive.
   @State private var selectedDate: String?
+  /// The page the week strip shows (its scroll position).
+  @State private var stripWeek: String?
+  /// The page the strip last came to rest on, for the haptic.
+  @State private var settledWeek: String?
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
     self.lang = lang
     _model = State(initialValue: ArchiveMonthModel(lang: lang))
+    _preview = State(initialValue: ArchiveDayPreview())
+    _weeks = State(initialValue: ArchiveWeeksModel())
+    let week = ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today())
+    _stripWeek = State(initialValue: week)
+    _settledWeek = State(initialValue: week)
+  }
+
+  /// The week of the selected day, for the edition section.
+  private var selectedWeek: String? { selectedDate.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) } }
+
+  /// The months the strip's page touches, so a week across a month edge has
+  /// both halves colored.
+  private var stripMonths: [String] {
+    guard let stripWeek, let dates = ArchiveCalendar.weekDates(stripWeek) else { return [] }
+    var out: [String] = []
+    for date in dates where !out.contains(ArchiveCalendar.month(of: date)) { out.append(ArchiveCalendar.month(of: date)) }
+    return out
   }
 
   var body: some View {
@@ -22,11 +46,15 @@ struct CalendarTab: View {
           MonthHeader(model: model, lang: lang)
           freshness
             .padding(.top, Spacing.xs)
-          MonthGrid(model: model, lang: lang, selected: $selectedDate)
+          WeekStrip(model: model, lang: lang, selected: $selectedDate, week: $stripWeek, step: { stepWeek($0) }, onSettle: { settle() })
             .padding(.top, Spacing.md)
+          MonthGrid(model: model, lang: lang, selected: $selectedDate)
+            .padding(.top, Spacing.lg)
           MonthLegend(maxCount: model.maxCount, lang: lang)
             .padding(.top, Spacing.md)
-          MonthAgenda(model: model, lang: lang, selected: selectedDate)
+          MonthAgenda(model: model, preview: preview, lang: lang, selected: selectedDate)
+            .padding(.top, Spacing.xl)
+          WeekEditionSection(week: selectedWeek, weeks: weeks, lang: lang)
             .padding(.top, Spacing.xl)
         }
         .padding(.horizontal, Spacing.lg)
@@ -38,13 +66,59 @@ struct CalendarTab: View {
       .routeDestinations(lang: lang)
     }
     .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
+    .task(id: ArchiveLoadKey(page: selectedDate ?? "", lang: lang)) {
+      guard let date = selectedDate else { return }
+      await preview.load(date: date, lang: lang)
+    }
+    .task(id: selectedWeek ?? "") {
+      guard let week = selectedWeek, ArchiveCalendar.issue(week) != nil else { return }
+      await weeks.ensure(week)
+    }
+    .task(id: stripMonths) {
+      for month in stripMonths { await model.prefetch(month: month) }
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.load(lang: lang) } }
     }
     .onChange(of: model.agenda.map(\.date), initial: true) { _, dates in
-      if let selectedDate, dates.contains(selectedDate) { return }
-      selectedDate = dates.first
+      // Keep a day the reader picked while it is in the month shown; a new
+      // month (arrows, Today) selects its newest day once its days arrive.
+      if let selectedDate, model.monthDates.contains(selectedDate) { return }
+      if let first = dates.first { selectedDate = first }
     }
+    .onChange(of: selectedDate) { _, date in
+      guard let date else { return }
+      let month = ArchiveCalendar.month(of: date)
+      if month != model.month { model.show(month: month) }
+      if let week = ArchiveCalendar.isoWeek(ofDate: date), week != stripWeek {
+        withAnimation(Motion.spring) { stripWeek = week }
+      }
+    }
+    .sensoryFeedback(.selection, trigger: settledWeek) { old, new in
+      old != nil && new != nil
+    }
+  }
+
+  /// The strip came to rest on a page: the selection follows it, keeping
+  /// its weekday, never past today.
+  private func settle() {
+    guard let week = stripWeek else { return }
+    settledWeek = week
+    // Before the month's days arrive the selection is the agenda's to make.
+    guard let current = selectedDate else { return }
+    if ArchiveCalendar.isoWeek(ofDate: current) == week { return }
+    if let next = ArchiveWeekStrip.selection(in: week, keeping: current, today: model.today) {
+      selectedDate = next
+    }
+  }
+
+  /// The strip's arrows: one week back or forward, inside the strip's range.
+  private func stepWeek(_ delta: Int) {
+    guard let current = stripWeek, let shifted = ArchiveCalendar.shiftWeek(current, delta),
+      let next = ArchiveWeekStrip.clamp(shifted, today: model.today), next != current
+    else { return }
+    withAnimation(Motion.spring) { stripWeek = next }
+    settle()
   }
 
   @ViewBuilder private var freshness: some View {
@@ -110,6 +184,155 @@ private struct MonthHeader: View {
     }
     .tint(Palette.foreground)
     .padding(.top, Spacing.md)
+  }
+}
+
+private let stripHeight: CGFloat = 64
+
+/// One week of days on a page; a swipe pages a week back or forward, and
+/// the arrows do the same. It ends at the current week, so there is no
+/// future page to swipe to.
+private struct WeekStrip: View {
+  let model: ArchiveMonthModel
+  let lang: Lang
+  @Binding var selected: String?
+  @Binding var week: String?
+  let step: (Int) -> Void
+  let onSettle: () -> Void
+
+  var body: some View {
+    let weeks = ArchiveWeekStrip.weeks(today: model.today)
+    let shown = week ?? weeks.last
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      HStack(spacing: Spacing.sm) {
+        Text(shown.flatMap { ArchiveWeekStrip.label($0, lang: lang) } ?? "")
+          .font(.mono(12, weight: .semibold))
+          .tracking(0.6)
+          .foregroundStyle(Palette.foreground)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .contentTransition(.numericText())
+          .accessibilityIdentifier("calendar-strip-label")
+        Spacer(minLength: Spacing.sm)
+        Button {
+          step(-1)
+        } label: {
+          Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
+        }
+        .aidrGlassButton()
+        .buttonBorderShape(.circle)
+        .disabled(shown == nil || shown == weeks.first)
+        .accessibilityLabel(lang == .vi ? "Tuần trước" : "Previous week")
+        .accessibilityIdentifier("calendar-strip-previous")
+        Button {
+          step(1)
+        } label: {
+          Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+        }
+        .aidrGlassButton()
+        .buttonBorderShape(.circle)
+        .disabled(shown == nil || shown == weeks.last)
+        .accessibilityLabel(lang == .vi ? "Tuần sau" : "Next week")
+        .accessibilityIdentifier("calendar-strip-next")
+      }
+      .tint(Palette.foreground)
+      ScrollView(.horizontal) {
+        HStack(spacing: 0) {
+          ForEach(weeks, id: \.self) { item in
+            WeekStripPage(week: item, model: model, lang: lang, selected: $selected)
+              .padding(.horizontal, Spacing.lg)
+              .containerRelativeFrame(.horizontal)
+          }
+        }
+        .scrollTargetLayout()
+      }
+      .scrollTargetBehavior(.paging)
+      .scrollPosition(id: $week)
+      .scrollIndicators(.hidden)
+      .defaultScrollAnchor(.trailing)
+      .onScrollPhaseChange { _, phase in
+        if phase == .idle { onSettle() }
+      }
+      .frame(height: stripHeight)
+      .padding(.horizontal, -Spacing.lg)
+      // .contain keeps each day's own identifier instead of overwriting it.
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("calendar-strip")
+    }
+  }
+}
+
+private struct WeekStripPage: View {
+  let week: String
+  let model: ArchiveMonthModel
+  let lang: Lang
+  @Binding var selected: String?
+
+  var body: some View {
+    HStack(spacing: 6) {
+      ForEach(ArchiveCalendar.weekDates(week) ?? [], id: \.self) { date in
+        StripDay(date: date, model: model, lang: lang, selected: $selected)
+      }
+    }
+  }
+}
+
+private struct StripDay: View {
+  let date: String
+  let model: ArchiveMonthModel
+  let lang: Lang
+  @Binding var selected: String?
+
+  var body: some View {
+    let open = ArchiveCalendar.isArchiveDate(date, today: model.today)
+    let summary = model.summaries[date]
+    let level = summary.map { ArchiveCalendar.heatLevel(count: $0.count, max: max(model.maxCount, $0.count)) } ?? 0
+    let ink = summary == nil ? Palette.mutedForeground : ArchiveHeat.foreground(level)
+    let isSelected = selected == date
+    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    Button {
+      withAnimation(Motion.quick) { selected = date }
+    } label: {
+      VStack(spacing: 3) {
+        Text(ArchiveCalendar.weekdayShort(date, lang: lang).uppercased())
+          .font(.mono(10, weight: .medium))
+          .foregroundStyle(ink.opacity(0.8))
+        Text("\(Int(date.suffix(2)) ?? 0)")
+          .font(.inter(17, .semibold, relativeTo: .body))
+          .monospacedDigit()
+          .foregroundStyle(ink)
+        Circle()
+          .fill(date == model.today ? ink : Color.clear)
+          .frame(width: 4, height: 4)
+      }
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
+      .frame(maxWidth: .infinity)
+      .frame(height: stripHeight)
+      .background(open ? (summary == nil ? Palette.muted : ArchiveHeat.background(level)) : Color.clear, in: shape)
+      .overlay {
+        if !open {
+          shape.strokeBorder(Palette.mutedForeground.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        }
+      }
+      .overlay {
+        if isSelected { shape.strokeBorder(Palette.accent, lineWidth: 2) }
+      }
+      .opacity(open ? 1 : 0.5)
+      .contentShape(shape)
+    }
+    .buttonStyle(.plain)
+    .disabled(!open)
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    .accessibilityLabel(label(summary))
+    .accessibilityIdentifier("calendar-strip-day-\(date)")
+  }
+
+  private func label(_ summary: ArchiveDaySummary?) -> String {
+    let day = ArchiveCalendar.dayLong(date, lang: lang)
+    guard let summary else { return day }
+    return "\(day): \(ArchiveCalendar.storiesLabel(summary.count, lang: lang))"
   }
 }
 
@@ -318,12 +541,13 @@ private struct MonthLegend: View {
 
 private struct MonthAgenda: View {
   let model: ArchiveMonthModel
+  let preview: ArchiveDayPreview
   let lang: Lang
   let selected: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ArchiveSectionLabel(lang == .vi ? "Tin theo ngày" : "Day by day")
+      ArchiveSectionLabel(lang == .vi ? "Nổi bật trong ngày" : "Highlights of the day")
         .padding(.bottom, Spacing.xs)
       if let selected, let summary = model.summaries[selected] {
         AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang)
@@ -338,8 +562,145 @@ private struct MonthAgenda: View {
             systemImage: model.failed ? "wifi.slash" : nil)
         }
       }
+      if let selected, preview.date == selected {
+        DayHighlights(preview: preview, lang: lang)
+          .padding(.top, Spacing.md)
+      }
     }
     .accessibilityIdentifier("calendar-agenda")
+  }
+}
+
+/// The selected day's highlights as cards: the first one large, the rest two
+/// to a row.
+private struct DayHighlights: View {
+  let preview: ArchiveDayPreview
+  let lang: Lang
+
+  var body: some View {
+    let picks = preview.highlights
+    switch preview.phase {
+    case .idle:
+      EmptyView()
+    case .empty:
+      ArchiveNote(text: lang == .vi ? "Chưa có số báo cho ngày này." : "There is no edition for this day.", systemImage: "calendar")
+    case .failed:
+      ArchiveNote(
+        text: lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.",
+        systemImage: "wifi.slash")
+    case .loading, .loaded:
+      if picks.isEmpty {
+        if preview.phase == .loading {
+          ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
+        }
+      } else {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+          HighlightCard(pick: picks[0], rank: 1, style: .hero, stories: preview.stories, lang: lang)
+          ArchiveCardPairs(items: Array(picks.dropFirst().enumerated())) { entry in
+            HighlightCard(pick: entry.element, rank: entry.offset + 2, style: .tile, stories: preview.stories, lang: lang)
+          }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("calendar-highlights")
+      }
+    }
+  }
+}
+
+private struct HighlightCard: View {
+  let pick: ArchiveHighlight
+  let rank: Int
+  let style: ArchiveStoryCard.Style
+  let stories: ArchiveStories
+  let lang: Lang
+
+  var body: some View {
+    let item = stories.item(pick.storyId)
+    let card = ArchiveStoryCard(
+      title: pick.text, tags: item?.tags ?? [], category: pick.category ?? item?.category,
+      meta: ArchiveCardMeta.line(rank: rank, host: pick.host),
+      imageURL: item?.imageUrl.flatMap(URL.init(string:)), titleLines: style == .hero ? 5 : 4, style: style,
+      lang: lang)
+    if let id = pick.storyId {
+      NavigationLink(value: Route.story(id: id)) { card }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(pick.text)
+        .accessibilityIdentifier("calendar-highlight-\(rank)")
+    } else {
+      card
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pick.text)
+        .accessibilityIdentifier("calendar-highlight-\(rank)")
+    }
+  }
+}
+
+/// The weekly edition of the selected day's week, its top four stories as
+/// cards, and a link to the whole issue.
+private struct WeekEditionSection: View {
+  let week: String?
+  let weeks: ArchiveWeeksModel
+  let lang: Lang
+
+  var body: some View {
+    if let week, let issue = ArchiveCalendar.issue(week), ArchiveCalendar.isLinkedWeek(week, today: weeks.today) {
+      let edition = weeks.editions[week]
+      let stories = Array((edition?.stories(in: lang) ?? []).prefix(4))
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+          VStack(alignment: .leading, spacing: 3) {
+            ArchiveSectionLabel(lang == .vi ? "Bản tin tuần" : "Weekly edition")
+            Text(
+              [ArchiveCalendar.issueLabel(issue, lang: lang), ArchiveWeekStrip.label(week, lang: lang)]
+                .compactMap { $0 }.joined(separator: " · ")
+            )
+            .font(.mono(11))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+          }
+          Spacer(minLength: Spacing.sm)
+          NavigationLink(value: Route.week(id: week)) {
+            HStack(spacing: 4) {
+              Text(lang == .vi ? "Xem số báo" : "Open issue")
+              Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+            }
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .foregroundStyle(Palette.accent)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("calendar-open-edition")
+        }
+        if edition == nil {
+          ProgressView().frame(maxWidth: .infinity).padding(Spacing.lg)
+        } else if stories.isEmpty {
+          ArchiveNote(text: lang == .vi ? "Chưa có bản tiếng Việt cho tuần này." : "No English edition for this week yet.")
+        } else {
+          ArchiveCardPairs(items: stories) { story in
+            NavigationLink(value: Route.story(id: story.itemId)) {
+              ArchiveStoryCard(
+                title: story.title(in: lang) ?? "", category: story.category,
+                meta: ArchiveCardMeta.line(rank: story.rank, host: story.source),
+                imageURL: story.imageUrl.flatMap(URL.init(string:)), style: .tile, lang: lang)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(
+              [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source]
+                .compactMap { $0 }.joined(separator: ", ")
+            )
+            .accessibilityIdentifier("calendar-edition-story-\(story.rank)")
+          }
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("calendar-edition")
+    }
   }
 }
 

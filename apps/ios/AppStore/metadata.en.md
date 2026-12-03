@@ -10,32 +10,32 @@ AI;DR: Daily AI News
 Ranked, summarized, sourced
 
 ## Promotional text
-One ranked edition of AI news a day, in English and Vietnamese. It works offline, sends one daily reminder with a picture, and turns any story into a shareable card.
+One ranked edition of AI news each day, in English and Vietnamese. Swipe through it, read it offline, get it as a notification and share any story as an image.
 
 ## Description
-AI;DR reads the day's AI news and gives you one ranked edition. It comes in English and Vietnamese.
-
-Open the app and see today's top stories first. Each story has a short summary written by AI;DR and a link to the original source. There is nothing to sign in to.
+AI;DR reads the day's AI news and gives you one ranked edition, in English and Vietnamese. Each story has a short summary written by AI;DR and links to the place where it was first published. Reading needs no account. Contribute uses an aidr.today website account, which you can delete at https://aidr.today/account.
 
 What is in the app
-• Today: the day's stories in ranked order, with topic filters and search.
-• Digest: the whole day in 8, 12 or 16 short lines.
-• Archive: a calendar and a weekly list of every past edition.
-• Offline: the last edition is saved on your iPhone, so the app opens fast and still reads without a connection.
-• Daily reminder: pick a time and get one notification with the top headline and its picture.
-• Share: send a story link, or turn a story into an image card with your own background, padding and rounded corners.
-• Your way to read: light, cream, gray, dark or black, text size, and sans or serif type (SF Pro or New York).
+• Feed: the day's edition, one story per page. Swipe up for the next story and tap Read more for the whole story. Some days include the day's short video.
+• Today: every story of the day in ranked order, with a digest of 8, 12 or 16 lines, topic filters and search.
+• Weeks: each week's edition with its top stories.
+• Calendar: every past edition on a month heat map, one tap away.
+• Offline: the last edition and its stories are saved on your iPhone, so the app opens fast and still reads without a connection.
+• Notifications, each with its own switch: the daily edition at a time you pick, a banner when a new edition is out, trending stories, and the weekly edition. They are made on your iPhone.
+• Share: send a link, copy the summary, or turn a story into an image card with your own background, padding and rounded corners, drawn on your iPhone.
+• Your way to read: language, light, cream, gray, dark or black looks, text size, and sans or serif type (SF Pro or New York).
 
 Your privacy
-No account. No ads. The app does not track you across other apps and websites. Your language, text size and reminder time stay on your iPhone.
+Reading needs no account. No ads. The app does not track you across other apps and websites. Your language, look, text size and notification choices stay on your iPhone.
 
 About the content
 AI;DR picks and summarizes stories with software, so it can make mistakes. For anything that matters, read the original. Headlines and pictures belong to their publishers. Every story links to the place where it was first published.
+
 ## Keywords
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
 ## What's New
-First release of AI;DR for iPhone. Today's ranked stories, the digest, the archive, offline reading, a daily reminder and share cards.
+First App Store release of AI;DR for iPhone: the swipeable Feed, today's ranked stories and digest, weekly editions, the calendar of past editions, offline reading, four kinds of notification and share cards.
 
 ## Primary category
 News

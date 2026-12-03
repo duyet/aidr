@@ -69,12 +69,13 @@ struct BriefPager: View {
   var body: some View {
     let insets = BriefInsets.pages
     let list = pages
+    let ids = storyIDs
     ZStack(alignment: .top) {
       Palette.background.ignoresSafeArea()
       ScrollView(.vertical) {
         LazyVStack(spacing: 0) {
           ForEach(list) { item in
-            pageView(item, insets: insets)
+            pageView(item, insets: insets, storyIDs: ids)
               .containerRelativeFrame([.horizontal, .vertical])
           }
         }
@@ -182,7 +183,7 @@ struct BriefPager: View {
     }
   }
 
-  @ViewBuilder private func pageView(_ item: BriefPage, insets: EdgeInsets) -> some View {
+  @ViewBuilder private func pageView(_ item: BriefPage, insets: EdgeInsets, storyIDs: [String]) -> some View {
     switch item {
     case .cover(let cover):
       BriefCoverPage(

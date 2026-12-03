@@ -92,6 +92,14 @@ describe("routeIndexability", () => {
     });
   });
 
+  it("keeps the account page private so it is never cached or indexed", () => {
+    for (const path of ["/account", "/account/"]) {
+      const policy = routeIndexability({ pathname: path });
+      expect(policy.robots).toBe("noindex, nofollow");
+      expect(policy.cacheControl).toBe("private, no-store");
+    }
+  });
+
   it("defaults unknown API routes to private and uncached", () => {
     for (const pathname of [
       "/api/not-allowlisted",

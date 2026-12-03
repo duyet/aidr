@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { withEtag } from "../../lib/etag";
 import { storyPath } from "../../lib/slug";
 import { weekCacheControl } from "../../lib/week";
 import { loadWeekEdition } from "../../lib/week-open";
@@ -31,7 +32,7 @@ function json(body: unknown, status: number, cacheControl: string): Response {
 export const Route = createFileRoute("/api/week/$week")({
   server: {
     handlers: {
-      GET: async ({ params }: HandlerArgs) => {
+      GET: async ({ request, params }: HandlerArgs) => {
         const nowMs = Date.now();
         let db: D1Database | undefined;
         try {
@@ -49,12 +50,15 @@ export const Route = createFileRoute("/api/week/$week")({
             return json({ error: "week_not_found" }, 404, "private, no-store");
           }
           const { edition } = load;
-          return json(
-            weekApiBody(edition, (item) => storyPath(item)),
-            200,
-            edition.provisional
-              ? OPEN_WEEK_CACHE
-              : weekCacheControl(edition.week, nowMs)
+          return withEtag(
+            request,
+            json(
+              weekApiBody(edition, (item) => storyPath(item)),
+              200,
+              edition.provisional
+                ? OPEN_WEEK_CACHE
+                : weekCacheControl(edition.week, nowMs)
+            )
           );
         } catch (error) {
           console.error("week api failed", error);

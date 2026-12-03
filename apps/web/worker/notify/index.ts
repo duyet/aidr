@@ -862,10 +862,15 @@ export async function sendDigestHighlight(
     const message = `${notifier.id} highlight ${failureLabel(result)}: ${result.error ?? "unknown"}`;
     console.error(`notify(${message})`);
     if (pick) {
-      await reportDeliveryFailure(env, message, {
-        channel: notifier.id,
-        kind: "highlight",
-      });
+      await reportDeliveryFailure(
+        env,
+        message,
+        {
+          channel: notifier.id,
+          kind: "highlight",
+        },
+        failureLevel(result)
+      );
     }
   }
   return pick ? { result, storyId: pick.story.id } : { result };
@@ -1061,6 +1066,11 @@ function failureLabel(result: SendResult): string {
     : "failed";
 }
 
+/** Bugsink level for a failed send: an expected unknown outcome is info. */
+function failureLevel(result: SendResult): "info" | undefined {
+  return result.quiet ? "info" : undefined;
+}
+
 /** Best-effort dispatch; per-channel sent counts plus structured skip reasons. */
 export async function dispatchStoryNotifications(
   env: Env
@@ -1152,7 +1162,8 @@ export async function dispatchStoryNotifications(
           await reportDeliveryFailure(
             env,
             `${notifier.id} digest ${failureLabel(result)}: ${result.error ?? "unknown"}`,
-            { channel: notifier.id, kind: "digest" }
+            { channel: notifier.id, kind: "digest" },
+            failureLevel(result)
           );
         } else {
           digestReason = "sent";
@@ -1339,7 +1350,8 @@ export async function dispatchStoryNotifications(
             await reportDeliveryFailure(
               env,
               `${notifier.id} trending ${failureLabel(result)}: ${result.error ?? "unknown"}`,
-              { channel: notifier.id, kind: "trending" }
+              { channel: notifier.id, kind: "trending" },
+              failureLevel(result)
             );
           } else {
             trendingReason = "sent";

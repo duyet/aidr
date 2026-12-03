@@ -102,7 +102,7 @@ const NEUTRAL_SSR_PATHS = new Set([
   "/terms",
 ]);
 
-const PRIVATE_NEUTRAL_SSR_PREFIXES = ["/sign-in", "/sign-up"];
+const PRIVATE_NEUTRAL_SSR_PREFIXES = ["/sign-in", "/sign-up", "/account"];
 
 const LOCALIZED_SSR_PATHS = new Set([
   "/",

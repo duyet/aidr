@@ -8,6 +8,7 @@ import {
   EDGE_CACHE_STALE_S,
   edgeCacheKey,
 } from "./edge-cache";
+import { EDGE_CACHE_SETTLED_FRESH_S } from "./edge-cache-window";
 
 const WEB_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -51,6 +52,7 @@ const NON_HTML_FILES = new Set([
   "src/routes/api/og.date.$date.tsx",
   "src/routes/api/story.$id.ts",
   "src/routes/api/thumb.$id.ts",
+  "worker/apple-app-site-association.ts",
   "worker/public-assets.ts",
 ]);
 
@@ -144,6 +146,18 @@ describe("HTML cache lifetime", () => {
       (file) => !cacheLiterals.has(file)
     );
     expect(empty).toEqual([]);
+  });
+
+  // A settled story opts into the longer Worker window with a header, which the
+  // literal scan above cannot see: its 300s policy still reaches the CDN.
+  it("keeps a settled story inside asset retention", () => {
+    const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    const lifetime =
+      EDGE_CACHE_SETTLED_FRESH_S +
+      EDGE_CACHE_STALE_S +
+      htmlLifetimeSeconds(cc, "/74c9e10c?lang=en") -
+      (300 + EDGE_CACHE_STALE_S);
+    expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
   });
 
   it("adds the Worker cache layer for pages behind it", () => {

@@ -1,4 +1,5 @@
 import handler from "@tanstack/react-start/server-entry";
+import { AASA_PATH, aasaResponse } from "../worker/apple-app-site-association";
 import { chromeShortLinkResponse } from "../worker/chrome-short-link";
 import { handleClerkProxy, isClerkProxyPath } from "../worker/clerk-proxy";
 import { handleAidrZipRequest } from "../worker/extension-zip";
@@ -217,6 +218,12 @@ const worker = {
     }
     if (path === "/robots.txt") {
       return robotsResponse();
+    }
+    if (
+      path === AASA_PATH &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
+      return aasaResponse(request.method);
     }
     if (path === "/llms.txt") {
       return llmsTxtResponse();

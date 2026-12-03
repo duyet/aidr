@@ -1,0 +1,18 @@
+{
+  "build.ipa_bytes": {
+    "max": 2400000,
+    "unit": "bytes"
+  },
+  "build.app_binary_bytes": {
+    "max": 4000000,
+    "unit": "bytes"
+  },
+  "perf.journey.memory_physical_peak": {
+    "max": 165000,
+    "unit": "kB"
+  },
+  "perf.feeddecode.clock_time_monotonic": {
+    "max": 0.04,
+    "unit": "s"
+  }
+}

@@ -55,7 +55,13 @@ jobs:
           ref: ${{ inputs.release_tag }}
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
+
+      # A re-shipped tag older than these tests has none to run.
+      - name: Perf script tests
+        run: |
+          test -f scripts/perf_history_test.py || exit 0
+          python3 -m unittest discover -s scripts -p '*_test.py'
 
       - name: Select Xcode
         run: |
@@ -214,23 +220,31 @@ jobs:
         id: metrics
         continue-on-error: true
         if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build/perf-metrics
-          if [ -d build/perf.xcresult ]; then
-            xcrun xcresulttool get test-results metrics --path build/perf.xcresult > build/perf-metrics/perf-raw.json || echo '[]' > build/perf-metrics/perf-raw.json
-          else
-            echo '[]' > build/perf-metrics/perf-raw.json
-          fi
+          # The unit bundle carries the feed decode benchmark, so it is read on every run.
+          for r in perf unit; do
+            if [ -d "build/$r.xcresult" ]; then
+              xcrun xcresulttool get test-results metrics --path "build/$r.xcresult" > "build/perf-metrics/$r-raw.json" || echo '[]' > "build/perf-metrics/$r-raw.json"
+            else
+              echo '[]' > "build/perf-metrics/$r-raw.json"
+            fi
+          done
           python3 scripts/perf-metrics.py --out build/perf-metrics/record.json \
-            --perf build/perf-metrics/perf-raw.json \
+            --perf build/perf-metrics/perf-raw.json --perf build/perf-metrics/unit-raw.json \
             --unit build/summary/unit.json --ui build/summary/ui.json --perf-summary build/summary/perf.json \
             --ipa build/AIDR-unsigned.ipa \
             --app build/AIDR.xcarchive/Products/Applications/AIDR.app/AIDR \
             --udid "${{ steps.sim.outputs.udid }}"
           cat build/perf-metrics/record.json
-          python3 scripts/perf-history.py compare build/perf-metrics/record.json --summary "$GITHUB_STEP_SUMMARY"
+
+      # The table against the history only warns. A metric over its budget in
+      # scripts/perf-budgets.json fails the build (apps/ios/perf/README.md).
+      - name: Perf compare and budgets
+        if: ${{ !cancelled() && steps.metrics.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/perf-history.py compare build/perf-metrics/record.json --summary "$GITHUB_STEP_SUMMARY" --budgets scripts/perf-budgets.json
 
       # Master only: one record per build on the orphan ios-metrics branch,
       # which does not trigger this workflow.
