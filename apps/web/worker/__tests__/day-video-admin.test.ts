@@ -416,7 +416,7 @@ describe("sendDayVideoTelegram", () => {
     const [row] = calls[0].body.reply_markup.inline_keyboard;
     expect(row[0]).toEqual({
       text: "▶ YouTube",
-      url: "https://youtu.be/fStNAQhJo3M",
+      url: "https://youtu.be/fStNAQhJo3M?utm_source=telegram&utm_medium=social&utm_campaign=digest-2026-10-02&utm_content=video-fStNAQhJo3M",
     });
     expect(row[1].url).toMatch(
       /^https:\/\/aidr\.today\/date\/2026-10-02\?.*lang=vi/
@@ -558,7 +558,10 @@ describe("day video button on the sent Telegram digest", () => {
     const [site, video] = calls[0].body.reply_markup.inline_keyboard;
     expect(site[0].url).toMatch(/\/date\/2026-10-02\?.*lang=vi/);
     expect(video).toEqual([
-      { text: "▶ YouTube", url: "https://youtu.be/fStNAQhJo3M" },
+      {
+        text: "▶ YouTube",
+        url: "https://youtu.be/fStNAQhJo3M?utm_source=telegram&utm_medium=social&utm_campaign=digest-2026-10-02&utm_content=video-fStNAQhJo3M",
+      },
     ]);
   });
 

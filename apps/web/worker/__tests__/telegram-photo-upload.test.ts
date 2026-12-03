@@ -6,7 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { hydrateStory, type StoryRow } from "../notify/index.js";
 import { telegramNotifier } from "../notify/telegram.js";
+import {
+  resetAlertDedupe,
+  resetMediaHostHealth,
+} from "../notify/telegram-host-health.js";
 import type { Env } from "../types.js";
+
+beforeEach(() => {
+  resetMediaHostHealth();
+  resetAlertDedupe();
+});
 
 vi.mock("../bugsink.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../bugsink.js")>()),
@@ -292,5 +301,59 @@ describe("story photo upload after a URL fetch rejection", () => {
     expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
     errors.mockRestore();
     warns.mockRestore();
+  });
+});
+
+describe("a host Telegram and the Worker were both refused by", () => {
+  const second = () =>
+    hydrateStory(
+      row({
+        id: "bb6e4921aa22bb33cc44dd55ee66ff77",
+        image_url: "https://img.example/pics/other.jpg",
+      })
+    );
+
+  it("is skipped for the next story: no Bot API call, no download", async () => {
+    stubNetwork({
+      telegram: [json(URL_REJECTED, 400), posted(60)],
+      image: () => new Response("forbidden", { status: 400 }),
+    });
+    await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+
+    const calls = stubNetwork({ telegram: [posted(61)] });
+    const result = await telegramNotifier.sendStory(ENV, second());
+
+    expect(methods(calls)).toEqual(["sendMessage"]);
+    expect(result).toMatchObject({ ok: true, messageId: "61" });
+    expect(result.error).toContain("gallery:image:host_rejected@img.example");
+  });
+
+  it("raises no error-level alert when the story still went out as text, and alerts once", async () => {
+    stubNetwork({
+      telegram: [json(URL_REJECTED, 400), posted(62)],
+      image: () => new Response("forbidden", { status: 400 }),
+    });
+    await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+    stubNetwork({ telegram: [posted(63)] });
+    await telegramNotifier.sendStory(ENV, second());
+
+    const reports = vi.mocked(reportDeliveryFailure).mock.calls;
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.[3]).toBe("info");
+  });
+
+  it("is not remembered when only the file was too big", async () => {
+    stubNetwork({
+      telegram: [
+        json({ ok: false, description: "Bad Request: file is too big" }, 400),
+        posted(64),
+      ],
+      image: () => jpeg(),
+    });
+    await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+
+    const calls = stubNetwork({ telegram: [posted(65)] });
+    await telegramNotifier.sendStory(ENV, second());
+    expect(methods(calls)).toEqual(["sendPhoto"]);
   });
 });

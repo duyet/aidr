@@ -31,6 +31,12 @@ import {
 } from "./headline-repeat.js";
 import { captionSummaryFor, readsAsSourceCopy } from "./story-summary.js";
 import {
+  isHostFetchRejection,
+  isMediaHostRejected,
+  markMediaHostRejected,
+  shouldAlertOnce,
+} from "./telegram-host-health.js";
+import {
   checkTelegramMedia,
   imageVerdict,
   previewVerdict,
@@ -161,18 +167,19 @@ async function staticDigestCardUrl(
   return found ? dayOgPublicUrl(digest.date, digest.lang, version) : undefined;
 }
 
+/** A fallback reason that points at our data or code, not at a host Telegram
+ *  cannot fetch: a publisher URL that cannot be previewed, a video plan that
+ *  threw. */
+function isMediaDefect(reason: string): boolean {
+  return (
+    reason.startsWith("preview:") || reason.startsWith("video:plan_failed")
+  );
+}
+
 /** A story with no usable image goes out as text whose preview is the
  *  publisher page: Telegram fetches that page's own og:image. A publisher URL
  *  the guard refuses turns the preview off rather than losing the post; the
  *  aidr permalink is no substitute, since its og:image is the share card. */
-function imagelessButDelivered(fallback: string[], delivered: boolean) {
-  return (
-    delivered &&
-    fallback.length === 1 &&
-    fallback[0] === "photo:no_usable_image"
-  );
-}
-
 export function storyTextLinkPreview(
   story: Pick<StoryPayload, "url">
 ): LinkPreviewOptions {
@@ -369,7 +376,14 @@ export function buildDigestReplyMarkup(
     inline_keyboard: [
       [site],
       ...(youtubeId
-        ? [[{ text: "▶ YouTube", url: dayVideoWatchUrl(youtubeId) }]]
+        ? [
+            [
+              {
+                text: "▶ YouTube",
+                url: dayVideoButtonUrl(youtubeId, digest.date),
+              },
+            ],
+          ]
         : []),
     ],
   };
@@ -709,7 +723,10 @@ export function resolveStoryMedia(story: StoryPayload): StoryMedia {
     const url = found.replace(/^http:/i, "https:");
     const verdict = imageVerdict("story", url);
     if (!verdict.ok) media.dropped.push(`${verdict.reason}@${hostOf(url)}`);
-    else if (media.gallery.length < TELEGRAM_ALBUM_CAP) media.gallery.push(url);
+    else if (isMediaHostRejected(hostOf(url))) {
+      media.dropped.push(`image:host_rejected@${hostOf(url)}`);
+    } else if (media.gallery.length < TELEGRAM_ALBUM_CAP)
+      media.gallery.push(url);
   }
   return media;
 }
@@ -756,6 +773,18 @@ async function sendVideoStory(
     fallback.push(...(skips.length > 0 ? skips : ["video:none_sendable"]));
     return null;
   }
+  const planHosts = (
+    plan.method === "sendVideo"
+      ? [plan.video.url]
+      : plan.items.map((item) =>
+          item.type === "video" ? item.video.url : item.url
+        )
+  ).map(hostOf);
+  const knownBad = planHosts.find(isMediaHostRejected);
+  if (knownBad) {
+    fallback.push(`video:host_rejected@${knownBad}`);
+    return null;
+  }
   if (plan.method === "sendVideo") {
     const res = await callTelegram("story", token, "sendVideo", {
       chat_id: chatId,
@@ -775,6 +804,9 @@ async function sendVideoStory(
       };
     }
     if (res.ambiguous || res.budgetExhausted) return sendFailure(res);
+    if (isHostFetchRejection(res.description)) {
+      markMediaHostRejected(hostOf(plan.video.url));
+    }
     fallback.push(
       `sendVideo@${hostOf(plan.video.url)}:${res.description ?? "unknown"}`
     );
@@ -796,6 +828,9 @@ async function sendVideoStory(
     const hosts = plan.items.map((item) =>
       hostOf(item.type === "video" ? item.video.url : item.url)
     );
+    if (isHostFetchRejection(res.description)) {
+      for (const host of hosts) markMediaHostRejected(host);
+    }
     fallback.push(
       `sendMediaGroup(video)@${hosts.join(",")}:${res.description ?? "unknown"}`
     );
@@ -1064,12 +1099,21 @@ function telegramChannel(options: {
           : result.ambiguous
             ? "outcome unknown"
             : "not posted";
-        await reportDeliveryFailure(
-          env,
-          `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${fallback.join("; ")}`,
-          { channel: options.id, kind: "story_media" },
-          imagelessButDelivered(fallback, result.ok) ? "info" : undefined
-        );
+        // A story that still went out (as text with the publisher preview)
+        // only lost its picture to a host Telegram cannot fetch: expected,
+        // so info. Not posted, unknown, or a data defect (a missing
+        // publisher URL, a failed video plan) stays an error. An expected
+        // downgrade alerts once an hour per channel, not once per story.
+        const expected = result.ok && !fallback.some(isMediaDefect);
+        const alertKey = `${options.id}:${outcome}`;
+        if (!expected || shouldAlertOnce(alertKey)) {
+          await reportDeliveryFailure(
+            env,
+            `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${fallback.join("; ")}`,
+            { channel: options.id, kind: "story_media" },
+            expected ? "info" : undefined
+          );
+        }
       }
       // A downgrade (video -> photo -> text) is silent unless the reason lands
       // somewhere: `last_error` keeps it on the sent row, the log on the Worker.
@@ -1152,6 +1196,11 @@ function telegramChannel(options: {
             if (isUrlFetchRejection(photo.description)) {
               const uploaded = await uploadOne(photoUrl);
               if (uploaded) return uploaded;
+              // Telegram and the Worker were both refused: skip this host
+              // for the next stories instead of asking again.
+              if (isHostFetchRejection(photo.description)) {
+                markMediaHostRejected(hostOf(photoUrl));
+              }
             }
           }
           return null;
@@ -1276,6 +1325,22 @@ export function dayVideoWatchUrl(youtubeId: string): string {
   return `https://youtu.be/${youtubeId}`;
 }
 
+/** The watch link on a button, tagged like the email's video link: the day's
+ *  campaign and the video id as the post, so YouTube-side traffic can be told
+ *  from the site button. */
+export function dayVideoButtonUrl(youtubeId: string, date: string): string {
+  return withUtm(
+    dayVideoWatchUrl(youtubeId),
+    {
+      source: "telegram",
+      medium: "social",
+      campaign: digestCampaign(date),
+      content: `video-${youtubeId}`,
+    },
+    { external: true }
+  );
+}
+
 export function buildDayVideoCaption(post: DayVideoPost): string {
   return `<b>${escapeHtml(dayVideoTitle(post))}</b>\n\n${escapeHtml(dayVideoWatchUrl(post.youtubeId))}`;
 }
@@ -1284,7 +1349,10 @@ export function buildDayVideoReplyMarkup(post: DayVideoPost): object {
   return {
     inline_keyboard: [
       [
-        { text: "▶ YouTube", url: dayVideoWatchUrl(post.youtubeId) },
+        {
+          text: "▶ YouTube",
+          url: dayVideoButtonUrl(post.youtubeId, post.date),
+        },
         {
           text:
             post.lang === "en"
