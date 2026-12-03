@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
 import { withEtag } from "../../lib/etag";
 import { feedDaysAndBefore, getFeed } from "../../lib/feed-queries";
-import { getTrendingPosts } from "../../lib/trending-posts";
 import { wantsReadOrder } from "../../lib/homepage-feed";
 import {
   API_CONTENT_LANGUAGE,
@@ -10,6 +9,7 @@ import {
   resolveApiRequestLocale,
 } from "../../lib/locale-response";
 import { localeCacheControl } from "../../lib/locale-url";
+import { getTrendingPosts } from "../../lib/trending-posts";
 
 const FEED_CACHE_CONTROL =
   "public, max-age=60, s-maxage=120, stale-while-revalidate=300";
