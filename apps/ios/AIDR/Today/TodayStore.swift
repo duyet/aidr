@@ -7,8 +7,10 @@ import Observation
 @Observable
 final class TodayStore {
   private(set) var feed: Feed?
-  /// Every story of the loaded days, for local search.
-  private(set) var index = SearchIndex()
+  /// Every story of the loaded days, for local search. Built on the first
+  /// search: the store is built again with every RootView, and folding every
+  /// story is not free.
+  @ObservationIgnored private var index: SearchIndex?
   private(set) var isRefreshing = false
   /// Set when the last refresh failed; the screen keeps the cached feed.
   private(set) var refreshFailed = false
@@ -24,17 +26,26 @@ final class TodayStore {
 
   private let content: ContentClient
 
+  /// Paints only with a feed this process already decoded. SwiftUI builds the
+  /// store again on every RootView rebuild, so it must not read the disk here.
   init(content: ContentClient = .live) {
     self.content = content
-    if let cached = content.cachedFeed() {
-      adopt(cached)
+    if let decoded = content.decodedFeed() {
+      adopt(decoded)
     }
   }
 
   private func adopt(_ loaded: Loaded<Feed>) {
     feed = loaded.value
-    index = SearchIndex(feed: loaded.value)
+    index = nil
     savedAt = loaded.meta.validatedAt
+  }
+
+  /// Stories of the loaded days that match `query` (`SearchIndex.search`).
+  func search(_ query: String) -> [Item] {
+    let built = index ?? feed.map(SearchIndex.init(feed:)) ?? SearchIndex()
+    index = built
+    return built.search(query)
   }
 
   /// Opening Today and returning to the app: a copy the server confirmed in the
@@ -51,6 +62,7 @@ final class TodayStore {
   }
 
   private func refresh(force: Bool) async {
+    if feed == nil, let saved = await content.savedFeed() { adopt(saved) }
     isRefreshing = true
     defer { isRefreshing = false }
     do {

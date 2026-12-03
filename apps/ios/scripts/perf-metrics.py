@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Fold one CI run into a single perf record.
 
-usage: perf-metrics.py --out record.json [--perf perf-raw.json] [--unit unit.json]
+usage: perf-metrics.py --out record.json [--perf perf-raw.json ...] [--unit unit.json]
          [--ui ui.json] [--perf-summary perf.json] [--ipa AIDR-unsigned.ipa]
          [--app AIDR.app/AIDR] [--udid UDID]
 
---perf is `xcresulttool get test-results metrics` output. --unit, --ui and
+--perf is `xcresulttool get test-results metrics` output, once per result bundle
+(the perf tests, and the unit tests for the feed decode benchmark). --unit, --ui and
 --perf-summary are `get test-results summary` output. Run, commit and tool
 facts come from the GitHub Actions environment. Metrics that report no
 measurements (a signpost metric the simulator cannot emit) are dropped.
@@ -111,7 +112,8 @@ def simulator(udid):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True)
-    for flag in ("perf", "unit", "ui", "perf-summary", "ipa", "app", "udid"):
+    p.add_argument("--perf", action="append", default=[])
+    for flag in ("unit", "ui", "perf-summary", "ipa", "app", "udid"):
         p.add_argument(f"--{flag}")
     a = p.parse_args()
 
@@ -121,8 +123,8 @@ def main():
     for prefix, path in (("unit", a.unit), ("ui", a.ui), ("perf", a.perf_summary)):
         if path:
             metrics.update(summary_facts(prefix, path))
-    if a.perf:
-        metrics.update(perf_metrics(a.perf))
+    for path in a.perf:
+        metrics.update(perf_metrics(path))
 
     env = os.environ.get
     record = {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare a perf record with the ios-metrics history, or append it there.
 
-usage: perf-history.py compare <record.json> [--summary FILE]
+usage: perf-history.py compare <record.json> [--summary FILE] [--budgets FILE]
        perf-history.py append  <record.json>
 
 History is history.jsonl on the orphan branch ios-metrics, one record per
@@ -9,7 +9,9 @@ master build. Needs GITHUB_REPOSITORY and GH_TOKEN (or GITHUB_TOKEN).
 
 compare writes a markdown table (this run, previous master record, median of
 the last 10) to FILE and prints a ::warning:: per metric that is more than 20%
-worse. It never fails the build. append retries when master pushes race.
+worse. That comparison never fails the build. A metric over its budget in the
+--budgets file (scripts/perf-budgets.json) prints an ::error:: and makes
+compare exit 1. append retries when master pushes race.
 """
 import json
 import os
@@ -89,7 +91,34 @@ def pct(change):
     return "" if change is None else f"{change * 100:+.0f}%"
 
 
-def compare(record_path, summary_path):
+def check_budgets(record, budgets):
+    """Markdown lines for the budget table and the metrics over budget.
+
+    budgets: {metric: {"max": number, "unit": str}}. A metric this run did not
+    measure (the perf tests run on master and dispatches only) is listed, not judged.
+    """
+    lines = [
+        "",
+        "#### Budgets",
+        "",
+        "| Metric | Unit | This run | Budget | |",
+        "|---|---|---:|---:|---|",
+    ]
+    over = []
+    for name, budget in budgets.items():
+        m = record["metrics"].get(name)
+        if m is None:
+            lines.append(f"| {name} | {budget.get('unit', '')} | not measured | {fmt(budget['max'])} | |")
+            continue
+        flag = ""
+        if m["value"] > budget["max"]:
+            flag = "OVER"
+            over.append(f"{name} is {fmt(m['value'])} {m['unit']}, over its budget of {fmt(budget['max'])}")
+        lines.append(f"| {name} | {m['unit']} | {fmt(m['value'])} | {fmt(budget['max'])} | {flag} |")
+    return lines, over
+
+
+def compare(record_path, summary_path, budgets_path=None):
     record = json.load(open(record_path))
     with tempfile.TemporaryDirectory() as tmp:
         history = read_history(tmp) if clone(tmp) else []
@@ -128,6 +157,12 @@ def compare(record_path, summary_path):
         "|---|---|---:|---:|---:|---:|---:|---|",
     ]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
+    over = []
+    if budgets_path and os.path.exists(budgets_path):
+        budget_lines, over = check_budgets(record, json.load(open(budgets_path)))
+        lines += budget_lines
+    elif budgets_path:
+        print(f"perf-history: {budgets_path} not found, no budgets checked", file=sys.stderr)
     text = "\n".join(lines) + "\n"
     if summary_path:
         with open(summary_path, "a") as f:
@@ -136,6 +171,10 @@ def compare(record_path, summary_path):
         print(text)
     for w in warnings:
         print(f"::warning title=iOS perf::{w}")
+    for o in over:
+        print(f"::error title=iOS perf budget::{o}")
+    if over:
+        sys.exit(1)
 
 
 def append(record_path):
@@ -174,11 +213,13 @@ def main():
     args = sys.argv[1:]
     if len(args) >= 2 and args[0] == "compare":
         summary = args[args.index("--summary") + 1] if "--summary" in args else None
-        compare(args[1], summary)
+        budgets = args[args.index("--budgets") + 1] if "--budgets" in args else None
+        compare(args[1], summary, budgets)
     elif len(args) == 2 and args[0] == "append":
         append(args[1])
     else:
         sys.exit(__doc__)
 
 
-main()
+if __name__ == "__main__":
+    main()

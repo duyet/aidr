@@ -33,6 +33,28 @@ struct BriefVideoTests {
     ## AI;DR
     """
 
+  /// Today's Markdown twin goes through the content cache: kept on the phone
+  /// and asked for again with its ETag, not downloaded whole on every refresh.
+  @Test func theDayVideoIsReadThroughTheCache() async throws {
+    let date = ArchiveCalendar.today()
+    let markdown = Data(Self.english.utf8)
+    let server = StubServer { request in
+      if request.value(forHTTPHeaderField: "If-None-Match") == "\"d1\"" { return Reply(status: 304) }
+      return Reply(headers: ["ETag": "\"d1\""], body: markdown)
+    }
+    let dir = FileManager.default.temporaryDirectory.appending(path: "video-" + UUID().uuidString)
+    let content = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    let first = try #require(try await content.dayVideo(date: date, lang: .en))
+    #expect(first.id == "yABZuABIHNU")
+    #expect(first.date == date)
+    #expect(content.cached(.day(date, .en)) != nil)
+    #expect(content.cached(.day(date, .vi)) == nil, "VI is its own file; nothing falls back")
+
+    #expect(try await content.dayVideo(date: date, lang: .en) == first)
+    #expect(server.requests.count == 2)
+    #expect(server.requests[1].value(forHTTPHeaderField: "If-None-Match") == "\"d1\"")
+  }
+
   @Test func aShortWinsOnAPhone() throws {
     let video = try #require(BriefVideo.parse(markdown: Self.english))
     #expect(video.id == "yABZuABIHNU")

@@ -230,6 +230,36 @@ struct NotifyTests {
     #expect(hour == 9)
   }
 
+  @Test func aRefreshWithNothingNewDownloadsNoPictureAndReplacesNothing() async throws {
+    let feed = try Fixtures.feed()
+    let center = FakeCenter()
+    let downloads = OSAllocatedUnfairLock(initialState: 0)
+    let sut = scheduler(center, defaults: enabledDefaults()) { _ in
+      downloads.withLock { $0 += 1 }
+      return Self.png()
+    }
+    await sut.rescheduleIfEnabled(feed: feed, lang: .en)
+    await sut.rescheduleIfEnabled(feed: feed, lang: .en)
+    #expect(downloads.withLock { $0 } == 1)
+    #expect(center.added.count == 4)
+    #expect(center.pending.count == 4)
+
+    await sut.rescheduleIfEnabled(feed: feed, lang: .vi)
+    #expect(center.added.count == 8, "the Vietnamese edition is new text")
+    #expect(downloads.withLock { $0 } == 2)
+  }
+
+  @Test func turningTheDailyNotificationOffAndOnSchedulesItAgain() async throws {
+    let feed = try Fixtures.feed()
+    let center = FakeCenter()
+    let sut = scheduler(center, defaults: enabledDefaults())
+    await sut.rescheduleIfEnabled(feed: feed, lang: .en)
+    sut.cancelDaily()
+    #expect(center.pending.isEmpty)
+    await sut.rescheduleIfEnabled(feed: feed, lang: .en)
+    #expect(center.pending.count == 4, "the same edition after a cancel is not nothing new")
+  }
+
   @Test func largeImagesAreScaledDownToJpeg() throws {
     let jpeg = try NotifyScheduler.jpegData(from: Self.png(width: 3000, height: 2000))
     let image = try #require(UIImage(data: jpeg))

@@ -63,6 +63,17 @@ identifier, and the identifiers are fixed (`dailyIDs`, line 81). The up-front
 `removePending` means a cancellation between adds (the `break`) leaves 0–3
 requests instead of 4.
 
+> Changed since this plan was written (`feat/ios-r1-perf`, R1-PERF-5): `perform`
+> now builds the four contents first and, on the `rescheduleIfEnabled` path,
+> returns with no download and no replace when they match
+> `NotifyScheduler.dailySignatureKey` in `defaults` (fire times, text, pictures,
+> time zone). The signature is cleared before `removePending`, written only
+> after all four adds succeed with the token still current, and cleared by
+> `cancelDaily`. Keep those three rules when you drop the up-front
+> `removePending`. Defect B's fix changes the time zone in the signature, so
+> the next refresh reschedules on its own. Compare against HEAD, not the
+> excerpt above.
+
 **Defect B — frozen time zone.** `NotifyScheduler.swift:98-110` takes
 `calendar: Calendar = .current` once for `NotifyScheduler.shared`.
 `Calendar.current` is a snapshot. Lines 241-244 then pin each trigger to it:

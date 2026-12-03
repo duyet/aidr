@@ -318,7 +318,7 @@ Run on every screen before a lane is called done. CI screenshots cover only the 
 Targets are goals to measure, not measurements. Follow measure, change, measure again (ios-design state-and-performance reference; [W3], [W4]).
 
 - [ ] Signpost launch to first painted content. Target: under 400 ms on an iPhone 15 class device, release build, cold start, cache present. Record device, build, dataset.
-- [ ] Decode feed JSON (343 KB, 153 items) off the main actor, once per refresh. Build view-model arrays outside `body`.
+- [ ] Decode feed JSON (831 KB, 385 stories on 2026-12-03) off the main actor, once per body: `DecodedMemo` keeps it, so a rebuilt store, a return to the app and a 304 reuse it. Build view-model arrays outside `body`.
 - [ ] Stable ids (the story id) in every `ForEach`. `LazyVStack` for lists. No `GeometryReader` in rows.
 - [ ] Images always downsampled to the tier size (§2.5). No `AsyncImage` in lists (no control over cache or downsampling; judgment).
 - [ ] Memory: instrument a 30 screen navigation loop; no growth after eviction.

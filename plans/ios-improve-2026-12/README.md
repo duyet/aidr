@@ -12,7 +12,7 @@ bugs, perf, accessibility, tests, App Store readiness and direction.
 |---|---|---|---|---|---|
 | [001](001-notification-reliability.md) | Local notifications keep their schedule, follow the device clock, stay quiet in the foreground, always open their story | P1 | M | none | TODO |
 | [002](002-release-build-safety.md) | Release builds carry no test hooks and are smoke-tested on CI | P1 | M | none | TODO |
-| [003](003-decoded-memo.md) | Re-creating a screen's store reads decoded content from memory, not disk | P1 | M | none | TODO |
+| [003](003-decoded-memo.md) | Re-creating a screen's store reads decoded content from memory, not disk | P1 | M | none | DONE on `feat/ios-r1-perf` (with R1-PERF-1: off-main launch decode, 304 reuse, sidecar check time). Before: ios.yml run 47125240757; after: the dispatched ios.yml run at that branch's head |
 | [004](004-apns-push-backend.md) | The Worker sends an APNs push when a Telegram channel posts a trending story | P1 | L | none to build; operator deploy for the first send | TODO |
 | [005](005-apns-ios-registration.md) | The app registers for push and stops its own trending banner when the server sends one | P1 | L | 001, 004 | TODO |
 | [006](006-story-etag-full-id.md) | Story and week responses carry ETags; the app asks for a story by its full id | P2 | S | none | TODO |
