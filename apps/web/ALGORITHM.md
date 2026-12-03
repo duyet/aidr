@@ -3306,10 +3306,11 @@ All calls go through `callAnyrouter` (`worker/llm.ts`):
 Score tries Jev (`typesafe/jev` via `/systemone`, 30s cap per item) first,
 then this chat chain:
 
-- `z-ai/glm-latest` (rolling alias, served `glm-5.2`). First since
-  2026-10-30: cluster 16 of 38 over 24h, against gemma-latest 3 of 41.
-- `deepseek/deepseek-v4-flash` (since 2026-12-03, #1207; cluster gold F1 1.0
-  with no false merge)
+- `deepseek/deepseek-v4-flash` (first since 2026-12-03; cluster gold F1 1.0
+  with no false merge, 8 of 8 prod cluster calls at a median 11s over 48h)
+- `z-ai/glm-latest` (rolling alias, served `glm-5.2`). First from
+  2026-10-30 to 2026-12-03; by then it served 5 of 85 cluster calls and 5 of 61
+  score fallbacks in 48h, 76 cluster calls timing out at the 20s cap.
 - `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
 
 `google/gemma-latest` left this chain on 2026-12-03: it served 1 of 41

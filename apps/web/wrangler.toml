@@ -187,8 +187,15 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 # gemma 2 of 24, luna 8 of 22. Gemma's pool is out of quota (502
 # upstream_exhausted). deepseek/deepseek-v4-flash takes its slot: cluster gold
 # F1 1.0 with no false merge, score band hit 0.25 against glm's 0.75 on 8
-# cases, so glm keeps the head.
-ANYROUTER_MODEL = "z-ai/glm-latest,deepseek/deepseek-v4-flash,openai/gpt-5.6-luna"
+# cases, so glm kept the head.
+# 2026-12-03 later (prod llm_calls, 48h, ok / tries, median of ok calls): cluster
+# glm 5 of 85 (76 timeouts), deepseek 8 of 8 (11s), luna 40 of 71; score
+# fallback glm 5 of 61, luna 15 of 54. Since the 10:25 UTC deploy glm 0 of 8
+# on cluster, and each cluster call waited the 20s cap before DeepSeek
+# answered. Cluster gold rerun: deepseek F1 1.0 twice (p50 6.1s), glm F1 0.667
+# (one run timed out). Score band 0.25 against 0.75 is on 8 cases and only
+# matters when glm answers, which it does 1 time in 12. DeepSeek goes first.
+ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,z-ai/glm-latest,openai/gpt-5.6-luna"
 # Translate tries Gemma first, then Laguna (2026-11-07). User directive for
 # better Vietnamese translation. Each extra id still reserves a 20s fallback
 # slice (2026-10-02). Laguna stays second as the proven fallback: it served
