@@ -11,6 +11,7 @@ import {
   type EnSummaryBatchResult,
   type EnSummaryInput,
   enSummaryPrompt,
+  fenceUntrusted,
   sanitizeEnSummaryResults,
 } from "./en-summary.js";
 import { IMPORTANCE_BANDS } from "./importance-rubric.js";
@@ -1314,8 +1315,10 @@ Topic label rules (this feeds a dynamic topic taxonomy, so consistency matters):
   Only invent a new tag when nothing above (or an equally obvious industry term) fits — new model/product names are encouraged when they recur.
 - 3-6 tags per item — enough to be genuinely browsable/filterable, not a single catch-all tag.
 
-Items:
-${JSON.stringify(batch.map(({ i, title, summary, source }) => ({ i, title, summary, source })))}
+${fenceUntrusted(
+  "untrusted_items",
+  batch.map(({ i, title, summary, source }) => ({ i, title, summary, source }))
+)}
 
 Respond with strict JSON only: {"results":[{"i":0,"relevance":0.9,"importance":7,"quality":8,"category":"Models","tags":["anthropic","claude","multi-agent","open-source"]}]}`;
 }
@@ -1359,6 +1362,15 @@ export function normalizeTag(raw: unknown): string | null {
   return tag && tag.length <= 40 ? tag : null;
 }
 
+/** A finite number, or a numeric string. `Number(null)` and `Number("")` are 0,
+ *  which would pass as a real score; here they are `null`. */
+function strictNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 /**
  * Validate one score batch against what was actually asked. Small models on
  * the fallback chain get every part of this wrong in practice: numbers as
@@ -1379,17 +1391,13 @@ export function sanitizeScoreResults(
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
     const e = entry as Record<string, unknown>;
-    const i = Number(e.i);
-    if (!Number.isInteger(i) || !validIndexes.has(i) || seen.has(i)) continue;
-    const relevance = Number(e.relevance);
-    const importance = Number(e.importance);
-    const quality = Number(e.quality);
-    if (
-      Number.isNaN(relevance) ||
-      Number.isNaN(importance) ||
-      Number.isNaN(quality)
-    )
-      continue;
+    const i = strictNumber(e.i);
+    if (i === null || !Number.isInteger(i) || !validIndexes.has(i)) continue;
+    if (seen.has(i)) continue;
+    const relevance = strictNumber(e.relevance);
+    const importance = strictNumber(e.importance);
+    const quality = strictNumber(e.quality);
+    if (relevance === null || importance === null || quality === null) continue;
     seen.add(i);
     const category =
       typeof e.category === "string"
@@ -1823,8 +1831,7 @@ Bad: "Nvidia và SoftBank giao nốt 20 triệu USD". Good: "Nvidia và SoftBank
 Bad: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của chúng tôi". Good: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của hãng".
 Bad: "Chúng tôi phát hành các mô hình của mình để hỗ trợ cải thiện các biện pháp phòng thủ." Good: "Nhóm tác giả phát hành các mô hình để hỗ trợ cải thiện các biện pháp phòng thủ."
 
-Items:
-${JSON.stringify(items)}
+${fenceUntrusted("untrusted_items", items)}
 
 Respond with strict JSON only: {"results":[{"i":0,"title":"...","summary":"..."}]}`;
 }
@@ -2190,6 +2197,17 @@ export function tldrAttemptTimeoutMs(
   return Math.max(1, remainingMs - TLDR_RETRY_RESERVE_MS);
 }
 
+const BULLET_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
+
+/** Bullets go to email, Telegram and Facebook. A link a model copied from
+ *  fetched text must not ride along; the story link is added by the sender. */
+export function cleanBulletText(text: string): string {
+  return stripBracketItemIds(text)
+    .replace(BULLET_URL, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 /** Accepts the preferred `item_ids: string[]` shape as well as the legacy
  * single `item_id` (or `id`) string, normalizing everything to an array. */
 function normalizeBullets(input: unknown): TldrBullet[] {
@@ -2199,7 +2217,7 @@ function normalizeBullets(input: unknown): TldrBullet[] {
     if (typeof entry === "string" && entry.trim()) {
       const text = entry.trim();
       out.push({
-        text: stripBracketItemIds(text),
+        text: cleanBulletText(text),
         item_ids: extractBracketItemIds(text),
       });
       continue;
@@ -2210,7 +2228,7 @@ function normalizeBullets(input: unknown): TldrBullet[] {
       if (!text) continue;
       const emoji = sanitizeBulletEmoji(e.emoji);
       out.push({
-        text: stripBracketItemIds(text),
+        text: cleanBulletText(text),
         item_ids: collectBulletItemIds(e, text),
         ...(emoji ? { emoji } : {}),
       });
@@ -2264,7 +2282,7 @@ export function sanitizeBulletIds(
       seen.add(id);
       item_ids.push(id);
     }
-    return { ...b, text: stripBracketItemIds(b.text), item_ids };
+    return { ...b, text: cleanBulletText(b.text), item_ids };
   });
 }
 
@@ -2287,8 +2305,7 @@ Each bullet is a short digest, not an article: about 2 sentences or 180–240 ch
 
 Give each bullet an "emoji": ONE emoji that fits that specific story (e.g. 💰 a funding round, ⚖️ a court ruling or law, 🔌 chips, 🤖 an agent launch, 🧠 a new model, 🔓 an open-source release, 🛡️ security). Pick it per story, not one for the whole digest; the same story uses the same emoji in both languages. Never put the emoji in the text.
 ${viNote}
-Items:
-${JSON.stringify(items)}
+${fenceUntrusted("untrusted_items", items)}
 
 Respond with strict JSON only: ${shape}`;
 }
@@ -2335,8 +2352,7 @@ async function repairTldrViBullets(
           role: "user",
           content: `Fix these Vietnamese TL;DR bullets. Each "fix" list names the rules a bullet broke. Change only what the fix list requires; keep every fact and the bullet's length.
 
-Bullets:
-${JSON.stringify(flagged)}
+${fenceUntrusted("untrusted_bullets", flagged)}
 
 Respond with strict JSON only: {"bullets":[{"i":0,"text":"..."}]}`,
         },
