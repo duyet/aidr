@@ -8,8 +8,8 @@ import {
   matchTicket,
   preflightProblems,
   ticket,
-  waitForBuild,
   WAIT_MINUTES,
+  waitForBuild,
 } from "./testflight-confirm.mjs";
 
 const manualProject = [
@@ -103,12 +103,21 @@ test("a failed archive tells the next agent to re-ship with the current workflow
     { tag: "ios-v0.1.10", build: "213", runId: "9" }
   );
   assert.match(reason, /archive/);
-  assert.match(action, /--ref master -f release_tag=ios-v0\.1\.10 -f upload_only=true/);
+  assert.match(
+    action,
+    /--ref master -f release_tag=ios-v0\.1\.10 -f upload_only=true/
+  );
 });
 
 test("a confirm timeout says to re-run, which skips the upload", () => {
   const { reason, action } = failureReason(
-    { preflight: "success", signing: "success", archive: "success", upload: "success", confirm: "failure" },
+    {
+      preflight: "success",
+      signing: "success",
+      archive: "success",
+      upload: "success",
+      confirm: "failure",
+    },
     { tag: "ios-v0.1.10", build: "213", runId: "47048570347" }
   );
   assert.match(reason, /no build/);
@@ -119,7 +128,11 @@ test("a confirm timeout says to re-run, which skips the upload", () => {
 test("a rejected build points at Apple's email, not a rerun", () => {
   const { action } = failureReason(
     { confirm: "failure" },
-    { tag: "ios-v0.1.10", build: "213", confirmReason: "Apple marked the build INVALID." }
+    {
+      tag: "ios-v0.1.10",
+      build: "213",
+      confirmReason: "Apple marked the build INVALID.",
+    }
   );
   assert.match(action, /ITMS/);
   assert.doesNotMatch(action, /rerun/);
@@ -127,7 +140,12 @@ test("a rejected build points at Apple's email, not a rerun", () => {
 
 test("a failed tester step is named, so nobody re-uploads", () => {
   const { reason } = failureReason(
-    { preflight: "success", upload: "success", confirm: "success", notes: "failure" },
+    {
+      preflight: "success",
+      upload: "success",
+      confirm: "success",
+      notes: "failure",
+    },
     { tag: "ios-v0.1.10", build: "213" }
   );
   assert.match(reason, /Build 213 is in App Store Connect/);
@@ -158,7 +176,10 @@ test("a second failed run for the same tag finds the first ticket", () => {
     { number: 1, title: "[testflight-upload 213] ios-v0.1.10 did not land" },
     { number: 2, title: "[testflight-upload 187] ios-v0.1.7 did not land" },
   ];
-  assert.equal(matchTicket(issues, { tag: "ios-v0.1.7", build: "188" }).number, 2);
+  assert.equal(
+    matchTicket(issues, { tag: "ios-v0.1.7", build: "188" }).number,
+    2
+  );
   assert.equal(matchTicket(issues, { tag: "ios-v0.1.1", build: "5" }), null);
   assert.equal(matchTicket(issues, { tag: "", build: "213" }).number, 1);
 });
@@ -166,6 +187,9 @@ test("a second failed run for the same tag finds the first ticket", () => {
 test("the excerpt comes from the step that failed", () => {
   const files = ["archive.log", "upload-1.log", "upload-2.log"];
   assert.equal(failedLog({ archive: "failure" }, files), "archive.log");
-  assert.equal(failedLog({ archive: "success", upload: "failure" }, files), "upload-2.log");
+  assert.equal(
+    failedLog({ archive: "success", upload: "failure" }, files),
+    "upload-2.log"
+  );
   assert.equal(failedLog({ signing: "failure" }, []), null);
 });
