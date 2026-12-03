@@ -14,7 +14,7 @@ final class AccountJourneyTests: XCTestCase {
     XCTAssertEqual(signIn.label, "Sign in")
     attachShot(app, "account-signed-out-en")
 
-    signIn.tap()
+    signIn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     let identifier = app.descendants(matching: .any)["clerk.auth.start.identifier"]
     if !identifier.waitForExistence(timeout: 45) {
       failWithScreen(app, "account-auth", "Clerk's AuthView never showed its sign-in field")
@@ -57,7 +57,10 @@ final class AccountJourneyTests: XCTestCase {
   @MainActor
   private func revealSignIn(_ app: XCUIApplication) -> XCUIElement {
     let button = app.descendants(matching: .any)["settings-account-sign-in"]
-    if !Driver.reveal(app, button) {
+    Driver.reveal(app, button)
+    // A row's frame, not isHittable: the form's cell can answer the hit test for its button.
+    let window = app.windows.firstMatch.frame
+    if !(button.exists && button.frame.midY > window.minY + 120 && button.frame.midY < window.maxY - 80) {
       failWithScreen(app, "account-sign-in", "the Account section has no Sign in button")
     }
     Thread.sleep(forTimeInterval: 1)

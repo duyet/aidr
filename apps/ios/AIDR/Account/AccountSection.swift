@@ -69,13 +69,17 @@ struct AccountSection: View {
         let label = AccountLabel(
           firstName: user.firstName, lastName: user.lastName, username: user.username,
           email: user.primaryEmailAddress?.emailAddress)
-        Text(label?.title ?? t("Đã đăng nhập", "Signed in"))
-          .font(.inter(16, .semibold, relativeTo: .body))
-        if let subtitle = label?.subtitle {
-          Text(subtitle)
-            .font(.inter(14, relativeTo: .callout))
-            .foregroundStyle(Palette.mutedForeground)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label?.title ?? t("Đã đăng nhập", "Signed in"))
+            .font(.inter(16, .semibold, relativeTo: .body))
+          if let subtitle = label?.subtitle {
+            Text(subtitle)
+              .font(.inter(14, relativeTo: .callout))
+              .foregroundStyle(Palette.mutedForeground)
+          }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings-account-user")
       } else {
         Button(t("Đăng nhập", "Sign in")) {
           failure = nil
@@ -84,8 +88,6 @@ struct AccountSection: View {
         .accessibilityIdentifier("settings-account-sign-in")
       }
     }
-    .accessibilityElement(children: user == nil ? AccessibilityChildBehavior.contain : .combine)
-    .accessibilityIdentifier(user == nil ? "settings-account" : "settings-account-user")
     .sheet(isPresented: $showingAuth) {
       AuthView()
         .environment(Clerk.shared)
