@@ -1,6 +1,13 @@
 import { digestPaintKey, fetchDigest, hydrateDigest } from "./api.js";
 import { bindAidrDialogLink, openStoryDialogLazy } from "./dialog-link.js";
 import {
+  isBilingual,
+  primaryLang,
+  secondaryLang,
+  summaryRows,
+  titleRows,
+} from "./display-story.js";
+import {
   dayBefore,
   dayOgDateParts,
   formatDayHeading,
@@ -88,20 +95,6 @@ function homeCopy(settings, key) {
   return pack[key] ?? HOME_COPY.vi[key] ?? key;
 }
 
-/** Bilingual is either the dedicated pref or the legacy "both" language. */
-function isBilingual(settings) {
-  return settings.bilingual === true || settings.language === "both";
-}
-
-function primaryLang(settings) {
-  if (!isBilingual(settings)) return uiLang(settings);
-  return settings.bilingualFirst === "en" ? "en" : "vi";
-}
-
-function secondaryLang(settings) {
-  return primaryLang(settings) === "vi" ? "en" : "vi";
-}
-
 /** Leading language full size, the other in .bi-second — never a fallback. */
 function setBiText(node, viText, enText, settings) {
   if (!node) return;
@@ -130,12 +123,6 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function looksVietnamese(text) {
-  return /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(
-    text
-  );
-}
-
 /** Categories are the site's own taxonomy and stay in English on both locales. */
 function categoryLabel(name) {
   return name;
@@ -158,53 +145,6 @@ function secondBulletTexts(digest, settings) {
     if (id && !map.has(id)) map.set(id, bullet.text);
   }
   return map;
-}
-
-/** Title rows for a story, from each language's own column. In single-language
- *  VI the labelled English fallback is kept (the EN badge in the row). */
-function ownTitles(story) {
-  const viRaw = story.title_vi?.trim() || "";
-  const vi = viRaw || (looksVietnamese(story.title) ? story.title : "") || null;
-  const en = vi && story.title === vi ? null : story.title || null;
-  return { vi, en };
-}
-
-function titleRows(story, settings) {
-  const own = ownTitles(story);
-  const leading = primaryLang(settings);
-  if (!isBilingual(settings)) {
-    if (leading === "vi" && !own.vi) {
-      return [{ lang: "en", text: own.en || story.title, fallback: true }];
-    }
-    return [
-      {
-        lang: leading,
-        text: leading === "vi" ? own.vi || story.title : own.en || story.title,
-        fallback: false,
-      },
-    ];
-  }
-  const other = secondaryLang(settings);
-  return [leading, other]
-    .map((lang) => ({
-      lang,
-      text: lang === "vi" ? own.vi : own.en,
-      fallback: false,
-    }))
-    .filter((row) => row.text);
-}
-
-function summaryRows(story, settings) {
-  const own = {
-    vi: story.summary_vi?.trim() || null,
-    en: story.summary?.trim() || null,
-  };
-  const langs = isBilingual(settings)
-    ? [primaryLang(settings), secondaryLang(settings)]
-    : [primaryLang(settings)];
-  return langs
-    .map((lang) => ({ lang, text: own[lang] }))
-    .filter((row) => row.text);
 }
 
 /** Sets the topic's color pair; `topic-colored` also colors the text. */
