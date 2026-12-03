@@ -118,6 +118,7 @@ private struct TodayPage: View {
     let category = chips.contains { TodayStories.sameCategory($0.name, store.category) } ? store.category : nil
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
     let ranked = TodayStories.filter(today.stories, category: category, tag: tag)
+    let trending = TrendingNow.stories(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt) }
@@ -135,6 +136,10 @@ private struct TodayPage: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.top, 2)
         }
+        if !trending.isEmpty {
+          TrendingStrip(stories: trending, lang: lang)
+            .padding(.top, Spacing.md)
+        }
         FilterChips(
           chips: chips, tags: tags, total: today.stories.count, category: $store.category,
           tag: $store.tag, lang: lang
@@ -146,7 +151,7 @@ private struct TodayPage: View {
         RankedSection(
           stories: ranked,
           filtered: category != nil || tag != nil, learned: feed.learnedKeywords, lang: lang,
-          marks: marks
+          marks: marks, trending: TrendingNow.ids(feed, lang: lang)
         )
         .padding(.top, Spacing.xl)
       }

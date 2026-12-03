@@ -24,11 +24,14 @@ import { shiftDate } from "./weekly-digest.js";
 export const DAY_VIDEO_ALERT_KEY = "day-video-missing";
 /** Recorded in `stats.alerts` once every target is confirmed for the date. */
 export const DAY_VIDEO_CONFIRMED_PREFIX = "day-video-ok:";
-/** Local hours [start, end). The 09:30 cron starts 5 to 9 hours late on
- *  GitHub, and the end leaves time for a same-date rerun before midnight. */
-export const DAY_VIDEO_CHECK_HOUR_START = 20;
-export const DAY_VIDEO_CHECK_HOUR_END = 23;
-const DAILY_REEL_WORKFLOW = "daily-reel.yml";
+/** Local hours [start, end). The Worker starts the day's run from 08:00
+ *  (`daily-reel-dispatch.ts`, which stops trying at this start). A run
+ *  takes 45 to 100 minutes (its timeout is 120), so by 10:00 every target is
+ *  posted or its run is still going. The window stays under the 12-run health history
+ *  (about 6 hours), which is what keeps the alert to once a day. */
+export const DAY_VIDEO_CHECK_HOUR_START = 10;
+export const DAY_VIDEO_CHECK_HOUR_END = 14;
+export const DAILY_REEL_WORKFLOW = "daily-reel.yml";
 /** The end of a dry run's `run-name`. */
 export const DRY_RUN_TITLE = "(dry run)";
 const TIMEOUT_MS = 10_000;
@@ -360,7 +363,7 @@ async function readDailyReelRuns(
       ),
       runLine: latest
         ? `Latest daily-reel run: ${latest.conclusion ?? latest.status} ${latest.html_url}`
-        : "No daily-reel run today: the GitHub cron has not fired",
+        : "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one",
     };
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);

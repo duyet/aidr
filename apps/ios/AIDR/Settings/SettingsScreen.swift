@@ -15,6 +15,11 @@ struct SettingsScreen: View {
   @State private var confirmingClear = false
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
+  // The kinds under the main switch; absent means on, as NotifyPrefs reads them.
+  @AppStorage(SettingsKey.notifyDaily) private var notifyDaily = true
+  @AppStorage(SettingsKey.notifyEditionReady) private var notifyEditionReady = true
+  @AppStorage(SettingsKey.notifyTrending) private var notifyTrending = true
+  @AppStorage(SettingsKey.notifyWeekly) private var notifyWeekly = true
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -82,16 +87,42 @@ struct SettingsScreen: View {
   private var notificationSection: some View {
     Section {
       Toggle(isOn: notifyBinding) {
-        Text(t("Bản tin hằng ngày", "Daily edition"))
+        Text(t("Cho phép thông báo", "Allow notifications"))
       }
       .tint(Palette.accent)
       .accessibilityIdentifier("settings-notify-toggle")
 
       if notifyEnabled {
-        DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
-          Text(t("Giờ nhận", "Time"))
+        Toggle(isOn: $notifyDaily) {
+          Text(t("Bản tin hằng ngày", "Daily edition"))
         }
-        .accessibilityIdentifier("settings-notify-time")
+        .tint(Palette.accent)
+        .accessibilityIdentifier("settings-notify-daily")
+
+        if notifyDaily {
+          DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
+            Text(t("Giờ nhận", "Time"))
+          }
+          .accessibilityIdentifier("settings-notify-time")
+
+          Toggle(isOn: $notifyEditionReady) {
+            Text(t("Báo ngay khi có bản mới", "Also as soon as it's out"))
+          }
+          .tint(Palette.accent)
+          .accessibilityIdentifier("settings-notify-ready")
+        }
+
+        Toggle(isOn: $notifyTrending) {
+          Text(t("Tin đang nổi", "Trending stories"))
+        }
+        .tint(Palette.accent)
+        .accessibilityIdentifier("settings-notify-trending")
+
+        Toggle(isOn: $notifyWeekly) {
+          Text(t("Bản tin tuần", "Weekly edition"))
+        }
+        .tint(Palette.accent)
+        .accessibilityIdentifier("settings-notify-weekly")
 
         // A developer's check, not a reader's setting: debug builds only.
         #if DEBUG
@@ -126,10 +157,16 @@ struct SettingsScreen: View {
       if model.authorization == .denied {
         SettingsFootnote(text: t("Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone.", "Notifications are off for AI;DR in iPhone Settings."))
       } else {
-        SettingsFootnote(text: t("Mỗi ngày một thông báo với tin nổi bật nhất và ảnh. Một biểu ngữ hiện khi ứng dụng làm mới và thấy tin mới. Tin được tải khi bạn mở ứng dụng, hoặc khi iPhone làm mới nền.", "One notification a day with the top story and its picture. A banner appears when a refresh finds a new story. The story is fetched when you open the app, or when iPhone refreshes it in the background."))
+        SettingsFootnote(text: t(
+          "Bản tin hằng ngày đến vào giờ bạn chọn, kèm tin nổi bật nhất và ảnh; bật “Báo ngay khi có bản mới” để nhận thêm một thông báo khi bản mới vừa ra. Tin đang nổi là những tin kênh Telegram AI;DR đăng trong ngày. Bản tin tuần báo khi số tuần trước đã ra.\n\nĐây không phải thông báo đẩy tức thì: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
+          "The daily edition arrives at the time you pick, with the top story and its picture; “Also as soon as it's out” adds a banner when a new edition appears. Trending stories are the ones the AI;DR Telegram channel posts during the day. The weekly edition tells you when last week's issue is out.\n\nThese are not instant push notifications: the app only sees news when you open it or when iPhone refreshes it in the background, so a banner can arrive late."))
       }
     }
     .listRowBackground(Palette.muted)
+    .onChange(of: notifyDaily) {
+      // Off removes the timed requests; on schedules them again.
+      Task { await model.reschedule(lang: shown) }
+    }
   }
 
   private var storageSection: some View {

@@ -1,0 +1,50 @@
+name: Issue intake
+
+# Files one deduped GitHub issue per finding: TestFlight crashes, tester
+# feedback, failed App Store builds and red push runs on master. Intake
+# only: no LLM, no fixes, no merges. The herdr-desk job local:issue-loop
+# (.agents/skills/aidr-issue-loop) fixes the issues triage labels auto-fix.
+on:
+  schedule:
+    # Odd hours at :10, an hour away from local:issue-loop (even hours :50).
+    - cron: "10 1-23/2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print the plan only; write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-intake
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Intake tests
+        run: node --test .agents/skills/aidr-issue-loop/scripts/issue-loop.test.mjs apps/ios/scripts/testflight-crashes.test.mjs
+
+      # A missing App Store Connect key skips the TestFlight sources; CI
+      # still runs.
+      - name: File issues
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .agents/skills/aidr-issue-loop/scripts/issue-loop.mjs intake

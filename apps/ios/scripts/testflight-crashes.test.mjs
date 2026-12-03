@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  appFrames,
-  crashKey,
-  redact,
-  ticket,
-  unseen,
-} from "./testflight-crashes.mjs";
+import { appFrames, crashKey, redact, ticket } from "./testflight-crashes.mjs";
 
 const LOG = `
 0  UIKitCore  0x1a2e sender@example.com
@@ -39,8 +33,6 @@ test("the same frame is one ticket", () => {
   const moved = LOG.replace("0x104a2", "0x20ff");
   const again = ticket({ id: "def", attributes: {} }, moved);
   assert.equal(first.key, again.key);
-  const left = unseen([first.title], [first, again]);
-  assert.equal(left.length, 0);
 });
 
 test("a crash with no app frame still gets its own ticket", () => {
@@ -49,6 +41,5 @@ test("a crash with no app frame still gets its own ticket", () => {
     "0  libsystem  0x1"
   );
   assert.equal(item.key, "solo");
-  assert.equal(unseen([], [item]).length, 1);
   assert.equal(redact("call +84901234567"), "call +[redacted]");
 });
