@@ -9,7 +9,13 @@ Standard library only. Exit 0 means every hard check passed.
 Limits come from Apple: name and subtitle 30, promotional text 170, description
 4000, What's New 4000 (characters); keywords 100 bytes; review notes 4000 bytes.
 Sources are in sources.md.
+
+It also fails on pricing words (guideline 2.3.7) in any localized field and in
+every string of the screenshot fixture (AIDR/Resources/Fixtures/appstore.json),
+whose text is drawn inside the screenshots, and on review notes that name a
+control only Debug builds have.
 """
+import json
 import pathlib
 import plistlib
 import re
@@ -43,6 +49,16 @@ TRADEMARKS = [
 ]
 # Pricing words must not sit in the name, subtitle or keywords (guideline 2.3.7: no pricing information).
 PRICING = ["free", "gratis", "sale", "discount", "cheap", "price", "mien", "phi", "mienphi", "giam", "gia"]
+# Whole pricing phrases for running text and the screenshot fixture. Not the folded
+# tokens above: folded "gia" and "phi" are parts of ordinary Vietnamese words.
+PRICING_PHRASES = [
+    r"free", r"sale", r"discount", r"cheap", r"prices?", r"pricing", r"\$\s?\d",
+    r"miễn phí", r"giảm giá", r"khuyến mãi", r"giá rẻ",
+]
+FIXTURE = HERE.parent / "AIDR" / "Resources" / "Fixtures" / "appstore.json"
+# Settings controls compiled only into Debug builds (#if DEBUG). A note that names
+# one sends the reviewer to a button the Release build lacks (2.1(a)).
+DEBUG_ONLY = ["Send a test now", "Gửi thử ngay"]
 # Apple's own product names are fine in the description, never in keywords.
 ALLOWED_IN_TEXT = {"apple", "iphone"}
 
@@ -105,6 +121,34 @@ def text_checks(label, text):
         (err if STRICT else warnings.append)(f"{label}: operator placeholder left in place")
 
 
+def pricing_hits(text):
+    low = text.casefold()
+    return [p for p in PRICING_PHRASES if re.search(r"(?<!\w)" + p + r"(?!\w)", low)]
+
+
+def check_fixture():
+    """Every string the screenshots can show, free of pricing words (2.3.7)."""
+    if not FIXTURE.exists():
+        return err(f"{FIXTURE.name}: missing")
+    count = 0
+
+    def walk(node, where):
+        nonlocal count
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, f"{where}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{where}[{i}]")
+        elif isinstance(node, str):
+            count += 1
+            for p in pricing_hits(node):
+                err(f"{FIXTURE.name} {where}: pricing word /{p}/ would show in a screenshot (2.3.7)")
+
+    walk(json.loads(FIXTURE.read_text(encoding="utf-8")), "$")
+    rows.append((FIXTURE.name, "Strings", f"{count} checked", "no pricing words"))
+
+
 def check_metadata(fname):
     path = HERE / fname
     if not path.exists():
@@ -126,6 +170,9 @@ def check_metadata(fname):
             for t in TRADEMARKS:
                 if t not in ALLOWED_IN_TEXT and re.search(r"\b" + t + r"\b", low):
                     err(f"{fname} {h}: names a third-party brand '{t}'")
+    for h in ("Promotional text", "Description", "What's New"):  # name, subtitle, keywords: below
+        for p in pricing_hits(sec.get(h, "")):
+            err(f"{fname}: {h} contains pricing word /{p}/ (2.3.7)")
     for h in ("Name", "Subtitle"):
         for w in re.findall(r"\w+", fold(sec.get(h, ""))):
             if w in PRICING:
@@ -192,6 +239,9 @@ def check_review_notes():
     if n > NOTES_BYTES:
         err(f"review-notes.md: notes are {n} bytes, limit {NOTES_BYTES}")
     text_checks("review-notes.md notes", block)
+    for name in DEBUG_ONLY:
+        if name.casefold() in block.casefold():
+            err(f"review-notes.md: notes name '{name}', which only Debug builds have")
 
 
 def check_privacy():
@@ -244,6 +294,7 @@ for f in REQUIRED:
     check_metadata(f)
 check_review_notes()
 check_privacy()
+check_fixture()
 check_all_docs()
 
 width = max((len(r[0]) + len(r[1]) for r in rows), default=0) + 3

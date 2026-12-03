@@ -1,74 +1,77 @@
 # Screenshots
 
-Apple's page was read on 2026-11-28 (source 17). This file is a contract for the UI tests. `AppStoreScreenshotTests` takes the six shots below. Run it with `gh workflow run ios-screenshots.yml --ref master`; the run uploads the `appstore-screenshots` artifact (`screenshots/6.3/*.png`, `screenshots/6.9/*.png`) after `check-screenshots.py` passes.
+Apple's screenshot specification was re-read on 2026-12-03 (source 17). This file is the contract for `AppStoreScreenshotTests` (`apps/ios/AIDRUITests`), the `ios-screenshots.yml` workflow, `scripts/export-screenshots.py`, `scripts/flatten-png.py` and `AppStore/check-screenshots.py`.
 
 ## Sizes
 
-Apple now names device classes, not inches. The iPhone line of the page says: at least one screenshot for **iPhone with Dynamic Island (medium display)**. That is the 6.3 inch class (iPhone 17 Pro, 16 Pro and so on).
+Apple names device classes, not inches. Its iPhone line: "At least one screenshot for iPhone with Dynamic Island (medium display)." For the large class: the Face ID large set is "Required if app runs on iPhone and screenshots for iPhone with Dynamic Island (large display) aren't provided", so uploading the Dynamic Island large set covers it.
 
-| Class | Accepted portrait sizes (pixels) | Status |
-|---|---|---|
-| Dynamic Island, medium (6.3 inch) | 1206 x 2622, 1179 x 2556 | **Required** |
-| Dynamic Island, large (6.9 inch) | 1320 x 2868, 1290 x 2796, 1260 x 2736 | Optional, but upload it too (see below) |
+| Class | Accepted portrait sizes (pixels) | Simulator in the workflow | Folder | Status |
+|---|---|---|---|---|
+| iPhone with Dynamic Island, medium display | 1206 x 2622, 1179 x 2556 | iPhone 17 Pro (1206 x 2622) | `screenshots/6.3/` | **Required** |
+| iPhone with Dynamic Island, large display | 1320 x 2868, 1290 x 2796, 1260 x 2736 | iPhone 17 Pro Max (1320 x 2868) | `screenshots/6.9/` | Upload too (stands in for the Face ID large class) |
 
-Why both: the plan said "6.9 inch". The page says the medium class is the required one. Its fallback notes for the large and Face ID classes also read inconsistently (the Face ID large row says "required if Dynamic Island large is not provided"). Uploading both sets costs one more CI run and removes the doubt. Re-read the page on the day of submit.
+Rules from the same page: 1 to 10 screenshots per size, `.jpeg`, `.jpg` or `.png`, "Images can't include alpha channels or transparencies." Localize them for each language of the listing (English and Vietnamese).
 
-Other rules from the same page: 1 to 10 screenshots per size, `.png` or `.jpg`, **no alpha channel**, all content must follow the review guidelines. Localize screenshots for each language you offer (source 5).
+- iPad: the target is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), so no iPad set. If iPad is added, a 13 inch set becomes required.
+- iPhone Duo (foldable class): only for builds made with the iOS 27.1 SDK or later, from April 2027. Not 0.1.x.
 
-- iPad: the target is iPhone only (`TARGETED_DEVICE_FAMILY: "1"` in `project.yml`). Then no iPad screenshots are needed. If the family ever includes iPad, a 13 inch set (2064 x 2752 or 2048 x 2732) becomes required. Guideline 2.4.1 says iPhone apps should run on iPad "whenever possible". It is an encouragement, not a rule. It is a checklist gate.
-- iPhone Duo (a foldable class on Apple's page): screenshots are required only for apps built with the iOS 27.1 SDK or later, from April 2027. Not v1. Add them when the app moves to that SDK.
+## Regenerate
 
-## Capture contract for the UI tests
+The screenshots are made on CI from the bundled fixture, never by hand:
+
+```bash
+gh workflow run ios-screenshots.yml --ref <branch>        # master once the shot changes below are merged
+gh run list --workflow ios-screenshots.yml --limit 1        # note the run id
+gh run watch <run-id>
+gh run download <run-id> -n appstore-screenshots -D apps/ios/build/appstore   # screenshots/6.3/*.png, screenshots/6.9/*.png
+python3 apps/ios/AppStore/check-screenshots.py apps/ios/build/appstore/screenshots
+```
+
+What the run does: builds the AIDR scheme for testing (Debug), runs `AppStoreFixtureTests`, boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name or English and Vietnamese sets that differ. On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
+
+Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots run on the same branch, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
+
+## Capture contract
 
 | Item | Value |
 |---|---|
-| Test class | `AppStoreScreenshotTests` in `apps/ios/AIDRUITests` |
-| Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story`. `scripts/export-screenshots.py` already writes `<attachment name>.png`. |
-| Launch arguments, English | `-AppleLanguages (en) -AppleLocale en_US -AIDR_FIXTURE appstore` |
-| Launch arguments, Vietnamese | `-AppleLanguages (vi) -AppleLocale vi_VN -AIDR_FIXTURE appstore` |
-| `-AIDR_FIXTURE appstore` | `AppStoreFixture` (AIDRKit) answers every request from `AIDR/Resources/Fixtures/appstore.json` with today's dates, and draws the pictures in the app. It makes no network call. |
-| Status bar | `xcrun simctl status_bar <udid> override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100` before the run |
-| Simulators | iPhone 17 Pro (1206 x 2622, the class `scripts/pick-simulator.py` already prefers) and iPhone 17 Pro Max (1320 x 2868). Same test, two runs. |
-| Output | `screenshots/6.3/<attachment>.png` and `screenshots/6.9/<attachment>.png` |
-| Gate | `python3 apps/ios/AppStore/check-screenshots.py screenshots` checks size, alpha channel, names and that English and Vietnamese match |
-
-Simulator screenshots from `XCUIScreen` are in device pixels, so no resize is needed. XCTest writes them with an alpha channel. The workflow flattens them with `scripts/flatten-png.py` before the check.
+| Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story` |
+| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE appstore`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab (Feed lane) |
+| `-AIDR_FIXTURE appstore` | `AppStoreFixture` (AIDRKit) answers every request from `AIDR/Resources/Fixtures/appstore.json` with today's dates and draws the pictures in the app. No network call. |
+| Status bar | `xcrun simctl status_bar <udid> override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100` |
 
 ## Fixture rule (5.2.1, 2.3.1, 2.3.7)
 
-The live feed carries publisher photos from news sites and social posts and names of AI companies. Do not put those in the store listing. A screenshot is part of your metadata. Third-party photos, logos and brand names there are your use, not a reader's.
+A screenshot is metadata. The live feed carries publisher photos, AI company names and sometimes words like "free". None of that may be in the listing.
 
-- Use `appstore.json`: 10 to 12 stories with headlines and summaries written for the fixture. Neutral, generic wording. No real company, product or person names. No publisher logos.
-- Pictures are tiles the app draws itself (topic gradient plus the topic glyph), served for both the `/api/thumb` and the direct picture URL.
-- Source lines show a plain domain such as `example.org`.
-- Keep the real layout, ranking, topic chips and highlights. Guideline 2.3 wants screenshots that "accurately reflect the app's core experience" and 2.3.3 wants the app in use, not title art.
+- `appstore.json` holds 10 to 12 stories written for the listing: neutral wording, no real company, product, person or publisher; pictures are tiles the app draws (topic gradient and glyph); sources are `example.org`, `example.com`, `example.net`.
+- **No pricing words** in any text the screenshots can show (2.3.7: screenshots "should not include prices"): not "free", "sale", "discount", "price", "miễn phí", "giảm giá", "khuyến mãi". `check-metadata.py` scans every string of the fixture. The citation-checker story said "Free tool" until 2026-12-03; it now says "New tool".
+- Keep the real layout, ranking, chips and highlights (2.3: screenshots "accurately reflect the app's core experience"; 2.3.3: the app in use).
 
-## The six shots
+## The shots
 
-Order matters. App Store search shows the first one to three images (source 5). Put the layout and the native features first.
+The first one to three show in search results, so the native work comes first. Feed opens at launch, so it is shot 01.
 
-| # | Slug | Screen and steps | Caption EN | Caption VI | Automated |
+| # | Slug | Screen and steps | Caption EN | Caption VI | Test status |
 |---|---|---|---|---|---|
-| 01 | `today` | Today tab at the top of the list: masthead, topic chips, 4 to 5 ranked rows with pictures | Today's AI news, ranked | Tin AI hôm nay, đã xếp hạng | Yes |
-| 02 | `brief` | AI;DR tab, a story page of the swipeable brief | The whole day, one swipe at a time | Cả ngày, mỗi lần vuốt một tin | Yes |
-| 03 | `story` | Tap row 1. Story screen with highlighted title, picture, summary, sources. **Dark mode** (reader prefs `{"appearance":"dark"}`; the simulator appearance did not reach the app), as Apple suggests one dark shot | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Yes |
-| 04 | `share` | Story > Share > Share as image sheet. Gradient background chosen, card preview with padding and rounded corners | Turn a story into an image | Biến tin thành ảnh để chia sẻ | Yes, if the sheet is reachable by accessibility ids |
-| 05 | `customize` | Aa sheet with cream look, New York font and violet accent | Read it your way | Đọc theo cách của bạn | Yes |
-| 06 | `calendar` | Calendar tab, the previous month (every day has an edition, whatever today's date), heat map and the day list below | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | Yes |
+| 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | Exists as `02-brief` (opens the "Feed" tab since the Feed lane); rename the slug (F4) |
+| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | Exists as `01-today` (launches with `-aidr.ui.tab today`); renumber (F4) |
+| 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | Exists |
+| 04 | `share` | Story > Share > Share as image, gradient background, card preview | Turn a story into an image | Biến tin thành ảnh để chia sẻ | Exists |
+| 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | **New** (integrator, F4) |
+| 06 | `calendar` | Calendar tab, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | Exists |
+| 07 | `customize` | Settings sheet, style cards with cream look, serif type, violet accent | Read it your way | Đọc theo cách của bạn | Exists; check it still frames the style cards after the Settings redesign |
+| 08 | `notifications` | Settings scrolled to Notifications: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | **New** (integrator, F4). The switch only turns on after the system grants permission: tap "Allow" on the SpringBoard alert with `addUIInterruptionMonitor` or `XCUIApplication(bundleIdentifier: "com.apple.springboard")` |
 
+Eight shots per language and size: inside Apple's limit of 10. Captions are optional; raw screenshots are valid. If captions are added in a design tool, keep the screenshot visible and unchanged inside the frame and keep caption text free of pricing words.
 
-Captions are optional. Raw screenshots are valid. If you add captions in a design tool, keep the screenshot visible and unchanged inside the frame.
+Not shown on purpose: Contribute (website account, see review-2026-12.md F1); any publisher image; a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).
 
-Not shown on purpose: Suggest a story (see "Cross-lane items" in checklist.md), and any publisher image. The notification with a picture cannot be screenshotted by an XCUITest because it lives in SpringBoard. It is covered by review recording 1 and the description text.
+## Rules to avoid a 2.3 rejection
 
-## Screenshot rules to avoid a 2.3 rejection
-
-- Show the app in use. No splash, no login (2.3.3). The app has no login.
-- No other platform's name or imagery (2.3.10).
-- Captions must match what the app does. Do not caption a feature the reviewer's device may not show without saying "on supported iPhones" (2.3.1).
-- Keep icon and screenshots appropriate for a 4+ listing even though the rating is higher (2.3.8). Headlines in the fixture contain no violence or abuse wording.
-- No device frames with Apple logos.
-
-## Vietnamese strings
-
-The VI captions above and the VI description use "Hôm nay", "Tóm tắt nhanh", "Giải thích đơn giản", "Vì sao đáng chú ý". The app's own tab and button labels must read the same. Check `Localizable.xcstrings` on the Phase 1 branch before upload.
+- The app in use. No splash, no login screen (2.3.3).
+- No other platform's name or imagery (2.3.10). No device frames with Apple logos.
+- Captions match what the app does (2.3.1). Notifications are local and depend on refreshes; the caption makes no "instant" or "breaking" promise.
+- Icon and screenshots fit a 4+ audience even though the rating is 13+ (2.3.8). Fixture headlines carry no violence or abuse wording.
+- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Tuần / Weeks, Lịch / Calendar, Chia sẻ ảnh / Share as image). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.

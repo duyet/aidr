@@ -1,8 +1,10 @@
 # Review notes, age rating and export compliance
 
 Everything the operator pastes into App Store Connect > App Review, plus the answers to the rating and encryption questions.
-The "Notes" block is capped at 4000 bytes by Apple (source 4). `check-metadata.py` measures it.
-Rule from the forums: a note that names a button the build does not have is a rejection (source 27, HackerNoon). Before every submit, walk each tap path below on the build you upload.
+The "Notes" block is capped at 4000 bytes by Apple (source 4). `check-metadata.py` measures it and fails if it names a Debug-only control.
+Rule from the forums: a note that names a button the build does not have is a rejection (source 27, HackerNoon). Before every submit, walk each numbered step below on the build you upload (checklist 3.5).
+
+Written for the integrated 0.1.x build: the first tab is **Feed** (was "AI;DR") and opens at launch; Settings has the notification switches Allow notifications, Daily edition, Also as soon as it's out, Trending stories and Weekly edition; Contribute opens aidr.today in a Safari view. If any of those did not land in the build you upload, change the labels first.
 
 ## App Review Information: other fields
 
@@ -12,100 +14,132 @@ Rule from the forums: a note that names a button the build does not have is a re
 | Contact first name, last name | <<operator: first and last name of the person who answers App Review>> |
 | Contact phone | <<operator: international format with +, for example +84...>> |
 | Contact email | <<operator: monitored inbox>> |
-| Attachments | One screen recording, 30 to 60 seconds, on a real iPhone: offline relaunch, Send a test now, Share as image. File name: `aidr-review-offline-notification-share.mov`. |
-| Version release | Manual release. Press release only after the first approval email and a smoke check. |
+| Attachments | One screen recording, 30 to 60 seconds, on a real iPhone running the submitted build: Feed swipe and Read more, Share as image and Save Image, Daily edition set two minutes ahead and the banner arriving, then an offline relaunch. File name: `aidr-review-feed-share-notification-offline.mov`. |
+| Version release | Manual release. Press release only after the approval email and a smoke check. |
 
 The repo is public. Keep the real phone number and name out of git. Put them in App Store Connect only.
 
 ## App Review Information: Notes
 
-Paste the whole block. Update the tap paths if the build changes.
+Paste the whole block. The `<<operator:…>>` line must be replaced before submit (`check-metadata.py --strict` fails until it is).
 
 ```text
-AI;DR is a native SwiftUI app for iPhone (iOS 18 and later). Liquid Glass draws on iOS 26. Older phones get the same controls on a material fill. It is not a web view. There is no account, no sign-in, no purchase and no demo account. Everything works on first launch. The app opens in the device language (English or Vietnamese); change it with the Aa button > Language.
+AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. There is no account, no sign-in, no purchase and no ads, so there is no demo account. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
 
 TABS
-Today: the ranked AI news of the day with topic filters and search.
-Weeks: weekly editions. Calendar: past daily editions as a heat map.
-AI;DR: a swipeable daily brief, one story per page.
+Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing).
+Today: ranked stories, a digest of 8, 12 or 16 lines, topic chips, search. Aa at the top right opens Settings.
+Weeks: weekly editions. Calendar: past editions on a month heat map.
 
-WHAT THE APP DOES ON THE DEVICE (guideline 4.2)
-1. Offline reading. Open the app once with a network, turn on Airplane Mode and relaunch. Today shows the saved edition with "Offline · saved HH:mm".
-2. Daily notification with a picture. Aa > Daily reminder > on > Allow > Send a test now. It is a local notification at the time the reader picks (default 07:00). No push server.
-3. Share as image. Open a story > Share as image. Pick a background, padding, corner radius and aspect ratio. The card is drawn on the device.
-4. Reading preferences. Aa > look (light, cream, gray, dark, black), text size, font (Sans, Serif) and accent color.
-
-CONTENT AND RIGHTS (5.2)
-AI;DR reads public RSS feeds and pages of AI news sources. For each story it shows the headline, a short AI-written summary and a picture from the source. It does not copy article text. Tapping a source under SOURCES opens the original page in Safari View Controller. Summaries can contain errors; the app says so under Aa > About. The source list is public at https://aidr.today/data. We remove a source or picture on request: me@duyet.net.
-Suggest a story opens https://aidr.today/submit in Safari View Controller.
+TEST STEPS
+1. Feed: swipe up through a few stories, tap Read more to open one.
+2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller.
+3. Story > Share > Share as image. Pick a background, padding and corners, then Share > Save Image. The photo-add permission is asked only then.
+4. Weeks: open a week. Calendar: tap a day.
+5. Aa > Language: switch English and Vietnamese. Pick a look and a text size.
+6. Notifications: Aa > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
+The other kinds are also local. They fire after a refresh (app open or iOS background refresh) finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state, so they may not fire during review.
+7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
+8. Contribute (Aa > About): opens aidr.today in a Safari view. Sending a story needs an aidr.today website account. <<operator: name the in-app account deletion path (integrator fix F1), or delete step 8 if Contribute is not in this build>>
 
 PRIVACY (5.1.1, 5.1.2)
-No tracking, no ads, no third-party SDK. The server counts API requests by route, status and app version, with no identifier, declared as Other Usage Data, not linked. Privacy policy: https://aidr.today/privacy (also Aa > Privacy). Support: https://aidr.today/support (also Aa > Support). Notification permission is asked only when the reader turns the reminder on.
+No tracking, no third-party SDK. The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > About > Privacy). Support: https://aidr.today/support.
 
-OTHER
-Encryption: HTTPS through the system only; ITSAppUsesNonExemptEncryption is NO. iPhone only, portrait only. No user-generated content is shown to other readers.
+CONTENT (5.2)
+Each story shows a headline, a short AI-written summary, a publisher picture and links to the original. No article text is copied. Source list: https://aidr.today/data. Removal requests: me@duyet.net. Settings says summaries can be wrong.
+
+The screenshots use neutral sample stories so the listing shows no publisher photos or brand names. The app shows the live edition.
+
+Encryption: HTTPS through the system only (ITSAppUsesNonExemptEncryption = NO). iPhone only, portrait.
 ```
+
+## Full test script (for the operator and for a reply)
+
+The block above is the short form. This is the walk to do on the TestFlight build before submit, and to paste into a Resolution Center reply if a reviewer says a feature is missing. Expected results in brackets.
+
+1. Delete any old copy. Install the TestFlight build. Launch with a network. [No permission prompt. Feed opens on the cover page of today's edition.]
+2. Feed: swipe up three times. [One story per page, picture, summary.] Tap Read more. [The story page opens.] Back. Keep swiping to the end page. [End page with share and the read days.] If today has a video page, it plays muted inline. [No address bar, no links in the player.]
+3. Today tab. [Day header, topic chips, digest rows, ranked list.] Tap "Show more" in the digest. [8, then 12, then 16 rows.] Tap a topic chip. [List filters.] Tap the search button (magnifier) and type a word. [Results from the saved edition.]
+4. Tap a ranked story. [Headline, picture, summary, sources count.] Tap "aidr.today ↗". [Safari View Controller with the story page; Done returns.] Tap the sources button, then a source. [Safari View Controller on the publisher page.]
+5. Share > Share link. [System share sheet.] Share > Copy AI;DR. ["Copied".] Share > Share as image. [Composer with a live preview.] Change background (photo, gradient, solid, "+" for own photo), aspect, padding, corners. Tap Share > Save Image. [Photo-add prompt with the AI;DR text; after Allow the card is in Photos.] Deny on a second device. [Share sheet still works; nothing else breaks.]
+6. Weeks tab. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar tab. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
+7. Aa (top right of Today). Language: Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards) and text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
+8. Notifications: Allow notifications on. [System prompt now, not before.] Allow. Daily edition on, Time = now + 2 minutes. Wait. [Banner with today's top headline and picture, in the foreground too. Tap opens the story.] Turn Allow notifications off. [No more banners.] On a second run deny the prompt. [Switch stays off; "Open iPhone Settings" row; the app works.]
+9. Contribute (Aa > About). [aidr.today contribute page in a Safari view, with a sign-in prompt.] Account deletion path from inside the app, per integrator fix F1. [The deletion page opens directly.]
+10. About links: Privacy, Support, About aidr.today. [Each opens and returns 200.]
+11. Offline: Airplane Mode on, force-quit, relaunch. [Today: saved edition with "Offline · saved HH:mm"; saved stories open.] Delete and reinstall with Airplane Mode on. [Today: "Couldn't load", Try again; no crash, no blank screen.]
+12. Reinstall online, open once, lock the phone. [No banner storm: the first refresh after install only records state.]
+
+## Demo and content: what the reviewer sees
+
+- No demo mode and no demo account are needed: the app has no login and every feature works on first launch.
+- The reviewer sees the live edition from aidr.today, the same data the website shows that day. Check `.agents/skills/verify-aidr/bin/verify-aidr doctor` on submit day so the edition is not empty (checklist 3.13).
+- `-AIDR_FIXTURE appstore` is a launch argument used only by the CI screenshot run (`AppStoreScreenshotTests`, `ios-screenshots.yml`). It swaps the network for `AIDR/Resources/Fixtures/appstore.json`: neutral sample stories with no real company, product, person or publisher photo. A reader cannot turn it on. Integrator fix F3 compiles it out of Release builds.
+- If App Review asks why the screenshots differ from the live content: the screenshots are the real app UI with sample stories, so the listing does not reuse publishers' photos and brand names (5.2.1, 2.3.7). Layout, ranking, chips and highlights are the app's own.
 
 ## Age rating answers
 
-Set in App Information > Age Ratings > Set Up Age Ratings (source 9). The questionnaire changed in July 2025 and again in 2026 (sources 7, 10); the reference list of descriptors is source 8. App Store Connect may show descriptors added on 16 Nov 2026 with an answer deadline of 12 Jan 2027. That date came from a search summary only. Apple's own pages I read did not state it. Open the form and answer every question it shows.
+Set in App Information > Age Ratings. Item names are the ones on Apple's age-rating reference page, read 2026-12-03 (source 8). Answer every question the form shows; if it shows an item not listed here, answer it from the same facts.
 
 | Section | Item | Answer | Reason |
 |---|---|---|---|
 | In-app controls | Parental Controls | No | none in app |
 | In-app controls | Age Assurance | No | none |
 | Capabilities | Unrestricted Web Access | **No** | see the decision below |
-| Capabilities | User-Generated Content | No | Suggestions go to a review pipeline and are never shown to other readers. |
-| Capabilities | Social Media | No | no feed, no sharing of user content to many users |
-| Capabilities | Messaging and Chat | No | no chat, no free text input to any model |
+| Capabilities | User-Generated Content | No | The app shows no text, photo or video attributed to a user and has no posting, comments, messaging or profiles. Readers can suggest edits and stories only on the website, with an account; each suggestion passes an automated review and is rewritten before it can change a summary. Apple lists User-Generated Content in the 4+ tier, so a Yes would not change the rating; if App Review asks, switch to Yes and say the same. |
+| Capabilities | Social Media | No | no feed of users' posts, no follow, no profiles |
+| Capabilities | Social Media Disabled for Users Under 13 | Not applicable | no social media feature |
+| Capabilities | Messaging and Chat | No | no chat, no free text sent to other users or to a model |
 | Capabilities | Shared Location | No | no location |
 | Capabilities | Advertising | No | none |
 | Mature themes | Profanity or Crude Humor | None | |
-| Mature themes | Horror or Fear Themes | None | |
+| Mature themes | Horror/Fear Themes | None | |
 | Mature themes | Alcohol, Tobacco, or Drug Use or References | None | |
-| Mature themes | Dating and Relationships | None | The app has no companion character. |
-| Medical or wellness | Medical or Treatment Information, Health or Wellness Topics | None | AI health stories are headlines, not advice. |
-| Sexuality or nudity | Mature or Suggestive Themes | **Infrequent** | The live feed on 2026-11-28 carried a headline about AI-made abuse images. Headlines can mention this. |
-| Sexuality or nudity | Sexual Content or Nudity, Graphic | None | no images of it; thumbnails are the publisher's article pictures |
+| Mature themes | Dating and Relationships | None | no companion character |
+| Medical or wellness | Medical or Treatment Information | None | AI health stories are news headlines, not treatment information |
+| Medical or wellness | Health or Wellness Topics | None | same |
+| Sexuality or nudity | Mature or Suggestive Themes | **Infrequent** | Headlines can mention AI-made abuse images (live feed, 2026-11-28). |
+| Sexuality or nudity | Sexual Content or Nudity | None | no images of it; thumbnails are the publisher's article pictures |
+| Sexuality or nudity | Graphic Sexual Content and Nudity | None | |
 | Violence | Realistic Violence | **Infrequent** | headlines about lawsuits, abuse, war uses of AI |
-| Violence | Cartoon or Fantasy Violence, Prolonged Graphic, Guns or Other Weapons | None | |
-| Chance | Gambling, Simulated Gambling, Contests, Loot Boxes | None | |
+| Violence | Cartoon or Fantasy Violence, Prolonged Graphic or Sadistic Realistic Violence, Guns or Other Weapons | None | |
+| Chance-Based Activities | Gambling, Simulated Gambling, Contests, Loot Boxes | None | |
 | Overrides | Age Categories and Override | Not Applicable | Do not choose Made for Kids. |
 
-Expected result: **13+** (table in source 8: infrequent realistic violence and infrequent sexual themes sit in 13+). After saving, read the per-region ratings on the App Information page. Vietnam has its own table that I could not read (source 8 was cut off). If Vietnam shows a higher value, accept it.
+Expected result: **13+**. On Apple's page "Infrequent realistic violence" is a 13+ item and "Infrequent mature or suggestive themes" a 9+ item, so 13+ is the highest. After saving, read the per-region ratings. Apple says the Australia, Brazil, Korea and Vietnam tables differ from the global values; accept a higher regional value.
 
-Decision on Unrestricted Web Access (guideline 2.3.6 wants honest answers):
+Decision on Unrestricted Web Access (2.3.6 wants honest answers):
 
-- Apple's definition: users "can navigate to any webpage within the app or freely browse the web. May include: embedded browser functionality" and it moves an app to 16+ (source 8).
-- The app opens one page, the story's source link, in SFSafariViewController. There is no address bar and no way to type a URL. Readers can follow links on that page.
-- Chosen answer: **No**. The app is not a browser. The risk: App Review may disagree and set 16+. That changes the rating only. It is not a rejection reason by itself. Accept the change and do not appeal it.
-- Required for this answer: the app must not host a `WKWebView` for general browsing and must not offer a URL field. SFSafariViewController must stay visible and unobscured (5.1.1(vii)).
+- Apple's definition: "Users can navigate to any webpage within the app or freely browse the web. May include: embedded browser functionality or browser app." It is a 16+ item.
+- The app opens a known page (the story on aidr.today, a source link, a Settings link) in SFSafariViewController. There is no address bar and no way to type a URL. The Feed video is a YouTube player with touches turned off. Readers can follow links on an opened page.
+- Chosen answer: **No**. The app is not a browser. If App Review disagrees and sets 16+, accept it. That changes the rating only.
+- Required for this answer: no `WKWebView` for general browsing, no URL field, SFSafariViewController visible and not obscured (5.1.1(vii)).
 
-AI output and the rating (source 7: "consider how AI assistants and chatbot functionality affect how often sensitive content appears"): the app has no chat and no on-device model. Summaries are written on the server and only shown. A summary can restate a sensitive story. That is covered by the "Infrequent" answers above.
+AI output and the rating: the app has no chat and no on-device model. Summaries are written on the server and only shown. A summary can restate a sensitive story; the "Infrequent" answers cover it.
 
 ## Export compliance
 
-- Info.plist already carries `ITSAppUsesNonExemptEncryption = NO` in `apps/ios/project.yml` on the `feat/ios-app` branch. Keep it.
-- Basis: the app uses only HTTPS through `URLSession` and system encryption. No custom or non-standard cryptography, no encryption library (sources 15, 16).
-- With the key set, App Store Connect and TestFlight do not ask the questions on each upload.
-- If App Store Connect asks anyway: "Does the app use encryption?" Yes, standard encryption only, through the operating system. "Does it qualify for an exemption?" Yes. No documentation upload. No CCATS. The responsibility for this claim is the account holder's (source 15). France: the app is not a secure-storage, secure-communication or anti-virus app (source 15 lists those as the controlled categories).
+- Info.plist carries `ITSAppUsesNonExemptEncryption = NO` (`apps/ios/project.yml`, target AIDR, `info.properties`). Keep it.
+- Basis: the app uses only HTTPS through `URLSession` and system encryption. No custom cryptography, no encryption library (sources 15, 16).
+- With the key set, App Store Connect does not ask the questions on each upload. Builds 119, 122 and 123 processed to VALID with it.
+- If App Store Connect asks anyway: "Does the app use encryption?" Yes, standard encryption through the operating system only. "Does it qualify for an exemption?" Yes. No documentation upload, no CCATS. France: the app is not a secure-storage, secure-communication or anti-virus app.
 
 ## Rights reply: if Apple asks for documentation (5.2.1, 5.2.2)
 
 Forum cases show reviewers ask for "documentary evidence" and the threads do not say what satisfied them (sources 26: threads 105345, 115490, 837349). Do not invent permissions. Reply with facts:
 
 ```text
-AI;DR does not host, copy or resell article content. For each story it shows the headline, a short summary written by a language model, and a picture linked from the source page or post. Every story links to the original page. The sources are public RSS feeds and pages listed at https://aidr.today/data . Article text is never stored or shown. Summaries and headlines are shown to inform and point readers to the publisher. If a publisher asks us to remove its feed, headlines or pictures, we remove them promptly: me@duyet.net. Tell us which source you want documentation for and we will send what we have for it.
+AI;DR does not host, copy or resell article content. For each story it shows the headline, a short summary written by a language model, and a picture linked from the source page or post. Every story links to the original page. The sources are public RSS feeds and pages listed at https://aidr.today/data . Article text is never stored or shown. Summaries and headlines are shown to inform and point readers to the publisher. The Feed video is AI;DR's own video on YouTube, played in YouTube's embedded player. If a publisher asks us to remove its feed, headlines or pictures, we remove them promptly: me@duyet.net. Tell us which source you want documentation for and we will send what we have for it.
 ```
 
-Before submit, the operator should confirm two facts in this text against the code: the app shows no article body, and `/data` lists every source. If either is false, change the text. Never send the template unchanged on a guess.
+Before submit, confirm two facts in this text against the code: the app shows no article body, and `/data` lists every source. If either is false, change the text.
 
 ## Reply: if the review says 4.2 or 4.2.2 (aggregator, "collection of links")
 
 This is the most likely rejection (source 26, threads 82714, 835821, 706456). Forum evidence: reviewers brushed aside bookmarks, share and offline alone. The one documented approval came after the developer named a native-only feature to the reviewer (thread 82714). Reply in Resolution Center, once, with:
 
 ```text
-Thank you for the review. AI;DR is native SwiftUI. These features have no web equivalent. Please test them with the steps in the review notes and the two attached recordings: (1) the saved edition opens offline; (2) a local notification carries the top headline and its picture; (3) Share as image renders a card on the device with ImageRenderer; (4) the reading look, text size and font are the reader's own and apply across the app. The app is not a collection of links: it ranks stories, writes summaries, and builds a digest. We are happy to adjust anything specific.
+Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please test these with the steps in the review notes and the attached recording: (1) Feed pages through the day's edition one story at a time, with the day's video inline; (2) the saved edition and its stories open with no network; (3) local notifications for the daily edition, a new edition, trending stories and the weekly edition, each with its own switch, carry the headline and its picture; (4) Share as image renders a card on the device with the reader's background, padding and corners; (5) the calendar heat map and weekly editions browse every past edition; (6) the reader's look, text size and language apply across the app. The app ranks stories, writes short summaries and builds a digest; it is not a list of links. We are happy to adjust anything specific.
 ```
 
-If it is rejected a second time with the same text, file one appeal with the App Review Board with the same facts. Apple staff in the forums say: one appeal per rejection, give specific reasons, answer any request for information first (source 26, thread 786954). One forum answer says submitting a new build cancels a pending appeal (source 26, thread 115490; a user claim, not Apple text). Pick one.
+If it is rejected a second time with the same text, file one appeal with the App Review Board with the same facts. Apple staff in the forums say: one appeal per rejection, give specific reasons, answer any request for information first (source 26, thread 786954).
