@@ -1,16 +1,5 @@
-/**
- * MCP resources over the public read surface.
- *
- * The published server card advertised `capabilities.resources` and
- * `capabilities.prompts` when neither existed — a documented-but-false
- * claim is the exact failure mode #227 exists to remove. Resources are
- * cheap to make true: the digest and one story are already the two things
- * an agent wants, and they are already bounded by the public queries.
- *
- * `resources/list` is served without touching D1 (the two digest URIs are
- * static). `resources/read` reuses the same helpers as the tools, so a
- * resource and a tool can never disagree about a story or a bound.
- */
+// MCP resources over the public read surface (#227: the server card must not claim capabilities that do not exist).
+// resources/list is static (no D1); resources/read reuses the tool helpers so both agree on a story and its bounds.
 
 import type { DbReader } from "../../src/lib/db.js";
 import { readSession } from "../../src/lib/db.js";
@@ -29,16 +18,12 @@ import {
 } from "../../src/lib/public-read-tools.js";
 import { readStoryPayload } from "./public-tools.js";
 
-/**
- * `aidr:` rather than `https://aidr.today/...` so a resource read can be
- * told apart from a REST fetch at a glance, and so a client that has
- * already located the canonical host does not have to re-resolve one.
- */
-export const MCP_DIGEST_RESOURCE_PREFIX = "aidr://digest";
-export const MCP_STORY_RESOURCE_PREFIX = "aidr://story/";
-export const MCP_STORY_RESOURCE_TEMPLATE = "aidr://story/{id}";
+// `aidr:` URIs tell a resource read apart from a REST fetch.
+const MCP_DIGEST_RESOURCE_PREFIX = "aidr://digest";
+const MCP_STORY_RESOURCE_PREFIX = "aidr://story/";
+const MCP_STORY_RESOURCE_TEMPLATE = "aidr://story/{id}";
 
-export interface McpResourceDescriptor {
+interface McpResourceDescriptor {
   uri: string;
   name: string;
   title: string;
@@ -46,14 +31,14 @@ export interface McpResourceDescriptor {
   mimeType: string;
 }
 
-export interface McpResourceContents {
+interface McpResourceContents {
   uri: string;
   mimeType: string;
   text: string;
 }
 
 /** Static: `resources/list` must not cost a D1 round-trip. */
-export const MCP_DIGEST_RESOURCES: readonly McpResourceDescriptor[] =
+const MCP_DIGEST_RESOURCES: readonly McpResourceDescriptor[] =
   PUBLIC_READ_LANGS.map((lang) => ({
     uri: `${MCP_DIGEST_RESOURCE_PREFIX}?lang=${lang}`,
     name: `aidr-digest-${lang}`,
@@ -66,7 +51,7 @@ export const MCP_DIGEST_RESOURCES: readonly McpResourceDescriptor[] =
     mimeType: "application/json",
   }));
 
-export const MCP_RESOURCE_TEMPLATES: readonly McpResourceDescriptor[] = [
+const MCP_RESOURCE_TEMPLATES: readonly McpResourceDescriptor[] = [
   {
     uri: MCP_STORY_RESOURCE_TEMPLATE,
     name: "aidr-story",
@@ -94,7 +79,7 @@ const DIGEST_RE = /^aidr:\/\/digest\/?$/;
 const STORY_RE = /^aidr:\/\/story\/([^/?#]+)\/?$/;
 const MAX_URI_LENGTH = 256;
 
-export type McpResourceRequest =
+type McpResourceRequest =
   | { kind: "digest"; lang: PublicReadLang }
   | { kind: "story"; id: string; lang: PublicReadLang };
 
@@ -142,11 +127,11 @@ export function parseMcpResourceUri(
   };
 }
 
-export interface McpResourceRead {
+interface McpResourceRead {
   contents: McpResourceContents[];
 }
 
-export type McpResourceReadResult =
+type McpResourceReadResult =
   | { ok: true; value: McpResourceRead }
   | { ok: false; error: string };
 

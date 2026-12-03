@@ -29,7 +29,6 @@ function DayArrow({
   );
 }
 
-/** The calendar day before `date` (both `YYYY-MM-DD`). */
 export function dayBefore(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);

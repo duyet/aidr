@@ -114,6 +114,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let clusterGate: ClusterGateTally = {};
     /** How the LLM cluster answer referenced the prompt's items, per model. */
     let clusterRefs: ClusterRefTally = {};
+    let liveTranslateDown = false;
     let qaRated = 0;
     let qaAdjusted = 0;
     let qaTokens = 0;
@@ -206,6 +207,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       viEnglish: ViEnglishTally;
       clusterGate: ClusterGateTally;
       clusterRefs: ClusterRefTally;
+      /** The live translate step had rows to send and got none back. */
+      translateDown: boolean;
     }> => {
       const result = {
         itemsFetched: 0,
@@ -218,6 +221,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         viEnglish: {} as ViEnglishTally,
         clusterGate: {} as ClusterGateTally,
         clusterRefs: {} as ClusterRefTally,
+        translateDown: false,
       };
 
       const sources = await loadSources(ctx);
@@ -266,6 +270,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       // Plain deterministic derivation from already-memoized step outputs
       // (newRows/scored/mergePlan/translated) — replay-safe the same way
       // publishedRows is, no need for its own step.do.
+      result.translateDown = publishedRows.length > 0 && translated.size === 0;
       result.merged = mergePlan.merged.size;
       result.published = publishedRows.length;
       result.rejected = newRows.length - result.merged - result.published;
@@ -306,6 +311,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         viEnglish = fresh.viEnglish;
         clusterGate = fresh.clusterGate;
         clusterRefs = fresh.clusterRefs;
+        liveTranslateDown = fresh.translateDown;
       }
 
       if (!skipUnselectedStep(ctx, "backfill-content")) {
@@ -313,10 +319,19 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       }
 
       if (!skipUnselectedStep(ctx, "backfill-translate")) {
-        const backfillTranslate = await backfillTranslations(ctx);
-        backfilledTranslations = backfillTranslate.translated;
-        backfillTranslateTokens = backfillTranslate.tokens;
-        viEnglish = mergeViEnglish(viEnglish, backfillTranslate.viEnglish);
+        if (liveTranslateDown) {
+          recordStep(
+            steps,
+            "backfill-translate",
+            "skipped",
+            "the live translate step got none of its rows back"
+          );
+        } else {
+          const backfillTranslate = await backfillTranslations(ctx);
+          backfilledTranslations = backfillTranslate.translated;
+          backfillTranslateTokens = backfillTranslate.tokens;
+          viEnglish = mergeViEnglish(viEnglish, backfillTranslate.viEnglish);
+        }
       }
 
       // After backfill-content (a replaced teaser re-queues) and before
@@ -360,7 +375,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         await freshnessCheck(ctx);
       }
 
-      // 5. Build the edition and publish it. A dry run previews the TL;DR
+      // Build the edition and publish it. A dry run previews the TL;DR
       // and records email/notify as skipped without calling either sender.
       if (!skipUnselectedStep(ctx, "tldr")) {
         const tldrStats = await generateTldr(ctx);

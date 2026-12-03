@@ -363,7 +363,7 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
   };
 }
 
-export const FEED_MAX_DAYS = 14;
+const FEED_MAX_DAYS = 14;
 const BEFORE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -390,7 +390,7 @@ export function feedDaysAndBefore(search: URLSearchParams): {
 
 /** No single source family may hold more than this share of the served
  *  feed (family = catalog `family`, else the source id). */
-export const FEED_MAX_SOURCE_SHARE = 0.25;
+const FEED_MAX_SOURCE_SHARE = 0.25;
 /** Below this many distinct families a 25% cap is unsatisfiable, so skip it. */
 const FEED_SHARE_CAP_MIN_SOURCES = 4;
 

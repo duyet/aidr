@@ -7,7 +7,6 @@ import {
   severityLabel,
 } from "./alert.js";
 
-/** Telegram HTML. User-controlled title/summary/metrics are escaped. */
 export function renderTelegramHtml(event: AlertEvent): string {
   const lines: string[] = [
     `${severityEmoji(event.severity)} <b>${escapeHtml(event.title)}</b>`,
@@ -95,7 +94,3 @@ export const alertAdapters: AlertAdapter[] = [
   slackAlertAdapter,
   jsonAlertAdapter,
 ];
-
-export function adapterById(id: string): AlertAdapter | undefined {
-  return alertAdapters.find((adapter) => adapter.id === id);
-}

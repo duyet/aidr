@@ -2,6 +2,7 @@ import { Badge } from "@aidr/ui";
 import { useMemo, useState } from "react";
 import type {
   DayCount,
+  ItemsIngestDay,
   LlmDayTaskCount,
   NamedCount,
 } from "../../lib/system-queries";
@@ -35,35 +36,39 @@ export function ItemsAreaChart({
   data,
   emptyLabel,
 }: {
-  data: DayCount[];
+  data: ItemsIngestDay[];
   emptyLabel: string;
 }) {
   if (data.length === 0) return <EmptyNote label={emptyLabel} />;
+  // Stacked, so a bar's height is everything fetched that day and its
+  // orange part is what became a published story.
   const rows = data.map((d) => ({
     day: chartDayLabel(d.date),
     date: d.date,
-    items: d.count,
+    added: d.added,
+    skipped: Math.max(0, d.fetched - d.added),
   }));
   const config: ChartConfig = {
-    items: { label: "Items", color: "orange" },
+    added: { label: "Added", color: "orange" },
+    skipped: { label: "Fetched, not added", color: "grey" },
   };
   return (
     <BarChart
       data={rows}
       config={config}
+      stackType="stacked"
       margins={CHART_MARGINS}
       className="h-44 w-full"
     >
       <Grid strokeDasharray="2 4" />
       <XAxis dataKey="day" />
       <YAxis />
-      <Bar dataKey="items" variant="solid" />
+      <Bar dataKey="added" variant="solid" />
+      <Bar dataKey="skipped" variant="solid" />
       <Tooltip labelKey="date" showTotal />
     </BarChart>
   );
 }
-
-export const ItemsBarChart = ItemsAreaChart;
 
 /** One daily series with the axis label that series actually has. The
  *  pipeline charts above are hardcoded to their own metrics, so audience
@@ -108,42 +113,6 @@ export function DailyMetricChart({
   );
 }
 
-export function TokensLineChart({
-  data,
-  emptyLabel,
-  formatValue,
-}: {
-  data: DayCount[];
-  emptyLabel: string;
-  formatValue?: (n: number) => string;
-}) {
-  if (data.length === 0) return <EmptyNote label={emptyLabel} />;
-  const rows = data.map((d) => ({
-    day: chartDayLabel(d.date),
-    date: d.date,
-    tokens: d.count,
-  }));
-  const config: ChartConfig = {
-    tokens: { label: "Tokens", color: "purple" },
-  };
-  return (
-    <BarChart
-      data={rows}
-      config={config}
-      margins={CHART_MARGINS}
-      className="h-44 w-full"
-    >
-      <Grid strokeDasharray="2 4" />
-      <XAxis dataKey="day" />
-      <YAxis tickFormatter={formatValue} />
-      <Bar dataKey="tokens" variant="solid" />
-      <Tooltip labelKey="date" showTotal />
-    </BarChart>
-  );
-}
-
-export const TokensBarChart = TokensLineChart;
-
 const SERIES_COLORS: DitherColor[] = [
   "purple",
   "blue",
@@ -177,11 +146,13 @@ export function TokenBurnSection({
   emptyLabel,
   formatValue,
   seriesNoun = "task",
+  windowDays,
 }: {
   data: LlmDayTaskCount[];
   emptyLabel: string;
   formatValue?: (n: number) => string;
   seriesNoun?: "task" | "model";
+  windowDays: number;
 }) {
   const view = useMemo(() => buildTokenBurn(data), [data]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -260,7 +231,7 @@ export function TokenBurnSection({
           className={`font-mono text-xs ${hoverDate ? "text-foreground" : "text-muted-foreground"}`}
           aria-live="polite"
         >
-          {hoverDate ?? "Last 14 days"}
+          {hoverDate ?? `Last ${windowDays} days`}
         </p>
         <dl className="divide-y divide-border text-sm">
           {view.series.map((name) => (

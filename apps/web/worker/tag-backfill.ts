@@ -27,11 +27,11 @@ import {
   type RowState,
 } from "./unmerge/plan.js";
 
-export const UNTAGGED_STORIES_SQL = `SELECT id, title, source_id, published_at, ${ROW_STATE_COLUMNS.join(", ")}
+const UNTAGGED_STORIES_SQL = `SELECT id, title, source_id, published_at, ${ROW_STATE_COLUMNS.join(", ")}
   FROM items WHERE status = 'published' AND tags = '[]'
   ORDER BY published_at`;
 
-export interface UntaggedStory {
+interface UntaggedStory {
   id: ItemId;
   sourceId: string;
   title: string;

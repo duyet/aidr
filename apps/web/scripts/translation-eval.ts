@@ -201,8 +201,6 @@ function termScore(item: FixtureItem, candidate: TranslationText): TermScore {
   };
 }
 
-// ---- modes ---------------------------------------------------------------
-
 function guardMode(): void {
   const items = loadFixture();
   const counts: Record<string, number> = {};
@@ -514,8 +512,6 @@ function compareMode(): void {
   console.log(JSON.stringify({ before, after }, null, 2));
 }
 
-// ---- prompt × model arms ---------------------------------------------------
-
 const ARM_DIR = path.join(here, "fixtures/vi-natural");
 
 /** `batch` freezes which three stories share one translateItems call: a
@@ -552,7 +548,6 @@ interface ArmFile {
   failedFirst: ArmBatch[];
 }
 
-/** The first call failed, so translateItems fell back to titles only. */
 const degradedBatch = (b: ArmBatch) => b.attempts[0]?.ok === false;
 
 interface Ledger {

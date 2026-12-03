@@ -182,6 +182,15 @@ describe("ingest Workflow stores the English-in-VI tally", () => {
   });
 });
 
+describe("ingest Workflow with the live translate step down", () => {
+  it("skips backfill-translate when the live step got none of its rows back", async () => {
+    vi.mocked(translatePublishedRows).mockResolvedValue(new Map());
+    vi.mocked(backfillTranslations).mockClear();
+    await runWorkflow();
+    expect(backfillTranslations).not.toHaveBeenCalled();
+  });
+});
+
 describe("ingest Workflow stores the cluster gate tally", () => {
   // The cluster-unrelated alert reads stats.clusterGate back out of
   // workflow_runs, and this run's own tally reaches the health check

@@ -134,15 +134,13 @@ export function backsExisting(
   return judgedFor(members, target).some((m) => sharesStoryEvidence(m, target));
 }
 
-/** One existing id the gate removed from an LLM cluster. */
-export interface ClusterGateRejection {
+interface ClusterGateRejection {
   existingId: string;
   newIndices: number[];
 }
 
 export interface GatedClusters {
   clusters: Cluster[];
-  /** Existing ids the model linked to at least one new item. */
   proposed: number;
   rejected: ClusterGateRejection[];
   /** New items cut from their model cluster: nothing else in it shares
@@ -220,10 +218,8 @@ export function gateLlmClusters(
   return { clusters: out, proposed, rejected, detached };
 }
 
-export interface ModelClusterGate {
-  /** Existing ids this model linked to new items. */
+interface ModelClusterGate {
   proposed: number;
-  /** Of those, links the gate rejected. */
   rejected: number;
 }
 
@@ -316,7 +312,7 @@ function pct(m: ModelClusterGate): string {
   return `${Math.round((m.rejected / m.proposed) * 100)}%`;
 }
 
-export function clusterGateLines(tally: ClusterGateTally): string[] {
+function clusterGateLines(tally: ClusterGateTally): string[] {
   return Object.entries(tally)
     .sort((a, b) => b[1].proposed - a[1].proposed)
     .map(([model, m]) => `${model}: ${m.rejected}/${m.proposed} (${pct(m)})`);

@@ -86,9 +86,7 @@ describe("feedback links", () => {
     };
     expect(renderDigestEmail(base).html).not.toContain("/feedback?");
     const { html } = renderDigestEmail({ ...base, feedbackToken: "tok-1" });
-    expect(html).toContain(
-      "Was today&#39;s edition useful?".replace("&#39;", "'")
-    );
+    expect(html).toContain("Was today&#39;s edition useful?");
     expect(html).toContain(
       "/feedback?d=2026-10-10&amp;l=en&amp;v=1&amp;t=tok-1"
     );

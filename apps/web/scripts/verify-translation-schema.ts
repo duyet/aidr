@@ -64,7 +64,6 @@ export function requiredMigrationsForFiles(
   return required;
 }
 
-/** Reject an out-of-order or incomplete migration set before Wrangler runs. */
 export function assertMigrationFileOrder(
   files: readonly string[] = migrationFiles()
 ): void {

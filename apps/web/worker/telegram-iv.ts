@@ -43,10 +43,6 @@ import {
 import { canonicalizeMediaImageUrl, isPrivateHostname } from "./media.js";
 import { sanitizeText } from "./telemetry-safe.js";
 
-/* ------------------------------------------------------------------ *
- * Documented Telegram ceilings
- * ------------------------------------------------------------------ */
-
 /**
  * The numeric limits this gate encodes, with the source that documents each
  * one. They are transport/format ceilings, not an aidr runtime guarantee, and
@@ -65,52 +61,6 @@ export const TELEGRAM_IV_LIMITS = {
   captionChars: 1024,
 } as const;
 
-export interface IvLimitSource {
-  key: string;
-  value: number;
-  source: string;
-  note: string;
-}
-
-export const TELEGRAM_IV_LIMIT_SOURCES: readonly IvLimitSource[] = [
-  {
-    key: "httpUrlPhotoBytes",
-    value: TELEGRAM_IV_LIMITS.httpUrlPhotoBytes,
-    source: "https://core.telegram.org/bots/api#sendphoto",
-    note: "5 MB for a photo passed as an HTTP URL — the current adapter path.",
-  },
-  {
-    key: "multipartUploadPhotoBytes",
-    value: TELEGRAM_IV_LIMITS.multipartUploadPhotoBytes,
-    source: "https://core.telegram.org/bots/api#sendphoto",
-    note: "10 MB for a photo uploaded with multipart/form-data.",
-  },
-  {
-    key: "dimensionSumPx",
-    value: TELEGRAM_IV_LIMITS.dimensionSumPx,
-    source: "https://core.telegram.org/bots/api#sendphoto",
-    note: "width + height must be at most 10,000.",
-  },
-  {
-    key: "aspectRatio",
-    value: TELEGRAM_IV_LIMITS.aspectRatio,
-    source: "https://core.telegram.org/bots/api#sendphoto",
-    note: "aspect ratio must be at most 20.",
-  },
-  {
-    key: "captionChars",
-    value: TELEGRAM_IV_LIMITS.captionChars,
-    source: "https://core.telegram.org/bots/api#sendphoto",
-    note: "caption must be 0-1024 characters.",
-  },
-  {
-    key: "iv_rendered_image_bytes",
-    value: TELEGRAM_IV_LIMITS.httpUrlPhotoBytes,
-    source: "https://instantview.telegram.org/checklist#6-2-1-image-quality",
-    note: "The IV checklist recommends 1280-2560 px and warns that images over 5 MB fail to load in IV. Distinct from the Bot API transport ceilings.",
-  },
-];
-
 /** The IV Editor. An operator pastes the source URL there; this code never does. */
 export const TELEGRAM_IV_EDITOR_URL = "https://instantview.telegram.org/";
 
@@ -126,16 +76,14 @@ export const TELEGRAM_IV_LINK_SHAPE =
 /** Literal placeholder text for the unresolved `rhash`. Never a real value. */
 export const RHASH_PLACEHOLDER = "{rhash-from-editor}";
 
-/** Raster containers Telegram accepts for a photo / IV image. */
-export const TELEGRAM_IV_SUPPORTED_IMAGE_MIME = [
+const TELEGRAM_IV_SUPPORTED_IMAGE_MIME = [
   "image/jpeg",
   "image/png",
   "image/gif",
   "image/webp",
 ] as const;
 
-export type IvSupportedImageMime =
-  (typeof TELEGRAM_IV_SUPPORTED_IMAGE_MIME)[number];
+type IvSupportedImageMime = (typeof TELEGRAM_IV_SUPPORTED_IMAGE_MIME)[number];
 
 /**
  * Bytes read from a NON-generated candidate to prove its container and
@@ -144,8 +92,7 @@ export type IvSupportedImageMime =
  */
 export const IV_MEDIA_PROBE_BYTES = 64 * 1024;
 
-/** Upper bound for one probe's wall clock. */
-export const IV_MEDIA_PROBE_TIMEOUT_MS = 8_000;
+const IV_MEDIA_PROBE_TIMEOUT_MS = 8_000;
 
 /**
  * `published_at` sanity window. A millisecond value that was not normalized
@@ -156,11 +103,7 @@ export const IV_MEDIA_PROBE_TIMEOUT_MS = 8_000;
 const PUBLISHED_AT_MIN_SECONDS = Date.UTC(2000, 0, 1) / 1000;
 const PUBLISHED_AT_MAX_SECONDS = Date.UTC(2100, 0, 1) / 1000;
 
-/* ------------------------------------------------------------------ *
- * Pure helpers
- * ------------------------------------------------------------------ */
-
-export type IvReason =
+type IvReason =
   | "ok"
   | "story_not_found"
   | "ambiguous_id_prefix"
@@ -185,15 +128,13 @@ export type IvReason =
   | "image_dimensions_exceeded"
   | "image_aspect_exceeded"
   | "site_name_unresolved"
-  | "description_missing"
-  | "caption_too_long";
+  | "description_missing";
 
-/** True only for the exact 8-lowercase-hex story id the record allows. */
 export function isIvStoryId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}$/.test(value);
 }
 
-export interface PublishedAtSeconds {
+interface PublishedAtSeconds {
   ok: boolean;
   /** Unix SECONDS. Only meaningful when `ok`. */
   unixSeconds: number | null;
@@ -247,11 +188,11 @@ export function ivCardUrl(id8: string, lang: Lang): string {
 }
 
 /** The exact source URL to paste into the IV Editor. No UTM, no fragment. */
-export function ivSourceUrl(id8: string, lang: Lang): string {
+function ivSourceUrl(id8: string, lang: Lang): string {
   return absoluteSiteUrl(storyPath({ id: id8 }, lang), lang);
 }
 
-export interface IvDimensionVerdict {
+interface IvDimensionVerdict {
   ok: boolean;
   width: number;
   height: number;
@@ -265,7 +206,6 @@ function isPositiveDimension(
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-/** width + height <= 10,000 and long/short aspect ratio <= 20. */
 export function checkIvDimensions(
   width: number | null | undefined,
   height: number | null | undefined
@@ -303,33 +243,7 @@ export function checkIvDimensions(
   return { ok: true, width: w, height: h, aspectRatio, reason: null };
 }
 
-export interface IvCaptionVerdict {
-  ok: boolean;
-  length: number;
-  remaining: number;
-  reason: IvReason | null;
-}
-
-/**
- * The raw string is measured, not the post-entity parse: the raw caption is
- * never shorter than what Telegram counts, so a raw fit always fits.
- */
-export function checkIvCaption(caption: string): IvCaptionVerdict {
-  const length = caption.length;
-  const ok = length <= TELEGRAM_IV_LIMITS.captionChars;
-  return {
-    ok,
-    length,
-    remaining: TELEGRAM_IV_LIMITS.captionChars - length,
-    reason: ok ? null : "caption_too_long",
-  };
-}
-
-/* ------------------------------------------------------------------ *
- * Container sniffing — header only, bounded
- * ------------------------------------------------------------------ */
-
-export interface IvImageHeader {
+interface IvImageHeader {
   mime: IvSupportedImageMime;
   width: number;
   height: number;
@@ -440,10 +354,6 @@ export function sniffIvImageHeader(bytes: Uint8Array): IvImageHeader | null {
   return null;
 }
 
-/* ------------------------------------------------------------------ *
- * Bounded, SSRF-checked preflight for a NON-generated candidate
- * ------------------------------------------------------------------ */
-
 /** Reject a URL the gate must never probe, without any network call. */
 export function rejectIvMediaUrl(raw: unknown): IvReason | null {
   if (typeof raw !== "string" || !raw.trim()) return "image_missing";
@@ -464,7 +374,7 @@ export function rejectIvMediaUrl(raw: unknown): IvReason | null {
   return null;
 }
 
-export interface IvMediaPreflight {
+interface IvMediaPreflight {
   ok: boolean;
   reason: IvReason | null;
   /** Redacted for logs/operators: origin only, never a signed query string. */
@@ -519,7 +429,7 @@ function isSupportedIvImageMime(value: string): value is IvSupportedImageMime {
   );
 }
 
-export interface IvGeneratedCardCheck extends IvDimensionVerdict {
+interface IvGeneratedCardCheck extends IvDimensionVerdict {
   mime: IvSupportedImageMime;
 }
 
@@ -529,7 +439,7 @@ export interface IvGeneratedCardCheck extends IvDimensionVerdict {
  * safe: a 1200x630 PNG is under both the 10,000 px sum and the 20:1 aspect
  * ceiling, and the route answers 200 image/png by construction.
  */
-export function checkIvGeneratedCard(): IvGeneratedCardCheck {
+function checkIvGeneratedCard(): IvGeneratedCardCheck {
   const dimensions = checkIvDimensions(
     SITE_OG_IMAGE_WIDTH,
     SITE_OG_IMAGE_HEIGHT
@@ -654,10 +564,7 @@ export async function preflightIvRemoteMedia(
   };
 }
 
-/* ------------------------------------------------------------------ *
- * The field gate
- * ------------------------------------------------------------------ */
-export interface IvFieldCheck {
+interface IvFieldCheck {
   ok: boolean;
   /** Redacted, length-bounded operator-facing value. */
   value: string | null;
@@ -665,7 +572,7 @@ export interface IvFieldCheck {
   detail?: Record<string, unknown>;
 }
 
-export interface IvFieldGate {
+interface IvFieldGate {
   iv_eligible: boolean;
   /** First failing gate, or "ok". */
   reason: IvReason;
@@ -688,7 +595,7 @@ export interface IvFieldGate {
   limits: typeof TELEGRAM_IV_LIMITS;
 }
 
-export interface IvUnresolvedItem {
+interface IvUnresolvedItem {
   key: string;
   value: string;
   /** Why code cannot resolve it. */
@@ -738,7 +645,7 @@ export interface IvPreflightVerdict extends IvFieldGate {
   checked_at: number;
 }
 
-export interface IvRemoteCandidateReport {
+interface IvRemoteCandidateReport {
   ok: boolean;
   reason: IvReason | null;
   redacted_url: string;
@@ -851,7 +758,6 @@ function badField(
   return { ok: false, value: null, reason, ...(detail ? { detail } : {}) };
 }
 
-/** First non-empty paragraph of a summary, whitespace-collapsed. */
 function firstSummaryParagraph(summary: string): string {
   const paragraphs = summary
     .split(/\n{2,}/)

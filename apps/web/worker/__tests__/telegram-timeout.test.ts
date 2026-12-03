@@ -49,8 +49,7 @@ describe("telegram call timeouts", () => {
     const result = await sendDayVideoToTelegram(env, "chat", post);
 
     expect(timeout).toHaveBeenCalledWith(TELEGRAM_MEDIA_TIMEOUT_MS);
-    expect(result.ok).toBe(false);
-    expect(result.ambiguous).toBe(true);
+    expect(result.status).toBe("unknown");
     // No text fallback after an unknown outcome: the photo may be posted.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -74,7 +73,7 @@ describe("telegram call timeouts", () => {
 
     const result = await sendDayVideoToTelegram(env, "chat", post);
 
-    expect(result).toEqual({ ok: true, messageId: "7" });
+    expect(result).toEqual({ status: "sent", messageId: "7" });
     expect(timeout.mock.calls.map((c) => c[0])).toEqual([
       TELEGRAM_MEDIA_TIMEOUT_MS,
       TELEGRAM_TEXT_TIMEOUT_MS,

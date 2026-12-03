@@ -224,7 +224,6 @@ function replayStored(file: string): Replay {
   };
 }
 
-/** What became of the story a sampled lead (8-hex prefix) is in. */
 function fate(plan: UnmergePlan, lead: string): string {
   const story = plan.canonicals.find((c) =>
     c.pairs.some(({ pair }) => pair.mergedId.startsWith(lead))

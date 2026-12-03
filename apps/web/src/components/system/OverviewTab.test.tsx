@@ -59,6 +59,8 @@ const OVERVIEW: SystemOverview = {
 
 const ACTIVITY: SystemActivity = {
   itemsPerDay: [],
+  itemsIngestPerDay: [],
+  windowDays: 30,
   itemsByStatus: [],
   itemsBySource: [],
   itemsByCategory: [],
@@ -192,5 +194,14 @@ describe("OverviewTab", () => {
     // No fake signup total while the mirror is still empty.
     expect(screen.getByText("Unavailable")).toBeTruthy();
     expect(screen.queryByText("0")).toBeNull();
+  });
+
+  it("names the window the activity query really used", () => {
+    serve({
+      [API.overview]: { data: OVERVIEW },
+      [API.activity]: { data: { ...ACTIVITY, windowDays: 30 } },
+    });
+    render(<OverviewTab />);
+    expect(screen.getByText("Fetched and added, last 30 days")).toBeTruthy();
   });
 });

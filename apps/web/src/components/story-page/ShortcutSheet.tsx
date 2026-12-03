@@ -3,7 +3,6 @@ import type { Lang } from "../../lib/types";
 
 export type ShortcutList = Record<Lang, Array<[string[], string]>>;
 
-/** The story page's shortcuts (use-story-keys.ts). */
 export const STORY_SHORTCUTS: ShortcutList = {
   en: [
     [["J", "K"], "Next / previous block"],
@@ -25,7 +24,6 @@ export const STORY_SHORTCUTS: ShortcutList = {
   ],
 };
 
-/** The home feed's shortcuts (lib/use-feed-keynav.ts). */
 export const FEED_SHORTCUTS: ShortcutList = {
   en: [
     [["J", "K"], "Next / previous story"],

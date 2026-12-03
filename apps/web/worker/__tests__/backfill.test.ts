@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BACKFILL_TRANSLATE_CAP,
@@ -7,6 +10,9 @@ import {
   buildMissingTranslationQuery,
   buildUnscoredItemsQuery,
   huggingNewsDetailUrl,
+  LLM_TRIES_CAP,
+  LLM_TRIES_COOLDOWN_SEC,
+  LLM_TRIES_RECORD_SQL,
   planBackfillUpdate,
 } from "../backfill.js";
 
@@ -338,6 +344,105 @@ describe("buildUnscoredItemsQuery", () => {
     const sql = buildUnscoredItemsQuery(4);
     expect(sql).toMatch(/ORDER BY published_at DESC/);
     expect(sql).toContain("LIMIT 4");
+  });
+});
+
+describe("item_llm_tries ledger", () => {
+  const now = 1_000_000;
+  const ledger = readFileSync(
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../migrations/0082_item_llm_tries.sql"
+    ),
+    "utf8"
+  );
+
+  function setup(): DatabaseSync {
+    const db = new DatabaseSync(":memory:");
+    db.exec(`CREATE TABLE items (id TEXT, title TEXT, summary TEXT,
+      source_lang TEXT, status TEXT, published_at INTEGER, tags TEXT,
+      fetched_at INTEGER, llm_relevance REAL);
+      CREATE TABLE translations (item_id TEXT, lang TEXT, title TEXT, summary TEXT);
+      CREATE TABLE votes (item_id TEXT, value INTEGER);`);
+    db.exec(ledger);
+    return db;
+  }
+
+  function addItem(db: DatabaseSync, id: string, n: number): void {
+    db.prepare(
+      "INSERT INTO items VALUES (?, 't', '', 'en', 'published', ?, '[]', 0, NULL)"
+    ).run(id, n);
+  }
+
+  function addTries(
+    db: DatabaseSync,
+    id: string,
+    kind: string,
+    tries: number,
+    lastTryAt: number
+  ): void {
+    db.prepare("INSERT INTO item_llm_tries VALUES (?, ?, ?, ?)").run(
+      id,
+      kind,
+      tries,
+      lastTryAt
+    );
+  }
+
+  const ids = (db: DatabaseSync, sql: string) =>
+    (db.prepare(sql).all() as { id: string }[]).map((r) => r.id).sort();
+
+  // Chain down: the same 45 newest rows were sent every 30 minutes.
+  it("holds a translate row at the cap out of the query until the cooldown passes", () => {
+    const db = setup();
+    for (const [n, id] of ["fresh", "below", "cooling", "expired"].entries())
+      addItem(db, id, n);
+    addTries(db, "below", "translate", LLM_TRIES_CAP - 1, now);
+    addTries(db, "cooling", "translate", LLM_TRIES_CAP, now - 60);
+    addTries(
+      db,
+      "expired",
+      "translate",
+      LLM_TRIES_CAP,
+      now - LLM_TRIES_COOLDOWN_SEC - 1
+    );
+    expect(ids(db, buildMissingTranslationQuery(10, now))).toEqual([
+      "below",
+      "expired",
+      "fresh",
+    ]);
+  });
+
+  it("keeps each kind apart and leaves diagnostics (no clock) unfiltered", () => {
+    const db = setup();
+    addItem(db, "a", 1);
+    addTries(db, "a", "en-summary", LLM_TRIES_CAP, now);
+    expect(ids(db, buildMissingTranslationQuery(10, now))).toEqual(["a"]);
+    addTries(db, "a", "translate", LLM_TRIES_CAP, now);
+    expect(ids(db, buildMissingTranslationQuery(10, now))).toEqual([]);
+    expect(ids(db, buildMissingTranslationQuery(10))).toEqual(["a"]);
+  });
+
+  // The rank-signal join needs most of the schema, so the score query is
+  // checked for the shared gate, which the translate cases above execute.
+  it("gates the score query on its own kind and only when given a clock", () => {
+    expect(buildUnscoredItemsQuery(10, now)).toContain(
+      "g.item_id = items.id AND g.kind = 'score'"
+    );
+    expect(buildUnscoredItemsQuery(10)).not.toContain("item_llm_tries");
+  });
+
+  it("counts an attempt per record call and stamps the time", () => {
+    const db = setup();
+    const record = db.prepare(LLM_TRIES_RECORD_SQL);
+    record.run("a", "translate", 10);
+    record.run("a", "translate", 20);
+    expect(
+      db.prepare("SELECT tries, last_try_at FROM item_llm_tries").get()
+    ).toEqual({
+      tries: 2,
+      last_try_at: 20,
+    });
   });
 });
 

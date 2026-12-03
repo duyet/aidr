@@ -103,7 +103,6 @@ export const fetchSuggestionStatus = createServerFn({ method: "GET" })
     return getOwnSuggestion(db, userId, data.id);
   });
 
-/** The signed-in user's suggestions and submissions, newest first. */
 export const fetchMyContributions = createServerFn({ method: "GET" })
   .validator((input: { before?: ContributionCursor | null }) => input)
   .handler(async ({ data }): Promise<ContributionPage> => {

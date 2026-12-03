@@ -111,7 +111,6 @@ interface RuleRow {
 
 const esc = (s: string) => s.replace(/'/g, "''");
 
-/** Replace every case-insensitive occurrence of `bad` in `text`. */
 function substitute(text: string, bad: string, good: string): string {
   return text.replace(
     new RegExp(bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu"),

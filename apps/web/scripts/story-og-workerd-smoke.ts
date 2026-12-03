@@ -153,7 +153,6 @@ const bundled = await build({
 const script = bundled.outputFiles[0]?.text;
 if (!script) throw new Error("workerd harness did not produce a Worker bundle");
 
-/** Upstream responses, keyed by URL. No real network is ever touched. */
 const PNG_BYTES = Uint8Array.from(atob(PNG_BASE64), (c) => c.charCodeAt(0));
 const UPSTREAM: Record<string, () => Response> = {
   "https://cdn.example.com/photo.png": () =>

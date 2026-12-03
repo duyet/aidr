@@ -42,7 +42,6 @@ export interface WeekSummary {
   stories: number;
   /** Lead story publisher photo | null when it has none. */
   image_url: string | null;
-  /** Lead story tags, for keyword highlights in the weeks teaser. */
   lead_tags: string[];
 }
 
@@ -56,7 +55,6 @@ export interface OpenWeekSummary {
   end_date: string;
   /** Lead story publisher photo | null when it has none. */
   image_url: string | null;
-  /** Lead story tags, for keyword highlights in the teaser. */
   lead_tags: string[];
   /** Ranked stories so far (same cap as a closed edition). */
   stories: number;

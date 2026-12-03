@@ -32,7 +32,6 @@ export const MAX_STORY_OG_IMAGE_PIXELS = 4_000_000;
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/** Canonical, uncompressed IHDR type + IEND tail markers. */
 const PNG_IHDR_TYPE = [0x49, 0x48, 0x44, 0x52];
 const PNG_IEND_TAIL = [0x49, 0x45, 0x4e, 0x44];
 
@@ -88,7 +87,6 @@ function be32(bytes: Uint8Array, offset: number): number {
   );
 }
 
-/** Identify the container from its leading magic bytes. */
 export function detectRasterFormat(bytes: Uint8Array): RasterFormat | null {
   if (matchesAt(bytes, 0, PNG_SIGNATURE)) return "png";
   if (
@@ -144,7 +142,6 @@ function readJpeg(bytes: Uint8Array): { width: number; height: number } | null {
   let offset = 2;
   while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) return null;
-    // Skip any fill bytes before the marker code.
     let markerAt = offset;
     while (markerAt < bytes.length && bytes[markerAt] === 0xff) markerAt += 1;
     if (markerAt >= bytes.length) return null;

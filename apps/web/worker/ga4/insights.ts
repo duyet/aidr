@@ -44,7 +44,7 @@ export const GA4_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export const GA4_SNAPSHOT_ID = "current";
 
-export const GA4_SNAPSHOT_SQL = `INSERT INTO ga4_insights (
+const GA4_SNAPSHOT_SQL = `INSERT INTO ga4_insights (
   id, property_id, fetched_at, payload
 ) VALUES (?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
@@ -52,11 +52,7 @@ ON CONFLICT(id) DO UPDATE SET
   fetched_at = excluded.fetched_at,
   payload = excluded.payload`;
 
-export const GA4_SNAPSHOT_SELECT_SQL = `SELECT property_id, fetched_at, payload
-  FROM ga4_insights
-  WHERE id = ?`;
-
-export interface Ga4SyncEnv {
+interface Ga4SyncEnv {
   DB?: Pick<D1Database, "prepare">;
   /** Numeric GA4 property id (`properties/123` form is also accepted). */
   GA4_PROPERTY_ID?: string;
@@ -64,15 +60,15 @@ export interface Ga4SyncEnv {
   GA4_SERVICE_ACCOUNT_JSON?: string;
 }
 
-export type Ga4SyncStatus = "ok" | "skipped" | "unconfigured" | "error";
+type Ga4SyncStatus = "ok" | "skipped" | "unconfigured" | "error";
 
 /** Rows stored per table, so an operator can smoke-check a sync's shape. */
-export type Ga4RowCounts = Record<
+type Ga4RowCounts = Record<
   "daily" | "topPages" | "channels" | "sourceMedium" | "landingPages",
   number
 >;
 
-export interface Ga4SyncResult {
+interface Ga4SyncResult {
   status: Ga4SyncStatus;
   /** Reason for a non-`ok` status; short and non-sensitive. */
   reason?: string;
@@ -237,7 +233,7 @@ function sessionsByRequest(dimensions: string[]): RunReportRequest {
   };
 }
 
-export async function writeGa4Snapshot(
+async function writeGa4Snapshot(
   db: Pick<D1Database, "prepare">,
   snapshot: Ga4Snapshot
 ): Promise<void> {
@@ -252,7 +248,7 @@ export async function writeGa4Snapshot(
     .run();
 }
 
-export async function readGa4SnapshotFetchedAt(
+async function readGa4SnapshotFetchedAt(
   db: Pick<D1Database, "prepare">,
   id: string = GA4_SNAPSHOT_ID
 ): Promise<number | null> {

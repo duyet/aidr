@@ -21,7 +21,7 @@ type Category = typeof import("./llm.js")["CATEGORIES"][number];
 
 /** A category the kind table weighs, or "" for an unscored row or a name
  *  the scorer's list does not have. */
-export type StoryCategory = Category | "";
+type StoryCategory = Category | "";
 
 /** Multiplier per story kind, keyed by the scorer's category. Model and
  *  tech launches, government action (most breaking news) and agent
@@ -61,7 +61,6 @@ export function storyKindWeight(category: StoryCategory): number {
   return category === "" ? 1 : STORY_KIND_WEIGHTS[category];
 }
 
-/** Independent-source corroboration in rank_score. */
 export const SOURCE_RANK_WEIGHT = 0.12;
 export const SOURCE_RANK_CAP = 8;
 
@@ -83,6 +82,10 @@ export const IMPORTANCE_EXPONENT = 1.5;
 export const DECAY_TIME_CONSTANT_HOURS = 36;
 export const DECAY_RAMP_START_HOURS = 24;
 export const DECAY_RAMP_TIME_CONSTANT_HOURS = 24;
+
+/** Quality enters rank_score as QUALITY_FLOOR + QUALITY_WEIGHT x (quality / 10). */
+export const QUALITY_FLOOR = 0.6;
+export const QUALITY_WEIGHT = 0.4;
 
 /** Ceiling on engagement x sourceBoost. HN points and outlet count each
  * saturate, so a stale story with both cannot hold the top on volume alone. */
@@ -144,7 +147,8 @@ export function rankScoreWithoutBreaking({
 }: RankScoreInput): number {
   const ageHours = Math.max(0, (now - publishedAt) / (1000 * 60 * 60));
   importance = clampScore(importance);
-  const qualityFactor = 0.6 + 0.4 * (clampScore(quality) / 10);
+  const qualityFactor =
+    QUALITY_FLOOR + QUALITY_WEIGHT * (clampScore(quality) / 10);
   let decay = Math.exp(-ageHours / DECAY_TIME_CONSTANT_HOURS);
   if (ageHours > DECAY_RAMP_START_HOURS) {
     decay *= Math.exp(
@@ -216,7 +220,7 @@ export function rankSignals(
 /** Net reader votes, one grouped scan. Ranking queries leave `items`
  * unaliased (`VOTE_NET_JOIN_ITEMS`). Feed and story reads alias it as `i`. */
 export const VOTE_NET_COLUMN = "COALESCE(vote_sum.vote_net, 0) AS vote_net";
-export const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
+const VOTE_NET_JOIN_ITEMS = `LEFT JOIN (
     SELECT item_id, SUM(value) AS vote_net
     FROM item_votes GROUP BY item_id
   ) AS vote_sum ON vote_sum.item_id = items.id`;
@@ -314,7 +318,7 @@ export function rankScoreForRow(
 }
 
 /** Published items from a bound epoch-second start, with every `rankScore`
- *  input the hourly re-rank needs. */
+ *  input the re-rank needs. */
 export function buildRerankQuery(): string {
   return `SELECT id, published_at, llm_importance, llm_quality, category,
                  ${RANK_SIGNAL_COLUMNS}

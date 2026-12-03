@@ -95,6 +95,8 @@ describe("site chrome copy", () => {
       "utf8"
     );
     expect(explainer).toContain("GITHUB_ALGORITHM_URL");
-    expect(explainer).toContain("min(sourceCount, 8)");
+    // The cap is read from worker/ranking, so the card cannot drift from it.
+    expect(explainer).toContain("min(sourceCount");
+    expect(explainer).toContain("SOURCE_RANK_CAP");
   });
 });

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 export interface DrawnHeadline {
   id: string;
-  /** The text the card draws, rows joined by a space. */
   text: string;
   /** Size at the card's own 1200 px width. */
   fontSize: number;

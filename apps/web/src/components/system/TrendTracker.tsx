@@ -156,7 +156,6 @@ function Picker({
   );
 }
 
-/** Top movers to offer when nothing is tracked yet. */
 function suggestions(trends: SystemTrends): string[] {
   return trends.series
     .filter((s) => s.kind !== "category")

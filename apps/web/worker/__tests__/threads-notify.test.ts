@@ -68,7 +68,7 @@ describe("Threads daily edition", () => {
       digest
     );
     expect(result).toEqual({
-      ok: false,
+      status: "rejected",
       error: "threads poster is not wired",
     });
     expect(fetchMock).not.toHaveBeenCalled();

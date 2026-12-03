@@ -42,12 +42,7 @@ const MIN_SECRET_BYTES = 16;
 
 export const CLERK_USER_ID_PATTERN = /^user_[A-Za-z0-9_-]{1,64}$/;
 
-export type ClerkWebhookEventType =
-  | "user.created"
-  | "user.updated"
-  | "user.deleted";
-
-export type ClerkWebhookAction = "upserted" | "deleted" | "ignored";
+type ClerkWebhookEventType = "user.created" | "user.updated" | "user.deleted";
 
 export interface ClerkWebhookEnv {
   DB?: D1Database;
@@ -55,7 +50,7 @@ export interface ClerkWebhookEnv {
   CLERK_WEBHOOK_SECRET?: string;
 }
 
-export type ClerkWebhookVerifyReason =
+type ClerkWebhookVerifyReason =
   | "verified"
   | "missing_headers"
   | "malformed_secret"
@@ -63,11 +58,9 @@ export type ClerkWebhookVerifyReason =
   | "stale_timestamp"
   | "signature_mismatch";
 
-export interface ClerkWebhookVerification {
+interface ClerkWebhookVerification {
   verified: boolean;
   reason: ClerkWebhookVerifyReason;
-  /** svix-id, when the delivery carried one (used to key nothing today). */
-  id: string | null;
   /** Verified delivery timestamp in epoch seconds. */
   timestamp: number | null;
 }
@@ -85,13 +78,6 @@ function base64ToBytes(value: string): Uint8Array | null {
   }
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-/** `whsec_<base64 secret>` → raw key bytes, or null when unusable. */
 export function decodeClerkWebhookSecret(secret: string): Uint8Array | null {
   const trimmed = secret.trim();
   if (!trimmed.startsWith(SECRET_PREFIX)) return null;
@@ -127,35 +113,9 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
-/** `<id>.<timestamp>.<body>` — the exact Svix signed content. */
-export function svixSignedContent(
-  id: string,
-  timestamp: string,
-  body: string
-): string {
-  return `${id}.${timestamp}.${body}`;
-}
-
-/** Build the `svix-signature` header Clerk would send. Test/fixture helper. */
-export async function svixSignatureHeader(
-  secret: string,
-  id: string,
-  timestamp: string,
-  body: string
-): Promise<string> {
-  const key = decodeClerkWebhookSecret(secret);
-  if (!key) throw new Error("invalid Clerk webhook secret");
-  const mac = await hmacSha256(
-    key,
-    new TextEncoder().encode(svixSignedContent(id, timestamp, body))
-  );
-  return `${SIGNATURE_VERSION},${bytesToBase64(mac)}`;
-}
-
 /**
  * Every `v1,<base64>` entry in a space-separated signature header.
- * The version and the signature are separated by the first comma. Base64
- * padding is `=`, so splitting on `=` drops a real signature.
+ * Base64 padding is `=`, so splitting on `=` drops a real signature.
  */
 function parseSignatureHeader(header: string): Uint8Array[] {
   const candidates: Uint8Array[] = [];
@@ -188,19 +148,18 @@ export async function verifyClerkWebhookSignature(args: {
   const signature = headers.get(SVIX_SIGNATURE_HEADER);
 
   if (!id || !timestamp || !signature) {
-    return { verified: false, reason: "missing_headers", id, timestamp: null };
+    return { verified: false, reason: "missing_headers", timestamp: null };
   }
 
   const key = decodeClerkWebhookSecret(secret);
   if (!key) {
-    return { verified: false, reason: "malformed_secret", id, timestamp: null };
+    return { verified: false, reason: "malformed_secret", timestamp: null };
   }
 
   if (!/^\d+$/.test(timestamp.trim())) {
     return {
       verified: false,
       reason: "malformed_timestamp",
-      id,
       timestamp: null,
     };
   }
@@ -208,35 +167,61 @@ export async function verifyClerkWebhookSignature(args: {
   const tolerance = args.toleranceSeconds ?? CLERK_WEBHOOK_TOLERANCE_SECONDS;
   const nowSec = toEpochSeconds(args.nowMs ?? Date.now());
   if (Math.abs(nowSec - timestampSec) > tolerance) {
-    return { verified: false, reason: "stale_timestamp", id, timestamp: null };
+    return { verified: false, reason: "stale_timestamp", timestamp: null };
   }
 
   const expected = await hmacSha256(
     key,
-    new TextEncoder().encode(svixSignedContent(id, timestamp, body))
+    new TextEncoder().encode(`${id}.${timestamp}.${body}`)
   );
   const received = parseSignatureHeader(signature);
   if (received.some((candidate) => equalBytes(candidate, expected))) {
-    return { verified: true, reason: "verified", id, timestamp: timestampSec };
+    return { verified: true, reason: "verified", timestamp: timestampSec };
   }
-  return { verified: false, reason: "signature_mismatch", id, timestamp: null };
+  return { verified: false, reason: "signature_mismatch", timestamp: null };
 }
 
-export interface ParsedClerkUserEvent {
+interface ParsedClerkUserEvent {
   type: ClerkWebhookEventType;
   /** Verified delivery time in epoch seconds — when D1 saw this account. */
   receivedAt: number;
-  /** Present for create/update; absent for delete (id is all that matters). */
   row: ClerkUserSyncRow | null;
-  /** Always present; a delete only needs the id. */
   id: string;
 }
 
-export type ClerkWebhookEventResult =
+/** svix-ids are kept this long: Svix retries span about a day. */
+const WEBHOOK_ID_RETENTION_SECONDS = 3 * 86_400;
+
+async function webhookIdSeen(db: D1Database, svixId: string): Promise<boolean> {
+  const hit = await db
+    .prepare("SELECT 1 AS seen FROM clerk_webhook_ids WHERE svix_id = ?")
+    .bind(svixId)
+    .first();
+  return hit !== null;
+}
+
+async function recordWebhookId(
+  db: D1Database,
+  svixId: string,
+  now: number
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        "INSERT OR IGNORE INTO clerk_webhook_ids (svix_id, received_at) VALUES (?, ?)"
+      )
+      .bind(svixId, now),
+    db
+      .prepare("DELETE FROM clerk_webhook_ids WHERE received_at < ?")
+      .bind(now - WEBHOOK_ID_RETENTION_SECONDS),
+  ]);
+}
+
+type ClerkWebhookEventResult =
   | { action: "handled"; event: ParsedClerkUserEvent }
   | { action: "ignored"; type: string };
 
-export type ClerkEventParseResult =
+type ClerkEventParseResult =
   | { ok: true; result: ClerkWebhookEventResult }
   | { ok: false; error: string };
 
@@ -335,6 +320,7 @@ export function parseClerkUserEvent(
           verifiedEmails: clerkVerifiedEmails(user),
           createdAt,
           updatedAt: receivedAt,
+          sourceUpdatedAt: epochSecondsOrNull(user.updated_at),
         },
       },
     },
@@ -350,7 +336,7 @@ function json(status: number, body: unknown): Response {
 
 /**
  * POST /api/webhooks/clerk. Statuses:
- * 200 acknowledged (upserted / deleted / ignored), 400 a signed but unusable
+ * 200 acknowledged (upserted / deleted / duplicate svix-id / ignored), 400 a signed but unusable
  * payload, 401 an unverifiable signature, 413 an oversized body, 500 a D1
  * write failure (Clerk retries), 503 the signing secret is not configured.
  */
@@ -404,14 +390,20 @@ export async function handleClerkWebhook(
     return json(503, { error: "D1 binding DB not configured" });
   }
 
+  const svixId = request.headers.get(SVIX_ID_HEADER) ?? "";
   try {
+    if (await webhookIdSeen(env.DB, svixId)) {
+      return json(200, { received: true, action: "duplicate" });
+    }
     if (event.type === "user.deleted") {
       await softDeleteClerkUser(env.DB, event.id, event.receivedAt);
+      await recordWebhookId(env.DB, svixId, event.receivedAt);
       return json(200, { received: true, action: "deleted" });
     }
     if (event.row) {
       await upsertClerkUser(env.DB, event.row);
     }
+    await recordWebhookId(env.DB, svixId, event.receivedAt);
     return json(200, { received: true, action: "upserted" });
   } catch (error) {
     console.error("clerk webhook sync failed:", error);

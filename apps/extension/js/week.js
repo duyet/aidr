@@ -14,7 +14,7 @@ const utcMs = (date) => Date.parse(`${date}T00:00:00Z`);
 const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /** Local calendar date (YYYY-MM-DD) of `nowMs` in the audience zone. */
-export function audienceDate(nowMs) {
+function audienceDate(nowMs) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone: AUDIENCE_TIMEZONE,

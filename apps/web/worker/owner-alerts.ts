@@ -21,18 +21,18 @@ import type { Env } from "./types.js";
  */
 
 export const SITE_URL = "https://aidr.today";
-export const ISSUE_LABEL = "aidr-alert";
+const ISSUE_LABEL = "aidr-alert";
 export const AIDR_REPO = "duyet/aidr";
 export const ANYROUTER_REPO = "duyet/anyrouter";
 /** Issues created plus comments added, per run. */
 export const MAX_GITHUB_WRITES_PER_RUN = 3;
 /** An open issue gets at most one comment in this window. */
-export const ISSUE_COMMENT_COOLDOWN_MS = 24 * 3600 * 1000;
+const ISSUE_COMMENT_COOLDOWN_MS = 24 * 3600 * 1000;
 /** Local hours [start, end) in which the daily summary may go out. The
  *  end stays inside the health history window (12 runs) so a later run
  *  still sees the day's `daily-summary:<date>` key. */
-export const SUMMARY_HOUR_START = 9;
-export const SUMMARY_HOUR_END = 12;
+const SUMMARY_HOUR_START = 9;
+const SUMMARY_HOUR_END = 12;
 
 const GITHUB_API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
@@ -71,7 +71,7 @@ export function runUrl(runId: string): string {
 }
 
 /** LLM/provider failures belong to the router repo; the rest to aidr. */
-export function isLlmIssue(issue: HealthIssue): boolean {
+function isLlmIssue(issue: HealthIssue): boolean {
   return issue.key.startsWith("llm");
 }
 
@@ -218,7 +218,7 @@ export function formatDailySummary(s: DailySummary): string {
   return lines.join("\n");
 }
 
-export function issueTitle(issue: HealthIssue, fp: string): string {
+function issueTitle(issue: HealthIssue, fp: string): string {
   return `[${ISSUE_LABEL}] ${issue.title} (${fp})`;
 }
 
@@ -308,7 +308,7 @@ export async function ownerDmError(res: Response): Promise<string> {
  * the other shapes Telegram takes (`@name`, negative group and channel ids)
  * post where other people read, so they are refused, never sent.
  */
-export function isValidOwnerChatId(chatId: string): boolean {
+function isValidOwnerChatId(chatId: string): boolean {
   return /^\d+$/.test(chatId);
 }
 
@@ -329,7 +329,7 @@ export function resetOwnerDmRejections(): void {
  * so the same DM will be refused again until a human fixes the bot or chat.
  * `failed`: not configured, or a transient error (timeout, 429, 5xx).
  */
-export type OwnerDmOutcome = "sent" | "rejected" | "failed";
+type OwnerDmOutcome = "sent" | "rejected" | "failed";
 
 /**
  * The only path to the owner's private chat, for health alerts and

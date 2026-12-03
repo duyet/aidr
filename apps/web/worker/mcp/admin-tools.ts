@@ -1,19 +1,7 @@
-/**
- * The operator MCP tool registry — pure data; its only import is the
- * dependency-free step-name list.
- *
- * Lives in its own leaf module because two different graphs need the
- * names: `worker/admin/mcp.ts` (which dispatches to the handlers) and
- * `src/lib/agent-discovery.ts` (which publishes the server card). If the
- * card imported the handler module it would drag `worker/llm.js` and
- * `cloudflare:workers` into the discovery document's import graph.
- *
- * Every tool here writes pipeline state, mutates ingest configuration,
- * burns LLM budget, or exposes internal pipeline detail, so every one is
- * admin-auth-only. The public read tools are a separate registry in
- * `src/lib/public-read-tools.ts`; the two must never be merged into one
- * list that `tools/list` filters at runtime.
- */
+// Pure data, so src/lib/agent-discovery.ts (the server card) can name operator tools without importing
+// worker/admin/handlers (which pulls worker/llm.js and cloudflare:workers).
+// Every tool here is admin-only; never merge it with the public registry (src/lib/public-read-tools.ts)
+// and filter at runtime.
 import { PIPELINE_STEPS } from "../ingest/mode.js";
 
 const ITEM_SCHEMA = {

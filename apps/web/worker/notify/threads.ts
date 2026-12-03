@@ -23,20 +23,17 @@ const TEXT_CAP = 500;
 const BULLET_CAP = 160;
 
 const NOT_WIRED: SendResult = {
-  ok: false,
+  status: "rejected",
   error: "threads poster is not wired",
 };
 
-export interface ThreadsDailyPayload {
-  /** Local calendar day. One thread for this day, not a Facebook post. */
+interface ThreadsDailyPayload {
   date: string;
-  /** Caption listing that day's edition. No publisher URL. */
   text: string;
-  /** Day card on aidr.today. A later poster passes this as `image_url`. */
   imageUrl: string;
 }
 
-export function threadsConfigured(env: Env): {
+function threadsConfigured(env: Env): {
   userId: string;
   token: string;
 } {

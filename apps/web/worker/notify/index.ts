@@ -75,7 +75,7 @@ import { webhookNotifier } from "./webhook.js";
  * Delivery state lives in the `notifications` table: digest rows keyed
  * `digest:<date>`, the highlight `digest:<date>:top`, story rows keyed by
  * item id. Failed sends retry on
- * later hourly runs up to NOTIFY_MAX_ATTEMPTS. An `ambiguous` send (no usable
+ * later hourly runs up to NOTIFY_MAX_ATTEMPTS. An `unknown` send (no usable
  * answer, so the message may be posted) is never retried.
  *
  * Every send is claimed before it goes out (`claimDelivery`): one atomic
@@ -86,7 +86,7 @@ import { webhookNotifier } from "./webhook.js";
  * Notify runs last in the hourly Workflow, and the subrequest budget is per
  * Workflow instance, so fetch, LLM and D1 work earlier in the run can leave it
  * empty, and Telegram can answer 429. A send refused for either reason
- * (`budgetExhausted`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
+ * (`deferred`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
  * the next hourly run sends it.
  */
 
@@ -99,17 +99,13 @@ export const notifiers: Notifier[] = [
   webhookNotifier,
 ];
 
-/** Calls each channel's enabled() so a half-configured deploy (chat id
- *  without token) throws instead of silently skipping sends. */
 export function assertNotifyConfig(env: Env): void {
   for (const notifier of notifiers) {
     notifier.enabled(env);
   }
 }
 
-/** Audience timezone: the channel is Vietnamese-first. */
 export const DIGEST_TIMEZONE = AUDIENCE_TIMEZONE;
-/** Digests only go out from this local hour onward — no 3am posts. */
 export const DIGEST_LOCAL_HOUR = 8;
 export const DIGEST_MAX_BULLETS = 8;
 export const NOTIFY_MAX_ATTEMPTS = 3;
@@ -124,7 +120,7 @@ export const HIGHLIGHT_WINDOW_MS = 3 * 60 * 60 * 1000;
  *  ranks, so the bar follows the rank scale instead of a fixed number. 0.98
  *  is the top ~8 of ~400 items; the daily cap and gap limit the rest. */
 export const TRENDING_RANK_PERCENTILE = 0.98;
-export const TRENDING_BAR_WINDOW_SEC = 72 * 60 * 60;
+const TRENDING_BAR_WINDOW_SEC = 72 * 60 * 60;
 /** The bar never drops below this, so a dead window cannot post its best
  *  weak story. A fresh importance-7 story with no engagement ranks ~5.9 x
  *  qualityFactor; the floor only matters when the window is nearly empty. */
@@ -141,14 +137,10 @@ export { TRENDING_BURST_MIN_IMPORTANCE } from "./types.js";
 import { TRENDING_BURST_MIN_IMPORTANCE } from "./types.js";
 export const TRENDING_BURST_MAX_PER_DAY = 6;
 export const TRENDING_BURST_MIN_GAP_SEC = 60 * 60;
-/** One source family may fill at most this many of a day's trending posts
- *  while another family has a qualifying story (`pickDiverse`). */
-export const TRENDING_MAX_PER_FAMILY = familyCapFor(TRENDING_MAX_PER_DAY);
-/** Ranked qualifiers read so the family cap has other stories to pick. */
+const TRENDING_MAX_PER_FAMILY = familyCapFor(TRENDING_MAX_PER_DAY);
 const TRENDING_CANDIDATE_LIMIT = 3 * TRENDING_BURST_MAX_PER_DAY;
 const WINDOW_SEC = 24 * 60 * 60;
 
-/** The `notifications.item_id` sentinel for a day's digest. */
 export function digestKey(localDate: string): string {
   return `digest:${localDate}`;
 }
@@ -171,8 +163,6 @@ export async function readDigestNotificationRow(
   );
 }
 
-/** One D1 batch for several channels, for callers deciding ahead of the
- *  notify loop. A failed read throws; the caller chooses its fallback. */
 export async function readDigestNotificationRows(
   env: Pick<Env, "DB">,
   channels: readonly string[],
@@ -193,13 +183,11 @@ export async function readDigestNotificationRows(
  *  top stories (`pickDigestHighlight`). It sits under `digest:` so trending's daily count, gap and
  *  posted-events window leave it out; the story itself is already in
  *  `notify_digest_items`, which keeps trending from posting it again. */
-export function highlightKey(localDate: string): string {
+function highlightKey(localDate: string): string {
   return `${digestKey(localDate)}:top`;
 }
 
-/** A previous send timed out with no answer (`outcome_unknown`): it may be
- *  posted, so it is never retried, but it is not a confirmed delivery either. */
-export type DigestSkipReason =
+type DigestSkipReason =
   | "sent"
   | "no_snapshot"
   | "empty_after_strip"
@@ -208,7 +196,7 @@ export type DigestSkipReason =
   | "before_hour"
   | "send_failed";
 
-export type TrendingSkipReason =
+type TrendingSkipReason =
   | "sent"
   | "outside_hours"
   | "below_min_rank"
@@ -225,10 +213,7 @@ export interface NotifyChannelReason {
   localHour: number;
   localDate: string;
   digestError?: string;
-  /** The digest highlight, when this run claimed it. `skipped`: no card
-   *  story passed the gate, and it is not tried again. */
   highlight?: "sent" | "send_failed" | "outcome_unknown" | "skipped";
-  /** The card story the highlight posted or tried. */
   highlightStory?: string;
   /** Trending candidates this run dropped before sending, by reason
    *  (`dedup:canonical`, `dedup:event`, `gate:chrome`, `gate:short`,
@@ -329,10 +314,6 @@ export function classifyTrendingSkip(
   return null;
 }
 
-/** True when today's digest should go out for this channel: at/after the
- *  local send hour, and not already sent (failed rows retry while under
- *  the attempt cap; an `ambiguous` row never retries, because the message may
- *  already be in the channel and a resend would double-post it). */
 export function shouldSendDigest(
   existing: NotificationRow | null,
   localHour: number
@@ -344,25 +325,17 @@ export function shouldSendDigest(
   );
 }
 
-/** Raw candidate copy: the source text plus this channel's translation. */
 export interface ChannelCopyRow {
   source_title: string;
   source_summary: string | null;
   tr_title: string | null;
   tr_summary: string | null;
-  /** The pipeline's explicit language for the source, or null for English. */
   source_lang?: string | null;
-  /** `items.summary` as fetched: what the translator was sent. */
   raw_summary?: string | null;
-  /** 1 when QA sent this exact translation to human review. */
   qa_rejected?: number | null;
 }
 
-/** A candidate's copy in one channel language (`channelCopy`). */
-export type ChannelCopy<T extends ChannelCopyRow> = Omit<
-  T,
-  keyof ChannelCopyRow
-> & {
+type ChannelCopy<T extends ChannelCopyRow> = Omit<T, keyof ChannelCopyRow> & {
   title: string;
   summary: string | null;
   lang: Lang;
@@ -410,9 +383,6 @@ export function channelCopy<T extends ChannelCopyRow>(
   return { ...rest, title: source_title, summary: source_summary, lang };
 }
 
-/** The translation gate's input for an EN→VI translation posted on the
- *  Vietnamese channel, else null: English channels and Vietnamese-source
- *  copy are not judged by it. */
 function translationGateFor(row: ChannelCopyRow, lang: Lang) {
   const title = row.tr_title?.trim();
   if (lang !== "vi" || row.source_lang === "vi" || !title) return null;
@@ -443,8 +413,6 @@ type GatedCopy<T extends ChannelCopyRow> =
   | { ok: true; copy: ChannelCopy<T> }
   | Extract<Postability, { ok: false }>;
 
-/** The channel's copy of a story when it may post, else why not; null when
- *  the story has no copy in the channel's language. */
 export function postableCopy<T extends ChannelCopyRow>(
   row: T,
   lang: Lang,
@@ -465,7 +433,6 @@ export function postableCopy<T extends ChannelCopyRow>(
   return verdict.ok ? { ok: true, copy } : verdict;
 }
 
-/** A refusal the logs should explain: the draft issues, or the QA reject. */
 function logGateRefusal(
   channel: string,
   storyId: string,
@@ -503,8 +470,6 @@ const QA_REJECTED_SQL = `EXISTS (
                       AND a.fidelity IS NOT NULL
                       AND a.decision <> 'accepted')`;
 
-/** Story columns for a post, as `ChannelCopyRow` plus `StoryRow`: the
- *  source copy and the channel-language translation (`channelCopy`). */
 export function storyCopySql(lang: Lang): { columns: string; join: string } {
   const trLang = lang === "en" ? "en" : "vi";
   return {
@@ -522,8 +487,6 @@ export function storyCopySql(lang: Lang): { columns: string; join: string } {
   };
 }
 
-/** Pure query builder: unposted trending candidates for a channel, with the
- *  source copy and that channel's translation (see `channelCopy`). */
 export function buildTrendingQuery(
   channel: string,
   nowMs: number,
@@ -563,9 +526,7 @@ export const trendingGapSql = `SELECT
          MAX(CASE WHEN item_id NOT LIKE 'digest:%' THEN posted_at END) AS last_posted_at
        FROM notifications WHERE channel = ? AND status = 'sent'`;
 
-/** Per-source count of the trending stories a channel already sent today,
- *  so the family cap spans the day and not just one run's single post. */
-export function buildTrendingSourcesTodayQuery(
+function buildTrendingSourcesTodayQuery(
   channel: string,
   dayStartMs: number
 ): { sql: string; binds: [string, number] } {
@@ -579,8 +540,6 @@ export function buildTrendingSourcesTodayQuery(
   };
 }
 
-/** Published ranks of the bar window, so one read gives both the relative
- *  bar and the live 24h max a skip reports. ~400 rows. */
 export function buildRankWindowQuery(nowMs: number): {
   sql: string;
   binds: [number];
@@ -592,15 +551,12 @@ export function buildRankWindowQuery(nowMs: number): {
   };
 }
 
-/** Nearest-rank percentile (`p` in 0..1) of `values`; 0 when empty. */
-export function rankPercentile(values: readonly number[], p: number): number {
+function rankPercentile(values: readonly number[], p: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 }
 
-/** The rank a story needs to trend: the window's TRENDING_RANK_PERCENTILE,
- *  never below TRENDING_RANK_FLOOR. */
 export function trendingRankBar(windowRanks: readonly number[]): number {
   return Math.max(
     TRENDING_RANK_FLOOR,
@@ -608,9 +564,6 @@ export function trendingRankBar(windowRanks: readonly number[]): number {
   );
 }
 
-/** Per-channel per-day budget: how many more trending posts may go out
- *  now, given today's already-sent count and the time since the channel's
- *  last successful post. Pure for testability. */
 export function trendingBudget(
   sentToday: number,
   lastPostedAtMs: number | null,
@@ -623,9 +576,6 @@ export function trendingBudget(
     : 1;
 }
 
-/** The importance a story needs to be this run's trending post, or null
- *  when nothing may go out. The normal cap and gap keep a usual day quiet;
- *  past them only a burst-level story still posts, up to the burst limits. */
 export function trendingImportanceFloor(
   sentToday: number,
   lastPostedAtMs: number | null,
@@ -643,8 +593,6 @@ export function trendingImportanceFloor(
   return null;
 }
 
-/** Epoch ms of local midnight for `nowMs` in `timezone` — the boundary
- *  for "how many trending posts already went out today". */
 export function localDayStartMs(nowMs: number, timezone: string): number {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
@@ -664,15 +612,11 @@ export function localDayStartMs(nowMs: number, timezone: string): number {
   return nowMs - elapsedSec * 1000 - (nowMs % 1000);
 }
 
-/** Why there is no digest to send: no snapshot (or no bullets in this
- *  language), or every bullet was only an outlet credit. */
 type DigestUnavailable = Extract<
   DigestSkipReason,
   "no_snapshot" | "empty_after_strip"
 >;
 
-/** Loads one language of the TL;DR snapshot. Vietnamese uses `bullets_vi`
- *  only; English uses `bullets_en` only. Neither falls back to the other. */
 async function loadDigest(
   env: Env,
   date: string,
@@ -727,20 +671,16 @@ async function loadDigest(
   return { lang, date: edition.date, bullets: resolved, citedItemIds };
 }
 
-/** Card tiles the highlight tries, in card order, before it gives up. */
 export const HIGHLIGHT_CANDIDATES = 3;
 
 type CardStoryRow = Omit<StoryRow, "title" | "summary" | "lang"> &
   ChannelCopyRow;
 
-/** The highlight's story, and why each card story before it was passed over. */
 interface HighlightPick {
   story: StoryPayload;
   passedOver: string[];
 }
 
-/** One card story in the channel's language when it passes the gate, else
- *  why not. */
 function postableCardStory(
   id: string,
   row: CardStoryRow | undefined,
@@ -755,8 +695,6 @@ function postableCardStory(
   return `story ${id} gate:${gate.reason}${issues}`;
 }
 
-/** One story as a post in `lang` would carry it now: current D1 text,
- *  through the same gates as a send, or why it may not post. */
 export async function loadPostableStory(
   env: Env,
   id: string,
@@ -773,14 +711,6 @@ export async function loadPostableStory(
   return typeof story === "string" ? story : hydrateStory(story);
 }
 
-/**
- * The story the digest highlight posts on this channel: the first of the day
- * card's top HIGHLIGHT_CANDIDATES tiles whose copy in the channel's language
- * (`channelCopy`) passes the trending postability gate. Every card story is
- * already in `notify_digest_items`, so trending never reposts the one picked.
- * A string says why each tile was passed over; a day with no card stories
- * has no highlight.
- */
 async function pickDigestHighlight(
   env: Env,
   date: string,
@@ -809,10 +739,7 @@ async function pickDigestHighlight(
   return passedOver.join("; ");
 }
 
-/** What a claimed highlight came to. A skip is final: no card story passed
- *  the gate and nothing was sent. `storyId` is absent when the pick itself
- *  failed. */
-export type HighlightOutcome =
+type HighlightOutcome =
   | { skipped: string }
   | { result: SendResult; storyId?: string };
 
@@ -827,7 +754,7 @@ export type HighlightOutcome =
  * highlight is already claimed: sent, ambiguous, skipped, in flight or given
  * up.
  */
-export async function sendDigestHighlight(
+async function sendDigestHighlight(
   env: Env,
   notifier: Notifier,
   target: string,
@@ -840,11 +767,10 @@ export async function sendDigestHighlight(
     const pick = await pickDigestHighlight(env, date, notifier.lang);
     picked.pick = pick;
     if (typeof pick === "string") {
-      return { ok: false, error: `skipped: ${pick}` };
+      return { status: "rejected", error: `skipped: ${pick}` };
     }
     const sent = await notifier.sendStory(env, pick.story);
     if (pick.passedOver.length === 0) return sent;
-    // Kept on the row, like the Telegram media fallback notes.
     const note = `highlight after ${pick.passedOver.join("; ")}`;
     return { ...sent, error: sent.error ? `${sent.error} | ${note}` : note };
   });
@@ -856,10 +782,10 @@ export async function sendDigestHighlight(
   }
   await recordDelivery(env, notifier.id, target, key, result);
   if (pick) await recordStoryPost(env, notifier.id, key, pick.story.id, result);
-  if (result.withheld) {
+  if (result.status === "withheld") {
     console.warn(`notify(${notifier.id}) highlight ${result.error}`);
-  } else if (!result.ok && !result.budgetExhausted) {
-    const message = `${notifier.id} highlight ${failureLabel(result)}: ${result.error ?? "unknown"}`;
+  } else if (result.status !== "sent" && result.status !== "deferred") {
+    const message = `${notifier.id} highlight ${failureLabel(result)}: ${result.error}`;
     console.error(`notify(${message})`);
     if (pick) {
       await reportDeliveryFailure(
@@ -893,8 +819,6 @@ async function recordSkipped(
     .run();
 }
 
-/** Makes a skipped highlight claimable again, for the admin force-send. A
- *  skip posted nothing, so this can never lead to a second post. */
 async function reopenSkippedHighlight(
   env: Pick<Env, "DB">,
   channel: string,
@@ -908,13 +832,6 @@ async function reopenSkippedHighlight(
     .run();
 }
 
-/**
- * After a day video is set or posted, edits that language's sent Telegram
- * digest so its "▶ YouTube" button matches `youtubeId` (null removes it).
- * The digest's chat and message id are on its `notifications` row. Says
- * what happened, for the admin response; never throws, so a failed edit
- * never fails the video change.
- */
 export async function syncDigestVideoButton(
   env: Env,
   date: string,
@@ -937,11 +854,11 @@ export async function syncDigestVideoButton(
       { date, lang },
       youtubeId
     );
-    if (result.ok) return "updated";
+    if (result.status === "sent") return "updated";
     console.error(
       `notify(${channel.id}) digest video button not updated for ${date}: ${result.error}`
     );
-    return `edit failed: ${result.error ?? "unknown"}`;
+    return `edit failed: ${result.error}`;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(
@@ -983,6 +900,13 @@ export async function claimDelivery(
   return (result.meta?.changes ?? 0) > 0;
 }
 
+const ROW_STATUS = {
+  sent: "sent",
+  unknown: "ambiguous",
+  rejected: "failed",
+  withheld: "failed",
+} as const satisfies Record<Exclude<SendResult["status"], "deferred">, string>;
+
 /**
  * Delivery state is keyed by (channel, item_id) only. `lang` is NOT part of
  * the key: an EN/VI comparison must never create a second row or a second
@@ -990,8 +914,8 @@ export async function claimDelivery(
  * so a retry updates one row.
  *
  * Status is `sending` (claimed by `claimDelivery`, outcome not yet recorded),
- * `sent`, `failed` (the channel rejected it, nothing was posted,
- * retried up to NOTIFY_MAX_ATTEMPTS) or `ambiguous` (no usable answer, the
+ * `sent`, `failed` (`rejected` or `withheld`: nothing was posted,
+ * retried up to NOTIFY_MAX_ATTEMPTS) or `ambiguous` (an `unknown` send: the
  * message may be posted). An `ambiguous` row is final like `sent`: the
  * trending query and the digest gate both skip it, so an unknown outcome costs
  * at most a missed post and never a second one. It is not counted as a post.
@@ -1005,8 +929,7 @@ export async function recordDelivery(
   key: string,
   result: SendResult
 ): Promise<void> {
-  if (result.budgetExhausted) {
-    // Nothing was sent: keep the row retryable and the attempt count as is.
+  if (result.status === "deferred") {
     await env.DB.prepare(
       `INSERT INTO notifications (channel, item_id, target, status, attempts, message_id, last_error, posted_at)
        VALUES (?, ?, ?, 'failed', 0, NULL, ?, ?)
@@ -1014,7 +937,7 @@ export async function recordDelivery(
          status = 'failed',
          last_error = excluded.last_error`
     )
-      .bind(nn(channel), nn(key), nn(target), result.error ?? null, Date.now())
+      .bind(nn(channel), nn(key), nn(target), result.error, Date.now())
       .run();
     return;
   }
@@ -1032,15 +955,14 @@ export async function recordDelivery(
       nn(channel),
       nn(key),
       nn(target),
-      result.ok ? "sent" : result.ambiguous ? "ambiguous" : "failed",
-      result.messageId ?? null,
+      ROW_STATUS[result.status],
+      result.status === "sent" ? result.messageId : null,
       result.error ?? null,
       Date.now()
     )
     .run();
 }
 
-/** Runs one send; a throw becomes a failed result, never a crash. */
 async function attemptSend(
   send: () => Promise<SendResult>
 ): Promise<SendResult> {
@@ -1048,30 +970,25 @@ async function attemptSend(
     return await send();
   } catch (error) {
     return {
-      ok: false,
+      status: isSubrequestLimitError(error) ? "deferred" : "rejected",
       error: error instanceof Error ? error.message : String(error),
-      ...(isSubrequestLimitError(error) ? { budgetExhausted: true } : {}),
     };
   }
 }
 
-/** Reason recorded for sends skipped after the budget ran out. */
-export const BUDGET_SPENT_ERROR =
+const BUDGET_SPENT_ERROR =
   "skipped: subrequest budget spent earlier in this run";
 
-/** Owner-facing wording: an ambiguous send needs a look at the channel. */
 function failureLabel(result: SendResult): string {
-  return result.ambiguous
+  return result.status === "unknown"
     ? "outcome unknown (may be posted, will not retry)"
     : "failed";
 }
 
-/** Bugsink level for a failed send: an expected unknown outcome is info. */
 function failureLevel(result: SendResult): "info" | undefined {
-  return result.quiet ? "info" : undefined;
+  return result.status === "unknown" && result.quiet ? "info" : undefined;
 }
 
-/** Best-effort dispatch; per-channel sent counts plus structured skip reasons. */
 export async function dispatchStoryNotifications(
   env: Env
 ): Promise<NotifyRunResult> {
@@ -1130,7 +1047,6 @@ export async function dispatchStoryNotifications(
         digestReason = "send_failed";
         digestError = BUDGET_SPENT_ERROR;
       } else if (!(await claimDelivery(env, notifier.id, target, key))) {
-        // Another dispatch claimed it between the read above and now.
         digestReason = "outcome_unknown";
       } else {
         let shownIds = digestIdsByLang.get(notifier.lang);
@@ -1146,14 +1062,14 @@ export async function dispatchStoryNotifications(
         const result = await attemptSend(() =>
           notifier.sendDigest(env, digest)
         );
-        if (result.budgetExhausted) {
+        if (result.status === "deferred") {
           budgetSpent = true;
           digestReason = "send_failed";
           digestError = result.error;
           console.error(
             `notify(${notifier.id}) digest deferred: ${result.error}`
           );
-        } else if (!result.ok) {
+        } else if (result.status !== "sent") {
           digestReason = "send_failed";
           digestError = result.error;
           console.error(
@@ -1161,7 +1077,7 @@ export async function dispatchStoryNotifications(
           );
           await reportDeliveryFailure(
             env,
-            `${notifier.id} digest ${failureLabel(result)}: ${result.error ?? "unknown"}`,
+            `${notifier.id} digest ${failureLabel(result)}: ${result.error}`,
             { channel: notifier.id, kind: "digest" },
             failureLevel(result)
           );
@@ -1169,10 +1085,10 @@ export async function dispatchStoryNotifications(
           digestReason = "sent";
         }
         await recordDelivery(env, notifier.id, target, key, result);
-        if (result.ok || result.ambiguous) {
+        if (result.status === "sent" || result.status === "unknown") {
           await recordDigestItems(env, notifier.id, digest.date, shownIds);
         }
-        if (result.ok) sent[notifier.id]++;
+        if (result.status === "sent") sent[notifier.id]++;
       }
     }
 
@@ -1193,14 +1109,15 @@ export async function dispatchStoryNotifications(
         highlight = "skipped";
       } else if (outcome) {
         const { result } = outcome;
-        if (result.budgetExhausted) budgetSpent = true;
-        highlight = result.ok
-          ? "sent"
-          : result.ambiguous
-            ? "outcome_unknown"
-            : "send_failed";
+        if (result.status === "deferred") budgetSpent = true;
+        highlight =
+          result.status === "sent"
+            ? "sent"
+            : result.status === "unknown"
+              ? "outcome_unknown"
+              : "send_failed";
         highlightStory = outcome.storyId;
-        if (result.ok) sent[notifier.id]++;
+        if (result.status === "sent") sent[notifier.id]++;
       }
     }
 
@@ -1319,7 +1236,6 @@ export async function dispatchStoryNotifications(
             break;
           }
           if (!(await claimDelivery(env, notifier.id, target, story.id))) {
-            // Another dispatch claimed this story first.
             trendingReason = "none_unposted";
             slots--;
             continue;
@@ -1327,7 +1243,7 @@ export async function dispatchStoryNotifications(
           const result = await attemptSend(() =>
             notifier.sendStory(env, story)
           );
-          if (result.withheld) {
+          if (result.status === "withheld") {
             trendingReason = "none_unposted";
             console.warn(
               `notify(${notifier.id}) trending ${story.id} ${result.error}`
@@ -1336,20 +1252,20 @@ export async function dispatchStoryNotifications(
             continue;
           }
           slots--;
-          if (result.budgetExhausted) {
+          if (result.status === "deferred") {
             budgetSpent = true;
             trendingReason = "send_failed";
             console.error(
               `notify(${notifier.id}) trending deferred for ${story.id}: ${result.error}`
             );
-          } else if (!result.ok) {
+          } else if (result.status !== "sent") {
             trendingReason = "send_failed";
             console.error(
               `notify(${notifier.id}) trending failed for ${story.id}: ${result.error}`
             );
             await reportDeliveryFailure(
               env,
-              `${notifier.id} trending ${failureLabel(result)}: ${result.error ?? "unknown"}`,
+              `${notifier.id} trending ${failureLabel(result)}: ${result.error}`,
               { channel: notifier.id, kind: "trending" },
               failureLevel(result)
             );
@@ -1358,7 +1274,7 @@ export async function dispatchStoryNotifications(
           }
           await recordDelivery(env, notifier.id, target, story.id, result);
           await recordStoryPost(env, notifier.id, story.id, story.id, result);
-          if (result.ok) sent[notifier.id]++;
+          if (result.status === "sent") sent[notifier.id]++;
         }
       }
     }
@@ -1383,9 +1299,6 @@ export async function dispatchStoryNotifications(
   return report;
 }
 
-/** Admin preview: today's VI and EN digests, each followed by its top-story
- *  post, to one chat (staging). Nothing is recorded, so the real 08:00 send
- *  is unaffected. */
 export async function previewDigest(
   env: Env,
   chatId: string
@@ -1400,30 +1313,30 @@ export async function previewDigest(
     }
     const notifier = telegramPreviewNotifier(lang, chatId);
     const result = await notifier.sendDigest(env, digest);
-    out[lang] = result.ok
-      ? `sent ${result.messageId}`
-      : `failed: ${result.error}`;
-    if (!result.ok) continue;
+    out[lang] =
+      result.status === "sent"
+        ? `sent ${result.messageId}`
+        : `failed: ${result.error}`;
+    if (result.status !== "sent") continue;
     // The digest is already in the staging chat: a failure here is reported,
     // not thrown.
     let storyId = "";
     const top = await attemptSend(async () => {
       const pick = await pickDigestHighlight(env, date, lang);
       if (typeof pick === "string") {
-        return { ok: false, error: `skipped: ${pick}` };
+        return { status: "rejected", error: `skipped: ${pick}` };
       }
       storyId = pick.story.id;
       return notifier.sendStory(env, pick.story);
     });
-    out[`${lang}:top`] = top.ok
-      ? `sent ${top.messageId} (story ${storyId})`
-      : `failed: ${top.error}`;
+    out[`${lang}:top`] =
+      top.status === "sent"
+        ? `sent ${top.messageId} (story ${storyId})`
+        : `failed: ${top.error}`;
   }
   return out;
 }
 
-/** Admin/manual: send today's digest now, ignoring the 08:00 local gate
- * and overwriting a prior sent/failed row. */
 export async function forceSendDigest(
   env: Env
 ): Promise<{ sent: number; reason: string }> {
@@ -1452,12 +1365,12 @@ export async function forceSendDigest(
       result = await notifier.sendDigest(env, digest);
     } catch (error) {
       result = {
-        ok: false,
+        status: "rejected",
         error: error instanceof Error ? error.message : String(error),
       };
     }
     await recordDelivery(env, notifier.id, target, key, result);
-    if (result.ok || result.ambiguous) {
+    if (result.status === "sent" || result.status === "unknown") {
       await recordDigestItems(
         env,
         notifier.id,
@@ -1470,12 +1383,12 @@ export async function forceSendDigest(
         )
       );
     }
-    if (result.ok && notifier.postsDigestHighlight) {
+    if (result.status === "sent" && notifier.postsDigestHighlight) {
       await reopenSkippedHighlight(env, notifier.id, date);
       await sendDigestHighlight(env, notifier, target, date);
     }
-    if (result.ok) sent++;
-    else return { sent, reason: result.error ?? "send failed" };
+    if (result.status === "sent") sent++;
+    else return { sent, reason: result.error };
   }
   if (enabled === 0) {
     return { sent: 0, reason: "no channel configured" };

@@ -15,7 +15,7 @@ import {
   modelAttemptTimeoutMs,
   normalizeTag,
   _normalizeTldrForTests as normalizeTldr,
-  _parseJsonForTests as parseJson,
+  parseJson,
   _parseTranslateRowsForTests as parseTranslateRows,
   RULES_OVERVIEW,
   RUN_TIMEOUT_BREAKER_THRESHOLD,

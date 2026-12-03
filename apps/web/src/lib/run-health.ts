@@ -5,11 +5,9 @@
  */
 export interface LatestRunSummary {
   id: string;
-  /** Epoch seconds. */
   startedAt: number | null;
   /** Epoch seconds; null while the run is still in progress. */
   finishedAt: number | null;
-  /** The run recorded a top-level `error`. */
   failed: boolean;
   /** The run finished, but a step reported a failure or error. */
   degraded: boolean;
@@ -24,7 +22,6 @@ export const RUN_STALE_SEC = 6 * 3600;
 
 const STEP_FAILURE_RE = /\b(fail(ed|ure|s)?|errors?)\b/i;
 
-/** A step whose self-reported action or reason names a failure or error. */
 export function hasFailedStep(stats: unknown): boolean {
   if (!stats || typeof stats !== "object") return false;
   const steps = (stats as { steps?: unknown }).steps;

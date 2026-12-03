@@ -82,15 +82,13 @@ export { escapeHtml };
 /** Telegram message hard limit is 4096 chars after entity parsing; keep
  *  headroom. */
 const MESSAGE_CAP = 4000;
-/** Stories in the daily digest: the day card's 3×2 grid. */
 export const DIGEST_STORIES = 6;
 /** Telegram caption hard limit is 1024 chars (TELEGRAM_IV_LIMITS.captionChars);
  *  the title and meta line are part of the same caption, so the summary cap
  *  is computed from whatever is left rather than fixed at 500. */
 const CAPTION_SUMMARY_CAP = 500;
 
-/** Bot API `LinkPreviewOptions`; see https://core.telegram.org/bots/api#linkpreviewoptions */
-export interface LinkPreviewOptions {
+interface LinkPreviewOptions {
   is_disabled?: boolean;
   prefer_small_media?: boolean;
   prefer_large_media?: boolean;
@@ -154,8 +152,6 @@ export function digestLinkPreview(
     show_above_text: true,
   };
 }
-/** The og.aidr.today copy of the versioned card, only once the ingest step has
- *  stored it; otherwise undefined and the Worker URL stays the preview. */
 async function staticDigestCardUrl(
   env: Pick<Env, "OG_CACHE">,
   digest: Pick<DailyDigest, "date" | "lang">,
@@ -167,12 +163,31 @@ async function staticDigestCardUrl(
   return found ? dayOgPublicUrl(digest.date, digest.lang, version) : undefined;
 }
 
-/** A fallback reason that points at our data or code, not at a host Telegram
- *  cannot fetch: a publisher URL that cannot be previewed, a video plan that
- *  threw. */
-function isMediaDefect(reason: string): boolean {
+/** Why a story post fell back from richer media. `host` is the media host,
+ *  or an album's hosts joined as they are logged. */
+export interface FallbackReason {
+  code: string;
+  host?: string;
+  detail?: string;
+}
+
+/** The video sends name the host ahead of Telegram's reason, so a cut alert
+ *  still shows it (#1143). The logged text keeps that order. */
+const HOST_FIRST = new Set(["sendVideo", "sendMediaGroup(video)"]);
+
+export function fallbackReasonText({
+  code,
+  host,
+  detail,
+}: FallbackReason): string {
+  if (HOST_FIRST.has(code)) return `${code}@${host}:${detail}`;
+  const why = detail === undefined ? "" : `:${detail}`;
+  return `${code}${why}${host === undefined ? "" : `@${host}`}`;
+}
+
+function isMediaDefect(reason: FallbackReason): boolean {
   return (
-    reason.startsWith("preview:") || reason.startsWith("video:plan_failed")
+    reason.code.startsWith("preview:") || reason.code === "video:plan_failed"
   );
 }
 
@@ -194,12 +209,8 @@ export const STORY_PHOTO_LINK_PREVIEW: LinkPreviewOptions = {
   is_disabled: true,
 };
 
-/** `utm_content` for a Telegram link: the day or story button, a text link
- *  (digest bullet, album caption), or the link-preview fallback. */
-export type TelegramSlot = "button" | "link" | "preview";
+type TelegramSlot = "button" | "link" | "preview";
 
-/** Locale first, then UTM, so `lang` is never replaced. Third-party URLs and
- *  URLs that already carry utm params come back unchanged. */
 export function withTelegramUtm(
   url: string,
   lang: Lang,
@@ -235,21 +246,13 @@ export function digestCardUrl(
   return url.toString();
 }
 
-/** Smallest a headline may be squeezed to before the tail would be dropped. */
 const MIN_HIGHLIGHT_CHARS = 32;
 
-/** Fit every story into `cap` visible characters; lines that fit stay whole.
- *  Cut in this order, so no line ends mid-sentence:
- *  (1) drop whole summary clauses, longest first, keeping the headline;
- *  (2) only if the headlines alone still overflow, shorten the longest
- *  headlines at a word boundary. */
 export function fitHighlightDigest(
   digest: DailyDigest,
   cap = MESSAGE_CAP
 ): DailyDigest {
   if (digest.bullets.length === 0) return digest;
-  // Per story, what `buildDigestMessage` adds around the text: the blank
-  // line, the mark and its space, and " →" when the line links.
   const overhead = digest.bullets.reduce(
     (sum, b) => sum + 2 + digestMark(b).length + 1 + (b.url ? 2 : 0),
     0
@@ -275,7 +278,6 @@ export function fitHighlightDigest(
     bullets[pick].lead = undefined;
   }
   if (total() > room) {
-    // Lowest ceiling every line can share; lines under it are untouched.
     let ceiling = Math.max(
       MIN_HIGHLIGHT_CHARS,
       ...bullets.map((b) => b.text.length)
@@ -299,8 +301,6 @@ export function fitHighlightDigest(
   };
 }
 
-/** Fallback mark per category when the TL;DR model gave no emoji
- *  (older snapshots, title-fallback digests). */
 const CATEGORY_MARKS: Record<string, string> = {
   agents: "🤖",
   chips: "🔌",
@@ -340,7 +340,6 @@ export function buildDigestMessage(
   visibleCap = MESSAGE_CAP
 ): string {
   const label = digestHeadline(digest);
-  // Plain bold: the button and the card already open the day page.
   const lines: string[] = [`<b>${label}</b>`];
   let length = label.length;
   for (const bullet of digest.bullets) {
@@ -358,8 +357,6 @@ export function buildDigestMessage(
   return lines.join("\n\n");
 }
 
-/** The site button, then "▶ YouTube" on its own row when the day has a
- *  video in this language (`youtubeId`). */
 export function buildDigestReplyMarkup(
   digest: Pick<DailyDigest, "date" | "lang">,
   youtubeId?: string | null
@@ -403,31 +400,25 @@ export async function editDigestReplyMarkup(
   youtubeId: string | null
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const res = await callTelegram("digest", token, "editMessageReplyMarkup", {
     chat_id: chatId,
     message_id: Number(messageId),
     reply_markup: buildDigestReplyMarkup(digest, youtubeId),
   });
   if (res.ok || /message is not modified/i.test(res.description ?? "")) {
-    return { ok: true, messageId };
+    return { status: "sent", messageId };
   }
   return sendFailure(res);
 }
 
-/** A story post's text as `sendStory` sends it: the story with its caption
- *  summary, the caption and the Read button. */
 export interface PreparedStoryPost {
   story: StoryPayload;
   caption: string;
   replyMarkup: object;
 }
 
-/**
- * Builds the post for `payload`, or says why it is withheld: a Vietnamese
- * summary that reads as source copy (a teaser, a byline, "chúng tôi") and
- * has no clean rewrite is not posted raw.
- */
 export async function prepareStoryPost(
   env: Env,
   payload: StoryPayload
@@ -457,8 +448,6 @@ export async function prepareStoryPost(
   };
 }
 
-/** The caption a post of `kind` carries: an album has no buttons, so its
- *  Read link is in the caption. */
 export function storyPostCaption(
   kind: StoryPostKind,
   post: PreparedStoryPost
@@ -482,7 +471,8 @@ export async function editStoryCaption(
   post: PreparedStoryPost
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const target = { chat_id: chatId, message_id: Number(messageId) };
   const caption = storyPostCaption(kind, post);
   const res =
@@ -501,7 +491,7 @@ export async function editStoryCaption(
           ...(kind === "album" ? {} : { reply_markup: post.replyMarkup }),
         });
   if (res.ok || /message is not modified/i.test(res.description ?? "")) {
-    return { ok: true, messageId, post: { kind, caption } };
+    return { status: "sent", messageId, post: { kind, caption } };
   }
   return sendFailure(res);
 }
@@ -511,10 +501,6 @@ export async function editStoryCaption(
 const CAPTION_TITLE_CAP = 140;
 const GALLERY_PHOTO_ATTEMPTS = 3;
 
-/** The caption title without a trailing credit sentence ("From Bloomberg.",
- *  "Theo Reuters."; the meta line names the source): whole, else its leading
- *  clauses, else whole words. A headline with no space to cut at (a pasted
- *  URL) is the one place a hard cut is the only option. */
 function captionTitle(title: string): { text: string; cut: boolean } {
   const spaced = title.replace(/\s+/g, " ").trim();
   const clean = stripTrailingAttribution(spaced) || spaced;
@@ -540,18 +526,6 @@ export function storySummaryBudget(
   return Math.min(CAPTION_SUMMARY_CAP, TELEGRAM_IV_LIMITS.captionChars - used);
 }
 
-/** Trending story caption: bold title, summary that fits, meta line.
- *  `reservedVisible` keeps a trailing line (the album Read link) inside
- *  the 1024 cap. Telegram counts that line after entity parsing.
- *
- *  The summary is `story.caption_summary` (written to fit by
- *  `captionSummaryFor`) when present, else the channel's own summary cut at a
- *  sentence boundary, else at a word boundary. Leading clauses that only
- *  repeat the title and add no fact are dropped first
- *  (`withoutRestatedHeadline`). A summary that only restates a headline the
- *  caption had to cut stays whole: it is the one place the cut clauses
- *  still show. Raw text is cut first and escaped after, so an entity is
- *  never split. */
 export function buildStoryCaption(
   story: StoryPayload,
   reservedVisible = 0
@@ -576,14 +550,10 @@ function albumReadLabel(lang: Lang): string {
   return lang === "en" ? "Read →" : "Đọc bài →";
 }
 
-/** Visible chars of the blank line plus the Read label. The href is not
- *  visible, so it is not reserved against the 1024 caption cap. */
 function albumLinkReserve(lang: Lang): number {
   return "\n\n".length + albumReadLabel(lang).length;
 }
 
-/** `sendMediaGroup` has no `reply_markup`, so the Read link is one HTML
- *  line under the story caption. */
 export function buildAlbumCaption(story: StoryPayload): string {
   const caption = buildStoryCaption(story, albumLinkReserve(story.lang));
   const href = escapeHtml(
@@ -609,13 +579,8 @@ function storyMetaLine(story: StoryPayload): string {
   return meta.join("  ·  ");
 }
 
-/** Bot API `sendMediaGroup` accepts 2–10 items. One photo uses `sendPhoto`. */
 export const TELEGRAM_ALBUM_CAP = 10;
 
-/**
- * Count the images this story actually has. The album attaches as many as
- * Telegram allows; the caption names only the ones that did not fit.
- */
 export function storyImageCount(story: StoryPayload): number {
   // Uncapped: this is how many images the story has, not how many the album
   // can carry. The caption needs the difference to say "+N more".
@@ -624,8 +589,6 @@ export function storyImageCount(story: StoryPayload): number {
   return story.image_url ? 1 : 0;
 }
 
-/** Images the album could not fit, so the caption can say how many are left
- *  rather than implying the story has no more. */
 function extraImageLine(story: StoryPayload): string {
   const { gallery } = resolveStoryMedia(story);
   const extra = Math.max(0, storyImageCount(story) - gallery.length);
@@ -669,23 +632,11 @@ export function buildStoryReplyMarkup(story: StoryPayload): object {
   };
 }
 
-/**
- * The media a trending post can send: the story's own imagery, manifest
- * images and video posters, with the normalized thumbnail as the single-image
- * case. A story with none goes out as text with the publisher preview. The
- * generated share card is not in this set; see `telegram-media-guard.ts`.
- */
 export interface StoryMedia {
-  /** Story imagery Telegram can take, de-duplicated, at most
-   *  `TELEGRAM_ALBUM_CAP`. */
   gallery: string[];
-  /** Guard reasons for the images left out (a GIF, the share card). */
-  dropped: string[];
+  dropped: FallbackReason[];
 }
 
-/** Photo path: a video contributes only its poster (`sendVideo` runs first
- *  when a video passes preflight). `cap` bounds the album; pass `Infinity` to count what the story actually
- *  has, which is what the caption's "+N more" line needs. */
 function galleryImageUrls(story: StoryPayload, cap = TELEGRAM_ALBUM_CAP) {
   const urls: string[] = [];
   const push = (raw: string | null | undefined) => {
@@ -705,8 +656,6 @@ function galleryImageUrls(story: StoryPayload, cap = TELEGRAM_ALBUM_CAP) {
   return urls;
 }
 
-/** Host only, for failure reasons: enough to see whether one host is behind
- *  repeated rejections, with no path or query. */
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname;
@@ -722,17 +671,16 @@ export function resolveStoryMedia(story: StoryPayload): StoryMedia {
     // most such hosts serve the same file over https.
     const url = found.replace(/^http:/i, "https:");
     const verdict = imageVerdict("story", url);
-    if (!verdict.ok) media.dropped.push(`${verdict.reason}@${hostOf(url)}`);
+    if (!verdict.ok)
+      media.dropped.push({ code: verdict.reason, host: hostOf(url) });
     else if (isMediaHostRejected(hostOf(url))) {
-      media.dropped.push(`image:host_rejected@${hostOf(url)}`);
+      media.dropped.push({ code: "image:host_rejected", host: hostOf(url) });
     } else if (media.gallery.length < TELEGRAM_ALBUM_CAP)
       media.gallery.push(url);
   }
   return media;
 }
 
-/** Every media URL for the post. Kept for callers that only need the
- *  primary image. */
 export function storyPhotoUrls(story: StoryPayload): string[] {
   return resolveStoryMedia(story).gallery;
 }
@@ -741,20 +689,13 @@ export function storyPhotoUrl(story: StoryPayload): string | null {
   return storyPhotoUrls(story)[0] ?? null;
 }
 
-/**
- * Send the story's video (or a mixed album) when the preflight proved it.
- * Returns null on a skip or when Telegram rejects the call, so the caller
- * falls back to the photo path, then text: a rejected call posts nothing. An
- * ambiguous call may have posted, so it is returned and ends the send; so
- * does a call the runtime refused for lack of subrequests.
- */
 async function sendVideoStory(
   token: string,
   chatId: string,
   story: StoryPayload,
   caption: string,
   replyMarkup: object,
-  fallback: string[] = []
+  fallback: FallbackReason[] = []
 ): Promise<SendResult | null> {
   if (!story.media_manifest?.assets?.some((asset) => asset.type === "video")) {
     return null;
@@ -765,12 +706,13 @@ async function sendVideoStory(
     plan = await planVideoDelivery(story, skips);
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown";
-    fallback.push(`video:plan_failed:${message}`);
+    fallback.push({ code: "video:plan_failed", detail: message });
     console.error(`telegram video plan failed for ${story.id}: ${message}`);
     return null;
   }
   if (!plan) {
-    fallback.push(...(skips.length > 0 ? skips : ["video:none_sendable"]));
+    const codes = skips.length > 0 ? skips : ["video:none_sendable"];
+    fallback.push(...codes.map((code) => ({ code })));
     return null;
   }
   const planHosts = (
@@ -782,7 +724,7 @@ async function sendVideoStory(
   ).map(hostOf);
   const knownBad = planHosts.find(isMediaHostRejected);
   if (knownBad) {
-    fallback.push(`video:host_rejected@${knownBad}`);
+    fallback.push({ code: "video:host_rejected", host: knownBad });
     return null;
   }
   if (plan.method === "sendVideo") {
@@ -798,7 +740,7 @@ async function sendVideoStory(
     });
     if (res.ok) {
       return {
-        ok: true,
+        status: "sent",
         messageId: telegramMessageId(res.result),
         post: { kind: "video", caption },
       };
@@ -807,9 +749,11 @@ async function sendVideoStory(
     if (isHostFetchRejection(res.description)) {
       markMediaHostRejected(hostOf(plan.video.url));
     }
-    fallback.push(
-      `sendVideo@${hostOf(plan.video.url)}:${res.description ?? "unknown"}`
-    );
+    fallback.push({
+      code: "sendVideo",
+      host: hostOf(plan.video.url),
+      detail: res.description ?? "unknown",
+    });
     console.error(
       `telegram sendVideo failed for ${story.id}: ${res.description}; falling back`
     );
@@ -831,22 +775,23 @@ async function sendVideoStory(
     if (isHostFetchRejection(res.description)) {
       for (const host of hosts) markMediaHostRejected(host);
     }
-    fallback.push(
-      `sendMediaGroup(video)@${hosts.join(",")}:${res.description ?? "unknown"}`
-    );
+    fallback.push({
+      code: "sendMediaGroup(video)",
+      host: hosts.join(","),
+      detail: res.description ?? "unknown",
+    });
     console.error(
       `telegram video sendMediaGroup failed for ${story.id}: ${res.description}; falling back`
     );
     return null;
   }
   return {
-    ok: true,
+    status: "sent",
     messageId: telegramMessageId(res.result),
     post: { kind: "album", caption: albumCaption },
   };
 }
 
-/** `sendMessage` answers once Telegram stores the text. */
 export const TELEGRAM_TEXT_TIMEOUT_MS = 15_000;
 /**
  * Media sent by URL is downloaded by Telegram before it answers. The digest
@@ -868,13 +813,9 @@ export function telegramTimeoutMs(method: string): number {
 
 interface TelegramResponse {
   ok: boolean;
-  /** No usable answer from Telegram, so the message may or may not be posted. */
   ambiguous?: boolean;
-  /** The Worker refused the request (subrequest budget); nothing was sent. */
   budgetExhausted?: boolean;
-  /** Telegram's own code on a definite rejection; 429 is its rate limit. */
   error_code?: number;
-  /** `sendMessage`/`sendPhoto` return one message; `sendMediaGroup` returns an array. */
   result?: { message_id?: number } | Array<{ message_id?: number }>;
   description?: string;
 }
@@ -885,12 +826,10 @@ function telegramMessageId(result: TelegramResponse["result"]): string {
 }
 
 function sendFailure(res: TelegramResponse): SendResult {
-  return {
-    ok: false,
-    error: res.description ?? "unknown",
-    ...(res.ambiguous ? { ambiguous: true } : {}),
-    ...(res.budgetExhausted ? { budgetExhausted: true } : {}),
-  };
+  const error = res.description ?? "unknown";
+  if (res.ambiguous) return { status: "unknown", error };
+  if (res.budgetExhausted) return { status: "deferred", error };
+  return { status: "rejected", error };
 }
 
 /**
@@ -930,8 +869,6 @@ async function callTelegram(
   });
 }
 
-/** One `sendPhoto` carrying the image bytes, for a photo Telegram could not
- *  fetch by URL. Same outcome rules as `callTelegram`. */
 function uploadTelegramPhoto(
   token: string,
   fields: Record<string, unknown>,
@@ -1041,8 +978,6 @@ function telegramChannel(options: {
     async sendDigest(env: Env, digest: DailyDigest): Promise<SendResult> {
       const token = env.TELEGRAM_BOT_TOKEN as string;
       const chatId = options.chatId(env);
-      // One message: the day card's stories under the card as its preview.
-      // The edition is the fallback when the day has no published stories.
       const page = await digestPage(env, digest);
       const shown = {
         ...page.digest,
@@ -1068,7 +1003,7 @@ function telegramChannel(options: {
         TELEGRAM_MEDIA_TIMEOUT_MS
       );
       if (!res.ok) return sendFailure(res);
-      return { ok: true, messageId: telegramMessageId(res.result) };
+      return { status: "sent", messageId: telegramMessageId(res.result) };
     },
 
     async sendStory(env: Env, payload: StoryPayload): Promise<SendResult> {
@@ -1076,12 +1011,15 @@ function telegramChannel(options: {
       const chatId = options.chatId(env);
       const prepared = await prepareStoryPost(env, payload);
       if ("withheld" in prepared) {
-        return { ok: false, withheld: true, error: prepared.withheld };
+        return { status: "withheld", error: prepared.withheld };
       }
       const { story, caption, replyMarkup } = prepared;
       const { gallery, dropped } = resolveStoryMedia(story);
 
-      const fallback = dropped.map((reason) => `gallery:${reason}`);
+      const fallback: FallbackReason[] = dropped.map((reason) => ({
+        ...reason,
+        code: `gallery:${reason.code}`,
+      }));
       const video = await sendVideoStory(
         token,
         chatId,
@@ -1093,6 +1031,7 @@ function telegramChannel(options: {
       if (video) return video;
       const result = await sendPhotoOrText();
       if (fallback.length === 0) return result;
+      const reasons = fallback.map(fallbackReasonText);
       // A story without its own picture, or one a guard rule refused, is a
       // defect to look at (a bad manifest, a host Telegram cannot fetch), not
       // a silent downgrade: it reaches the owner whatever the send's outcome.
@@ -1102,25 +1041,28 @@ function telegramChannel(options: {
       if (
         fallback.some(
           (reason) =>
-            reason.startsWith("photo:") || reason.includes("media guard:")
+            reason.code.startsWith("photo:") ||
+            reason.detail?.includes("media guard:")
         )
       ) {
-        const outcome = result.ok
-          ? "posted without its own media"
-          : result.ambiguous
-            ? "outcome unknown"
-            : "not posted";
+        const outcome =
+          result.status === "sent"
+            ? "posted without its own media"
+            : result.status === "unknown"
+              ? "outcome unknown"
+              : "not posted";
         // A story that still went out (as text with the publisher preview)
         // only lost its picture to a host Telegram cannot fetch: expected,
         // so info. Not posted, unknown, or a data defect (a missing
         // publisher URL, a failed video plan) stays an error. An expected
         // downgrade alerts once an hour per channel, not once per story.
-        const expected = result.ok && !fallback.some(isMediaDefect);
+        const expected =
+          result.status === "sent" && !fallback.some(isMediaDefect);
         const alertKey = `${options.id}:${outcome}`;
         if (!expected || shouldAlertOnce(alertKey)) {
           await reportDeliveryFailure(
             env,
-            `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${fallback.join("; ")}`,
+            `${options.id} story ${story.id.slice(0, 8)} ${outcome}: ${reasons.join("; ")}`,
             { channel: options.id, kind: "story_media" },
             expected ? "info" : undefined
           );
@@ -1128,14 +1070,17 @@ function telegramChannel(options: {
       }
       // A downgrade (video -> photo -> text) is silent unless the reason lands
       // somewhere: `last_error` keeps it on the sent row, the log on the Worker.
-      if (result.ambiguous || result.budgetExhausted) return result;
-      const note = `fallback ${result.ok ? "ok" : "failed"}: ${fallback.join("; ")}`;
+      if (result.status === "unknown" || result.status === "deferred") {
+        return result;
+      }
+      const delivered = result.status === "sent";
+      const note = `fallback ${delivered ? "ok" : "failed"}: ${reasons.join("; ")}`;
       console.warn(
         JSON.stringify({
           event: "telegram_story_fallback",
           story: story.id,
-          reasons: fallback,
-          delivered: result.ok,
+          reasons,
+          delivered,
         })
       );
       return {
@@ -1161,9 +1106,9 @@ function telegramChannel(options: {
         async function uploadOne(photoUrl: string): Promise<SendResult | null> {
           const image = await downloadPhoto(photoUrl);
           if (!image.ok) {
-            fallback.push(`${image.reason}@${hostOf(photoUrl)}`);
+            fallback.push({ code: image.reason, host: hostOf(photoUrl) });
             return image.budgetExhausted
-              ? { ok: false, budgetExhausted: true, error: image.reason }
+              ? { status: "deferred", error: image.reason }
               : null;
           }
           const sent = await uploadTelegramPhoto(
@@ -1177,10 +1122,16 @@ function telegramChannel(options: {
             image
           );
           if (sent.ok) {
-            return { ok: true, messageId: telegramMessageId(sent.result) };
+            return {
+              status: "sent",
+              messageId: telegramMessageId(sent.result),
+            };
           }
           if (sent.ambiguous || sent.budgetExhausted) return sendFailure(sent);
-          fallback.push(`sendPhoto(upload):${sent.description ?? "unknown"}`);
+          fallback.push({
+            code: "sendPhoto(upload)",
+            detail: sent.description ?? "unknown",
+          });
           return null;
         }
 
@@ -1192,7 +1143,7 @@ function telegramChannel(options: {
             const photo = await sendOne(photoUrl);
             if (photo.ok) {
               return {
-                ok: true,
+                status: "sent",
                 messageId: telegramMessageId(photo.result),
                 post: { kind: "photo", caption },
               };
@@ -1200,9 +1151,11 @@ function telegramChannel(options: {
             if (photo.ambiguous || photo.budgetExhausted) {
               return sendFailure(photo);
             }
-            fallback.push(
-              `sendPhoto:${photo.description ?? "unknown"}@${hostOf(photoUrl)}`
-            );
+            fallback.push({
+              code: "sendPhoto",
+              host: hostOf(photoUrl),
+              detail: photo.description ?? "unknown",
+            });
             console.error(
               `telegram sendPhoto failed for ${story.id} ${redactUrlForLog(photoUrl)}: ${photo.description}`
             );
@@ -1236,7 +1189,7 @@ function telegramChannel(options: {
           });
           if (album.ok) {
             return {
-              ok: true,
+              status: "sent",
               messageId: telegramMessageId(album.result),
               post: { kind: "album", caption: albumCaption },
             };
@@ -1246,9 +1199,11 @@ function telegramChannel(options: {
           // Out of subrequests, every fallback would be refused too.
           if (album.ambiguous || album.budgetExhausted)
             return sendFailure(album);
-          fallback.push(
-            `sendMediaGroup:${album.description ?? "unknown"}@${[...new Set(gallery.map(hostOf))].join("+")}`
-          );
+          fallback.push({
+            code: "sendMediaGroup",
+            host: [...new Set(gallery.map(hostOf))].join("+"),
+            detail: album.description ?? "unknown",
+          });
           console.error(
             `telegram sendMediaGroup failed for ${story.id}: ${album.description}; falling back to one photo`
           );
@@ -1259,18 +1214,17 @@ function telegramChannel(options: {
           if (sent) return sent;
         }
 
-        // Text with the publisher page pinned as the preview: a real picture
-        // where Telegram can fetch one, never the share card.
-        fallback.push(
-          gallery.length > 0 ? "photo:none_sent" : "photo:no_usable_image"
-        );
+        fallback.push({
+          code:
+            gallery.length > 0 ? "photo:none_sent" : "photo:no_usable_image",
+        });
         const preview = storyTextLinkPreview(story);
         if (preview.is_disabled) {
-          fallback.push(
-            story.url
+          fallback.push({
+            code: story.url
               ? "preview:unusable_publisher_url"
-              : "preview:no_publisher_url"
-          );
+              : "preview:no_publisher_url",
+          });
         }
         const msg = await callTelegram("story", token, "sendMessage", {
           chat_id: chatId,
@@ -1281,7 +1235,7 @@ function telegramChannel(options: {
         });
         if (!msg.ok) return sendFailure(msg);
         return {
-          ok: true,
+          status: "sent",
           messageId: telegramMessageId(msg.result),
           post: { kind: "text", caption },
         };
@@ -1290,8 +1244,6 @@ function telegramChannel(options: {
   };
 }
 
-/** Vietnamese channel. A second English channel is a new notifier entry,
- *  not a flag on this one. */
 export const telegramNotifier: Notifier = telegramChannel({
   id: "telegram",
   lang: "vi",
@@ -1299,8 +1251,6 @@ export const telegramNotifier: Notifier = telegramChannel({
   enabled: (env) => telegramEnabled(env, "vi"),
 });
 
-/** English channel. Same bot token and the same send path; the chat id
- *  comes from TELEGRAM_EN_CHAT_ID, not a hardcoded username. */
 export const telegramEnNotifier: Notifier = telegramChannel({
   id: "telegram-en",
   lang: "en",
@@ -1308,8 +1258,6 @@ export const telegramEnNotifier: Notifier = telegramChannel({
   enabled: (env) => telegramEnabled(env, "en"),
 });
 
-/** Admin preview: same send path, any chat (the staging channel), so a format
- *  change can be checked before it reaches the real channels. */
 export function telegramPreviewNotifier(lang: Lang, chatId: string): Notifier {
   return telegramChannel({
     id: `telegram-preview-${lang}`,
@@ -1319,15 +1267,13 @@ export function telegramPreviewNotifier(lang: Lang, chatId: string): Notifier {
   });
 }
 
-export interface DayVideoPost {
+interface DayVideoPost {
   date: string;
   lang: Lang;
   youtubeId: string;
-  /** Stored display title; a default headline is used when empty. */
   title: string | null;
 }
 
-/** Same date headline as the digest: "AI;DR Daily Brief — 2026-10-03". */
 function dayVideoTitle(post: Pick<DayVideoPost, "date" | "lang" | "title">) {
   const title = post.title?.trim();
   if (title) return title;
@@ -1336,14 +1282,14 @@ function dayVideoTitle(post: Pick<DayVideoPost, "date" | "lang" | "title">) {
     : `AI;DR Daily Brief — ${post.date}`;
 }
 
-export function dayVideoWatchUrl(youtubeId: string): string {
+function dayVideoWatchUrl(youtubeId: string): string {
   return `https://youtu.be/${youtubeId}`;
 }
 
 /** The watch link on a button, tagged like the email's video link: the day's
  *  campaign and the video id as the post, so YouTube-side traffic can be told
  *  from the site button. */
-export function dayVideoButtonUrl(youtubeId: string, date: string): string {
+function dayVideoButtonUrl(youtubeId: string, date: string): string {
   return withUtm(
     dayVideoWatchUrl(youtubeId),
     {
@@ -1356,7 +1302,7 @@ export function dayVideoButtonUrl(youtubeId: string, date: string): string {
   );
 }
 
-export function buildDayVideoCaption(post: DayVideoPost): string {
+function buildDayVideoCaption(post: DayVideoPost): string {
   return `<b>${escapeHtml(dayVideoTitle(post))}</b>\n\n${escapeHtml(dayVideoWatchUrl(post.youtubeId))}`;
 }
 
@@ -1393,7 +1339,8 @@ export async function sendDayVideoToTelegram(
   post: DayVideoPost
 ): Promise<SendResult> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN is not set" };
+  if (!token)
+    return { status: "rejected", error: "TELEGRAM_BOT_TOKEN is not set" };
   const caption = buildDayVideoCaption(post);
   const reply_markup = buildDayVideoReplyMarkup(post);
   const photo = await callTelegram("day_video", token, "sendPhoto", {
@@ -1404,7 +1351,7 @@ export async function sendDayVideoToTelegram(
     reply_markup,
   });
   if (photo.ok) {
-    return { ok: true, messageId: telegramMessageId(photo.result) };
+    return { status: "sent", messageId: telegramMessageId(photo.result) };
   }
   if (photo.ambiguous || photo.budgetExhausted) return sendFailure(photo);
   console.error(
@@ -1421,5 +1368,5 @@ export async function sendDayVideoToTelegram(
     },
   });
   if (!text.ok) return sendFailure(text);
-  return { ok: true, messageId: telegramMessageId(text.result) };
+  return { status: "sent", messageId: telegramMessageId(text.result) };
 }

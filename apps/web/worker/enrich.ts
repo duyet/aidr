@@ -44,7 +44,7 @@ export function decodeHtmlEntities(text: string): string {
   return out;
 }
 
-export const MAX_ENRICH_REDIRECTS = 3;
+const MAX_ENRICH_REDIRECTS = 3;
 
 /**
  * Fetch-boundary URL policy. This rejects obvious reserved/private literals,

@@ -1,7 +1,50 @@
 import { Badge } from "@aidr/ui";
+import {
+  BREAKING_BOOST,
+  BREAKING_IMPORTANCE,
+  BREAKING_TIME_CONSTANT_HOURS,
+  DECAY_RAMP_START_HOURS,
+  DECAY_RAMP_TIME_CONSTANT_HOURS,
+  DECAY_TIME_CONSTANT_HOURS,
+  ENGAGEMENT_BOOST_CAP,
+  IMPORTANCE_EXPONENT,
+  LOW_IMPORTANCE_ENGAGEMENT_CAP,
+  LOW_IMPORTANCE_THRESHOLD,
+  QUALITY_FLOOR,
+  QUALITY_WEIGHT,
+  READER_VOTE_CAP,
+  READER_VOTE_GAIN,
+  SOURCE_RANK_CAP,
+  SOURCE_RANK_WEIGHT,
+  STORY_KIND_WEIGHTS,
+} from "../../../worker/ranking.js";
+import {
+  READ_DAY_CAP,
+  READER_READ_HALF,
+  READER_READ_MAX_BOOST,
+  readFactor,
+} from "../../../worker/reads.js";
 import { anyrouterModelUrl } from "../../lib/anyrouter";
 import { GITHUB_ALGORITHM_PATH, GITHUB_ALGORITHM_URL } from "../../lib/site";
 import type { ModelChains } from "../../lib/system-queries";
+
+function Term({ children }: { children: string }) {
+  return <span className="font-medium text-foreground">{children}</span>;
+}
+
+/** "Models, Regulation 1.2; Open Source, Agents 1.15; ...; the rest 1", read
+ *  from the weight table so a new weight reaches the card. */
+export function kindWeightsText(): string {
+  const byWeight = new Map<number, string[]>();
+  for (const [category, weight] of Object.entries(STORY_KIND_WEIGHTS)) {
+    if (weight === 1) continue;
+    byWeight.set(weight, [...(byWeight.get(weight) ?? []), category]);
+  }
+  const groups = [...byWeight]
+    .sort((a, b) => b[0] - a[0])
+    .map(([weight, names]) => `${names.join(", ")} ${weight}`);
+  return `${groups.join("; ")}; the rest 1`;
+}
 
 interface RankingExplainerProps {
   models: ModelChains;
@@ -14,45 +57,46 @@ export function RankingExplainer({ models }: RankingExplainerProps) {
   return (
     <div className="space-y-2.5 text-sm">
       <p className="rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5 font-mono text-[calc(11px*var(--reader-font-size,1))] leading-relaxed text-foreground">
-        rankScore = importance^1.5 / √10 × qualityFactor × decay ×
-        min(engagement × sources, 3.25) × votes × kind × breaking
+        rankScore = importance^{IMPORTANCE_EXPONENT} / 10^
+        {IMPORTANCE_EXPONENT - 1} × qualityFactor × decay × min(engagement ×
+        sources, {ENGAGEMENT_BOOST_CAP}) × votes × kind × breaking
       </p>
       <ul className="grid gap-x-4 gap-y-1 text-[calc(11px*var(--reader-font-size,1))] leading-relaxed text-muted-foreground sm:grid-cols-2">
         <li>
-          <span className="font-medium text-foreground">qualityFactor</span> =
-          0.6 + 0.4 × (quality / 10)
+          <Term>qualityFactor</Term> = {QUALITY_FLOOR} + {QUALITY_WEIGHT} ×
+          (quality / 10)
         </li>
         <li>
-          <span className="font-medium text-foreground">decay</span> = exp(−age
-          / 36h), and after 24h also × exp(−(age − 24h) / 24h)
+          <Term>decay</Term> = exp(−age / {DECAY_TIME_CONSTANT_HOURS}h), and
+          after {DECAY_RAMP_START_HOURS}h also × exp(−(age −{" "}
+          {DECAY_RAMP_START_HOURS}h) / {DECAY_RAMP_TIME_CONSTANT_HOURS}h)
         </li>
         <li>
-          <span className="font-medium text-foreground">engagement</span> = 1 +
-          log10(1 + points + 0.5 × comments), capped at 1.3 when importance &lt;
-          4
+          <Term>engagement</Term> = 1 + log10(1 + points + 0.5 × comments),
+          capped at {LOW_IMPORTANCE_ENGAGEMENT_CAP} when importance &lt;{" "}
+          {LOW_IMPORTANCE_THRESHOLD}
         </li>
         <li>
-          <span className="font-medium text-foreground">sources</span> = 1 +
-          0.12 × (min(sourceCount, 8) − 1)
+          <Term>sources</Term> = 1 + {SOURCE_RANK_WEIGHT} × (min(sourceCount,{" "}
+          {SOURCE_RANK_CAP}) − 1)
         </li>
         <li>
-          <span className="font-medium text-foreground">votes</span> = 1 + 0.2 ×
-          min(net, 6); a net downvote divides by the same amount
+          <Term>votes</Term> = 1 + {READER_VOTE_GAIN} × min(net,{" "}
+          {READER_VOTE_CAP}); a net downvote divides by the same amount
         </li>
         <li>
-          <span className="font-medium text-foreground">reads</span> = 1 + 0.15
-          × r / (r + 800), r = opens today and yesterday UTC, at most 100 a day;
-          homepage order within a day only, at most ×1.03
+          <Term>reads</Term> = 1 + {READER_READ_MAX_BOOST} × r / (r +{" "}
+          {READER_READ_HALF}), r = opens today and yesterday UTC, at most{" "}
+          {READ_DAY_CAP} a day; homepage order within a day only, at most ×
+          {readFactor(2 * READ_DAY_CAP).toFixed(2)}
         </li>
         <li>
-          <span className="font-medium text-foreground">kind</span> = by
-          category: Models, Regulation 1.2; Open Source, Agents 1.15; Research,
-          Chips, Tools 1.1; Frameworks 1.05; Industry 0.9; Funding 0.85; the
-          rest 1
+          <Term>kind</Term> = by category: {kindWeightsText()}
         </li>
         <li>
-          <span className="font-medium text-foreground">breaking</span> = 1 +
-          0.4 × exp(−age / 3h) for importance ≥ 8
+          <Term>breaking</Term> = 1 + {BREAKING_BOOST} × exp(−age /{" "}
+          {BREAKING_TIME_CONSTANT_HOURS}h) for importance ≥{" "}
+          {BREAKING_IMPORTANCE}
         </li>
       </ul>
       <p className="text-[calc(11px*var(--reader-font-size,1))] leading-relaxed text-muted-foreground">

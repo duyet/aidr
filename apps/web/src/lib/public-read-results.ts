@@ -25,7 +25,6 @@ import { storyPath } from "./slug";
 import { displayTldrBullets } from "./tldr-fallback";
 import type { FeedItem, FeedResponse } from "./types";
 
-/** The one ceiling. Re-exported so both transports reference one name. */
 export const PUBLIC_READ_RESULT_MAX_BYTES = PUBLIC_RESPONSE_MAX_BYTES;
 
 export function readResultBytes(value: unknown): number {
@@ -65,7 +64,6 @@ export interface PublicReadSearchResult {
   trending: Array<{ tag: string; count: number }>;
   totalStories: number;
   hasMore: boolean;
-  /** Set when the oldest tail had to be dropped to stay under the bound. */
   truncated: boolean;
 }
 

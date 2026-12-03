@@ -2,9 +2,11 @@ import {
   BACKFILL_TRANSLATE_CAP,
   buildMissingTranslationQuery,
   buildStoredTranslationQuery,
+  clearLlmTries,
   MARK_TRANSLATION_RECHECKED_SQL,
   RECHECK_TRANSLATE_CAP,
   RECHECK_TRANSLATE_WINDOW_SEC,
+  recordLlmTries,
 } from "../backfill.js";
 import { prepareLoggedTranslationUpsert } from "../d1-bind.js";
 import {
@@ -86,8 +88,14 @@ async function translateSlice(
       let failed = false;
       try {
         const rechecked = rows.filter((row) => row.storedIssues !== undefined);
+        const now = Math.floor(Date.now() / 1000);
+        await recordLlmTries(
+          env.DB,
+          "translate",
+          rows.filter((row) => row.storedIssues === undefined).map((r) => r.id),
+          now
+        );
         if (rechecked.length > 0) {
-          const now = Math.floor(Date.now() / 1000);
           await env.DB.batch(
             rechecked.map((row) =>
               env.DB.prepare(MARK_TRANSLATION_RECHECKED_SQL).bind(row.id, now)
@@ -127,6 +135,7 @@ async function translateSlice(
           );
           count++;
           written.push({ model: result.model, summary });
+          await clearLlmTries(env.DB, "translate", [row.id]);
         }
         failed = titled < rows.length;
       } catch (error) {
@@ -198,7 +207,10 @@ export async function backfillTranslations(
     [] as MissingTranslationRow[],
     async () => {
       const { results } = await env.DB.prepare(
-        buildMissingTranslationQuery()
+        buildMissingTranslationQuery(
+          BACKFILL_TRANSLATE_CAP,
+          Math.floor(Date.now() / 1000)
+        )
       ).all<MissingTranslationRow>();
       return results ?? [];
     }

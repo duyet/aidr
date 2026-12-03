@@ -2,7 +2,7 @@ import { familyCapFor, sourceFamily } from "../source-diversity.js";
 
 /** The scorer's 8+ : a frontier launch or a market-moving event. One per
  *  family may take a slot beyond the family cap while it is in contention. */
-export const EDITION_TOP_TIER_IMPORTANCE = 8;
+const EDITION_TOP_TIER_IMPORTANCE = 8;
 /** Below this the scorer called the story incremental or niche. It fills an
  *  edition only when nothing stronger is left in contention. */
 export const EDITION_WEAK_IMPORTANCE = 5;
@@ -15,7 +15,7 @@ export const EDITION_TOP_TIER_LIFT = 1;
  *  and lifting it would have cut a fresh #11. */
 export const CONTENTION_DEPTH = 2;
 
-export interface EditionCandidate {
+interface EditionCandidate {
   source_id: string;
   llm_importance: number | null;
 }

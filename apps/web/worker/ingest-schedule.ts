@@ -60,7 +60,7 @@ export interface IngestTickOpts {
   scheduled?: boolean;
 }
 
-export interface IngestTriggerOpts {
+interface IngestTriggerOpts {
   force?: boolean;
   mode?: IngestMode;
 }
@@ -73,7 +73,7 @@ export interface IngestTriggerOpts {
  * isolate. The Durable Object only gates the 25-minute coalesce and
  * records last-started — it must not be the create() path, because a
  * Workflow id is not a `workflow_runs` row. */
-export interface IngestSchedulerRpc {
+interface IngestSchedulerRpc {
   tick(opts?: IngestTickOpts): Promise<IngestTickResult>;
   canStart(opts?: IngestTickOpts): Promise<IngestTickResult>;
   startInstance(id: string): Promise<IngestTickResult>;

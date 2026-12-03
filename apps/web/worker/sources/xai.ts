@@ -29,7 +29,6 @@ function tagText(block: string, tag: string): string | null {
   return match ? decodeHtml(match[1]) : null;
 }
 
-/** Sitemap locs under `/news/<slug>` (not the `/news` index). */
 export function parseXaiSitemap(xml: string): FetchedItem[] {
   const chunks = xml.match(/<url\b[\s\S]*?<\/url>/gi) ?? [];
   const seen = new Map<string, FetchedItem>();
@@ -59,7 +58,6 @@ export function parseXaiSitemap(xml: string): FetchedItem[] {
   return [...seen.values()];
 }
 
-/** Listing cards: `<a href="/news/…">` plus a heading. */
 export function parseXaiNews(html: string): Map<string, string> {
   const titles = new Map<string, string>();
   const cardRe = /<a[^>]+href="(\/news\/[^"#?]+)"[\s\S]*?<\/a>/gi;

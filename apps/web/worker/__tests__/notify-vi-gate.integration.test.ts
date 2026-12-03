@@ -42,7 +42,6 @@ class SqliteD1 {
   }
 }
 
-// 10:00 in the audience timezone: inside the trending window.
 const NOW = new Date("2026-10-01T03:00:00Z");
 const NOW_SEC = Math.floor(NOW.getTime() / 1000);
 
@@ -67,8 +66,6 @@ const CLEAN: Story = {
   rank: 10,
 };
 
-/** One audited calque per case: the source term, the rendering that went
- *  out, and the Vietnamese the rule asks for. */
 const CALQUES = [
   {
     term: "model family",
@@ -154,8 +151,6 @@ function addAvoidRule(term: string, bad: string, good: string) {
     .run(`rule-${term}`, term, good, JSON.stringify([bad]));
 }
 
-/** One QA attempt on the candidate: its decision and the reviewer's
- *  fidelity score, null when the reviewer call failed before scoring. */
 interface Attempt {
   decision: string;
   fidelity: number | null;
@@ -217,7 +212,6 @@ function reviewDecision(
   });
 }
 
-/** Story ids each channel posted as trending. */
 function trendingPosts(channel: string): string[] {
   return (
     sqlite
@@ -243,7 +237,6 @@ beforeEach(() => {
     .sort()) {
     sqlite.exec(readFileSync(path.join(migrationsDir, name), "utf8"));
   }
-  // 200 weak stories keep the relative rank bar under every candidate.
   sqlite.exec(`
     WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 200)
     INSERT INTO items (id, source_id, url, title, summary, published_at, fetched_at, rank_score, llm_importance, status)
@@ -288,7 +281,6 @@ describe("Vietnamese trending gate", () => {
       expect(viText()).toContain(CLEAN.titleVi);
       expect(viText().toLowerCase()).not.toContain(bad);
       expect(report.reasons.telegram?.suppressed).toEqual({ "gate:draft": 1 });
-      // The English channel is not judged by the Vietnamese gate.
       expect(trendingPosts("telegram-en")).toEqual([story.id]);
     }
   );
@@ -302,7 +294,6 @@ describe("Vietnamese trending gate", () => {
 
     await dispatchStoryNotifications(env);
     expect(trendingPosts("telegram")).toEqual([]);
-    // Refused before the claim: no row, so no attempt is spent.
     expect(
       sqlite
         .prepare(
@@ -415,7 +406,6 @@ describe("Vietnamese trending gate", () => {
   });
 
   it("withholds a teaser with no clean rewrite and posts the next story", async () => {
-    // The model is unreachable here, so the teaser gets no rewrite.
     const teaser = {
       ...CLEAN,
       id: "teaser",

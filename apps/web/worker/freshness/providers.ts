@@ -5,7 +5,7 @@
  */
 import { type SearchHit, siteOf, TRENDING_WINDOW_S } from "./check.js";
 
-export const PROVIDER_TIMEOUT_MS = 8000;
+const PROVIDER_TIMEOUT_MS = 8000;
 const MAX_HTML_BYTES = 400_000;
 const UA = "aidr-freshness/1.0 (+https://aidr.today)";
 

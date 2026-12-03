@@ -54,7 +54,7 @@ const ITEM_COLUMNS = `id, source_id, url, title, summary, status, duplicate_of,
 
 /** Canonicals, every item merged into them, and the paired ids themselves
  * (a restored or regrouped id no longer points at its old canonical). */
-export function unmergeItemsSql(
+function unmergeItemsSql(
   canonicalIds: readonly ItemId[],
   pairedIds: readonly ItemId[]
 ): string {
@@ -71,7 +71,7 @@ export function unmergeSourcesSql(itemIds: readonly ItemId[]): string {
 
 /** Published and merged rows in `[from, to]` (epoch seconds), as story
  * identities with the link a merged row's root is found by. */
-export function liveWindowSql(from: number, to: number): string {
+function liveWindowSql(from: number, to: number): string {
   return `SELECT id, source_id, url, title, published_at, source_lang, status, duplicate_of,
   CASE WHEN source_lang = 'vi' THEN (SELECT t.title FROM translations t
     WHERE t.item_id = items.id AND t.lang = 'en') END AS title_en
@@ -238,11 +238,11 @@ export async function loadUnmergeSnapshot(
 const DANGLING_WHERE = `status = 'merged' AND duplicate_of IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM items c WHERE c.id = items.duplicate_of)`;
 
-export const DANGLING_IDS_SQL = `SELECT id FROM items WHERE ${DANGLING_WHERE}
+const DANGLING_IDS_SQL = `SELECT id FROM items WHERE ${DANGLING_WHERE}
   ORDER BY fetched_at, id`;
 
 /** The source union the merge wrote under each dangling id. */
-export const DANGLING_SOURCES_SQL = `SELECT item_id, position, kind, author, posted_at, quote, url
+const DANGLING_SOURCES_SQL = `SELECT item_id, position, kind, author, posted_at, quote, url
   FROM item_sources
   WHERE item_id IN (SELECT duplicate_of FROM items WHERE ${DANGLING_WHERE})
   ORDER BY item_id, position`;
@@ -333,10 +333,9 @@ export function pendingCandidates(
 
 /** Pending stories, the live rows each backs, and the calls they need
  * (`check.ts`). */
-export interface CheckPlan {
+interface CheckPlan {
   work: CheckWork[];
   batches: CheckBatch[];
-  /** Model calls the batches make. */
   calls: number;
 }
 
@@ -365,7 +364,6 @@ export async function loadCheckPlan(
   };
 }
 
-/** The Worker's D1 binding as a `SelectRows`. */
 export function d1Select(db: D1Database): SelectRows {
   return async (sql) =>
     (await db.prepare(sql).all<Record<string, unknown>>()).results ?? [];

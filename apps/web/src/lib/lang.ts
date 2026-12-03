@@ -4,7 +4,7 @@ export const DEFAULT_LANG: Lang = "vi";
 export const LOCALE_QUERY_PARAM = "lang";
 export const LEGACY_LOCALE_QUERY_PARAM = "locale";
 
-export const LANG_COOKIE = "news_lang";
+const LANG_COOKIE = "news_lang";
 
 export function langCookieHeader(lang: Lang): string {
   return `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -60,7 +60,7 @@ export function langFromAcceptLanguage(header: string | null): Lang | null {
   return (candidates[0]?.lang as Lang | undefined) ?? null;
 }
 
-export interface LocaleSources {
+interface LocaleSources {
   search?: string | URLSearchParams;
   cookie?: string | null;
   acceptLanguage?: string | null;
@@ -81,7 +81,6 @@ export type LocaleResolution =
     }
   | { ok: false; code: LocaleErrorCode; message: string };
 
-/** Locale selected when there is no valid explicit locale parameter. */
 export function fallbackLang({
   cookie = null,
   acceptLanguage = null,

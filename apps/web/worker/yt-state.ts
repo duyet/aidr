@@ -1,8 +1,7 @@
 /**
  * Small key-value store for the YouTube credential state, on the `yt_state`
- * D1 table (migration 0079). It replaces the Workers KV namespace the keys
- * used to live in; the keys (`youtube-keys.ts`) and their meaning are
- * unchanged. `expires_at` is epoch milliseconds, NULL for no expiry.
+ * D1 table (migration 0079); the keys are in `youtube-keys.ts`. `expires_at`
+ * is epoch milliseconds, NULL for no expiry.
  */
 
 /** The value at `key`, or null when it is absent or past its expiry. */

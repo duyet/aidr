@@ -8,7 +8,10 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-import { renderEditionEmail } from "../../worker/subscribe/send";
+import {
+  renderEditionEmail,
+  sendConfirmEmail,
+} from "../../worker/subscribe/send";
 import { Route as SubscribeRoute } from "./api/subscribe";
 import { Route as ConfirmRoute } from "./api/subscribe.confirm";
 import { Route as PreviewRoute } from "./api/subscribe.preview";
@@ -210,5 +213,113 @@ describe("GET /api/subscribe/confirm", () => {
     });
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("https://aidr.today/subscribe");
+  });
+});
+
+function pendingDb() {
+  const writes: string[] = [];
+  const statement = (sql: string) => ({
+    first: async () =>
+      sql.includes("FROM subscribers s")
+        ? {
+            email: "a@b.dev",
+            lang: "en",
+            confirmed: 0,
+            frequency: null,
+            weekly_day: null,
+            source: null,
+          }
+        : null,
+    all: async () => ({ results: [] }),
+    run: async () => {
+      if (sql.startsWith("UPDATE subscribers SET confirmed = 1")) {
+        writes.push(sql);
+      }
+      return { success: true, meta: { changes: 1 } };
+    },
+    bind: () => statement(sql),
+  });
+  return {
+    writes,
+    db: { prepare: statement, batch: async () => [] },
+  };
+}
+
+describe("confirm link opened by a mail scanner", () => {
+  const url = "https://aidr.today/api/subscribe/confirm";
+
+  it("the mailed link lands on a page and confirms nothing on GET", async () => {
+    const { db, writes } = pendingDb();
+    const res = await handlers(ConfirmRoute).GET({
+      request: new Request(`${url}?token=tok-1&step=confirm&set_lang=vi`),
+      context: { env: { DB: db } },
+    });
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(html).toContain(
+      '<form method="post" action="/api/subscribe/confirm">'
+    );
+    expect(html).toContain('<input type="hidden" name="token" value="tok-1">');
+    expect(html).toContain('name="set_lang" value="vi"');
+    expect(html).toContain("<button");
+    expect(html).toContain("document.forms[0].submit()");
+    expect(writes).toEqual([]);
+  });
+
+  it("escapes the token it echoes into the page", async () => {
+    const { db } = pendingDb();
+    const res = await handlers(ConfirmRoute).GET({
+      request: new Request(
+        `${url}?step=confirm&token=${encodeURIComponent('"><script>x</script>')}`
+      ),
+      context: { env: { DB: db } },
+    });
+    expect(await res.text()).not.toContain("<script>x</script>");
+  });
+
+  it("POST confirms and sends the reader to their settings", async () => {
+    const { db, writes } = pendingDb();
+    const res = await handlers(ConfirmRoute).POST({
+      request: new Request(url, {
+        method: "POST",
+        body: new URLSearchParams({ token: "tok-1" }),
+      }),
+      context: { env: { DB: db } },
+    });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(
+      "https://aidr.today/subscribe?settings=tok-1"
+    );
+    expect(writes).toHaveLength(1);
+  });
+
+  it("a link mailed before the page existed still confirms on GET", async () => {
+    const { db, writes } = pendingDb();
+    const res = await handlers(ConfirmRoute).GET({
+      request: new Request(`${url}?token=tok-1`),
+      context: { env: { DB: db } },
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe(
+      "https://aidr.today/subscribe?settings=tok-1"
+    );
+    expect(writes).toHaveLength(1);
+  });
+
+  it("the confirm mail links to the page, not the legacy confirm", async () => {
+    const sent: { html: string }[] = [];
+    const env = {
+      EMAIL: { send: async (m: { html: string }) => void sent.push(m) },
+    };
+    await sendConfirmEmail(env as never, {
+      email: "a@b.dev",
+      lang: "en",
+      unsubscribe_token: "tok-1",
+    });
+    expect(sent[0].html).toContain(
+      "/api/subscribe/confirm?token=tok-1&amp;step=confirm"
+    );
   });
 });

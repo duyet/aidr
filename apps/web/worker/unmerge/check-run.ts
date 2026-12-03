@@ -27,7 +27,7 @@ import { d1Select, loadCheckPlan } from "./load.js";
 import type { DanglingDecision, DanglingSnapshot } from "./plan.js";
 
 /** No new batch starts after this much of the request. */
-export const CHECK_TIME_BUDGET_MS = 120_000;
+const CHECK_TIME_BUDGET_MS = 120_000;
 
 const RATE_LIMITED = /\b429\b|rate limit cooldown/;
 

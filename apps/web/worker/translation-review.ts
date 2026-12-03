@@ -32,9 +32,9 @@ export const QA_MAX_MANUAL_RETRIES = 1;
 export const QA_LEASE_SECONDS = 300;
 /** Renewal cadence for long provider calls; the lease is still CAS-guarded. */
 export const QA_LEASE_RENEWAL_SECONDS = 60;
-export const QA_MAX_TEXT_CHARS = 5_000;
+const QA_MAX_TEXT_CHARS = 5_000;
 export const QA_MAX_JSON_CHARS = 20_000;
-export const QA_MAX_JSON_DEPTH = 32;
+const QA_MAX_JSON_DEPTH = 32;
 export const REVIEW_CRITERIA_VERSION = "translation-semantic-v4";
 export const REVIEW_PROMPT_FINGERPRINT = "translation-review-prompt-v4";
 export const REVIEW_POLICY_FINGERPRINT = "translation-review-policy-v4";
@@ -1029,7 +1029,7 @@ export function backTranslationRecall(
   return [...src].filter((w) => got.has(w)).length / src.size;
 }
 
-export interface SemanticEvidence {
+interface SemanticEvidence {
   /** English names/jargon from the source missing verbatim in the VI. */
   missingTerms: string[];
   /** Checks the EN source vs EN back-translation comparison failed. */

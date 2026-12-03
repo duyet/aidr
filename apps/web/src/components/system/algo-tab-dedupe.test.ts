@@ -48,7 +48,7 @@ describe("algo tab model chains", () => {
     const explainer = read("RankingExplainer.tsx");
     // chrome-copy.test.ts already pins the GitHub link and the sources term.
     expect(explainer).toContain("GITHUB_ALGORITHM_URL");
-    expect(explainer).toContain("min(sourceCount, 8)");
+    expect(explainer).toContain("min(sourceCount,");
     expect(explainer).not.toContain("Separator");
   });
 });

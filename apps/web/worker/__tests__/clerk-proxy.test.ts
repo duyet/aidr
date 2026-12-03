@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CLERK_PROXY_PATH,
   requireClerkProxyUrl,
   resolveClerkProxyUrl,
 } from "../../src/lib/clerk-proxy-config.js";
@@ -7,9 +8,7 @@ import {
   buildClerkProxyTarget,
   CLERK_FAPI_ORIGIN,
   CLERK_PROXY_MAX_BODY_BYTES,
-  CLERK_PROXY_MAX_REQUEST_BODY_BYTES,
   CLERK_PROXY_MAX_RESPONSE_BODY_BYTES,
-  CLERK_PROXY_PATH,
   type ClerkProxyEnv,
   handleClerkProxy,
   isClerkProxyPath,
@@ -564,7 +563,7 @@ describe("handleClerkProxy encoding and body limits", () => {
         method: "POST",
         body: "small",
         headers: {
-          "Content-Length": String(CLERK_PROXY_MAX_REQUEST_BODY_BYTES + 1),
+          "Content-Length": String(CLERK_PROXY_MAX_BODY_BYTES + 1),
         },
       }),
       makeEnv()

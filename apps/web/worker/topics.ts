@@ -20,13 +20,7 @@ export const MAX_EXISTING_CANONICALS_IN_PROMPT = 150;
  * the cap are not sent and become their own canonical. */
 export const MAX_UNSEEN_TOPICS_IN_PROMPT = 100;
 
-/**
- * Rules-based normalization, applied before any LLM call: lowercase, trim,
- * spaces/underscores collapse to a single dash, anything that isn't
- * [a-z0-9-] is dropped, repeated dashes collapse, leading/trailing dashes
- * trimmed. Turns "Open Source", "open_source", "OPEN-SOURCE " all into
- * "open-source".
- */
+/** "Open Source", "open_source" and "OPEN-SOURCE " all become "open-source". */
 export function normalizeTopicName(raw: string): string {
   return raw
     .toLowerCase()
@@ -37,8 +31,6 @@ export function normalizeTopicName(raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Normalizes and dedupes a raw tag list, dropping anything that
- * normalizes to empty (e.g. pure punctuation). */
 export function dedupeNormalized(tags: readonly string[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -51,9 +43,6 @@ export function dedupeNormalized(tags: readonly string[]): string[] {
   return out;
 }
 
-/** Unions two topic lists, deduped, capped at `cap`, base first. Used both
- * for the LLM canonical-mapping fallback path and for merge-similar's
- * cross-item topic union. */
 export function unionTopics(
   base: string[],
   incoming: string[],
@@ -234,53 +223,4 @@ export async function normalizeTopics(
     canonicalTagsByItem.set(itemId, canonicals);
   }
   return canonicalTagsByItem;
-}
-
-export interface RankedTopic {
-  topic: string;
-  count: number;
-}
-
-/** Pure aggregation: counts topic occurrences across a set of items' tag
- * lists and returns the top `limit`, most-frequent first. */
-export function rankTopics(tagLists: string[][], limit: number): RankedTopic[] {
-  const counts = new Map<string, number>();
-  for (const tags of tagLists) {
-    for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([topic, count]) => ({ topic, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
-}
-
-/**
- * Thin executor: ranks topics by frequency among published items in the
- * last `sinceSec`-second window (epoch seconds, same convention as
- * items.published_at). Reads straight off `items.tags` — already
- * rewritten to canonical form by `normalizeTopics` — rather than trying
- * to derive a time-windowed ranking from the all-time cumulative
- * `topics.count`, which only tracks frequency, not recency of use.
- */
-export async function topRankedTopics(
-  db: D1Database,
-  opts: { sinceSec: number; limit: number }
-): Promise<RankedTopic[]> {
-  const { results } = await db
-    .prepare(
-      "SELECT tags FROM items WHERE status = 'published' AND published_at >= ?"
-    )
-    .bind(opts.sinceSec)
-    .all<{ tags: string }>();
-
-  const tagLists: string[][] = [];
-  for (const row of results ?? []) {
-    try {
-      const parsed = JSON.parse(row.tags);
-      if (Array.isArray(parsed)) tagLists.push(parsed);
-    } catch {
-      // skip malformed tags JSON
-    }
-  }
-  return rankTopics(tagLists, opts.limit);
 }

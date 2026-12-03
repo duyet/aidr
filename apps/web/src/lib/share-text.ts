@@ -15,7 +15,6 @@ import type { Lang } from "./types";
 
 type ShareItem = { id: string; title: string; title_vi: string | null };
 
-/** Reader style overrides carried on shared story links (`?font=&fs=`). */
 export type StoryStyle = { font?: "sans" | "serif"; fontSize?: number };
 
 function styleQuery(style?: StoryStyle): string {
@@ -105,7 +104,6 @@ function storyLink(
   );
 }
 
-/** The bare story link for "Copy link". */
 export function storyShareLink(
   item: ShareItem,
   lang: Lang,
@@ -122,7 +120,6 @@ export function storySummaryFor(item: PostItem, lang: Lang): string {
   return splitParagraphs(text).join(" ");
 }
 
-/** Cut `text` to at most `max` characters on a word boundary, ending "…". */
 export function trimToLength(text: string, max: number): string {
   const chars = Array.from(text);
   if (chars.length <= max) return text;

@@ -34,11 +34,7 @@ import type { DayCount, NamedCount } from "./system-queries";
  * on one failing statement.
  */
 
-export type Ga4AudienceStatus =
-  | "available"
-  | "stale"
-  | "unconfigured"
-  | "error";
+type Ga4AudienceStatus = "available" | "stale" | "unconfigured" | "error";
 
 export interface Ga4AudienceView {
   status: Ga4AudienceStatus;
@@ -52,14 +48,13 @@ export interface Ga4AudienceView {
   landingPages: NamedCount[];
 }
 
-export interface DigestSizeCount {
+interface DigestSizeCount {
   size: number;
   count: number;
 }
 
 export interface SubscriberAudience {
   confirmed: number;
-  /** Rows present but not yet confirmed, so the two never silently disagree. */
   unconfirmed: number;
   /** Signup source per subscriber: news / extension. Unknown sources are stored as news; rows from before that may still say blog or home. */
   bySource: NamedCount[];
@@ -218,7 +213,6 @@ async function loadSubscribers(
   db: DbReader,
   withDigestSize: boolean
 ): Promise<SubscriberAudience> {
-  // Keyed, not positional: the digest-size breakdown is optional.
   const plan: [keyof SubscriberAudience, string][] = [
     ["confirmed", SQL.confirmedCount],
     ["unconfirmed", SQL.totalCount],

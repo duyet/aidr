@@ -27,11 +27,11 @@ const CLOCK_SKEW_SECONDS = 60;
 
 /** Token requests are a fixed, tiny call — cap them so a hung socket cannot
  *  pin a sync (and the DO alarm that triggered it) open. */
-export const GA4_TOKEN_TIMEOUT_MS = 10_000;
+const GA4_TOKEN_TIMEOUT_MS = 10_000;
 
 const CLIENT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export interface Ga4ServiceAccount {
+interface Ga4ServiceAccount {
   clientEmail: string;
   /** PKCS#8 PEM, exactly as downloaded from the Google console. */
   privateKey: string;

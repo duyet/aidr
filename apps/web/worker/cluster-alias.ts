@@ -32,7 +32,7 @@ function dammCheckDigit(digits: string): number {
 }
 
 /** Covers MERGE_CANDIDATE_LIMIT and every unmerge chunk (300 rows each). */
-export const ALIAS_POSITION_DIGITS = 3;
+const ALIAS_POSITION_DIGITS = 3;
 
 export function existingAlias(k: number): string {
   const position = String(k + 1).padStart(ALIAS_POSITION_DIGITS, "0");

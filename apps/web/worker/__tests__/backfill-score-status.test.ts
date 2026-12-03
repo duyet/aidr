@@ -1,6 +1,17 @@
 import type { WorkflowStep } from "cloudflare:workers";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+
+const itemLlmTries = readFileSync(
+  path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../migrations/0082_item_llm_tries.sql"
+  ),
+  "utf8"
+);
 
 const scores = new Map<string, number>();
 
@@ -44,6 +55,7 @@ function harness(statuses: Record<string, string>) {
   sqlite.exec(`CREATE TABLE items (
     id TEXT PRIMARY KEY, status TEXT, llm_relevance REAL, llm_importance REAL,
     llm_quality REAL, category TEXT, tags TEXT, rank_score REAL)`);
+  sqlite.exec(itemLlmTries);
   for (const [id, status] of Object.entries(statuses)) {
     sqlite
       .prepare("INSERT INTO items (id, status) VALUES (?, ?)")

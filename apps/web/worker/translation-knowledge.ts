@@ -13,8 +13,8 @@ import type { Env } from "./types.js";
  * as a deterministic translation-QA failure that sends the text to repair.
  */
 
-export type KnowledgeKind = "keep_english" | "preferred_term" | "avoid";
-export type KnowledgeStatus = "active" | "pending" | "disabled";
+type KnowledgeKind = "keep_english" | "preferred_term" | "avoid";
+type KnowledgeStatus = "active" | "pending" | "disabled";
 
 export interface KnowledgeRule {
   id: string;
@@ -33,8 +33,8 @@ export interface KnowledgeRule {
  *  0.6–0.9 can fix one sentence, but should not change every future
  *  translation until an admin agrees. */
 export const AUTO_ACTIVATE_RATING = 0.9;
-export const GLOSSARY_MAX_RULES = 8;
-export const GLOSSARY_MAX_CHARS = 800;
+const GLOSSARY_MAX_RULES = 8;
+const GLOSSARY_MAX_CHARS = 800;
 const MAX_TERM_LENGTH = 40;
 const MAX_BAD_VI = 5;
 const MAX_TERM_WORDS = 4;
@@ -68,7 +68,7 @@ function cleanNote(value: unknown): string | null {
   return note ? note.slice(0, 200) : null;
 }
 
-export interface ProposedRule {
+interface ProposedRule {
   kind: KnowledgeKind;
   source_term: string;
   vi_term: string | null;
@@ -109,7 +109,7 @@ function escapeRegex(text: string): string {
 
 /** Whole-word, case-insensitive; an English term also matches its plural
  *  ("agent" → "Agents"), but not a longer word ("agentic"). */
-export function mentionsSourceTerm(text: string, term: string): boolean {
+function mentionsSourceTerm(text: string, term: string): boolean {
   return new RegExp(
     `(?<![\\p{L}\\p{N}])${escapeRegex(term)}(?:s|es)?(?![\\p{L}\\p{N}])`,
     "iu"
@@ -125,7 +125,7 @@ export function containsViPhrase(text: string, phrase: string): boolean {
 }
 
 /** Rules whose source term occurs in `text`, capped so prompts stay small. */
-export function relevantRules(
+function relevantRules(
   rules: KnowledgeRule[],
   text: string,
   max = GLOSSARY_MAX_RULES
@@ -249,7 +249,7 @@ export function knowledgeViolations(
 }
 
 /** Occurrences of a whole Vietnamese phrase, case-insensitive. */
-export function countViPhrase(text: string, phrase: string): number {
+function countViPhrase(text: string, phrase: string): number {
   return (
     text
       .normalize("NFC")
@@ -340,7 +340,7 @@ export function ruleIsEvidenced(
   return fixed;
 }
 
-export type LearnOutcome =
+type LearnOutcome =
   | { created: false; reason: string }
   | { created: true; id: string; status: KnowledgeStatus };
 

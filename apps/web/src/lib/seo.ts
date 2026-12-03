@@ -228,7 +228,6 @@ export function feedDiscoveryLink(lang: Lang): HeadLink {
   };
 }
 
-/** Both feeds, the page's language first, so a reader offers that one by default. */
 export function feedDiscoveryLinks(lang: Lang): HeadLink[] {
   return [
     feedDiscoveryLink(lang),
@@ -348,7 +347,6 @@ function localizedHeadLinks(path: string, lang: Lang): HeadLink[] {
   ];
 }
 
-// ---------------------------------------------------------------------------
 // JSON-LD graphs (#224)
 //
 // Trust boundary: every string below is either aidr-authored (site name,
@@ -368,7 +366,6 @@ function localizedHeadLinks(path: string, lang: Lang): HeadLink[] {
 //     eligible original reporting, so never claimed anywhere in the markup.
 //   - `WebSite.potentialAction` / `SearchAction` — there is no site-search
 //     results page to point at.
-// ---------------------------------------------------------------------------
 
 /**
  * Spoken and typed forms of the brand. JSON-LD only — not titles or copy.
@@ -753,8 +750,6 @@ export function articleHead(
   lang: Lang = "vi",
   opts: { route?: RouteIndexabilityInput } = {}
 ): HeadTags {
-  // `storyUrl` is the one function that builds this string, and it is the same
-  // one `og:url` and the canonical link carry, so the graph cannot drift.
   const url = storyUrl(item, lang);
   const headline = localizedTitle(
     { title: item.title, title_vi: item.title_vi ?? null },

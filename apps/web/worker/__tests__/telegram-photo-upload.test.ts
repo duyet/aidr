@@ -102,7 +102,7 @@ describe("story photo upload after a URL fetch rejection", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result).toMatchObject({ ok: true, messageId: "55" });
+    expect(result).toMatchObject({ status: "sent", messageId: "55" });
     expect(methods(calls)).toEqual(["sendPhoto", "image", "sendPhoto"]);
     const upload = calls[2]?.init.body;
     expect(upload).toBeInstanceOf(FormData);
@@ -126,7 +126,7 @@ describe("story photo upload after a URL fetch rejection", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result).toMatchObject({ ok: true, messageId: "56" });
+    expect(result).toMatchObject({ status: "sent", messageId: "56" });
     expect(methods(calls)).toEqual(["sendPhoto", "image", "sendMessage"]);
     expect(result.error).toBe(
       "fallback ok: sendPhoto:Bad Request: failed to get HTTP URL content@img.example; upload:download_http_403@img.example; photo:none_sent"
@@ -152,7 +152,7 @@ describe("story photo upload after a URL fetch rejection", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result).toMatchObject({ ok: true, messageId: "57" });
+    expect(result).toMatchObject({ status: "sent", messageId: "57" });
     expect(methods(calls)).toEqual([
       "sendPhoto",
       "image",
@@ -175,7 +175,7 @@ describe("story photo upload after a URL fetch rejection", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result).toMatchObject({ ok: false, ambiguous: true });
+    expect(result).toMatchObject({ status: "unknown" });
     expect(methods(calls)).toEqual(["sendPhoto", "image", "sendPhoto"]);
   });
 
@@ -206,7 +206,7 @@ describe("story photo upload after a URL fetch rejection", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result).toMatchObject({ ok: false, ambiguous: true });
+    expect(result).toMatchObject({ status: "unknown" });
     expect(methods(calls)).toEqual(["sendPhoto"]);
   });
 
@@ -324,7 +324,7 @@ describe("a host Telegram and the Worker were both refused by", () => {
     const result = await telegramNotifier.sendStory(ENV, second());
 
     expect(methods(calls)).toEqual(["sendMessage"]);
-    expect(result).toMatchObject({ ok: true, messageId: "61" });
+    expect(result).toMatchObject({ status: "sent", messageId: "61" });
     expect(result.error).toContain("gallery:image:host_rejected@img.example");
   });
 

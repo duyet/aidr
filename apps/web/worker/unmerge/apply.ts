@@ -47,7 +47,6 @@ interface Guard {
   args: unknown[];
 }
 
-/** The row still holds every value the plan read. */
 function rowGuard(row: RowTarget): Guard {
   const columns = Object.keys(row.guard);
   for (const column of [...columns, ...row.changes.map((c) => c.column)]) {
@@ -62,7 +61,6 @@ function rowGuard(row: RowTarget): Guard {
   };
 }
 
-/** The item's `item_sources` rows are exactly `before`, in position order. */
 function sourcesGuard(target: SourcesTarget): Guard {
   const rows = JSON.stringify(
     target.before.map((r) => [r.kind, r.author, r.posted_at, r.quote, r.url])
@@ -207,7 +205,7 @@ export function changeSetStatements(
 
 /** Every statement in a batch counts toward D1's per-invocation query
  * limit; this leaves room for the snapshot reads under it. */
-export const UNMERGE_MAX_STATEMENTS = 800;
+const UNMERGE_MAX_STATEMENTS = 800;
 
 export interface BatchResult {
   /** The `admin_audit.ts` of every row this request wrote; undo takes it. */
@@ -269,8 +267,7 @@ export async function applyChangeSets(
   return result;
 }
 
-/** Statements for one canonical's plan; empty when nothing moves. */
-export function canonicalStatements(
+function canonicalStatements(
   db: D1Database,
   plan: UnmergePlan["canonicals"][number],
   ts: number

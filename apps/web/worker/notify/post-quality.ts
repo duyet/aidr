@@ -1,9 +1,3 @@
-/**
- * What a channel may post: a story whose copy is fit to read, and an event
- * the channel has not already covered. Pure; `posted-events.ts` loads the
- * history these functions compare against.
- */
-
 import {
   articleId,
   evidenceTokens,
@@ -20,26 +14,26 @@ import {
 
 /** A summary shorter than this is a stub ("From Bloomberg.") or a bare
  *  teaser: a post of title plus one clause reads as a headline repost. */
-export const MIN_SUMMARY_CHARS = 80;
+const MIN_SUMMARY_CHARS = 80;
 
 /** Token Jaccard of two source titles at or above which they name one event,
  *  given a shared entity. Tuned on the 2026-10-08..11 audit: the same event
  *  from two outlets scored 0.21 (Nvidia/Reflection) and 0.35 (TypeSafe),
  *  while different stories sharing an entity scored 0.03 to 0.10. */
-export const EVENT_TITLE_JACCARD = 0.2;
+const EVENT_TITLE_JACCARD = 0.2;
 
 /** Named entities both titles must mention. One shared name is not enough:
  *  "Nvidia signs AI chip deal with Saudi Arabia's Humain" and "Nvidia
  *  Negotiates $25B Reflection AI Deal" share Nvidia, AI and "deal" and clear
  *  the ratio, yet are different deals. */
-export const EVENT_MIN_SHARED_NAMES = 2;
+const EVENT_MIN_SHARED_NAMES = 2;
 
 /** Shared title tokens a pair needs besides the ratio. Two short headlines
  *  about one company ("Nvidia launches Rubin GPU", "Nvidia stock falls on
  *  Rubin delay") clear 0.2 on two tokens; real rewrites share three or more. */
-export const EVENT_MIN_SHARED_TOKENS = 3;
+const EVENT_MIN_SHARED_TOKENS = 3;
 
-export type GateReason = "chrome" | "short" | "missing" | "draft" | "qa";
+type GateReason = "chrome" | "short" | "missing" | "draft" | "qa";
 
 export type Postability =
   | { ok: true }
@@ -60,11 +54,8 @@ export function postability(story: {
   return { ok: true };
 }
 
-/** An EN→VI translation as the Vietnamese channel judges it at send time. */
-export interface TranslationGate {
-  /** What the translator was sent (`sentSource`). */
+interface TranslationGate {
   source: TranslationText;
-  /** The stored translation, before any display cleanup. */
   candidate: TranslationText;
   /** QA sent this exact text to human review. A missing QA marker is not a
    *  reject: most posts go out before QA reaches them. */
@@ -132,7 +123,6 @@ const KNOWN_ORGS = new Set([
   "xai",
 ]);
 
-/** Names every AI headline carries; sharing one says nothing about the event. */
 const GENERIC_ENTITIES = new Set([
   "ai",
   "api",
@@ -147,35 +137,22 @@ const GENERIC_ENTITIES = new Set([
   "us",
 ]);
 
-/** The source fields of a story, besides its title, that key its event. */
-export interface EventSource {
+interface EventSource {
   url: string | null;
-  /** The `source_lang` column; only an explicit `vi` is Vietnamese. */
   sourceLang: string | null;
-  /** A Vietnamese story's vi→en translation title (`translations`, lang
-   *  `en`), null until it is written. Unused for an English story. */
   englishTitle: string | null;
 }
 
 export interface TitleKey {
-  /** The title in NFC, the same text on both sides of a compare. */
   title: string;
   vietnamese: boolean;
-  /** Lowercase named entities: org names, products, acronyms, and the
-   *  capitalized words of a Vietnamese title. */
   entities: readonly string[];
-  /** The lowercase text names are looked up in, and where each of its words
-   *  starts. */
   nameText: string;
   wordStarts: ReadonlyMap<string, readonly number[]>;
 }
 
-export interface EventKey extends TitleKey {
-  /** The publisher's article id (`articleId`), shared by an article and its
-   *  live page. */
+interface EventKey extends TitleKey {
   article: string | null;
-  /** The story in English: the source title of an English story, the
-   *  translation of a Vietnamese one, null while it has none. */
   english: TitleKey | null;
 }
 
@@ -326,26 +303,24 @@ export function sameEvent(a: EventKey, b: EventKey): boolean {
   );
 }
 
-export type PostedKind = "digest" | "trending";
+type PostedKind = "digest" | "trending";
 
 export interface PostedEvent {
-  /** The notifier id (`telegram`, `telegram-en`, `facebook-en`). */
   channelGroup: string;
   itemId: string;
-  /** The story's `duplicate_of` root, or its own id when it is the root. */
   canonicalId: string;
   eventKey: EventKey;
   postedAt: number;
   kind: PostedKind;
 }
 
-export interface TrendingCandidate {
+interface TrendingCandidate {
   itemId: string;
   canonicalId: string;
   eventKey: EventKey;
 }
 
-export type DedupReason = "canonical" | "event";
+type DedupReason = "canonical" | "event";
 
 /** Why this candidate repeats something already posted, or null when it is
  *  new. A shared canonical id is the exact signal; the event key catches the
@@ -367,7 +342,7 @@ export function dedupReason(
   return null;
 }
 
-export type SuppressionReason = `dedup:${DedupReason}` | `gate:${GateReason}`;
+type SuppressionReason = `dedup:${DedupReason}` | `gate:${GateReason}`;
 
 export type SuppressionCounts = Partial<Record<SuppressionReason, number>>;
 

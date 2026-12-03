@@ -4,8 +4,6 @@ import { ContributorEmails } from "../contribute-email";
 import { ContributionsList } from "./ContributionsList";
 import { SubmitForm } from "./SubmitForm";
 
-/** Signed-in /contribute: the reader's history ("list") or the story form
- *  ("new", its own page at /contribute/new). */
 export function SubmitGate({
   useUser,
   useAuth,

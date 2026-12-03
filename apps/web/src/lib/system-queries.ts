@@ -2,6 +2,7 @@ import {
   IMAGE_COVERAGE_SQL,
   type ImageCoverageRow,
 } from "../../worker/image-coverage.js";
+import { LLM_CALL_RETENTION_DAYS } from "../../worker/llm-call-log.js";
 import {
   FETCH_FAILED_ALERT_RUNS,
   staleAfterRunsFor,
@@ -55,7 +56,6 @@ export interface RunSourceHealth {
   skipReason: SourceSkipReason | "";
   /** Consecutive runs with `fetched === 0`, carried forward by the worker. */
   emptyRuns: number;
-  /** Consecutive runs whose skip reason is `fetch_failed`. */
   failedRuns: number;
 }
 
@@ -68,13 +68,10 @@ export interface UnknownSourceHealth extends RunSourceHealth {
 
 export interface ObservedSourceHealth extends RunSourceHealth {
   observed: true;
-  /** True when the source has been silent for at least its threshold. */
   stale: boolean;
-  /** Consecutive silent runs this source is allowed before it is flagged. */
   staleAfterRuns: number;
   /** True when the last `failAfterRuns` runs all failed to fetch. */
   failing: boolean;
-  /** Consecutive failed fetches allowed before the source is flagged. */
   failAfterRuns: number;
 }
 
@@ -117,7 +114,6 @@ export interface WorkflowRunStats {
    * through `sanitizeRunStats` (a free-form JSON column, not a schema).
    */
   sourceHealth?: Record<string, RunSourceHealth>;
-  /** Ordered, self-reported workflow steps captured by migration 0012. */
   steps?: RunStepInfo[];
   new?: number;
   merged?: number;
@@ -136,9 +132,7 @@ export interface WorkflowRunStats {
   notifyReason?: Record<string, unknown>;
   /** `"dry-run"`: no email/Telegram went out, TL;DR was only previewed. */
   mode?: "dry-run";
-  /** Steps a partial run was asked for; absent when every step ran. */
   selectedSteps?: string[];
-  /** A dry run's would-be TL;DR (count + first bullets). */
   tldrPreview?: { bullets: number; en: string[]; vi: string[] };
 }
 
@@ -179,13 +173,11 @@ export interface LlmCallRow {
   /** Requested id → resolved model(s), from migration 0033. Empty when the
    *  row predates it; readers fall back to `[model]`. */
   route?: string[];
-  /** Upstream provider that served the attempt, when reported. */
   provider?: string | null;
   /** Shared by every attempt of one LLM invocation, from migration 0034. */
   callId?: string | null;
   /** USD AnyRouter charged for the attempt, from migration 0035. */
   costUsd?: number | null;
-  /** AnyRouter request id (`req_…`), from migration 0035. */
   requestId?: string | null;
 }
 
@@ -198,7 +190,6 @@ export interface RunLlmSummary {
   /** Distinct models attempted (ok or fail), first-seen order. This is a
    * model inventory, not proof of a fallback transition. */
   models: string[];
-  /** Per-attempt rows for the expandable Recent runs detail. */
   attempts: LlmCallRow[];
   /** True when this summary was built from a bounded row read that dropped
    * rows, so the counts above cover only what was read. Never set on the
@@ -237,6 +228,21 @@ function parseRunStats(raw: unknown): WorkflowRunStats | null {
   } catch {
     return null;
   }
+}
+
+export const DATA_WINDOW_DAYS = 30;
+
+/** `llm_calls` keeps only `LLM_CALL_RETENTION_DAYS` of rows, so the token
+ *  charts cannot show more than that however wide the query window is. */
+export const LLM_WINDOW_DAYS = Math.min(
+  DATA_WINDOW_DAYS,
+  LLM_CALL_RETENTION_DAYS
+);
+
+export interface ItemsIngestDay {
+  date: string;
+  fetched: number;
+  added: number;
 }
 
 export interface DayCount {
@@ -286,11 +292,8 @@ export interface SystemStats {
     subscribers: number;
     sources: number;
     itemSourcesRows: number;
-    /** Vietnamese rows with a non-empty title. */
     viTitles: number;
-    /** Vietnamese rows with a non-empty summary. */
     viSummaries: number;
-    /** Title and summary edits recorded in `item_content_log`. */
     contentEdits: number;
   };
   /** D1 file size in bytes, or null when the pragma read fails. */
@@ -417,7 +420,6 @@ function splitModelChain(chain: string | undefined): string[] {
     .filter(Boolean);
 }
 
-/** Jev first, then chat models, without duplicating an id that appears in both. */
 function jevThenChat(jev: string[], chat: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -484,7 +486,13 @@ const SQL = {
     "SELECT COALESCE(category, 'uncategorized') AS name, COUNT(*) AS count FROM items GROUP BY name ORDER BY count DESC LIMIT 10",
   itemsPerDay: `SELECT date(published_at, 'unixepoch') AS date, COUNT(*) AS count
     FROM items
-    WHERE status = 'published' AND published_at >= unixepoch('now', '-14 days')
+    WHERE status = 'published' AND published_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
+    GROUP BY date ORDER BY date ASC`,
+  itemsIngestPerDay: `SELECT date(fetched_at, 'unixepoch') AS date,
+           COUNT(*) AS fetched,
+           SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS added
+    FROM items
+    WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
     GROUP BY date ORDER BY date ASC`,
   latestTldr: "SELECT date FROM tldr_snapshots ORDER BY date DESC LIMIT 1",
   tokenTotal: "SELECT SUM(llm_tokens) AS s FROM items",
@@ -492,7 +500,7 @@ const SQL = {
     "SELECT AVG(llm_tokens) AS a FROM items WHERE llm_tokens IS NOT NULL AND llm_tokens > 0",
   tokenPerDay: `SELECT date(fetched_at, 'unixepoch') AS date, SUM(llm_tokens) AS count
     FROM items
-    WHERE fetched_at >= unixepoch('now', '-14 days')
+    WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
     GROUP BY date ORDER BY date ASC`,
   ingestSources: `SELECT s.id, s.name, s.type, s.config, s.enabled,
            COUNT(i.id) AS item_count,
@@ -509,7 +517,7 @@ const SQL = {
            SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS failures,
            SUM(COALESCE(tokens, 0)) AS tokens
     FROM llm_calls
-    WHERE ts >= (unixepoch('now') - 14 * 86400) * 1000
+    WHERE ts >= (unixepoch('now') - ${LLM_WINDOW_DAYS} * 86400) * 1000
     GROUP BY date, task
     ORDER BY date ASC, task ASC`,
   llmTokensByModel: `SELECT date(ts / 1000, 'unixepoch') AS date,
@@ -518,7 +526,7 @@ const SQL = {
            SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS failures,
            SUM(COALESCE(tokens, 0)) AS tokens
     FROM llm_calls
-    WHERE ts >= (unixepoch('now') - 14 * 86400) * 1000
+    WHERE ts >= (unixepoch('now') - ${LLM_WINDOW_DAYS} * 86400) * 1000
     GROUP BY date, model
     ORDER BY date ASC, model ASC`,
 } as const;
@@ -645,7 +653,6 @@ interface LlmCallDbRow {
 
 const ROUTE_HOP_RE = /^[A-Za-z0-9@][A-Za-z0-9._:/@-]{0,119}$/;
 
-/** Parses the stored JSON route, keeping only well-formed model ids. */
 export function parseLlmRoute(value: unknown): string[] {
   if (typeof value !== "string" || value.length > 1_000) return [];
   try {
@@ -924,9 +931,10 @@ export async function loadSystemOverview(
   };
 }
 
-/** Distributions feeding the items chart and the content tab — one batch. */
 export interface SystemActivity {
   itemsPerDay: DayCount[];
+  itemsIngestPerDay: ItemsIngestDay[];
+  windowDays: number;
   itemsByStatus: NamedCount[];
   itemsBySource: NamedCount[];
   itemsByCategory: NamedCount[];
@@ -935,17 +943,22 @@ export interface SystemActivity {
 export async function loadSystemActivity(
   db: DbReader
 ): Promise<SystemActivity> {
-  const [byStatus, bySource, byCategory, perDay] = await db.batch([
-    db.prepare(SQL.byStatus),
-    db.prepare(SQL.bySource),
-    db.prepare(SQL.byCategory),
-    db.prepare(SQL.itemsPerDay),
-  ]);
+  const [byStatus, bySource, byCategory, perDay, ingestPerDay] = await db.batch(
+    [
+      db.prepare(SQL.byStatus),
+      db.prepare(SQL.bySource),
+      db.prepare(SQL.byCategory),
+      db.prepare(SQL.itemsPerDay),
+      db.prepare(SQL.itemsIngestPerDay),
+    ]
+  );
   return {
     itemsByStatus: resultRows<NamedCount>(byStatus),
     itemsBySource: resultRows<NamedCount>(bySource),
     itemsByCategory: resultRows<NamedCount>(byCategory),
     itemsPerDay: resultRows<DayCount>(perDay),
+    itemsIngestPerDay: resultRows<ItemsIngestDay>(ingestPerDay),
+    windowDays: DATA_WINDOW_DAYS,
   };
 }
 
@@ -969,7 +982,6 @@ export async function loadSystemRuns(db: DbReader): Promise<WorkflowRunRow[]> {
     );
     return attachLlmSummariesToRuns(runRows, summaries);
   } catch {
-    // Leave runs without LLM detail rather than falling back to timestamps.
     return runRows;
   }
 }
@@ -1015,7 +1027,6 @@ export async function loadRunItems(
   };
 }
 
-/** Per-run LLM call detail, keyed only by the authoritative run id. */
 export async function loadRunAttempts(
   db: DbReader,
   runId: string
@@ -1024,8 +1035,8 @@ export async function loadRunAttempts(
   return { attempts, status: "ready", truncated };
 }
 
-/** Token burn + per-day usage feeding the overview/LLM tabs — one batch. */
 export interface SystemLlm {
+  windowDays: number;
   llmCallsPerDay: LlmDayTaskCount[];
   llmTokensByModel: LlmDayModelCount[];
   tokens: { total: number; avgPerItem: number; perDay: DayCount[] };
@@ -1042,6 +1053,7 @@ export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
     ]);
 
   return {
+    windowDays: LLM_WINDOW_DAYS,
     llmCallsPerDay: resultRows<{
       date: string;
       task: string;
@@ -1082,7 +1094,6 @@ export interface SystemSources {
   /** Ids flagged failing: every one of the last `FETCH_FAILED_ALERT_RUNS`
    *  runs failed to fetch. Separate from `stale`, which waits a week. */
   failing: string[];
-  /** Epoch seconds of the run `health` came from, or null when unknown. */
   healthRunAt: number | null;
   /** Published items with a usable image per source, 24h against 7 days. */
   imageCoverage: ImageCoverageRow[];

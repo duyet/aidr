@@ -23,7 +23,6 @@ function hostFromUrl(value: unknown): string | null {
   }
 }
 
-/** Publisher host used for the Google favicon lookup. */
 export function sourceIconHost(source: IngestSourceRow): string | null {
   return (
     hostFromUrl(source.config.homepage) ??

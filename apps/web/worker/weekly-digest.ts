@@ -28,7 +28,6 @@ import {
 } from "./weekly.js";
 
 const DAY_MS = 86_400_000;
-/** Days in one digest window, end date included. */
 export const DIGEST_WINDOW_DAYS = 7;
 
 /** `date` shifted by `days` calendar days (YYYY-MM-DD, UTC arithmetic). */
@@ -75,7 +74,6 @@ interface ExistingDigestRow {
   created_at: number;
 }
 
-/** Why the step should not build `endDate`, or null to build. Pure. */
 export function digestGateReason(opts: {
   endDate: string;
   demand: boolean;
@@ -97,7 +95,7 @@ export function digestGateReason(opts: {
   return null;
 }
 
-export interface WeeklyDigestStats {
+interface WeeklyDigestStats {
   generated: boolean;
   tokens: number;
   reason: string;
@@ -125,7 +123,7 @@ async function hasDemand(env: Env, weekday: number): Promise<boolean> {
 }
 
 /** Ranks the window and writes its copy without touching D1. */
-export async function buildWeeklyDigest(
+async function buildWeeklyDigest(
   env: Env,
   window: { start: string; end: string }
 ): Promise<{ lines: WeeklyLines | null; tokens: number; reason: string }> {

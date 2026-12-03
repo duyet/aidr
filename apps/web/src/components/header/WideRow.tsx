@@ -10,8 +10,6 @@ import { HeaderNav } from "./HeaderNav";
 import { IntroVideoButton } from "./IntroVideo";
 import { LayoutSwitch } from "./LayoutSwitch";
 
-/** The menu bar from 700px: logo, nav, search, Aa, layout, language, the
- *  AI;DR button and sign-in. */
 export function WideHeaderRow({
   lang,
   onLangChange,

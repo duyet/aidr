@@ -1,4 +1,4 @@
-export const AIDR_LAYOUTS = ["a", "b", "c"] as const;
+const AIDR_LAYOUTS = ["a", "b", "c"] as const;
 export type AidrLayout = (typeof AIDR_LAYOUTS)[number];
 
 export const DEFAULT_AIDR_LAYOUT: AidrLayout = "a";

@@ -237,8 +237,6 @@ async function runStepModel(
   };
 }
 
-// ---- report --------------------------------------------------------------
-
 /** No attempt succeeded and every error is the provider refusing or failing
  *  (BYOK-only, no credit, rate limit, upstream down). That says nothing about
  *  the model's quality, so it is left out of the ranking. Timeouts are not
@@ -372,8 +370,6 @@ function report(run: BenchRun): string {
   }
   return `${lines.join("\n")}\n`;
 }
-
-// ---- main ----------------------------------------------------------------
 
 async function main() {
   const mode = process.argv[2];

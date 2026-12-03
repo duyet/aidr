@@ -82,9 +82,7 @@ export interface ReaderSections {
 }
 
 export interface Prefs {
-  /** Body font. */
   font: ReaderFont;
-  /** Headline font, set apart from the body font. */
   headFont: ReaderFont;
   fontSize: number;
   density: ReaderDensity;
@@ -99,7 +97,6 @@ export interface Prefs {
   accent: Accent;
   highlight: Highlight;
   bilingualFirst: BilingualFirst;
-  /** Show the other language under the leading one. */
   bilingual: boolean;
   tldrCols: TldrCols;
   tldrView: TldrView;
@@ -109,7 +106,6 @@ export interface Prefs {
   votes: boolean;
   /** The home page's right column: trending, newsletter, Telegram, this week. */
   sidebar: boolean;
-  /** Summary lines under ranked-list titles. */
   summaries: boolean;
   feedDays: FeedDays;
   /** Load older days when the end of the feed scrolls into view. */

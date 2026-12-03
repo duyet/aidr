@@ -5,7 +5,7 @@ import type { MailLang } from "./render.js";
 
 /** "Was today's edition useful?" votes (table `email_feedback`, 0054). */
 
-export interface FeedbackVote {
+interface FeedbackVote {
   date: string;
   lang: MailLang;
   vote: 0 | 1;
@@ -28,7 +28,6 @@ export function feedbackUrl(
   return `${SITE_URL}/feedback?${params.toString()}`;
 }
 
-/** Parses `d`, `l`, `v`, `t`. Null when any is missing or malformed. */
 export function parseFeedbackParams(
   params: URLSearchParams
 ): FeedbackVote | null {
@@ -49,7 +48,7 @@ export function parseFeedbackParams(
  * so the endpoint cannot be used to fill the table. Returns whether a row
  * was written.
  */
-export async function recordFeedback(
+async function recordFeedback(
   env: Pick<Env, "DB">,
   vote: FeedbackVote,
   now = Date.now()
@@ -71,14 +70,13 @@ export async function recordFeedback(
   return true;
 }
 
-export interface FeedbackCount {
+interface FeedbackCount {
   date: string;
   lang: string;
   yes: number;
   no: number;
 }
 
-/** Votes per edition date and language, newest first. */
 export async function feedbackCounts(
   env: Pick<Env, "DB">,
   days = 14
@@ -100,10 +98,7 @@ export async function feedbackCounts(
   }));
 }
 
-export function feedbackThankYouHtml(
-  lang: MailLang,
-  vote: 0 | 1 | null
-): string {
+function feedbackThankYouHtml(lang: MailLang, vote: 0 | 1 | null): string {
   const vi = lang === "vi";
   const title = vi ? "Cảm ơn bạn" : "Thanks";
   const body =

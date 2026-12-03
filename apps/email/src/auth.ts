@@ -10,18 +10,18 @@
  *  message before launch (docs/decisions/email-contributions.md). */
 export const CLOUDFLARE_AUTHSERV = /(^|\.)(cloudflare\.net|cloudflare\.com)$/i;
 
-export interface MailHeader {
+interface MailHeader {
   key: string;
   value: string;
 }
 
-export interface AuthResults {
+interface AuthResults {
   dkim: Array<{ result: string; domain: string | null }>;
   spf: { result: string; mailfromDomain: string | null } | null;
   dmarc: string | null;
 }
 
-export function domainOf(address: string): string | null {
+function domainOf(address: string): string | null {
   const at = address.lastIndexOf("@");
   if (at < 0) return null;
   const domain = address
@@ -32,7 +32,7 @@ export function domainOf(address: string): string | null {
 }
 
 /** Parses one Authentication-Results value (RFC 8601), loosely. */
-export function parseAuthResults(value: string): {
+function parseAuthResults(value: string): {
   authserv: string;
   results: AuthResults;
 } {

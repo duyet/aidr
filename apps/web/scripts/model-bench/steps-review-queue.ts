@@ -43,8 +43,6 @@ const agreeQuality = (r: CaseResult[]) =>
   (avg(r.map((x) => x.metrics.agree)) ?? 0) *
   (r.filter((x) => x.valid).length / Math.max(1, r.length));
 
-// ---- suggestion ----------------------------------------------------------
-
 type Status = "accepted" | "needs_review" | "rejected";
 
 /** Per-field path (rateSuggestion's chat fallback in prod). */
@@ -152,8 +150,6 @@ const suggestionStep: StepDef = {
   quality: agreeQuality,
 };
 
-// ---- submission ----------------------------------------------------------
-
 const submissionStep: StepDef = {
   envVar: "ANYROUTER_MODEL",
   primary: "accept/reject agreement with submissions.status (silver)",
@@ -185,8 +181,6 @@ const submissionStep: StepDef = {
   },
   quality: agreeQuality,
 };
-
-// ---- JEV panel judges ----------------------------------------------------
 
 const JUDGE_TIMEOUT_MS = 25_000;
 
@@ -256,7 +250,6 @@ export const REVIEW_QUEUE_STEPS: Record<string, StepDef> = {
   "judge-translation-fidelity": judgeStep("translation_fidelity", "accept"),
 };
 
-/** Dataset file for a step defined here, or undefined. */
 export function reviewQueueDataset(step: string): string | undefined {
   if (step === "judge-translation-fidelity") return "judge-translation";
   if (step.startsWith("judge-")) return "judge-score";

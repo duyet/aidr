@@ -1,5 +1,10 @@
 import { IMPORTANCE_RUBRIC } from "./importance-rubric.js";
-import { logLlmCall, newLlmCallId } from "./llm.js";
+import {
+  isTrippedForRun,
+  logLlmCall,
+  newLlmCallId,
+  recordRunOutcome,
+} from "./llm.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
@@ -39,7 +44,7 @@ export const JEV_IMPORTANCE_LEVELS = [
 
 /** One entity tag from a score judgment. `none` means the story has no
  * specific company or model family worth a chip. */
-export const JEV_ENTITY_TAGS = [
+const JEV_ENTITY_TAGS = [
   "none",
   "openai",
   "anthropic",
@@ -53,7 +58,7 @@ export const JEV_ENTITY_TAGS = [
 ] as const;
 
 /** One theme tag from a score judgment. `none` means no theme fits. */
-export const JEV_THEME_TAGS = [
+const JEV_THEME_TAGS = [
   "none",
   "llm",
   "agent",
@@ -75,24 +80,22 @@ const BUILDER_CATEGORY_TAGS: Record<string, string> = {
   "Open Source": "open-source",
 };
 
-/** Jev is BYOK-only: the TypeSafe key lives in AnyRouter Dashboard → BYOK,
- *  not in env. This hop never spends AnyRouter credits (0/0). */
-export type SystemOneQuestionType = "noul" | "choice" | "score";
+type SystemOneQuestionType = "noul" | "choice" | "score";
 
 /** Choice criteria are an object map on the wire, not an array: AnyRouter's
  * validate-body rejects `string[]` choice criteria with `invalid_questions`
  * ("choice criteria must be a non-empty object map"). Score questions keep
  * the ordered `string[]` levels form. */
-export type SystemOneCriteria = string[] | Record<string, string | null>;
+type SystemOneCriteria = string[] | Record<string, string | null>;
 
-export interface SystemOneQuestion {
+interface SystemOneQuestion {
   type: SystemOneQuestionType;
   instructions: string;
   /** Required for choice (options) and score (ordered levels). */
   criteria?: SystemOneCriteria;
 }
 
-export type SystemOneQuestions = Record<string, SystemOneQuestion>;
+type SystemOneQuestions = Record<string, SystemOneQuestion>;
 
 export interface SystemOneAnswer {
   type: SystemOneQuestionType;
@@ -105,7 +108,7 @@ export interface SystemOneAnswer {
   confidence?: number;
 }
 
-export interface SystemOneResponse {
+interface SystemOneResponse {
   model: string;
   answers: Record<string, SystemOneAnswer>;
   usage: { input_tokens: number; output_tokens: number; cost: number };
@@ -118,7 +121,7 @@ export interface SystemOneResponse {
   };
 }
 
-export interface SystemOneResult {
+interface SystemOneResult {
   answers: Record<string, SystemOneAnswer>;
   inputTokens: number;
   /** Upstream model that answered (`jev-1.13.0`, `fastino/gliner2.5-…`);
@@ -158,7 +161,9 @@ export function isSystemOneConfigured(env: Env): boolean {
 }
 
 /**
- * POST /api/v1/systemone — TypeSafe System One decisions.
+ * POST /api/v1/systemone — TypeSafe System One decisions. Jev is BYOK-only:
+ * the TypeSafe key lives in AnyRouter Dashboard → BYOK, not in env, so this
+ * hop never spends AnyRouter credits (0/0).
  * Returns null on any failure (unconfigured, non-2xx, bad shape) so the
  * caller can fall back to the existing chat-completions review path.
  * Never throws for transport-level Jev outages.
@@ -173,6 +178,7 @@ export async function callSystemOne(
 ): Promise<SystemOneResult | null> {
   if (!isSystemOneConfigured(env)) return null;
   if (!questions || Object.keys(questions).length === 0) return null;
+  if (isTrippedForRun(task, model)) return null;
   const baseUrl = env.ANYROUTER_BASE_URL || "https://anyrouter.dev/api/v1";
   const attemptStartedAt = Date.now();
   const callId = newLlmCallId();
@@ -226,6 +232,7 @@ export async function callSystemOne(
     // slow Jev/decision call is logged as a generic provider error.
     const name = error instanceof Error ? error.name : "";
     if (name === "TimeoutError" || name === "AbortError") {
+      recordRunOutcome(task, model, true);
       console.error(`jev systemone request timed out after ${timeoutMs}ms`);
       return fail(`jev systemone request timed out after ${timeoutMs}ms`);
     }
@@ -234,6 +241,7 @@ export async function callSystemOne(
     console.error("jev systemone request failed:", message);
     return fail(`jev systemone request failed: ${message}`);
   }
+  recordRunOutcome(task, model, false);
   // Clone before reading so the original body stays readable if the same
   // Response object is observed again (chat fallback after this hop).
   let bodyRes: Response;
@@ -458,7 +466,7 @@ export function jevScoreQuestions(
   };
 }
 
-export interface JevScoreJudgment {
+interface JevScoreJudgment {
   relevance: number;
   importance: number;
   quality: number;

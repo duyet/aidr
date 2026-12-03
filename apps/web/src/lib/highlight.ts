@@ -1,10 +1,6 @@
 export interface TitleSegment {
   text: string;
   highlighted: boolean;
-  /**
-   * The original (untrimmed-case, un-spaced) tag string that produced this
-   * highlighted segment. Only present when `highlighted` is true.
-   */
   tag?: string;
 }
 

@@ -1,25 +1,24 @@
-/** Normalized incident/digest event. Adapters render this; they do not
- * invent a second internal shape. */
+import { escapeHtml } from "../../src/lib/escape-html.js";
 
 export type AlertSeverity = "info" | "warning" | "error" | "critical";
 
-export interface AlertMetric {
+interface AlertMetric {
   label: string;
   value: string;
 }
 
-export interface AlertLink {
+interface AlertLink {
   label: string;
   url: string;
 }
 
-export interface HealthService {
+interface HealthService {
   name: string;
   ok: boolean;
   detail?: string;
 }
 
-export interface HealthSnapshot {
+interface HealthSnapshot {
   checkedAt: number;
   services: HealthService[];
 }
@@ -51,14 +50,7 @@ export function severityEmoji(severity: AlertSeverity): string {
   return SEVERITY_EMOJI[severity];
 }
 
-export function escapeHtml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
+export { escapeHtml };
 
 export function healthOk(snapshot: HealthSnapshot): boolean {
   return snapshot.services.every((service) => service.ok);
@@ -113,7 +105,7 @@ export function buildHealthSnapshot(input: {
   };
 }
 
-export function assertNever(value: never): never {
+function assertNever(value: never): never {
   throw new Error(`unhandled alert variant: ${String(value)}`);
 }
 

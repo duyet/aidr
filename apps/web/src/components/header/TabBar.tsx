@@ -10,7 +10,6 @@ import { PhoneMenuTrigger } from "./PhoneMenu";
 const TAB_CLASS =
   "flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-[11px] font-medium text-muted-foreground transition-colors aria-[current=page]:text-foreground motion-reduce:transition-none [&_svg]:size-[18px] [&_svg]:shrink-0";
 
-/** Today, Weeks, Calendar and AI;DR, fixed to the bottom under 700px. */
 export function TabBar({ lang, menu }: { lang: Lang; menu: DrawerController }) {
   const navigationLang = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });

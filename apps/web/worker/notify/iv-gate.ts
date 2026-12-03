@@ -1,12 +1,3 @@
-/**
- * Authenticated-operator entry point for the Telegram IV field gate.
- *
- * Reads the same published story row the public page renders and returns the
- * small, redacted, structured verdict from `telegram-iv.ts`. This adds no
- * template, no `rhash`, no Bot API IV lifecycle call, and no message send: it
- * answers "can this story be an IV source?" without a browser and without
- * inventing anything the decision record still marks unresolved.
- */
 import { readSession } from "../../src/lib/db.js";
 import { isLang } from "../../src/lib/lang.js";
 import { getStoryCandidates } from "../../src/lib/story-queries.js";
@@ -20,10 +11,8 @@ import {
 } from "../telegram-iv.js";
 import type { Env } from "../types.js";
 
-export interface IvOperatorOptions {
-  /** Query `id`: the 8-hex story id the record allows. */
+interface IvOperatorOptions {
   id: string | null;
-  /** Query `lang`: `vi` or `en`. Defaults to the product default (`vi`). */
   lang: string | null;
   /**
    * Optional NON-generated candidate to run the byte-bounded preflight over.
@@ -37,12 +26,6 @@ function resolveLang(raw: string | null): Lang {
   return isLang(raw) ? raw : "vi";
 }
 
-/**
- * `GET /api/admin/notify/iv?id=<8hex>&lang=vi|en[&image=<https url>]`
- *
- * Bearer-gated by the admin route. `Cache-Control: no-store` is applied by the
- * route wrapper; nothing here is edge-cacheable.
- */
 export async function ivFieldGateForOperator(
   env: Env,
   options: IvOperatorOptions

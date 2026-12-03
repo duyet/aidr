@@ -71,7 +71,6 @@ export interface EditionSnapshot {
 
 export interface Edition {
   lang: Lang;
-  /** Calendar date of the snapshot row that supplied the bullets. */
   date: string;
   bullets: TldrBulletLike[];
 }

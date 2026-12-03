@@ -15,8 +15,6 @@ const MAX_HOSTS = 200;
 
 const rejected = new Map<string, number>();
 
-/** Telegram's fetcher was refused by the host, as opposed to a file that is
- *  too big or the wrong type (those say nothing about the host). */
 export function isHostFetchRejection(description: string | undefined): boolean {
   return (
     description !== undefined &&

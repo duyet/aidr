@@ -1,4 +1,4 @@
-export type MailStat = "sent" | "failed" | "unsubscribed";
+type MailStat = "sent" | "failed" | "unsubscribed";
 
 const COLUMN: Record<MailStat, string> = {
   sent: "sent",
@@ -10,7 +10,7 @@ export function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-export function isMissingTable(error: unknown): boolean {
+function isMissingTable(error: unknown): boolean {
   return /no such table|has no table|unknown table/i.test(String(error));
 }
 

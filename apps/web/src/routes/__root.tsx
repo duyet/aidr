@@ -188,7 +188,6 @@ export const Route = createRootRoute({
   component: RootComponent,
 });
 
-/** Prefs vars, with the `?fs=` visit override winning when present. */
 export function resolveReaderVars(
   prefs: Prefs,
   urlFontSize: number | null

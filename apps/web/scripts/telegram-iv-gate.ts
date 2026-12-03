@@ -84,7 +84,6 @@ async function fetchJson(url: string): Promise<unknown> {
   return (await res.json()) as unknown;
 }
 
-/** Read at most `IV_MEDIA_PROBE_BYTES`, then cancel. */
 async function readWindow(res: Response): Promise<Uint8Array> {
   const reader = res.body?.getReader();
   if (!reader) return new Uint8Array(0);

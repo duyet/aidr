@@ -99,10 +99,20 @@ function StatTiles() {
 function ItemsPerDayCard() {
   const state = useSystemData<SystemActivity>(API.activity);
   return (
-    <ChartCard title="Items per day" subtitle="Published, last 14 days">
+    <ChartCard
+      title="Items per day"
+      subtitle={
+        state.data
+          ? `Fetched and added, last ${state.data.windowDays} days`
+          : "Fetched and added"
+      }
+    >
       <CardData state={state} skeleton={<CardSkeleton />}>
         {(a) => (
-          <ItemsAreaChart data={a.itemsPerDay} emptyLabel="No data yet." />
+          <ItemsAreaChart
+            data={a.itemsIngestPerDay}
+            emptyLabel="No data yet."
+          />
         )}
       </CardData>
     </ChartCard>

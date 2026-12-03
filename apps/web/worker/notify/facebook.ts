@@ -40,7 +40,6 @@ import {
 
 const DEFAULT_GRAPH_VERSION = "v26.0";
 export const GRAPH_ORIGIN = "https://graph.facebook.com";
-/** Graph rejects a feed `message` past this. A normal post never reaches it. */
 const MESSAGE_CAP = 63_206;
 
 /** Meta asked us to stop. Another call in the same hour makes a ban likelier. */
@@ -73,7 +72,6 @@ export function facebookEnabled(env: Env): boolean {
   return Boolean(pageId && token);
 }
 
-/** Graph version for this install. Unset stays on the current default. */
 export function facebookGraphVersion(env: Env): string {
   const raw = env.FACEBOOK_GRAPH_VERSION?.trim() || DEFAULT_GRAPH_VERSION;
   if (!/^v\d+\.\d+$/.test(raw)) {
@@ -82,7 +80,6 @@ export function facebookGraphVersion(env: Env): string {
   return raw;
 }
 
-/** Origin of the day page and story permalinks. One place to retarget a fork. */
 export function facebookSiteOrigin(env: Env): string {
   const raw = env.SITE_URL?.trim();
   if (!raw) return SITE_URL;
@@ -119,8 +116,6 @@ function oneLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-/** One paragraph per sentence. Blank lines already in the source stay
- *  as paragraph breaks, and each block is still split into sentences. */
 function asParagraphs(value: string): string[] {
   const blocks = value
     .replace(/\r\n/g, "\n")
@@ -130,8 +125,6 @@ function asParagraphs(value: string): string[] {
   return blocks.flatMap((block) => splitSentences(block.replace(/\s+/g, " ")));
 }
 
-/** Join paragraphs. Drop a whole trailing paragraph only if Graph would
- *  reject the message. Never cut a sentence in half. */
 function joinParagraphs(paragraphs: string[]): string {
   const kept: string[] = [];
   let length = 0;
@@ -145,8 +138,6 @@ function joinParagraphs(paragraphs: string[]): string {
   return kept.join("\n\n");
 }
 
-/** Digest body. The link attachment is the day page, so the text stays
- *  the edition itself: one paragraph per sentence, no clipped line. */
 export function buildFacebookDigest(
   digest: DailyDigest,
   origin: string = SITE_URL
@@ -170,8 +161,6 @@ export function buildFacebookDigest(
   return { message: joinParagraphs(paragraphs), link };
 }
 
-/** One trending story. Title, then the full summary as paragraphs.
- *  The link attachment is that story, not the publisher. */
 export function buildFacebookStory(
   story: StoryPayload,
   origin: string = SITE_URL
@@ -286,10 +275,9 @@ async function reconcileUnanswered(
     version,
     startedAt
   );
-  if (found) return { ok: true, messageId: found };
+  if (found) return { status: "sent", messageId: found };
   return {
-    ok: false,
-    ambiguous: true,
+    status: "unknown",
     quiet: true,
     error:
       found === null
@@ -307,8 +295,7 @@ async function publishLink(
 ): Promise<SendResult> {
   if (ENGAGEMENT_BAIT.test(message)) {
     return {
-      ok: false,
-      ambiguous: true,
+      status: "unknown",
       error: "refused: engagement bait",
     };
   }
@@ -333,8 +320,7 @@ async function publishLink(
   } catch (error) {
     if (isSubrequestLimitError(error)) {
       return {
-        ok: false,
-        budgetExhausted: true,
+        status: "deferred",
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -350,12 +336,11 @@ async function publishLink(
   }
 
   const graph = readGraph(raw);
-  if (graph?.id && !graph.error) return { ok: true, messageId: graph.id };
+  if (graph?.id && !graph.error) return { status: "sent", messageId: graph.id };
 
   const code = graph?.error?.code;
   const detail = redact(graph?.error?.message ?? raw, token);
   const error = `Facebook ${code ?? status}: ${detail}`;
-  // No JSON, or a 5xx: the post may already be on the Page.
   if (!graph || status >= 500) {
     return reconcileUnanswered(
       token,
@@ -367,9 +352,9 @@ async function publishLink(
     );
   }
   if (code !== undefined && TERMINAL_CODES.has(code)) {
-    return { ok: false, ambiguous: true, error };
+    return { status: "unknown", error };
   }
-  return { ok: false, error };
+  return { status: "rejected", error };
 }
 
 export const facebookEnNotifier: Notifier = {

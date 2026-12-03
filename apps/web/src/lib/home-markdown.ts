@@ -1,9 +1,3 @@
-/**
- * Markdown twin of the homepage: `/index.md` (and `/index.html.md`, the
- * llms.txt convention for a URL without a file name). It renders the same
- * `getPublicDigest` read as `GET /api/public`: the TL;DR bullets, then the
- * ranked stories with permalink, category, publisher host and time.
- */
 import { dayArchiveMarkdownPath } from "./day-archive";
 import {
   inlineText,

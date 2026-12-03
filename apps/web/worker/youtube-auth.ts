@@ -31,15 +31,14 @@ import { ytDelete, ytGet, ytPut } from "./yt-state.js";
 
 const CHANNELS_URL =
   "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true";
-export const DEFAULT_YOUTUBE_CHANNEL_ID = "UCGDB5uD8znydgMg2XLOj04w";
+const DEFAULT_YOUTUBE_CHANNEL_ID = "UCGDB5uD8znydgMg2XLOj04w";
 const SCOPES = [
   "https://www.googleapis.com/auth/youtube.upload",
   "https://www.googleapis.com/auth/youtube",
 ].join(" ");
 const TIMEOUT_MS = 10_000;
 
-export const youtubeRedirectUri = () =>
-  `${SITE_URL}${YOUTUBE_AUTH_PATH}/callback`;
+const youtubeRedirectUri = () => `${SITE_URL}${YOUTUBE_AUTH_PATH}/callback`;
 
 function page(status: number, title: string, message: string): Response {
   return new Response(

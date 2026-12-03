@@ -72,7 +72,6 @@ export interface FitBox {
   height: number;
   sizes: readonly number[];
   lineHeight: number;
-  /** Never more lines than this, even when the box is taller. */
   maxLines?: number;
 }
 

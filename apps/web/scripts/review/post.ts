@@ -43,6 +43,7 @@ import {
   DIGEST_STORIES,
   digestCardUrl,
   digestDayUrl,
+  fallbackReasonText,
   fitHighlightDigest,
   resolveStoryMedia,
   storyTextLinkPreview,
@@ -393,7 +394,6 @@ function postabilityRow(post: PostItem): string[] {
   return problems.map((p) => `${label(post)}: ${p}`);
 }
 
-/** One entry per automatic row; [] is a pass. Pure over plain data. */
 export function autoChecks(input: PostInput): AutoResult {
   const run = (check: (post: PostItem) => string[]) =>
     input.posts.flatMap(check);
@@ -422,9 +422,6 @@ export function scorePosts(input: PostInput): Report {
   return scoreRubric(`post review ${input.date}`, RUBRIC, autoChecks(input));
 }
 
-// ---------------------------------------------------------------------------
-// Rebuilding, pure over stored data and the worker's builders.
-
 const channelFor = (lang: Lang): PostChannel =>
   lang === "vi" ? "telegram" : "telegram-en";
 
@@ -438,7 +435,9 @@ function storyMedia(story: StoryPayload): {
   media: PostMedia;
   form: PostItem["form"];
 } {
-  const { gallery, dropped } = resolveStoryMedia(story);
+  const resolved = resolveStoryMedia(story);
+  const { gallery } = resolved;
+  const dropped = resolved.dropped.map(fallbackReasonText);
   if (gallery.length > 0) {
     return {
       media: { kind: "gallery", urls: gallery, dropped },
@@ -571,9 +570,6 @@ export function rebuildFacebookDigestPost(digest: DailyDigest): PostItem {
     bullets: digest.bullets.map(({ text }) => ({ text })),
   };
 }
-
-// ---------------------------------------------------------------------------
-// Live loading, SELECT-only.
 
 function literal(value: unknown): string {
   if (typeof value === "number") return String(value);
@@ -805,9 +801,6 @@ export async function loadLive(date: string): Promise<PostInput> {
   }
   return { date, posts, notes };
 }
-
-// ---------------------------------------------------------------------------
-// CLI
 
 function flag(argv: readonly string[], name: string): string | undefined {
   const at = argv.indexOf(name);

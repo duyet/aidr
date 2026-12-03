@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { MAX_MEDIA_URL_LENGTH } from "../media.js";
 import { hydrateStory, type StoryRow } from "../notify/index.js";
-import { resolveStoryMedia, telegramNotifier } from "../notify/telegram.js";
+import {
+  fallbackReasonText,
+  resolveStoryMedia,
+  telegramNotifier,
+} from "../notify/telegram.js";
 import {
   resetAlertDedupe,
   resetMediaHostHealth,
@@ -65,6 +69,71 @@ const calls = (fetchMock: ReturnType<typeof stubTelegram>) =>
 beforeEach(() => vi.mocked(reportDeliveryFailure).mockClear());
 afterEach(() => vi.unstubAllGlobals());
 
+// The text of each reason is what the owner alert, the sent row's last_error
+// and the telegram_story_fallback log line carry, so log searches and
+// telegram-swap-card's `includes("sendPhoto:")` depend on it staying put.
+describe("a fallback reason reads as it is logged", () => {
+  it.each([
+    [
+      { code: "gallery:image:first_party_card", host: "aidr.today" },
+      "gallery:image:first_party_card@aidr.today",
+    ],
+    [{ code: "video:plan_failed", detail: "boom" }, "video:plan_failed:boom"],
+    [{ code: "video:oversized" }, "video:oversized"],
+    [
+      { code: "video:host_rejected", host: "cdn.example" },
+      "video:host_rejected@cdn.example",
+    ],
+    [
+      {
+        code: "sendVideo",
+        host: "cdn.example",
+        detail: "wrong file identifier",
+      },
+      "sendVideo@cdn.example:wrong file identifier",
+    ],
+    [
+      {
+        code: "sendMediaGroup(video)",
+        host: "cdn.example,img.example",
+        detail: "Bad Request",
+      },
+      "sendMediaGroup(video)@cdn.example,img.example:Bad Request",
+    ],
+    [
+      { code: "upload:download_http_403", host: "img.example" },
+      "upload:download_http_403@img.example",
+    ],
+    [
+      {
+        code: "sendPhoto(upload)",
+        detail: "Bad Request: IMAGE_PROCESS_FAILED",
+      },
+      "sendPhoto(upload):Bad Request: IMAGE_PROCESS_FAILED",
+    ],
+    [
+      {
+        code: "sendPhoto",
+        host: "img.example",
+        detail: "media guard: image:missing",
+      },
+      "sendPhoto:media guard: image:missing@img.example",
+    ],
+    [
+      {
+        code: "sendMediaGroup",
+        host: "a.example+b.example",
+        detail: "Bad Request",
+      },
+      "sendMediaGroup:Bad Request@a.example+b.example",
+    ],
+    [{ code: "photo:none_sent" }, "photo:none_sent"],
+    [{ code: "preview:no_publisher_url" }, "preview:no_publisher_url"],
+  ])("%o reads %s", (reason, text) => {
+    expect(fallbackReasonText(reason)).toBe(text);
+  });
+});
+
 describe("a plain-http story image", () => {
   it("is sent over https instead of dropped as unsafe_url", async () => {
     const fetchMock = stubTelegram();
@@ -74,7 +143,7 @@ describe("a plain-http story image", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const [photo] = calls(fetchMock);
     expect(photo?.method).toBe("sendPhoto");
     expect(photo?.body.photo).toBe("https://img.example/pics/lead.jpg");
@@ -85,7 +154,7 @@ describe("a plain-http story image", () => {
     const story = hydrateStory(
       row({ image_url: "https://img.example/pics/anim.gif" })
     );
-    expect(resolveStoryMedia(story).dropped).toEqual([
+    expect(resolveStoryMedia(story).dropped.map(fallbackReasonText)).toEqual([
       "image:unsupported_type:gif@img.example",
     ]);
   });
@@ -100,7 +169,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const [text] = calls(fetchMock);
     expect(calls(fetchMock)).toHaveLength(1);
     expect(text?.method).toBe("sendMessage");
@@ -122,7 +191,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true });
+    expect(result).toMatchObject({ status: "sent" });
     expect(result.error).toBe("fallback ok: photo:no_usable_image");
     expect(calls(fetchMock)[0]?.body.link_preview_options.url).toBe(
       "https://huggingface.co/papers/2610.18072"
@@ -144,7 +213,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     expect(result.error).toBe(
       "fallback ok: photo:no_usable_image; preview:no_publisher_url"
     );
@@ -166,7 +235,7 @@ describe("an imageless story is never lost", () => {
 
     const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
 
-    expect(result.ok).toBe(false);
+    expect(result.status).toBe("rejected");
     expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
     expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[1]).toContain(
       "photo:no_usable_image"
@@ -223,9 +292,53 @@ describe("a Telegram 429", () => {
       ENV,
       hydrateStory(row({ image_url: "https://img.example/lead.jpg" }))
     );
-    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result).toMatchObject({ status: "deferred" });
     expect(result.error).toContain("retry after 5");
     expect(calls(fetchMock)).toHaveLength(1);
+  });
+});
+
+describe("a Telegram 429 after a photo rejection", () => {
+  it("still reports the lost picture as not posted, with no fallback note", async () => {
+    const answers: Record<string, object> = {
+      sendPhoto: {
+        ok: false,
+        description: "Bad Request: wrong file identifier",
+      },
+      sendMessage: {
+        ok: false,
+        error_code: 429,
+        description: "Too Many Requests: retry after 5",
+      },
+    };
+    const fetchMock = vi.fn(
+      async (url: string) =>
+        new Response(JSON.stringify(answers[url.split("/").pop() as string]), {
+          status: 200,
+        })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await telegramNotifier.sendStory(
+      ENV,
+      hydrateStory(row({ image_url: "https://cdn.example/lead.jpg" }))
+    );
+
+    expect(result).toMatchObject({ status: "deferred" });
+    expect(result.error).toBe("Too Many Requests: retry after 5");
+    expect(reportDeliveryFailure).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[1]).toBe(
+      "telegram story e549b0f1 not posted: sendPhoto:Bad Request: wrong file identifier@cdn.example; photo:none_sent"
+    );
+    expect(vi.mocked(reportDeliveryFailure).mock.calls[0]?.[3]).toBeUndefined();
+    expect(
+      warn.mock.calls.some((c) =>
+        String(c[0]).includes("telegram_story_fallback")
+      )
+    ).toBe(false);
+    vi.restoreAllMocks();
   });
 });
 
@@ -249,7 +362,7 @@ describe("an album drops only the items Telegram cannot take", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "8" });
+    expect(result).toMatchObject({ status: "sent", messageId: "8" });
     const sent = calls(fetchMock);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.method).toBe("sendMediaGroup");
@@ -275,7 +388,7 @@ describe("an album drops only the items Telegram cannot take", () => {
 
     const result = await telegramNotifier.sendStory(ENV, story);
 
-    expect(result).toMatchObject({ ok: true, messageId: "7" });
+    expect(result).toMatchObject({ status: "sent", messageId: "7" });
     const sent = calls(fetchMock);
     expect(sent.map((call) => call.method)).toEqual(["sendPhoto"]);
     expect(sent[0]?.body.photo).toBe("https://img.example/one.jpg");

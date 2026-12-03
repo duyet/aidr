@@ -7,7 +7,8 @@ import {
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
-const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const LLM_CALL_RETENTION_DAYS = 7;
+const RETENTION_MS = LLM_CALL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 /** Every D1 insert started by a logger, so a step can await them before its
  * callback returns. `logLlmCall` is fire-and-forget: without an explicit
@@ -39,8 +40,8 @@ export function resetLlmCallLogState(): void {
 }
 
 /**
- * Re-installs the D1-backed `llm_calls` sink *and* the run-id context for one
- * unit of LLM work, then returns whatever the callback produced.
+ * Re-installs the D1-backed `llm_calls` sink and the run-id context for one
+ * unit of LLM work.
  *
  * The ingest Workflow runs each `step.do` callback in an engine-managed
  * context: a step can be replayed in an isolate where the sink installed at
@@ -48,10 +49,6 @@ export function resetLlmCallLogState(): void {
  * applies. Installing inside the callback (and not only around the outer
  * `run()`) is what keeps `logLlmCall` from silently no-opping, which is what
  * left `/data?tab=runs` with empty Models used and no attempt rows.
- *
- * Fire-and-forget is preserved: the callback is never made to await logging
- * per call, and `flushLlmCallWrites` (run by the step wrapper afterwards)
- * swallows failures.
  */
 export function withRunLlmCallLogger<T>(
   env: Env,
@@ -63,10 +60,9 @@ export function withRunLlmCallLogger<T>(
 }
 
 /**
- * Builds a `setLlmCallLogger`-compatible sink that persists each entry to
- * D1's `llm_calls` table. Best-effort: an insert failure is logged and
- * swallowed, never rethrown — the anyrouter fallback loop that calls this
- * must never fail or slow down because observability logging broke.
+ * An insert failure is logged and swallowed, never rethrown: the anyrouter
+ * fallback loop that calls this must never fail or slow down because
+ * observability logging broke.
  */
 export function createD1LlmCallLogger(
   env: Env,
@@ -123,11 +119,8 @@ export function createD1LlmCallLogger(
   };
 }
 
-/**
- * Best-effort retention: deletes `llm_calls` rows older than 7 days.
- * Called once per workflow run rather than after every insert, since a run
- * only ever adds a bounded handful of rows. Never throws.
- */
+/** Called once per workflow run rather than after every insert, since a run
+ * only ever adds a bounded handful of rows. Never throws. */
 export async function pruneLlmCalls(env: Env): Promise<void> {
   try {
     await env.DB.prepare("DELETE FROM llm_calls WHERE ts < ?")

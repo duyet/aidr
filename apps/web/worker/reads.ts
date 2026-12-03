@@ -1,11 +1,11 @@
 import { CHANNELS } from "../src/lib/analytics/events.js";
 import { isStoryId } from "./votes.js";
 
-export const READ_KINDS = ["open", "outbound"] as const;
+const READ_KINDS = ["open", "outbound"] as const;
 export type ReadKind = (typeof READ_KINDS)[number];
 
 /** "web" is a visit that arrived with no ref or utm. */
-export const READ_CHANNELS = [...CHANNELS, "web"] as const;
+const READ_CHANNELS = [...CHANNELS, "web"] as const;
 export type ReadChannel = (typeof READ_CHANNELS)[number];
 
 /** Per (item, day, channel, kind) ceiling, a backstop behind the per-IP

@@ -14,23 +14,23 @@ import type { Env } from "../types.js";
 import { safeStep } from "../workflow-step.js";
 import type { IngestContext } from "./context.js";
 
-/** Top stories checked per run. */
-export const FRESHNESS_TOP_N = 10;
+const FRESHNESS_TOP_N = 10;
+
 /** A story checked this recently keeps its verdict. */
 export const FRESHNESS_RECHECK_S = 6 * 3600;
 /** No new check starts after this much of the step has passed. */
-export const FRESHNESS_BUDGET_MS = 60_000;
+const FRESHNESS_BUDGET_MS = 60_000;
 const CONCURRENCY = 3;
 const WINDOW_S = 48 * 3600;
 
-export const FRESHNESS_CANDIDATES_SQL = `SELECT i.id, i.title, i.url, i.published_at, f.checked_at
+const FRESHNESS_CANDIDATES_SQL = `SELECT i.id, i.title, i.url, i.published_at, f.checked_at
   FROM items i
   LEFT JOIN story_freshness f ON f.item_id = i.id
   WHERE i.status = 'published' AND i.published_at >= ?
   ORDER BY i.rank_score DESC
   LIMIT ?`;
 
-export const UPSERT_FRESHNESS_SQL = `INSERT INTO story_freshness
+const UPSERT_FRESHNESS_SQL = `INSERT INTO story_freshness
   (item_id, checked_at, run_id, verdict, trending_sources, domains_json,
    article_published_at, newer_urls_json, evidence_urls_json, providers,
    latency_ms, errors_json)
@@ -45,7 +45,7 @@ export const UPSERT_FRESHNESS_SQL = `INSERT INTO story_freshness
     providers = excluded.providers, latency_ms = excluded.latency_ms,
     errors_json = excluded.errors_json`;
 
-export interface FreshnessStats {
+interface FreshnessStats {
   checked: number;
   cached: number;
   verdicts: Record<string, number>;
@@ -54,7 +54,7 @@ export interface FreshnessStats {
 
 /** Keyless providers always; Firecrawl only with its key. Google News RSS
  * stays out of the Worker: its feed terms allow personal use only. */
-export function freshnessProviders(env: Env): FreshnessProviders {
+function freshnessProviders(env: Env): FreshnessProviders {
   const search: FreshnessProviders["search"] = [
     { name: "hn", run: (q) => searchHackerNews(q) },
   ];
@@ -64,7 +64,7 @@ export function freshnessProviders(env: Env): FreshnessProviders {
   return { articleDate: fetchArticleDate, search };
 }
 
-export function freshnessSummary(stats: FreshnessStats): string {
+function freshnessSummary(stats: FreshnessStats): string {
   if (stats.reason) return stats.reason;
   const verdicts = Object.entries(stats.verdicts)
     .map(([v, n]) => `${n} ${v}`)

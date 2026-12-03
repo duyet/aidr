@@ -93,8 +93,7 @@ interface RawStory {
   item: FetchedItem;
   slug: string;
   topicSlug: string;
-  /** Lower is more prominent when present (feed's own per-day rank);
-   * falls back to Infinity so unranked stories sort last. */
+  /** Lower is more prominent; Infinity sorts unranked stories last. */
   priority: number;
 }
 
@@ -306,18 +305,6 @@ export async function fetchStoryDetailByUrl(
   }
 }
 
-async function fetchStoryDetail(
-  topicSlug: string,
-  slug: string
-): Promise<StoryDetail> {
-  return fetchStoryDetailByUrl(
-    `https://huggingnews.com/${topicSlug}/${slug}/__data.json`
-  );
-}
-
-/** Enriches the highest-priority stories with per-story sources and body
- * text, bounded by MAX_DETAIL_FETCHES total requests, DETAIL_BATCH_SIZE at
- * a time. */
 async function enrichWithDetail(stories: RawStory[]): Promise<FetchedItem[]> {
   const prioritized = [...stories].sort((a, b) => a.priority - b.priority);
   const toEnrich = prioritized.slice(0, MAX_DETAIL_FETCHES);
@@ -326,7 +313,9 @@ async function enrichWithDetail(stories: RawStory[]): Promise<FetchedItem[]> {
     const batch = toEnrich.slice(i, i + DETAIL_BATCH_SIZE);
     await Promise.all(
       batch.map(async (raw) => {
-        const detail = await fetchStoryDetail(raw.topicSlug, raw.slug);
+        const detail = await fetchStoryDetailByUrl(
+          `https://huggingnews.com/${raw.topicSlug}/${raw.slug}/__data.json`
+        );
         if (detail.sources.length > 0) raw.item.sources = detail.sources;
         if (detail.summary) raw.item.summary = detail.summary;
       })

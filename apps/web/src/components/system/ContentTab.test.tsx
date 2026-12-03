@@ -30,6 +30,8 @@ afterEach(() => {
 
 const ACTIVITY: SystemActivity = {
   itemsPerDay: [],
+  itemsIngestPerDay: [],
+  windowDays: 30,
   itemsByStatus: [],
   itemsBySource: [],
   itemsByCategory: [],

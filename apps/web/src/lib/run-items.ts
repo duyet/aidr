@@ -3,7 +3,6 @@ export function toEpochSeconds(value: number): number {
   return value > 1_000_000_000_000 ? Math.floor(value / 1000) : value;
 }
 
-/** Inclusive window of item `fetched_at` values that belong to one run. */
 export function runItemWindow(
   startedAt: number | null,
   finishedAt: number | null,

@@ -74,8 +74,6 @@ function fakeImages(): ImagesBinding {
   } as unknown as ImagesBinding;
 }
 
-/** D1 over node:sqlite, so the route's own SQL (status filter included)
- *  runs against real rows. */
 function sqliteD1(db: DatabaseSync): D1Database {
   return {
     prepare(sql: string) {

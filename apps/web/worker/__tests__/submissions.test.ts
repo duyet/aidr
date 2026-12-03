@@ -3,8 +3,6 @@ import { sha256Hex } from "../hash.js";
 import {
   _buildSubmissionReviewPromptForTests as buildSubmissionReviewPrompt,
   canonicalSubmissionUrl,
-  isSubmissionRateLimited,
-  MAX_PENDING_SUBMISSIONS_PER_USER,
   MAX_TITLE_LENGTH,
   MIN_TITLE_LENGTH,
   parseSubmissionVerdict,
@@ -67,17 +65,6 @@ describe("resolveSubmissionTitle", () => {
   it("derives a title from the URL when blank", () => {
     expect(resolveSubmissionTitle("", "https://www.example.com/ai-news")).toBe(
       "example.com: ai news"
-    );
-  });
-});
-
-describe("isSubmissionRateLimited", () => {
-  it("is false below the cap and true at/above it", () => {
-    expect(isSubmissionRateLimited(MAX_PENDING_SUBMISSIONS_PER_USER - 1)).toBe(
-      false
-    );
-    expect(isSubmissionRateLimited(MAX_PENDING_SUBMISSIONS_PER_USER)).toBe(
-      true
     );
   });
 });

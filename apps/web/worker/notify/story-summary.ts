@@ -15,20 +15,7 @@ import { dayCardVersion } from "./day-card.js";
 import { fitSentences, normalizeSpace } from "./fit-text.js";
 import { isSubrequestLimitError, type StoryPayload } from "./types.js";
 
-/**
- * A caption summary that fits its Telegram budget, written once per story and
- * language and stored in `notify_summaries`.
- *
- * Used when the channel's own summary is longer than the budget, or when it
- * reads as feed or press-release copy (`readsAsSourceCopy`). The input is that
- * channel's summary alone (the language columns never fall back to each
- * other), and a failed or invalid answer returns null so the caller trims at
- * a sentence or word boundary instead. It never blocks a send.
- */
-
-/** Below this there is no room for a useful rewrite; trim instead. */
 const MIN_BUDGET = 80;
-/** Ask for less than the budget; models overshoot. */
 const TARGET_MARGIN = 0.9;
 /** Chain budget for the 4-id ANYROUTER_MODEL chain. At 30s a hung first id
  *  took 15s and left each fallback 5s, so all four timed out (#1034).
@@ -90,8 +77,6 @@ function parseSummary(raw: string): string | null {
   }
 }
 
-/** Draft-check issues about what a translation left out: a dropped
- *  sentence, a dropped English term. */
 export const OMISSION_ISSUES = [
   /^the summary is \d+% of the source length/,
   /^keep these terms in English: /,
@@ -157,13 +142,6 @@ type CaptionStory = Pick<
   "id" | "title" | "summary" | "lang" | "translation_source"
 >;
 
-/**
- * The stored or newly written summary for `story`, within `budget` characters,
- * or null when the source summary already fits and reads as the channel's
- * own copy, no budget is left, or the model could not produce a valid one.
- * A Vietnamese translation's rewrite, stored or new, must also pass the draft
- * check the translation passed (`rewriteIssues`).
- */
 export async function captionSummaryFor(
   env: Env,
   story: CaptionStory,

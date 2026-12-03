@@ -29,10 +29,10 @@ import { createJevJudgeExecutor } from "./executor.js";
  */
 
 /** Wall-clock budget for one item's whole panel, all rounds included. */
-export const JEV_PANEL_DEFAULT_ITEM_BUDGET_MS = 40_000;
+const JEV_PANEL_DEFAULT_ITEM_BUDGET_MS = 40_000;
 
 /** Ceiling on a single judge invocation, also clamped by the item budget. */
-export const JEV_PANEL_MAX_JUDGE_TIMEOUT_MS = 25_000;
+const JEV_PANEL_MAX_JUDGE_TIMEOUT_MS = 25_000;
 
 /** Judges reviewed at once. Kept small: the panel is a second opinion, not the
  *  main path, and it must not starve the primary scoring calls. */
@@ -474,10 +474,6 @@ export async function reviewScoredItemsWithJevPanel(
   return { outcomes, ...summaryBase };
 }
 
-/**
- * Apply a reviewed relevance ceiling. Exposed for the call site so the
- * adjustment is one obvious, testable expression at the scoring boundary.
- */
 export function jevPanelRelevance(
   primary: number,
   outcome: JevScoreReviewOutcome | undefined

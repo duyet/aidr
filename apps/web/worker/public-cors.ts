@@ -6,13 +6,11 @@
  * runs. Intercept this path in the Worker fetch entry — same pattern as
  * `/api/subscribe` — so Chrome extension new-tab pages can preflight.
  *
- * Allowed Origins: `chrome-extension://…`, http://localhost / 127.0.0.1
- * (unpacked-ext / local Worker), https://aidr.today, https://*.duyet.net (alias), Public GET
- * surfaces are not rate-limited (neither is `/api/feed`).
+ * Public GET surfaces are not rate-limited (neither is `/api/feed`).
  */
 
 export const PUBLIC_API_PATH = "/api/public";
-export const EXTENSION_API_PATH = "/api/extension";
+const EXTENSION_API_PATH = "/api/extension";
 
 const PUBLIC_CORS_PATHS = new Set([PUBLIC_API_PATH, EXTENSION_API_PATH]);
 
@@ -50,7 +48,7 @@ export function isPublicAllowedOrigin(origin: string | null): origin is string {
   }
 }
 
-export function publicCorsHeaders(request: Request): Record<string, string> {
+function publicCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get("Origin");
   const requested = request.headers.get("Access-Control-Request-Headers");
   const headers: Record<string, string> = {

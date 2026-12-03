@@ -1,19 +1,6 @@
-/**
- * D1-backed execution for the public read tools.
- *
- * This is the ONLY place an anonymous MCP call reaches the database, and
- * it reaches it through the existing public read helpers
- * (`getPublicDigest`, `getFeed`, `getStoryCandidates` + `renderStoryMarkdown`).
- * There is deliberately no second query path: a parallel data path for
- * agents is how a "read-only" surface quietly becomes its own
- * availability problem, and how an agent's answer stops matching the REST
- * API.
- *
- * Ordering is load-bearing. `worker/admin/mcp.ts` validates the tool name
- * and the arguments through `./public-read-tools.js` BEFORE calling
- * anything here, so a rejected argument never reaches this file and
- * therefore never reaches D1.
- */
+// The only place an anonymous MCP call reaches D1, through the same public read helpers as the REST API,
+// so agent answers never drift from it. worker/admin/mcp.ts validates name and arguments first, so a
+// rejected argument never reaches D1.
 
 import { dayArchivePath, parseArchiveDate } from "../../src/lib/day-archive.js";
 import { renderDayMarkdown } from "../../src/lib/day-markdown.js";
@@ -45,16 +32,11 @@ import {
 import { getStoryCandidates } from "../../src/lib/story-queries.js";
 import type { FeedItem } from "../../src/lib/types.js";
 
-export type PublicReadResult =
+type PublicReadResult =
   | { ok: true; value: unknown }
   | { ok: false; error: string };
 
-/**
- * The digest payload. Byte-for-byte the same object `GET /api/public`
- * returns, produced by the same two functions, so an agent comparing the
- * MCP tool with the REST endpoint can only differ on `updatedAt` (a
- * `Date.now()` stamp that legitimately changes between two calls).
- */
+// Same object as GET /api/public; only updatedAt differs between calls.
 async function runLatestAiNews(
   reader: DbReader,
   args: LatestNewsArgs
@@ -84,10 +66,6 @@ async function runGetAiDigest(
   return { ok: true, value: projectDigestBullets(digest, args.lang) };
 }
 
-/**
- * The same read and renderer as `/date/{date}.md`, so the tool and the
- * URL return identical Markdown for a day.
- */
 async function runGetDayEdition(
   reader: DbReader,
   args: GetDayEditionArgs,
@@ -121,11 +99,6 @@ async function runGetDayEdition(
   };
 }
 
-/**
- * `aidr://story/{id}` and the `get_story` tool share this, so a resource
- * read and a tool call can never disagree about which story a prefix
- * resolves to, or about the Markdown byte ceiling.
- */
 export async function readStoryPayload(
   reader: DbReader,
   args: GetStoryArgs
@@ -180,10 +153,7 @@ async function runGetStory(
 ): Promise<PublicReadResult> {
   const story = await readStoryPayload(reader, args);
   if (!story.ok) return story;
-  // The 413 arm of `/api/story/{id}.md`. A hostile stored row can render
-  // past the Markdown ceiling; refusing is the same answer the REST
-  // contract gives, and truncation is never an option for a body an agent
-  // may quote verbatim.
+  // 413 arm of /api/story/{id}.md: refuse oversized rows, never truncate a body an agent may quote.
   if (story.value.markdown.length === 0) {
     return { ok: false, error: "story has no renderable Markdown." };
   }
@@ -198,11 +168,6 @@ async function runGetStory(
   return { ok: true, value: story.value };
 }
 
-/**
- * `name` and the arguments are already validated by the caller; the
- * `switch` is exhaustive over `PublicReadToolName` so adding a tool to
- * the contract without an executor is a type error, not a silent 404.
- */
 export async function runPublicReadTool(
   reader: DbReader,
   name: PublicReadToolName,

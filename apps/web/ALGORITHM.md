@@ -727,6 +727,13 @@ ORDER BY week DESC, hits DESC
 
 ## Ops pitfalls
 
+- **Migrations are additive only.** `deploy-web.yml` applies D1 migrations
+  (`migrate` job) before the Worker deploy, and a failed post-deploy smoke
+  runs `wrangler rollback` to the version recorded before the deploy. The old
+  code then runs on the new schema. A migration that drops or renames a
+  column or table, or adds a NOT NULL column with no default, breaks that
+  rollback: ship it in two deploys, with the code that stops using the old
+  shape first and the destructive migration after.
 - `LLM_STEP` and `BACKFILL_TRANSLATE_STEP` use `retries: 0` and a 5-minute
   timeout, above `TRANSLATE_TIMEOUT_MS`, so a slow translate can return and
   write. `TLDR_STEP` uses one retry (`limit: 1`, `delay: 10_000`) and a

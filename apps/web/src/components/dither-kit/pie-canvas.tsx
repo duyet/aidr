@@ -25,13 +25,6 @@ const TOP = -Math.PI / 2
 const TAU = Math.PI * 2
 const POP = 6 // px the hovered slice bulges outward
 
-/**
- * Dither canvas for pie / donut charts. Each backing pixel is mapped back to
- * plot space, tested for its slice by angle, and filled with the ordered-dither
- * scatter — dense at the outer edge, thinning toward the centre — capped by a
- * bright arc on the rim. The pie sweeps in clockwise on mount; the hovered slice
- * bulges outward with a brighter rim while the rest dim.
- */
 export function PieCanvas() {
   const ctx = usePolarChart()
   const canvasRef = useRef<HTMLCanvasElement>(null)

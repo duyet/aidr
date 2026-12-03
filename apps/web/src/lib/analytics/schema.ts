@@ -23,7 +23,6 @@ type Brand<B extends string> = string & { readonly [brand]: B };
  */
 export type FeedTag = Brand<"FeedTag">;
 
-/** Fixed UI labels, written in code, that `label` params may carry. */
 export type UiLabel = "all";
 
 export type AnalyticsLabel = FeedTag | UiLabel;
@@ -34,7 +33,6 @@ export type AnalyticsLabel = FeedTag | UiLabel;
  */
 export type Slug = Brand<"Slug">;
 
-/** `name` as a `FeedTag` when `feedTags` contains it, else undefined. */
 export function feedTag(
   name: string,
   feedTags: readonly string[]
@@ -50,9 +48,7 @@ export type ParamSpec =
   /** sha256 hex of the source URL, or its 8+ char prefix. */
   | { kind: "item_id" }
   | { kind: "enum"; values: readonly string[] }
-  /** Integer >= 0. */
   | { kind: "count" }
-  /** Any finite number. */
   | { kind: "number" }
   /** Pathname only; query and hash are cut off before sending. */
   | { kind: "path" }

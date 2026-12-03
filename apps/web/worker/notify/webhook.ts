@@ -14,10 +14,6 @@ import {
   TRENDING_BURST_MIN_IMPORTANCE,
 } from "./types.js";
 
-/**
- * Generic JSON/Slack webhook. `NOTIFY_WEBHOOK_URL` posts the normalized
- * AlertEvent (or Slack payload when the URL looks like Slack).
- */
 function webhookKind(url: string): "slack" | "json" {
   try {
     const host = new URL(url).hostname;
@@ -30,7 +26,6 @@ function webhookKind(url: string): "slack" | "json" {
   return "json";
 }
 
-/** Stable across retries so receivers can dedupe. */
 export function webhookDeliveryId(
   kind: "digest" | "story",
   key: string
@@ -107,7 +102,7 @@ async function postWebhook(
   deliveryId: string
 ): Promise<SendResult> {
   const url = env.NOTIFY_WEBHOOK_URL?.trim() ?? "";
-  if (!url) return { ok: false, error: "NOTIFY_WEBHOOK_URL missing" };
+  if (!url) return { status: "rejected", error: "NOTIFY_WEBHOOK_URL missing" };
   const kind = webhookKind(url);
   const rendered =
     kind === "slack"
@@ -131,23 +126,23 @@ async function postWebhook(
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
-      return { ok: false, error: `HTTP ${res.status}` };
+      return { status: "rejected", error: `HTTP ${res.status}` };
     }
-    return { ok: true, messageId: deliveryId };
+    return { status: "sent", messageId: deliveryId };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     // The Worker ran out of subrequests before the POST left: nothing was
     // sent, so defer to the next run without spending an attempt.
     if (isSubrequestLimitError(error)) {
-      return { ok: false, budgetExhausted: true, error: message };
+      return { status: "deferred", error: message };
     }
     // Timeout after the receiver may have accepted the POST — do not
     // retry (at-most-once), and do not report it as sent. Idempotency-Key
     // covers receivers that support it.
     if (isTimeoutError(error)) {
-      return { ok: false, ambiguous: true, error: `timeout: ${message}` };
+      return { status: "unknown", error: `timeout: ${message}` };
     }
-    return { ok: false, error: message };
+    return { status: "rejected", error: message };
   }
 }
 

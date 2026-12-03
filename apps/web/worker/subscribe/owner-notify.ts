@@ -3,14 +3,14 @@ import { escapeHtml } from "../notify/alert.js";
 import { sendOwnerDm } from "../owner-alerts.js";
 import type { Env } from "../types.js";
 
-export interface NewSubscriberInfo {
+interface NewSubscriberInfo {
   email: string;
   lang: string;
   source: string;
   total?: number | null;
 }
 
-export function buildOwnerTelegramMessage(
+function buildOwnerTelegramMessage(
   info: NewSubscriberInfo,
   nowMs = Date.now()
 ): string {
@@ -27,7 +27,7 @@ export function buildOwnerTelegramMessage(
   return lines.join("\n");
 }
 
-export function ownerEmailAddress(env: Env): string {
+function ownerEmailAddress(env: Env): string {
   return env.OWNER_NOTIFY_EMAIL?.trim() ?? "";
 }
 

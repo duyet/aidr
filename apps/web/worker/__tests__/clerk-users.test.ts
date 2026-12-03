@@ -10,6 +10,7 @@ import {
   CLERK_USERS_COUNT_SQL,
   clerkUserEmail,
   countClerkUsers,
+  listVerifiedEmails,
   parseClerkUserList,
   parseClerkUserTotal,
   softDeleteClerkUser,
@@ -27,7 +28,7 @@ const migrationFile = (name: string) =>
     ),
     "utf8"
   );
-const migration = `${migrationFile("0026_clerk_users.sql")}\n${migrationFile("0040_email_contributions.sql")}\n${migrationFile("0041_clerk_verified_emails.sql")}\n${migrationFile("0072_clerk_sync_attempts.sql")}`;
+const migration = `${migrationFile("0026_clerk_users.sql")}\n${migrationFile("0040_email_contributions.sql")}\n${migrationFile("0041_clerk_verified_emails.sql")}\n${migrationFile("0072_clerk_sync_attempts.sql")}\n${migrationFile("0084_clerk_webhook_ids.sql")}`;
 
 type SqliteInput = null | number | bigint | string | NodeJS.ArrayBufferView;
 
@@ -268,6 +269,66 @@ describe("clerk_users mirror", () => {
     try {
       await upsertClerkUsers(store.db, []);
       expect(store.read()).toEqual([]);
+    } finally {
+      store.close();
+    }
+  });
+});
+
+describe("upsertClerkUser source_updated_at guard (B5)", () => {
+  const read = (store: ReturnType<typeof row>) =>
+    store
+      .read()
+      .map((entry) => entry.email)
+      .join();
+
+  it("keeps newer state when an older source_updated_at arrives later", async () => {
+    const store = row();
+    try {
+      const base = { id: "user_a", createdAt: 10, updatedAt: 500 };
+      await upsertClerkUser(store.db, {
+        ...base,
+        email: "new@example.com",
+        emailVerified: true,
+        verifiedEmails: ["new@example.com"],
+        sourceUpdatedAt: 200,
+      });
+      await upsertClerkUser(store.db, {
+        ...base,
+        email: "old@example.com",
+        emailVerified: false,
+        verifiedEmails: ["old@example.com"],
+        updatedAt: 900,
+        sourceUpdatedAt: 100,
+      });
+
+      expect(read(store)).toBe("new@example.com");
+      expect(await listVerifiedEmails(store.db, "user_a")).toEqual([
+        "new@example.com",
+      ]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("applies an equal source_updated_at and a row without one", async () => {
+    const store = row();
+    try {
+      const base = { id: "user_a", createdAt: 10, updatedAt: 500 };
+      await upsertClerkUser(store.db, {
+        ...base,
+        email: "a@example.com",
+        sourceUpdatedAt: 200,
+      });
+      await upsertClerkUser(store.db, {
+        ...base,
+        email: "b@example.com",
+        sourceUpdatedAt: 200,
+      });
+      expect(read(store)).toBe("b@example.com");
+
+      await upsertClerkUser(store.db, { ...base, email: "c@example.com" });
+      expect(read(store)).toBe("c@example.com");
     } finally {
       store.close();
     }

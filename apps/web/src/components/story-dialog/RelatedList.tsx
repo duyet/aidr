@@ -3,8 +3,6 @@ import { timeAgo } from "../../lib/lang";
 import type { FeedItem, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 
-/** Compact "also in this story" list — the other stories a TL;DR bullet
- * was synthesized alongside, shown below the main content. */
 export function RelatedList({
   items,
   lang,

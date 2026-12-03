@@ -22,30 +22,22 @@ import {
 } from "./youtube-keys.js";
 import { ytGet, ytPut } from "./yt-state.js";
 
-export {
-  GOOGLE_TOKEN_URL,
-  YOUTUBE_TOKEN_ALERT_KEY,
-  YT_ACCESS_KEY,
-  YT_REFRESH_BASE_KEY,
-  YT_REFRESH_KEY,
-  YT_STATUS_KEY,
-};
-
 /**
  * The YouTube OAuth credentials live in Cloudflare. GitHub Actions asks the
  * broker route (`/api/internal/youtube-token`) for a short-lived access token
  * instead of holding the refresh token. Google can rotate a refresh token, so
- * the newest one is kept in D1 (`yt_state`, key `yt:refresh`) and read before the Worker secret.
+ * the newest one is kept in D1 (`yt_state`, key `yt:refresh`) and read before
+ * the Worker secret.
  * Nothing here logs or returns a token, a client secret or a Google body:
  * errors carry a code only.
  */
 
 /** An access token is reused until this long before it expires. */
-export const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
-export const DAILY_REFRESH_MS = 24 * 3600 * 1000;
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+const DAILY_REFRESH_MS = 24 * 3600 * 1000;
 const TIMEOUT_MS = 10_000;
 
-export type YoutubeTokenErrorCode =
+type YoutubeTokenErrorCode =
   | "not_configured"
   | "invalid_grant"
   | "refresh_failed"
@@ -58,13 +50,13 @@ export class YoutubeTokenError extends Error {
   }
 }
 
-export interface YoutubeTokenStatus {
+interface YoutubeTokenStatus {
   lastOkMs?: number;
   lastErrorCode?: YoutubeTokenErrorCode;
   lastErrorMs?: number;
 }
 
-export interface YoutubeAccessToken {
+interface YoutubeAccessToken {
   accessToken: string;
   expiresInSec: number;
 }
@@ -88,7 +80,7 @@ async function readJson<T>(
   }
 }
 
-export async function readYoutubeTokenStatus(
+async function readYoutubeTokenStatus(
   env: Pick<Env, "DB">,
   nowMs: number
 ): Promise<YoutubeTokenStatus> {
@@ -116,7 +108,6 @@ export async function writeStatus(
   }
 }
 
-/** Google's `error` code from a failed refresh, or null when the body is not JSON. */
 function googleErrorCode(body: unknown): string | null {
   const code = (body as { error?: unknown } | null)?.error;
   return typeof code === "string" ? code : null;

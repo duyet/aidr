@@ -1,7 +1,7 @@
 import type { AlertEvent } from "./notify/alert.js";
 import type { Env } from "./types.js";
 
-export interface SentryReport {
+interface SentryReport {
   message: string;
   tags?: Record<string, string>;
   /** When set, the event is an exception issue, not only a message. */
@@ -64,7 +64,7 @@ export function bindSentry(env: Pick<Env, "SENTRY_DSN">): void {
   bound = env;
 }
 
-export function exceptionReport(
+function exceptionReport(
   error: unknown
 ): NonNullable<SentryReport["exception"]> {
   if (error instanceof Error) {
@@ -74,7 +74,7 @@ export function exceptionReport(
 }
 
 /** Report a delivery failure or an exception. A missing DSN never throws. */
-export async function reportToSentry(
+async function reportToSentry(
   env: Pick<Env, "SENTRY_DSN"> | null,
   report: SentryReport
 ): Promise<void> {

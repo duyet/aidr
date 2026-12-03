@@ -29,7 +29,6 @@ const VI_BY_KEY = new Map(
   Object.entries(VI_NAMES).map(([key, vi]) => [key.toLowerCase(), vi])
 );
 
-/** A category's display name. Unknown categories pass through unchanged. */
 export function topicLabel(category: string, lang: Lang): string {
   if (lang === "en") return category;
   return VI_BY_KEY.get(category.trim().toLowerCase()) ?? category;

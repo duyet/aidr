@@ -2,7 +2,7 @@ import { stripTitleMarker } from "../../src/lib/plain-text.js";
 import { enSummarySql } from "../en-summary.js";
 import type { Env } from "../types.js";
 
-export interface MailContentItem {
+interface MailContentItem {
   kind: "news" | "blog";
   title: string;
   url: string;

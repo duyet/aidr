@@ -22,7 +22,6 @@ import {
 import { MERGE_LOOKBACK_SEC } from "../ingest/context.js";
 import { canonicalizeMediaUrl } from "../media.js";
 
-/** The `items` columns that say which story a row is. */
 export interface StoryRef {
   id: string;
   source_id: string;
@@ -195,7 +194,7 @@ const SHARED_EVIDENCE_MIN = 4;
 
 /** A reworded headline of the same event, which `isTitleNearDuplicate`'s
  * overlap ratio misses. Only ever a reason to hold a story for a human. */
-export function sharesHeadlineEvidence(a: StoryRef, b: StoryRef): boolean {
+function sharesHeadlineEvidence(a: StoryRef, b: StoryRef): boolean {
   if (!withinLookback(a, b, TWIN_WINDOW_SEC)) return false;
   const titles = comparedTitles(a, b);
   if (!titles) return false;

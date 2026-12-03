@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   apply,
@@ -7,6 +8,9 @@ import {
   checkDiff,
   claimedByPrs,
   crashTicket,
+  DEPLOY_LAG_MS,
+  DEPLOY_PATHS,
+  deployLagCheck,
   doctorCheck,
   feedbackTicket,
   fingerprint,
@@ -18,6 +22,7 @@ import {
   monitorEvents,
   planCi,
   planLabels,
+  planLaneIssues,
   planSmoke,
   planTickets,
   recent,
@@ -465,4 +470,190 @@ test("ship-root finds who holds master", () => {
     true
   );
   assert.equal(isWorktree(porcelain, "/repo/.claude/worktrees/issue"), false);
+});
+
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+const lagFacts = (over = {}) => ({
+  masterSha: "bbbbbbbb11",
+  lastGreenSha: "aaaaaaaa11",
+  pendingSinceMs: NOW - 2 * 60 * 60 * 1000,
+  now: NOW,
+  latest: {
+    status: "completed",
+    conclusion: "failure",
+    headSha: "bbbbbbbb11",
+    url: "u",
+  },
+  ...over,
+});
+
+test("deploy lag: an undeployed code change older than an hour is red and says how old", () => {
+  const check = deployLagCheck(lagFacts());
+  assert.equal(check.ok, false);
+  assert.equal(check.id, "deploy-lag");
+  assert.match(check.detail[0], /bbbbbbbb.*aaaaaaaa/);
+  assert.match(check.detail[1], /120 min/);
+  assert.match(check.detail[2], /failure/);
+  const [created] = planSmoke([check], indexIssues([]), {
+    textOf: () => "",
+    day: "2026-12-04",
+  });
+  assert.equal(fingerprint(created.title), "live-smoke deploy-lag");
+  assert.match(created.title, /production is behind master/);
+  assert.deepEqual(created.labels, ["bug", "source:monitor", "area:web"]);
+  assert.match(created.body, /gh workflow run deploy-web.yml/);
+});
+
+test("deploy lag: within the hour, deployed, or docs-only pushes are green", () => {
+  assert.equal(
+    deployLagCheck(lagFacts({ pendingSinceMs: NOW - (DEPLOY_LAG_MS - 1) })).ok,
+    true
+  );
+  assert.equal(
+    deployLagCheck(lagFacts({ pendingSinceMs: NOW - DEPLOY_LAG_MS })).ok,
+    true
+  );
+  assert.equal(deployLagCheck(lagFacts({ pendingSinceMs: null })).ok, true);
+  assert.equal(
+    deployLagCheck(lagFacts({ lastGreenSha: "bbbbbbbb11" })).ok,
+    true
+  );
+  assert.equal(deployLagCheck(lagFacts({ lastGreenSha: null })).ok, true);
+});
+
+test("deploy lag closes its issue once the deploy catches up", () => {
+  const open = indexIssues([
+    issue(90, "[live-smoke deploy-lag] production is behind master"),
+  ]);
+  const [closed] = planSmoke(
+    [deployLagCheck(lagFacts({ pendingSinceMs: null }))],
+    open,
+    {
+      textOf: () => "",
+      day: "2026-12-04",
+    }
+  );
+  assert.equal(closed.type, "close");
+  assert.equal(closed.number, 90);
+});
+
+test("the deploy-lag path list is the one deploy-web.yml triggers on", () => {
+  const yml = readFileSync(
+    new URL("../../../../.github/workflows/deploy-web.yml", import.meta.url),
+    "utf8"
+  );
+  const push = yml.slice(
+    yml.indexOf("paths:"),
+    yml.indexOf("workflow_dispatch")
+  );
+  const paths = [...push.matchAll(/- "([^"]+)"/g)].map((m) =>
+    m[1].replace(/\/\*\*$/, "")
+  );
+  assert.deepEqual(DEPLOY_PATHS, paths);
+});
+
+const planned = (branch, action, ci = "green", sha = "abcdef0123") => ({
+  branch,
+  action,
+  ci,
+  sha,
+});
+
+test("a red lane files one issue, then one comment per new failing commit", () => {
+  const [created] = planLaneIssues(
+    [planned("feat/a", "fix", "red")],
+    indexIssues([]),
+    { textOf: () => "" }
+  );
+  assert.equal(created.type, "create");
+  assert.equal(fingerprint(created.title), "lane-red feat/a");
+  assert.deepEqual(created.labels, ["bug", "source:lanes", "area:ci"]);
+  const open = indexIssues([issue(5, created.title)]);
+  assert.deepEqual(
+    planLaneIssues([planned("feat/a", "fix", "red")], open, {
+      textOf: () => "sha abcdef01",
+    }),
+    []
+  );
+  const [comment] = planLaneIssues(
+    [planned("feat/a", "fix", "red", "1234567890")],
+    open,
+    { textOf: () => "sha abcdef01" }
+  );
+  assert.equal(comment.type, "comment");
+});
+
+test("a lane-red issue closes when the branch is green again or gone", () => {
+  const open = indexIssues([issue(6, "[lane-red feat/a] feat/a cannot ship")]);
+  assert.equal(
+    planLaneIssues([planned("feat/a", "ship")], open, { textOf: () => "" })[0]
+      .type,
+    "close"
+  );
+  assert.equal(planLaneIssues([], open, { textOf: () => "" })[0].type, "close");
+});
+
+test("a lane-fail issue (conflict, red pnpm ship) survives CI turning green and closes only when the branch lands", () => {
+  const open = indexIssues([issue(7, "[lane-fail feat/a] feat/a cannot ship")]);
+  assert.deepEqual(
+    planLaneIssues([planned("feat/a", "ship")], open, { textOf: () => "" }),
+    []
+  );
+  assert.equal(planLaneIssues([], open, { textOf: () => "" })[0].type, "close");
+  const [created] = planLaneIssues([], indexIssues([]), {
+    textOf: () => "",
+    extra: [{ branch: "feat/a", sha: "abcdef0123", detail: "merge conflict" }],
+  });
+  assert.equal(fingerprint(created.title), "lane-fail feat/a");
+  assert.match(created.body, /merge conflict/);
+});
+
+test("the only merge the script can make is the iOS release PR", () => {
+  const calls = [];
+  const w = writer({
+    dryRun: false,
+    run: (args) => {
+      calls.push(args);
+      return "";
+    },
+  });
+  const prs = {
+    web: {
+      number: 1,
+      title: "chore(web): release 0.1.23",
+      headRefName: "release-please--branches--master--components--web",
+    },
+    ext: {
+      number: 2,
+      title: "chore(extension): release 0.1.30",
+      headRefName: "release-please--branches--master--components--aidr",
+    },
+    email: {
+      number: 3,
+      title: "chore(email): release 0.1.2",
+      headRefName: "release-please--branches--master--components--email",
+    },
+    main: {
+      number: 4,
+      title: "chore(main): release 1.0.0",
+      headRefName: "release-please--branches--master",
+    },
+    feat: { number: 5, title: "feat(ios): x", headRefName: "feat/ios-x" },
+  };
+  for (const pr of Object.values(prs))
+    assert.throws(() => w.mergeIosRelease(pr), /not the iOS release PR/);
+  assert.deepEqual(calls, []);
+  w.mergeIosRelease({
+    number: 9,
+    title: "chore(ios): release 0.1.13",
+    headRefName: "release-please--branches--master--components--ios",
+  });
+  assert.deepEqual(calls[0].slice(0, 3), ["pr", "merge", "9"]);
+  const lines = [];
+  writer({ dryRun: true, log: (l) => lines.push(l) }).mergeIosRelease({
+    number: 9,
+    title: "chore(ios): release 0.1.13",
+    headRefName: "release-please--branches--master--components--ios",
+  });
+  assert.match(lines[0], /^DRY_RUN gh pr merge 9/);
 });

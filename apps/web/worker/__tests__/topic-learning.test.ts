@@ -1,6 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import type { DbReader } from "../../src/lib/db";
 import {
   captureAndLearnTopics,
   collectTrendingCandidates,
@@ -9,7 +8,6 @@ import {
   isLearnableEntityTopic,
   isSpecificTrendingTopic,
   learningDayKey,
-  loadLearnedKeywords,
   rankTrendingWithGrowth,
   readableLearnedKeywords,
   trendingKey,
@@ -456,20 +454,6 @@ describe("learned keywords stay under the denylist at read time", () => {
     expect(readableLearnedKeywords(stored, 2)).toEqual([
       "OpenAI",
       "Claude Code",
-    ]);
-  });
-
-  it("loadLearnedKeywords never returns a retired-by-denylist keyword", async () => {
-    const db = {
-      batch: async () => [],
-      prepare: () => ({
-        bind: () => ({ all: async () => ({ results: stored }) }),
-      }),
-    } as unknown as DbReader;
-    expect(await loadLearnedKeywords(db, 80)).toEqual([
-      "OpenAI",
-      "Claude Code",
-      "Vietnam",
     ]);
   });
 });

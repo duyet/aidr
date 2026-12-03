@@ -37,9 +37,9 @@ export type DayCardLayout =
   /** The lead has no photo: a typographic poster of the day's headlines. */
   | { variant: "headlines"; lead: DayCardStory; rows: DayCardStory[] };
 
-export type DayCardVariant = DayCardLayout["variant"];
+type DayCardVariant = DayCardLayout["variant"];
 
-export interface DayCardShape {
+interface DayCardShape {
   stories: number;
   /** Leading stories, in order, whose photo loaded. Only this run can take
    *  photo slots without reordering the list. */
@@ -47,7 +47,7 @@ export interface DayCardShape {
   today: boolean;
 }
 
-export function dayCardShape(
+function dayCardShape(
   stories: readonly DayCardStory[],
   today: boolean
 ): DayCardShape {
@@ -61,7 +61,7 @@ export function dayCardShape(
 
 /** Whether these headlines fit whole in the 2×2 tile block. The renderer
  *  owns the geometry, so the layout only asks. */
-export type FourTilesFit = (tiles: readonly DayCardStory[]) => boolean;
+type FourTilesFit = (tiles: readonly DayCardStory[]) => boolean;
 
 /** Photo tiles beside the mosaic lead: a 2×2 block when four photos follow
  *  the lead and their headlines fit it, else one row of two. Three in a row
@@ -85,7 +85,7 @@ interface VariantRule {
   ) => DayCardLayout;
 }
 
-export const DAY_CARD_VARIANTS: readonly VariantRule[] = [
+const DAY_CARD_VARIANTS: readonly VariantRule[] = [
   {
     variant: "empty",
     when: (s) => s.stories === 0,

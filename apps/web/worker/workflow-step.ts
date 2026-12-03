@@ -12,7 +12,7 @@ import type { Env } from "./types.js";
 
 /** Retry/timeout policies a step can be scheduled with. The LLM policies
  * themselves (`LLM_STEP`, `BACKFILL_TRANSLATE_STEP`) live in ingest/context.ts. */
-export type StepRetryConfig = {
+type StepRetryConfig = {
   retries: {
     limit: number;
     delay: number;
@@ -27,7 +27,7 @@ export type StepRetryConfig = {
  * relevant and `rethrowErrors` is a bare `true`/`false`, so a sixth and
  * seventh positional argument would be one `undefined` apart from a boolean
  * and impossible to read at the call site. */
-export interface StepOptions {
+interface StepOptions {
   /** Retry/timeout policy the step is scheduled with. Defaults to the
    * engine's own, which for a 4-minute LLM step is not what we want. */
   config?: StepRetryConfig;

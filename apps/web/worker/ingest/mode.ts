@@ -33,11 +33,11 @@ export const PIPELINE_STEPS = [
   "notify",
 ] as const;
 
-export type PipelineStep = (typeof PIPELINE_STEPS)[number];
+type PipelineStep = (typeof PIPELINE_STEPS)[number];
 
 /** The fresh-item chain: each step consumes the previous step's output, so a
  * chain step only runs when every earlier chain step runs too. */
-export const FRESH_ITEM_CHAIN: readonly PipelineStep[] = [
+const FRESH_ITEM_CHAIN: readonly PipelineStep[] = [
   "fetch",
   "dedupe",
   "score",
@@ -62,7 +62,7 @@ export function isPipelineStep(value: unknown): value is PipelineStep {
   return typeof value === "string" && STEP_SET.has(value);
 }
 
-export type ParsedIngestMode =
+type ParsedIngestMode =
   | { ok: true; mode: IngestMode }
   | { ok: false; error: string };
 
@@ -121,15 +121,12 @@ export function ingestModePayload(
   };
 }
 
-/** A run that is not a full live run must not move the hourly schedule. */
+/** A run that is not a full live run must not move the schedule. */
 export function isScheduledRun(mode: IngestMode): boolean {
   return !mode.dryRun && !mode.steps;
 }
 
-export function stepSkipReason(
-  mode: IngestMode,
-  name: PipelineStep
-): string | null {
+function stepSkipReason(mode: IngestMode, name: PipelineStep): string | null {
   if (!mode.steps) return null;
   if (!mode.steps.includes(name)) return NOT_SELECTED_REASON;
   const at = FRESH_ITEM_CHAIN.indexOf(name);

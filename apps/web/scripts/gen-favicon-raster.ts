@@ -29,7 +29,6 @@ const PUBLIC_DIR = resolve(import.meta.dirname, "../public");
 const YANDEX_SIZE = 120;
 /** Apple's home-screen icon size. */
 const APPLE_TOUCH_SIZE = 180;
-/** Frame sizes packed into favicon.ico. */
 const ICO_SIZES = [16, 32, 48];
 
 /**
@@ -43,7 +42,6 @@ const SUPERSAMPLE = 4;
 const YELLOW = "#f5c518";
 const INK = "#1c1917";
 
-/** Render the committed favicon.svg to a square PNG of `size` pixels. */
 async function renderPng(size: number): Promise<Buffer> {
   const svg = await readFile(resolve(PUBLIC_DIR, "favicon.svg"));
   return sharp(svg, { density: 72 * SUPERSAMPLE })

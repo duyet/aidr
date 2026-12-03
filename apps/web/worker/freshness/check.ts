@@ -4,7 +4,7 @@
  * injected, so the eval script and the Worker step share one judge.
  */
 
-export type FreshnessVerdict =
+type FreshnessVerdict =
   | "fresh"
   | "stale"
   | "superseded"
@@ -56,9 +56,9 @@ const DAY = 24 * HOUR;
 export const TRENDING_WINDOW_S = 2 * DAY;
 /** An article whose own date is this much older than our publish time is a
  * resurfaced old story. */
-export const RESURFACED_GAP_S = 7 * DAY;
+const RESURFACED_GAP_S = 7 * DAY;
 /** With no coverage in the window, a story this old is stale. */
-export const STALE_AGE_S = 3 * DAY;
+const STALE_AGE_S = 3 * DAY;
 
 const FOLLOW_UP_CUE =
   /\b(correct(?:s|ed|ion)|retract(?:s|ed|ion)?|den(?:y|ies|ied)|delay(?:s|ed)?|revers(?:e|es|ed)|walk(?:s|ed)? back|pull(?:s|ed)|scrap(?:s|ped)|cancel(?:s|led|ed)?|postpone[sd]?|halt(?:s|ed)?|backtrack(?:s|ed)?|recall(?:s|ed)?|reverses course|u-turn)\b/i;
@@ -88,7 +88,7 @@ export function cleanTitle(title: string): string {
     .trim();
 }
 
-export function keyTerms(title: string): string[] {
+function keyTerms(title: string): string[] {
   const seen = new Set<string>();
   for (const raw of cleanTitle(title)
     .toLowerCase()
@@ -141,7 +141,7 @@ function outletKey(url: string, domain: string): string {
   return domain;
 }
 
-export const MIN_OVERLAP = 0.5;
+const MIN_OVERLAP = 0.5;
 
 export function judgeFreshness(
   story: FreshnessStory,
@@ -206,7 +206,7 @@ export function judgeFreshness(
 
 /** URLs worth reading for the article's own date: the story URL unless it
  * is an aggregator page, then merged sources that are not aggregators. */
-export function dateCandidates(story: FreshnessStory, max = 2): string[] {
+function dateCandidates(story: FreshnessStory, max = 2): string[] {
   const urls = [story.url, ...story.sourceUrls.map((s) => s.url)];
   return [...new Set(urls)]
     .filter((u) => !AGGREGATORS.has(siteOf(u)))

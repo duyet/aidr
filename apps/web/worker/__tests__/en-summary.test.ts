@@ -12,6 +12,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LLM_TRIES_CAP, LLM_TRIES_COOLDOWN_SEC } from "../backfill.js";
 import {
   buildMissingEnSummaryQuery,
   EN_SUMMARY_NO_TEXT_COUNT_SQL,
@@ -53,6 +54,10 @@ const migration0055 = readFileSync(
   path.join(migrations, "0055_items_summary_en.sql"),
   "utf8"
 );
+const migration0082 = readFileSync(
+  path.join(migrations, "0082_item_llm_tries.sql"),
+  "utf8"
+);
 
 /** The shipped revision trigger, plus stub tables its body touches. */
 function revisionTrigger(): string {
@@ -84,6 +89,7 @@ function db(): DatabaseSync {
   `);
   sqlite.exec(revisionTrigger());
   sqlite.exec(migration0055);
+  sqlite.exec(migration0082);
   return sqlite;
 }
 
@@ -228,6 +234,22 @@ describe("backfill-en-summary candidates", () => {
     ).toEqual(["byline"]);
   });
 
+  it("selects a capped row again once its cooldown has passed", () => {
+    const sqlite = db();
+    const now = 1_000_000;
+    insert(sqlite, { id: "cooling", summary: "A." });
+    insert(sqlite, { id: "expired", summary: "B.", publishedAt: 0 });
+    const tries = sqlite.prepare(
+      "INSERT INTO item_llm_tries VALUES (?, 'en-summary', ?, ?)"
+    );
+    tries.run("cooling", LLM_TRIES_CAP, now - LLM_TRIES_COOLDOWN_SEC + 1);
+    tries.run("expired", LLM_TRIES_CAP, now - LLM_TRIES_COOLDOWN_SEC - 1);
+    const ids = (sql: string) =>
+      (sqlite.prepare(sql).all() as { id: string }[]).map((r) => r.id);
+    expect(ids(buildMissingEnSummaryQuery(10, now))).toEqual(["expired"]);
+    expect(ids(buildMissingEnSummaryQuery(10))).toEqual(["cooling", "expired"]);
+  });
+
   it("is a selectable pipeline step that runs before tldr, email and notify", () => {
     const at = (step: string) =>
       PIPELINE_STEPS.indexOf(step as (typeof PIPELINE_STEPS)[number]);
@@ -256,6 +278,8 @@ function sqliteD1(sqlite: DatabaseSync) {
       };
       return prepared;
     },
+    batch: async (statements: { run: () => Promise<unknown> }[]) =>
+      Promise.all(statements.map((s) => s.run())),
   } as unknown as D1Database;
 }
 
@@ -305,6 +329,35 @@ describe("backfillEnSummaries", () => {
     );
 
     expect((await run(sqlite)).action).toBe("0 candidates");
+  });
+
+  // A row the guard keeps rejecting was selected again every run: up to 6
+  // provider calls a run for the same rows, for as long as the text stays.
+  it("stops sending a row the guard keeps rejecting once it hits the cap", async () => {
+    const sqlite = db();
+    insert(sqlite, { id: "stuck", summary: "Beta raised funds." });
+    summarize.mockResolvedValue({
+      results: [],
+      rejected: [{ i: 0, issues: ["number not in source: 50"] }],
+      tokens: 1,
+    });
+
+    for (let n = 0; n < LLM_TRIES_CAP + 3; n++) await run(sqlite);
+
+    expect(summarize).toHaveBeenCalledTimes(LLM_TRIES_CAP);
+    expect((await run(sqlite)).action).toBe("0 candidates");
+  });
+
+  it("clears the ledger row when the summary is written", async () => {
+    const sqlite = db();
+    insert(sqlite, { id: "ok", summary: "Alpha shipped 3 models." });
+    summarize.mockResolvedValue({
+      results: [{ i: 0, summary: "Alpha shipped 3 models." }],
+      rejected: [],
+      tokens: 1,
+    });
+    await run(sqlite);
+    expect(sqlite.prepare("SELECT * FROM item_llm_tries").all()).toEqual([]);
   });
 
   it("names each rejected row and why in the step note", async () => {

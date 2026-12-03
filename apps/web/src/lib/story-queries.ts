@@ -315,7 +315,6 @@ export async function getStoryMedia(
   }
 }
 
-/** Lookup used by the Markdown route to reject ambiguous id prefixes. */
 export async function getStoryCandidates(
   db: DbReader,
   idPrefix: string,

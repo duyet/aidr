@@ -353,7 +353,6 @@ async function diagnose(): Promise<void> {
   );
 }
 
-/** Who pulls the news: requests per client bucket, last 7 days. */
 async function clients(): Promise<void> {
   const report = await api<ClientUsageReport>("/api/admin/clients", {
     admin: true,
@@ -710,7 +709,6 @@ async function tldrRegenerate(args: Args): Promise<void> {
   );
 }
 
-/** Set, clear or delete the YouTube media on `/date/<date>`. */
 async function dayVideo(args: Args, date: string | undefined): Promise<void> {
   if (!date) fail("day-video needs a YYYY-MM-DD date");
   const pathname = `/api/admin/day-videos/${encodeURIComponent(date)}`;
@@ -757,7 +755,6 @@ async function dayVideo(args: Args, date: string | undefined): Promise<void> {
   );
 }
 
-/** Post the day's video for one language to Telegram (a real message). */
 async function dayVideoTelegram(
   args: Args,
   date: string | undefined
@@ -782,7 +779,6 @@ async function dayVideoTelegram(
   );
 }
 
-/** Record a Telegram post of the day's video for the day video watchdog. */
 async function dayVideoPosted(
   args: Args,
   date: string | undefined

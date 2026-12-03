@@ -14,6 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureMailSchema, resetMailSchemaCache } from "../mail/schema.js";
 import {
   confirmSubscription,
+  isSubscribeError,
+  parseSubscribeBody,
   settingsChangeFromParams,
   subscribe,
   unsubscribe,
@@ -104,6 +106,12 @@ beforeEach(async () => {
     .run(EMAIL);
 });
 
+function parseSignup(body: Record<string, unknown>) {
+  const input = parseSubscribeBody(body);
+  if (isSubscribeError(input)) throw new Error(input.error);
+  return input;
+}
+
 afterEach(() => {
   sqlite.close();
 });
@@ -113,17 +121,16 @@ describe("subscribe with an already-confirmed address (#534)", () => {
     const before = settings();
     const result = await subscribe(
       env,
-      EMAIL,
-      "en",
-      "Europe/Berlin",
-      "home",
-      null,
-      10,
-      "text",
-      "serif",
-      undefined,
-      undefined,
-      schedule
+      parseSignup({
+        email: EMAIL,
+        lang: "en",
+        timezone: "Europe/Berlin",
+        source: "home",
+        digest_size: 10,
+        mail_format: "text",
+        mail_font: "serif",
+      }),
+      { ip: null, schedule: schedule }
     );
     expect(result).toEqual({ ok: true, pending: true });
     expect(settings()).toEqual(before);
@@ -153,31 +160,13 @@ describe("subscribe with an already-confirmed address (#534)", () => {
   it("answers exactly as it does for a new address", async () => {
     const forConfirmed = await subscribe(
       env,
-      EMAIL,
-      "en",
-      undefined,
-      undefined,
-      null,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      schedule
+      parseSignup({ email: EMAIL, lang: "en" }),
+      { ip: null, schedule: schedule }
     );
     const forNew = await subscribe(
       env,
-      "new@aidr-test.dev",
-      "en",
-      undefined,
-      undefined,
-      null,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      schedule
+      parseSignup({ email: "new@aidr-test.dev", lang: "en" }),
+      { ip: null, schedule: schedule }
     );
     expect(forConfirmed).toEqual(forNew);
   });
@@ -185,17 +174,16 @@ describe("subscribe with an already-confirmed address (#534)", () => {
   it("leaves the new-subscriber flow unchanged: pending row with the posted settings", async () => {
     await subscribe(
       env,
-      "new@aidr-test.dev",
-      "en",
-      "Europe/Berlin",
-      "home",
-      null,
-      3,
-      "text",
-      "serif",
-      undefined,
-      undefined,
-      schedule
+      parseSignup({
+        email: "new@aidr-test.dev",
+        lang: "en",
+        timezone: "Europe/Berlin",
+        source: "home",
+        digest_size: 3,
+        mail_format: "text",
+        mail_font: "serif",
+      }),
+      { ip: null, schedule: schedule }
     );
     expect(
       sqlite
@@ -231,20 +219,10 @@ describe("subscription mails outlive the response (#626)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   };
   const subscribeNew = (address: string) =>
-    subscribe(
-      env,
-      address,
-      "en",
-      undefined,
-      undefined,
-      null,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      collect
-    );
+    subscribe(env, parseSignup({ email: address, lang: "en" }), {
+      ip: null,
+      schedule: collect,
+    });
 
   beforeEach(() => {
     jobs = [];
@@ -307,20 +285,10 @@ describe("confirm link opened twice at once (#978)", () => {
 describe("unsubscribe, then subscribe again (#723)", () => {
   const ADDRESS = "again@aidr-test.dev";
   const signUp = async () => {
-    await subscribe(
-      env,
-      ADDRESS,
-      "en",
-      undefined,
-      undefined,
-      null,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      schedule
-    );
+    await subscribe(env, parseSignup({ email: ADDRESS, lang: "en" }), {
+      ip: null,
+      schedule: schedule,
+    });
     const { unsubscribe_token: token } = sqlite
       .prepare("SELECT unsubscribe_token FROM subscribers WHERE email = ?")
       .get(ADDRESS) as { unsubscribe_token: string };
@@ -347,20 +315,10 @@ describe("unsubscribe, then subscribe again (#723)", () => {
 describe("signing up again while pending (#723)", () => {
   const ADDRESS = "pending@aidr-test.dev";
   const signUp = () =>
-    subscribe(
-      env,
-      ADDRESS,
-      "en",
-      undefined,
-      undefined,
-      null,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      schedule
-    );
+    subscribe(env, parseSignup({ email: ADDRESS, lang: "en" }), {
+      ip: null,
+      schedule: schedule,
+    });
   const storedToken = () =>
     (
       sqlite
@@ -467,5 +425,88 @@ describe("unsubscribe erases the reader everywhere (#833)", () => {
       "email_feedback",
       "subscribers",
     ]);
+  });
+});
+
+describe("subscribe input normalization", () => {
+  it("stores defaults for values it does not recognise, and the source row", async () => {
+    await subscribe(
+      env,
+      parseSignup({
+        email: "garbage@aidr-test.dev",
+        lang: "fr",
+        timezone: "UTC+7",
+        source: "somewhere",
+        digest_size: "7",
+        mail_format: "bogus",
+        mail_font: "bogus",
+        frequency: "bogus",
+        weekly_day: "bogus",
+      }),
+      { ip: null, schedule }
+    );
+    expect(
+      sqlite
+        .prepare(
+          "SELECT lang, timezone, digest_size, mail_format, mail_font, frequency, weekly_day FROM subscribers WHERE email = ?"
+        )
+        .get("garbage@aidr-test.dev")
+    ).toEqual({
+      lang: "vi",
+      timezone: "Asia/Ho_Chi_Minh",
+      digest_size: 5,
+      mail_format: "design",
+      mail_font: "sans",
+      frequency: "daily",
+      weekly_day: 1,
+    });
+    expect(
+      sqlite
+        .prepare("SELECT source FROM subscriber_sources WHERE email = ?")
+        .get("garbage@aidr-test.dev")
+    ).toEqual({ source: "news" });
+  });
+
+  it("rejects a missing, malformed or reserved-domain address with 400", () => {
+    for (const body of [
+      undefined,
+      null,
+      "text",
+      {},
+      { email: 42 },
+      { email: "no-at-sign" },
+      { email: "a@example.com" },
+    ]) {
+      expect(parseSubscribeBody(body)).toEqual({
+        error: "invalid email",
+        status: 400,
+      });
+    }
+  });
+
+  it("maps the snake_case body fields onto the typed input", () => {
+    expect(
+      parseSubscribeBody({
+        email: "a@aidr-test.dev",
+        lang: "en",
+        timezone: "Europe/Berlin",
+        source: "extension",
+        digest_size: 10,
+        mail_format: "text",
+        mail_font: "serif",
+        frequency: "weekly",
+        weekly_day: 3,
+      })
+    ).toEqual({
+      email: "a@aidr-test.dev",
+      lang: "en",
+      timezone: "Europe/Berlin",
+      source: "extension",
+      digestSize: 10,
+      mailFormat: "text",
+      mailFont: "serif",
+      frequency: "weekly",
+      weeklyDay: 3,
+    });
   });
 });

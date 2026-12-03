@@ -308,7 +308,6 @@ describe("articleHead", () => {
       hrefLang: "en",
       href: `${SITE_URL}/abcdef12?lang=en`,
     });
-    // Telegram quick view follows a text/markdown alternate to the .md story.
     expect(head.links).toContainEqual({
       rel: "alternate",
       type: "text/markdown",
@@ -482,7 +481,6 @@ describe("articleHead JSON-LD (NewsArticle)", () => {
     );
 
     expect(article.headline).toBe(STORY.title);
-    // Same value as the og:title / twitter:title this page already shipped.
     expect(metaContent(head.meta, "og:title")).toBe(article.headline);
     expect(article.url).toBe(metaContent(head.meta, "og:url"));
     expect(article.url).toBe(
@@ -533,7 +531,6 @@ describe("articleHead JSON-LD (NewsArticle)", () => {
     >(head, "NewsArticle");
 
     expect(article.datePublished).toBe("2023-11-14T22:13:20.000Z");
-    // The newest timestamp the story carries: the later discussion source.
     expect(article.dateModified).toBe("2023-11-14T22:21:40.000Z");
     expect(
       Date.parse(article.dateModified) >= Date.parse(article.datePublished)
@@ -630,7 +627,6 @@ describe("articleHead JSON-LD bilingual headline", () => {
       "NewsArticle"
     );
 
-    // `localizedTitle` is the exact call StoryRow paints into the single <h1>.
     expect(article.headline).toBe(STORY.title_vi);
     expect(article.headline).not.toBe(STORY.title);
     expect(article.inLanguage).toBe("vi-VN");
@@ -694,7 +690,6 @@ describe("articleHead JSON-LD bilingual headline", () => {
 
     expect(viArticle.headline).not.toBe(enArticle.headline);
     expect(viArticle.url).not.toBe(enArticle.url);
-    // The Vietnamese graph carries no copy of the English-only headline.
     expect(JSON.stringify(vi.jsonLd)).not.toContain(STORY.title);
     expect(JSON.stringify(en.jsonLd)).not.toContain(STORY.title_vi);
   });
@@ -714,13 +709,11 @@ describe("JSON-LD script safety", () => {
     );
     const body = jsonLdScripts(head.scripts)[0]?.children ?? "";
 
-    // Nothing that could terminate the element or open a tag survives.
     expect(body).not.toContain("<");
     expect(body).not.toContain(">");
     expect(body).not.toContain("</script");
     expect(body).not.toContain("<!--");
     expect(body).not.toContain("]]>");
-    // The text is still recoverable, byte for byte, after JSON.parse.
     const graph = parseGraph(head);
     const article = graph["@graph"].find((n) => n["@type"] === "NewsArticle");
     expect(article?.headline).toBe(HOSTILE);
@@ -845,7 +838,6 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
     expect(org.alternateName).toEqual(brandAliases);
     expect(org.url).toBe(`${SITE_URL}/`);
     expect(org.logo.url).toBe(SITE_LOGO_URL);
-    // No site-search results page exists, so no SearchAction is claimed.
     expect(website.potentialAction).toBeUndefined();
   });
 
@@ -866,7 +858,6 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
       // Recomputed here from the bullet ids, not read back from the graph.
       ids.map((id) => `${SITE_URL}${storyPath({ id }, "en")}`)
     );
-    // Positions are dense and 1-based: no gaps, no invented entries.
     expect(list.itemListElement.map((entry) => entry.position)).toEqual(
       ids.map((_, index) => index + 1)
     );
@@ -927,7 +918,6 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
     expect(enSite.inLanguage).toBe("en-US");
     expect(viList.itemListElement[0]?.url).toContain("lang=vi");
     expect(enList.itemListElement[0]?.url).toContain("lang=en");
-    // The Vietnamese page must not publish English-only entity text.
     expect(JSON.stringify(vi.jsonLd)).not.toContain("Digest line 1");
   });
 

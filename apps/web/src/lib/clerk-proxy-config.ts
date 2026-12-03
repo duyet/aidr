@@ -16,11 +16,6 @@ function isLoopbackHostname(hostname: string): boolean {
   );
 }
 
-/**
- * Normalize the public URL used by browser and server Clerk configuration.
- * Server callers require an absolute HTTPS URL; explicit loopback HTTP is
- * allowed for local development only.
- */
 export function resolveClerkProxyUrl(
   value: string | undefined
 ): string | undefined {

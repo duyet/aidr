@@ -21,7 +21,6 @@ export const PHOTOLESS_RETRY_MS = 7 * 86_400_000;
  *  redirects them to the home card unless one is already stored. */
 export const CANDIDATE_WINDOW_SEC = 14 * 86_400;
 export const MAX_CANDIDATE_ROWS = 200;
-/** Ack batch cap. */
 const MAX_ACKS = 100;
 
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -49,7 +48,6 @@ export function isCardServable(
   return !!rendered && rendered.hash === currentHash && !rendered.photoless;
 }
 
-/** True when the renderer should draw this card. */
 export function isCardPending(
   rendered: RenderedCard | undefined,
   currentHash: string,
@@ -180,7 +178,6 @@ export interface CardAck {
   photoless: boolean;
 }
 
-/** Validates an ack body; null when malformed. */
 export function parseCardAcks(body: unknown): CardAck[] | null {
   const cards = (body as { cards?: unknown } | null)?.cards;
   if (!Array.isArray(cards) || cards.length > MAX_ACKS) {
@@ -209,7 +206,6 @@ export function parseCardAcks(body: unknown): CardAck[] | null {
   return out;
 }
 
-/** Records rendered hashes. Re-acking the same card is a no-op rewrite. */
 export async function ackOgCards(
   db: D1Database,
   acks: CardAck[],

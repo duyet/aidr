@@ -118,17 +118,19 @@ import {
   type UndoPlan,
 } from "../unmerge/undo.js";
 import { SELECT_RECENT_WORKFLOW_RUNS_SQL } from "../workflow-run.js";
+import { fields, isRecord } from "./input.js";
 
 export async function writeAudit(
   env: Env,
   action: string,
-  detail?: string
+  detail?: string,
+  actor?: string | null
 ): Promise<void> {
   try {
     await env.DB.prepare(
-      "INSERT INTO admin_audit (ts, action, detail) VALUES (?, ?, ?)"
+      "INSERT INTO admin_audit (ts, action, detail, actor) VALUES (?, ?, ?, ?)"
     )
-      .bind(Date.now(), action, detail ?? null)
+      .bind(Date.now(), action, detail ?? null, actor ?? null)
       .run();
   } catch {
     // table not migrated yet
@@ -149,7 +151,7 @@ export function isHandlerError(value: unknown): value is HandlerError {
   );
 }
 
-export interface PushItemInput {
+interface PushItemInput {
   url: string;
   title: string;
   summary?: string;
@@ -171,27 +173,22 @@ export interface PushItemInput {
   source_lang?: SourceLanguage;
 }
 
-export interface PushItemsResult {
+interface PushItemsResult {
   inserted: number;
   updated: number;
   ids: string[];
 }
 
 /**
- * Upserts one or more externally-pushed items into `items` (and, when a
- * Vietnamese title is supplied, `translations`). Pushed items default to
- * source_id 'push' and status 'new' unless a score field (relevance /
- * importance / quality) is supplied, in which case they are considered
- * pre-scored and marked 'published' directly.
- *
- * Note: items inserted this way are *not* picked up by the hourly
+ * Items inserted this way are *not* picked up by the hourly
  * workflow's scoring pass — its dedupe step skips ids that already exist
  * in `items`. A 'new' status pushed item keeps rank_score 0 until scored
  * by a future push or manual update. This is an accepted limitation.
  */
 export async function pushItems(
   env: Env,
-  itemsInput: PushItemInput | PushItemInput[]
+  itemsInput: PushItemInput | PushItemInput[],
+  actor: string | null
 ): Promise<PushItemsResult | HandlerError> {
   const items = Array.isArray(itemsInput) ? itemsInput : [itemsInput];
 
@@ -332,6 +329,12 @@ export async function pushItems(
     await env.DB.batch(statements);
   }
 
+  await writeAudit(
+    env,
+    "items.push",
+    `inserted=${inserted} updated=${updated}`,
+    actor
+  );
   return { inserted, updated, ids };
 }
 
@@ -340,34 +343,26 @@ export async function listSources(env: Env) {
   return results ?? [];
 }
 
-export interface UpsertSourceInput {
-  name: string;
-  type: string;
-  config?: Record<string, unknown>;
-  enabled?: boolean;
-}
-
 /**
  * `type` must be a key in worker/sources/registry.ts's `adapters` export,
- * or the literal 'push' pseudo-type (items arrive via the push API, no
- * adapter fetch). worker/ingest/fetch.ts's fetch step already no-ops for
- * unknown adapter types (`if (!adapter) return [];`), so a 'push' source
- * is safely skipped by the hourly workflow without further changes there.
+ * or 'push' (items arrive via the push API; the fetch step skips it).
  */
 export async function upsertSource(
   env: Env,
-  id: string,
-  input: UpsertSourceInput
-): Promise<{ ok: true; id: string } | HandlerError> {
+  id: unknown,
+  input: unknown,
+  actor: string | null
+): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
   }
-  if (!input?.name || !input?.type) {
+  const { name, type, config, enabled } = fields(input);
+  if (!name || !type) {
     return { error: "name and type are required", status: 400 };
   }
-  const validType = input.type === "push" || input.type in adapters;
+  const validType = type === "push" || String(type) in adapters;
   if (!validType) {
-    return { error: `unknown source type "${input.type}"`, status: 400 };
+    return { error: `unknown source type "${type}"`, status: 400 };
   }
 
   await env.DB.prepare(
@@ -381,20 +376,22 @@ export async function upsertSource(
   )
     .bind(
       id,
-      input.name,
-      input.type,
-      JSON.stringify(input.config ?? {}),
-      input.enabled === false ? 0 : 1
+      name,
+      type,
+      JSON.stringify(config ?? {}),
+      enabled === false ? 0 : 1
     )
     .run();
+  await writeAudit(env, "sources.upsert", String(id), actor);
 
   return { ok: true, id };
 }
 
 export async function deleteSource(
   env: Env,
-  id: string
-): Promise<{ ok: true; id: string } | HandlerError> {
+  id: unknown,
+  actor: string | null
+): Promise<{ ok: true; id: unknown } | HandlerError> {
   if (!id) {
     return { error: "id is required", status: 400 };
   }
@@ -404,10 +401,11 @@ export async function deleteSource(
   if ((result.meta?.changes ?? 0) === 0) {
     return { error: "source not found", status: 404 };
   }
+  await writeAudit(env, "sources.delete", String(id), actor);
   return { ok: true, id };
 }
 
-export interface TriggerIngestInput {
+interface TriggerIngestInput {
   force?: unknown;
   dryRun?: unknown;
   steps?: unknown;
@@ -537,7 +535,8 @@ export async function unmergeItems(
     dangling?: unknown;
     decisions?: unknown;
     dryRun?: unknown;
-  }
+  },
+  actor: string | null
 ): Promise<UnmergeResult | HandlerError> {
   if (input.dryRun !== undefined && typeof input.dryRun !== "boolean") {
     return { error: "dryRun must be a boolean", status: 400 };
@@ -577,12 +576,9 @@ export async function unmergeItems(
   }
   const counts = countUnmerge(plan);
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
-  return {
-    dryRun: false,
-    counts,
-    applied: await applyUnmerge(env.DB, plan),
-    plan,
-  };
+  const applied = await applyUnmerge(env.DB, plan);
+  await writeAudit(env, "unmerge.apply", `batch=${applied.batchId}`, actor);
+  return { dryRun: false, counts, applied, plan };
 }
 
 /**
@@ -652,7 +648,8 @@ export interface UndoUnmergeResult {
  */
 export async function undoUnmerge(
   env: Env,
-  input: { batchId?: unknown; canonicalIds?: unknown; dryRun?: unknown }
+  input: { batchId?: unknown; canonicalIds?: unknown; dryRun?: unknown },
+  actor: string | null
 ): Promise<UndoUnmergeResult | HandlerError> {
   const batchId = parseBatchId(input.batchId);
   if (batchId === null) {
@@ -671,11 +668,9 @@ export async function undoUnmerge(
   if ("error" in scoped) return { error: scoped.error, status: 400 };
   const plan = planUndo(batchId, scoped.records, state);
   if (input.dryRun !== false) return { dryRun: true, plan };
-  return {
-    dryRun: false,
-    plan,
-    applied: await applyUndo(env.DB, plan, Date.now()),
-  };
+  const applied = await applyUndo(env.DB, plan, Date.now());
+  await writeAudit(env, "unmerge.undo", `batch=${batchId}`, actor);
+  return { dryRun: false, plan, applied };
 }
 
 export interface BackfillTagsResult {
@@ -694,7 +689,8 @@ export interface BackfillTagsResult {
  */
 export async function backfillTags(
   env: Env,
-  input: { dryRun?: unknown }
+  input: { dryRun?: unknown },
+  actor: string | null
 ): Promise<BackfillTagsResult | HandlerError> {
   if (input.dryRun !== undefined && typeof input.dryRun !== "boolean") {
     return { error: "dryRun must be a boolean", status: 400 };
@@ -707,12 +703,9 @@ export async function backfillTags(
     recent: plan.recent.length,
   };
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
-  return {
-    dryRun: false,
-    counts,
-    plan,
-    applied: await applyTagBackfill(env.DB, plan),
-  };
+  const applied = await applyTagBackfill(env.DB, plan);
+  await writeAudit(env, "tags.backfill", `batch=${applied.batchId}`, actor);
+  return { dryRun: false, counts, plan, applied };
 }
 
 /**
@@ -864,7 +857,7 @@ export async function listNotifications(env: Env) {
 export async function listAudit(env: Env) {
   try {
     const { results } = await env.DB.prepare(
-      "SELECT ts, action, detail FROM admin_audit ORDER BY ts DESC LIMIT 50"
+      "SELECT ts, action, detail, actor FROM admin_audit ORDER BY ts DESC LIMIT 50"
     ).all();
     return { audit: results ?? [] };
   } catch {
@@ -885,9 +878,7 @@ const STORY_CAPTION_CHANNELS: Record<string, Lang> = {
 
 export interface StoryCaptionResult {
   dryRun: boolean;
-  /** False when the rebuilt caption is the one already posted. */
   changed: boolean;
-  /** True only when Telegram took the edit. */
   edited: boolean;
   channel: string;
   itemId: string;
@@ -981,8 +972,8 @@ export async function reviseStoryCaption(
     post.kind,
     prepared
   );
-  if (!edit.ok) {
-    return { error: `edit failed: ${edit.error ?? "unknown"}`, status: 502 };
+  if (edit.status !== "sent") {
+    return { error: `edit failed: ${edit.error}`, status: 502 };
   }
   await env.DB.prepare(
     `UPDATE notify_posts SET caption = ?, caption_hash = ?
@@ -1008,12 +999,6 @@ export async function reviseStoryCaption(
 const DEFAULT_LLM_CALLS_LIMIT = 100;
 const MAX_LLM_CALLS_LIMIT = 500;
 
-/**
- * Newest-first rows from `llm_calls` (see migrations/0013_llm_calls.sql),
- * one row per anyrouter model attempt. `limitParam` comes straight from a
- * query string, so it's parsed defensively: anything non-numeric or <= 0
- * falls back to the default, and the result is always capped.
- */
 function sanitizeAdminLlmCall(
   row: Record<string, unknown>
 ): Record<string, unknown> {
@@ -1063,12 +1048,12 @@ export async function getLlmCalls(env: Env, limitParam?: string | null) {
   return { calls: results.map(sanitizeAdminLlmCall) };
 }
 
-export interface ReprocessInput {
+interface ReprocessInput {
   steps?: ("score" | "translate")[];
   scope?: "today";
 }
 
-export interface ReprocessResult {
+interface ReprocessResult {
   processed: number;
   scored: number;
   translated: number;
@@ -1085,8 +1070,6 @@ interface ReprocessItemRow extends RankSignalRow {
   fetched_at: number;
 }
 
-/** Epoch seconds for the start of the current UTC day — matches
- * `items.published_at`'s stored unit (see worker/time.ts / workflow.ts). */
 function startOfTodayUtcSec(): number {
   return Math.floor(Date.UTC(...splitUtcDate(new Date())) / 1000);
 }
@@ -1101,18 +1084,13 @@ function splitUtcDate(d: Date): [number, number, number] {
   return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
 }
 
-// Workers isolate-scope guard: fine for this single-instance admin action,
-// not a distributed lock. See task doc for rationale.
+// Isolate-scope guard, not a distributed lock: fine for one admin action.
 let reprocessInFlight = false;
 
-/**
- * Re-runs scoring and/or translation over today's already-published items,
- * writing results back with UPDATE (score) / upsert-by-id (translate) —
- * never INSERT of a new items row, so this cannot create duplicates.
- */
 export async function reprocessToday(
   env: Env,
-  input: ReprocessInput
+  input: ReprocessInput,
+  actor: string | null
 ): Promise<ReprocessResult | HandlerError> {
   if (reprocessInFlight) {
     return { error: "reprocess already running", status: 409 };
@@ -1185,6 +1163,12 @@ export async function reprocessToday(
       if (statements.length > 0) await env.DB.batch(statements);
     }
 
+    await writeAudit(
+      env,
+      "reprocess.today",
+      `processed=${items.length} scored=${scoredCount} translated=${translatedCount}`,
+      actor
+    );
     return {
       processed: items.length,
       scored: scoredCount,
@@ -1202,11 +1186,6 @@ export async function reprocessToday(
 const DEFAULT_ITEMS_LIMIT = 50;
 const MAX_ITEMS_LIMIT = 200;
 
-/**
- * Newest-first rows from `items` across all statuses (published / rejected /
- * merged / new), for the moderation surface. `limitParam` parsed the same
- * defensive way as getLlmCalls.
- */
 export async function listItems(env: Env, limitParam?: string | null) {
   const parsed = limitParam ? Number(limitParam) : Number.NaN;
   const limit =
@@ -1224,14 +1203,6 @@ export async function listItems(env: Env, limitParam?: string | null) {
   return { items: results ?? [] };
 }
 
-export interface UpdateItemInput {
-  id: string;
-  action: "reject" | "restore" | "rate";
-  importance?: number;
-  quality?: number;
-  relevance?: number;
-}
-
 interface ItemRow extends RankSignalRow {
   id: string;
   published_at: number;
@@ -1245,19 +1216,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/**
- * Moderation mutation for a single item, by id: reject/restore flip
- * `status`; rate updates the given llm_* fields (clamped to their valid
- * ranges) and recomputes rank_score from its cluster's rank signals and
- * published_at (seconds, matches items.published_at's unit — see
- * reprocessToday above) and the current time. Always UPDATE-by-id, never
- * INSERT; 404s when the id doesn't exist.
- */
 export async function updateItem(
   env: Env,
-  input: UpdateItemInput
+  input: Record<string, unknown>,
+  actor: string | null
 ): Promise<Record<string, unknown> | HandlerError> {
-  if (!input?.id) {
+  if (!input.id) {
     return { error: "id is required", status: 400 };
   }
   const row = await env.DB.prepare(
@@ -1281,15 +1245,15 @@ export async function updateItem(
   } else if (input.action === "rate") {
     const importance =
       input.importance !== undefined
-        ? clamp(input.importance, 0, 10)
+        ? clamp(Number(input.importance), 0, 10)
         : (row.llm_importance ?? 0);
     const quality =
       input.quality !== undefined
-        ? clamp(input.quality, 0, 10)
+        ? clamp(Number(input.quality), 0, 10)
         : (row.llm_quality ?? 0);
     const relevance =
       input.relevance !== undefined
-        ? clamp(input.relevance, 0, 1)
+        ? clamp(Number(input.relevance), 0, 1)
         : row.llm_relevance;
 
     const rank = rankScoreForRow(row, Date.now(), { importance, quality });
@@ -1305,14 +1269,14 @@ export async function updateItem(
     return { error: `unknown action "${input.action}"`, status: 400 };
   }
 
+  await writeAudit(env, "items.update", `${input.id} ${input.action}`, actor);
   const updated = await env.DB.prepare("SELECT * FROM items WHERE id = ?")
     .bind(input.id)
     .first();
   return (updated ?? {}) as Record<string, unknown>;
 }
 
-/** How far back an admin regenerate may rewrite a closed date. */
-export const TLDR_REGENERATE_MAX_DAYS = 14;
+const TLDR_REGENERATE_MAX_DAYS = 14;
 
 /**
  * Rebuilds the TL;DR row for `date` (default today, ICT) through
@@ -1430,7 +1394,6 @@ export async function listTranslationKnowledge(
   return listKnowledge(env, status);
 }
 
-/** Activate, park or disable one translation-knowledge rule. */
 export async function decideTranslationKnowledge(
   env: Env,
   body: { id?: string; status?: string }
@@ -1474,19 +1437,7 @@ export async function decideSubmission(
   return { ok: true };
 }
 
-export interface SetDayVideoInput {
-  /** Language of the video: "en" (default) or "vi". Never falls back. */
-  lang?: unknown;
-  /** 16:9 video for desktop: URL or 11-char id; null/"" clears it. */
-  video?: unknown;
-  /** 9:16 Short for mobile: URL or 11-char id; null/"" clears it. */
-  short?: unknown;
-  /** Display title; null/"" clears it. */
-  title?: unknown;
-}
-
-/** The record returned for the language that was written. */
-export interface DayVideoRecord {
+interface DayVideoRecord {
   date: string;
   lang: Lang;
   youtube_id: string | null;
@@ -1523,7 +1474,6 @@ function dayVideoLang(value: unknown): { lang: Lang } | HandlerError {
   return { error: 'lang must be "en" or "vi"', status: 400 };
 }
 
-/** The language's own columns of a row; the other language is never read. */
 function dayVideoForLang(row: DayVideoRow | null, lang: Lang) {
   return lang === "vi"
     ? {
@@ -1570,7 +1520,7 @@ function hasAnyDayVideoId(row: DayVideoRow): boolean {
 export async function setDayVideo(
   env: Env,
   date: unknown,
-  input: SetDayVideoInput,
+  input: unknown,
   actor: string | null
 ): Promise<
   { ok: true; video: DayVideoRecord; digest_button: string } | HandlerError
@@ -1578,7 +1528,7 @@ export async function setDayVideo(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   const langField = dayVideoLang(input.lang);
@@ -1684,7 +1634,8 @@ export async function setDayVideo(
       lang,
       youtube_id: next.youtube_id,
       short_id: next.short_id,
-    })
+    }),
+    actor
   );
   // The digest usually went out before the video was uploaded.
   const digest_button = await syncDigestVideoButton(
@@ -1696,11 +1647,6 @@ export async function setDayVideo(
   return { ok: true, video: next, digest_button };
 }
 
-/**
- * Remove a day's video. Without `lang` the whole row goes (both languages);
- * with `lang` only that language's fields are cleared, and the row goes when
- * no id remains in either language.
- */
 export async function deleteDayVideo(
   env: Env,
   date: unknown,
@@ -1760,12 +1706,6 @@ export async function deleteDayVideo(
   return { ok: true, date, lang: scope, deleted: true };
 }
 
-export interface RecordDayVideoPostInput {
-  channel?: unknown;
-  /** `<chat_id>/<message_id>` of the post. */
-  ref?: unknown;
-}
-
 const DAY_VIDEO_POST_REF_MAX = 100;
 
 /**
@@ -1776,7 +1716,7 @@ const DAY_VIDEO_POST_REF_MAX = 100;
 export async function recordDayVideoPost(
   env: Env,
   date: unknown,
-  input: RecordDayVideoPostInput
+  input: unknown
 ): Promise<
   | { ok: true; date: string; channel: DayVideoPostChannel; ref: string }
   | HandlerError
@@ -1784,7 +1724,7 @@ export async function recordDayVideoPost(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   if (!isDayVideoPostChannel(input.channel)) {
@@ -1809,28 +1749,21 @@ export async function recordDayVideoPost(
   return { ok: true, date, channel: input.channel, ref };
 }
 
-export interface SendDayVideoTelegramInput {
-  lang?: unknown;
-  /** Override target chat (e.g. the staging channel); default is the
-   *  language's configured channel. */
-  chat_id?: unknown;
-}
-
 /**
  * Post a day's video (the given language's `youtube_id`) to Telegram. 404 when
  * that language has no 16:9 video — the other language's is never used.
+ * `chat_id` overrides the language's configured channel (a staging chat).
  */
 export async function sendDayVideoTelegram(
   env: Env,
   date: unknown,
-  input: SendDayVideoTelegramInput
+  input: unknown
 ): Promise<
   | {
       ok: true;
       chat_id: string;
       message_id: string;
       digest_button?: string;
-      /** Whether the channel post was recorded in `day_video_posts`. */
       recorded?: boolean;
     }
   | HandlerError
@@ -1838,7 +1771,7 @@ export async function sendDayVideoTelegram(
   if (!validDayVideoDate(date)) {
     return { error: "date must be a real YYYY-MM-DD day", status: 400 };
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isRecord(input)) {
     return { error: "body must be an object", status: 400 };
   }
   if (input.lang !== "en" && input.lang !== "vi") {
@@ -1863,7 +1796,8 @@ export async function sendDayVideoTelegram(
       status: 404,
     };
   }
-  const chat = (input.chat_id as string | undefined)?.trim();
+  const chat =
+    typeof input.chat_id === "string" ? input.chat_id.trim() : undefined;
   const chatId = chat ?? telegramChatId(env, lang).id;
   if (!chatId) {
     return {
@@ -1880,9 +1814,9 @@ export async function sendDayVideoTelegram(
     youtubeId: stored.youtube_id,
     title: stored.title,
   });
-  if (!sent.ok) {
+  if (sent.status !== "sent") {
     return {
-      error: `telegram send failed: ${sent.error ?? "unknown"}${sent.ambiguous ? " (outcome unknown; check the chat before retrying)" : ""}`,
+      error: `telegram send failed: ${sent.error}${sent.status === "unknown" ? " (outcome unknown; check the chat before retrying)" : ""}`,
       status: 502,
     };
   }
