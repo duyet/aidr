@@ -64,13 +64,13 @@ enum Driver {
     // One snapshot of the tree: a live query can lose a row between counting and reading it.
     guard let root = try? app.snapshot() else { return [] }
     var labels: [String] = []
-    func walk(_ node: any XCUIElementSnapshot) {
+    var pending: [any XCUIElementSnapshot] = [root]
+    while let node = pending.popLast() {
       if node.identifier.hasPrefix("digest-row-") || node.identifier.hasPrefix("ranked-row-") {
         labels.append(node.label)
       }
-      for child in node.children { walk(child) }
+      pending.append(contentsOf: node.children.reversed())
     }
-    walk(root)
     return labels
   }
 
