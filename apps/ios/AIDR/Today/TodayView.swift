@@ -175,7 +175,7 @@ private struct OfflineNote: View {
 
   var body: some View {
     Label(
-      Freshness.offlineNote(savedAt: savedAt, lang: lang),
+      FreshnessLabel.offlineNote(savedAt: savedAt, lang: lang),
       systemImage: "wifi.slash"
     )
     .font(.inter(12.5, .medium, relativeTo: .caption))

@@ -3,13 +3,13 @@ import Foundation
 /// The one freshness line every screen shows: "Updated 5 min. ago", or on a
 /// saved copy "Offline · saved 07:12". The clock follows the phone's 12 or 24
 /// hour setting.
-public enum Freshness {
+public enum FreshnessLabel {
   /// "Updated just now" under a minute, then "Updated 5 min. ago" /
   /// "Cập nhật 5 phút trước". Offline, the saved copy's clock instead. Nil
   /// when there is no time to say and the copy is not offline.
   public static func line(
     updatedAt: Date?, offline: Bool, lang: Lang, now: Date = .now, timeZone: TimeZone = .current,
-    hour24: Bool = Freshness.deviceUses24Hour()
+    hour24: Bool = FreshnessLabel.deviceUses24Hour()
   ) -> String? {
     if offline { return offlineNote(savedAt: updatedAt, lang: lang, timeZone: timeZone, hour24: hour24) }
     guard let updatedAt else { return nil }
@@ -24,7 +24,7 @@ public enum Freshness {
   /// "Ngoại tuyến · bản lưu lúc 07:12" / "Offline · saved 7:12 AM", or the
   /// first word alone when the save time is unknown.
   public static func offlineNote(
-    savedAt: Date?, lang: Lang, timeZone: TimeZone = .current, hour24: Bool = Freshness.deviceUses24Hour()
+    savedAt: Date?, lang: Lang, timeZone: TimeZone = .current, hour24: Bool = FreshnessLabel.deviceUses24Hour()
   ) -> String {
     let head = lang == .vi ? "Ngoại tuyến" : "Offline"
     guard let savedAt else { return head }
@@ -34,7 +34,7 @@ public enum Freshness {
 
   /// "07:12" on a 24 hour phone, "7:12 AM" (or "7:12 SA") on a 12 hour one.
   public static func clock(
-    _ date: Date, lang: Lang, timeZone: TimeZone = .current, hour24: Bool = Freshness.deviceUses24Hour()
+    _ date: Date, lang: Lang, timeZone: TimeZone = .current, hour24: Bool = FreshnessLabel.deviceUses24Hour()
   ) -> String {
     let formatter = DateFormatter()
     formatter.locale = locale(lang)

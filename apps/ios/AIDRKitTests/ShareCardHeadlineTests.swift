@@ -15,8 +15,8 @@ struct ShareCardHeadlineTests {
   /// with the font, tracking and line spacing the card draws it with.
   func lines(_ text: String, aspect: ShareCardAspect) -> Int {
     let style = ShareCardStyle()
-    let width = aspect.size.width - 2 * style.padding - 36
-    let size = aspect.headlineSize * style.headlineScale * ShareCardAspect.headlineMinimumScale
+    let width = aspect.size.width - 2 * CGFloat(style.padding) - 36
+    let size = aspect.headlineSize * CGFloat(style.headlineScale) * ShareCardAspect.headlineMinimumScale
     let font = UIFont.systemFont(ofSize: size, weight: .semibold)
     let paragraph = NSMutableParagraphStyle()
     paragraph.lineSpacing = 1

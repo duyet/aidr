@@ -171,7 +171,7 @@ struct ArchiveFreshness: View {
   }
 
   private func label(now: Date) -> String {
-    Freshness.line(updatedAt: updatedAt, offline: offline, lang: lang, now: now) ?? ""
+    FreshnessLabel.line(updatedAt: updatedAt, offline: offline, lang: lang, now: now) ?? ""
   }
 }
 
