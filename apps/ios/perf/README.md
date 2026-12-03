@@ -17,7 +17,7 @@ does not trigger the workflow. Feature branches get the artifact and the
 summary table, but never write to the history.
 
 `scripts/perf-metrics.py` builds the record, `scripts/perf-history.py` compares
-it and appends it (it retries when two master runs push at once).
+it, checks the budgets and appends it (it retries when two master runs push at once).
 
 ## Metrics
 
@@ -29,15 +29,37 @@ Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 | `testColdLaunch` | `XCTApplicationLaunchMetric(waitUntilResponsive:)` | process launch until the first frame is presented and responsive, 5 launches |
 | `testTimeToFirstContentWarm` | `XCTClockMetric` | launch until digest row 1 exists, snapshot on disk, API reachable |
 | `testTimeToFirstContentWarmOffline` | `XCTClockMetric` | the same with the API unreachable, so only the snapshot paints |
-| `testScroll` | `XCTOSSignpostMetric` scroll deceleration and dragging | two fast swipes up and two down on Today, 5 iterations |
+| `testTimeToFirstContentFeed` | `XCTClockMetric` | launch with no tab argument, so on Feed where a reader starts, until the brief cover exists |
+| `testScroll` | `XCTOSSignpostMetric` scroll dragging | two fast swipes up and two down on Today, 5 iterations |
 | `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story, 5 iterations |
 | `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |
+| `AIDRKitTests/FeedDecodeBenchmarkTests.testFeedDecode` | `XCTClockMetric` | decoding `Fixtures/feed-large.json` (831 KB, 385 stories, the live feed of 2026-12-03), 10 iterations. A unit test, so every run measures it |
 | (build) | `build.ipa_bytes`, `build.app_binary_bytes` | size of the unsigned IPA and of the `AIDR` binary in the Release archive |
 | (build) | `tests.unit_*`, `tests.ui_*`, `tests.perf_*` | passed and failed counts and wall time of each test step |
 
 There is no cold-install time to first content: the app has no launch argument
 that clears its snapshot, and a UI test cannot reach the app's container.
 "Warm" is the case every real launch after the first one hits.
+
+Scroll deceleration was dropped: a fling's length is set by the swipe, so it
+read 2.43 s on every build and could not show a regression.
+
+## Budgets
+
+`scripts/perf-budgets.json` caps four metrics. The compare step fails the build
+when one is over its `max`; the 20 percent comparison above still only warns.
+
+| Metric | Budget | Measured when set |
+|---|---|---|
+| `build.ipa_bytes` | 2,300,000 bytes | 1,954,856 (master run 239) |
+| `build.app_binary_bytes` | 3,700,000 bytes | 3,139,056 (master run 239) |
+| `perf.journey.memory_physical_peak` | 165,000 kB | 134,470 kB (master run 239) |
+| `perf.feeddecode.clock_time_monotonic` | 1.0 s | first measured on this change |
+
+The perf tests run on master and on dispatches only, so a branch push checks
+the two sizes and the decode benchmark and lists the journey as not measured.
+A budget is raised on purpose, in the same change that needs it, with the reason
+in the commit.
 
 ## How noisy it is
 
