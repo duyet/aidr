@@ -2,14 +2,12 @@
  * The flood gate (#230's "a firehose would swamp the feed" requirement).
  *
  * arXiv is the motivating case and the fixture is arXiv-shaped (Atom,
- * `rel="alternate"` links, hundreds of entries in one window), but arXiv is
- * NOT in the registry: its sortable API is robots-disallowed on both arXiv
- * hosts and the one allowed feed could not be verified live (see
- * `ARXIV_NOT_ADDED_REASON` in `worker/sources/catalog.ts`). The gate is
- * therefore exercised with the config arXiv's row *would* carry, which is the
- * same `keywordFilter` + `maxItems` pair the live Vietnamese and newsroom rows
- * use. Testing the gate against the shape it was built for means the follow-up
- * that finally adds arXiv lands on already-verified behaviour.
+ * `rel="alternate"` links, hundreds of entries in one window). The registry
+ * row (`ARXIV_SOURCE`) uses the robots-clean RSS feed, not the Atom API
+ * (see `ARXIV_NOT_ADDED_REASON` in `worker/sources/catalog.ts`), so the gate is
+ * exercised here against the Atom shape it was built for, with the same
+ * `keywordFilter` + `maxItems` pair the live Vietnamese and newsroom rows
+ * use.
  *
  * The fixture is deliberately larger than the 500 items the acceptance
  * criteria name, and the assertions run through the *production* code path —
@@ -59,12 +57,11 @@ function arxivAtom(count: number, opts: { aiEvery?: number } = {}): string {
 </feed>`;
 }
 
-/** The config arXiv's registry row would carry, per
- *  `ARXIV_NOT_ADDED_REASON`: the one allowed surface (rss.arxiv.org) is
- *  already newest-first, so the gate is the same keywordFilter + cap pair the
- *  live Vietnamese and newsroom rows use. Declared here rather than read from
- *  the registry so this suite keeps testing the gate even while arXiv is not
- *  on the list. */
+/** The config arXiv's registry row carries: the one allowed surface
+ *  (rss.arxiv.org) is already newest-first, so the gate is the same
+ *  keywordFilter + cap pair the live Vietnamese and newsroom rows use.
+ *  Declared here rather than read from the registry so this suite keeps
+ *  testing the gate if the registry row changes. */
 const ARXIV_CONFIG: Record<string, unknown> = {
   feed: "https://rss.arxiv.org/rss/cs.AI+cs.LG+cs.CL",
   keywordFilter: "ai",

@@ -94,7 +94,6 @@ export const BUILDER_CATEGORIES = [
 
 export const CATEGORIES = [...CORE_CATEGORIES, ...BUILDER_CATEGORIES] as const;
 
-/** How to break ties between the launch-shaped categories. */
 export const CATEGORY_RULE =
   "Tie-breaks: a model of any license is Models. Anything sold to or used by developers (a coding assistant, its plan, features, or add-ons) is Tools, not Products; a library or SDK they build on is Frameworks; Products is for end-user apps. A company open-sourcing code, a toolkit, or a project is Open Source. Releases only when none of these fit.";
 
@@ -220,7 +219,6 @@ interface ChatMessage {
   content: string;
 }
 
-/** Prompt / completion / cache split from anyrouter usage metadata. */
 export interface LlmUsageBreakdown {
   tokens: number;
   promptTokens: number | null;
@@ -312,9 +310,6 @@ export function currentLlmCallRunId(): string | null {
   return llmCallContext.getStore() ?? null;
 }
 
-/** Installs (or clears, via `null`) the sink for `llm_calls` log entries.
- * Call sites never await this logger and never let it affect behavior —
- * see `logLlmCall` below. */
 export function setLlmCallLogger(fn: LlmCallLogger | null): void {
   llmCallLogger = fn;
 }
@@ -445,8 +440,6 @@ function routeHop(value: unknown): string | null {
   return typeof value === "string" && ROUTE_HOP_RE.test(value) ? value : null;
 }
 
-/** Requested id first, then each distinct resolved hop. Single-hop routes
- *  (a concrete model that served itself) stay a one-element list. */
 export function buildRoute(requested: string, trace: LlmRouteTrace): string[] {
   const route = [requested];
   for (const hop of [trace.resolved, trace.upstream]) {
@@ -572,9 +565,7 @@ async function streamCompletion(
     maxTokens?: number;
     strictOutput?: boolean;
     maxOutputChars?: number;
-    /** Called on every content/reasoning delta. */
     onToken?: () => void;
-    /** Filled with the resolved route as events arrive. */
     trace?: LlmRouteTrace;
   }
 ): Promise<AnyrouterCompletion> {
@@ -893,7 +884,6 @@ function markUnavailable(task: LlmTask, model: string, status: number): void {
 }
 
 export const RUN_TIMEOUT_BREAKER_THRESHOLD = 3;
-/** Runs tracked at once; the oldest is dropped past this (concurrent runs). */
 const RUN_BREAKER_MAX_RUNS = 8;
 const runTimeoutStreaks = new Map<string, Map<string, number>>();
 
@@ -940,7 +930,6 @@ function recordRunOutcome(
     );
 }
 
-/** Test hook: forget every skipped id. */
 export function resetUnavailableModels(): void {
   notFoundUntil.clear();
   rateLimitedUntil.clear();
@@ -1749,6 +1738,7 @@ const TRANSLATE_MAX_TOKENS = 4096;
  * landed mid-sentence in the Vietnamese column. */
 const TRANSLATE_SUMMARY_MAX_CHARS = 2000;
 
+/** Gemini has returned `translations` or `items` instead of `results`. */
 function parseTranslateRows(raw: string): unknown {
   const parsed = parseJson<Record<string, unknown> | unknown[]>(raw);
   if (Array.isArray(parsed)) return parsed;
@@ -1757,11 +1747,6 @@ function parseTranslateRows(raw: string): unknown {
     if (Array.isArray(value)) return value;
   }
   return undefined;
-}
-
-/** Test hook. Gemini has returned `translations` instead of `results`. */
-export function _parseTranslateRowsForTests(raw: string): unknown {
-  return parseTranslateRows(raw);
 }
 
 function clipSummary(summary: string | undefined): string | undefined {
@@ -2086,8 +2071,8 @@ export async function translateItems(
   return results;
 }
 
-/** One call per `EN_SUMMARY_BATCH_SIZE` stories. Same model chain as the
- * Vietnamese translation: it reads the same source and writes about as much. */
+/** Same model chain as the Vietnamese translation: it reads the same source
+ * and writes about as much. */
 const EN_SUMMARY_TIMEOUT_MS = 70_000;
 const EN_SUMMARY_MAX_TOKENS = 2048;
 
@@ -2149,7 +2134,7 @@ export interface TldrBullet {
 
 /** A single emoji (with optional variation selector / ZWJ sequence), else
  *  undefined, so a model that returns text or several icons is ignored. */
-export function sanitizeBulletEmoji(value: unknown): string | undefined {
+function sanitizeBulletEmoji(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const v = value.trim();
   if (!v || v.length > 16) return undefined;
@@ -2172,16 +2157,13 @@ export interface TldrResult {
 
 const EMPTY_TLDR: TldrResult = { bullets_en: [], bullets_vi: [], tokens: 0 };
 
-/** Bilingual 16+16 JSON is a large generation; give the chain more than
- * the default 120s so a reasoning model that spends its first slice on
- * hidden tokens still has time to emit content (or hand off). */
 /** One deadline shared by both generateTldr attempts. The `tldr` Workflow
  * step times out at 4 minutes (`TLDR_STEP`). Two 240s attempts could run for
  * 8, so the step threw before the retry or the title fallback ran and the
- * run wrote no snapshot; the 10s left over covers the D1 reads and write. */
-/** 230s: the first attempt (230-60 = 170s) must give the first hop of a
- *  two-model TL;DR chain Laguna's full 102-119s, after modelAttemptTimeoutMs
- *  reserves a slice for the fallback. Still inside the 4-minute step. */
+ * run wrote no snapshot; the 10s left over covers the D1 reads and write.
+ * 230s: the first attempt (230-60 = 170s) must give the first hop of a
+ * two-model TL;DR chain Laguna's full 102-119s, after modelAttemptTimeoutMs
+ * reserves a slice for the fallback. */
 export const TLDR_TIMEOUT_MS = 230_000;
 /** Held back from the bilingual attempt so the EN-only retry still runs. */
 export const TLDR_RETRY_RESERVE_MS = 60_000;
@@ -2490,6 +2472,6 @@ export {
   extractLastJsonObject as _extractLastJsonObjectForTests,
   normalizeTldrResult as _normalizeTldrForTests,
   parseJson,
-  parseJson as _parseJsonForTests,
+  parseTranslateRows as _parseTranslateRowsForTests,
   VI_STYLE,
 };
