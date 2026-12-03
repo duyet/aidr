@@ -1,7 +1,7 @@
 /**
  * Weekly edition shapes and pure helpers. No D1 or Worker imports: the
  * `/week` page and WeeklyPaper ship this to the browser, so anything that
- * pulls in `feed-queries` (and through it `worker/llm`) must stay in
+ * pulls in `feed-queries` (and through it `worker/llm/`) must stay in
  * `week-queries.ts`.
  */
 import type { FeedItem, Lang } from "./types";

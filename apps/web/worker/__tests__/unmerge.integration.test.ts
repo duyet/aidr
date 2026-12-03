@@ -9,7 +9,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { undoUnmerge, unmergeItems } from "../admin/handlers.js";
+import { undoUnmerge, unmergeItems } from "../admin/handlers/unmerge.js";
 import { MAX_SOURCES_PER_ITEM } from "../d1-bind.js";
 import { buildMergePlan, type ExistingCandidate } from "../dedupe.js";
 import type { IngestContext, NewRow } from "../ingest/context.js";

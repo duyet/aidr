@@ -41,6 +41,7 @@ const lean: FeedItem = {
   tags: ["models"],
   sources: [],
   llm_tokens: 0,
+  source_lang: "en",
   image_url: null,
   lazyDetail: true,
 };

@@ -8,20 +8,10 @@ import {
 } from "../../../worker/subscribe/handlers.js";
 import type { Env } from "../../../worker/types.js";
 import { SITE_URL } from "../../lib/site.js";
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 async function resolveWaitUntil(): Promise<Schedule> {
   return (await import("cloudflare:workers")).waitUntil;
-}
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {}
-  }
-  return env as Env | undefined;
 }
 
 // Response.redirect() has immutable headers; the server wrapper adds headers.
@@ -36,7 +26,7 @@ async function confirm(
   params: URLSearchParams,
   status: 302 | 303
 ): Promise<Response> {
-  const env = await resolveEnv(context);
+  const env = await resolveWorkerEnv<Env>(context);
   if (!env?.DB) {
     return Response.json(
       { error: "D1 binding DB not configured" },

@@ -2,7 +2,7 @@ import { dayBoundsSec } from "../src/lib/day-archive.js";
 import { stripTitleMarker } from "../src/lib/plain-text.js";
 import { selectEdition } from "./digest/select.js";
 import { sha256Hex } from "./hash.js";
-import { generateTldr, type TldrBullet } from "./llm.js";
+import { generateTldr, type TldrBullet } from "./llm/tldr.js";
 import { getLocalHourAndDate } from "./subscribe/send.js";
 import { AUDIENCE_TIMEZONE, toEpochSeconds } from "./time.js";
 import {
@@ -24,7 +24,7 @@ export const TLDR_REFRESH_MS = 3 * 60 * 60 * 1000;
 export const TLDR_INPUT_MAX_ATTEMPTS = 3;
 
 /** Bump with any edit to the TL;DR prompt, `VI_STYLE` or the repair step in
- * `worker/llm.ts`: the hash cannot see text that lives there. */
+ * `worker/llm/tldr.ts`: the hash cannot see text that lives there. */
 export const TLDR_PROMPT_VERSION = "1";
 
 export const TLDR_MAX_ITEMS = 16;

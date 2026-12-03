@@ -6,7 +6,9 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import { callAnyrouter, parseJson } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import {
   canonicalizeMediaUrl,
   parseMediaManifest,
@@ -24,7 +26,6 @@ import {
 import { USER_SOURCE_ID } from "./sources/catalog.js";
 import { callSystemOne, submissionRelevanceFromJev } from "./systemone.js";
 import { toEpochSeconds } from "./time.js";
-import { escapePromptPayload } from "./translation-review.js";
 import type { Env } from "./types.js";
 
 export const MAX_PENDING_SUBMISSIONS_PER_USER = 5;

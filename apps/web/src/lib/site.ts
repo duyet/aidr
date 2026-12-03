@@ -54,10 +54,7 @@ export const CHROME_WEB_STORE_URL =
 export const CHROME_SHORT_PATH = "/c";
 export const CHROME_SHORT_URL = `${SITE_URL}${CHROME_SHORT_PATH}`;
 export const EXTENSION_PATH = "/subscribe";
-export const EXTENSION_URL = `${SITE_URL}${EXTENSION_PATH}`;
 
-export const IOS_PATH = "/ios";
-export const IOS_URL = `${SITE_URL}${IOS_PATH}`;
 /** Public TestFlight beta. The only install route until the App Store listing is live. */
 export const IOS_TESTFLIGHT_URL = "https://testflight.apple.com/join/PJHB5ReB";
 export const IOS_APP_STORE_ID = "6840882766";

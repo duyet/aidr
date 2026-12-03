@@ -33,6 +33,7 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     tags: ["openai", "gpt-6"],
     sources: [],
     llm_tokens: 0,
+    source_lang: "en",
     image_url: null,
     ...overrides,
   };

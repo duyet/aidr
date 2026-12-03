@@ -48,6 +48,7 @@ const HIGHLIGHT_SUMMARY_CAP = 400;
 type HighlightCopy = {
   title: string;
   title_vi: string | null;
+  source_lang: Lang;
   summary?: string | null;
   summary_vi?: string | null;
 };

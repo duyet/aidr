@@ -1,19 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { decideRead, utcDay } from "../../../worker/reads.js";
 import type { Env } from "../../../worker/types.js";
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return env as Env | undefined;
-}
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -28,7 +16,7 @@ export const Route = createFileRoute("/api/read")({
     handlers: {
       POST: async ({ request, context }: HandlerArgs) => {
         try {
-          const env = await resolveEnv(context);
+          const env = await resolveWorkerEnv<Env>(context);
           if (!env?.DB) return noContent();
           const status = await decideRead({
             ua: request.headers.get("User-Agent"),

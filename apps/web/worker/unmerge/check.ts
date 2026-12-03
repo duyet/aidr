@@ -18,17 +18,19 @@ import {
   gateLlmClusters,
 } from "../cluster-gate.js";
 import {
+  clusterPrompt,
+  MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
+  type NearMissLink,
+} from "../cluster-llm.js";
+import {
   addClusterRefs,
   type ClusterRefCounts,
   EMPTY_CLUSTER_REFS,
 } from "../cluster-refs.js";
-import {
-  type Cluster,
-  type ClusterExistingInput,
-  type ClusterNewInput,
-  clusterPrompt,
-  MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
-  type NearMissLink,
+import type {
+  Cluster,
+  ClusterExistingInput,
+  ClusterNewInput,
 } from "../dedupe.js";
 import { MERGE_CANDIDATE_LIMIT } from "../ingest/context.js";
 import type { StoryRef } from "./twins.js";

@@ -35,7 +35,7 @@ import {
   checkAuth,
   recordAdminAuthFailure,
 } from "./auth.js";
-import { isHandlerError } from "./handlers.js";
+import { isHandlerError } from "./handlers/common.js";
 import { fields } from "./input.js";
 import { adminToolCall } from "./routes.js";
 

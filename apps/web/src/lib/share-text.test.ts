@@ -15,6 +15,7 @@ const item = {
   id: "abcdef1234567890",
   title: "OpenAI ships a new model",
   title_vi: "OpenAI ra mắt model mới",
+  source_lang: "en" as const,
 };
 
 const STORY_UTM =

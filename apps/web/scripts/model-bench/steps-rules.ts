@@ -13,7 +13,8 @@
  *             VI rows with one story-specific number changed (a fact fix).
  * Quality is class-balanced so "always one-off" cannot score well.
  */
-import { callAnyrouter, parseJson } from "../../worker/llm";
+import { callAnyrouter } from "../../worker/llm/call";
+import { parseJson } from "../../worker/llm/json";
 import {
   buildRuleExtractionPrompt,
   containsViPhrase,

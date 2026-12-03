@@ -9,7 +9,7 @@ plus the transport adapter and scoring-call-site integration added in
 - `config.ts` — `Env` to `JevPanelConfig`, including the diversity refusal.
 - `executor.ts` — one configured slot to one `JevExecutionResult`.
 - `score-review.ts` — the decision mapping, fail policy, and run/decision-keyed
-  memo. Called from `scoreItems` in `llm.ts`.
+  memo. Called from `scoreItems` in `llm/score.ts`.
 
 ## Configuration
 

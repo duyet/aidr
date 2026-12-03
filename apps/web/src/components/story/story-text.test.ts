@@ -4,6 +4,7 @@ import { summaryField, summaryParts, titleParts } from "./story-text";
 const item = {
   title: "OpenAI raises money",
   title_vi: "OpenAI gọi vốn",
+  source_lang: "en" as const,
   summary: "English summary.",
   summary_vi: "Tóm tắt tiếng Việt.",
 };

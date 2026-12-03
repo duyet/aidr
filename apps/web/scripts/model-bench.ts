@@ -20,12 +20,9 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import {
-  type LlmCallLogEntry,
-  resetUnavailableModels,
-  setLlmCallLogger,
-  withLlmCallContext,
-} from "../worker/llm";
+import { resetUnavailableModels } from "../worker/llm/breaker";
+import { setLlmCallLogger, withLlmCallContext } from "../worker/llm/call-log";
+import type { LlmCallLogEntry } from "../worker/llm/types";
 import { readApiKey, tomlModels } from "./bench-env";
 import { BUILDERS, benchDir } from "./model-bench/build";
 import {

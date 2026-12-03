@@ -12,7 +12,9 @@ import {
 } from "../../worker/jev-panel/config";
 import type { JevRole } from "../../worker/jev-panel/core";
 import { createJevJudgeExecutor } from "../../worker/jev-panel/executor";
-import { CATEGORIES, callAnyrouter, VI_STYLE } from "../../worker/llm";
+import { callAnyrouter } from "../../worker/llm/call";
+import { CATEGORIES } from "../../worker/llm/categories";
+import { VI_STYLE } from "../../worker/llm/vi-style";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,

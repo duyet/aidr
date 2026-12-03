@@ -3,14 +3,6 @@ import Foundation
 import Testing
 
 struct TodayModelTests {
-  /// A story opened from the digest always has neighbors to swipe to.
-  @Test func aDigestStoryPagesThroughTheRankedListOrElseTheDigest() {
-    let ranked = ["a", "b", "c"]
-    let digest = ["x", "b", "y"]
-    #expect(TodayDigest.pages(opening: "b", ranked: ranked, digest: digest) == ranked)
-    #expect(TodayDigest.pages(opening: "x", ranked: ranked, digest: digest) == digest)
-    #expect(TodayDigest.pages(opening: "z", ranked: ranked, digest: digest) == ranked)
-  }
 
   static func item(_ id: String, title: String, titleVi: String? = nil, category: String? = nil, tags: [String] = [], summary: String? = nil, summaryVi: String? = nil) throws -> Item {
     var object: [String: Any] = ["id": id, "url": "https://www.example.com/\(id)", "title": title, "tags": tags]

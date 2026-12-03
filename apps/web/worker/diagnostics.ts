@@ -2,7 +2,7 @@
  * `GET /api/admin/diagnostics` (MCP `get_diagnostics`, `agent diagnose`):
  * one small report a local agent reads to tell why the site is slow or
  * quiet. Pure assembly lives here; `getDiagnostics` in
- * `worker/admin/handlers.ts` does the reads.
+ * `worker/admin/handlers/status.ts` does the reads.
  *
  * Run errors and step notes pass through the same sanitizers as
  * `/api/admin/status`, so the report exposes no more than it does.

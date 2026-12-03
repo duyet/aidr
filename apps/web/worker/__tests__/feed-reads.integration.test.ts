@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { archiveDateOfSec } from "../../src/lib/day-archive.js";
 import { stripItemDetail } from "../../src/lib/feed-fn.js";
-import { getDayArchive, getFeed } from "../../src/lib/feed-queries.js";
+import {
+  getDayArchive,
+  getFeed,
+  getItemsByIds,
+} from "../../src/lib/feed-queries.js";
 import { dayFeedParams, homepageFeedUrl } from "../../src/lib/homepage-feed.js";
 import { handleFeedXmlRequest } from "../../src/lib/rss.js";
 import type { FeedResponse } from "../../src/lib/types.js";
@@ -360,6 +364,25 @@ describe("the collapsed homepage feed computes has_detail in SQL", () => {
     expect(
       collapsed.days.flatMap((d) => d.items).map((i) => i.lazyDetail)
     ).toEqual(cases.map(([, , expected]) => expected));
+  });
+});
+
+describe("source_lang rides on every feed row", () => {
+  it("is the stored language on full, collapsed and by-id reads", async () => {
+    const [en, vi] = [storyId(0), storyId(1)];
+    addStory(en, "hn", 5);
+    addStory(vi, "vnexpress", 4);
+    sqlite.prepare("UPDATE items SET source_lang = 'vi' WHERE id = ?").run(vi);
+
+    const langs = (items: { id: string; source_lang: string }[]) =>
+      Object.fromEntries(items.map((i) => [i.id, i.source_lang]));
+    const expected = { [en]: "en", [vi]: "vi" };
+
+    const full = await getFeed(db, { readOrder: true });
+    const collapsed = await getFeed(db, { readOrder: true, detail: false });
+    expect(langs(full.days.flatMap((d) => d.items))).toEqual(expected);
+    expect(langs(collapsed.days.flatMap((d) => d.items))).toEqual(expected);
+    expect(langs(await getItemsByIds(db, [en, vi]))).toEqual(expected);
   });
 });
 

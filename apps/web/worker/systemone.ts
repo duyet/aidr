@@ -1,10 +1,6 @@
 import { IMPORTANCE_RUBRIC } from "./importance-rubric.js";
-import {
-  isTrippedForRun,
-  logLlmCall,
-  newLlmCallId,
-  recordRunOutcome,
-} from "./llm.js";
+import { isTrippedForRun, recordRunOutcome } from "./llm/breaker.js";
+import { logLlmCall, newLlmCallId } from "./llm/call-log.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 

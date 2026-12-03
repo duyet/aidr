@@ -1,6 +1,6 @@
 import { RELEVANCE_THRESHOLD } from "./ingest/context.js";
 import { parseTagsJson } from "./ingest/write-plan.js";
-import { scoreItems } from "./llm.js";
+import { scoreItems } from "./llm/score.js";
 import { type RankableRow, rankScoreForRow } from "./ranking.js";
 import { toEpochSeconds } from "./time.js";
 import { learningDayKey, recordTopicDaily } from "./topic-learning.js";

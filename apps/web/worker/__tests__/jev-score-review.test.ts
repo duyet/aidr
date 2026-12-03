@@ -10,7 +10,8 @@ import {
   resetJevScoreReviewMemo,
   reviewScoredItemsWithJevPanel,
 } from "../jev-panel/score-review.js";
-import { scoreItems, withLlmCallContext } from "../llm.js";
+import { withLlmCallContext } from "../llm/call-log.js";
+import { scoreItems } from "../llm/score.js";
 import type { Env } from "../types.js";
 
 const CATEGORIES = ["Models", "Regulation", "Industry"] as const;

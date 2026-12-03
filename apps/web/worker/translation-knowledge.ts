@@ -1,7 +1,8 @@
 import { nn } from "./d1-bind.js";
-import { callAnyrouter, parseJson } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import type { TranslationPair } from "./translation-review.js";
-import { escapePromptPayload } from "./translation-review.js";
 import { NON_AI_AGENT_RE } from "./translation-terms.js";
 import type { Env } from "./types.js";
 

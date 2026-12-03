@@ -185,8 +185,8 @@ describe("check version (#802)", () => {
 
   it("changes when the cluster prompt changes, with no hand bump", async () => {
     vi.resetModules();
-    vi.doMock("../dedupe.js", async (importOriginal) => {
-      const real = await importOriginal<typeof import("../dedupe.js")>();
+    vi.doMock("../cluster-llm.js", async (importOriginal) => {
+      const real = await importOriginal<typeof import("../cluster-llm.js")>();
       return {
         ...real,
         clusterPrompt: (...args: Parameters<typeof real.clusterPrompt>) =>

@@ -21,6 +21,7 @@ const item: FeedItem = {
   tags: ["OpenAI"],
   sources: [],
   llm_tokens: 0,
+  source_lang: "en",
   image_url: "https://images.example.com/a.jpg",
 };
 

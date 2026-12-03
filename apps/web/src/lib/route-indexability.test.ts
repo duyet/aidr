@@ -339,6 +339,7 @@ describe("story response indexability", () => {
   const item = {
     id: "abcdef12deadbeef",
     title: "Published story",
+    source_lang: "en" as const,
     summary: "A published story summary.",
     image_url: null,
     category: "Research",

@@ -38,6 +38,7 @@ describe("boundFeedResponse", () => {
         url: `https://source.example/${j}`,
       })),
       llm_tokens: 0,
+      source_lang: "en" as const,
       image_url: `https://img.example/${i}.jpg`,
       media_manifest: {
         version: 1 as const,

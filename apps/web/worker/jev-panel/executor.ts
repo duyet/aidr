@@ -1,4 +1,6 @@
-import { type ChatMessage, callAnyrouter } from "../llm.js";
+import { callAnyrouter } from "../llm/call.js";
+import { parseJson } from "../llm/json.js";
+import type { ChatMessage } from "../llm/types.js";
 import { sanitizeError } from "../telemetry-safe.js";
 import type { Env } from "../types.js";
 import {
@@ -146,20 +148,11 @@ function isTimeoutError(error: unknown): boolean {
   return /timed out|timeout|abort/i.test(message);
 }
 
-/** Minimal tolerant JSON extraction: fences and prose are stripped the same way
- *  the other LLM paths in this worker do it. The core still validates the
- *  object, so a sloppy parse here costs one vote, never a wrong vote. */
+/** The core still validates the object, so a sloppy parse here costs one
+ *  vote, never a wrong vote. */
 function parseJudgment(raw: string): unknown {
-  let text = raw.trim();
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced) text = fenced[1].trim();
-  else {
-    const start = text.search(/[[{]/);
-    const end = Math.max(text.lastIndexOf("}"), text.lastIndexOf("]"));
-    if (start >= 0 && end > start) text = text.slice(start, end + 1);
-  }
   try {
-    return JSON.parse(text);
+    return parseJson<unknown>(raw);
   } catch {
     return null;
   }

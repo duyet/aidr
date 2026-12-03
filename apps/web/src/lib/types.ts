@@ -33,6 +33,8 @@ export interface FeedItem {
   comments: number;
   rank_score: number;
   source_id: string;
+  /** Language the source published in; `title` and `summary` are in it. */
+  source_lang: Lang;
   tags: string[];
   sources: ItemSource[];
   llm_tokens: number;

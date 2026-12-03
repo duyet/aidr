@@ -17,6 +17,12 @@
  * The homepage has a second tier in R2 (`global-html-cache.ts`): a colo with
  * no usable copy serves another colo's stored render instead of rendering.
  */
+
+import {
+  ARCHIVE_SSR_PATH,
+  edgeSearchParams,
+  STORY_SSR_PATH,
+} from "./edge-cache-routes";
 import {
   EDGE_CACHE_FRESH_MAX_S,
   EDGE_CACHE_SETTLED_FRESH_S,
@@ -44,14 +50,6 @@ import {
 export { EDGE_CACHE_FRESH_MAX_S, EDGE_CACHE_STALE_S };
 
 export const EDGE_CACHE_HEADER = "x-aidr-cache";
-/**
- * Day and week archives pick their locale like a story page but stamp their
- * own Cache-Control in the route, so `locale-routing` does not list them as
- * localized. They cache the same way: keyed by `?lang=`, or by the resolved
- * language when bare.
- */
-const ARCHIVE_SSR_PATH = /^\/(?:date\/\d{4}-\d{2}-\d{2}|week\/\d{4}-W\d{2})$/;
-
 function isLocaleKeyedSsrPath(pathname: string): boolean {
   return isLocalizedSsrPath(pathname) || ARCHIVE_SSR_PATH.test(pathname);
 }
@@ -62,21 +60,6 @@ const EDGE_CACHE_VERSION = "3";
 const NOT_FOUND_FRESH_S = 60;
 /** A legacy story URL's canonical 307 never changes for a given id. */
 const CANONICAL_REDIRECT_FRESH_S = 3600;
-const STORY_SSR_PATH = /^\/(?:[^/]*-)?[0-9a-f]{8,64}$/;
-/** Params these routes read; they declare no `validateSearch` beyond the root's. */
-const LOCALE_ONLY_PARAMS = new Set(["lang", "locale"]);
-
-function readsOnlyLocaleParams(pathname: string): boolean {
-  if (STORY_SSR_PATH.test(pathname) || ARCHIVE_SSR_PATH.test(pathname)) {
-    return true;
-  }
-  // /data reads its own filters.
-  return (
-    pathname.replace(/\/+$/, "") !== "/data" &&
-    isLanguageNeutralSsrPath(pathname) &&
-    !isPrivateSsrPath(pathname)
-  );
-}
 
 type WaitUntil = { waitUntil?: (p: Promise<unknown>) => void } | undefined;
 
@@ -96,11 +79,9 @@ function isTrackingParam(name: string): boolean {
  */
 export function normalizedCacheUrl(rawUrl: string): URL {
   const url = new URL(rawUrl);
-  const localeOnly = readsOnlyLocaleParams(url.pathname);
+  const reads = edgeSearchParams(url.pathname);
   const kept = [...url.searchParams.entries()]
-    .filter(([name]) =>
-      localeOnly ? LOCALE_ONLY_PARAMS.has(name) : !isTrackingParam(name)
-    )
+    .filter(([name]) => (reads ? reads.has(name) : !isTrackingParam(name)))
     .sort(([a, av], [b, bv]) =>
       a === b ? av.localeCompare(bv) : a.localeCompare(b)
     );
@@ -176,29 +157,33 @@ function edgeCache(): Cache | null {
 
 type CacheState = "HIT" | "STALE" | "R2" | "MISS";
 
-/** A route asked for the settled window and the response may be stored. */
-function settledHint(response: Response): number {
-  return response.headers.get(EDGE_FRESH_HINT_HEADER)
-    ? EDGE_CACHE_SETTLED_FRESH_S
-    : 0;
+/** Fresh seconds for a response that declared `declared`, settled hint included. */
+function withSettledHint(settled: boolean, declared: number): number {
+  return declared > 0 && settled
+    ? Math.max(declared, EDGE_CACHE_SETTLED_FRESH_S)
+    : declared;
 }
 
-/** Fresh seconds for a response that declared `declared`, hint included. */
-function withSettledHint(response: Response, declared: number): number {
-  return declared > 0 ? Math.max(declared, settledHint(response)) : 0;
+/** A render with the route's internal hint already read and removed. */
+interface Rendered {
+  response: Response;
+  settled: boolean;
 }
 
-function withoutHint(response: Response): Response {
-  if (!response.headers.has(EDGE_FRESH_HINT_HEADER)) return response;
+/** The only reader of `EDGE_FRESH_HINT_HEADER`: nothing below it can leak the hint. */
+async function takeSettled(render: () => Promise<Response>): Promise<Rendered> {
+  const response = await render();
+  if (!response.headers.has(EDGE_FRESH_HINT_HEADER)) {
+    return { response, settled: false };
+  }
   const out = new Response(response.body, response);
   out.headers.delete(EDGE_FRESH_HINT_HEADER);
-  return out;
+  return { response: out, settled: true };
 }
 
 function stamp(response: Response, state: CacheState): Response {
   // Cached and freshly built responses may have immutable headers.
   const out = new Response(response.body, response);
-  out.headers.delete(EDGE_FRESH_HINT_HEADER);
   out.headers.set(EDGE_CACHE_HEADER, state);
   // Readable by the page (same origin) so web-vitals can split by cache.
   out.headers.append("server-timing", `aidr-cache;desc=${state}`);
@@ -267,9 +252,9 @@ function entryState(hit: Response): "HIT" | "STALE" | "EXPIRED" {
 async function renderStaged(
   render: () => Promise<Response>
 ): Promise<Response> {
-  const response = await render();
+  const { response } = await takeSettled(render);
   markStageIfWaited("ssr");
-  return withoutHint(response);
+  return response;
 }
 
 const revalidating = new Set<string>();
@@ -302,17 +287,15 @@ async function serveThroughCache(
   cache: Cache,
   key: Request,
   ctx: WaitUntil,
-  render: () => Promise<Response>,
-  declaredFresh: (response: Response) => number,
+  render: () => Promise<Rendered>,
+  declaredFresh: (rendered: Rendered) => number,
   globalCache: GlobalHtmlCache | null
 ): Promise<Response> {
   const shared = globalCache && isGloballyCachedKey(key) ? globalCache : null;
-  const freshFor = (response: Response) =>
+  const freshFor = (rendered: Rendered) =>
     Math.min(
-      declaredFresh(response),
-      settledHint(response) > 0
-        ? EDGE_CACHE_SETTLED_FRESH_S
-        : EDGE_CACHE_FRESH_MAX_S
+      declaredFresh(rendered),
+      rendered.settled ? EDGE_CACHE_SETTLED_FRESH_S : EDGE_CACHE_FRESH_MAX_S
     );
   const served = (entry: Response, state: CacheState) => {
     logServed(key, state, entryAge(entry), shared !== null);
@@ -352,9 +335,9 @@ async function serveThroughCache(
           if (known && entryState(known) === "HIT") {
             return await cache.put(key, known);
           }
-          const response = await render();
-          const fresh = freshFor(response);
-          if (fresh > 0) await store(response, fresh, known);
+          const rendered = await render();
+          const fresh = freshFor(rendered);
+          if (fresh > 0) await store(rendered.response, fresh, known);
         } catch {
           // The stale entry stays; the next stale hit retries.
         } finally {
@@ -387,13 +370,13 @@ async function serveThroughCache(
     return served(copy, "R2");
   }
 
-  const response = await render();
+  const rendered = await render();
   markStageIfWaited("ssr");
   logServed(key, "MISS", null, shared !== null);
-  const fresh = freshFor(response);
-  if (fresh <= 0) return withoutHint(response);
-  await settle(store(response, fresh, copy));
-  return stamp(response, "MISS");
+  const fresh = freshFor(rendered);
+  if (fresh <= 0) return rendered.response;
+  await settle(store(rendered.response, fresh, copy));
+  return stamp(rendered.response, "MISS");
 }
 
 /**
@@ -413,10 +396,10 @@ export async function cachedSsrResponse(
     cache,
     key,
     ctx,
-    render,
-    (response) =>
+    () => takeSettled(render),
+    ({ response, settled }) =>
       briefFresh(key, response) ??
-      withSettledHint(response, sharedMaxAge(response)),
+      withSettledHint(settled, sharedMaxAge(response)),
     globalCache
   );
 }
@@ -486,11 +469,11 @@ export async function cachedLocaleResponse(
     cache,
     key,
     ctx,
-    render,
-    (response) =>
+    () => takeSettled(render),
+    ({ response, settled }) =>
       response.status !== 200 || response.headers.has("set-cookie")
         ? 0
-        : withSettledHint(response, fresh),
+        : withSettledHint(settled, fresh),
     globalCache
   );
 }

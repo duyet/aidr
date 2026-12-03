@@ -14,8 +14,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clusterSimilar } from "../worker/dedupe";
-import { resetUnavailableModels } from "../worker/llm";
+import { clusterSimilar } from "../worker/cluster-llm";
+import { resetUnavailableModels } from "../worker/llm/breaker";
 import { benchEnv } from "./bench-env";
 
 interface Fixture {

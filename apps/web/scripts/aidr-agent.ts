@@ -67,14 +67,14 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { latestArchiveDate } from "../src/lib/day-archive";
+import type { StoryCaptionResult } from "../worker/admin/handlers/captions";
+import type { BackfillTagsResult } from "../worker/admin/handlers/ingest";
 import type {
-  BackfillTagsResult,
-  StoryCaptionResult,
   UndoUnmergeResult,
   UnmergeResult,
-} from "../worker/admin/handlers";
+} from "../worker/admin/handlers/unmerge";
 import type { ClientUsageReport } from "../worker/client-usage";
-import { clusterPrompt } from "../worker/dedupe";
+import { clusterPrompt } from "../worker/cluster-llm";
 import type { DiagnosticsReport } from "../worker/diagnostics";
 import {
   evaluateImageCoverage,

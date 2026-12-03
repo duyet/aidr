@@ -6,7 +6,11 @@ const both = (bilingualFirst: "vi" | "en") =>
   ({ bilingual: true, bilingualFirst }) as const;
 
 describe("storyTitles", () => {
-  const item = { title: "OpenAI ships a model", title_vi: "OpenAI ra mô hình" };
+  const item = {
+    title: "OpenAI ships a model",
+    title_vi: "OpenAI ra mô hình",
+    source_lang: "en" as const,
+  };
 
   it("gives one language in the single view", () => {
     expect(storyTitles(item, "en", single)).toEqual([
@@ -41,7 +45,11 @@ describe("storyTitles", () => {
   });
 
   it("shows a title once when the English column already holds Vietnamese", () => {
-    const viInTitle = { title: "OpenAI ra mô hình mới", title_vi: null };
+    const viInTitle = {
+      title: "OpenAI ra mô hình mới",
+      title_vi: null,
+      source_lang: "vi" as const,
+    };
     expect(storyTitles(viInTitle, "vi", both("vi"))).toEqual([
       { lang: "vi", text: "OpenAI ra mô hình mới" },
     ]);

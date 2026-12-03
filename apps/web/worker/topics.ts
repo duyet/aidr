@@ -1,4 +1,5 @@
-import { callAnyrouter, parseJson } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
 import {
   loadKnownTopics,
   scoredOrFallbackTags,

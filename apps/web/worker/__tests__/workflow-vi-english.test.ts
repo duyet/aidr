@@ -14,7 +14,7 @@ vi.mock("../bugsink.js", async (importActual) => ({
   reportPipelineException: vi.fn(async () => {}),
 }));
 vi.mock("../health.js", () => ({ runHealthCheck: vi.fn(async () => []) }));
-vi.mock("../llm.js", () => ({
+vi.mock("../llm/call-log.js", () => ({
   setLlmCallLogger: vi.fn(),
   withLlmCallContext: (_id: string, fn: () => unknown) => fn(),
 }));

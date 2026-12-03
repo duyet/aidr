@@ -195,6 +195,10 @@ private struct StoryPage: View {
   var body: some View {
     content
       .task { await store.load() }
+      // Only the page on screen counts as read, not the neighbors built beside it.
+      .onChange(of: isCurrent, initial: true) { _, current in
+        if current { ReadingMarks.shared.markRead(id) }
+      }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active, isCurrent { Task { await store.refresh() } }
       }

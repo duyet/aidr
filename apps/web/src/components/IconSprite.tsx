@@ -1,5 +1,3 @@
-import type { SVGProps } from "react";
-
 /**
  * Icons a feed row repeats. Each row used to inline the full lucide <svg>
  * (three per row, ~400 bytes each); a row now points at one shared symbol.
@@ -42,24 +40,6 @@ export function IconSprite() {
           ))}
         </symbol>
       ))}
-    </svg>
-  );
-}
-
-/** One sprite icon. Keeps lucide's class names so styles and tests that
- * key off `lucide-<name>` still match. */
-export function SpriteIcon({
-  name,
-  className,
-  ...rest
-}: { name: SpriteIconName } & SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      className={`lucide lucide-${name}${className ? ` ${className}` : ""}`}
-      aria-hidden="true"
-      {...rest}
-    >
-      <use href={`#${symbolId(name)}`} />
     </svg>
   );
 }

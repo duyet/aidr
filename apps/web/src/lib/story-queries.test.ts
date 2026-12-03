@@ -39,6 +39,25 @@ const base: Row = {
   media_manifest: null,
 };
 
+describe("getStory source_lang", () => {
+  it("is the stored language, English when the row has none", async () => {
+    const vi = await getStory(
+      makeDb([{ ...base, source_lang: "vi" }]),
+      "abcdef12"
+    );
+    const en = await getStory(
+      makeDb([{ ...base, source_lang: "en" }]),
+      "abcdef12"
+    );
+    const bare = await getStory(makeDb([base]), "abcdef12");
+    expect([vi?.source_lang, en?.source_lang, bare?.source_lang]).toEqual([
+      "vi",
+      "en",
+      "en",
+    ]);
+  });
+});
+
 describe("getStory edge cases", () => {
   it("returns null for an id prefix that matches no published story", async () => {
     expect(await getStory(makeDb([]), "00000000")).toBeNull();

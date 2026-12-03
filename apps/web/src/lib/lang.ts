@@ -169,11 +169,6 @@ export function resolveLocale({
   };
 }
 
-export function getClientLang(): Lang {
-  if (typeof document === "undefined") return "vi";
-  return readLangFromCookie(document.cookie);
-}
-
 export function setClientLang(lang: Lang) {
   if (typeof document === "undefined") return;
   // Cookie Store API is not available on all browsers we still support.

@@ -16,13 +16,10 @@ import {
 } from "../src/lib/week.js";
 import { isProviderFailure } from "./bugsink.js";
 import { topBullets } from "./digest/edition.js";
-import {
-  callAnyrouter,
-  parseJson,
-  TLDR_SLICE_MAX_MS,
-  TRANSLATE_FIRST_TOKEN_MS,
-  VI_STYLE,
-} from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
+import { TLDR_SLICE_MAX_MS, TRANSLATE_FIRST_TOKEN_MS } from "./llm/timeouts.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import {
   rankScoreWithoutBreaking,
   rowRankSignals,

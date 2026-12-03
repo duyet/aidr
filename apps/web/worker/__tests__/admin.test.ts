@@ -1,24 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminActor, checkAuth } from "../admin/auth.js";
+import { isHandlerError } from "../admin/handlers/common.js";
 import {
   backfillTags,
-  deleteSource,
-  getLlmCalls,
-  isHandlerError,
-  listItems,
-  pushItems,
-  regenerateTldr,
   reprocessToday,
   triggerIngest,
-  undoUnmerge,
-  unmergeItems,
-  updateItem,
-  upsertSource,
-} from "../admin/handlers.js";
+} from "../admin/handlers/ingest.js";
+import { listItems, pushItems, updateItem } from "../admin/handlers/items.js";
+import { deleteSource, upsertSource } from "../admin/handlers/sources.js";
+import { getLlmCalls } from "../admin/handlers/status.js";
+import { regenerateTldr } from "../admin/handlers/tldr.js";
+import { undoUnmerge, unmergeItems } from "../admin/handlers/unmerge.js";
 import { handleMcpRequest } from "../admin/mcp.js";
 import { sha256Hex } from "../hash.js";
 import type { IngestTickResult } from "../ingest-schedule.js";
-import * as llm from "../llm.js";
+import * as llmScore from "../llm/score.js";
+import * as llmTldr from "../llm/tldr.js";
+import * as llmTranslate from "../llm/translate.js";
 import { tldrSnapshotDate } from "../tldr.js";
 import type { Env } from "../types.js";
 
@@ -1118,7 +1116,7 @@ describe("reprocessToday", () => {
     const todaySec = Math.floor(Date.now() / 1000);
     seedPublished(env, "item-1", todaySec);
 
-    vi.spyOn(llm, "scoreItems").mockResolvedValue([
+    vi.spyOn(llmScore, "scoreItems").mockResolvedValue([
       {
         i: 0,
         relevance: 0.9,
@@ -1148,7 +1146,7 @@ describe("reprocessToday", () => {
     const todaySec = Math.floor(Date.now() / 1000);
     seedPublished(env, "keep", todaySec);
     seedPublished(env, "drop", todaySec);
-    vi.spyOn(llm, "scoreItems").mockImplementation(async (_env, items) =>
+    vi.spyOn(llmScore, "scoreItems").mockImplementation(async (_env, items) =>
       items.map(({ i }) => ({
         i,
         relevance: i === 0 ? 0.9 : 0.1,
@@ -1172,7 +1170,7 @@ describe("reprocessToday", () => {
     const todaySec = Math.floor(Date.now() / 1000);
     seedPublished(env, "item-2", todaySec);
 
-    vi.spyOn(llm, "translateItems").mockResolvedValue([
+    vi.spyOn(llmTranslate, "translateItems").mockResolvedValue([
       { i: 0, title: "Tiêu đề", summary: "Tóm tắt", tokens: 5, model: "m/a" },
     ]);
 
@@ -1195,7 +1193,7 @@ describe("reprocessToday", () => {
     seedPublished(env, "item-3", todaySec);
 
     let resolveScore!: (v: unknown) => void;
-    vi.spyOn(llm, "scoreItems").mockReturnValue(
+    vi.spyOn(llmScore, "scoreItems").mockReturnValue(
       new Promise((resolve) => {
         resolveScore = resolve;
       }) as any
@@ -1237,7 +1235,7 @@ describe("regenerateTldr", () => {
       rank_score: 10,
     });
 
-    vi.spyOn(llm, "generateTldr").mockResolvedValue({
+    vi.spyOn(llmTldr, "generateTldr").mockResolvedValue({
       bullets_en: [{ text: "bullet", item_ids: ["t1"] }],
       bullets_vi: [{ text: "Tin nổi bật hôm nay", item_ids: ["t1"] }],
       tokens: 3,

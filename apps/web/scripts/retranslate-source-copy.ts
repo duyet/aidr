@@ -29,7 +29,7 @@ import {
   summarizeEnglish,
   TRANSLATE_BATCH_SIZE,
   translateItems,
-} from "../worker/llm";
+} from "../worker/llm/translate";
 import { benchEnv, stubDb } from "./bench-env";
 import { cf, D1_DATABASE_ID, d1ResultRows } from "./cf-d1";
 

@@ -6,7 +6,7 @@
 // script.json is translated in the same call (the Vietnamese Telegram caption); a title over YouTube's 100 characters
 // is asked for once more, shorter, else replaced by "Bản tin AI;DR | <edition date>", and never discards the lines.
 // Model: the auto-script.mjs chain through anyrouter (videoModels: a key from local-llm-key.mjs, ANYROUTER_VIDEO_MODEL); the house style
-// is read from the Worker (VI_STYLE and RULES_OVERVIEW in apps/web/worker/llm.ts), never copied here.
+// is read from the Worker (VI_STYLE in apps/web/worker/llm/vi-style.ts, RULES_OVERVIEW in llm/translate.ts), never copied here.
 // An answer is checked (same line count, no empty or untranslated line, every number kept, AI;DR and aidr.today
 // kept, the text lint) and the next model is tried; no key or no valid answer exits 1.
 // The json is the cache: a rerun with the same English cues reuses it, and the same cue texts at new times (a
@@ -144,10 +144,11 @@ export function retime(cached, enCues) {
 
 /** The Worker's Vietnamese house style (VI_STYLE with its KEEP_ENGLISH_PROSE, and RULES_OVERVIEW), read from source. */
 export function houseStyle(workerDir = WORKER) {
-  const llm = readFileSync(join(workerDir, "llm.ts"), "utf8");
+  const viStyle = readFileSync(join(workerDir, "llm/vi-style.ts"), "utf8");
+  const translate = readFileSync(join(workerDir, "llm/translate.ts"), "utf8");
   const terms = readFileSync(join(workerDir, "translation-terms.ts"), "utf8");
-  const style = llm.match(/^const VI_STYLE = `([\s\S]*?)`;$/m)?.[1];
-  const overview = llm.match(
+  const style = viStyle.match(/^export const VI_STYLE = `([\s\S]*?)`;$/m)?.[1];
+  const overview = translate.match(
     /^export const RULES_OVERVIEW = `([\s\S]*?)`;$/m
   )?.[1];
   const prose = terms.match(

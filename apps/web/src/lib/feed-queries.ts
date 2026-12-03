@@ -44,6 +44,7 @@ interface ItemRow {
   comments: number;
   rank_score: number;
   source_id: string;
+  source_lang: string;
   tags: string;
   vote_net: number;
   llm_tokens: number;
@@ -60,7 +61,7 @@ interface ItemRow {
 const ITEM_SELECT_BASE = `
   SELECT i.id, i.url, i.title, t.title AS title_vi,
          {summary}, i.category,
-         i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.tags,
+         i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
          ${VOTE_NET_COLUMN}{reads}{detail}
   FROM items i
@@ -119,6 +120,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     ...item,
     url:
       articleUrl && articleUrl.length <= FEED_URL_MAX_LENGTH ? articleUrl : "",
+    source_lang: row.source_lang === "vi" ? "vi" : "en",
     tags,
     sources: [],
     llm_tokens: row.llm_tokens ?? 0,

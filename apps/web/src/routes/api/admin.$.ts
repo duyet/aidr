@@ -2,19 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminActor, checkAdminAuth } from "../../../worker/admin/auth.js";
 import { matchAdminRoute } from "../../../worker/admin/routes.js";
 import type { Env } from "../../../worker/types.js";
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return env as Env | undefined;
-}
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 async function handle(
   method: string,
@@ -22,7 +10,7 @@ async function handle(
   request: Request,
   context: any
 ): Promise<Response> {
-  const env = await resolveEnv(context);
+  const env = await resolveWorkerEnv<Env>(context);
   if (!env?.DB) {
     return Response.json(
       { error: "D1 binding DB not configured" },

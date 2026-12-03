@@ -738,6 +738,7 @@ export function articleHead(
     id: string;
     title: string;
     title_vi?: string | null;
+    source_lang: Lang;
     summary: string | null;
     summary_vi?: string | null;
     image_url: string | null;
@@ -752,7 +753,11 @@ export function articleHead(
 ): HeadTags {
   const url = storyUrl(item, lang);
   const headline = localizedTitle(
-    { title: item.title, title_vi: item.title_vi ?? null },
+    {
+      title: item.title,
+      title_vi: item.title_vi ?? null,
+      source_lang: item.source_lang,
+    },
     lang
   );
   const title = `${headline.text} | ${SITE_NAME}`;

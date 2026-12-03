@@ -47,7 +47,7 @@ import {
   planExistingCanonicalMedia,
   planNewItemWrite,
 } from "../ingest/write-plan.js";
-import { TRANSLATE_TIMEOUT_MS } from "../llm.js";
+import { TRANSLATE_TIMEOUT_MS } from "../llm/translate.js";
 import { rankScore } from "../ranking.js";
 import { emptySourceHealth, type SourceRunHealth } from "../source-health.js";
 

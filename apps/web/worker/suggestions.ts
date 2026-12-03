@@ -8,12 +8,11 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import {
-  callAnyrouter,
-  currentLlmCallRunId,
-  parseJson,
-  VI_STYLE,
-} from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { currentLlmCallRunId } from "./llm/call-log.js";
+import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import { flushLlmCallWrites, withRunLlmCallLogger } from "./llm-call-log.js";
 import {
   buildInsertLimitGuard,
@@ -31,7 +30,6 @@ import {
   learnFromAcceptedSuggestion,
   viSystemPrompt,
 } from "./translation-knowledge.js";
-import { escapePromptPayload } from "./translation-review.js";
 import type { Env } from "./types.js";
 
 export const MAX_SUGGESTION_LENGTH = 2000;
@@ -187,7 +185,7 @@ function clampRating(value: unknown): number {
 
 /**
  * Defensively parses the review model's JSON, tolerating fences/prose (via
- * llm.ts's shared parseJson) and dropping any entry that isn't shaped like
+ * llm/json.ts's shared parseJson) and dropping any entry that isn't shaped like
  * a verdict. A suggestion id absent from the response is simply left
  * pending — never treated as accepted.
  */

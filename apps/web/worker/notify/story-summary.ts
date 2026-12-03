@@ -1,15 +1,13 @@
 import { looksVietnamese } from "../../src/lib/display-title.js";
 import type { Lang } from "../../src/lib/types.js";
-import { completeJson } from "../llm.js";
+import { completeJson } from "../llm/complete-json.js";
+import { escapePromptPayload } from "../llm/prompt-safety.js";
 import { translationDraftIssues } from "../translation-draft-check.js";
 import {
   type KnowledgeRule,
   loadActiveRules,
 } from "../translation-knowledge.js";
-import {
-  escapePromptPayload,
-  type TranslationText,
-} from "../translation-review.js";
+import type { TranslationText } from "../translation-review.js";
 import type { Env } from "../types.js";
 import { dayCardVersion } from "./day-card.js";
 import { fitSentences, normalizeSpace } from "./fit-text.js";

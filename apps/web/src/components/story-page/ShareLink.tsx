@@ -19,7 +19,7 @@ export function ShareLink({
   title,
   onFallback,
 }: {
-  item: Pick<FeedItem, "id" | "title" | "title_vi">;
+  item: Pick<FeedItem, "id" | "title" | "title_vi" | "source_lang">;
   lang: Lang;
   title: string;
   onFallback: () => void;

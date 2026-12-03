@@ -95,7 +95,7 @@ export const PNG_BYTE_BUDGET = 5 * 1024 * 1024;
 /** What the card needs from a stored story. */
 export type CardItem = Pick<
   FeedItem,
-  "id" | "title" | "title_vi" | "image_url"
+  "id" | "title" | "title_vi" | "source_lang" | "image_url"
 >;
 
 export interface FetchedImage {
@@ -355,10 +355,11 @@ export async function cardFromItems(
     ];
     langs.push({
       lang,
-      items: items.map(({ id, title, title_vi, image_url }) => ({
+      items: items.map(({ id, title, title_vi, source_lang, image_url }) => ({
         id,
         title,
         title_vi,
+        source_lang,
         image_url,
       })),
       tiles: stories.map((s) => s.id),

@@ -12,7 +12,7 @@ import type { DailyDigest, StoryPayload } from "../notify/types.js";
 import type { Env } from "../types.js";
 
 const completeJson = vi.hoisted(() => vi.fn());
-vi.mock("../llm.js", () => ({ completeJson }));
+vi.mock("../llm/complete-json.js", () => ({ completeJson }));
 
 const EN_SENTENCE =
   'OpenAI & partners said the <beta> program, which runs through "March", covers 372 results. ';

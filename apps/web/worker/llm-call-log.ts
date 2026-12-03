@@ -1,9 +1,9 @@
 import {
-  type LlmCallLogEntry,
   redactLlmCallEntry,
   setLlmCallLogger,
   withLlmCallContext,
-} from "./llm.js";
+} from "./llm/call-log.js";
+import type { LlmCallLogEntry } from "./llm/types.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 

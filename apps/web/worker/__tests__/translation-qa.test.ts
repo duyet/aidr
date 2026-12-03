@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetUnavailableModels } from "../llm.js";
+import { resetUnavailableModels } from "../llm/breaker.js";
 import {
   assertTranslationReviewSchema,
   buildEnglishCandidatePrompt,

@@ -4,7 +4,7 @@ import { BACKFILL_TRANSLATE_CAP, RECHECK_TRANSLATE_CAP } from "../backfill.js";
 import { backfillTranslations } from "../ingest/backfill-translate.js";
 import type { IngestContext } from "../ingest/context.js";
 import { LIVE_FULL_RUN } from "../ingest/mode.js";
-import * as llm from "../llm.js";
+import * as llmTranslate from "../llm/translate.js";
 import type { Env } from "../types.js";
 
 const step = {
@@ -38,7 +38,7 @@ describe("backfill-translate English-in-VI tally", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("counts each written row against the model that wrote it", async () => {
-    vi.spyOn(llm, "translateItems").mockResolvedValue([
+    vi.spyOn(llmTranslate, "translateItems").mockResolvedValue([
       { i: 0, title: "Tin mới", summary: "Tóm tắt.", tokens: 1, model: "a/m" },
       {
         i: 1,
@@ -72,7 +72,9 @@ describe("backfill-translate source without a summary", () => {
   // the summary batch throw, and every story in that batch was retried
   // titles-only, which stored their Vietnamese summaries as empty.
   it("sends a NULL source summary as no summary", async () => {
-    const translate = vi.spyOn(llm, "translateItems").mockResolvedValue([]);
+    const translate = vi
+      .spyOn(llmTranslate, "translateItems")
+      .mockResolvedValue([]);
 
     await backfillTranslations(
       ctx([
@@ -182,7 +184,7 @@ describe("backfill-translate re-checks stored VI rows", () => {
 
   it("re-translates a calqued row and stores the fix", async () => {
     const translate = vi
-      .spyOn(llm, "translateItems")
+      .spyOn(llmTranslate, "translateItems")
       .mockResolvedValue([{ i: 0, ...fixed }]);
     const db = fakeDb([engine, clean]);
 
@@ -196,7 +198,9 @@ describe("backfill-translate re-checks stored VI rows", () => {
   // Rollback: the replaced VI text must be recoverable, so the overwrite
   // logs the old field values in the same batch, before the upsert.
   it("logs the replaced VI text before overwriting it", async () => {
-    vi.spyOn(llm, "translateItems").mockResolvedValue([{ i: 0, ...fixed }]);
+    vi.spyOn(llmTranslate, "translateItems").mockResolvedValue([
+      { i: 0, ...fixed },
+    ]);
     const db = fakeDb([engine]);
 
     await backfillTranslations(db.ctx());
@@ -212,7 +216,7 @@ describe("backfill-translate re-checks stored VI rows", () => {
   });
 
   it("keeps the stored row when the retry is no better", async () => {
-    vi.spyOn(llm, "translateItems").mockResolvedValue([
+    vi.spyOn(llmTranslate, "translateItems").mockResolvedValue([
       {
         i: 0,
         title: engine.vi_title,
@@ -231,7 +235,9 @@ describe("backfill-translate re-checks stored VI rows", () => {
   // The verifier's head-of-line case: rows the model cannot fix were sent
   // every run for 2 days and kept the other flagged rows from the slot.
   it("does not send a row the model could not fix a second time", async () => {
-    const stuck = vi.spyOn(llm, "translateItems").mockResolvedValue([]);
+    const stuck = vi
+      .spyOn(llmTranslate, "translateItems")
+      .mockResolvedValue([]);
     const db = fakeDb([engine]);
 
     await backfillTranslations(db.ctx());
@@ -241,7 +247,9 @@ describe("backfill-translate re-checks stored VI rows", () => {
   });
 
   it("gives the next run's slot to the flagged rows not tried yet", async () => {
-    const translate = vi.spyOn(llm, "translateItems").mockResolvedValue([]);
+    const translate = vi
+      .spyOn(llmTranslate, "translateItems")
+      .mockResolvedValue([]);
     const rows = ["a", "b", "c", "d"].map(calqued);
     const db = fakeDb(rows);
 
@@ -253,7 +261,9 @@ describe("backfill-translate re-checks stored VI rows", () => {
   });
 
   it("sends at most one recheck batch per run", async () => {
-    const translate = vi.spyOn(llm, "translateItems").mockResolvedValue([]);
+    const translate = vi
+      .spyOn(llmTranslate, "translateItems")
+      .mockResolvedValue([]);
     const db = fakeDb(["a", "b", "c", "d", "e", "f", "g"].map(calqued));
 
     await backfillTranslations(db.ctx());
@@ -269,7 +279,7 @@ describe("backfill-translate re-checks stored VI rows", () => {
       summary: "An English summary.",
     }));
     const translate = vi
-      .spyOn(llm, "translateItems")
+      .spyOn(llmTranslate, "translateItems")
       .mockImplementation(async (_env, items) =>
         items.map((item) => ({
           i: item.i,
@@ -289,7 +299,9 @@ describe("backfill-translate re-checks stored VI rows", () => {
   // A batch with rows missing from the answer is a 429, a spent credit or a
   // timeout: spending more calls on a recheck in that run makes it worse.
   it("skips the recheck when a translate batch of the run failed", async () => {
-    const translate = vi.spyOn(llm, "translateItems").mockResolvedValue([]);
+    const translate = vi
+      .spyOn(llmTranslate, "translateItems")
+      .mockResolvedValue([]);
     const db = fakeDb(
       [engine],
       [{ id: "m0", title: "Story", summary: "An English summary." }]
@@ -302,7 +314,7 @@ describe("backfill-translate re-checks stored VI rows", () => {
 
   it("skips the recheck when a translate batch threw", async () => {
     const translate = vi
-      .spyOn(llm, "translateItems")
+      .spyOn(llmTranslate, "translateItems")
       .mockRejectedValue(new Error("anyrouter chain exhausted"));
     const db = fakeDb(
       [engine],

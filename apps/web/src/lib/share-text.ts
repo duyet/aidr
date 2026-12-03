@@ -11,9 +11,9 @@ import { localizedTitle } from "./display-title";
 import { formatDayHeading } from "./lang";
 import { absoluteSiteUrl } from "./locale-url";
 import { storyPath } from "./slug";
-import type { Lang } from "./types";
+import type { FeedItem, Lang } from "./types";
 
-type ShareItem = { id: string; title: string; title_vi: string | null };
+type ShareItem = Pick<FeedItem, "id" | "title" | "title_vi" | "source_lang">;
 
 export type StoryStyle = { font?: "sans" | "serif"; fontSize?: number };
 
