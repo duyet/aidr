@@ -1,5 +1,5 @@
 import { localizedTitle, looksVietnamese } from "./display-title";
-import type { Lang } from "./types";
+import type { FeedItem, Lang } from "./types";
 
 /** Every story up to the 3×2 grid's six. The card lays out a thin day. */
 export function dayCardTileCount(available: number): number {
@@ -13,13 +13,14 @@ const HEADLINE_CARD_HOSTS = new Set(["huggingnews.com", "marketbrief.now"]);
 /**
  * True when the item has a headline in the card's language. No fallback: an
  * English card never shows a Vietnamese source title, and a Vietnamese card
- * never shows an untranslated English one.
+ * never shows an untranslated English one. The English title is the source
+ * title, so `source_lang` says whether it is English.
  */
 export function hasDayOgCopy(
-  item: { title: string; title_vi: string | null },
+  item: Pick<FeedItem, "title" | "title_vi" | "source_lang">,
   lang: Lang
 ): boolean {
-  if (lang === "en") return !looksVietnamese(item.title);
+  if (lang === "en") return item.source_lang !== "vi";
   const vi = localizedTitle(item, lang);
   return !vi.fallbackFromEnglish && looksVietnamese(vi.text);
 }
