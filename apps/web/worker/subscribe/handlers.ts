@@ -9,6 +9,7 @@ import {
   normalizeWeeklyDay,
   type WeeklyDay,
 } from "../../src/lib/mail-frequency.js";
+import { escapeHtml } from "../mail/markdown.js";
 import { ensureMailSchema } from "../mail/schema.js";
 import { recordMailStat } from "../mail/stats.js";
 import { checkRateLimit, hashIp, ONE_DAY_SEC } from "../rate-limit.js";
@@ -351,6 +352,21 @@ export function settingsChangeFromParams(
     frequency: params.get("set_frequency") ?? undefined,
     weekly_day: params.get("set_weekly_day") ?? undefined,
   };
+}
+
+const CONFIRM_FORM_FIELD = /^(token|set_[a-z_]+)$/;
+
+/** The page a mailed confirm link opens. Scanners that only fetch the URL see
+ * a form and confirm nothing; a browser submits it at once by script. */
+export function renderConfirmPage(params: URLSearchParams): string {
+  const fields = [...params.entries()]
+    .filter(([name]) => CONFIRM_FORM_FIELD.test(name))
+    .map(
+      ([name, value]) =>
+        `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}">`
+    )
+    .join("");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Confirm your subscription · AI;DR</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}button{font:inherit;font-weight:600;padding:12px 24px;background:#111;color:#fff;border:0;border-radius:6px;cursor:pointer}</style></head><body><form method="post" action="/api/subscribe/confirm">${fields}<button type="submit">Confirm subscription · Xác nhận đăng ký</button></form><script>document.forms[0].submit()</script></body></html>`;
 }
 
 /** Confirms a pending subscriber by the token sent in the confirmation mail,

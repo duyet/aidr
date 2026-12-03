@@ -240,7 +240,7 @@ export function buildDigestEmail(
  * workflow.
  */
 function confirmUrl(token: string): string {
-  return `${SITE_URL}/api/subscribe/confirm?token=${encodeURIComponent(token)}`;
+  return `${SITE_URL}/api/subscribe/confirm?token=${encodeURIComponent(token)}&step=confirm`;
 }
 
 /** Double opt-in: nothing else is sent until this link is clicked. */
