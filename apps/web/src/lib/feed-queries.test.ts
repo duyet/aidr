@@ -29,7 +29,6 @@ describe("boundFeedResponse", () => {
       comments: 1,
       rank_score: 1,
       source_id: "source",
-      source_lang: "en" as const,
       tags: Array.from({ length: 100 }, (_, j) => `tag-${j}`),
       sources: Array.from({ length: 100 }, (_, j) => ({
         kind: "source" as const,
@@ -39,7 +38,7 @@ describe("boundFeedResponse", () => {
         url: `https://source.example/${j}`,
       })),
       llm_tokens: 0,
-      source_lang: "en",
+      source_lang: "en" as const,
       image_url: `https://img.example/${i}.jpg`,
       media_manifest: {
         version: 1 as const,
