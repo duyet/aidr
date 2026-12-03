@@ -1,5 +1,7 @@
 import { stripTitleMarker } from "./plain-text";
-import type { Lang } from "./types";
+import type { FeedItem, Lang } from "./types";
+
+type TitleSource = Pick<FeedItem, "title" | "title_vi" | "source_lang">;
 
 /** Vietnamese diacritics (plus đ). English titles never contain these. */
 const VI_DIACRITIC_RE =
@@ -15,11 +17,12 @@ export function looksVietnamese(text: string): boolean {
  * original English title and sets `fallbackFromEnglish` so the caller can
  * mark it (`lang="en"`, an EN badge). Never invents a translation.
  *
- * If the painted title is already Vietnamese (diacritics in `title` or a
- * stored `title_vi`), the EN badge stays hidden.
+ * If the painted title is already Vietnamese (a stored `title_vi`, or a
+ * Vietnamese `source_lang` whose `title` is the source title), the EN badge
+ * stays hidden.
  */
 export function localizedTitle(
-  item: { title: string; title_vi: string | null },
+  item: TitleSource,
   lang: Lang
 ): { text: string; fallbackFromEnglish: boolean } {
   const picked = pickTitle(item, lang);
@@ -27,7 +30,7 @@ export function localizedTitle(
 }
 
 function pickTitle(
-  item: { title: string; title_vi: string | null },
+  item: TitleSource,
   lang: Lang
 ): { text: string; fallbackFromEnglish: boolean } {
   if (lang !== "vi") {
@@ -35,8 +38,5 @@ function pickTitle(
   }
   const vi = item.title_vi?.trim() ?? "";
   if (vi) return { text: vi, fallbackFromEnglish: false };
-  if (looksVietnamese(item.title)) {
-    return { text: item.title, fallbackFromEnglish: false };
-  }
-  return { text: item.title, fallbackFromEnglish: true };
+  return { text: item.title, fallbackFromEnglish: item.source_lang !== "vi" };
 }

@@ -96,6 +96,7 @@ const STORY = {
   id: "abcdef12deadbeef",
   title: "Reproducing OLMo 3 in MaxText",
   title_vi: "Tái tạo OLMo 3 trong MaxText",
+  source_lang: "en" as const,
   summary: "A case study in large-scale TPU training.",
   image_url: "https://example.com/og.png",
   category: "Research",
@@ -274,6 +275,7 @@ describe("articleHead", () => {
   const item = {
     id: "abcdef12deadbeef",
     title: "Stripe buys OpenRouter",
+    source_lang: "en" as const,
     summary: "Payments firm acquires the model gateway.",
     image_url: "https://example.com/og.png",
     category: "Industry",
@@ -664,7 +666,12 @@ describe("articleHead JSON-LD bilingual headline", () => {
 
   it("keeps an already-Vietnamese source title as Vietnamese", () => {
     const head = articleHead(
-      { ...STORY, title: "Tái tạo OLMo 3 trong MaxText", title_vi: null },
+      {
+        ...STORY,
+        title: "Tái tạo OLMo 3 trong MaxText",
+        title_vi: null,
+        source_lang: "vi" as const,
+      },
       "vi",
       { route: STORY_ROUTE }
     );
@@ -1176,6 +1183,7 @@ describe("meta description length", () => {
       {
         id: "b402593ddeadbeef",
         title: "Blackstone adopts Factory",
+        source_lang: "en",
         title_vi: "Blackstone áp dụng Factory",
         summary: "short",
         summary_vi: longSummaryVi,
@@ -1272,6 +1280,7 @@ describe("hreflang reciprocity", () => {
           {
             id: "abcdef12deadbeef",
             title: "T",
+            source_lang: "en",
             summary: null,
             image_url: null,
             category: null,
