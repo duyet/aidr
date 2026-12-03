@@ -77,7 +77,19 @@ export function summarizeDayCardStats(stats: DayCardStats): string {
   return (["en", "vi"] as const)
     .map((lang) => {
       const s = stats[lang];
-      return `${lang}: ${s.rendered} rendered, ${s.skippedFresh} fresh, ${s.skippedEmpty} empty, ${s.skippedNoSend} no-send, ${s.readFailed} read-failed, ${s.skippedUnchanged} unchanged, ${s.failed} failed`;
+      // Failure counts appear only when nonzero: `hasFailedStep` reads any
+      // "failed" word as a failed step, so "0 failed" marked every run
+      // degraded on /api/health (#1206) and paged step-failed every 6h.
+      const parts = [
+        `${s.rendered} rendered`,
+        `${s.skippedFresh} fresh`,
+        `${s.skippedEmpty} empty`,
+        `${s.skippedNoSend} no-send`,
+      ];
+      if (s.readFailed > 0) parts.push(`${s.readFailed} read-failed`);
+      parts.push(`${s.skippedUnchanged} unchanged`);
+      if (s.failed > 0) parts.push(`${s.failed} failed`);
+      return `${lang}: ${parts.join(", ")}`;
     })
     .join("; ");
 }
