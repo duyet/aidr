@@ -16,8 +16,8 @@ const llmContent = vi.hoisted(() => ({
   calls: 0,
 }));
 
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/call.js", async (original) => ({
+  ...(await original<typeof import("../llm/call.js")>()),
   callAnyrouter: vi.fn(async () => {
     llmContent.calls++;
     const next = llmContent.queue.shift() ?? llmContent.value;

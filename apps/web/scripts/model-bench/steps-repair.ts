@@ -15,7 +15,7 @@ import {
   TRANSLATE_BATCH_SIZE,
   type TranslateInput,
   translateBatch,
-} from "../../worker/llm";
+} from "../../worker/llm/translate";
 import {
   acceptsRepair,
   translationDraftIssues,

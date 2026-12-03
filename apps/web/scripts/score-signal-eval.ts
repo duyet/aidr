@@ -38,7 +38,7 @@ import {
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-} from "../worker/llm";
+} from "../worker/llm/categories";
 import { hasReaderEngagement } from "../worker/ranking";
 import {
   callSystemOne,

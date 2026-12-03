@@ -6,7 +6,7 @@ import {
   EN_SUMMARY_NO_TEXT,
   EN_SUMMARY_UPDATE_SQL,
 } from "../en-summary.js";
-import { sentSource, summarizeEnglish } from "../llm.js";
+import { sentSource, summarizeEnglish } from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
 import { llmStep, safeStep } from "../workflow-step.js";
 import { sliceOffsets } from "./backfill.js";

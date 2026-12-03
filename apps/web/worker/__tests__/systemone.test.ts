@@ -1,16 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LlmCallLogEntry } from "../llm.js";
+import {
+  RUN_TIMEOUT_BREAKER_THRESHOLD,
+  resetUnavailableModels,
+} from "../llm/breaker.js";
+import {
+  redactLlmCallEntry,
+  setLlmCallLogger,
+  withLlmCallContext,
+} from "../llm/call-log.js";
 import {
   BUILDER_CATEGORIES,
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-  RUN_TIMEOUT_BREAKER_THRESHOLD,
-  redactLlmCallEntry,
-  resetUnavailableModels,
-  setLlmCallLogger,
-  withLlmCallContext,
-} from "../llm.js";
+} from "../llm/categories.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import {
   callSystemOne,
   isSystemOneConfigured,

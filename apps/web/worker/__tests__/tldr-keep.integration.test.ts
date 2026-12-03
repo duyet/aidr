@@ -3,12 +3,12 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TldrBullet, TldrResult } from "../llm.js";
+import type { TldrBullet, TldrResult } from "../llm/tldr.js";
 
 const tldrResult = vi.hoisted(() => ({ next: null as TldrResult | null }));
 
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/tldr.js", async (original) => ({
+  ...(await original<typeof import("../llm/tldr.js")>()),
   generateTldr: vi.fn(async () => {
     if (!tldrResult.next) throw new Error("no stubbed TL;DR result");
     return tldrResult.next;
@@ -26,7 +26,7 @@ vi.mock("../notify/index.js", async (original) => ({
   forceSendDigest: vi.fn(),
 }));
 
-const { generateTldr } = await import("../llm.js");
+const { generateTldr } = await import("../llm/tldr.js");
 const { sendDailyTldr } = await import("../subscribe/send.js");
 const { dispatchStoryNotifications, forceSendDigest } = await import(
   "../notify/index.js"

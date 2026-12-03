@@ -15,8 +15,8 @@ const itemLlmTries = readFileSync(
 
 const scores = new Map<string, number>();
 
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/score.js", async (original) => ({
+  ...(await original<typeof import("../llm/score.js")>()),
   scoreItems: vi.fn(async (_env: unknown, items: { i: number; id: string }[]) =>
     items.map(({ i, id }) => ({
       i,

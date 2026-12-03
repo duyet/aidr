@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "../llm.js";
+import { CATEGORIES } from "../llm/categories.js";
 import {
   BREAKING_BOOST,
   BREAKING_IMPORTANCE,

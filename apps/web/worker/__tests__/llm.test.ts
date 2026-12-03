@@ -3,43 +3,52 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LLM_RATE_LIMIT_BURST } from "../health.js";
 import { LLM_STEP } from "../ingest/context.js";
-import type { LlmCallLogEntry } from "../llm.js";
 import {
-  buildRoute,
-  callAnyrouter,
-  cleanBulletText,
-  completeJson,
-  _extractLastJsonObjectForTests as extractLastJsonObject,
-  generateTldr,
-  logLlmCall,
-  modelAttemptTimeoutMs,
-  normalizeTag,
-  _normalizeTldrForTests as normalizeTldr,
-  parseJson,
-  _parseTranslateRowsForTests as parseTranslateRows,
-  RULES_OVERVIEW,
   RUN_TIMEOUT_BREAKER_THRESHOLD,
-  raceTimeout,
   resetUnavailableModels,
+} from "../llm/breaker.js";
+import { callAnyrouter } from "../llm/call.js";
+import {
+  logLlmCall,
+  setLlmCallLogger,
+  withLlmCallContext,
+} from "../llm/call-log.js";
+import { completeJson } from "../llm/complete-json.js";
+import { extractLastJsonObject, parseJson } from "../llm/json.js";
+import {
+  normalizeTag,
   SCORE_CHAT_TIMEOUT_MS,
   SCORE_DECISION_TIMEOUT_MS,
   SCORE_JEV_TIMEOUT_MS,
-  SCORE_SLICE_MAX_MS,
   sanitizeScoreResults,
-  sanitizeTranslateResults,
   scoreBatchPrompt,
   scoreItems,
-  setLlmCallLogger,
+} from "../llm/score.js";
+import {
+  modelAttemptTimeoutMs,
+  raceTimeout,
+  SCORE_SLICE_MAX_MS,
   TLDR_FIRST_TOKEN_MS,
-  TLDR_RETRY_RESERVE_MS,
   TLDR_SLICE_MAX_MS,
-  TLDR_TIMEOUT_MS,
   TRANSLATE_FIRST_TOKEN_MS,
+} from "../llm/timeouts.js";
+import {
+  cleanBulletText,
+  generateTldr,
+  normalizeTldrResult as normalizeTldr,
+  TLDR_RETRY_RESERVE_MS,
+  TLDR_TIMEOUT_MS,
   tldrAttemptTimeoutMs,
+} from "../llm/tldr.js";
+import {
+  parseTranslateRows,
+  RULES_OVERVIEW,
+  sanitizeTranslateResults,
   translateItems,
-  VI_STYLE,
-  withLlmCallContext,
-} from "../llm.js";
+} from "../llm/translate.js";
+import { buildRoute } from "../llm/transport.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
+import { VI_STYLE } from "../llm/vi-style.js";
 import { servedByJev } from "../systemone.js";
 import { providerErrorSnippet, sanitizeError } from "../telemetry-safe.js";
 import { tldrBulletIssues } from "../translation-draft-check.js";

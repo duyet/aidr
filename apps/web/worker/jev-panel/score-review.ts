@@ -1,5 +1,5 @@
 import { mapWithConcurrency } from "../concurrency.js";
-import { currentLlmCallRunId } from "../llm.js";
+import { currentLlmCallRunId } from "../llm/call-log.js";
 import type { Env } from "../types.js";
 import { buildJevVerdictRow, recordJevPanelVerdict } from "./audit.js";
 import {

@@ -8,7 +8,8 @@
 import { nn, prepareContentChangeLogs } from "./d1-bind.js";
 import { sha256Hex } from "./hash.js";
 import { FALSY } from "./jev-panel/config.js";
-import { callAnyrouter, VI_STYLE } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import {
   buildGlossaryBlock,
   type KnowledgeRule,

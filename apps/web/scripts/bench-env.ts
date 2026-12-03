@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireLlmKey } from "../../../videos/daily-news/scripts/local-llm-key.mjs";
-import { callAnyrouter } from "../worker/llm";
+import { callAnyrouter } from "../worker/llm/call";
 import type { TranslationText } from "../worker/translation-qa";
 import { extractProtectedTerms } from "../worker/translation-terms";
 import type { Env } from "../worker/types";

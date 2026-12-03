@@ -17,7 +17,7 @@ export interface RankScoreInput {
   category: StoryCategory;
 }
 
-type Category = typeof import("./llm.js")["CATEGORIES"][number];
+type Category = typeof import("./llm/categories.js")["CATEGORIES"][number];
 
 /** A category the kind table weighs, or "" for an unscored row or a name
  *  the scorer's list does not have. */

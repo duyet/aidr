@@ -18,11 +18,11 @@ import {
   it,
 } from "vitest";
 import {
-  type LlmCallLogEntry,
   logLlmCall,
   setLlmCallLogger,
   withLlmCallContext,
-} from "../llm.js";
+} from "../llm/call-log.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import {
   createD1LlmCallLogger,
   resetLlmCallLogState,

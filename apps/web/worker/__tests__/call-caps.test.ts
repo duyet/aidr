@@ -14,12 +14,9 @@ import {
   resetJevScoreReviewMemo,
   reviewScoredItemsWithJevPanel,
 } from "../jev-panel/score-review.js";
-import {
-  generateTldr,
-  scoreItems,
-  TRANSLATE_BATCH_SIZE,
-  translateItems,
-} from "../llm.js";
+import { scoreItems } from "../llm/score.js";
+import { generateTldr } from "../llm/tldr.js";
+import { TRANSLATE_BATCH_SIZE, translateItems } from "../llm/translate.js";
 import {
   DIGEST_MAX_BULLETS,
   NOTIFY_MAX_ATTEMPTS,

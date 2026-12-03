@@ -16,7 +16,7 @@
  * side is judged as a title-only translation.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { sentSource } from "../worker/llm";
+import { sentSource } from "../worker/llm/translate";
 import {
   type DraftCheck,
   draftIssuesByCheck,

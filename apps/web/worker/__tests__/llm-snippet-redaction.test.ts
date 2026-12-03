@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type LlmCallLogEntry, parseJson, redactLlmCallEntry } from "../llm.js";
+import { redactLlmCallEntry } from "../llm/call-log.js";
+import { parseJson } from "../llm/json.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import {
   canonicalLlmSnippet,
   modelOutputSnippet,

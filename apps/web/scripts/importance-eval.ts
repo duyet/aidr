@@ -33,11 +33,13 @@ import {
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-  completeJson,
+} from "../worker/llm/categories";
+import { completeJson } from "../worker/llm/complete-json";
+import {
   type ScoreInput,
   sanitizeScoreResults,
   scoreBatchPrompt,
-} from "../worker/llm";
+} from "../worker/llm/score";
 import {
   callSystemOne,
   jevScoreQuestions,

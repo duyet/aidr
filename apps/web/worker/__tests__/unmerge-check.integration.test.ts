@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkDanglingUnmerge, unmergeItems } from "../admin/handlers.js";
 import { existingAlias } from "../cluster-alias.js";
 import { backsExisting } from "../cluster-gate.js";
-import { resetUnavailableModels } from "../llm.js";
+import { resetUnavailableModels } from "../llm/breaker.js";
 import type { Env } from "../types.js";
 import {
   CHECK_BACKOFF_MS,

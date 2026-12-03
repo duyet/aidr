@@ -265,7 +265,10 @@ describe("translation upsert", () => {
 });
 
 describe("translate batch size", () => {
-  const llm = readFileSync(path.join(webRoot, "worker/llm.ts"), "utf-8");
+  const llmDir = path.join(webRoot, "worker/llm");
+  const llm = readdirSync(llmDir)
+    .map((name) => readFileSync(path.join(llmDir, name), "utf-8"))
+    .join("\n");
 
   it("chunks translateItems by 3 so a 15-item JSON blob cannot eat the hang-cap", () => {
     expect(llm).toMatch(/TRANSLATE_BATCH_SIZE = 3/);

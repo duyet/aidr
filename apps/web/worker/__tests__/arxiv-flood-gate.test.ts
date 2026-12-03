@@ -17,11 +17,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LLM_STEP } from "../ingest/context.js";
-import {
-  SCORE_BATCH_SIZE,
-  SCORE_CONCURRENCY,
-  SCORE_SLICE_MAX_MS,
-} from "../llm.js";
+import { SCORE_BATCH_SIZE, SCORE_CONCURRENCY } from "../llm/score.js";
+import { SCORE_SLICE_MAX_MS } from "../llm/timeouts.js";
 import { SOURCE_REGISTRY } from "../sources/catalog.js";
 import {
   applyFloodGate,

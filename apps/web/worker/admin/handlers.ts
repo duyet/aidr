@@ -35,11 +35,8 @@ import {
 import { sha256Hex } from "../hash.js";
 import { validateIngestMode } from "../ingest/mode.js";
 import { tickIngest } from "../ingest-schedule.js";
-import {
-  setLlmCallLogger,
-  translateItems,
-  withLlmCallContext,
-} from "../llm.js";
+import { setLlmCallLogger, withLlmCallContext } from "../llm/call-log.js";
+import { translateItems } from "../llm/translate.js";
 import { createD1LlmCallLogger, flushLlmCallWrites } from "../llm-call-log.js";
 import {
   forceSendDigest,

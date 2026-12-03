@@ -57,7 +57,7 @@ import {
   translatePublishedRows,
 } from "./ingest/translate.js";
 import { writeItems } from "./ingest/write.js";
-import { setLlmCallLogger, withLlmCallContext } from "./llm.js";
+import { setLlmCallLogger, withLlmCallContext } from "./llm/call-log.js";
 import { createD1LlmCallLogger, pruneLlmCalls } from "./llm-call-log.js";
 import type { NotifyChannelReason } from "./notify/index.js";
 import { pruneSubscribeAttempts } from "./rate-limit.js";

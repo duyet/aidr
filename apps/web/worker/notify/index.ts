@@ -6,7 +6,7 @@ import { reportDeliveryFailure } from "../bugsink.js";
 import { nn } from "../d1-bind.js";
 import { loadEdition, primaryItemId } from "../digest/edition.js";
 import { enSummarySql } from "../en-summary.js";
-import { sentSource } from "../llm.js";
+import { sentSource } from "../llm/translate.js";
 import {
   canonicalizeMediaImageUrl,
   canonicalizeMediaUrl,

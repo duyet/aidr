@@ -28,8 +28,8 @@ vi.mock("../bugsink.js", async (original) => ({
   ...(await original<typeof import("../bugsink.js")>()),
   reportHealthAlert: vi.fn(async () => undefined),
 }));
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/tldr.js", async (original) => ({
+  ...(await original<typeof import("../llm/tldr.js")>()),
   generateTldr: vi.fn(async (_env: unknown, items: { id: string }[]) => ({
     bullets_en: items.map((item) => ({
       text: `EN ${item.id}`,

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IngestContext, NewRow, SourceRow } from "../ingest/context.js";
 import { LIVE_FULL_RUN } from "../ingest/mode.js";
 import { scoreNewRows, scoreStepRecord } from "../ingest/score.js";
-import * as llm from "../llm.js";
+import * as llmScore from "../llm/score.js";
 import type { Env } from "../types.js";
 
 function source(id: string): SourceRow {
@@ -88,7 +88,7 @@ describe("scoreNewRows checkpoints", () => {
   it("keeps a finished batch when the next step is interrupted", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const scoreItems = vi
-      .spyOn(llm, "scoreItems")
+      .spyOn(llmScore, "scoreItems")
       .mockImplementation(async (_env, items) =>
         items.map((item) => scoredRow(item.i))
       );
@@ -122,7 +122,7 @@ describe("scoreNewRows checkpoints", () => {
 
   it("records an interrupt of the only batch as interrupted, not scored 0", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(llm, "scoreItems").mockImplementation(async (_env, items) =>
+    vi.spyOn(llmScore, "scoreItems").mockImplementation(async (_env, items) =>
       items.map((item) => scoredRow(item.i))
     );
     const ctx = ctxFor(engineStep((name) => name === "score-0"));
@@ -148,7 +148,7 @@ describe("scoreNewRows checkpoints", () => {
   it("keeps a finished batch when the next batch throws", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let calls = 0;
-    vi.spyOn(llm, "scoreItems").mockImplementation(async (_env, items) => {
+    vi.spyOn(llmScore, "scoreItems").mockImplementation(async (_env, items) => {
       calls += 1;
       if (calls === 2) throw new Error("chain exhausted");
       return items.map((item) => scoredRow(item.i));

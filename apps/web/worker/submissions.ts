@@ -6,7 +6,8 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import { callAnyrouter, parseJson } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
 import {
   canonicalizeMediaUrl,
   parseMediaManifest,

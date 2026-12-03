@@ -30,7 +30,7 @@
  *     epoch explicitly.
  */
 import { isFetchableUrl } from "../../worker/enrich.js";
-import { CATEGORIES } from "../../worker/llm.js";
+import { CATEGORIES } from "../../worker/llm/categories.js";
 import {
   canonicalizeMediaImageUrl,
   MAX_PUBLIC_MEDIA_URL_LENGTH,

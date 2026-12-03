@@ -8,12 +8,10 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import {
-  callAnyrouter,
-  currentLlmCallRunId,
-  parseJson,
-  VI_STYLE,
-} from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { currentLlmCallRunId } from "./llm/call-log.js";
+import { parseJson } from "./llm/json.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import { flushLlmCallWrites, withRunLlmCallLogger } from "./llm-call-log.js";
 import {
   buildInsertLimitGuard,

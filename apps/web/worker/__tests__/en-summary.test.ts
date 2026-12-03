@@ -26,14 +26,14 @@ import {
 import { backfillEnSummaries } from "../ingest/backfill-en-summary.js";
 import type { IngestContext } from "../ingest/context.js";
 import { PIPELINE_STEPS } from "../ingest/mode.js";
-import { summarizeEnglish } from "../llm.js";
+import { summarizeEnglish } from "../llm/translate.js";
 import type { RunStepInfo } from "../run-stats.js";
 import { llmStep } from "../workflow-step.js";
 
 // The real `sentSource` decides what the model would see; only the model
 // call is stubbed.
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/translate.js", async (original) => ({
+  ...(await original<typeof import("../llm/translate.js")>()),
   summarizeEnglish: vi.fn(),
 }));
 vi.mock("../workflow-step.js", () => {

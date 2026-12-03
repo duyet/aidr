@@ -16,7 +16,7 @@ import type { KnowledgeRule } from "../translation-knowledge.js";
 import type { Env } from "../types.js";
 
 const completeJson = vi.hoisted(() => vi.fn());
-vi.mock("../llm.js", () => ({ completeJson }));
+vi.mock("../llm/complete-json.js", () => ({ completeJson }));
 
 const FAMILY_RULE: KnowledgeRule = {
   id: "rule-family",

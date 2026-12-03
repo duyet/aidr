@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modelAttemptTimeoutMs } from "../llm.js";
+import { modelAttemptTimeoutMs } from "../llm/timeouts.js";
 import { LLM_SLICE_MAX_MS, LLM_TIMEOUT_MS } from "../notify/story-summary.js";
 
 // #1034: with a 30s budget a hung first id ate 15s and left each of the

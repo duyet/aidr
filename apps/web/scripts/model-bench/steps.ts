@@ -11,23 +11,27 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { clusterSimilar } from "../../worker/dedupe";
 import { RELEVANCE_THRESHOLD } from "../../worker/ingest/context";
+import { callAnyrouter } from "../../worker/llm/call";
+import { withLlmCallContext } from "../../worker/llm/call-log";
 import {
   BUILDER_CATEGORIES,
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-  callAnyrouter,
-  generateTldr,
-  parseJson,
+} from "../../worker/llm/categories";
+import { parseJson } from "../../worker/llm/json";
+import {
   SCORE_BATCH_SIZE,
-  SCORE_SLICE_MAX_MS,
   type ScoreResult,
   sanitizeScoreResults,
   scoreBatchPrompt,
+} from "../../worker/llm/score";
+import { SCORE_SLICE_MAX_MS } from "../../worker/llm/timeouts";
+import { generateTldr } from "../../worker/llm/tldr";
+import {
   TRANSLATE_BATCH_SIZE,
   translateItems,
-  withLlmCallContext,
-} from "../../worker/llm";
+} from "../../worker/llm/translate";
 import {
   callSystemOne,
   jevScoreQuestions,

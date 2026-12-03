@@ -51,14 +51,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  type LlmCallLogEntry,
-  parseJson,
-  sentSource,
-  setLlmCallLogger,
-  translateItems,
-  withLlmCallContext,
-} from "../worker/llm";
+import { setLlmCallLogger, withLlmCallContext } from "../worker/llm/call-log";
+import { parseJson } from "../worker/llm/json";
+import { sentSource, translateItems } from "../worker/llm/translate";
+import type { LlmCallLogEntry } from "../worker/llm/types";
 import { translationDraftIssues } from "../worker/translation-draft-check";
 import { loadActiveRules } from "../worker/translation-knowledge";
 import {
@@ -624,7 +620,8 @@ function halted(ledger: Ledger): boolean {
 }
 
 const CARD_SOURCES = [
-  "../worker/llm.ts",
+  "../worker/llm/vi-style.ts",
+  "../worker/llm/translate.ts",
   "../worker/translation-draft-check.ts",
   "../worker/translation-terms.ts",
   "../worker/translation-knowledge.ts",

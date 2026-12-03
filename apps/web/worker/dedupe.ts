@@ -1,6 +1,8 @@
 import { existingAlias } from "./cluster-alias.js";
 import { type ClusterRefCounts, EMPTY_CLUSTER_REFS } from "./cluster-refs.js";
-import { completeJsonWithModel, type LlmTask, parseJson } from "./llm.js";
+import { completeJsonWithModel } from "./llm/complete-json.js";
+import { parseJson } from "./llm/json.js";
+import type { LlmTask } from "./llm/types.js";
 import {
   buildMediaManifest,
   canonicalizeMediaUrl,

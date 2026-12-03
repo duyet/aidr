@@ -1,4 +1,4 @@
-import { completeJson } from "../llm.js";
+import { completeJson } from "../llm/complete-json.js";
 import { escapePromptPayload } from "../translation-review.js";
 import type { Env } from "../types.js";
 import { applyTemplate, templateById } from "./templates.js";

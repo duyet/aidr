@@ -1,6 +1,6 @@
 import { looksVietnamese } from "../../src/lib/display-title.js";
 import type { Lang } from "../../src/lib/types.js";
-import { completeJson } from "../llm.js";
+import { completeJson } from "../llm/complete-json.js";
 import { translationDraftIssues } from "../translation-draft-check.js";
 import {
   type KnowledgeRule,

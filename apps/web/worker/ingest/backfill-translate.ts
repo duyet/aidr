@@ -14,7 +14,7 @@ import {
   type TranslateInput,
   translatedRowIssues,
   translateItems,
-} from "../llm.js";
+} from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
 import {
   mergeViEnglish,

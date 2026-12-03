@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getOwnSuggestion, listContributions } from "../contributions.js";
-import { type LlmCallLogEntry, setLlmCallLogger } from "../llm.js";
+import { setLlmCallLogger } from "../llm/call-log.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import { resetLlmCallLogState } from "../llm-call-log.js";
 import {
   approveSuggestionById,

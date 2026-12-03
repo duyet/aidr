@@ -9,7 +9,7 @@
  */
 import { addClusterRefs, EMPTY_CLUSTER_REFS } from "../cluster-refs.js";
 import { requestClusters } from "../dedupe.js";
-import { setLlmCallLogger, withLlmCallContext } from "../llm.js";
+import { setLlmCallLogger, withLlmCallContext } from "../llm/call-log.js";
 import { createD1LlmCallLogger, flushLlmCallWrites } from "../llm-call-log.js";
 import { sanitizeError } from "../telemetry-safe.js";
 import type { Env } from "../types.js";

@@ -1,5 +1,5 @@
 import { chunk } from "../chunk.js";
-import { SCORE_BATCH_SIZE, scoreItems } from "../llm.js";
+import { SCORE_BATCH_SIZE, scoreItems } from "../llm/score.js";
 import { type RunStepInfo, recordStep } from "../run-stats.js";
 import type { SourceRunHealth } from "../source-health.js";
 import { jsonMap, mapEntries } from "../workflow-run.js";

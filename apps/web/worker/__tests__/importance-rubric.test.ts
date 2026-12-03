@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IMPORTANCE_BANDS } from "../importance-rubric.js";
-import { CATEGORIES, scoreBatchPrompt } from "../llm.js";
+import { CATEGORIES } from "../llm/categories.js";
+import { scoreBatchPrompt } from "../llm/score.js";
 import {
   importanceFromJev,
   JEV_IMPORTANCE_LEVELS,
