@@ -16,7 +16,7 @@ import type {
 } from "../../lib/system-queries";
 import { useSystemData } from "../../lib/use-system-stats";
 import { tooltipSeriesTotal } from "../dither-kit/tooltip";
-import { TokenBurnSection } from "./DitherCharts";
+import { ItemsAreaChart, TokenBurnSection } from "./DitherCharts";
 import { TokenBurnCard } from "./TokenBurnCard";
 import {
   amountsForDate,
@@ -32,6 +32,7 @@ vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
  *  These tests pin the series handed to the chart and the table under it. */
 let hover: ((index: number | null) => void) | undefined;
 let captured: {
+  stackType?: string;
   data: Record<string, unknown>[];
   config: Record<string, { label?: string }>;
 } | null = null;
@@ -57,15 +58,17 @@ vi.mock("../dither-kit/bar-chart", () => ({
   BarChart: ({
     data,
     config,
+    stackType,
     onHoverChange,
     children,
   }: {
     data: Record<string, unknown>[];
+    stackType?: string;
     config: Record<string, { label?: string }>;
     onHoverChange?: (index: number | null) => void;
     children?: ReactNode;
   }) => {
-    captured = { data, config };
+    captured = { data, config, stackType };
     hover = onHoverChange;
     return <div data-testid="chart">{children}</div>;
   },
@@ -182,6 +185,7 @@ describe("TokenBurnSection", () => {
         data={rows}
         emptyLabel="empty"
         formatValue={(n) => String(n)}
+        windowDays={7}
       />
     );
     const tooltip = screen.getByTestId("chart-tooltip");
@@ -194,7 +198,7 @@ describe("TokenBurnSection", () => {
       translate: 10,
     });
     expect(captured?.data[1]).toMatchObject({ date: "2026-10-04", score: 500 });
-    expect(screen.getByText("Last 14 days")).toBeTruthy();
+    expect(screen.getByText("Last 7 days")).toBeTruthy();
     expect(screen.getByText("611")).toBeTruthy();
 
     act(() => hover?.(0));
@@ -203,7 +207,7 @@ describe("TokenBurnSection", () => {
     expect(screen.queryByText("611")).toBeNull();
 
     act(() => hover?.(null));
-    expect(screen.getByText("Last 14 days")).toBeTruthy();
+    expect(screen.getByText("Last 7 days")).toBeTruthy();
     expect(screen.getByText("611")).toBeTruthy();
   });
 });
@@ -211,6 +215,7 @@ describe("TokenBurnSection", () => {
 describe("TokenBurnCard", () => {
   function llm(): SystemLlm {
     return {
+      windowDays: 7,
       llmCallsPerDay: [
         taskRow("2026-10-03", "score", 111),
         taskRow("2026-10-04", "translate", 40),
@@ -247,7 +252,28 @@ describe("TokenBurnCard", () => {
     expect(screen.getByText("Jev")).toBeTruthy();
     expect(screen.queryByText("score")).toBeNull();
     expect(
-      screen.getByText("Tokens per day by model, stacked (14 days)")
+      screen.getByText("Tokens per day by model, stacked (7 days)")
     ).toBeTruthy();
+  });
+});
+
+describe("ItemsAreaChart", () => {
+  it("stacks added over fetched-not-added, so a bar is everything fetched", () => {
+    render(
+      <ItemsAreaChart
+        data={[
+          { date: "2026-10-03", fetched: 40, added: 12 },
+          { date: "2026-10-04", fetched: 5, added: 9 },
+        ]}
+        emptyLabel="empty"
+      />
+    );
+    expect(captured?.stackType).toBe("stacked");
+    expect(Object.keys(captured?.config ?? {})).toEqual(["added", "skipped"]);
+    expect(captured?.config.added?.label).toBe("Added");
+    expect(captured?.data[0]).toMatchObject({ added: 12, skipped: 28 });
+    // A day that published more than it fetched (items fetched earlier)
+    // never draws a negative bar.
+    expect(captured?.data[1]).toMatchObject({ added: 9, skipped: 0 });
   });
 });

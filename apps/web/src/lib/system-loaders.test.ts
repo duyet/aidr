@@ -205,6 +205,11 @@ describe("loadSystemActivity", () => {
       "date(published_at": {
         all: () => ({ results: [{ date: "2026-01-01", count: 2 }] }),
       },
+      "AS fetched": {
+        all: () => ({
+          results: [{ date: "2026-01-01", fetched: 9, added: 2 }],
+        }),
+      },
     });
 
     const a = await q.loadSystemActivity(db);
@@ -213,8 +218,15 @@ describe("loadSystemActivity", () => {
     expect(a.itemsBySource).toEqual([{ name: "hn", count: 8 }]);
     expect(a.itemsByCategory).toEqual([{ name: "papers", count: 5 }]);
     expect(a.itemsPerDay).toEqual([{ date: "2026-01-01", count: 2 }]);
+    expect(a.itemsIngestPerDay).toEqual([
+      { date: "2026-01-01", fetched: 9, added: 2 },
+    ]);
+    // The label's number and the SQL's window come from one constant.
+    expect(a.windowDays).toBe(q.DATA_WINDOW_DAYS);
+    expect(q.DATA_WINDOW_DAYS).toBe(30);
+    expect(batches[0]?.join(" ")).toContain(`'-${a.windowDays} days'`);
     expect(batches).toHaveLength(1);
-    expect(batches[0]).toHaveLength(4);
+    expect(batches[0]).toHaveLength(5);
     // Nothing here is migration-gated — no probe round-trips at all.
     expect(directAlls).toHaveLength(0);
   });
@@ -460,6 +472,11 @@ describe("loadSystemLlm", () => {
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(5);
     expect(directAlls).toEqual([]);
+    // llm_calls keeps 7 days, so the token chart claims 7, not the 30 the
+    // items charts show, and its SQL reads exactly that window.
+    expect(r.windowDays).toBe(q.LLM_WINDOW_DAYS);
+    expect(q.LLM_WINDOW_DAYS).toBe(7);
+    expect(batches[0]?.join(" ")).toContain(`- ${r.windowDays} * 86400`);
   });
 });
 

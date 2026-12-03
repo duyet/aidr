@@ -11,10 +11,8 @@ import { type BurnBy, rowsForBurn } from "./token-burn";
 export function TokenBurnCard() {
   const state = useSystemData<SystemLlm>(API.llm);
   const [by, setBy] = useState<BurnBy>("task");
-  const subtitle =
-    by === "task"
-      ? "Tokens per day by task, stacked (14 days)"
-      : "Tokens per day by model, stacked (14 days)";
+  const days = state.data ? ` (${state.data.windowDays} days)` : "";
+  const subtitle = `Tokens per day by ${by === "task" ? "task" : "model"}, stacked${days}`;
   return (
     <ChartCard
       title="Token burn"
@@ -41,6 +39,7 @@ function TokenBurnBody({ rows, by }: { rows: SystemLlm; by: BurnBy }) {
       emptyLabel="No token data yet."
       formatValue={formatTokens}
       seriesNoun={by === "model" ? "model" : "task"}
+      windowDays={rows.windowDays}
     />
   );
 }

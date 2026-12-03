@@ -2,6 +2,7 @@ import {
   IMAGE_COVERAGE_SQL,
   type ImageCoverageRow,
 } from "../../worker/image-coverage.js";
+import { LLM_CALL_RETENTION_DAYS } from "../../worker/llm-call-log.js";
 import {
   FETCH_FAILED_ALERT_RUNS,
   staleAfterRunsFor,
@@ -237,6 +238,23 @@ function parseRunStats(raw: unknown): WorkflowRunStats | null {
   } catch {
     return null;
   }
+}
+
+/** Days every /data chart reads from the items table. */
+export const DATA_WINDOW_DAYS = 30;
+
+/** `llm_calls` keeps only `LLM_CALL_RETENTION_DAYS` of rows, so the token
+ *  charts cannot show more than that however wide the query window is. */
+export const LLM_WINDOW_DAYS = Math.min(
+  DATA_WINDOW_DAYS,
+  LLM_CALL_RETENTION_DAYS
+);
+
+/** Items fetched on a day, and how many of them are published. */
+export interface ItemsIngestDay {
+  date: string;
+  fetched: number;
+  added: number;
 }
 
 export interface DayCount {
@@ -484,7 +502,13 @@ const SQL = {
     "SELECT COALESCE(category, 'uncategorized') AS name, COUNT(*) AS count FROM items GROUP BY name ORDER BY count DESC LIMIT 10",
   itemsPerDay: `SELECT date(published_at, 'unixepoch') AS date, COUNT(*) AS count
     FROM items
-    WHERE status = 'published' AND published_at >= unixepoch('now', '-14 days')
+    WHERE status = 'published' AND published_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
+    GROUP BY date ORDER BY date ASC`,
+  itemsIngestPerDay: `SELECT date(fetched_at, 'unixepoch') AS date,
+           COUNT(*) AS fetched,
+           SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS added
+    FROM items
+    WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
     GROUP BY date ORDER BY date ASC`,
   latestTldr: "SELECT date FROM tldr_snapshots ORDER BY date DESC LIMIT 1",
   tokenTotal: "SELECT SUM(llm_tokens) AS s FROM items",
@@ -492,7 +516,7 @@ const SQL = {
     "SELECT AVG(llm_tokens) AS a FROM items WHERE llm_tokens IS NOT NULL AND llm_tokens > 0",
   tokenPerDay: `SELECT date(fetched_at, 'unixepoch') AS date, SUM(llm_tokens) AS count
     FROM items
-    WHERE fetched_at >= unixepoch('now', '-14 days')
+    WHERE fetched_at >= unixepoch('now', '-${DATA_WINDOW_DAYS} days')
     GROUP BY date ORDER BY date ASC`,
   ingestSources: `SELECT s.id, s.name, s.type, s.config, s.enabled,
            COUNT(i.id) AS item_count,
@@ -509,7 +533,7 @@ const SQL = {
            SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS failures,
            SUM(COALESCE(tokens, 0)) AS tokens
     FROM llm_calls
-    WHERE ts >= (unixepoch('now') - 14 * 86400) * 1000
+    WHERE ts >= (unixepoch('now') - ${LLM_WINDOW_DAYS} * 86400) * 1000
     GROUP BY date, task
     ORDER BY date ASC, task ASC`,
   llmTokensByModel: `SELECT date(ts / 1000, 'unixepoch') AS date,
@@ -518,7 +542,7 @@ const SQL = {
            SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) AS failures,
            SUM(COALESCE(tokens, 0)) AS tokens
     FROM llm_calls
-    WHERE ts >= (unixepoch('now') - 14 * 86400) * 1000
+    WHERE ts >= (unixepoch('now') - ${LLM_WINDOW_DAYS} * 86400) * 1000
     GROUP BY date, model
     ORDER BY date ASC, model ASC`,
 } as const;
@@ -927,6 +951,10 @@ export async function loadSystemOverview(
 /** Distributions feeding the items chart and the content tab — one batch. */
 export interface SystemActivity {
   itemsPerDay: DayCount[];
+  /** Fetched against added (published), by fetch day. */
+  itemsIngestPerDay: ItemsIngestDay[];
+  /** Days `itemsIngestPerDay` covers. */
+  windowDays: number;
   itemsByStatus: NamedCount[];
   itemsBySource: NamedCount[];
   itemsByCategory: NamedCount[];
@@ -935,17 +963,22 @@ export interface SystemActivity {
 export async function loadSystemActivity(
   db: DbReader
 ): Promise<SystemActivity> {
-  const [byStatus, bySource, byCategory, perDay] = await db.batch([
-    db.prepare(SQL.byStatus),
-    db.prepare(SQL.bySource),
-    db.prepare(SQL.byCategory),
-    db.prepare(SQL.itemsPerDay),
-  ]);
+  const [byStatus, bySource, byCategory, perDay, ingestPerDay] = await db.batch(
+    [
+      db.prepare(SQL.byStatus),
+      db.prepare(SQL.bySource),
+      db.prepare(SQL.byCategory),
+      db.prepare(SQL.itemsPerDay),
+      db.prepare(SQL.itemsIngestPerDay),
+    ]
+  );
   return {
     itemsByStatus: resultRows<NamedCount>(byStatus),
     itemsBySource: resultRows<NamedCount>(bySource),
     itemsByCategory: resultRows<NamedCount>(byCategory),
     itemsPerDay: resultRows<DayCount>(perDay),
+    itemsIngestPerDay: resultRows<ItemsIngestDay>(ingestPerDay),
+    windowDays: DATA_WINDOW_DAYS,
   };
 }
 
@@ -1026,6 +1059,8 @@ export async function loadRunAttempts(
 
 /** Token burn + per-day usage feeding the overview/LLM tabs — one batch. */
 export interface SystemLlm {
+  /** Days the per-day arrays cover: the query window capped by retention. */
+  windowDays: number;
   llmCallsPerDay: LlmDayTaskCount[];
   llmTokensByModel: LlmDayModelCount[];
   tokens: { total: number; avgPerItem: number; perDay: DayCount[] };
@@ -1042,6 +1077,7 @@ export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
     ]);
 
   return {
+    windowDays: LLM_WINDOW_DAYS,
     llmCallsPerDay: resultRows<{
       date: string;
       task: string;

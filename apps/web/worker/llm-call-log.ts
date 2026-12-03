@@ -7,7 +7,8 @@ import {
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
-const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const LLM_CALL_RETENTION_DAYS = 7;
+const RETENTION_MS = LLM_CALL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 /** Every D1 insert started by a logger, so a step can await them before its
  * callback returns. `logLlmCall` is fire-and-forget: without an explicit
