@@ -3,7 +3,6 @@ import {
   extractBracketItemIds,
   stripBracketItemIds,
 } from "../../src/lib/tldr-bullets";
-import { fenceUntrusted } from "../en-summary.js";
 import { acceptsRepair, tldrBulletIssues } from "../translation-draft-check.js";
 import {
   type KnowledgeRule,
@@ -13,6 +12,7 @@ import {
 import type { Env } from "../types.js";
 import { callAnyrouter } from "./call.js";
 import { parseJson } from "./json.js";
+import { fenceUntrusted } from "./prompt-safety.js";
 import {
   TLDR_FIRST_TOKEN_MS,
   TLDR_SLICE_MAX_MS,

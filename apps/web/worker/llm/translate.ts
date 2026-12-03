@@ -4,7 +4,6 @@ import {
   type EnSummaryBatchResult,
   type EnSummaryInput,
   enSummaryPrompt,
-  fenceUntrusted,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
 import {
@@ -24,6 +23,7 @@ import {
 import type { Env } from "../types.js";
 import { callAnyrouter } from "./call.js";
 import { parseJson } from "./json.js";
+import { fenceUntrusted } from "./prompt-safety.js";
 import {
   TRANSLATE_FIRST_TOKEN_MS,
   TRANSLATE_SLICE_MAX_MS,

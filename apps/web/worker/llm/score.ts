@@ -1,7 +1,6 @@
 import { isProviderFailure } from "../bugsink.js";
 import { chunk } from "../chunk.js";
 import { mapWithConcurrency } from "../concurrency.js";
-import { fenceUntrusted } from "../en-summary.js";
 import { IMPORTANCE_BANDS } from "../importance-rubric.js";
 import { LLM_STEP } from "../ingest/context.js";
 import {
@@ -29,6 +28,7 @@ import {
   CORE_CATEGORIES,
 } from "./categories.js";
 import { parseJson } from "./json.js";
+import { fenceUntrusted } from "./prompt-safety.js";
 import { SCORE_SLICE_MAX_MS } from "./timeouts.js";
 
 /** 15-item score JSON routinely misses a 25s hang-cap (0 tokens, 100%

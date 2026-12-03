@@ -20,12 +20,12 @@ import {
   enSummaryIssues,
   enSummaryPrompt,
   enSummarySql,
-  fenceUntrusted,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
 import { backfillEnSummaries } from "../ingest/backfill-en-summary.js";
 import type { IngestContext } from "../ingest/context.js";
 import { PIPELINE_STEPS } from "../ingest/mode.js";
+import { fenceUntrusted } from "../llm/prompt-safety.js";
 import { summarizeEnglish } from "../llm/translate.js";
 import type { RunStepInfo } from "../run-stats.js";
 import { llmStep } from "../workflow-step.js";

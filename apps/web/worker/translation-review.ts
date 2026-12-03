@@ -7,6 +7,7 @@
  */
 
 import { sha256Hex } from "./hash.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import {
   missingProtectedTerms,
   stripSourceBoilerplate,
@@ -428,19 +429,6 @@ function parseTextRecord(parsed: unknown): TranslationText | null {
     return null;
   }
   return { title, summary };
-}
-
-export function escapePromptPayload(value: unknown): string {
-  // Encode the XML-like fence characters as JSON escapes rather than trying
-  // to strip attacker text.  Stripping changes the article and can turn a
-  // delimiter collision into an instruction boundary; escaping preserves the
-  // exact source/candidate bytes for the reviewer.
-  return JSON.stringify(value)
-    .replaceAll("&", "\\u0026")
-    .replaceAll("<", "\\u003c")
-    .replaceAll(">", "\\u003e")
-    .replaceAll("\u2028", "\\u2028")
-    .replaceAll("\u2029", "\\u2029");
 }
 
 function assertPromptPair(pair: TranslationPair): void {

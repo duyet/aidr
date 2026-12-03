@@ -11,6 +11,7 @@ import {
 import { callAnyrouter } from "./llm/call.js";
 import { currentLlmCallRunId } from "./llm/call-log.js";
 import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import { VI_STYLE } from "./llm/vi-style.js";
 import { flushLlmCallWrites, withRunLlmCallLogger } from "./llm-call-log.js";
 import {
@@ -29,7 +30,6 @@ import {
   learnFromAcceptedSuggestion,
   viSystemPrompt,
 } from "./translation-knowledge.js";
-import { escapePromptPayload } from "./translation-review.js";
 import type { Env } from "./types.js";
 
 export const MAX_SUGGESTION_LENGTH = 2000;
