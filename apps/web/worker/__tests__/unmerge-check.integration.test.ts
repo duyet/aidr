@@ -20,6 +20,8 @@ import {
 } from "../unmerge/check.js";
 import type { PairOutcome } from "../unmerge/plan.js";
 
+const TEST_ACTOR = "test-admin";
+
 const migrationsDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../migrations"
@@ -283,7 +285,11 @@ async function check(
 }
 
 async function outcomes(decisions?: unknown) {
-  const result = await unmergeItems(env, { dangling: true, decisions });
+  const result = await unmergeItems(
+    env,
+    { dangling: true, decisions },
+    TEST_ACTOR
+  );
   if ("error" in result) throw new Error(result.error);
   return new Map<string, PairOutcome>(
     result.plan.canonicals.flatMap((c) =>
@@ -334,7 +340,11 @@ describe("unmerge model check (#797)", () => {
       reason: "needs-model-check",
     });
     const before = itemRows();
-    const applied = await unmergeItems(env, { dangling: true, dryRun: false });
+    const applied = await unmergeItems(
+      env,
+      { dangling: true, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in applied) throw new Error(applied.error);
     expect(itemRows()).toEqual(before);
   });
@@ -401,7 +411,11 @@ describe("unmerge model check (#797)", () => {
     });
 
     const before = shapeOf(DSEC);
-    const applied = await unmergeItems(env, { dangling: true, dryRun: false });
+    const applied = await unmergeItems(
+      env,
+      { dangling: true, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in applied) throw new Error(applied.error);
     expect(shapeOf(DSEC)).toEqual(before);
     expect(shapeOf(DSEC)).toMatchObject({

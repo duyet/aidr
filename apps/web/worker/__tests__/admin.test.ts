@@ -22,6 +22,8 @@ import * as llm from "../llm.js";
 import { tldrSnapshotDate } from "../tldr.js";
 import type { Env } from "../types.js";
 
+const TEST_ACTOR = "test-admin";
+
 vi.mock("../unmerge/load.js", async (orig) => ({
   ...(await orig<typeof import("../unmerge/load.js")>()),
   loadUnmergeSnapshot: vi.fn(async () => ({})),
@@ -631,10 +633,14 @@ describe("sha256Hex", () => {
 describe("pushItems", () => {
   it("sets status 'new' when no score fields are given", async () => {
     const env = makeEnv();
-    const result = await pushItems(env, {
-      url: "https://example.com/1",
-      title: "Item one",
-    });
+    const result = await pushItems(
+      env,
+      {
+        url: "https://example.com/1",
+        title: "Item one",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
     if (isHandlerError(result)) throw new Error("unreachable");
     expect(result.inserted).toBe(1);
@@ -645,13 +651,17 @@ describe("pushItems", () => {
 
   it("sets status 'published' when relevance/importance/quality given", async () => {
     const env = makeEnv();
-    await pushItems(env, {
-      url: "https://example.com/2",
-      title: "Item two",
-      relevance: 0.9,
-      importance: 7,
-      quality: 8,
-    });
+    await pushItems(
+      env,
+      {
+        url: "https://example.com/2",
+        title: "Item two",
+        relevance: 0.9,
+        importance: 7,
+        quality: 8,
+      },
+      TEST_ACTOR
+    );
     const id = await sha256Hex("https://example.com/2");
     expect((env.DB as unknown as FakeD1).items.get(id)?.status).toBe(
       "published"
@@ -660,18 +670,26 @@ describe("pushItems", () => {
 
   it("reports correct inserted/updated counts for array input", async () => {
     const env = makeEnv();
-    const first = await pushItems(env, [
-      { url: "https://example.com/a", title: "A" },
-      { url: "https://example.com/b", title: "B" },
-    ]);
+    const first = await pushItems(
+      env,
+      [
+        { url: "https://example.com/a", title: "A" },
+        { url: "https://example.com/b", title: "B" },
+      ],
+      TEST_ACTOR
+    );
     if (isHandlerError(first)) throw new Error("unreachable");
     expect(first.inserted).toBe(2);
     expect(first.updated).toBe(0);
 
-    const second = await pushItems(env, [
-      { url: "https://example.com/a", title: "A updated" },
-      { url: "https://example.com/c", title: "C" },
-    ]);
+    const second = await pushItems(
+      env,
+      [
+        { url: "https://example.com/a", title: "A updated" },
+        { url: "https://example.com/c", title: "C" },
+      ],
+      TEST_ACTOR
+    );
     if (isHandlerError(second)) throw new Error("unreachable");
     expect(second.inserted).toBe(1);
     expect(second.updated).toBe(1);
@@ -679,12 +697,16 @@ describe("pushItems", () => {
 
   it("persists explicit VI source metadata for the reverse review path", async () => {
     const env = makeEnv();
-    const result = await pushItems(env, {
-      url: "https://example.com/vi-source",
-      title: "Một nguồn tiếng Việt",
-      source_lang: "vi",
-      title_vi: "Một nguồn tiếng Việt",
-    });
+    const result = await pushItems(
+      env,
+      {
+        url: "https://example.com/vi-source",
+        title: "Một nguồn tiếng Việt",
+        source_lang: "vi",
+        title_vi: "Một nguồn tiếng Việt",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
     const id = await sha256Hex("https://example.com/vi-source");
     const db = env.DB as unknown as FakeD1;
@@ -694,18 +716,26 @@ describe("pushItems", () => {
 
   it("preserves an existing VI source when an admin update omits metadata", async () => {
     const env = makeEnv();
-    const first = await pushItems(env, {
-      url: "https://example.com/vi-preserve",
-      title: "Nguồn tiếng Việt",
-      source_lang: "vi",
-      title_vi: "Nguồn tiếng Việt",
-    });
+    const first = await pushItems(
+      env,
+      {
+        url: "https://example.com/vi-preserve",
+        title: "Nguồn tiếng Việt",
+        source_lang: "vi",
+        title_vi: "Nguồn tiếng Việt",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(first)).toBe(false);
-    const second = await pushItems(env, {
-      url: "https://example.com/vi-preserve",
-      title: "Nguồn tiếng Việt cập nhật",
-      title_vi: "Nguồn tiếng Việt cập nhật",
-    });
+    const second = await pushItems(
+      env,
+      {
+        url: "https://example.com/vi-preserve",
+        title: "Nguồn tiếng Việt cập nhật",
+        title_vi: "Nguồn tiếng Việt cập nhật",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(second)).toBe(false);
     const id = await sha256Hex("https://example.com/vi-preserve");
     expect((env.DB as unknown as FakeD1).items.get(id)?.source_lang).toBe("vi");
@@ -717,25 +747,33 @@ describe("pushItems", () => {
   it("logs a changed Vietnamese title before the upsert and skips a repeat", async () => {
     const env = makeEnv();
     const url = "https://example.com/vi-log";
-    const first = await pushItems(env, {
-      url,
-      title: "English title",
-      summary: "Keep this",
-      source_lang: "vi",
-      title_vi: "Tiêu đề cũ",
-      summary_vi: "Tóm tắt giữ",
-    });
+    const first = await pushItems(
+      env,
+      {
+        url,
+        title: "English title",
+        summary: "Keep this",
+        source_lang: "vi",
+        title_vi: "Tiêu đề cũ",
+        summary_vi: "Tóm tắt giữ",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(first)).toBe(false);
     const id = await sha256Hex(url);
     const db = env.DB as unknown as FakeD1;
     expect(db.contentLog).toEqual([]);
 
     db.statementOrder = [];
-    const second = await pushItems(env, {
-      url,
-      title: "English title",
-      title_vi: "Tiêu đề mới",
-    });
+    const second = await pushItems(
+      env,
+      {
+        url,
+        title: "English title",
+        title_vi: "Tiêu đề mới",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(second)).toBe(false);
     const titleLog = db.statementOrder.findIndex(
       (sql) => sql.includes("FROM translations") && sql.includes("'title'")
@@ -769,11 +807,15 @@ describe("pushItems", () => {
     expect(db.translations.get(`${id}:vi`)?.title).toBe("Tiêu đề mới");
 
     const logged = db.contentLog.length;
-    const third = await pushItems(env, {
-      url,
-      title: "English title",
-      title_vi: "Tiêu đề mới",
-    });
+    const third = await pushItems(
+      env,
+      {
+        url,
+        title: "English title",
+        title_vi: "Tiêu đề mới",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(third)).toBe(false);
     expect(db.contentLog).toHaveLength(logged);
   });
@@ -789,20 +831,32 @@ describe("pushItems", () => {
       const storedAt = async (url: string) =>
         db.items.get(await sha256Hex(url))?.published_at;
 
-      const omitted = await pushItems(env, {
-        url: "https://example.com/pub-default",
-        title: "Default clock",
-      });
-      const millis = await pushItems(env, {
-        url: "https://example.com/pub-ms",
-        title: "Millisecond stamp",
-        published_at: nowMs,
-      });
-      const already = await pushItems(env, {
-        url: "https://example.com/pub-sec",
-        title: "Second stamp",
-        published_at: seconds,
-      });
+      const omitted = await pushItems(
+        env,
+        {
+          url: "https://example.com/pub-default",
+          title: "Default clock",
+        },
+        TEST_ACTOR
+      );
+      const millis = await pushItems(
+        env,
+        {
+          url: "https://example.com/pub-ms",
+          title: "Millisecond stamp",
+          published_at: nowMs,
+        },
+        TEST_ACTOR
+      );
+      const already = await pushItems(
+        env,
+        {
+          url: "https://example.com/pub-sec",
+          title: "Second stamp",
+          published_at: seconds,
+        },
+        TEST_ACTOR
+      );
       expect(isHandlerError(omitted)).toBe(false);
       expect(isHandlerError(millis)).toBe(false);
       expect(isHandlerError(already)).toBe(false);
@@ -820,7 +874,11 @@ describe("pushItems", () => {
     try {
       const env = makeEnv();
       const db = env.DB as unknown as FakeD1;
-      await pushItems(env, { url: "https://example.com/fetched", title: "t" });
+      await pushItems(
+        env,
+        { url: "https://example.com/fetched", title: "t" },
+        TEST_ACTOR
+      );
       expect(
         db.items.get(await sha256Hex("https://example.com/fetched"))?.fetched_at
       ).toBe(1_786_847_892);
@@ -831,13 +889,21 @@ describe("pushItems", () => {
 
   it("rejects items missing url or title", async () => {
     const env = makeEnv();
-    const result = await pushItems(env, { url: "", title: "no url" });
+    const result = await pushItems(
+      env,
+      { url: "", title: "no url" },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(true);
-    const invalidLanguage = await pushItems(env, {
-      url: "https://example.com/invalid-language",
-      title: "Invalid language",
-      source_lang: "fr" as "en",
-    });
+    const invalidLanguage = await pushItems(
+      env,
+      {
+        url: "https://example.com/invalid-language",
+        title: "Invalid language",
+        source_lang: "fr" as "en",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(invalidLanguage)).toBe(true);
   });
 });
@@ -845,29 +911,44 @@ describe("pushItems", () => {
 describe("upsertSource", () => {
   it("rejects a type that is neither registered nor 'push'", async () => {
     const env = makeEnv();
-    const result = await upsertSource(env, "custom", {
-      name: "Custom",
-      type: "not-a-real-adapter",
-    });
+    const result = await upsertSource(
+      env,
+      "custom",
+      {
+        name: "Custom",
+        type: "not-a-real-adapter",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(true);
   });
 
   it("accepts the 'push' pseudo-type", async () => {
     const env = makeEnv();
-    const result = await upsertSource(env, "external", {
-      name: "External pusher",
-      type: "push",
-    });
+    const result = await upsertSource(
+      env,
+      "external",
+      {
+        name: "External pusher",
+        type: "push",
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
   });
 
   it("accepts registered adapter types", async () => {
     const env = makeEnv();
-    const result = await upsertSource(env, "hn2", {
-      name: "HN mirror",
-      type: "hn",
-      config: { query: "AI" },
-    });
+    const result = await upsertSource(
+      env,
+      "hn2",
+      {
+        name: "HN mirror",
+        type: "hn",
+        config: { query: "AI" },
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
   });
 });
@@ -878,7 +959,7 @@ describe("deleteSource", () => {
     const db = env.DB as unknown as FakeD1;
     db.sources.set("src-1", { id: "src-1" });
 
-    const result = await deleteSource(env, "src-1");
+    const result = await deleteSource(env, "src-1", TEST_ACTOR);
     expect(isHandlerError(result)).toBe(false);
     expect(result).toEqual({ ok: true, id: "src-1" });
     expect(db.sources.has("src-1")).toBe(false);
@@ -886,7 +967,7 @@ describe("deleteSource", () => {
 
   it("returns 404 when no source matches the id", async () => {
     const env = makeEnv();
-    const result = await deleteSource(env, "missing");
+    const result = await deleteSource(env, "missing", TEST_ACTOR);
     expect(isHandlerError(result)).toBe(true);
     if (!isHandlerError(result)) throw new Error("unreachable");
     expect(result.status).toBe(404);
@@ -1049,7 +1130,7 @@ describe("reprocessToday", () => {
       },
     ]);
 
-    const result = await reprocessToday(env, { steps: ["score"] });
+    const result = await reprocessToday(env, { steps: ["score"] }, TEST_ACTOR);
     expect(isHandlerError(result)).toBe(false);
     if (isHandlerError(result)) throw new Error("unreachable");
     expect(result.processed).toBe(1);
@@ -1079,7 +1160,7 @@ describe("reprocessToday", () => {
       }))
     );
 
-    await reprocessToday(env, { steps: ["score"] });
+    await reprocessToday(env, { steps: ["score"] }, TEST_ACTOR);
 
     const db = env.DB as unknown as FakeD1;
     expect(db.items.get("keep")?.status).toBe("published");
@@ -1095,7 +1176,11 @@ describe("reprocessToday", () => {
       { i: 0, title: "Tiêu đề", summary: "Tóm tắt", tokens: 5, model: "m/a" },
     ]);
 
-    const result = await reprocessToday(env, { steps: ["translate"] });
+    const result = await reprocessToday(
+      env,
+      { steps: ["translate"] },
+      TEST_ACTOR
+    );
     if (isHandlerError(result)) throw new Error("unreachable");
     expect(result.translated).toBe(1);
 
@@ -1116,8 +1201,8 @@ describe("reprocessToday", () => {
       }) as any
     );
 
-    const first = reprocessToday(env, { steps: ["score"] });
-    const second = await reprocessToday(env, { steps: ["score"] });
+    const first = reprocessToday(env, { steps: ["score"] }, TEST_ACTOR);
+    const second = await reprocessToday(env, { steps: ["score"] }, TEST_ACTOR);
     expect(isHandlerError(second)).toBe(true);
     if (!isHandlerError(second)) throw new Error("unreachable");
     expect(second.status).toBe(409);
@@ -1237,7 +1322,11 @@ describe("updateItem", () => {
 
   it("returns 404 for an unknown id", async () => {
     const env = makeEnv();
-    const result = await updateItem(env, { id: "missing", action: "reject" });
+    const result = await updateItem(
+      env,
+      { id: "missing", action: "reject" },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(true);
     if (!isHandlerError(result)) throw new Error("unreachable");
     expect(result.status).toBe(404);
@@ -1246,7 +1335,11 @@ describe("updateItem", () => {
   it("reject sets status to rejected", async () => {
     const env = makeEnv();
     seed(env, "item-1");
-    const result = await updateItem(env, { id: "item-1", action: "reject" });
+    const result = await updateItem(
+      env,
+      { id: "item-1", action: "reject" },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
     expect((env.DB as unknown as FakeD1).items.get("item-1")?.status).toBe(
       "rejected"
@@ -1257,7 +1350,11 @@ describe("updateItem", () => {
     const env = makeEnv();
     seed(env, "item-2");
     (env.DB as unknown as FakeD1).items.get("item-2")!.status = "rejected";
-    const result = await updateItem(env, { id: "item-2", action: "restore" });
+    const result = await updateItem(
+      env,
+      { id: "item-2", action: "restore" },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
     expect((env.DB as unknown as FakeD1).items.get("item-2")?.status).toBe(
       "published"
@@ -1267,12 +1364,16 @@ describe("updateItem", () => {
   it("rate clamps importance/quality and recomputes rank_score", async () => {
     const env = makeEnv();
     seed(env, "item-3");
-    const result = await updateItem(env, {
-      id: "item-3",
-      action: "rate",
-      importance: 99,
-      quality: -5,
-    });
+    const result = await updateItem(
+      env,
+      {
+        id: "item-3",
+        action: "rate",
+        importance: 99,
+        quality: -5,
+      },
+      TEST_ACTOR
+    );
     expect(isHandlerError(result)).toBe(false);
     const row = (env.DB as unknown as FakeD1).items.get("item-3");
     expect(row?.llm_importance).toBe(10);
@@ -1283,13 +1384,17 @@ describe("updateItem", () => {
   it("rate reads numeric strings and null as numbers, as JSON callers send them", async () => {
     const env = makeEnv();
     seed(env, "item-4");
-    await updateItem(env, {
-      id: "item-4",
-      action: "rate",
-      importance: "7",
-      quality: null,
-      relevance: "2",
-    });
+    await updateItem(
+      env,
+      {
+        id: "item-4",
+        action: "rate",
+        importance: "7",
+        quality: null,
+        relevance: "2",
+      },
+      TEST_ACTOR
+    );
     const row = (env.DB as unknown as FakeD1).items.get("item-4");
     expect(row?.llm_importance).toBe(7);
     expect(row?.llm_quality).toBe(0);
@@ -1551,10 +1656,14 @@ describe("MCP server", () => {
 
   it("tools/call get_status happy path", async () => {
     const env = makeEnv();
-    await pushItems(env, {
-      url: "https://example.com/status-check",
-      title: "X",
-    });
+    await pushItems(
+      env,
+      {
+        url: "https://example.com/status-check",
+        title: "X",
+      },
+      TEST_ACTOR
+    );
     const req = new Request(url, {
       method: "POST",
       headers: {
