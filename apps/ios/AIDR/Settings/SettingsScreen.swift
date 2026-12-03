@@ -31,6 +31,7 @@ struct SettingsScreen: View {
         CustomizeSections(store: store, lang: shown)
         notificationSection
         storageSection
+        AccountSection(lang: shown)
         linksSection
         resetSection
         aboutSection

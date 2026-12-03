@@ -10,7 +10,14 @@
 // profile and writes the export options. `cleanup` removes the keychain.
 // Nothing new is created on Apple's side after the first run.
 //
+// The App ID needs a capability for each entitlement in AIDR.entitlements, and
+// a profile embeds the entitlements its App ID had when it was made. So
+// `setup` first turns on any missing capability, then replaces a profile that
+// lacks one of their entitlements. `capabilities` runs only the first step
+// (it needs the three ASC_* variables, nothing else).
+//
 //   node scripts/ci-signing.mjs setup     (sets the "profile" step output)
+//   node scripts/ci-signing.mjs capabilities
 //   node scripts/ci-signing.mjs cleanup
 //
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APPLE_TEAM_ID, IOS_DIST_P12
@@ -29,6 +36,11 @@ const PROFILE_NAME = process.env.PROFILE_NAME || "AIDR App Store CI";
 const WWDR = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer";
 const TEMP = process.env.RUNNER_TEMP || "build";
 const KEYCHAIN = join(TEMP, "ci-sign.keychain-db");
+/** Each App ID capability the Release entitlements need, and the key it puts in a profile. */
+const CAPABILITIES = [
+  { type: "PUSH_NOTIFICATIONS", entitlement: "aps-environment" },
+  { type: "ASSOCIATED_DOMAINS", entitlement: "com.apple.developer.associated-domains" },
+];
 
 async function asc(method, path, body) {
   const token = signAppStoreJwt(readFileSync(process.env.ASC_KEY_PATH, "utf8"), {
@@ -76,21 +88,49 @@ async function certificateId(p12, password) {
   return match.id;
 }
 
+async function bundleRecord() {
+  const bundles = await asc("GET", `/v1/bundleIds?filter[identifier]=${BUNDLE_ID}&limit=20`);
+  const bundle = bundles.data.find((b) => b.attributes.identifier === BUNDLE_ID);
+  if (!bundle) throw new Error(`No bundle id ${BUNDLE_ID} in App Store Connect`);
+  return bundle;
+}
+
+/** Turns on each capability the App ID lacks. Reads first, so a second run changes nothing. */
+async function ensureCapabilities(bundle) {
+  const { data } = await asc("GET", `/v1/bundleIds/${bundle.id}/bundleIdCapabilities`);
+  const enabled = new Set(data.map((c) => c.attributes.capabilityType));
+  for (const { type } of CAPABILITIES) {
+    if (enabled.has(type)) continue;
+    await asc("POST", "/v1/bundleIdCapabilities", {
+      data: {
+        type: "bundleIdCapabilities",
+        attributes: { capabilityType: type },
+        relationships: { bundleId: { data: { type: "bundleIds", id: bundle.id } } },
+      },
+    });
+    summary(`Enabled ${type} on ${BUNDLE_ID}.`);
+  }
+  console.log(`${BUNDLE_ID} has ${CAPABILITIES.map((c) => c.type).join(" and ")}.`);
+}
+
+/** Whether the profile was made after every capability was on: its embedded entitlements name each one. */
+function hasEntitlements(p) {
+  const content = Buffer.from(p.attributes.profileContent, "base64").toString("latin1");
+  return CAPABILITIES.every(({ entitlement }) => content.includes(`<key>${entitlement}</key>`));
+}
+
 /** This app's App Store profile with that certificate, made once and reused. */
-async function profile(certId) {
+async function profile(certId, bundle) {
   const found = await asc(
     "GET",
     `/v1/profiles?filter[name]=${encodeURIComponent(PROFILE_NAME)}&include=certificates,bundleId&limit=20`
   );
   for (const p of found.data.filter((p) => p.attributes.name === PROFILE_NAME)) {
     const certs = p.relationships?.certificates?.data?.map((c) => c.id) ?? [];
-    if (p.attributes.profileState === "ACTIVE" && certs.includes(certId)) return p;
-    // Expired, invalid, or made for another certificate: replace it.
+    if (p.attributes.profileState === "ACTIVE" && certs.includes(certId) && hasEntitlements(p)) return p;
+    // Expired, invalid, made for another certificate, or older than a capability: replace it.
     await asc("DELETE", `/v1/profiles/${p.id}`);
   }
-  const bundles = await asc("GET", `/v1/bundleIds?filter[identifier]=${BUNDLE_ID}&limit=20`);
-  const bundle = bundles.data.find((b) => b.attributes.identifier === BUNDLE_ID);
-  if (!bundle) throw new Error(`No bundle id ${BUNDLE_ID} in App Store Connect`);
   const made = await asc("POST", "/v1/profiles", {
     data: {
       type: "profiles",
@@ -111,8 +151,10 @@ async function setup() {
   const p12 = join(TEMP, "ci-sign.p12");
   writeFileSync(p12, Buffer.from(process.env.IOS_DIST_P12, "base64"));
 
+  const bundle = await bundleRecord();
+  await ensureCapabilities(bundle);
   const certId = await certificateId(p12, password);
-  const p = await profile(certId);
+  const p = await profile(certId, bundle);
   const content = Buffer.from(p.attributes.profileContent, "base64");
   for (const folder of [
     join(homedir(), "Library/MobileDevice/Provisioning Profiles"),
@@ -173,8 +215,9 @@ function cleanup() {
 
 const command = process.argv[2];
 if (command === "setup") await setup();
+else if (command === "capabilities") await ensureCapabilities(await bundleRecord());
 else if (command === "cleanup") cleanup();
 else {
-  console.error("usage: ci-signing.mjs setup|cleanup");
+  console.error("usage: ci-signing.mjs setup|capabilities|cleanup");
   process.exit(2);
 }

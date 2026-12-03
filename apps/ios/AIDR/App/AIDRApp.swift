@@ -1,4 +1,5 @@
 import AIDRKit
+import ClerkKit
 import SwiftUI
 import UserNotifications
 
@@ -8,6 +9,8 @@ struct AIDRApp: App {
   private let notifyDelegate = NotifyDelegate()
 
   init() {
+    // First: anything that reads Clerk.shared before this trips its assertion.
+    AccountSetup.configure()
     // Thumbnails go through URLCache, so a relaunch paints them offline.
     URLCache.shared = URLCache(memoryCapacity: 50 * 1024 * 1024, diskCapacity: 200 * 1024 * 1024)
     // `-AIDR_FIXTURE appstore`: the App Store screenshots read the bundled fixture, never the network.
@@ -24,6 +27,7 @@ struct AIDRApp: App {
   var body: some Scene {
     WindowGroup {
       RootHost()
+        .environment(Clerk.shared)
     }
     .backgroundTask(.appRefresh(RefreshJob.taskID)) {
       await BackgroundRefresh.handle()

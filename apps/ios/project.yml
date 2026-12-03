@@ -13,6 +13,10 @@ settings:
 packages:
   AIDRKit:
     path: AIDRKit
+  # The optional account (AIDR/Account). ClerkKitUI brings the prebuilt AuthView.
+  Clerk:
+    url: https://github.com/clerk/clerk-ios
+    from: 1.8.0
 targets:
   AIDR:
     type: application
@@ -23,6 +27,10 @@ targets:
           - AIDR.entitlements
     dependencies:
       - package: AIDRKit
+      - package: Clerk
+        product: ClerkKit
+      - package: Clerk
+        product: ClerkKitUI
     info:
       path: AIDR/Info.plist
       properties:
@@ -51,8 +59,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         Release:
-          # Debug stays unsigned for the simulator. A push entitlement there
-          # asks for a profile the test job does not have.
+          # Debug stays unsigned for the simulator. A push or associated
+          # domains entitlement there asks for a profile the test job does not have.
           CODE_SIGN_ENTITLEMENTS: AIDR/AIDR.entitlements
           # The TestFlight job signs with the team's one Apple Distribution
           # certificate and passes the profile name in AIDR_PROFILE
