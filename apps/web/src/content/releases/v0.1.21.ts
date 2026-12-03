@@ -29,8 +29,8 @@ export const release: Release = {
     width: 1440,
     height: 900,
     alt: {
-      en: "The aidr.today day page for Wednesday, Dec 2, 2026, with the AI;DR Daily video at the top next to the day's eight AI;DR stories.",
-      vi: "Trang ngày thứ Tư 2/12/2026 của aidr.today. Video AI;DR Daily nằm trên cùng, cạnh tám tin AI;DR của ngày.",
+      en: "The aidr.today day page for Wednesday, Dec 2, 2026, with the AI;DR Daily video at the top and the first AI;DR stories of the day beside it.",
+      vi: "Trang ngày thứ Tư 2/12/2026 của aidr.today. Video AI;DR Daily nằm trên cùng, bên cạnh là những tin AI;DR đầu tiên của ngày.",
     },
   },
   highlights: [

@@ -21,7 +21,7 @@ export const release: Release = {
       value: "3",
       label: {
         en: "places with the marks: site, new tab, iPhone",
-        vi: "nơi có nhãn: web, new tab, iPhone",
+        vi: "nơi có nhãn: web, tab mới, iPhone",
       },
     },
   ],
