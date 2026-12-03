@@ -131,17 +131,22 @@ final class SettingsJourneyTests: XCTestCase {
     let vi = element(app, "settings-language-vi")
     XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
     vi.tap()
-    let done = element(app, "settings-done")
-    expectation(for: NSPredicate(format: "label == %@", "Xong"), evaluatedWith: done)
-    waitForExpectations(timeout: 10)
-    XCTAssertTrue(element(app, "settings-language-vi").isSelected, "Tiếng Việt is checked")
-    XCTAssertFalse(element(app, "settings-language-system").isSelected)
-    assertNoEditionsFootnote(app)
+    // Read everything first and assert after switching back: a failed
+    // assertion stops the test, and Vietnamese would stay saved.
+    let switched = app.staticTexts["Cài đặt"].firstMatch.waitForExistence(timeout: 10)
+    let viChecked = element(app, "settings-language-vi").isSelected
+    let systemChecked = element(app, "settings-language-system").isSelected
+    let footnoteVi = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "hai bản riêng")).firstMatch.exists
     capture(app, "settings-language-switched-vi")
 
     element(app, "settings-language-system").tap()
-    expectation(for: NSPredicate(format: "label == %@", "Done"), evaluatedWith: done)
-    waitForExpectations(timeout: 10)
+    let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
+
+    XCTAssertTrue(switched, "one tap on Tiếng Việt turns the sheet Vietnamese")
+    XCTAssertTrue(viChecked, "Tiếng Việt is checked")
+    XCTAssertFalse(systemChecked, "System is no longer checked")
+    XCTAssertFalse(footnoteVi, "no Vietnamese footnote about separate editions")
+    XCTAssertTrue(back, "System puts the sheet back in English")
     XCTAssertTrue(element(app, "settings-language-system").isSelected, "back on System")
   }
 

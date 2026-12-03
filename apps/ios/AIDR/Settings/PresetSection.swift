@@ -31,11 +31,14 @@ struct PresetSection: View {
           .padding(.vertical, Spacing.sm)
         }
         .contentMargins(.horizontal, Spacing.lg, for: .scrollContent)
+        // Cards slide out to the screen edge, not cut at the section's inset.
+        .scrollClipDisabled()
         .onAppear {
           if let current { proxy.scrollTo(current.id, anchor: .center) }
         }
       }
       .sensoryFeedback(.selection, trigger: current)
+      .listRowInsets(EdgeInsets())
     } header: {
       HStack {
         SettingsHeader(text: t("Phong cách", "Style"), lang: lang)
@@ -55,7 +58,6 @@ struct PresetSection: View {
           "A style sets several choices at once. You can still change each one below."))
     }
     .listRowBackground(Color.clear)
-    .listRowInsets(EdgeInsets())
   }
 }
 
