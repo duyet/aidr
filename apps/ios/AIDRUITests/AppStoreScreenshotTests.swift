@@ -25,6 +25,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     awaitToday(app)
     attachShot(app, "\(language)-02-today")
     Driver.openTab(app, "Feed")
+    if !element(app, "brief-cover").waitForExistence(timeout: 10) { Driver.openTab(app, "Feed") }
     require(app, "brief-cover", "the brief cover")
     for _ in 0..<4 where !element(app, "brief-progress-story-1").exists {
       app.swipeUp()
