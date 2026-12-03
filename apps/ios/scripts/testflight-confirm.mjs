@@ -2,6 +2,7 @@
 // A missing or rejected build is a follow-up. PROCESSING and VALID are not.
 //
 //   node scripts/testflight-confirm.mjs preflight   tag check, and "uploaded" output
+//   node scripts/testflight-confirm.mjs exists      exit 0 when the build is there
 //   node scripts/testflight-confirm.mjs             wait for the build (confirm)
 //   node scripts/testflight-confirm.mjs follow-up   open or update the ticket
 //   node scripts/testflight-confirm.mjs resolve     close this tag's ticket
@@ -17,8 +18,9 @@ const ASC = "https://api.appstoreconnect.apple.com";
 const APP_ID = "6840882766";
 const REPO = "duyet/aidr";
 const BAD = new Set(["FAILED", "INVALID"]);
-// Successful confirms took 1.5 to 2.6 minutes. 0.1.5, 0.1.7 and 0.1.10 each
-// landed after a 3 minute window had given up, so wait well past that.
+// Successful confirms took 1.5 to 2.6 minutes. The uploads of 0.1.5, 0.1.7
+// and 0.1.10 succeeded and a shorter check reported them missing (builds 166
+// and 213 were in App Store Connect later), so wait well past that.
 export const POLLS = 40;
 export const POLL_SECONDS = 30;
 export const WAIT_MINUTES = (POLLS * POLL_SECONDS) / 60;
@@ -249,6 +251,13 @@ async function preflight() {
   summary(`Build ${build} for ${tag || "this ref"} is not in App Store Connect yet. Archiving and uploading.`);
 }
 
+/** One lookup between upload attempts: an attempt can fail after Apple took the file. */
+async function exists() {
+  const build = requireBuild();
+  const status = await lookup(build).catch(() => ({ found: false }));
+  if (!status.found) process.exitCode = 1;
+}
+
 async function confirm() {
   const build = requireBuild();
   const started = Date.now();
@@ -321,11 +330,11 @@ function resolve() {
   summary(`Closed #${open.number}: ${tag || `build ${build}`} landed.`);
 }
 
-const commands = { preflight, "follow-up": followUp, resolve, confirm };
+const commands = { preflight, exists, "follow-up": followUp, resolve, confirm };
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const run = commands[process.argv[2] || "confirm"];
   if (!run) {
-    console.error("usage: testflight-confirm.mjs [preflight|confirm|follow-up|resolve]");
+    console.error("usage: testflight-confirm.mjs [preflight|exists|confirm|follow-up|resolve]");
     process.exit(2);
   }
   Promise.resolve(run()).catch((error) => {

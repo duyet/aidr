@@ -14,13 +14,13 @@ path, label = sys.argv[1:3]
 flaky = []
 
 
-def failed_runs(node):
-    """Failed repetitions under one test case."""
+def repetitions(node, result):
+    """Repetitions under one test case that ended with this result."""
     count = 0
     for child in node.get("children", []):
-        if child.get("nodeType") == "Repetition" and child.get("result") == "Failed":
+        if child.get("nodeType") == "Repetition" and child.get("result") == result:
             count += 1
-        count += failed_runs(child)
+        count += repetitions(child, result)
     return count
 
 
@@ -28,8 +28,9 @@ def walk(node, suite):
     if node.get("nodeType") == "Test Suite":
         suite = node.get("name", suite)
     if node.get("nodeType") == "Test Case":
-        failed = failed_runs(node)
-        if failed and node.get("result") != "Failed":
+        # Whatever result Xcode rolls up for the case: a fail and a pass is a flake.
+        failed = repetitions(node, "Failed")
+        if failed and repetitions(node, "Passed"):
             flaky.append((f"{suite}/{node.get('name', '?')}", failed))
         return
     for child in node.get("children", []):

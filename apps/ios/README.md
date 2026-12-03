@@ -92,8 +92,9 @@ the same 0.1.x is a new build; a re-run of a failed job keeps its number. The
 skip the upload (the tag is a commit master CI already tested). The upload
 steps skip until the secrets below exist. After the upload, the job asks App
 Store Connect for that build number every 30 seconds for up to 20 minutes.
-Apple has taken close to 3 minutes to create the record, and a shorter wait
-reported 0.1.5, 0.1.7 and 0.1.10 missing when they had landed. A build that is
+Apple has taken close to 3 minutes to create the record. The uploads of
+0.1.5, 0.1.7 and 0.1.10 succeeded and a shorter check reported them missing;
+builds 166 and 213 were in App Store Connect later. A build that is
 still processing is a success. A missing or rejected build fails the job and
 opens one `[testflight-upload <build>] <tag> did not land` issue per tag. It
 names the step that failed and the command to run. A second failed run for the
@@ -166,6 +167,9 @@ Read the issue, then the run's step summary. In order:
   Preflight step skips the archive and the upload when App Store Connect
   already has that build. It then confirms and files the build with testers.
   An upload attempt that gets "Redundant Binary Upload" counts as uploaded.
+  This holds for runs started after Preflight was added: re-running an older
+  run uses its old workflow and uploads the same build number again, so re-ship
+  from master instead.
 - **The pipeline was broken when the tag was cut** (signing, scripts): fix it
   on master, then re-ship the tag with master's workflow:
 
