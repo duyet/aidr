@@ -775,7 +775,9 @@ async function sendVideoStory(
       };
     }
     if (res.ambiguous || res.budgetExhausted) return sendFailure(res);
-    fallback.push(`sendVideo:${res.description ?? "unknown"}`);
+    fallback.push(
+      `sendVideo@${hostOf(plan.video.url)}:${res.description ?? "unknown"}`
+    );
     console.error(
       `telegram sendVideo failed for ${story.id}: ${res.description}; falling back`
     );
@@ -788,7 +790,15 @@ async function sendVideoStory(
   });
   if (res.ambiguous || res.budgetExhausted) return sendFailure(res);
   if (!res.ok) {
-    fallback.push(`sendMediaGroup(video):${res.description ?? "unknown"}`);
+    // Hosts in album order, ahead of Telegram's description: the reason is
+    // cut at the alert's length limit, and the host is what tells a fetch
+    // refusal by one CDN from a bad file (#1143).
+    const hosts = plan.items.map((item) =>
+      hostOf(item.type === "video" ? item.video.url : item.url)
+    );
+    fallback.push(
+      `sendMediaGroup(video)@${hosts.join(",")}:${res.description ?? "unknown"}`
+    );
     console.error(
       `telegram video sendMediaGroup failed for ${story.id}: ${res.description}; falling back`
     );
