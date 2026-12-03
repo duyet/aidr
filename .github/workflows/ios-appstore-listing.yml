@@ -1,0 +1,77 @@
+name: ios-appstore-listing
+
+# Writes the App Store listing of AI;DR for iPhone from apps/ios/AppStore
+# (metadata, review notes, age rating, categories, content rights) and the
+# screenshots of an ios-screenshots run, through the App Store Connect API
+# (apps/ios/scripts/asc-listing.mjs). It never submits for review.
+#   gh workflow run ios-appstore-listing.yml --ref master                       # apply, latest ios-screenshots run
+#   gh workflow run ios-appstore-listing.yml --ref master -f mode=dry-run
+#   gh workflow run ios-appstore-listing.yml --ref master -f screenshots_run=<run id>
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: apply writes to App Store Connect; dry-run prints the diff only
+        type: choice
+        options: [apply, dry-run]
+        default: apply
+      screenshots_run:
+        description: ios-screenshots run id (empty = latest successful run on this branch's repo)
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-appstore-listing
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Check the pack
+        run: |
+          node --test scripts/asc-listing.test.mjs
+          python3 AppStore/check-metadata.py
+
+      - name: Download screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.screenshots_run }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ios-screenshots.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$RUN_ID" ]; then echo "No successful ios-screenshots run. Dispatch ios-screenshots.yml first." >&2; exit 1; fi
+          echo "Screenshots from run $RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n appstore-screenshots -D "$RUNNER_TEMP/appstore"
+          python3 AppStore/check-screenshots.py "$RUNNER_TEMP/appstore/screenshots"
+
+      - name: Write the listing
+        env:
+          MODE: ${{ inputs.mode }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_REVIEW_CONTACT_FIRST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_FIRST_NAME }}
+          ASC_REVIEW_CONTACT_LAST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_LAST_NAME }}
+          ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL }}
+          ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
+        run: |
+          set -o pipefail
+          node scripts/asc-listing.mjs "--$MODE" --screenshots "$RUNNER_TEMP/appstore/screenshots" | tee "$RUNNER_TEMP/listing.txt"
+          { echo '### App Store listing ('"$MODE"')'; echo; echo '```'; cat "$RUNNER_TEMP/listing.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

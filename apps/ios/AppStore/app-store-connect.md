@@ -5,6 +5,20 @@ Field names follow Apple's "App information" and "Platform version information" 
 
 Localizations: **English (U.S.)** is the primary language; add **Vietnamese**. Every localized field below is filled for both.
 
+## Write it with the API
+
+`apps/ios/scripts/asc-listing.mjs` writes most of this page from the files here, so the repo stays the one source: name, subtitle and privacy URL per locale; category; content rights; the age-rating answers (parsed from the table in review-notes.md); the editable version (created at `MARKETING_VERSION` if none), its copyright and manual release; description, keywords, promotional text, support and marketing URLs per locale (What's New only after a version has shipped); review details (no demo account, the Notes block, contact from `ASC_REVIEW_CONTACT_FIRST_NAME`, `_LAST_NAME`, `_EMAIL`, `_PHONE`); and the screenshots (6.9 inch as `APP_IPHONE_67`, 6.3 inch as `APP_IPHONE_61`, 13 inch iPad as `APP_IPAD_PRO_3GEN_129`), replacing a set only when its files differ. It never submits for review.
+
+```bash
+node apps/ios/scripts/asc-listing.mjs --screenshots <dir>            # dry run: diff only (default)
+node apps/ios/scripts/asc-listing.mjs --apply --screenshots <dir>    # write
+gh workflow run ios-appstore-listing.yml --ref master                # CI: latest ios-screenshots artifact, --apply
+gh workflow run ios-appstore-listing.yml --ref master -f mode=dry-run
+```
+
+Auth: `ASC_KEY_ID`, `ASC_ISSUER_ID` and the key as `ASC_KEY_P8` (contents) or `ASC_KEY_PATH` / `ASC_KEY_P8_PATH` (file). Review notes holding an `<<operator:…>>` line are not written.
+Still by hand in App Store Connect: App Privacy answers (the API has no endpoint for them), Pricing and Availability (remove China mainland), the DSA trader declaration, the review attachment, and Submit for Review.
+
 ## App Information (app level)
 
 | Field | English (U.S.) | Vietnamese | Notes |
