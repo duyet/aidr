@@ -1,6 +1,6 @@
 # Sources
 
-Read on 2026-11-28. Numbers are cited in the other files as "source N". "Read" says what the fetch actually returned. Several Apple documentation pages are rendered by script, and the fetch tool returned only the page title for them, then filled in from its own general knowledge. Those are marked **title only** and are not evidence. Nothing in the pack depends on them alone.
+Read on 2026-11-28; sources 1, 8, 17, 30 and 31 were read again on 2026-12-03 for review-2026-12.md (guideline text 2.1(a), 2.3.7, 2.5.4, 4.2, 4.2.2, 4.5.4, 4.8, 5.1.1(i), (v), (vii), 5.2.1, 5.2.2; age-rating items and tiers; screenshot classes). Numbers are cited in the other files as "source N". "Read" says what the fetch actually returned. Several Apple documentation pages are rendered by script, and the fetch tool returned only the page title for them, then filled in from its own general knowledge. Those are marked **title only** and are not evidence. Nothing in the pack depends on them alone.
 
 ## Apple, App Review and App Store Connect
 
@@ -31,6 +31,8 @@ Read on 2026-11-28. Numbers are cited in the other files as "source N". "Read" s
 | 21 | https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels | Voluntary now, required over time, the nine labels | checklist 5.9 |
 | 22 | https://developer.apple.com/support/terms/acceptable-use-requirements-for-the-foundation-models-framework/ | The 20 prohibited uses | checklist 3.7 |
 | 29 | https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses | The 16 version statuses and meanings | checklist 7.4 |
+| 30 | https://developer.apple.com/help/app-store-connect/reference/app-information/app-information | Read 2026-12-03. Every App Information field (name, subtitle, privacy URL, bundle id, SKU, Content Rights, age rating, Made for Kids, EULA, language, category) and the Compliance information section: Korea, China mainland ("Apps with news content must obtain an Internet News Information Permit" from the CAC; AI-generated content needs a Security Assessment), Vietnam (game licences only), DSA, regulated medical devices. The page gives no question wording for Content Rights. | app-store-connect.md |
+| 31 | https://developer.apple.com/support/offering-account-deletion-in-your-app/ | Read 2026-12-03. "Apps submitted to the App Store that support account creation must also let people initiate deletion of their account within the app." Linking out to a browser for account creation still needs in-app deletion. A website may finish the deletion if the app links "directly to the page". | review-2026-12.md F1 |
 
 ## Apple Intelligence and region
 
