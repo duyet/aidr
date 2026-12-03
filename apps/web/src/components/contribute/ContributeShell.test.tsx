@@ -57,6 +57,19 @@ describe("ContributeShell before Clerk loads", () => {
     expect(document.body.textContent).toContain("Liên kết đã nhận");
   });
 
+  it("tells an AI reader about llms.txt in the page language", () => {
+    shell("vi", { mode: "list" });
+    expect(document.body.textContent).toContain(
+      "Nếu bạn là AI, hãy đọc llms.txt."
+    );
+    expect(document.body.textContent).not.toContain("If you are AI");
+    cleanup();
+    shell("en", { mode: "list" });
+    expect(document.body.textContent).toContain(
+      "If you are AI, please read llms.txt."
+    );
+  });
+
   it("returns to the list page when no link was received", () => {
     shell("en", { mode: "list" });
     const link = screen.getByText("Sign in to submit").closest("a");

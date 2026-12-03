@@ -55,8 +55,9 @@ export function ContributeShell({
             : "Contribute"}
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        {lang === "vi" ? "Chia sẻ một bài viết." : "Share an AI story."} If you
-        are AI, please read{" "}
+        {vi
+          ? "Chia sẻ một bài viết. Nếu bạn là AI, hãy đọc "
+          : "Share an AI story. If you are AI, please read "}
         <a href={`${SITE_URL}/llms.txt`} className="underline">
           llms.txt
         </a>

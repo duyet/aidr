@@ -13,7 +13,10 @@ export const Route = createFileRoute("/contribute/new")({
   head: ({ match }) =>
     localizedPageHead({
       path: "/contribute/new",
-      title: "Submit a story | AI;DR",
+      title:
+        match.context.lang === "vi"
+          ? "Gửi bài viết | AI;DR"
+          : "Submit a story | AI;DR",
       lang: match.context.lang,
       route: headRouteInput(match),
     }),
