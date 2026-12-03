@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "pnpm --filter @aidr/web dev",
     "build": "pnpm --filter @aidr/web build",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && pnpm run test:scripts",
+    "test:scripts": "pnpm --filter @aidr/web exec tsx ../../scripts/facebook-page-token.test.ts",
     "lint": "pnpm -r lint",
     "check-types": "pnpm --filter @aidr/web --filter @aidr/email check-types",
     "validate": "pnpm run lint && pnpm run check-types && pnpm run test && pnpm run validate:deploy-artifact",
@@ -14,7 +15,6 @@
     "deploy": "pnpm --filter @aidr/web run deploy",
     "cf:deploy:prod": "pnpm --filter @aidr/web cf:deploy:prod",
     "sync-env": "pnpm --filter @aidr/web exec tsx ../../scripts/sync-env.ts",
-    "facebook:mint": "pnpm --filter @aidr/web exec tsx ../../scripts/mint-facebook-page-token.ts",
-    "config": "pnpm sync-env"
+    "facebook:mint": "pnpm --filter @aidr/web exec tsx ../../scripts/mint-facebook-page-token.ts"
   }
 }
