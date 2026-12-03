@@ -18,6 +18,8 @@ struct StoryRow: View {
   /// The list this row belongs to, so a swipe on the story can move along it.
   var neighbors: [String] = []
   var mark: RankMark? = nil
+  /// The Telegram channel posted it as trending in the reader's language.
+  var trending = false
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(AppState.self) private var appState
@@ -151,6 +153,7 @@ struct StoryRow: View {
         .font(.inter(12.5, relativeTo: .caption))
         .foregroundStyle(Palette.mutedForeground)
         .lineLimit(1)
+      if trending { TrendingBadge(lang: lang) }
       if let mark { RankMarkText(mark: mark, lang: lang) }
     }
   }

@@ -61,23 +61,29 @@ public enum NotifyError: Error, Equatable {
   case undecodableImage
 }
 
-/// Schedules the daily edition notification.
+/// Schedules the daily edition notification and posts the immediate banners.
 ///
 /// One request carries the latest edition (headline, "+ N tin nữa", thumbnail)
 /// for the next time the reader chose. Three more, one per following day, say
 /// only that the edition is ready, so a reader who stops opening the app and
 /// whose background refresh never runs still gets a daily nudge without a stale
 /// headline. Every refresh replaces all four under fixed identifiers.
-/// `noteFreshItems`, after a fetch, posts one more banner immediately when a
-/// story was not in the previous snapshot. Rescheduling from the cache does not.
+/// After a fetch, three kinds of banner may post at once, each under its own
+/// switch and thread: the edition when it is new (`noteEditionReady`), a story
+/// the Telegram channel posted as trending (`noteTrending`), and last week's
+/// edition (`noteWeekly`). Rescheduling from the cache posts none. There is no
+/// banner for every new ranked story: trending is the signal, so the reader is
+/// not told about each of the day's dozens of stories.
 @MainActor
 public final class NotifyScheduler {
   public static let shared = NotifyScheduler()
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
   public static let testID = "aidr.test"
-  /// One immediate banner. A later fetch replaces a pending one with this id.
-  public static let freshID = "aidr.notify.fresh"
+  /// Immediate banners: the prefix plus the edition date, the story id or the week.
+  public static let editionReadyPrefix = "aidr.notify.edition."
+  public static let trendingPrefix = "aidr.notify.trending."
+  public static let weeklyPrefix = "aidr.notify.weekly."
 
   public typealias ImageFetch = @Sendable (URL) async throws -> Data
 
@@ -140,26 +146,63 @@ public final class NotifyScheduler {
     await run(feed: feed, lang: lang, minutes: minutes, requireEnabled: false)
   }
 
-  /// Remembers this feed's story ids, then posts one banner for the first id the
-  /// previous snapshot did not have. The snapshot after install is silent.
-  /// An empty ranked list writes nothing: wiping the seen ids would make the next
-  /// good feed look like that first snapshot and stay silent. The switch and the
-  /// system permission are read after the save, so turning notifications on later
-  /// does not replay a backlog. A failed add is logged and does not throw.
-  public func noteFreshItems(feed: Feed, lang: Lang) async {
-    let ids = NotifyContent.rankedIDs(feed, lang: lang)
-    guard !ids.isEmpty else { return }
-    let previous = NotifySeen.load(defaults)
-    NotifySeen.save(ids, defaults)
-    guard let notice = NotifyContent.fresh(previous: previous, feed: feed, lang: lang) else { return }
-    guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
-    let content = await makeContent(notice)
-    center.removePending([Self.freshID])
-    let request = UNNotificationRequest(identifier: Self.freshID, content: content, trigger: nil)
+  // MARK: Banners after a fetch
+
+  /// A banner as soon as a refresh finds a newer edition (`NotifyMemory.editionReady`).
+  public func noteEditionReady(feed: Feed, lang: Lang) async {
+    guard
+      let notice = NotifyMemory.editionReady(
+        feed: feed, lang: lang, now: now(), timeZone: calendar.timeZone, defaults: defaults)
+    else { return }
+    guard NotifyPrefs.enabled(defaults), NotifyPrefs.editionReady(defaults) else { return }
+    await post(notice, id: Self.editionReadyPrefix + (feed.tldr?.date ?? ""), allowed: { NotifyPrefs.editionReady($0) })
+  }
+
+  /// One banner for a story the Telegram channel posted as trending in `lang`
+  /// since the last refresh (`NotifyMemory.trending`).
+  public func noteTrending(feed: Feed, lang: Lang) async {
+    guard let notice = NotifyMemory.trending(feed: feed, lang: lang, now: now(), defaults: defaults) else { return }
+    guard NotifyPrefs.enabled(defaults), NotifyPrefs.trending(defaults) else { return }
+    await post(notice, id: Self.trendingPrefix + (notice.storyID ?? ""), allowed: { NotifyPrefs.trending($0) })
+  }
+
+  /// One banner when last week's edition is out, once per week and language.
+  /// `fetch` reads /api/week/:week and runs only when the banner may be shown
+  /// and the week was not looked for in the last `NotifyMemory.weeklyInterval`.
+  /// With the kind off the week is passed over, so turning it on later does
+  /// not announce an old issue. A failed fetch is logged and tried again later.
+  public func noteWeekly(lang: Lang, fetch: @MainActor (String) async throws -> ArchiveWeekEdition?) async {
+    let at = now()
+    guard let week = NotifyMemory.weeklyDue(lang: lang, now: at, defaults: defaults) else { return }
+    guard NotifyPrefs.enabled(defaults), NotifyPrefs.weekly(defaults), await center.authorization() == .authorized else {
+      NotifyMemory.markWeek(week, lang: lang, defaults: defaults)
+      return
+    }
+    NotifyMemory.markWeekChecked(lang: lang, now: at, defaults: defaults)
+    let edition: ArchiveWeekEdition?
     do {
-      try await center.add(request)
+      edition = try await fetch(week)
     } catch {
-      Self.log.error("fresh notification failed: \(error.localizedDescription, privacy: .public)")
+      Self.log.error("weekly check failed: \(error.localizedDescription, privacy: .public)")
+      return
+    }
+    guard let edition, edition.week == week, !edition.isProvisional,
+      let notice = NotifyContent.weekly(edition, lang: lang)
+    else { return }
+    NotifyMemory.markWeek(week, lang: lang, defaults: defaults)
+    await post(notice, id: Self.weeklyPrefix + week, allowed: { NotifyPrefs.weekly($0) })
+  }
+
+  /// Posts at once. The switches are read again after the picture downloads,
+  /// so turning a kind off mid-refresh sticks. A failed add is logged, not thrown.
+  private func post(_ notice: NotifyContent, id: String, allowed: (UserDefaults) -> Bool) async {
+    guard await center.authorization() == .authorized else { return }
+    let content = await makeContent(notice)
+    guard NotifyPrefs.enabled(defaults), allowed(defaults) else { return }
+    do {
+      try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    } catch {
+      Self.log.error("\(id, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
     }
   }
 
@@ -168,6 +211,10 @@ public final class NotifyScheduler {
   /// while a refresh is mid-flight sticks.
   public func rescheduleIfEnabled(feed: Feed?, lang: Lang) async {
     guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
+    guard NotifyPrefs.daily(defaults) else {
+      cancelDaily()
+      return
+    }
     await run(feed: feed, lang: lang, minutes: NotifyPrefs.minutes(defaults), requireEnabled: true)
   }
 
@@ -201,7 +248,8 @@ public final class NotifyScheduler {
     }
     // Nothing below may be replaced by a later caller before it is checked:
     // an image download is the long part, and it is over.
-    guard token == generation, !Task.isCancelled, !requireEnabled || NotifyPrefs.enabled(defaults) else { return [] }
+    guard token == generation, !Task.isCancelled, !requireEnabled || (NotifyPrefs.enabled(defaults) && NotifyPrefs.daily(defaults))
+    else { return [] }
     center.removePending(Self.dailyIDs)
     var added: [UNNotificationRequest] = []
     for request in requests {

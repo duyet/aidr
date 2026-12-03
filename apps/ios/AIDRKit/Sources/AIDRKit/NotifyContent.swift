@@ -14,33 +14,6 @@ public struct NotifyContent: Equatable, Sendable {
   /// Rows the Today digest shows; "+ N tin nữa" counts the rest of them.
   static let digestShown = 8
 
-  /// Newest day's stories that have a title in `lang`, in feed order.
-  /// A missing title is left out. `Item.title(in:)` does not borrow the other language.
-  static func rankedIDs(_ feed: Feed, lang: Lang) -> [String] {
-    rankedItems(feed, lang: lang).map(\.id)
-  }
-
-  /// The first story in `lang` that `previous` does not contain.
-  /// Nil when `previous` is empty (the snapshot after install) and when nothing new has a title in `lang`.
-  public static func fresh(previous: Set<String>, feed: Feed, lang: Lang) -> NotifyContent? {
-    guard !previous.isEmpty else { return nil }
-    let novel = rankedItems(feed, lang: lang).filter { !previous.contains($0.id) }
-    guard let top = novel.first, let title = top.title(in: lang) else { return nil }
-    let summary = plainText(lang == .vi ? (top.summaryVi ?? "") : (top.summary ?? ""))
-    let more = novel.count - 1
-    return NotifyContent(
-      title: title,
-      subtitle: more == 0 ? nil : (lang == .vi ? "+ \(more) tin nữa" : "+ \(more) more"),
-      body: summary.isEmpty ? title : summary,
-      threadID: "aidr.new",
-      storyID: top.id,
-      imageURLs: [top.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
-  }
-
-  static func rankedItems(_ feed: Feed, lang: Lang) -> [Item] {
-    (feed.days.first?.items ?? []).filter { $0.title(in: lang) != nil }
-  }
-
   /// The edition's top digest bullet in `lang`. Nil when that language has no digest:
   /// VI never falls back to the EN bullets.
   public static func edition(_ feed: Feed, lang: Lang) -> NotifyContent? {
@@ -59,6 +32,39 @@ public struct NotifyContent: Equatable, Sendable {
       threadID: "aidr.edition.\(tldr.date)",
       storyID: top.itemIds.first,
       imageURLs: images)
+  }
+
+  /// A story the Telegram channel posted as trending, as its post reads:
+  /// "🔥 Trending" over the headline and the summary. `more` counts the other
+  /// new trending stories of the same refresh. Nil when the story has no title in `lang`.
+  public static func trending(_ item: Item, more: Int, lang: Lang) -> NotifyContent? {
+    guard let headline = item.title(in: lang) else { return nil }
+    let summary = plainText(lang == .vi ? (item.summaryVi ?? "") : (item.summary ?? ""))
+    var title = lang == .vi ? "🔥 Đang nổi" : "🔥 Trending"
+    if more > 0 { title += lang == .vi ? " · + \(more) tin nữa" : " · + \(more) more" }
+    return NotifyContent(
+      title: title,
+      subtitle: summary.isEmpty ? nil : headline,
+      body: summary.isEmpty ? headline : summary,
+      threadID: "aidr.trending",
+      storyID: item.id,
+      imageURLs: [item.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
+  }
+
+  /// A closed week's edition: "AI;DR Weekly · No. 8", "Weekly edition ready", and
+  /// its lead story, which a tap opens. Nil when the week has no story in `lang`.
+  public static func weekly(_ edition: ArchiveWeekEdition, lang: Lang) -> NotifyContent? {
+    guard let lead = edition.lead(in: lang), let headline = lead.title(in: lang) else { return nil }
+    let issue = ArchiveCalendar.issue(edition.week).map { ArchiveCalendar.issueLabel($0, lang: lang) }
+    let range = ArchiveCalendar.weekRange(edition.week, lang: lang)
+    let ready = lang == .vi ? "Bản tin tuần đã sẵn sàng" : "Weekly edition ready"
+    return NotifyContent(
+      title: [lang == .vi ? "AI;DR Tuần" : "AI;DR Weekly", issue].compactMap { $0 }.joined(separator: " · "),
+      subtitle: [ready, range].compactMap { $0 }.joined(separator: " · "),
+      body: plainText(headline),
+      threadID: "aidr.weekly",
+      storyID: lead.itemId,
+      imageURLs: [lead.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
   }
 
   /// True when an edition dated `editionDate` may head the notification that
@@ -120,18 +126,4 @@ public struct NotifyContent: Equatable, Sendable {
   }
 
   static let userInfoStoryKey = "storyId"
-}
-
-/// Story ids the last non-empty refresh already saw. Capped so a long feed cannot grow the defaults forever.
-public enum NotifySeen {
-  public static let key = "aidr.notify.seenItemIds"
-  static let cap = 200
-
-  public static func load(_ defaults: UserDefaults) -> Set<String> {
-    Set(defaults.stringArray(forKey: key) ?? [])
-  }
-
-  public static func save(_ ids: [String], _ defaults: UserDefaults) {
-    defaults.set(Array(ids.prefix(cap)), forKey: key)
-  }
 }

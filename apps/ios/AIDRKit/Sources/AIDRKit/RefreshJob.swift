@@ -2,8 +2,9 @@ import Foundation
 import os
 
 /// The refresh the background task and the foreground share: fetch the feed,
-/// keep it for the next launch, reschedule the daily notification, note a new
-/// story, save the digest's stories, and warm the image cache for the digest.
+/// keep it for the next launch, reschedule the daily notification, post the
+/// edition, trending and weekly banners that are due, save the digest's
+/// stories, and warm the image cache for the digest.
 /// The saved stories open whole with no connection, not only as the feed's
 /// short copy.
 public enum RefreshJob {
@@ -75,7 +76,10 @@ public enum RefreshJob {
       return false
     }
     await notifier.rescheduleIfEnabled(feed: feed, lang: lang)
-    await notifier.noteFreshItems(feed: feed, lang: lang)
+    await notifier.noteEditionReady(feed: feed, lang: lang)
+    await notifier.noteTrending(feed: feed, lang: lang)
+    let archive = ArchiveClient(content: content)
+    await notifier.noteWeekly(lang: lang) { week in try await archive.fetchWeek(week)?.value }
     await saveStories(digestStoryIDs(feed, lang: lang), content: content)
     await prefetch(prefetchURLs(feed, lang: lang, base: content.api.base), session: session)
     return true
