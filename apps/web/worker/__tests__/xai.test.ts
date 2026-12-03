@@ -47,6 +47,13 @@ describe("parseXaiNews", () => {
       "Introducing Grok 4.6"
     );
   });
+
+  it("decodes numeric and named entities in a heading once", () => {
+    const html = `<a href="/news/x"><h3>xAI&#8217;s &amp; &#x2014; &amp;#39;</h3></a>`;
+    expect(parseXaiNews(html).get("https://x.ai/news/x")).toBe(
+      "xAI\u2019s & \u2014 &#39;"
+    );
+  });
 });
 
 describe("xaiAdapter", () => {
