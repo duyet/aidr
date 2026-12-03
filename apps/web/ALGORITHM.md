@@ -2085,6 +2085,18 @@ and `rank-replay` (below):
   rewritten with the weight within 30 minutes of deploy; older rows keep
   pre-weight stored scores, so restoring an old story skews its score by
   its own weight over its calibration rows' (at most 1.2/0.85).
+- **Measured and not shipped, 2026-12-03** (`docs/evals/score-signals-2026-12-03.md`).
+  Three candidates were measured on the gold window with fresh Jev answers.
+  None beat the live formula without a regression:
+  - a quality floor of 4 for HN and Lobsters stories (#918);
+  - reading Jev's quality as a probability-weighted level instead of the
+    most likely one, which takes HN off quality 0 (#918);
+  - a 1.2× drama or breaking factor keyed on a Jev `kind` question
+    (#919). Drama precision was 76% and breaking 65%, against an 85% bar,
+    and the drama factor raised duplicate slots.
+
+  `rank-replay --end` replays the 14 days the gold set covers.
+  `--overrides` swaps in scorer answers from `scripts/score-signal-eval.ts`.
 
 A story's cluster is the canonical item plus every `merged` item whose
 `duplicate_of` points at it. `rankSignals` reads it one way everywhere

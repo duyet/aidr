@@ -6,7 +6,17 @@
  *
  * Usage (from apps/web):
  *   pnpm exec tsx scripts/importance-eval.ts --out <file.json> [--paths decision,jev,chat] [--limit N]
+ *     [--rubric <rubric.json>] [--fixture <items.json>] [--concurrency 5]
  *   pnpm exec tsx scripts/importance-eval.ts --compare <before.json> <after.json>
+ *
+ * `--rubric` swaps the importance bands Jev reads for `{ "rubric": "..." }`
+ * (a candidate `IMPORTANCE_RUBRIC`), so a band change is measured before
+ * `worker/importance-rubric.ts` is edited. It applies to the System One
+ * paths only. `--fixture` scores other item lists in the same shape (comma
+ * separated; `importance-eval-832.json` holds the #813 negatives and two
+ * #832 positives, kept apart so `quality-bench` keeps its baseline); rows
+ * without `expectedBand` (a sample of real stories) count toward the score
+ * spread but not toward band agreement.
  *
  * One System One call per item per path (`decision` is `anyrouter/decision`,
  * `jev` is `typesafe/jev`) plus one chat call per 10 items. Reads
@@ -44,13 +54,13 @@ interface FixtureItem {
   summary: string;
   publishedImportance: number;
   scoredOn: string;
-  expectedBand: [number, number];
+  expectedBand?: [number, number];
 }
 
 interface EvalRow {
   id: string;
   title: string;
-  expectedBand: [number, number];
+  expectedBand?: [number, number];
   publishedImportance: number;
   jev: number | null;
   jevRaw: SystemOneAnswer | null;
@@ -95,21 +105,39 @@ function toInput(item: FixtureItem, i: number): ScoreInput {
   return { i, title: item.title, summary: item.summary, source: item.source };
 }
 
-async function scoreSystemOne(env: Env, items: FixtureItem[], model: string) {
+async function scoreSystemOne(
+  env: Env,
+  items: FixtureItem[],
+  model: string,
+  rubric?: string
+) {
   const questions = jevScoreQuestions(
     CORE_CATEGORIES,
     BUILDER_CATEGORIES,
     CATEGORY_DEFINITIONS,
     CATEGORY_RULE
   );
-  return mapLimit(items, 5, async (item) => {
-    const res = await callSystemOne(
-      env,
-      toInput(item, 0),
-      questions,
-      "score",
-      model
-    );
+  if (rubric) {
+    questions.importance = {
+      ...questions.importance,
+      instructions: `How important is this to someone who follows AI news? ${rubric}`,
+    };
+  }
+  return mapLimit(items, Number(arg("--concurrency") ?? 5), async (item) => {
+    // A miss (mostly 429 on the eval key) waits and retries.
+    let res = null;
+    for (let attempt = 0; attempt < 4 && !res; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 20_000 * attempt));
+      }
+      res = await callSystemOne(
+        env,
+        toInput(item, 0),
+        questions,
+        "score",
+        model
+      );
+    }
     if (!res) return { score: null, raw: null };
     // Same guard as production: a router answer from a non-Jev decider is a miss.
     if (model !== "typesafe/jev" && !servedByJev(res)) {
@@ -151,9 +179,13 @@ async function scoreChat(env: Env, items: FixtureItem[]) {
   return out;
 }
 
-function inBand(score: number | null, [lo, hi]: [number, number]): boolean {
+function inBand(
+  score: number | null,
+  band: [number, number] | undefined
+): boolean {
+  if (score === null || !band) return false;
   // Round so an expected value of 6.6 counts as a 7.
-  return score !== null && Math.round(score) >= lo && Math.round(score) <= hi;
+  return Math.round(score) >= band[0] && Math.round(score) <= band[1];
 }
 
 /** Distance from the expected band (0 inside it). */
@@ -161,15 +193,24 @@ function bandError(score: number, [lo, hi]: [number, number]): number {
   return score < lo ? lo - score : score > hi ? score - hi : 0;
 }
 
+/** A labelled row whose whole band sits below 7: a story the scorer must
+ *  not lift to the trending threshold (the #813 negatives). */
+function isNegative(row: EvalRow): boolean {
+  return row.expectedBand !== undefined && row.expectedBand[1] < 7;
+}
+
 function summarize(label: string, scores: (number | null)[], rows: EvalRow[]) {
   const vals = scores.filter((s): s is number => s !== null);
   const hist = new Array(11).fill(0);
   for (const v of vals) hist[Math.round(v)]++;
+  const labelled = rows.filter((r) => r.expectedBand).length;
   const hits = rows.filter((r, i) => inBand(scores[i] ?? null, r.expectedBand));
   const avg = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
   const errs = rows.flatMap((r, i) => {
     const s = scores[i];
-    return s === null || s === undefined ? [] : [bandError(s, r.expectedBand)];
+    return s === null || s === undefined || !r.expectedBand
+      ? []
+      : [bandError(s, r.expectedBand)];
   });
   const mae = errs.length
     ? Number((errs.reduce((a, b) => a + b, 0) / errs.length).toFixed(2))
@@ -180,8 +221,17 @@ function summarize(label: string, scores: (number | null)[], rows: EvalRow[]) {
     avg: Number(avg.toFixed(2)),
     low: vals.filter((v) => Math.round(v) <= 3).length,
     high: vals.filter((v) => Math.round(v) >= 7).length,
+    // Unrounded, as the rollout trigger reads llm_importance >= 7.
+    p7: Number(
+      (
+        (100 * vals.filter((v) => v >= 7).length) /
+        Math.max(1, vals.length)
+      ).toFixed(1)
+    ),
     top: vals.filter((v) => Math.round(v) >= 9).length,
-    bandAgreement: `${hits.length}/${rows.length}`,
+    bandAgreement: `${hits.length}/${labelled}`,
+    negativesAt7: rows.filter((r, i) => isNegative(r) && (scores[i] ?? 0) >= 7)
+      .length,
     mae,
     hist: hist.join(" "),
   };
@@ -213,22 +263,35 @@ function report(rows: EvalRow[], tag: string) {
 }
 
 async function run() {
-  const fixture = JSON.parse(
-    readFileSync(path.join(here, "fixtures/importance-eval.json"), "utf-8")
-  ) as FixtureItem[];
+  const fixtureFiles = (
+    arg("--fixture") ?? path.join(here, "fixtures/importance-eval.json")
+  ).split(",");
+  const fixture = fixtureFiles.flatMap(
+    (file) => JSON.parse(readFileSync(file, "utf-8")) as FixtureItem[]
+  );
+  const rubricFile = arg("--rubric");
+  const rubric = rubricFile
+    ? (JSON.parse(readFileSync(rubricFile, "utf-8")) as { rubric: string })
+        .rubric
+    : undefined;
   const limit = Number(arg("--limit") ?? fixture.length);
   const items = fixture.slice(0, limit);
   const paths = (arg("--paths") ?? "jev,chat").split(",");
   const out = arg("--out");
   if (!out) throw new Error("--out <file.json> is required");
   const env = readEnv();
+  // A timed-out Jev call can reject the response body nobody reads; under
+  // Node that is an unhandled rejection that would end the whole run.
+  process.on("unhandledRejection", (error) => {
+    console.error("ignored unhandled rejection:", String(error).slice(0, 120));
+  });
 
   const skip = items.map(() => ({ score: null, raw: null }));
   const decision = paths.includes("decision")
-    ? await scoreSystemOne(env, items, "anyrouter/decision")
+    ? await scoreSystemOne(env, items, "anyrouter/decision", rubric)
     : skip;
   const jev = paths.includes("jev")
-    ? await scoreSystemOne(env, items, "typesafe/jev")
+    ? await scoreSystemOne(env, items, "typesafe/jev", rubric)
     : skip;
   const chat = paths.includes("chat")
     ? await scoreChat(env, items)
@@ -257,7 +320,7 @@ function compare(beforeFile: string, afterFile: string) {
       const a = byId.get(b.id);
       return {
         title: b.title.slice(0, 60),
-        band: b.expectedBand.join("-"),
+        band: b.expectedBand?.join("-") ?? "",
         pub: b.publishedImportance,
         jevBefore: b.jev,
         jevAfter: a?.jev ?? null,
