@@ -22,8 +22,8 @@ import { isSubrequestLimitError } from "./types.js";
  * metric Graph rejects as invalid comes back NULL and the other still lands.
  */
 
-export const FACEBOOK_STATS_CHANNEL = "facebook-en";
-export const FACEBOOK_STATS_WINDOW_DAYS = 28;
+const FACEBOOK_STATS_CHANNEL = "facebook-en";
+const FACEBOOK_STATS_WINDOW_DAYS = 28;
 /** Two Graph calls per post, inside the alarm's subrequest budget. */
 export const FACEBOOK_STATS_MAX_POSTS = 12;
 
@@ -32,7 +32,6 @@ const CLICKS_METRIC = "post_clicks";
 
 /** Permission or token problems: asking again today cannot help. */
 const BLOCKED_CODES = new Set([10, 190, 200]);
-/** Meta asked us to slow down. */
 const RATE_LIMIT_CODES = new Set([4, 17, 32, 80001, 80006]);
 
 export type FacebookStatsEnv = Pick<
@@ -43,7 +42,7 @@ export type FacebookStatsEnv = Pick<
   | "FACEBOOK_GRAPH_VERSION"
 >;
 
-export type FacebookStatsResult =
+type FacebookStatsResult =
   | { status: "unconfigured"; reason: string }
   | { status: "skipped"; reason: string }
   | { status: "synced"; posts: number }

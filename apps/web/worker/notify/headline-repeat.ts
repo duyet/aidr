@@ -12,7 +12,6 @@
 import { firstSentence } from "../sentences.js";
 import { normalizeSpace } from "./fit-text.js";
 
-/** Share of the headline's content words a restating clause repeats. */
 const RESTATED_TITLE_SHARE = 0.8;
 
 /** A number keeps its separators ("1.000", "2,000", "8.8"), so "2.000" never
@@ -47,21 +46,15 @@ const STOPWORDS = new Set(
 
 interface Token {
   word: string;
-  /** Has a capital anywhere: "Nvidia", "xAI", "iPhone". */
   name: boolean;
 }
 
 interface Headline {
-  /** Every word, the trailing "(Author/Outlet)" included. */
   words: Set<string>;
-  /** Content words without the trailing source, for coverage. */
   content: Set<string>;
-  /** Names without the trailing source, in headline order. */
   names: string[];
 }
 
-/** "launches", "launched" and "launching" compare equal; so do "bans" and
- *  "banned". Numbers stay as written. */
 function stem(word: string): string {
   if (/\d/.test(word)) return word;
   for (const suffix of ["ing", "ed", "es", "s"]) {
@@ -91,8 +84,6 @@ function readHeadline(title: string): Headline {
   };
 }
 
-/** Whether the clause names the headline's names in the headline's order,
- *  each by its first mention. */
 function keepsNameOrder(names: string[], own: Token[]): boolean {
   const mentioned = [...new Set(own.filter((t) => t.name).map((t) => t.word))];
   const order = mentioned
@@ -124,9 +115,6 @@ export function stripLeadingByline(summary: string): string {
   return withoutByline(normalizeSpace(summary));
 }
 
-/** The sentence minus its leading clauses that restate the headline: the
- *  sentence itself when its first clause adds a fact, "" when every clause
- *  restates. A dropped clause takes the byline with it. */
 function afterRestatedClauses(headline: Headline, sentence: string): string {
   const body = withoutByline(sentence);
   let rest = body;
@@ -142,17 +130,6 @@ function afterRestatedClauses(headline: Headline, sentence: string): string {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
-/**
- * Drops the leading summary text that only repeats a story's headline, so a
- * caption does not print the same news twice under its bold title.
- *
- * Each leading sentence loses its byline ("Robert Hart / The Verge :") and is
- * split into clauses at a spaced dash. A clause is dropped only when every
- * content word in it is already in the headline, it repeats most of the
- * headline, and it names the headline's names in the same order ("Microsoft
- * sues OpenAI" is not "OpenAI sues Microsoft"). The first clause that is
- * kept stays with everything after it.
- */
 export function withoutRestatedHeadline(
   title: string,
   summary: string

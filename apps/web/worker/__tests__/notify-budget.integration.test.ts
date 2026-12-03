@@ -48,7 +48,6 @@ class SqliteD1 {
   }
 }
 
-// 10:00 in the audience timezone: after the digest hour.
 const NOW = new Date("2026-10-01T03:00:00Z");
 const DATE = "2026-10-01";
 
@@ -116,7 +115,6 @@ describe("notify under an exhausted subrequest budget", () => {
     const fetchMock = refused();
     vi.stubGlobal("fetch", fetchMock);
 
-    // More starved runs than the attempt cap: none may burn an attempt.
     for (let run = 0; run <= NOTIFY_MAX_ATTEMPTS; run++) {
       const report = await dispatchStoryNotifications(env);
       expect(Object.values(report.sent).every((n) => n === 0)).toBe(true);
@@ -129,7 +127,6 @@ describe("notify under an exhausted subrequest budget", () => {
       { channel: "telegram", status: "failed", attempts: 0 },
     ]);
 
-    // Budget back: each channel posts its digest exactly once...
     const ok = telegramOk();
     vi.stubGlobal("fetch", ok);
     const sent = await dispatchStoryNotifications(env);
@@ -137,7 +134,6 @@ describe("notify under an exhausted subrequest budget", () => {
     expect(ok).toHaveBeenCalledTimes(2);
     expect(digestRows().map((r) => r.status)).toEqual(["sent", "sent"]);
 
-    // ...and a replay of the step posts nothing again.
     const replay = telegramOk();
     vi.stubGlobal("fetch", replay);
     await dispatchStoryNotifications(env);
@@ -154,7 +150,6 @@ describe("claim before send", () => {
       release = resolve;
     });
     const fetchMock = vi.fn(async () => {
-      // Hold every send open so the other dispatch runs meanwhile.
       await gate;
       return new Response(
         JSON.stringify({ ok: true, result: { message_id: 7 } }),
@@ -169,7 +164,7 @@ describe("claim before send", () => {
     release();
     const reports = await Promise.all([first, second]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(2); // one per channel
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const total = reports
       .flatMap((r) => Object.values(r.sent))
       .reduce((a, b) => a + b, 0);
@@ -207,7 +202,6 @@ describe("claim before send", () => {
   });
 
   it("never re-claims a claim whose outcome was not recorded", async () => {
-    // A dispatch that died between claim and record leaves `sending`.
     sqlite
       .prepare(
         "INSERT INTO notifications (channel, item_id, target, status, attempts, posted_at) VALUES ('telegram', ?, '@vi', 'sending', 0, 0)"
@@ -217,6 +211,6 @@ describe("claim before send", () => {
     vi.stubGlobal("fetch", fetchMock);
     const report = await dispatchStoryNotifications(env);
     expect(report.reasons.telegram?.digest).toBe("outcome_unknown");
-    expect(fetchMock).toHaveBeenCalledTimes(1); // telegram-en only
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

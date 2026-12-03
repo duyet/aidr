@@ -13,9 +13,8 @@ import { fetchWithSafeRedirects } from "../enrich.js";
 import { TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
 import { isSubrequestLimitError } from "./types.js";
 
-export const PHOTO_DOWNLOAD_TIMEOUT_MS = 10_000;
+const PHOTO_DOWNLOAD_TIMEOUT_MS = 10_000;
 
-/** Bot API descriptions that mean "Telegram could not take this URL". */
 const URL_REJECTION =
   /failed to get HTTP URL content|wrong file identifier\/HTTP URL|wrong type of the web page content|WEBPAGE_CURL_FAILED|WEBPAGE_MEDIA_EMPTY|file is too big|request entity too large/i;
 
@@ -29,7 +28,7 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/webp": "photo.webp",
 };
 
-export type PhotoDownload =
+type PhotoDownload =
   | { ok: true; blob: Blob; filename: string }
   /** `reason` is a fixed code: it reaches `last_error` and Bugsink, so it
    *  never carries a URL, a query string, or a fetch error message. */
@@ -62,12 +61,6 @@ async function readCapped(
   return bytes;
 }
 
-/**
- * Downloads an image for upload. The URL already passed the media guard (https,
- * public host); `fetchWithSafeRedirects` re-checks every redirect hop. Bounded
- * by a timeout and the multipart size ceiling, and the response must be a
- * JPEG, PNG or WebP by `content-type`.
- */
 export async function downloadPhoto(url: string): Promise<PhotoDownload> {
   const cap = TELEGRAM_IV_LIMITS.multipartUploadPhotoBytes;
   let res: Response;

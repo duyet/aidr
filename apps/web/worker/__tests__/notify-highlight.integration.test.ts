@@ -53,7 +53,6 @@ class SqliteD1 {
   }
 }
 
-// 10:00 in the audience timezone, after the 08:00 digest hour.
 const NOW = new Date("2026-10-01T03:00:00Z");
 const TODAY = "2026-10-01";
 const NOW_SEC = Math.floor(NOW.getTime() / 1000);
@@ -116,8 +115,6 @@ function lastError(channel: string, key: string): string | null {
   return found?.last_error ?? null;
 }
 
-/** A Vietnamese summary under the post-quality minimum: the story fails the
- *  gate on the VI channel only. */
 function gateVietnamese(storyId: string) {
   sqlite
     .prepare(
@@ -203,7 +200,6 @@ describe("digest highlight", () => {
     const en = callsTo("@en");
     expect(en).toHaveLength(2);
     expect(isDigest(en[0])).toBe(true);
-    // The story send path: its own photo, the full caption, a Read button.
     expect(en[1].method).toBe("sendPhoto");
     expect(en[1].body.photo).toBe(`https://img.example.test/${TOP.id}.jpg`);
     expect(String(en[1].body.caption)).toContain(TOP.title);
@@ -217,7 +213,6 @@ describe("digest highlight", () => {
     expect(row("telegram-en", `digest:${TODAY}:top`)?.status).toBe("sent");
     expect(report.sent["telegram-en"]).toBe(2);
 
-    // Trending's daily count and 3h gap do not see the highlight.
     const gap = sqlite
       .prepare(trendingGapSql)
       .get(
@@ -230,14 +225,12 @@ describe("digest highlight", () => {
     expect(gap.sent_today ?? 0).toBe(0);
     expect(gap.last_posted_at).toBeNull();
 
-    // A retried notify step, or the next scheduled run, posts nothing.
     calls = [];
     await dispatchStoryNotifications(env);
     vi.setSystemTime(new Date(NOW.getTime() + 30 * 60_000));
     await dispatchStoryNotifications(env);
     expect(calls).toEqual([]);
 
-    // A digest sent hours ago (an older deploy) gets no late highlight.
     sqlite.exec(`DELETE FROM notifications WHERE item_id LIKE '%:top'`);
     vi.setSystemTime(new Date(NOW.getTime() + 6 * 3600_000));
     await dispatchStoryNotifications(env);
@@ -274,7 +267,6 @@ describe("digest highlight", () => {
   });
 
   it("does not post the highlight after an ambiguous digest", async () => {
-    // Vietnamese digest times out (it may be in the channel); English sends.
     respond = (call) => {
       if (call.body.chat_id === "@vi" && isDigest(call)) {
         throw new DOMException("The operation timed out.", "TimeoutError");
@@ -318,7 +310,6 @@ describe("digest highlight", () => {
       `${TOP.id} gate:short`
     );
 
-    // English copy of the top story passes, so English is unchanged.
     const en = callsTo("@en");
     expect(en).toHaveLength(2);
     expect(String(en[1].body.caption)).toContain(TOP.title);
@@ -359,12 +350,10 @@ describe("digest highlight", () => {
     expect(lastError("telegram", `digest:${TODAY}:top`)).toContain(
       `${TOP.id} gate:draft`
     );
-    // English is not judged by the Vietnamese gate.
     expect(report.reasons["telegram-en"]?.highlightStory).toBe(TOP.id);
   });
 
   it("skips once, with no retry, when the first three card stories fail the gate", async () => {
-    // The fourth story passes, so a post here would mean the cap is gone.
     for (const story of STORIES.slice(0, 3)) gateVietnamese(story.id);
 
     const report = await dispatchStoryNotifications(env);
@@ -379,7 +368,6 @@ describe("digest highlight", () => {
     }
     expect(row("telegram-en", key)?.status).toBe("sent");
 
-    // Later runs inside the highlight window neither post nor re-claim it.
     for (const minutes of [30, 60]) {
       calls = [];
       vi.setSystemTime(new Date(NOW.getTime() + minutes * 60_000));
@@ -396,7 +384,6 @@ describe("digest highlight", () => {
     const key = `digest:${TODAY}:top`;
     expect(row("telegram", key)?.status).toBe("skipped");
 
-    // The VI copy is fixed, then the owner forces the digest out again.
     sqlite
       .prepare(
         "UPDATE translations SET summary = ? WHERE item_id = ? AND lang = 'vi'"
@@ -409,7 +396,6 @@ describe("digest highlight", () => {
     expect(viCalls.filter((call) => !isDigest(call))).toHaveLength(1);
     expect(String(viCalls[1].body.caption)).toContain(STORIES[2].titleVi);
     expect(row("telegram", key)?.status).toBe("sent");
-    // English already had its highlight: the force-send does not repeat it.
     expect(callsTo("@en").filter((call) => !isDigest(call))).toEqual([]);
 
     calls = [];
@@ -419,8 +405,6 @@ describe("digest highlight", () => {
   });
 
   it("retries a rejected highlight on the next run without reposting the digest", async () => {
-    // Telegram answers every story call with a definite rejection: nothing
-    // was posted, so the highlight is a clean retry.
     respond = (call) => (isDigest(call) ? ok() : rejected());
 
     await dispatchStoryNotifications(env);

@@ -45,7 +45,6 @@ class SqliteD1 {
   }
 }
 
-// 10:00 in the audience timezone: inside the trending window.
 const NOW = new Date("2026-10-01T03:00:00Z");
 const TODAY = "2026-10-01";
 const YESTERDAY = "2026-09-30";
@@ -93,7 +92,6 @@ function addItem(spec: ItemSpec) {
     );
 }
 
-/** The channel already showed `itemId` in its digest for `date`. */
 function digestShowed(date: string, ...itemIds: string[]) {
   sqlite
     .prepare(
@@ -128,8 +126,6 @@ beforeEach(() => {
     .sort()) {
     sqlite.exec(readFileSync(path.join(migrationsDir, name), "utf8"));
   }
-  // 200 weak stories keep the relative rank bar at the lowest candidate, so
-  // every candidate below clears it.
   sqlite.exec(`
     WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 200)
     INSERT INTO items (id, source_id, url, title, summary, published_at, fetched_at, rank_score, llm_importance, status)
@@ -278,7 +274,6 @@ describe("a story merged into the one already posted", () => {
       id: "root",
       title: "Mistral ships Large 4 under Apache license",
     });
-    // The posted story was later merged under the root candidate.
     addItem({
       id: "posted-member",
       title: "French lab releases a new flagship model for free",

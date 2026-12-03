@@ -64,13 +64,8 @@ function sameLanguageSummary(item: HighlightCopy, lang: Lang): string | null {
   return raw;
 }
 
-/** A headline's trailing "(@handle)" or "(Source)" is attribution, not words
- *  the summary would repeat. */
 const TRAILING_ATTRIBUTION = /\s*\([^()]*\)\s*$/;
 
-/** The summary's first sentence when it opens with the headline word for
- *  word and carries on in the same sentence. It already holds the headline
- *  and the new detail, so it stands alone on the line. */
 function sentenceExtendingHeadline(
   title: string,
   summary: string
@@ -80,20 +75,11 @@ function sentenceExtendingHeadline(
   if (!head || sentence.length > HIGHLIGHT_SUMMARY_CAP) return null;
   if (!sentence.toLowerCase().startsWith(head)) return null;
   const after = sentence.slice(head.length);
-  // The headline must end on a word boundary, and something real must follow.
   if (/^[\p{L}\p{N}]/u.test(after)) return null;
   const tail = after.replace(/^\s*\([^()]*\)/, "");
   return /[\p{L}\p{N}]/u.test(tail) ? sentence : null;
 }
 
-/** The digest line for one story. `lead` is the headline alone, the shorter
- *  copy the fitter falls back to; absent when the line is only the headline.
- *
- *  A first summary sentence that extends the headline replaces it. Otherwise
- *  the headline gets the first sentence of that language's summary when it
- *  fits whole; a long first sentence is left out rather than cut. Leading
- *  summary text that only repeats the headline is dropped by the same rule
- *  as story captions (`withoutRestatedHeadline`). */
 function highlightLine(
   item: HighlightCopy,
   lang: Lang
@@ -150,14 +136,12 @@ export async function loadDayCard(
   };
 }
 
-export interface DigestPage {
+interface DigestPage {
   digest: DailyDigest;
-  /** Card token; absent when the edition stands in for the card. */
   version?: string;
   youtubeId?: string | null;
 }
 
-/** The digest's stories: the day card when the day has stories, else the edition. */
 export async function digestPage(
   env: Pick<Env, "DB">,
   digest: DailyDigest

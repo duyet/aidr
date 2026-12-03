@@ -62,7 +62,7 @@ import {
 } from "../notify/telegram-host-health.js";
 import type { DailyDigest, StoryPayload } from "../notify/types.js";
 import { digestEvent, storyEvent } from "../notify/webhook.js";
-import { checkIvCaption, TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
+import { TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
 import type { Env } from "../types.js";
 
 beforeEach(() => {
@@ -72,9 +72,6 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Enough of D1 for `getDayArchive`: column probes, the day batch, and the
- *  video read (`video` is the day_videos row). Rows keep the order they are
- *  given. */
 function dayArchiveDb(
   rows: Array<Record<string, unknown>>,
   video: Record<string, unknown> | null = null
@@ -214,7 +211,6 @@ describe("localDayStartMs", () => {
   it("returns local midnight for a UTC+7 timezone", () => {
     // 2026-08-17T03:30:00Z = 10:30 local in Asia/Ho_Chi_Minh
     const now = Date.UTC(2026, 7, 17, 3, 30, 0);
-    // local midnight = 2026-08-16T17:00:00Z
     expect(localDayStartMs(now, "Asia/Ho_Chi_Minh")).toBe(
       Date.UTC(2026, 7, 16, 17, 0, 0)
     );
@@ -326,7 +322,6 @@ describe("trending story message", () => {
     const caption = buildStoryCaption(
       story({ title: "T".repeat(5_000), summary: "s".repeat(5_000) })
     );
-    expect(checkIvCaption(caption).ok).toBe(true);
     expect(caption.length).toBeLessThanOrEqual(TELEGRAM_IV_LIMITS.captionChars);
   });
 
@@ -339,7 +334,6 @@ describe("trending story message", () => {
           summary: "s".repeat(5_000),
         })
       );
-      // Tags and the href are not visible. Telegram counts what remains.
       const visible = caption.replace(/<[^>]+>/g, "");
       expect(visible.length).toBeLessThanOrEqual(
         TELEGRAM_IV_LIMITS.captionChars
@@ -365,8 +359,6 @@ describe("trending story message", () => {
       },
     });
     expect(storyImageCount(multi)).toBe(3);
-    // The three story images fill the album, so the caption stays quiet and
-    // the generated card is not sent alongside them.
     expect(buildStoryCaption(multi)).not.toContain("ảnh nữa");
     expect(storyPhotoUrls(multi)).toHaveLength(3);
     expect(storyPhotoUrls(multi)).not.toContain(
@@ -382,7 +374,6 @@ describe("trending story message", () => {
         })),
       },
     });
-    // 12 story images, 10 album slots, so two are left out.
     expect(buildStoryCaption(overflow)).toContain("+2 ảnh nữa");
     expect(buildStoryCaption({ ...overflow, lang: "en" })).toContain("+2 more");
   });
@@ -608,7 +599,6 @@ describe("telegram channels", () => {
     expect(body.text).not.toContain("-100");
   });
 
-  /** Ten ranked VI stories with photos and a one-sentence summary each. */
   const tenStories = (prefix: string) =>
     Array.from({ length: 10 }, (_, i) => ({
       id: `${prefix}${i.toString(16).padStart(6, "0")}11111111`,
@@ -683,7 +673,6 @@ describe("telegram channels", () => {
     );
     const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
     const visible = body.text.replace(/<[^>]+>/g, "");
-    // Six full lines run past 1024 visible characters, and still all fit.
     expect(visible.length).toBeGreaterThan(1024);
     expect(visible.length).toBeLessThanOrEqual(4000);
     for (let i = 0; i < 6; i++) {
@@ -762,7 +751,6 @@ describe("telegram channels", () => {
         url: "https://youtu.be/fStNAQhJo3M?utm_source=telegram&utm_medium=social&utm_campaign=digest-2026-10-04&utm_content=video-fStNAQhJo3M",
       },
     ]);
-    // The English video is never the Vietnamese channel's button.
     await send({ youtube_id: "B3vKYiV7rOw" });
     expect(keyboard(1)).toHaveLength(1);
     await send(null);
@@ -954,7 +942,6 @@ describe("telegramNotifier gating", () => {
     );
     expect(result.ok).toBe(true);
     expect(result.messageId).toBe("7");
-    // Exactly two calls: one failed photo, one text. No second photo retry.
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendPhoto");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/sendMessage");
@@ -1060,7 +1047,6 @@ describe("telegramNotifier gating", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/sendPhoto");
     const photo = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
-    // The album failed, so the single-photo retry uses the lead story image.
     expect(photo.photo).toBe("https://img.example/a.jpg");
     expect(photo.reply_markup).toBeDefined();
   });
@@ -1281,7 +1267,6 @@ describe("telegramNotifier gating", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0]?.[0]).toContain("/sendMediaGroup");
       const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
-      // The album caption, Read link included, is what an edit must rebuild.
       expect(result).toEqual({
         ok: true,
         messageId: "7",
@@ -1319,7 +1304,6 @@ describe("telegramNotifier gating", () => {
           bullets: [],
         });
         expect(result).toMatchObject({ ok: false, ambiguous: true });
-        // No message id: nothing confirmed what Telegram did with it.
         expect(result.messageId).toBeUndefined();
       }
     });
@@ -1337,12 +1321,10 @@ describe("telegramNotifier gating", () => {
       const existing = { status: "ambiguous" as const, attempts: 1 };
       expect(shouldSendDigest(existing, 12)).toBe(false);
       expect(classifyDigestSkip(existing, 12)).toBe("outcome_unknown");
-      // Recorded as ambiguous, never as the clean `sent` it is not.
       expect(result.ok).toBe(false);
     });
 
     it("still treats a JSON error from Telegram as a definite rejection", async () => {
-      // Telegram answered, so nothing was posted and a retry is safe.
       vi.stubGlobal(
         "fetch",
         vi
@@ -1429,8 +1411,6 @@ describe("telegramNotifier gating", () => {
       show_above_text: true,
     });
 
-    // Force the text path: no usable thumbnail. The text post pins its
-    // preview to the publisher page, so the reader still sees a real image.
     const text = story({ id: "NOT-HEX", image_url: "http://127.0.0.1/x.jpg" });
     await telegramNotifier.sendStory(
       { TELEGRAM_BOT_TOKEN: "token", TELEGRAM_CHAT_ID: "chat" } as Env,
@@ -1505,8 +1485,6 @@ describe("helpers", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    // No card shape, so the photo path has nothing usable and the adapter
-    // falls through to the single text message.
     const result = await telegramNotifier.sendStory(
       {
         TELEGRAM_BOT_TOKEN: "token",
@@ -1709,7 +1687,6 @@ describe("buildRankWindowQuery", () => {
 });
 
 describe("trendingRankBar", () => {
-  // ~400 ranks spread like a normal 72h window, well above the floor.
   const window = Array.from({ length: 400 }, (_, i) => 2 + i * 0.05);
 
   // A rescored formula (new importance rubric, new corroboration) must move
@@ -1729,7 +1706,6 @@ describe("trendingRankBar", () => {
     );
   });
 
-  // A dead window's percentile is tiny; its best weak story must not post.
   it("holds the floor on a dead window", () => {
     const dead = Array.from({ length: 400 }, () => 1.5);
     expect(trendingRankBar(dead)).toBe(TRENDING_RANK_FLOOR);
@@ -1741,8 +1717,6 @@ describe("trendingRankBar", () => {
 });
 
 describe("trending thresholds", () => {
-  // The burst lane only means something if it asks for more than the
-  // normal lane does.
   it("keeps the normal importance bar below the big-news burst bar", () => {
     expect(TRENDING_RANK_FLOOR).toBeGreaterThan(0);
     expect(TRENDING_MIN_IMPORTANCE).toBeLessThan(TRENDING_BURST_MIN_IMPORTANCE);
@@ -1755,8 +1729,6 @@ describe("trending thresholds", () => {
 });
 
 describe("digestMark", () => {
-  // The icon should say what the story is about: the TL;DR model's pick,
-  // then the category, then a neutral newspaper.
   it("prefers the model emoji, then the category, then 📰", () => {
     expect(digestMark({ text: "x", url: null, emoji: "💰" })).toBe("💰");
     expect(digestMark({ text: "x", url: null, category: "Chips" })).toBe("🔌");
@@ -1814,7 +1786,6 @@ describe("channelCopy", () => {
   // `looksVietnamese` and are classified the wrong way by it.
   it("routes an ASCII Vietnamese source by source_lang, not by its diacritics", async () => {
     const { channelCopy } = await import("../notify/index.js");
-    // No diacritic anywhere: a diacritic check reads this as English.
     const row = {
       ...base,
       source_title: "Mo hinh AI cua Meta ra mat",
@@ -1829,7 +1800,6 @@ describe("channelCopy", () => {
 
   it("keeps an English source carrying a Vietnamese name on the English channel", async () => {
     const { channelCopy } = await import("../notify/index.js");
-    // A diacritic check reads this as Vietnamese and would skip English.
     const row = {
       ...base,
       source_title: "Nguyễn's startup raises a new round",

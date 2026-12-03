@@ -42,7 +42,6 @@ function toSqliteInput(value: unknown): SqliteInput {
   throw new TypeError("Unsupported SQLite bind value");
 }
 
-/** Minimal D1 shim over the real migration SQL. */
 class SqliteD1 {
   constructor(readonly db: DatabaseSync) {}
 
@@ -96,7 +95,6 @@ describe("notifications delivery idempotency", () => {
         ok: true,
         messageId: "101",
       });
-      // A retry after an ambiguous timeout updates the same row.
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
         ok: true,
         messageId: "102",
@@ -140,7 +138,6 @@ describe("notifications delivery idempotency", () => {
         messageId: "301",
       });
       expect(s.rows()).toHaveLength(1);
-      // The same EN/VI comparison reuses the identical key.
       expect(digestKey("2026-08-17")).toBe(viKey);
       expect(viKey).not.toContain("lang");
     } finally {
@@ -231,7 +228,6 @@ describe("notifications delivery idempotency", () => {
         ["rejected01", "failed"],
       ]);
       expect(await pick("telegram")).toEqual(["rejected01"]);
-      // The other channel never tried, so it still posts the story.
       expect(await pick("telegram-en")).toEqual(["ambiguous1", "rejected01"]);
     } finally {
       s.close();

@@ -33,12 +33,10 @@ import { isPrivateHostname } from "../media.js";
 
 export type TelegramPostKind = "story" | "digest" | "day_video";
 
-export type MediaVerdict = { ok: true } | { ok: false; reason: string };
+type MediaVerdict = { ok: true } | { ok: false; reason: string };
 
 const OK: MediaVerdict = { ok: true };
 
-/** Extensions Telegram will not take as a photo by URL. Anything else with
- *  no extension is left to Telegram's own sniffing. */
 const REJECTED_IMAGE_TYPES = new Set([
   "gif",
   "svg",
@@ -51,7 +49,6 @@ const REJECTED_IMAGE_TYPES = new Set([
   "ico",
 ]);
 
-/** One `sendMediaGroup` item, or the `media` of `editMessageMedia`. */
 interface InputMedia {
   type?: unknown;
   media?: unknown;
@@ -86,7 +83,7 @@ function isFirstPartyHost(url: URL): boolean {
  *  `.png`, the id8 the IV caption uses or the full id `og:image` uses. One
  *  path segment only: the day card (`/api/og/date/<day>`) is a different
  *  image and the digest's by design. */
-export function isFirstPartyStoryCard(raw: unknown): boolean {
+function isFirstPartyStoryCard(raw: unknown): boolean {
   const url = parsePublicUrl(raw);
   return (
     url !== null &&
@@ -159,11 +156,6 @@ export function previewVerdict(
     : OK;
 }
 
-/**
- * The verdict for one Bot API call. Methods that carry no media and no
- * preview (`editMessageReplyMarkup`, `editMessageCaption`, `forwardMessage`,
- * …) pass.
- */
 export function checkTelegramMedia(
   kind: TelegramPostKind,
   method: string,

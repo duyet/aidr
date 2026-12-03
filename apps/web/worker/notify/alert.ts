@@ -1,25 +1,22 @@
-/** Normalized incident/digest event. Adapters render this; they do not
- * invent a second internal shape. */
-
 export type AlertSeverity = "info" | "warning" | "error" | "critical";
 
-export interface AlertMetric {
+interface AlertMetric {
   label: string;
   value: string;
 }
 
-export interface AlertLink {
+interface AlertLink {
   label: string;
   url: string;
 }
 
-export interface HealthService {
+interface HealthService {
   name: string;
   ok: boolean;
   detail?: string;
 }
 
-export interface HealthSnapshot {
+interface HealthSnapshot {
   checkedAt: number;
   services: HealthService[];
 }
@@ -113,7 +110,7 @@ export function buildHealthSnapshot(input: {
   };
 }
 
-export function assertNever(value: never): never {
+function assertNever(value: never): never {
   throw new Error(`unhandled alert variant: ${String(value)}`);
 }
 

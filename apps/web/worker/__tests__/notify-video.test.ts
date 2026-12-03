@@ -51,12 +51,11 @@ function ftyp(brand = "isom"): Uint8Array {
 function moov(seconds: number): Uint8Array {
   const mvhd = new Uint8Array(100);
   const dv = new DataView(mvhd.buffer);
-  dv.setUint32(12, 1000); // timescale
-  dv.setUint32(16, seconds * 1000); // duration
+  dv.setUint32(12, 1000);
+  dv.setUint32(16, seconds * 1000);
   return box("moov", box("mvhd", mvhd));
 }
 
-/** Only the 8-byte header of a 3 MB `moov`; the body is never served. */
 function hugeMoovHeader(): Uint8Array {
   const out = new Uint8Array(8);
   new DataView(out.buffer).setUint32(0, 3 * 1024 * 1024);
@@ -64,7 +63,6 @@ function hugeMoovHeader(): Uint8Array {
   return out;
 }
 
-/** Synthetic MP4. `faststart` puts moov before a (fake) 1 MB mdat. */
 function mp4(seconds: number, faststart: boolean, brand = "isom"): Uint8Array {
   const mdat = box("mdat", new Uint8Array(1024 * 1024));
   return faststart
@@ -76,15 +74,11 @@ interface Origin {
   file: Uint8Array;
   type?: string;
   ranges?: boolean;
-  /** Overrides the reported total, to model a huge file without allocating. */
   total?: number;
-  /** Non-2xx answer for every request, to model a hotlink-blocked origin. */
   status?: number;
-  /** Answer every request with a 301 to this URL (http -> https upgrade). */
   redirect?: string;
 }
 
-/** Fetch stub: Range-aware media origins plus a recording Telegram endpoint. */
 function stubFetch(
   origins: Record<string, Origin>,
   telegram: (
@@ -183,7 +177,6 @@ describe("probeVideo", () => {
   it("finds duration when moov trails mdat, with a bounded hop count", async () => {
     const { calls } = stubFetch({ [VIDEO]: { file: mp4(30, false) } });
     expect(await probeVideo(VIDEO)).toMatchObject({ ok: true });
-    // Head window + a 16-byte header hop + one moov read; never the whole file.
     expect(calls.length).toBeLessThanOrEqual(4);
   });
 
@@ -339,7 +332,6 @@ describe("Telegram video delivery", () => {
     });
     expect(body?.reply_markup).toBeDefined();
     expect(String(body?.caption ?? "")).not.toContain("<a href");
-    // The poster is not a legal thumbnail (not probed as JPEG <=320px here).
     expect(body?.thumbnail).toBeUndefined();
   });
 
@@ -487,7 +479,6 @@ describe("Telegram video delivery", () => {
       story([{ type: "video", url: VIDEO }, ...images])
     );
     const media = f.tg()[0].body?.media as Array<{ type: string }> | undefined;
-    // Never a partial group: no video item, and the video was not sent.
     expect(f.tg().some((c) => c.url.includes("/sendVideo"))).toBe(false);
     expect(media?.some((m) => m.type === "video") ?? false).toBe(false);
   });

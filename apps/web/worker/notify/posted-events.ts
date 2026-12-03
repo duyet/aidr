@@ -1,10 +1,3 @@
-/**
- * The stories a channel has already put in front of its readers in the last
- * 48 hours: its own trending posts, and the stories its digest carried on
- * the current and previous local dates. `post-quality.ts` compares a
- * trending candidate against these.
- */
-
 import type { Lang } from "../../src/lib/types.js";
 import { sha256Hex } from "../hash.js";
 import type { Env } from "../types.js";
@@ -27,13 +20,9 @@ interface ItemRow {
   url: string;
   source_lang: string | null;
   duplicate_of: string | null;
-  /** The vi→en translation title, the English copy `sameEvent` compares. */
   en_title: string | null;
 }
 
-/** Story ids the digest for `date` shows: the day card's stories, which is
- *  what the channel posts when the day has any, else the snapshot's cited
- *  stories. Read before the send so the record matches what goes out. */
 export async function digestItemIds(
   env: Pick<Env, "DB">,
   date: string,
@@ -142,7 +131,6 @@ async function loadItems(
   return items;
 }
 
-/** The root of a `duplicate_of` chain; the id itself when it has none. */
 export function canonicalOf(
   id: string,
   duplicateOf: ReadonlyMap<string, string | null>
@@ -156,12 +144,6 @@ export function canonicalOf(
   return current;
 }
 
-/**
- * Everything `channel` posted since `now - 48h`, with each story's root id
- * and event key. `digestDates` are the current and previous local dates.
- * Source titles, and a Vietnamese story's English translation, key the events
- * on both sides, so the channel's language does not change what matches.
- */
 export async function loadPostedEvents(
   env: Pick<Env, "DB">,
   channel: string,
@@ -211,7 +193,6 @@ export async function loadPostedEvents(
   );
   return posted.flatMap((row) => {
     const item = items.get(row.item_id);
-    // A story deleted since the post cannot be compared by title.
     if (!item) return [];
     return [
       {

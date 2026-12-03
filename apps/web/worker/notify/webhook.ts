@@ -14,10 +14,6 @@ import {
   TRENDING_BURST_MIN_IMPORTANCE,
 } from "./types.js";
 
-/**
- * Generic JSON/Slack webhook. `NOTIFY_WEBHOOK_URL` posts the normalized
- * AlertEvent (or Slack payload when the URL looks like Slack).
- */
 function webhookKind(url: string): "slack" | "json" {
   try {
     const host = new URL(url).hostname;
@@ -30,7 +26,6 @@ function webhookKind(url: string): "slack" | "json" {
   return "json";
 }
 
-/** Stable across retries so receivers can dedupe. */
 export function webhookDeliveryId(
   kind: "digest" | "story",
   key: string
