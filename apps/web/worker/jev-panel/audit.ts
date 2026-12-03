@@ -11,9 +11,9 @@ import type { JevPanelResult, JevRoundRecord } from "./core.js";
  * an operator decision; it never re-scores or re-publishes an item.
  */
 
-export const JEV_VERDICTS_DEFAULT_LIMIT = 50;
-export const JEV_VERDICTS_MAX_LIMIT = 200;
-export const JEV_OVERRIDE_NOTE_MAX = 1_000;
+const JEV_VERDICTS_DEFAULT_LIMIT = 50;
+const JEV_VERDICTS_MAX_LIMIT = 200;
+const JEV_OVERRIDE_NOTE_MAX = 1_000;
 
 export type JevOverrideDecision = "uphold" | "overturn";
 

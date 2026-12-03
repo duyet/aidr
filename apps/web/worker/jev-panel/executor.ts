@@ -35,8 +35,7 @@ import {
  *  silently truncated request that could change the answer. */
 export const JEV_PANEL_MAX_PROMPT_BYTES = 16_000;
 
-/** Per-invocation ceiling on the model's own answer. */
-export const JEV_PANEL_MAX_OUTPUT_CHARS = 4_000;
+const JEV_PANEL_MAX_OUTPUT_CHARS = 4_000;
 
 const ROLE_BRIEF: Record<string, string> = {
   relevance:
