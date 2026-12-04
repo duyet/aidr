@@ -25,7 +25,7 @@ Still by hand in App Store Connect: App Privacy answers (the API has no endpoint
 |---|---|---|---|
 | Name | `AI;DR: Daily AI News` | `AI;DR: Tin AI mỗi ngày` | ≤ 30 characters; no pricing word (2.3.7) |
 | Subtitle | `Ranked, summarized, sourced` | `Xếp hạng, tóm tắt, dẫn nguồn` | ≤ 30 characters |
-| Privacy Policy URL | `https://aidr.today/privacy` | `https://aidr.today/privacy?lang=vi` | 200 on 2026-12-03; the in-app link adds `?lang=` |
+| Privacy Policy URL | `https://aidr.today/privacy` | `https://aidr.today/privacy?lang=vi` | 200 on 2026-12-03; the page shows Vietnamese text for `?lang=vi` once the 2026-12-04 web change is deployed; the in-app link adds `?lang=` |
 | Bundle ID | `oneni.aidr.app` | — | fixed |
 | SKU | `aidr-ios` | — | fixed at record creation |
 | Primary language | English (U.S.) | — | |
@@ -90,7 +90,7 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 
 | Field | Value |
 |---|---|
-| Sign-in required | **Off** (no account, no demo account) |
+| Sign-in required | **Off** for reading. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git |
 | Contact name, phone, email | operator only, never in git (review-notes.md table) |
 | Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
 | Attachment | the screen recording named in review-notes.md |

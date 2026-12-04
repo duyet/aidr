@@ -4,13 +4,13 @@ Everything the operator pastes into App Store Connect > App Review, plus the ans
 The "Notes" block is capped at 4000 bytes by Apple (source 4). `check-metadata.py` measures it and fails if it names a Debug-only control.
 Rule from the forums: a note that names a button the build does not have is a rejection (source 27, HackerNoon). Before every submit, walk each numbered step below on the build you upload (checklist 3.5).
 
-Written for the integrated 0.1.x build: the first tab is **Feed** (was "AI;DR") and opens at launch; Settings has the notification switches Allow notifications, Daily edition, Also as soon as it's out, Trending stories and Weekly edition; Contribute opens aidr.today in a Safari view. If any of those did not land in the build you upload, change the labels first.
+Written for the integrated 0.1.x build: the tabs are Today, Feed (was "AI;DR"), Weeks and Calendar, in that order, and Feed opens at launch (RootView.swift); Settings has the notification switches Allow notifications, Daily edition, Also as soon as it's out, Trending stories and Weekly edition; the feature named "Suggest a story" (Vietnamese "Gợi ý tin") everywhere in the app, the website and these notes opens aidr.today in a Safari view. If any of those did not land in the build you upload, change the labels first.
 
 ## App Review Information: other fields
 
 | Field | Value |
 |---|---|
-| Sign-in required | Off. Reading needs no account. Contribute uses an aidr.today website account (not needed to review the app, so no demo account is given; 2.1(a)). That account can be deleted at https://aidr.today/account. |
+| Sign-in required | Off for reading. Suggest a story and Delete aidr.today account need an aidr.today website account, so fill the Username and Password fields of App Review Information with a demo account the owner makes before submit (2.1(a)). The owner enters it in App Store Connect only, never in git. The account can be deleted at https://aidr.today/account. |
 | Contact first name, last name | <<operator: first and last name of the person who answers App Review>> |
 | Contact phone | <<operator: international format with +, for example +84...>> |
 | Contact email | <<operator: monitored inbox>> |
@@ -21,14 +21,14 @@ The repo is public. Keep the real phone number and name out of git. Put them in 
 
 ## App Review Information: Notes
 
-Paste the whole block. No operator line is left in it; the contact rows above still need real values before submit (`check-metadata.py --strict` fails until they are).
+Paste the whole block. No operator line is left in it; the contact rows above stay placeholders in git. `check-metadata.py --strict` fails until the four `ASC_REVIEW_CONTACT_*` variables (or secrets, in CI) are set, which is how the owner supplies them.
 
 ```text
-AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account and there is no purchase and no ads, so there is no demo account. Only Contribute (step 8) needs an aidr.today website account. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
+AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account, and there is no purchase and no ads. Only Suggest a story and Delete aidr.today account (step 8) need an aidr.today website account; a demo account for it is in the App Review fields above. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
 
-TABS
-Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing).
+TABS (in this order)
 Today: ranked stories, a digest of 8, 12 or 16 lines, topic chips, search. Aa at the top right opens Settings.
+Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing).
 Weeks: weekly editions. Calendar: past editions on a month heat map.
 
 TEST STEPS
@@ -40,7 +40,7 @@ TEST STEPS
 6. Notifications: Aa > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
 The other kinds are also local. They fire after a refresh (app open or iOS background refresh) finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state, so they may not fire during review.
 7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
-8. Contribute: on the Feed cover, tap Contribute. A sheet opens with a link field; Send opens aidr.today in a Safari view, where sending a story needs an aidr.today website account. Delete that account in the app: Aa > Settings > "Delete aidr.today account" (Vietnamese: "Xoá tài khoản aidr.today"), which opens https://aidr.today/account in a Safari view; sign in there, then Delete account. Reading in the app needs no account. Settings > About > Suggest a story is a link that leaves the app for aidr.today in Safari.
+8. Suggest a story: on the Feed cover, tap Suggest a story. A sheet opens with a link field; Send opens aidr.today in a Safari view, where sending a story needs an aidr.today website account (sign in with the demo account from the App Review fields). Delete that account in the app: tap Aa (it opens Settings), scroll near the bottom to "Delete aidr.today account" (Vietnamese: "Xoá tài khoản aidr.today"), which opens https://aidr.today/account in a Safari view; sign in there, then Delete account. Reading in the app needs no account. Settings > About > Suggest a story is a link that leaves the app for aidr.today in Safari.
 
 PRIVACY (5.1.1, 5.1.2)
 No tracking, no third-party SDK. The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > About > Privacy). Support: https://aidr.today/support.
@@ -65,14 +65,14 @@ The block above is the short form. This is the walk to do on the TestFlight buil
 6. Weeks tab. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar tab. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
 7. Aa (top right of Today). Language: Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards) and text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
 8. Notifications: Allow notifications on. [System prompt now, not before.] Allow. Daily edition on, Time = now + 2 minutes. Wait. [Banner with today's top headline and picture, in the foreground too. Tap opens the story.] Turn Allow notifications off. [No more banners.] On a second run deny the prompt. [Switch stays off; "Open iPhone Settings" row; the app works.]
-9. Contribute: Feed cover > Contribute. [Sheet with a link field; Send opens aidr.today in a Safari view, with a sign-in prompt.] Account deletion: Aa > Settings > "Delete aidr.today account" (own section below About, footer says it deletes the website account and reading needs no account). [Safari view on https://aidr.today/account; after sign-in, Delete account.]
+9. Suggest a story: Feed cover > Suggest a story. [Sheet with a link field; Send opens aidr.today in a Safari view, with a sign-in prompt; use the demo account from the App Review fields.] Account deletion: Aa opens Settings; "Delete aidr.today account" sits in its own section near the bottom, below About (footer says it deletes the website account and reading needs no account). [Safari view on https://aidr.today/account; after sign-in, Delete account.]
 10. About links: Privacy, Support, About aidr.today. [Each opens and returns 200.]
 11. Offline: Airplane Mode on, force-quit, relaunch. [Today: saved edition with "Offline · saved HH:mm"; saved stories open.] Delete and reinstall with Airplane Mode on. [Today: "Couldn't load", Try again; no crash, no blank screen.]
 12. Reinstall online, open once, lock the phone. [No banner storm: the first refresh after install only records state.]
 
 ## Demo and content: what the reviewer sees
 
-- No demo mode and no demo account are needed: every reading feature works on first launch without an account.
+- No demo mode is needed: every reading feature works on first launch without an account. Suggest a story and Delete aidr.today account need an aidr.today website account; the owner makes a demo account and enters it in the App Review fields in App Store Connect (never in git).
 - The reviewer sees the live edition from aidr.today, the same data the website shows that day. Check `.agents/skills/verify-aidr/bin/verify-aidr doctor` on submit day so the edition is not empty (checklist 3.13).
 - `-AIDR_FIXTURE appstore` is a launch argument used only by the CI screenshot run (`AppStoreScreenshotTests`, `ios-screenshots.yml`). It swaps the network for `AIDR/Resources/Fixtures/appstore.json`: neutral sample stories with no real company, product, person or publisher photo. A reader cannot turn it on. Integrator fix F3 compiles it out of Release builds.
 - If App Review asks why the screenshots differ from the live content: the screenshots are the real app UI with sample stories, so the listing does not reuse publishers' photos and brand names (5.2.1, 2.3.7). Layout, ranking, chips and highlights are the app's own.
