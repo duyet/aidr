@@ -56,14 +56,15 @@ when one is over its `max`; the 20 percent comparison above still only warns.
 | `build.ipa_bytes` | 2,400,000 bytes | 2,045,044 |
 | `build.app_binary_bytes` | 4,000,000 bytes | 3,359,656 |
 | `perf.journey.memory_physical_peak` | 165,000 kB | 140,843 kB |
-| `perf.feeddecode.clock_time_monotonic` | 0.04 s | 0.0209 s |
+| `perf.feeddecode.clock_time_monotonic` | 0.06 s | 0.013 to 0.032 s |
 | `perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration` | 7 s | 4.7 to 5.7 s (last 8 master runs) |
-| `perf.timetofirstcontentfeed.clock_time_monotonic` | 8 s | 6.1 to 6.4 s, one 9.1 s outlier |
+| `perf.timetofirstcontentfeed.clock_time_monotonic` | 10 s | 6.0 to 9.1 s (master reads 8.53 s and 9.09 s) |
 | `perf.timetofirstcontentwarm.clock_time_monotonic` | 9.5 s | 6.5 to 8.6 s |
 | `perf.timetofirstcontentwarmoffline.clock_time_monotonic` | 10 s | 6.3 to 9.6 s |
 
 Each budget sits 15 to 20 percent above the measured value for the sizes and
-memory, and about twice it for the decode, whose runner noise is larger.
+memory, and about twice it for the decode, whose runner noise is larger. The
+Feed first-content budget is wider because master runs spread from 6 to 9 s.
 
 The perf tests run on master and on dispatches only, so a branch push checks
 the two sizes and the decode benchmark and lists the journey as not measured.

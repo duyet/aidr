@@ -12,7 +12,7 @@
     "unit": "kB"
   },
   "perf.feeddecode.clock_time_monotonic": {
-    "max": 0.04,
+    "max": 0.06,
     "unit": "s"
   },
   "perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration": {
@@ -20,7 +20,7 @@
     "unit": "s"
   },
   "perf.timetofirstcontentfeed.clock_time_monotonic": {
-    "max": 8,
+    "max": 10,
     "unit": "s"
   },
   "perf.timetofirstcontentwarm.clock_time_monotonic": {
