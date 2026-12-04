@@ -1,43 +1,7 @@
 import Foundation
 
-/// The calendar's week strip: the weeks it pages through, where a swipe
-/// lands the selection, and the label over the strip.
+/// The date range label of a week.
 public enum ArchiveWeekStrip {
-  /// Oldest first: the week of the first edition day through the week of
-  /// `today`. Never a future week.
-  public static func weeks(today: String) -> [String] {
-    guard let first = ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.firstDate),
-      let last = ArchiveCalendar.isoWeek(ofDate: today), first <= last
-    else { return [] }
-    var out = [first]
-    var cursor = first
-    while let next = ArchiveCalendar.shiftWeek(cursor, 1), next <= last, out.count < 1000 {
-      out.append(next)
-      cursor = next
-    }
-    return out
-  }
-
-  /// `week` pulled into the strip's range, or nil when the strip is empty.
-  public static func clamp(_ week: String, today: String) -> String? {
-    let all = weeks(today: today)
-    guard let first = all.first, let last = all.last else { return nil }
-    return min(max(week, first), last)
-  }
-
-  /// The day to select after paging to `week`: the weekday the reader had,
-  /// moved inside the archive (not before the first edition, not after today).
-  /// The week's newest archive day when nothing was selected. Nil for a week
-  /// with no archive day.
-  public static func selection(in week: String, keeping selected: String?, today: String) -> String? {
-    guard let dates = ArchiveCalendar.weekDates(week) else { return nil }
-    let open = dates.filter { ArchiveCalendar.isArchiveDate($0, today: today) }
-    guard let first = open.first, let last = open.last else { return nil }
-    guard let index = selected.flatMap({ ArchiveCalendar.weekdayMon0($0) }) else { return last }
-    let wanted = dates[index]
-    return min(max(wanted, first), last)
-  }
-
   /// "Tuần 48 · 23–29/11" / "Week 48 · Nov 23–29".
   public static func label(_ week: String, lang: Lang) -> String? {
     guard let dates = ArchiveCalendar.weekDates(week) else { return nil }

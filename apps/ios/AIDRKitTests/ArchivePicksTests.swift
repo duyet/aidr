@@ -3,45 +3,9 @@ import Foundation
 import Testing
 
 struct ArchivePicksTests {
-  // MARK: Week strip
+  // MARK: Week label
 
-  @Test func stripRunsFromTheFirstEditionWeekToThisWeek() {
-    let weeks = ArchiveWeekStrip.weeks(today: "2026-12-03")
-    // 2026-08-15 (the first edition) is a Saturday of W33; 2026-12-03 is in W49.
-    #expect(weeks.first == "2026-W33")
-    #expect(weeks.last == "2026-W49")
-    #expect(weeks.count == 17)
-    #expect(weeks == weeks.sorted())
-    #expect(Set(weeks).count == weeks.count)
-  }
-
-  @Test func stripNeverPagesIntoTheFuture() {
-    #expect(ArchiveWeekStrip.clamp("2027-W05", today: "2026-12-03") == "2026-W49")
-    #expect(ArchiveWeekStrip.clamp("2026-W10", today: "2026-12-03") == "2026-W33")
-    #expect(ArchiveWeekStrip.clamp("2026-W45", today: "2026-12-03") == "2026-W45")
-  }
-
-  @Test func stripCrossesTheYearOnIsoWeeks() {
-    // 2027-01-01 is a Friday of 2026-W53; the next Monday starts 2027-W01.
-    let weeks = ArchiveWeekStrip.weeks(today: "2027-01-05")
-    #expect(weeks.suffix(2) == ["2026-W53", "2027-W01"])
-  }
-
-  @Test func pagingKeepsTheWeekdayInsideTheArchive() {
-    // Thursday stays Thursday a week back.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W48", keeping: "2026-12-03", today: "2026-12-03") == "2026-11-26")
-    // A Monday in the first week moves up to the first edition day.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W33", keeping: "2026-11-23", today: "2026-12-03") == "2026-08-15")
-    // A Sunday in this week moves back to today, never a future day.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W49", keeping: "2026-11-29", today: "2026-12-03") == "2026-12-03")
-    // Nothing selected yet: the week's newest archive day.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W48", keeping: nil, today: "2026-12-03") == "2026-11-29")
-    #expect(ArchiveWeekStrip.selection(in: "2026-W49", keeping: nil, today: "2026-12-03") == "2026-12-03")
-    // A week after today has no day to select.
-    #expect(ArchiveWeekStrip.selection(in: "2026-W50", keeping: nil, today: "2026-12-03") == nil)
-  }
-
-  @Test func stripLabelReadsInEachLanguage() {
+  @Test func weekLabelReadsInEachLanguage() {
     #expect(ArchiveWeekStrip.label("2026-W48", lang: .vi) == "Tuần 48 · 23–29/11")
     #expect(ArchiveWeekStrip.label("2026-W48", lang: .en) == "Week 48 · Nov 23–29")
     #expect(ArchiveWeekStrip.label("2026-W49", lang: .vi) == "Tuần 49 · 30/11–6/12")

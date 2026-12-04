@@ -44,43 +44,33 @@ final class ArchiveJourneyTests: XCTestCase {
     capture(app, "archive-weeks-dark")
   }
 
-  /// The week strip pages a week back on a swipe right, the selected day
-  /// follows it, and it never pages past the current week.
+  /// A tap on a grid day selects it, and only it; a month step moves the
+  /// selection into the month shown.
   @MainActor
-  func testCalendarWeekSwipe() {
+  func testCalendarSelectDay() {
     continueAfterFailure = false
     let app = launch(language: "en", locale: "en_US")
     openTab(app, "Calendar")
     waitForCalendar(app)
-    let label = app.staticTexts.matching(identifier: "calendar-strip-label").firstMatch
-    if !label.waitForExistence(timeout: 10) { failWithTree(app, "strip-label") }
-    let strip = app.descendants(matching: .any).matching(identifier: "calendar-strip").firstMatch
-    if !strip.waitForExistence(timeout: 10) { failWithTree(app, "strip") }
-    let current = label.label
-    XCTAssertTrue(current.hasPrefix("Week "), "strip label reads \(current)")
-    if !Driver.poll(timeout: 20, { !selectedStripDay(app).isEmpty }) { failWithTree(app, "strip-selection") }
-    let dayBefore = selectedStripDay(app)
 
-    // This week is the last page: a swipe toward the future stays put.
-    strip.swipeLeft()
-    Thread.sleep(forTimeInterval: 1.5)
-    XCTAssertEqual(label.label, current, "the strip paged past the current week")
-
-    strip.swipeRight()
-    if !Driver.poll(timeout: 8, { label.label != current }) { failWithTree(app, "strip-swipe") }
-    let earlier = label.label
-    // The selection moved into the earlier week.
-    let moved = Driver.poll(timeout: 20) {
-      let day = selectedStripDay(app)
-      return !day.isEmpty && day != dayBefore
+    // Last month: every day of it has an edition.
+    let currentDay = selectedDay(app)
+    app.buttons["calendar-previous"].tap()
+    let moved = Driver.poll(timeout: 30) {
+      let day = selectedDay(app)
+      return !day.isEmpty && day.prefix(20) != currentDay.prefix(20)
     }
-    XCTAssertTrue(moved, "the selected day did not follow the strip (was \(dayBefore))")
-    Thread.sleep(forTimeInterval: 2)
-    capture(app, "archive-calendar-swiped-en")
+    if !moved { failWithTree(app, "month-selection") }
 
-    // The arrow pages forward again.
-    Driver.tap(app, app.buttons.matching(identifier: "calendar-strip-next").firstMatch)
-    XCTAssertTrue(Driver.poll(timeout: 8, { label.label == current }), "next did not return from \(earlier)")
+    let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
+    for suffix in ["-15", "-10"] {
+      let day = days.matching(NSPredicate(format: "identifier ENDSWITH %@", suffix)).firstMatch
+      if !day.waitForExistence(timeout: 20) { failWithTree(app, "month-day") }
+      let id = day.identifier
+      Driver.tap(app, day)
+      XCTAssertTrue(Driver.poll(timeout: 8, { selectedDay(app) == id }), "\(id) was not selected")
+    }
+    capture(app, "archive-calendar-selected-en")
   }
 
   // MARK: Journey
@@ -191,17 +181,18 @@ final class ArchiveJourneyTests: XCTestCase {
     }
   }
 
-  /// The identifier of the selected strip day ("calendar-strip-day-2026-12-02"),
-  /// or "". One snapshot of the tree: the strip holds every week's days.
+  /// The identifiers of the selected grid days joined ("calendar-day-2026-12-02"
+  /// when exactly one is selected), or "". One snapshot of the tree.
   @MainActor
-  private func selectedStripDay(_ app: XCUIApplication) -> String {
+  private func selectedDay(_ app: XCUIApplication) -> String {
     guard let root = try? app.snapshot() else { return "" }
+    var out: [String] = []
     var pending: [any XCUIElementSnapshot] = [root]
     while let node = pending.popLast() {
-      if node.identifier.hasPrefix("calendar-strip-day-"), node.isSelected { return node.identifier }
-      pending.append(contentsOf: node.children.reversed())
+      if node.identifier.hasPrefix("calendar-day-"), node.isSelected { out.append(node.identifier) }
+      pending.append(contentsOf: node.children)
     }
-    return ""
+    return out.sorted().joined(separator: ",")
   }
 
   @MainActor
