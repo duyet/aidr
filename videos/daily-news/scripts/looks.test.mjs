@@ -6,7 +6,15 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { dayNumber } from "./look.mjs";
 import { AXES, entry, LAYOUTS, lookCss, lookScript } from "./looks/index.mjs";
-import { BED, bedStartFor, POOLS, SFX, soundFor } from "./looks/sound.mjs";
+import {
+  BED,
+  bedStartFor,
+  cuesFor,
+  gainFor,
+  POOLS,
+  SFX,
+  soundFor,
+} from "./looks/sound.mjs";
 import { isoWeekOf } from "./week.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -354,4 +362,49 @@ test("the frame-0 check catches an intro that fades in from nothing", () => {
     "fromTo(.title) at 1.2: opacity 0",
     "fromTo(.img) at 0: clipPath inset(0% 100% 0% 0%)",
   ]);
+});
+
+// The daily sound is a pure function of the date: every cut of a day (en, vi, visub) and every rebuild must hear the
+// same effects and start the bed in the same place, or the English mix.wav that visub copies would not match its cut.
+test("the day's sound draws only from the named pools and is the same on every call", () => {
+  for (const date of TWO_YEARS.slice(0, 60)) {
+    const a = soundFor(date);
+    assert.deepEqual(a, soundFor(date));
+    assert.deepEqual(Object.keys(a.sfx).sort(), Object.keys(POOLS).sort());
+    for (const [cue, name] of Object.entries(a.sfx))
+      assert.ok(POOLS[cue].includes(name), `${date} ${cue}: ${name}`);
+    assert.ok(BED.starts.daily.includes(a.bedStart), `${date}: ${a.bedStart}`);
+  }
+});
+
+// The -14 LUFS target is set by loudnorm on the final mix in build.mjs. Swapping an effect inside a pool must not move
+// the mix: gainFor trims every member to the pool's reference file, and the mix settings stay as they were.
+test("a pool swap keeps the cue at the reference level and the mix stays at -14 LUFS", () => {
+  for (const [cue, pool] of Object.entries(POOLS)) {
+    assert.equal(gainFor(cue, pool[0]), 1, cue);
+    for (const name of pool) {
+      const level = SFX[name].level + 20 * Math.log10(gainFor(cue, name));
+      assert.ok(Math.abs(level - SFX[pool[0]].level) < 1e-9, `${cue}: ${name}`);
+    }
+  }
+  const timeline = {
+    wipes: [{ hit: 1 }],
+    stories: [{ rankAt: 2, statAt: 3 }],
+    outro: { hit: 4 },
+  };
+  assert.deepEqual(
+    cuesFor(timeline, []).map(([cue, , gain]) => [cue, gain]),
+    [
+      ["open", 1],
+      ["storyIn", 0.8],
+      ["rankHit", 0.55],
+      ["statHit", 0.5],
+      ["outro", 0.8],
+    ]
+  );
+  const build = readFileSync(join(ROOT, "scripts/build.mjs"), "utf8");
+  const norms = build.match(/loudnorm=[^[]*/g);
+  assert.equal(norms.length, 2, "voiced and silent mix each normalise once");
+  for (const n of norms) assert.equal(n, "loudnorm=I=-14:TP=-1.5:LRA=11");
+  assert.match(build, /volume=\$\{config\.music\.volume\}/);
 });
