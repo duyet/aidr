@@ -30,5 +30,13 @@
   "perf.timetofirstcontentwarmoffline.clock_time_monotonic": {
     "max": 10,
     "unit": "s"
+  },
+  "perf.feedpaging.cpu_time": {
+    "max": 5.5,
+    "unit": "s"
+  },
+  "perf.storypagerswipe.cpu_time": {
+    "max": 2.5,
+    "unit": "s"
   }
 }

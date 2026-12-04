@@ -48,7 +48,7 @@ read 2.43 s on every build and could not show a regression.
 
 ## Budgets
 
-`scripts/perf-budgets.json` caps eight metrics. The compare step fails the build
+`scripts/perf-budgets.json` caps ten metrics. The compare step fails the build
 when one is over its `max`; the 20 percent comparison above still only warns.
 
 | Metric | Budget | Measured when set (run 47125240757, 2026-12-03) |
@@ -61,10 +61,16 @@ when one is over its `max`; the 20 percent comparison above still only warns.
 | `perf.timetofirstcontentfeed.clock_time_monotonic` | 10 s | 6.0 to 9.1 s (master reads 8.53 s and 9.09 s) |
 | `perf.timetofirstcontentwarm.clock_time_monotonic` | 9.5 s | 6.5 to 8.6 s |
 | `perf.timetofirstcontentwarmoffline.clock_time_monotonic` | 10 s | 6.3 to 9.6 s |
+| `perf.feedpaging.cpu_time` | 5.5 s | 3.85 to 4.44 s (5 green runs, 2026-12-04) |
+| `perf.storypagerswipe.cpu_time` | 2.5 s | 1.24 to 1.97 s (5 green runs, 2026-12-04) |
 
 Each budget sits 15 to 20 percent above the measured value for the sizes and
 memory, and about twice it for the decode, whose runner noise is larger. The
 Feed first-content budget is wider because master runs spread from 6 to 9 s.
+The paging budgets cap CPU time, not clock time: Feed paging clock time spread
+from 13.6 to 21 s and more on slow runners, while its CPU time stayed within
+15 percent. They are simulator Debug numbers; a device Release profile (Time
+Profiler and Hitches over Feed paging) is still owed and should reset them.
 
 The perf tests run on master and on dispatches only, so a branch push checks
 the two sizes and the decode benchmark and lists the journey as not measured.
