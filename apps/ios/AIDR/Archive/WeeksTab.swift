@@ -33,7 +33,9 @@ struct WeeksTab: View {
           }
           .padding(.top, Spacing.md)
           .padding(.bottom, Spacing.lg)
-          if model.weeks.isEmpty {
+          if model.refreshFailed && model.editions.isEmpty {
+            ArchiveUnavailable(lang: lang) { await model.refresh() }
+          } else if model.weeks.isEmpty {
             ArchiveNote(text: lang == .vi ? "Số đầu tiên sẽ ra sau khi tuần này kết thúc." : "The first issue comes out once this week closes.")
           } else {
             LazyVStack(spacing: Spacing.lg) {

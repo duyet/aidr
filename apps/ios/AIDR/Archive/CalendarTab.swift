@@ -122,16 +122,8 @@ struct CalendarTab: View {
     settle()
   }
 
-  @ViewBuilder private var freshness: some View {
-    if model.failed && !model.isOffline {
-      Text(lang == .vi ? "\(model.failedCount) ngày chưa tải được · kéo để thử lại" : "\(model.failedCount) days didn't load · pull to retry")
-        .font(.mono(11))
-        .foregroundStyle(Palette.mutedForeground)
-        .accessibilityValue(model.lastError ?? "")
-        .accessibilityIdentifier("archive-freshness")
-    } else {
-      ArchiveFreshness(updatedAt: model.updatedAt, offline: model.isOffline, lang: lang, detail: model.lastError)
-    }
+  private var freshness: some View {
+    ArchiveFreshness(updatedAt: model.updatedAt, offline: model.isOffline, lang: lang, detail: model.lastError)
   }
 }
 
@@ -554,15 +546,15 @@ private struct MonthAgenda: View {
         if model.isLoading {
           ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
         } else {
-          ArchiveNote(
-            text: model.failed
-              ? (lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.")
-              : (lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet."),
-            systemImage: model.failed ? "wifi.slash" : nil)
+          if model.failed {
+            ArchiveUnavailable(lang: lang, detail: model.lastError) { await model.load(lang: lang, force: true) }
+          } else {
+            ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
+          }
         }
       }
       if let selected, preview.date == selected {
-        DayHighlights(preview: preview, lang: lang)
+        DayHighlights(preview: preview, lang: lang, expectsStories: model.summaries[selected] != nil)
           .padding(.top, Spacing.md)
       }
     }
@@ -576,15 +568,17 @@ private struct MonthAgenda: View {
 private struct DayHighlights: View {
   let preview: ArchiveDayPreview
   let lang: Lang
+  /// The month already counts stories for this day, so "no edition" would be wrong.
+  let expectsStories: Bool
 
   var body: some View {
     let picks = preview.highlights
     switch preview.phase {
     case .idle:
       EmptyView()
-    case .empty:
+    case .empty where !expectsStories:
       ArchiveNote(text: lang == .vi ? "Chưa có số báo cho ngày này." : "There is no edition for this day.", systemImage: "calendar")
-    case .failed:
+    case .empty, .failed:
       ArchiveNote(
         text: lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.",
         systemImage: "wifi.slash")
