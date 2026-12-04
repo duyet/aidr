@@ -101,9 +101,10 @@ private struct WeekCard: View {
       Color.clear
         .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
         .overlay {
+          // Whole on every card: a picture with text baked in is never cut.
           ArchiveImageFill(
             url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
-            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: hero)
+            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: true)
         }
         .clipped()
         .layoutPriority(1)
@@ -175,13 +176,13 @@ private struct WeekCard: View {
               .overlay {
                 ArchiveImageFill(
                   url: story.imageUrl.flatMap(URL.init(string:)), category: story.category, maxPixel: 480,
-                  glyphSize: 18)
+                  glyphSize: 18, whole: true)
               }
               .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text(story.title(in: lang) ?? "")
               .font(.inter(13, .medium, relativeTo: .footnote))
               .foregroundStyle(Palette.foreground)
-              .lineLimit(2)
+              .lineLimit(3)
               .multilineTextAlignment(.leading)
           }
           .frame(maxWidth: .infinity, alignment: .leading)

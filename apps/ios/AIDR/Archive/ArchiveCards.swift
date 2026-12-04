@@ -1,9 +1,11 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// A story picture that fills whatever frame it is given: cropped to fill,
 /// never stretched. `whole` keeps any picture not the frame's shape whole
-/// over a blurred copy of itself, so a link card's baked-in headline is not cut
+/// over a small copy of itself scaled up (ImagePipeline.backdrop, no live
+/// blur in a scrolling list), so a link card's baked-in headline is not cut
 /// (DESIGN.md 2.5). Until the picture arrives, and when there is none or it is
 /// blank, the topic glyph sits on a wash of the topic color. The frame comes
 /// from the caller, so a picture arriving never moves the layout.
@@ -21,6 +23,8 @@ struct ArchiveImageFill: View {
   static let wholeFillsUpTo: CGFloat = 1.04
 
   @State private var picture: PipelineImage?
+  /// The ImagePipeline.backdrop copy behind a `whole` picture.
+  @State private var backdrop: UIImage?
 
   var body: some View {
     Color.clear
@@ -29,7 +33,8 @@ struct ArchiveImageFill: View {
           if whole {
             GeometryReader { box in
               PictureLayers(
-                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), fillsUpTo: Self.wholeFillsUpTo)
+                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), blur: 0,
+                fillsUpTo: Self.wholeFillsUpTo, backdrop: backdrop)
             }
             .transition(.opacity)
           } else {
@@ -51,15 +56,25 @@ struct ArchiveImageFill: View {
   private func load() async {
     guard let url else {
       picture = nil
+      backdrop = nil
       return
     }
-    if let hit = ImagePipeline.shared.cached(url, maxPixel: maxPixel) {
+    let pipeline = ImagePipeline.shared
+    if let hit = pipeline.cached(url, maxPixel: maxPixel) {
       picture = hit
-      return
+      backdrop = whole ? pipeline.cached(url, maxPixel: ImagePipeline.backdrop)?.image : nil
+      if !whole || backdrop != nil { return }
     }
-    let loaded = await ImagePipeline.shared.load(url, maxPixel: maxPixel)
+    let loaded = await pipeline.load(url, maxPixel: maxPixel)
+    var small: UIImage?
+    if whole, let loaded, !loaded.isBlank {
+      small = await pipeline.load(url, maxPixel: ImagePipeline.backdrop)?.image
+    }
     if Task.isCancelled { return }
-    withAnimation(Motion.fade) { picture = loaded }
+    withAnimation(Motion.fade) {
+      picture = loaded
+      backdrop = small
+    }
   }
 }
 
