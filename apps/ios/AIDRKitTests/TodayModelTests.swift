@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 struct TodayModelTests {
+
   static func item(_ id: String, title: String, titleVi: String? = nil, category: String? = nil, tags: [String] = [], summary: String? = nil, summaryVi: String? = nil) throws -> Item {
     var object: [String: Any] = ["id": id, "url": "https://www.example.com/\(id)", "title": title, "tags": tags]
     if let titleVi { object["title_vi"] = titleVi }
@@ -42,13 +43,23 @@ struct TodayModelTests {
     #expect(TodayFormat.summary(count: 30, updatedAt: nil, now: now, lang: .en) == "30 stories")
   }
 
-  @Test func offlineNoteSaysWhenTheCopyWasSaved() {
-    let saved = Date(timeIntervalSince1970: 1_000_000)
-    let vi = TodayFormat.offlineNote(savedAt: saved, lang: .vi)
-    #expect(vi.hasPrefix("Ngoại tuyến · bản lưu lúc "))
-    #expect(vi.contains(":"))
-    #expect(TodayFormat.offlineNote(savedAt: saved, lang: .en).hasPrefix("Offline · saved "))
-    #expect(TodayFormat.offlineNote(savedAt: nil, lang: .en) == "Offline")
+  /// Offline, the note above the header names the save time, so the header
+  /// does not repeat a second, older-looking "updated" time under it.
+  @Test func offlineHeaderShowsOnlyTheCount() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let updated = now.addingTimeInterval(-9 * 60)
+    #expect(TodayFormat.summary(count: 30, updatedAt: updated, offline: true, now: now, lang: .en) == "30 stories")
+    #expect(TodayFormat.summary(count: 30, updatedAt: updated, offline: true, now: now, lang: .vi) == "30 tin")
+  }
+
+  /// Categories read in the reader's language on a row; English keeps the feed's name.
+  @Test func rowMetaNamesTheCategoryInTheReadersLanguage() throws {
+    let story = try Self.item("a1", title: "T", category: "Regulation")
+    let now = Date()
+    #expect(TodayFormat.rowMeta(story, now: now, lang: .vi) == "Chính sách · example.com")
+    #expect(TodayFormat.rowMeta(story, now: now, lang: .en) == "Regulation · example.com")
+    let other = try Self.item("a2", title: "T", category: "Robotics")
+    #expect(TodayFormat.rowMeta(other, now: now, lang: .vi) == "Robotics · example.com")
   }
 
   @Test func hostDropsWww() {

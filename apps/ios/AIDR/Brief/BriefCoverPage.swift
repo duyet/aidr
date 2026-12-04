@@ -117,7 +117,7 @@ struct BriefCoverPage: View {
   /// Refreshes every minute; offline it names when the saved copy is from.
   private var freshness: some View {
     TimelineView(.everyMinute) { context in
-      if let text = BriefFreshness.label(
+      if let text = FreshnessLabel.line(
         updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
       {
         Label(text, systemImage: offline ? "wifi.slash" : "clock")

@@ -37,24 +37,23 @@ public enum TodayFormat {
     }
   }
 
-  /// "36 tin · cập nhật 9 phút trước" / "36 stories · updated 9m ago".
-  public static func summary(count: Int, updatedAt: Date?, now: Date, lang: Lang) -> String {
+  /// "36 tin · cập nhật 9 phút trước" / "36 stories · updated 9m ago". Offline,
+  /// the count alone: the offline note above it already says when the copy is from.
+  public static func summary(count: Int, updatedAt: Date?, offline: Bool = false, now: Date, lang: Lang) -> String {
     let stories = lang == .vi ? "\(count) tin" : "\(count) \(count == 1 ? "story" : "stories")"
-    guard let updatedAt else { return stories }
+    guard let updatedAt, !offline else { return stories }
     let ago = ago(updatedAt, now: now, lang: lang)
     return lang == .vi ? "\(stories) · cập nhật \(ago)" : "\(stories) · updated \(ago)"
   }
 
-  /// "Ngoại tuyến · bản lưu lúc 07:12" / "Offline · saved 7:12 AM".
-  public static func offlineNote(savedAt: Date?, lang: Lang) -> String {
-    let head = lang == .vi ? "Ngoại tuyến" : "Offline"
-    guard let savedAt else { return head }
-    let formatter = DateFormatter()
-    formatter.locale = locale(lang)
-    formatter.timeStyle = .short
-    formatter.dateStyle = .none
-    let time = formatter.string(from: savedAt)
-    return lang == .vi ? "\(head) · bản lưu lúc \(time)" : "\(head) · saved \(time)"
+  /// A row's meta line: "Chính sách · theverge.com · 2 giờ" / "Regulation · theverge.com · 2h".
+  /// The category reads in the reader's language; the filter keeps the feed's own name.
+  public static func rowMeta(_ item: Item, now: Date, lang: Lang) -> String {
+    var parts: [String] = []
+    if let category = item.category, !category.isEmpty { parts.append(Topic.label(category, lang: lang)) }
+    if let host = host(item.url) { parts.append(host) }
+    if let date = item.publishedDate { parts.append(ago(date, now: now, lang: lang, short: true)) }
+    return parts.joined(separator: " · ")
   }
 
   /// The publisher's host without "www.", as the web's meta line shows it.
@@ -189,7 +188,6 @@ public enum TodayDigest {
   public static func next(after limit: Int) -> Int {
     steps.first { $0 > limit } ?? limit
   }
-
   /// Up to 16 digest rows; with a category, only the rows whose first cited
   /// story is in it. Rows keep the rank they have in the whole digest.
   public static func rows(_ feed: Feed, lang: Lang, category: String?, tag: String? = nil) -> [DigestRow] {

@@ -42,13 +42,18 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codab
     }
   }
 
+  /// Lines the headline may take at its smallest. The headline comes first:
+  /// the picture shrinks before it does, and 9:16 spends its height on it.
   var headlineLines: Int {
     switch self {
-    case .portrait: 4
-    case .square: 3
-    case .story: 6
+    case .portrait: 5
+    case .square: 4
+    case .story: 9
     }
   }
+
+  /// How far a long headline shrinks before it would cut.
+  static let headlineMinimumScale: CGFloat = 0.75
 
   var summaryLines: Int {
     switch self {

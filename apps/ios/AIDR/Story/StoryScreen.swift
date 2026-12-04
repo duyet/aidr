@@ -92,6 +92,14 @@ struct StoryScreen: View {
     .background(Palette.background)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackgroundVisibility(chrome.heroUnderBar ? .hidden : .automatic, for: .navigationBar)
+    // The page color behind the clock and the back button, so the words never
+    // run under them once the picture has scrolled away.
+    .overlay(alignment: .top) {
+      ZStack {
+        if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
+      }
+      .animation(Motion.quick, value: chrome.heroUnderBar)
+    }
     // A story reads full height: no tab bar and no bottom bar.
     .toolbarVisibility(.hidden, for: .tabBar)
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
@@ -124,6 +132,36 @@ struct StoryScreen: View {
     } else {
       shownID = next
     }
+  }
+}
+
+/// Where the story picture stands against the status and navigation bars.
+enum StoryHeroBar {
+  /// The bottom of the status and navigation bars on a Dynamic Island phone.
+  static let barBottom: CGFloat = 116
+
+  /// True while the picture still fills the space under the bars. A picture
+  /// not measured yet counts as covering, so the bar does not flash on open.
+  static func covers(scrolled: CGFloat, heroHeight: CGFloat) -> Bool {
+    heroHeight <= 0 || scrolled < heroHeight - barBottom
+  }
+}
+
+/// The page color behind the status and navigation bars, fading out below
+/// them.
+private struct StoryBarBackdrop: View {
+  var body: some View {
+    LinearGradient(
+      stops: [
+        .init(color: Palette.background, location: 0),
+        .init(color: Palette.background.opacity(0.9), location: 0.75),
+        .init(color: Palette.background.opacity(0), location: 1),
+      ],
+      startPoint: .top, endPoint: .bottom
+    )
+    .frame(height: StoryHeroBar.barBottom + 12)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }
 
@@ -200,6 +238,9 @@ private struct StoryContent: View {
   let chrome: StoryChrome
 
   @State private var hero: HeroState
+  @State private var heroHeight: CGFloat = 0
+  /// The picture still fills the space under the navigation bar.
+  @State private var heroCoversBar = true
   @State private var scroll = StoryScroll()
   @State private var web: StoryLink?
   @State private var composing = false
@@ -251,6 +292,8 @@ private struct StoryContent: View {
     if case .absent = hero { false } else { true }
   }
 
+  private var heroUnderBar: Bool { hasHero && heroCoversBar }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -263,8 +306,18 @@ private struct StoryContent: View {
     .ignoresSafeArea(.container, edges: hasHero ? Edge.Set.top : [])
     // A pull past the top has to move, or the hero cannot grow.
     .scrollBounceBehavior(.always, axes: .vertical)
-    .aidrHeroUnderBar(hasHero)
-    .onChange(of: isCurrent && hasHero, initial: true) { _, under in
+    // The bar sits clear on the picture, then takes its usual edge once the
+    // text scrolls up under the clock.
+    .aidrHeroUnderBar(heroUnderBar)
+    .onScrollGeometryChange(
+      for: Bool.self,
+      of: { [heroHeight] geometry in
+        StoryHeroBar.covers(scrolled: geometry.contentOffset.y + geometry.contentInsets.top, heroHeight: heroHeight)
+      }
+    ) { _, covers in
+      heroCoversBar = covers
+    }
+    .onChange(of: isCurrent && heroUnderBar, initial: true) { _, under in
       if isCurrent { chrome.heroUnderBar = under }
     }
     // Only a pull past the top is tracked: the hero grows to show the whole
@@ -310,6 +363,7 @@ private struct StoryContent: View {
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
         caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll,
         openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
+      .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
     }
   }
 
@@ -338,8 +392,7 @@ private struct StoryContent: View {
   /// The reading column: the language switch, headline, summary, the share
   /// line with the sources, tags.
   private var column: some View {
-    let sources = StoryDetail.sources(item)
-    return VStack(alignment: .leading, spacing: 0) {
+    VStack(alignment: .leading, spacing: 0) {
       if lang == .vi {
         StoryLanguageSwitch(item: item, shown: textLang) { column in
           withAnimation(Motion.quick) { chosen = column }
@@ -351,7 +404,7 @@ private struct StoryContent: View {
       StorySummary(item: item, isComplete: isComplete, lang: textLang)
       StoryActions(
         item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
-        sourceCount: sources.main.count + sources.more.count,
+        sourceCount: StoryDetail.sourceCount(item),
         readSource: { web = StoryLink(url: StoryShare.page(item, lang: textLang)) },
         showSources: { showingSources = true },
         shareImage: { composing = true }

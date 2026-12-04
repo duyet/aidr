@@ -93,7 +93,7 @@ struct BriefEndPage: View {
   /// Updated 3m ago, or when the saved copy is from.
   @ViewBuilder private var freshness: some View {
     TimelineView(.everyMinute) { context in
-      if let text = BriefFreshness.label(
+      if let text = FreshnessLabel.line(
         updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
       {
         Label(text, systemImage: offline ? "wifi.slash" : "clock")

@@ -95,7 +95,12 @@ final class ArchiveJourneyTests: XCTestCase {
     waitForCalendar(app)
     capture(app, "archive-calendar-\(suffix)")
 
-    // A day from the middle of the grid.
+    // A day from the middle of the grid. Early in a month the grid is mostly
+    // today, whose Vietnamese edition may not be out yet: last month instead.
+    if elements(app, prefix: "calendar-day-").count < 7 {
+      app.buttons["calendar-previous"].tap()
+      waitForCalendar(app)
+    }
     let days = elements(app, prefix: "calendar-day-")
     let dayCount = days.count
     XCTAssertGreaterThan(dayCount, 0, "no edition days in the month grid")

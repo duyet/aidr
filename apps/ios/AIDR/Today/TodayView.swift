@@ -129,8 +129,8 @@ private struct TodayPage: View {
             DayHeader(
               heading: heading,
               summary: TodayFormat.summary(
-                count: today.stories.count, updatedAt: savedAt ?? feed.updatedDate, now: context.date,
-                lang: lang)
+                count: today.stories.count, updatedAt: savedAt ?? feed.updatedDate, offline: refreshFailed,
+                now: context.date, lang: lang)
             )
           }
           .padding(.horizontal, Spacing.lg)
@@ -175,7 +175,7 @@ private struct OfflineNote: View {
 
   var body: some View {
     Label(
-      TodayFormat.offlineNote(savedAt: savedAt, lang: lang),
+      FreshnessLabel.offlineNote(savedAt: savedAt, lang: lang),
       systemImage: "wifi.slash"
     )
     .font(.inter(12.5, .medium, relativeTo: .caption))

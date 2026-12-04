@@ -62,6 +62,8 @@ struct BriefStoryPage: View {
         }
         .padding(.top, Spacing.xl)
       }
+      // With no picture above it, the text sits in the middle of the page.
+      if story.imageURL == nil { Spacer(minLength: Spacing.lg) }
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
@@ -88,7 +90,7 @@ struct BriefStoryPage: View {
         Circle()
           .fill(story.row.topicColor.map { Palette.topic($0) } ?? BriefInk.text.opacity(0.6))
           .frame(width: 8, height: 8)
-        Text(topic.uppercased())
+        Text(Topic.label(topic, lang: lang).uppercased())
           .font(.mono(11, weight: .semibold))
           .tracking(1)
           .foregroundStyle(BriefInk.text)

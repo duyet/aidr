@@ -15,17 +15,27 @@ struct StoryDetailTests {
     let story = try story()
     // 1795797467 is 2026-11-27 16:37 UTC, which is 23:37 on the 27th in Ho Chi Minh City.
     let vi = StoryDetail.meta(story, lang: .vi)
-    #expect(vi.topic == "AGENTS")
-    #expect(vi.parts == ["27 THG 11, 2026", "23:37", "6 NGUỒN"])
+    #expect(vi.topic == "TÁC NHÂN")
+    #expect(vi.parts == ["27 THG 11, 2026", "23:37", "8 NGUỒN"])
     let en = StoryDetail.meta(story, lang: .en)
-    #expect(en.parts == ["NOV 27, 2026", "23:37", "6 SOURCES"])
+    #expect(en.topic == "AGENTS")
+    #expect(en.parts == ["NOV 27, 2026", "23:37", "8 SOURCES"])
     #expect(vi.topicColor == Topic.color(forCategory: "Agents"))
   }
 
-  @Test func discussionThreadsAreNotOutlets() throws {
+  /// The line above the headline and the sources button name one number:
+  /// the rows the sheet lists, the article link included.
+  @Test func theSourceCountIsTheRowsOfTheSheet() throws {
     let story = try story()
-    #expect(story.sources.count == 7)
-    #expect(StoryDetail.outlets(story) == 6)
+    let groups = StoryDetail.sources(story)
+    #expect(StoryDetail.sourceCount(story) == groups.main.count + groups.more.count)
+    #expect(StoryDetail.sourceCount(story) == 8)
+    #expect(StoryDetail.meta(story, lang: .en).parts.last == "\(StoryDetail.sourceCount(story)) SOURCES")
+  }
+
+  @Test func anUnknownCategoryKeepsItsOwnName() throws {
+    let other = try item(#"{"id":"abcdef123","url":"https://a.b/x","title":"T","category":"Robotics"}"#)
+    #expect(StoryDetail.meta(other, lang: .vi).topic == "ROBOTICS")
   }
 
   @Test func oneSourceIsSingular() throws {

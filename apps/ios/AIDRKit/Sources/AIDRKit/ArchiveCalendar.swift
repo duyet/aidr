@@ -274,6 +274,12 @@ public enum ArchiveCalendar {
     week.components(separatedBy: "-").last ?? week
   }
 
+  /// "Tuần 49" / "Week 49" from "2026-W49", the weekly edition's title.
+  public static func weekTitle(_ week: String, lang: Lang) -> String {
+    guard let number = Int(weekNumber(week).dropFirst()) else { return week }
+    return lang == .vi ? "Tuần \(number)" : "Week \(number)"
+  }
+
   /// "16 – 22 tháng 11, 2026" / "Nov 16 – 22, 2026" (formatWeekRange in week.ts).
   public static func weekRange(_ week: String, lang: Lang) -> String? {
     guard let bounds = weekBounds(week) else { return nil }

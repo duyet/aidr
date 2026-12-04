@@ -50,6 +50,7 @@ struct WeeksTab: View {
         .padding(.bottom, Spacing.xxl)
       }
       .background(Palette.background)
+      .statusBarBackdrop()
       .toolbar(.hidden, for: .navigationBar)
       .refreshable { await model.refresh() }
       .routeDestinations(lang: lang)
@@ -100,7 +101,7 @@ private struct WeekCard: View {
         .overlay {
           ArchiveImageFill(
             url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
-            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22)
+            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: hero)
         }
         .clipped()
         .layoutPriority(1)

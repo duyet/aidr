@@ -70,10 +70,16 @@ struct PictureLayers: View {
   let picture: PipelineImage
   let boxAspect: CGFloat
   var blur: CGFloat = 16
+  /// How far the shapes may differ before the picture shows whole.
+  var fillsUpTo: CGFloat = 1.35
+
+  static func showsWhole(pictureAspect: CGFloat, boxAspect: CGFloat, fillsUpTo: CGFloat) -> Bool {
+    abs(log(pictureAspect / boxAspect)) > log(fillsUpTo)
+  }
 
   var body: some View {
     let image = Image(uiImage: picture.image).resizable()
-    if abs(log(picture.aspect / boxAspect)) > log(1.35) {
+    if Self.showsWhole(pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: fillsUpTo) {
       ZStack {
         Color.black
         Color.clear

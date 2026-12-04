@@ -22,7 +22,7 @@ struct FilterChips: View {
       ForEach(chips) { chip in
         let isOn = TodayStories.sameCategory(category, chip.name)
         Chip(
-          label: chip.name, count: chip.count,
+          label: Topic.label(chip.name, lang: lang), count: chip.count,
           dot: Palette.topic(Topic.color(forCategory: chip.name)), isOn: isOn
         ) { withAnimation(Motion.spring) { category = isOn ? nil : chip.name } }
         .accessibilityIdentifier("chip-\(chip.name)")

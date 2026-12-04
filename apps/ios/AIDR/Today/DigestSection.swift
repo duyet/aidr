@@ -205,7 +205,7 @@ struct DigestRowView: View {
           .fill(row.topicColor.map(Palette.topic) ?? Palette.mutedForeground)
           .frame(width: 6, height: 6)
         // Topics are tag slugs ("openai"), so they read as a small caps label.
-        Text(topic.uppercased())
+        Text(Topic.label(topic, lang: lang).uppercased())
           .font(.mono(11, weight: .medium))
           .tracking(0.8)
           .foregroundStyle(Palette.mutedForeground)

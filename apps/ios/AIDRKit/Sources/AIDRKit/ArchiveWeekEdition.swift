@@ -27,6 +27,13 @@ public struct ArchiveWeekStory: Decodable, Sendable, Equatable, Identifiable {
   public func text(in lang: Lang) -> String? {
     ArchiveWeekEdition.clean(lang == .vi ? textVi : textEn)
   }
+
+  /// The blurb a card shows under the headline: nil when the blurb only
+  /// repeats the headline, so a card never prints it twice.
+  public func blurb(in lang: Lang) -> String? {
+    guard let text = text(in: lang) else { return nil }
+    return text.lowercased() == title(in: lang)?.lowercased() ? nil : text
+  }
 }
 
 /// GET /api/week/:week

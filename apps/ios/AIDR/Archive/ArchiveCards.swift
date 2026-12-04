@@ -2,7 +2,9 @@ import AIDRKit
 import SwiftUI
 
 /// A story picture that fills whatever frame it is given: cropped to fill,
-/// never stretched. Until the picture arrives, and when there is none or it is
+/// never stretched. `whole` keeps any picture not the frame's shape whole
+/// over a blurred copy of itself, so a link card's baked-in headline is not cut
+/// (DESIGN.md 2.5). Until the picture arrives, and when there is none or it is
 /// blank, the topic glyph sits on a wash of the topic color. The frame comes
 /// from the caller, so a picture arriving never moves the layout.
 ///
@@ -13,6 +15,10 @@ struct ArchiveImageFill: View {
   var category: String?
   var maxPixel = 720
   var glyphSize: CGFloat = 26
+  var whole = false
+
+  /// A `whole` picture fills the frame only when the shapes all but agree.
+  static let wholeFillsUpTo: CGFloat = 1.04
 
   @State private var picture: PipelineImage?
 
@@ -20,10 +26,18 @@ struct ArchiveImageFill: View {
     Color.clear
       .overlay {
         if let picture, !picture.isBlank {
-          Image(uiImage: picture.image)
-            .resizable()
-            .scaledToFill()
+          if whole {
+            GeometryReader { box in
+              PictureLayers(
+                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), fillsUpTo: Self.wholeFillsUpTo)
+            }
             .transition(.opacity)
+          } else {
+            Image(uiImage: picture.image)
+              .resizable()
+              .scaledToFill()
+              .transition(.opacity)
+          }
         } else {
           ArchivePlaceholder(category: category, glyphSize: glyphSize)
         }
@@ -102,7 +116,7 @@ struct ArchiveStoryCard: View {
   var imageURL: URL?
   var blurb: String?
   var blurbLines: Int? = 3
-  var titleLines = 3
+  var titleLines = 4
   let style: Style
   let lang: Lang
 
@@ -116,7 +130,7 @@ struct ArchiveStoryCard: View {
         .overlay {
           ArchiveImageFill(
             url: imageURL, category: category, maxPixel: style == .hero ? 900 : 480,
-            glyphSize: style == .hero ? 30 : 22)
+            glyphSize: style == .hero ? 30 : 22, whole: style == .hero)
         }
         .clipped()
         // The picture takes its full width first; the text gets the rest.
@@ -129,6 +143,7 @@ struct ArchiveStoryCard: View {
       VStack(alignment: .leading, spacing: style == .hero ? 8 : 6) {
         ArchiveHeadline(text: title, tags: tags, size: style == .hero ? 20 : 15, weight: .semibold)
           .lineLimit(titleLines)
+          .minimumScaleFactor(0.9)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
         if style == .hero, let blurb {

@@ -268,12 +268,14 @@ final class SettingsJourneyTests: XCTestCase {
     language: String, locale: String, prefs: String = "{}", settings: Bool = true
   ) -> XCUIApplication {
     let app = XCUIApplication()
+    // The tab flag goes before the JSON prefs: placed after them, the Today
+    // captures opened on the Feed.
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
-      "-aidr.ui.prefs", prefs,
+      "-aidr.ui.tab", "today",
       "-aidr.notify.enabled", "YES",
       "-aidr.ui.notifyAuth", "authorized",
-      "-aidr.ui.tab", "today",
+      "-aidr.ui.prefs", prefs,
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     app.launch()
@@ -335,6 +337,7 @@ final class SettingsJourneyTests: XCTestCase {
 
   @MainActor
   private func settleToday(_ app: XCUIApplication) {
+    XCTAssertTrue(element(app, "day-header").waitForExistence(timeout: 45), "the launch did not land on Today")
     _ = element(app, "digest-row-1").waitForExistence(timeout: 45)
     _ = app.images.firstMatch.waitForExistence(timeout: 5)
     Thread.sleep(forTimeInterval: 4)
