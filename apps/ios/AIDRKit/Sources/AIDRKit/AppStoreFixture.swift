@@ -44,6 +44,8 @@ public struct AppStoreFixture: Sendable {
     let sources: [Source]
 
     var shortId: String { String(id.prefix(8)) }
+    /// The publisher the story credits: an invented host, never the app's own.
+    var host: String { URL(string: url)?.host() ?? "" }
   }
 
   struct Bullet: Decodable, Sendable {
@@ -233,7 +235,7 @@ public struct AppStoreFixture: Sendable {
         [
           "rank": index + 1, "item_id": story.id, "title": story.title, "title_vi": story.titleVi,
           "text_en": story.summary, "text_vi": story.summaryVi, "category": story.category,
-          "source": URL(string: story.url)?.host() ?? "aidr.today", "image_url": Self.pictureURL(story, shape: .weeks),
+          "source": story.host, "image_url": Self.pictureURL(story, shape: .weeks),
         ] as [String: Any]
       },
     ]
@@ -259,7 +261,7 @@ public struct AppStoreFixture: Sendable {
     }
     lines += ["", vi ? "## Tin xếp hạng" : "## Ranked stories", ""]
     for (index, story) in ranked.enumerated() {
-      lines.append("\(index + 1). [\(vi ? story.titleVi : story.title)](\(link(story))) — \(story.category) · aidr.today")
+      lines.append("\(index + 1). [\(vi ? story.titleVi : story.title)](\(link(story))) — \(story.category) · \(story.host)")
     }
     let more = counted - ranked.count
     if more > 0 { lines += ["", vi ? "Còn \(more) tin khác trên trang HTML." : "\(more) more stories on the HTML page."] }

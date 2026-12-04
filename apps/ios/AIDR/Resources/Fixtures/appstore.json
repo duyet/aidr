@@ -7,22 +7,22 @@
       "tags": ["benchmark", "8B"],
       "hours_ago": 1.5,
       "points": 412,
-      "url": "https://aidr.today/news/compact-reasoning-model",
+      "url": "https://labwire.news/news/compact-reasoning-model",
       "title": "Compact 8B model matches larger systems on a reasoning benchmark",
       "title_vi": "Model 8B nhỏ gọn ngang ngửa hệ thống lớn hơn trên benchmark suy luận",
-      "summary": "A research team released an 8B model that scores within 2 points of systems ten times its size on a public reasoning benchmark. It runs on a single laptop GPU and ships with its training recipe.",
-      "summary_vi": "Một nhóm nghiên cứu ra mắt model 8B đạt điểm chỉ kém 2 điểm so với các hệ thống lớn gấp mười lần trên một benchmark suy luận công khai. Model chạy trên một GPU laptop và đi kèm công thức huấn luyện.",
+      "summary": "A research team released an 8B model that scores within 2 points of systems ten times its size. It runs on one laptop GPU.",
+      "summary_vi": "Một nhóm nghiên cứu ra mắt model 8B chỉ kém 2 điểm so với các hệ thống lớn gấp mười lần. Model chạy trên một GPU laptop.",
       "sources": [
         {
           "kind": "source",
           "author": "Open Model Lab",
-          "url": "https://aidr.today/blog/compact-model",
+          "url": "https://labwire.news/blog/compact-model",
           "quote": "Small models can reason well when the training data is chosen with care."
         },
         {
           "kind": "support",
           "author": "Benchmark notes",
-          "url": "https://aidr.today/notes/reasoning-scores",
+          "url": "https://labwire.news/notes/reasoning-scores",
           "quote": "The gap to larger systems is now within the margin of error on most tasks."
         }
       ]
@@ -33,7 +33,7 @@
       "tags": ["robot", "video"],
       "hours_ago": 2.2,
       "points": 388,
-      "url": "https://aidr.today/research/robot-arm-video",
+      "url": "https://labwire.news/research/robot-arm-video",
       "title": "Robot arm learns a new task from a single video",
       "title_vi": "Cánh tay robot học việc mới chỉ từ một video",
       "summary": "Engineers trained a robot arm to fold towels and stack cups after watching one demonstration video. Success rates reached 85% on tasks it had never seen before.",
@@ -42,7 +42,7 @@
         {
           "kind": "source",
           "author": "Home Robotics Group",
-          "url": "https://aidr.today/robotics/one-video",
+          "url": "https://labwire.news/robotics/one-video",
           "quote": "One clip was enough for the arm to repeat the task in a new kitchen."
         }
       ]
@@ -53,7 +53,7 @@
       "tags": ["chip", "inference"],
       "hours_ago": 3.1,
       "points": 301,
-      "url": "https://aidr.today/hardware/inference-chip",
+      "url": "https://labwire.news/hardware/inference-chip",
       "title": "New inference chip cuts energy per query by 40%",
       "title_vi": "Chip suy luận mới giảm 40% điện năng cho mỗi truy vấn",
       "summary": "A hardware startup unveiled an inference chip that uses 40% less energy per query than the previous generation. Samples ship to cloud partners in the first quarter.",
@@ -62,7 +62,7 @@
         {
           "kind": "source",
           "author": "Chip Notes",
-          "url": "https://aidr.today/hardware/chip-launch",
+          "url": "https://labwire.news/hardware/chip-launch",
           "quote": "Most of the saving comes from keeping data close to the compute units."
         }
       ]
@@ -73,7 +73,7 @@
       "tags": ["agent", "tests"],
       "hours_ago": 3.8,
       "points": 276,
-      "url": "https://aidr.today/dev/coding-agent-tests",
+      "url": "https://labwire.news/dev/coding-agent-tests",
       "title": "Coding agent now runs the tests before it proposes a fix",
       "title_vi": "Agent lập trình giờ chạy kiểm thử trước khi đề xuất bản sửa",
       "summary": "An open-source coding agent now runs a project's tests and reads the failures before suggesting a change. Early users report 30% fewer rejected patches.",
@@ -82,7 +82,7 @@
         {
           "kind": "source",
           "author": "Dev Weekly",
-          "url": "https://aidr.today/dev/agent-release",
+          "url": "https://labwire.news/dev/agent-release",
           "quote": "Running the tests first changed how often a suggested patch was right."
         }
       ]
@@ -93,7 +93,7 @@
       "tags": ["dataset", "charts"],
       "hours_ago": 4.4,
       "points": 254,
-      "url": "https://aidr.today/data/open-chart-dataset",
+      "url": "https://labwire.news/data/open-chart-dataset",
       "title": "Open dataset of 2 million labeled charts released for training",
       "title_vi": "Công bố bộ dữ liệu mở gồm 2 triệu biểu đồ có nhãn để huấn luyện",
       "summary": "A university group published a dataset of 2 million charts with questions and answers under a permissive license. Models trained on it read bar and line charts more accurately.",
@@ -102,7 +102,7 @@
         {
           "kind": "source",
           "author": "Chart Data Group",
-          "url": "https://aidr.today/data/charts",
+          "url": "https://labwire.news/data/charts",
           "quote": "Every chart comes with the table it was drawn from."
         }
       ]
@@ -113,7 +113,7 @@
       "tags": ["GPU", "data center"],
       "hours_ago": 5,
       "points": 233,
-      "url": "https://aidr.today/infra/data-center-capacity",
+      "url": "https://labwire.news/infra/data-center-capacity",
       "title": "Data center operator doubles GPU capacity for research labs",
       "title_vi": "Nhà vận hành trung tâm dữ liệu tăng gấp đôi công suất GPU cho các phòng thí nghiệm",
       "summary": "A regional data center operator doubled the GPU capacity it rents to university labs. Booking now opens in two-hour blocks instead of full weeks.",
@@ -122,7 +122,7 @@
         {
           "kind": "source",
           "author": "Infra Digest",
-          "url": "https://aidr.today/infra/capacity",
+          "url": "https://labwire.news/infra/capacity",
           "quote": "Short bookings let small teams run one experiment and stop."
         }
       ]
@@ -133,7 +133,7 @@
       "tags": ["labels", "AI images"],
       "hours_ago": 5.7,
       "points": 219,
-      "url": "https://aidr.today/policy/image-labels",
+      "url": "https://labwire.news/policy/image-labels",
       "title": "Regulators publish draft rules for labels on AI images",
       "title_vi": "Cơ quan quản lý công bố dự thảo quy định gắn nhãn ảnh do AI tạo",
       "summary": "Regulators released draft rules that would require visible labels on AI images used in ads. Public comments are open for 60 days.",
@@ -142,7 +142,7 @@
         {
           "kind": "source",
           "author": "Policy Brief",
-          "url": "https://aidr.today/policy/draft",
+          "url": "https://labwire.news/policy/draft",
           "quote": "The draft covers ads first and leaves other uses for a later review."
         }
       ]
@@ -153,7 +153,7 @@
       "tags": ["on-device", "translation"],
       "hours_ago": 6.3,
       "points": 198,
-      "url": "https://aidr.today/business/translation-funding",
+      "url": "https://labwire.news/business/translation-funding",
       "title": "Startup building on-device translation raises $30M",
       "title_vi": "Startup làm dịch thuật chạy ngay trên thiết bị gọi vốn 30 triệu USD",
       "summary": "A startup that translates speech on the phone, with no server, raised $30M. It supports 24 languages and plans to add 10 more next year.",
@@ -162,7 +162,7 @@
         {
           "kind": "source",
           "author": "Startup Ledger",
-          "url": "https://aidr.today/business/round",
+          "url": "https://labwire.news/business/round",
           "quote": "Keeping speech on the device was the main ask from early customers."
         }
       ]
@@ -173,7 +173,7 @@
       "tags": ["offline", "speech"],
       "hours_ago": 7,
       "points": 176,
-      "url": "https://aidr.today/apps/offline-notes",
+      "url": "https://labwire.news/apps/offline-notes",
       "title": "Note-taking app adds offline speech to text on phones",
       "title_vi": "Ứng dụng ghi chú thêm chuyển giọng nói thành văn bản không cần mạng trên điện thoại",
       "summary": "A popular note-taking app now turns speech into text without a connection. Recordings stay on the phone and are deleted after they are transcribed.",
@@ -182,7 +182,7 @@
         {
           "kind": "source",
           "author": "App Notes",
-          "url": "https://aidr.today/apps/notes-update",
+          "url": "https://labwire.news/apps/notes-update",
           "quote": "Offline mode works in airplane mode and on slow networks."
         }
       ]
@@ -193,7 +193,7 @@
       "tags": ["citations", "reports"],
       "hours_ago": 7.6,
       "points": 154,
-      "url": "https://aidr.today/tools/citation-checker",
+      "url": "https://labwire.news/tools/citation-checker",
       "title": "New tool flags made-up citations in long reports",
       "title_vi": "Công cụ mới phát hiện trích dẫn bịa trong báo cáo dài",
       "summary": "A new browser tool checks every citation in a report against public catalogs and marks the ones it cannot find. It handled 500 pages in under a minute in tests.",
@@ -202,7 +202,7 @@
         {
           "kind": "source",
           "author": "Tool Review",
-          "url": "https://aidr.today/tools/checker",
+          "url": "https://labwire.news/tools/checker",
           "quote": "Editors use it as a first pass before a human reads the sources."
         }
       ]
@@ -213,7 +213,7 @@
       "tags": ["synthetic data", "math"],
       "hours_ago": 8.2,
       "points": 139,
-      "url": "https://aidr.today/research/synthetic-math",
+      "url": "https://labwire.news/research/synthetic-math",
       "title": "Study finds synthetic data helps small models learn math",
       "title_vi": "Nghiên cứu: dữ liệu tổng hợp giúp model nhỏ học toán tốt hơn",
       "summary": "A study found that small models trained partly on synthetic data solved 18% more school math problems. The gains faded when synthetic data passed half of the mix.",
@@ -222,7 +222,7 @@
         {
           "kind": "source",
           "author": "Research Letter",
-          "url": "https://aidr.today/research/paper",
+          "url": "https://labwire.news/research/paper",
           "quote": "The mix matters more than the total amount of data."
         }
       ]
@@ -233,7 +233,7 @@
       "tags": ["API", "weather"],
       "hours_ago": 9,
       "points": 121,
-      "url": "https://aidr.today/science/weather-model",
+      "url": "https://labwire.news/science/weather-model",
       "title": "Weather model opens an hourly forecast API",
       "title_vi": "Model thời tiết mở API dự báo theo giờ",
       "summary": "A weather forecasting model is now available through a public API with hourly updates. Forecasts cover 10 days at a 9 km grid.",
@@ -242,7 +242,7 @@
         {
           "kind": "source",
           "author": "Science Desk",
-          "url": "https://aidr.today/science/forecast-api",
+          "url": "https://labwire.news/science/forecast-api",
           "quote": "Hourly runs catch storms that daily runs used to miss."
         }
       ]
@@ -251,8 +251,8 @@
   "digest": [
     {
       "story": "f1a00001c0ffee01",
-      "en": "An 8B model came within 2 points of systems ten times its size on a reasoning benchmark, and it runs on one laptop GPU.",
-      "vi": "Một model 8B chỉ kém 2 điểm so với hệ thống lớn gấp mười lần trên benchmark suy luận, và chạy được trên một GPU laptop."
+      "en": "An 8B model came within 2 points of systems ten times its size and runs on one laptop GPU.",
+      "vi": "Một model 8B chỉ kém 2 điểm so với hệ thống lớn gấp mười lần và chạy được trên một GPU laptop."
     },
     {
       "story": "f1a00002c0ffee02",

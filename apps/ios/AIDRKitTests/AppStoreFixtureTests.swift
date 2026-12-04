@@ -155,6 +155,35 @@ struct AppStoreFixtureTests {
     }
   }
 
+  /// The story page credits the publisher three times ("Image:", "From", the
+  /// sources), and the calendar cards name it: the app must not credit itself.
+  @Test func storiesCreditAPublisherThatIsNotTheApp() throws {
+    let fixture = try Self.fixture()
+    for item in try Self.feed(fixture).days.flatMap(\.items) {
+      #expect(StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) == "labwire.news", "\(item.id) publisher")
+      #expect(item.sources.allSatisfy { !($0.url ?? "").contains("aidr.today") }, "\(item.id) sources")
+    }
+    let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
+    let date = try #require(ArchiveCalendar.monthDates(month).last)
+    let reply = try Self.get(fixture, "date/\(date).md?lang=en")
+    let day = ArchiveDay.parse(markdown: String(decoding: reply.body, as: UTF8.self), date: date, lang: .en)
+    #expect(!day.stories.isEmpty && day.stories.allSatisfy { $0.host == "labwire.news" }, "the day's cards name the publisher")
+  }
+
+  /// Story 1 is the share card in shot 04 (four summary lines) and the first
+  /// digest row in shot 02 (three lines on a 6.3 inch phone). Longer copy ends in "…".
+  @Test func theFirstStoryFitsItsCards() throws {
+    let feed = try Self.feed(Self.fixture())
+    let first = try #require(feed.days.first?.items.first)
+    for summary in [first.summary, first.summaryVi] {
+      #expect((summary?.count ?? 0) <= 130, "story 1 summary is \(summary?.count ?? 0) characters")
+    }
+    let tldr = try #require(feed.tldr)
+    for bullet in [tldr.bulletsEn.first, tldr.bulletsVi.first] {
+      #expect((bullet?.text.count ?? 0) <= 105, "the first digest line is \(bullet?.text.count ?? 0) characters")
+    }
+  }
+
   /// Guideline 5.2.1: no third-party names in the listing. The highlight
   /// keyword list is the app's own list of company and product names.
   @Test func namesNoRealCompanyProductOrPerson() throws {
@@ -177,7 +206,8 @@ struct AppStoreFixtureTests {
       Range($0.range(at: 1), in: text).map { String(text[$0]) }
     })
     #expect(!found.isEmpty)
-    #expect(found == ["aidr.today"], "the listing shows no placeholder host: \(found)")
+    // aidr.today is the app's own permalink and picture origin; stories credit an invented publisher.
+    #expect(found == ["aidr.today", "labwire.news"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
     #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")
