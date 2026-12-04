@@ -671,7 +671,15 @@ async function main() {
     console.log(
       `    current notes in App Store Connect: ${detail?.attributes?.notes ? `${detail.attributes.notes.length} chars` : "empty"}`
     );
-  if (args.apply && reviewRows.length && version) {
+  // App Store Connect refuses any review details write (409) while a contact
+  // field is empty there and the env gives none, so leave the notes for later
+  // and go on with the screenshots.
+  const contactUnset = missing.some((k) => !detail?.attributes?.[k]);
+  if (args.apply && reviewRows.length && contactUnset)
+    console.log(
+      "    not written: App Store Connect takes review details only with the full contact; the rest of the listing is still applied"
+    );
+  if (args.apply && reviewRows.length && version && !contactUnset) {
     const attributes = Object.fromEntries(
       Object.entries(reviewWant).filter(([, v]) => v !== undefined)
     );
