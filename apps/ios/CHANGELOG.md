@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/duyet/aidr/compare/ios-v0.1.15...ios-v0.1.16) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** let asc-listing apply the rest of the listing while the review contact is empty ([448bccf](https://github.com/duyet/aidr/commit/448bccf1f1b39c1aa3936625b0a860b5028a8160))
+
 ## [0.1.15](https://github.com/duyet/aidr/compare/ios-v0.1.14...ios-v0.1.15) (2026-12-04)
 
 
