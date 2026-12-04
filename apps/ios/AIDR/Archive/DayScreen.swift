@@ -16,13 +16,17 @@ struct DayScreen: View {
     _model = State(initialValue: ArchiveDayModel(date: date, lang: lang))
   }
 
+  private var offline: Bool { model.refreshFailed && model.day != nil }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         ArchiveDayBlock(date: model.date, lang: lang, count: model.day?.total)
           .padding(.top, Spacing.sm)
-        ArchiveFreshness(updatedAt: model.updatedAt, offline: model.refreshFailed && model.day != nil, lang: lang)
-          .padding(.top, Spacing.sm)
+        if offline || !ArchiveCalendar.isFinalDay(model.date, fetchedAt: model.updatedAt) {
+          ArchiveFreshness(updatedAt: model.updatedAt, offline: offline, lang: lang)
+            .padding(.top, Spacing.sm)
+        }
         ArchiveStepper(
           previousTitle: lang == .vi ? "Ngày trước" : "Previous day",
           nextTitle: lang == .vi ? "Ngày sau" : "Next day",
@@ -39,7 +43,6 @@ struct DayScreen: View {
     }
     .id(model.date)
     .background(Palette.background)
-    .navigationTitle(ArchiveCalendar.dayLong(model.date, lang: lang))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
