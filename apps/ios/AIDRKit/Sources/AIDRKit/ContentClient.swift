@@ -70,16 +70,16 @@ public struct ContentClient: Sendable {
   // MARK: Private
 
   private func download(_ key: ContentKey) async throws -> ContentFetch? {
-    let existing = cache.read(key)
+    let existing = cache.readMeta(key)
     var request = Self.request(api, key)
-    if let etag = existing?.meta.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+    if let etag = existing?.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
     let (body, response) = try await api.send(request)
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0
     let now = Date()
     switch status {
     case 304:
-      guard let existing else { throw APIError.http(status: status) }
+      guard let existing = cache.read(key) else { throw APIError.http(status: status) }
       cache.touch(key, validatedAt: now)
       var meta = existing.meta
       meta.validatedAt = now
@@ -87,11 +87,14 @@ public struct ContentClient: Sendable {
     case 404 where key.mayBeMissing:
       return nil
     case 200..<300:
-      let provisional = try Self.validate(key, body)
+      let (provisional, remember) = try Self.validate(key, body, at: cache.fileURL(key))
       let meta = ContentMeta(
         fetchedAt: now, etag: http?.value(forHTTPHeaderField: "ETag"), provisional: provisional)
-      try? cache.write(body, meta: meta, for: key)
-      return ContentFetch(data: body, meta: meta, changed: existing?.data != body)
+      // The same ETag is the same body; only a missing one makes the old bytes worth reading.
+      let changed: Bool
+      if let old = existing?.etag, let new = meta.etag { changed = old != new } else { changed = cache.read(key)?.data != body }
+      if (try? cache.write(body, meta: meta, for: key)) != nil { remember?(meta) }
+      return ContentFetch(data: body, meta: meta, changed: changed)
     default:
       throw APIError.http(status: status)
     }
@@ -116,17 +119,35 @@ public struct ContentClient: Sendable {
     return request
   }
 
-  /// Throws when the body is not what the key promises. True for a provisional week.
-  static func validate(_ key: ContentKey, _ body: Data) throws -> Bool {
+  /// Throws when the body is not what the key promises. Says whether a week is
+  /// provisional, and hands back what keeps the decoded feed or story in
+  /// `DecodedMemo` once the body is on disk, so the reader does not decode it again.
+  static func validate(
+    _ key: ContentKey, _ body: Data, at url: URL?
+  ) throws -> (provisional: Bool, remember: (@Sendable (ContentMeta) -> Void)?) {
     switch key {
-    case .feed: _ = try APIClient.decode(Feed.self, from: body)
-    case .story: _ = try APIClient.decode(Item.self, from: body)
+    case .feed: return (false, try decoded(Feed.self, body, at: url))
+    case .story: return (false, try decoded(Item.self, body, at: url))
     case .month: _ = try JSONDecoder().decode(ArchiveMonth.self, from: body)  // explicit snake_case keys
-    case .week: return try APIClient.decode(ArchiveWeekEdition.self, from: body).isProvisional
+    case .week: return (try APIClient.decode(ArchiveWeekEdition.self, from: body).isProvisional, nil)
     case .day:
       guard String(data: body, encoding: .utf8) != nil else { throw CocoaError(.fileReadInapplicableStringEncoding) }
     }
-    return false
+    return (false, nil)
+  }
+
+  private static func decoded<Value: Decodable & Sendable>(
+    _ type: Value.Type, _ body: Data, at url: URL?
+  ) throws -> (@Sendable (ContentMeta) -> Void)? {
+    guard let url else {
+      _ = try APIClient.decode(type, from: body)
+      return nil
+    }
+    let value = try DecodedMemo.shared.decode(type, from: body, for: url)
+    return { meta in
+      let memo = DecodedMemo.shared
+      memo.store(Loaded(value: value, meta: meta), url, token: memo.token(url))
+    }
   }
 }
 

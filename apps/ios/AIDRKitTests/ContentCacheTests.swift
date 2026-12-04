@@ -142,7 +142,7 @@ struct ContentCacheTests {
     #expect(kept.count == 1)
   }
 
-  @Test func writesBelowTheLimitDoNotScanTheFolders() throws {
+  @Test func aWriteScansTheFoldersOnlyOnceTheEstimatePassesTheLimit() throws {
     let cache = ContentCache(directory: dir, evictableLimit: 10_000)
     let meta = ContentMeta(fetchedAt: Date())
     try cache.write(Data(count: 100), meta: meta, for: .story("aaaaaaaa"))

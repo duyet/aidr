@@ -194,6 +194,26 @@ public struct ContentCache: Sendable {
     DecodedMemo.shared.validated(url, at: validatedAt)
   }
 
+  /// The meta line of the entry, without its body: enough to ask the server
+  /// with the ETag. Nil on the same terms as `read`, except that an unreadable
+  /// file is left for `read` to remove.
+  public func readMeta(_ key: ContentKey) -> ContentMeta? {
+    guard let url = fileURL(key), let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+    defer { try? handle.close() }
+    var line = Data()
+    while let chunk = try? handle.read(upToCount: 512), !chunk.isEmpty {
+      if let newline = chunk.firstIndex(of: 0x0A) {
+        line.append(chunk[chunk.startIndex..<newline])
+        guard var meta = try? JSONDecoder().decode(ContentMeta.self, from: line), meta.schema == ContentMeta.currentSchema
+        else { return nil }
+        if let checked = Self.checkedAt(url), checked > meta.validatedAt { meta.validatedAt = checked }
+        return meta
+      }
+      line.append(chunk)
+    }
+    return nil
+  }
+
   /// True when a body is saved for `key`, whatever its age. Reads no bytes.
   public func contains(_ key: ContentKey) -> Bool {
     guard let url = fileURL(key) else { return false }
