@@ -208,12 +208,13 @@ struct DigestRowView: View {
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
-  /// English shows the story's tag ("openai"). Tags are English slugs, so
-  /// Vietnamese shows the story's category in Vietnamese, or nothing.
+  /// The story's category in the reader's language, as the filter chips and
+  /// the story screen name it, with the category's color. Tags are English
+  /// slugs and say nothing in Vietnamese, so they are not shown.
   private var kicker: (label: String, color: TopicColor?)? {
-    guard lang == .vi else { return row.topic.map { (label: $0, color: row.topicColor) } }
-    guard let category, Topic.isKnownCategory(category) else { return nil }
-    return (label: Topic.label(category, lang: .vi), color: Topic.color(forCategory: category))
+    guard let category = category ?? row.category, !category.isEmpty else { return nil }
+    guard lang == .en || Topic.isKnownCategory(category) else { return nil }
+    return (label: Topic.label(category, lang: lang), color: Topic.color(forCategory: category))
   }
 
   /// "• ANTHROPIC  New" under the bullet.
@@ -223,7 +224,7 @@ struct DigestRowView: View {
         Circle()
           .fill(kicker.color.map(Palette.topic) ?? Palette.mutedForeground)
           .frame(width: 6, height: 6)
-        // Small caps label: "OPENAI", "NGHIÊN CỨU".
+        // Small caps label: "MODELS", "NGHIÊN CỨU".
         Text(kicker.label.uppercased())
           .font(.mono(11, weight: .medium))
           .tracking(0.8)

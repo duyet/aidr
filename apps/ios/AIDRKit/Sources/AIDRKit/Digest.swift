@@ -13,6 +13,8 @@ public struct DigestRow: Identifiable, Equatable, Sendable {
   public var itemId: String?
   /// Stories cited beyond the first.
   public var extraCount: Int
+  /// The story's category, whatever its tags are: the label shown on a story.
+  public var category: String?
 
   public var id: Int { rank }
 }
@@ -62,7 +64,8 @@ public enum Digest {
         tags: bullet.itemIds.flatMap { items[$0]?.tags ?? [] },
         thumbnail: thumb.flatMap(URL.init(string:)),
         itemId: bullet.itemIds.first,
-        extraCount: max(bullet.itemIds.count - 1, 0)
+        extraCount: max(bullet.itemIds.count - 1, 0),
+        category: primary?.category
       )
     }
   }
