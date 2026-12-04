@@ -27,7 +27,10 @@ struct RootView: View {
     /// A reader starts on Feed. `-aidr.ui.tab today|feed|weeks|calendar`
     /// (UI tests) picks another tab at launch.
     static var atLaunch: AppTab {
-      UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) ?? .feed
+      #if DEBUG
+        if let tab = UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) { return tab }
+      #endif
+      return .feed
     }
   }
 
@@ -72,7 +75,11 @@ struct RootView: View {
     .environment(prefsStore)
     .environment(app)
     // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
-    .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
+    .onAppear {
+      #if DEBUG
+        if SettingsHooks.showSettings { app.showSettings = true }
+      #endif
+    }
     .sheet(isPresented: $app.showSettings) {
       SettingsScreen(lang: lang)
         .environment(prefsStore)

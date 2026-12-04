@@ -21,10 +21,12 @@ final class ReadingMarks {
   init(defaults: UserDefaults = .standard) {
     readStore = ReadStateStore(defaults: defaults)
     likesStore = StoryLikesStore(defaults: defaults)
-    if defaults.bool(forKey: ReadStateStore.resetKey) {
-      readStore.clear()
-      likesStore.clear()
-    }
+    #if DEBUG
+      if defaults.bool(forKey: ReadStateStore.resetKey) {
+        readStore.clear()
+        likesStore.clear()
+      }
+    #endif
     read = readStore.load()
     likes = likesStore.load()
     showRead = readStore.showRead

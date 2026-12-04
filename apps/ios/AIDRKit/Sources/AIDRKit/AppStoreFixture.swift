@@ -18,7 +18,14 @@ public struct AppStoreFixture: Sendable {
   /// Its own content cache, so a feed saved from the live site never paints.
   public static let cacheDirectory = URL.temporaryDirectory.appending(path: "aidr-fixture", directoryHint: .isDirectory)
 
-  public static var isRequested: Bool { UserDefaults.standard.string(forKey: argument) == value }
+  /// Debug only: a Release build never reads the launch argument.
+  public static var isRequested: Bool {
+    #if DEBUG
+      UserDefaults.standard.string(forKey: argument) == value
+    #else
+      false
+    #endif
+  }
 
   struct Source: Decodable, Sendable {
     let kind: String

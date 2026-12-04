@@ -55,7 +55,7 @@ jobs:
           ref: ${{ inputs.release_tag }}
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
+        run: node --test scripts/release-hooks.test.mjs scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
 
       # A re-shipped tag older than these tests has none to run.
       - name: Perf script tests

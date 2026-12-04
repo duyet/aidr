@@ -26,6 +26,8 @@ final class SettingsJourneyTests: XCTestCase {
     scroll(app, to: "settings-test-button")
     XCTAssertTrue(element(app, "settings-test-button").exists, "test notification button")
     capture(app, "settings-notify-vi")
+    scroll(app, to: "settings-delete-account")
+    XCTAssertEqual(element(app, "settings-delete-account").label, "Xoá tài khoản aidr.today", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-vi")
   }
@@ -43,6 +45,8 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-cache-checked").exists, "last checked row")
     capture(app, "settings-storage-en")
     let checkedBefore = element(app, "settings-cache-checked").label
+    scroll(app, to: "settings-delete-account")
+    XCTAssertEqual(element(app, "settings-delete-account").label, "Delete aidr.today account", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).

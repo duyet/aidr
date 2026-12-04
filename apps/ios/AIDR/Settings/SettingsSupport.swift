@@ -1,7 +1,9 @@
 import AIDRKit
 import SwiftUI
 
+#if DEBUG
 /// Launch arguments for the screenshot journey. A reader never sets them.
+/// Debug only: Release builds compile every hook out.
 /// `-aidr.ui.settings YES` opens the Settings sheet at launch.
 /// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
 /// the saved ones are put back, so the next launch starts clean.
@@ -27,6 +29,7 @@ enum SettingsHooks {
     if let saved { defaults.set(saved, forKey: ReaderPrefsStore.defaultsKey) } else { defaults.removeObject(forKey: ReaderPrefsStore.defaultsKey) }
   }
 }
+#endif
 
 extension Lang {
   /// Picks the Vietnamese or the English string. The two never stand in for each other.

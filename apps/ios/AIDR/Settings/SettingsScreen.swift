@@ -13,6 +13,7 @@ struct SettingsScreen: View {
   @Environment(\.openURL) private var openURL
   @State private var model = SettingsModel()
   @State private var confirmingClear = false
+  @State private var accountLink: StoryLink?
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
   // The kinds under the main switch; absent means on, as NotifyPrefs reads them.
@@ -32,6 +33,7 @@ struct SettingsScreen: View {
         notificationSection
         storageSection
         linksSection
+        accountSection
         resetSection
         aboutSection
       }
@@ -238,6 +240,34 @@ struct SettingsScreen: View {
         "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original.\n\nStory pictures load from the publisher's site, which sees your IP address like any website. Small list thumbnails are requested through aidr.today."))
     }
     .listRowBackground(Palette.muted)
+  }
+
+  /// Deletes the website account Contribute needs. The app keeps no account.
+  private var accountSection: some View {
+    Section {
+      Button {
+        accountLink = StoryLink(url: URL(string: "https://aidr.today/account\(shown == .vi ? "?lang=vi" : "")")!)
+      } label: {
+        HStack {
+          Text(t("Xoá tài khoản aidr.today", "Delete aidr.today account"))
+          Spacer()
+          Image(systemName: "arrow.up.right")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Palette.mutedForeground)
+            .accessibilityHidden(true)
+        }
+      }
+      .foregroundStyle(Palette.foreground)
+      .accessibilityIdentifier("settings-delete-account")
+    } footer: {
+      SettingsFootnote(text: t(
+        "Xoá tài khoản trên trang aidr.today dùng cho mục Đóng góp. Ứng dụng này không lưu tài khoản nào.",
+        "Deletes the aidr.today website account that Contribute uses. This app keeps no account."))
+    }
+    .listRowBackground(Palette.muted)
+    .fullScreenCover(item: $accountLink) { link in
+      StorySafariView(url: link.url).ignoresSafeArea()
+    }
   }
 
   private var resetSection: some View {
