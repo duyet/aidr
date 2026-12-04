@@ -12,6 +12,7 @@ import {
   rmSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { missingFills } from "./fill.mjs";
 import { cutOf, formatsOf } from "./lang.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -57,6 +58,11 @@ for (const fmt of formatsOf(cut, config)) {
   copyFileSync(join(seq, png), join(renders, cut.cover(date, fmt)));
 
   const out = join(renders, cut.video(date, fmt));
+  const noFill = missingFills(join(dir, cut.out, fmt));
+  if (noFill.length)
+    throw new Error(
+      `${cut.out}/${fmt}: no baked fill for ${noFill.join(", ")}; build.mjs needs ffmpeg (a CSS blur costs ~1.5 s per 4K frame)`
+    );
   execFileSync(
     "npx",
     [

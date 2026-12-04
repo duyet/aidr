@@ -23,6 +23,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { bakeFills, fillOf } from "./fill.mjs";
 import { cutFor, cutOf, formatsOf } from "./lang.mjs";
 import { coverStory, resolveLook, thumbStory } from "./look.mjs";
 import { FADE } from "./looks/choreography.mjs";
@@ -462,7 +463,7 @@ function storyHtml(seg, i) {
       s.images
         .map(
           (src, k) =>
-            `<div class="frame"><div class="fill" style="background-image:url(&quot;${esc(src)}&quot;)"></div><div class="pic"><img id="s${s.rank}-img${k}" src="${esc(src)}" data-ar="${aspectOf(src)}" alt="" /></div></div>`
+            `<div class="frame"><div class="fill" style="background-image:url(&quot;${esc(fillOf(src))}&quot;)"></div><div class="pic"><img id="s${s.rank}-img${k}" src="${esc(src)}" data-ar="${aspectOf(src)}" alt="" /></div></div>`
         )
         .join("") +
       `<div class="shade"></div><div class="credit">${esc(source)}</div>`;
@@ -744,6 +745,13 @@ if (withAudio && cut.subs) {
 } else if (withAudio) buildMix(mixShared);
 
 const motion = readFileSync(join(ROOT, "template/motion.js"), "utf8");
+// Baked before the pages copy assets/, so every format and cut carries the same fills.
+for (const { src, why } of bakeFills(
+  dir,
+  script.stories.flatMap((s) => s.images)
+))
+  console.log(`! fill: ${src}: ${why}; render.mjs refuses a page without it`);
+
 for (const fmt of formatsOf(cut, config)) {
   const D = {
     fmt,

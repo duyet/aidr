@@ -292,7 +292,7 @@ body {
   position: absolute;
   inset: -20%;
   background: center / cover no-repeat;
-  filter: blur(64px) saturate(1.4);
+  /* No CSS filter here: the blur is baked into the image (scripts/fill.mjs). */
 }
 /* A page-coloured wash over the blur: a white card blurred and darkened read as flat grey, this reads as the page
    tinted by the picture's colours. */
