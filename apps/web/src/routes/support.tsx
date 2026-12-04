@@ -25,8 +25,8 @@ export const Route = createFileRoute("/support")({
 
 const SECTIONS: [string, string][] = [
   [
-    "iPhone app: how to install",
-    "The app is on TestFlight for now. Open the link on your iPhone (iOS 18 or later), install Apple's free TestFlight app if you do not have it, then tap Accept and Install. The app is for iPhone only. Reading needs no account.",
+    "iPhone app: what it is",
+    "AI;DR for iPhone shows the day's ranked AI news in English and Vietnamese, with offline reading and optional notifications. It needs iOS 18 or later and is for iPhone only. Reading needs no account. To try upcoming builds, see the iPhone app page on aidr.today/ios.",
   ],
   [
     "A summary or translation is wrong",
