@@ -282,6 +282,7 @@ final class SettingsJourneyTests: XCTestCase {
       "-aidr.ui.tab", "today",
       "-aidr.notify.enabled", "YES",
       "-aidr.ui.notifyAuth", "authorized",
+      "-aidr.ui.accountStub", "YES",
       "-aidr.ui.prefs", prefs,
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
@@ -329,26 +330,43 @@ final class SettingsJourneyTests: XCTestCase {
     element(app, "settings-more").tap()
   }
 
-  /// Swipes until the row is on screen. The form builds rows lazily, so a row
-  /// off screen may not exist yet.
+  /// Drags in short steps until the row is on screen, and stops there. The form
+  /// builds rows lazily, so a row off screen may not exist yet. A full swipe
+  /// down at the top of the form would pull the sheet closed.
   @MainActor
   private func scroll(_ app: XCUIApplication, to id: String, up: Bool = true) {
     let row = element(app, id)
-    let scroller = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app
-    for _ in 0..<12 where !(row.exists && row.isHittable) {
-      if up { scroller.swipeUp() } else { scroller.swipeDown() }
+    let window = app.windows.firstMatch
+    for _ in 0..<40 where !(row.exists && row.isHittable) {
+      let from = up ? 0.7 : 0.35
+      let to = up ? 0.45 : 0.6
+      window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
+        .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)))
+      Thread.sleep(forTimeInterval: 0.4)
     }
     if !row.exists { failWithScreen(app, "settings-scroll-\(id)", "\(id) never scrolled into view") }
     Thread.sleep(forTimeInterval: 1)
   }
 
-  /// The Delete account row is captured here. Opening its page needs live
-  /// Safari, which CI cannot draw reliably; the device walk covers that.
+  /// The Delete account row opens the account page. The launch arguments swap
+  /// Safari for a stub that shows the URL, so CI needs no live page; the device
+  /// walk covers Safari itself.
   @MainActor
   private func openDeleteAccount(_ app: XCUIApplication, language: String) {
     scroll(app, to: "settings-delete-account")
     XCTAssertTrue(element(app, "settings-delete-account").isHittable, "account deletion row")
     capture(app, "settings-delete-row-\(language)")
+    element(app, "settings-delete-account").tap()
+    let stub = element(app, "settings-account-stub")
+    guard stub.waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "settings-account-\(language)", "the Delete account row did not open the account page")
+    }
+    let expected = language == "vi" ? "https://aidr.today/account?lang=vi" : "https://aidr.today/account"
+    XCTAssertEqual(element(app, "settings-account-stub-url").label, expected, "account page URL")
+    let close = element(app, "settings-account-stub-close")
+    close.tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { !stub.exists }, "the account page did not close")
+    XCTAssertTrue(element(app, "settings-delete-account").waitForExistence(timeout: 10), "back on the Settings sheet")
   }
 
   @MainActor

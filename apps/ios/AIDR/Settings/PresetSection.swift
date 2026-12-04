@@ -17,6 +17,10 @@ struct PresetSection: View {
   /// The sheet's side margin that header and footer must keep once the section drops its own.
   private var edgeInset: CGFloat { Self.flushesToEdge ? Spacing.lg : 0 }
 
+  /// Where the system puts a section header and footnote: 20 pt in from the edge. With the
+  /// section margins at zero they sit at the edge, so they take this inset back.
+  private var headerInset: CGFloat { Self.flushesToEdge ? 20 : 0 }
+
   /// iOS 26 can zero a section's side margins; earlier systems keep the cards inside the inset.
   private static var flushesToEdge: Bool {
     if #available(iOS 26, *) { true } else { false }
@@ -55,6 +59,7 @@ struct PresetSection: View {
       }
       .sensoryFeedback(.selection, trigger: current)
       .listRowInsets(EdgeInsets())
+      .listRowSeparator(.hidden)
     } header: {
       HStack {
         SettingsHeader(text: t("Phong cách", "Style"), lang: lang)
@@ -67,14 +72,14 @@ struct PresetSection: View {
             .accessibilityIdentifier("settings-preset-custom")
         }
       }
-      .padding(.horizontal, edgeInset)
+      .padding(.horizontal, headerInset)
     } footer: {
       SettingsFootnote(
         text: t(
           "Một phong cách đặt nhiều lựa chọn cùng lúc. Bạn vẫn đổi từng mục ở dưới.",
           "A style sets several choices at once. You can still change each one below.")
       )
-      .padding(.horizontal, edgeInset)
+      .padding(.horizontal, headerInset)
     }
     .listRowBackground(Color.clear)
   }

@@ -37,7 +37,8 @@ final class SettingsModel {
   func refreshStorage() async {
     let content = self.content
     storedBytes = await Task.detached { content.cache.size() + ImagePipeline.shared.diskBytes }.value
-    lastChecked = content.cached(.feed)?.meta.validatedAt
+    // The meta line alone: reading the whole 0.8 MB feed for one date would stall the main actor.
+    lastChecked = content.cache.readMeta(.feed)?.validatedAt
   }
 
   /// Removes every saved edition, story, day, week and month, and the picture caches. The next open fetches them again.

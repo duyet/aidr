@@ -223,7 +223,8 @@ public enum Highlight {
     if let hit = memo.withLock({ $0[key] }) { return hit }
     let segments = split(text, tags: tags, learned: learned)
     memo.withLock { kept in
-      if kept.count >= memoLimit { kept.removeAll(keepingCapacity: true) }
+      // Drop half, not all: a feed's worth of rows would otherwise split again right after the reset.
+      if kept.count >= memoLimit { for old in Array(kept.keys.prefix(memoLimit / 2)) { kept[old] = nil } }
       kept[key] = segments
     }
     return segments

@@ -13,12 +13,19 @@ public enum FreshnessLabel {
   ) -> String? {
     if offline { return offlineNote(savedAt: updatedAt, lang: lang, timeZone: timeZone, hour24: hour24) }
     guard let updatedAt else { return nil }
-    if now.timeIntervalSince(updatedAt) < 60 { return lang == .vi ? "Cập nhật vừa xong" : "Updated just now" }
+    let ago = age(of: updatedAt, lang: lang, now: now)
+    return lang == .vi ? "Cập nhật \(ago)" : "Updated \(ago)"
+  }
+
+  /// "just now" / "vừa xong" under a minute, and for a time a hair after `now` (a minute
+  /// timeline ticks at the minute boundary, before a refresh that just landed);
+  /// then "5 min. ago" / "5 phút trước".
+  public static func age(of date: Date, lang: Lang, now: Date = .now) -> String {
+    if now.timeIntervalSince(date) < 60 { return lang == .vi ? "vừa xong" : "just now" }
     let formatter = RelativeDateTimeFormatter()
     formatter.locale = locale(lang)
     formatter.unitsStyle = lang == .vi ? .full : .short
-    let ago = formatter.localizedString(for: updatedAt, relativeTo: now)
-    return lang == .vi ? "Cập nhật \(ago)" : "Updated \(ago)"
+    return formatter.localizedString(for: date, relativeTo: now)
   }
 
   /// "Ngoại tuyến · bản lưu lúc 07:12" / "Offline · saved 7:12 AM", or the

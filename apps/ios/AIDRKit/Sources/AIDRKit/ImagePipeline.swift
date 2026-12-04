@@ -67,7 +67,8 @@ public final class ImagePipeline: @unchecked Sendable {
   public func load(_ url: URL, maxPixel: Int, constrainedAccess: Bool = true) async -> PipelineImage? {
     if let hit = cached(url, maxPixel: maxPixel) { return hit }
     if recentlyFailed(url) { return nil }
-    let id = key(url, maxPixel) as String
+    // A load that may not use Low Data Mode can come back empty where a later one succeeds, so they do not share.
+    let id = (key(url, maxPixel) as String) + (constrainedAccess ? "" : "|unconstrained")
     let task = loading.withLock { (all: inout [String: Task<PipelineImage?, Never>]) -> Task<PipelineImage?, Never> in
       if let running = all[id] { return running }
       let created = Task { [self] in
@@ -126,7 +127,7 @@ public final class ImagePipeline: @unchecked Sendable {
 
   /// Errors that say the picture is gone or too slow. A lost connection, Low
   /// Data Mode or a cancelled load says nothing about the picture.
-  private static func isPictureFailure(_ error: Error) -> Bool {
+  static func isPictureFailure(_ error: Error) -> Bool {
     guard let error = error as? URLError else { return false }
     switch error.code {
     case .timedOut, .cannotFindHost, .cannotConnectToHost, .badServerResponse, .badURL, .unsupportedURL: return true
@@ -145,19 +146,19 @@ public final class ImagePipeline: @unchecked Sendable {
       request.setValue(identity.header, forHTTPHeaderField: ClientIdentity.headerName)
       request.setValue(identity.userAgent, forHTTPHeaderField: "User-Agent")
     }
-    let data: Data
-    let response: URLResponse
+    let loaded: Body
     do {
-      (data, response) = try await body(for: request)
+      loaded = try await body(for: request)
     } catch {
       if error is TooLarge || Self.isPictureFailure(error) { remember(failure: url) }
       return nil
     }
-    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+    let data = loaded.data
+    if let http = loaded.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
       remember(failure: url)
       return nil
     }
-    store(data, response, for: request)
+    if !loaded.cached { store(data, loaded.response, for: request) }
     let decoded = await Task.detached(priority: .userInitiated) {
       Self.decode(data, maxPixel: maxPixel)
     }.value
@@ -171,36 +172,77 @@ public final class ImagePipeline: @unchecked Sendable {
 
   private struct TooLarge: Error {}
 
-  /// The body, read as it arrives so a picture over the cap is dropped, not buffered.
-  private func body(for request: URLRequest) async throws -> (Data, URLResponse) {
-    let (bytes, response) = try await session.bytes(for: request)
-    let cap = Self.maxDownloadBytes
-    let announced = response.expectedContentLength
-    if announced > Int64(cap) { throw TooLarge() }
-    var data = Data()
-    if announced > 0 { data.reserveCapacity(Int(announced)) }
-    var chunk = [UInt8]()
-    chunk.reserveCapacity(16 * 1024)
-    for try await byte in bytes {
-      chunk.append(byte)
-      if chunk.count == 16 * 1024 {
-        data.append(contentsOf: chunk)
-        chunk.removeAll(keepingCapacity: true)
-        if data.count > cap { throw TooLarge() }
-      }
-    }
-    data.append(contentsOf: chunk)
-    if data.count > cap { throw TooLarge() }
-    return (data, response)
+  /// A picture body and whether it came from the URLCache.
+  private struct Body {
+    var data: Data
+    var response: URLResponse
+    var cached: Bool
   }
 
-  /// A streamed body is not always put in the URLCache, and the offline paint
-  /// depends on it, so make sure it is.
+  /// The body: a URLCache hit is used as it is, one read. A miss is taken in the
+  /// chunks the system delivers and cancelled as soon as it passes the cap, so a
+  /// picture over it is dropped, not buffered.
+  private func body(for request: URLRequest) async throws -> Body {
+    let cap = Self.maxDownloadBytes
+    if let hit = session.configuration.urlCache?.cachedResponse(for: request),
+      let http = hit.response as? HTTPURLResponse, http.statusCode == 200, hit.data.count <= cap
+    {
+      return Body(data: hit.data, response: hit.response, cached: true)
+    }
+    let limit = CapDelegate(cap: Int64(cap))
+    do {
+      let (data, response) = try await session.data(for: request, delegate: limit)
+      if data.count > cap { throw TooLarge() }
+      return Body(data: data, response: response, cached: false)
+    } catch {
+      if limit.exceeded { throw TooLarge() }
+      throw error
+    }
+  }
+
+  /// Cancels a load once more than `cap` bytes were announced or have arrived.
+  private final class CapDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private struct Progress: Sendable {
+      var received: Int64 = 0
+      var exceeded = false
+    }
+
+    private let cap: Int64
+    private let progress = OSAllocatedUnfairLock(initialState: Progress())
+
+    init(cap: Int64) { self.cap = cap }
+
+    var exceeded: Bool { progress.withLock { $0.exceeded } }
+
+    func urlSession(
+      _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+      completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+      if response.expectedContentLength > cap {
+        progress.withLock { $0.exceeded = true }
+        completionHandler(.cancel)
+      } else {
+        completionHandler(.allow)
+      }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+      let over = progress.withLock { state -> Bool in
+        state.received += Int64(data.count)
+        if state.received > cap { state.exceeded = true }
+        return state.exceeded
+      }
+      if over { dataTask.cancel() }
+    }
+  }
+
+  /// A response the system did not cache (no lifetime or validator to cache it by) is put in the
+  /// URLCache here, because the offline paint depends on it. One the system cached is left alone.
   private func store(_ data: Data, _ response: URLResponse, for request: URLRequest) {
     guard let urlCache = session.configuration.urlCache, let http = response as? HTTPURLResponse,
       http.statusCode == 200,
       !(http.value(forHTTPHeaderField: "Cache-Control")?.lowercased().contains("no-store") ?? false),
-      urlCache.cachedResponse(for: request) == nil
+      !["Cache-Control", "Expires", "ETag", "Last-Modified"].contains(where: { http.value(forHTTPHeaderField: $0) != nil })
     else { return }
     urlCache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
   }
