@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.1.14](https://github.com/duyet/aidr/compare/ios-v0.1.13...ios-v0.1.14) (2026-12-04)
+
+
+### ✨ Features
+
+* **ios:** App Store header asset generator; release automatically after approval ([d4b81e1](https://github.com/duyet/aidr/commit/d4b81e16456a2a7b8a78eb72c2a13f8b6e043207))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** a notification tap dismisses any open sheet before opening its story ([4ce79d5](https://github.com/duyet/aidr/commit/4ce79d54e5165db09108116e0999561641e70e2d))
+* **ios:** align the calendar week strip on first open ([f778ced](https://github.com/duyet/aidr/commit/f778ced56b78c5bea0eb6502a025eb2dd53afae8))
+* **ios:** archive polish for copy, agenda row, freshness and tiles ([41d6208](https://github.com/duyet/aidr/commit/41d62089591bc219fd73280196839cd9a964184f))
+* **ios:** cap picture downloads and keep prefetch off Low Data Mode ([d6f1bb8](https://github.com/duyet/aidr/commit/d6f1bb8f5b6b9e476aff6f89d32284e1d73b9855))
+* **ios:** count a Feed story as read only while Feed is on screen ([035fb29](https://github.com/duyet/aidr/commit/035fb29077ac177e010ca13f01ba12c146b5a931))
+* **ios:** cover and day previews number stories like the pages they open ([06b1b60](https://github.com/duyet/aidr/commit/06b1b60abce8aa4cb1400c47ae6b232425906d46))
+* **ios:** decode gallery pictures at 2048 px ([9494416](https://github.com/duyet/aidr/commit/94944168e1f7ce9bd607ff3b744f2cf46b73a074))
+* **ios:** dim only the title of a read story row ([9875e89](https://github.com/duyet/aidr/commit/9875e89178b7f46d13c17ba7d4ab231e3d584934))
+* **ios:** drop the pricing word from the App Store header art ([3ec6895](https://github.com/duyet/aidr/commit/3ec6895ce47494a18a84300ffcfed7ec9dc2616e))
+* **ios:** hide Updated on closed past editions and drop the repeated day title ([3021f59](https://github.com/duyet/aidr/commit/3021f59ed6100f0a5c03c000e05882d1da55b10e))
+* **ios:** import signAppStoreJwt in testflight-notes so builds reach testers ([2198375](https://github.com/duyet/aidr/commit/21983750db436cd59ee89c376336eef17fa3234f))
+* **ios:** keep 16 MB of URLCache in memory ([13ad9f1](https://github.com/duyet/aidr/commit/13ad9f1556ddbef020dd76c5647e16549bf28115))
+* **ios:** let the Feed picture take the height the headline leaves ([bc63fa4](https://github.com/duyet/aidr/commit/bc63fa45ddcac45ee1677975f7bbf9cc4b796bce))
+* **ios:** let the style presets reach the sheet edge on iOS 26 ([fe0390b](https://github.com/duyet/aidr/commit/fe0390b05e019cd0db2f5bc428a0bd0b5c53665c))
+* **ios:** number Feed pages over the stories left after read-hiding ([dd9b1de](https://github.com/duyet/aidr/commit/dd9b1ded9d88a8d599d646b9c52df3ed7d6a221d))
+* **ios:** page color under the tab bar on Today, Weeks and Calendar ([1f29ef5](https://github.com/duyet/aidr/commit/1f29ef5758e7638a6e4d97bb81f784c9bd0c259b))
+* **ios:** point the screenshot fixture at aidr.today and serve the day twin ([35d943d](https://github.com/duyet/aidr/commit/35d943d78811142bf64b9c507a0753e34159b213))
+* **ios:** put the story picture credit under the picture ([8d84157](https://github.com/duyet/aidr/commit/8d8415762dcabfc07172e40b9910e27f79dbada7))
+* **ios:** R2 CI fixes for the strip start, fixture day totals and journey tests ([129c632](https://github.com/duyet/aidr/commit/129c632045fc4fbb167141d8fb4ad8063df82b47))
+* **ios:** run the story bar backdrop up under the clock ([755558c](https://github.com/duyet/aidr/commit/755558c896c8847432d7341b0960a7e3b9a56fd2))
+* **ios:** say a removed story is gone instead of blaming the connection ([c34fc97](https://github.com/duyet/aidr/commit/c34fc9715f58b29362bbae36ef6c76dcecc27578))
+* **ios:** shorten the App Store header subline so it clears the phones ([3ee10cb](https://github.com/duyet/aidr/commit/3ee10cb8a89acaaab9edf8711ac31b033b4b7534))
+* **ios:** show a retry block when the archive fails to load ([632e50a](https://github.com/duyet/aidr/commit/632e50ae668c06a6337939c83b44b8a5a5c95d6b))
+* **ios:** show progress on Try again and retry when the network returns ([7328eff](https://github.com/duyet/aidr/commit/7328effe977ed7f102aba68c2f00e1e84f7a49ef))
+* **ios:** story keywords use the same number and name inks as Today and Feed ([4377841](https://github.com/duyet/aidr/commit/4377841c6b867bee388aa20d0297d316050848c1))
+* **ios:** strict pack check accepts review contact from env ([f8e0564](https://github.com/duyet/aidr/commit/f8e05645cf2a5476cbba9fc59ddae1276e81e424))
+* **ios:** Suggest a story opens the in-app sheet; Settings re-reads permission and saved edition ([500c582](https://github.com/duyet/aidr/commit/500c5820f1fa034f8da1ebc16ce0fdf6da774d3c))
+* **ios:** three-line digest by default, one keyword ink on the share card, Suggest a story on the Feed cover ([0e1ba9f](https://github.com/duyet/aidr/commit/0e1ba9f9ff0a2285ec459e9fc2bdc1b411eb8d53))
+* **ios:** Today digest rows run unclipped at accessibility text sizes ([8f1a8f3](https://github.com/duyet/aidr/commit/8f1a8f328f989f4815457877716b146c36bdee43))
+* **ios:** Vietnamese digest kickers name the category, not an English tag ([b852f33](https://github.com/duyet/aidr/commit/b852f33b3f9a73469bc4139f1e45635b0ee56205))
+* **ios:** widen the Feed first-content and decode budgets past runner noise ([74b5116](https://github.com/duyet/aidr/commit/74b5116b7fbe06baf0bb327fd8def681a6ee2520))
+
+
+### ⚡ Performance
+
+* **ios:** build Feed.itemsById once at decode ([e176dc7](https://github.com/duyet/aidr/commit/e176dc7c0be72ae9b2d60fb24d74fdbf7bc09e5c))
+* **ios:** lowercase a highlight text once and keep its split ([aa4e188](https://github.com/duyet/aidr/commit/aa4e188b8ad1dc9ab665955715bf43ffac6b2432))
+* **ios:** read the feed for Read next off the main actor ([1b41192](https://github.com/duyet/aidr/commit/1b41192f561ea82659ab3cb5ac674ac5c42e76bf))
+* **ios:** refresh less often with notifications off and skip pictures in Low Power Mode ([f302f86](https://github.com/duyet/aidr/commit/f302f863b41d5fd3e279f0b7afee495e5c079352))
+* **ios:** revalidate the feed from its meta line and decode a 200 once ([d05eb3c](https://github.com/duyet/aidr/commit/d05eb3c9987954333f1ab37170c7adeb547eb1c6))
+* **ios:** scale up a small copy behind whole list pictures instead of a live blur ([d39a286](https://github.com/duyet/aidr/commit/d39a2861a24b465759d2a42b0d7b74cb27f7faaa))
+* **ios:** scan the story cache only when a write may pass the limit ([c749e58](https://github.com/duyet/aidr/commit/c749e584f28c2a2263f80c7ff073d3cc334add83))
+
 ## [0.1.13](https://github.com/duyet/aidr/compare/ios-v0.1.12...ios-v0.1.13) (2026-12-04)
 
 
