@@ -133,6 +133,49 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
+  /// Sideways swipes along the list that opened a story, the pager a reader
+  /// uses to go from one story to the next. XCTHitchMetric reports nothing on
+  /// the simulator, so this reads as clock time and CPU across master builds.
+  @MainActor
+  func testStoryPagerSwipe() {
+    let app = launchedToday()
+    Driver.row(app, 1).tap()
+    guard Driver.element(app, "story-screen").waitForExistence(timeout: 15) else {
+      failWithScreen(app, "perf-story-pager", "the story never opened")
+      return
+    }
+    measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options(iterations: 5)) {
+      MainActor.assumeIsolated {
+        for left in [true, true, false, false] {
+          if left { app.swipeLeft() } else { app.swipeRight() }
+          Thread.sleep(forTimeInterval: 0.6)
+        }
+        if !Driver.element(app, "story-screen").exists { failWithScreen(app, "perf-story-pager", "left the story") }
+      }
+    }
+  }
+
+  /// Page by page through the Feed brief, where a reader starts, and back to the cover.
+  @MainActor
+  func testFeedPaging() {
+    primeSnapshot()
+    let app = Driver.app(tab: nil)
+    app.launch()
+    guard Driver.element(app, "brief-cover").waitForExistence(timeout: 30) else {
+      failWithScreen(app, "perf-feed-paging", "brief-cover never appeared")
+      return
+    }
+    Thread.sleep(forTimeInterval: 3)
+    measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options(iterations: 5)) {
+      MainActor.assumeIsolated {
+        for up in [true, true, true, false, false, false] {
+          if up { app.swipeUp() } else { app.swipeDown() }
+          Thread.sleep(forTimeInterval: 0.8)
+        }
+      }
+    }
+  }
+
   // MARK: Memory and CPU
 
   /// Today, a story, back, the Feed tab, and back to Today.

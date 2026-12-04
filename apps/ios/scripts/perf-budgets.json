@@ -14,5 +14,21 @@
   "perf.feeddecode.clock_time_monotonic": {
     "max": 0.04,
     "unit": "s"
+  },
+  "perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration": {
+    "max": 7,
+    "unit": "s"
+  },
+  "perf.timetofirstcontentfeed.clock_time_monotonic": {
+    "max": 8,
+    "unit": "s"
+  },
+  "perf.timetofirstcontentwarm.clock_time_monotonic": {
+    "max": 9.5,
+    "unit": "s"
+  },
+  "perf.timetofirstcontentwarmoffline.clock_time_monotonic": {
+    "max": 10,
+    "unit": "s"
   }
 }

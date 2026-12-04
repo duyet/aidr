@@ -49,11 +49,13 @@ public enum NotifyPrefs {
   /// The earliest start to ask iOS for the next background refresh. With the
   /// notification on it is 30 minutes before the next fire, so the headline is
   /// that morning's edition, but never sooner than 15 minutes from now. With it
-  /// off the refresh only keeps the saved edition warm, hourly.
+  /// off the refresh keeps the saved edition warm, hourly while a trending or
+  /// weekly banner may still come from it, every 4 hours when no kind is on.
   public static func earliestRefresh(
-    now: Date, enabled: Bool, minutes: Int, calendar: Calendar = .current
+    now: Date, enabled: Bool, minutes: Int, calendar: Calendar = .current, defaults: UserDefaults = .standard
   ) -> Date {
-    let hourly = now.addingTimeInterval(60 * 60)
+    let anyBanner = Self.enabled(defaults) && (trending(defaults) || weekly(defaults))
+    let hourly = now.addingTimeInterval(anyBanner ? 60 * 60 : 4 * 60 * 60)
     guard enabled else { return hourly }
     let clamped = clamp(minutes)
     let time = DateComponents(hour: clamped / 60, minute: clamped % 60, second: 0)

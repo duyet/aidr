@@ -25,7 +25,7 @@ struct StoryGallery: View {
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
   /// The long side a picture is decoded at. ImageIO never scales one up.
-  static let fullPixels = 3072
+  static let fullPixels = 2048
   /// A drag this far, or a flick, closes the gallery.
   private static let closeDistance: CGFloat = 140
 

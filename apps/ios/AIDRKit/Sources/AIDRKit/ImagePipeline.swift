@@ -37,6 +37,13 @@ public final class ImagePipeline: @unchecked Sendable {
   private let cache = NSCache<NSString, Entry>()
   private let session: URLSession
   private let loading = OSAllocatedUnfairLock(initialState: [String: Task<PipelineImage?, Never>]())
+  /// When each picture that failed for a reason of its own last did.
+  private let failures = OSAllocatedUnfairLock(initialState: [String: Date]())
+
+  /// The largest picture body taken, in bytes. A publisher's 30 MB GIF is not a story picture.
+  public static let maxDownloadBytes = 8 * 1024 * 1024
+  /// How long a failed picture is not asked for again.
+  static let failureMemory: TimeInterval = 10 * 60
 
   public init(session: URLSession = .shared) {
     self.session = session
@@ -55,13 +62,16 @@ public final class ImagePipeline: @unchecked Sendable {
 
   /// The picture at `url`, no larger than `maxPixel` on its long side. Nil on any
   /// failure. A second caller for the same picture and size awaits the first.
-  public func load(_ url: URL, maxPixel: Int) async -> PipelineImage? {
+  /// `constrainedAccess` false keeps the load off Low Data Mode, for pictures
+  /// nobody is looking at yet.
+  public func load(_ url: URL, maxPixel: Int, constrainedAccess: Bool = true) async -> PipelineImage? {
     if let hit = cached(url, maxPixel: maxPixel) { return hit }
+    if recentlyFailed(url) { return nil }
     let id = key(url, maxPixel) as String
     let task = loading.withLock { (all: inout [String: Task<PipelineImage?, Never>]) -> Task<PipelineImage?, Never> in
       if let running = all[id] { return running }
       let created = Task { [self] in
-        let image = await download(url, maxPixel: maxPixel)
+        let image = await download(url, maxPixel: maxPixel, constrainedAccess: constrainedAccess)
         loading.withLock { $0[id] = nil }
         return image
       }
@@ -87,32 +97,112 @@ public final class ImagePipeline: @unchecked Sendable {
   /// so every picture downloads again. A load already running still finishes.
   public func clearCaches() {
     cache.removeAllObjects()
+    failures.withLock { $0.removeAll() }
     for urlCache in urlCaches { urlCache.removeAllCachedResponses() }
   }
 
-  /// Starts loading a picture the reader is about to reach.
+  /// Starts loading a picture the reader is about to reach. It stays off
+  /// Low Data Mode: the reader may never get there.
   public func prefetch(_ url: URL, maxPixel: Int) {
-    Task(priority: .utility) { _ = await load(url, maxPixel: maxPixel) }
+    Task(priority: .utility) { _ = await load(url, maxPixel: maxPixel, constrainedAccess: false) }
   }
 
-  private func download(_ url: URL, maxPixel: Int) async -> PipelineImage? {
+  private func recentlyFailed(_ url: URL) -> Bool {
+    failures.withLock { all in
+      guard let at = all[url.absoluteString] else { return false }
+      if Date().timeIntervalSince(at) < Self.failureMemory { return true }
+      all[url.absoluteString] = nil
+      return false
+    }
+  }
+
+  private func remember(failure url: URL) {
+    failures.withLock { all in
+      let now = Date()
+      if all.count >= 256 { all = all.filter { now.timeIntervalSince($0.value) < Self.failureMemory } }
+      all[url.absoluteString] = now
+    }
+  }
+
+  /// Errors that say the picture is gone or too slow. A lost connection, Low
+  /// Data Mode or a cancelled load says nothing about the picture.
+  private static func isPictureFailure(_ error: Error) -> Bool {
+    guard let error = error as? URLError else { return false }
+    switch error.code {
+    case .timedOut, .cannotFindHost, .cannotConnectToHost, .badServerResponse, .badURL, .unsupportedURL: return true
+    default: return false
+    }
+  }
+
+  private func download(_ url: URL, maxPixel: Int, constrainedAccess: Bool) async -> PipelineImage? {
     var request = URLRequest(url: url)
     request.cachePolicy = .returnCacheDataElseLoad
     request.timeoutInterval = 20
+    request.allowsConstrainedNetworkAccess = constrainedAccess
     // The site's own /api/thumb names the app like every API call; publisher hosts never get it.
     if url.host() == APIClient.production.host(), url.path().hasPrefix("/api/") {
       let identity = ClientIdentity()
       request.setValue(identity.header, forHTTPHeaderField: ClientIdentity.headerName)
       request.setValue(identity.userAgent, forHTTPHeaderField: "User-Agent")
     }
-    guard let (data, response) = try? await session.data(for: request) else { return nil }
-    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return nil }
+    let data: Data
+    let response: URLResponse
+    do {
+      (data, response) = try await body(for: request)
+    } catch {
+      if error is TooLarge || Self.isPictureFailure(error) { remember(failure: url) }
+      return nil
+    }
+    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+      remember(failure: url)
+      return nil
+    }
+    store(data, response, for: request)
     let decoded = await Task.detached(priority: .userInitiated) {
       Self.decode(data, maxPixel: maxPixel)
     }.value
-    guard let decoded else { return nil }
+    guard let decoded else {
+      remember(failure: url)
+      return nil
+    }
     cache.setObject(Entry(decoded), forKey: key(url, maxPixel), cost: decoded.cost)
     return decoded
+  }
+
+  private struct TooLarge: Error {}
+
+  /// The body, read as it arrives so a picture over the cap is dropped, not buffered.
+  private func body(for request: URLRequest) async throws -> (Data, URLResponse) {
+    let (bytes, response) = try await session.bytes(for: request)
+    let cap = Self.maxDownloadBytes
+    let announced = response.expectedContentLength
+    if announced > Int64(cap) { throw TooLarge() }
+    var data = Data()
+    if announced > 0 { data.reserveCapacity(Int(announced)) }
+    var chunk = [UInt8]()
+    chunk.reserveCapacity(16 * 1024)
+    for try await byte in bytes {
+      chunk.append(byte)
+      if chunk.count == 16 * 1024 {
+        data.append(contentsOf: chunk)
+        chunk.removeAll(keepingCapacity: true)
+        if data.count > cap { throw TooLarge() }
+      }
+    }
+    data.append(contentsOf: chunk)
+    if data.count > cap { throw TooLarge() }
+    return (data, response)
+  }
+
+  /// A streamed body is not always put in the URLCache, and the offline paint
+  /// depends on it, so make sure it is.
+  private func store(_ data: Data, _ response: URLResponse, for request: URLRequest) {
+    guard let urlCache = session.configuration.urlCache, let http = response as? HTTPURLResponse,
+      http.statusCode == 200,
+      !(http.value(forHTTPHeaderField: "Cache-Control")?.lowercased().contains("no-store") ?? false),
+      urlCache.cachedResponse(for: request) == nil
+    else { return }
+    urlCache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
   }
 
   /// Shrinks `data` to `maxPixel` with ImageIO, so the full bitmap is never built.

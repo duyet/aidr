@@ -142,6 +142,29 @@ struct ContentCacheTests {
     #expect(kept.count == 1)
   }
 
+  @Test func aWriteScansTheFoldersOnlyOnceTheEstimatePassesTheLimit() throws {
+    let cache = ContentCache(directory: dir, evictableLimit: 10_000)
+    let meta = ContentMeta(fetchedAt: Date())
+    try cache.write(Data(count: 100), meta: meta, for: .story("aaaaaaaa"))
+    // Two files of about 200 bytes pass a limit of 300 only when the second write scans.
+    try ageStories(cache, [("aaaaaaaa", 300)])
+    let probe = ContentCache(directory: dir, evictableLimit: 300)
+    try probe.write(Data(count: 100), meta: meta, for: .story("bbbbbbbb"))
+    #expect(probe.read(.story("aaaaaaaa")) == nil, "the estimate passed the limit, so the oldest story went")
+    #expect(probe.read(.story("bbbbbbbb")) != nil)
+  }
+
+  @Test func aReadOfARecentlyUsedFileDoesNotTouchItsDate() throws {
+    let cache = ContentCache(directory: dir)
+    try cache.write(Data(count: 10), meta: ContentMeta(fetchedAt: Date()), for: .story("aaaaaaaa"))
+    let url = try #require(cache.fileURL(.story("aaaaaaaa")))
+    let stamp = Date().addingTimeInterval(-20)
+    try FileManager.default.setAttributes([.modificationDate: stamp], ofItemAtPath: url.path(percentEncoded: false))
+    _ = cache.read(.story("aaaaaaaa"))
+    let after = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.modificationDate] as? Date
+    #expect(after == stamp)
+  }
+
   // MARK: Freshness (one rule per kind)
 
   @Test func theFeedIsFreshForTwoMinutes() {

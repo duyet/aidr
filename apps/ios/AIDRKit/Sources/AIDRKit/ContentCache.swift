@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// What the app keeps on disk, by name. One case per server resource.
 ///
@@ -169,19 +170,18 @@ public struct ContentCache: Sendable {
     if let checked = Self.checkedAt(url), checked > entry.meta.validatedAt {
       entry.meta.validatedAt = checked
     }
-    if key.kind.isEvictable {
-      try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path(percentEncoded: false))
-    }
+    if key.kind.isEvictable { markUsed(url) }
     return entry
   }
 
   public func write(_ data: Data, meta: ContentMeta, for key: ContentKey) throws {
     guard let url = fileURL(key) else { throw CocoaError(.fileWriteInvalidFileName) }
     try prepare(url.deletingLastPathComponent())
-    try Self.envelope(data, meta).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    let file = try Self.envelope(data, meta)
+    try file.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     try? FileManager.default.removeItem(at: Self.checkedURL(url))
     DecodedMemo.shared.forget(url)
-    if key.kind.isEvictable { evict() }
+    if key.kind.isEvictable { evictIfOverLimit(adding: file.count) }
   }
 
   /// The server confirmed the body is current: 304, or an unchanged probe.
@@ -192,6 +192,26 @@ public struct ContentCache: Sendable {
       (try? stamp.write(to: Self.checkedURL(url), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
     else { return }
     DecodedMemo.shared.validated(url, at: validatedAt)
+  }
+
+  /// The meta line of the entry, without its body: enough to ask the server
+  /// with the ETag. Nil on the same terms as `read`, except that an unreadable
+  /// file is left for `read` to remove.
+  public func readMeta(_ key: ContentKey) -> ContentMeta? {
+    guard let url = fileURL(key), let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+    defer { try? handle.close() }
+    var line = Data()
+    while let chunk = try? handle.read(upToCount: 512), !chunk.isEmpty {
+      if let newline = chunk.firstIndex(of: 0x0A) {
+        line.append(chunk[chunk.startIndex..<newline])
+        guard var meta = try? JSONDecoder().decode(ContentMeta.self, from: line), meta.schema == ContentMeta.currentSchema
+        else { return nil }
+        if let checked = Self.checkedAt(url), checked > meta.validatedAt { meta.validatedAt = checked }
+        return meta
+      }
+      line.append(chunk)
+    }
+    return nil
   }
 
   /// True when a body is saved for `key`, whatever its age. Reads no bytes.
@@ -213,6 +233,7 @@ public struct ContentCache: Sendable {
   /// Everything, for Settings > Clear cache. The next launch paints from the network.
   public func clear() {
     try? FileManager.default.removeItem(at: directory)
+    Self.evictableBytes.withLock { $0[directory.path(percentEncoded: false)] = nil }
     DecodedMemo.shared.forgetAll(under: directory)
   }
 
@@ -221,6 +242,11 @@ public struct ContentCache: Sendable {
     var entries = files(in: ContentKey.Kind.allCases.filter(\.isEvictable))
       .filter { $0.url.pathExtension != Self.checkedExtension }
     var total = entries.reduce(0) { $0 + $1.size }
+    defer {
+      let path = directory.path(percentEncoded: false)
+      let kept = total
+      Self.evictableBytes.withLock { $0[path] = kept }
+    }
     guard total > evictableLimit else { return }
     entries.sort { $0.used < $1.used }
     for entry in entries where total > evictableLimit {
@@ -248,6 +274,35 @@ public struct ContentCache: Sendable {
   // MARK: Private
 
   static let checkedExtension = "checked"
+
+  /// What the stories and days in each cache folder weigh, as of the last scan
+  /// plus what was written since, so a write scans the folders only once it
+  /// may have crossed the limit, not after every story.
+  private static let evictableBytes = OSAllocatedUnfairLock(initialState: [String: Int]())
+
+  private func evictIfOverLimit(adding size: Int) {
+    let path = directory.path(percentEncoded: false)
+    let estimate = Self.evictableBytes.withLock { all -> Int? in
+      guard let known = all[path] else { return nil }
+      all[path] = known + size
+      return known + size
+    }
+    if let estimate, estimate <= evictableLimit { return }
+    evict()
+  }
+
+  /// A read counts as use for eviction, but a file used a moment ago is not
+  /// written again: reads happen on the main actor.
+  private func markUsed(_ url: URL) {
+    let path = url.path(percentEncoded: false)
+    let manager = FileManager.default
+    if let modified = try? manager.attributesOfItem(atPath: path)[.modificationDate] as? Date,
+      Date().timeIntervalSince(modified) < 60
+    {
+      return
+    }
+    try? manager.setAttributes([.modificationDate: Date()], ofItemAtPath: path)
+  }
 
   static func checkedURL(_ url: URL) -> URL { url.appendingPathExtension(checkedExtension) }
 

@@ -356,9 +356,17 @@ struct NotifyTests {
     // Already inside the half hour: no sooner than 15 minutes from now.
     let late = NotifyPrefs.earliestRefresh(now: Self.date(6, 50), enabled: true, minutes: 7 * 60, calendar: cal)
     #expect(late == Self.date(6, 50).addingTimeInterval(15 * 60))
-    // Switch off: only keep the saved edition warm.
-    let off = NotifyPrefs.earliestRefresh(now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal)
-    #expect(off == Self.date(23))
+    // Daily off but a trending or weekly banner still possible: keep the saved edition warm, hourly.
+    let banners = UserDefaults(suiteName: UUID().uuidString)!
+    banners.set(true, forKey: SettingsKey.notifyEnabled)
+    let hourly = NotifyPrefs.earliestRefresh(
+      now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal, defaults: banners)
+    #expect(hourly == Self.date(23))
+    // No kind left on: nothing to warm the edition for, so every 4 hours.
+    let silent = UserDefaults(suiteName: UUID().uuidString)!
+    let off = NotifyPrefs.earliestRefresh(
+      now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal, defaults: silent)
+    #expect(off == Self.date(22).addingTimeInterval(4 * 60 * 60))
   }
 
   // MARK: Permission and the switch

@@ -78,6 +78,30 @@ struct ImagePipelineTests {
     #expect(urlCache.currentMemoryUsage == 0)
   }
 
+  @Test func aPictureOverTheCapIsDroppedWhetherOrNotTheServerSaysHowBigItIs() async throws {
+    let big = Data(count: ImagePipeline.maxDownloadBytes + 1)
+    let server = StubServer { request in
+      request.url?.lastPathComponent == "announced.png"
+        ? Reply(headers: ["Content-Length": String(big.count)], body: big) : Reply(body: big)
+    }
+    let pipeline = ImagePipeline(session: server.session)
+    #expect(await pipeline.load(server.base.appending(path: "announced.png"), maxPixel: 100) == nil)
+    #expect(await pipeline.load(server.base.appending(path: "streamed.png"), maxPixel: 100) == nil)
+    #expect(server.requests.count == 2)
+  }
+
+  @Test func aFailedPictureIsNotAskedForAgainSoonButClearingForgetsIt() async throws {
+    let server = StubServer { _ in Reply(status: 404) }
+    let pipeline = ImagePipeline(session: server.session)
+    let url = server.base.appending(path: "gone.png")
+    #expect(await pipeline.load(url, maxPixel: 100) == nil)
+    #expect(await pipeline.load(url, maxPixel: 200) == nil)
+    #expect(server.requests.count == 1, "a dead URL costs one request, not one per appearance")
+    pipeline.clearCaches()
+    #expect(await pipeline.load(url, maxPixel: 100) == nil)
+    #expect(server.requests.count == 2)
+  }
+
   @Test func garbageIsNotAnImage() {
     #expect(ImagePipeline.decode(Data("not an image".utf8), maxPixel: 200) == nil)
   }

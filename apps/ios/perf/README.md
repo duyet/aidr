@@ -30,6 +30,8 @@ Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 | `testTimeToFirstContentWarm` | `XCTClockMetric` | launch until digest row 1 exists, snapshot on disk, API reachable |
 | `testTimeToFirstContentWarmOffline` | `XCTClockMetric` | the same with the API unreachable, so only the snapshot paints |
 | `testTimeToFirstContentFeed` | `XCTClockMetric` | launch with no tab argument, so on Feed where a reader starts, until the brief cover exists |
+| `testStoryPagerSwipe` | `XCTClockMetric`, `XCTCPUMetric` | open a story, then two swipes left and two right along the list that opened it, 5 iterations |
+| `testFeedPaging` | `XCTClockMetric`, `XCTCPUMetric` | on the Feed brief, three swipes up and three down, 5 iterations |
 | `testScroll` | `XCTOSSignpostMetric` scroll dragging | two fast swipes up and two down on Today, 5 iterations |
 | `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story, 5 iterations |
 | `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |
@@ -46,7 +48,7 @@ read 2.43 s on every build and could not show a regression.
 
 ## Budgets
 
-`scripts/perf-budgets.json` caps four metrics. The compare step fails the build
+`scripts/perf-budgets.json` caps eight metrics. The compare step fails the build
 when one is over its `max`; the 20 percent comparison above still only warns.
 
 | Metric | Budget | Measured when set (run 47125240757, 2026-12-03) |
@@ -55,6 +57,10 @@ when one is over its `max`; the 20 percent comparison above still only warns.
 | `build.app_binary_bytes` | 4,000,000 bytes | 3,359,656 |
 | `perf.journey.memory_physical_peak` | 165,000 kB | 140,843 kB |
 | `perf.feeddecode.clock_time_monotonic` | 0.04 s | 0.0209 s |
+| `perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration` | 7 s | 4.7 to 5.7 s (last 8 master runs) |
+| `perf.timetofirstcontentfeed.clock_time_monotonic` | 8 s | 6.1 to 6.4 s, one 9.1 s outlier |
+| `perf.timetofirstcontentwarm.clock_time_monotonic` | 9.5 s | 6.5 to 8.6 s |
+| `perf.timetofirstcontentwarmoffline.clock_time_monotonic` | 10 s | 6.3 to 9.6 s |
 
 Each budget sits 15 to 20 percent above the measured value for the sizes and
 memory, and about twice it for the decode, whose runner noise is larger.
