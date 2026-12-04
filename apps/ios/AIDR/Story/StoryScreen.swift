@@ -319,9 +319,9 @@ private struct StoryContent: View {
     // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
     // The list tabs give their scroll views a hard bottom edge to back the
-    // tab bar. A story hides that bar, and the inherited edge would draw a
-    // blank band at the bottom of the screen.
-    .aidrSoftBottomEdge()
+    // tab bar. A story hides that bar, so it has no bottom edge effect at all:
+    // a hard one drew a blank band and a soft one washed out the last lines.
+    .aidrNoBottomEdge()
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
@@ -567,11 +567,11 @@ private struct StoryPopGate: UIViewControllerRepresentable {
 }
 
 extension View {
-  /// The system's default bottom edge, over one the tabs above set to hard.
+  /// No bottom edge effect, over the hard one the tabs above set.
   @ViewBuilder
-  fileprivate func aidrSoftBottomEdge() -> some View {
+  fileprivate func aidrNoBottomEdge() -> some View {
     if #available(iOS 26, *) {
-      self.scrollEdgeEffectStyle(.soft, for: .bottom)
+      self.scrollEdgeEffectHidden(true, for: .bottom)
     } else {
       self
     }
