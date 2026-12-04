@@ -13,7 +13,6 @@ struct BriefCoverPage: View {
   var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -47,7 +46,7 @@ struct BriefCoverPage: View {
       }
       HStack(spacing: Spacing.sm) {
         Image(systemName: "chevron.up")
-          .symbolEffect(.pulse, isActive: !reduceMotion)
+          .symbolEffect(.pulse, isActive: Motion.enabled)
         Text(lang == .vi ? "Vuốt lên để đọc" : "Swipe up to read")
       }
       .font(.inter(14, .medium, relativeTo: .subheadline))

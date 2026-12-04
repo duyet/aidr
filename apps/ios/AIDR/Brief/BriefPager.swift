@@ -66,8 +66,18 @@ struct BriefPager: View {
   private var current: BriefPage? { pages.first { $0.id == currentId } }
 
   /// Story and video pages sit on dark artwork; the others follow the system.
-  private var onArtwork: Bool {
-    switch current {
+  private var onArtwork: Bool { Self.isArtwork(current) }
+
+  /// The same for the page the reader settled on. The color scheme and the
+  /// tab bar follow this one, so a swipe in progress does not flip them at
+  /// every page it passes.
+  private var settledOnArtwork: Bool {
+    let id = settled ?? currentId
+    return Self.isArtwork(pages.first { $0.id == id })
+  }
+
+  private static func isArtwork(_ page: BriefPage?) -> Bool {
+    switch page {
     case .story, .video: true
     default: false
     }
@@ -131,8 +141,8 @@ struct BriefPager: View {
       guard !Task.isCancelled, settled == id else { return }
       ReadingMarks.shared.markRead(itemId)
     }
-    .preferredColorScheme(onArtwork ? .dark : nil)
-    .onChange(of: onArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
+    .preferredColorScheme(settledOnArtwork ? .dark : nil)
+    .onChange(of: settledOnArtwork, initial: true) { _, on in appState.onDarkArtwork = on }
     .onDisappear {
       appState.onDarkArtwork = false
       appState.briefChromeHidden = false
