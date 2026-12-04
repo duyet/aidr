@@ -36,11 +36,19 @@ final class AppStoreScreenshotTests: XCTestCase {
     attachShot(app, "\(language)-01-feed")
     app.terminate()
 
-    // 03 The first story in dark mode.
+    // 03 The first story in dark mode. Its Read next rows load after the
+    // story: wait for them, or the shot shows the header with nothing under it.
     app = launch(language, locale, prefs: Self.dark)
     awaitToday(app)
     openFirstStory(app)
+    require(app, "read-next-1", "the first Read next row", timeout: 30)
+    Thread.sleep(forTimeInterval: 1)
     attachShot(app, "\(language)-03-story")
+    // After the shot: the row can be scrolled to and takes a tap.
+    let readNext = element(app, "read-next-1")
+    if !Driver.reveal(app, readNext) || !readNext.isHittable {
+      failWithScreen(app, "read-next-\(language)", "the first Read next row does not reach the screen")
+    }
     app.terminate()
 
     // 04 Share as image with a gradient background.
@@ -82,10 +90,10 @@ final class AppStoreScreenshotTests: XCTestCase {
     require(app, "settings-done", "the Settings sheet", timeout: 45)
     let toggle = element(app, "settings-notify-toggle")
     let header = app.staticTexts[language == "vi" ? "THÔNG BÁO" : "NOTIFICATIONS"]
-    for _ in 0..<12 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+    alignUnderBar(app, toggle)
     require(app, "settings-notify-weekly", "the notification switches")
-    scrollUnderBar(app, header)
     Thread.sleep(forTimeInterval: 2)
+    requireUnderBar(app, toggle, header: header, name: "notifications-\(language)")
     attachShot(app, "\(language)-08-notifications")
     app.terminate()
 
@@ -103,6 +111,8 @@ final class AppStoreScreenshotTests: XCTestCase {
     if !day.waitForExistence(timeout: 20) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
     require(app, "calendar-highlights", "the selected day's highlight cards", timeout: 30)
     Thread.sleep(forTimeInterval: 3)
+    // A strip with Sunday past the edge fails the run instead of shipping.
+    assertWeekStripFits(app, shot: nil)
     attachShot(app, "\(language)-06-calendar")
   }
 
@@ -138,22 +148,63 @@ final class AppStoreScreenshotTests: XCTestCase {
     if !element(app, id).waitForExistence(timeout: timeout) { failWithScreen(app, id, "\(what) never appeared") }
   }
 
-  /// Drags the list until the section header sits just under the bar, the first
-  /// thing a reader sees of it. Short drags: a long one flings past.
+  /// Room between the bottom of the bar and a section's first row: the
+  /// section header sits there.
+  private static let headerRoom: CGFloat = 56
+
+  /// The bottom of the sheet's navigation bar. Read again after each drag: a
+  /// large title collapses as the form scrolls.
   @MainActor
-  private func scrollUnderBar(_ app: XCUIApplication, _ header: XCUIElement) {
+  private func barBottom(_ app: XCUIApplication) -> CGFloat {
+    let bar = app.navigationBars.containing(.any, identifier: "settings-done").firstMatch
+    if bar.exists { return bar.frame.maxY }
+    return element(app, "settings-done").frame.maxY + 8
+  }
+
+  /// Brings `row` just under the bar, with its section header above it, by
+  /// short drags. A swipe's fling carries the section past the top of the
+  /// lazy form, and then the row is no longer in the tree: so drag up until
+  /// it exists, drag back down while it is gone, then align it.
+  @MainActor
+  private func alignUnderBar(_ app: XCUIApplication, _ row: XCUIElement) {
     let window = app.windows.firstMatch
     let height = window.frame.height
-    let target = height * 0.17
-    for _ in 0..<8 where header.exists {
-      let shift = header.frame.minY - target
-      if abs(shift) < height * 0.03 { break }
-      let step = min(max(abs(shift) / height, 0.04), 0.3)
-      let from = shift > 0 ? 0.65 : 0.4
-      let to = shift > 0 ? from - step : from + step
+    func drag(up: Bool, by step: CGFloat) {
+      let from: CGFloat = up ? 0.7 : 0.35
+      let to = up ? from - step : from + step
       window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
         .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)))
       Thread.sleep(forTimeInterval: 0.6)
+    }
+    for _ in 0..<16 where !row.exists { drag(up: true, by: 0.25) }
+    for _ in 0..<12 {
+      guard row.exists else {
+        drag(up: false, by: 0.15)
+        continue
+      }
+      let shift = row.frame.minY - (barBottom(app) + Self.headerRoom)
+      if abs(shift) < 12 { return }
+      drag(up: shift > 0, by: min(max(abs(shift) / height, 0.03), 0.25))
+    }
+  }
+
+  /// Fails unless `row` sits under the bar with room for its header, in the
+  /// top half of the window, and the header, when it is in the tree, is not
+  /// under the bar.
+  @MainActor
+  private func requireUnderBar(_ app: XCUIApplication, _ row: XCUIElement, header: XCUIElement, name: String) {
+    let bar = barBottom(app)
+    let height = app.windows.firstMatch.frame.height
+    guard row.exists, row.isHittable else {
+      failWithScreen(app, name, "the section's first row is not on screen")
+      return
+    }
+    let top = row.frame.minY
+    if top < bar + 20 || top > height / 2 {
+      failWithScreen(app, name, "the section's first row starts at y \(top), want between \(bar + 20) and \(height / 2)")
+    }
+    if header.exists, header.frame.minY < bar - 1 {
+      failWithScreen(app, name, "the section header starts at y \(header.frame.minY), under the bar ending at \(bar)")
     }
   }
 

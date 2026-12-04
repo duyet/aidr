@@ -37,9 +37,11 @@ final class CalendarLayoutTests: XCTestCase {
 
 extension XCTestCase {
   /// Waits for the strip to show one week, then fails unless its seven days
-  /// sit inside the window with the page margin on both sides.
+  /// sit inside the window with the page margin on both sides. `shot` names
+  /// the screenshot kept for the CI artifact; nil keeps none, so a store run
+  /// gets no extra picture.
   @MainActor
-  func assertWeekStripFits(_ app: XCUIApplication, shot: String, timeout: TimeInterval = 20) {
+  func assertWeekStripFits(_ app: XCUIApplication, shot: String?, timeout: TimeInterval = 20) {
     let window = app.windows.firstMatch.frame
     var days: [CGRect] = []
     let fits = Driver.poll(timeout: timeout) {
@@ -47,12 +49,12 @@ extension XCTestCase {
       guard days.count == 7, let first = days.first, let last = days.last else { return false }
       return first.minX >= window.minX + 12 && last.maxX <= window.maxX - 8
     }
-    attachShot(app, shot)
+    if let shot { attachShot(app, shot) }
     if fits { return }
     let range = days.first.map { "\($0.minX)" } ?? "-"
     let end = days.last.map { "\($0.maxX)" } ?? "-"
     failWithScreen(
-      app, shot,
+      app, shot ?? "calendar-strip",
       "the week strip shows \(days.count) days from x \(range) to \(end) in a window \(window.width) wide; want 7 days from x >= 12 to <= \(window.maxX - 8)"
     )
   }
