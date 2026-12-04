@@ -11,6 +11,8 @@ enum BriefInk {
 /// One digest bullet on dark paper, under its story image when it has one.
 struct BriefStoryPage: View {
   let story: BriefStory
+  /// "02/05": counted over the stories the Feed still shows.
+  let number: BriefStoryNumber
   let learned: [String]
   let lang: Lang
   let insets: EdgeInsets
@@ -24,13 +26,13 @@ struct BriefStoryPage: View {
       HStack(alignment: .center) {
         topicChip
         Spacer()
-        Text(String(format: "%02d/%02d", story.position, story.total))
+        Text(String(format: "%02d/%02d", number.position, number.total))
           .font(.mono(12, weight: .medium))
           .tracking(0.8)
           .foregroundStyle(BriefInk.text.opacity(0.85))
           .accessibilityLabel(
             lang == .vi
-              ? "Tin \(story.position) trên \(story.total)" : "Story \(story.position) of \(story.total)")
+              ? "Tin \(number.position) trên \(number.total)" : "Story \(number.position) of \(number.total)")
       }
       .padding(.top, insets.top + 28)
       if let url = story.imageURL {

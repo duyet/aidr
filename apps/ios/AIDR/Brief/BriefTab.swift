@@ -82,7 +82,8 @@ private struct BriefTabContent: View {
       BriefPager(
         flow: BriefFlow(deck: shown.deck, past: shown.past, tail: timeline.tail), lang: lang,
         learned: deck.learned, offline: store.refreshFailed, updatedAt: store.feed?.updatedDate,
-        readDays: store.readDays, readCounts: shown.read, onFinished: { store.finish() },
+        readDays: store.readDays, readCounts: shown.read, numbers: shown.numbers,
+        onFinished: { store.finish() },
         onArrive: { timeline.arrived(on: $0) }, onRetry: { timeline.retry() }
       )
       // Back from another tab: stories read there leave the Feed too.

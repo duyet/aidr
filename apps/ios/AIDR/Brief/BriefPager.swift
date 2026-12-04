@@ -22,6 +22,8 @@ struct BriefPager: View {
   let readDays: BriefReadDays
   /// Stories of each day already read, hidden or not, by edition date.
   let readCounts: [String: Int]
+  /// Story places counted over the stories left, by page id (BriefReadView).
+  let numbers: [String: BriefStoryNumber]
   let onFinished: () -> Void
   /// The reader settled on a page of this day.
   let onArrive: (String) -> Void
@@ -36,7 +38,8 @@ struct BriefPager: View {
 
   init(
     flow: BriefFlow, lang: Lang, learned: [String], offline: Bool, updatedAt: Date?,
-    readDays: BriefReadDays, readCounts: [String: Int], onFinished: @escaping () -> Void,
+    readDays: BriefReadDays, readCounts: [String: Int], numbers: [String: BriefStoryNumber],
+    onFinished: @escaping () -> Void,
     onArrive: @escaping (String) -> Void, onRetry: @escaping () -> Void
   ) {
     self.flow = flow
@@ -46,6 +49,7 @@ struct BriefPager: View {
     self.updatedAt = updatedAt
     self.readDays = readDays
     self.readCounts = readCounts
+    self.numbers = numbers
     self.onFinished = onFinished
     self.onArrive = onArrive
     self.onRetry = onRetry
@@ -195,7 +199,9 @@ struct BriefPager: View {
         active: settled == item.id && currentId == item.id && scenePhase == .active)
     case .story(let story):
       BriefStoryPage(
-        story: story, learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
+        story: story,
+        number: numbers[story.pageId] ?? BriefStoryNumber(position: story.position, total: story.total),
+        learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
     case .end:
       BriefEndPage(
         date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,
