@@ -10,7 +10,11 @@
  */
 
 import { fetchWithSafeRedirects } from "../enrich.js";
-import { TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
+import {
+  checkIvDimensions,
+  sniffIvImageHeader,
+  TELEGRAM_IV_LIMITS,
+} from "../telegram-iv.js";
 import { isSubrequestLimitError } from "./types.js";
 
 const PHOTO_DOWNLOAD_TIMEOUT_MS = 10_000;
@@ -32,7 +36,13 @@ type PhotoDownload =
   | { ok: true; blob: Blob; filename: string }
   /** `reason` is a fixed code: it reaches `last_error` and Bugsink, so it
    *  never carries a URL, a query string, or a fetch error message. */
-  | { ok: false; reason: string; budgetExhausted?: boolean };
+  | {
+      ok: false;
+      reason: string;
+      budgetExhausted?: boolean;
+      /** The file was read, but `sendPhoto` cannot take it. */
+      unfit?: boolean;
+    };
 
 async function readCapped(
   res: Response,
@@ -96,6 +106,12 @@ export async function downloadPhoto(url: string): Promise<PhotoDownload> {
     const bytes = await readCapped(res, cap);
     if (!bytes) return { ok: false, reason: "upload:too_large" };
     if (bytes.length === 0) return { ok: false, reason: "upload:empty" };
+    // An unreadable header is left for Telegram to judge.
+    const header = sniffIvImageHeader(bytes);
+    const verdict = header && checkIvDimensions(header.width, header.height);
+    if (verdict && !verdict.ok) {
+      return { ok: false, reason: `upload:${verdict.reason}`, unfit: true };
+    }
     return { ok: true, blob: new Blob([bytes], { type }), filename };
   } catch (error) {
     return isSubrequestLimitError(error)

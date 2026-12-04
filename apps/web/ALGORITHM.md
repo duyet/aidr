@@ -3074,7 +3074,11 @@ deliberately non-spammy.
   upload is refused, does the post try the next gallery image (at most 3
   photos, in order), then text. The reasons are `upload:download_failed`,
   `upload:download_http_<status>`, `upload:not_a_photo`, `upload:too_large`,
-  `upload:empty` and `sendPhoto(upload):<d>`. They are fixed codes: no image
+  `upload:empty` and `sendPhoto(upload):<d>`. A downloaded file outside
+  `sendPhoto`'s dimension limits (width + height over 10,000 px, or a side
+  ratio over 20) is not uploaded: `upload:image_dimensions_exceeded`,
+  `upload:image_aspect_exceeded` or `upload:image_dimensions_unknown` (a zero
+  side), and its host is not remembered as refused. They are fixed codes: no image
   URL, query string or fetch error text reaches `last_error`, the logs or
   Bugsink. An upload with no JSON answer is ambiguous like any other send and
   ends the post, so a story is never posted twice.

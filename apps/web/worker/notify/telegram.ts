@@ -1103,13 +1103,26 @@ function telegramChannel(options: {
         // image and upload the bytes. Called only after a definite rejection,
         // so the story is not in the channel yet. An upload with no clean
         // answer ends the send like any other ambiguous call.
-        async function uploadOne(photoUrl: string): Promise<SendResult | null> {
+        async function uploadOne(
+          photoUrl: string,
+          rejection: string | undefined
+        ): Promise<SendResult | null> {
+          // Telegram and the Worker were both refused: skip this host for the
+          // next stories instead of asking again.
+          const rememberHost = () => {
+            if (isHostFetchRejection(rejection)) {
+              markMediaHostRejected(hostOf(photoUrl));
+            }
+          };
           const image = await downloadPhoto(photoUrl);
           if (!image.ok) {
             fallback.push({ code: image.reason, host: hostOf(photoUrl) });
-            return image.budgetExhausted
-              ? { status: "deferred", error: image.reason }
-              : null;
+            if (image.budgetExhausted) {
+              return { status: "deferred", error: image.reason };
+            }
+            // An unfit file says nothing about the host's other images.
+            if (!image.unfit) rememberHost();
+            return null;
           }
           const sent = await uploadTelegramPhoto(
             token,
@@ -1132,6 +1145,7 @@ function telegramChannel(options: {
             code: "sendPhoto(upload)",
             detail: sent.description ?? "unknown",
           });
+          rememberHost();
           return null;
         }
 
@@ -1160,13 +1174,8 @@ function telegramChannel(options: {
               `telegram sendPhoto failed for ${story.id} ${redactUrlForLog(photoUrl)}: ${photo.description}`
             );
             if (isUrlFetchRejection(photo.description)) {
-              const uploaded = await uploadOne(photoUrl);
+              const uploaded = await uploadOne(photoUrl, photo.description);
               if (uploaded) return uploaded;
-              // Telegram and the Worker were both refused: skip this host
-              // for the next stories instead of asking again.
-              if (isHostFetchRejection(photo.description)) {
-                markMediaHostRejected(hostOf(photoUrl));
-              }
             }
           }
           return null;
