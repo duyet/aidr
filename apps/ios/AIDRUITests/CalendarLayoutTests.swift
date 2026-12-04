@@ -1,7 +1,8 @@
 import XCTest
 
-/// The week strip is aligned on first open: the visible page holds seven
-/// days, and the seventh ends inside the window instead of past its edge.
+/// The week strip is aligned: the visible page holds seven days, the first
+/// starts inside the page margin and the seventh ends inside the window
+/// instead of past its edge.
 final class CalendarLayoutTests: XCTestCase {
   @MainActor
   func testWeekStripFitsTheWindowOnFirstOpen() {
@@ -13,23 +14,54 @@ final class CalendarLayoutTests: XCTestCase {
       failWithScreen(app, "calendar-strip", "the week strip never appeared")
       return
     }
-    let window = app.windows.firstMatch.frame
-    var days: [CGRect] = []
-    let settled = Driver.poll(timeout: 20) {
-      days = visibleStripDays(app, window: window)
-      return days.count == 7
-    }
-    attachShot(app, "calendar-strip-first-open")
-    XCTAssertTrue(settled, "the visible strip page holds \(days.count) days, not 7")
-    guard let first = days.first, let last = days.last else { return }
-    XCTAssertGreaterThanOrEqual(first.minX, window.minX, "the first strip day starts left of the window")
-    XCTAssertLessThanOrEqual(last.maxX, window.maxX - 8, "the seventh strip day runs to the window edge (maxX \(last.maxX) of \(window.maxX))")
+    assertWeekStripFits(app, shot: "calendar-strip-first-open")
   }
 
-  /// The strip holds every week's days, so only the days whose center is in
-  /// the window count, left to right. One snapshot of the tree.
+  /// The App Store path (shot 06): open on Today, switch to Calendar and tap
+  /// the previous month at once, while the strip may still be moving.
   @MainActor
-  private func visibleStripDays(_ app: XCUIApplication, window: CGRect) -> [CGRect] {
+  func testWeekStripFitsAfterATabSwitchAndAMonthBack() {
+    continueAfterFailure = false
+    let app = Driver.app(tab: "today")
+    app.launch()
+    Driver.openTab(app, "Calendar")
+    let previous = Driver.element(app, "calendar-previous")
+    if !previous.waitForExistence(timeout: 30) {
+      failWithScreen(app, "calendar-previous", "the calendar never appeared")
+      return
+    }
+    previous.tap()
+    assertWeekStripFits(app, shot: "calendar-strip-month-back")
+  }
+}
+
+extension XCTestCase {
+  /// Waits for the strip to show one week, then fails unless its seven days
+  /// sit inside the window with the page margin on both sides.
+  @MainActor
+  func assertWeekStripFits(_ app: XCUIApplication, shot: String, timeout: TimeInterval = 20) {
+    let window = app.windows.firstMatch.frame
+    var days: [CGRect] = []
+    let fits = Driver.poll(timeout: timeout) {
+      days = visibleStripDays(app, window: window)
+      guard days.count == 7, let first = days.first, let last = days.last else { return false }
+      return first.minX >= window.minX + 12 && last.maxX <= window.maxX - 8
+    }
+    attachShot(app, shot)
+    if fits { return }
+    let range = days.first.map { "\($0.minX)" } ?? "-"
+    let end = days.last.map { "\($0.maxX)" } ?? "-"
+    failWithScreen(
+      app, shot,
+      "the week strip shows \(days.count) days from x \(range) to \(end) in a window \(window.width) wide; want 7 days from x >= 12 to <= \(window.maxX - 8)"
+    )
+  }
+
+  /// The strip days whose center is in the window, left to right. During a
+  /// week change the old week fades as the new one slides in, so there can be
+  /// more than seven for a moment. One snapshot of the tree.
+  @MainActor
+  func visibleStripDays(_ app: XCUIApplication, window: CGRect) -> [CGRect] {
     guard let root = try? app.snapshot() else { return [] }
     var out: [CGRect] = []
     var pending: [any XCUIElementSnapshot] = [root]
