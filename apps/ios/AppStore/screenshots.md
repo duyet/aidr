@@ -45,7 +45,7 @@ Upload order in App Store Connect is the shot number. Never upload a set the che
 
 A screenshot is metadata. The live feed carries publisher photos, AI company names and sometimes words like "free". None of that may be in the listing.
 
-- `appstore.json` holds 10 to 12 stories written for the listing: neutral wording, no real company, product, person or publisher; pictures are tiles the app draws (topic gradient and glyph); sources and pictures sit under `aidr.today`, so the "Image" and "From" lines read "aidr.today". No `example.*` host or "Example" name may appear: `AppStoreFixtureTests` fails on it.
+- `appstore.json` holds 10 to 12 stories written for the listing: neutral wording, no real company, product, person or publisher; pictures are tiles the app draws (topic gradient and glyph); pictures and permalinks sit under `aidr.today`; story and source URLs use the made-up publisher `labwire.news`, so the app never credits itself as the publisher. No `example.*` host or "Example" name may appear: `AppStoreFixtureTests` fails on it.
 - **No pricing words** in any text the screenshots can show (2.3.7: screenshots "should not include prices"): not "free", "sale", "discount", "price", "miễn phí", "giảm giá", "khuyến mãi". `check-metadata.py` scans every string of the fixture. The citation-checker story said "Free tool" until 2026-12-03; it now says "New tool".
 - Keep the real layout, ranking, chips and highlights (2.3: screenshots "accurately reflect the app's core experience"; 2.3.3: the app in use).
 
