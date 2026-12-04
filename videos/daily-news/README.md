@@ -153,7 +153,8 @@ Everything that changes day to day. Facts come only from `edition.json` (the bra
     "headline": "*Open-weight decision models*, now on Workers AI",  // *stars* = yellow marker; auto-fits
     "stat": "Clef + Clef-flash", "statLabel": "plus an RL fine-tuning platform",
     "statWord": "clef",                      // the stat lands when this word is spoken
-    "layout": "split",                       // optional request: split | full (image full-bleed, card lower third) | stat (giant number) | poster (yellow panel) | statement (centred headline); see "Looks"
+    "scene": "statement",                    // the script model's optional request; a layout id, honoured only within the registry's limits (see "Looks")
+    "layout": "split",                       // optional pin: split | full (image full-bleed, card lower third) | stat (giant number) | poster (yellow panel) | statement (centred headline); see "Looks"
     "images": ["assets/s1-1.png"],           // curated from assets/; several = crossfade; [] = typographic card
     "paper": { "venue": "arXiv:2609.37725", "title": "..." },  // the no-image card
     "source": "blog.cloudflare.com",         // optional override of the credit
@@ -176,7 +177,9 @@ Story layouts (`split`, `full`, `stat`, `poster`, `statement`) are chosen in the
 
 What the scores say today: the cover (`thumb`) story gets `poster` (its copy in ink on a flat yellow panel, its picture or paper card on the paper side; once a day). A story with no image that is not the cover gets `statement` (its headline centred in large italic serif with the marker; at most twice a day), then `split` with the paper card. A story whose bullet has a dollar amount gets `stat` (at most twice). The others alternate `split` and `full` by position.
 
-The layouts read the English bullet and the image lists only, never the screen text, so the English, Vietnamese and `visub` cuts of a day get the same layouts. `auto-script.mjs` and `new.mjs` write no `layout`.
+The layouts read the English bullet and the image lists only, never the screen text, so the English, Vietnamese and `visub` cuts of a day get the same layouts. `new.mjs` writes no `layout` or `scene`.
+
+**Model scene requests.** `auto-script.mjs` offers the script model every scene in the registry (id, `about` line, image need, daily cap, all read from `looks/layout.mjs`) and lets it answer with an optional `scene` per story, which is written to `script.json` as `story.scene`. It is a request, not a pin: `resolveLook` honours it only when the registry's own limits allow it (`sceneProblem`: a known id, an image when the scene needs one, under its `max` a day, not the third in a row). Otherwise the build prints `! look: story N: scene "x" <reason>; chose by fit` and the scene that suits the story wins, as if nothing was asked. An unknown id never rejects the script. A `layout` pin still beats a `scene`. Because the build reads the look from `script.json` for every cut, the English, Vietnamese and `visub` cuts get the same scenes.
 
 Spoken text says "AI DR" and "aidr dot today"; `config.captions.replace` shows them as "AI;DR" and "aidr.today" in captions.
 

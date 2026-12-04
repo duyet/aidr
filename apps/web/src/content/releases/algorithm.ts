@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-05",
     text: {
+      en: "The model that writes the daily video script can now ask for how a story is shown: the usual photo beside the text, a full-frame photo, a huge number, a yellow poster panel or a centred headline. It only asks. The request is checked against the same limits as every other choice: a scene that needs a picture is ignored for a story without one, the poster is shown once a day, the number and headline scenes twice, and no scene appears three times in a row. When a request fails a limit or names a scene that does not exist, the video picks the scene that fits the story, as before. The English and Vietnamese cuts of a day always use the same scenes.",
+      vi: "Model viết kịch bản video hằng ngày giờ có thể đề nghị cách trình bày một tin: ảnh đặt cạnh chữ như thường lệ, ảnh phủ toàn khung, một con số thật lớn, bảng áp phích nền vàng hoặc tiêu đề căn giữa. Nó chỉ đề nghị. Đề nghị được kiểm tra theo cùng giới hạn như mọi lựa chọn khác: cảnh cần ảnh bị bỏ qua với tin không có ảnh, áp phích chỉ xuất hiện một lần mỗi ngày, cảnh con số và cảnh tiêu đề hai lần, và không cảnh nào xuất hiện ba lần liên tiếp. Khi đề nghị vượt giới hạn hoặc nêu một cảnh không tồn tại, video chọn cảnh hợp với tin như trước. Bản tiếng Anh và tiếng Việt của cùng một ngày luôn dùng cùng các cảnh.",
+    },
+  },
+  {
+    date: "2026-12-05",
+    text: {
       en: "Story grouping now ignores a group that names more than 10 existing stories. On Nov 30 and Dec 1 the model answered one new item with 157 to 249 existing stories, an echo of the list it was sent. The safety check rejected nearly all of them, which set off the alert for linking unrelated stories, but the few it let through could have merged unrelated stories. A real group names one or two. The new item now stays its own story.",
       vi: "Việc gom tin trùng giờ bỏ qua một nhóm nêu hơn 10 tin đã đăng. Ngày 30/11 và 1/12, model trả lời cho một tin mới bằng 157 đến 249 tin đã đăng, tức là chép lại danh sách nó được gửi. Bước kiểm tra an toàn đã loại gần hết, khiến cảnh báo liên kết tin không liên quan nổ ra, nhưng vài tin lọt qua có thể đã gộp nhầm các tin không liên quan. Một nhóm thật chỉ nêu một hoặc hai tin. Tin mới giờ vẫn là một tin riêng.",
     },

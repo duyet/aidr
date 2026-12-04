@@ -114,10 +114,27 @@ export function coverStory(script) {
 }
 
 /**
+ * Why `id` cannot be this story's scene, or "" when it can: an id outside the registry, a scene that needs a picture
+ * the story lacks, a scene already shown `max` times today, or the third in a row. A pin skips the last two; a
+ * request (`story.scene`, the model's) keeps all of them, so one answer cannot make six posters or a monotone day.
+ */
+export function sceneProblem(id, images, history) {
+  if (typeof id !== "string" || !Object.hasOwn(LAYOUTS, id))
+    return `is not a scene; use ${Object.keys(LAYOUTS).join(" | ")}`;
+  const scene = LAYOUTS[id];
+  if (scene.image && images === 0) return "needs an image";
+  if (history.filter((h) => h === id).length >= scene.max)
+    return `is already shown ${scene.max} time${scene.max > 1 ? "s" : ""}`;
+  if (history.at(-1) === id && history.at(-2) === id)
+    return "would be the third in a row";
+  return "";
+}
+
+/**
  * { [rank]: layout id } in script order, plus a note for each request it could not honour.
- * Priority: an eligible `story.layout` pin, then the scene that suits the story best (looks/layout.mjs `suits`)
- * among those whose image requirement and `max` allow it, never the same id three times in a row while another
- * fits. `images` must be the files that exist; `money` reads the English bullet only, because visub rewrites the
+ * Priority: an eligible `story.layout` pin, then the `story.scene` the script model requested when it passes the
+ * same limits (`sceneProblem`), then the scene that suits the story best (looks/layout.mjs `suits`) among those
+ * whose image requirement and `max` allow it, never the same id three times in a row while another fits. `images` must be the files that exist; `money` reads the English bullet only, because visub rewrites the
  * screen text and both cuts must get the same layouts.
  */
 function chooseLayouts(script, edition) {
@@ -145,6 +162,14 @@ function chooseLayouts(script, edition) {
           `script.stories rank ${rank} layout "${pin}": unknown; use ${Object.keys(LAYOUTS).join(" | ")}`
         );
       if (fits(pin)) id = pin;
+    }
+    if (!id && story.scene !== undefined) {
+      const why = sceneProblem(story.scene, images, history);
+      if (!why) id = story.scene;
+      else
+        notes.push(
+          `story ${rank}: scene ${JSON.stringify(story.scene)} ${why}; chose by fit`
+        );
     }
     if (!id) {
       const eligible = Object.entries(LAYOUTS)

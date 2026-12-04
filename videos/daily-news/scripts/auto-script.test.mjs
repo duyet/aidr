@@ -10,6 +10,7 @@ import {
   fromModel,
   headlineOverlap,
   pacingProblems,
+  promptFor,
   screenLine,
   speakable,
   statSpoken,
@@ -22,6 +23,8 @@ import {
   writeScript,
 } from "./auto-script.mjs";
 import { castProblems } from "./cast.mjs";
+import { resolveLook } from "./look.mjs";
+import { LAYOUTS } from "./looks/index.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(resolve(ROOT, "config.json"), "utf8"));
@@ -469,4 +472,59 @@ test("a Claude id is asked without temperature, which it rejects with a 400", as
     );
   assert.equal("temperature" in bodies["anthropic/claude-sonnet-5-5"], false);
   assert.equal(bodies["google/gemma-latest"].temperature, 0.4);
+});
+
+test("the prompt offers every scene of the registry, and only those, with what each looks like", () => {
+  const prompt = promptFor(edition)[1].content;
+  for (const { id, about } of LAYOUTS) {
+    assert.ok(
+      prompt.includes(about),
+      `the prompt does not say what ${id} looks like`
+    );
+    assert.ok(prompt.includes(`${id}: `), `the prompt does not name ${id}`);
+  }
+  assert.match(
+    prompt,
+    /"scene": "optional, how this story is staged, one of split \| full \| stat \| poster \| statement\./
+  );
+  assert.match(prompt, /poster: .* \(at most 1 a day\)/);
+  assert.match(prompt, /full: .* \(only when image is true\)/);
+});
+
+test("a model's scene request lands in script.json; a bad one never rejects the script and the build falls back", () => {
+  const three = { ...edition, stories: edition.stories.slice(0, 3) };
+  const answer = (scenes) => ({
+    ...answerWith({
+      voice: ["This story is in the bullet.", "It matters for builders."],
+    }),
+    stories: answerWith({
+      voice: ["This story is in the bullet.", "It matters for builders."],
+    }).stories.map((s, i) => ({
+      ...s,
+      ...(scenes[i] === undefined ? {} : { scene: scenes[i] }),
+    })),
+  });
+  const script = fromModel(
+    JSON.stringify(answer(["statement", "carousel", undefined])),
+    three,
+    hosts
+  );
+  assert.deepEqual(
+    script.stories.map((s) => s.scene),
+    ["statement", "carousel", undefined]
+  );
+  assert.equal("scene" in script.stories[2], false, "no request, no key");
+  assert.deepEqual(
+    validateScript(script, three),
+    validateScript(fromModel(JSON.stringify(answer([])), three, hosts), three)
+  );
+  const look = resolveLook(script, three);
+  assert.equal(look.layouts[script.stories[0].rank], "statement");
+  assert.notEqual(look.layouts[script.stories[1].rank], "carousel");
+  assert.match(look.notes.join(), /scene "carousel" is not a scene/);
+  assert.equal(
+    "layout" in script.stories[0],
+    false,
+    "a request is never written as a pin"
+  );
 });

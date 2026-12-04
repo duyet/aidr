@@ -23,6 +23,7 @@ import { castProblems, hostOrder, loadCast } from "./cast.mjs";
 import { lintText, scriptTexts } from "./gate.mjs";
 import { readEnvLocal, videoScriptKey } from "./local-llm-key.mjs";
 import { MONEY } from "./look.mjs";
+import { LAYOUTS } from "./looks/index.mjs";
 import { download } from "./media.mjs";
 import { envVar } from "./telegram-video.mjs";
 
@@ -468,6 +469,7 @@ export function assemble({
       stat: c.stat,
       statLabel: c.statLabel,
       statWord,
+      ...(c.scene ? { scene: c.scene } : {}),
       images: s.images.map((im) => im.local),
       ...(s.images.length
         ? {}
@@ -552,6 +554,13 @@ export function templateScript(edition, hostKeys) {
   });
 }
 
+/** The scenes the model may request, from the registry: id, what it looks like, its image need and daily cap. */
+export const sceneGuide = () =>
+  LAYOUTS.map(
+    (l) =>
+      `${l.id}: ${l.about}${l.image ? " (only when image is true)" : ""}${Number.isFinite(l.max) ? ` (at most ${l.max} a day)` : ""}`
+  ).join("; ");
+
 /** The model prompt: facts only from the bullets, digits kept as digits so the check can compare them. */
 export function promptFor(edition) {
   const stories = edition.stories.map((s) => ({
@@ -570,7 +579,7 @@ export function promptFor(edition) {
     },
     {
       role: "user",
-      content: `Stories:\n${JSON.stringify(stories, null, 1)}\n\nReturn JSON:\n{\n "stories": [{ "rank": <rank>, "kicker": "2-5 words, who or what", "headline": "5-9 words, the news itself, with one run of *2-4 words* in stars, never the stat's number; it adds to the first voice sentence instead of repeating it: at most ${Math.round(HEADLINE_OVERLAP * 100)}% of its words may be in that sentence", "stat": "the one number that sums the story, e.g. $60B, taken from the bullet; only a bullet with no number gets a state like Public beta; never a topic label, the kicker or the category", "statLabel": "3-8 words explaining the stat", "statWord": "the first spoken word of the stat as it appears in voice, e.g. 60", "voice": ["first sentence: the news in at most ${PACING.first} words, subject and verb first", "second sentence: why it matters or the one detail that makes it land, at most ${PACING.sentence} words"] }],\n "introLine": "at most ${PACING.intro} words, opens straight on today's top news, naming one or two stories; no greeting, no show name, no date",\n "focus": [{ "rank": <rank>, "word": "a word from introLine that names that story" }],\n "thumbRank": <rank of the most surprising story, preferring one with image true>,\n "thumbHook": "${PACING.hook.join("-")} words for the thumbnail: the surprising fact of the thumbRank story, concrete (a name, a number, an action), not a topic label like 'AI safety research', no question",\n "post": { "hook": "one sentence", "facebook": "1-2 sentences naming the top stories", "tiktok": "<=150 chars, ends with a question", "youtubeTitle": "<=100 chars: lead story, & more, the date", "shortsTitle": "<=80 chars", "hashtags": ["AI", "AINews", "...companies, 5-8 total, no #"] }\n}\nEvery story's voice is 14-24 words in total, written to be heard: one fact per sentence, at most one number per sentence, contractions are fine, no lists of three. Date: ${edition.date}.`,
+      content: `Stories:\n${JSON.stringify(stories, null, 1)}\n\nReturn JSON:\n{\n "stories": [{ "rank": <rank>, "kicker": "2-5 words, who or what", "headline": "5-9 words, the news itself, with one run of *2-4 words* in stars, never the stat's number; it adds to the first voice sentence instead of repeating it: at most ${Math.round(HEADLINE_OVERLAP * 100)}% of its words may be in that sentence", "stat": "the one number that sums the story, e.g. $60B, taken from the bullet; only a bullet with no number gets a state like Public beta; never a topic label, the kicker or the category", "statLabel": "3-8 words explaining the stat", "statWord": "the first spoken word of the stat as it appears in voice, e.g. 60", "scene": "optional, how this story is staged, one of ${LAYOUTS.map((l) => l.id).join(" | ")}. ${sceneGuide()}. A request that does not fit is ignored and the build chooses, so leave scene out unless one clearly fits the story better than the default", "voice": ["first sentence: the news in at most ${PACING.first} words, subject and verb first", "second sentence: why it matters or the one detail that makes it land, at most ${PACING.sentence} words"] }],\n "introLine": "at most ${PACING.intro} words, opens straight on today's top news, naming one or two stories; no greeting, no show name, no date",\n "focus": [{ "rank": <rank>, "word": "a word from introLine that names that story" }],\n "thumbRank": <rank of the most surprising story, preferring one with image true>,\n "thumbHook": "${PACING.hook.join("-")} words for the thumbnail: the surprising fact of the thumbRank story, concrete (a name, a number, an action), not a topic label like 'AI safety research', no question",\n "post": { "hook": "one sentence", "facebook": "1-2 sentences naming the top stories", "tiktok": "<=150 chars, ends with a question", "youtubeTitle": "<=100 chars: lead story, & more, the date", "shortsTitle": "<=80 chars", "hashtags": ["AI", "AINews", "...companies, 5-8 total, no #"] }\n}\nEvery story's voice is 14-24 words in total, written to be heard: one fact per sentence, at most one number per sentence, contractions are fine, no lists of three. Date: ${edition.date}.`,
     },
   ];
 }
@@ -659,6 +668,8 @@ export function fromModel(text, edition, hostKeys) {
       stat: m.stat,
       statLabel: m.statLabel,
       statWord: m.statWord,
+      scene:
+        typeof m.scene === "string" ? m.scene.trim() || undefined : undefined,
       voice: voice.map(speakable),
     };
   }

@@ -544,3 +544,92 @@ test("every rotating variant shows within any 2n - 1 days of its axis over two y
       );
   }
 });
+
+// A model request (script.json story.scene, #1212) is a preference, not a pin: it passes the registry's own limits
+// (image need, max a day, never three in a row) or the scene that fits the story is used, with a note saying why.
+test("a requested scene is honoured when it passes the registry's limits, else the fit wins with a note", () => {
+  const edition = e13();
+  const script = { ...templateScript(edition, hosts), thumb: undefined };
+  const base = layoutIds(script, edition);
+  const ask = (patches) => {
+    const asked = script.stories.reduce(
+      (s, { rank }) =>
+        rank in patches ? withStory(s, rank, patches[rank]) : s,
+      script
+    );
+    return {
+      ids: layoutIds(asked, edition),
+      notes: resolveLook(asked, edition).notes,
+    };
+  };
+
+  const ok = ask({ 1: { scene: "statement" } });
+  assert.equal(
+    ok.ids[0],
+    "statement",
+    "story 1 has pictures; a request may still choose a scene without one"
+  );
+  assert.deepEqual(ok.notes, []);
+
+  for (const scene of ["carousel", "__proto__", 7, ""]) {
+    const bad = ask({ 1: { scene } });
+    assert.deepEqual(
+      bad.ids,
+      base,
+      `${JSON.stringify(scene)} falls back to the fit`
+    );
+    assert.match(
+      bad.notes.join(),
+      /story 1: scene .* is not a scene; use split \| full \| stat \| poster \| statement/
+    );
+  }
+
+  const noPicture = ask({ 2: { scene: "full" } });
+  assert.deepEqual(noPicture.ids, base, "story 2 has no image on disk");
+  assert.deepEqual(noPicture.notes, [
+    'story 2: scene "full" needs an image; chose by fit',
+  ]);
+
+  const posters = ask(
+    Object.fromEntries(script.stories.map((s) => [s.rank, { scene: "poster" }]))
+  );
+  assert.equal(
+    posters.ids.filter((id) => id === "poster").length,
+    1,
+    "poster is shown once a day"
+  );
+  assert.equal(
+    posters.notes.filter((n) => /already shown 1 time;/.test(n)).length,
+    5
+  );
+  const statements = ask(
+    Object.fromEntries(
+      script.stories.map((s) => [s.rank, { scene: "statement" }])
+    )
+  );
+  assert.equal(
+    statements.ids.filter((id) => id === "statement").length,
+    2,
+    "statement is shown twice a day"
+  );
+
+  const splits = ask(
+    Object.fromEntries(script.stories.map((s) => [s.rank, { scene: "split" }]))
+  );
+  assert.ok(splits.notes.some((n) => /would be the third in a row/.test(n)));
+  for (let i = 2; i < splits.ids.length; i++)
+    assert.ok(
+      !(
+        splits.ids[i] === splits.ids[i - 1] &&
+        splits.ids[i] === splits.ids[i - 2]
+      ),
+      splits.ids.join(" ")
+    );
+
+  const pinned = ask({ 1: { layout: "full", scene: "statement" } });
+  assert.equal(
+    pinned.ids[0],
+    "full",
+    "a pin in script.json beats the model's request"
+  );
+});

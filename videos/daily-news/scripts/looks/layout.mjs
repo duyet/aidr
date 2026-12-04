@@ -3,10 +3,12 @@
 // this many a day unless pinned. `suits(f)`: how well the scene fits a story, 0 = never; the highest eligible score
 // wins. `f` is { index, images, money, cover }: script position, images on disk, a dollar figure in the English
 // bullet, and whether it is the cover story (look.mjs coverStory). `motion(tl, S, sc, h)` adds to the shared story motion.
+// `about`: one line the script model reads when it requests a scene (auto-script.mjs promptFor).
 
 export const LAYOUTS = [
   {
     id: "split",
+    about: "the picture beside the copy, the default",
     image: false,
     max: Infinity,
     suits: (f) => (f.images === 0 || f.index % 2 === 0 ? 2 : 1),
@@ -14,6 +16,7 @@ export const LAYOUTS = [
   },
   {
     id: "full",
+    about: "the picture fills the frame, the copy a card over its lower part",
     image: true,
     max: Infinity,
     suits: (f) => (f.index % 2 ? 2 : 1),
@@ -89,6 +92,7 @@ export const LAYOUTS = [
   },
   {
     id: "stat",
+    about: "the story's number set huge, the picture an inset",
     image: false,
     max: 2,
     suits: (f) => (f.images === 0 ? 1 : f.money ? 3 : 0),
@@ -159,6 +163,8 @@ export const LAYOUTS = [
   },
   {
     id: "poster",
+    about:
+      "the copy in ink on a flat yellow panel, the picture beside it, meant for the thumbnail story",
     image: false,
     max: 1,
     // frame.md Poster Panel: the cover story's copy in ink on a flat yellow panel, its picture on the paper side.
@@ -234,6 +240,8 @@ export const LAYOUTS = [
   },
   {
     id: "statement",
+    about:
+      "the headline centred in large italic serif, meant for a story with no picture",
     image: false,
     max: 2,
     // frame.md Manifesto: a story with no picture is its headline, centred in large italic serif with the marker.
