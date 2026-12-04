@@ -91,29 +91,34 @@ struct SettingsScreen: View {
 
   // MARK: Sections
 
+  /// One line of segments, not a row per language.
   private var languageSection: some View {
     Section {
-      ForEach(ReaderLanguage.allCases, id: \.self) { option in
-        let selected = prefsStore.prefs.language == option
-        Button {
-          prefsStore.prefs.language = option
-        } label: {
-          HStack {
+      HStack(spacing: 2) {
+        ForEach(ReaderLanguage.allCases, id: \.self) { option in
+          let selected = prefsStore.prefs.language == option
+          Button {
+            prefsStore.prefs.language = option
+          } label: {
             Text(languageName(option))
-              .foregroundStyle(Palette.foreground)
-            Spacer()
-            if selected {
-              Image(systemName: "checkmark")
-                .font(.inter(15, .semibold, relativeTo: .body))
-                .foregroundStyle(Palette.accent)
-            }
+              .font(.inter(14, .semibold, relativeTo: .callout))
+              .foregroundStyle(selected ? Palette.foreground : Palette.mutedForeground)
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity, minHeight: 36)
+              .background {
+                if selected {
+                  Capsule().fill(Palette.background).shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                }
+              }
+              .contentShape(Capsule())
           }
-          .contentShape(Rectangle())
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(selected ? .isSelected : [])
+          .accessibilityIdentifier("settings-language-\(option.rawValue)")
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("settings-language-\(option.rawValue)")
       }
+      .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
     } header: {
       SettingsHeader(text: t("Ngôn ngữ", "Language"), lang: shown)
     }
