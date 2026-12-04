@@ -224,18 +224,16 @@ private struct StoryPage: View {
         systemImage: "newspaper",
         description: Text(lang == .vi ? "Có thể tin đã bị gỡ." : "It may have been taken down."))
     } else if store.failed {
-      ContentUnavailableView {
-        Label(lang == .vi ? "Không tải được tin" : "Couldn't load the story", systemImage: "wifi.slash")
-      } description: {
-        Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
-      } actions: {
-        Button(lang == .vi ? "Thử lại" : "Try again") { Task { await store.refresh() } }
-          .aidrGlassButton(prominent: true)
-      }
+      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
+}
+
+private struct HeroLoadKey: Equatable {
+  let imageUrl: String?
+  let isCurrent: Bool
 }
 
 private struct StoryContent: View {
@@ -319,6 +317,10 @@ private struct StoryContent: View {
     // The bar sits clear on the picture, then takes its usual edge once the
     // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
+    // The list tabs give their scroll views a hard bottom edge to back the
+    // tab bar. A story hides that bar, and the inherited edge would draw a
+    // blank band at the bottom of the screen.
+    .aidrSoftBottomEdge()
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
@@ -339,7 +341,9 @@ private struct StoryContent: View {
       scroll.offset = offset
     }
     .accessibilityIdentifier("story-screen")
-    .task(id: item.imageUrl) { await loadHero() }
+    // The neighbors load their picture without Low Data access; the page
+    // that becomes the current one loads again with it.
+    .task(id: HeroLoadKey(imageUrl: item.imageUrl, isCurrent: isCurrent)) { await loadHero() }
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
     }
@@ -384,7 +388,7 @@ private struct StoryContent: View {
       hero = hit.isBlank ? .absent : .ready(hit)
       return
     }
-    let loaded = await ImagePipeline.shared.load(url, maxPixel: Self.heroPixels)
+    let loaded = await ImagePipeline.shared.load(url, maxPixel: Self.heroPixels, constrainedAccess: isCurrent)
     if Task.isCancelled { return }
     withAnimation(Motion.spring) {
       if let loaded, !loaded.isBlank {
@@ -559,6 +563,18 @@ private struct StoryPopGate: UIViewControllerRepresentable {
       if #available(iOS 26, *) {
         nav.interactiveContentPopGestureRecognizer?.isEnabled = content
       }
+    }
+  }
+}
+
+extension View {
+  /// The system's default bottom edge, over one the tabs above set to hard.
+  @ViewBuilder
+  fileprivate func aidrSoftBottomEdge() -> some View {
+    if #available(iOS 26, *) {
+      self.scrollEdgeEffectStyle(.soft, for: .bottom)
+    } else {
+      self
     }
   }
 }

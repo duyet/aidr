@@ -50,9 +50,11 @@ public enum StoryDetail {
     return f.string(from: date)
   }
 
-  /// "23:37", 24 hour.
-  public static func clock(_ date: Date) -> String {
-    formatter("HH:mm", locale: "en_US_POSIX").string(from: date)
+  /// "23:37" on a 24 hour phone, "11:37 PM" on a 12 hour one, in the audience zone.
+  public static func clock(
+    _ date: Date, lang: Lang = .en, hour24: Bool = FreshnessLabel.deviceUses24Hour()
+  ) -> String {
+    FreshnessLabel.clock(date, lang: lang, timeZone: timeZone, hour24: hour24)
   }
 
   /// The rows the sources sheet lists, so the line above the headline and the
@@ -67,12 +69,14 @@ public enum StoryDetail {
     item.publishedDate.map { dateLabel($0, lang: lang).uppercased(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US")) }
   }
 
-  public static func meta(_ item: Item, lang: Lang) -> StoryMetaLine {
+  public static func meta(
+    _ item: Item, lang: Lang, hour24: Bool = FreshnessLabel.deviceUses24Hour()
+  ) -> StoryMetaLine {
     let locale = Locale(identifier: lang == .vi ? "vi_VN" : "en_US")
     var parts: [String] = []
     if let date = item.publishedDate, let line = dateLine(item, lang: lang) {
       parts.append(line)
-      parts.append(clock(date))
+      parts.append(clock(date, lang: lang, hour24: hour24))
     }
     let count = sourceCount(item)
     if count > 0 {

@@ -18,6 +18,8 @@ final class StoryStore {
   private(set) var fetchedAt: Date?
   /// True when the last refresh failed and the screen shows a saved copy.
   private(set) var isOffline = false
+  /// True while a fetch runs, for the Try again button's spinner.
+  private(set) var isRefreshing = false
 
   let id: String
   private let content: ContentClient
@@ -54,6 +56,8 @@ final class StoryStore {
   }
 
   private func update(force: Bool) async {
+    isRefreshing = true
+    defer { isRefreshing = false }
     do {
       let loaded = try await content.story(id, force: force)
       item = loaded.value
