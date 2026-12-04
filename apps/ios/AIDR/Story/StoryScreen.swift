@@ -218,6 +218,11 @@ private struct StoryPage: View {
         lang: lang, isCurrent: isCurrent, chrome: chrome
       )
       .id(item.id)
+    } else if store.missing {
+      ContentUnavailableView(
+        lang == .vi ? "Tin này không còn nữa" : "This story is no longer available",
+        systemImage: "newspaper",
+        description: Text(lang == .vi ? "Có thể tin đã bị gỡ." : "It may have been taken down."))
     } else if store.failed {
       ContentUnavailableView {
         Label(lang == .vi ? "Không tải được tin" : "Couldn't load the story", systemImage: "wifi.slash")
