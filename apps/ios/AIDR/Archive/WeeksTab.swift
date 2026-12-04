@@ -5,6 +5,9 @@ import SwiftUI
 struct WeeksTab: View {
   let lang: Lang
   @State private var model: ArchiveWeeksModel
+  /// A Try again is running: the failed view stays up with its spinner,
+  /// since the model clears its failure when the refresh starts.
+  @State private var retrying = false
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -33,8 +36,14 @@ struct WeeksTab: View {
           }
           .padding(.top, Spacing.md)
           .padding(.bottom, Spacing.lg)
-          if model.refreshFailed && model.editions.isEmpty {
-            ArchiveUnavailable(lang: lang) { await model.refresh() }
+          if (model.refreshFailed || retrying) && model.editions.isEmpty {
+            LoadFailedView(lang: lang, isRetrying: retrying) {
+              retrying = true
+              await model.refresh()
+              retrying = false
+            }
+            .padding(.vertical, Spacing.lg)
+            .accessibilityIdentifier("archive-unavailable")
           } else if model.weeks.isEmpty {
             ArchiveNote(text: lang == .vi ? "Số đầu tiên sẽ ra sau khi tuần này kết thúc." : "The first issue comes out once this week closes.")
           } else {
@@ -101,9 +110,10 @@ private struct WeekCard: View {
       Color.clear
         .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
         .overlay {
+          // Whole on every card: a picture with text baked in is never cut.
           ArchiveImageFill(
             url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
-            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: hero)
+            maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: true)
         }
         .clipped()
         .layoutPriority(1)
@@ -175,13 +185,13 @@ private struct WeekCard: View {
               .overlay {
                 ArchiveImageFill(
                   url: story.imageUrl.flatMap(URL.init(string:)), category: story.category, maxPixel: 480,
-                  glyphSize: 18)
+                  glyphSize: 18, whole: true)
               }
               .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text(story.title(in: lang) ?? "")
               .font(.inter(13, .medium, relativeTo: .footnote))
               .foregroundStyle(Palette.foreground)
-              .lineLimit(2)
+              .lineLimit(3)
               .multilineTextAlignment(.leading)
           }
           .frame(maxWidth: .infinity, alignment: .leading)

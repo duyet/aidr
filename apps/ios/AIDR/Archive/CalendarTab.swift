@@ -11,9 +11,12 @@ struct CalendarTab: View {
   @State private var weeks: ArchiveWeeksModel
   /// The day shown under the grid. Nil until the month's days arrive.
   @State private var selectedDate: String?
-  /// The page the week strip shows (its scroll position).
+  /// The week the strip shows.
   @State private var stripWeek: String?
-  /// The page the strip last came to rest on, for the haptic.
+  /// The strip's last move went to a later week, so the new week comes in
+  /// from the trailing edge. Set in the same update as `stripWeek`.
+  @State private var stripForward = false
+  /// The week the strip last came to rest on, for the haptic.
   @State private var settledWeek: String?
   @Environment(\.scenePhase) private var scenePhase
 
@@ -46,7 +49,7 @@ struct CalendarTab: View {
           MonthHeader(model: model, lang: lang)
           freshness
             .padding(.top, Spacing.xs)
-          WeekStrip(model: model, lang: lang, selected: $selectedDate, week: $stripWeek, step: { stepWeek($0) }, onSettle: { settle() })
+          WeekStrip(model: model, lang: lang, selected: $selectedDate, week: stripWeek, forward: stripForward, step: { stepWeek($0) })
             .padding(.top, Spacing.md)
           MonthGrid(model: model, lang: lang, selected: $selectedDate)
             .padding(.top, Spacing.lg)
@@ -92,7 +95,9 @@ struct CalendarTab: View {
       let month = ArchiveCalendar.month(of: date)
       if month != model.month { model.show(month: month) }
       if let week = ArchiveCalendar.isoWeek(ofDate: date), week != stripWeek {
+        stripForward = week > (stripWeek ?? "")
         withAnimation(Motion.spring) { stripWeek = week }
+        settle()
       }
     }
     .sensoryFeedback(.selection, trigger: settledWeek) { old, new in
@@ -100,7 +105,7 @@ struct CalendarTab: View {
     }
   }
 
-  /// The strip came to rest on a page: the selection follows it, keeping
+  /// The strip came to rest on a week: the selection follows it, keeping
   /// its weekday, never past today.
   private func settle() {
     guard let week = stripWeek else { return }
@@ -113,11 +118,12 @@ struct CalendarTab: View {
     }
   }
 
-  /// The strip's arrows: one week back or forward, inside the strip's range.
+  /// The strip's arrows and swipes: one week back or forward, inside the strip's range.
   private func stepWeek(_ delta: Int) {
     guard let current = stripWeek, let shifted = ArchiveCalendar.shiftWeek(current, delta),
       let next = ArchiveWeekStrip.clamp(shifted, today: model.today), next != current
     else { return }
+    stripForward = delta > 0
     withAnimation(Motion.spring) { stripWeek = next }
     settle()
   }
@@ -182,16 +188,18 @@ private struct MonthHeader: View {
 
 private let stripHeight: CGFloat = 64
 
-/// One week of days on a page; a swipe pages a week back or forward, and
-/// the arrows do the same. It ends at the current week, so there is no
-/// future page to swipe to.
+/// One week of days; a swipe steps a week back or forward, and the arrows do
+/// the same. It ends at the current week, so there is no future week to swipe
+/// to. There is no scroll view: the shown week is the only page, so nothing
+/// can leave it resting part way between two weeks.
 private struct WeekStrip: View {
   let model: ArchiveMonthModel
   let lang: Lang
   @Binding var selected: String?
-  @Binding var week: String?
+  let week: String?
+  /// The new week comes in from the trailing edge.
+  let forward: Bool
   let step: (Int) -> Void
-  let onSettle: () -> Void
 
   var body: some View {
     let weeks = ArchiveWeekStrip.weeks(today: model.today)
@@ -229,31 +237,35 @@ private struct WeekStrip: View {
         .accessibilityIdentifier("calendar-strip-next")
       }
       .tint(Palette.foreground)
-      ScrollViewReader { proxy in
-      ScrollView(.horizontal) {
-        HStack(spacing: 0) {
-          ForEach(weeks, id: \.self) { item in
-            WeekStripPage(week: item, model: model, lang: lang, selected: $selected)
-              .padding(.horizontal, Spacing.lg)
-              .containerRelativeFrame(.horizontal)
-          }
+      ZStack {
+        if let shown {
+          WeekStripPage(week: shown, model: model, lang: lang, selected: $selected)
+            .id(shown)
+            // The new week slides in from the side it lies on; the old one
+            // fades. Only the insertion depends on the direction, which is
+            // set in the same update as the week.
+            .transition(
+              .asymmetric(
+                insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                removal: .opacity))
         }
-        .scrollTargetLayout()
       }
-      .scrollTargetBehavior(.paging)
-      .scrollPosition(id: $week)
-      .scrollIndicators(.hidden)
-      .onScrollPhaseChange { _, phase in
-        if phase == .idle { onSettle() }
-      }
+      .frame(maxWidth: .infinity)
       .frame(height: stripHeight)
-      .padding(.horizontal, -Spacing.lg)
+      .contentShape(Rectangle())
+      // Simultaneous, so a vertical drag that starts on the strip still
+      // scrolls the page. Only a mostly sideways drag steps a week.
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 20)
+          .onEnded { drag in
+            let dx = drag.translation.width
+            guard abs(dx) > 40, abs(dx) > abs(drag.translation.height) * 1.5 else { return }
+            step(dx < 0 ? 1 : -1)
+          }
+      )
       // .contain keeps each day's own identifier instead of overwriting it.
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("calendar-strip")
-      // .scrollPosition does not place the first page; start on the chosen week.
-      .onAppear { if let week { proxy.scrollTo(week, anchor: .leading) } }
-      }
     }
   }
 }
@@ -517,7 +529,7 @@ private struct MonthLegend: View {
         }
         Text(lang == .vi ? "Nhiều tin" : "More stories")
         if maxCount > 0 {
-          Text(lang == .vi ? "(tối đa \(maxCount))" : "(up to \(maxCount))").font(.mono(11))
+          Text(lang == .vi ? "(tối đa \(maxCount))" : "(up to \(maxCount))")
         }
       }
       HStack(spacing: Spacing.lg) {
@@ -545,6 +557,9 @@ private struct MonthAgenda: View {
   let preview: ArchiveDayPreview
   let lang: Lang
   let selected: String?
+  /// A Try again is running: the failed view stays up with its spinner,
+  /// since the model clears its failure when the load starts.
+  @State private var retrying = false
 
   /// The highlight cards below already carry the day's headlines.
   private var highlightsShown: Bool {
@@ -558,14 +573,19 @@ private struct MonthAgenda: View {
       if let selected, let summary = model.summaries[selected] {
         AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang, compact: highlightsShown)
       } else if model.agenda.isEmpty {
-        if model.isLoading {
+        if model.failed || retrying {
+          LoadFailedView(lang: lang, isRetrying: retrying) {
+            retrying = true
+            await model.load(lang: lang, force: true)
+            retrying = false
+          }
+          .padding(.vertical, Spacing.lg)
+          .accessibilityValue(model.lastError ?? "")
+          .accessibilityIdentifier("archive-unavailable")
+        } else if model.isLoading {
           ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
         } else {
-          if model.failed {
-            ArchiveUnavailable(lang: lang, detail: model.lastError) { await model.load(lang: lang, force: true) }
-          } else {
-            ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
-          }
+          ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
         }
       }
       if let selected, preview.date == selected {

@@ -107,10 +107,26 @@ struct AppStoreFixtureTests {
   }
 
   /// The screenshots are taken at 9:41; no story may read as later that day.
-  @Test func storiesArePublishedBeforeTheScreenshotClock() throws {
-    let morning = Calendar.current.startOfDay(for: Self.now).addingTimeInterval(9.5 * 3600)
-    for item in try Self.feed(Self.fixture()).days.flatMap(\.items) {
-      #expect(try #require(item.publishedDate) <= morning, "\(item.id) is published after 9:30")
+  /// The story page prints its clock in StoryDetail's zone, so the check
+  /// formats with it, at runs before and after 9:30 there and on either side
+  /// of midnight UTC (the runner's zone).
+  @Test(arguments: [
+    1_796_180_400,  // 2026-12-02 10:00 in the audience zone (03:00 UTC)
+    1_796_169_600,  // 07:00 there, before the fixture's morning
+    1_796_216_400,  // 20:00 there (13:00 UTC), the hour a CI run printed 14:54
+    1_796_169_600 - 6 * 3600,  // 01:00 there (18:00 UTC the day before)
+  ])
+  func storiesArePublishedBeforeTheScreenshotClock(epoch: Int) throws {
+    let now = Date(timeIntervalSince1970: TimeInterval(epoch))
+    let url = try #require(URL(string: "https://fixture.invalid/api/feed"))
+    let body = try Self.fixture().reply(to: url, now: now).body
+    let items = try APIClient.decode(Feed.self, from: body).days.flatMap(\.items)
+    #expect(!items.isEmpty)
+    for item in items {
+      let published = try #require(item.publishedDate)
+      #expect(published < now, "\(item.id) is published after the run")
+      let clock = StoryDetail.clock(published)
+      #expect(clock < "09:41", "\(item.id) reads \(clock) under a 9:41 status bar")
     }
   }
 
@@ -121,6 +137,23 @@ struct AppStoreFixtureTests {
     #expect(edition.isProvisional)
     #expect(edition.stories(in: .en).count == 10 && edition.stories(in: .vi).count == 10)
     #expect(edition.intro(in: .vi) != nil)
+  }
+
+  /// Weeks cards show pictures whole: the hero's lead is drawn 16:10 and
+  /// every other week picture 4:3, the shapes of their frames, so no card
+  /// shows bands beside its picture (store shot 05).
+  @Test func weekPicturesHaveTheShapeOfTheirCards() throws {
+    let fixture = try Self.fixture()
+    let weeks = ArchiveCalendar.weeks(today: ArchiveCalendar.today(Self.now))
+    for (weekIndex, week) in weeks.prefix(3).enumerated() {
+      let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Self.get(fixture, "api/week/\(week)").body)
+      for (index, story) in edition.stories(in: .en).prefix(3).enumerated() {
+        let url = try #require(story.imageUrl.flatMap { URL(string: $0) })
+        let picture = try #require(ImagePipeline.decode(fixture.reply(to: url, now: Self.now).body, maxPixel: 1600))
+        let want: CGFloat = weekIndex == 0 && index == 0 ? 16.0 / 10.0 : 4.0 / 3.0
+        #expect(abs(picture.aspect - want) < 0.01, "\(week) rank \(index + 1) is \(picture.aspect), want \(want)")
+      }
+    }
   }
 
   /// Rows ask through /api/thumb, the story and brief pages by the picture's own URL.
@@ -136,6 +169,35 @@ struct AppStoreFixtureTests {
         let picture = try #require(ImagePipeline.decode(reply.body, maxPixel: 288), "\(url) is not an image")
         #expect(!picture.isBlank, "\(url) would show the gray placeholder")
       }
+    }
+  }
+
+  /// The story page credits the publisher three times ("Image:", "From", the
+  /// sources), and the calendar cards name it: the app must not credit itself.
+  @Test func storiesCreditAPublisherThatIsNotTheApp() throws {
+    let fixture = try Self.fixture()
+    for item in try Self.feed(fixture).days.flatMap(\.items) {
+      #expect(StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) == "labwire.news", "\(item.id) publisher")
+      #expect(item.sources.allSatisfy { !($0.url ?? "").contains("aidr.today") }, "\(item.id) sources")
+    }
+    let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
+    let date = try #require(ArchiveCalendar.monthDates(month).last)
+    let reply = try Self.get(fixture, "date/\(date).md?lang=en")
+    let day = ArchiveDay.parse(markdown: String(decoding: reply.body, as: UTF8.self), date: date, lang: .en)
+    #expect(!day.stories.isEmpty && day.stories.allSatisfy { $0.host == "labwire.news" }, "the day's cards name the publisher")
+  }
+
+  /// Story 1 is the share card in shot 04 (four summary lines) and the first
+  /// digest row in shot 02 (three lines on a 6.3 inch phone). Longer copy ends in "…".
+  @Test func theFirstStoryFitsItsCards() throws {
+    let feed = try Self.feed(Self.fixture())
+    let first = try #require(feed.days.first?.items.first)
+    for summary in [first.summary, first.summaryVi] {
+      #expect((summary?.count ?? 0) <= 130, "story 1 summary is \(summary?.count ?? 0) characters")
+    }
+    let tldr = try #require(feed.tldr)
+    for bullet in [tldr.bulletsEn.first, tldr.bulletsVi.first] {
+      #expect((bullet?.text.count ?? 0) <= 105, "the first digest line is \(bullet?.text.count ?? 0) characters")
     }
   }
 
@@ -161,7 +223,8 @@ struct AppStoreFixtureTests {
       Range($0.range(at: 1), in: text).map { String(text[$0]) }
     })
     #expect(!found.isEmpty)
-    #expect(found == ["aidr.today"], "the listing shows no placeholder host: \(found)")
+    // aidr.today is the app's own permalink and picture origin; stories credit an invented publisher.
+    #expect(found == ["aidr.today", "labwire.news"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
     #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")

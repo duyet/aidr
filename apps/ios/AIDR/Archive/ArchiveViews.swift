@@ -213,28 +213,6 @@ struct ArchiveNote: View {
   }
 }
 
-/// The Feed's "Couldn't load / Try again" block, for an archive tab with nothing
-/// saved to show.
-struct ArchiveUnavailable: View {
-  let lang: Lang
-  var detail: String?
-  let retry: () async -> Void
-
-  var body: some View {
-    ContentUnavailableView {
-      Label(lang == .vi ? "Không tải được" : "Couldn't load", systemImage: "wifi.slash")
-    } description: {
-      Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
-    } actions: {
-      Button(lang == .vi ? "Thử lại" : "Try again") { Task { await retry() } }
-        .aidrGlassButton(prominent: true)
-    }
-    .padding(.vertical, Spacing.lg)
-    .accessibilityValue(detail ?? "")
-    .accessibilityIdentifier("archive-unavailable")
-  }
-}
-
 /// The day block ("26 • AI;DR / THỨ NĂM · THÁNG 11 2026"), like Today's.
 struct ArchiveDayBlock: View {
   let date: String
