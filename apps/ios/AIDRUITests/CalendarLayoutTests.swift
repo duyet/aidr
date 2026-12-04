@@ -18,7 +18,9 @@ final class CalendarLayoutTests: XCTestCase {
   }
 
   /// The App Store path (shot 06): open on Today, switch to Calendar and tap
-  /// the previous month at once, while the strip may still be moving.
+  /// the previous month at once, while the strip may still be moving. The
+  /// month before can end inside this week, so the strip then also steps a
+  /// week back with its own arrow, and must still rest on the margins.
   @MainActor
   func testWeekStripFitsAfterATabSwitchAndAMonthBack() {
     continueAfterFailure = false
@@ -26,11 +28,24 @@ final class CalendarLayoutTests: XCTestCase {
     app.launch()
     Driver.openTab(app, "Calendar")
     let previous = Driver.element(app, "calendar-previous")
-    if !previous.waitForExistence(timeout: 30) {
+    let month = Driver.element(app, "calendar-month")
+    if !previous.waitForExistence(timeout: 30) || !month.waitForExistence(timeout: 10) {
       failWithScreen(app, "calendar-previous", "the calendar never appeared")
       return
     }
+    let shown = month.label
     previous.tap()
+    if !Driver.poll(timeout: 10, { month.label != shown }) {
+      failWithScreen(app, "calendar-month-back", "the month title still reads \(shown) after Previous month")
+      return
+    }
+    let label = Driver.element(app, "calendar-strip-label")
+    let week = label.label
+    Driver.tap(app, app.buttons.matching(identifier: "calendar-strip-previous").firstMatch)
+    if !Driver.poll(timeout: 8, { label.label != week }) {
+      failWithScreen(app, "calendar-strip-back", "the strip label still reads \(week) after Previous week")
+      return
+    }
     assertWeekStripFits(app, shot: "calendar-strip-month-back")
   }
 }
