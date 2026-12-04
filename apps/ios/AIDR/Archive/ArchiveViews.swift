@@ -162,8 +162,8 @@ struct ArchiveFreshness: View {
       let text = label(now: context.date)
       if !text.isEmpty {
         Text(text)
-          .font(.mono(11))
-          .foregroundStyle(Palette.mutedForeground)
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(offline ? Palette.accent : Palette.quietForeground)
           .accessibilityValue(detail ?? "")
           .accessibilityIdentifier("archive-freshness")
       }
