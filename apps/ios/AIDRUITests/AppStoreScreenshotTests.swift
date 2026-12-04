@@ -81,10 +81,10 @@ final class AppStoreScreenshotTests: XCTestCase {
     app = launch(language, locale, settings: true, notifications: true)
     require(app, "settings-done", "the Settings sheet", timeout: 45)
     let toggle = element(app, "settings-notify-toggle")
-    let weekly = element(app, "settings-notify-weekly")
+    let header = app.staticTexts[language == "vi" ? "THÔNG BÁO" : "NOTIFICATIONS"]
     for _ in 0..<12 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
     require(app, "settings-notify-weekly", "the notification switches")
-    for _ in 0..<8 where !(weekly.isHittable && toggle.isHittable) { Driver.nudge(app) }
+    scrollUnderBar(app, header)
     Thread.sleep(forTimeInterval: 2)
     attachShot(app, "\(language)-08-notifications")
     app.terminate()
@@ -101,6 +101,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     // The 15th is in the grid once the month before has loaded (an edition day is a button).
     let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND identifier ENDSWITH '-15'")).firstMatch
     if !day.waitForExistence(timeout: 20) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
+    require(app, "calendar-highlights", "the selected day's highlight cards", timeout: 30)
     Thread.sleep(forTimeInterval: 3)
     attachShot(app, "\(language)-06-calendar")
   }
@@ -135,6 +136,25 @@ final class AppStoreScreenshotTests: XCTestCase {
   @MainActor
   private func require(_ app: XCUIApplication, _ id: String, _ what: String, timeout: TimeInterval = 20) {
     if !element(app, id).waitForExistence(timeout: timeout) { failWithScreen(app, id, "\(what) never appeared") }
+  }
+
+  /// Drags the list until the section header sits just under the bar, the first
+  /// thing a reader sees of it. Short drags: a long one flings past.
+  @MainActor
+  private func scrollUnderBar(_ app: XCUIApplication, _ header: XCUIElement) {
+    let window = app.windows.firstMatch
+    let height = window.frame.height
+    let target = height * 0.17
+    for _ in 0..<8 where header.exists {
+      let shift = header.frame.minY - target
+      if abs(shift) < height * 0.03 { break }
+      let step = min(max(abs(shift) / height, 0.04), 0.3)
+      let from = shift > 0 ? 0.65 : 0.4
+      let to = shift > 0 ? from - step : from + step
+      window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
+        .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)))
+      Thread.sleep(forTimeInterval: 0.6)
+    }
   }
 
   /// The digest is on screen and its pictures have had a moment to draw.

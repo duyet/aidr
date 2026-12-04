@@ -90,10 +90,14 @@ public struct AppStoreFixture: Sendable {
       return query.first { $0.name == "month" }?.value.flatMap { month($0, now: now) }.map(json) ?? .notFound
     case 3 where parts[0] == "api" && parts[1] == "week":
       return week(parts[2], now: now).map(json) ?? .notFound
+    case 2 where parts[0] == "date" && parts[1].hasSuffix(".md"):
+      let lang = query.first { $0.name == "lang" }?.value == "vi" ? Lang.vi : Lang.en
+      return day(String(parts[1].dropLast(3)), lang: lang, now: now) ?? .notFound
     case 3 where parts[0] == "api" && parts[1] == "thumb":
-      return story(parts[2]).map { picture($0, square: true) } ?? .notFound
+      return story(parts[2]).map { picture($0, shape: .square) } ?? .notFound
     case 2 where parts[0] == "tiles" && parts[1].hasSuffix(".png"):
-      return story(String(parts[1].dropLast(4))).map { picture($0, square: false) } ?? .notFound
+      let shape = query.first { $0.name == "shape" }?.value == Shape.weeks.rawValue ? Shape.weeks : Shape.wide
+      return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape) } ?? .notFound
     default:
       return .notFound
     }
@@ -105,7 +109,23 @@ public struct AppStoreFixture: Sendable {
     content.stories.first { $0.shortId == id.prefix(8) }
   }
 
-  static func pictureURL(_ story: Story) -> String { "https://example.org/tiles/\(story.shortId).png" }
+  /// The picture's shape follows the frame that shows it: the cards and the
+  /// day page are 16:9, the Weeks hero is 16:10, a row thumbnail is square.
+  enum Shape: String {
+    case square, wide, weeks
+
+    var size: CGSize {
+      switch self {
+      case .square: return CGSize(width: 600, height: 600)
+      case .wide: return CGSize(width: 1280, height: 720)
+      case .weeks: return CGSize(width: 1280, height: 800)
+      }
+    }
+  }
+
+  static func pictureURL(_ story: Story, shape: Shape = .wide) -> String {
+    "https://aidr.today/tiles/\(story.shortId).png" + (shape == .weeks ? "?shape=\(shape.rawValue)" : "")
+  }
 
   private func feed(now: Date) -> [String: Any] {
     let today = ArchiveCalendar.today(now)
@@ -148,13 +168,13 @@ public struct AppStoreFixture: Sendable {
   }
 
   private func item(_ story: Story, now: Date) -> [String: Any] {
-    let published = Int64(now.timeIntervalSince1970 - story.hoursAgo * 3600)
+    let published = Int64(publishedAt(story, now: now).timeIntervalSince1970)
     let rank = content.stories.firstIndex { $0.id == story.id } ?? 0
     return [
       "id": story.id, "url": story.url, "title": story.title, "title_vi": story.titleVi,
       "summary": story.summary, "summary_vi": story.summaryVi, "category": story.category,
       "published_at": published, "points": story.points, "comments": 0,
-      "rank_score": Double(content.stories.count - rank), "source_id": "example", "tags": story.tags,
+      "rank_score": Double(content.stories.count - rank), "source_id": "aidr", "tags": story.tags,
       "image_url": Self.pictureURL(story), "vote_net": 0,
       "permalink": "https://aidr.today/\(story.shortId)",
       "sources": story.sources.enumerated().map { index, source in
@@ -165,6 +185,17 @@ public struct AppStoreFixture: Sendable {
       },
     ]
   }
+
+  /// Stories read as earlier than 9:41, the clock of the screenshots, whatever
+  /// the hour of the run, in the device's time zone.
+  private func publishedAt(_ story: Story, now: Date) -> Date {
+    let offset = story.hoursAgo * 3600
+    let morning = Calendar.current.startOfDay(for: now).addingTimeInterval(9.5 * 3600 - offset)
+    return min(now.addingTimeInterval(-offset), morning)
+  }
+
+  /// How many stories the calendar counts for a day.
+  private static func count(epochDay day: Int) -> Int { 9 + (day * 37) % 29 }
 
   /// Every day of the month up to today has an edition, led by one of the stories.
   private func month(_ month: String, now: Date) -> [String: Any]? {
@@ -177,7 +208,7 @@ public struct AppStoreFixture: Sendable {
         guard let day = ArchiveCalendar.epochDay(date) else { return nil }
         let lead = stories[day % stories.count]
         return [
-          "date": date, "count": 9 + (day * 37) % 29, "lead_id": lead.id, "title": lead.title,
+          "date": date, "count": Self.count(epochDay: day), "lead_id": lead.id, "title": lead.title,
           "title_vi": lead.titleVi, "image_url": Self.pictureURL(lead), "tags": lead.tags,
         ] as [String: Any]
       }
@@ -198,10 +229,36 @@ public struct AppStoreFixture: Sendable {
         [
           "rank": index + 1, "item_id": story.id, "title": story.title, "title_vi": story.titleVi,
           "text_en": story.summary, "text_vi": story.summaryVi, "category": story.category,
-          "source": URL(string: story.url)?.host() ?? "example.org", "image_url": Self.pictureURL(story),
+          "source": URL(string: story.url)?.host() ?? "aidr.today", "image_url": Self.pictureURL(story, shape: .weeks),
         ] as [String: Any]
       },
     ]
+  }
+
+  /// One day's Markdown twin: the digest, the stories led by the day's lead
+  /// (as in the month), and the rest counted as "more", so the total matches
+  /// the number the calendar shows for the day.
+  private func day(_ date: String, lang: Lang, now: Date) -> Reply? {
+    guard ArchiveCalendar.isArchiveDate(date, today: ArchiveCalendar.today(now)), let epoch = ArchiveCalendar.epochDay(date)
+    else { return nil }
+    let stories = content.stories
+    let start = epoch % stories.count
+    let ranked = (0..<stories.count).map { stories[(start + $0) % stories.count] }
+    let vi = lang == .vi
+    func link(_ story: Story) -> String { "https://aidr.today/\(story.shortId)?lang=\(lang.rawValue)" }
+    let byId = Dictionary(uniqueKeysWithValues: stories.map { ($0.id, $0) })
+    var lines = [vi ? "# Tin AI ngày \(date)" : "# AI news for \(date)", "", "## AI;DR", ""]
+    for bullet in content.digest {
+      guard let story = byId[bullet.story] else { continue }
+      lines.append("- \(vi ? bullet.vi : bullet.en) ([\(vi ? "tin" : "story")](\(link(story))))")
+    }
+    lines += ["", vi ? "## Tin xếp hạng" : "## Ranked stories", ""]
+    for (index, story) in ranked.enumerated() {
+      lines.append("\(index + 1). [\(vi ? story.titleVi : story.title)](\(link(story))) — \(story.category) · aidr.today")
+    }
+    let more = Self.count(epochDay: epoch) - ranked.count
+    if more > 0 { lines += ["", vi ? "Còn \(more) tin khác trên trang HTML." : "\(more) more stories on the HTML page."] }
+    return Reply(status: 200, contentType: "text/markdown", body: Data((lines.joined(separator: "\n") + "\n").utf8))
   }
 
   private func json(_ object: [String: Any]) -> Reply {
@@ -209,9 +266,9 @@ public struct AppStoreFixture: Sendable {
     return Reply(status: 200, contentType: "application/json", body: body)
   }
 
-  private func picture(_ story: Story, square: Bool) -> Reply {
+  private func picture(_ story: Story, shape: Shape) -> Reply {
     let seed = content.stories.firstIndex { $0.id == story.id } ?? 0
-    let size = square ? CGSize(width: 600, height: 600) : CGSize(width: 1200, height: 900)
+    let size = shape.size
     return Reply(status: 200, contentType: "image/png", body: Self.tile(category: story.category, seed: seed, size: size))
   }
 
@@ -280,6 +337,10 @@ extension AppStoreFixture {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
     }
     try? FileManager.default.removeItem(at: cacheDirectory)
+    // Settings reads the saved edition when it opens, before any fetch: seed the feed, so the row is not "None yet".
+    let now = Date()
+    try? ContentCache(directory: cacheDirectory).write(
+      fixture.reply(to: base.appending(path: "api/feed"), now: now).body, meta: ContentMeta(fetchedAt: now), for: .feed)
     URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024, diskCapacity: 0)
     AppStoreFixtureProtocol.fixture.withLock { $0 = fixture }
     URLProtocol.registerClass(AppStoreFixtureProtocol.self)

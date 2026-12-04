@@ -14,7 +14,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     var position = 0
     for candidate in 3...6 {
       guard swipe(to: "story-\(candidate)", in: app) else { continue }
-      Thread.sleep(forTimeInterval: 0.5)
       if storyPage(app, candidate).buttons["brief-read-more"].waitForExistence(timeout: 3) {
         position = candidate
         break
@@ -31,7 +30,7 @@ final class ReadLikeJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 15) { Driver.onScreen(app, "story-headline") != nil }, "the story never painted")
     for _ in 0..<10 where Driver.onScreen(app, "story-like") == nil {
       Driver.nudge(app)
-      Thread.sleep(forTimeInterval: 0.6)
+      _ = Driver.poll(timeout: 1.5) { Driver.onScreen(app, "story-like") != nil }
     }
     guard let heart = Driver.onScreen(app, "story-like") else {
       return failWithScreen(app, "read-like-story-heart", "no heart on the story screen")
@@ -44,11 +43,10 @@ final class ReadLikeJourneyTests: XCTestCase {
     // Back on the Feed the story is gone, and the page before it is not it either.
     Driver.back(app)
     XCTAssertTrue(Driver.element(app, "brief-cover").waitForExistence(timeout: 10) || progressExists(app), "not back on the Feed")
-    Thread.sleep(forTimeInterval: 1.5)
+    XCTAssertTrue(
+      Driver.poll(timeout: 5) { !progress(app, "story-\(position)").exists }, "the story just read is still on screen")
     attachShot(app, "read-like-after-back-en")
-    XCTAssertFalse(progress(app, "story-\(position)").exists, "the story just read is still on screen")
-    app.swipeDown()
-    Thread.sleep(forTimeInterval: 1)
+    swipe(app, down: true)
     XCTAssertFalse(progress(app, "story-\(position)").exists, "the story just read is still in the Feed")
 
     // "Show read stories" on the end page brings it back.
@@ -66,11 +64,9 @@ final class ReadLikeJourneyTests: XCTestCase {
         back = true
         break
       }
-      app.swipeDown()
-      Thread.sleep(forTimeInterval: 0.8)
+      swipe(app, down: true)
     }
     XCTAssertTrue(back, "Show read stories did not bring the story back")
-    Thread.sleep(forTimeInterval: 1)
 
     // The like made on the story screen shows on the Feed page; a tap takes it back.
     let feedHeart = storyPage(app, position).buttons["brief-like"]
@@ -126,9 +122,24 @@ final class ReadLikeJourneyTests: XCTestCase {
   private func swipe(to page: String, in app: XCUIApplication, max: Int = 16) -> Bool {
     for _ in 0..<max {
       if progress(app, page).exists { return true }
-      app.swipeUp()
-      Thread.sleep(forTimeInterval: 0.8)
+      swipe(app, down: false)
     }
     return progress(app, page).exists
+  }
+
+  /// The id of the progress bar's current page, nil off the deck.
+  @MainActor
+  private func currentPage(_ app: XCUIApplication) -> String? {
+    let bar = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'brief-progress-'")).firstMatch
+    return bar.exists ? bar.identifier : nil
+  }
+
+  /// One swipe, then a wait until the progress bar names another page, so the
+  /// next swipe never lands in the middle of this one.
+  @MainActor
+  private func swipe(_ app: XCUIApplication, down: Bool, timeout: TimeInterval = 3) {
+    let before = currentPage(app)
+    if down { app.swipeDown() } else { app.swipeUp() }
+    _ = Driver.poll(timeout: timeout) { currentPage(app) != before }
   }
 }

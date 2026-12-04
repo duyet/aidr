@@ -30,6 +30,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertEqual(element(app, "settings-delete-account").label, "Xoá tài khoản aidr.today", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-vi")
+    openDeleteAccount(app, language: "vi")
   }
 
   @MainActor
@@ -49,6 +50,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertEqual(element(app, "settings-delete-account").label, "Delete aidr.today account", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
+    openDeleteAccount(app, language: "en")
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
     Driver.tap(app, element(app, "settings-cache-clear"))
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
@@ -337,6 +339,47 @@ final class SettingsJourneyTests: XCTestCase {
     }
     if !row.exists { failWithScreen(app, "settings-scroll-\(id)", "\(id) never scrolled into view") }
     Thread.sleep(forTimeInterval: 1)
+  }
+
+  /// The Delete account row, then the page it opens in Safari, then back to the sheet.
+  @MainActor
+  private func openDeleteAccount(_ app: XCUIApplication, language: String) {
+    scroll(app, to: "settings-delete-account")
+    capture(app, "settings-delete-row-\(language)")
+    let row = element(app, "settings-delete-account")
+    row.tap()
+    XCTAssertTrue(Driver.poll(timeout: 15) { !row.isHittable }, "the account page did not open")
+    captureSafari(app, "settings-delete-safari-\(language)")
+    let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Xong'} OR identifier == 'DoneButton'")).firstMatch
+    if done.waitForExistence(timeout: 10) { done.tap() }
+    if !Driver.poll(timeout: 10, { row.isHittable }) {
+      let note = XCTAttachment(string: "The account page did not close with Done.")
+      note.name = "settings-delete-safari-\(language)-not-closed"
+      note.lifetime = .keepAlways
+      add(note)
+    }
+  }
+
+  /// Safari draws its page out of process and can take a while on a cold
+  /// runner. True once the page shows any text, so a capture is not blank.
+  @MainActor
+  private func safariShowsPage(_ app: XCUIApplication, timeout: TimeInterval = 30) -> Bool {
+    let page = app.webViews.firstMatch
+    return Driver.poll(timeout: timeout) { page.exists && (page.staticTexts.count > 0 || page.links.count > 0) }
+  }
+
+  /// Captures Safari once its page has drawn; else leaves a note under the
+  /// same name, so a blank screen never passes for the page.
+  @MainActor
+  private func captureSafari(_ app: XCUIApplication, _ name: String) {
+    if safariShowsPage(app) {
+      capture(app, name)
+    } else {
+      let note = XCTAttachment(string: "Safari did not draw the page within 30 s; no screenshot.")
+      note.name = "\(name)-not-drawn"
+      note.lifetime = .keepAlways
+      add(note)
+    }
   }
 
   @MainActor
