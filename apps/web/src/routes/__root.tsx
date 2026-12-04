@@ -83,7 +83,16 @@ export const Route = createRootRoute({
           throw redirect({ href, statusCode: 307 });
         }
       }
-      return { lang: "en" as const, navigationLang: resolution.lang };
+      // The privacy policy has a full Vietnamese text, so its document
+      // language follows the request. Other neutral pages stay English.
+      return {
+        lang: "en" as const,
+        navigationLang: resolution.lang,
+        documentLang:
+          location.pathname.replace(/\/+$/, "") === "/privacy"
+            ? resolution.lang
+            : undefined,
+      };
     }
 
     if (resolution.legacy) {
@@ -98,6 +107,7 @@ export const Route = createRootRoute({
     return {
       lang: neutral ? ("en" as const) : resolution.lang,
       navigationLang: resolution.lang,
+      documentLang: undefined,
     };
   },
   head: ({ matches }) => {
@@ -204,6 +214,7 @@ function RootComponent() {
   const routeContext = Route.useRouteContext();
   const [lang, setLang] = useState<Lang>(routeContext.lang);
   const navigationLang = routeContext.navigationLang ?? routeContext.lang;
+  const documentLang = routeContext.documentLang ?? lang;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -267,7 +278,7 @@ function RootComponent() {
   const readerVars = resolveReaderVars(prefs, urlFontSize);
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={documentLang} suppressHydrationWarning>
       <head>
         {/* The Worker puts the URL privacy boot script ahead of this head
             (ssr-head.ts), before any vendor script can read the URL. */}

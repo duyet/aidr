@@ -56,7 +56,7 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-headline").waitForExistence(timeout: 30), "the story sheet has no headline")
     close.tap()
     XCTAssertTrue(Driver.poll(timeout: 10) { !close.exists }, "Close did not dismiss the story")
-    let gear = Driver.element(app, "settings-button")
+    let gear = app.buttons["settings-button"].firstMatch
     XCTAssertTrue(gear.waitForExistence(timeout: 10), "Today's Settings button")
     gear.tap()
     let done = Driver.element(app, "settings-done")

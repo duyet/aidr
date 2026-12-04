@@ -39,8 +39,8 @@ export function TabBar({ lang, menu }: { lang: Lang; menu: DrawerController }) {
             className={TAB_CLASS}
           >
             <item.icon aria-hidden />
-            <span lang="en" className="leading-tight">
-              {item.en}
+            <span lang={navigationLang} className="leading-tight">
+              {navigationLang === "vi" ? item.vi : item.en}
             </span>
           </Link>
         )

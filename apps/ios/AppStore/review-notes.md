@@ -15,7 +15,7 @@ Written for the integrated 0.1.x build: the tabs are Today, Feed (was "AI;DR"), 
 | Contact phone | <<operator: international format with +, for example +84...>> |
 | Contact email | <<operator: monitored inbox>> |
 | Attachments | One screen recording, 30 to 60 seconds, on a real iPhone running the submitted build: Feed swipe and Read more, Share as image and Save Image, Daily edition set two minutes ahead and the banner arriving, then an offline relaunch. File name: `aidr-review-feed-share-notification-offline.mov`. |
-| Version release | Manual release. Press release only after the approval email and a smoke check. |
+| Version release | Automatic after approval (owner choice, 2026-12-04). The build goes live when Apple approves it. Smoke-check the store build right after the approval email. |
 
 The repo is public. Keep the real phone number and name out of git. Put them in App Store Connect only.
 
@@ -28,7 +28,7 @@ AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the publi
 
 TABS (in this order)
 Today: ranked stories, a digest of 8, 12 or 16 lines, topic chips, search. Aa at the top right opens Settings.
-Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing).
+Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing). If YouTube declines the embed, the page shows "Watch on YouTube", which opens YouTube.
 Weeks: weekly editions. Calendar: past editions on a month heat map.
 
 TEST STEPS
@@ -40,7 +40,7 @@ TEST STEPS
 6. Notifications: Aa > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
 The other kinds are also local. They fire after a refresh (app open or iOS background refresh) finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state, so they may not fire during review.
 7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
-8. Suggest a story: on the Feed cover, tap Suggest a story. A sheet opens with a link field; Send opens aidr.today in a Safari view, where sending a story needs an aidr.today website account (sign in with the demo account from the App Review fields). Delete that account in the app: tap Aa (it opens Settings), scroll near the bottom to "Delete aidr.today account" (Vietnamese: "Xoá tài khoản aidr.today"), which opens https://aidr.today/account in a Safari view; sign in there, then Delete account. Reading in the app needs no account. Settings > About > Suggest a story is a link that leaves the app for aidr.today in Safari.
+8. Suggest a story: on the Feed cover, tap Suggest a story. A sheet opens with a link field; Send opens aidr.today in a Safari view, where sending a story needs an aidr.today website account (sign in with the demo account from the App Review fields). To see the deletion path: tap Aa (it opens Settings), scroll near the bottom to "Delete aidr.today account" (Vietnamese: "Xoá tài khoản aidr.today"), which opens https://aidr.today/account in a Safari view. Sign in there; the Delete account button is under Security on that page. Deleting the demo account is fine: if you do, reply in App Store Connect and we will restore it. Reading in the app needs no account.
 
 PRIVACY (5.1.1, 5.1.2)
 No tracking, no third-party SDK. The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > About > Privacy). Support: https://aidr.today/support.
@@ -65,7 +65,7 @@ The block above is the short form. This is the walk to do on the TestFlight buil
 6. Weeks tab. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar tab. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
 7. Aa (top right of Today). Language: Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards) and text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
 8. Notifications: Allow notifications on. [System prompt now, not before.] Allow. Daily edition on, Time = now + 2 minutes. Wait. [Banner with today's top headline and picture, in the foreground too. Tap opens the story.] Turn Allow notifications off. [No more banners.] On a second run deny the prompt. [Switch stays off; "Open iPhone Settings" row; the app works.]
-9. Suggest a story: Feed cover > Suggest a story. [Sheet with a link field; Send opens aidr.today in a Safari view, with a sign-in prompt; use the demo account from the App Review fields.] Account deletion: Aa opens Settings; "Delete aidr.today account" sits in its own section near the bottom, below About (footer says it deletes the website account and reading needs no account). [Safari view on https://aidr.today/account; after sign-in, Delete account.]
+9. Suggest a story: Feed cover > Suggest a story. [Sheet with a link field; Send opens aidr.today in a Safari view, with a sign-in prompt; use the demo account from the App Review fields.] Account deletion: Aa opens Settings; "Delete aidr.today account" sits in its own section near the bottom, below About (footer says it deletes the website account and reading needs no account). [Safari view on https://aidr.today/account; after sign-in, the Delete account button is under Security. If the demo account is deleted, reply in App Store Connect and we restore it.]
 10. About links: Privacy, Support, About aidr.today. [Each opens and returns 200.]
 11. Offline: Airplane Mode on, force-quit, relaunch. [Today: saved edition with "Offline · saved HH:mm"; saved stories open.] Delete and reinstall with Airplane Mode on. [Today: "Couldn't load", Try again; no crash, no blank screen.]
 12. Reinstall online, open once, lock the phone. [No banner storm: the first refresh after install only records state.]
@@ -111,7 +111,7 @@ Expected result: **13+**. On Apple's page "Infrequent realistic violence" is a 1
 Decision on Unrestricted Web Access (2.3.6 wants honest answers):
 
 - Apple's definition: "Users can navigate to any webpage within the app or freely browse the web. May include: embedded browser functionality or browser app." It is a 16+ item.
-- The app opens a known page (the story on aidr.today, a source link, a Settings link) in SFSafariViewController. There is no address bar. The only link field is Contribute; it sends the link to aidr.today and never opens it. The Feed video is a YouTube player with touches turned off. Readers can follow links on an opened page.
+- The app opens a known page (the story on aidr.today, a source link, a Settings link) in SFSafariViewController. There is no address bar. The only link field is Suggest a story; it sends the link to aidr.today and never opens it. The Feed video is a YouTube player with touches turned off. Readers can follow links on an opened page.
 - Chosen answer: **No**. The app is not a browser. If App Review disagrees and sets 16+, accept it. That changes the rating only.
 - Required for this answer: no `WKWebView` for general browsing, no address bar for browsing, SFSafariViewController visible and not obscured (5.1.1(vii)).
 
@@ -139,7 +139,7 @@ Before submit, confirm two facts in this text against the code: the app shows no
 This is the most likely rejection (source 26, threads 82714, 835821, 706456). Forum evidence: reviewers brushed aside bookmarks, share and offline alone. The one documented approval came after the developer named a native-only feature to the reviewer (thread 82714). Reply in Resolution Center, once, with:
 
 ```text
-Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please test these with the steps in the review notes and the attached recording: (1) Feed pages through the day's edition one story at a time, with the day's video inline; (2) the saved edition and its stories open with no network; (3) local notifications for the daily edition, a new edition, trending stories and the weekly edition, each with its own switch, carry the headline and its picture; (4) Share as image renders a card on the device with the reader's background, padding and corners; (5) the calendar heat map and weekly editions browse every past edition; (6) the reader's look, text size and language apply across the app. The app ranks stories, writes short summaries and builds a digest; it is not a list of links. We are happy to adjust anything specific.
+Thank you for the review. AI;DR is native SwiftUI, not a wrapped website. Please test these with the steps in the review notes and the attached recording: (1) Feed pages through the day's edition one story at a time; (2) the saved edition and its stories open with no network; (3) local notifications for the daily edition, a new edition, trending stories and the weekly edition, each with its own switch, carry the headline and its picture; (4) Share as image renders a card on the device with the reader's background, padding and corners; (5) the calendar heat map and weekly editions browse every past edition; (6) the reader's look, text size and language apply across the app. The app ranks stories, writes short summaries and builds a digest; it is not a list of links. We are happy to adjust anything specific.
 ```
 
 If it is rejected a second time with the same text, file one appeal with the App Review Board with the same facts. Apple staff in the forums say: one appeal per rejection, give specific reasons, answer any request for information first (source 26, thread 786954).

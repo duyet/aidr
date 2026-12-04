@@ -16,6 +16,7 @@ import {
 } from "react";
 import { track } from "../../lib/analytics/track";
 import { calendarPath } from "../../lib/calendar";
+import { useLang } from "../../lib/lang-context";
 import type { Lang } from "../../lib/types";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 
@@ -45,6 +46,7 @@ export function CalendarButton({
   surface: "popover" | "sheet";
   className: string;
 }) {
+  const navigationLang = useLang();
   const label = lang === "vi" ? "Lịch các số báo" : "Browse past editions";
   const href = calendarPath(undefined, lang);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -63,8 +65,8 @@ export function CalendarButton({
   const body = (
     <>
       <CalendarDays aria-hidden />
-      <span lang="en" className="leading-tight">
-        Calendar
+      <span lang={navigationLang} className="leading-tight">
+        {navigationLang === "vi" ? "Lịch" : "Calendar"}
       </span>
     </>
   );

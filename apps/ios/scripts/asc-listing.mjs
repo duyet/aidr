@@ -546,7 +546,7 @@ async function main() {
   const versionWant = {
     versionString: want.versionString,
     copyright: want.copyright,
-    releaseType: "MANUAL",
+    releaseType: "AFTER_APPROVAL",
   };
   if (version) {
     const build = (await asc("GET", `/v1/appStoreVersions/${version.id}/build`))
@@ -638,7 +638,9 @@ async function main() {
         `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`
       )
     : null;
-  const reviewWant = { ...contact(), demoAccountRequired: false };
+  // The demo account and its "Sign-in required" box are set by the owner in
+  // App Store Connect only, so they never pass through git.
+  const reviewWant = { ...contact() };
   if (want.notesPlaceholder)
     console.log(
       "! review notes still hold an <<operator: ...>> line; notes are not written until review-notes.md is final"
