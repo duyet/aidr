@@ -229,6 +229,7 @@ private struct WeekStrip: View {
         .accessibilityIdentifier("calendar-strip-next")
       }
       .tint(Palette.foreground)
+      ScrollViewReader { proxy in
       ScrollView(.horizontal) {
         HStack(spacing: 0) {
           ForEach(weeks, id: \.self) { item in
@@ -250,6 +251,9 @@ private struct WeekStrip: View {
       // .contain keeps each day's own identifier instead of overwriting it.
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("calendar-strip")
+      // .scrollPosition does not place the first page; start on the chosen week.
+      .onAppear { if let week { proxy.scrollTo(week, anchor: .leading) } }
+      }
     }
   }
 }

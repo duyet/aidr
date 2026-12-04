@@ -51,6 +51,7 @@ final class SettingsJourneyTests: XCTestCase {
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
     openDeleteAccount(app, language: "en")
+    scroll(app, to: "settings-cache-clear")
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
     Driver.tap(app, element(app, "settings-cache-clear"))
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
@@ -350,7 +351,7 @@ final class SettingsJourneyTests: XCTestCase {
     row.tap()
     XCTAssertTrue(Driver.poll(timeout: 15) { !row.isHittable }, "the account page did not open")
     captureSafari(app, "settings-delete-safari-\(language)")
-    let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Xong'} OR identifier == 'DoneButton'")).firstMatch
+    let done = app.buttons.matching(NSPredicate(format: "(label IN {'Done', 'Xong'} OR identifier == 'DoneButton') AND identifier != 'settings-done'")).firstMatch
     if done.waitForExistence(timeout: 10) { done.tap() }
     if !Driver.poll(timeout: 10, { row.isHittable }) {
       let note = XCTAttachment(string: "The account page did not close with Done.")

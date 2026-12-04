@@ -69,7 +69,7 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 5), "the contribute sheet did not open")
     XCTAssertTrue(app.buttons["contribute-send"].exists, "Send button")
     XCTAssertTrue(
-      app.navigationBars["Đóng góp tin"].exists || app.staticTexts["Đóng góp tin"].exists, "the sheet is in Vietnamese")
+      app.navigationBars["Gợi ý tin"].exists || app.staticTexts["Gợi ý tin"].exists, "the sheet is in Vietnamese")
     Thread.sleep(forTimeInterval: 1)
     capture(app, "story-suggest-vi")
     app.buttons["contribute-close"].tap()

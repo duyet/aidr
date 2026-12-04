@@ -243,7 +243,8 @@ public struct AppStoreFixture: Sendable {
     else { return nil }
     let stories = content.stories
     let start = epoch % stories.count
-    let ranked = (0..<stories.count).map { stories[(start + $0) % stories.count] }
+    let counted = Self.count(epochDay: epoch)
+    let ranked = (0..<min(stories.count, counted)).map { stories[(start + $0) % stories.count] }
     let vi = lang == .vi
     func link(_ story: Story) -> String { "https://aidr.today/\(story.shortId)?lang=\(lang.rawValue)" }
     let byId = Dictionary(uniqueKeysWithValues: stories.map { ($0.id, $0) })
@@ -256,7 +257,7 @@ public struct AppStoreFixture: Sendable {
     for (index, story) in ranked.enumerated() {
       lines.append("\(index + 1). [\(vi ? story.titleVi : story.title)](\(link(story))) — \(story.category) · aidr.today")
     }
-    let more = Self.count(epochDay: epoch) - ranked.count
+    let more = counted - ranked.count
     if more > 0 { lines += ["", vi ? "Còn \(more) tin khác trên trang HTML." : "\(more) more stories on the HTML page."] }
     return Reply(status: 200, contentType: "text/markdown", body: Data((lines.joined(separator: "\n") + "\n").utf8))
   }
