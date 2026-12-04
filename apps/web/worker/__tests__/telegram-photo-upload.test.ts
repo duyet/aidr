@@ -304,6 +304,87 @@ describe("story photo upload after a URL fetch rejection", () => {
   });
 });
 
+/** A PNG signature and IHDR chunk, which is all the size check reads. */
+function png(width: number, height: number) {
+  const bytes = new Uint8Array(32);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, 0x89504e47);
+  view.setUint32(4, 0x0d0a1a0a);
+  view.setUint32(12, 0x49484452);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  return new Response(bytes, {
+    status: 200,
+    headers: { "content-type": "image/png" },
+  });
+}
+
+describe("a downloaded photo outside sendPhoto's dimension limits", () => {
+  it.each([
+    ["sides add up past 10000", 6000, 4001, "image_dimensions_exceeded"],
+    ["ratio is past 20", 2100, 100, "image_aspect_exceeded"],
+    ["a side is zero", 0, 100, "image_dimensions_unknown"],
+  ])("is not uploaded when the %s", async (_name, width, height, reason) => {
+    const calls = stubNetwork({
+      telegram: [json(URL_REJECTED, 400), posted(70)],
+      image: () => png(width, height),
+    });
+
+    const result = await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+
+    expect(methods(calls)).toEqual(["sendPhoto", "image", "sendMessage"]);
+    expect(result.error).toContain(`upload:${reason}@img.example`);
+  });
+
+  it("is uploaded when it sits exactly on the ratio limit", async () => {
+    const calls = stubNetwork({
+      telegram: [json(URL_REJECTED, 400), posted(71)],
+      image: () => png(9500, 475),
+    });
+
+    await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+
+    expect(methods(calls)).toEqual(["sendPhoto", "image", "sendPhoto"]);
+  });
+
+  it("gives way to the next image, and its host is not written off", async () => {
+    const story = hydrateStory(
+      row({
+        media_manifest: JSON.stringify({
+          version: 1,
+          assets: ["tall", "good"].map((name) => ({
+            type: "image",
+            url: `https://img.example/pics/${name}.png`,
+          })),
+        }),
+      })
+    );
+    const calls = stubNetwork({
+      telegram: [
+        json(URL_REJECTED, 400), // album
+        json(URL_REJECTED, 400), // first image
+        posted(72), // second image
+      ],
+      image: () => png(500, 12000),
+    });
+
+    const result = await telegramNotifier.sendStory(ENV, story);
+
+    expect(result).toMatchObject({ status: "sent", messageId: "72" });
+    expect(methods(calls)).toEqual([
+      "sendMediaGroup",
+      "sendPhoto",
+      "image",
+      "sendPhoto",
+    ]);
+    expect(String(calls[3]?.init.body)).toContain("good.png");
+
+    const next = stubNetwork({ telegram: [posted(73)] });
+    await telegramNotifier.sendStory(ENV, hydrateStory(row()));
+    expect(methods(next)).toEqual(["sendPhoto"]);
+  });
+});
+
 describe("a host Telegram and the Worker were both refused by", () => {
   const second = () =>
     hydrateStory(
