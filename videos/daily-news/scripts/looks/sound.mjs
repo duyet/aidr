@@ -1,9 +1,11 @@
-// The daily sound: which effect plays on each cue and where the music bed starts, rotated by date like the look
-// (look.mjs `rotate`), so every cue and the bed change every day and each pool member shows once per cycle.
+// The daily sound: which effect plays on each cue, rotated by date like the look (look.mjs `rotate`) so every cue
+// changes every day and each pool member shows once per cycle, and where the music bed starts, which belongs to the
+// look: each intro entry names its phrase start (`bed`), so a look always opens on the same bar of the music.
 // Effects live in config.sfx.dir (manifest.json names them). The measured tables below come from
 // scripts/sound-measure.mjs, which says how peak, level and the bed's phrase starts are measured: rerun it rather
 // than editing a number by hand.
 import { dayNumber, rotate } from "../look.mjs";
+import { entry } from "./index.mjs";
 
 /** Measured per file. `peak`: seconds from the file's start to its hit; `level`: max momentary loudness, LUFS. */
 export const SFX = {
@@ -59,8 +61,24 @@ export function bedStartFor(start, total) {
   );
 }
 
-/** The file for each cue and the bed start on `dateKey` ("YYYY-MM-DD" or "week-YYYY-Www"). Every cut of a day gets the same. */
-export function soundFor(dateKey) {
+/**
+ * The bed start of a look: its intro's `bed`. A weekly cut only has the weekly phrase starts, so it takes the latest
+ * of those at or before the intro's (three starts for seven intros: weekly looks share starts, daily ones do not).
+ */
+export function bedStartOf(introId, kind = "daily") {
+  const bed = entry("intro", introId).bed;
+  if (!BED.starts.daily.includes(bed))
+    throw new Error(
+      `intro "${introId}": bed ${bed} is not a phrase start in BED.starts.daily`
+    );
+  return Math.max(...BED.starts[kind].filter((s) => s <= bed));
+}
+
+/**
+ * The file for each cue on `dateKey` ("YYYY-MM-DD" or "week-YYYY-Www") and the bed start of the day's `look`
+ * (resolveLook's result; only its intro is read). Every cut of a day gets the same.
+ */
+export function soundFor(dateKey, look) {
   const day = dayNumber(dateKey);
   const kind = dateKey.startsWith("week-") ? "weekly" : "daily";
   return {
@@ -70,7 +88,7 @@ export function soundFor(dateKey) {
         rotate(pool, day, `sfx:${cue}`),
       ])
     ),
-    bedStart: rotate(BED.starts[kind], day, "bed"),
+    bedStart: bedStartOf(look.intro, kind),
   };
 }
 

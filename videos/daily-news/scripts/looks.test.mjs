@@ -4,18 +4,18 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { dayNumber } from "./look.mjs";
+import { dayNumber, resolveLook } from "./look.mjs";
 import { AXES, entry, LAYOUTS, lookCss, lookScript } from "./looks/index.mjs";
 import {
   BED,
   bedStartFor,
+  bedStartOf,
   cuesFor,
   gainFor,
   POOLS,
   SFX,
   soundFor,
 } from "./looks/sound.mjs";
-import { isoWeekOf } from "./week.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
@@ -109,6 +109,7 @@ const days = (from, n) =>
       .slice(0, 10)
   );
 const TWO_YEARS = days("2026-01-01", 731);
+const lookOn = (date, theme) => resolveLook(theme ? { theme } : {}, { date });
 
 // A cue with no pool crashes the mix; a file missing from the library or SFX has no file or no peak, so its hit
 // lands late by the file's lead-in (or the build dies).
@@ -159,18 +160,18 @@ test("no pool holds the same audio twice", () => {
 test("storyIn plays the punchy whoosh, never the cinematic swell", () => {
   assert.deepEqual(POOLS.storyIn, ["whoosh"]);
   for (const date of TWO_YEARS)
-    assert.equal(soundFor(date).sfx.storyIn, "whoosh");
+    assert.equal(soundFor(date, lookOn(date)).sfx.storyIn, "whoosh");
 });
 
 test("each cue plays a different file every day and its whole pool every cycle", () => {
   for (const [cue, pool] of Object.entries(POOLS)) {
     const cycles = new Map();
     TWO_YEARS.forEach((date, i) => {
-      const pick = soundFor(date).sfx[cue];
+      const pick = soundFor(date, lookOn(date)).sfx[cue];
       if (i && pool.length > 1)
         assert.notEqual(
           pick,
-          soundFor(TWO_YEARS[i - 1]).sfx[cue],
+          soundFor(TWO_YEARS[i - 1], lookOn(TWO_YEARS[i - 1])).sfx[cue],
           `${cue} on ${date}`
         );
       const c = Math.floor(dayNumber(date) / pool.length);
@@ -189,7 +190,7 @@ test("each cue plays a different file every day and its whole pool every cycle",
 // open and rankHit share the two bass impacts: on a day both drew one, the opener and every rank tile would sound alike.
 test("no two cues play the same file on one day", () => {
   for (const date of TWO_YEARS) {
-    const picks = Object.values(soundFor(date).sfx);
+    const picks = Object.values(soundFor(date, lookOn(date)).sfx);
     assert.equal(
       new Set(picks).size,
       picks.length,
@@ -219,7 +220,7 @@ test("a cut too long for the day's bed start moves back to an earlier phrase ins
     assert.equal(bedStartFor(start, 117), start);
 });
 
-test("the bed start leaves room for the cut and changes every day", () => {
+test("the bed start leaves room for the cut", () => {
   const longest = Math.max(
     90,
     ...["2026-10-02", "2026-10-03", "2026-10-10", "2026-10-13"].map(
@@ -233,16 +234,52 @@ test("the bed start leaves room for the cut and changes every day", () => {
     assert.ok(start + longest <= BED.duration, `daily start ${start}`);
   for (const start of BED.starts.weekly)
     assert.ok(start + 150 <= BED.duration, `weekly start ${start}`);
-  const weeks = [
-    ...new Set(TWO_YEARS.map((date) => `week-${isoWeekOf(date)}`)),
-  ];
-  for (const keys of [TWO_YEARS, weeks])
-    for (let i = 1; i < keys.length; i++)
-      assert.notEqual(
-        soundFor(keys[i]).bedStart,
-        soundFor(keys[i - 1]).bedStart,
-        keys[i]
-      );
+});
+
+// The bed start is part of the look, not of the date: an intro entry names its phrase start, so the same look always
+// opens on the same bar and the date alone never moves it. The daily bed has as many phrase starts as there are
+// intros, so every intro gets its own; a weekly cut has three, so intros share them.
+test("each intro names its own bed phrase start and the same look always gets it", () => {
+  const intros = AXES.intro;
+  assert.ok(
+    intros.length <= BED.starts.daily.length,
+    "more intros than starts"
+  );
+  const beds = intros.map((e) => e.bed);
+  assert.equal(new Set(beds).size, beds.length, `shared bed start: ${beds}`);
+  for (const e of intros) {
+    assert.ok(BED.starts.daily.includes(e.bed), `${e.id}: ${e.bed}`);
+    assert.equal(bedStartOf(e.id), e.bed, e.id);
+    assert.ok(BED.starts.weekly.includes(bedStartOf(e.id, "weekly")), e.id);
+    assert.ok(bedStartOf(e.id, "weekly") <= e.bed, e.id);
+  }
+  // Any day, any pin: the bed start follows the intro and nothing else (the effects still rotate by date).
+  for (const date of TWO_YEARS) {
+    const look = lookOn(date);
+    assert.equal(
+      soundFor(date, look).bedStart,
+      entry("intro", look.intro).bed,
+      date
+    );
+  }
+  const date = "2026-12-05";
+  for (const e of intros) {
+    const pinned = lookOn(date, { intro: e.id });
+    const other = lookOn("2027-03-14", { intro: e.id });
+    assert.equal(soundFor(date, pinned).bedStart, e.bed, e.id);
+    assert.equal(soundFor("2027-03-14", other).bedStart, e.bed, e.id);
+  }
+});
+
+test("a day that changes its intro changes the bed start, so no day repeats yesterday's", () => {
+  for (let i = 1; i < TWO_YEARS.length; i++) {
+    const [a, b] = [TWO_YEARS[i - 1], TWO_YEARS[i]];
+    assert.notEqual(
+      soundFor(b, lookOn(b)).bedStart,
+      soundFor(a, lookOn(a)).bedStart,
+      b
+    );
+  }
 });
 
 // Frame 0 is the thumbnail on Reels, TikTok and Shorts, so a rotating intro is finished on frame 0 and only moves
@@ -368,8 +405,9 @@ test("the frame-0 check catches an intro that fades in from nothing", () => {
 // same effects and start the bed in the same place, or the English mix.wav that visub copies would not match its cut.
 test("the day's sound draws only from the named pools and is the same on every call", () => {
   for (const date of TWO_YEARS.slice(0, 60)) {
-    const a = soundFor(date);
-    assert.deepEqual(a, soundFor(date));
+    const look = lookOn(date);
+    const a = soundFor(date, look);
+    assert.deepEqual(a, soundFor(date, look));
     assert.deepEqual(Object.keys(a.sfx).sort(), Object.keys(POOLS).sort());
     for (const [cue, name] of Object.entries(a.sfx))
       assert.ok(POOLS[cue].includes(name), `${date} ${cue}: ${name}`);
