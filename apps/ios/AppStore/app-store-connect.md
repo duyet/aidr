@@ -90,14 +90,14 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 
 | Field | Value |
 |---|---|
-| Sign-in required | **Off** for reading. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git |
+| Sign-in required | Reading needs no account. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
 | Contact name, phone, email | operator only, never in git (review-notes.md table) |
 | Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
 | Attachment | the screen recording named in review-notes.md |
 
 ## Version Release
 
-Manual release. After "Pending Developer Release", smoke-check the store build, then release (checklist 7.4).
+Automatic release after approval (owner choice, 2026-12-04; `asc-listing.mjs` sets `releaseType` to `AFTER_APPROVAL`). The build goes live when Apple approves it, so smoke-check the store build right after the approval email (checklist 7.4).
 
 ## Optional now
 
