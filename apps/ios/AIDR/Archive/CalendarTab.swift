@@ -250,7 +250,6 @@ private struct WeekStrip: View {
       .scrollTargetBehavior(.paging)
       .scrollPosition(id: $week)
       .scrollIndicators(.hidden)
-      .defaultScrollAnchor(.trailing)
       .onScrollPhaseChange { _, phase in
         if phase == .idle { onSettle() }
       }
