@@ -173,6 +173,8 @@ struct DigestRowView: View {
   var mark: RankMark?
   var lang: Lang = .en
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
       Text(String(format: "%02d", row.rank))
@@ -182,7 +184,9 @@ struct DigestRowView: View {
       VStack(alignment: .leading, spacing: 6) {
         Text(attributed)
           .lineSpacing(2)
-          .lineLimit(view == .rows2 ? 2 : 3)
+          // The bullet is the story: three lines unless the reader picked two,
+          // and all of it at accessibility sizes.
+          .lineLimit(typeSize.isAccessibilitySize ? nil : (view == .rows2 ? 2 : 3))
           .frame(maxWidth: .infinity, alignment: .leading)
         if row.topic != nil || mark != nil { meta }
       }
