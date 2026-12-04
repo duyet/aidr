@@ -95,9 +95,14 @@ struct StoryScreen: View {
     // The page color behind the clock and the back button, so the words never
     // run under them once the picture has scrolled away.
     .overlay(alignment: .top) {
-      ZStack {
+      // From the top edge of the screen: laid out in the safe area, the
+      // backdrop started under the clock and left it bare.
+      ZStack(alignment: .top) {
         if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .ignoresSafeArea(.container, edges: .top)
+      .allowsHitTesting(false)
       .animation(Motion.quick, value: chrome.heroUnderBar)
     }
     // A story reads full height: no tab bar and no bottom bar.
