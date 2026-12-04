@@ -109,7 +109,7 @@ final class SettingsJourneyTests: XCTestCase {
   }
 
   /// Language is the first section of the sheet, above the preset cards: three
-  /// rows, System, Tiếng Việt and English, with a check on the chosen one.
+  /// segments on one line, System, Tiếng Việt and English, the chosen one filled.
   @MainActor
   func testLanguageIsTheFirstSection() {
     let app = launch(language: "en", locale: "en_US")
