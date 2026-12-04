@@ -15,8 +15,8 @@ export const Route = createFileRoute("/contribute/new")({
       path: "/contribute/new",
       title:
         match.context.lang === "vi"
-          ? "Gửi bài viết | AI;DR"
-          : "Submit a story | AI;DR",
+          ? "Gợi ý tin | AI;DR"
+          : "Suggest a story | AI;DR",
       lang: match.context.lang,
       route: headRouteInput(match),
     }),

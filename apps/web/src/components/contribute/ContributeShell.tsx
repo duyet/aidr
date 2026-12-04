@@ -48,8 +48,8 @@ export function ContributeShell({
         <Send className="size-5 shrink-0 text-accent" aria-hidden />
         {mode === "new"
           ? lang === "vi"
-            ? "Gửi bài viết"
-            : "Submit a story"
+            ? "Gợi ý tin"
+            : "Suggest a story"
           : lang === "vi"
             ? "Đóng góp"
             : "Contribute"}

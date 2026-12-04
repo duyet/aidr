@@ -107,13 +107,13 @@ const tabBar = (name = "Tab bar") =>
   within(screen.getByRole("navigation", { name }));
 
 describe("menu bar nav and phone tab bar", () => {
-  it("name Today, Weeks and Calendar in English even in Vietnamese, each with an icon", () => {
+  it("name the tabs in the page language, each with an icon", () => {
     render(<Bars lang="vi" />);
     const main = within(screen.getByRole("navigation", { name: "Chính" }));
     const items = [
-      main.getByRole("link", { name: "Today" }),
-      main.getByRole("link", { name: "Weeks" }),
-      main.getByRole("link", { name: "Calendar" }),
+      main.getByRole("link", { name: "Hôm nay" }),
+      main.getByRole("link", { name: "Tuần" }),
+      main.getByRole("link", { name: "Lịch" }),
     ];
     for (const item of items) expect(item.querySelector("svg")).not.toBeNull();
     expect(items[0].getAttribute("href")).toBe("/?lang=vi");
@@ -122,7 +122,7 @@ describe("menu bar nav and phone tab bar", () => {
       tabBar("Thanh điều hướng")
         .getAllByRole("link")
         .map((a) => a.textContent)
-    ).toEqual(["Today", "Weeks", "Calendar"]);
+    ).toEqual(["Hôm nay", "Tuần", "Lịch"]);
   });
 
   it("marks the current page in both bars", () => {
@@ -145,7 +145,7 @@ describe("menu bar nav and phone tab bar", () => {
     render(<Bars lang="vi" />);
     const main = within(screen.getByRole("navigation", { name: "Chính" }));
     expect(
-      main.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")
+      main.getByRole("link", { name: "Lịch" }).getAttribute("aria-current")
     ).toBe("page");
   });
 
