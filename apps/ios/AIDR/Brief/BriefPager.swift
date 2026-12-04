@@ -183,6 +183,9 @@ struct BriefPager: View {
     for case .story(let story) in pages[(index + 1)...].prefix(2) {
       if let url = story.imageURL {
         ImagePipeline.shared.prefetch(url, maxPixel: ImagePipeline.card)
+        if let small = story.backdropURL(base: ThumbSource.base) {
+          ImagePipeline.shared.prefetch(small, maxPixel: ImagePipeline.backdrop)
+        }
       }
     }
   }
