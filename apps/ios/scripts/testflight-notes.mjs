@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ascClient, redact } from "./asc-client.mjs";
+import { ascClient, redact, signAppStoreJwt } from "./asc-client.mjs";
 
 const BUNDLE_ID = "oneni.aidr.app";
 const NOTE_LIMIT = 4000;
@@ -114,7 +114,7 @@ export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
   ).trimEnd();
 }
 
-export { signAppStoreJwt } from "./asc-client.mjs";
+export { signAppStoreJwt };
 
 function asc(token, method, path, body) {
   return ascClient(token)(method, path, body);
