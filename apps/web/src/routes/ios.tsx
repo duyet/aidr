@@ -31,8 +31,8 @@ export const Route = createFileRoute("/ios")({
           : "AI;DR for iPhone | Daily AI news",
       description:
         lang === "vi"
-          ? "Ứng dụng iPhone của AI;DR: bản tin AI đã xếp hạng bằng tiếng Anh và tiếng Việt, đọc offline, nhắc mỗi ngày, không cần tài khoản."
-          : "The AI;DR iPhone app: the ranked AI digest in English and Vietnamese, offline reading, one daily reminder, no account.",
+          ? "Ứng dụng iPhone của AI;DR: bản tin AI đã xếp hạng bằng tiếng Anh và tiếng Việt, đọc offline, thông báo bản tin hằng ngày, đọc tin không cần tài khoản."
+          : "The AI;DR iPhone app: the ranked AI digest in English and Vietnamese, offline reading, a daily edition notification, no account needed to read.",
       lang,
       route: headRouteInput(match),
     });
@@ -100,12 +100,12 @@ const FEATURES: {
   {
     icon: Bell,
     en: [
-      "One daily reminder",
-      "Pick a time. It is a local notification, off until you turn it on.",
+      "Daily edition notification",
+      "Pick a time. It is a local notification, off until you turn it on in Settings.",
     ],
     vi: [
-      "Nhắc mỗi ngày",
-      "Chọn giờ. Đây là thông báo cục bộ, tắt cho đến khi bạn bật.",
+      "Thông báo bản tin hằng ngày",
+      "Chọn giờ. Đây là thông báo cục bộ, tắt cho đến khi bạn bật trong Cài đặt.",
     ],
   },
   {
@@ -261,8 +261,8 @@ function IosPage() {
       >
         <p>
           <Bi
-            en="The app is in a public beta on TestFlight while it waits for the App Store. Open the link on your iPhone, install TestFlight if you do not have it, then tap Accept and Install."
-            vi="Ứng dụng đang ở bản beta công khai trên TestFlight trong lúc chờ lên App Store. Mở liên kết trên iPhone, cài TestFlight nếu chưa có, rồi chạm Accept và Install."
+            en="The app is on TestFlight for now. Open the link on your iPhone, install TestFlight if you do not have it, then tap Accept and Install."
+            vi="Hiện ứng dụng có trên TestFlight. Mở liên kết trên iPhone, cài TestFlight nếu chưa có, rồi chạm Accept và Install."
           />
         </p>
         <p>
@@ -276,8 +276,8 @@ function IosPage() {
       <Section title={<Bi en="Your privacy" vi="Quyền riêng tư" />}>
         <p>
           <Bi
-            en="No account and no sign-in. The app loads no analytics, advertising or tracking code. Your language, text size and reminder time stay on your iPhone."
-            vi="Không có tài khoản, không cần đăng nhập. Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi. Ngôn ngữ, cỡ chữ và giờ nhắc chỉ nằm trên iPhone của bạn."
+            en="Reading needs no account. Suggest a story uses an optional aidr.today website account, which you can delete in the app under Settings, Delete aidr.today account. The app loads no analytics, advertising or tracking code. Your language, text size and notification time stay on your iPhone."
+            vi="Đọc tin không cần tài khoản. Gợi ý tin dùng tài khoản aidr.today trên website, không bắt buộc, và bạn xoá được ngay trong ứng dụng: Cài đặt, Xoá tài khoản aidr.today. Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi. Ngôn ngữ, cỡ chữ và giờ thông báo chỉ nằm trên iPhone của bạn."
           />{" "}
           <Link
             to="/privacy"

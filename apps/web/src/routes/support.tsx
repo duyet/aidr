@@ -26,7 +26,7 @@ export const Route = createFileRoute("/support")({
 const SECTIONS: [string, string][] = [
   [
     "iPhone app: how to install",
-    "The app is in a public beta on TestFlight while version 1.0 waits for the App Store. Open the beta link on your iPhone (iOS 18 or later), install Apple's free TestFlight app if you do not have it, then tap Accept and Install. The app is for iPhone only and needs no account.",
+    "The app is on TestFlight for now. Open the link on your iPhone (iOS 18 or later), install Apple's free TestFlight app if you do not have it, then tap Accept and Install. The app is for iPhone only. Reading needs no account.",
   ],
   [
     "A summary or translation is wrong",
@@ -37,8 +37,8 @@ const SECTIONS: [string, string][] = [
     "Publishers can ask us to stop showing their headlines or pictures. Email the domain or the story link and we remove it.",
   ],
   [
-    "iPhone app: the daily reminder does not arrive",
-    "Open the app, tap Aa, turn on Daily reminder and allow notifications. Send a test now shows one right away. If it is off in iPhone Settings > Notifications > AI;DR, turn it on there. The reminder uses the edition the app saved last, so open the app now and then.",
+    "iPhone app: the daily edition does not arrive",
+    "Open the app, tap Aa, turn on Allow notifications, then Daily edition, and pick a Time. If notifications are off in iPhone Settings > Notifications > AI;DR, turn them on there. The app finds a new edition when you open it or when iPhone refreshes it in the background, so a notification can arrive late. Open the app now and then.",
   ],
   [
     "iPhone app: stories look old or say Offline",
@@ -46,7 +46,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     "Your data",
-    "The iPhone app and the Chrome extension have no account and keep your settings on your device only. Deleting the app or the extension deletes them. See the privacy page for what the website and the API record.",
+    "The iPhone app and the Chrome extension keep your settings on your device only. Deleting the app or the extension deletes them. Reading needs no account. Suggest a story uses an optional aidr.today website account. To delete it, open Aa, Settings, Delete aidr.today account in the app, or go to aidr.today/account. See the privacy page for what the website and the API record.",
   ],
 ];
 
