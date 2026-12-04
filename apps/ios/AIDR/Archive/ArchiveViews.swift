@@ -162,8 +162,8 @@ struct ArchiveFreshness: View {
       let text = label(now: context.date)
       if !text.isEmpty {
         Text(text)
-          .font(.mono(11))
-          .foregroundStyle(Palette.mutedForeground)
+          .font(.inter(12.5, relativeTo: .caption))
+          .foregroundStyle(offline ? Palette.accent : Palette.quietForeground)
           .accessibilityValue(detail ?? "")
           .accessibilityIdentifier("archive-freshness")
       }
@@ -210,6 +210,28 @@ struct ArchiveNote: View {
     }
     .frame(maxWidth: .infinity)
     .padding(Spacing.xl)
+  }
+}
+
+/// The Feed's "Couldn't load / Try again" block, for an archive tab with nothing
+/// saved to show.
+struct ArchiveUnavailable: View {
+  let lang: Lang
+  var detail: String?
+  let retry: () async -> Void
+
+  var body: some View {
+    ContentUnavailableView {
+      Label(lang == .vi ? "Không tải được" : "Couldn't load", systemImage: "wifi.slash")
+    } description: {
+      Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
+    } actions: {
+      Button(lang == .vi ? "Thử lại" : "Try again") { Task { await retry() } }
+        .aidrGlassButton(prominent: true)
+    }
+    .padding(.vertical, Spacing.lg)
+    .accessibilityValue(detail ?? "")
+    .accessibilityIdentifier("archive-unavailable")
   }
 }
 
