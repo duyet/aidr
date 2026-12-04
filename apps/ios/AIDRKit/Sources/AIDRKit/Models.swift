@@ -13,7 +13,7 @@ public enum Lang: String, Codable, Sendable {
 /// GET /api/feed?days=N
 public struct Feed: Decodable, Sendable, Equatable {
   public var tldr: Tldr?
-  public var days: [Day]
+  public private(set) var days: [Day]
   public var categories: [CategoryCount]
   public var trending: [TrendingTag]
   /// Stories the Telegram channels posted as trending in the last 48 hours, per language.
@@ -23,9 +23,18 @@ public struct Feed: Decodable, Sendable, Equatable {
   public var totalStories: Int?
   /// Milliseconds since the epoch.
   public var updatedAt: Int64?
+  /// Every item in the feed by id, built once when the feed is decoded.
+  public let itemsById: [String: Item]
 
   enum CodingKeys: String, CodingKey {
     case tldr, days, categories, trending, trendingPosts, learnedKeywords, totalStories, updatedAt
+  }
+
+  public static func == (lhs: Feed, rhs: Feed) -> Bool {
+    lhs.tldr == rhs.tldr && lhs.days == rhs.days && lhs.categories == rhs.categories
+      && lhs.trending == rhs.trending && lhs.trendingPosts == rhs.trendingPosts
+      && lhs.learnedKeywords == rhs.learnedKeywords && lhs.totalStories == rhs.totalStories
+      && lhs.updatedAt == rhs.updatedAt
   }
 
   public init(from decoder: Decoder) throws {
@@ -38,13 +47,9 @@ public struct Feed: Decodable, Sendable, Equatable {
     learnedKeywords = try c.decodeLossy(String.self, forKey: .learnedKeywords)
     totalStories = try c.decodeIfPresent(Int.self, forKey: .totalStories)
     updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt)
-  }
-
-  /// Every item in the feed by id.
-  public var itemsById: [String: Item] {
-    var out: [String: Item] = [:]
-    for day in days { for item in day.items where out[item.id] == nil { out[item.id] = item } }
-    return out
+    var byId: [String: Item] = [:]
+    for day in days { for item in day.items where byId[item.id] == nil { byId[item.id] = item } }
+    itemsById = byId
   }
 
   public var updatedDate: Date? {
