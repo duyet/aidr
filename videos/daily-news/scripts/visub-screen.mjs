@@ -6,7 +6,9 @@
 // category → the Vietnamese mail's CATEGORY_VI in apps/web/worker/mail/render.ts). The rest goes to the visub.mjs
 // model chain in the Worker's house style, with the story's title_vi/text_vi as the wording to follow. Each answer is
 // checked (the visub.mjs line checks, the *marker* spans, the auto-script.mjs word limits, names the site's
-// Vietnamese keeps); a field that fails goes to the next model, and a field no model gets right exits 1.
+// Vietnamese keeps); a model that fails is asked once more with the exact failures, then the next model goes; a
+// quota or balance error skips the model at once. A field still only 1-2 words over its limit keeps the closest
+// answer; any other field no model gets right exits 1. Model text is never cut (a cut clause can drop a negation).
 // The json is the cache: a field whose English is unchanged is never translated again (--force translates all).
 // Usage: node scripts/visub-screen.mjs <date> [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -132,6 +134,29 @@ export function fieldProblems(key, en, vi, edition) {
   return p;
 }
 
+/** Words a field may run past its limit when no model fits it: Vietnamese counts syllables, so the cap is tight. */
+export const OVER_SLACK = 2;
+
+/** A quota or balance answer (HTTP 402 or 429, upstream_exhausted, "Insufficient balance"): the model has nothing to give. */
+export const isQuotaError = (e) =>
+  /\b(402|429)\b|upstream_exhausted|insufficient balance/i.test(
+    String(e?.message ?? e)
+  );
+
+/** How many words `vi` is over its limit, when that is its only problem and within OVER_SLACK; else 0. */
+export function overBy(key, vi, problems) {
+  const limit = WORD_LIMITS[key.split(".").slice(1).join(".")];
+  if (!limit || problems.length !== 1 || typeof vi !== "string") return 0;
+  const over = vi.replace(/\*/g, "").trim().split(/\s+/).length - limit[1];
+  return over > 0 && over <= OVER_SLACK && problems[0].includes(" words, ")
+    ? over
+    : 0;
+}
+
+/** What the next try is told about its last answer: each failed check, and to cut words when it ran long. */
+const fixFor = (vi, problems) =>
+  `${JSON.stringify(vi ?? null)} failed: ${problems.join("; ")}. Write a shorter rewrite within the limit and keep every required term.`;
+
 const HOW = {
   category: "the story's topic label, one or two words",
   kicker: `who or what, ${WORD_LIMITS.kicker.join("-")} words (each Vietnamese syllable counts as a word)`,
@@ -162,7 +187,7 @@ export function promptFor(items, edition, style = houseStyle()) {
   return [
     {
       role: "system",
-      content: `${style.style}\n\n${style.overview}\n\nNow you write the on-screen text of the AI;DR Daily Brief, an English-language TV news video shown with Vietnamese subtitles. Viewers hear English and read Vietnamese, so every label, headline and title on screen is short Vietnamese that says what the English says. "site_vi" is how aidr.today already says the story in Vietnamese: use its wording and terms. Keep every number (Vietnamese press style: "20 triệu USD", "678.000", "44%"), and keep names, products, companies and labels such as H1, Q3 or GPT-5 as written. Keep "AI;DR" and "aidr.today" exactly. A field with "fix" failed these checks on an earlier answer: correct exactly that. Answer with one JSON object only.`,
+      content: `${style.style}\n\n${style.overview}\n\nNow you write the on-screen text of the AI;DR Daily Brief, an English-language TV news video shown with Vietnamese subtitles. Viewers hear English and read Vietnamese, so every label, headline and title on screen is short Vietnamese that says what the English says. "site_vi" is how aidr.today already says the story in Vietnamese: use its wording and terms. Keep every number (Vietnamese press style: "20 triệu USD", "678.000", "44%"), and keep names, products, companies and labels such as H1, Q3 or GPT-5 as written. Keep "AI;DR" and "aidr.today" exactly. A field with "fix" failed these checks on an earlier answer: correct exactly that (it lists the field, the limit, the word count and any missing term). Answer with one JSON object only.`,
     },
     {
       role: "user",
@@ -173,8 +198,8 @@ export function promptFor(items, edition, style = houseStyle()) {
 
 /**
  * The Vietnamese screen text for an English script. Cached fields with the same English are kept, stored copy is
- * taken as is, and the rest goes to the models in turn, twice over: each call asks only for the fields still
- * missing, with the problems of the last answer for each.
+ * taken as is, and the rest goes to the models in turn: each call asks only for the fields still missing, a model
+ * whose answer fails is asked once more with the failures, and a quota error skips it.
  * `llm(model, messages)` returns the raw model text (injected for tests). Returns { [key]: { en, vi, from } };
  * throws when a field has no valid answer.
  */
@@ -199,38 +224,65 @@ export async function translateScreen({
   }
   const tried = [];
   const fix = {};
-  for (const model of todo.length ? [...models, ...models] : []) {
-    const pending = todo.filter((t) => !out[t.key]);
-    if (!pending.length) break;
-    let bad = [];
-    try {
-      const text = await llm(
-        model,
-        promptFor(
-          pending.map((t) => ({ ...t, fix: fix[t.key] })),
-          edition,
-          style
-        )
-      );
-      const answer =
-        JSON.parse(text.replace(/^[\s\S]*?(\{)/, "$1").replace(/\}[^}]*$/, "}"))
-          .fields ?? {};
-      for (const { key, en } of pending) {
-        const vi =
-          typeof answer[key] === "string" ? answer[key].trim() : answer[key];
-        const p = fieldProblems(key, en, vi, edition);
-        if (p.length) {
-          fix[key] = `${JSON.stringify(vi ?? null)}: ${p.join("; ")}`;
-          bad.push(...p.map((x) => `${x} (got ${JSON.stringify(vi ?? null)})`));
-        } else out[key] = { en, vi, from: model };
+  const near = {};
+  for (const model of todo.length ? models : []) {
+    // One try, then one retry with the failures fed back; a quota or balance error skips the model at once.
+    for (const _retry of [false, true]) {
+      const pending = todo.filter((t) => !out[t.key]);
+      if (!pending.length) break;
+      let bad = [];
+      let threw = false;
+      try {
+        const text = await llm(
+          model,
+          promptFor(
+            pending.map((t) => ({ ...t, fix: fix[t.key] })),
+            edition,
+            style
+          )
+        );
+        const answer =
+          JSON.parse(
+            text.replace(/^[\s\S]*?(\{)/, "$1").replace(/\}[^}]*$/, "}")
+          ).fields ?? {};
+        for (const { key, en } of pending) {
+          const vi =
+            typeof answer[key] === "string" ? answer[key].trim() : answer[key];
+          const p = fieldProblems(key, en, vi, edition);
+          if (p.length) {
+            fix[key] = fixFor(vi, p);
+            bad.push(
+              ...p.map((x) => `${x} (got ${JSON.stringify(vi ?? null)})`)
+            );
+            const over = overBy(key, vi, p);
+            if (over && over < (near[key]?.over ?? Infinity))
+              near[key] = { vi, over, from: model };
+          } else out[key] = { en, vi, from: model };
+        }
+      } catch (e) {
+        threw = true;
+        bad = [
+          isQuotaError(e)
+            ? `quota or balance error, skipped: ${e.message}`
+            : e.message,
+        ];
       }
-    } catch (e) {
-      bad = [e.message];
+      if (bad.length) {
+        tried.push(`${model}: ${bad.slice(0, 4).join("; ")}`);
+        log(`! ${tried.at(-1)}`);
+      }
+      // A model that threw (quota, network, bad JSON) is not asked again; one that answered wrongly is, once.
+      if (threw) break;
     }
-    if (bad.length) {
-      tried.push(`${model}: ${bad.slice(0, 4).join("; ")}`);
-      log(`! ${tried.at(-1)}`);
-    }
+  }
+  // A field still failing only by a word or two over its limit keeps the model's closest answer.
+  for (const { key, en } of todo) {
+    const n = near[key];
+    if (out[key] || !n) continue;
+    out[key] = { en, vi: n.vi, from: n.from };
+    log(
+      `! ${key}: kept "${n.vi}", ${n.over} word(s) over the limit (no model fit it)`
+    );
   }
   const missing = todo.filter((t) => !out[t.key]).map((t) => t.key);
   if (missing.length)

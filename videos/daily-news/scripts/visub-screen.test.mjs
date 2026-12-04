@@ -10,6 +10,7 @@ import {
   applyScreen,
   categoryLabels,
   fieldProblems,
+  isQuotaError,
   screenFields,
   translateScreen,
 } from "./visub-screen.mjs";
@@ -190,7 +191,7 @@ test("a model answer that drops a number, a marker or a name goes to the next mo
     style: STYLE,
     log: () => {},
   });
-  assert.deepEqual(calls[1], {
+  assert.deepEqual(calls[2], {
     model: "m2",
     keys: ["s1.kicker", "s1.headline", "s2.headline"],
   });
@@ -227,7 +228,7 @@ test("with one model, a failed field is asked again with its problem, and the se
   assert.equal(prompts.length, 2);
   assert.match(
     prompts[1],
-    /"fix": "\\"Lô hàng chip AI của Nvidia sang Trung Quốc\\": s1\.kicker: 9 words, 1-6 allowed"/
+    /"fix": "\\"Lô hàng chip AI của Nvidia sang Trung Quốc\\" failed: s1\.kicker: 9 words, 1-6 allowed\. Write a shorter rewrite/
   );
   assert.deepEqual(asked([{}, { content: prompts[1] }]), ["s1.kicker"]);
   assert.equal(fields["s1.kicker"].vi, GOOD["s1.kicker"]);
@@ -549,4 +550,133 @@ test("the visub build shows Vietnamese labels, dateline and screen text, has its
     "Nvidia China shipments",
   ])
     assert.ok(enBefore.includes(en), `en shows ${en}`);
+});
+
+const quiet = { script: SCRIPT, edition: EDITION, style: STYLE, log: () => {} };
+const LONG_KICKER = "Lô hàng chip AI của Nvidia sang Trung Quốc"; // 9 words, limit 6
+const LONG_HEADLINE =
+  "Các mô hình AI có thể *giấu năng lực tùy ý* khỏi mọi cuộc kiểm tra năng lực"; // 18 words, limit 12
+
+test("a model that answers too long is asked once more with the failures, before the next model", async () => {
+  const prompts = [];
+  let n = 0;
+  const llm = async (model, messages) => {
+    prompts.push({ model, text: messages[1].content });
+    const first = n++ === 0;
+    return JSON.stringify({
+      fields: Object.fromEntries(
+        asked(messages).map((k) => [
+          k,
+          first && k === "s1.kicker"
+            ? LONG_KICKER
+            : first && k === "s2.headline"
+              ? LONG_HEADLINE
+              : GOOD[k],
+        ])
+      ),
+    });
+  };
+  const fields = await translateScreen({ ...quiet, models: ["m1", "m2"], llm });
+  assert.deepEqual(
+    prompts.map((p) => p.model),
+    ["m1", "m1"]
+  );
+  // The retry names each field, its limit and its word count, and asks only for the two that failed.
+  assert.match(prompts[1].text, /s1\.kicker: 9 words, 1-6 allowed/);
+  assert.match(prompts[1].text, /s2\.headline: 18 words, 3-12 allowed/);
+  assert.deepEqual(asked([{}, { content: prompts[1].text }]), [
+    "s1.kicker",
+    "s2.headline",
+  ]);
+  assert.equal(fields["s1.kicker"].vi, GOOD["s1.kicker"]);
+  assert.equal(fields["s1.kicker"].from, "m1");
+});
+
+test("a retry that fails again moves to the next model, one retry per model", async () => {
+  const { llm, calls } = fakeLlm({
+    m1: { "s1.kicker": LONG_KICKER },
+    m2: { "s1.kicker": LONG_KICKER },
+  });
+  const fields = await translateScreen({
+    ...quiet,
+    models: ["m1", "m2", "m3"],
+    llm,
+  });
+  assert.deepEqual(
+    calls.map((c) => c.model),
+    ["m1", "m1", "m2", "m2", "m3"]
+  );
+  assert.equal(fields["s1.kicker"].from, "m3");
+});
+
+test("a quota or balance error skips the model at once, with no retry, and is logged", async () => {
+  for (const message of [
+    "anyrouter z-ai/glm-latest: 402 Insufficient balance or no resource package. Please recharge.",
+    "anyrouter z-ai/glm-latest: 429 rate limited",
+    'anyrouter z-ai/glm-latest: 500 {"error":"upstream_exhausted"}',
+  ]) {
+    assert.ok(isQuotaError(new Error(message)), message);
+    const calls = [];
+    const logs = [];
+    const { llm: good } = fakeLlm();
+    const llm = async (model, messages) => {
+      calls.push(model);
+      if (model === "glm") throw new Error(message);
+      return good(model, messages);
+    };
+    const fields = await translateScreen({
+      ...quiet,
+      models: ["glm", "m2"],
+      llm,
+      log: (l) => logs.push(l),
+    });
+    assert.deepEqual(calls, ["glm", "m2"]);
+    assert.match(logs[0], /^! glm: quota or balance error, skipped/);
+    assert.equal(fields["s1.stat"].from, "m2");
+  }
+  assert.ok(!isQuotaError(new Error("anyrouter m: 500 boom")));
+});
+
+test("a field only a word or two over its limit after the whole chain keeps the closest answer, and says so", async () => {
+  const twoOver = "Lô hàng chip AI của Nvidia sang Trung"; // 8 words, limit 6
+  const oneOver = "Lô hàng chip AI của Nvidia sang"; // 7 words
+  const logs = [];
+  const { llm } = fakeLlm({
+    m1: { "s1.kicker": twoOver },
+    m2: { "s1.kicker": oneOver },
+  });
+  const fields = await translateScreen({
+    ...quiet,
+    models: ["m1", "m2"],
+    llm,
+    log: (l) => logs.push(l),
+  });
+  assert.equal(fields["s1.kicker"].vi, oneOver);
+  assert.equal(fields["s1.kicker"].from, "m2");
+  assert.ok(logs.some((l) => /s1\.kicker: kept .* 1 word\(s\) over/.test(l)));
+  assert.deepEqual(
+    fieldProblems("s1.kicker", "Nvidia China shipments", oneOver, EDITION)
+      .length,
+    1
+  );
+});
+
+test("a field far over its limit, or missing a required name, still fails the cut", async () => {
+  await assert.rejects(
+    translateScreen({
+      ...quiet,
+      models: ["m1", "m2"],
+      llm: fakeLlm({
+        m1: {
+          "s2.headline": LONG_HEADLINE,
+          "s1.kicker": "Chip sang Trung Quốc",
+        }, // 6 over; drops "Nvidia"
+        m2: {
+          "s2.headline": LONG_HEADLINE,
+          "s1.kicker": "Chip sang Trung Quốc",
+        },
+      }).llm,
+    }),
+    /no valid Vietnamese screen text for s1\.kicker, s2\.headline/
+  );
 });
