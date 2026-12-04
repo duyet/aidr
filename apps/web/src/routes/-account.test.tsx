@@ -40,9 +40,9 @@ function clerk(signedIn: boolean): ClerkModule {
       <div data-testid="user-profile" data-routing={routing} />
     ),
     SignedIn: ({ children }: { children?: ReactNode }) =>
-      signedIn ? <>{children}</> : null,
+      signedIn ? children : null,
     SignedOut: ({ children }: { children?: ReactNode }) =>
-      signedIn ? null : <>{children}</>,
+      signedIn ? null : children,
   } as unknown as ClerkModule;
 }
 

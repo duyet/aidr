@@ -6,8 +6,8 @@ import {
 import { ContentPage, PageSection } from "../components/ContentPage";
 import { PrivacyVi } from "../components/PrivacyVi";
 import { headRouteInput } from "../lib/head-route";
-import type { RootSearch } from "../lib/locale-routing";
 import { useLang } from "../lib/lang-context";
+import type { RootSearch } from "../lib/locale-routing";
 import { localizedPageHead } from "../lib/seo";
 import { SITE_URL } from "../lib/site";
 
