@@ -98,7 +98,7 @@ public struct AppStoreFixture: Sendable {
     case 3 where parts[0] == "api" && parts[1] == "thumb":
       return story(parts[2]).map { picture($0, shape: .square) } ?? .notFound
     case 2 where parts[0] == "tiles" && parts[1].hasSuffix(".png"):
-      let shape = query.first { $0.name == "shape" }?.value == Shape.weeks.rawValue ? Shape.weeks : Shape.wide
+      let shape = query.first { $0.name == "shape" }?.value.flatMap(Shape.init(rawValue:)) ?? .wide
       return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape) } ?? .notFound
     default:
       return .notFound
@@ -112,21 +112,24 @@ public struct AppStoreFixture: Sendable {
   }
 
   /// The picture's shape follows the frame that shows it: the cards and the
-  /// day page are 16:9, the Weeks hero is 16:10, a row thumbnail is square.
+  /// day page are 16:9, the Weeks hero is 16:10, the Weeks and edition tiles
+  /// are 4:3, a row thumbnail is square. Weeks cards show pictures whole, so
+  /// a shape that differs from the frame would draw bands beside it.
   enum Shape: String {
-    case square, wide, weeks
+    case square, wide, weeks, tile
 
     var size: CGSize {
       switch self {
       case .square: return CGSize(width: 600, height: 600)
       case .wide: return CGSize(width: 1280, height: 720)
       case .weeks: return CGSize(width: 1280, height: 800)
+      case .tile: return CGSize(width: 1200, height: 900)
       }
     }
   }
 
   static func pictureURL(_ story: Story, shape: Shape = .wide) -> String {
-    "https://aidr.today/tiles/\(story.shortId).png" + (shape == .weeks ? "?shape=\(shape.rawValue)" : "")
+    "https://aidr.today/tiles/\(story.shortId).png" + (shape == .wide ? "" : "?shape=\(shape.rawValue)")
   }
 
   private func feed(now: Date) -> [String: Any] {
@@ -226,6 +229,8 @@ public struct AppStoreFixture: Sendable {
     guard let bounds = ArchiveCalendar.weekBounds(week), let issue = ArchiveCalendar.issue(week) else { return nil }
     let stories = content.stories
     let ranked = (0..<min(10, stories.count)).map { stories[($0 + issue) % stories.count] }
+    // The newest week's lead is the Weeks hero (16:10); every other picture is a 4:3 tile.
+    let hero = week == ArchiveCalendar.weeks(today: ArchiveCalendar.today(now)).first
     return [
       "week": week, "issue": issue, "start_date": bounds.start, "end_date": bounds.end,
       "intro_en": content.weekIntroEn, "intro_vi": content.weekIntroVi,
@@ -235,7 +240,7 @@ public struct AppStoreFixture: Sendable {
         [
           "rank": index + 1, "item_id": story.id, "title": story.title, "title_vi": story.titleVi,
           "text_en": story.summary, "text_vi": story.summaryVi, "category": story.category,
-          "source": story.host, "image_url": Self.pictureURL(story, shape: .weeks),
+          "source": story.host, "image_url": Self.pictureURL(story, shape: hero && index == 0 ? .weeks : .tile),
         ] as [String: Any]
       },
     ]

@@ -139,6 +139,23 @@ struct AppStoreFixtureTests {
     #expect(edition.intro(in: .vi) != nil)
   }
 
+  /// Weeks cards show pictures whole: the hero's lead is drawn 16:10 and
+  /// every other week picture 4:3, the shapes of their frames, so no card
+  /// shows bands beside its picture (store shot 05).
+  @Test func weekPicturesHaveTheShapeOfTheirCards() throws {
+    let fixture = try Self.fixture()
+    let weeks = ArchiveCalendar.weeks(today: ArchiveCalendar.today(Self.now))
+    for (weekIndex, week) in weeks.prefix(3).enumerated() {
+      let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Self.get(fixture, "api/week/\(week)").body)
+      for (index, story) in edition.stories(in: .en).prefix(3).enumerated() {
+        let url = try #require(story.imageUrl.flatMap { URL(string: $0) })
+        let picture = try #require(ImagePipeline.decode(fixture.reply(to: url, now: Self.now).body, maxPixel: 1600))
+        let want: CGFloat = weekIndex == 0 && index == 0 ? 16.0 / 10.0 : 4.0 / 3.0
+        #expect(abs(picture.aspect - want) < 0.01, "\(week) rank \(index + 1) is \(picture.aspect), want \(want)")
+      }
+    }
+  }
+
   /// Rows ask through /api/thumb, the story and brief pages by the picture's own URL.
   @Test func picturesAreDrawnTilesForBothShapes() throws {
     let fixture = try Self.fixture()
