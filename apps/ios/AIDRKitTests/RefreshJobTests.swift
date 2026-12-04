@@ -92,7 +92,7 @@ struct RefreshJobTests {
     #expect(thumbRequests().isEmpty, "Low Power Mode keeps the text and leaves the pictures")
 
     let normal = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
-    #expect(await RefreshJob.run(content: normal, notifier: notifier, lang: .en, session: server.session, lowPower: false, force: true))
+    #expect(await RefreshJob.run(content: normal, notifier: notifier, lang: .en, session: server.session, force: true, lowPower: false))
     #expect(!thumbRequests().isEmpty)
   }
 
