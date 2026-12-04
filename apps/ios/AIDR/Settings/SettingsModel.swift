@@ -26,6 +26,10 @@ final class SettingsModel {
     } else {
       authorization = await scheduler.authorization()
     }
+    await refreshEdition()
+  }
+
+  func refreshEdition() async {
     editionUpdated = await content.savedFeed()?.value.updatedDate
   }
 
