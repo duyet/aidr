@@ -131,13 +131,13 @@ private struct TodayPage: View {
         }
         if !trending.isEmpty {
           TrendingStrip(stories: trending, lang: lang)
-            .padding(.top, Spacing.md)
+            .padding(.top, Spacing.lg)
         }
         FilterChips(
           chips: chips, tags: tags, total: today.stories.count, category: $store.category,
           tag: $store.tag, lang: lang
         )
-        .padding(.top, Spacing.xs)
+        .padding(.top, trending.isEmpty ? Spacing.xs : Spacing.md)
         DigestSection(store: store, feed: feed, lang: lang, category: category, tag: tag)
           .id("digest")
           .padding(.top, 2)

@@ -255,7 +255,7 @@ private struct StoryContent: View {
   @State private var showingSources = false
   @State private var showingPictures = false
   @Namespace private var pictureZoom
-  /// The column a Vietnamese reader picked for this story. Nil until they pick.
+  /// The column the reader picked for this story. Nil until they pick.
   @State private var chosen: Lang?
 
   /// The long side the hero is decoded at.
@@ -282,11 +282,12 @@ private struct StoryContent: View {
     }
   }
 
-  /// The column on screen. An English reader reads English. A Vietnamese
-  /// reader starts on Vietnamese, or English when the story has no Vietnamese.
+  /// The column on screen. Either reader can pick the other one. An English
+  /// reader starts on English. A Vietnamese reader starts on Vietnamese, or
+  /// English when the story has no Vietnamese.
   private var textLang: Lang {
-    guard lang == .vi else { return .en }
     if let chosen, StoryDetail.hasText(item, lang: chosen) { return chosen }
+    guard lang == .vi else { return .en }
     return StoryDetail.hasText(item, lang: .vi) || !StoryDetail.hasText(item, lang: .en) ? .vi : .en
   }
 
@@ -413,12 +414,10 @@ private struct StoryContent: View {
           .lineLimit(1)
           .padding(.bottom, Spacing.md)
       }
-      if lang == .vi {
-        StoryLanguageSwitch(item: item, shown: textLang) { column in
-          withAnimation(Motion.quick) { chosen = column }
-        }
-        .padding(.bottom, Spacing.lg)
+      StoryLanguageSwitch(item: item, shown: textLang) { column in
+        withAnimation(Motion.quick) { chosen = column }
       }
+      .padding(.bottom, Spacing.lg)
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
       StorySummary(item: item, isComplete: isComplete, lang: textLang)

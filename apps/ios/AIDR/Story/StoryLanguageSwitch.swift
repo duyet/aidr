@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// "Tiếng Việt | English" over a Vietnamese reader's story: switches the
+/// "Tiếng Việt | English" over every story: switches the
 /// headline and the AI;DR between the story's two columns. A column the story
 /// does not have is greyed out, never filled from the other language.
 struct StoryLanguageSwitch: View {

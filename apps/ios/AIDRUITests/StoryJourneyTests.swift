@@ -108,7 +108,7 @@ final class StoryJourneyTests: XCTestCase {
 
   /// A Vietnamese reader can read the story's English column: the switch
   /// starts on Vietnamese, English swaps the headline, and the next story
-  /// starts on Vietnamese again. An English reader gets no switch.
+  /// starts on Vietnamese again.
   @MainActor func testLanguageSwitchShowsTheEnglishColumn() throws {
     let app = launch(language: "vi", locale: "vi_VN")
     try openFirstStory(app)
@@ -234,8 +234,11 @@ final class StoryJourneyTests: XCTestCase {
     try openFirstStory(app)
     XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.descendants(matching: .any)["story-meta"].exists)
-    // Only a Vietnamese reader gets the Vietnamese and English switch.
-    XCTAssertEqual(app.descendants(matching: .any)["story-language"].exists, language == "vi", "language switch")
+    // Every reader gets the Vietnamese and English switch, starting on their own language.
+    XCTAssertTrue(app.descendants(matching: .any)["story-language"].exists, "language switch")
+    let own = app.buttons["story-lang-\(language)"]
+    // A story with no column in the reader's language greys that segment out.
+    if own.isEnabled { XCTAssertTrue(own.isSelected, "the reader's language is the default") }
     // The share line sits above the sources: Share in one tap, and a menu for the rest.
     XCTAssertTrue(app.descendants(matching: .any)["story-share-menu"].waitForExistence(timeout: 5), "More menu")
     XCTAssertTrue(app.buttons["story-share"].exists, "Share is a button of its own, not a menu item")
