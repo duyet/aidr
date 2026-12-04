@@ -3,11 +3,6 @@ import { dayArchivePath } from "../../lib/day-archive";
 import type { Lang } from "../../lib/types";
 import { BLANK_IF_BROKEN, dayTitle, formatDay } from "./shared";
 
-/**
- * Phone sheet preview of the selected day: thumbnail, date and story count,
- * the lead story's title. The whole row opens the day archive. The calendar
- * API carries only the lead story, so there are no runner-ups or categories.
- */
 export function DayPreview({ day, lang }: { day: CalendarDay; lang: Lang }) {
   const title = dayTitle(day, lang);
   return (

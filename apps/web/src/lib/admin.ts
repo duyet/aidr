@@ -7,7 +7,6 @@ export interface AdminState {
   getToken: () => Promise<string | null>;
 }
 
-/** fetch() with the admin Bearer token attached, for /api/admin/* calls. */
 export async function authedFetch(
   admin: AdminState,
   url: string,
@@ -30,9 +29,6 @@ export function useAdmin(): AdminState {
   const [loading, setLoading] = useState(false);
   const checkedRef = useRef(false);
 
-  // mod/publishableKey are stable for the lifetime of a given mount: the
-  // app tree fully remounts once Clerk finishes loading (see __root.tsx),
-  // so this conditional hook call never toggles mid-mount.
   const hasClerk = Boolean(mod && publishableKey);
   // biome-ignore lint/correctness/useHookAtTopLevel: tree remounts once Clerk loads; this never toggles mid-mount
   const auth = hasClerk ? mod!.useAuth() : null;

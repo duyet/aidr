@@ -8,12 +8,11 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import {
-  callAnyrouter,
-  currentLlmCallRunId,
-  parseJson,
-  VI_STYLE,
-} from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { currentLlmCallRunId } from "./llm/call-log.js";
+import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import { flushLlmCallWrites, withRunLlmCallLogger } from "./llm-call-log.js";
 import {
   buildInsertLimitGuard,
@@ -31,13 +30,12 @@ import {
   learnFromAcceptedSuggestion,
   viSystemPrompt,
 } from "./translation-knowledge.js";
-import { escapePromptPayload } from "./translation-review.js";
 import type { Env } from "./types.js";
 
 export const MAX_SUGGESTION_LENGTH = 2000;
 export const MAX_PENDING_PER_USER = 5;
 export const MAX_PER_USER_PER_DAY = 10;
-export const MAX_PER_IP_PER_DAY = 20;
+const MAX_PER_IP_PER_DAY = 20;
 export const REVIEW_CAP_DEFAULT = 10;
 export const ACCEPT_RATING_THRESHOLD = 0.6;
 /** Valid but below the accept bar: an admin decides instead of the model. */
@@ -49,19 +47,19 @@ export const REVIEW_CLAIM_STALE_MS = 10 * 60 * 1000;
 export type SuggestionField = "title" | "summary";
 /** What a reader's suggestion targets. `auto` (the default) is one
  *  free-form suggestion; the reviewer decides which fields it changes. */
-export type SuggestionTarget = SuggestionField | "auto";
+type SuggestionTarget = SuggestionField | "auto";
 /** Language of the displayed text the reader wants changed. `vi` edits the
  *  Vietnamese translation; `en` edits the English source text of an
  *  English-source story (what English readers see). */
 export type SuggestionLang = "vi" | "en";
-export type SuggestionStatus =
+type SuggestionStatus =
   | "pending"
   | "reviewing"
   | "accepted"
   | "needs_review"
   | "rejected";
 
-export interface SubmitSuggestionInput {
+interface SubmitSuggestionInput {
   itemId: string;
   /** Defaults to `auto`. */
   field?: SuggestionTarget;
@@ -77,12 +75,10 @@ export interface SubmitSuggestionInput {
   ip?: string;
 }
 
-export type SubmitSuggestionResult =
+type SubmitSuggestionResult =
   | { ok: true; id: string }
   | { ok: false; error: string };
 
-/** Pure validation, independent of the field check (which needs no DB
- * either, but is inlined in submitSuggestion since it's a single `!==`). */
 export function validateSuggestionText(suggestion: string): string | null {
   const trimmed = suggestion.trim();
   if (!trimmed) return "suggestion must not be empty";
@@ -92,8 +88,6 @@ export function validateSuggestionText(suggestion: string): string | null {
   return null;
 }
 
-/** Pure rate-limit check: reject once a user already has
- * MAX_PENDING_PER_USER suggestions waiting for a verdict. */
 export function isRateLimited(pendingCount: number): boolean {
   return pendingCount >= MAX_PENDING_PER_USER;
 }
@@ -176,7 +170,7 @@ export async function submitSuggestion(
   return { ok: true, id };
 }
 
-export interface ReviewVerdict {
+interface ReviewVerdict {
   id: string;
   valid: boolean;
   rating: number;
@@ -191,7 +185,7 @@ function clampRating(value: unknown): number {
 
 /**
  * Defensively parses the review model's JSON, tolerating fences/prose (via
- * llm.ts's shared parseJson) and dropping any entry that isn't shaped like
+ * llm/json.ts's shared parseJson) and dropping any entry that isn't shaped like
  * a verdict. A suggestion id absent from the response is simply left
  * pending — never treated as accepted.
  */
@@ -366,7 +360,7 @@ const MARKUP_PATTERN = /<\/?[a-z!][^>]*>|\]\(|\{\{|\}\}/i;
  * and no runaway length. A model that obeyed an injected instruction fails
  * here even if it also rated the suggestion 1.0.
  */
-export function checkAppliedText(
+function checkAppliedText(
   text: string,
   context: { sourceText: string; currentText: string | null }
 ): string | null {
@@ -394,7 +388,7 @@ export function checkAppliedText(
 
 /** Stable verdict shape shared by the instant path, the hourly step and the
  *  owner's status poll. */
-export interface SuggestionReviewOutcome {
+interface SuggestionReviewOutcome {
   id: string;
   status: SuggestionStatus | "skipped";
   rating: number | null;
@@ -520,8 +514,7 @@ function prepareVerdict(
   );
 }
 
-/** Reader-facing reason when the rater gave only scores. */
-export function readerNote(valid: boolean, rating: number): string {
+function readerNote(valid: boolean, rating: number): string {
   if (!valid) {
     return "The reviewer did not find this a faithful improvement to the original.";
   }
@@ -531,7 +524,6 @@ export function readerNote(valid: boolean, rating: number): string {
   return "Possibly an improvement, but not clear enough to apply automatically; an editor will decide.";
 }
 
-/** Rates one suggestion: Jev first, then the chat judge. */
 async function rateSuggestion(
   env: Env,
   target: ReviewTarget
@@ -608,13 +600,13 @@ export interface AppliedChange {
   after: string;
 }
 
-export interface UnifiedEdit {
+interface UnifiedEdit {
   lang: SuggestionLang;
   field: SuggestionField;
   text: string;
 }
 
-export interface UnifiedVerdict {
+interface UnifiedVerdict {
   valid: boolean;
   rating: number;
   note: string;
@@ -1236,7 +1228,7 @@ export async function reviewSuggestionById(
  * id. If the budget runs out mid-review the claim goes stale and the hourly
  * step picks the row up again.
  */
-export async function reviewSuggestionNow(
+async function reviewSuggestionNow(
   env: Env,
   id: string
 ): Promise<SuggestionReviewOutcome> {
@@ -1271,7 +1263,7 @@ export async function submitAndReviewSuggestion(
   return result;
 }
 
-export interface SuggestionsReviewStats {
+interface SuggestionsReviewStats {
   reviewed: number;
   tokens: number;
 }

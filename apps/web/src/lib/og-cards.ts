@@ -21,7 +21,6 @@ export const PHOTOLESS_RETRY_MS = 7 * 86_400_000;
  *  redirects them to the home card unless one is already stored. */
 export const CANDIDATE_WINDOW_SEC = 14 * 86_400;
 export const MAX_CANDIDATE_ROWS = 200;
-/** Ack batch cap. */
 const MAX_ACKS = 100;
 
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -31,7 +30,7 @@ const ITEM_ID_RE = /^[0-9a-f]{8,64}$/;
  *  the same `mapStoryRow` the story page uses, so both sides hash the same
  *  item. */
 const CARD_ITEM_COLUMNS = `i.id, i.url, i.title, t.title AS title_vi,
-  i.category, i.published_at, i.image_url, i.media_manifest`;
+  i.category, i.published_at, i.source_lang, i.image_url, i.media_manifest`;
 
 export interface RenderedCard {
   hash: string;
@@ -49,7 +48,6 @@ export function isCardServable(
   return !!rendered && rendered.hash === currentHash && !rendered.photoless;
 }
 
-/** True when the renderer should draw this card. */
 export function isCardPending(
   rendered: RenderedCard | undefined,
   currentHash: string,
@@ -180,7 +178,6 @@ export interface CardAck {
   photoless: boolean;
 }
 
-/** Validates an ack body; null when malformed. */
 export function parseCardAcks(body: unknown): CardAck[] | null {
   const cards = (body as { cards?: unknown } | null)?.cards;
   if (!Array.isArray(cards) || cards.length > MAX_ACKS) {
@@ -209,7 +206,6 @@ export function parseCardAcks(body: unknown): CardAck[] | null {
   return out;
 }
 
-/** Records rendered hashes. Re-acking the same card is a no-op rewrite. */
 export async function ackOgCards(
   db: D1Database,
   acks: CardAck[],

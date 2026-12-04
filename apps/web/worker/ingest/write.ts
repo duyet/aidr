@@ -257,17 +257,17 @@ export function demotedVoteConflictDelete(
     .bind(nn(demotedId), nn(canonicalId));
 }
 
+/** A recomputed score equals the stored one to the last bit when no input
+ *  moved; anything real (decay, votes, points) is far above this. Skipping
+ *  the equal rows keeps a re-rank from writing ~400 rows on every run. */
+const RERANK_EPSILON = 1e-9;
+
 /** One statement for the whole re-rank: the scores travel as a single JSON
  *  bind, so ~400 rows stay one D1 query instead of ~400 (per-invocation
  *  query limit) and never hit the 100-bind-per-statement limit. UPDATE FROM
  *  walks the JSON once and finds each item by primary key. A correlated
  *  `SET = (SELECT … FROM json_each)` rescanned the JSON per row (n², ~74k
  *  rows read per re-rank). */
-/** A recomputed score equals the stored one to the last bit when no input
- *  moved; anything real (decay, votes, points) is far above this. Skipping
- *  the equal rows keeps a re-rank from writing ~400 rows on every run. */
-const RERANK_EPSILON = 1e-9;
-
 export const RERANK_UPDATE_SQL = `UPDATE items SET rank_score = j.r
   FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.r') AS r
         FROM json_each(?1)) AS j

@@ -8,11 +8,7 @@ import type { FetchedItem, SourceAdapter } from "./types.js";
  * openai/codex names its tags, `v` is optional (`0.162.0`). A suffix such as
  * `-rc1`, `rc0`, `-alpha.3` or a `proto-` prefix does not match.
  */
-export const MINOR_RELEASE_TAG = /^(?:rust-)?v?\d+\.\d+\.0$/;
-
-export function isMinorReleaseTag(tag: string): boolean {
-  return MINOR_RELEASE_TAG.test(tag);
-}
+const MINOR_RELEASE_TAG = /^(?:rust-)?v?\d+\.\d+\.0$/;
 
 const REPO_RE = /^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/;
 
@@ -69,7 +65,7 @@ export const githubReleasesAdapter: SourceAdapter = {
       const url = asString(release.html_url);
       const publishedAt = Date.parse(asString(release.published_at));
       if (release.draft === true || release.prerelease === true) continue;
-      if (!isMinorReleaseTag(tag)) continue;
+      if (!MINOR_RELEASE_TAG.test(tag)) continue;
       if (!url.startsWith("https://github.com/")) continue;
       if (!Number.isFinite(publishedAt) || publishedAt < sinceMs) continue;
       items.push({

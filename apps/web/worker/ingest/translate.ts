@@ -1,5 +1,5 @@
 import type { MergePlan } from "../dedupe.js";
-import { translateItems } from "../llm.js";
+import { translateItems } from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
 import { jsonMap, mapEntries } from "../workflow-run.js";
 import { llmStep } from "../workflow-step.js";

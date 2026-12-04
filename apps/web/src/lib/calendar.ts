@@ -1,8 +1,3 @@
-/**
- * Pure month rules for the edition calendar (`/calendar?month=YYYY-MM`).
- * Days are audience-zone days, the same key as `/date/YYYY-MM-DD`
- * (see `day-archive.ts`).
- */
 import { latestArchiveDate } from "./day-archive";
 import { withLang } from "./locale-url";
 import type { Lang } from "./types";
@@ -12,7 +7,7 @@ export const CALENDAR_PATH = "/calendar";
 
 const MONTH_RE = /^(\d{4})-(\d{2})$/;
 
-export interface CalendarRunner {
+interface CalendarRunner {
   title: string;
   /** Vietnamese title; null when not translated (no fallback to English). */
   title_vi: string | null;
@@ -21,16 +16,13 @@ export interface CalendarRunner {
 export interface CalendarDay {
   date: string;
   count: number;
-  /** Item id of the top-ranked story (the lead). */
   lead_id: string;
   title: string;
   /** Vietnamese title; null when not translated (no fallback to English). */
   title_vi: string | null;
   image_url: string | null;
   tags: string[];
-  /** Up to 2 stories ranked just below the lead. */
   runners: CalendarRunner[];
-  /** The day's 3 most common categories, most common first. */
   categories: string[];
 }
 
@@ -46,7 +38,6 @@ export function currentMonth(nowMs: number): string {
   return latestArchiveDate(nowMs).slice(0, 7);
 }
 
-/** A valid `YYYY-MM` not after the current month, else null. */
 export function parseMonth(raw: unknown, nowMs: number): string | null {
   if (typeof raw !== "string") return null;
   const m = MONTH_RE.exec(raw);
@@ -114,12 +105,6 @@ export function monthWeeks(month: string, today: string): string[] {
   return [...weeks];
 }
 
-/**
- * Where arrow keys go in the month grid. Left/right step one day, up/down
- * one week, Home/End jump to the first/last edition. Days without an edition
- * are skipped: the target is the nearest edition in that direction, or
- * `current` when there is none.
- */
 export function moveDay(dates: string[], current: string, key: string): string {
   if (dates.length === 0) return current;
   if (key === "Home") return dates[0];

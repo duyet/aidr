@@ -43,18 +43,24 @@ struct BriefStoryPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
       if let id = story.row.itemId {
-        Button { open(id) } label: {
-          Label(lang == .vi ? "Đọc tiếp" : "Read more", systemImage: "arrow.right")
-            .labelStyle(BriefTrailingIconLabelStyle())
-            .font(.inter(16, .semibold, relativeTo: .body))
-            .foregroundStyle(Palette.signalInk)
-            .padding(.horizontal, Spacing.xs)
+        HStack(spacing: Spacing.md) {
+          Button { open(id) } label: {
+            Label(lang == .vi ? "Đọc tiếp" : "Read more", systemImage: "arrow.right")
+              .labelStyle(BriefTrailingIconLabelStyle())
+              .font(.inter(16, .semibold, relativeTo: .body))
+              .foregroundStyle(Palette.signalInk)
+              .padding(.horizontal, Spacing.xs)
+          }
+          .aidrGlassButton(prominent: true)
+          .tint(Palette.signal)
+          .controlSize(.large)
+          .accessibilityIdentifier("brief-read-more")
+          Spacer(minLength: 0)
+          StoryLikeButton(id: id, lang: lang, onArtwork: true, size: 22, identifier: "brief-like")
+            .frame(width: 52, height: 52)
+            .aidrGlass(.regularInteractive, in: Circle())
         }
-        .aidrGlassButton(prominent: true)
-        .tint(Palette.signal)
-        .controlSize(.large)
         .padding(.top, Spacing.xl)
-        .accessibilityIdentifier("brief-read-more")
       }
     }
     .padding(.horizontal, Spacing.xl)

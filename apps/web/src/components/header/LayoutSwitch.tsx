@@ -18,8 +18,6 @@ const LAYOUT_ITEMS: {
   { value: "newspaper", vi: "Báo in", en: "Newspaper", icon: Newspaper },
 ];
 
-/** The menu bar's three-icon layout switch. Below 700px the choice lives in
- *  Customize instead. */
 export function LayoutSwitch() {
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();

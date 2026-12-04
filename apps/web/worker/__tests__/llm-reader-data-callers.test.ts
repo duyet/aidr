@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
  * decides whether its prompt can hold reader data.
  */
 const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
-  "dedupe.ts#requestClusters": {
+  "cluster-llm.ts#requestClusters": {
     readerData: false,
     why: "published item titles",
   },
@@ -23,25 +23,31 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: true,
     why: "judges reader submissions and suggestions",
   },
-  "llm.ts#completeJsonWithModel": {
+  "llm/complete-json.ts#completeJsonWithModel": {
     readerData: false,
     why: "wrapper; its callers are classified",
   },
-  "llm.ts#completeJson": {
+  "llm/complete-json.ts#completeJson": {
     readerData: false,
     why: "wrapper; its callers are classified",
   },
-  "llm.ts#scoreBatchWithChat": {
+  "llm/score.ts#scoreBatchWithChat": {
     readerData: false,
     why: "fetched item text",
   },
-  "llm.ts#translateBatch": { readerData: false, why: "fetched item text" },
-  "llm.ts#summarizeEnglish": { readerData: false, why: "fetched item text" },
-  "llm.ts#repairTldrViBullets": {
+  "llm/translate.ts#translateBatch": {
+    readerData: false,
+    why: "fetched item text",
+  },
+  "llm/translate.ts#summarizeEnglish": {
+    readerData: false,
+    why: "fetched item text",
+  },
+  "llm/tldr.ts#repairTldrViBullets": {
     readerData: false,
     why: "generated TL;DR bullets",
   },
-  "llm.ts#generateTldr": { readerData: false, why: "published items" },
+  "llm/tldr.ts#generateTldr": { readerData: false, why: "published items" },
   "mail/compose.ts#wrapWithAi": {
     readerData: false,
     why: "operator-written campaign notes and picked items",
@@ -102,7 +108,9 @@ const workerDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   ".."
 );
-const llmModule = path.join(workerDir, "llm.ts");
+const llmModules = new Set(
+  ["llm/call", "llm/complete-json"].map((name) => path.join(workerDir, name))
+);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -155,7 +163,11 @@ function nameOf(node: AstNode | undefined): string | undefined {
 
 const appDir = path.dirname(workerDir);
 
-/** `./llm.js`, `./llm`, `./llm.ts` and the `@/` alias all name llm.ts. */
+function isLlmModule(file: string): boolean {
+  return llmModules.has(file.replace(/\.ts$/, ""));
+}
+
+/** `.js`, extensionless, `.ts` and the `@/` alias all name an llm module. */
 function importsLlm(file: string, specifier: unknown): boolean {
   if (typeof specifier !== "string") return false;
   const target = specifier.startsWith("@/")
@@ -163,12 +175,12 @@ function importsLlm(file: string, specifier: unknown): boolean {
     : specifier.startsWith(".")
       ? path.resolve(path.dirname(file), specifier)
       : null;
-  return target?.replace(/\.[jt]s$/, "") === llmModule.replace(/\.ts$/, "");
+  return llmModules.has(target?.replace(/\.[jt]s$/, "") ?? "");
 }
 
 /** Local names bound to an LLM call function, and `import * as` names. */
 function llmBindings(file: string, program: AstNode) {
-  const direct = new Set<string>(file === llmModule ? LLM_CALLS : []);
+  const direct = new Set<string>(isLlmModule(file) ? LLM_CALLS : []);
   const namespaces = new Set<string>();
   for (const statement of list(program, "body")) {
     if (
@@ -278,7 +290,7 @@ interface CallSite {
 interface Scan {
   sites: CallSite[];
   /** References the scan cannot follow to a call, e.g.
-   *  `const ask = callAnyrouter` or `export * from "./llm.js"`. */
+   *  `const ask = callAnyrouter` or `export * from "./llm/call.js"`. */
   indirect: string[];
   parseErrors: string[];
 }
@@ -318,7 +330,7 @@ function scanSource(file: string, text: string, scan: Scan): void {
         return importsLlm(file, source.value) && LLM_CALLS.has(local);
       }
       const sameName = nameOf(child(spec, "exported")) === local;
-      return direct.has(local) && !(file === llmModule && sameName);
+      return direct.has(local) && !(isLlmModule(file) && sameName);
     });
   };
 
@@ -419,19 +431,25 @@ describe("LLM call sites that carry reader data", () => {
 });
 
 describe("the call-site scan fails closed", () => {
-  const IMPORT = 'import { completeJson } from "./llm.js";\n';
-  const NAMESPACE = 'import * as llm from "./llm.js";\n';
+  const IMPORT = 'import { completeJson } from "./llm/complete-json.js";\n';
+  const NAMESPACE = 'import * as llm from "./llm/complete-json.js";\n';
 
   it.each([
     ["an alias binding", `${IMPORT}const ask = completeJson;`],
-    ["a renamed re-export", 'export { completeJson as ask } from "./llm.js";'],
-    ["a same-name re-export", 'export { completeJson } from "./llm.js";'],
-    ["a star re-export", 'export * from "./llm.js";'],
+    [
+      "a renamed re-export",
+      'export { completeJson as ask } from "./llm/complete-json.js";',
+    ],
+    [
+      "a same-name re-export",
+      'export { completeJson } from "./llm/complete-json.js";',
+    ],
+    ["a star re-export", 'export * from "./llm/complete-json.js";'],
     ["a helper export", `${IMPORT}export { completeJson as ask };`],
     ["a namespace alias", `${NAMESPACE}const l = llm;`],
     ["namespace destructuring", `${NAMESPACE}const { completeJson: a } = llm;`],
     ["a computed member", `${NAMESPACE}llm["completeJson"](env, [], {});`],
-    ["a dynamic import", 'const m = await import("./llm.js");'],
+    ["a dynamic import", 'const m = await import("./llm/complete-json.js");'],
     ["a non-literal import", "const m = await import(name);"],
     [
       "an extensionless alias",
@@ -442,17 +460,17 @@ describe("the call-site scan fails closed", () => {
       "an @/ alias",
       `${IMPORT.replace("./", "@/worker/")}const a = completeJson;`,
     ],
-    ["an @/ re-export", 'export * from "@/worker/llm.js";'],
+    ["an @/ re-export", 'export * from "@/worker/llm/complete-json.js";'],
   ])("flags %s", (_, source) => {
     expect(scanSnippet(source).indirect).toHaveLength(1);
   });
 
-  it("flags a renamed export inside llm.ts", () => {
+  it("flags a renamed export inside an llm module", () => {
     const scan = scanSnippet(
       "async function callAnyrouter() {}\nexport { callAnyrouter as ask };",
-      "llm.ts"
+      "llm/call.ts"
     );
-    expect(scan.indirect).toEqual(["llm.ts:2"]);
+    expect(scan.indirect).toEqual(["llm/call.ts:2"]);
   });
 
   it.each([

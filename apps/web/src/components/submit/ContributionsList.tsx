@@ -13,8 +13,6 @@ import { SuggestionVerdict, verdictLabel } from "../suggest/SuggestionVerdict";
 type KindFilter = "all" | "suggestion" | "submission";
 type StatusGroup = "all" | "applied" | "waiting" | "not_applied";
 
-/** Collapses every status both tables use into the three a reader cares
- *  about, so the filter works the same for edits and submissions. */
 export function statusGroup(status: string): Exclude<StatusGroup, "all"> {
   if (status === "accepted") return "applied";
   if (status === "rejected") return "not_applied";

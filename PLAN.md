@@ -19,9 +19,24 @@ This plan does not repeat the two plan sets that already exist. Read them first:
 
 ## State of master today
 
-- **Production is one deploy behind.** The last `Deploy Web Worker` run on master (`5287771a`, 16:17 UTC) failed in "Setup pnpm cache". Runs before it were green. Someone allowed to deploy has to rerun it. Unit A1 removes the cause (#1218).
-- **iOS is red from runner capacity, not code.** Run 47163243018 never got a macOS runner. A rerun was in progress at 18:22 UTC (#1220).
-- Open PRs: #1219 and #1192 are release-please (never auto-merge the web one), #1215 is Renovate and red (unit A19), #1090 is the Cloudflare account move.
+Updated 2026-12-04 after `b214dd82` deployed green through the gated deploy (CI and validate, then migrations, then the Worker).
+
+- **Batch A:** landed (`b4bb0577`, `99cfe89d`).
+- **Batch B:** B1–B7 and B9 landed (`b214dd82`, migrations 0082–0085). B8 landed with ledger lane A (token charts read the 7-day retention). B10 waits on the owner's crawler pick.
+- **Delete:** the no-comments sweep removed about 3,100 lines of restating comments, dead functions and unused exports (`1770cad9`). Test-only exports were kept on purpose.
+- **Boundaries done:**
+  - 2: `SendResult` is a tagged union and the fallback reasons are records.
+  - 3: REST and MCP share `worker/admin/routes.ts`, the gate runs once, and Clerk claims are typed.
+  - 8: `subscribe()` takes one typed input.
+  - 11: the extension renders from one display story.
+
+  The design notes are in `plans/architect-*.md`.
+- **Batch C:**
+  - C3 is done except the `handlers.ts` file split. C4 is done; the question of whether a thrown email send may have been delivered is still open.
+  - C1 and C7 are running.
+  - C2, C5 and C10 follow C1.
+  - C6, C8 and C9 wait on the owner.
+- **Open PRs:** #1192 is web release-please (never auto-merge). #1090 is the Cloudflare account move.
 
 ## Priorities
 

@@ -1,13 +1,9 @@
+import { escapeHtml } from "../../src/lib/escape-html.js";
+
 /** Minimal markdown → email HTML. Escape first, then restore a small
  *  allowlist of inline/block marks. Links must be http(s). */
 
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+export { escapeHtml };
 
 export function safeHref(raw: string): string | null {
   const href = raw.trim();
@@ -21,7 +17,7 @@ export function safeHref(raw: string): string | null {
   }
 }
 
-export type HrefTagger = (href: string) => string;
+type HrefTagger = (href: string) => string;
 
 function inline(text: string, tagHref: HrefTagger): string {
   let html = escapeHtml(text);

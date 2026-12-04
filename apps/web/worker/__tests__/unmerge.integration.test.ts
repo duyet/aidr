@@ -9,7 +9,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { undoUnmerge, unmergeItems } from "../admin/handlers.js";
+import { undoUnmerge, unmergeItems } from "../admin/handlers/unmerge.js";
 import { MAX_SOURCES_PER_ITEM } from "../d1-bind.js";
 import { buildMergePlan, type ExistingCandidate } from "../dedupe.js";
 import type { IngestContext, NewRow } from "../ingest/context.js";
@@ -40,6 +40,8 @@ import {
   UNMERGE_QUIET_SEC,
   type UnmergePair,
 } from "../unmerge/plan.js";
+
+const TEST_ACTOR = "test-admin";
 
 function parsePairs(raw: unknown): UnmergePair[] {
   const parsed = parseUnmergePairs(raw);
@@ -334,6 +336,9 @@ function sources(db: DatabaseSync, rowId: string) {
     .all(rowId);
 }
 
+// The handler's own actor rows, not the per-target rows an apply writes.
+const REQUEST_AUDIT = "('unmerge.apply', 'unmerge.undo')";
+
 function dump(db: DatabaseSync) {
   return [
     "items",
@@ -341,7 +346,13 @@ function dump(db: DatabaseSync) {
     "translations",
     "admin_audit",
     "notifications",
-  ].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all());
+  ].map((table) =>
+    db
+      .prepare(
+        `SELECT * FROM ${table}${table === "admin_audit" ? ` WHERE action NOT IN ${REQUEST_AUDIT}` : ""} ORDER BY 1, 2`
+      )
+      .all()
+  );
 }
 
 /** items, item_sources and translations: everything an unmerge writes
@@ -426,7 +437,7 @@ describe("unmerge", () => {
 
   it("a dry run writes nothing and says what it would change", async () => {
     const before = dump(db);
-    const result = await unmergeItems(env, { pairs });
+    const result = await unmergeItems(env, { pairs }, TEST_ACTOR);
     if ("error" in result) throw new Error(result.error);
     expect(result.dryRun).toBe(true);
     expect(result.counts.pairs).toEqual({ restore: 1, regroup: 1 });
@@ -439,7 +450,11 @@ describe("unmerge", () => {
   });
 
   it("returns both rows to their pre-merge shape", async () => {
-    const result = await unmergeItems(env, { pairs, dryRun: false });
+    const result = await unmergeItems(
+      env,
+      { pairs, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
 
     expect(shape(db, C)).toEqual(preMerge.shape);
@@ -468,7 +483,9 @@ describe("unmerge", () => {
     expect(leadRank).toBeLessThan(insertRank.get(lead) as number);
 
     const audit = db
-      .prepare("SELECT action, detail FROM admin_audit ORDER BY id")
+      .prepare(
+        `SELECT action, detail FROM admin_audit WHERE action NOT IN ${REQUEST_AUDIT} ORDER BY id`
+      )
       .all() as { action: string; detail: string }[];
     expect(audit.map((a) => a.action)).toEqual([
       UNMERGE_AUDIT_ROW,
@@ -495,9 +512,9 @@ describe("unmerge", () => {
   });
 
   it("a repeated unmerge changes nothing", async () => {
-    await unmergeItems(env, { pairs, dryRun: false });
+    await unmergeItems(env, { pairs, dryRun: false }, TEST_ACTOR);
     const after = dump(db);
-    const again = await unmergeItems(env, { pairs, dryRun: false });
+    const again = await unmergeItems(env, { pairs, dryRun: false }, TEST_ACTOR);
     if ("error" in again) throw new Error(again.error);
     expect(again.counts.pairs).toEqual({ "noop:already-unmerged": 2 });
     expect(again.applied).toMatchObject({
@@ -522,7 +539,7 @@ describe("unmerge", () => {
       remaining: 1,
     });
     expect(dump(db)).toEqual(before);
-    const rerun = await unmergeItems(env, { pairs, dryRun: false });
+    const rerun = await unmergeItems(env, { pairs, dryRun: false }, TEST_ACTOR);
     if ("error" in rerun) throw new Error(rerun.error);
     expect(rerun.applied?.remaining).toBe(0);
     expect(shape(db, C)).toEqual(preMerge.shape);
@@ -574,13 +591,21 @@ describe("unmerge", () => {
 
   it("records every write in admin_audit: the lead's new sources and its VI translation too", async () => {
     await writeVietnameseLoser();
-    const result = await unmergeItems(env, {
-      pairs: [...pairs, { canonicalId: C, mergedId: VI }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [...pairs, { canonicalId: C, mergedId: VI }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
     const details = (
-      db.prepare("SELECT detail FROM admin_audit ORDER BY id").all() as {
+      db
+        .prepare(
+          `SELECT detail FROM admin_audit WHERE action NOT IN ${REQUEST_AUDIT} ORDER BY id`
+        )
+        .all() as {
         detail: string;
       }[]
     ).map((a) => JSON.parse(a.detail));
@@ -609,25 +634,37 @@ describe("unmerge", () => {
   it("undo returns every row an apply wrote to its pre-apply state", async () => {
     await writeVietnameseLoser();
     const preApply = tables(db);
-    const applied = await unmergeItems(env, {
-      pairs: [...pairs, { canonicalId: C, mergedId: VI }],
-      dryRun: false,
-    });
+    const applied = await unmergeItems(
+      env,
+      {
+        pairs: [...pairs, { canonicalId: C, mergedId: VI }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in applied) throw new Error(applied.error);
     const batchId = applied.applied?.batchId as number;
     expect(tables(db)).not.toEqual(preApply);
 
-    const dry = await undoUnmerge(env, { batchId });
+    const dry = await undoUnmerge(env, { batchId }, TEST_ACTOR);
     if ("error" in dry) throw new Error(dry.error);
     expect(dry.dryRun).toBe(true);
     expect(dry.plan.canonicals.map((c) => c.state)).toEqual(["undo"]);
     expect(tables(db)).not.toEqual(preApply);
 
-    const undone = await undoUnmerge(env, { batchId, dryRun: false });
+    const undone = await undoUnmerge(
+      env,
+      { batchId, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in undone) throw new Error(undone.error);
     expect(tables(db)).toEqual(preApply);
 
-    const again = await undoUnmerge(env, { batchId, dryRun: false });
+    const again = await undoUnmerge(
+      env,
+      { batchId, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in again) throw new Error(again.error);
     expect(again.plan.canonicals.map((c) => c.state)).toEqual(["noop"]);
     expect(tables(db)).toEqual(preApply);
@@ -648,10 +685,14 @@ describe("unmerge", () => {
     await writeCanonical(oracle, live, OLD + 9700);
     await writeCluster(oracle, [hidden], { id: LIVE, row: live }, OLD + 9800);
 
-    const result = await unmergeItems(env, {
-      pairs: [{ canonicalId: C, mergedId: HIDDEN }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [{ canonicalId: C, mergedId: HIDDEN }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
     expect(result.plan.canonicals[0].pairs[0].outcome).toEqual({
       action: "repoint",
@@ -686,10 +727,14 @@ describe("unmerge", () => {
         .all();
     const publishedBefore = published();
 
-    const result = await unmergeItems(env, {
-      pairs: [{ canonicalId: C, mergedId: HIDDEN, distinct: true }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [{ canonicalId: C, mergedId: HIDDEN, distinct: true }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
     expect(result.plan.canonicals[0].pairs[0].outcome).toEqual({
       action: "repoint",
@@ -719,10 +764,14 @@ describe("unmerge", () => {
     );
     const before = tables(db);
 
-    const result = await unmergeItems(env, {
-      pairs: [{ canonicalId: C, mergedId: HIDDEN, distinct: true }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [{ canonicalId: C, mergedId: HIDDEN, distinct: true }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
     expect(result.plan.canonicals[0].pairs[0].outcome).toMatchObject({
       action: "skip",
@@ -752,29 +801,45 @@ describe("unmerge", () => {
     await writeCluster(db, [hidden], { id: C, row: canonical }, OLD + 9600);
     await writeCanonical(db, live, OLD + 9700);
     const preApply = tables(db);
-    const applied = await unmergeItems(env, {
-      pairs: [...pairs, { canonicalId: C, mergedId: HIDDEN }],
-      dryRun: false,
-    });
+    const applied = await unmergeItems(
+      env,
+      {
+        pairs: [...pairs, { canonicalId: C, mergedId: HIDDEN }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in applied) throw new Error(applied.error);
     expect(applied.counts.repointed).toBe(1);
-    const undone = await undoUnmerge(env, {
-      batchId: applied.applied?.batchId,
-      dryRun: false,
-    });
+    const undone = await undoUnmerge(
+      env,
+      {
+        batchId: applied.applied?.batchId,
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in undone) throw new Error(undone.error);
     expect(tables(db)).toEqual(preApply);
   });
 
   it("undo refuses a canonical whose rows changed since the apply", async () => {
-    const applied = await unmergeItems(env, { pairs, dryRun: false });
+    const applied = await unmergeItems(
+      env,
+      { pairs, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in applied) throw new Error(applied.error);
     db.prepare("UPDATE items SET points = 42 WHERE id = ?").run(C);
     const changed = tables(db);
-    const undo = await undoUnmerge(env, {
-      batchId: applied.applied?.batchId,
-      dryRun: false,
-    });
+    const undo = await undoUnmerge(
+      env,
+      {
+        batchId: applied.applied?.batchId,
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in undo) throw new Error(undo.error);
     expect(undo.plan.canonicals[0]).toMatchObject({ state: "conflict" });
     expect(tables(db)).toEqual(changed);
@@ -796,10 +861,14 @@ describe("unmerge", () => {
       const { hidden } = australiaCopies(OLD + 7000);
       await writeCluster(db, [hidden], { id: C2, row: second }, OLD + 9600);
       const preApply = rowsOf(ids);
-      const applied = await unmergeItems(env, {
-        pairs: [...pairs, { canonicalId: C2, mergedId: HIDDEN }],
-        dryRun: false,
-      });
+      const applied = await unmergeItems(
+        env,
+        {
+          pairs: [...pairs, { canonicalId: C2, mergedId: HIDDEN }],
+          dryRun: false,
+        },
+        TEST_ACTOR
+      );
       if ("error" in applied) throw new Error(applied.error);
       expect(applied.applied?.canonicals).toBe(2);
       expect(shape(db, HIDDEN)).toMatchObject({ status: "published" });
@@ -811,18 +880,26 @@ describe("unmerge", () => {
       const { batchId, preApply } = await applyTwoCanonicals();
       const afterApply = rowsOf(ids);
 
-      const dry = await undoUnmerge(env, { batchId, canonicalIds: [C2] });
+      const dry = await undoUnmerge(
+        env,
+        { batchId, canonicalIds: [C2] },
+        TEST_ACTOR
+      );
       if ("error" in dry) throw new Error(dry.error);
       expect(dry.plan.canonicals.map((c) => [c.canonicalId, c.state])).toEqual([
         [C2, "undo"],
       ]);
       expect(rowsOf(ids)).toEqual(afterApply);
 
-      const undone = await undoUnmerge(env, {
-        batchId,
-        canonicalIds: [C2],
-        dryRun: false,
-      });
+      const undone = await undoUnmerge(
+        env,
+        {
+          batchId,
+          canonicalIds: [C2],
+          dryRun: false,
+        },
+        TEST_ACTOR
+      );
       if ("error" in undone) throw new Error(undone.error);
       expect(undone.applied).toMatchObject({ canonicals: 1, stale: [] });
       expect(rowsOf([C2, HIDDEN])).toEqual(preApply.slice(3));
@@ -840,16 +917,24 @@ describe("unmerge", () => {
         expect.objectContaining({ canonicalId: C2, undoes: batchId }),
       ]);
 
-      const again = await undoUnmerge(env, {
-        batchId,
-        canonicalIds: [C2],
-        dryRun: false,
-      });
+      const again = await undoUnmerge(
+        env,
+        {
+          batchId,
+          canonicalIds: [C2],
+          dryRun: false,
+        },
+        TEST_ACTOR
+      );
       if ("error" in again) throw new Error(again.error);
       expect(again.plan.canonicals.map((c) => c.state)).toEqual(["noop"]);
       expect(again.applied).toMatchObject({ canonicals: 0 });
 
-      const rest = await undoUnmerge(env, { batchId, dryRun: false });
+      const rest = await undoUnmerge(
+        env,
+        { batchId, dryRun: false },
+        TEST_ACTOR
+      );
       if ("error" in rest) throw new Error(rest.error);
       expect(
         Object.fromEntries(
@@ -864,7 +949,11 @@ describe("unmerge", () => {
       const before = dump(db);
       for (const canonicalIds of [[C2, id(0xee)], [C2.slice(0, 8)], [], C2]) {
         expect(
-          await undoUnmerge(env, { batchId, canonicalIds, dryRun: false })
+          await undoUnmerge(
+            env,
+            { batchId, canonicalIds, dryRun: false },
+            TEST_ACTOR
+          )
         ).toMatchObject({ status: 400 });
       }
       expect(dump(db)).toEqual(before);
@@ -887,17 +976,25 @@ describe("unmerge", () => {
         ).map((r) => r.id);
       expect(published().sort()).toEqual([HIDDEN, LIVE].sort());
 
-      const undone = await undoUnmerge(env, {
-        batchId,
-        canonicalIds: [C2],
-        dryRun: false,
-      });
+      const undone = await undoUnmerge(
+        env,
+        {
+          batchId,
+          canonicalIds: [C2],
+          dryRun: false,
+        },
+        TEST_ACTOR
+      );
       if ("error" in undone) throw new Error(undone.error);
       vi.setSystemTime(NOW.getTime() + 120_000);
-      const repair = await unmergeItems(env, {
-        pairs: [{ canonicalId: C2, mergedId: HIDDEN, sameAs: LIVE }],
-        dryRun: false,
-      });
+      const repair = await unmergeItems(
+        env,
+        {
+          pairs: [{ canonicalId: C2, mergedId: HIDDEN, sameAs: LIVE }],
+          dryRun: false,
+        },
+        TEST_ACTOR
+      );
       if ("error" in repair) throw new Error(repair.error);
       expect(repair.counts.pairs).toEqual({ repoint: 1 });
       expect(published()).toEqual([LIVE]);
@@ -938,10 +1035,14 @@ describe("unmerge", () => {
       9
     );
 
-    const result = await unmergeItems(env, {
-      pairs: [...pairs, { canonicalId: RECENT_C, mergedId: RECENT_L }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [...pairs, { canonicalId: RECENT_C, mergedId: RECENT_L }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
     const recentOutcome = result.plan.canonicals[1].pairs[0].outcome;
     expect(recentOutcome).toMatchObject({
@@ -1061,10 +1162,14 @@ describe("unmerge", () => {
     await build(oracle, false);
     expect(shape(db, CROC)).toMatchObject({ image_url: WRONG_PHOTO });
 
-    const result = await unmergeItems(env, {
-      pairs: [{ canonicalId: CROC, mergedId: WRONG }],
-      dryRun: false,
-    });
+    const result = await unmergeItems(
+      env,
+      {
+        pairs: [{ canonicalId: CROC, mergedId: WRONG }],
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in result) throw new Error(result.error);
 
     const without = ({
@@ -1107,7 +1212,7 @@ describe("unmerge", () => {
       db.prepare("SELECT * FROM weekly_digests").all(),
     ];
     const before = read();
-    await unmergeItems(env, { pairs, dryRun: false });
+    await unmergeItems(env, { pairs, dryRun: false }, TEST_ACTOR);
     expect(read()).toEqual(before);
   });
 });
@@ -1376,7 +1481,7 @@ async function checkedDangling(
   body: Parameters<typeof unmergeItems>[1]
 ) {
   await clearChecks(body.decisions);
-  return unmergeItems(target, body);
+  return unmergeItems(target, body, TEST_ACTOR);
 }
 
 describe("unmerge of dangling merges (#791)", () => {
@@ -1564,13 +1669,21 @@ describe("unmerge of dangling merges (#791)", () => {
     if ("error" in applied) throw new Error(applied.error);
     expect(tables(db)).not.toEqual(preApply);
     const batchId = applied.applied?.batchId;
-    const undone = await undoUnmerge(env, { batchId, dryRun: false });
+    const undone = await undoUnmerge(
+      env,
+      { batchId, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in undone) throw new Error(undone.error);
     expect(undone.plan.canonicals.map((c) => c.state)).not.toContain(
       "conflict"
     );
     expect(tables(db)).toEqual(preApply);
-    const again = await undoUnmerge(env, { batchId, dryRun: false });
+    const again = await undoUnmerge(
+      env,
+      { batchId, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in again) throw new Error(again.error);
     expect(new Set(again.plan.canonicals.map((c) => c.state))).toEqual(
       new Set(["noop"])
@@ -1677,10 +1790,14 @@ describe("unmerge of dangling merges (#791)", () => {
       ).toMatchObject({ status: 400 });
     }
     expect(
-      await unmergeItems(env, {
-        pairs,
-        decisions: [{ mergedId: SIM, sameAs: SIM_LIVE }],
-      })
+      await unmergeItems(
+        env,
+        {
+          pairs,
+          decisions: [{ mergedId: SIM, sameAs: SIM_LIVE }],
+        },
+        TEST_ACTOR
+      )
     ).toMatchObject({ status: 400 });
     expect(dump(db)).toEqual(before);
   });
@@ -2247,7 +2364,9 @@ describe("unmerge: rows the request re-points still count as live (#798)", () =>
         { canonicalId: C, mergedId: DSEC_B, group: "b" },
       ];
       if (heldFirst) list.reverse();
-      const outcomes = outcomesOf(await unmergeItems(env, { pairs: list }));
+      const outcomes = outcomesOf(
+        await unmergeItems(env, { pairs: list }, TEST_ACTOR)
+      );
       expect(outcomes.get(DSEC_A)).toEqual({
         action: "repoint",
         twinId: DSEC_LIVE,

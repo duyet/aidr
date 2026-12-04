@@ -51,14 +51,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  type LlmCallLogEntry,
-  parseJson,
-  sentSource,
-  setLlmCallLogger,
-  translateItems,
-  withLlmCallContext,
-} from "../worker/llm";
+import { setLlmCallLogger, withLlmCallContext } from "../worker/llm/call-log";
+import { parseJson } from "../worker/llm/json";
+import { sentSource, translateItems } from "../worker/llm/translate";
+import type { LlmCallLogEntry } from "../worker/llm/types";
 import { translationDraftIssues } from "../worker/translation-draft-check";
 import { loadActiveRules } from "../worker/translation-knowledge";
 import {
@@ -200,8 +196,6 @@ function termScore(item: FixtureItem, candidate: TranslationText): TermScore {
     missing: [...miss.names, ...miss.jargon],
   };
 }
-
-// ---- modes ---------------------------------------------------------------
 
 function guardMode(): void {
   const items = loadFixture();
@@ -514,8 +508,6 @@ function compareMode(): void {
   console.log(JSON.stringify({ before, after }, null, 2));
 }
 
-// ---- prompt × model arms ---------------------------------------------------
-
 const ARM_DIR = path.join(here, "fixtures/vi-natural");
 
 /** `batch` freezes which three stories share one translateItems call: a
@@ -552,7 +544,6 @@ interface ArmFile {
   failedFirst: ArmBatch[];
 }
 
-/** The first call failed, so translateItems fell back to titles only. */
 const degradedBatch = (b: ArmBatch) => b.attempts[0]?.ok === false;
 
 interface Ledger {
@@ -629,7 +620,8 @@ function halted(ledger: Ledger): boolean {
 }
 
 const CARD_SOURCES = [
-  "../worker/llm.ts",
+  "../worker/llm/vi-style.ts",
+  "../worker/llm/translate.ts",
   "../worker/translation-draft-check.ts",
   "../worker/translation-terms.ts",
   "../worker/translation-knowledge.ts",

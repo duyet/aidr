@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -16,8 +17,6 @@ import {
   decodeClerkWebhookSecret,
   handleClerkWebhook,
   parseClerkUserEvent,
-  svixSignatureHeader,
-  svixSignedContent,
   verifyClerkWebhookSignature,
 } from "../clerk-webhook.js";
 
@@ -38,6 +37,20 @@ const SECRET = fixtureSecret("0".repeat(32));
 const TOO_SHORT_SECRET = fixtureSecret("too-short");
 const NOW_SEC = 1_800_000_000;
 const NOW_MS = NOW_SEC * 1000;
+
+/** The `svix-signature` header Clerk would send for this delivery. */
+function svixSignatureHeader(
+  secret: string,
+  id: string,
+  timestamp: string,
+  body: string
+): string {
+  const key = Buffer.from(secret.slice("whsec_".length), "base64");
+  const mac = createHmac("sha256", key)
+    .update(`${id}.${timestamp}.${body}`)
+    .digest("base64");
+  return `v1,${mac}`;
+}
 
 interface Recorded {
   sql: string;
@@ -237,12 +250,8 @@ describe("verifyClerkWebhookSignature", () => {
     ).resolves.toEqual({
       verified: true,
       reason: "verified",
-      id: "msg_1",
       timestamp: NOW_SEC,
     });
-    expect(svixSignedContent("msg_1", String(NOW_SEC), body)).toBe(
-      `msg_1.${NOW_SEC}.${body}`
-    );
   });
 
   it("rejects a signature that does not match the body", async () => {
@@ -488,7 +497,7 @@ describe("handleClerkWebhook", () => {
       received: true,
       action: "upserted",
     });
-    expect(statements).toHaveLength(2);
+    expect(statements).toHaveLength(4);
     expect(statements[0].sql).toContain(CLERK_USER_UPSERT_SQL);
     expect(statements[1].sql).toContain("DELETE FROM clerk_verified_emails");
     expect(statements[0].args).toEqual([
@@ -497,7 +506,12 @@ describe("handleClerkWebhook", () => {
       0, // the fixture's address carries no Clerk verification
       1_700_000_000,
       NOW_SEC,
+      1_700_000_500,
     ]);
+    expect(statements[2].sql).toContain(
+      "INSERT OR IGNORE INTO clerk_webhook_ids"
+    );
+    expect(statements[2].args).toEqual(["msg_2abc", NOW_SEC]);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
@@ -658,6 +672,7 @@ describe("handleClerkWebhook", () => {
         "0026_clerk_users.sql",
         "0040_email_contributions.sql",
         "0041_clerk_verified_emails.sql",
+        "0084_clerk_webhook_ids.sql",
       ]
         .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
         .join("\n")
@@ -669,7 +684,11 @@ describe("handleClerkWebhook", () => {
       const created = await handleClerkWebhook(
         await signedRequest(
           JSON.stringify(verifiedUser("user.created", "keep@example.com")),
-          { type: "user.created", timestamp: String(NOW_SEC - 200) }
+          {
+            type: "user.created",
+            id: "msg_created",
+            timestamp: String(NOW_SEC - 200),
+          }
         ),
         { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
       );
@@ -678,6 +697,7 @@ describe("handleClerkWebhook", () => {
       const deleted = await handleClerkWebhook(
         await signedRequest(JSON.stringify(userEvent("user.deleted")), {
           type: "user.deleted",
+          id: "msg_deleted",
           timestamp: String(deletedAt),
         }),
         { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
@@ -687,7 +707,7 @@ describe("handleClerkWebhook", () => {
       const stale = await handleClerkWebhook(
         await signedRequest(
           JSON.stringify(verifiedUser("user.updated", "back@example.com")),
-          { type: "user.updated", timestamp: String(staleAt) }
+          { type: "user.updated", id: "msg_stale", timestamp: String(staleAt) }
         ),
         { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
       );
@@ -711,6 +731,151 @@ describe("handleClerkWebhook", () => {
     } finally {
       sqlite.close();
     }
+  });
+
+  describe("replay safety (B5)", () => {
+    function mirror() {
+      const sqlite = new DatabaseSync(":memory:");
+      const migrationDir = path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../migrations"
+      );
+      sqlite.exec(
+        [
+          "0026_clerk_users.sql",
+          "0040_email_contributions.sql",
+          "0041_clerk_verified_emails.sql",
+          "0084_clerk_webhook_ids.sql",
+        ]
+          .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
+          .join("\n")
+      );
+      const db = new SqliteMirror(sqlite) as unknown as D1Database;
+      const deliver = async (
+        event: ReturnType<typeof verifiedUser>,
+        id: string,
+        timestamp = NOW_SEC
+      ) => {
+        const response = await handleClerkWebhook(
+          await signedRequest(JSON.stringify(event), {
+            type: event.type,
+            id,
+            timestamp: String(timestamp),
+          }),
+          { DB: db, CLERK_WEBHOOK_SECRET: SECRET }
+        );
+        const body = (await response.json()) as { action?: string };
+        return body.action ?? `status ${response.status}`;
+      };
+      const state = () =>
+        sqlite
+          .prepare(
+            "SELECT email, email_verified AS verified FROM clerk_users WHERE id = 'user_2abc'"
+          )
+          .get() as { email: string; verified: number };
+      const verifiedEmails = () =>
+        (
+          sqlite
+            .prepare("SELECT email FROM clerk_verified_emails ORDER BY email")
+            .all() as { email: string }[]
+        ).map((entry) => entry.email);
+      return { sqlite, db, deliver, state, verifiedEmails };
+    }
+
+    const at = (event: ReturnType<typeof verifiedUser>, updatedMs: number) => ({
+      ...event,
+      data: { ...event.data, updated_at: updatedMs },
+    });
+
+    it("acknowledges a redelivered svix-id without writing again", async () => {
+      const t = mirror();
+      try {
+        const event = verifiedUser("user.created", "first@example.com");
+        expect(await t.deliver(event, "msg_one")).toBe("upserted");
+        t.sqlite.exec("UPDATE clerk_users SET email = 'edited@example.com'");
+
+        expect(await t.deliver(event, "msg_one")).toBe("duplicate");
+        expect(t.state().email).toBe("edited@example.com");
+      } finally {
+        t.sqlite.close();
+      }
+    });
+
+    it("does not record the svix-id when the write failed, so the retry runs", async () => {
+      const t = mirror();
+      try {
+        t.sqlite.exec("ALTER TABLE clerk_users RENAME TO clerk_users_gone");
+        const event = verifiedUser("user.created", "first@example.com");
+        expect(await t.deliver(event, "msg_retry")).toBe("status 500");
+        expect(
+          t.sqlite.prepare("SELECT COUNT(*) AS c FROM clerk_webhook_ids").get()
+        ).toEqual({ c: 0 });
+
+        t.sqlite.exec("ALTER TABLE clerk_users_gone RENAME TO clerk_users");
+        expect(await t.deliver(event, "msg_retry")).toBe("upserted");
+      } finally {
+        t.sqlite.close();
+      }
+    });
+
+    it("drops an older user.updated that arrives after a newer one", async () => {
+      const t = mirror();
+      try {
+        const base = verifiedUser("user.updated", "new@example.com");
+        await t.deliver(at(base, 2_000_000_000_000), "msg_new");
+        const older = at(
+          verifiedUser("user.updated", "old@example.com"),
+          1_900_000_000_000
+        );
+        expect(await t.deliver(older, "msg_old", NOW_SEC + 5)).toBe("upserted");
+
+        expect(t.state()).toEqual({ email: "new@example.com", verified: 1 });
+        expect(t.verifiedEmails()).toEqual(["new@example.com"]);
+      } finally {
+        t.sqlite.close();
+      }
+    });
+
+    it("applies a newer event and one with an equal updated_at", async () => {
+      const t = mirror();
+      try {
+        const stamp = 2_000_000_000_000;
+        await t.deliver(
+          at(verifiedUser("user.created", "a@example.com"), stamp),
+          "msg_a"
+        );
+        await t.deliver(
+          at(verifiedUser("user.updated", "b@example.com"), stamp),
+          "msg_b"
+        );
+        expect(t.state().email).toBe("b@example.com");
+        expect(t.verifiedEmails()).toEqual(["b@example.com"]);
+
+        await t.deliver(
+          at(verifiedUser("user.updated", "c@example.com"), stamp + 1000),
+          "msg_c"
+        );
+        expect(t.state().email).toBe("c@example.com");
+      } finally {
+        t.sqlite.close();
+      }
+    });
+
+    it("still applies an event whose payload has no updated_at", async () => {
+      const t = mirror();
+      try {
+        await t.deliver(
+          at(verifiedUser("user.created", "a@example.com"), 2_000_000_000_000),
+          "msg_a"
+        );
+        const bare = verifiedUser("user.updated", "b@example.com");
+        const { updated_at: _omit, ...data } = bare.data;
+        await t.deliver({ ...bare, data } as typeof bare, "msg_b");
+        expect(t.state().email).toBe("b@example.com");
+      } finally {
+        t.sqlite.close();
+      }
+    });
   });
 
   it("reports a missing D1 binding instead of dropping the event", async () => {

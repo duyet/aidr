@@ -20,13 +20,13 @@ import type { HealthIssue } from "./health.js";
  * openai 0% (1). 60% separates the two groups with a 6 point gap above the
  * best low source.
  */
-export const IMAGE_COVERAGE_MIN_BASELINE = 0.6;
+const IMAGE_COVERAGE_MIN_BASELINE = 0.6;
 /** 3 items a day over the 7 days. Below it a source's 24h count is a
  *  handful of stories and one imageless story swings the share. */
-export const IMAGE_COVERAGE_MIN_BASELINE_ITEMS = 21;
+const IMAGE_COVERAGE_MIN_BASELINE_ITEMS = 21;
 /** 24h items needed before the share means anything. */
 export const IMAGE_COVERAGE_MIN_ITEMS = 4;
-export const IMAGE_COVERAGE_COLLAPSE_RATIO = 0.5;
+const IMAGE_COVERAGE_COLLAPSE_RATIO = 0.5;
 
 export const IMAGE_COVERAGE_KEY_PREFIX = "image-coverage:";
 

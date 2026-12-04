@@ -1,9 +1,20 @@
 import type { WorkflowStep } from "cloudflare:workers";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+const itemLlmTries = readFileSync(
+  path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../migrations/0082_item_llm_tries.sql"
+  ),
+  "utf8"
+);
+
+vi.mock("../llm/score.js", async (original) => ({
+  ...(await original<typeof import("../llm/score.js")>()),
   scoreItems: vi.fn(async (_env: unknown, items: { i: number; id: string }[]) =>
     items.map(({ i, id }) => ({
       i,
@@ -72,6 +83,7 @@ function topicRows(sqlite: DatabaseSync) {
 describe("backfillScores records topics", () => {
   it("counts each tag once per story across ingest and the later rescore", async () => {
     const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(itemLlmTries);
     sqlite.exec(`CREATE TABLE topic_daily (
       day TEXT NOT NULL, topic TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (day, topic));

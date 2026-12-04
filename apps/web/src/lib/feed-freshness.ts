@@ -26,7 +26,6 @@ export const FEED_FRESHNESS_ERROR_CACHE_CONTROL = "no-store";
 export const FEED_FRESHNESS_CLIENT_TTL_MS = 60_000;
 
 export interface FeedFreshness {
-  /** Epoch seconds of the newest published item's item-ingest timestamp. */
   lastFetchedAt: number | null;
   /** Newest workflow run. Absent when the value came from the full feed
    *  (which does not carry it); null when there is no run or it is unreadable. */

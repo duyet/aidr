@@ -8,7 +8,7 @@ import {
   NOTES_FROM,
 } from "./render.js";
 
-export type MailFrom = { email: string; name: string };
+type MailFrom = { email: string; name: string };
 
 export function digestFrom(env: Env): MailFrom {
   return {
@@ -24,7 +24,7 @@ export function notesFrom(env: Env): MailFrom {
   };
 }
 
-export async function logMailFailure(
+async function logMailFailure(
   label: string,
   email: string,
   error: unknown

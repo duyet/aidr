@@ -34,7 +34,6 @@ const SECTION_TILES: {
   },
 ];
 
-/** The home page's own section picker, at the foot of the feed it shapes. */
 export function HomeSections() {
   const { prefs, setPrefs } = usePrefs();
   return (

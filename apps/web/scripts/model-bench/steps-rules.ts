@@ -13,7 +13,8 @@
  *             VI rows with one story-specific number changed (a fact fix).
  * Quality is class-balanced so "always one-off" cannot score well.
  */
-import { callAnyrouter, parseJson } from "../../worker/llm";
+import { callAnyrouter } from "../../worker/llm/call";
+import { parseJson } from "../../worker/llm/json";
 import {
   buildRuleExtractionPrompt,
   containsViPhrase,
@@ -111,7 +112,6 @@ interface RuleRow {
 
 const esc = (s: string) => s.replace(/'/g, "''");
 
-/** Replace every case-insensitive occurrence of `bad` in `text`. */
 function substitute(text: string, bad: string, good: string): string {
   return text.replace(
     new RegExp(bad.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu"),

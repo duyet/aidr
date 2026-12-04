@@ -12,11 +12,6 @@ import { KeywordText } from "./KeywordText";
 import { storySummaries, storyTitles } from "./row-text";
 import { StoryThumb } from "./StoryThumb";
 
-/**
- * The day's top story, above the ranked list: topic and time, headline, two
- * lines of summary, "Read more" (the story page) and the original article.
- * The image sits beside the text; a phone puts it first.
- */
 export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
   const { prefs } = usePrefs();
   const [title, secondTitle] = storyTitles(item, lang, prefs);

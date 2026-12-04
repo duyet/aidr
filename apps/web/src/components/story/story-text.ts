@@ -42,7 +42,7 @@ export function summaryField(
 /** The headline in every language the page shows. Alone, a Vietnamese page
  * without a translation shows the English title, marked `en`. */
 export function titleParts(
-  item: Pick<FeedItem, "title" | "title_vi">,
+  item: Pick<FeedItem, "title" | "title_vi" | "source_lang">,
   lang: Lang,
   view: BilingualView
 ): StoryTextPart[] {

@@ -27,7 +27,7 @@ function requestIsLocal(requestUrl: string | undefined): boolean {
   }
 }
 
-export const SUBSCRIBE_PATH = "/api/subscribe";
+const SUBSCRIBE_PATH = "/api/subscribe";
 
 /** Local dev origins are allowed only when the request itself reached a local
  * host, so a production Worker never trusts a page on someone's localhost. */
@@ -57,7 +57,7 @@ export function isAllowedOrigin(
   }
 }
 
-export function isSubscribePath(request: Request): boolean {
+function isSubscribePath(request: Request): boolean {
   try {
     return new URL(request.url).pathname === SUBSCRIBE_PATH;
   } catch {

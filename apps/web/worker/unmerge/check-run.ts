@@ -7,9 +7,10 @@
  * budget, after any 429 (#656), and when the chain is exhausted; a rerun
  * resumes from the stored verdicts.
  */
+
+import { requestClusters } from "../cluster-llm.js";
 import { addClusterRefs, EMPTY_CLUSTER_REFS } from "../cluster-refs.js";
-import { requestClusters } from "../dedupe.js";
-import { setLlmCallLogger, withLlmCallContext } from "../llm.js";
+import { setLlmCallLogger, withLlmCallContext } from "../llm/call-log.js";
 import { createD1LlmCallLogger, flushLlmCallWrites } from "../llm-call-log.js";
 import { sanitizeError } from "../telemetry-safe.js";
 import type { Env } from "../types.js";
@@ -27,7 +28,7 @@ import { d1Select, loadCheckPlan } from "./load.js";
 import type { DanglingDecision, DanglingSnapshot } from "./plan.js";
 
 /** No new batch starts after this much of the request. */
-export const CHECK_TIME_BUDGET_MS = 120_000;
+const CHECK_TIME_BUDGET_MS = 120_000;
 
 const RATE_LIMITED = /\b429\b|rate limit cooldown/;
 

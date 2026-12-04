@@ -14,11 +14,11 @@ import { isAutomatedMail } from "./loop.js";
 export const MAX_RAW_BYTES = 1024 * 1024;
 export const MAX_PER_USER_PER_DAY = 20;
 /** Ignored rows are content-free, but a flood must still not fill D1. */
-export const MAX_IGNORED_ROWS_PER_HOUR = 200;
+const MAX_IGNORED_ROWS_PER_HOUR = 200;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-export type IgnoreReason =
+type IgnoreReason =
   | "parse"
   | "automated"
   | "from_mismatch"
@@ -28,11 +28,11 @@ export type IgnoreReason =
   | "rate_limited"
   | "empty";
 
-export type IntakeOutcome =
+type IntakeOutcome =
   | { status: "pending"; id: string }
   | { status: "ignored"; reason: IgnoreReason };
 
-export interface InboundEmail {
+interface InboundEmail {
   /** SMTP envelope sender (MAIL FROM). */
   from: string;
   /** SMTP envelope recipient (RCPT TO), e.g. submit@aidr.today. */

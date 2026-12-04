@@ -6,7 +6,9 @@ import {
   jevPanelRelevance,
   runJevPanelGate,
 } from "./jev-panel/score-review.js";
-import { callAnyrouter, parseJson } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import {
   canonicalizeMediaUrl,
   parseMediaManifest,
@@ -24,22 +26,16 @@ import {
 import { USER_SOURCE_ID } from "./sources/catalog.js";
 import { callSystemOne, submissionRelevanceFromJev } from "./systemone.js";
 import { toEpochSeconds } from "./time.js";
-import { escapePromptPayload } from "./translation-review.js";
 import type { Env } from "./types.js";
 
 export const MAX_PENDING_SUBMISSIONS_PER_USER = 5;
-export const MAX_SUBMISSIONS_PER_USER_PER_DAY = 10;
+const MAX_SUBMISSIONS_PER_USER_PER_DAY = 10;
 export const MAX_SUBMISSIONS_PER_IP_PER_DAY = 20;
 export const REVIEW_CAP_DEFAULT = 10;
 export const ACCEPT_RATING_THRESHOLD = 0.6;
 export const MIN_TITLE_LENGTH = 5;
 export const MAX_TITLE_LENGTH = 300;
 export const MAX_NOTE_LENGTH = 1000;
-export { MAX_REVIEW_ATTEMPTS };
-
-export function isSubmissionRateLimited(pendingCount: number): boolean {
-  return pendingCount >= MAX_PENDING_SUBMISSIONS_PER_USER;
-}
 
 export function validateSubmissionUrl(url: string): string | null {
   let parsed: URL;
@@ -63,7 +59,7 @@ export function validateSubmissionTitle(title: string): string | null {
   return null;
 }
 
-export function validateSubmissionNote(note: unknown): string | null {
+function validateSubmissionNote(note: unknown): string | null {
   if (note === undefined || note === null) return null;
   if (typeof note !== "string") return "note must be text";
   if (note.length > MAX_NOTE_LENGTH) {
@@ -105,7 +101,7 @@ export function canonicalSubmissionUrl(url: string): string | null {
   return canonicalizeMediaUrl(url);
 }
 
-export interface SubmitStoryInput {
+interface SubmitStoryInput {
   url: string;
   title: string;
   note?: string;
@@ -117,7 +113,7 @@ export interface SubmitStoryInput {
   ip?: string;
 }
 
-export type SubmitStoryResult =
+type SubmitStoryResult =
   | { ok: true; id: string }
   | { ok: false; error: string };
 
@@ -197,7 +193,7 @@ export async function submitStory(
   return { ok: true, id };
 }
 
-export interface SubmissionVerdict {
+interface SubmissionVerdict {
   relevance: number;
   note: string;
 }
@@ -265,19 +261,7 @@ interface PendingSubmissionRow {
   note: string | null;
 }
 
-/**
- * Reviews up to `cap` pending submissions. For each: fetches the URL's own
- * og metadata for grounding, then one LLM call judging relevance. Accepted
- * submissions (relevance >= ACCEPT_RATING_THRESHOLD) get inserted into
- * `items` with status='new' — sha256(url) as id, so it matches what a
- * normal fetch would have produced — for the next ingest run's dedupe
- * step to pick up and run through the ordinary score/translate/enrich
- * pipeline (see ingest/dedupe.ts). Any per-submission failure
- * is logged, counted in `review_attempts`, and leaves that submission pending;
- * a row at MAX_REVIEW_ATTEMPTS is no longer selected (an admin can still
- * accept or reject it by hand).
- */
-export interface SubmissionsReviewStats {
+interface SubmissionsReviewStats {
   reviewed: number;
   tokens: number;
 }
@@ -355,6 +339,18 @@ async function insertAcceptedSubmission(
   return itemId;
 }
 
+/**
+ * Reviews up to `cap` pending submissions. For each: fetches the URL's own
+ * og metadata for grounding, then one LLM call judging relevance. Accepted
+ * submissions (relevance >= ACCEPT_RATING_THRESHOLD) get inserted into
+ * `items` with status='new' — sha256(url) as id, so it matches what a
+ * normal fetch would have produced — for the next ingest run's dedupe
+ * step to pick up and run through the ordinary score/translate/enrich
+ * pipeline (see ingest/dedupe.ts). Any per-submission failure
+ * is logged, counted in `review_attempts`, and leaves that submission pending;
+ * a row at MAX_REVIEW_ATTEMPTS is no longer selected (an admin can still
+ * accept or reject it by hand).
+ */
 export async function reviewPendingSubmissions(
   env: Env,
   cap = REVIEW_CAP_DEFAULT

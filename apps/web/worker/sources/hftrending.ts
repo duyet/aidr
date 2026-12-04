@@ -12,7 +12,7 @@ import type { FetchedItem, SourceAdapter } from "./types.js";
 /** A model trends a few days after upload, so the 26h since-window would
  *  miss almost every one; a model that trends months after upload is not
  *  news. */
-export const TRENDING_MAX_AGE_DAYS = 14;
+const TRENDING_MAX_AGE_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

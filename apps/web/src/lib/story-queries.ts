@@ -83,6 +83,7 @@ export function mapStoryRow(
     comments: asNumber(row.comments),
     rank_score: asNumber(row.rank_score),
     source_id: asString(row.source_id),
+    source_lang: row.source_lang === "vi" ? "vi" : "en",
     tags: parseTags(row.tags),
     sources: [],
     llm_tokens: asNumber(row.llm_tokens),
@@ -125,7 +126,7 @@ async function queryStories(
   const itemSql = `SELECT i.id, i.url, i.title, t.title AS title_vi,
               ${enSummarySql("i")} AS summary,
               t.summary AS summary_vi, i.category, i.published_at,
-              i.points, i.comments, i.rank_score, i.source_id, i.tags,
+              i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
               COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url,
               i.media_manifest, ${VOTE_NET_COLUMN}
        FROM items i
@@ -315,7 +316,6 @@ export async function getStoryMedia(
   }
 }
 
-/** Lookup used by the Markdown route to reject ambiguous id prefixes. */
 export async function getStoryCandidates(
   db: DbReader,
   idPrefix: string,

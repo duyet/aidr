@@ -57,7 +57,6 @@ import {
 import { STORY_MARKDOWN_MAX_RESPONSE_BYTES } from "./story-markdown";
 import type { FeedResponse } from "./types";
 
-/** The same tools, by the same object, in the same order. */
 export const WEBMCP_TOOLS = PUBLIC_READ_TOOLS;
 
 const VALIDATORS = {
@@ -274,7 +273,6 @@ function makeExecute(name: PublicReadToolName) {
   };
 }
 
-/** Built lazily and cached so a re-render does not re-create closures. */
 let registrations: WebMcpToolRegistration[] | null = null;
 
 export function webmcpToolRegistrations(): WebMcpToolRegistration[] {
@@ -312,13 +310,11 @@ export function registerWebmcpTools(
 }
 
 export interface WebMcpFormAnnotation {
-  /** Stable form id, mirrored into the DOM as `data-webmcp-form`. */
   id: string;
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
   annotations: Record<string, boolean>;
-  /** Whether an agent may fill and submit it. */
   agentCallable: boolean;
   reason?: string;
 }
@@ -456,7 +452,6 @@ export function webmcpForm(id: string): WebMcpFormAnnotation {
   return form;
 }
 
-/** Applied to a form element as data attributes, never as behaviour. */
 export function formAnnotationAttributes(
   form: WebMcpFormAnnotation
 ): Record<string, string> {

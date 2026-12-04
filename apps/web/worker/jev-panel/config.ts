@@ -19,7 +19,6 @@ import {
  * anyway.
  */
 
-/** What happens to an item when the panel cannot reach a decision. */
 export type JevPanelFailMode = "open" | "closed";
 
 export interface JevPanelWorkflowConfig {
@@ -51,8 +50,7 @@ const ROUTER_ALIASES = new Set([
   "anyrouter/auto:free",
 ]);
 
-/** Roles the scoring panel always seats. */
-export const JEV_PANEL_SLOT_ROLES = ["relevance", "source_quality"] as const;
+const JEV_PANEL_SLOT_ROLES = ["relevance", "source_quality"] as const;
 
 /**
  * Which call site a panel serves. `score` reviews feed scoring; `translation`
@@ -66,7 +64,6 @@ type JevPanelModelEnvKey =
   | "JEV_PANEL_SAFETY_MODEL"
   | "JEV_PANEL_TRANSLATION_FIDELITY_MODEL";
 
-/** Env key for each role's model chain. */
 export const JEV_PANEL_ROLE_ENV_KEY: Record<JevRole, JevPanelModelEnvKey> = {
   relevance: "JEV_PANEL_RELEVANCE_MODEL",
   source_quality: "JEV_PANEL_SOURCE_QUALITY_MODEL",
@@ -91,7 +88,7 @@ const PURPOSE_ROLES: Record<
   translation: { required: ["translation_fidelity", "safety"], optional: [] },
 };
 
-export function parseJevPanelChain(spec: string | undefined): string[] {
+function parseJevPanelChain(spec: string | undefined): string[] {
   return (spec ?? "")
     .split(",")
     .map((model) => model.trim())
@@ -156,7 +153,7 @@ export function resolveJevPanelWorkflowConfig(
   >,
   /**
    * Categories a judge may name. Passed in rather than imported so this
-   * module stays free of an `llm.ts` cycle; a non-empty list makes an
+   * module stays free of an `llm/` cycle; a non-empty list makes an
    * off-enum category an invalid judgment instead of a bogus value.
    */
   categoryOptions: readonly string[] = [],

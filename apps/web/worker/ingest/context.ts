@@ -15,7 +15,7 @@ export interface IngestContext {
 /** Below this LLM relevance a new item is stored as `rejected`, not shown. */
 export const RELEVANCE_THRESHOLD = 0.4;
 export const RANK_RECOMPUTE_WINDOW_SEC = 72 * 60 * 60;
-export const SINCE_WINDOW_SEC = 26 * 60 * 60; // slight overlap over the hourly cron
+export const SINCE_WINDOW_SEC = 26 * 60 * 60; // a day plus 2h of overlap between runs
 // Same lookback the rank-recompute step uses: candidates for "same story as
 // an already-published item" clustering.
 export const MERGE_LOOKBACK_SEC = RANK_RECOMPUTE_WINDOW_SEC;

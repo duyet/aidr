@@ -23,7 +23,7 @@ import { RELEVANCE_THRESHOLD } from "./context.js";
 import type { ItemScore } from "./score.js";
 import type { ItemTranslation } from "./translate.js";
 
-export type ItemStatus = "merged" | "rejected" | "published";
+type ItemStatus = "merged" | "rejected" | "published";
 
 /** Merged wins over everything; otherwise the relevance hide rule decides. */
 export function itemStatus(
@@ -58,7 +58,7 @@ export function persistedViTranslation(
   return null;
 }
 
-export interface NewItemWrite {
+interface NewItemWrite {
   item: FetchedItem;
   score: (ItemScore & { tags: string[] }) | undefined;
   status: ItemStatus;

@@ -9,25 +9,29 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { clusterSimilar } from "../../worker/dedupe";
+import { clusterSimilar } from "../../worker/cluster-llm";
 import { RELEVANCE_THRESHOLD } from "../../worker/ingest/context";
+import { callAnyrouter } from "../../worker/llm/call";
+import { withLlmCallContext } from "../../worker/llm/call-log";
 import {
   BUILDER_CATEGORIES,
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-  callAnyrouter,
-  generateTldr,
-  parseJson,
+} from "../../worker/llm/categories";
+import { parseJson } from "../../worker/llm/json";
+import {
   SCORE_BATCH_SIZE,
-  SCORE_SLICE_MAX_MS,
   type ScoreResult,
   sanitizeScoreResults,
   scoreBatchPrompt,
+} from "../../worker/llm/score";
+import { SCORE_SLICE_MAX_MS } from "../../worker/llm/timeouts";
+import { generateTldr } from "../../worker/llm/tldr";
+import {
   TRANSLATE_BATCH_SIZE,
   translateItems,
-  withLlmCallContext,
-} from "../../worker/llm";
+} from "../../worker/llm/translate";
 import {
   callSystemOne,
   jevScoreQuestions,
@@ -153,8 +157,6 @@ export function spearman(a: number[], b: number[]): number | null {
   }
   return da && db ? num / Math.sqrt(da * db) : null;
 }
-
-// ---- score / jev ---------------------------------------------------------
 
 function scoreCaseResult(c: Case, row: ScoreResult | undefined): CaseResult {
   if (!row) return { id: c.id, valid: false, metrics: {} };
@@ -283,8 +285,6 @@ function systemOneStep(envVar: ModelVar, requireJev: boolean): StepDef {
     quality: scoreQuality,
   };
 }
-
-// ---- translation ---------------------------------------------------------
 
 /** Run id the back-translation judge logs under. */
 export const JUDGE_RUN = "model-bench:judge";
@@ -475,8 +475,6 @@ const reviewStep: StepDef = {
     (r.filter((x) => x.valid).length / Math.max(1, r.length)),
 };
 
-// ---- TL;DR ---------------------------------------------------------------
-
 const tldrStep: StepDef = {
   envVar: "ANYROUTER_TLDR_MODEL",
   primary: "bilingual success + valid item ids + bullet length + coverage",
@@ -519,8 +517,6 @@ const tldrStep: StepDef = {
       0.2 * (mean(r.map((x) => x.metrics.lengthOk)) ?? 0) +
       0.2 * (mean(r.map((x) => x.metrics.coverage)) ?? 0)),
 };
-
-// ---- cluster / topics ----------------------------------------------------
 
 const clusterStep: StepDef = {
   envVar: "ANYROUTER_MODEL",

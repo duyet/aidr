@@ -1,8 +1,3 @@
-/**
- * Why a story ranks where it does and whether the Telegram trending lane
- * posted it. Read-only; reuses the notifier's own bar, budget and hours so
- * the story page cannot drift from what the hourly run decides.
- */
 import { archiveDateOfSec, dayBoundsSec } from "../../src/lib/day-archive.js";
 import { getLocalHourAndDate } from "../subscribe/send.js";
 import { AUDIENCE_TIMEZONE, isActiveHour } from "../time.js";
@@ -18,9 +13,9 @@ import {
 } from "./index.js";
 
 export const TRENDING_ELIGIBLE_WINDOW_SEC = 24 * 60 * 60;
-export const TRENDING_CHANNELS = ["telegram", "telegram-en"] as const;
+const TRENDING_CHANNELS = ["telegram", "telegram-en"] as const;
 
-export type TrendingNotPostedReason =
+type TrendingNotPostedReason =
   | "below_rank"
   | "below_importance"
   | "too_old"
@@ -50,7 +45,6 @@ interface NotificationLite {
   posted_at: number;
 }
 
-/** Pure verdict for one channel; order mirrors what the run checks. */
 export function classifyStoryTrending(input: {
   rankScore: number;
   importance: number | null;
@@ -68,7 +62,6 @@ export function classifyStoryTrending(input: {
     return { state: "ambiguous", postedAt: n.posted_at };
   const notPosted = (reason: TrendingNotPostedReason) =>
     ({ state: "not_posted", reason }) as const;
-  // Retries exhausted: buildTrendingQuery excludes it, so it never posts.
   if (n && n.attempts >= NOTIFY_MAX_ATTEMPTS) return notPosted("send_failed");
   if (input.nowMs / 1000 - input.publishedAtSec > TRENDING_ELIGIBLE_WINDOW_SEC)
     return notPosted("too_old");
@@ -86,8 +79,6 @@ export function classifyStoryTrending(input: {
   return notPosted("pending");
 }
 
-/** Position within the story's Asia/Ho_Chi_Minh day (the same day as the
- *  homepage archive), rank_score desc, ties by id so it is stable. */
 export function dayBounds(publishedAtSec: number): [number, number] {
   const date = archiveDateOfSec(publishedAtSec);
   if (!date) return [0, 0];

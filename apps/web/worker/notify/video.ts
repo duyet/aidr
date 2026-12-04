@@ -23,16 +23,13 @@ import type { StoryPayload } from "./types.js";
  * over 20,000,000 bytes but under 20 MiB passed the old 20 MiB check and was
  * then rejected by Telegram, which sank the whole album (story 7b847b25).
  */
-export const TELEGRAM_VIDEO_URL_BYTES = 20_000_000;
-/** Total video bytes one album may ask Telegram to fetch. */
-export const TELEGRAM_ALBUM_VIDEO_BYTES = 40 * 1024 * 1024;
+const TELEGRAM_VIDEO_URL_BYTES = 20_000_000;
+const TELEGRAM_ALBUM_VIDEO_BYTES = 40 * 1024 * 1024;
 /** Longest clip we post. Telegram has no cap; this keeps the channel tidy. */
 export const TELEGRAM_VIDEO_MAX_SECONDS = 300;
-/** `sendMediaGroup` accepts 2-10 items. */
 export const TELEGRAM_ALBUM_MAX_ITEMS = 10;
-/** Bot API thumbnail: JPEG, at most 200 KB, at most 320 px per side. */
-export const TELEGRAM_THUMBNAIL_BYTES = 200 * 1024;
-export const TELEGRAM_THUMBNAIL_SIDE = 320;
+const TELEGRAM_THUMBNAIL_BYTES = 200 * 1024;
+const TELEGRAM_THUMBNAIL_SIDE = 320;
 
 const HEAD_BYTES = 256 * 1024;
 const MOOV_MAX_BYTES = 2 * 1024 * 1024;
@@ -41,7 +38,7 @@ const MAX_VIDEO_PROBES = 3;
 const PROBE_TIMEOUT_MS = 8_000;
 const MP4_MIME = "video/mp4";
 
-export type VideoSkipReason =
+type VideoSkipReason =
   | "unsafe_url"
   | "unreachable"
   | "size_unknown"
@@ -50,10 +47,9 @@ export type VideoSkipReason =
   | "duration_unknown"
   | "too_long";
 
-export interface VideoProbe {
+interface VideoProbe {
   ok: boolean;
   reason: VideoSkipReason | null;
-  /** The URL that answered after redirects (http -> https upgrade), if any. */
   url: string | null;
   bytes: number | null;
   durationSeconds: number | null;
@@ -61,10 +57,8 @@ export interface VideoProbe {
 
 interface RangeResult {
   bytes: Uint8Array;
-  /** Total resource size from Content-Range / Content-Length, if known. */
   total: number | null;
   contentType: string;
-  /** URL that finally answered, after safe redirects. */
   url: string;
 }
 
@@ -146,7 +140,6 @@ function fourcc(b: Uint8Array, at: number): string {
 
 interface BoxHeader {
   type: string;
-  /** Total box size in bytes; 0 when the box runs to end of file. */
   size: number;
   headerSize: number;
 }
@@ -162,14 +155,12 @@ function readBoxHeader(b: Uint8Array, at: number): BoxHeader | null {
   return { type, size: size32, headerSize: 8 };
 }
 
-/** True for an ISO base media file that is MP4 (not QuickTime `qt  `). */
 export function isMp4Container(head: Uint8Array): boolean {
   const box = readBoxHeader(head, 0);
   if (box?.type !== "ftyp" || box.size < 12) return false;
   return fourcc(head, box.headerSize) !== "qt  ";
 }
 
-/** Movie duration in seconds from a complete `moov` box, else null. */
 export function parseMoovDuration(moov: Uint8Array): number | null {
   const outer = readBoxHeader(moov, 0);
   if (outer?.type !== "moov") return null;
@@ -193,10 +184,6 @@ export function parseMoovDuration(moov: Uint8Array): number | null {
   return null;
 }
 
-/**
- * Walk top-level boxes with bounded Range hops until `moov` is found. Handles
- * both faststart (moov first) and non-faststart (moov after mdat) files.
- */
 async function findDuration(
   url: string,
   head: Uint8Array,
@@ -224,7 +211,6 @@ async function findDuration(
   return null;
 }
 
-/** Prove one video URL is sendable. Never throws, never reads a whole file. */
 export async function probeVideo(url: string): Promise<VideoProbe> {
   const fail = (
     reason: VideoSkipReason,
@@ -265,22 +251,21 @@ export async function probeVideo(url: string): Promise<VideoProbe> {
   };
 }
 
-export interface PlannedVideo {
+interface PlannedVideo {
   url: string;
   poster: string | null;
   bytes: number;
   durationSeconds: number;
 }
 
-export type VideoItem =
+type VideoItem =
   | { type: "video"; video: PlannedVideo }
   | { type: "photo"; url: string };
 
-export type VideoDelivery =
+type VideoDelivery =
   | { method: "sendVideo"; video: PlannedVideo; thumbnail: string | null }
   | { method: "sendMediaGroup"; items: VideoItem[] };
 
-/** A poster is a legal Bot API thumbnail only if JPEG, <=200 KB, <=320 px. */
 async function legalThumbnail(poster: string | null): Promise<string | null> {
   if (!poster) return null;
   const probe = await preflightIvRemoteMedia(poster, {
@@ -304,14 +289,8 @@ function albumStill(raw: string | null | undefined): string | null {
   return url && !isGeneratedOgCard(url) ? url : null;
 }
 
-/**
- * Decide how to deliver a story that has video, or null to use the existing
- * photo/text path. Fails closed: an album over the item or byte cap is dropped
- * whole, never truncated. Skips are logged with a redacted origin only.
- */
 export async function planVideoDelivery(
   story: StoryPayload,
-  /** Collects why each video or album was skipped, for `last_error`. */
   skips: string[] = []
 ): Promise<VideoDelivery | null> {
   const assets: MediaAsset[] = story.media_manifest?.assets ?? [];
@@ -359,7 +338,6 @@ export async function planVideoDelivery(
     };
     if (!primary) {
       primary = video;
-      // Primary video first, then its poster, then the rest in manifest order.
       items.unshift({ type: "video", video });
       if (video.poster) {
         items.splice(1, 0, { type: "photo", url: video.poster });
@@ -398,7 +376,6 @@ export async function planVideoDelivery(
   return { method: "sendMediaGroup", items };
 }
 
-/** `sendMediaGroup` `media` array; caption and parse_mode on item 0 only. */
 export function buildVideoAlbumMedia(
   items: VideoItem[],
   caption: string

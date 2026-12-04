@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
+import { clusterSimilar } from "../cluster-llm.js";
 import {
   articleId,
   buildMergePlan,
   type Cluster,
   clusterByTitleSimilarity,
-  clusterSimilar,
   type ExistingCandidate,
   evidenceTokens,
   isTitleNearDuplicate,
@@ -21,11 +21,9 @@ import {
 import type { NewRow, SourceRow } from "../ingest/context.js";
 import { collapseSameUrl } from "../ingest/dedupe.js";
 import { buildMergeCandidates } from "../ingest/merge.js";
-import {
-  type LlmCallLogEntry,
-  resetUnavailableModels,
-  setLlmCallLogger,
-} from "../llm.js";
+import { resetUnavailableModels } from "../llm/breaker.js";
+import { setLlmCallLogger } from "../llm/call-log.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import type { FetchedItemSource } from "../sources/types.js";
 import type { Env } from "../types.js";
 

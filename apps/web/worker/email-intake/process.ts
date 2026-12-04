@@ -7,7 +7,7 @@ import { quote, sendAck } from "./ack.js";
 import { classifyInbound, cleanSubject } from "./classify.js";
 import { contributorName } from "./identity.js";
 
-export const INBOUND_BATCH = 25;
+const INBOUND_BATCH = 25;
 /** A `processing` claim older than this was cut off; hand it back. */
 const STALE_CLAIM_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;

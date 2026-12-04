@@ -130,7 +130,7 @@ describe("webhookDeliveryId", () => {
       { NOTIFY_WEBHOOK_URL: "https://example.com/hook" } as Env,
       { lang: "vi", date: "2026-08-19", bullets: [] }
     );
-    expect(result).toMatchObject({ ok: false, budgetExhausted: true });
+    expect(result).toMatchObject({ status: "deferred" });
     vi.unstubAllGlobals();
   });
 
@@ -145,10 +145,9 @@ describe("webhookDeliveryId", () => {
       { NOTIFY_WEBHOOK_URL: "https://example.com/hook" } as Env,
       { lang: "vi", date: "2026-08-19", bullets: [] }
     );
-    // Not `ok`: the receiver may or may not have it, so the dispatcher
+    // Not `sent`: the receiver may or may not have it, so the dispatcher
     // records `ambiguous` (final, never resent) instead of `sent`.
-    expect(result.ok).toBe(false);
-    expect(result.ambiguous).toBe(true);
+    expect(result.status).toBe("unknown");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://example.com/hook",
       expect.objectContaining({

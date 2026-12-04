@@ -9,11 +9,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  backfillTags,
-  reprocessToday,
-  undoUnmerge,
-} from "../admin/handlers.js";
+import { backfillTags, reprocessToday } from "../admin/handlers/ingest.js";
+import { undoUnmerge } from "../admin/handlers/unmerge.js";
 import { backfillScores } from "../ingest/backfill-score.js";
 import type { IngestContext, NewRow } from "../ingest/context.js";
 import { EMPTY_MERGE_PLAN } from "../ingest/merge.js";
@@ -27,6 +24,8 @@ import {
 } from "../tag-backfill.js";
 import type { Env } from "../types.js";
 import { d1Select } from "../unmerge/load.js";
+
+const TEST_ACTOR = "test-admin";
 
 const migrationsDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -263,7 +262,11 @@ describe("every scoring path gets the fallback (#770)", () => {
   it("reprocess", async () => {
     await writeUnscored(ROWS);
 
-    const result = await reprocessToday(env(db), { steps: ["score"] });
+    const result = await reprocessToday(
+      env(db),
+      { steps: ["score"] },
+      TEST_ACTOR
+    );
     expect(result).toMatchObject({ scored: 3 });
     expect(tagsOf(SAMSUNG)).toEqual(["samsung", "smartphone"]);
     expect(tagsOf(PROMO)).toEqual([]);
@@ -297,7 +300,11 @@ describe("backfill-tags repairs stories published with no tags", () => {
       db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all()
     );
   const audit = () =>
-    db.prepare("SELECT ts, action, detail FROM admin_audit ORDER BY id").all();
+    db
+      .prepare(
+        "SELECT ts, action, detail FROM admin_audit WHERE action != 'tags.backfill' ORDER BY id"
+      )
+      .all();
 
   beforeEach(async () => {
     await writeUnscored(STORIES);
@@ -312,7 +319,7 @@ describe("backfill-tags repairs stories published with no tags", () => {
 
   it("plans with reads only", async () => {
     const before = [tables(), audit()];
-    const dry = await backfillTags(env(db), {});
+    const dry = await backfillTags(env(db), {}, TEST_ACTOR);
     if ("error" in dry) throw new Error(dry.error);
 
     expect(dry.dryRun).toBe(true);
@@ -327,7 +334,7 @@ describe("backfill-tags repairs stories published with no tags", () => {
 
   it("writes only the tags, once, and undo puts [] back", async () => {
     const [items, ...rest] = tables();
-    const result = await backfillTags(env(db), { dryRun: false });
+    const result = await backfillTags(env(db), { dryRun: false }, TEST_ACTOR);
     if ("error" in result) throw new Error(result.error);
     expect(result.applied).toMatchObject({ canonicals: 1, stale: [] });
 
@@ -338,19 +345,23 @@ describe("backfill-tags repairs stories published with no tags", () => {
       ...rest,
     ]);
     const afterApply = [tables(), audit()];
-    const again = await backfillTags(env(db), { dryRun: false });
+    const again = await backfillTags(env(db), { dryRun: false }, TEST_ACTOR);
     if ("error" in again) throw new Error(again.error);
     expect(again.counts.tag).toBe(0);
     expect([tables(), audit()]).toEqual(afterApply);
 
     vi.setSystemTime(NOW.getTime() + 60_000);
     const batchId = result.applied?.batchId;
-    const undone = await undoUnmerge(env(db), { batchId, dryRun: false });
+    const undone = await undoUnmerge(
+      env(db),
+      { batchId, dryRun: false },
+      TEST_ACTOR
+    );
     if ("error" in undone) throw new Error(undone.error);
     expect(undone.plan.canonicals.map((c) => c.state)).toEqual(["undo"]);
     expect(tables()).toEqual([items, ...rest]);
 
-    const twice = await undoUnmerge(env(db), { batchId });
+    const twice = await undoUnmerge(env(db), { batchId }, TEST_ACTOR);
     if ("error" in twice) throw new Error(twice.error);
     expect(twice.plan.canonicals.map((c) => c.state)).toEqual(["noop"]);
   });
@@ -367,7 +378,7 @@ describe("backfill-tags repairs stories published with no tags", () => {
   });
 
   it("undo leaves a story alone once a later write changed it", async () => {
-    const result = await backfillTags(env(db), { dryRun: false });
+    const result = await backfillTags(env(db), { dryRun: false }, TEST_ACTOR);
     if ("error" in result) throw new Error(result.error);
     db.prepare("UPDATE items SET tags = ? WHERE id = ?").run(
       '["samsung","chips"]',
@@ -375,10 +386,14 @@ describe("backfill-tags repairs stories published with no tags", () => {
     );
 
     vi.setSystemTime(NOW.getTime() + 60_000);
-    const undone = await undoUnmerge(env(db), {
-      batchId: result.applied?.batchId,
-      dryRun: false,
-    });
+    const undone = await undoUnmerge(
+      env(db),
+      {
+        batchId: result.applied?.batchId,
+        dryRun: false,
+      },
+      TEST_ACTOR
+    );
     if ("error" in undone) throw new Error(undone.error);
     expect(undone.plan.canonicals.map((c) => c.state)).toEqual(["conflict"]);
     expect(tagsOf(OLD_SAMSUNG)).toEqual(["samsung", "chips"]);

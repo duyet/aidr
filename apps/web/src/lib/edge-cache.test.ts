@@ -690,6 +690,24 @@ describe("settled story hint", () => {
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
+  it("never writes the hint into a stored copy, nor leaks it on a background refresh", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => settled());
+    await cachedSsrResponse(get(STORY), ctx, render);
+    await Promise.all(pending);
+    for (const [, stored] of fake.put.mock.calls) {
+      expect(stored.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    }
+    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    const stale = await cachedSsrResponse(get(STORY), ctx, render);
+    await Promise.all(pending);
+    expect(stale.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    expect(render).toHaveBeenCalledTimes(2);
+    for (const [, stored] of fake.put.mock.calls) {
+      expect(stored.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
+    }
+  });
+
   it("does not hold a story that is still moving past 300s", async () => {
     const { ctx, pending } = setup();
     const render = vi.fn(async () => page());

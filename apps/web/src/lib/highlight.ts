@@ -1,10 +1,6 @@
 export interface TitleSegment {
   text: string;
   highlighted: boolean;
-  /**
-   * The original (untrimmed-case, un-spaced) tag string that produced this
-   * highlighted segment. Only present when `highlighted` is true.
-   */
   tag?: string;
 }
 
@@ -70,10 +66,6 @@ let learnedKeywordsCache: string[] = [];
 
 export function setLearnedKeywords(keywords: string[]): void {
   learnedKeywordsCache = keywords.filter((k) => k.trim().length > 0);
-}
-
-export function getLearnedKeywords(): string[] {
-  return learnedKeywordsCache;
 }
 
 /** Merges the item's own tags with title-keyword fallbacks, de-duped

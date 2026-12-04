@@ -241,7 +241,7 @@ final class BriefJourneyTests: XCTestCase {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
     args += ["-brief.finishedDays", "(\"\(day(offset: -2))\",\"\(day(offset: -1))\")"]
-    args += ["-aidr.ui.tab", "feed"]
+    args += ["-aidr.ui.tab", "feed", "-aidr.read.reset", "YES"]
     // Dark mode through the reader prefs (JSON in UserDefaults "aidr.prefs",
     // given as plist data): the simulator's own appearance is shared with
     // the other journeys and did not reach the app.

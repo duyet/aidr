@@ -59,12 +59,12 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     tags: [],
     sources: [],
     llm_tokens: 0,
+    source_lang: "en",
     image_url: null,
     ...overrides,
   };
 }
 
-/** Axis-aligned bounding box of every pixel that differs between two renders. */
 function diffBounds(a: Bitmap, b: Bitmap, threshold = 12) {
   expect(a.width).toBe(b.width);
   expect(a.height).toBe(b.height);
@@ -103,7 +103,6 @@ async function renderPng(
   return new Uint8Array(await response.arrayBuffer());
 }
 
-/** Same card with a blanked title, so the diff isolates the headline. */
 function blankedTitle(story: FeedItem): FeedItem {
   return { ...story, title: " ", title_vi: " " };
 }
@@ -122,7 +121,6 @@ describe("story OG title layout geometry", () => {
     expect(STORY_OG_TITLE_MAX_HEIGHT).toBeLessThanOrEqual(
       STORY_OG_TITLE_BAND_HEIGHT
     );
-    // The whole band plus chrome must still fit the card.
     expect(
       STORY_OG_TITLE_BAND_TOP + STORY_OG_TITLE_BAND_HEIGHT
     ).toBeLessThanOrEqual(STORY_OG_HEIGHT);
@@ -140,9 +138,7 @@ describe("story OG title layout geometry", () => {
     expect(bounds, "headline rendered no ink at all").not.toBeNull();
     const box = bounds as NonNullable<typeof bounds>;
 
-    // Never above the header rule (the AI;DR wordmark band).
     expect(box.minY).toBeGreaterThanOrEqual(STORY_OG_TITLE_BAND_TOP);
-    // Never into the footer row.
     expect(box.maxY).toBeLessThan(
       STORY_OG_TITLE_BAND_TOP + STORY_OG_TITLE_BAND_HEIGHT
     );
@@ -182,7 +178,6 @@ describe("story OG title layout geometry", () => {
       (longBox as NonNullable<typeof longBox>).maxY -
         (longBox as NonNullable<typeof longBox>).minY
     ).toBeLessThanOrEqual(STORY_OG_TITLE_MAX_HEIGHT);
-    // Short titles take fewer lines than the four-line clamp allows.
     expect((shortBox as NonNullable<typeof shortBox>).maxY).toBeLessThan(
       (longBox as NonNullable<typeof longBox>).maxY
     );
@@ -205,7 +200,6 @@ describe("story OG photo card", () => {
         bitmap.data[p + 2] > 235
       );
     };
-    // Photo pixels run from top edge to bottom edge at the photo's centre column.
     const x = STORY_OG_WIDTH - STORY_OG_PHOTO_WIDTH / 2;
     for (const y of [2, STORY_OG_HEIGHT / 2, STORY_OG_HEIGHT - 3]) {
       expect(paper(x, y), `paper at ${x},${y}`).toBe(false);
@@ -277,7 +271,6 @@ describe("story OG card rendering", () => {
       const bitmap = decodePng(await renderPng(item(), null, lang));
       expect(bitmap.width).toBe(STORY_OG_WIDTH);
       expect(bitmap.height).toBe(STORY_OG_HEIGHT);
-      // Every pixel must be opaque: no partially transparent bleed.
       let translucent = 0;
       for (let p = 3; p < bitmap.data.length; p += 4) {
         if (bitmap.data[p] !== 255) translucent += 1;

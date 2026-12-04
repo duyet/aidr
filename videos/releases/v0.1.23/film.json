@@ -1,0 +1,185 @@
+{
+  "$comment": "Copy and framing for the v0.1.23 film, music and effects only (no voice-over, as v0.1.18: this lane spends no ElevenLabs quota and touches no secrets). Copy follows apps/web/src/content/releases/v0.1.23.ts. Each scene frames one station of the launch film's machine beside one real capture. Without a voice, a tag's `at` is seconds into its scene and `durations` sets each section's length. `view` / `view9` are the capture crop as fractions [x, y, w, h?] of the desktop / mobile capture. `plateDay` is the letter on the TL;DR press plate.",
+  "version": "0.1.23",
+  "headline": "An iPhone page, video up front",
+  "dates": "Dec 1 – 4, 2026",
+  "closing": "5 features · 7 fixes",
+  "durations": {
+    "title": 4,
+    "scene": 7,
+    "close": 4.5
+  },
+  "plateDay": "▶",
+  "captures": {
+    "pages": {
+      "ios": "/ios?lang=en",
+      "day": "/date/2026-12-02?lang=en",
+      "ios-vi": "/ios?lang=vi",
+      "day-vi": "/date/2026-12-02?lang=vi",
+      "home-vi": "/?lang=vi"
+    },
+    "files": {}
+  },
+  "scenes": [
+    {
+      "id": "ios",
+      "station": "rss",
+      "shot": "ios",
+      "url": "aidr.today/ios",
+      "label": "A page for the app",
+      "title": "AI;DR for iPhone",
+      "mark": "iPhone",
+      "view": [
+        0.13,
+        0.066,
+        0.74
+      ],
+      "view9": [
+        0,
+        0.04,
+        1,
+        0.42
+      ],
+      "tags": [
+        {
+          "text": "one ranked edition a day",
+          "at": 1.6
+        },
+        {
+          "text": "TestFlight beta · iOS 18+",
+          "at": 4
+        }
+      ]
+    },
+    {
+      "id": "video",
+      "station": "tldr",
+      "shot": "day",
+      "url": "aidr.today/date/2026-12-02",
+      "label": "The day's video",
+      "title": "Video up front",
+      "mark": "Video",
+      "view": [
+        0.13,
+        0.066,
+        0.74
+      ],
+      "view9": [
+        0,
+        0.27,
+        1,
+        0.3
+      ],
+      "tags": [
+        {
+          "text": "leads the homepage",
+          "at": 1.6
+        },
+        {
+          "text": "made in the morning",
+          "at": 4
+        }
+      ]
+    },
+    {
+      "id": "vi",
+      "station": "tldr-vi",
+      "shot": "home-vi",
+      "url": "aidr.today/?lang=vi",
+      "label": "Vietnamese on time",
+      "title": "VI lands on time",
+      "mark": "VI",
+      "view": [
+        0.13,
+        0.07,
+        0.74
+      ],
+      "view9": [
+        0,
+        0.24,
+        1,
+        0.3
+      ],
+      "tags": [
+        {
+          "text": "first model out of quota",
+          "at": 1.6
+        },
+        {
+          "text": "a second model takes over",
+          "at": 4
+        }
+      ]
+    }
+  ],
+  "cover": {
+    "scene": "ios",
+    "hook": "AI;DR for iPhone",
+    "mark": "iPhone",
+    "sub": "and the day's video leads the homepage"
+  },
+  "vi": {
+    "headline": "Trang iPhone, video lên đầu",
+    "dates": "1 – 4/12/2026",
+    "closing": "5 tính năng · 7 bản vá",
+    "scenes": [
+      {
+        "shot": "ios-vi",
+        "url": "aidr.today/ios?lang=vi",
+        "label": "Trang riêng cho ứng dụng",
+        "title": "AI;DR trên iPhone",
+        "mark": "iPhone",
+        "tags": [
+          {
+            "text": "mỗi ngày một bản tin xếp hạng",
+            "at": 1.6
+          },
+          {
+            "text": "bản thử TestFlight · iOS 18+",
+            "at": 4
+          }
+        ]
+      },
+      {
+        "shot": "day-vi",
+        "url": "aidr.today/date/2026-12-02?lang=vi",
+        "label": "Video của ngày",
+        "title": "Video lên đầu trang",
+        "mark": "Video",
+        "tags": [
+          {
+            "text": "mở đầu trang chủ",
+            "at": 1.6
+          },
+          {
+            "text": "làm xong từ buổi sáng",
+            "at": 4
+          }
+        ]
+      },
+      {
+        "shot": "home-vi",
+        "url": "aidr.today/?lang=vi",
+        "label": "Tiếng Việt đúng giờ",
+        "title": "Bản tiếng Việt đúng giờ",
+        "mark": "tiếng Việt",
+        "tags": [
+          {
+            "text": "model đầu hết hạn mức",
+            "at": 1.6
+          },
+          {
+            "text": "model thứ hai dịch thay",
+            "at": 4
+          }
+        ]
+      }
+    ],
+    "cover": {
+      "hook": "AI;DR trên iPhone",
+      "mark": "iPhone",
+      "sub": "và video của ngày mở đầu trang chủ"
+    }
+  },
+  "feedLabel": "iOS"
+}

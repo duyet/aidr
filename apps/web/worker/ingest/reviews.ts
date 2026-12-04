@@ -10,7 +10,7 @@ import {
 import { llmStep } from "../workflow-step.js";
 import { type IngestContext, LLM_STEP } from "./context.js";
 
-export interface QaStats {
+interface QaStats {
   rated: number;
   adjusted: number;
   tokens: number;

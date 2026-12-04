@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetUnavailableModels } from "../llm.js";
+import { resetUnavailableModels } from "../llm/breaker.js";
 import {
   assertTranslationReviewSchema,
   buildEnglishCandidatePrompt,
@@ -8,17 +8,7 @@ import {
   buildTranslationRepairPrompt,
   buildTranslationReviewPrompt,
   detectHardSemanticFailures,
-  directionFor,
-  hashTranslationPair,
-  parseExactJson,
   parseRepairCandidate,
-  parseTranslationReview,
-  QA_CRITERIA_VERSION,
-  QA_LEASE_SECONDS,
-  QA_MAX_MANUAL_RETRIES,
-  QA_MAX_REVIEW_CALLS,
-  QA_RATING_THRESHOLD,
-  QA_WALL_BUDGET_MS,
   ratePendingTranslations,
   resolveIndependentReviewerChain,
   type TranslationPair,
@@ -30,7 +20,17 @@ import {
 import {
   BACK_TRANSLATION_MIN_RECALL,
   backTranslationRecall,
+  directionFor,
   ENGLISH_OUTPUT_RULE,
+  hashTranslationPair,
+  parseExactJson,
+  parseTranslationReview,
+  QA_LEASE_SECONDS,
+  QA_MAX_MANUAL_RETRIES,
+  QA_MAX_REVIEW_CALLS,
+  QA_RATING_THRESHOLD,
+  QA_WALL_BUDGET_MS,
+  REVIEW_CRITERIA_VERSION,
   semanticEvidence,
 } from "../translation-review.js";
 import type { Env } from "../types.js";
@@ -495,7 +495,7 @@ describe("translation review contracts", () => {
     expect(QA_MAX_REVIEW_CALLS).toBe(6);
     expect(QA_MAX_MANUAL_RETRIES).toBe(1);
     expect(QA_LEASE_SECONDS).toBeGreaterThan(QA_WALL_BUDGET_MS / 1000);
-    expect(QA_CRITERIA_VERSION).toBe("translation-semantic-v4");
+    expect(REVIEW_CRITERIA_VERSION).toBe("translation-semantic-v4");
   });
 
   it("backs off failed attempts and caps them at a terminal human state", () => {

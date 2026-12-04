@@ -18,10 +18,10 @@ function isUserId(id: string): boolean {
   return true;
 }
 
-export type VoteValue = 1 | -1;
-export type StoredVote = VoteValue | 0;
+type VoteValue = 1 | -1;
+type StoredVote = VoteValue | 0;
 
-export type VoteResult =
+type VoteResult =
   | { ok: true; myVote: StoredVote; voteNet: number; rankScore: number }
   | { ok: false; error: string };
 
@@ -110,7 +110,7 @@ export async function applyVote(
   };
 }
 
-export interface ReaderVoteView {
+interface ReaderVoteView {
   votes: Record<string, VoteValue>;
   nets: Record<string, number>;
 }

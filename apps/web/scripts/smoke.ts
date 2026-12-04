@@ -372,7 +372,6 @@ async function main() {
     assert(body.includes("via"), "llms.txt missing agent submit via");
   });
 
-  // 2. Feed API shape + story-by-id regression checks.
   let firstItemId: string | null = null;
   await check("GET /api/public -> slim tldr + stories, no auth", async () => {
     const res = await fetch(`${base}/api/public`);
@@ -472,7 +471,6 @@ async function main() {
     }
   );
 
-  // 3. System stats API shape.
   await check("GET /api/system -> 200 with models and totals", async () => {
     const res = await fetch(`${base}/api/system`);
     assert(res.status === 200, `expected 200, got ${res.status}`);
@@ -488,7 +486,6 @@ async function main() {
     assert(typeof body.totals.items === "number", "body.totals.items missing");
   });
 
-  // 4. Static top-level routes all render.
   const staticRoutes = [
     "/about",
     "/brand",
@@ -627,7 +624,6 @@ async function main() {
     );
   });
 
-  // 5. Admin API rejects unauthenticated requests.
   await check("GET /api/admin/status without auth -> 401", async () => {
     const res = await fetch(`${base}/api/admin/status`);
     assert(res.status === 401, `expected 401, got ${res.status}`);

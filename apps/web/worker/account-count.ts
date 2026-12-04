@@ -23,7 +23,7 @@ export interface AccountCount {
   status: AccountCountStatus;
 }
 
-export function accountCount(
+function accountCount(
   total: number | null,
   status: AccountCountStatus
 ): AccountCount {
@@ -40,13 +40,10 @@ export interface AccountCountDb {
  * never zero. The deploy gate guarantees `clerk_users` (0026), so the COUNT
  * runs without a schema probe.
  *
- * An empty mirror is also `unconfigured`, not a real `0`. An empty table cannot
- * distinguish "Clerk has no accounts" from "the webhook has not delivered
- * yet", and /data is public: a confident `0` is indistinguishable from a true
- * count and silently wrong the moment a signup exists. Reporting
- * `unconfigured` until the first row lands is the honest failure — the
- * dashboard shows "Unavailable" instead of inventing a number. Once one
- * account syncs the count becomes available and stays available.
+ * An empty mirror is `unconfigured` too, not `0`: /data is public, and a
+ * confident `0` is silently wrong the moment a signup exists but the webhook
+ * has not delivered it. The dashboard shows "Unavailable" until the first row
+ * lands.
  */
 export async function loadClerkAccountCount(
   db: AccountCountDb | undefined | null

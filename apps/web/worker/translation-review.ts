@@ -7,6 +7,7 @@
  */
 
 import { sha256Hex } from "./hash.js";
+import { escapePromptPayload } from "./llm/prompt-safety.js";
 import {
   missingProtectedTerms,
   stripSourceBoilerplate,
@@ -32,9 +33,9 @@ export const QA_MAX_MANUAL_RETRIES = 1;
 export const QA_LEASE_SECONDS = 300;
 /** Renewal cadence for long provider calls; the lease is still CAS-guarded. */
 export const QA_LEASE_RENEWAL_SECONDS = 60;
-export const QA_MAX_TEXT_CHARS = 5_000;
+const QA_MAX_TEXT_CHARS = 5_000;
 export const QA_MAX_JSON_CHARS = 20_000;
-export const QA_MAX_JSON_DEPTH = 32;
+const QA_MAX_JSON_DEPTH = 32;
 export const REVIEW_CRITERIA_VERSION = "translation-semantic-v4";
 export const REVIEW_PROMPT_FINGERPRINT = "translation-review-prompt-v4";
 export const REVIEW_POLICY_FINGERPRINT = "translation-review-policy-v4";
@@ -428,19 +429,6 @@ function parseTextRecord(parsed: unknown): TranslationText | null {
     return null;
   }
   return { title, summary };
-}
-
-export function escapePromptPayload(value: unknown): string {
-  // Encode the XML-like fence characters as JSON escapes rather than trying
-  // to strip attacker text.  Stripping changes the article and can turn a
-  // delimiter collision into an instruction boundary; escaping preserves the
-  // exact source/candidate bytes for the reviewer.
-  return JSON.stringify(value)
-    .replaceAll("&", "\\u0026")
-    .replaceAll("<", "\\u003c")
-    .replaceAll(">", "\\u003e")
-    .replaceAll("\u2028", "\\u2028")
-    .replaceAll("\u2029", "\\u2029");
 }
 
 function assertPromptPair(pair: TranslationPair): void {
@@ -1029,7 +1017,7 @@ export function backTranslationRecall(
   return [...src].filter((w) => got.has(w)).length / src.size;
 }
 
-export interface SemanticEvidence {
+interface SemanticEvidence {
   /** English names/jargon from the source missing verbatim in the VI. */
   missingTerms: string[];
   /** Checks the EN source vs EN back-translation comparison failed. */

@@ -23,7 +23,7 @@ function languages(lang: Lang, view: View): Lang[] {
  * labelled English fallback (localizedTitle).
  */
 export function storyTitles(
-  item: Pick<FeedItem, "title" | "title_vi">,
+  item: Pick<FeedItem, "title" | "title_vi" | "source_lang">,
   lang: Lang,
   view: View
 ): RowText[] {

@@ -32,6 +32,7 @@ const item = (
   tags: [],
   sources: [],
   llm_tokens: 0,
+  source_lang: "en",
   image_url: null,
   ...extra,
 });
@@ -42,8 +43,6 @@ const CANDIDATES = [
   item("cccccccc33333333", 50),
 ];
 
-/** A D1 stub that answers the two reads `buildOpenWeekEdition` makes: the
- * ranked window query, and `getItemsByIds`. */
 function fakeDb(
   candidates: Record<string, unknown>[],
   items: Record<string, unknown>[]

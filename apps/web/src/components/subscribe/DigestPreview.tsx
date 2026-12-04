@@ -3,9 +3,6 @@ import { EYEBROW } from "../../lib/page-style";
 import type { Lang } from "../../lib/types";
 import { BrowserFrame } from "./BrowserFrame";
 
-/** `lang` is the page language for the chrome around the frame. `src` is
- *  the preview URL, which carries the digest language, size and layout.
- *  The pending state and the Subject row reset whenever `src` changes. */
 export function DigestPreview({ lang, src }: { lang: Lang; src: string }) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
   const [frame, setFrame] = useState({ src: "", subject: "" });

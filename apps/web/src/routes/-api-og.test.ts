@@ -40,7 +40,6 @@ vi.mock("../lib/story-og", async (importOriginal) => {
     fetchStoryOgImage: vi.fn(async (url: string | null | undefined) => {
       fetchedUrls.push(url);
       if (!url) return null;
-      // Deterministic, bounded, structurally valid, card-sized image.
       return actual.storyOgImageFromBytes(pngBytes(400, 250));
     }),
   };
@@ -104,6 +103,7 @@ const STORY: FeedItem = {
   tags: [],
   sources: [],
   llm_tokens: 0,
+  source_lang: "en",
   image_url: "https://cdn.example.com/photo.png?signature=secret",
 };
 
@@ -457,7 +457,6 @@ describe("api/og/$id image boundary", () => {
 });
 
 describe("api/og/$id font delivery", () => {
-  /** Serves the two real committed weights through the ASSETS binding. */
   function assetsEnv() {
     const requested: string[] = [];
     return {

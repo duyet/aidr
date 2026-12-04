@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { logLlmCall, setLlmCallLogger } from "../../worker/llm.js";
+import { logLlmCall, setLlmCallLogger } from "../../worker/llm/call-log.js";
 import {
   createD1LlmCallLogger,
   resetLlmCallLogState,

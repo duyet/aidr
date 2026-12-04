@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sentSource } from "../../worker/llm";
+import { sentSource } from "../../worker/llm/translate";
 import {
   type DraftCheck,
   draftIssuesByCheck,

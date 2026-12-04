@@ -2,8 +2,6 @@ import { cn } from "@aidr/libs/utils";
 import { Card, CardContent, Skeleton } from "@aidr/ui";
 import type { LucideIcon } from "lucide-react";
 
-/** Shared tile height so the loading placeholder and the loaded tile never
- *  shift the metric row when one endpoint resolves before the other. */
 export const STAT_TILE_MIN_HEIGHT = "min-h-[4.75rem]";
 
 interface StatTileProps {
@@ -59,7 +57,6 @@ export function StatTile({
   );
 }
 
-/** Same box as StatTile with no copy, for a section that is still in flight. */
 export function StatTileSkeleton() {
   return <Skeleton className={cn("rounded-lg", STAT_TILE_MIN_HEIGHT)} />;
 }

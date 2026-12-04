@@ -27,7 +27,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Cluster, clusterPrompt } from "../worker/dedupe";
+import { clusterPrompt } from "../worker/cluster-llm";
+import type { Cluster } from "../worker/dedupe";
 import {
   batchPrompt,
   CHECK_EXISTING_WINDOW,
@@ -224,7 +225,6 @@ function replayStored(file: string): Replay {
   };
 }
 
-/** What became of the story a sampled lead (8-hex prefix) is in. */
 function fate(plan: UnmergePlan, lead: string): string {
   const story = plan.canonicals.find((c) =>
     c.pairs.some(({ pair }) => pair.mergedId.startsWith(lead))

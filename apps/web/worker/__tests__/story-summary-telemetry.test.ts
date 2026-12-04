@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  type LlmCallLogEntry,
-  resetUnavailableModels,
-  setLlmCallLogger,
-} from "../llm.js";
+import { resetUnavailableModels } from "../llm/breaker.js";
+import { setLlmCallLogger } from "../llm/call-log.js";
+import type { LlmCallLogEntry } from "../llm/types.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
 import type { Env } from "../types.js";
 

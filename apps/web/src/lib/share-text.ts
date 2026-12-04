@@ -11,11 +11,10 @@ import { localizedTitle } from "./display-title";
 import { formatDayHeading } from "./lang";
 import { absoluteSiteUrl } from "./locale-url";
 import { storyPath } from "./slug";
-import type { Lang } from "./types";
+import type { FeedItem, Lang } from "./types";
 
-type ShareItem = { id: string; title: string; title_vi: string | null };
+type ShareItem = Pick<FeedItem, "id" | "title" | "title_vi" | "source_lang">;
 
-/** Reader style overrides carried on shared story links (`?font=&fs=`). */
 export type StoryStyle = { font?: "sans" | "serif"; fontSize?: number };
 
 function styleQuery(style?: StoryStyle): string {
@@ -105,7 +104,6 @@ function storyLink(
   );
 }
 
-/** The bare story link for "Copy link". */
 export function storyShareLink(
   item: ShareItem,
   lang: Lang,
@@ -122,7 +120,6 @@ export function storySummaryFor(item: PostItem, lang: Lang): string {
   return splitParagraphs(text).join(" ");
 }
 
-/** Cut `text` to at most `max` characters on a word boundary, ending "…". */
 export function trimToLength(text: string, max: number): string {
   const chars = Array.from(text);
   if (chars.length <= max) return text;

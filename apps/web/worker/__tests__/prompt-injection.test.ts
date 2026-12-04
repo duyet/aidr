@@ -3,17 +3,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
-import { clusterSimilar } from "../dedupe.js";
+import { clusterSimilar } from "../cluster-llm.js";
 import {
   resetJevScoreReviewMemo,
   reviewScoredItemsWithJevPanel,
 } from "../jev-panel/score-review.js";
-import {
-  generateTldr,
-  scoreBatchPrompt,
-  scoreItems,
-  translateItems,
-} from "../llm.js";
+import { scoreBatchPrompt, scoreItems } from "../llm/score.js";
+import { generateTldr } from "../llm/tldr.js";
+import { translateItems } from "../llm/translate.js";
 import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
 import {
@@ -602,9 +599,14 @@ describe("prompt injection: output side", () => {
  */
 describe("prompt injection: every LLM call site is covered", () => {
   const COVERED: Record<string, string> = {
-    "dedupe.ts": "dedupe clustering prompt",
+    "cluster-llm.ts": "dedupe clustering prompt",
     "jev-panel/executor.ts": "JEV panel judge prompt",
-    "llm.ts": "scoring prompt / translation prompt / TL;DR prompt",
+    "llm/call.ts": "model chain call shared by every prompt below",
+    "llm/complete-json.ts": "JSON completion wrapper for the prompts below",
+    "llm/score.ts": "scoring prompt",
+    "llm/tldr.ts": "TL;DR prompt",
+    "llm/translate.ts": "translation prompt / English summary prompt",
+    "llm/transport.ts": "streaming request to the chat completions endpoint",
     "mail/compose.ts":
       "mail compose keeps hostile picks inside the encoded data block",
     "notify/story-summary.ts":

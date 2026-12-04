@@ -3,28 +3,17 @@ import { preflight, withCors } from "../../../worker/subscribe/cors.js";
 import {
   getPrefsByToken,
   isSubscribeError,
+  parseSubscribeBody,
   type Schedule,
   subscribe,
   unsubscribe,
   updatePrefsByToken,
 } from "../../../worker/subscribe/handlers.js";
 import type { Env } from "../../../worker/types.js";
+import { resolveWorkerEnv } from "../../lib/system-api";
 
 async function resolveWaitUntil(): Promise<Schedule> {
   return (await import("cloudflare:workers")).waitUntil;
-}
-
-async function resolveEnv(context: any): Promise<Env | undefined> {
-  let env: any =
-    context?.cloudflare?.env || context?.env || (globalThis as any).CF_ENV;
-  if (!env?.DB) {
-    try {
-      env = (await import("cloudflare:workers")).env;
-    } catch {
-      // not running in a workers runtime
-    }
-  }
-  return env as Env | undefined;
 }
 
 function clientIp(request: Request): string | null {
@@ -49,7 +38,7 @@ export const Route = createFileRoute("/api/subscribe")({
     handlers: {
       OPTIONS: async ({ request }: HandlerArgs) => preflight(request),
       GET: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -70,7 +59,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       PATCH: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -101,7 +90,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       POST: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,
@@ -133,20 +122,13 @@ export const Route = createFileRoute("/api/subscribe")({
             Response.json({ error: "invalid JSON body" }, { status: 400 })
           );
         }
-        const result = await subscribe(
-          env,
-          body?.email,
-          body?.lang,
-          body?.timezone,
-          body?.source,
-          clientIp(request),
-          body?.digest_size,
-          body?.mail_format,
-          body?.mail_font,
-          body?.frequency,
-          body?.weekly_day,
-          await resolveWaitUntil()
-        );
+        const input = parseSubscribeBody(body);
+        const result = isSubscribeError(input)
+          ? input
+          : await subscribe(env, input, {
+              ip: clientIp(request),
+              schedule: await resolveWaitUntil(),
+            });
         if (isSubscribeError(result)) {
           return withCors(
             request,
@@ -156,7 +138,7 @@ export const Route = createFileRoute("/api/subscribe")({
         return withCors(request, Response.json(result));
       },
       DELETE: async ({ request, context }: HandlerArgs) => {
-        const env = await resolveEnv(context);
+        const env = await resolveWorkerEnv<Env>(context);
         if (!env?.DB) {
           return withCors(
             request,

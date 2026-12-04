@@ -16,12 +16,67 @@ import { RANK_SIGNAL_COLUMNS, RANK_SIGNAL_JOIN } from "./ranking.js";
  */
 
 export const BACKFILL_CONTENT_CAP = 15;
-/** Hourly drain for missing title_vi. 15 left today's EN badges up for
+/** Per-run drain for missing title_vi. 15 left today's EN badges up for
  * many hours after a failed ingest translate; 45 is 15 workflow slices
  * of TRANSLATE_BATCH_SIZE and still well under the step budget. */
 export const BACKFILL_TRANSLATE_CAP = 45;
 export const BACKFILL_SCORE_CAP = 15;
 export const BACKFILL_BATCH_SIZE = 4;
+
+export type LlmTryKind = "translate" | "en-summary" | "score";
+/** Attempts a row gets before it waits out the cooldown. After the
+ * cooldown it gets one more attempt per cooldown, so a long outage never
+ * strands a story for good. */
+export const LLM_TRIES_CAP = 3;
+export const LLM_TRIES_COOLDOWN_SEC = 6 * 3600;
+
+/** Drops rows at the cap whose last attempt is inside the cooldown. The
+ * backfill steps pass `nowSec`; diagnostics leave it out and see every row
+ * the backfill would eventually take. */
+export function llmTriesGateSql(
+  kind: LlmTryKind,
+  idColumn: string,
+  nowSec: number | undefined
+): string {
+  if (nowSec === undefined) return "";
+  return `AND NOT EXISTS (
+            SELECT 1 FROM item_llm_tries g
+            WHERE g.item_id = ${idColumn} AND g.kind = '${kind}'
+              AND g.tries >= ${LLM_TRIES_CAP}
+              AND g.last_try_at > ${Math.floor(nowSec) - LLM_TRIES_COOLDOWN_SEC})`;
+}
+
+/** Counted before the call, so a call that times out still is an attempt. */
+export const LLM_TRIES_RECORD_SQL = `INSERT INTO item_llm_tries (item_id, kind, tries, last_try_at)
+VALUES (?, ?, 1, ?)
+ON CONFLICT(item_id, kind) DO UPDATE SET
+  tries = tries + 1, last_try_at = excluded.last_try_at`;
+
+export const LLM_TRIES_CLEAR_SQL =
+  "DELETE FROM item_llm_tries WHERE item_id = ? AND kind = ?";
+
+export function recordLlmTries(
+  db: D1Database,
+  kind: LlmTryKind,
+  ids: readonly string[],
+  nowSec: number
+): Promise<unknown> {
+  if (ids.length === 0) return Promise.resolve();
+  return db.batch(
+    ids.map((id) => db.prepare(LLM_TRIES_RECORD_SQL).bind(id, kind, nowSec))
+  );
+}
+
+export function clearLlmTries(
+  db: D1Database,
+  kind: LlmTryKind,
+  ids: readonly string[]
+): Promise<unknown> {
+  if (ids.length === 0) return Promise.resolve();
+  return db.batch(
+    ids.map((id) => db.prepare(LLM_TRIES_CLEAR_SQL).bind(id, kind))
+  );
+}
 
 /** Published items still missing a summary, oldest-content-first isn't the
  * point — most-recently-published first, so the backlog drains starting
@@ -69,11 +124,13 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
  * is picked up without unioning result sets in application code.
  */
 export function buildMissingTranslationQuery(
-  limit = BACKFILL_TRANSLATE_CAP
+  limit = BACKFILL_TRANSLATE_CAP,
+  nowSec?: number
 ): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang FROM items i
           WHERE i.status = 'published'
             AND i.source_lang = 'en'
+            ${llmTriesGateSql("translate", "i.id", nowSec)}
             AND NOT EXISTS (
             SELECT 1 FROM translations t
             WHERE t.item_id = i.id AND t.lang = 'vi'
@@ -125,12 +182,16 @@ ON CONFLICT(item_id) DO UPDATE SET attempted_at = excluded.attempted_at`;
 /** Published items that never got an LLM score (`llm_relevance` still null).
  * Merge writes tags onto a canonical and does not set the score columns, so
  * an empty-tags check never sees those rows again. Most-recent first. */
-export function buildUnscoredItemsQuery(limit = BACKFILL_SCORE_CAP): string {
+export function buildUnscoredItemsQuery(
+  limit = BACKFILL_SCORE_CAP,
+  nowSec?: number
+): string {
   return `SELECT id, title, summary, published_at, items.tags, fetched_at,
                  ${RANK_SIGNAL_COLUMNS}
           FROM items ${RANK_SIGNAL_JOIN}
           WHERE status = 'published'
             AND llm_relevance IS NULL
+            ${llmTriesGateSql("score", "items.id", nowSec)}
           ORDER BY published_at DESC
           LIMIT ${limit}`;
 }
@@ -142,14 +203,13 @@ export function huggingNewsDetailUrl(itemUrl: string): string {
   return `${itemUrl}/__data.json`;
 }
 
-export interface BackfillFetchResult {
+interface BackfillFetchResult {
   summary?: string;
   imageUrl?: string;
   mediaManifest?: MediaManifest;
 }
 
-export interface BackfillPlan {
-  /** Null keeps the stored summary. */
+interface BackfillPlan {
   summary: string | null;
   imageUrl: string | null;
   mediaManifest: MediaManifest;

@@ -9,6 +9,7 @@ import {
   normalizeWeeklyDay,
   type WeeklyDay,
 } from "../../src/lib/mail-frequency.js";
+import { escapeHtml } from "../mail/markdown.js";
 import { ensureMailSchema } from "../mail/schema.js";
 import { recordMailStat } from "../mail/stats.js";
 import { checkRateLimit, hashIp, ONE_DAY_SEC } from "../rate-limit.js";
@@ -27,7 +28,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESERVED_DOMAIN_RE =
   /(^|\.)(example\.(com|net|org)|test|example|invalid|localhost|local)$/i;
 
-export function isDeliverableDomain(email: string): boolean {
+function isDeliverableDomain(email: string): boolean {
   const domain = email.split("@")[1] ?? "";
   return !RESERVED_DOMAIN_RE.test(domain);
 }
@@ -54,7 +55,7 @@ export function isValidTimezone(tz: unknown): tz is string {
   }
 }
 
-export interface SubscribeError {
+interface SubscribeError {
   error: string;
   status: number;
 }
@@ -78,12 +79,12 @@ const SUBSCRIBE_IP_LIMIT = 8;
 // arrived signs up again at once and must get it again (#723).
 const SUBSCRIBE_ADDRESS_DAILY_LIMIT = 3;
 
-export function normalizeDigestSize(value: unknown): DigestSize {
+function normalizeDigestSize(value: unknown): DigestSize {
   const n = typeof value === "string" ? Number(value) : value;
   return DIGEST_SIZES.includes(n as DigestSize) ? (n as DigestSize) : 5;
 }
 
-export function maskEmail(email: string): string {
+function maskEmail(email: string): string {
   const [user, domain] = email.split("@");
   if (!user || !domain) return "***";
   const head = user.slice(0, 1);
@@ -126,10 +127,48 @@ export async function deriveUnsubscribeToken(
   return crypto.randomUUID();
 }
 
-export function normalizeSource(source: unknown): SubscribeSource {
+function normalizeSource(source: unknown): SubscribeSource {
   return SUBSCRIBE_SOURCES.includes(source as SubscribeSource)
     ? (source as SubscribeSource)
     : "news";
+}
+
+/** A signup request body that passed validation; unknown values already fell
+ * back to their defaults. */
+export interface SubscribeInput {
+  email: string;
+  lang: "en" | "vi";
+  timezone: string;
+  source: SubscribeSource;
+  digestSize: DigestSize;
+  mailFormat: MailFormat;
+  mailFont: MailFont;
+  frequency: MailFrequency;
+  weeklyDay: WeeklyDay;
+}
+
+/** Validates a POST body at the HTTP edge. Only the email can fail; `lang`
+ * defaults to 'vi' unless 'en' is given, `timezone` to DEFAULT_TIMEZONE
+ * unless it is a valid IANA name. */
+export function parseSubscribeBody(
+  body: unknown
+): SubscribeInput | SubscribeError {
+  const raw = (body ?? {}) as Record<string, unknown>;
+  const email = raw.email;
+  if (!isValidEmail(email) || !isDeliverableDomain(email)) {
+    return { error: "invalid email", status: 400 };
+  }
+  return {
+    email,
+    lang: raw.lang === "en" ? "en" : "vi",
+    timezone: isValidTimezone(raw.timezone) ? raw.timezone : DEFAULT_TIMEZONE,
+    source: normalizeSource(raw.source),
+    digestSize: normalizeDigestSize(raw.digest_size),
+    mailFormat: normalizeMailFormat(raw.mail_format),
+    mailFont: normalizeMailFont(raw.mail_font),
+    frequency: normalizeMailFrequency(raw.frequency),
+    weeklyDay: normalizeWeeklyDay(raw.weekly_day),
+  };
 }
 
 /** Hands a best-effort job to the request's `waitUntil`, so the runtime keeps
@@ -139,36 +178,23 @@ export type Schedule = (job: Promise<unknown>) => void;
 /** Inserts a pending subscriber (double opt-in): the row stays
  * `confirmed = 0` until the confirmation link is clicked, and digests only go
  * to confirmed rows. An already-confirmed row is left unchanged; it gets a
- * mail whose link applies the submitted settings. `lang` defaults to 'vi' unless
- * 'en' is explicitly given. `timezone` defaults to DEFAULT_TIMEZONE unless
- * a valid IANA timezone string is given. */
+ * mail whose link applies the submitted settings. */
 export async function subscribe(
   env: Env,
-  email: unknown,
-  lang: unknown,
-  timezone: unknown,
-  source: unknown,
-  ip: string | null | undefined,
-  digestSize: unknown,
-  mailFormat: unknown,
-  mailFont: unknown,
-  frequency: unknown,
-  weeklyDay: unknown,
-  schedule: Schedule
+  input: SubscribeInput,
+  { ip, schedule }: { ip: string | null | undefined; schedule: Schedule }
 ): Promise<{ ok: true; pending: true } | SubscribeError> {
-  if (!isValidEmail(email) || !isDeliverableDomain(email)) {
-    return { error: "invalid email", status: 400 };
-  }
-  const normalizedLang = lang === "en" ? "en" : "vi";
-  const normalizedTimezone = isValidTimezone(timezone)
-    ? timezone
-    : DEFAULT_TIMEZONE;
-  const normalizedSource = normalizeSource(source);
-  const size = normalizeDigestSize(digestSize);
-  const format = normalizeMailFormat(mailFormat);
-  const font = normalizeMailFont(mailFont);
-  const cadence = normalizeMailFrequency(frequency);
-  const day = normalizeWeeklyDay(weeklyDay);
+  const {
+    email,
+    lang: normalizedLang,
+    timezone: normalizedTimezone,
+    source: normalizedSource,
+    digestSize: size,
+    mailFormat: format,
+    mailFont: font,
+    frequency: cadence,
+    weeklyDay: day,
+  } = input;
   const token = await deriveUnsubscribeToken(env, email);
   const now = Date.now();
 
@@ -328,6 +354,21 @@ export function settingsChangeFromParams(
   };
 }
 
+const CONFIRM_FORM_FIELD = /^(token|set_[a-z_]+)$/;
+
+/** The page a mailed confirm link opens. Scanners that only fetch the URL see
+ * a form and confirm nothing; a browser submits it at once by script. */
+export function renderConfirmPage(params: URLSearchParams): string {
+  const fields = [...params.entries()]
+    .filter(([name]) => CONFIRM_FORM_FIELD.test(name))
+    .map(
+      ([name, value]) =>
+        `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}">`
+    )
+    .join("");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Confirm your subscription · AI;DR</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}button{font:inherit;font-weight:600;padding:12px 24px;background:#111;color:#fff;border:0;border-radius:6px;cursor:pointer}</style></head><body><form method="post" action="/api/subscribe/confirm">${fields}<button type="submit">Confirm subscription · Xác nhận đăng ký</button></form><script>document.forms[0].submit()</script></body></html>`;
+}
+
 /** Confirms a pending subscriber by the token sent in the confirmation mail,
  * then sends the welcome mail and tells the owner. Idempotent. With `prefs`
  * (the settings-change mail's link), also applies those settings. */
@@ -442,7 +483,7 @@ export async function unsubscribe(
   return { ok: true };
 }
 
-export interface SubscriberPrefs {
+interface SubscriberPrefs {
   email_masked: string;
   lang: "en" | "vi";
   timezone: string;

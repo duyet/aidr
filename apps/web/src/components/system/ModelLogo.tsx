@@ -1,7 +1,6 @@
 import { modelLogoUrl } from "../../lib/anyrouter";
 import { modelMonogram } from "./model-mark";
 
-/** Small mark beside a model id. Decorative: the name is the accessible label. */
 export function ModelLogo({ model }: { model: string }) {
   const src = modelLogoUrl(model);
   if (src) {

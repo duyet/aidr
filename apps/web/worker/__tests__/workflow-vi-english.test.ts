@@ -14,7 +14,7 @@ vi.mock("../bugsink.js", async (importActual) => ({
   reportPipelineException: vi.fn(async () => {}),
 }));
 vi.mock("../health.js", () => ({ runHealthCheck: vi.fn(async () => []) }));
-vi.mock("../llm.js", () => ({
+vi.mock("../llm/call-log.js", () => ({
   setLlmCallLogger: vi.fn(),
   withLlmCallContext: (_id: string, fn: () => unknown) => fn(),
 }));
@@ -179,6 +179,15 @@ describe("ingest Workflow stores the English-in-VI tally", () => {
     });
     const stats = await runWorkflow();
     expect(stats.viEnglish?.[LAGUNA]).toEqual({ translated: 3, english: 2 });
+  });
+});
+
+describe("ingest Workflow with the live translate step down", () => {
+  it("skips backfill-translate when the live step got none of its rows back", async () => {
+    vi.mocked(translatePublishedRows).mockResolvedValue(new Map());
+    vi.mocked(backfillTranslations).mockClear();
+    await runWorkflow();
+    expect(backfillTranslations).not.toHaveBeenCalled();
   });
 });
 

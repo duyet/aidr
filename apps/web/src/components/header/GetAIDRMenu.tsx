@@ -9,8 +9,6 @@ import { Bi } from "../Bi";
 import { FollowList } from "./FollowList";
 import { LogoMark } from "./LogoMark";
 
-/** The one primary button in the menu bar: the email field and every place
- *  to follow AI;DR. */
 export function GetAIDRMenu() {
   const [open, setOpen] = useState(false);
   return (

@@ -1,4 +1,8 @@
-import { BACKFILL_SCORE_CAP, buildUnscoredItemsQuery } from "../backfill.js";
+import {
+  BACKFILL_SCORE_CAP,
+  buildUnscoredItemsQuery,
+  recordLlmTries,
+} from "../backfill.js";
 import type { RankSignalRow } from "../ranking.js";
 import { rescoreItems } from "../rescore.js";
 import { recordStep } from "../run-stats.js";
@@ -31,10 +35,19 @@ export async function backfillScores(
       let tokens = 0;
       try {
         const { results } = await env.DB.prepare(
-          buildUnscoredItemsQuery(BACKFILL_SCORE_CAP)
+          buildUnscoredItemsQuery(
+            BACKFILL_SCORE_CAP,
+            Math.floor(Date.now() / 1000)
+          )
         ).all<UnscoredRow>();
         const rows = results ?? [];
         if (rows.length === 0) return { scoredCount, tokens };
+        await recordLlmTries(
+          env.DB,
+          "score",
+          rows.map((row) => row.id),
+          Math.floor(Date.now() / 1000)
+        );
 
         const rescored = await rescoreItems(env, rows);
         scoredCount = rescored.scored;

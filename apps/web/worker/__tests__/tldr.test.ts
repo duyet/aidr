@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeBulletIds } from "../llm.js";
+import { sanitizeBulletIds } from "../llm/tldr.js";
 import {
   buildTopItemsQuery,
   cleanTldrRows,

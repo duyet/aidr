@@ -79,7 +79,6 @@ export function formatReport(report: Report): string {
   return lines.join("\n");
 }
 
-/** Prints the reports and writes them to `--json <path>` when given. */
 export function emit(reports: Report[], argv: readonly string[]): void {
   console.log(reports.map(formatReport).join("\n\n"));
   const at = argv.indexOf("--json");

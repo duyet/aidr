@@ -1,8 +1,8 @@
 import type { DbReader } from "./db";
 
-export const MAIL_STATS_WINDOW_DAYS = 28;
+const MAIL_STATS_WINDOW_DAYS = 28;
 
-export interface MailLangStats {
+interface MailLangStats {
   lang: string;
   sent: number;
   failed: number;

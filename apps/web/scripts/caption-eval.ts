@@ -195,7 +195,6 @@ function unescapeHtml(text: string): string {
 
 const META_LINE = /^(?:#\S|▲|💬|📎|Read →$|Đọc bài →$)/u;
 
-/** The visible caption minus its title, meta and Read lines. */
 function blurbOf(visible: string, title: string): string {
   return visible
     .split("\n\n")
@@ -323,7 +322,7 @@ async function run(): Promise<void> {
       sendTo ?? "dry"
     ).sendStory(env, story);
     const cap = captured as Captured | null;
-    if (!result.ok || !cap) {
+    if (result.status !== "sent" || !cap) {
       warn(`send ${row.id.slice(0, 8)} ${row.lang} failed: ${result.error}`);
       continue;
     }

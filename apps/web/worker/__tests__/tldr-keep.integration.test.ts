@@ -3,12 +3,12 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TldrBullet, TldrResult } from "../llm.js";
+import type { TldrBullet, TldrResult } from "../llm/tldr.js";
 
 const tldrResult = vi.hoisted(() => ({ next: null as TldrResult | null }));
 
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/tldr.js", async (original) => ({
+  ...(await original<typeof import("../llm/tldr.js")>()),
   generateTldr: vi.fn(async () => {
     if (!tldrResult.next) throw new Error("no stubbed TL;DR result");
     return tldrResult.next;
@@ -26,12 +26,13 @@ vi.mock("../notify/index.js", async (original) => ({
   forceSendDigest: vi.fn(),
 }));
 
-const { generateTldr } = await import("../llm.js");
+const { generateTldr } = await import("../llm/tldr.js");
 const { sendDailyTldr } = await import("../subscribe/send.js");
 const { dispatchStoryNotifications, forceSendDigest } = await import(
   "../notify/index.js"
 );
-const { isHandlerError, regenerateTldr } = await import("../admin/handlers.js");
+const { isHandlerError } = await import("../admin/handlers/common.js");
+const { regenerateTldr } = await import("../admin/handlers/tldr.js");
 const { ensureDailyTldr, previewDailyTldr, TLDR_REFRESH_MS } = await import(
   "../tldr.js"
 );
@@ -155,6 +156,21 @@ function storedDigest(): {
   };
 }
 
+let freshStories = 0;
+
+function addFreshStory(atMs: number): void {
+  freshStories += 1;
+  insertStory(
+    {
+      id: `d${freshStories.toString(16).padStart(3, "0")}00044444444`,
+      title: `Fresh story ${freshStories} lands after the first digest`,
+      titleVi: `Tin mới ${freshStories} xuất hiện sau bản tin đầu tiên`,
+    },
+    90 + freshStories,
+    Math.floor(atMs / 1000) - 60
+  );
+}
+
 function at(ms: number): void {
   vi.setSystemTime(new Date(ms));
 }
@@ -188,6 +204,7 @@ describe("TL;DR refresh that degrades to headlines", () => {
     expect(await ensureDailyTldr(env)).toMatchObject({ generated: true });
 
     at(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
+    addFreshStory(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
     tldrResult.next = FAILED;
     const stats = await ensureDailyTldr(env);
 
@@ -205,6 +222,7 @@ describe("TL;DR refresh that degrades to headlines", () => {
     tldrResult.next = GOOD;
     await ensureDailyTldr(env);
     at(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
+    addFreshStory(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
     tldrResult.next = FAILED;
     const ctx: IngestContext = {
       step: {
@@ -227,6 +245,7 @@ describe("TL;DR refresh that degrades to headlines", () => {
     await ensureDailyTldr(env);
     const failedAt = FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000;
     at(failedAt);
+    addFreshStory(failedAt);
     tldrResult.next = FAILED;
     await ensureDailyTldr(env);
 
@@ -312,6 +331,86 @@ describe("TL;DR refresh that degrades to headlines", () => {
     expect(storedDigest().bullets_en.map((b) => b.text)).toEqual(
       STORIES.map((story) => story.title)
     );
+  });
+});
+
+describe("TL;DR input hash", () => {
+  const storedAttempts = () =>
+    (
+      sqlite
+        .prepare(
+          "SELECT input_attempts AS n FROM tldr_snapshots WHERE date = ?"
+        )
+        .get(DATE) as { n: number }
+    ).n;
+
+  it("does not call the model again for an unchanged input after the refresh interval", async () => {
+    tldrResult.next = GOOD;
+    await ensureDailyTldr(env);
+
+    at(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
+    const stats = await ensureDailyTldr(env);
+
+    expect(generateTldr).toHaveBeenCalledTimes(1);
+    expect(stats).toMatchObject({ generated: false, tokens: 0 });
+    expect(stats.reason).toMatch(/input unchanged/);
+  });
+
+  it("calls the model when a story is added or its summary changes", async () => {
+    tldrResult.next = GOOD;
+    await ensureDailyTldr(env);
+
+    const later = FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000;
+    at(later);
+    sqlite
+      .prepare("UPDATE items SET summary = 'Corrected summary.' WHERE id = ?")
+      .run(STORIES[0]?.id);
+    expect(await ensureDailyTldr(env)).toMatchObject({ generated: true });
+    expect(generateTldr).toHaveBeenCalledTimes(2);
+  });
+
+  it("calls the model when the model chain changes", async () => {
+    tldrResult.next = GOOD;
+    await ensureDailyTldr(env);
+
+    at(FIRST_WRITE.getTime() + TLDR_REFRESH_MS + 60_000);
+    env = { ...env, ANYROUTER_TLDR_MODEL: "other/model" } as Env;
+    expect(await ensureDailyTldr(env)).toMatchObject({ generated: true });
+  });
+
+  const emptyVi = () =>
+    sqlite
+      .prepare("UPDATE tldr_snapshots SET bullets_vi = '[]' WHERE date = ?")
+      .run(DATE);
+
+  it("bounds the retries of an unchanged input whose VI column is empty", async () => {
+    tldrResult.next = GOOD;
+    await ensureDailyTldr(env);
+    expect(storedAttempts()).toBe(1);
+
+    for (let run = 1; run <= 5; run++) {
+      emptyVi();
+      at(FIRST_WRITE.getTime() + run * 30 * 60_000);
+      await ensureDailyTldr(env);
+    }
+
+    expect(generateTldr).toHaveBeenCalledTimes(3);
+    expect(storedAttempts()).toBe(3);
+  });
+
+  it("starts the attempt count over when the input changes", async () => {
+    tldrResult.next = GOOD;
+    await ensureDailyTldr(env);
+    emptyVi();
+    at(FIRST_WRITE.getTime() + 30 * 60_000);
+    await ensureDailyTldr(env);
+    expect(storedAttempts()).toBe(2);
+
+    emptyVi();
+    at(FIRST_WRITE.getTime() + 60 * 60_000);
+    addFreshStory(FIRST_WRITE.getTime() + 60 * 60_000);
+    await ensureDailyTldr(env);
+    expect(storedAttempts()).toBe(1);
   });
 });
 

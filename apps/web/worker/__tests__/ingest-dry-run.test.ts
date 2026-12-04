@@ -28,8 +28,8 @@ vi.mock("../bugsink.js", async (original) => ({
   ...(await original<typeof import("../bugsink.js")>()),
   reportHealthAlert: vi.fn(async () => undefined),
 }));
-vi.mock("../llm.js", async (original) => ({
-  ...(await original<typeof import("../llm.js")>()),
+vi.mock("../llm/tldr.js", async (original) => ({
+  ...(await original<typeof import("../llm/tldr.js")>()),
   generateTldr: vi.fn(async (_env: unknown, items: { id: string }[]) => ({
     bullets_en: items.map((item) => ({
       text: `EN ${item.id}`,
@@ -43,9 +43,10 @@ vi.mock("../llm.js", async (original) => ({
   })),
 }));
 
-const { previewRanking, previewTldr, triggerIngest } = await import(
-  "../admin/handlers.js"
+const { previewRanking, triggerIngest } = await import(
+  "../admin/handlers/ingest.js"
 );
+const { previewTldr } = await import("../admin/handlers/tldr.js");
 const { runHealthCheck } = await import("../health.js");
 const { generateTldr, notifyChannels, sendEmailDigest } = await import(
   "../ingest/publish.js"

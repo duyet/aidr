@@ -164,7 +164,7 @@ following stricter product gate applies to **each** language:
 | `body` | The localized public story summary/body and its source links, as rendered on the story page | Required. Do not claim this is the full original article when the page only has a summary. No interactive widgets or untrusted instructions. | [`renderStoryMarkdown`](../../apps/web/src/lib/story-markdown.ts); the gate requires a non-empty summary **and** at least one source URL, counted from the rendered Markdown. |
 | `published_date` | `published_at` as Unix **seconds** | Required for news stories by the aidr gate; do not send milliseconds. | `normalizePublishedAtSeconds` — normalizes the documented epoch ms/seconds bug class and rejects anything outside 2000–2100. A millisecond fixture never becomes a year-2286 date. |
 | `image_url` | The **generated first-party card** `https://aidr.today/api/og/{id8}.png?lang=vi\|en` | Required for this POC. | The card is 1200×630 `image/png` by construction, so reachability, hotlinking, MIME, and dimensions are deterministic. It is also what `articleHead` already emits as `og:image` and what the trending `sendPhoto` path now attaches. |
-| `site_name` | **Resolved: `AI;DR`**, the visible header wordmark, read from the single [`SITE_NAME`](../../apps/web/src/lib/site.ts) constant | Telegram's format property is optional, but its link-preview checklist requires a matching visible site name. Do not append the Telegram handle or any suffix, and do not re-derive a second brand string. | The gate imports the constant, so it cannot drift from `og:site_name` or the JSON-LD `WebSite`/`Organization` name. The value's evidence and its deliberate exclusions (`SITE_TITLE`, `SITE_DESCRIPTION`, per-route titles) are recorded next to the constant. |
+| `site_name` | **Resolved: `AI;DR`**, the visible header wordmark, read from the single [`SITE_NAME`](../../apps/web/src/lib/site.ts) constant | Telegram's format property is optional, but its link-preview checklist requires a matching visible site name. Do not append the Telegram handle or any suffix, and do not re-derive a second brand string. | The gate imports the constant, so it cannot drift from `og:site_name` or the JSON-LD `WebSite`/`Organization` name. The value's evidence and its deliberate exclusions (`SITE_TITLE`, `SITE_DESCRIPTION`, per-route titles) are recorded in [Site name evidence](#site-name-evidence). |
 | `description` | The first summary paragraph for the **rendered** locale | Required for a useful Telegram link preview; never invent a translation or copy. | The gate takes the first paragraph of the same localized summary the body renders. A story with no real summary fails `description_missing` rather than shipping the renderer's "No summary is available." placeholder. |
 
 The official [template checklist](https://instantview.telegram.org/checklist)
@@ -610,3 +610,23 @@ record all of the following:
 - [Telegram Bot API](https://core.telegram.org/bots/api) — available methods, `sendMessage`, `sendPhoto`, `link_preview_options`, URL/multipart transport limits, and no IV lifecycle method.
 - [Telegram Instant View announcement](https://telegram.org/blog/instant-view) — product background.
 - Internal contracts: [#139](https://github.com/duyet/aidr/issues/139), [#140](https://github.com/duyet/aidr/issues/140), [#145](https://github.com/duyet/aidr/issues/145), [#202](https://github.com/duyet/aidr/issues/202), [#224](https://github.com/duyet/aidr/issues/224), [`LOCALE_URLS.md`](../../apps/web/LOCALE_URLS.md), [`ALGORITHM.md`](../../apps/web/ALGORITHM.md), [`site.ts`](../../apps/web/src/lib/site.ts), [`telegram-iv.ts`](../../apps/web/worker/telegram-iv.ts), [`iv-gate.ts`](../../apps/web/worker/notify/iv-gate.ts), [`telegram.ts`](../../apps/web/worker/notify/telegram.ts), and [`notifications` migration](../../apps/web/migrations/0014_notifications.sql).
+
+
+## Site name evidence
+
+Decision: `SITE_NAME` is `AI;DR`, not `AI News`. Every surface that needs the site name reads `SITE_NAME` (`og:site_name` via `shareTags` in `seo.ts`, the JSON-LD `WebSite`/`Organization` `name`, the Telegram Instant View `site_name`, the news sitemap) and never re-types the string.
+
+Measured 2026-09-27 against production with a Googlebot UA on the SSR HTML a crawler already receives:
+
+- The visible header wordmark on every page is `AI;DR`. In the homepage HTML the string `AI News` occurred only inside `<head>` (title, `og:site_name`, `og:title`, `og:description`, `twitter:title`) and nowhere a reader can see.
+- The generated per-story card `/api/og/{id}.png` paints the same `AI;DR` wordmark (`story-og.tsx`).
+- `/brand` documents `AI;DR` as the official mark, and the install surfaces already ship "Get AI;DR".
+- Telegram's Instant View checklist requires `site_name` to match the name shown on the website.
+
+Deliberately not the brand field, so a later reader does not re-open them as inconsistencies:
+
+- `SITE_TITLE` is the homepage document title (SEO copy). It feeds `<title>`/`og:title`/`twitter:title`, which the SEO brief forbids changing outside the brand resolution itself.
+- `SITE_DESCRIPTION` is prose describing what the site does.
+- Per-route document titles ("About | AI;DR") and the localized 404 titles in `not-found.ts` are hand-written page copy owned by those routes.
+
+Never append the Telegram handle `@aihomnay` or any other suffix.

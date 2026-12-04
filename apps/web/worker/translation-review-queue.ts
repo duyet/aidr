@@ -10,7 +10,7 @@ import type { Env } from "./types.js";
 
 export type TranslationReviewResolutionAction = "accept_original" | "retry";
 
-export interface TranslationReviewQueueRow {
+interface TranslationReviewQueueRow {
   state_id: string;
   attempt_id: string;
   item_id: string;
@@ -34,14 +34,14 @@ export interface TranslationReviewQueueRow {
   updated_at: number;
 }
 
-export interface ResolveTranslationReviewInput {
+interface ResolveTranslationReviewInput {
   attemptId: string;
   action: TranslationReviewResolutionAction;
   actor: string;
   note: string;
 }
 
-export type ResolveTranslationReviewResult =
+type ResolveTranslationReviewResult =
   | { ok: true; stateId: string; action: TranslationReviewResolutionAction }
   | { ok: false; error: string; status: number };
 

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SITE_NAME } from "../../src/lib/site.js";
 import type { FeedItem } from "../../src/lib/types.js";
 import {
-  checkIvCaption,
   checkIvDimensions,
   evaluateIvFieldGate,
   IV_MEDIA_PROBE_BYTES,
@@ -47,6 +46,7 @@ const item = (over: Partial<FeedItem> = {}): FeedItem => ({
     },
   ],
   llm_tokens: 100,
+  source_lang: "en",
   image_url: "https://img.example/thumb.jpg",
   ...over,
 });
@@ -146,22 +146,6 @@ describe("checkIvDimensions boundary", () => {
     expect(result.width + result.height).toBeLessThanOrEqual(
       TELEGRAM_IV_LIMITS.dimensionSumPx
     );
-  });
-});
-
-describe("checkIvCaption boundary", () => {
-  it("accepts a caption of exactly 1024 characters", () => {
-    const result = checkIvCaption("x".repeat(TELEGRAM_IV_LIMITS.captionChars));
-    expect(result.length).toBe(1_024);
-    expect(result.ok).toBe(true);
-    expect(result.remaining).toBe(0);
-  });
-
-  it("rejects a caption one character over 1024", () => {
-    const result = checkIvCaption("x".repeat(1_025));
-    expect(result.ok).toBe(false);
-    expect(result.reason).toBe("caption_too_long");
-    expect(result.remaining).toBe(-1);
   });
 });
 

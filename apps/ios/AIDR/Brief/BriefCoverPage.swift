@@ -9,6 +9,8 @@ struct BriefCoverPage: View {
   let offline: Bool
   /// The feed's own update time, for the freshness line.
   let updatedAt: Date?
+  /// Today's stories already read, hidden or not.
+  var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,9 +32,19 @@ struct BriefCoverPage: View {
         .padding(.top, Spacing.xl)
       metaLine
         .padding(.top, Spacing.sm)
-      BriefTopStories(stories: cover.top, lang: lang, idPrefix: "brief-cover-thumb", onOpen: onOpen)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, Spacing.xl)
+      if cover.storyCount == 0 {
+        BriefCaughtUp(lang: lang, readCount: readCount, idPrefix: "brief-cover")
+          .frame(maxHeight: .infinity, alignment: .top)
+          .padding(.top, Spacing.xl)
+      } else {
+        if readCount > 0 {
+          BriefShowReadToggle(lang: lang, readCount: readCount, identifier: "brief-cover-show-read")
+            .padding(.top, Spacing.md)
+        }
+        BriefTopStories(stories: cover.top, lang: lang, idPrefix: "brief-cover-thumb", onOpen: onOpen)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .padding(.top, Spacing.xl)
+      }
       HStack(spacing: Spacing.sm) {
         Image(systemName: "chevron.up")
           .symbolEffect(.pulse, isActive: !reduceMotion)

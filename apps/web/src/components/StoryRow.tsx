@@ -24,7 +24,6 @@ import { StoryDialog } from "./StoryDialog";
 import { StoryThumb } from "./StoryThumb";
 import { StoryVotes } from "./story/StoryVotes";
 
-/** Short relative time for the Time column: "7 giờ" / "7h". */
 function shortTimeAgo(epochSec: number, lang: Lang): string {
   return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
 }

@@ -11,7 +11,6 @@ type GtagWindow = Window & {
 /** `tid` is the measurement ids the hit is sent to. */
 export type GaHit = { en: string; tid: string[]; dl: string; dr: string };
 
-/** The tag the Cloudflare Google tag gateway inlines at the top of <head>. */
 export function gatewaySnippet(): void {
   const w = window as GtagWindow;
   w.dataLayer = w.dataLayer || [];

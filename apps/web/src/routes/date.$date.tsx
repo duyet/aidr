@@ -35,7 +35,6 @@ type LoaderResult =
   | { kind: "day"; archive: DayArchive }
   | { kind: "missing"; lang: Lang };
 
-/** Nothing to show: no stories and no digest stored for that date. */
 function isEmptyArchive(archive: DayArchive): boolean {
   return !archive.day && !archive.tldr;
 }

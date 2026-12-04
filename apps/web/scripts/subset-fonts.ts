@@ -106,12 +106,10 @@ export const SERIF_FONT_RANGES: readonly Range[] = FONT_RANGES.filter(
   ([lo]) => lo !== 0x2190
 );
 
-/** The ranges a face actually keeps (defaults to the shared ones). */
 export function rangesOf(font: WebFont): readonly Range[] {
   return font.ranges ?? FONT_RANGES;
 }
 
-/** The given ranges in CSS `unicode-range` syntax. */
 export function fontUnicodeRange(
   ranges: readonly Range[] = FONT_RANGES
 ): string {

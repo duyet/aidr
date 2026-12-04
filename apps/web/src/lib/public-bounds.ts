@@ -21,5 +21,4 @@ export const PUBLIC_STORY_LIMIT = 8;
 export const PUBLIC_STORY_MAX = 30;
 /** Snapshots store at most 16; cap again so a bloated row cannot balloon. */
 export const PUBLIC_BULLET_CAP = 16;
-/** Hard serialized-body budget for the unauthenticated public digest. */
 export const PUBLIC_RESPONSE_MAX_BYTES = 50_000;

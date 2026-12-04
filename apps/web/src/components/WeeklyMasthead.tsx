@@ -6,12 +6,6 @@ import type { WeekSummary } from "../lib/week-model";
 import { weeklyTitle } from "./WeeklyPaper";
 import { WeeklySubscribeBlock } from "./WeeklySubscribeCta";
 
-/**
- * The archive index masthead and the weekly-email subscribe row as one
- * card: the latest issue's number, date range, the page title linked to
- * that issue, and the subscribe action on the same card. Previously two
- * stacked components on `/weeks`.
- */
 export function WeeklyMasthead({
   latest,
   lang,

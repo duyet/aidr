@@ -22,11 +22,6 @@ export type SparklineProps = {
   className?: string
 }
 
-/**
- * Thin wrapper over {@link AreaChart} for the decorative-sparkline case: a
- * single `number[]` series, no axes/grid/tooltip, no scrub crosshair (unless a
- * `markerIndex` is supplied). Keeps the hover brightness lift.
- */
 export function Sparkline({
   data,
   color,

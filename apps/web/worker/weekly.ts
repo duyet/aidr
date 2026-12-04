@@ -16,13 +16,10 @@ import {
 } from "../src/lib/week.js";
 import { isProviderFailure } from "./bugsink.js";
 import { topBullets } from "./digest/edition.js";
-import {
-  callAnyrouter,
-  parseJson,
-  TLDR_SLICE_MAX_MS,
-  TRANSLATE_FIRST_TOKEN_MS,
-  VI_STYLE,
-} from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseJson } from "./llm/json.js";
+import { TLDR_SLICE_MAX_MS, TRANSLATE_FIRST_TOKEN_MS } from "./llm/timeouts.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import {
   rankScoreWithoutBreaking,
   rowRankSignals,
@@ -34,14 +31,13 @@ import { viSystemPrompt } from "./translation-knowledge.js";
 import { stripSourceBoilerplate } from "./translation-terms.js";
 import type { Env } from "./types.js";
 
-/** Stories in one weekly edition. */
 export const WEEKLY_MAX_STORIES = 10;
 /** Week-window rows read besides the ones the daily editions cited. */
 const WEEKLY_WINDOW_CANDIDATES = 60;
 /** A fallback or English-only row is retried this often, not every run. */
 export const WEEKLY_RETRY_MS = 6 * 60 * 60 * 1000;
 /** Closed weeks the step looks back over for a missing edition. */
-export const WEEKLY_BACKFILL_WEEKS = 4;
+const WEEKLY_BACKFILL_WEEKS = 4;
 /** Whole LLM budget, both passes. Inside the 4-minute step (TLDR_STEP)
  *  with room for the D1 reads, the glossary prompt and the write. */
 const WEEKLY_TIMEOUT_MS = 200_000;
@@ -79,12 +75,12 @@ export interface WeeklyCandidate {
   bestPosition: number | null;
 }
 
-export interface WeeklyStoryLine {
+interface WeeklyStoryLine {
   item_id: string;
   text: string;
 }
 
-export interface WeeklyEdition {
+interface WeeklyEdition {
   week: string;
   issue: number;
   start_date: string;
@@ -122,7 +118,6 @@ export function weeklyScore(c: WeeklyCandidate): number {
   );
 }
 
-/** Best stories first, no source family over its share (`pickDiverse`). */
 export function rankWeeklyCandidates(
   candidates: readonly WeeklyCandidate[],
   limit = WEEKLY_MAX_STORIES
@@ -158,7 +153,6 @@ export function editionHits(
   );
 }
 
-/** Why the step should not build, or null to build. Pure for tests. */
 export function weeklyGateReason(opts: {
   issue: number | null;
   existing: {
@@ -183,7 +177,6 @@ export function weeklyGateReason(opts: {
   return null;
 }
 
-/** One line of model or publisher text, bounded. */
 function oneLine(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const flat = value.replace(/\s+/g, " ").trim();
@@ -191,7 +184,7 @@ function oneLine(value: unknown, max: number): string | null {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-export interface WeeklyLlmOutput {
+interface WeeklyLlmOutput {
   intro_en: string | null;
   intro_vi: string | null;
   en: Map<string, string>;
@@ -299,7 +292,7 @@ export function composeWeeklyLines(
   };
 }
 
-export function weekSecBounds(start: string, end: string) {
+function weekSecBounds(start: string, end: string) {
   const from = Math.floor(
     Date.parse(`${start}T00:00:00${AUDIENCE_UTC_OFFSET}`) / 1000
   );
@@ -523,7 +516,7 @@ export async function generateWeeklyCopy(
   return { output: null, tokens: 0, error: message, providerFailure };
 }
 
-export interface WeeklyRunStats {
+interface WeeklyRunStats {
   generated: boolean;
   tokens: number;
   reason: string;
@@ -586,7 +579,7 @@ interface ExistingWeekRow {
 /** Closed weeks the step may still build, oldest first: the last
  * `WEEKLY_BACKFILL_WEEKS`, from the first issue on. A deploy after Monday,
  * or a Monday where every run failed, still gets its week written. */
-export function weeksToConsider(nowMs: number): string[] {
+function weeksToConsider(nowMs: number): string[] {
   const last = lastClosedWeek(nowMs);
   const weeks: string[] = [];
   for (let back = WEEKLY_BACKFILL_WEEKS - 1; back >= 0; back--) {
@@ -710,7 +703,7 @@ async function writeWeeklyEdition(
     .run();
 }
 
-export interface WeeklyPreview extends WeeklyRunStats {
+interface WeeklyPreview extends WeeklyRunStats {
   edition: WeeklyEdition | null;
 }
 

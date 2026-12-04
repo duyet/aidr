@@ -22,7 +22,6 @@ export function bindAidrDialogLink(anchor, onOpen) {
   });
 }
 
-/** Load the reader module on demand, then open it. */
 export function openStoryDialogLazy(options) {
   return import("./story-dialog.js").then((mod) =>
     mod.openStoryDialog(options)

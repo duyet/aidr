@@ -8,12 +8,12 @@ import { sha256Hex } from "../hash.js";
  * adapter may retry or walk a transport fallback chain, but those attempts are
  * audit metadata only: they never become extra votes in this core.
  *
- * The returned recommendation is advisory. It is not connected to publication,
- * translation QA, or the existing relevance/safety gate. Those integrations
- * must be added only after the translation/scoring contract settles (#158).
+ * The returned recommendation is advisory: it never applies a publication or
+ * moderation action. `score-review.ts` maps it onto a relevance ceiling (see
+ * README.md); the core stays unaware of any call site.
  */
 
-export const JEV_PANEL_SCHEMA_VERSION = 1 as const;
+const JEV_PANEL_SCHEMA_VERSION = 1 as const;
 export const JEV_PANEL_MAX_JUDGES = 8;
 export const JEV_PANEL_MIN_QUORUM = 2;
 export const JEV_PANEL_MIN_MODEL_FAMILIES = 2;
@@ -21,7 +21,7 @@ export const JEV_PANEL_MIN_ROLES = 2;
 export const JEV_PANEL_MAX_DEBATE_ROUNDS = 1 as const;
 export const JEV_PANEL_MAX_CLAIMS = 8;
 export const JEV_PANEL_MAX_EVIDENCE = 8;
-export const JEV_PANEL_MAX_TEXT_LENGTH = 2_000;
+const JEV_PANEL_MAX_TEXT_LENGTH = 2_000;
 
 export const JEV_PANEL_INTEGRATION_BOUNDARY = {
   status: "deferred",
@@ -32,7 +32,7 @@ export const JEV_PANEL_INTEGRATION_BOUNDARY = {
     "This slice is an auditable recommendation core only; translation/scoring integration is deferred until #158 settles.",
 } as const;
 
-export const JEV_ROLES = [
+const JEV_ROLES = [
   "relevance",
   "source_quality",
   "safety",
@@ -40,7 +40,7 @@ export const JEV_ROLES = [
 ] as const;
 export type JevRole = (typeof JEV_ROLES)[number];
 
-export const JEV_VOTES = ["support", "oppose", "abstain"] as const;
+const JEV_VOTES = ["support", "oppose", "abstain"] as const;
 export type JevVote = (typeof JEV_VOTES)[number];
 
 export type JevExecutionStatus = "ok" | "invalid" | "timeout" | "error";
@@ -83,9 +83,7 @@ export type JevPanelConfigIssueCode =
 export interface JevModelIdentity {
   /** Stable, caller-supplied family label. The core never infers this. */
   readonly family: string;
-  /** Caller-supplied model identifier. */
   readonly id: string;
-  /** Caller-supplied model/version identifier. */
   readonly version: string;
 }
 
@@ -1340,7 +1338,6 @@ function debateTrigger(
   return null;
 }
 
-/** Return whether a bounded cross-examination round should be requested. */
 export function shouldRunJevDebate(
   aggregate: JevAggregate,
   policy: JevDebatePolicy = {}

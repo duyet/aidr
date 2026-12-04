@@ -30,7 +30,7 @@
  *     epoch explicitly.
  */
 import { isFetchableUrl } from "../../worker/enrich.js";
-import { CATEGORIES } from "../../worker/llm.js";
+import { CATEGORIES } from "../../worker/llm/categories.js";
 import {
   canonicalizeMediaImageUrl,
   MAX_PUBLIC_MEDIA_URL_LENGTH,
@@ -58,7 +58,6 @@ export const RSS_CACHE_CONTROL =
   "public, max-age=300, s-maxage=600, stale-while-revalidate=1800";
 /** Atom namespace for `rel="self"` only; aidr publishes no Atom document. */
 export const ATOM_NAMESPACE = "http://www.w3.org/2005/Atom";
-/** Media RSS for the validated story thumbnail. */
 export const MEDIA_NAMESPACE = "http://search.yahoo.com/mrss/";
 
 /**
@@ -85,7 +84,6 @@ export const RSS_CATEGORY_LIMIT = 8;
  */
 export const RSS_MAX_BYTES = 262_144;
 
-/** Values above this are epoch milliseconds, not seconds. */
 const EPOCH_MS_THRESHOLD = 1e12;
 
 /**
@@ -102,7 +100,6 @@ export function epochSeconds(value: number | null | undefined): number {
     : Math.floor(value);
 }
 
-/** RFC-822 / RFC-1123 date, the format RSS 2.0 `<pubDate>` requires. */
 export function rfc822Date(epoch: number | null | undefined): string {
   const seconds = epochSeconds(epoch);
   if (seconds <= 0) return "";

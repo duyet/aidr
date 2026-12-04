@@ -33,7 +33,7 @@ struct DigestSection: View {
         ForEach(rows) { row in
           DigestLink(
             row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date,
-            thumb: thumbs[row.rank], mark: row.itemId.flatMap { marks[$0] }, lang: lang)
+            thumb: thumbs[row.rank], mark: row.itemId.flatMap { marks[$0] }, lang: lang, neighbors: order)
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
         }
         if all.count > limit {
@@ -136,14 +136,20 @@ private struct DigestLink: View {
   let thumb: URL?
   let mark: RankMark?
   let lang: Lang
+  /// The digest's stories in order. A digest story can be from the day before,
+  /// outside today's ranked list, so the story screen pages through these.
+  var neighbors: [String] = []
 
   @Environment(\.storyOpener) private var opener
+  @Environment(AppState.self) private var appState
 
 
   var body: some View {
     Button {
       switch row.target(day: day) {
-      case .story(let id): opener?.open(.story(id: id))
+      case .story(let id):
+        if neighbors.contains(id) { appState.storyIDs = neighbors }
+        opener?.open(.story(id: id))
       case .day(let date): opener?.open(.day(date: date))
       case nil: break
       }

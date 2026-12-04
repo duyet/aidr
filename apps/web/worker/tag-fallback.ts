@@ -24,7 +24,7 @@ export interface TaggableStory {
 }
 
 /** Jev's range: one entity, one theme, one builder tag. */
-export const FALLBACK_MAX_TAGS = 3;
+const FALLBACK_MAX_TAGS = 3;
 
 /** Canonicals a headline may name. Labs, companies, products, a few people
  * and countries. Generic words that are also topics ("model", "cloud",

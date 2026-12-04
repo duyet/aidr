@@ -6,6 +6,7 @@ describe("highlightBulletText", () => {
   const item = {
     title: "Pop!_OS bans AI-generated code from much of its codebase",
     title_vi: "Pop!_OS cấm mã AI trong phần lớn phần mềm",
+    source_lang: "en" as const,
     summary:
       "System76 will not ship generated code in the desktop. A second sentence stays off the line.",
     summary_vi:
@@ -61,6 +62,7 @@ describe("highlightBulletText", () => {
       {
         title: "Short title",
         title_vi: null,
+        source_lang: "en",
         summary: `${"word ".repeat(90)}tail. Next sentence.`,
         summary_vi: "Đây là tiếng Việt trong bản tóm tắt.",
       },
@@ -85,6 +87,7 @@ describe("highlightBulletText", () => {
       {
         title: "IMF cảnh báo về AI",
         title_vi: "IMF cảnh báo về AI",
+        source_lang: "en",
         summary: null,
         summary_vi: `${lead} Câu sau.`,
       },
@@ -99,6 +102,7 @@ describe("highlightBulletText", () => {
         {
           title: "Pop!_OS bans AI-generated code",
           title_vi: "Pop!_OS cấm mã AI",
+          source_lang: "en",
           summary: "System76 đã cấm mã do AI viết trong desktop.",
           summary_vi: null,
         },
@@ -118,6 +122,7 @@ describe("highlightBulletText", () => {
         {
           title,
           title_vi: null,
+          source_lang: "en",
           summary:
             "OpenAI says the FBI arrested one of its staffers after the company found a hidden recording device in its offices and used its models to identify who placed it.",
           summary_vi: null,
@@ -133,6 +138,7 @@ describe("highlightBulletText", () => {
         {
           title: "Pop!_OS bans AI-generated code",
           title_vi: null,
+          source_lang: "en",
           summary:
             "Pop!_OS bans AI-generated code. System76 says the rule covers the desktop and its installer.",
           summary_vi: null,
@@ -150,6 +156,7 @@ describe("highlightBulletText", () => {
         {
           title: "Export rule",
           title_vi: null,
+          source_lang: "en",
           summary:
             "U.S. officials approved the export rule today. A later sentence stays off.",
           summary_vi: null,
@@ -222,6 +229,7 @@ describe("highlightBulletText", () => {
         const item = {
           title,
           title_vi: title,
+          source_lang: "en" as const,
           summary: `${sentence} A second sentence stays off the line.`,
           summary_vi: `${sentence} Câu sau không được đưa vào.`,
         };
@@ -237,6 +245,7 @@ describe("highlightBulletText", () => {
           {
             title: "OpenAI Ships Codex Cloud (TechCrunch)",
             title_vi: null,
+            source_lang: "en",
             summary:
               "openai ships codex cloud to all paid plans. Later sentence.",
             summary_vi: null,
@@ -252,6 +261,7 @@ describe("highlightBulletText", () => {
           {
             title: "Open model",
             title_vi: null,
+            source_lang: "en",
             summary: "Open models now run on phones. Later sentence.",
             summary_vi: null,
           },
@@ -267,6 +277,7 @@ describe("highlightBulletText", () => {
           {
             title,
             title_vi: null,
+            source_lang: "en",
             summary: "Pop!_OS bans AI-generated code (@system76).",
             summary_vi: null,
           },

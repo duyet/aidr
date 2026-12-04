@@ -33,6 +33,8 @@ export interface FeedItem {
   comments: number;
   rank_score: number;
   source_id: string;
+  /** Language the source published in; `title` and `summary` are in it. */
+  source_lang: Lang;
   tags: string[];
   sources: ItemSource[];
   llm_tokens: number;
@@ -75,7 +77,6 @@ export interface DayGroup {
 }
 
 export interface FeedResponse {
-  /** Selected locale/permalink language on public API responses. */
   lang?: Lang;
   /** Public feed/story payloads intentionally retain both translations. */
   available_langs?: readonly ["en", "vi"];

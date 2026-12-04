@@ -1,7 +1,7 @@
 import type { McpInstallTarget } from "./analytics/events";
 import { SITE_URL } from "./site";
 
-export const MCP_SERVER_NAME = "aidr";
+const MCP_SERVER_NAME = "aidr";
 export const MCP_ENDPOINT = `${SITE_URL}/api/mcp`;
 
 function base64Json(value: unknown): string {

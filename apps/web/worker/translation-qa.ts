@@ -8,7 +8,9 @@
 import { nn, prepareContentChangeLogs } from "./d1-bind.js";
 import { sha256Hex } from "./hash.js";
 import { FALSY } from "./jev-panel/config.js";
-import { callAnyrouter, VI_STYLE } from "./llm.js";
+import { callAnyrouter } from "./llm/call.js";
+import { parseModels } from "./llm/transport.js";
+import { VI_STYLE } from "./llm/vi-style.js";
 import {
   buildGlossaryBlock,
   type KnowledgeRule,
@@ -56,43 +58,18 @@ import {
 import type { Env } from "./types.js";
 
 export type {
-  TranslationDirection,
-  TranslationLanguage,
   TranslationPair,
   TranslationReview,
-  TranslationReviewDecision,
-  TranslationSemanticCheck,
   TranslationText,
 } from "./translation-review.js";
 export {
   buildEnglishCandidatePrompt,
   buildTranslationRepairPrompt,
   buildTranslationReviewPrompt,
-  canonicalTranslationText,
   detectHardSemanticFailures,
-  directionFor,
   ENGLISH_TRANSLATION_SYSTEM_PROMPT,
-  hashTranslationPair,
-  normalizeTranslationText,
-  parseExactJson,
   parseRepairCandidate,
-  parseTranslationReview,
-  QA_CAP,
-  QA_CONFIDENCE_THRESHOLD,
-  QA_LEASE_RENEWAL_SECONDS,
-  QA_LEASE_SECONDS,
-  QA_MAX_CALLS,
   QA_MAX_JSON_CHARS,
-  QA_MAX_MANUAL_RETRIES,
-  QA_MAX_REPAIR_ATTEMPTS,
-  QA_MAX_RETRY_ATTEMPTS,
-  QA_MAX_REVIEW_CALLS,
-  QA_RATING_THRESHOLD,
-  QA_SCAN_CAP,
-  QA_WALL_BUDGET_MS,
-  REVIEW_CRITERIA_VERSION,
-  REVIEW_POLICY_FINGERPRINT,
-  REVIEW_PROMPT_FINGERPRINT,
   reviewPasses,
   SEMANTIC_CHECKS,
 } from "./translation-review.js";
@@ -106,28 +83,6 @@ const REVIEW_SCHEMA_QUERIES = [
   "SELECT resolution_id FROM translation_review_resolutions LIMIT 0",
   "SELECT source_hash, candidate_hash FROM translation_reviews LIMIT 0",
 ];
-
-export const QA_CRITERIA_VERSION = REVIEW_CRITERIA_VERSION;
-
-/** Compatibility name retained for callers; it accepts explicit metadata only
- * and never inspects diacritics. */
-export function inferTranslationDirection(
-  sourceLang:
-    | TranslationLanguage
-    | { source_lang?: string; target_lang?: string },
-  targetLang?: TranslationLanguage
-): TranslationDirection | null {
-  if (typeof sourceLang === "string") {
-    return targetLang ? directionFor(sourceLang, targetLang) : null;
-  }
-  if (sourceLang.source_lang === "en" || sourceLang.source_lang === "vi") {
-    if (sourceLang.target_lang !== "en" && sourceLang.target_lang !== "vi") {
-      return null;
-    }
-    return directionFor(sourceLang.source_lang, sourceLang.target_lang);
-  }
-  return null;
-}
 
 export class TranslationReviewSchemaError extends Error {
   readonly code = "TRANSLATION_REVIEW_SCHEMA_MISSING";
@@ -153,7 +108,7 @@ export async function assertTranslationReviewSchema(
   }
 }
 
-export interface QaRow {
+interface QaRow {
   id: string;
   source_title: string;
   source_summary: string | null;
@@ -217,18 +172,11 @@ export function buildEnglishCandidateQuery(limit = QA_CAP): string {
            LIMIT ${safeLimit}`;
 }
 
-function parseModelChain(spec: string | undefined): string[] {
-  return (spec ?? "")
-    .split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-}
-
 function isConcreteModelId(model: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model);
 }
 
-export interface ReviewerChainResolution {
+interface ReviewerChainResolution {
   chain: string[];
   spec: string | null;
   reason: string;
@@ -249,7 +197,7 @@ export function resolveIndependentReviewerChain(
     ? env.ANYROUTER_REVIEW_MODEL
     : env.ANYROUTER_QA_MODEL;
   const requested = [
-    ...new Set(parseModelChain(configured).filter(isConcreteModelId)),
+    ...new Set(parseModels(configured).filter(isConcreteModelId)),
   ];
   if (requested.length === 0) {
     return {
@@ -260,8 +208,8 @@ export function resolveIndependentReviewerChain(
     };
   }
   const generator = new Set([
-    ...parseModelChain(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL),
-    ...parseModelChain(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL),
+    ...parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL),
+    ...parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL),
   ]);
   const chain = requested
     .filter((model) => model !== "anyrouter/auto" && !generator.has(model))
@@ -289,7 +237,7 @@ export function resolveEnglishGeneratorChain(
 ): string | null {
   const chain = [
     ...new Set(
-      parseModelChain(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL)
+      parseModels(env.ANYROUTER_ENGLISH_TRANSLATE_MODEL)
         .filter(
           (model) => model !== "anyrouter/auto" && isConcreteModelId(model)
         )
@@ -454,7 +402,7 @@ async function claimState(
 }
 
 /** Renew a live claim without extending a stolen or superseded lease. */
-export async function renewTranslationReviewLease(
+async function renewTranslationReviewLease(
   db: D1Database,
   candidate: Pick<
     PreparedCandidate,
@@ -1104,7 +1052,7 @@ function safeError(error: unknown): string {
   return "review provider failed";
 }
 
-export interface TranslationQaStats {
+interface TranslationQaStats {
   rated: number;
   adjusted: number;
   tokens: number;
@@ -1362,9 +1310,10 @@ export async function ratePendingTranslations(
 
     const generator = [
       ...new Set(
-        parseModelChain(
-          env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL
-        ).slice(0, QA_MAX_MODEL_ATTEMPTS)
+        parseModels(env.ANYROUTER_TRANSLATE_MODEL || env.ANYROUTER_MODEL).slice(
+          0,
+          QA_MAX_MODEL_ATTEMPTS
+        )
       ),
     ].join(",");
     const canRepair =

@@ -40,10 +40,8 @@ export const SINKS = ["ga4", "posthog"] as const satisfies readonly Sink[];
 
 export interface EventSpec {
   sender: Sender;
-  /** The product question this event answers. */
   question: string;
   params: Record<string, Spec>;
-  /** Defaults to every sink. */
   sinks?: readonly Sink[];
 }
 

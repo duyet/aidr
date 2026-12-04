@@ -31,10 +31,8 @@ import { storyPath } from "./slug";
 import type { FeedItem, Lang } from "./types";
 
 export const NEWS_NAMESPACE = "http://www.google.com/schemas/sitemap-news/0.9";
-export const NEWS_SITEMAP_CONTENT_TYPE = "application/xml; charset=utf-8";
 /** The Google News recency window. Older stories belong in the plain shards. */
 export const NEWS_SITEMAP_WINDOW_DAYS = 2;
-/** Hard cap on `news:news` nodes, as documented in the split rule above. */
 export const NEWS_SITEMAP_MAX_ENTRIES = 1000;
 /** `news:title` is a headline; `/api/public` clamps story text to 400 chars. */
 export const NEWS_TITLE_MAX = 400;
@@ -60,7 +58,6 @@ export function w3cPublicationDate(epoch: number | null | undefined): string {
 export interface NewsSitemapEntry {
   loc: string;
   title: string;
-  /** ISO 639-1 code of the language actually rendered at `loc`. */
   language: Lang;
   publicationDate: string;
 }
@@ -106,7 +103,6 @@ export function buildNewsSitemapXml(entries: NewsSitemapEntry[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="${NEWS_NAMESPACE}">\n${urls}\n</urlset>\n`;
 }
 
-/** Same loader, same bounds, same stories as `/api/feed` and `/feed.xml`. */
 export async function loadNewsSitemapEntries(
   db: D1Database
 ): Promise<NewsSitemapEntry[]> {

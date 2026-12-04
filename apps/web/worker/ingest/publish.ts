@@ -122,7 +122,6 @@ async function previewTldr(ctx: IngestContext): Promise<{
         : "skipped",
     `dry run, live snapshot untouched: ${stats.reason}`
   );
-  // Never report a preview as a generated edition.
   return { generated: false, tokens: stats.tokens, preview: stats.preview };
 }
 

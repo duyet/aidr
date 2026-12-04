@@ -6,9 +6,9 @@ import { EXTENSION_VERSION } from "../src/lib/extension-release";
  * tracks the newest extension release, not whatever was last Worker-deployed.
  */
 
-export const AIDR_GITHUB_REPO = "duyet/aidr";
-export const AIDR_RELEASE_TAG_PREFIX = "aidr-v";
-export const AIDR_ZIP_ASSET_NAME = "aidr.zip";
+const AIDR_GITHUB_REPO = "duyet/aidr";
+const AIDR_RELEASE_TAG_PREFIX = "aidr-v";
+const AIDR_ZIP_ASSET_NAME = "aidr.zip";
 
 const GITHUB_RELEASES_URL = `https://api.github.com/repos/${AIDR_GITHUB_REPO}/releases?per_page=20`;
 
@@ -34,7 +34,7 @@ export function versionFromAidrTag(tag: string): string | null {
   return match ? match[1] : null;
 }
 
-export function aidrZipDownloadUrl(version: string): string {
+function aidrZipDownloadUrl(version: string): string {
   return `https://github.com/${AIDR_GITHUB_REPO}/releases/download/${AIDR_RELEASE_TAG_PREFIX}${version}/${AIDR_ZIP_ASSET_NAME}`;
 }
 

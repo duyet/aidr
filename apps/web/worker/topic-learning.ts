@@ -11,7 +11,6 @@ export function learningDayKey(nowMs: number): string {
   }).format(new Date(nowMs));
 }
 
-/** Themes we never promote into title-highlight keywords. */
 export const LEARNING_THEME_DENYLIST = new Set([
   "llm",
   "agent",
@@ -124,7 +123,6 @@ export function trendingKey(raw: string): string {
     .replace(/^[-.]+|[-.]+$/g, "");
 }
 
-/** True when the tag looks like a specific model/product, not a theme/lab filler. */
 export function isSpecificTrendingTopic(topic: string): boolean {
   const key = trendingKey(topic);
   if (!key || LEARNING_THEME_DENYLIST.has(normalizeTopicName(topic)))
@@ -548,7 +546,6 @@ function extractMixedCaseNames(title: string): string[] {
 /** Display form for a kebab topic: "claude-code" → "Claude Code", "gpt" → "GPT"
  * when short and all-caps-ish; otherwise title-case each segment. */
 export function displayKeywordFromTopic(topic: string): string {
-  // Preserve versioned display when the input still has dots/spaces.
   if (/[.\s]/.test(topic) && /\d/.test(topic)) {
     return topic
       .trim()
@@ -618,7 +615,6 @@ export function displayKeywordFromTopic(topic: string): string {
       continue;
     }
     if (/^\d/.test(part)) {
-      // Attach version to previous token with a hyphen when previous was a family.
       if (out.length > 0 && /^(GPT|GLM|PHI|OCR)$/i.test(out[out.length - 1]!)) {
         out[out.length - 1] = `${out[out.length - 1]}-${part}`;
       } else {
@@ -631,7 +627,7 @@ export function displayKeywordFromTopic(topic: string): string {
   return out.join(" ");
 }
 
-export interface TopicCount {
+interface TopicCount {
   topic: string;
   count: number;
 }
@@ -666,7 +662,7 @@ export async function recordTopicDaily(
  * run's mentions, so a topic's total matches its real mention count.
  * Returns the keywords newly activated or reinforced this run.
  */
-export async function promoteEmergingTopics(
+async function promoteEmergingTopics(
   db: D1Database,
   opts: {
     day: string;
@@ -674,7 +670,6 @@ export async function promoteEmergingTopics(
     nowMs: number;
     runCounts: ReadonlyMap<string, number>;
     minToday?: number;
-    /** Minimum today/yesterday ratio when yesterday > 0. */
     minGrowthRatio?: number;
   }
 ): Promise<string[]> {
@@ -780,36 +775,6 @@ export function topicDailyCountsStmt(
     .bind(day);
 }
 
-export async function loadLearnedKeywords(
-  db: DbReader,
-  limit = 80
-): Promise<string[]> {
-  try {
-    const { results } = await learnedKeywordsStmt(db, limit).all<{
-      keyword: string;
-    }>();
-    return readableLearnedKeywords(results ?? [], limit);
-  } catch {
-    return [];
-  }
-}
-
-/** Per-topic counts for a calendar day (Asia/Ho_Chi_Minh). */
-export async function loadTopicDailyCounts(
-  db: DbReader,
-  day: string
-): Promise<Map<string, number>> {
-  try {
-    const { results } = await topicDailyCountsStmt(db, day).all<{
-      topic: string;
-      count: number;
-    }>();
-    return new Map((results ?? []).map((r) => [r.topic, r.count]));
-  } catch {
-    return new Map();
-  }
-}
-
 /**
  * Capture today's topic frequencies from a normalize pass and promote
  * emerging entity tags into learned keywords. Optional titles also
@@ -873,7 +838,6 @@ export function rankTrendingWithGrowth(
     hotMin?: number;
     floor?: number;
     cap?: number;
-    /** When true (default), drop theme denylist tags from the primary list. */
     entitiesOnly?: boolean;
     /** Keys extracted from headlines (`collectTrendingCandidates`): a
      * coined single-word name like "chatgpt" is specific only by origin. */

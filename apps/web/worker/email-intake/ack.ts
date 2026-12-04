@@ -1,17 +1,9 @@
+import { escapeHtml } from "../../src/lib/escape-html.js";
 import { SUBMIT_EMAIL } from "../../src/lib/site.js";
 import { notesFrom } from "../mail/send.js";
 import type { Env } from "../types.js";
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-export interface AckMail {
+interface AckMail {
   /** The validated sender address; never a Reply-To the sender chose. */
   to: string;
   subject: string;
@@ -22,7 +14,7 @@ export interface AckMail {
 
 /** Threading and loop headers: replies thread under the user's message, and
  *  `Auto-Submitted` keeps their auto-responders from answering us. */
-export function ackHeaders(inReplyTo: string | null): Record<string, string> {
+function ackHeaders(inReplyTo: string | null): Record<string, string> {
   const headers: Record<string, string> = { "Auto-Submitted": "auto-replied" };
   if (inReplyTo && /^<[^<>\s]{1,900}>$/.test(inReplyTo)) {
     headers["In-Reply-To"] = inReplyTo;

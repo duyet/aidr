@@ -1,6 +1,6 @@
 import { effectiveSourceSpec } from "./sources/catalog.js";
 
-export const TOP_LIST_MAX_FAMILY_SHARE = 0.3;
+const TOP_LIST_MAX_FAMILY_SHARE = 0.3;
 
 /** Family of a source id: the registry's `family`, else the id itself, so
  *  an operator-added source is its own family. A user submission with its

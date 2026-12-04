@@ -51,7 +51,6 @@ export interface Contribution {
   field: "title" | "summary" | "auto" | null;
   lang: "vi" | "en" | null;
   text: string;
-  /** First applied field's text (kept for older clients). */
   applied_text: string | null;
   /** Every field the reviewer changed; empty unless applied. */
   applied_changes: AppliedChange[];
@@ -76,7 +75,7 @@ export interface ContributionPage {
   next: ContributionCursor | null;
 }
 
-export const CONTRIBUTIONS_PAGE_SIZE = 20;
+const CONTRIBUTIONS_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
 
 /** Newest first across both tables. Keyset paging on (created_at, id) so a

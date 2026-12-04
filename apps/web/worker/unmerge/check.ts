@@ -18,17 +18,19 @@ import {
   gateLlmClusters,
 } from "../cluster-gate.js";
 import {
+  clusterPrompt,
+  MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
+  type NearMissLink,
+} from "../cluster-llm.js";
+import {
   addClusterRefs,
   type ClusterRefCounts,
   EMPTY_CLUSTER_REFS,
 } from "../cluster-refs.js";
-import {
-  type Cluster,
-  type ClusterExistingInput,
-  type ClusterNewInput,
-  clusterPrompt,
-  MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
-  type NearMissLink,
+import type {
+  Cluster,
+  ClusterExistingInput,
+  ClusterNewInput,
 } from "../dedupe.js";
 import { MERGE_CANDIDATE_LIMIT } from "../ingest/context.js";
 import type { StoryRef } from "./twins.js";
@@ -42,7 +44,6 @@ export const CHECK_WINDOW_SEC = 7 * 86_400;
 export const CHECK_DEFAULT_CALLS = 3;
 export const CHECK_MAX_CALLS = 10;
 
-/** How the cluster prompt names the live side of a check call. */
 export const CHECK_EXISTING_WINDOW = "within 7 days of the new items";
 
 /** FNV-1a, 32-bit: Workers' `crypto.subtle` digest is async, and a module
@@ -79,7 +80,7 @@ export function storyKey(ids: readonly string[]): string {
   return [...ids].sort().join(",");
 }
 
-export type CheckVerdictKind = "clear" | "match";
+type CheckVerdictKind = "clear" | "match";
 
 export interface StoredCheck {
   story: string;
@@ -133,7 +134,7 @@ export function parseChecks(
 
 /** What a stored check says of a story about to publish. A `distinctFrom`
  * decision overrules a match with the stories it names, and only those. */
-export type CheckGate =
+type CheckGate =
   | { kind: "clear" }
   | { kind: "unchecked" }
   | { kind: "match"; matches: StoryRef[] };
@@ -156,7 +157,6 @@ export interface LiveRow extends StoryRef {
   translation: string | null;
 }
 
-/** Published rows in `[from, to]` (epoch seconds), oldest first. */
 export function checkWindowSql(from: number, to: number): string {
   return `SELECT i.id, i.source_id, i.url, i.title, i.published_at, i.source_lang,
   t.title AS translation
@@ -262,12 +262,12 @@ export interface CheckBatch {
   chunks: LiveRow[][];
 }
 
-export interface CheckLimits {
+interface CheckLimits {
   newItems: number;
   existing: number;
 }
 
-export const CHECK_LIMITS: CheckLimits = {
+const CHECK_LIMITS: CheckLimits = {
   newItems: MAX_NEW_ITEMS_IN_CLUSTER_PROMPT,
   existing: MERGE_CANDIDATE_LIMIT,
 };
@@ -332,7 +332,7 @@ export function planCheckBatches(
 
 /** The new side every call of a batch shows, and which story each index
  * belongs to. */
-export interface BatchPrompt {
+interface BatchPrompt {
   newItems: ClusterNewInput[];
   owner: Map<number, string>;
   calls: ClusterExistingInput[][];
@@ -365,7 +365,7 @@ export function batchPrompt(batch: CheckBatch): BatchPrompt {
 /** A link the model made that the verdict does not keep. A `near-miss` is
  * an answer that is this live row's alias only once trimmed and
  * uppercased (`e3` for `E3`): the model likely meant it. */
-export interface DroppedLink {
+interface DroppedLink {
   id: string;
   title: string;
   reason: "gate" | "outside-window" | "near-miss";
@@ -382,7 +382,6 @@ export interface CheckVerdict {
 
 const storyRefOf = ({ translation: _t, ...ref }: LiveRow): StoryRef => ref;
 
-/** The verdict of a candidate no live row backs: nothing to call. */
 export function noEvidenceVerdict(work: CheckWork): CheckVerdict {
   return {
     story: work.candidate.story,
@@ -508,10 +507,10 @@ export interface CheckRunResult {
 /** After a request stopped on a 429, the next waits this long, doubling up
  * to the cap. It starts past the chain's 2-minute skip of a 429'd model. */
 export const CHECK_BACKOFF_MS = 150_000;
-export const CHECK_BACKOFF_MAX_MS = 15 * 60_000;
-export const CHECK_RATE_LIMIT_STOPS = 3;
+const CHECK_BACKOFF_MAX_MS = 15 * 60_000;
+const CHECK_RATE_LIMIT_STOPS = 3;
 
-export interface DriveResult {
+interface DriveResult {
   requests: number;
   calls: number;
   stored: CheckRunResult["stored"];

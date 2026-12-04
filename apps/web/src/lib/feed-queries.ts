@@ -44,6 +44,7 @@ interface ItemRow {
   comments: number;
   rank_score: number;
   source_id: string;
+  source_lang: string;
   tags: string;
   vote_net: number;
   llm_tokens: number;
@@ -60,7 +61,7 @@ interface ItemRow {
 const ITEM_SELECT_BASE = `
   SELECT i.id, i.url, i.title, t.title AS title_vi,
          {summary}, i.category,
-         i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.tags,
+         i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
          ${VOTE_NET_COLUMN}{reads}{detail}
   FROM items i
@@ -119,6 +120,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
     ...item,
     url:
       articleUrl && articleUrl.length <= FEED_URL_MAX_LENGTH ? articleUrl : "",
+    source_lang: row.source_lang === "vi" ? "vi" : "en",
     tags,
     sources: [],
     llm_tokens: row.llm_tokens ?? 0,
@@ -363,7 +365,7 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
   };
 }
 
-export const FEED_MAX_DAYS = 14;
+const FEED_MAX_DAYS = 14;
 const BEFORE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -390,7 +392,7 @@ export function feedDaysAndBefore(search: URLSearchParams): {
 
 /** No single source family may hold more than this share of the served
  *  feed (family = catalog `family`, else the source id). */
-export const FEED_MAX_SOURCE_SHARE = 0.25;
+const FEED_MAX_SOURCE_SHARE = 0.25;
 /** Below this many distinct families a 25% cap is unsatisfiable, so skip it. */
 const FEED_SHARE_CAP_MIN_SOURCES = 4;
 

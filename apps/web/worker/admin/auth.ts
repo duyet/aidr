@@ -6,7 +6,6 @@ import { checkRateLimit, hashIp, ONE_DAY_SEC } from "../rate-limit.js";
 import type { Env } from "../types.js";
 import { isClerkAdmin, verifyClerkToken } from "./clerk.js";
 
-/** Per-IP failed admin auth attempts before 429. Tunable if shared NAT bites. */
 const ADMIN_FAIL_LIMIT = 10;
 
 async function adminFailKey(request: Request): Promise<string> {
@@ -14,8 +13,6 @@ async function adminFailKey(request: Request): Promise<string> {
   return `admin-fail:${await hashIp(ip)}`;
 }
 
-/** Returns a 429 Response when the IP has exceeded failed auth attempts,
- * or null to proceed. Only applies when a bearer token is present. */
 export async function checkAdminAuthRateLimit(
   request: Request,
   env: Env
@@ -39,7 +36,6 @@ export async function checkAdminAuthRateLimit(
   return null;
 }
 
-/** Counts one failed bearer attempt toward `checkAdminAuthRateLimit`. */
 export async function recordAdminAuthFailure(
   request: Request,
   env: Env
@@ -57,12 +53,6 @@ export async function recordAdminAuthFailure(
   }
 }
 
-/**
- * Validates the `Authorization: Bearer <token>` header against
- * `env.NEWS_ADMIN_TOKEN`. Returns a `Response` to short-circuit the request
- * (500 if the admin API isn't configured, 401 if the token is wrong), or
- * `null` to signal the caller should proceed.
- */
 export function checkAuth(request: Request, env: Env): Response | null {
   if (!env.NEWS_ADMIN_TOKEN) {
     return Response.json({ error: "admin API disabled" }, { status: 500 });
@@ -77,8 +67,6 @@ export function checkAuth(request: Request, env: Env): Response | null {
   return null;
 }
 
-/** Stable, non-secret actor label for audit records. Clerk subjects are
- *  included only after the same admin authorization check used by the route. */
 export async function adminActor(
   request: Request,
   env: Env
@@ -98,13 +86,8 @@ export async function adminActor(
   return null;
 }
 
-export type BearerKind = "admin" | "reader" | "invalid";
+type BearerKind = "admin" | "reader" | "invalid";
 
-/**
- * `admin`: the static `NEWS_ADMIN_TOKEN` or a valid Clerk JWT of an admin
- * user (see `worker/admin/clerk.ts`). `reader`: a valid Clerk JWT of a
- * non-admin. `invalid`: absent, or neither of the above.
- */
 export async function classifyBearer(
   request: Request,
   env: Env
@@ -124,20 +107,7 @@ export async function classifyBearer(
   return isClerkAdmin(payload, env) ? "admin" : "reader";
 }
 
-export async function isRequestAdmin(
-  request: Request,
-  env: Env
-): Promise<boolean> {
-  return (await classifyBearer(request, env)) === "admin";
-}
-
-/**
- * Admin-route gate: passes (returns `null`) when the bearer token is
- * either the correct `NEWS_ADMIN_TOKEN` or a valid Clerk session JWT of an
- * admin user. Otherwise short-circuits with a `Response` (401), matching
- * `checkAuth`'s contract. Unlike `checkAuth`, does not 500 when
- * `NEWS_ADMIN_TOKEN` is unset — Clerk-only admin auth is a valid config.
- */
+// Unlike checkAuth, no 500 when NEWS_ADMIN_TOKEN is unset: Clerk-only admin is a valid config.
 export async function checkAdminAuth(
   request: Request,
   env: Env

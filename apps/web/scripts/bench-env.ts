@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireLlmKey } from "../../../videos/daily-news/scripts/local-llm-key.mjs";
-import { callAnyrouter } from "../worker/llm";
+import { callAnyrouter } from "../worker/llm/call";
 import type { TranslationText } from "../worker/translation-qa";
 import { extractProtectedTerms } from "../worker/translation-terms";
 import type { Env } from "../worker/types";
@@ -81,8 +81,6 @@ export function benchEnv(
     DB: db,
   } as unknown as Env;
 }
-
-// ---- blind back-translation instrument ----------------------------------
 
 const STOP = new Set(
   "that this with from have been will into their about which when what were they them than then also more most over just only some such your said says like after before while where there these those other could would should".split(

@@ -12,12 +12,12 @@ import { ytGet, ytPut } from "./yt-state.js";
  */
 
 export const YOUTUBE_AUTH_PATH = "/api/internal/youtube-auth";
-export const LINK_TTL_MS = 24 * 3600 * 1000;
+const LINK_TTL_MS = 24 * 3600 * 1000;
 export const STATE_TTL_MS = 15 * 60 * 1000;
 const MAIL_DEDUPE_SEC = 24 * 3600;
 const DEFAULT_MAX_AGE_DAYS = 5;
 
-export type SignedPurpose = "link" | "state";
+type SignedPurpose = "link" | "state";
 interface SignedPayload {
   p: SignedPurpose;
   exp: number;
@@ -63,7 +63,7 @@ async function mac(secret: string, body: string): Promise<string> {
   );
 }
 
-export function newNonce(): string {
+function newNonce(): string {
   return b64u(crypto.getRandomValues(new Uint8Array(18)));
 }
 
@@ -101,7 +101,7 @@ export async function verifyPayload(
 export const linkNonceKey = (n: string) => `yt:link:${n}`;
 export const stateNonceKey = (n: string) => `yt:state:${n}`;
 
-/** Web-application client when set, else the Desktop one. */
+/** The client whose id minted the token; with no match, Desktop, else web. */
 export function youtubeClientFor(
   env: Env,
   mintedBy: string | null
@@ -154,7 +154,7 @@ async function mintLink(
   return `${SITE_URL}${YOUTUBE_AUTH_PATH}/start?t=${t}`;
 }
 
-export type OwnerMailReason = "expiring" | "rejected";
+type OwnerMailReason = "expiring" | "rejected";
 
 const COPY: Record<OwnerMailReason, { subject: string; lead: string }> = {
   expiring: {

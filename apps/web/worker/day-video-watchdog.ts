@@ -37,7 +37,7 @@ export const DRY_RUN_TITLE = "(dry run)";
 const TIMEOUT_MS = 10_000;
 
 /** Days before the checked date that the missing streak looks back over. */
-export const STREAK_LOOKBACK_DAYS = 6;
+const STREAK_LOOKBACK_DAYS = 6;
 
 const DAY_VIDEO_TARGETS = {
   youtube: "YouTube 16:9",

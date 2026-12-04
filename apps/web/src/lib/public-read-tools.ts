@@ -31,11 +31,9 @@
  * every description makes the boundary a protocol-level signal, so a host
  * model can apply prompt-injection defence instead of reading it as prose.
  *
- * This module holds tool definitions, argument validation, and shared
- * bounds. Zero D1 imports: the WebMCP transport runs it in the browser,
- * which has no `DB` binding. Execution adapters live beside each transport
- * (`worker/mcp/public-tools.ts` for MCP, `src/lib/webmcp.ts` for WebMCP)
- * and are the only place a query is issued.
+ * Execution adapters live beside each transport (`worker/mcp/public-tools.ts`
+ * for MCP, `src/lib/webmcp.ts` for WebMCP) and are the only place a query is
+ * issued.
  */
 
 import { CATEGORY_NAMES } from "./topic-color";
@@ -70,8 +68,6 @@ const CONTROL_CHARS_RE = /\p{Cc}/u;
  *  pattern, so it must never be unbounded. */
 export const PUBLIC_READ_QUERY_MAX = 200;
 
-/** Canonical tool names. Exported individually so docs, tests, and the
- *  server card can reference them without string literals drifting. */
 export const LATEST_AI_NEWS = "latest_ai_news";
 export const SEARCH_NEWS = "search_news";
 export const GET_STORY = "get_story";
@@ -294,26 +290,11 @@ const TOOL_BY_NAME = new Map<string, PublicReadToolDefinition>(
   PUBLIC_READ_TOOLS.map((tool) => [tool.name, tool])
 );
 
-export function publicReadTool(
-  name: string
-): PublicReadToolDefinition | undefined {
-  return TOOL_BY_NAME.get(name);
-}
-
 export function isPublicReadToolName(
   name: unknown
 ): name is PublicReadToolName {
   return typeof name === "string" && TOOL_BY_NAME.has(name);
 }
-
-/* ------------------------------------------------------------------ *
- * Argument validation
- *
- * Every rejection here happens BEFORE any database access. That is the
- * whole point: an unauthenticated client must not be able to turn a
- * malformed argument into a D1 round-trip, and a hostile argument must
- * cost exactly one bounded validation pass.
- * ------------------------------------------------------------------ */
 
 export interface PublicReadValidationError {
   ok: false;

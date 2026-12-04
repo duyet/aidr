@@ -1,6 +1,6 @@
 # aidr monitor (herdr-desk job `local:monitor`)
 
-You run unattended, and only when something is red. Every 30 minutes the watch in `.herdr-desk.json` runs `node .agents/skills/aidr-issue-loop/scripts/issue-loop.mjs monitor`. It spends no tokens. It checks `/api/health` and `verify-aidr doctor`, then runs issue intake: red master runs of ios.yml, deploy-web.yml and the other code workflows, and TestFlight when the App Store Connect key is set. It files or updates one deduped issue per finding and closes the issue when the check is green again. It wakes you with one event per red finding: once per failing commit, and once a day per failing smoke check.
+You run unattended, and only when something is red. Every 30 minutes the watch in `.herdr-desk.json` runs `node .agents/skills/aidr-issue-loop/scripts/issue-loop.mjs monitor`. It spends no tokens. It checks `/api/health`, `verify-aidr doctor` and deploy lag (the oldest code change since the last green Deploy Web Worker run is under an hour old), then runs issue intake: red master runs of ios.yml, deploy-web.yml and the other code workflows, and TestFlight when the App Store Connect key is set. It files or updates one deduped issue per finding and closes the issue when the check is green again. It wakes you with one event per red finding: once per failing commit, and once a day per failing smoke check.
 
 The issues already exist. Your job is to hand them to the issue loop:
 

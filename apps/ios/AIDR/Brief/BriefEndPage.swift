@@ -12,6 +12,8 @@ struct BriefEndPage: View {
   let updatedAt: Date?
   /// Older days follow this page.
   let hasEarlier: Bool
+  /// Today's stories already read, hidden or not.
+  var readCount = 0
   let insets: EdgeInsets
   let onRestart: () -> Void
 
@@ -39,6 +41,10 @@ struct BriefEndPage: View {
       freshness
       readDaysRow(today: today)
         .padding(.top, Spacing.xl)
+      if readCount > 0 {
+        BriefShowReadToggle(lang: lang, readCount: readCount, identifier: "brief-end-show-read")
+          .padding(.top, Spacing.lg)
+      }
       Spacer(minLength: Spacing.xl)
       HStack(spacing: Spacing.md) {
         if let date, let url = BriefDeck.shareURL(date: date, lang: lang) {

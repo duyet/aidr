@@ -3,8 +3,6 @@ import type { DayGroup, FeedResponse, Lang } from "./types";
 
 type TldrItem = NonNullable<FeedResponse["tldrItems"]>[number];
 
-/** Digest-linked stories missing from `days`, slimmed to the fields the
- * AI;DR rows read, picked from `pool`. */
 function cutTldrItems(
   tldr: FeedResponse["tldr"],
   days: DayGroup[],
@@ -66,11 +64,6 @@ export function shapeHomepageFeed(
   };
 }
 
-/**
- * Fold a refreshed /api/feed response into what the page already shows:
- * update days on screen, add newer days, and leave out older days the reader
- * has not asked for yet.
- */
 export function mergeRefreshedFeed(
   prev: FeedResponse,
   next: FeedResponse

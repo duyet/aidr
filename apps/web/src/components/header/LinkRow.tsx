@@ -11,7 +11,6 @@ import {
 export const ROW_CLASS =
   "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted motion-reduce:transition-none [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
-/** One icon row of a menu: the label, and a muted hint after it. */
 export function LinkRow({
   link,
   placement,

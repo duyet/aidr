@@ -62,9 +62,6 @@ export function WeeklySubscribeBlock({ lang }: { lang: Lang }) {
   );
 }
 
-/**
- * The weekly-email strip: a newspaper double rule around the subscribe row.
- */
 export function WeeklySubscribeCta({ lang }: { lang: Lang }) {
   const vi = lang === "vi";
   return (

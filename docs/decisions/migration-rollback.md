@@ -787,6 +787,31 @@ manual `DELETE` or `UPDATE`):
   only serves the feed's recent-sent-posts query; dropping it brings back the
   full scan and sort, with no data change.
 
+## 0082_item_llm_tries.sql
+
+- Rollback: `DROP TABLE IF EXISTS item_llm_tries;`. The old Worker never reads
+  it. Without the table the new Worker's backfill queries fail, so roll the
+  Worker back first.
+
+## 0083_tldr_input_hash.sql
+
+- Rollback: `ALTER TABLE tldr_snapshots DROP COLUMN input_hash;` and
+  `ALTER TABLE tldr_snapshots DROP COLUMN input_attempts;`, after the Worker
+  rollback. The old Worker ignores both columns, so leaving them is safe.
+
+## 0084_clerk_webhook_ids.sql
+
+- Rollback: `DROP TABLE IF EXISTS clerk_webhook_ids;` and
+  `ALTER TABLE clerk_users DROP COLUMN source_updated_at;`, after the Worker
+  rollback. Dropping them only removes the replay guard; the old Worker never
+  reads them, so leaving them is safe.
+
+## 0085_admin_audit_actor.sql
+
+- Rollback: `ALTER TABLE admin_audit DROP COLUMN actor;`, after the Worker
+  rollback. Dropping it loses who ran each admin action since the deploy. The
+  old Worker ignores the column, so leaving it is safe.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

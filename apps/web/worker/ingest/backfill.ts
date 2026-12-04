@@ -187,7 +187,7 @@ async function backfillContentRow(
 }
 
 /** Backfills existing (pre-enrichment) published items still missing a
- * summary or media. Drains the backlog a few items per hourly run rather
+ * summary or media. Drains the backlog a few items per run rather
  * than trying to catch up all at once. */
 export async function backfillContent(ctx: IngestContext): Promise<number> {
   const { step, env, steps } = ctx;

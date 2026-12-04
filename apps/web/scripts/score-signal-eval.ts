@@ -38,7 +38,7 @@ import {
   CATEGORY_DEFINITIONS,
   CATEGORY_RULE,
   CORE_CATEGORIES,
-} from "../worker/llm";
+} from "../worker/llm/categories";
 import { hasReaderEngagement } from "../worker/ranking";
 import {
   callSystemOne,
@@ -220,7 +220,7 @@ async function run(): Promise<void> {
     Array.from({ length: concurrency }, async () => {
       while (next < todo.length) {
         const item = todo[next++] as Item;
-        // Same state as production scoring (`worker/llm.ts` scoreOneWithSystemOne).
+        // Same state as production scoring (`worker/llm/score.ts` scoreOneWithSystemOne).
         // A miss (mostly 429 on the eval key) waits and retries, so the
         // pass stays capped instead of recording failures.
         let res = null;
@@ -257,8 +257,6 @@ async function run(): Promise<void> {
   );
   console.error(`run: done, ${failed} failed`);
 }
-
-// ---- decodes --------------------------------------------------------------
 
 /** Production decode: `scoreJudgmentFromJev` (argmax level for quality). */
 function argmaxQuality(
@@ -325,8 +323,6 @@ function kindOf(answers: Record<string, SystemOneAnswer>): string {
   }
   return "";
 }
-
-// ---- report ---------------------------------------------------------------
 
 function group(sourceId: string): string {
   if (sourceId === "hn") return "hn";

@@ -102,7 +102,7 @@ export interface UnmergePair {
   decision?: TwinDecision;
 }
 
-export type TwinDecision =
+type TwinDecision =
   | { kind: "same-as"; twinId: ItemId }
   | { kind: "distinct"; from: readonly ItemId[] };
 
@@ -150,7 +150,7 @@ export function toWirePair(pair: UnmergePair): Record<string, unknown> {
     : { ...rest, distinct: true };
 }
 
-export const MAX_UNMERGE_PAIRS = 500;
+const MAX_UNMERGE_PAIRS = 500;
 
 export function parseUnmergePairs(
   raw: unknown
@@ -352,7 +352,7 @@ export interface DanglingSnapshot extends UnmergeSnapshot {
 
 /** A merged row whose `duplicate_of` names no item. `group` is the id of
  * the first row of its story, which also keys its batch. */
-export interface DanglingPair {
+interface DanglingPair {
   danglingOf: string;
   mergedId: ItemId;
   group: ItemId;
@@ -410,13 +410,12 @@ export const MOVED_ACTIONS: ReadonlySet<PairOutcome["action"]> = new Set([
   "repoint",
 ]);
 
-export interface ColumnChange {
+interface ColumnChange {
   column: string;
   before: unknown;
   after: unknown;
 }
 
-/** The `items` columns an unmerge reads to plan a row and may write. */
 export const ROW_STATE_COLUMNS = [
   "status",
   "duplicate_of",
@@ -430,7 +429,7 @@ export const ROW_STATE_COLUMNS = [
 
 export type RowState = Pick<UnmergeItemRow, (typeof ROW_STATE_COLUMNS)[number]>;
 
-export function rowState(row: UnmergeItemRow): RowState {
+function rowState(row: UnmergeItemRow): RowState {
   return Object.fromEntries(
     ROW_STATE_COLUMNS.map((column) => [column, row[column]])
   ) as RowState;
@@ -447,14 +446,14 @@ export interface RowTarget {
   changes: ColumnChange[];
 }
 
-export type SourceRule =
+type SourceRule =
   | "url"
   | "discussion"
   | "run-before-member"
   | "trailing-capped"
   | "kept-on-canonical";
 
-export interface AttributedSource {
+interface AttributedSource {
   position: number;
   url: string | null;
   /** Null for a row kept under an id no item has (`attributeSources`). */
@@ -493,7 +492,7 @@ export interface ChangeSet {
   translations: TranslationTarget[];
 }
 
-export interface CanonicalPlan extends ChangeSet {
+interface CanonicalPlan extends ChangeSet {
   pairs: { pair: UnmergePair | DanglingPair; outcome: PairOutcome }[];
   attribution: AttributedSource[];
   /** The lead image a reader sees (`displayLead`) on the canonical, each
@@ -522,7 +521,7 @@ const asNumber = (value: number | null | undefined, fallback = 0) =>
 /** The 72h re-rank never touches older rows, so a stored score is frozen at
  * the end of that window. Restored and shrunken rows are scored at the same
  * point so they sort among their day as if the merge never happened. */
-export function freezeNowMs(publishedAtSec: number, nowMs: number): number {
+function freezeNowMs(publishedAtSec: number, nowMs: number): number {
   return Math.min(nowMs, (publishedAtSec + RANK_RECOMPUTE_WINDOW_SEC) * 1000);
 }
 
@@ -695,7 +694,6 @@ function mediaOf(row: UnmergeItemRow): MediaAsset[] {
 const hasPicture = (asset: MediaAsset) =>
   asset.type === "image" || Boolean(asset.poster_url);
 
-/** Same test `unionSources` uses to move a link to the front. */
 function isOfficialRow(row: StoredSource): boolean {
   return (
     row.kind === "source" &&
@@ -786,7 +784,7 @@ function sameSources(
 }
 
 /** The lead image a reader sees, derived as the feed and story queries do. */
-export function displayLead(row: {
+function displayLead(row: {
   media_manifest: string | null;
   image_url: string | null;
   url: string;
@@ -868,7 +866,6 @@ const groupDecision = (
 ): TwinDecision | undefined =>
   pairs.find((p) => p.group === group && p.decision)?.decision;
 
-/** Median `storedScale` over `ids`; 1 when none has a usable score. */
 function medianScale(
   snapshot: UnmergeSnapshot,
   ids: readonly ItemId[],
@@ -1442,7 +1439,6 @@ function storedScale(
   return fresh > 0 ? canonical.rank_score / fresh : null;
 }
 
-/** What restoring or re-pointing one group is built from. */
 interface GroupContext {
   plan: CanonicalPlan;
   /** Every item merged into the canonical, oldest first. */
@@ -1458,7 +1454,6 @@ interface GroupContext {
   snapshot: UnmergeSnapshot;
 }
 
-/** What one canonical's plan is built from. */
 interface CanonicalContext extends GroupContext {
   canonical: UnmergeItemRow;
   removed: readonly UnmergeItemRow[];
@@ -1653,7 +1648,6 @@ function restorableGroups(
   return groups;
 }
 
-/** An earlier apply re-pointed `item` to its live twin. */
 function mergedIntoLiveTwin(
   item: UnmergeItemRow,
   pairs: readonly UnmergePair[],
@@ -1670,7 +1664,6 @@ function mergedIntoLiveTwin(
   );
 }
 
-/** `rankScore` of a row and its merged members at the 72h point. */
 function clusterScore(
   row: UnmergeItemRow,
   members: readonly UnmergeItemRow[],
@@ -1726,7 +1719,6 @@ function replayRows(
   };
 }
 
-/** Ingest's merge plan for the group clustered with its live twin. */
 function ingestMergeInto(
   twin: UnmergeItemRow,
   rows: readonly UnmergeItemRow[],

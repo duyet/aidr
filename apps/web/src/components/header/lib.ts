@@ -99,7 +99,6 @@ export function trackLink(link: SiteLink, placement: LinkPlacement) {
   }
 }
 
-/** Today, Weeks and Calendar: the header nav and the phone tab bar. */
 export const NAV_ITEMS = [
   { id: "/", href: "/", vi: "Hôm nay", en: "Today", icon: House },
   { id: "/weeks", href: "/weeks", vi: "Tuần", en: "Weeks", icon: BookOpenText },
@@ -181,7 +180,6 @@ export function followLinks(lang: Lang): SiteLink[] {
   ];
 }
 
-/** The site pages the phone menu lists under the follow links. */
 export const SITE_LINKS = [
   { id: "/about", href: "/about", vi: "Giới thiệu", en: "About", icon: Info },
   {

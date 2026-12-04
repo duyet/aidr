@@ -12,7 +12,9 @@ import {
 } from "../../worker/jev-panel/config";
 import type { JevRole } from "../../worker/jev-panel/core";
 import { createJevJudgeExecutor } from "../../worker/jev-panel/executor";
-import { CATEGORIES, callAnyrouter, VI_STYLE } from "../../worker/llm";
+import { callAnyrouter } from "../../worker/llm/call";
+import { CATEGORIES } from "../../worker/llm/categories";
+import { VI_STYLE } from "../../worker/llm/vi-style";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,
@@ -42,8 +44,6 @@ const avg = (xs: (number | null | undefined)[]): number | null => {
 const agreeQuality = (r: CaseResult[]) =>
   (avg(r.map((x) => x.metrics.agree)) ?? 0) *
   (r.filter((x) => x.valid).length / Math.max(1, r.length));
-
-// ---- suggestion ----------------------------------------------------------
 
 type Status = "accepted" | "needs_review" | "rejected";
 
@@ -152,8 +152,6 @@ const suggestionStep: StepDef = {
   quality: agreeQuality,
 };
 
-// ---- submission ----------------------------------------------------------
-
 const submissionStep: StepDef = {
   envVar: "ANYROUTER_MODEL",
   primary: "accept/reject agreement with submissions.status (silver)",
@@ -185,8 +183,6 @@ const submissionStep: StepDef = {
   },
   quality: agreeQuality,
 };
-
-// ---- JEV panel judges ----------------------------------------------------
 
 const JUDGE_TIMEOUT_MS = 25_000;
 
@@ -256,7 +252,6 @@ export const REVIEW_QUEUE_STEPS: Record<string, StepDef> = {
   "judge-translation-fidelity": judgeStep("translation_fidelity", "accept"),
 };
 
-/** Dataset file for a step defined here, or undefined. */
 export function reviewQueueDataset(step: string): string | undefined {
   if (step === "judge-translation-fidelity") return "judge-translation";
   if (step.startsWith("judge-")) return "judge-score";

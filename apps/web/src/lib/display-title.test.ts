@@ -5,8 +5,13 @@ describe("localizedTitle", () => {
   const translated = {
     title: "Stripe buys OpenRouter",
     title_vi: "Stripe thâu tóm OpenRouter",
+    source_lang: "en" as const,
   };
-  const missing = { title: "Stripe buys OpenRouter", title_vi: null };
+  const missing = {
+    title: "Stripe buys OpenRouter",
+    title_vi: null,
+    source_lang: "en" as const,
+  };
 
   it("uses the Vietnamese title when present in vi UI", () => {
     expect(localizedTitle(translated, "vi")).toEqual({
@@ -23,7 +28,12 @@ describe("localizedTitle", () => {
   });
 
   it("treats a blank title_vi as missing, not as a translation", () => {
-    expect(localizedTitle({ title: "Hello", title_vi: "   " }, "vi")).toEqual({
+    expect(
+      localizedTitle(
+        { title: "Hello", title_vi: "   ", source_lang: "en" },
+        "vi"
+      )
+    ).toEqual({
       text: "Hello",
       fallbackFromEnglish: true,
     });
@@ -37,12 +47,13 @@ describe("localizedTitle", () => {
     expect(localizedTitle(missing, "en").fallbackFromEnglish).toBe(false);
   });
 
-  it("hides the EN badge when the original title is already Vietnamese", () => {
+  it("hides the EN badge when the source is Vietnamese", () => {
     expect(
       localizedTitle(
         {
           title: "Z AI GLM-5.3 hòa Kimi K3 mô hình nguồn mở thông minh nhất",
           title_vi: null,
+          source_lang: "vi",
         },
         "vi"
       )
@@ -50,6 +61,24 @@ describe("localizedTitle", () => {
       text: "Z AI GLM-5.3 hòa Kimi K3 mô hình nguồn mở thông minh nhất",
       fallbackFromEnglish: false,
     });
+  });
+
+  it("hides the EN badge for a Vietnamese source title with no diacritics", () => {
+    expect(
+      localizedTitle(
+        { title: "Gia Lai ra mat OpenAI", title_vi: null, source_lang: "vi" },
+        "vi"
+      ).fallbackFromEnglish
+    ).toBe(false);
+  });
+
+  it("flags an English source title that carries a Vietnamese name", () => {
+    expect(
+      localizedTitle(
+        { title: "Đỗ Nguyen joins OpenAI", title_vi: null, source_lang: "en" },
+        "vi"
+      )
+    ).toEqual({ text: "Đỗ Nguyen joins OpenAI", fallbackFromEnglish: true });
   });
 });
 
@@ -59,6 +88,7 @@ describe("localizedTitle wire markers", () => {
     const item = {
       title: "UPDATE: Qwen3.8 tops Cline",
       title_vi: "Cập nhật: Qwen3.8 dẫn đầu Cline",
+      source_lang: "en" as const,
     };
     expect(localizedTitle(item, "en").text).toBe("Qwen3.8 tops Cline");
     expect(localizedTitle(item, "vi").text).toBe("Qwen3.8 dẫn đầu Cline");

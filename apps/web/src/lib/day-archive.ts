@@ -6,7 +6,11 @@
  * day the Telegram and email editions are sent for (ALGORITHM.md §10–12), so
  * the page's digest and story list describe the same day.
  */
-import { AUDIENCE_TIMEZONE, localCalendarDate } from "../../worker/time.js";
+import {
+  AUDIENCE_TIMEZONE,
+  AUDIENCE_UTC_OFFSET,
+  localCalendarDate,
+} from "../../worker/time.js";
 import { withLang } from "./locale-url";
 import type { Lang } from "./types";
 
@@ -25,12 +29,6 @@ export const DAY_ARCHIVE_SETTLED_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=43200";
 export const DAY_ARCHIVE_RECENT_CACHE_CONTROL =
   "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-
-/**
- * `AUDIENCE_TIMEZONE` as a fixed offset. Vietnam has used UTC+7 with no DST
- * since 1975; `day-archive.test.ts` checks this against `localCalendarDate`.
- */
-const AUDIENCE_UTC_OFFSET = "+07:00";
 
 export function latestArchiveDate(nowMs: number): string {
   return localCalendarDate(nowMs, AUDIENCE_TIMEZONE);

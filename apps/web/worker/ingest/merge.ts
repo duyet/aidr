@@ -6,6 +6,7 @@ import {
   parseClusterGate,
   tallyClusterGate,
 } from "../cluster-gate.js";
+import { clusterSimilar } from "../cluster-llm.js";
 import {
   type ClusterRefTally,
   parseClusterRefs,
@@ -16,7 +17,6 @@ import {
   buildMergePlan,
   clusterByTitleSimilarity,
   clusterOfficialRewrites,
-  clusterSimilar,
   type DemotedCanonicalDetail,
   type ExistingCandidate,
   foldDemotedCanonicals,

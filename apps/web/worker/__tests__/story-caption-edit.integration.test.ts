@@ -9,7 +9,8 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isHandlerError, reviseStoryCaption } from "../admin/handlers.js";
+import { reviseStoryCaption } from "../admin/handlers/captions.js";
+import { isHandlerError } from "../admin/handlers/common.js";
 import { dispatchStoryNotifications } from "../notify/index.js";
 import {
   editStoryCaption,
@@ -289,7 +290,7 @@ describe("editStoryCaption", () => {
     async (kind: StoryPostKind, method, button) => {
       const result = await editStoryCaption(env, "@vi", "42", kind, post);
 
-      expect(result).toMatchObject({ ok: true, messageId: "42" });
+      expect(result).toMatchObject({ status: "sent", messageId: "42" });
       expect(calls.map((call) => call.method)).toEqual([method]);
       const body = calls[0]?.body ?? {};
       expect(body.message_id).toBe(42);
@@ -315,7 +316,7 @@ describe("editStoryCaption", () => {
       )
     );
     expect(await editStoryCaption(env, "@vi", "42", "photo", post)).toEqual({
-      ok: true,
+      status: "sent",
       messageId: "42",
       post: { kind: "photo", caption: post.caption },
     });

@@ -32,7 +32,7 @@ import { safeErrorMessage, safeStep } from "../workflow-step.js";
 import type { IngestContext } from "./context.js";
 import { DRY_RUN_SKIP_REASON } from "./mode.js";
 
-export interface DayCardLangStats {
+interface DayCardLangStats {
   rendered: number;
   skippedFresh: number;
   skippedEmpty: number;
@@ -47,7 +47,7 @@ export interface DayCardLangStats {
   failed: number;
 }
 
-export type DayCardStats = Record<Lang, DayCardLangStats>;
+type DayCardStats = Record<Lang, DayCardLangStats>;
 
 function emptyStats(): DayCardStats {
   return {
@@ -72,7 +72,6 @@ function emptyStats(): DayCardStats {
   };
 }
 
-/** One line per language for the run's `day-card` step row. */
 export function summarizeDayCardStats(stats: DayCardStats): string {
   return (["en", "vi"] as const)
     .map((lang) => {

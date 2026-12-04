@@ -608,7 +608,6 @@ export function bindPrefsPopover({ getSettings, onChange, triggers }) {
     dialog.style.width = `${width}px`;
     dialog.style.left = `${left}px`;
     dialog.style.top = `${top}px`;
-    // Flip above the trigger if it would fall off the bottom.
     requestAnimationFrame(() => {
       if (!dialog) return;
       const box = dialog.getBoundingClientRect();

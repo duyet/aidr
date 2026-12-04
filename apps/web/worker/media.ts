@@ -11,7 +11,7 @@ export const MAX_MEDIA_ASSETS = 6;
 export const MAX_PUBLIC_MEDIA_ASSETS = 3;
 export const MAX_PUBLIC_MEDIA_URL_LENGTH = 512;
 export const MAX_MEDIA_URL_LENGTH = 2048;
-export const MAX_MEDIA_MANIFEST_JSON_LENGTH = 64_000;
+const MAX_MEDIA_MANIFEST_JSON_LENGTH = 64_000;
 
 const MAX_ENTITY_PASSES = 3;
 const MAX_JSON_LD_DEPTH = 8;
@@ -51,7 +51,7 @@ export interface MediaManifest {
  * a CDN signature and turn a valid image/video into a broken URL. They are
  * still bounded by the URL length and the public response budget.
  */
-export const SIGNED_MEDIA_QUERY_KEYS = new Set([
+const SIGNED_MEDIA_QUERY_KEYS = new Set([
   "AWSAccessKeyId",
   "Policy",
   "X-Amz-Algorithm",
@@ -79,7 +79,7 @@ export const SIGNED_MEDIA_QUERY_KEYS = new Set([
   "token",
 ]);
 
-export function isSignedMediaQueryKey(key: string): boolean {
+function isSignedMediaQueryKey(key: string): boolean {
   const normalized = key.toLowerCase();
   return (
     SIGNED_MEDIA_QUERY_KEYS.has(key) ||
@@ -165,7 +165,6 @@ function decodeNumericEntity(
   }
 }
 
-/** Decode the small set of URL-safe HTML entities used by article metadata. */
 export function decodeUrlEntities(value: string): string {
   let output = value.trim();
   for (let pass = 0; pass < MAX_ENTITY_PASSES; pass++) {
@@ -416,7 +415,6 @@ export function canonicalizeMediaImageUrl(raw: unknown): string | null {
   return url && !isGenericImageUrl(url) ? url : null;
 }
 
-/** A key that ignores common resize variants while retaining content path. */
 export function mediaIdentityKey(
   type: MediaType,
   canonicalUrl: string
@@ -892,12 +890,6 @@ export function serializeMediaManifest(
   return JSON.stringify(buildMediaManifest(candidates));
 }
 
-export function firstMediaAsset(
-  manifest: MediaManifest | null | undefined
-): MediaAsset | null {
-  return manifest?.assets[0] ?? null;
-}
-
 export function firstImageUrl(
   manifest: MediaManifest | null | undefined
 ): string | null {
@@ -930,7 +922,6 @@ export function primaryThumbnailUrl(
   return firstImageUrl(usable) ?? legacyImageUrlFor(legacyImageUrl, options);
 }
 
-/** Keep public responses small and useful without exposing a raw candidate list. */
 export function boundedPublicManifest(
   manifest: MediaManifest,
   maxAssets = MAX_PUBLIC_MEDIA_ASSETS

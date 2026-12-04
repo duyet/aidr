@@ -48,7 +48,7 @@ export function shouldDispatchDailyReel(
   return !history.some((run) => run.alerts.includes(key));
 }
 
-export type DispatchOutcome =
+type DispatchOutcome =
   | { kind: "started" }
   | { kind: "exists"; url: string }
   /** Like the GitHub issue filing, nothing to do without the token. */

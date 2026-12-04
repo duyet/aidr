@@ -1,5 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { pickDayCardItems } from "./day-card-pick";
+import { hasDayOgCopy, pickDayCardItems } from "./day-card-pick";
+
+describe("hasDayOgCopy", () => {
+  const item = (
+    title: string,
+    title_vi: string | null,
+    source_lang: "en" | "vi" = "en"
+  ) => ({ title, title_vi, source_lang });
+
+  it("english card takes an english-source story", () => {
+    expect(hasDayOgCopy(item("OpenAI ships a model", null), "en")).toBe(true);
+  });
+
+  it("english card keeps an english headline that carries a Vietnamese name", () => {
+    expect(hasDayOgCopy(item("Nguyễn Văn An joins OpenAI", null), "en")).toBe(
+      true
+    );
+  });
+
+  it("english card drops a Vietnamese-source story even when its title has no diacritics", () => {
+    expect(
+      hasDayOgCopy(item("Viet Nam ra mat mo hinh", null, "vi"), "en")
+    ).toBe(false);
+  });
+
+  it("vietnamese card needs a Vietnamese headline, never the English title", () => {
+    expect(hasDayOgCopy(item("OpenAI ships a model", null), "vi")).toBe(false);
+    expect(
+      hasDayOgCopy(item("OpenAI ships a model", "OpenAI ra mắt mô hình"), "vi")
+    ).toBe(true);
+    expect(
+      hasDayOgCopy(item("Việt Nam ra mắt mô hình", null, "vi"), "vi")
+    ).toBe(true);
+  });
+
+  it("vietnamese card drops a translation that is still English", () => {
+    expect(
+      hasDayOgCopy(item("OpenAI ships a model", "OpenAI ships a model"), "vi")
+    ).toBe(false);
+  });
+});
 
 describe("pickDayCardItems", () => {
   it("keeps rank order inside the photo group, then the text tiles", () => {

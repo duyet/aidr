@@ -312,9 +312,7 @@ export function ReleaseArticle({
   lang,
 }: {
   release: Release;
-  /** Older release. */
   prev?: Release;
-  /** Newer release. */
   next?: Release;
   lang: Lang;
 }): ReactElement {

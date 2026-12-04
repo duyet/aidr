@@ -113,7 +113,6 @@ export function findXmlProblems(xml: string): XmlProblem[] {
   return problems;
 }
 
-/** A `>` inside a quoted attribute value does not close the tag. */
 function findTagEnd(xml: string, start: number): number {
   let quote: string | null = null;
   for (let i = start + 1; i < xml.length; i += 1) {

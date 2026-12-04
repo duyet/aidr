@@ -18,7 +18,7 @@
 import type { HealthIssue } from "./health.js";
 import { looksVietnamese } from "./tldr-lang.js";
 
-export interface ModelViEnglish {
+interface ModelViEnglish {
   translated: number;
   english: number;
 }

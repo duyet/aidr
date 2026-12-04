@@ -1,7 +1,6 @@
 import type { ClientUsageReport } from "../../../../worker/client-usage";
 import { AdminSection } from "./AdminSection";
 
-/** Clients as rows, UTC days (oldest first) as columns. */
 export function pivotClientDays(
   daily: Extract<ClientUsageReport, { status: "ok" }>["daily"]
 ) {

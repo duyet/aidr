@@ -1,54 +1,9 @@
-/** Canonical public origin. Share tags, sitemap, and robots all use this. */
 export const SITE_URL = "https://aidr.today";
 
 /** Inbound contributions address (Email Routing → aidr-email Worker). */
 export const SUBMIT_EMAIL = "submit@aidr.today";
 
-/**
- * THE site name — one constant, one brand.
- *
- * Consumed by `og:site_name` (`shareTags` in `seo.ts`), the JSON-LD
- * `WebSite`/`Organization` `name` and `NewsArticle` breadcrumb root, the
- * Telegram Instant View `site_name`, and the news sitemap. If a surface needs
- * the site's name, it reads this; it never re-types the string.
- *
- * **Decision: `AI;DR`, not `AI News`.** (`docs/decisions/telegram-instant-view.md`
- * § "Required page fields" carried this as an open conflict — `site_name: null`,
- * `site_name_status: "unresolved-verify-visible-brand-in-editor"` — that record
- * is now resolved and points here.)
- *
- * Evidence (measured 2026-09-27 against production with a Googlebot UA on the
- * SSR HTML a crawler already receives):
- *
- * - The visible header wordmark on every page is `AI;DR`
- *   (`<span class="font-serif …">AI;DR</span>` in the SSR body). In the
- *   homepage HTML the string `AI News` occurs **only inside `<head>`** — title,
- *   `og:site_name`, `og:title`, `og:description`, `twitter:title` — and nowhere
- *   a reader can see. The previous value was never the on-site name.
- * - The generated per-story card `/api/og/{id}.png` paints the same `AI;DR`
- *   wordmark (`story-og.tsx`), so the image beside a link preview is branded
- *   `AI;DR` too.
- * - `/brand` documents `AI;DR` as the official mark, and the install surfaces
- *   already ship "Get AI;DR".
- * - Telegram's Instant View checklist requires `site_name` to match the name
- *   shown on the website — which is what this constant now is.
- *
- * Deliberately **not** the brand field, and intentionally untouched by this
- * decision (so a later reader does not re-open it as an inconsistency):
- *
- * - `SITE_TITLE` is the homepage *document title* ("AI;DR | ranked AI
- *   digest | aidr.today"), i.e. SEO copy, not the site-name field. It feeds
- *   `<title>`/`og:title`/`twitter:title`, which the SEO brief forbids changing
- *   outside the brand resolution itself.
- * - `SITE_DESCRIPTION` is prose describing what the site does.
- * - The per-route document titles ("About | AI;DR") and the localized 404
- *   titles in `not-found.ts` are hand-written page copy owned by those routes.
- *
- * Never append the Telegram handle, `@aihomnay`, or any other suffix: the
- * checklist asks for the name shown on the website and nothing more.
- */
 export const SITE_NAME = "AI;DR";
-/** Homepage document title (SEO copy). See the `SITE_NAME` note above. */
 export const SITE_TITLE = "AI;DR | ranked AI digest | aidr.today";
 export const SITE_SLOGAN = "AI news ranked and summary";
 export const SITE_DESCRIPTION =
@@ -98,13 +53,8 @@ export const CHROME_WEB_STORE_URL =
  *  store listing (`worker/chrome-short-link.ts`). */
 export const CHROME_SHORT_PATH = "/c";
 export const CHROME_SHORT_URL = `${SITE_URL}${CHROME_SHORT_PATH}`;
-/** In-app destination for the Chrome icon (install guide lives at /subscribe). */
 export const EXTENSION_PATH = "/subscribe";
-export const EXTENSION_URL = `${SITE_URL}${EXTENSION_PATH}`;
 
-/** The iPhone app showcase page. */
-export const IOS_PATH = "/ios";
-export const IOS_URL = `${SITE_URL}${IOS_PATH}`;
 /** Public TestFlight beta. The only install route until the App Store listing is live. */
 export const IOS_TESTFLIGHT_URL = "https://testflight.apple.com/join/PJHB5ReB";
 export const IOS_APP_STORE_ID = "6840882766";

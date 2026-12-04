@@ -3,12 +3,12 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listPendingSubmissions } from "../admin/handlers.js";
+import { MAX_REVIEW_ATTEMPTS } from "../../src/lib/submission-review.js";
+import { listPendingSubmissions } from "../admin/handlers/moderation.js";
 import { fetchOgData } from "../enrich.js";
 import {
   MAX_NOTE_LENGTH,
   MAX_PENDING_SUBMISSIONS_PER_USER,
-  MAX_REVIEW_ATTEMPTS,
   MAX_SUBMISSIONS_PER_IP_PER_DAY,
   reviewPendingSubmissions,
   submitStory,

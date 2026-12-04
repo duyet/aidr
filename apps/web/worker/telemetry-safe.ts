@@ -249,7 +249,7 @@ export function sanitizeText(
   return `${redacted.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
 }
 
-export interface SafeError {
+interface SafeError {
   message: string;
   code: string;
   status: number | null;

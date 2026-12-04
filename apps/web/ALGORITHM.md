@@ -32,12 +32,12 @@ bilingual feed.
 
 ## Overview
 
-One ingest run does three jobs. The scheduler starts one every 30 minutes, with a 25-minute coalesce (`INGEST_MIN_INTERVAL_MS`). Prompts live in `worker/llm.ts`; the steps live in `worker/ingest/` (one module per step), run in order by `worker/workflow.ts`.
+One ingest run does three jobs. The scheduler starts one every 30 minutes, with a 25-minute coalesce (`INGEST_MIN_INTERVAL_MS`). Prompts live in `worker/llm/`; the steps live in `worker/ingest/` (one module per step), run in order by `worker/workflow.ts`.
 
 | Phase   | What it writes                                                                                     | Where                                                     |
 | ------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Consume | Source rows become `items` (fetch, dedupe, enrich)                                                 | `worker/sources/`, `worker/dedupe.ts`, `worker/enrich.ts` |
-| Rank    | Scores, translations, `rank_score`, then today's `tldr_snapshots` row (`bullets_en`, `bullets_vi`) | `worker/llm.ts`, `worker/ranking.ts`, `worker/tldr.ts`    |
+| Rank    | Scores, translations, `rank_score`, then today's `tldr_snapshots` row (`bullets_en`, `bullets_vi`) | `worker/llm/`, `worker/ranking.ts`, `worker/tldr.ts`      |
 | Publish | The same edition, per language, with no cross-language fill-in                                     | `worker/digest/edition.ts`                                |
 
 Publish has two deliveries and they do not share a clock or a table:
@@ -727,6 +727,13 @@ ORDER BY week DESC, hits DESC
 
 ## Ops pitfalls
 
+- **Migrations are additive only.** `deploy-web.yml` applies D1 migrations
+  (`migrate` job) before the Worker deploy, and a failed post-deploy smoke
+  runs `wrangler rollback` to the version recorded before the deploy. The old
+  code then runs on the new schema. A migration that drops or renames a
+  column or table, or adds a NOT NULL column with no default, breaks that
+  rollback: ship it in two deploys, with the code that stops using the old
+  shape first and the destructive migration after.
 - `LLM_STEP` and `BACKFILL_TRANSLATE_STEP` use `retries: 0` and a 5-minute
   timeout, above `TRANSLATE_TIMEOUT_MS`, so a slow translate can return and
   write. `TLDR_STEP` uses one retry (`limit: 1`, `delay: 10_000`) and a
@@ -952,9 +959,9 @@ ORDER BY week DESC, hits DESC
   error.
 - `run()` still upserts at start **before** `pruneLlmCalls` / fetch / LLM.
   Do not wrap `open-run` in `safeStep`.
-- Per-model caps in `worker/llm.ts`: score `SCORE_SLICE_MAX_MS` 70s, TL;DR
+- Per-model caps in `worker/llm/timeouts.ts`: score `SCORE_SLICE_MAX_MS` 70s, TL;DR
   `TLDR_SLICE_MAX_MS` 135s, translate first token `TRANSLATE_FIRST_TOKEN_MS`
-  35s. Cluster (`worker/dedupe.ts`): `CLUSTER_SLICE_MAX_MS` 45s inside the
+  35s. Cluster (`worker/cluster-llm.ts`): `CLUSTER_SLICE_MAX_MS` 45s inside the
   120s `CLUSTER_TIMEOUT_MS`. Served cluster calls finish within 30s; at 90s
   a stalled first hop left each later id 13.3s, under the 20s first-token
   cutoff (#672). Each extra chain id also holds back a fallback floor: with
@@ -1444,7 +1451,7 @@ Batches of 5.
   and four builder categories for AI and data engineers (Tools,
   Frameworks, Data, Open Source). One-line definitions and the tie-break
   rule live in `CATEGORY_DEFINITIONS` and `CATEGORY_RULE`
-  (`worker/llm.ts`) and feed both scorers: a model of any license is
+  (`worker/llm/categories.ts`) and feed both scorers: a model of any license is
   Models; anything for developers is Tools; a library or SDK is
   Frameworks; Products is end-user apps; Open Source is an open code
   release where openness is the news; Releases is the last resort.
@@ -3288,7 +3295,7 @@ deterministic metrics first. Datasets hold no user ids, names or IP hashes.
 
 ## LLM transport
 
-All calls go through `callAnyrouter` (`worker/llm.ts`):
+All calls go through `callAnyrouter` (`worker/llm/call.ts`):
 
 - Streaming SSE (bypasses anyrouter's queue for long prompts).
 - JSON mode.
@@ -3430,7 +3437,7 @@ whose prompt holds reader-written text (suggestions, submissions) passes
 each call site, and fails on any reference to `callAnyrouter`,
 `completeJson` or `completeJsonWithModel` it cannot follow to a call
 (aliases, re-exports, namespace aliases, computed members, dynamic
-imports of `llm.ts`). A caller's `validate` check logs an answer it cannot use
+imports of `llm/call.ts` or `llm/complete-json.ts`). A caller's `validate` check logs an answer it cannot use
 as `bad_output` without moving the chain on. The Telegram caption summary
 logs task `caption`: an over-long answer cut to whole sentences is ok, and
 `bad_output` means the answer was dropped and the caption trimmed the

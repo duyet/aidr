@@ -20,7 +20,7 @@ import {
 } from "./write.js";
 
 /** Max ids per `SELECT ... WHERE id IN (...)` (D1 bound-parameter limit). */
-export const DEDUPE_IN_CHUNK = 50;
+const DEDUPE_IN_CHUNK = 50;
 
 /** New rows one run carries into scoring and `write-d1`. Sized so the
  * worst case per row stays under `WRITE_D1_MAX_STATEMENTS`. The rest are
@@ -31,10 +31,7 @@ export const MAX_NEW_ROWS_PER_RUN = Math.floor(
 
 /** Up to `limit` rows, newest first within each source, taken one source at
  * a time so a flooded source cannot starve the others during a backlog. */
-export function shareAcrossSources(
-  rows: readonly NewRow[],
-  limit: number
-): NewRow[] {
+function shareAcrossSources(rows: readonly NewRow[], limit: number): NewRow[] {
   const bySource = new Map<string, NewRow[]>();
   for (const row of rows) {
     const queue = bySource.get(row.source.id) ?? [];
@@ -56,7 +53,7 @@ export function shareAcrossSources(
   return out;
 }
 
-export interface PendingNewRow {
+interface PendingNewRow {
   id: string;
   source_id: string;
   external_id: string | null;
@@ -136,7 +133,6 @@ function isOfficialRow(row: NewRow): boolean {
   return officialSourceFor(row.source.id, row.item.url) !== undefined;
 }
 
-/** The later row replaces the earlier one when it should be the one stored. */
 function preferLaterRow(row: NewRow, earlier: NewRow): boolean {
   const rowOfficial = isOfficialRow(row);
   const earlierOfficial = isOfficialRow(earlier);

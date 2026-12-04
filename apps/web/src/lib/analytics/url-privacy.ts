@@ -95,7 +95,6 @@ function dropUnsafeParams(raw: string): string {
   );
 }
 
-/** Property names whose values PostHog fills with a URL or path. */
 const URL_KEY =
   /^(?:href|attr__href|\$referrer)$|(?:_url|_referrer|pathname|_path)$/;
 
@@ -123,7 +122,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const ELEMENT_HREF = /href="([^"]*)"/g;
 
-/** Node attributes rrweb records that hold a link of the page. */
 const LINK_ATTRIBUTES = ["href", "src", "action"];
 
 /** A same-site URL: absolute on this origin, or relative (no scheme). */
@@ -309,14 +307,12 @@ function bootUrlPrivacy(
 /** The inline script the Worker puts first in <head> (ssr-head.ts). */
 export const URL_PRIVACY_BOOT_SCRIPT = `(${bootUrlPrivacy})(${sanitizeUrl},${JSON.stringify(SAFE_PARAMS)},${JSON.stringify(SUBSCRIBE_LINK_GLOBAL)});`;
 
-/** The history state that carries `link` onto a new entry. */
 export function subscribeLinkState(
   link: SubscribeLink
 ): Record<string, unknown> {
   return { [SUBSCRIBE_LINK_STATE]: link };
 }
 
-/** The history state key that carries a subscribe link on its entry. */
 const SUBSCRIBE_LINK_STATE = "aidrSubscribeLink";
 
 /** Set once the boot script handed over a link from this page load's URL. */
@@ -343,7 +339,6 @@ export function adoptSubscribeLink(): void {
   );
 }
 
-/** The subscribe link a history entry's state carries, if well formed. */
 export function subscribeLinkOf(state: unknown): SubscribeLink | undefined {
   const link = (state as Record<string, unknown> | null)?.[
     SUBSCRIBE_LINK_STATE
@@ -358,7 +353,6 @@ export function subscribeLinkOf(state: unknown): SubscribeLink | undefined {
   return undefined;
 }
 
-/** The history state key that holds the token an entry has unsubscribed. */
 const UNSUBSCRIBED_STATE = "aidrUnsubscribed";
 
 /**
@@ -374,7 +368,6 @@ export function markUnsubscribed(token: string): void {
   window.history.replaceState({ ...state, [UNSUBSCRIBED_STATE]: token }, "");
 }
 
-/** Whether a history entry has already unsubscribed `token`. */
 export function wasUnsubscribed(state: unknown, token: string): boolean {
   return (
     (state as Record<string, unknown> | null)?.[UNSUBSCRIBED_STATE] === token

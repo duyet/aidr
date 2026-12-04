@@ -25,7 +25,7 @@ Apply pstack `unslop` by rule number (`~/.cursor/plugins/**/skills/unslop/SKILL.
 
 ## Vietnamese
 
-The goal is a line a Vietnamese tech journalist would write, not English in Vietnamese words. The glossary and keep-English terms live in `apps/web/worker/translation-terms.ts` and `VI_STYLE` in `apps/web/worker/llm.ts`. This list is about voice. Each rule has an id other skills can cite.
+The goal is a line a Vietnamese tech journalist would write, not English in Vietnamese words. The glossary and keep-English terms live in `apps/web/worker/translation-terms.ts` and `VI_STYLE` in `apps/web/worker/llm/vi-style.ts`. This list is about voice. Each rule has an id other skills can cite.
 
 | Id | Pattern | Bad | Good |
 |---|---|---|---|

@@ -106,8 +106,6 @@ console.log(`\nwebfont faces: ${faces.length}`);
 for (const face of faces)
   console.log(`  ${face.display.padEnd(8)} ${face.url}`);
 
-// ---- the regression guards -------------------------------------------------
-
 const swapFaces = faces.filter((f) => f.display === "swap");
 if (swapFaces.length > 0) {
   fail(
@@ -141,8 +139,6 @@ for (const family of ["Inter", READER_SERIF_FAMILY]) {
     fail(`a font stack in styles.css lost "${family} Fallback"`);
   }
 }
-
-// ---- byte budget, from the real build -------------------------------------
 
 if (useBuilt) {
   let total = 0;

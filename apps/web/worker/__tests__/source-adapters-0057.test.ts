@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  githubReleasesAdapter,
-  isMinorReleaseTag,
-} from "../sources/githubreleases.js";
+import { githubReleasesAdapter } from "../sources/githubreleases.js";
 import { hfModelsAdapter, isReleaseRepo } from "../sources/hfmodels.js";
 import { hfPapersAdapter } from "../sources/hfpapers.js";
 import { hfTrendingAdapter } from "../sources/hftrending.js";
@@ -36,25 +33,6 @@ afterEach(() => {
 });
 
 describe("githubreleases", () => {
-  it("keeps only x.y.0 tags, so patch, rc, draft and build-number tags never reach the scorer", () => {
-    expect(
-      ["v0.41.0", "0.162.0", "rust-v0.163.0", "v5.19.0", "v2.2.0"].map(
-        isMinorReleaseTag
-      )
-    ).toEqual([true, true, true, true, true]);
-    expect(
-      [
-        "v0.40.3",
-        "v0.31.1rc0",
-        "v0.42.0-rc0",
-        "0.163.0-alpha.5",
-        "proto-v0.5.0",
-        "b11552",
-        "v2.1.296",
-      ].map(isMinorReleaseTag)
-    ).toEqual([false, false, false, false, false, false, false]);
-  });
-
   it("emits one titled item per minor release inside the window", async () => {
     const fetchMock = stubFetch(fixture("github-releases.json"));
     const items = await githubReleasesAdapter.fetchItems(

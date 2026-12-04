@@ -83,7 +83,6 @@ export function tagSiteLinks(root, contentBySelector = {}, lang = "vi") {
     }
   }
 
-  // Catch remaining same-site anchors not covered above.
   for (const a of root.querySelectorAll("a[href]")) {
     if (!(a instanceof HTMLAnchorElement)) continue;
     try {

@@ -1,5 +1,3 @@
-/** Runs `fn` over `items` with at most `n` concurrent executions,
- * preserving result order. */
 export async function mapWithConcurrency<T, R>(
   items: T[],
   n: number,

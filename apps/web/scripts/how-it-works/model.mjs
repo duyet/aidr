@@ -1,5 +1,5 @@
 // The figure's model. Constants are the Worker's: ingest-schedule.ts (30 min
-// run, 25 min coalesce), llm.ts (score batch 5), tldr.ts (16 items, rolling
+// run, 25 min coalesce), llm/score.ts (score batch 5), tldr.ts (16 items, rolling
 // 24h, 3h refresh), subscribe/send.ts (email 07:00 local), notify/index.ts
 // (08:00 ICT, 8 bullets). rankScore is worker/ranking.ts with its inputs
 // renamed; snapshot.ts checks it against the real function.

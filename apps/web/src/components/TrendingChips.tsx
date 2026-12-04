@@ -8,8 +8,6 @@ import { topicColor } from "../lib/topic-color";
 /** Rows the rail lists; the feed can carry up to 100 tags. */
 const TRENDING_LIMIT = 8;
 
-/** The right rail's "Trending" list: one row per tag with its story count.
- * A row filters the feed to that tag; pressing it again clears the filter. */
 export function TrendingChips({
   trending,
   label,

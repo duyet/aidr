@@ -11,17 +11,14 @@ import {
   resolveClerkProxyUrl,
 } from "../src/lib/clerk-proxy-config.js";
 
-export { CLERK_PROXY_PATH } from "../src/lib/clerk-proxy-config.js";
-
 /** Upstream Frontend API (Clerk's shared edge — not the broken custom CNAME). */
 export const CLERK_FAPI_ORIGIN = "https://frontend-api.clerk.dev";
 const APPROVED_CLERK_FAPI_ORIGIN = new URL(CLERK_FAPI_ORIGIN).origin;
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_TIMEOUT_MS = 30_000;
 const MAX_CANONICALIZATION_LAYERS = 8;
-/** The documented request/response cap shared by tests, config, and docs. */
+/** 1 MiB cap on request and response bodies (see worker/README.md). */
 export const CLERK_PROXY_MAX_BODY_BYTES = 1_048_576;
-export const CLERK_PROXY_MAX_REQUEST_BODY_BYTES = CLERK_PROXY_MAX_BODY_BYTES;
 export const CLERK_PROXY_MAX_RESPONSE_BODY_BYTES = CLERK_PROXY_MAX_BODY_BYTES;
 const TIMEOUT = Symbol("clerk proxy timeout");
 const REQUEST_ABORTED = Symbol("clerk proxy request aborted");

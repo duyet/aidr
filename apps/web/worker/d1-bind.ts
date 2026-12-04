@@ -13,8 +13,6 @@ import { toEpochSeconds } from "./time.js";
 export const MAX_SOURCES_PER_ITEM = 8;
 /** The combined 0023 translation and 0024 media item upsert arity. */
 export const ITEM_BIND_ARITY = 22;
-export const ITEM_SOURCE_LANG_BIND_INDEX = 20;
-export const ITEM_MEDIA_MANIFEST_BIND_INDEX = 21;
 
 /** D1's .bind() rejects `undefined`; coerce any optional/missing value to `null`. */
 export function nn<T>(value: T | null | undefined): T | null {
@@ -81,8 +79,6 @@ export function buildItemBindArgs(args: {
     serializeMediaManifest(normalizedManifest),
   ];
 }
-
-export const TRANSLATION_BIND_ARITY = 6;
 
 export function buildTranslationBindArgs(args: {
   id: string;
@@ -159,8 +155,8 @@ export function prepareTranslationQaInvalidation(
   return db.prepare(TRANSLATION_QA_INVALIDATION_SQL).bind(nn(itemId));
 }
 
-export const CONTENT_LOG_FIELDS = ["title", "summary"] as const;
-export type ContentLogField = (typeof CONTENT_LOG_FIELDS)[number];
+const CONTENT_LOG_FIELDS = ["title", "summary"] as const;
+type ContentLogField = (typeof CONTENT_LOG_FIELDS)[number];
 export type ContentChangeReason =
   | "ingest"
   | "backfill"
@@ -251,12 +247,6 @@ export function prepareLoggedTranslationUpsert(
   ];
 }
 
-/**
- * Pure builder for `item_sources` insert bind args, one row per source,
- * capped at `MAX_SOURCES_PER_ITEM` and positioned 0..n in array order.
- * Adapters may emit `postedAt` in ms; normalized to seconds here, same as
- * `item.publishedAt` in buildItemBindArgs.
- */
 export function buildItemSourceBindArgs(
   itemId: string,
   sources: FetchedItemSource[]

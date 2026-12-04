@@ -38,7 +38,7 @@ Points sum to 10.
 | Row | Points | How to judge | Auto/Judged |
 | --- | --- | --- | --- |
 | count | 1 | 1 to 16 bullets in each language (`TLDR_MAX_ITEMS`), and at least `usefulTldrFloor` (8 on a normal day, fewer when the edition has fewer stories) | Auto |
-| length | 1 | Every bullet is 150 to 270 characters. The prompt asks for "about 2 sentences or 180-240 characters" (`worker/llm.ts`, ALGORITHM.md section 10); the check allows 30 characters either side | Auto |
+| length | 1 | Every bullet is 150 to 270 characters. The prompt asks for "about 2 sentences or 180-240 characters" (`worker/llm/tldr.ts`, ALGORITHM.md section 10); the check allows 30 characters either side | Auto |
 | ids | 1 | Every bullet cites at least one item_id, and each id is in the edition (stories list or D1 `items`) with a URL | Auto |
 | dupes | 1 | No item id in two bullets of one language, no URL shared by two cited items, no near-duplicate headlines across bullets (`isTitleNearDuplicate`) | Auto |
 | parity | 1 | EN and VI have the same bullet count and the same item_ids in the same order | Auto |

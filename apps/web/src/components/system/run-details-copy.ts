@@ -1,6 +1,5 @@
 import type { runStatus } from "./run-format";
 
-/** Bilingual labels for the expanded run details panel. */
 export const COPY = {
   en: {
     summary: "Run summary",

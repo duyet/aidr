@@ -56,9 +56,6 @@ export function outcomeRows(runs: WorkflowRunRow[], lang: Lang): OutcomeRow[] {
   }));
 }
 
-/**
- * Stacked bar chart of new / merged / rejected items per run, oldest to newest.
- */
 export function RunOutcomeChart({
   runs,
   emptyLabel,

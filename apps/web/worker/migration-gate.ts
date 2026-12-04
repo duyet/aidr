@@ -7,7 +7,7 @@ import {
 
 /** Filenames that must never reappear. Treating the missing draft name as
  * "0025 was checked" is how the gate understated its own coverage. */
-export const OBSOLETE_MIGRATIONS: readonly string[] = [
+const OBSOLETE_MIGRATIONS: readonly string[] = [
   TRANSLATION_REVIEW_HARDENING_MIGRATION,
 ];
 
@@ -236,13 +236,4 @@ export function assertMigrationLedgerOrder(
     previous = position;
   }
   assertLedgerOrder(entries);
-}
-
-export function parseWranglerMigrationOutput(output: string): unknown {
-  const start = output.indexOf("[");
-  const end = output.lastIndexOf("]");
-  if (start < 0 || end <= start) {
-    throw new Error("could not parse Wrangler migration JSON");
-  }
-  return JSON.parse(output.slice(start, end + 1));
 }

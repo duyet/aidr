@@ -508,6 +508,7 @@ describe("digest line summary clause", () => {
     const item = {
       title: "Microsoft Launches Decision-1 Model to Beat LLM Latency",
       title_vi: null,
+      source_lang: "en" as const,
       summary:
         "← Back to live feed · 1 stories across 1 day Satya Nadella unveiled a tool for rapid structured decisions.",
       summary_vi: null,

@@ -83,7 +83,6 @@ export const Route = createFileRoute("/weeks")({
   errorComponent: () => <LoadErrorPage subject="weeks" />,
 });
 
-/** The intro in this language only; a week without one shows no teaser. */
 function teaser(week: WeekSummary, lang: Lang): string | null {
   const intro = lang === "vi" ? week.intro_vi : week.intro_en;
   if (!intro) return null;

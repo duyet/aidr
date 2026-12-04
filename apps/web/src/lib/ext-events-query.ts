@@ -1,13 +1,13 @@
 import type { DbReader } from "./db";
 
-export const EXT_EVENTS_WINDOW_DAYS = 28;
+const EXT_EVENTS_WINDOW_DAYS = 28;
 
-export interface ExtDay {
+interface ExtDay {
   day: string;
   opens: number;
 }
 
-export interface ExtChannel {
+interface ExtChannel {
   name: string;
   clicks: number;
 }

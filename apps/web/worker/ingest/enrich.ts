@@ -3,7 +3,7 @@ import type { FetchedItem } from "../sources/types.js";
 import { safeStep } from "../workflow-step.js";
 import type { IngestContext, NewRow } from "./context.js";
 
-export interface EnrichmentDiff {
+interface EnrichmentDiff {
   id: string;
   summary?: string;
   imageUrl?: string;
