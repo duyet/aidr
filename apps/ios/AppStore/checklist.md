@@ -16,7 +16,7 @@ Likelihood is my judgement from the forum record in sources.md. "Where" says whi
 
 | # | Risk | Guideline | Likelihood | Mitigation | Where |
 |---|---|---|---|---|---|
-| 1 | The app reads as a news aggregator or collection of links. The guideline names "content aggregators" and "a collection of links". Forum reviewers dismissed bookmarks, share, offline and push on their own. | 4.2, 4.2.2 | High | Lead the notes with features a website cannot do: offline edition, local notification with picture, on-device share card, on-device AI. Exact taps for each. Two screen recordings. A ready reply for the first rejection. Screenshots 04 and 05 show the native work. | review-notes.md, screenshots.md, item 5.3 |
+| 1 | The app reads as a news aggregator or collection of links. The guideline names "content aggregators" and "a collection of links". Forum reviewers dismissed bookmarks, share, offline and push on their own. | 4.2, 4.2.2 | High | Lead the notes with features a website cannot do: offline edition, local notification with picture, on-device share card, on-device AI. Exact taps for each. One screen recording. A ready reply for the first rejection. Screenshots 04 and 05 show the native work. | review-notes.md, screenshots.md, item 5.3 |
 | 2 | Headlines, summaries and publisher pictures shown without proof of rights. | 5.2.1, 5.2.2 | Medium | Rights statement in the notes: headline, short model summary, thumbnail, link to the source, public source list, takedown contact. Reply template if Apple asks. No publisher photos in screenshots. | review-notes.md, screenshots.md "Fixture rule" |
 | 3 | The reviewer cannot see what the notes describe: a 07:00 notification nobody waits for, an empty first launch offline, a server problem, a note that names a button the build lacks. | 2.1(a), 2.5.19 | High | Notes say: set the daily time two minutes ahead ("Send a test now" is Debug only; `check-metadata.py` fails if the notes name it). Notes say which notification kinds depend on new server data. Empty and offline first-launch states with text. Notes-to-build walk before each submit. | review-notes.md, items 3.5, 5.1, 5.2 |
 | 4 | The privacy policy does not cover the app, has no deletion or consent-revocation text, and mentions analytics tools that the app does not use. The App Privacy label can then contradict it. | 5.1.1(i), 2.3 | High | Publish the iOS section (EN and VI) and the scope fix. Declare Other Usage Data, not linked, Analytics. Conditions C1 to C6 keep the label true. Policy link inside the app. | privacy.md, items 2.1, 3.4 |
@@ -52,11 +52,11 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 - [x] 3.2 iPhone only, portrait only (`TARGETED_DEVICE_FAMILY: "1"`, `UISupportedInterfaceOrientations` is portrait). If iPad is added: 13 inch screenshots become required and the layout must be tested on iPad (2.4.1, source 17).
 - [x] 3.3 `PrivacyInfo.xcprivacy` is in the app target. `check-metadata.py` reports UserDefaults and FileTimestamp. The Xcode privacy report still has to be generated from an archive. (source 6, 11)
 - [x] 3.4 Privacy Policy row in Settings opens `https://aidr.today/privacy` (5.1.1(i), source 1). The live URL returns 200.
-- [ ] 3.5 Every numbered step in review-notes.md works on this build: Feed swipe and Read more, Today, story links, Share as image and Save Image, Weeks, Calendar, Aa > Language and look, the notification switches with the daily time two minutes ahead, Suggest a story (the Contribute sheet) and its account-deletion path (in-app Settings row "Delete aidr.today account", shipped in 0.1.13, X3b), offline relaunch, Privacy, Support, About. Walk them on a real iPhone, not only the simulator. (source 27: a note that named a missing button caused a rejection)
+- [ ] 3.5 Every numbered step in review-notes.md works on this build: Feed swipe and Read more, Today, story links, Share as image and Save Image, Weeks, Calendar, Aa > Language and look, the notification switches with the daily time two minutes ahead, Suggest a story (the sheet) and its account-deletion path (in-app Settings row "Delete aidr.today account", shipped in 0.1.13, X3b), offline relaunch, Privacy, Support, About. Walk them on a real iPhone, not only the simulator. (source 27: a note that named a missing button caused a rejection)
 - [ ] 3.6 Notification permission is requested when the reader switches the reminder on. Launch shows no system prompt. With permission denied, the rest of the app works (4.5.4, 5.1.1(iv), 5.1.2(i), source 1).
 - [x] 3.7 No Foundation Models or Apple Intelligence feature in the build (checked 2026-12-02: no `FoundationModels` import). Add the checks from source 22 if one is added.
 - [x] 3.8 App icon 1024 x 1024 RGB, no alpha. `ASSETCATALOG_COMPILER_APPICON_NAME` is AppIcon. (2.1(a))
-- [x] 3.9 The story button opens SFSafariViewController (`StorySafari.swift`) on the aidr.today story page. No `WKWebView` for browsing. The only link field is Contribute; it sends the link to aidr.today and never opens it. (5.1.1(vii))
+- [x] 3.9 The story button opens SFSafariViewController (`StorySafari.swift`) on the aidr.today story page. No `WKWebView` for browsing. The only link field is Suggest a story; it sends the link to aidr.today and never opens it. (5.1.1(vii))
 - [x] 3.10 Release build ignores `-AIDR_FIXTURE`, `-aidr.ui.*` and `-aidr.read.reset`: compiled out of Release by feat/ios-r1-reliability (fix F3 in review-2026-12.md), checked by its release-smoke CI job. "Send a test now" is already Debug only. (2.5.19: no hidden or undocumented features.)
 - [x] 3.11 No private API, no third-party SDK. `packages:` in `project.yml` lists only `AIDRKit` (2.5.1, privacy condition C2).
 - [ ] 3.12 First launch with no network and no cache shows text and a Retry action, in both languages. First launch with network shows content within a few seconds. A reviewer on a quiet or slow connection must still see a full screen (2.1(a); source 27, HackerNoon: a reviewer saw no content).
@@ -82,12 +82,12 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 - [x] 5.8 Export compliance: `ITSAppUsesNonExemptEncryption = NO` is in `project.yml`. Builds 119, 122 and 123 processed to VALID. (source 15)
 - [ ] 5.9 Accessibility Nutrition Labels: optional for now, "required over time" (source 21). Claim only a label you tested end to end: VoiceOver, Larger Text, Dark Interface, Reduced Motion are likely. Skip the rest in v1.
 - [ ] 5.10 Screenshots: upload both size sets in both languages after `check-screenshots.py` passes (source 17). Upload order is shot order.
-- [ ] 5.11 App Review Information: contact name, phone with country code, email; sign-in required **off**; paste the Notes block; attach the two recordings (source 4). Release: manual.
+- [ ] 5.11 App Review Information: contact name, phone with country code, email; demo account in the Username and Password fields (the owner sets the Sign-in required box in App Store Connect only, as in review-notes.md); paste the Notes block; attach the one recording named there (source 4). Release: automatic after approval.
 
 ## 6. TestFlight
 
 - [x] 6.1 CI uploaded builds 119, 122 and 123. All three processed to VALID. Each upload used a new Actions run number. (source 27)
-- [ ] 6.2 **Internal group** (up to 100 App Store Connect users, no beta review, source 18). Install on a real iPhone and run item 3.5, 3.12 and the review recordings. Test at least: an iOS 18 iPhone and an iOS 26 iPhone, Vietnamese and English device language, Airplane Mode, notifications denied.
+- [ ] 6.2 **Internal group** (up to 100 App Store Connect users, no beta review, source 18). Install on a real iPhone and run item 3.5, 3.12 and the review recording. Test at least: an iOS 18 iPhone and an iOS 26 iPhone, Vietnamese and English device language, Airplane Mode, notifications denied.
 - [ ] 6.3 **External group** (up to 10,000 testers, needs an internal group first). In Test Information give a feedback email and contact; What to Test: the five features of the notes. The first build of a version gets a full Beta App Review, so Apple reads the binary before the real review (sources 18, 18b). Use it as a rehearsal: a reject here costs a day, not a store review. At most one build per version in review at once.
 - [ ] 6.4 Optional public link, filtered to iOS 26 and later, limit 100. Testers you do not know are anonymous in the list (source 18b).
 - [ ] 6.5 Fix anything testers or Beta App Review raise. Upload a new build number.
@@ -96,9 +96,9 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 
 - [ ] 7.0 Every App Store Connect field matches [app-store-connect.md](app-store-connect.md). Read [review-2026-12.md](review-2026-12.md) and confirm fixes F1 to F4 are in the build or the notes say otherwise.
 - [ ] 7.1 Last run of the three scripts with `--strict`. No operator placeholder is left anywhere in the pack (the strict run fails on one).
-- [ ] 7.2 Select the TestFlight-tested build for the version. The version string stays 0.1.x and equals the build's. Confirm the build is the one the recordings were made on.
+- [ ] 7.2 Select the TestFlight-tested build for the version. The version string stays 0.1.x and equals the build's. Confirm the build is the one the recording was made on.
 - [ ] 7.3 Read the review notes once more against the build (item 3.5). Then Add for Review > Submit for Review. Expect two to four business days for a first review, and up to two weeks if something is flagged (a vendor guide, source 27; not Apple's number).
-- [ ] 7.4 Watch the status (source 29): Waiting for Review, In Review, then **Pending Developer Release** (approved, release is manual). Press Release this Version. After a short delay it shows **Ready for Distribution** and the store page appears.
+- [ ] 7.4 Watch the status (source 29): Waiting for Review, In Review, then **Pending Developer Release** or straight to **Ready for Distribution**: release is automatic after approval, so the store page appears with no button to press. Smoke-check right away.
 - [ ] 7.5 After release: open the listing in both storefront languages and check name, subtitle, screenshots, privacy label and age rating on the live page. Install from the store on a clean iPhone. Run `.agents/skills/verify-aidr/bin/verify-aidr doctor`. Then the aidr-release flow (release page and film) from CLAUDE.md.
 
 ## Delivery log
@@ -109,7 +109,7 @@ I did not touch these. Each is a blocker or a bug to hand to its owner.
 ## 8. If it is rejected
 
 - [ ] 8.1 Read the exact guideline number and text in Resolution Center. Metadata Rejected only needs a metadata edit and a reply; no new build (source 29).
-- [ ] 8.2 4.2 or 4.2.2: send the reply from review-notes.md once, with the recordings. A second rejection with the same text: one appeal to the App Review Board, with the same facts (sources 26).
+- [ ] 8.2 4.2 or 4.2.2: send the reply from review-notes.md once, with the recording. A second rejection with the same text: one appeal to the App Review Board, with the same facts (sources 26).
 - [ ] 8.3 5.2.x: send the rights reply. Never claim permissions you do not hold. Offer to remove the named source (sources 26).
 - [ ] 8.4 2.1 crash or missing content: reproduce on TestFlight, fix, bump the build number, resubmit with a note of what changed.
 - [ ] 8.5 Keep a short log of each rejection and the fix in `apps/ios/CHANGELOG.md`.

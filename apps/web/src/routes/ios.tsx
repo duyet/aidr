@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowUpRight,
   Bell,
   CalendarDays,
   GalleryHorizontal,
@@ -210,26 +209,12 @@ function IosPage() {
         />
       </p>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a
-          href={IOS_INSTALL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() =>
-            track("nav_click", { to: "testflight", placement: "ios_page" })
-          }
-          className="btn-primary"
-        >
-          {iosInstallLabel(lang)}
-          <ArrowUpRight aria-hidden />
-        </a>
-        <Bi
-          as="span"
-          className="text-[13px] text-muted-foreground"
-          en="iPhone only. Needs iOS 18 or later and Apple's free TestFlight app."
-          vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên và ứng dụng TestFlight miễn phí của Apple."
-        />
-      </div>
+      <Bi
+        as="p"
+        className="mt-4 text-[13px] text-muted-foreground"
+        en="iPhone only. Needs iOS 18 or later. Reading needs no account."
+        vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên. Đọc tin không cần tài khoản."
+      />
 
       <Screenshots lang={lang} />
 
@@ -254,22 +239,31 @@ function IosPage() {
         </ul>
       </Section>
 
-      <Section
-        title={
-          <Bi en="Beta, and what to expect" vi="Bản beta và điều cần biết" />
-        }
-      >
-        <p>
-          <Bi
-            en="The app is on TestFlight for now. Open the link on your iPhone, install TestFlight if you do not have it, then tap Accept and Install."
-            vi="Hiện ứng dụng có trên TestFlight. Mở liên kết trên iPhone, cài TestFlight nếu chưa có, rồi chạm Accept và Install."
-          />
-        </p>
+      <Section title={<Bi en="Good to know" vi="Điều cần biết" />}>
         <p>
           <Bi
             en="Summaries and translations are written by AI and can be wrong. For anything that matters, open the original."
             vi="Bản tóm tắt và bản dịch do AI viết nên có thể sai. Với điều quan trọng, hãy mở bài gốc."
           />
+        </p>
+        <p>
+          <Bi
+            en="Need help? Email me@duyet.net, or see Support and FAQ below."
+            vi="Cần giúp đỡ? Gửi email tới me@duyet.net, hoặc xem Hỗ trợ và câu hỏi thường gặp bên dưới."
+          />
+        </p>
+        <p>
+          <a
+            href={IOS_INSTALL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              track("nav_click", { to: "testflight", placement: "ios_page" })
+            }
+            className="text-accent underline underline-offset-2 hover:no-underline"
+          >
+            {iosInstallLabel(lang)}
+          </a>
         </p>
       </Section>
 

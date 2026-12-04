@@ -38,8 +38,8 @@ export function HeaderNav({ lang }: { lang: Lang }) {
             className={ITEM_CLASS}
           >
             <item.icon aria-hidden />
-            <span lang="en" className="leading-tight">
-              {item.en}
+            <span lang={navigationLang} className="leading-tight">
+              {navigationLang === "vi" ? item.vi : item.en}
             </span>
           </Link>
         )

@@ -7,7 +7,7 @@ Localizations: **English (U.S.)** is the primary language; add **Vietnamese**. E
 
 ## Write it with the API
 
-`apps/ios/scripts/asc-listing.mjs` writes most of this page from the files here, so the repo stays the one source: name, subtitle and privacy URL per locale; category; content rights; the age-rating answers (parsed from the table in review-notes.md); the editable version (created at `MARKETING_VERSION` if none), its copyright and manual release; description, keywords, promotional text, support and marketing URLs per locale (What's New only after a version has shipped); review details (no demo account, the Notes block, contact from `ASC_REVIEW_CONTACT_FIRST_NAME`, `_LAST_NAME`, `_EMAIL`, `_PHONE`, or the `ASC_CONTACT_FIRST`, `_LAST`, `_EMAIL`, `_PHONE` names testflight-notes.mjs reads; none is a repo secret yet, so add them before the CI run or fill the contact by hand); and the screenshots (6.9 inch as `APP_IPHONE_67`, 6.3 inch as `APP_IPHONE_61`, 13 inch iPad as `APP_IPAD_PRO_3GEN_129`), replacing a set only when its files differ. It never submits for review.
+`apps/ios/scripts/asc-listing.mjs` writes most of this page from the files here, so the repo stays the one source: name, subtitle and privacy URL per locale; category; content rights; the age-rating answers (parsed from the table in review-notes.md); the editable version (created at `MARKETING_VERSION` if none), its copyright and automatic release after approval (owner choice, 2026-12-04); description, keywords, promotional text, support and marketing URLs per locale (What's New only after a version has shipped); review details (the Notes block; the demo account and its Sign-in required box stay owner-only in App Store Connect; contact from `ASC_REVIEW_CONTACT_FIRST_NAME`, `_LAST_NAME`, `_EMAIL`, `_PHONE`, or the `ASC_CONTACT_FIRST`, `_LAST`, `_EMAIL`, `_PHONE` names testflight-notes.mjs reads; none is a repo secret yet, so add them before the CI run or fill the contact by hand); and the screenshots (6.9 inch as `APP_IPHONE_67`, 6.3 inch as `APP_IPHONE_61`, 13 inch iPad as `APP_IPAD_PRO_3GEN_129`), replacing a set only when its files differ. It never submits for review.
 
 ```bash
 node apps/ios/scripts/asc-listing.mjs --screenshots <dir>            # dry run: diff only (default)
@@ -90,14 +90,14 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 
 | Field | Value |
 |---|---|
-| Sign-in required | **Off** for reading. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git |
+| Sign-in required | Reading needs no account. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
 | Contact name, phone, email | operator only, never in git (review-notes.md table) |
 | Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
 | Attachment | the screen recording named in review-notes.md |
 
 ## Version Release
 
-Manual release. After "Pending Developer Release", smoke-check the store build, then release (checklist 7.4).
+Automatic release after approval (owner choice, 2026-12-04; `asc-listing.mjs` sets `releaseType` to `AFTER_APPROVAL`). The build goes live when Apple approves it, so smoke-check the store build right after the approval email (checklist 7.4).
 
 ## Optional now
 

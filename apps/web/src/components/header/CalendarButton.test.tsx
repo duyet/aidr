@@ -153,7 +153,7 @@ describe("CalendarButton popover", () => {
 
   it("links the footer to the full calendar in the reader's language", async () => {
     renderButton("vi", "popover");
-    fireEvent.click(screen.getByRole("link", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("link", { name: "Lịch" }));
     const dialog = await screen.findByRole("dialog");
     const footer = within(dialog).getByRole("link", {
       name: "Xem tất cả số báo →",
@@ -302,7 +302,7 @@ describe("CalendarButton trigger without JS", () => {
     "%s trigger is a link to /calendar that opens on a plain click only",
     async (surface) => {
       renderButton("vi", surface);
-      const trigger = screen.getByRole("link", { name: "Calendar" });
+      const trigger = screen.getByRole("link", { name: "Lịch" });
       expect(trigger.getAttribute("href")).toBe(calendarPath(undefined, "vi"));
 
       const modified = [
@@ -469,7 +469,7 @@ describe("CalendarButton sheet dismissal", () => {
 
   it("has a localized close button", async () => {
     renderButton("vi", "sheet");
-    fireEvent.click(screen.getByRole("link", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("link", { name: "Lịch" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

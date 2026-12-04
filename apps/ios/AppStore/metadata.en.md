@@ -13,7 +13,7 @@ Ranked, summarized, sourced
 One ranked edition of AI news each day, in English and Vietnamese. Swipe through it, read it offline, get it as a notification and share any story as an image.
 
 ## Description
-AI;DR reads the day's AI news and gives you one ranked edition, in English and Vietnamese. Each story has a short summary written by AI;DR and links to the place where it was first published. Reading needs no account. Contribute uses an aidr.today website account, which you can delete at https://aidr.today/account.
+AI;DR reads the day's AI news and gives you one ranked edition, in English and Vietnamese. Each story has a short summary written by AI;DR and links to the place where it was first published. Reading needs no account. Suggest a story uses an aidr.today website account, which you can delete at https://aidr.today/account.
 
 What is in the app
 • Feed: the day's edition, one story per page. Swipe up for the next story and tap Read more for the whole story. Some days include the day's short video.
