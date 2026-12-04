@@ -32,7 +32,7 @@ body {
 <div class="center">
   <div class="mark">AI;DR</div>
   <div class="tag">The day's AI news,<br>ranked into one edition</div>
-  <div class="sub">English · Tiếng Việt · Free, no ads</div>
+  <div class="sub">English · Tiếng Việt · Updated through the day</div>
 </div>
 <script>
 const q = new URLSearchParams(location.search);
@@ -40,7 +40,7 @@ const lang = q.get("lang") || "en";
 for (const id of ["l1", "l2", "r1", "r2"]) document.getElementById(id).src = q.get("dir") + "/" + lang + "-" + q.get(id);
 if (lang === "vi") {
   document.querySelector(".tag").innerHTML = "Tin AI trong ngày,<br>xếp hạng thành một bản tin";
-  document.querySelector(".sub").textContent = "Tiếng Việt · English · Miễn phí";
+  document.querySelector(".sub").textContent = "Tiếng Việt · English · Cập nhật suốt ngày";
 }
 </script>
 </body></html>
