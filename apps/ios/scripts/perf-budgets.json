@@ -1,10 +1,10 @@
 {
   "build.ipa_bytes": {
-    "max": 2400000,
+    "max": 7600000,
     "unit": "bytes"
   },
   "build.app_binary_bytes": {
-    "max": 4000000,
+    "max": 15500000,
     "unit": "bytes"
   },
   "perf.journey.memory_physical_peak": {

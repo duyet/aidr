@@ -53,8 +53,8 @@ when one is over its `max`; the 20 percent comparison above still only warns.
 
 | Metric | Budget | Measured when set (run 47125240757, 2026-12-03) |
 |---|---|---|
-| `build.ipa_bytes` | 2,400,000 bytes | 2,045,044 |
-| `build.app_binary_bytes` | 4,000,000 bytes | 3,359,656 |
+| `build.ipa_bytes` | 7,600,000 bytes | 6,510,731 with the Clerk sign-in SDK (run 47350050192) |
+| `build.app_binary_bytes` | 15,500,000 bytes | 13,274,608 with the Clerk sign-in SDK (run 47350050192) |
 | `perf.journey.memory_physical_peak` | 165,000 kB | 140,843 kB |
 | `perf.feeddecode.clock_time_monotonic` | 0.06 s | 0.013 to 0.032 s |
 | `perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration` | 7 s | 4.7 to 5.7 s (last 8 master runs) |
