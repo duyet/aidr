@@ -485,11 +485,14 @@ private struct StoryReadNext: View {
     .accessibilityIdentifier("story-read-next")
     // Rows here push with their own NavigationLink, onto whichever stack shows the story.
     .environment(\.storyOpener, nil)
-    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { load() }
+    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
   }
 
-  private func load() {
-    guard let feed = ContentClient.live.cachedFeed()?.value else {
+  /// The feed is read off the main thread when this process has not decoded it yet.
+  private func load() async {
+    let saved = await ContentClient.live.savedFeed()
+    if Task.isCancelled { return }
+    guard let feed = saved?.value else {
       stories = []
       return
     }
