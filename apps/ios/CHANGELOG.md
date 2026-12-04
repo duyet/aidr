@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.13](https://github.com/duyet/aidr/compare/ios-v0.1.12...ios-v0.1.13) (2026-12-04)
+
+
+### ✨ Features
+
+* **ios:** the Feed hides stories you have read, with a switch to show them again, and you can like stories from the Feed and the story screen ([32edcb1](https://github.com/duyet/aidr/commit/32edcb1612db860fb9852bcbe5080919496ac683))
+* **ios:** Settings has a "Delete aidr.today account" row that opens the website account page ([57bbe65](https://github.com/duyet/aidr/commit/57bbe65011db5bd1a3ff61c33986e4c609638e3f))
+
+### 🐛 Bug Fixes
+
+* **ios:** design review fixes: page colour behind the status bar, one source count, Vietnamese category names, whole lead pictures, share card headlines that shrink before they are cut, week titles, and the same freshness line on every screen ([5129865](https://github.com/duyet/aidr/commit/512986542a08a3e0deba9a5389e6c4321a09a190))
+* **ios:** text no longer runs under the clock on a scrolled story, and the clock reads over a bright picture ([7be31b9](https://github.com/duyet/aidr/commit/7be31b92d2f9e6b9fe1e720a8d83fbf75c89abd5))
+* **ios:** a story opened from the digest swipes through the digest's stories ([817043d](https://github.com/duyet/aidr/commit/817043d17e3f5b73e37d8815286cab46c0c1566b))
+* **ios:** the story share line stays on one row with the heart ([7c48efa](https://github.com/duyet/aidr/commit/7c48efa3363c2b2eea2ec3efe548801c4d351428))
+* **ios:** test hooks and the screenshot fixture are compiled out of the App Store build ([4c14c64](https://github.com/duyet/aidr/commit/4c14c6438a791fb82b4e317de4d22522919350dc))
+
 ## [0.1.12](https://github.com/duyet/aidr/compare/ios-v0.1.11...ios-v0.1.12) (2026-12-03)
 
 
