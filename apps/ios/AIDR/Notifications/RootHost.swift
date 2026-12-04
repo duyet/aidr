@@ -8,6 +8,8 @@ struct RootHost: View {
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var inbox = NotifyInbox.shared
   @State private var app = AppState()
+  @State private var storyOpen = false
+  @State private var clearing = false
 
   var body: some View {
     let prefs = prefsStore.prefs
@@ -22,11 +24,18 @@ struct RootHost: View {
           .environment(app)
           .background(Palette.background)
           .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
+          .onAppear { storyOpen = true }
+          .onDisappear { storyOpen = false }
       }
-      // A tap while Settings is open: Settings goes first, the story follows
+      // A tap while something else is presented: it goes first, the story follows
       // (two sheets cannot be presented at once and the second would be dropped).
       .onChange(of: inbox.storyID, initial: true) { _, id in
-        if id != nil { app.showSettings = false }
+        guard id != nil else { return }
+        if app.showSettings {
+          app.showSettings = false
+        } else if !storyOpen {
+          dismissPresented()
+        }
       }
       .task { await BackgroundRefresh.foreground() }
       #if DEBUG
@@ -45,9 +54,24 @@ struct RootHost: View {
       }
   }
 
+  /// Closes the sheet or cover on top (Contribute, sources, Share as image, a Safari view, the gallery)
+  /// and holds the story back until it is gone.
+  private func dismissPresented() {
+    let root = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow)?
+      .rootViewController
+    guard let presented = root?.presentedViewController else { return }
+    clearing = true
+    presented.dismiss(animated: true) {
+      Task { @MainActor in clearing = false }
+    }
+  }
+
   private var storyTarget: Binding<StoryTarget?> {
     Binding(
-      get: { app.showSettings ? nil : inbox.storyID.map(StoryTarget.init(id:)) },
+      get: { app.showSettings || clearing ? nil : inbox.storyID.map(StoryTarget.init(id:)) },
       set: { if $0 == nil { inbox.storyID = nil } })
   }
 }
