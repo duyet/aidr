@@ -24,10 +24,14 @@ struct RootView: View {
   private enum AppTab: String, Hashable {
     case today, feed, weeks, calendar
 
-    /// A reader starts on Feed. `-aidr.ui.tab today|feed|weeks|calendar`
+    /// A reader starts on Feed. In Debug builds `-aidr.ui.tab today|feed|weeks|calendar`
     /// (UI tests) picks another tab at launch.
     static var atLaunch: AppTab {
-      UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) ?? .feed
+      #if DEBUG
+      return UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) ?? .feed
+      #else
+      return .feed
+      #endif
     }
   }
 

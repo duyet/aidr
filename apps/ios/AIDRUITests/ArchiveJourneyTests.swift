@@ -196,16 +196,12 @@ final class ArchiveJourneyTests: XCTestCase {
   @MainActor
   private func selectedStripDay(_ app: XCUIApplication) -> String {
     guard let root = try? app.snapshot() else { return "" }
-    var found = ""
-    func walk(_ node: any XCUIElementSnapshot) {
-      if node.identifier.hasPrefix("calendar-strip-day-"), node.isSelected {
-        found = node.identifier
-        return
-      }
-      for child in node.children where found.isEmpty { walk(child) }
+    var pending: [any XCUIElementSnapshot] = [root]
+    while let node = pending.popLast() {
+      if node.identifier.hasPrefix("calendar-strip-day-"), node.isSelected { return node.identifier }
+      pending.append(contentsOf: node.children.reversed())
     }
-    walk(root)
-    return found
+    return ""
   }
 
   @MainActor

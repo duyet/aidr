@@ -55,9 +55,11 @@ public struct ReadStateStore {
   public static let defaultsKey = "aidr.read.stories"
   /// On: the Feed shows the stories already read. Off by default.
   public static let showReadKey = "aidr.read.showRead"
+  #if DEBUG
   /// `-aidr.read.reset YES` starts a launch with nothing read and nothing
-  /// liked, so UI tests do not inherit an earlier test's reading.
+  /// liked, so UI tests do not inherit an earlier test's reading. Debug builds only.
   public static let resetKey = "aidr.read.reset"
+  #endif
 
   private let defaults: UserDefaults
 

@@ -18,14 +18,11 @@ public enum RefreshJob {
   @MainActor
   public static func readerLang() -> Lang { ReaderPrefsStore.shared.prefs.language.resolve() }
 
-  /// AIDR_API_BASE points the app at another origin, as TodayStore does. The
-  /// App Store fixture answers on an origin that never resolves.
+  /// The production client. Debug builds can swap in the App Store fixture's
+  /// origin (it never resolves) or an offline client; Release has neither.
   public static func defaultClient() -> APIClient {
-    if AppStoreFixture.isRequested { return APIClient(base: AppStoreFixture.base) }
-    if let raw = ProcessInfo.processInfo.environment["AIDR_API_BASE"], let base = URL(string: raw) {
-      return APIClient(base: base)
-    }
-    return APIClient()
+    if let base = DebugHooks.fixtureBase { return APIClient(base: base) }
+    return APIClient(offline: DebugHooks.offline())
   }
 
   /// The images Today asks for: each digest row's thumbnail through the site's

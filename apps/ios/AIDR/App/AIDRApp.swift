@@ -10,8 +10,10 @@ struct AIDRApp: App {
   init() {
     // Thumbnails go through URLCache, so a relaunch paints them offline.
     URLCache.shared = URLCache(memoryCapacity: 50 * 1024 * 1024, diskCapacity: 200 * 1024 * 1024)
+    #if DEBUG
     // `-AIDR_FIXTURE appstore`: the App Store screenshots read the bundled fixture, never the network.
     AppStoreFixture.installIfRequested()
+    #endif
     // Set before launch finishes so a tap that cold-starts the app is delivered.
     UNUserNotificationCenter.current().delegate = notifyDelegate
     SettingsHooks.applyPrefs()

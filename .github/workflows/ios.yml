@@ -57,6 +57,8 @@ jobs:
       - name: TestFlight notes
         run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
 
+      - name: App Store pack checks
+        run: python3 -m unittest discover -s AppStore -p "test_*.py"
       # A re-shipped tag older than these tests has none to run.
       - name: Perf script tests
         run: |
@@ -160,6 +162,7 @@ jobs:
             -retry-tests-on-failure -test-iterations 2 \
             -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
             -skip-testing:AIDRUITests/AppStoreScreenshotTests \
+            -skip-testing:AIDRUITests/ReleaseSmokeTests \
             -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
 
       # Simulator numbers for the history on the ios-metrics branch (apps/ios/perf/README.md).
@@ -215,6 +218,12 @@ jobs:
           cp -R build/AIDR.xcarchive/Products/Applications/AIDR.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../AIDR-unsigned.ipa Payload)
           unzip -l build/AIDR-unsigned.ipa | grep -E "Payload/AIDR.app/(AIDR|Info.plist)$"
+          # The Release app carries no screenshot fixture and no launch hook.
+          app=build/AIDR.xcarchive/Products/Applications/AIDR.app
+          if [ -n "$(find "$app" -name appstore.json)" ]; then echo "Release app still bundles appstore.json"; exit 1; fi
+          for s in AIDR_FIXTURE aidr.ui. aidr.read.reset AIDR_OFFLINE AIDR_BRIEF_ AIDR_SHARE_CARD_DUMP; do
+            if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
+          done
 
       - name: Perf metrics
         id: metrics
@@ -296,6 +305,84 @@ jobs:
         with:
           name: test-summary
           path: apps/ios/build/summary
+          if-no-files-found: warn
+
+  # The only launch of the Release configuration: it proves the Debug-only
+  # hooks are compiled out, which the Debug jobs above cannot.
+  release-smoke:
+    if: ${{ inputs.upload_only != 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: Pick and boot simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Release UI smoke
+        id: smoke
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild test -project AIDR.xcodeproj -scheme AIDRRelease -configuration Release \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd-release \
+            -only-testing:AIDRUITests/ReleaseSmokeTests \
+            -resultBundlePath build/release-smoke.xcresult \
+            CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee build/release-smoke.log
+
+      - name: Release binary has no hooks
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' }}
+        run: |
+          app=build/dd-release/Build/Products/Release-iphonesimulator/AIDR.app
+          test -d "$app"
+          if [ -n "$(find "$app" -name appstore.json)" ]; then echo "Release app still bundles appstore.json"; exit 1; fi
+          for s in AIDR_FIXTURE aidr.ui. aidr.read.reset AIDR_OFFLINE AIDR_BRIEF_ AIDR_SHARE_CARD_DUMP; do
+            if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
+          done
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          test -d build/release-smoke.xcresult || exit 0
+          xcrun xcresulttool export attachments --path build/release-smoke.xcresult --output-path build/attachments
+          python3 scripts/export-screenshots.py build/attachments build/screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-smoke
+          path: |
+            apps/ios/build/release-smoke.xcresult
+            apps/ios/build/release-smoke.log
+            apps/ios/build/screenshots
           if-no-files-found: warn
 
   # Signs the Release build with Xcode 27 (iOS 27 SDK) and uploads it.

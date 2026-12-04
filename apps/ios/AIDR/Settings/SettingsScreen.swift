@@ -143,19 +143,21 @@ struct SettingsScreen: View {
         .tint(Palette.accent)
         .accessibilityIdentifier("settings-notify-weekly")
 
-        // A developer's check, not a reader's setting: debug builds only.
+        // A developer's check, not a reader's setting: debug builds only, and not in the screenshots.
         #if DEBUG
-        Button {
-          Task { await model.sendTest(lang: shown) }
-        } label: {
-          HStack {
-            Text(t("Gửi thử ngay", "Send a test now"))
-            Spacer()
-            testStatus
+        if !AppStoreFixture.isRequested {
+          Button {
+            Task { await model.sendTest(lang: shown) }
+          } label: {
+            HStack {
+              Text(t("Gửi thử ngay", "Send a test now"))
+              Spacer()
+              testStatus
+            }
           }
+          .disabled(model.test == .sending)
+          .accessibilityIdentifier("settings-test-button")
         }
-        .disabled(model.test == .sending)
-        .accessibilityIdentifier("settings-test-button")
         #endif
       }
 
@@ -398,10 +400,11 @@ struct SettingsScreen: View {
     }
   }
 
-  /// A reader who turned notifications off in iPhone Settings sees the switch off.
+  /// A reader who turned notifications off in iPhone Settings, or who never
+  /// answered the prompt, sees the switch off.
   private func syncAuthorization() async {
     await model.refreshAuthorization()
-    if notifyEnabled, model.authorization == .denied {
+    if notifyEnabled != model.authorization.keepsSwitchOn(notifyEnabled) {
       notifyEnabled = false
       model.cancel()
     }

@@ -103,15 +103,56 @@ public struct Day: Decodable, Sendable, Equatable {
   public var date: String
   public var items: [Item]
   public var categoryCounts: [String: Int]?
+  /// The day's video per language, as the feed carries it. Nil when the feed
+  /// has no `videos` field at all (an older server or a saved copy); a
+  /// language with no video is nil inside.
+  public var videos: DayVideos?
 
-  enum CodingKeys: String, CodingKey { case date, items, categoryCounts }
+  enum CodingKeys: String, CodingKey { case date, items, categoryCounts, videos }
 
   /// A day without a date is dropped by the lossy array; a bad story is dropped alone.
+  /// A `videos` field the app cannot read costs the day its video, never the day.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     date = try c.decode(String.self, forKey: .date)
     items = try c.decodeLossy(Item.self, forKey: .items)
     categoryCounts = try? c.decodeIfPresent([String: Int].self, forKey: .categoryCounts)
+    videos = try? c.decodeIfPresent(DayVideos.self, forKey: .videos)
+  }
+
+  /// The day's video in `lang`. VI and EN never fall back to each other.
+  public func video(in lang: Lang) -> BriefVideo? {
+    guard let videos else { return nil }
+    var video = (lang == .vi ? videos.vi : videos.en)?.brief
+    video?.date = date
+    return video
+  }
+}
+
+/// `days[].videos`: `{en, vi}`, each a `{youtube_id, short_id, title}` or null.
+public struct DayVideos: Decodable, Sendable, Equatable {
+  struct Entry: Decodable, Sendable, Equatable {
+    var youtubeId: String?
+    var shortId: String?
+    var title: String?
+
+    /// A phone is portrait, so a Short wins over the 16:9 video, as in `BriefVideo.parse`.
+    var brief: BriefVideo? {
+      if let shortId, BriefVideo.isYoutubeId(shortId) { return BriefVideo(id: shortId, isShort: true, title: title) }
+      if let youtubeId, BriefVideo.isYoutubeId(youtubeId) { return BriefVideo(id: youtubeId, isShort: false, title: title) }
+      return nil
+    }
+  }
+
+  var en: Entry?
+  var vi: Entry?
+
+  enum CodingKeys: String, CodingKey { case en, vi }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    en = try? c.decodeIfPresent(Entry.self, forKey: .en)
+    vi = try? c.decodeIfPresent(Entry.self, forKey: .vi)
   }
 }
 

@@ -5,6 +5,9 @@ import XCTest
 /// Screenshots are kept for the CI artifact. Content is live, so these assert
 /// structure.
 final class BriefJourneyTests: XCTestCase {
+  /// The cover's page count when the deck first showed, before the day video joined it.
+  private var launchTotal = 0
+
   override func setUp() { continueAfterFailure = false }
 
   @MainActor
@@ -211,7 +214,7 @@ final class BriefJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 6)  // its stories finish loading
     online.terminate()
 
-    let offline = launch(language: "en", locale: "en_US", env: ["AIDR_API_BASE": "http://127.0.0.1:9"])
+    let offline = launch(language: "en", locale: "en_US", env: ["AIDR_OFFLINE": "1"])
     Thread.sleep(forTimeInterval: 3)
     capture(offline, "brief-cover-offline-en")
     XCTAssertTrue(
@@ -255,6 +258,8 @@ final class BriefJourneyTests: XCTestCase {
       add(tree)
       XCTFail("brief cover never appeared")
     }
+    _ = Driver.poll(timeout: 10) { coverTotal(app) > 0 }
+    launchTotal = coverTotal(app)
     Thread.sleep(forTimeInterval: 1)
     return app
   }
@@ -284,15 +289,35 @@ final class BriefJourneyTests: XCTestCase {
 
   /// The day video arrives after the feed, so the deck gains a page a moment
   /// after the cover shows. Swiping before it lands would pass the spot it
-  /// takes (the cover's progress reads 1/11 with the video, 1/10 without).
+  /// takes: the cover's page count grows by one when it does.
   @MainActor
   private func awaitVideoPage(_ app: XCUIApplication) {
+    let grown = Driver.poll(timeout: 30) { coverTotal(app) > launchTotal }
+    if !grown { capture(app, "brief-video-page-never-added") }
+  }
+
+  /// The deck's page count as the cover reads it ("1/10"), 0 when unreadable.
+  @MainActor
+  private func coverTotal(_ app: XCUIApplication) -> Int {
     let cover = element(app, "brief-progress-cover")
-    let deadline = Date().addingTimeInterval(30)
-    while Date() < deadline {
-      if (cover.value as? String)?.hasSuffix("/11") == true { return }
-      Thread.sleep(forTimeInterval: 1)
-    }
+    guard cover.exists, let value = cover.value as? String, let total = value.split(separator: "/").last else { return 0 }
+    return Int(total) ?? 0
+  }
+
+  /// The id of the progress bar's current page ("brief-progress-story-2"), nil off the deck.
+  @MainActor
+  private func currentPage(_ app: XCUIApplication) -> String? {
+    let bar = progress(app, startingWith: "")
+    return bar.exists ? bar.identifier : nil
+  }
+
+  /// One swipe up, then a wait until the progress bar names another page, so the next
+  /// swipe never lands in the middle of this one.
+  @MainActor
+  private func swipeUpAndSettle(_ app: XCUIApplication, timeout: TimeInterval = 3) {
+    let before = currentPage(app)
+    app.swipeUp()
+    _ = Driver.poll(timeout: timeout) { currentPage(app) != before }
   }
 
   /// The progress bar names the page the reader is on.
@@ -316,8 +341,7 @@ final class BriefJourneyTests: XCTestCase {
       if exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists {
         return true
       }
-      app.swipeUp()
-      Thread.sleep(forTimeInterval: 0.8)
+      swipeUpAndSettle(app)
     }
     return exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists
   }
@@ -340,8 +364,7 @@ final class BriefJourneyTests: XCTestCase {
   private func assertOlderDay(_ app: XCUIApplication, language: String) {
     var found = false
     for _ in 0..<12 {
-      app.swipeUp()
-      Thread.sleep(forTimeInterval: 2)
+      swipeUpAndSettle(app)
       if progress(app, startingWith: "day-").exists {
         found = true
         break

@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 extension ArchiveClient {
-  /// The shared client: production, or AIDR_API_BASE like Today (see ContentClient.live).
+  /// The shared client: production, or the Debug fixture and offline hooks like Today (see ContentClient.live).
   static func live() -> ArchiveClient { ArchiveClient(content: .live) }
 }
 

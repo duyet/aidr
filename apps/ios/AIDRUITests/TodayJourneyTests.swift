@@ -91,20 +91,35 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-preset-\(preset)-ranked-\(language)")
   }
 
-  /// Online launch writes the snapshot; a relaunch against an unreachable API
-  /// still paints the edition from disk and says it is offline.
+  /// Online launch writes the snapshot; a relaunch whose API calls all fail
+  /// still paints the edition from disk, says it is offline, and draws the
+  /// pictures it saved: the thumbnail URLs are the ones the online run asked for.
   @MainActor
   func testOfflineRelaunchPaintsFromCache() {
     let online = launch(language: "en", locale: "en_US")
     assertDigest(online)
+    Thread.sleep(forTimeInterval: 6)
+    let shown = (1...3).filter { row(online, $0).exists && row(online, $0).isHittable }
+    let counts = shown.map { Driver.colorCount(row(online, $0).screenshot()) }
+    let best = zip(shown, counts).max { $0.1 < $1.1 }
+    XCTAssertGreaterThanOrEqual(best?.1 ?? 0, 150, "no digest row of the first three shows a picture online (colors \(counts))")
     online.terminate()
 
     let offline = XCUIApplication()
     offline.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
-    offline.launchEnvironment["AIDR_API_BASE"] = "http://127.0.0.1:9"
+    offline.launchEnvironment["AIDR_OFFLINE"] = "1"
     offline.launch()
     XCTAssertTrue(row(offline, 1).waitForExistence(timeout: 5), "cached digest did not paint")
     XCTAssertTrue(element(offline, "offline-note").waitForExistence(timeout: 30))
+    if let best {
+      let target = row(offline, best.0)
+      var colors = 0
+      let painted = Driver.poll(timeout: 20) {
+        colors = target.exists ? Driver.colorCount(target.screenshot()) : 0
+        return Double(colors) >= Double(best.1) * 0.7
+      }
+      XCTAssertTrue(painted, "row \(best.0) lost its picture offline: \(colors) colors, \(best.1) online")
+    }
     capture(offline, "today-offline")
   }
 

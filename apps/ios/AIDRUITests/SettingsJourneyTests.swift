@@ -157,6 +157,36 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-language-system").isSelected, "back on System")
   }
 
+  /// A language chosen in Settings reaches the tab bar behind the sheet, not only the sheet.
+  /// Ends back on System, so no later launch inherits Vietnamese.
+  @MainActor
+  func testLanguageSwitchReachesTheTabs() {
+    let app = launch(language: "en", locale: "en_US")
+    assertSettings(app)
+    let vi = element(app, "settings-language-vi")
+    XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
+    vi.tap()
+    let switched = app.staticTexts["Cài đặt"].firstMatch.waitForExistence(timeout: 10)
+    app.buttons.matching(identifier: "settings-done").firstMatch.tap()
+    let tabs = ["Hôm nay", "Feed", "Tuần", "Lịch"]
+    let shown = tabs.map { app.tabBars.buttons[$0].waitForExistence(timeout: 10) }
+    let stayedEnglish = ["Today", "Weeks", "Calendar"].filter { app.tabBars.buttons[$0].exists }
+    capture(app, "settings-language-tabs-vi")
+
+    app.buttons.matching(identifier: "settings-button").firstMatch.tap()
+    let system = element(app, "settings-language-system")
+    if system.waitForExistence(timeout: 10) { system.tap() }
+    let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
+    app.buttons.matching(identifier: "settings-done").firstMatch.tap()
+    let tabsBack = app.tabBars.buttons["Today"].waitForExistence(timeout: 10)
+
+    XCTAssertTrue(switched, "one tap on Tiếng Việt turns the sheet Vietnamese")
+    XCTAssertEqual(shown, [true, true, true, true], "the tabs \(tabs) all read Vietnamese after Done")
+    XCTAssertEqual(stayedEnglish, [], "English tab names left behind")
+    XCTAssertTrue(back, "System puts the sheet back in English")
+    XCTAssertTrue(tabsBack, "System puts the tabs back in English")
+  }
+
   /// Text size and "match iPhone" are one row: following the iPhone shows no
   /// slider, a fixed size shows the slider right under the switch.
   @MainActor
@@ -248,6 +278,7 @@ final class SettingsJourneyTests: XCTestCase {
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
       "-aidr.ui.tab", "today",
       "-aidr.notify.enabled", "YES",
+      "-aidr.ui.notifyAuth", "authorized",
       "-aidr.ui.prefs", prefs,
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }

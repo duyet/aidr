@@ -29,6 +29,13 @@ struct RootHost: View {
         if id != nil { app.showSettings = false }
       }
       .task { await BackgroundRefresh.foreground() }
+      #if DEBUG
+      .task {
+        guard let hook = SettingsHooks.notifyStoryAfterLaunch else { return }
+        try? await Task.sleep(for: .seconds(hook.delay))
+        inbox.open(hook.id)
+      }
+      #endif
       .onChange(of: scenePhase) { _, phase in
         switch phase {
         case .active: Task { await BackgroundRefresh.foreground() }

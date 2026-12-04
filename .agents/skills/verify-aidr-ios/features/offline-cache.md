@@ -21,11 +21,11 @@ Preconditions:
 
 - `verify-aidr-ios doctor` passes.
 
-- **Run.** `verify-aidr-ios drive`. `testOfflineRelaunchPaintsFromCache` launches online (writes the cache), terminates, relaunches with `AIDR_API_BASE=http://127.0.0.1:9` (nothing listens there), and requires `digest-row-1` within 5 seconds and `offline-note`.
+- **Run.** `verify-aidr-ios drive`. `testOfflineRelaunchPaintsFromCache` launches online (writes the cache), terminates, relaunches with `AIDR_OFFLINE=1` (every API call fails as with no connection), and requires `digest-row-1` within 5 seconds, `offline-note`, and a digest row that still draws its picture.
 - **Look.** Read `ios-screenshots/today-offline.png`: the digest is on screen and the masthead says Offline.
 - **Logic.** `SnapshotStoreTests` in `test-summary/unit.json`: round trip, corrupt file reads as empty, location is Application Support.
 
 ## Gotchas
 
-- `AIDR_API_BASE` only swaps the origin `APIClient` talks to; the cache and the UI are the shipping code.
+- `AIDR_OFFLINE=1` (Debug builds only) makes `APIClient` throw `notConnectedToInternet`; the origin stays aidr.today, so thumbnail URLs match the online run. The cache and the UI are the shipping code.
 - Images come from `URLCache` (200 MB disk). The offline shot can show gray thumbnails for images the first launch never finished loading.

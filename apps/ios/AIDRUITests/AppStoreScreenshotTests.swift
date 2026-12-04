@@ -1,6 +1,6 @@
 import XCTest
 
-/// The App Store screenshots (apps/ios/AppStore/screenshots.md): six shots per
+/// The App Store screenshots (apps/ios/AppStore/screenshots.md): eight shots per
 /// language, read from the bundled fixture (`-AIDR_FIXTURE appstore`) with no
 /// network. Attachments are named `<lang>-<NN>-<slug>`. The ios-screenshots
 /// workflow runs this class on a 6.3 inch and a 6.9 inch iPhone with the
@@ -9,22 +9,23 @@ final class AppStoreScreenshotTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor
-  func testEnglish() { shoot(language: "en", locale: "en_US", calendarTab: "Calendar") }
+  func testEnglish() { shoot(language: "en", locale: "en_US", weeksTab: "Weeks", calendarTab: "Calendar") }
 
   @MainActor
-  func testVietnamese() { shoot(language: "vi", locale: "vi_VN", calendarTab: "Lịch") }
+  func testVietnamese() { shoot(language: "vi", locale: "vi_VN", weeksTab: "Tuần", calendarTab: "Lịch") }
 
   private static let dark = #"{"appearance":"dark"}"#
   /// Cream paper, New York (the serif face) and the violet accent.
   private static let customized = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"violet"}"#
 
   @MainActor
-  private func shoot(language: String, locale: String, calendarTab: String) {
-    // 01 Today, then 02 a story page of the brief.
+  private func shoot(language: String, locale: String, weeksTab: String, calendarTab: String) {
+    // 02 Today, then 01 a story page of the Feed tab.
     var app = launch(language, locale)
     awaitToday(app)
-    attachShot(app, "\(language)-01-today")
+    attachShot(app, "\(language)-02-today")
     Driver.openTab(app, "Feed")
+    if !element(app, "brief-cover").waitForExistence(timeout: 10) { Driver.openTab(app, "Feed") }
     require(app, "brief-cover", "the brief cover")
     for _ in 0..<4 where !element(app, "brief-progress-story-1").exists {
       app.swipeUp()
@@ -32,7 +33,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     }
     require(app, "brief-progress-story-1", "the brief's first story page")
     Thread.sleep(forTimeInterval: 3)
-    attachShot(app, "\(language)-02-brief")
+    attachShot(app, "\(language)-01-feed")
     app.terminate()
 
     // 03 The first story in dark mode.
@@ -58,11 +59,34 @@ final class AppStoreScreenshotTests: XCTestCase {
     attachShot(app, "\(language)-04-share")
     app.terminate()
 
-    // 05 The Aa sheet with the cream look, New York and violet.
+    // 05 The weekly edition cards.
+    app = launch(language, locale)
+    awaitToday(app)
+    Driver.openTab(app, weeksTab)
+    let weeks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'weeks-row-'")).firstMatch
+    if !weeks.waitForExistence(timeout: 30) { failWithScreen(app, "weeks-\(language)", "the weekly edition cards never appeared") }
+    Thread.sleep(forTimeInterval: 3)
+    attachShot(app, "\(language)-05-weeks")
+    app.terminate()
+
+    // 07 The Aa sheet with the cream look, New York and violet.
     app = launch(language, locale, prefs: Self.customized, settings: true)
     require(app, "settings-done", "the Aa sheet")
     Thread.sleep(forTimeInterval: 2)
-    attachShot(app, "\(language)-05-customize")
+    attachShot(app, "\(language)-07-customize")
+    app.terminate()
+
+    // 08 Settings scrolled to Notifications, every switch on. The permission
+    // is answered by the launch hook: the system alert is not part of the shot.
+    app = launch(language, locale, settings: true, notifications: true)
+    require(app, "settings-done", "the Settings sheet", timeout: 45)
+    let toggle = element(app, "settings-notify-toggle")
+    let weekly = element(app, "settings-notify-weekly")
+    for _ in 0..<12 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+    require(app, "settings-notify-weekly", "the notification switches")
+    for _ in 0..<8 where !(weekly.isHittable && toggle.isHittable) { Driver.nudge(app) }
+    Thread.sleep(forTimeInterval: 2)
+    attachShot(app, "\(language)-08-notifications")
     app.terminate()
 
     // 06 The calendar. The current month can be a day old, so the shot shows
@@ -84,7 +108,9 @@ final class AppStoreScreenshotTests: XCTestCase {
   // MARK: Helpers
 
   @MainActor
-  private func launch(_ language: String, _ locale: String, prefs: String = "{}", settings: Bool = false) -> XCUIApplication {
+  private func launch(
+    _ language: String, _ locale: String, prefs: String = "{}", settings: Bool = false, notifications: Bool = false
+  ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
@@ -96,6 +122,7 @@ final class AppStoreScreenshotTests: XCTestCase {
       "-aidr.ui.tab", "today",
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
+    if notifications { app.launchArguments += ["-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized"] }
     app.launch()
     return app
   }

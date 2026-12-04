@@ -6,6 +6,10 @@ import os
 
 public enum NotifyAuthorization: Sendable, Equatable {
   case notDetermined, denied, authorized
+
+  /// The Settings switch stays on only while the system allows notifications.
+  /// A prompt never answered (or answered, then reset) is off, like a denied one.
+  public func keepsSwitchOn(_ isOn: Bool) -> Bool { isOn && self == .authorized }
 }
 
 /// The slice of UNUserNotificationCenter the scheduler uses, so a unit test can
