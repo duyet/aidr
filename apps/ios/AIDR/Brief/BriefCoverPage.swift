@@ -24,7 +24,7 @@ struct BriefCoverPage: View {
           .tracking(-0.3)
           .foregroundStyle(Palette.foreground)
         Spacer()
-        ContributeButton(lang: lang, title: lang == .vi ? "Đóng góp tin" : "Contribute")
+        ContributeButton(lang: lang, title: lang == .vi ? "Gợi ý tin" : "Suggest a story")
           .controlSize(.small)
           .accessibilityIdentifier("brief-contribute")
       }
