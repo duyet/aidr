@@ -5,6 +5,9 @@ import SwiftUI
 struct WeeksTab: View {
   let lang: Lang
   @State private var model: ArchiveWeeksModel
+  /// A Try again is running: the failed view stays up with its spinner,
+  /// since the model clears its failure when the refresh starts.
+  @State private var retrying = false
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -33,8 +36,14 @@ struct WeeksTab: View {
           }
           .padding(.top, Spacing.md)
           .padding(.bottom, Spacing.lg)
-          if model.refreshFailed && model.editions.isEmpty {
-            ArchiveUnavailable(lang: lang) { await model.refresh() }
+          if (model.refreshFailed || retrying) && model.editions.isEmpty {
+            LoadFailedView(lang: lang, isRetrying: retrying) {
+              retrying = true
+              await model.refresh()
+              retrying = false
+            }
+            .padding(.vertical, Spacing.lg)
+            .accessibilityIdentifier("archive-unavailable")
           } else if model.weeks.isEmpty {
             ArchiveNote(text: lang == .vi ? "Số đầu tiên sẽ ra sau khi tuần này kết thúc." : "The first issue comes out once this week closes.")
           } else {

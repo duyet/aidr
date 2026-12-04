@@ -557,6 +557,9 @@ private struct MonthAgenda: View {
   let preview: ArchiveDayPreview
   let lang: Lang
   let selected: String?
+  /// A Try again is running: the failed view stays up with its spinner,
+  /// since the model clears its failure when the load starts.
+  @State private var retrying = false
 
   /// The highlight cards below already carry the day's headlines.
   private var highlightsShown: Bool {
@@ -570,14 +573,19 @@ private struct MonthAgenda: View {
       if let selected, let summary = model.summaries[selected] {
         AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang, compact: highlightsShown)
       } else if model.agenda.isEmpty {
-        if model.isLoading {
+        if model.failed || retrying {
+          LoadFailedView(lang: lang, isRetrying: retrying) {
+            retrying = true
+            await model.load(lang: lang, force: true)
+            retrying = false
+          }
+          .padding(.vertical, Spacing.lg)
+          .accessibilityValue(model.lastError ?? "")
+          .accessibilityIdentifier("archive-unavailable")
+        } else if model.isLoading {
           ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
         } else {
-          if model.failed {
-            ArchiveUnavailable(lang: lang, detail: model.lastError) { await model.load(lang: lang, force: true) }
-          } else {
-            ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
-          }
+          ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
         }
       }
       if let selected, preview.date == selected {
