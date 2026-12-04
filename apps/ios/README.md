@@ -64,6 +64,45 @@ waits for the run and downloads all three.
 - The "+" swatch opens `PhotosPicker`, which runs out of process, so the app asks for no photo-library read permission (only `NSPhotoLibraryAddUsageDescription`, for Save Image). The pick is downscaled to 1600 px on its long side and saved as `Application Support/AIDR/share/custom.jpg`, excluded from backup.
 - The last background, aspect, padding, corner and shadow are saved in UserDefaults (`aidr.share.style`) and restored at the next open. Blur with no story image, or a missing custom file, opens on the first photo (`ShareCardMemory`).
 
+## Accounts
+
+Signing in is optional. Every screen works signed out, and nothing asks for an
+account. Settings, Account (Tài khoản) shows Sign in when signed out. It opens
+Clerk's prebuilt `AuthView` in a sheet. Signed in, it shows the name and email
+and Sign out. Settings, Privacy holds Delete account, shown only while signed
+in. It asks first, then deletes the Clerk user through the SDK
+(`User.delete()`), as App Store guideline 5.1.1(v) requires.
+
+- **SDK.** [clerk-ios](https://github.com/clerk/clerk-ios) from 1.8.0 through
+  SwiftPM (`project.yml`, products `ClerkKit` and `ClerkKitUI`). `AIDRApp`
+  calls `AccountSetup.configure()` first at launch and puts `Clerk.shared` in
+  the environment. The code is in `AIDR/Account/`.
+- **Instance.** Clerk application `app_3IrnI6WK9DV7P5ghCnqrVTKzrQB`, its
+  production instance, in Debug and Release alike. No development key is set up
+  for the app. The publishable key is in `AccountSetup.swift`. It is public and
+  names the instance only. The secret key never goes in the app.
+- **Proxy.** The key's own Frontend API host, `clerk.aidr.today`, returns
+  Cloudflare error 1000. So the SDK goes through `https://aidr.today/__clerk`
+  (`proxyUrl`), the same Worker proxy the website uses.
+- **Native app.** The production instance has the Native API on and knows the app
+  as App ID Prefix `P4A6CR6C3X` (the Team ID) and Bundle ID `oneni.aidr.app`.
+  `https://aidr.today/__clerk/.well-known/apple-app-site-association` serves
+  `{"webcredentials":{"apps":["P4A6CR6C3X.oneni.aidr.app"]}}`, which matches.
+- **Associated Domains.** `AIDR.entitlements` asks for
+  `webcredentials:aidr.today/__clerk`. Apple's format is a host with no path,
+  so iOS may never match this entry. Serving the same file at
+  `https://aidr.today/.well-known/apple-app-site-association` and listing
+  `webcredentials:aidr.today` would. It only affects password AutoFill and
+  passkeys, not sign-in itself. Like `aps-environment`, the entitlement
+  applies to Release only, so Debug stays unsigned for the simulator tests. The
+  App ID `oneni.aidr.app` has the Associated Domains capability. The TestFlight
+  job checks it (`node scripts/ci-signing.mjs capabilities` runs only that
+  check). It replaces the App Store profile when the profile was made before the
+  capability was on.
+- **Sign-in methods.** The instance offers email code, password, GitHub and X.
+  It does not offer Sign in with Apple yet. App Store guideline 4.8 asks for it
+  next to GitHub and X.
+
 ## TestFlight
 
 TestFlight uploads a tagged release, not every master push. release-please

@@ -210,13 +210,14 @@ function PrivacyPage() {
       <PageSection title="iPhone app" id="iphone-app">
         <ul>
           <li>
-            Reading needs no account and no sign-in. The app loads no analytics,
-            advertising or tracking code, and it does not ask to track you.
-            Contribute opens aidr.today/contribute in an in-app Safari view,
-            where sending a story needs an aidr.today website account. You can
-            delete that account at any time at{" "}
+            Reading needs no account. Signing in is optional; if you do, Clerk,
+            our sign-in provider, receives your email address, name and account
+            id. The app loads no analytics, advertising or tracking code, and it
+            does not ask to track you. Contribute opens aidr.today/contribute in
+            an in-app Safari view, where sending a story needs an aidr.today
+            website account. You can delete your account at any time at{" "}
             <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>, or in the
-            app under Settings, Delete aidr.today account.
+            app under Settings, Privacy, Delete account.
           </li>
           <li>
             It asks aidr.today for the public edition. Like any server,

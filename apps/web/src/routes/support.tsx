@@ -46,7 +46,7 @@ const SECTIONS: [string, string][] = [
   ],
   [
     "Your data",
-    "The iPhone app and the Chrome extension keep your settings on your device only. Deleting the app or the extension deletes them. Reading needs no account. Suggest a story uses an optional aidr.today website account. To delete it, open Aa, Settings, Delete aidr.today account in the app, or go to aidr.today/account. See the privacy page for what the website and the API record.",
+    "The iPhone app and the Chrome extension keep your settings on your device only. Deleting the app or the extension deletes them. Reading needs no account. Signing in is optional. To delete your account, open Aa, Privacy, Delete account in the app while signed in, or go to aidr.today/account. See the privacy page for what the website and the API record.",
   ],
 ];
 

@@ -26,11 +26,9 @@ final class SettingsJourneyTests: XCTestCase {
     scroll(app, to: "settings-test-button")
     XCTAssertTrue(element(app, "settings-test-button").exists, "test notification button")
     capture(app, "settings-notify-vi")
-    scroll(app, to: "settings-delete-account")
-    XCTAssertEqual(element(app, "settings-delete-account").label, "Xoá tài khoản aidr.today", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-vi")
-    openDeleteAccount(app, language: "vi")
+    openPrivacy(app, language: "vi")
   }
 
   @MainActor
@@ -46,11 +44,9 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "settings-cache-checked").exists, "last checked row")
     capture(app, "settings-storage-en")
     let checkedBefore = element(app, "settings-cache-checked").label
-    scroll(app, to: "settings-delete-account")
-    XCTAssertEqual(element(app, "settings-delete-account").label, "Delete aidr.today account", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
-    openDeleteAccount(app, language: "en")
+    openPrivacy(app, language: "en")
     scroll(app, to: "settings-cache-clear", up: false)
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
     Driver.tap(app, element(app, "settings-cache-clear"))
@@ -282,7 +278,6 @@ final class SettingsJourneyTests: XCTestCase {
       "-aidr.ui.tab", "today",
       "-aidr.notify.enabled", "YES",
       "-aidr.ui.notifyAuth", "authorized",
-      "-aidr.ui.accountStub", "YES",
       "-aidr.ui.prefs", prefs,
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
@@ -348,25 +343,19 @@ final class SettingsJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
   }
 
-  /// The Delete account row opens the account page. The launch arguments swap
-  /// Safari for a stub that shows the URL, so CI needs no live page; the device
-  /// walk covers Safari itself.
+  /// Privacy is a sub-page. Signed out (CI never signs in) it holds the policy
+  /// and no Delete account row.
   @MainActor
-  private func openDeleteAccount(_ app: XCUIApplication, language: String) {
-    scroll(app, to: "settings-delete-account")
-    XCTAssertTrue(element(app, "settings-delete-account").isHittable, "account deletion row")
-    capture(app, "settings-delete-row-\(language)")
-    element(app, "settings-delete-account").tap()
-    let stub = element(app, "settings-account-stub")
-    guard stub.waitForExistence(timeout: 10) else {
-      return failWithScreen(app, "settings-account-\(language)", "the Delete account row did not open the account page")
+  private func openPrivacy(_ app: XCUIApplication, language: String) {
+    scroll(app, to: "settings-privacy", up: false)
+    Driver.tap(app, element(app, "settings-privacy"))
+    guard element(app, "settings-privacy-policy").waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "settings-privacy-\(language)", "the Privacy page did not open")
     }
-    let expected = language == "vi" ? "https://aidr.today/account?lang=vi" : "https://aidr.today/account"
-    XCTAssertEqual(element(app, "settings-account-stub-url").label, expected, "account page URL")
-    let close = element(app, "settings-account-stub-close")
-    close.tap()
-    XCTAssertTrue(Driver.poll(timeout: 10) { !stub.exists }, "the account page did not close")
-    XCTAssertTrue(element(app, "settings-delete-account").waitForExistence(timeout: 10), "back on the Settings sheet")
+    XCTAssertFalse(element(app, "settings-account-delete").exists, "signed out: no Delete account")
+    capture(app, "settings-privacy-\(language)")
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(element(app, "settings-privacy").waitForExistence(timeout: 10), "back on the Settings sheet")
   }
 
   @MainActor

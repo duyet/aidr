@@ -49,7 +49,7 @@ describe("privacy page", () => {
     for (const fact of [
       "youtube-nocookie.com",
       "/account",
-      "Xoá tài khoản aidr.today",
+      "Xóa tài khoản",
       "biểu ngữ xin đồng ý",
       "session replay",
       "me@duyet.net",

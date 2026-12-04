@@ -90,7 +90,7 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 
 | Field | Value |
 |---|---|
-| Sign-in required | Reading needs no account. Suggest a story and Delete aidr.today account need an optional aidr.today website account, so the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
+| Sign-in required | Reading needs no account. Sign-in is optional; the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
 | Contact name, phone, email | operator only, never in git (review-notes.md table) |
 | Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
 | Attachment | the screen recording named in review-notes.md |

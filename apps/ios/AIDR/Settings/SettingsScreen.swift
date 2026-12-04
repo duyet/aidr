@@ -14,7 +14,6 @@ struct SettingsScreen: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var model = SettingsModel()
   @State private var confirmingClear = false
-  @State private var accountLink: StoryLink?
   @State private var contributing = false
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
@@ -35,8 +34,8 @@ struct SettingsScreen: View {
           CustomizeSections(store: store, lang: shown)
           notificationSection
           storageSection
+          AccountSection(lang: shown)
           linksSection
-          accountSection
           resetSection
           aboutSection
         }
@@ -46,7 +45,6 @@ struct SettingsScreen: View {
         .background(Palette.background)
         // Presented from the Form, not from a Section: a modifier on a Section lands on its rows.
         .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
-        .fullScreenCover(item: $accountLink) { link in accountPage(link) }
         .navigationTitle(shown.pick("Cài đặt", "Settings"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -259,7 +257,12 @@ struct SettingsScreen: View {
   private var linksSection: some View {
     Section {
       linkRow(t("Giới thiệu aidr.today", "About aidr.today"), "https://aidr.today/about?lang=\(shown.rawValue)")
-      linkRow(t("Quyền riêng tư", "Privacy"), "https://aidr.today/privacy?lang=\(shown.rawValue)")
+      NavigationLink {
+        PrivacySettingsScreen(lang: shown)
+      } label: {
+        Text(t("Quyền riêng tư", "Privacy"))
+      }
+      .accessibilityIdentifier("settings-privacy")
       Button { contributing = true } label: {
         HStack {
           Text(t("Gợi ý tin", "Suggest a story"))
@@ -279,44 +282,6 @@ struct SettingsScreen: View {
         "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original.\n\nStory pictures load from the publisher's site, which sees your IP address like any website. Small list thumbnails are requested through aidr.today."))
     }
     .listRowBackground(Palette.muted)
-  }
-
-  /// Deletes the website account Suggest a story needs. The app keeps no account.
-  private var accountSection: some View {
-    Section {
-      Button {
-        accountLink = StoryLink(url: URL(string: "https://aidr.today/account\(shown == .vi ? "?lang=vi" : "")")!)
-      } label: {
-        HStack {
-          Text(t("Xoá tài khoản aidr.today", "Delete aidr.today account"))
-          Spacer()
-          Image(systemName: "arrow.up.right")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Palette.mutedForeground)
-            .accessibilityHidden(true)
-        }
-      }
-      .foregroundStyle(Palette.foreground)
-      .accessibilityIdentifier("settings-delete-account")
-    } footer: {
-      SettingsFootnote(text: t(
-        "Xoá tài khoản trên trang aidr.today dùng cho mục Gợi ý tin. Ứng dụng này không lưu tài khoản nào.",
-        "Deletes the aidr.today website account that Suggest a story uses. This app keeps no account."))
-    }
-    .listRowBackground(Palette.muted)
-  }
-
-  /// The account page in Safari. A UI test run swaps in a stub, so no test needs live Safari.
-  @ViewBuilder private func accountPage(_ link: StoryLink) -> some View {
-    #if DEBUG
-    if SettingsHooks.accountStub {
-      SettingsAccountStub(url: link.url)
-    } else {
-      StorySafariView(url: link.url).ignoresSafeArea()
-    }
-    #else
-    StorySafariView(url: link.url).ignoresSafeArea()
-    #endif
   }
 
   private var resetSection: some View {

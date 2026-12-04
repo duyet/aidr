@@ -185,13 +185,15 @@ export function PrivacyVi() {
       <PageSection title="Ứng dụng iPhone" id="iphone-app">
         <ul>
           <li>
-            Đọc tin không cần tài khoản hay đăng nhập. Ứng dụng không tải mã
-            phân tích, quảng cáo hay theo dõi, và không xin quyền theo dõi bạn.
-            Gợi ý tin mở aidr.today/contribute trong khung Safari ngay trong ứng
-            dụng, nơi việc gửi một tin cần tài khoản aidr.today trên website.
-            Bạn có thể xóa tài khoản đó bất cứ lúc nào tại{" "}
+            Đọc tin không cần tài khoản. Đăng nhập là tùy chọn; nếu đăng nhập,
+            Clerk, dịch vụ đăng nhập của chúng tôi, nhận địa chỉ email, tên và
+            mã tài khoản của bạn. Ứng dụng không tải mã phân tích, quảng cáo hay
+            theo dõi, và không xin quyền theo dõi bạn. Gợi ý tin mở
+            aidr.today/contribute trong khung Safari ngay trong ứng dụng, nơi
+            việc gửi một tin cần tài khoản aidr.today trên website. Bạn có thể
+            xóa tài khoản bất cứ lúc nào tại{" "}
             <a href={`${SITE_URL}/account?lang=vi`}>{SITE_URL}/account</a>, hoặc
-            trong ứng dụng ở Cài đặt, Xoá tài khoản aidr.today.
+            trong ứng dụng ở Cài đặt, Quyền riêng tư, Xóa tài khoản.
           </li>
           <li>
             Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ,
@@ -226,7 +228,7 @@ export function PrivacyVi() {
           <li>
             Lựa chọn của bạn: tắt thông báo trong ứng dụng hoặc trong Cài đặt
             iOS, và xóa ứng dụng để xóa dữ liệu của nó. Chúng tôi không giữ gì
-            về bạn trên máy chủ từ ứng dụng.
+            về bạn trên máy chủ từ ứng dụng nếu bạn không đăng nhập.
           </li>
         </ul>
       </PageSection>

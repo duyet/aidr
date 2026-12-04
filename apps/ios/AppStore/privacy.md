@@ -1,6 +1,6 @@
 # App Privacy: answers, policy gaps and the privacy manifest
 
-Scope: AI;DR for iPhone v1, bundle id `oneni.aidr.app`. No account, no ad or analytics SDK, no tracking.
+Scope: AI;DR for iPhone v1, bundle id `oneni.aidr.app`. Optional account (Clerk), no ad or analytics SDK, no tracking.
 Guideline anchors: 5.1.1(i) privacy policy link in the metadata and in the app; 5.1.2 data use; 2.3 privacy information must match the app. See sources.md.
 
 ## Answer in one line
@@ -18,9 +18,9 @@ The app lane must keep these true. Each one is checkable.
 | # | Condition | How to check |
 |---|---|---|
 | C1 | The app sends no open or click beacon. It never calls `POST /api/read`. That route feeds the per-story counters that move ranking. | `rg -n "api/read" apps/ios` returns nothing |
-| C2 | The app has no third-party SDK and no analytics, crash or ad code. | `apps/ios/project.yml` has no `packages:` entry except `AIDRKit` |
+| C2 | The only third-party SDK is Clerk, for the optional sign-in. No analytics, crash or ad code. | `apps/ios/project.yml` packages are `AIDRKit` and `Clerk` (sign-in only) |
 | C3 | List thumbnails (Today rows, the digest, archive rows, the Brief's blurred backdrop, and the background prefetch) are requested through `/api/thumb/:id`, a 144 px square (`THUMB_SIDE` in `apps/web/src/routes/api/thumb.$id.ts`). Larger pictures (story hero, newspaper lead, Brief page card, week lead, share-card background, notification attachment) load from the publisher's server, which receives the IP, like any web server. No larger server variant exists, by decision. Checked 2026-11-28: production answers `/api/thumb` with a 302 to the publisher, so the app follows it and the publisher also sees the IP for a thumbnail until the server resizes in place (DESIGN.md B5). The copy therefore says "requested through aidr.today", never "the publisher does not see your address". The app says the same in Settings > About. | `rg -n "image_url\|api/thumb" apps/ios` shows which views use which. The policy sentence must match the result. |
-| C4 | The app stores nothing about the reader on any server. Language, look, text size and notification choices stay in `UserDefaults`. | code review of every non-GET request: there are none |
+| C4 | A signed-out reader has nothing stored about them on any server; sign-in creates a Clerk account. Language, look, text size and notification choices stay in `UserDefaults`. | code review of every non-GET request: there are none |
 | C5 | Suggest a story only opens `https://aidr.today/contribute/new` (or `/submit`, which redirects there) in Safari or a Safari view. Anything the reader sends is sent by the website, under the website sections of the policy. The app itself posts nothing. | `rg -n "httpMethod|POST" apps/ios` returns nothing; the Suggest a story code only opens a URL |
 | C6 | The Foundation Models prompt and output never leave the device. No logging of them off device. (No Foundation Models code in 0.1.x.) | `rg -n "LanguageModelSession" apps/ios` shows no network call nearby |
 | C7 | The only web content inside the app is the Feed video: YouTube's IFrame player (`youtube.com/iframe_api`, host `youtube-nocookie.com`) in a `WKWebView` with touches off (`AIDR/Brief/BriefPlayer.swift`, `AIDRKit/.../BriefVideoLayout.swift`). YouTube receives the IP address and applies its own policy. It is not an SDK in the app, so it is not declared as a third-party partner on the label; the policy names it (F6 in review-2026-12.md). | `rg -n "WKWebView" apps/ios` lists only BriefPlayer |
@@ -35,7 +35,7 @@ If C5 changes (the app posts a suggestion or signs the reader in itself), also d
 | Privacy Policy URL | `https://aidr.today/privacy` after the iOS section below is published |
 | User Privacy Choices URL | leave empty (optional) |
 | Do you or your third-party partners collect data from this app? | **Yes** |
-| Contact Info (name, email, phone, address, other) | not collected |
+| Contact Info (name, email, phone, address, other) | **Name** and **Email Address**: App Functionality, linked to identity, not used for tracking (optional sign-in). Identifiers > **User ID**: the same |
 | Health & Fitness | not collected |
 | Financial Info | not collected |
 | Location (precise, coarse) | not collected |
@@ -85,7 +85,7 @@ The page is dated "Effective 21 October 2026" and says it "covers https://aidr.t
 
 ```text
 iPhone app (AI;DR for iPhone)
-The app has no account and no sign-in.
+Signing in is optional; reading needs no account. If you sign in, Clerk, our sign-in provider, receives your email address, name and account id. Delete your account in the app under Settings, Privacy.
 It loads no analytics, advertising or tracking code, and it does not ask to track you.
 The app asks aidr.today for the public edition. Like any server, aidr.today receives your IP address with each request. We never store it. A Cloudflare rate limiter keeps a one-minute counter for your IP address. We also count each API request by route, status and a coarse client type, with no identifier, to see how much each surface is read.
 The last edition, a picture cache, your language, look, text size and notification choices are saved on your iPhone only. Deleting the app deletes them.
@@ -95,14 +95,14 @@ The Feed tab can play the day's AI;DR video in YouTube's embedded player (youtub
 Share as image builds the picture on your iPhone. Nothing is uploaded.
 Suggest a story opens aidr.today/contribute in an in-app Safari view. Sending a story there needs a website account, covered by the website sections above, which you can delete at any time.
 The app sends its name and version (for example ios/0.1.0+12) with each request so we can count requests per app. It is not an identifier.
-Your choices and deletion: the app keeps nothing about you on our servers. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
+Your choices and deletion: without an account the app keeps nothing about you on our servers. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
 ```
 
 ### Ready to paste: iOS section, Vietnamese
 
 ```text
 Ứng dụng iPhone (AI;DR cho iPhone)
-Ứng dụng không có tài khoản và không cần đăng nhập.
+Đăng nhập là tùy chọn; đọc tin không cần tài khoản. Nếu bạn đăng nhập, Clerk, dịch vụ đăng nhập của chúng tôi, nhận địa chỉ email, tên và mã tài khoản của bạn. Xóa tài khoản ngay trong ứng dụng ở Cài đặt, Quyền riêng tư.
 Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi, và không xin quyền theo dõi bạn.
 Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ, aidr.today nhận địa chỉ IP của bạn trong mỗi yêu cầu. Chúng tôi không lưu địa chỉ này. Bộ giới hạn tốc độ của Cloudflare giữ một bộ đếm một phút cho địa chỉ IP của bạn. Chúng tôi cũng đếm mỗi yêu cầu API theo đường dẫn, mã trạng thái và loại ứng dụng khách ở mức đại khái, không kèm mã định danh, để biết mỗi kênh được đọc nhiều hay ít.
 Bản tin gần nhất, bộ nhớ đệm ảnh, ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ được lưu trên iPhone của bạn. Xóa ứng dụng là xóa hết các dữ liệu này.
@@ -112,7 +112,7 @@ Tab Feed có thể phát video AI;DR của ngày trong trình phát nhúng của
 Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone. Không có gì được tải lên.
 Gợi ý tin mở trang aidr.today/contribute trong khung Safari ngay trong ứng dụng. Gửi tin ở đó cần tài khoản trên website, theo các mục về website ở trên, và bạn có thể xóa tài khoản đó bất cứ lúc nào.
 Ứng dụng gửi tên và phiên bản của nó (ví dụ ios/0.1.0+12) trong mỗi yêu cầu để chúng tôi đếm số yêu cầu theo ứng dụng. Đây không phải mã định danh.
-Lựa chọn và xóa dữ liệu của bạn: ứng dụng không giữ gì về bạn trên máy chủ của chúng tôi. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
+Lựa chọn và xóa dữ liệu của bạn: nếu không đăng nhập, ứng dụng không giữ gì về bạn trên máy chủ của chúng tôi. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
 ```
 
 Two label strings in the Vietnamese text ("Đọc nguồn", "Vì sao đáng chú ý") must match the app's own strings. Check them against `Localizable.xcstrings` before publishing.
@@ -132,6 +132,42 @@ Copy to `apps/ios/AIDR/PrivacyInfo.xcprivacy` (target resources). `check-metadat
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeName</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUsageData</string>
