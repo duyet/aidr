@@ -111,8 +111,8 @@ final class AppStoreScreenshotTests: XCTestCase {
     if !day.waitForExistence(timeout: 20) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
     require(app, "calendar-highlights", "the selected day's highlight cards", timeout: 30)
     Thread.sleep(forTimeInterval: 3)
-    // A strip with Sunday past the edge fails the run instead of shipping.
-    assertWeekStripFits(app, shot: nil)
+    // A grid past the page margins fails the run instead of shipping.
+    assertMonthGridFits(app, shot: nil)
     attachShot(app, "\(language)-06-calendar")
   }
 

@@ -1,9 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The month heatmap, like aidr.today/calendar, under a week strip that
-/// pages a week at a time. A day selects the highlights under the grid, then
-/// that week's edition. A week cell opens the weekly edition.
+/// The month heatmap, like aidr.today/calendar. A day selects the highlights
+/// under the grid, then that week's edition. A week cell opens the weekly
+/// edition.
 struct CalendarTab: View {
   let lang: Lang
   @State private var model: ArchiveMonthModel
@@ -11,13 +11,6 @@ struct CalendarTab: View {
   @State private var weeks: ArchiveWeeksModel
   /// The day shown under the grid. Nil until the month's days arrive.
   @State private var selectedDate: String?
-  /// The week the strip shows.
-  @State private var stripWeek: String?
-  /// The strip's last move went to a later week, so the new week comes in
-  /// from the trailing edge. Set in the same update as `stripWeek`.
-  @State private var stripForward = false
-  /// The week the strip last came to rest on, for the haptic.
-  @State private var settledWeek: String?
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -25,22 +18,10 @@ struct CalendarTab: View {
     _model = State(initialValue: ArchiveMonthModel(lang: lang))
     _preview = State(initialValue: ArchiveDayPreview())
     _weeks = State(initialValue: ArchiveWeeksModel())
-    let week = ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today())
-    _stripWeek = State(initialValue: week)
-    _settledWeek = State(initialValue: week)
   }
 
   /// The week of the selected day, for the edition section.
   private var selectedWeek: String? { selectedDate.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) } }
-
-  /// The months the strip's page touches, so a week across a month edge has
-  /// both halves colored.
-  private var stripMonths: [String] {
-    guard let stripWeek, let dates = ArchiveCalendar.weekDates(stripWeek) else { return [] }
-    var out: [String] = []
-    for date in dates where !out.contains(ArchiveCalendar.month(of: date)) { out.append(ArchiveCalendar.month(of: date)) }
-    return out
-  }
 
   var body: some View {
     NavigationStack {
@@ -49,11 +30,9 @@ struct CalendarTab: View {
           MonthHeader(model: model, lang: lang)
           freshness
             .padding(.top, Spacing.xs)
-          WeekStrip(model: model, lang: lang, selected: $selectedDate, week: stripWeek, forward: stripForward, step: { stepWeek($0) })
-            .padding(.top, Spacing.md)
           MonthGrid(model: model, lang: lang, selected: $selectedDate)
             .padding(.top, Spacing.lg)
-          MonthLegend(maxCount: model.maxCount, lang: lang)
+          MonthLegend(lang: lang)
             .padding(.top, Spacing.md)
           MonthAgenda(model: model, preview: preview, lang: lang, selected: selectedDate)
             .padding(.top, Spacing.xl)
@@ -78,9 +57,6 @@ struct CalendarTab: View {
       guard let week = selectedWeek, ArchiveCalendar.issue(week) != nil else { return }
       await weeks.ensure(week)
     }
-    .task(id: stripMonths) {
-      for month in stripMonths { await model.prefetch(month: month) }
-    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.load(lang: lang) } }
     }
@@ -90,42 +66,6 @@ struct CalendarTab: View {
       if let selectedDate, model.monthDates.contains(selectedDate) { return }
       if let first = dates.first { selectedDate = first }
     }
-    .onChange(of: selectedDate) { _, date in
-      guard let date else { return }
-      let month = ArchiveCalendar.month(of: date)
-      if month != model.month { model.show(month: month) }
-      if let week = ArchiveCalendar.isoWeek(ofDate: date), week != stripWeek {
-        stripForward = week > (stripWeek ?? "")
-        withAnimation(Motion.spring) { stripWeek = week }
-        settle()
-      }
-    }
-    .sensoryFeedback(.selection, trigger: settledWeek) { old, new in
-      old != nil && new != nil
-    }
-  }
-
-  /// The strip came to rest on a week: the selection follows it, keeping
-  /// its weekday, never past today.
-  private func settle() {
-    guard let week = stripWeek else { return }
-    settledWeek = week
-    // Before the month's days arrive the selection is the agenda's to make.
-    guard let current = selectedDate else { return }
-    if ArchiveCalendar.isoWeek(ofDate: current) == week { return }
-    if let next = ArchiveWeekStrip.selection(in: week, keeping: current, today: model.today) {
-      selectedDate = next
-    }
-  }
-
-  /// The strip's arrows and swipes: one week back or forward, inside the strip's range.
-  private func stepWeek(_ delta: Int) {
-    guard let current = stripWeek, let shifted = ArchiveCalendar.shiftWeek(current, delta),
-      let next = ArchiveWeekStrip.clamp(shifted, today: model.today), next != current
-    else { return }
-    stripForward = delta > 0
-    withAnimation(Motion.spring) { stripWeek = next }
-    settle()
   }
 
   private var freshness: some View {
@@ -183,163 +123,6 @@ private struct MonthHeader: View {
     }
     .tint(Palette.foreground)
     .padding(.top, Spacing.md)
-  }
-}
-
-private let stripHeight: CGFloat = 64
-
-/// One week of days; a swipe steps a week back or forward, and the arrows do
-/// the same. It ends at the current week, so there is no future week to swipe
-/// to. There is no scroll view: the shown week is the only page, so nothing
-/// can leave it resting part way between two weeks.
-private struct WeekStrip: View {
-  let model: ArchiveMonthModel
-  let lang: Lang
-  @Binding var selected: String?
-  let week: String?
-  /// The new week comes in from the trailing edge.
-  let forward: Bool
-  let step: (Int) -> Void
-
-  var body: some View {
-    let weeks = ArchiveWeekStrip.weeks(today: model.today)
-    let shown = week ?? weeks.last
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      HStack(spacing: Spacing.sm) {
-        Text(shown.flatMap { ArchiveWeekStrip.label($0, lang: lang) } ?? "")
-          .font(.mono(12, weight: .semibold))
-          .tracking(0.6)
-          .foregroundStyle(Palette.foreground)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
-          .contentTransition(.numericText())
-          .accessibilityIdentifier("calendar-strip-label")
-        Spacer(minLength: Spacing.sm)
-        Button {
-          step(-1)
-        } label: {
-          Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
-        }
-        .aidrGlassButton()
-        .buttonBorderShape(.circle)
-        .disabled(shown == nil || shown == weeks.first)
-        .accessibilityLabel(lang == .vi ? "Tuần trước" : "Previous week")
-        .accessibilityIdentifier("calendar-strip-previous")
-        Button {
-          step(1)
-        } label: {
-          Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-        }
-        .aidrGlassButton()
-        .buttonBorderShape(.circle)
-        .disabled(shown == nil || shown == weeks.last)
-        .accessibilityLabel(lang == .vi ? "Tuần sau" : "Next week")
-        .accessibilityIdentifier("calendar-strip-next")
-      }
-      .tint(Palette.foreground)
-      ZStack {
-        if let shown {
-          WeekStripPage(week: shown, model: model, lang: lang, selected: $selected)
-            .id(shown)
-            // The new week slides in from the side it lies on; the old one
-            // fades. Only the insertion depends on the direction, which is
-            // set in the same update as the week.
-            .transition(
-              .asymmetric(
-                insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
-                removal: .opacity))
-        }
-      }
-      .frame(maxWidth: .infinity)
-      .frame(height: stripHeight)
-      .contentShape(Rectangle())
-      // Simultaneous, so a vertical drag that starts on the strip still
-      // scrolls the page. Only a mostly sideways drag steps a week.
-      .simultaneousGesture(
-        DragGesture(minimumDistance: 20)
-          .onEnded { drag in
-            let dx = drag.translation.width
-            guard abs(dx) > 40, abs(dx) > abs(drag.translation.height) * 1.5 else { return }
-            step(dx < 0 ? 1 : -1)
-          }
-      )
-      // .contain keeps each day's own identifier instead of overwriting it.
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("calendar-strip")
-    }
-  }
-}
-
-private struct WeekStripPage: View {
-  let week: String
-  let model: ArchiveMonthModel
-  let lang: Lang
-  @Binding var selected: String?
-
-  var body: some View {
-    HStack(spacing: 6) {
-      ForEach(ArchiveCalendar.weekDates(week) ?? [], id: \.self) { date in
-        StripDay(date: date, model: model, lang: lang, selected: $selected)
-      }
-    }
-  }
-}
-
-private struct StripDay: View {
-  let date: String
-  let model: ArchiveMonthModel
-  let lang: Lang
-  @Binding var selected: String?
-
-  var body: some View {
-    let open = ArchiveCalendar.isArchiveDate(date, today: model.today)
-    let summary = model.summaries[date]
-    let level = summary.map { ArchiveCalendar.heatLevel(count: $0.count, max: max(model.maxCount, $0.count)) } ?? 0
-    let ink = summary == nil ? Palette.mutedForeground : ArchiveHeat.foreground(level)
-    let isSelected = selected == date
-    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-    Button {
-      withAnimation(Motion.quick) { selected = date }
-    } label: {
-      VStack(spacing: 3) {
-        Text(ArchiveCalendar.weekdayShort(date, lang: lang).uppercased())
-          .font(.mono(10, weight: .medium))
-          .foregroundStyle(ink.opacity(0.8))
-        Text("\(Int(date.suffix(2)) ?? 0)")
-          .font(.inter(17, .semibold, relativeTo: .body))
-          .monospacedDigit()
-          .foregroundStyle(ink)
-        Circle()
-          .fill(date == model.today ? ink : Color.clear)
-          .frame(width: 4, height: 4)
-      }
-      .lineLimit(1)
-      .minimumScaleFactor(0.7)
-      .frame(maxWidth: .infinity)
-      .frame(height: stripHeight)
-      .background(open ? (summary == nil ? Palette.muted : ArchiveHeat.background(level)) : Color.clear, in: shape)
-      .overlay {
-        if !open {
-          shape.strokeBorder(Palette.mutedForeground.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-        }
-      }
-      .overlay {
-        if isSelected { shape.strokeBorder(Palette.accent, lineWidth: 2) }
-      }
-      .contentShape(shape)
-    }
-    .buttonStyle(.plain)
-    .disabled(!open)
-    .accessibilityElement(children: .ignore)
-    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    .accessibilityLabel(label(summary))
-    .accessibilityIdentifier("calendar-strip-day-\(date)")
-  }
-
-  private func label(_ summary: ArchiveDaySummary?) -> String {
-    let day = ArchiveCalendar.dayLong(date, lang: lang)
-    guard let summary else { return day }
-    return "\(day): \(ArchiveCalendar.storiesLabel(summary.count, lang: lang))"
   }
 }
 
@@ -468,7 +251,7 @@ private struct DayCell: View {
       }
       .buttonStyle(.plain)
       .accessibilityElement(children: .ignore)
-      .accessibilityAddTraits(.isButton)
+      .accessibilityAddTraits(selected == date ? [.isButton, .isSelected] : .isButton)
       .accessibilityLabel(label(date, summary))
       .accessibilityIdentifier("calendar-day-\(date)")
     } else {
@@ -514,37 +297,33 @@ private struct DayCell: View {
 }
 
 private struct MonthLegend: View {
-  let maxCount: Int
   let lang: Lang
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      HStack(spacing: 6) {
+    HStack(spacing: Spacing.md) {
+      HStack(spacing: 4) {
         Text(lang == .vi ? "Ít" : "Fewer")
         ForEach(0..<5, id: \.self) { level in
           RoundedRectangle(cornerRadius: 3, style: .continuous)
             .fill(ArchiveHeat.background(level))
             .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
-            .frame(width: 12, height: 12)
+            .frame(width: 10, height: 10)
         }
-        Text(lang == .vi ? "Nhiều tin" : "More stories")
-        if maxCount > 0 {
-          Text(lang == .vi ? "(tối đa \(maxCount))" : "(up to \(maxCount))")
-        }
+        Text(lang == .vi ? "Nhiều" : "More")
       }
-      HStack(spacing: Spacing.lg) {
-        HStack(spacing: 6) {
-          RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .strokeBorder(Palette.mutedForeground.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-            .frame(width: 12, height: 12)
-          Text(lang == .vi ? "Chưa có số báo" : "No edition")
-        }
-        HStack(spacing: 6) {
-          Circle().fill(Palette.foreground).frame(width: 6, height: 6)
-          Text(lang == .vi ? "Hôm nay" : "Today")
-        }
+      HStack(spacing: 4) {
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+          .strokeBorder(Palette.mutedForeground.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+          .frame(width: 10, height: 10)
+        Text(lang == .vi ? "Chưa có số báo" : "No edition")
+      }
+      HStack(spacing: 4) {
+        Circle().fill(Palette.foreground).frame(width: 6, height: 6)
+        Text(lang == .vi ? "Hôm nay" : "Today")
       }
     }
+    .lineLimit(1)
+    .minimumScaleFactor(0.7)
     .font(.inter(12, relativeTo: .caption))
     .foregroundStyle(Palette.mutedForeground)
     .accessibilityElement(children: .combine)

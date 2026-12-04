@@ -129,22 +129,6 @@ final class ArchiveMonthModel {
 
   func goToday() { month = currentMonth }
 
-  /// Shows `target` when it is inside the archive (the week strip follows the
-  /// selected day into another month).
-  func show(month target: String) {
-    guard target >= ArchiveCalendar.firstMonth, target <= currentMonth else { return }
-    month = target
-  }
-
-  /// Paints the days of a month other than the one shown, for a strip week
-  /// that crosses a month edge. The shown month's status does not change.
-  func prefetch(month target: String) async {
-    guard target != month, target >= ArchiveCalendar.firstMonth, target <= currentMonth else { return }
-    if months[target] == nil, let cached = await client.cachedMonth(target) { apply(cached) }
-    if let meta = metas[target], ContentKey.month(target).freshness(meta, now: Date()) != .stale { return }
-    if let fresh = try? await client.fetchMonth(target) { apply(fresh) }
-  }
-
   /// `force` is pull to refresh. Otherwise a month the cache says is fresh
   /// (the current month for five minutes) or final (a past month fetched after
   /// it settled) makes no request.
