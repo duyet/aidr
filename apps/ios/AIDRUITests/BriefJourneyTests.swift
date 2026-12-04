@@ -292,7 +292,13 @@ final class BriefJourneyTests: XCTestCase {
   /// takes: the cover's page count grows by one when it does.
   @MainActor
   private func awaitVideoPage(_ app: XCUIApplication) {
-    let grown = Driver.poll(timeout: 30) { coverTotal(app) > launchTotal }
+    if Driver.poll(timeout: 5, { coverTotal(app) > launchTotal }) { return }
+    // No growth: the video may be in the deck from the start, as the page after the cover.
+    swipeUpAndSettle(app)
+    if progress(app, startingWith: "video-").exists { return }
+    app.swipeDown()
+    _ = Driver.poll(timeout: 3) { progress(app, startingWith: "cover").exists }
+    let grown = Driver.poll(timeout: 25) { coverTotal(app) > launchTotal }
     if !grown { capture(app, "brief-video-page-never-added") }
   }
 
