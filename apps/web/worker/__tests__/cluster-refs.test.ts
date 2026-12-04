@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { existingAlias } from "../cluster-alias.js";
-import { clusterPrompt, requestClusters } from "../cluster-llm.js";
+import {
+  clusterPrompt,
+  MAX_EXISTING_PER_CLUSTER,
+  requestClusters,
+} from "../cluster-llm.js";
 import {
   addClusterRefs,
   type ClusterRefCounts,
@@ -188,12 +192,12 @@ describe("alias check digit (#817)", () => {
     expect(aliases).toHaveLength(rows.length);
 
     const result = await servedOver({
-      clusters: [{ new: [0], existing: aliases }],
+      clusters: aliases.map((alias) => ({ new: [0], existing: [alias] })),
     });
 
-    expect(result.clusters).toEqual([
-      { new: [0], existing: rows.map((row) => row.id) },
-    ]);
+    expect(result.clusters).toEqual(
+      rows.map((row) => ({ new: [0], existing: [row.id] }))
+    );
     expect(result.refs.existingNearMiss).toBe(0);
   });
 
@@ -342,6 +346,53 @@ describe("requestClusters reference counts", () => {
 
     expect(result.clusters).toEqual([]);
     expect(result.refs.emptied).toBe(0);
+  });
+
+  describe("a cluster that echoes the existing list", () => {
+    // gemma-latest answered one new item with 157 to 249 aliases in six runs
+    // (2026-11-30 and 12-01). The gate rejected nearly all, counted each as a
+    // proposed link and fired cluster-unrelated, and the few it passed (one
+    // shared word each) would have merged unrelated stories into one.
+    const rows = Array.from({ length: 300 }, (_, k) => ({
+      id: hexId(k + 10),
+      title: `live ${k}`,
+    }));
+    const servedWith = async (count: number) => {
+      modelAnswers(
+        JSON.stringify({
+          clusters: [
+            {
+              new: [0],
+              existing: rows.slice(0, count).map((_, k) => existingAlias(k)),
+            },
+            { new: [1, 2] },
+          ],
+        })
+      );
+      return requestClusters(env, newItems, rows, {
+        task: "cluster",
+        existingWindow: "last 72h",
+      });
+    };
+
+    it("is dropped whole, so no link is proposed to the gate or counted", async () => {
+      const result = await servedWith(157);
+
+      expect(result.clusters).toEqual([{ new: [1, 2], existing: [] }]);
+      expect(result.refs).toMatchObject({
+        existingAnswered: 157,
+        existingKept: 0,
+      });
+    });
+
+    it("is kept at the limit", async () => {
+      const result = await servedWith(MAX_EXISTING_PER_CLUSTER);
+
+      expect(result.clusters[0].existing).toHaveLength(
+        MAX_EXISTING_PER_CLUSTER
+      );
+      expect(result.refs.existingKept).toBe(MAX_EXISTING_PER_CLUSTER);
+    });
   });
 
   it("keeps exactly the reference clusters over a generated mix of well and badly formed answers", async () => {

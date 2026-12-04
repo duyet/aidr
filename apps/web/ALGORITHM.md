@@ -1678,6 +1678,15 @@ deterministic pass.
   Residual risk: a model that names the wrong row with a valid alias. That
   is a wrong link only the cluster gate stops, and only when the two
   stories share no evidence.
+  A cluster naming more than `MAX_EXISTING_PER_CLUSTER` (10) existing rows is
+  dropped whole in the parser (#963). On 2026-11-30 and 12-01 gemma-latest
+  answered one new item with 157 to 249 aliases in six runs, echoing the
+  sent list; the gate rejected 92 to 100% of those links, and they alone put
+  the model at 97% (155 of 159 in 24h) on `cluster-unrelated`. Any other run
+  named 39 rows or fewer across all its clusters. The links the gate passed
+  (one shared word each) would have merged unrelated stories, so the cluster
+  is not sent to the gate, and `existingAnswered` above `existingKept` in
+  `stats.clusterRefs` shows it.
   `stats.clusterRefs` counts, per served model, the `new` and `existing`
   entries answered and kept, the `existing` entries that were not
   strings, those shaped like an alias once trimmed and uppercased but not

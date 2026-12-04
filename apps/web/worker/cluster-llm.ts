@@ -25,6 +25,16 @@ const CLUSTER_SLICE_MAX_MS = 45_000;
  * past the cap are not sent and stay their own stories for the LLM pass. */
 export const MAX_NEW_ITEMS_IN_CLUSTER_PROMPT = 100;
 
+/** The most existing rows one cluster may name. A cluster is one story, and
+ *  a published row is already a story, so a long list is the model echoing
+ *  the sent list, not a duplicate set. On 2026-11-30 and 12-01 gemma-latest
+ *  answered one new item with 157, 159, 166, 179, 204 and 249 aliases in six
+ *  runs; every other run named 39 or fewer rows across all its clusters, and
+ *  the gate rejected 92 to 100% of those links. Past this a cluster is dropped
+ *  whole: the gate lets any one evidence word back a link, so the few it
+ *  passed would have merged unrelated stories. */
+export const MAX_EXISTING_PER_CLUSTER = 10;
+
 /** An alias with a slip (`e0174`, ` E0174 `, `E0714` for `E0174`) or one
  *  never sent (`E30014`). The prompt names existing rows by `existingAlias`, never
  *  by id: copying 64-hex ids back from up to 300 rows, the model lost 22 of
@@ -95,6 +105,12 @@ function normalizeClusters(
       if (meant !== undefined) {
         nearMisses.push({ new: newIdx, existing: meant });
       }
+    }
+    if (existingIds.length > MAX_EXISTING_PER_CLUSTER) {
+      console.warn(
+        `cluster dropped: names ${existingIds.length} existing rows (max ${MAX_EXISTING_PER_CLUSTER})`
+      );
+      continue;
     }
     refs.existingKept += existingIds.length;
     const kept = newIdx.length + existingIds.length;

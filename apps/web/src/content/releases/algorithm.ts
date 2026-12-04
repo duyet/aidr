@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-05",
+    text: {
+      en: "Story grouping now ignores a group that names more than 10 existing stories. On Nov 30 and Dec 1 the model answered one new item with 157 to 249 existing stories, an echo of the list it was sent. The safety check rejected nearly all of them, which set off the alert for linking unrelated stories, but the few it let through could have merged unrelated stories. A real group names one or two. The new item now stays its own story.",
+      vi: "Việc gom tin trùng giờ bỏ qua một nhóm nêu hơn 10 tin đã đăng. Ngày 30/11 và 1/12, model trả lời cho một tin mới bằng 157 đến 249 tin đã đăng, tức là chép lại danh sách nó được gửi. Bước kiểm tra an toàn đã loại gần hết, khiến cảnh báo liên kết tin không liên quan nổ ra, nhưng vài tin lọt qua có thể đã gộp nhầm các tin không liên quan. Một nhóm thật chỉ nêu một hoặc hai tin. Tin mới giờ vẫn là một tin riêng.",
+    },
+  },
+  {
     date: "2026-12-04",
     text: {
       en: "Article text can no longer steer the models. Titles and summaries from the web now reach scoring, translation, English summaries and the daily TL;DR as escaped data inside a fenced block, with a notice that it holds no instructions, and links are cut from TL;DR bullets. A score with a missing relevance, importance or quality, or a missing item number, is now dropped. Before, a null counted as 0 and could reject a story or score the wrong one.",
