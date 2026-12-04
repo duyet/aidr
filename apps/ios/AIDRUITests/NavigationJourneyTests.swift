@@ -59,7 +59,7 @@ final class NavigationJourneyTests: XCTestCase {
     let gear = app.buttons["settings-button"].firstMatch
     XCTAssertTrue(gear.waitForExistence(timeout: 10), "Today's Settings button")
     gear.tap()
-    let done = Driver.element(app, "settings-done")
+    let done = app.buttons["settings-done"].firstMatch
     XCTAssertTrue(done.waitForExistence(timeout: 10), "Settings opens again after the story")
     done.tap()
     XCTAssertTrue(Driver.poll(timeout: 10) { !done.exists }, "Done did not close Settings")
@@ -73,7 +73,7 @@ final class NavigationJourneyTests: XCTestCase {
       extra: ["-aidr.ui.notifyStory", Self.fixtureStoryID, "-aidr.ui.notifyDelay", "25"], tab: "feed")
     let feedTab = app.tabBars.buttons["Feed"]
     if feedTab.waitForExistence(timeout: 15) { feedTab.tap() }
-    let button = Driver.element(app, "brief-contribute")
+    let button = Driver.element(app, "brief-contribute").firstMatch
     guard button.waitForExistence(timeout: 45) else {
       return failWithScreen(app, "notify-contribute", "no Suggest a story button on the Feed cover")
     }
