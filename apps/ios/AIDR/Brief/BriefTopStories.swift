@@ -30,7 +30,7 @@ struct BriefTopStories: View {
         .padding(.bottom, Spacing.xs)
       ForEach(Array(shown.enumerated()), id: \.element.pageId) { index, story in
         if index > 0 { Rectangle().fill(Palette.border).frame(height: 0.5) }
-        BriefTopRow(story: story, lang: lang, idPrefix: idPrefix, onOpen: onOpen)
+        BriefTopRow(story: story, number: index + 1, lang: lang, idPrefix: idPrefix, onOpen: onOpen)
       }
     }
   }
@@ -38,6 +38,8 @@ struct BriefTopStories: View {
 
 private struct BriefTopRow: View {
   let story: BriefStory
+  /// Its place among the stories the day still shows, as its own page counts it.
+  let number: Int
   let lang: Lang
   let idPrefix: String
   let onOpen: (String) -> Void
@@ -73,10 +75,10 @@ private struct BriefTopRow: View {
 
   /// "01 · ANTHROPIC": its place in the day and its first tag or category.
   private var eyebrow: String {
-    let number = String(format: "%02d", story.position)
-    guard let topic = story.row.topic else { return number }
+    let place = String(format: "%02d", number)
+    guard let topic = story.row.topic else { return place }
     let locale = Locale(identifier: lang == .vi ? "vi_VN" : "en_US")
-    return "\(number) · \(Topic.label(topic, lang: lang).uppercased(with: locale))"
+    return "\(place) · \(Topic.label(topic, lang: lang).uppercased(with: locale))"
   }
 
   private var headline: String {
