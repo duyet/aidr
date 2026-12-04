@@ -112,7 +112,7 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: command -v xcodegen >/dev/null || brew install xcodegen
+        run: command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
 
       - name: Generate project
         run: xcodegen generate
@@ -339,7 +339,7 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: command -v xcodegen >/dev/null || brew install xcodegen
+        run: command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
 
       - name: Generate project
         run: xcodegen generate
@@ -479,7 +479,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
         run: |
           set -o pipefail
-          brew install xcodegen
+          command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
           xcodegen generate
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
