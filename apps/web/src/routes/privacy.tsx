@@ -4,27 +4,36 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router";
 import { ContentPage, PageSection } from "../components/ContentPage";
+import { PrivacyVi } from "../components/PrivacyVi";
 import { headRouteInput } from "../lib/head-route";
 import type { RootSearch } from "../lib/locale-routing";
-import { pageHead } from "../lib/seo";
+import { useLang } from "../lib/lang-context";
+import { localizedPageHead } from "../lib/seo";
 import { SITE_URL } from "../lib/site";
 
 export const Route = createFileRoute("/privacy")({
   search: {
     middlewares: [stripSearchParams<RootSearch>(["lang", "locale"])],
   },
-  head: ({ match }) =>
-    pageHead({
+  head: ({ match }) => {
+    const lang = match.context.lang;
+    return localizedPageHead({
       path: "/privacy",
-      title: "Privacy | aidr.today",
+      title:
+        lang === "vi" ? "Quyền riêng tư | aidr.today" : "Privacy | aidr.today",
       description:
-        "Privacy policy for aidr.today and the aidr Chrome new-tab extension.",
+        lang === "vi"
+          ? "Chính sách quyền riêng tư của aidr.today, tiện ích Chrome aidr và ứng dụng AI;DR cho iPhone."
+          : "Privacy policy for aidr.today, the aidr Chrome new-tab extension and the AI;DR iPhone app.",
+      lang,
       route: headRouteInput(match),
-    }),
+    });
+  },
   component: PrivacyPage,
 });
 
 function PrivacyPage() {
+  if (useLang() === "vi") return <PrivacyVi />;
   return (
     <ContentPage
       title="Privacy"
@@ -206,7 +215,8 @@ function PrivacyPage() {
             Contribute opens aidr.today/contribute in an in-app Safari view,
             where sending a story needs an aidr.today website account. You can
             delete that account at any time at{" "}
-            <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>.
+            <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>, or in the
+            app under Settings, Delete aidr.today account.
           </li>
           <li>
             It asks aidr.today for the public edition. Like any server,

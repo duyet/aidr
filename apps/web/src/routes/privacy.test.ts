@@ -42,6 +42,24 @@ describe("privacy page", () => {
     expect(page).toContain("/account");
   });
 
+  it("serves a Vietnamese policy that keeps the iPhone app and website facts of the English page", () => {
+    const vi = read("../components/PrivacyVi.tsx");
+    expect(page).toContain("PrivacyVi");
+    expect(vi).toContain('lang="vi"');
+    for (const fact of [
+      "youtube-nocookie.com",
+      "/account",
+      "Xoá tài khoản aidr.today",
+      "biểu ngữ xin đồng ý",
+      "session replay",
+      "me@duyet.net",
+      'id="iphone-app"',
+    ]) {
+      expect(vi).toContain(fact);
+    }
+    for (const vendor of VENDORS) expect(vi).toContain(vendor.name);
+  });
+
   it("says plainly that analytics load without a consent banner", () => {
     expect(page).toContain("no consent banner");
   });

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Lang } from "../lib/types";
 
 export const PAGE_LINK =
   "text-accent underline underline-offset-2 hover:no-underline";
@@ -6,14 +7,17 @@ export const PAGE_LINK =
 export function ContentPage({
   title,
   lede,
+  lang = "en",
   children,
 }: {
   title: string;
   lede: ReactNode;
+  /** Language of the text, for screen readers and hyphenation. */
+  lang?: Lang;
   children: ReactNode;
 }) {
   return (
-    <article className="typeset typeset-page pt-5 pb-10" lang="en">
+    <article className="typeset typeset-page pt-5 pb-10" lang={lang}>
       <h1>{title}</h1>
       <p className="text-muted-foreground">{lede}</p>
       {children}
