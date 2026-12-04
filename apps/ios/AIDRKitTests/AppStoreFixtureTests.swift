@@ -71,7 +71,7 @@ struct AppStoreFixtureTests {
 
   @Test func whatTheFixtureLacksIsNotFound() throws {
     let fixture = try Self.fixture()
-    for path in ["date/2026-12-01.md?lang=en", "api/public?lang=en", "api/story/00000000", "api/thumb/00000000?u=x", "favicon.ico"] {
+    for path in ["date/2999-01-01.md?lang=en", "api/public?lang=en", "api/story/00000000", "api/thumb/00000000?u=x", "favicon.ico"] {
       #expect(try Self.get(fixture, path).status == 404, "\(path)")
     }
   }
@@ -85,6 +85,33 @@ struct AppStoreFixtureTests {
     #expect(decoded.days.map(\.date) == ArchiveCalendar.monthDates(month))
     #expect(decoded.summaries(lang: .vi).allSatisfy { $0.leadTitle != nil && $0.count > 0 })
     #expect(Set(decoded.days.map(\.count)).count > 5, "the heat map needs a spread of counts")
+  }
+
+  /// The calendar shot selects a day: its highlights must render, not "no edition".
+  @Test func everyCalendarDayHasATwinWithTheCountedStories() throws {
+    let fixture = try Self.fixture()
+    let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
+    let summaries = try JSONDecoder().decode(ArchiveMonth.self, from: Self.get(fixture, "api/calendar?month=\(month)").body)
+      .summaries(lang: .en)
+    for lang in [Lang.en, .vi] {
+      for summary in summaries {
+        let reply = try Self.get(fixture, "date/\(summary.date).md?lang=\(lang.rawValue)")
+        #expect(reply.status == 200 && reply.contentType == "text/markdown")
+        let day = ArchiveDay.parse(markdown: String(decoding: reply.body, as: UTF8.self), date: summary.date, lang: lang)
+        #expect(day.total == summary.count, "\(summary.date) \(lang) count")
+        #expect(day.lead?.storyId == summary.leadId.map { String($0.prefix(8)) }, "\(summary.date) \(lang) lead")
+        #expect(!ArchiveHighlights.pick(day).isEmpty, "\(summary.date) \(lang) highlights")
+        #expect(day.digest.count >= 2, "\(summary.date) \(lang) digest")
+      }
+    }
+  }
+
+  /// The screenshots are taken at 9:41; no story may read as later that day.
+  @Test func storiesArePublishedBeforeTheScreenshotClock() throws {
+    let morning = Calendar.current.startOfDay(for: Self.now).addingTimeInterval(9.5 * 3600)
+    for item in try Self.feed(Self.fixture()).days.flatMap(\.items) {
+      #expect(try #require(item.publishedDate) <= morning, "\(item.id) is published after 9:30")
+    }
   }
 
   @Test func weekHasRankedStoriesInBothLanguages() throws {
@@ -101,7 +128,7 @@ struct AppStoreFixtureTests {
     let fixture = try Self.fixture()
     for item in try Self.feed(fixture).days.flatMap(\.items) {
       let direct = try #require(item.imageUrl.flatMap { URL(string: $0) })
-      #expect(direct.host() == "example.org")
+      #expect(direct.host() == "aidr.today")
       let thumb = try #require(ThumbURL.url(base: AppStoreFixture.base, itemId: item.id, image: item.imageUrl))
       for url in [direct, thumb] {
         let reply = fixture.reply(to: url, now: Self.now)
@@ -134,6 +161,9 @@ struct AppStoreFixtureTests {
       Range($0.range(at: 1), in: text).map { String(text[$0]) }
     })
     #expect(!found.isEmpty)
-    #expect(found.isSubset(of: ["example.org", "example.com", "example.net", "aidr.today"]), "\(found)")
+    #expect(found == ["aidr.today"], "the listing shows no placeholder host: \(found)")
+    #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
+    let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)
+    #expect(!raw.localizedCaseInsensitiveContains("example."), "appstore.json names a placeholder host")
   }
 }
