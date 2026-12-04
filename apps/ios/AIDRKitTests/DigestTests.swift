@@ -30,6 +30,17 @@ struct DigestTests {
     #expect(Digest.bullets(thin, lang: .vi).isEmpty)
   }
 
+  /// Feed and Today name a story by its category, not by its first tag, so the
+  /// label matches the filter chips and the story screen.
+  @Test func rowsCarryTheStoryCategoryWhateverItsTags() throws {
+    let feed = try Fixtures.feed()
+    let items = feed.itemsById
+    for row in Digest.rows(feed, lang: .en) {
+      let item = try #require(row.itemId.flatMap { items[$0] })
+      #expect(row.category == item.category)
+    }
+  }
+
   @Test func untaggedStoryTakesItsCategoryColor() throws {
     let feed = try Fixtures.feed()
     let items = feed.itemsById

@@ -14,13 +14,19 @@ struct StoryDetailTests {
   @Test func metaLineReadsTheAudienceDayAndClockNotTheDeviceZone() throws {
     let story = try story()
     // 1795797467 is 2026-11-27 16:37 UTC, which is 23:37 on the 27th in Ho Chi Minh City.
-    let vi = StoryDetail.meta(story, lang: .vi)
+    let vi = StoryDetail.meta(story, lang: .vi, hour24: true)
     #expect(vi.topic == "TÁC NHÂN")
     #expect(vi.parts == ["27 THG 11, 2026", "23:37", "8 NGUỒN"])
-    let en = StoryDetail.meta(story, lang: .en)
+    let en = StoryDetail.meta(story, lang: .en, hour24: true)
     #expect(en.topic == "AGENTS")
     #expect(en.parts == ["NOV 27, 2026", "23:37", "8 SOURCES"])
     #expect(vi.topicColor == Topic.color(forCategory: "Agents"))
+  }
+
+  /// The clock follows the phone's 12 or 24 hour setting, in the audience zone.
+  @Test func metaClockFollowsTheDevice12HourSetting() throws {
+    let story = try story()
+    #expect(StoryDetail.meta(story, lang: .en, hour24: false).parts == ["NOV 27, 2026", "11:37 PM", "8 SOURCES"])
   }
 
   /// The line above the headline and the sources button name one number:

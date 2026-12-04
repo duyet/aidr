@@ -11,7 +11,6 @@ struct BriefDayPage: View {
   var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -65,7 +64,7 @@ struct BriefDayPage: View {
       if header.shown > 0 {
         HStack(spacing: Spacing.sm) {
           Image(systemName: "chevron.up")
-            .symbolEffect(.pulse, isActive: !reduceMotion)
+            .symbolEffect(.pulse, isActive: Motion.enabled)
           Text(lang == .vi ? "Vuốt lên để đọc \(header.shown) tin chính" : "Swipe up for the top \(header.shown)")
         }
         .font(.inter(14, .medium, relativeTo: .subheadline))

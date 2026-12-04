@@ -91,7 +91,8 @@ public enum BriefDayBuilder {
       }
       let row = DigestRow(
         rank: bullet.rank, text: bullet.text, topic: topic, topicColor: color, tags: tags,
-        thumbnail: item?.imageUrl.flatMap(URL.init(string:)), itemId: bullet.storyId, extraCount: 0)
+        thumbnail: item?.imageUrl.flatMap(URL.init(string:)), itemId: bullet.storyId, extraCount: 0,
+        category: category)
       stories.append(
         BriefStory(
           day: date, row: row, position: bullet.rank, total: bullets.count,
