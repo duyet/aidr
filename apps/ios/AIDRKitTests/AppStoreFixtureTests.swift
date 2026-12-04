@@ -125,7 +125,7 @@ struct AppStoreFixtureTests {
     for item in items {
       let published = try #require(item.publishedDate)
       #expect(published < now, "\(item.id) is published after the run")
-      let clock = StoryDetail.clock(published)
+      let clock = StoryDetail.clock(published, hour24: true)
       #expect(clock < "09:41", "\(item.id) reads \(clock) under a 9:41 status bar")
     }
   }
