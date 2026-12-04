@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ContentPage, PageSection } from "./ContentPage";
 import { SITE_URL } from "../lib/site";
+import { ContentPage, PageSection } from "./ContentPage";
 
 const strong = "text-foreground";
 
