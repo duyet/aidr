@@ -76,6 +76,12 @@
   },
   "overrides": [
     {
+      "includes": ["apps/ios/scripts/**", "scripts/**"],
+      "linter": {
+        "rules": { "correctness": { "noUndeclaredVariables": "error" } }
+      }
+    },
+    {
       "includes": ["**/no-secret-literals.test.ts"],
       "linter": { "rules": { "style": { "useTemplate": "off" } } }
     }
