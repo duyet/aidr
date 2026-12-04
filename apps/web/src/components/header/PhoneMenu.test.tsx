@@ -175,7 +175,7 @@ describe("PhoneMenu sheet", () => {
       "Telegram@aidr_today",
       "FacebookEnglish Page",
       "ChromeAI news on a new tab",
-      "iPhoneTestFlight beta",
+      "iPhoneAI news on iPhone",
       "MCP serverFor AI assistants",
       "RSSFor feed readers",
     ]);

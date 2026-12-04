@@ -122,8 +122,8 @@ function AboutPage() {
           AI;DR also has an{" "}
           <Link to="/ios" className={PAGE_LINK}>
             iPhone app
-          </Link>
-          , in public beta on TestFlight, and a Chrome new-tab extension.
+          </Link>{" "}
+          and a Chrome new-tab extension.
         </p>
       </div>
 

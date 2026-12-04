@@ -128,7 +128,7 @@ describe("GetAIDRMenu", () => {
       "Telegram@aihomnay",
       "FacebookTrang tiếng Anh",
       "ChromeTin AI trên tab mới",
-      "iPhoneBản beta TestFlight",
+      "iPhoneTin AI trên iPhone",
       "MCP serverCho trợ lý AI",
       "RSSCho trình đọc tin",
     ]);

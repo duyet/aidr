@@ -154,7 +154,7 @@ export function followLinks(lang: Lang): SiteLink[] {
       href: "/ios",
       vi: "iPhone",
       en: "iPhone",
-      hint: { vi: "Bản beta TestFlight", en: "TestFlight beta" },
+      hint: { vi: "Tin AI trên iPhone", en: "AI news on iPhone" },
       icon: Smartphone,
       track: { to: "/ios" },
     },
