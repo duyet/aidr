@@ -8,6 +8,7 @@ import SwiftUI
 /// the saved ones are put back, so the next launch starts clean.
 /// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
 /// `-aidr.ui.notifyAuth authorized|denied|notDetermined` answers for the system's notification permission.
+/// `-aidr.ui.accountStub YES` shows a stub page, not Safari, for the Delete account row.
 /// `-aidr.ui.notifyStory <id>` with `-aidr.ui.notifyDelay <seconds>` acts as a tap on that story's notification.
 enum SettingsHooks {
   @MainActor
@@ -55,6 +56,9 @@ enum SettingsHooks {
   }
 
   #if DEBUG
+  /// `-aidr.ui.accountStub YES` opens a stub where the Delete account row would open Safari.
+  static var accountStub: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.accountStub") }
+
   /// The story a simulated notification tap opens, and how long after launch.
   static var notifyStoryAfterLaunch: (id: String, delay: Double)? {
     guard let id = UserDefaults.standard.string(forKey: "aidr.ui.notifyStory") else { return nil }
@@ -93,3 +97,25 @@ struct SettingsFootnote: View {
       .foregroundStyle(Palette.mutedForeground)
   }
 }
+
+#if DEBUG
+/// Stands in for the Safari page behind Delete account in the UI tests: the URL it
+/// would open, and a way to close it.
+struct SettingsAccountStub: View {
+  let url: URL
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    VStack(spacing: Spacing.lg) {
+      Text(url.absoluteString)
+        .accessibilityIdentifier("settings-account-stub-url")
+      Button("Close") { dismiss() }
+        .accessibilityIdentifier("settings-account-stub-close")
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Palette.background)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("settings-account-stub")
+  }
+}
+#endif

@@ -21,6 +21,20 @@ struct FreshnessLabelTests {
     #expect(vi.hasPrefix("Cập nhật ") && vi.contains("5") && vi.contains("phút"))
   }
 
+  /// A minute timeline ticks at the minute boundary, which can be before a refresh that just landed.
+  @Test func aTimeAHairInTheFutureStillReadsJustNow() {
+    let now = saved.addingTimeInterval(-34)
+    #expect(FreshnessLabel.line(updatedAt: saved, offline: false, lang: .en, now: now) == "Updated just now")
+    #expect(FreshnessLabel.age(of: saved, lang: .en, now: now) == "just now")
+    #expect(FreshnessLabel.age(of: saved, lang: .vi, now: now) == "vừa xong")
+    #expect(FreshnessLabel.age(of: saved, lang: .en, now: saved) == "just now")
+  }
+
+  @Test func ageDropsTheUpdatedWord() {
+    let ago = FreshnessLabel.age(of: saved, lang: .en, now: saved.addingTimeInterval(5 * 60))
+    #expect(ago.contains("5") && !ago.hasPrefix("Updated"))
+  }
+
   @Test func noTimeAndOnlineSaysNothing() {
     #expect(FreshnessLabel.line(updatedAt: nil, offline: false, lang: .en) == nil)
   }

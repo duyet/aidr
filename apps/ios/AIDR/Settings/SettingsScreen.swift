@@ -43,6 +43,9 @@ struct SettingsScreen: View {
       .foregroundStyle(Palette.foreground)
       .scrollContentBackground(.hidden)
       .background(Palette.background)
+      // Presented from the Form, not from a Section: a modifier on a Section lands on its rows.
+      .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
+      .fullScreenCover(item: $accountLink) { link in accountPage(link) }
       .navigationTitle(shown.pick("Cài đặt", "Settings"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -267,7 +270,6 @@ struct SettingsScreen: View {
         "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original.\n\nStory pictures load from the publisher's site, which sees your IP address like any website. Small list thumbnails are requested through aidr.today."))
     }
     .listRowBackground(Palette.muted)
-    .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
   }
 
   /// Deletes the website account Suggest a story needs. The app keeps no account.
@@ -293,9 +295,19 @@ struct SettingsScreen: View {
         "Deletes the aidr.today website account that Suggest a story uses. This app keeps no account."))
     }
     .listRowBackground(Palette.muted)
-    .fullScreenCover(item: $accountLink) { link in
+  }
+
+  /// The account page in Safari. A UI test run swaps in a stub, so no test needs live Safari.
+  @ViewBuilder private func accountPage(_ link: StoryLink) -> some View {
+    #if DEBUG
+    if SettingsHooks.accountStub {
+      SettingsAccountStub(url: link.url)
+    } else {
       StorySafariView(url: link.url).ignoresSafeArea()
     }
+    #else
+    StorySafariView(url: link.url).ignoresSafeArea()
+    #endif
   }
 
   private var resetSection: some View {
@@ -354,7 +366,7 @@ struct SettingsScreen: View {
     TimelineView(.everyMinute) { context in
       Group {
         if let updated = model.editionUpdated {
-          Text(editionAge(updated, now: context.date))
+          Text(FreshnessLabel.line(updatedAt: updated, offline: false, lang: shown, now: context.date) ?? "")
         } else {
           Text(t("Chưa có", "None yet"))
         }
@@ -367,25 +379,10 @@ struct SettingsScreen: View {
   /// When the server last confirmed the saved feed, counted afresh every minute.
   private var lastCheckedAge: some View {
     TimelineView(.everyMinute) { context in
-      Text(model.lastChecked.map { relative($0, now: context.date) } ?? t("Chưa có", "Never"))
+      Text(model.lastChecked.map { FreshnessLabel.age(of: $0, lang: shown, now: context.date) } ?? t("Chưa có", "Never"))
         .font(.inter(14, relativeTo: .callout))
         .foregroundStyle(Palette.mutedForeground)
     }
-  }
-
-  private func relative(_ date: Date, now: Date) -> String {
-    let formatter = RelativeDateTimeFormatter()
-    formatter.locale = shown.locale
-    formatter.unitsStyle = .short
-    // The minute timeline can tick just before the check it shows, which would read "in 13 sec.".
-    return formatter.localizedString(for: date, relativeTo: max(now, date))
-  }
-
-  private func editionAge(_ updated: Date, now: Date) -> String {
-    let formatter = RelativeDateTimeFormatter()
-    formatter.locale = shown.locale
-    formatter.unitsStyle = .short
-    return t("Cập nhật ", "Updated ") + formatter.localizedString(for: updated, relativeTo: now)
   }
 
   private func linkRow(_ title: String, _ url: String) -> some View {
