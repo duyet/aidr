@@ -529,7 +529,7 @@ private struct MonthLegend: View {
         }
         Text(lang == .vi ? "Nhiều tin" : "More stories")
         if maxCount > 0 {
-          Text(lang == .vi ? "(tối đa \(maxCount))" : "(up to \(maxCount))").font(.mono(11))
+          Text(lang == .vi ? "(tối đa \(maxCount))" : "(up to \(maxCount))")
         }
       }
       HStack(spacing: Spacing.lg) {
