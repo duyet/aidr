@@ -19,6 +19,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SCENE_CSS, SCENE_LAYOUTS, sceneLayout, windowFor } from "./scenes.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RELEASES = join(HERE, "..");
@@ -51,6 +52,9 @@ const merge = (a, b) => {
 const { vi: _vi, ...english } = base;
 if (lang !== "en" && !base[lang]) throw new Error(`film.json has no "${lang}" block`);
 const film = lang === "en" ? english : merge(english, base[lang]);
+film.scenes.forEach((s, i) => {
+  s.layout = sceneLayout(s.layout, `film.json scenes[${i}]`);
+});
 const UI = { inNumbers: "in numbers", releaseNotes: "Release notes", ...film.ui };
 const CAPTURE = lang === "en" ? "capture" : `capture-${lang}`;
 
@@ -260,13 +264,16 @@ const hits = [
   ["impact-bass-1", 1.58, V ? 0.05 : 0.14], // version lands (kept under a voice-over)
   ["click-soft", 2.2, 0.28], // marker under the version
 ];
-sceneSecs.forEach(({ start: t }) => {
+sceneSecs.forEach(({ start: t }, i) => {
   hits.push(
-    ["whoosh", t + 0.12, 0.26], // window arrives
+    ["whoosh", t + 0.12, 0.26], // window arrives (statement: the title)
     ["click-soft", t + S.marker + 0.4, 0.28], // marker done
-    ["whoosh-short", t + S.cam + 0.06, 0.22], // camera glide, fastest part
-    ["click-soft", t + S.focus + 0.05, 0.28], // highlight on
   );
+  if (SCENE_LAYOUTS[film.scenes[i].layout].capture)
+    hits.push(
+      ["whoosh-short", t + S.cam + 0.06, 0.22], // camera glide, fastest part
+      ["click-soft", t + S.focus + 0.05, 0.28], // highlight on
+    );
 });
 hits.push(
   ["whoosh", statsSec.start + 0.12, 0.26],
@@ -339,7 +346,7 @@ const pngSize = (file) => {
   const b = readFileSync(file);
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 };
-for (const s of film.scenes) {
+for (const s of film.scenes.filter((x) => SCENE_LAYOUTS[x.layout].capture)) {
   const file = join(root, CAPTURE, `${s.shot}.png`);
   if (!existsSync(file)) throw new Error(`missing ${file}; run with --capture`);
   s.size = pngSize(file);
@@ -512,21 +519,23 @@ const STYLE = `
       .f-9x16 .c-line { font-size: 58px; max-width: 900px; }
       .f-9x16 .c-notes { font-size: 20px; letter-spacing: 0.1em; }
       .f-9x16 .cap .line { top: 1505px; width: 900px; margin-left: -480px; font-size: 50px; }
-`;
+${SCENE_CSS}`;
 
 function build(fmtName) {
   const F = FORMATS[fmtName];
-  const W = F.win;
-  const VW = W.w - 2;
   const vertical = fmtName === "9x16";
+  const win = (s) => windowFor(s.layout, fmtName, F.win);
   const view = (s, r) => {
+    const VW = win(s).w - 2;
     const k = VW / (r.w * s.size.w);
     return { x: -r.x * s.size.w * k, y: -r.y * s.size.h * k, scale: k };
   };
   // The phone window is small, so by default it lands closer: 72% of the master's width,
   // centred on the highlight (or on the master's view when there is none).
-  const VH = W.h - W.bar - 2;
   const tighter = (s) => {
+    const { w: ww, h: wh, bar } = win(s);
+    const VW = ww - 2;
+    const VH = wh - bar - 2;
     const fo = s.focus9 ?? s.focus;
     const t = s.to;
     const fit = fo ? Math.max(fo.w * 1.12, (fo.h * 1.1 * VW * s.size.h) / (VH * s.size.w)) : 0;
@@ -541,15 +550,19 @@ function build(fmtName) {
   const sceneHtml = (s, i) => {
     const { start, dur } = sceneSecs[i];
     const bloom = [[1080, -260], [980, 60], [1160, -120], [1020, -40], [1120, 40]][i % 5];
+    const W = win(s);
+    const L = s.layout;
+    const shot = SCENE_LAYOUTS[L].capture;
     const fo = (vertical && s.focus9) || s.focus;
     const focus = fo
       ? `<div class="focus" id="s${i}-focus" style="left:${fo.x * s.size.w}px;top:${fo.y * s.size.h}px;width:${fo.w * s.size.w}px;height:${fo.h * s.size.h}px"></div>`
       : "";
     return `
-      <section id="s${i}" class="clip scene" data-start="${r3(start)}" data-duration="${r3(dur)}" data-track-index="1">
+      <section id="s${i}" class="clip scene l-${L}" data-start="${r3(start)}" data-duration="${r3(dur)}" data-track-index="1">
         <div class="out" id="s${i}-out"><div class="push" id="s${i}-push">
-          <div class="bloom" style="left:${bloom[0]}px;top:${bloom[1]}px"></div>
-          <div class="ember"></div>
+          ${L === "window" ? `<div class="bloom" style="left:${bloom[0]}px;top:${bloom[1]}px"></div>
+          <div class="ember"></div>` : ""}
+          ${L === "poster" ? `<div class="p-panel" id="s${i}-panel"></div>` : ""}
           <div class="chrome-top" id="s${i}-chrome">AI;DR <span class="nc">v${esc(film.version)}</span><span class="d">${esc(film.dates)}</span></div>
           <div class="left">
             <div class="num" id="s${i}-num">${pad(i + 1)}<span class="of">/ ${pad(n)}</span></div>
@@ -559,14 +572,14 @@ function build(fmtName) {
               .map(([k, v], r) => `<div class="row" id="s${i}-r${r}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`)
               .join("")}</div>
           </div>
-          <div class="win" id="s${i}-win" style="left:${W.left}px;top:${W.top}px;width:${W.w}px;height:${W.h}px">
+          ${shot ? `<div class="win" id="s${i}-win" style="left:${W.left}px;top:${W.top}px;width:${W.w}px;height:${W.h}px">
             <div class="bar" style="height:${W.bar}px"><span class="dots"><i></i><i></i><i></i></span><span class="url">${esc(s.url)}</span></div>
             <div class="view" style="top:${W.bar}px">
               <div class="cam" id="s${i}-cam" style="width:${s.size.w}px;height:${s.size.h}px">
                 <img src="capture/${esc(s.shot)}.png" alt="" />${focus}
               </div>
             </div>
-          </div>
+          </div>` : ""}
           <div class="pagenum">${pad(i + 1)} / ${pad(n)}</div>
         </div></div>
       </section>`;
@@ -580,12 +593,17 @@ function build(fmtName) {
     stats: { ...statsSec, count: film.stats.length },
     close: closeSec,
     scenes: film.scenes.map((s, i) => ({
+      layout: s.layout,
       start: sceneSecs[i].start,
       dur: sceneSecs[i].dur,
       rows: s.rows.length,
-      from: view(s, (vertical && s.from9) || s.from || { x: 0.04, y: 0, w: 0.92 }),
-      to: view(s, vertical ? s.to9 ?? tighter(s) : s.to),
-      focus: Boolean(s.focus),
+      ...(SCENE_LAYOUTS[s.layout].capture
+        ? {
+            from: view(s, (vertical && s.from9) || s.from || { x: 0.04, y: 0, w: 0.92 }),
+            to: view(s, vertical ? s.to9 ?? tighter(s) : s.to),
+            focus: Boolean(s.focus),
+          }
+        : {}),
     })),
     caps: caps.map((c) => ({ start: r3(c.start), words: c.words.map((w) => r3(w.s)) })),
   };

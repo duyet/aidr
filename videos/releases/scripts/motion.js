@@ -28,10 +28,34 @@
   arrive("#t-dates", { y: 16, opacity: 0, filter: "blur(4px)" }, 2.35, 0.5);
   leave("#title-out", F.title.dur);
 
+  // Poster and statement scenes (scripts/scenes.mjs): same beats, no paint filter on any move.
+  const land = (target, from, at, dur = 0.6, k = 0.15) =>
+    tl.fromTo(target, from, { x: 0, y: 0, opacity: 1, duration: dur, ease: park(dur, k) }, at);
+  const vertical = document.getElementById("root").classList.contains("f-9x16");
+
   F.scenes.forEach((s, i) => {
     const t = s.start;
     const S = F.S;
     const id = "#s" + i;
+    if (s.layout !== "window") {
+      push(id + "-push", t, s.dur, 1.022);
+      if (s.layout === "poster") {
+        tl.fromTo(id + "-panel", { clipPath: vertical ? "inset(100% 0% 0% 0%)" : "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, ease: "power3.out" }, t + S.win);
+        land(id + "-win", { x: 260, opacity: 1 }, t + S.win, 0.6, 0.17);
+        tl.fromTo(id + "-cam", s.from, { x: s.to.x, y: s.to.y, scale: s.to.scale, duration: 1.1, ease: park(1.1, 0.12) }, t + S.cam);
+        if (s.focus) {
+          tl.fromTo(id + "-focus", { opacity: 0, scale: 1.04, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.45, ease: park(0.45) }, t + S.focus);
+        }
+      }
+      land(id + "-chrome", { y: -12, opacity: 1 }, t + 0.05, 0.5);
+      land(id + "-num", { x: -60, opacity: 1 }, t + S.num, 0.6);
+      land(id + "-label", { x: -40, opacity: 0 }, t + S.label, 0.5);
+      land(id + "-title", { y: 36, opacity: 0 }, t + S.title, 0.6);
+      sweep(id + "-title .hl", t + S.marker);
+      for (let r = 0; r < s.rows; r++) land(id + "-r" + r, { y: 24, opacity: 0 }, t + S.rows + r * 0.1, 0.5);
+      tl.to(id + "-out", { x: -150, duration: F.EXIT, ease: "power3.in" }, t + s.dur - F.EXIT);
+      return;
+    }
     push(id + "-push", t, s.dur, 1.022);
     arrive(id + "-win", { x: 260, y: 0, opacity: 1, filter: "blur(12px)" }, t + S.win, 0.6, 0.17);
     tl.fromTo(id + "-cam", s.from, { x: s.to.x, y: s.to.y, scale: s.to.scale, duration: 1.1, ease: park(1.1, 0.12) }, t + S.cam);

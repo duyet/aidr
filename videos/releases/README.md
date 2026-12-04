@@ -27,6 +27,7 @@ Each folder is its own HyperFrames project because one project may hold only one
 | Path | Tracked | What it is |
 |------|---------|------------|
 | `scripts/build.mjs` | yes | `film.json` → both compositions, voice-over, captions and the sound |
+| `scripts/scenes.mjs` | yes | The scene layouts besides the capture window (`poster`, `statement`): which ids a `film.json` scene may name, the poster's window, their CSS |
 | `scripts/motion.js` | yes | The single GSAP timeline, inlined by the build |
 | `scripts/capture.sh` | yes | Screenshots of the live site at 1360x850, 2x |
 | `scripts/render.sh` | yes | Renders every built cut in 4K, cover stills and TikTok copies |
@@ -53,7 +54,7 @@ Each folder is its own HyperFrames project because one project may hold only one
 ## New release film
 
 1. Read the release page source `apps/web/src/content/releases/v<x>.ts` and pick five highlights.
-2. Copy a `film.json`, then change the copy, `captures`, and for each scene `to` (where the camera lands) and `focus` (the highlighted box). Both are fractions of the screenshot: `x`, `y` from the top left, `w` (and `h` for `focus`). `to9` / `focus9` override the 9:16 landing and highlight; by default it lands closer, around the highlight. A 9:16 window should show at most about 0.4 of the capture width, or the UI is too small on a phone. Add `voice` (one line per section) for a voice-over; `motion` tightens the in-scene times.
+2. Copy a `film.json`, then change the copy, `captures`, and for each scene `to` (where the camera lands) and `focus` (the highlighted box). Both are fractions of the screenshot: `x`, `y` from the top left, `w` (and `h` for `focus`). `to9` / `focus9` override the 9:16 landing and highlight; by default it lands closer, around the highlight. A 9:16 window should show at most about 0.4 of the capture width, or the UI is too small on a phone. Add `voice` (one line per section) for a voice-over; `motion` tightens the in-scene times. A scene may set `"layout": "poster"` (its copy in ink on a flat yellow panel, the capture on the paper side) or `"statement"` (no capture: the title centred in large italic serif with the marker, the rows under it, so `shot`, `url`, `to` and `focus` are not needed). The ids are the daily look registry's (`videos/daily-news/scripts/looks/layout.mjs`); any other id fails the build. Use one poster on the film's strongest scene and statements for scenes that are a sentence, not a screen. Neither uses a paint filter (blur, drop-shadow): software Chrome repaints it on every 4K frame.
 3. `node scripts/build.mjs v<x> --capture` (and `--lang vi`), then `npx hyperframes snapshot` in each folder and look at the frames.
 4. `scripts/render.sh v<x>`, review with the `aidr-video-review` skill until it scores 8/10, and fill `youtube.md`.
 

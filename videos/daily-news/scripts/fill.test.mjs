@@ -19,6 +19,7 @@ const sources = [
   join(HERE, "../template/style.css"),
   join(HERE, "../template/motion.js"),
   join(HERE, "build.mjs"),
+  join(HERE, "../../releases/scripts/scenes.mjs"),
   ...readdirSync(join(HERE, "looks")).map((f) => join(HERE, "looks", f)),
 ];
 
