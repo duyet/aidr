@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useClerkModule } from "../lib/clerk-user";
 import { useLang } from "../lib/lang-context";
 import { PAGE_TITLE } from "../lib/page-style";
+import { signInHref } from "../lib/sign-in-href";
 import type { Lang } from "../lib/types";
 
 const COPY: Record<
@@ -70,7 +71,16 @@ function Page() {
             </Button>
           </SignedOut>
         </>
-      ) : null}
+      ) : (
+        // Server render and the moments before Clerk loads: a plain link so the
+        // page always has an action (same fallback as ContributeShell).
+        <a
+          href={signInHref(lang, `/account?lang=${lang}`)}
+          className="btn-primary mt-6 inline-block"
+        >
+          {copy.signIn}
+        </a>
+      )}
     </div>
   );
 }

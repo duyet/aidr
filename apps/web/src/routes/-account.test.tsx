@@ -89,4 +89,13 @@ describe("/account", () => {
     );
     expect(document.body.textContent).not.toContain("Delete account");
   });
+
+  it("renders a plain sign-in link before Clerk loads, so the page always has an action", () => {
+    page("en", null);
+    const link = screen.getByText("Sign in").closest("a");
+    expect(link?.getAttribute("href")).toBe(
+      "/sign-in?lang=en&redirect_url=%2Faccount%3Flang%3Den"
+    );
+    expect(screen.queryByTestId("user-profile")).toBeNull();
+  });
 });
