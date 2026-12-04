@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.13](https://github.com/duyet/aidr/compare/ios-v0.1.12...ios-v0.1.13) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** a story opened from the digest pages through the digest ([6afdaea](https://github.com/duyet/aidr/commit/6afdaea255834d48c225d8bae898d52f6d556e0e))
+* **ios:** compile launch hooks out of Release, add Delete account row ([57bbe65](https://github.com/duyet/aidr/commit/57bbe65011db5bd1a3ff61c33986e4c609638e3f))
+* **ios:** compile the read-state reset launch hook out of Release and check for it ([a557826](https://github.com/duyet/aidr/commit/a5578262dfd15ac8623159a13eb8048dfbc511bd))
+* **ios:** draw the story bar backdrop once for the pager, not on each page ([6f59c07](https://github.com/duyet/aidr/commit/6f59c07a5a29f2b5bf82e28a389c06247a3c9b87))
+* **ios:** page through the digest's stories from a digest row ([817043d](https://github.com/duyet/aidr/commit/817043d17e3f5b73e37d8815286cab46c0c1566b))
+* **ios:** tap the Settings button by its button query in the language switch test ([45b5036](https://github.com/duyet/aidr/commit/45b5036f38c7d9d08b0c26908e511857971900d6))
+
 ## [0.1.12](https://github.com/duyet/aidr/compare/ios-v0.1.11...ios-v0.1.12) (2026-12-03)
 
 
