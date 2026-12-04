@@ -15,39 +15,39 @@ scripts/render.sh v0.1.12 vi                         # one language only
 
 `--lang` picks the language (default `en`). English copy is `film.json`'s top level; the `vi` block overrides it field by field (scenes by index; `rows`, `stats` and `captionReplace` whole) and brings its own `captures` (saved to `capture-vi/`), `voice`, `ui` strings and framing fixes where the Vietnamese pages lay out differently. Drop `--capture` to rebuild from the saved captures.
 
-| Language, shape | Project folder | Render |
-|-----------------|----------------|--------|
-| en 16:9 (master) | `<v>/` | `<v>/renders/aidr-<v>-en-16x9.mp4` |
-| en 9:16 | `<v>-9x16/` | `<v>/renders/aidr-<v>-en-9x16.mp4` (+ `-tiktok.mp4`, under 28 MB) |
-| vi 16:9 | `<v>-vi/` | `<v>/renders/aidr-<v>-vi-16x9.mp4` |
-| vi 9:16 | `<v>-vi-9x16/` | `<v>/renders/aidr-<v>-vi-9x16.mp4` (+ `-tiktok.mp4`) |
+| Language, shape  | Project folder | Render                                                            |
+| ---------------- | -------------- | ----------------------------------------------------------------- |
+| en 16:9 (master) | `<v>/`         | `<v>/renders/aidr-<v>-en-16x9.mp4`                                |
+| en 9:16          | `<v>-9x16/`    | `<v>/renders/aidr-<v>-en-9x16.mp4` (+ `-tiktok.mp4`, under 28 MB) |
+| vi 16:9          | `<v>-vi/`      | `<v>/renders/aidr-<v>-vi-16x9.mp4`                                |
+| vi 9:16          | `<v>-vi-9x16/` | `<v>/renders/aidr-<v>-vi-9x16.mp4` (+ `-tiktok.mp4`)              |
 
 Each folder is its own HyperFrames project because one project may hold only one root composition. A voice-over needs `$ELEVENLABS_API_KEY` (provider `elevenlabs`) or HeyGen auth (`npx hyperframes auth refresh`, provider `heygen`).
 
-| Path | Tracked | What it is |
-|------|---------|------------|
-| `scripts/build.mjs` | yes | `film.json` → both compositions, voice-over, captions and the sound |
-| `scripts/scenes.mjs` | yes | The scene layouts besides the capture window (`poster`, `statement`): which ids a `film.json` scene may name, the poster's window, their CSS |
-| `scripts/motion.js` | yes | The single GSAP timeline, inlined by the build |
-| `scripts/capture.sh` | yes | Screenshots of the live site at 1360x850, 2x |
-| `scripts/render.sh` | yes | Renders every built cut in 4K, cover stills and TikTok copies |
-| `scripts/queue.sh`, `scripts/status.py` | yes | One-at-a-time render queue that keeps `STATUS.json` (ignored) current |
-| `scripts/social.sh` | yes | Under-28 MB social copy of a cut: `-x.mp4` (16:9, X) or `-tiktok.mp4` (9:16) |
-| `scripts/tts-elevenlabs.mjs` | yes | ElevenLabs TTS with word timings for captions |
-| `<v>/film.json` | yes | The release's copy, pages to capture, and camera framing |
-| `<v>/BRIEF.md`, `STORYBOARD.md`, `youtube.md` | yes | Brief, frame plan, YouTube title/description/tags |
-| `<v>*/index.html`, `assets/fonts/`, `<v>/captions-<lang>.srt` | yes | Generated compositions, staged brand fonts, caption tracks |
-| `capture/`, `capture-<lang>/`, `assets/audio/`, `renders/`, `snapshots/` | no | Third-party photos, voice cache and regenerable output |
+| Path                                                                     | Tracked | What it is                                                                                                                                   |
+| ------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/build.mjs`                                                      | yes     | `film.json` → both compositions, voice-over, captions and the sound                                                                          |
+| `scripts/scenes.mjs`                                                     | yes     | The scene layouts besides the capture window (`poster`, `statement`): which ids a `film.json` scene may name, the poster's window, their CSS |
+| `scripts/motion.js`                                                      | yes     | The single GSAP timeline, inlined by the build                                                                                               |
+| `scripts/capture.sh`                                                     | yes     | Screenshots of the live site at 1360x850, 2x                                                                                                 |
+| `scripts/render.sh`                                                      | yes     | Renders every built cut in 4K, cover stills and TikTok copies                                                                                |
+| `scripts/queue.sh`, `scripts/status.py`                                  | yes     | One-at-a-time render queue that keeps `STATUS.json` (ignored) current                                                                        |
+| `scripts/social.sh`                                                      | yes     | Under-28 MB social copy of a cut: `-x.mp4` (16:9, X) or `-tiktok.mp4` (9:16)                                                                 |
+| `scripts/tts-elevenlabs.mjs`                                             | yes     | ElevenLabs TTS with word timings for captions                                                                                                |
+| `<v>/film.json`                                                          | yes     | The release's copy, pages to capture, and camera framing                                                                                     |
+| `<v>/BRIEF.md`, `STORYBOARD.md`, `youtube.md`                            | yes     | Brief, frame plan, YouTube title/description/tags                                                                                            |
+| `<v>*/index.html`, `assets/fonts/`, `<v>/captions-<lang>.srt`            | yes     | Generated compositions, staged brand fonts, caption tracks                                                                                   |
+| `capture/`, `capture-<lang>/`, `assets/audio/`, `renders/`, `snapshots/` | no      | Third-party photos, voice cache and regenerable output                                                                                       |
 
 ## capture.sh click syntax
 
 `scripts/capture.sh <out-dir> <name>=<path>[@<scrollY>][#<click>] ...` saves a 2720x1700 screenshot of a live page. After `#`, the click is one of:
 
-| Spec | Meaning |
-|------|---------|
-| `#Shortcuts` | click the element with that text |
-| `#button:Reader preferences` | click a button by its accessible name (retried until `aria-pressed` sticks) |
-| `#button:Reader preferences>Shortcuts` | several clicks in order, joined by `>` (the two forms can be mixed) |
+| Spec                                   | Meaning                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `#Shortcuts`                           | click the element with that text                                            |
+| `#button:Reader preferences`           | click a button by its accessible name (retried until `aria-pressed` sticks) |
+| `#button:Reader preferences>Shortcuts` | several clicks in order, joined by `>` (the two forms can be mixed)         |
 
 `/api/...` paths are downloaded as-is. The `button:` form and `>` chains land with the v0.1.13 release PR (#507); until it merges, `capture.sh` on master only has the text click.
 

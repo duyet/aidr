@@ -2,9 +2,9 @@
 
 A news-broadcast video of the day's top AI stories, rendered every day in two shapes from one template:
 
-| Format | Size (render) | Goes to |
-|--------|---------------|---------|
-| `16x9` | 3840x2160 (authored 1920x1080) | YouTube, Facebook Page video |
+| Format | Size (render)                  | Goes to                                              |
+| ------ | ------------------------------ | ---------------------------------------------------- |
+| `16x9` | 3840x2160 (authored 1920x1080) | YouTube, Facebook Page video                         |
 | `9x16` | 2160x3840 (authored 1080x1920) | TikTok, Reels (Instagram + Facebook), YouTube Shorts |
 
 Look: "Yellow Desk". It opens on one of seven intros, rotated by date (the summary grid, a cover, a date panel, a chapter numeral, the semicolon hinge, a numbered list, a masthead); each shows the date and real pictures on frame 0, so the first frame works as a thumbnail. Then two anchors read the news like TV. Paper ground, AI;DR yellow, EB Garamond headlines, a live broadcast bar with a story counter, an ink news crawl, yellow stinger wipes that carry the next rank, real post images with a slow push, the headline swept by the yellow marker, the key number landing on its spoken word, and burned-in word-by-word captions.
@@ -13,42 +13,42 @@ The agent skill for the daily run is `.agents/skills/aidr-daily-news/`. This pag
 
 ## Layout
 
-| Path | Tracked | What it is |
-|------|---------|------------|
-| `config.json` | yes | Template-wide settings: count, formats, voice, music, effects, timing, captions |
-| `template/style.css` | yes | The shared layout, both formats (`.f-16x9` / `.f-9x16` variables): chrome, the split story, captions, outro |
-| `template/motion.js` | yes | The single GSAP timeline, driven by `window.__DN` from the build; it calls the day's variants from `window.__LOOK` |
-| `scripts/looks/` | yes | The look registry: one entry per intro, transition, background and story layout, each with its markup, CSS, motion and sound cues. Add a variant by adding an entry |
-| `scripts/fetch.mjs` | yes | Edition + real post media from `https://aidr.today/api/public?lang=en` |
-| `scripts/new.mjs` | yes | Start the day: fetch, media contact sheet, draft `script.json` (`--week` for the weekly edition) |
-| `scripts/fetch-week.mjs`, `scripts/week.mjs`, `scripts/media.mjs` | yes | Weekly edition fetch; ISO-week math (with `week.test.mjs`); download helper shared with `fetch.mjs` |
-| `scripts/daily.mjs` | yes | Voice → build → lint → snapshots (→ render) for a written script |
-| `scripts/voice.mjs` | yes | ElevenLabs TTS (the cast in `../brand/voices.json`) per sentence and anchor, HeyGen as fallback, joined per segment, with word timings; checks the ElevenLabs quota first and switches the whole cut to no-voice when it is short |
-| `scripts/novoice.mjs` | yes | The no-voice helpers: reading-speed word timing, the quota check, `QuotaError` |
-| `scripts/lang.mjs` | yes | The cut's language (`--lang vi`) and its file names |
-| `scripts/cast.mjs` | yes | The voice cast: host keys, seeded host order, the "never twice in a row" check |
-| `scripts/look.mjs` | yes | The day's look (intro, transition, background, choreography) from the edition's date, and each story's layout from the images on disk, resolved at build time |
-| `scripts/sound-measure.mjs` | yes | Measures every effect's peak and level and the music bed's phrase starts with ffmpeg; prints the tables `scripts/looks/sound.mjs` holds; `--write` rewrites its SFX table |
-| `scripts/build.mjs` | yes | Timeline, both compositions, audio mix, captions, covers, post copy |
-| `scripts/grid.mjs` | yes | The summary grid's layout per format and story count (1–8): areas, tracks, and the tile type scale, so frame 0 has no empty cell; an odd count gives the lead story a hero tile (with `grid.test.mjs`) |
-| `scripts/render.mjs` | yes | 4K MP4s and cover PNGs |
-| `scripts/publish.mjs` | yes | The one idempotent runner: render → upload → attach → telegram, state in `STATUS.json` |
-| `scripts/auto-script.mjs` | yes | Writes `script.json` without an agent (scheduled run): model via anyrouter, checked, else a template from the bullets; fits the length to the Reel limit |
-| `scripts/gate.mjs` | yes | Quality gate: ffprobe streams, Reels spec (3–90 s, 9:16, ≥540x960, 24–60 fps), text lint (the Worker's engagement-bait regex) |
-| `scripts/facebook-reel.mjs` | yes | Facebook Reel upload (Graph API Reels publishing); used by `publish.mjs --steps facebook`, and a CLI for any 9:16 mp4 |
-| `scripts/*.test.mjs` | yes | `node --test videos/daily-news/scripts/*.test.mjs` (runs in CI) |
-| `scripts/visub.mjs` | yes | The `visub` cut's captions: translates `captions.srt` to Vietnamese (model chain + the Worker's house style), writes `captions.visub.json` / `.srt` with the English cue times; `--youtube` writes its Vietnamese YouTube metadata, `youtube.visub.json` |
-| `scripts/visub-screen.mjs` | yes | The `visub` cut's screen text: the edition's Vietnamese where it has it, else the `visub.mjs` model chain; writes `screen.visub.json` |
-| `scripts/status.mjs` | yes | `STATUS.json` row helpers for `publish.mjs`: rows per cut, what render and telegram still have to do |
-| `scripts/telegram-video.mjs` | yes | Telegram helpers for `publish.mjs`: under-50 MB copy, thumbnail, `sendVideo`; `--file <mp4> --chat <id>` sends a single test clip |
-| `editions/<date>/edition.json` | yes | What the API said that day (the facts) |
-| `editions/<date>/script.json` | yes | The day's creative choices and spoken script (written by the agent) |
-| `editions/<date>/captions.srt`, `posts.md`, `timeline.json` | yes | Generated, kept as the day's record |
-| `editions/<date>/captions.visub.json`, `captions.visub.srt` | yes | The `visub` translation (cache: the same English cues reuse it; the same texts at new times are retimed) |
-| `editions/<date>/youtube.visub.json` | yes | The `visub` YouTube title, description and tags (`lines` caches each English description line's Vietnamese) |
-| `editions/<date>/screen.visub.json` | yes | The `visub` screen text, one `{ en, vi, from }` per field (cache: a field whose English is unchanged is kept) |
-| `editions/<date>/STATUS.json` | no | One row per cut (`<date>-<lang>-<fmt>`): render facts, YouTube id/url, attached, Telegram message |
-| `editions/<date>/assets/`, `assets-sheet.jpg`, `voice/`, `out/`, `renders/`, `snap-*/` | no | Third-party media and regenerable output |
+| Path                                                                                   | Tracked | What it is                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.json`                                                                          | yes     | Template-wide settings: count, formats, voice, music, effects, timing, captions                                                                                                                                                                          |
+| `template/style.css`                                                                   | yes     | The shared layout, both formats (`.f-16x9` / `.f-9x16` variables): chrome, the split story, captions, outro                                                                                                                                              |
+| `template/motion.js`                                                                   | yes     | The single GSAP timeline, driven by `window.__DN` from the build; it calls the day's variants from `window.__LOOK`                                                                                                                                       |
+| `scripts/looks/`                                                                       | yes     | The look registry: one entry per intro, transition, background and story layout, each with its markup, CSS, motion and sound cues. Add a variant by adding an entry                                                                                      |
+| `scripts/fetch.mjs`                                                                    | yes     | Edition + real post media from `https://aidr.today/api/public?lang=en`                                                                                                                                                                                   |
+| `scripts/new.mjs`                                                                      | yes     | Start the day: fetch, media contact sheet, draft `script.json` (`--week` for the weekly edition)                                                                                                                                                         |
+| `scripts/fetch-week.mjs`, `scripts/week.mjs`, `scripts/media.mjs`                      | yes     | Weekly edition fetch; ISO-week math (with `week.test.mjs`); download helper shared with `fetch.mjs`                                                                                                                                                      |
+| `scripts/daily.mjs`                                                                    | yes     | Voice → build → lint → snapshots (→ render) for a written script                                                                                                                                                                                         |
+| `scripts/voice.mjs`                                                                    | yes     | ElevenLabs TTS (the cast in `../brand/voices.json`) per sentence and anchor, HeyGen as fallback, joined per segment, with word timings; checks the ElevenLabs quota first and switches the whole cut to no-voice when it is short                        |
+| `scripts/novoice.mjs`                                                                  | yes     | The no-voice helpers: reading-speed word timing, the quota check, `QuotaError`                                                                                                                                                                           |
+| `scripts/lang.mjs`                                                                     | yes     | The cut's language (`--lang vi`) and its file names                                                                                                                                                                                                      |
+| `scripts/cast.mjs`                                                                     | yes     | The voice cast: host keys, seeded host order, the "never twice in a row" check                                                                                                                                                                           |
+| `scripts/look.mjs`                                                                     | yes     | The day's look (intro, transition, background, choreography) from the edition's date, and each story's layout from the images on disk, resolved at build time                                                                                            |
+| `scripts/sound-measure.mjs`                                                            | yes     | Measures every effect's peak and level and the music bed's phrase starts with ffmpeg; prints the tables `scripts/looks/sound.mjs` holds; `--write` rewrites its SFX table                                                                                |
+| `scripts/build.mjs`                                                                    | yes     | Timeline, both compositions, audio mix, captions, covers, post copy                                                                                                                                                                                      |
+| `scripts/grid.mjs`                                                                     | yes     | The summary grid's layout per format and story count (1–8): areas, tracks, and the tile type scale, so frame 0 has no empty cell; an odd count gives the lead story a hero tile (with `grid.test.mjs`)                                                   |
+| `scripts/render.mjs`                                                                   | yes     | 4K MP4s and cover PNGs                                                                                                                                                                                                                                   |
+| `scripts/publish.mjs`                                                                  | yes     | The one idempotent runner: render → upload → attach → telegram, state in `STATUS.json`                                                                                                                                                                   |
+| `scripts/auto-script.mjs`                                                              | yes     | Writes `script.json` without an agent (scheduled run): model via anyrouter, checked, else a template from the bullets; fits the length to the Reel limit                                                                                                 |
+| `scripts/gate.mjs`                                                                     | yes     | Quality gate: ffprobe streams, Reels spec (3–90 s, 9:16, ≥540x960, 24–60 fps), text lint (the Worker's engagement-bait regex)                                                                                                                            |
+| `scripts/facebook-reel.mjs`                                                            | yes     | Facebook Reel upload (Graph API Reels publishing); used by `publish.mjs --steps facebook`, and a CLI for any 9:16 mp4                                                                                                                                    |
+| `scripts/*.test.mjs`                                                                   | yes     | `node --test videos/daily-news/scripts/*.test.mjs` (runs in CI)                                                                                                                                                                                          |
+| `scripts/visub.mjs`                                                                    | yes     | The `visub` cut's captions: translates `captions.srt` to Vietnamese (model chain + the Worker's house style), writes `captions.visub.json` / `.srt` with the English cue times; `--youtube` writes its Vietnamese YouTube metadata, `youtube.visub.json` |
+| `scripts/visub-screen.mjs`                                                             | yes     | The `visub` cut's screen text: the edition's Vietnamese where it has it, else the `visub.mjs` model chain; writes `screen.visub.json`                                                                                                                    |
+| `scripts/status.mjs`                                                                   | yes     | `STATUS.json` row helpers for `publish.mjs`: rows per cut, what render and telegram still have to do                                                                                                                                                     |
+| `scripts/telegram-video.mjs`                                                           | yes     | Telegram helpers for `publish.mjs`: under-50 MB copy, thumbnail, `sendVideo`; `--file <mp4> --chat <id>` sends a single test clip                                                                                                                        |
+| `editions/<date>/edition.json`                                                         | yes     | What the API said that day (the facts)                                                                                                                                                                                                                   |
+| `editions/<date>/script.json`                                                          | yes     | The day's creative choices and spoken script (written by the agent)                                                                                                                                                                                      |
+| `editions/<date>/captions.srt`, `posts.md`, `timeline.json`                            | yes     | Generated, kept as the day's record                                                                                                                                                                                                                      |
+| `editions/<date>/captions.visub.json`, `captions.visub.srt`                            | yes     | The `visub` translation (cache: the same English cues reuse it; the same texts at new times are retimed)                                                                                                                                                 |
+| `editions/<date>/youtube.visub.json`                                                   | yes     | The `visub` YouTube title, description and tags (`lines` caches each English description line's Vietnamese)                                                                                                                                              |
+| `editions/<date>/screen.visub.json`                                                    | yes     | The `visub` screen text, one `{ en, vi, from }` per field (cache: a field whose English is unchanged is kept)                                                                                                                                            |
+| `editions/<date>/STATUS.json`                                                          | no      | One row per cut (`<date>-<lang>-<fmt>`): render facts, YouTube id/url, attached, Telegram message                                                                                                                                                        |
+| `editions/<date>/assets/`, `assets-sheet.jpg`, `voice/`, `out/`, `renders/`, `snap-*/` | no      | Third-party media and regenerable output                                                                                                                                                                                                                 |
 
 ## Daily run
 
@@ -136,32 +136,61 @@ Everything that changes day to day. Facts come only from `edition.json` (the bra
 {
   "date": "2026-10-02",
   "dateline": "Friday, October 2, 2026",
-  "theme": {                     // optional pin, only when the owner asks; leave it out (see "Looks" below)
-    "intro": "grid",             // grid | cover | date-slam | chapter | hinge | headline-stack | countdown
-    "transition": "wipe",        // wipe (yellow + rank) | ink (ink panel + yellow rank) | shutter (two halves)
-    "background": "paper",       // paper | soft | grid
-    "accent": "#F5C518"          // optional override of the yellow
+  "theme": {
+    // optional pin, only when the owner asks; leave it out (see "Looks" below)
+    "intro": "grid", // grid | cover | date-slam | chapter | hinge | headline-stack | countdown
+    "transition": "wipe", // wipe (yellow + rank) | ink (ink panel + yellow rank) | shutter (two halves)
+    "background": "paper", // paper | soft | grid
+    "accent": "#F5C518" // optional override of the yellow
   },
-  "thumb": { "story": 4, "hook": "$60B to fund Anthropic's AI chips" },   // cover still
-  "post": { "hook": "...", "hashtags": ["AI", "..."], "tiktok": "...", "facebook": "...", "youtubeTitle": "...", "shortsTitle": "..." },
-  "intro": { "voice": [{ "anchor": "ivanna", "text": "Anthropic lands $60B for chips, and Cloudflare ships Clef." }], "title": "Six stories that matter today",
-             "focus": [{ "rank": 1, "word": "twenty" }] },   // the intro lifts that story (others dim) on the spoken word that names it
-  "stories": [{
-    "rank": 1,
-    "category": "Tools",                     // label (amber small caps)
-    "kicker": "Cloudflare launches Clef",    // one line, auto-shrinks to fit
-    "headline": "*Open-weight decision models*, now on Workers AI",  // *stars* = yellow marker; auto-fits
-    "stat": "Clef + Clef-flash", "statLabel": "plus an RL fine-tuning platform",
-    "statWord": "clef",                      // the stat lands when this word is spoken
-    "scene": "statement",                    // the script model's optional request; a layout id, honoured only within the registry's limits (see "Looks")
-    "layout": "split",                       // optional pin: split | full (image full-bleed, card lower third) | stat (giant number) | poster (yellow panel) | statement (centred headline); see "Looks"
-    "images": ["assets/s1-1.png"],           // curated from assets/; several = crossfade; [] = typographic card
-    "paper": { "venue": "arXiv:2609.37725", "title": "..." },  // the no-image card
-    "source": "blog.cloudflare.com",         // optional override of the credit
-    "anchor": "alex",                        // optional; host key from the cast; default follows the seeded host order
-    "voice": [{ "anchor": "alex", "text": "Cloudflare is launching Clef, ..." }, { "anchor": "kristen", "text": "Plus ..." }]  // or one string
-  }],
-  "outro": { "voice": [{ "anchor": "kristen", "text": "That's AI DR for today. ..." }, { "anchor": "allison", "text": "See you tomorrow." }], "title": "What's happening in AI today?", "follow": "..." }
+  "thumb": { "story": 4, "hook": "$60B to fund Anthropic's AI chips" }, // cover still
+  "post": {
+    "hook": "...",
+    "hashtags": ["AI", "..."],
+    "tiktok": "...",
+    "facebook": "...",
+    "youtubeTitle": "...",
+    "shortsTitle": "..."
+  },
+  "intro": {
+    "voice": [
+      {
+        "anchor": "ivanna",
+        "text": "Anthropic lands $60B for chips, and Cloudflare ships Clef."
+      }
+    ],
+    "title": "Six stories that matter today",
+    "focus": [{ "rank": 1, "word": "twenty" }]
+  }, // the intro lifts that story (others dim) on the spoken word that names it
+  "stories": [
+    {
+      "rank": 1,
+      "category": "Tools", // label (amber small caps)
+      "kicker": "Cloudflare launches Clef", // one line, auto-shrinks to fit
+      "headline": "*Open-weight decision models*, now on Workers AI", // *stars* = yellow marker; auto-fits
+      "stat": "Clef + Clef-flash",
+      "statLabel": "plus an RL fine-tuning platform",
+      "statWord": "clef", // the stat lands when this word is spoken
+      "scene": "statement", // the script model's optional request; a layout id, honoured only within the registry's limits (see "Looks")
+      "layout": "split", // optional pin: split | full (image full-bleed, card lower third) | stat (giant number) | poster (yellow panel) | statement (centred headline); see "Looks"
+      "images": ["assets/s1-1.png"], // curated from assets/; several = crossfade; [] = typographic card
+      "paper": { "venue": "arXiv:2609.37725", "title": "..." }, // the no-image card
+      "source": "blog.cloudflare.com", // optional override of the credit
+      "anchor": "alex", // optional; host key from the cast; default follows the seeded host order
+      "voice": [
+        { "anchor": "alex", "text": "Cloudflare is launching Clef, ..." },
+        { "anchor": "kristen", "text": "Plus ..." }
+      ] // or one string
+    }
+  ],
+  "outro": {
+    "voice": [
+      { "anchor": "kristen", "text": "That's AI DR for today. ..." },
+      { "anchor": "allison", "text": "See you tomorrow." }
+    ],
+    "title": "What's happening in AI today?",
+    "follow": "..."
+  }
 }
 ```
 
@@ -185,15 +214,15 @@ Spoken text says "AI DR" and "aidr dot today"; `config.captions.replace` shows t
 
 ## config.json
 
-| Key | Meaning |
-|-----|---------|
-| `count` | Stories per edition (fetch takes the top N bullets) |
-| `formats` | Size per format and its 4K render preset |
-| `voice` | `provider` (`elevenlabs`), `cast` (path to `voices.json`), `lang` (`en` \| `vi` hosts), `gap` (breath between parts, s), `volume`; `heygen` is the fallback: `anchors` (name → HeyGen voice id + speed) and `byGender` (which HeyGen anchor stands in for a cast host) |
-| `music` | Bed (the launch film's "News Theme"), level, ducked level; ducking is a sidechain on the voice |
-| `sfx` | Library dir and master level; which effect plays on each cue lives in `scripts/looks/sound.mjs` |
-| `timing` | Lead and tail around each voice line, per segment kind; the video length follows the voice. `noVoice.wordsPerSecond` (`en` 2.6, `vi` 3.2) is the reading speed that times a no-voice cut |
-| `captions` | Burn in or not, words per caption, spoken → shown replacements |
+| Key        | Meaning                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `count`    | Stories per edition (fetch takes the top N bullets)                                                                                                                                                                                                                    |
+| `formats`  | Size per format and its 4K render preset                                                                                                                                                                                                                               |
+| `voice`    | `provider` (`elevenlabs`), `cast` (path to `voices.json`), `lang` (`en` \| `vi` hosts), `gap` (breath between parts, s), `volume`; `heygen` is the fallback: `anchors` (name → HeyGen voice id + speed) and `byGender` (which HeyGen anchor stands in for a cast host) |
+| `music`    | Bed (the launch film's "News Theme"), level, ducked level; ducking is a sidechain on the voice                                                                                                                                                                         |
+| `sfx`      | Library dir and master level; which effect plays on each cue lives in `scripts/looks/sound.mjs`                                                                                                                                                                        |
+| `timing`   | Lead and tail around each voice line, per segment kind; the video length follows the voice. `noVoice.wordsPerSecond` (`en` 2.6, `vi` 3.2) is the reading speed that times a no-voice cut                                                                               |
+| `captions` | Burn in or not, words per caption, spoken → shown replacements                                                                                                                                                                                                         |
 
 ## Sound
 

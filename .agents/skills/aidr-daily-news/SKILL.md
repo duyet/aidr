@@ -1,4 +1,5 @@
 ---
+
 name: aidr-daily-news
 description: Make the AI;DR Daily Brief — today's top AI stories as a two-anchor TV news video in 16:9 (YouTube, Facebook) and 9:16 (TikTok, Reels, Shorts), with a rotating opening (summary grid, cover, chapter and more), real post images, voices, music, sound effects, burned-in captions, cover stills and per-platform post captions, rendered at 4K. Use when the user asks for "today's news video", "daily video", "daily brief", "news video for TikTok / YouTube / Facebook", "generate today's video", or to change the daily template under videos/daily-news/.
 ---
@@ -82,14 +83,14 @@ Read `assets-sheet.jpg` (tiles row by row in the printed file order). Keep each 
 
 `build.mjs` writes `captions.srt` (YouTube upload; captions are also burned in) and `posts.md` from `script.json` `post`:
 
-| Field | Rule |
-|-------|------|
-| `post.hook` | One sentence used across platforms |
-| `post.youtubeTitle` | ≤ 100 chars: the lead story, "& more", the date (default generated) |
-| `post.shortsTitle` | ≤ 92 chars; `#Shorts` is appended |
-| `post.tiktok` | ≤ 150 chars: the 2–3 biggest names, then a question or 👇 |
-| `post.facebook` | 1–2 sentences naming the top stories; the build adds the list, link and hashtags |
-| `post.hashtags` | 5–8: `AI`, `AINews`, then the companies in today's stories |
+| Field               | Rule                                                                             |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `post.hook`         | One sentence used across platforms                                               |
+| `post.youtubeTitle` | ≤ 100 chars: the lead story, "& more", the date (default generated)              |
+| `post.shortsTitle`  | ≤ 92 chars; `#Shorts` is appended                                                |
+| `post.tiktok`       | ≤ 150 chars: the 2–3 biggest names, then a question or 👇                        |
+| `post.facebook`     | 1–2 sentences naming the top stories; the build adds the list, link and hashtags |
+| `post.hashtags`     | 5–8: `AI`, `AINews`, then the companies in today's stories                       |
 
 `posts.md` links the day page `https://aidr.today/date/<date>` and folds YouTube chapters shorter than 10 s (a short intro takes the first story's title at 0:00).
 

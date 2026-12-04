@@ -15,7 +15,13 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,50 +34,87 @@ const BRAND = join(VIDEOS, "brand");
 const LAUNCH = join(VIDEOS, "aidr-launch/assets");
 // Voice-over providers: HeyGen through media-use, or ElevenLabs (scripts/tts-elevenlabs.mjs).
 const TTS = {
-  heygen: join(homedir(), ".claude/skills/media-use/audio/scripts/heygen-tts.mjs"),
+  heygen: join(
+    homedir(),
+    ".claude/skills/media-use/audio/scripts/heygen-tts.mjs"
+  ),
   elevenlabs: join(HERE, "tts-elevenlabs.mjs"),
 };
 
 const dir = process.argv[2];
-if (!dir) throw new Error("usage: node scripts/build.mjs <release-dir> [--lang en|vi] [--capture]");
+if (!dir)
+  throw new Error(
+    "usage: node scripts/build.mjs <release-dir> [--lang en|vi] [--capture]"
+  );
 const root = join(RELEASES, dir);
 const langAt = process.argv.indexOf("--lang");
 const lang = langAt > 0 ? process.argv[langAt + 1] : "en";
 const base = JSON.parse(readFileSync(join(root, "film.json"), "utf8"));
 const merge = (a, b) => {
   // Lists of objects (scenes) merge by index; any other list (rows, stats) is replaced whole.
-  const objects = (l) => l.every((x) => x && typeof x === "object" && !Array.isArray(x));
-  if (Array.isArray(a) && Array.isArray(b)) return objects(a) && objects(b) ? a.map((x, i) => (i in b ? merge(x, b[i]) : x)) : b;
-  if (a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(b)) {
+  const objects = (l) =>
+    l.every((x) => x && typeof x === "object" && !Array.isArray(x));
+  if (Array.isArray(a) && Array.isArray(b))
+    return objects(a) && objects(b)
+      ? a.map((x, i) => (i in b ? merge(x, b[i]) : x))
+      : b;
+  if (
+    a &&
+    b &&
+    typeof a === "object" &&
+    typeof b === "object" &&
+    !Array.isArray(b)
+  ) {
     const out = { ...a };
-    for (const [k, v] of Object.entries(b)) out[k] = k in a ? merge(a[k], v) : v;
+    for (const [k, v] of Object.entries(b))
+      out[k] = k in a ? merge(a[k], v) : v;
     return out;
   }
   return b === undefined ? a : b;
 };
 const { vi: _vi, ...english } = base;
-if (lang !== "en" && !base[lang]) throw new Error(`film.json has no "${lang}" block`);
+if (lang !== "en" && !base[lang])
+  throw new Error(`film.json has no "${lang}" block`);
 const film = lang === "en" ? english : merge(english, base[lang]);
 film.scenes.forEach((s, i) => {
   s.layout = sceneLayout(s.layout, `film.json scenes[${i}]`);
 });
-const UI = { inNumbers: "in numbers", releaseNotes: "Release notes", ...film.ui };
+const UI = {
+  inNumbers: "in numbers",
+  releaseNotes: "Release notes",
+  ...film.ui,
+};
 const CAPTURE = lang === "en" ? "capture" : `capture-${lang}`;
 
 if (process.argv.includes("--capture")) {
-  const specs = Object.entries(film.captures).map(([name, path]) => `${name}=${path}`);
-  execFileSync(join(HERE, "capture.sh"), [join(root, CAPTURE), ...specs], { stdio: "inherit" });
+  const specs = Object.entries(film.captures).map(
+    ([name, path]) => `${name}=${path}`
+  );
+  execFileSync(join(HERE, "capture.sh"), [join(root, CAPTURE), ...specs], {
+    stdio: "inherit",
+  });
 }
 
-const ff = (...args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd: root });
+const ff = (...args) =>
+  execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { cwd: root });
 const probe = (file) =>
   Number(
-    execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])
+    execFileSync("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "csv=p=0",
+      file,
+    ])
       .toString()
-      .trim(),
+      .trim()
   );
 mkdirSync(join(root, "assets/audio/voice"), { recursive: true });
-cpSync(join(BRAND, "assets/fonts"), join(root, "assets/fonts"), { recursive: true });
+cpSync(join(BRAND, "assets/fonts"), join(root, "assets/fonts"), {
+  recursive: true,
+});
 
 // One line per section, voiced with V.provider (default heygen) and cached by provider + voice +
 // speed + text.
@@ -85,29 +128,68 @@ let cast = null;
 if (V && V.cast !== false) {
   const all = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
   const pool = [...all[lang]];
-  let seed = [...film.version].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const rand = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
+  let seed = [...film.version].reduce(
+    (h, c) => (h * 31 + c.charCodeAt(0)) >>> 0,
+    7
+  );
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    return seed / 2 ** 32;
+  };
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  cast = { provider: all.provider, settings: all.settings, voices: lines.map((_, k) => pool[k % pool.length].id) };
+  cast = {
+    provider: all.provider,
+    settings: all.settings,
+    voices: lines.map((_, k) => pool[k % pool.length].id),
+  };
 }
 const voices = lines.map((text, k) => {
-  const provider = cast ? cast.provider : V.provider ?? "heygen";
+  const provider = cast ? cast.provider : (V.provider ?? "heygen");
   const voiceId = cast ? cast.voices[k] : V.voice;
   const extra = cast ? ["--settings", JSON.stringify(cast.settings)] : [];
-  const key = createHash("sha1").update(`${provider}|${voiceId}|${V.speed}|${extra.join("")}|${text}`).digest("hex").slice(0, 12);
+  const key = createHash("sha1")
+    .update(`${provider}|${voiceId}|${V.speed}|${extra.join("")}|${text}`)
+    .digest("hex")
+    .slice(0, 12);
   const wav = join(root, "assets/audio/voice", `${key}.wav`);
   const words = wav.replace(/\.wav$/, ".words.json");
   if (!existsSync(wav)) {
     const args =
       provider === "elevenlabs"
-        ? [TTS.elevenlabs, voiceId, text, "-o", wav, "--words", words, "--speed", String(V.speed), ...extra]
-        : [TTS.heygen, text, "-o", wav, "--words", words, "--voice", voiceId, "--speed", String(V.speed)];
+        ? [
+            TTS.elevenlabs,
+            voiceId,
+            text,
+            "-o",
+            wav,
+            "--words",
+            words,
+            "--speed",
+            String(V.speed),
+            ...extra,
+          ]
+        : [
+            TTS.heygen,
+            text,
+            "-o",
+            wav,
+            "--words",
+            words,
+            "--voice",
+            voiceId,
+            "--speed",
+            String(V.speed),
+          ];
     execFileSync(process.execPath, args, { stdio: "inherit" });
   }
-  return { wav, words: JSON.parse(readFileSync(words, "utf8")), dur: probe(wav) };
+  return {
+    wav,
+    words: JSON.parse(readFileSync(words, "utf8")),
+    dur: probe(wav),
+  };
 });
 
 // Without a voice-over: fixed lengths on the 120 BPM bar (2s). With one: each section is as
@@ -122,8 +204,15 @@ let clock = 0;
 const sections = kinds.map((kind, k) => {
   const v = voices[k];
   const lastWord = v ? v.words.at(-1).end : 0;
-  const dur = v ? beat(Math.max(MIN[kind], LEAD[kind] + lastWord + TAIL)) : fixed[kind];
-  const sec = { kind, start: clock, dur, voiceAt: v ? clock + LEAD[kind] : null };
+  const dur = v
+    ? beat(Math.max(MIN[kind], LEAD[kind] + lastWord + TAIL))
+    : fixed[kind];
+  const sec = {
+    kind,
+    start: clock,
+    dur,
+    voiceAt: v ? clock + LEAD[kind] : null,
+  };
   clock += dur;
   return sec;
 });
@@ -156,20 +245,33 @@ const REPLACE = [
 ];
 const caps = [];
 voices.forEach((v, k) => {
-  const words = v.words.map((w) => ({ text: w.text, s: sections[k].voiceAt + w.start, e: sections[k].voiceAt + w.end }));
+  const words = v.words.map((w) => ({
+    text: w.text,
+    s: sections[k].voiceAt + w.start,
+    e: sections[k].voiceAt + w.end,
+  }));
   for (const [spoken, shown] of REPLACE) {
     const parts = spoken.toLowerCase().split(" ");
     for (let i = 0; i + parts.length <= words.length; i++) {
       const slice = words.slice(i, i + parts.length);
-      if (slice.every((w, j) => w.text.toLowerCase().replace(/[.,!?:]/g, "") === parts[j])) {
+      if (
+        slice.every(
+          (w, j) => w.text.toLowerCase().replace(/[.,!?:]/g, "") === parts[j]
+        )
+      ) {
         const tail = slice.at(-1).text.match(/[.,!?:]+$/)?.[0] ?? "";
-        words.splice(i, parts.length, { text: shown + tail, s: slice[0].s, e: slice.at(-1).e });
+        words.splice(i, parts.length, {
+          text: shown + tail,
+          s: slice[0].s,
+          e: slice.at(-1).e,
+        });
       }
     }
   }
   // Lines break at punctuation, at 4 words otherwise, never after a weak word, and a short
   // punctuated tail (1–2 words) joins the line before it; 6 words at most.
-  const WEAK = /^(the|a|an|to|of|and|or|its|their|it|has|is|by|at|in|on|for|when|went|you|và|của|cho|các|những|là|để|với|tại|theo|bằng|thì|lại|một|được|khi|có|sẽ)$/i;
+  const WEAK =
+    /^(the|a|an|to|of|and|or|its|their|it|has|is|by|at|in|on|for|when|went|you|và|của|cho|các|những|là|để|với|tại|theo|bằng|thì|lại|một|được|khi|có|sẽ)$/i;
   const END = /[.,!?;:]$/;
   let cur = [];
   const flush = () => {
@@ -179,7 +281,8 @@ voices.forEach((v, k) => {
   if (lang === "vi") {
     // Vietnamese words are syllables, so count characters: a clause per line. A long clause is
     // split before a joining word nearest its middle, so a compound ("bình chọn") never breaks.
-    const JOIN = /^(và|còn|để|trong|bằng|của|lẫn|sẽ|lên|giữ|với|cho|khi|tại|từ|mà|qua|giờ)$/i;
+    const JOIN =
+      /^(và|còn|để|trong|bằng|của|lẫn|sẽ|lên|giữ|với|cho|khi|tại|từ|mà|qua|giờ)$/i;
     words.forEach((w) => {
       cur.push(w);
       if (!END.test(w.text)) return;
@@ -190,7 +293,11 @@ voices.forEach((v, k) => {
         let len = 0;
         cur.forEach((x, m) => {
           len += x.text.length + 1;
-          if (m < cur.length - 1 && JOIN.test(cur[m + 1].text) && Math.abs(len - text.length / 2) < best) {
+          if (
+            m < cur.length - 1 &&
+            JOIN.test(cur[m + 1].text) &&
+            Math.abs(len - text.length / 2) < best
+          ) {
             [best, at] = [Math.abs(len - text.length / 2), m + 1];
           }
         });
@@ -207,24 +314,38 @@ voices.forEach((v, k) => {
   }
   words.forEach((w, j) => {
     cur.push(w);
-    if (END.test(w.text)) return flush();
+    if (END.test(w.text)) {
+      flush();
+      return;
+    }
     const tail = words.slice(j + 1).findIndex((x) => END.test(x.text)) + 1;
     const joinTail = tail > 0 && tail <= 2 && cur.length + tail <= 7;
-    if (!joinTail && ((cur.length >= 4 && !WEAK.test(w.text)) || cur.length >= 6)) flush();
+    if (
+      !joinTail &&
+      ((cur.length >= 4 && !WEAK.test(w.text)) || cur.length >= 6)
+    )
+      flush();
   });
   flush();
 });
 // A one-word line joins the line before it when they share a section and stay within 6 words.
 for (let i = caps.length - 1; i > 0; i--) {
   const [prev, c] = [caps[i - 1], caps[i]];
-  if (c.words.length === 1 && prev.section === c.section && prev.words.length <= 5) {
+  if (
+    c.words.length === 1 &&
+    prev.section === c.section &&
+    prev.words.length <= 5
+  ) {
     prev.words.push(...c.words);
     caps.splice(i, 1);
   }
 }
 // A line on screen under 0.6s joins its neighbour in the same section when the result stays short.
 const short = (c) => c.words.at(-1).e - c.words[0].s < 0.6;
-const fits = (words) => (lang === "vi" ? words.map((w) => w.text).join(" ").length <= 40 : words.length <= 7);
+const fits = (words) =>
+  lang === "vi"
+    ? words.map((w) => w.text).join(" ").length <= 40
+    : words.length <= 7;
 for (let i = caps.length - 1; i >= 0; i--) {
   const c = caps[i];
   if (!short(c)) continue;
@@ -233,7 +354,11 @@ for (let i = caps.length - 1; i >= 0; i--) {
   if (next && next.section === c.section && fits([...c.words, ...next.words])) {
     next.words.unshift(...c.words);
     caps.splice(i, 1);
-  } else if (prev && prev.section === c.section && fits([...prev.words, ...c.words])) {
+  } else if (
+    prev &&
+    prev.section === c.section &&
+    fits([...prev.words, ...c.words])
+  ) {
     prev.words.push(...c.words);
     caps.splice(i, 1);
   }
@@ -242,21 +367,48 @@ for (const c of caps) c.start = c.words[0].s;
 caps.forEach((c, i) => {
   const next = caps[i + 1];
   const sectionEnd = sections[c.section].start + sections[c.section].dur - EXIT;
-  c.end = Math.min(c.words.at(-1).e + 0.5, next ? next.start : Infinity, sectionEnd);
+  c.end = Math.min(
+    c.words.at(-1).e + 0.5,
+    next ? next.start : Infinity,
+    sectionEnd
+  );
 });
 
 // Music: the house "News Theme" (120 BPM), from 16s in where the beat is steady.
 const MUSIC_FROM = 16;
 const MUSIC_VOLUME = film.musicVolume ?? 0.2;
 ff(
-  "-ss", String(MUSIC_FROM), "-t", String(TOTAL), "-i", join(LAUNCH, "bgm/news-theme-source.mp3"),
-  "-af", `afade=t=in:d=0.25,afade=t=out:st=${TOTAL - 2.5}:d=2.5`, "assets/audio/score.mp3",
+  "-ss",
+  String(MUSIC_FROM),
+  "-t",
+  String(TOTAL),
+  "-i",
+  join(LAUNCH, "bgm/news-theme-source.mp3"),
+  "-af",
+  `afade=t=in:d=0.25,afade=t=out:st=${TOTAL - 2.5}:d=2.5`,
+  "assets/audio/score.mp3"
 );
 
 // Seconds from the start of each effect file to its loudest point (measured for the launch film).
-const PEAK = { "click-soft": 0.053, whoosh: 0.164, "whoosh-short": 0.164, "impact-bass-1": 0.077, pop: 0.122 };
-const LEN = { "click-soft": 0.366, whoosh: 0.575, "whoosh-short": 0.575, "impact-bass-1": 2.116, pop: 0.72 };
-for (const name of Object.keys(PEAK)) cpSync(join(LAUNCH, `sfx/${name}.mp3`), join(root, `assets/audio/${name}.mp3`));
+const PEAK = {
+  "click-soft": 0.053,
+  whoosh: 0.164,
+  "whoosh-short": 0.164,
+  "impact-bass-1": 0.077,
+  pop: 0.122,
+};
+const _LEN = {
+  "click-soft": 0.366,
+  whoosh: 0.575,
+  "whoosh-short": 0.575,
+  "impact-bass-1": 2.116,
+  pop: 0.72,
+};
+for (const name of Object.keys(PEAK))
+  cpSync(
+    join(LAUNCH, `sfx/${name}.mp3`),
+    join(root, `assets/audio/${name}.mp3`)
+  );
 
 const hits = [
   ["pop", 0.2, 0.2], // semicolon lands
@@ -267,18 +419,18 @@ const hits = [
 sceneSecs.forEach(({ start: t }, i) => {
   hits.push(
     ["whoosh", t + 0.12, 0.26], // window arrives (statement: the title)
-    ["click-soft", t + S.marker + 0.4, 0.28], // marker done
+    ["click-soft", t + S.marker + 0.4, 0.28] // marker done
   );
   if (SCENE_LAYOUTS[film.scenes[i].layout].capture)
     hits.push(
       ["whoosh-short", t + S.cam + 0.06, 0.22], // camera glide, fastest part
-      ["click-soft", t + S.focus + 0.05, 0.28], // highlight on
+      ["click-soft", t + S.focus + 0.05, 0.28] // highlight on
     );
 });
 hits.push(
   ["whoosh", statsSec.start + 0.12, 0.26],
   ["impact-bass-1", closeSec.start + 0.1, V ? 0.05 : 0.14], // logo tile lands
-  ["click-soft", closeSec.start + 1.85, 0.28], // marker under the address
+  ["click-soft", closeSec.start + 1.85, 0.28] // marker under the address
 );
 
 let audioHtml;
@@ -289,33 +441,71 @@ if (V) {
   const filters = [];
   voices.forEach((v, k) => {
     inputs.push("-i", v.wav);
-    filters.push(`[${k}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(sections[k].voiceAt * 1000)}:all=1[v${k}]`);
+    filters.push(
+      `[${k}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(sections[k].voiceAt * 1000)}:all=1[v${k}]`
+    );
   });
   const nv = voices.length;
-  filters.push(`${voices.map((_, k) => `[v${k}]`).join("")}amix=inputs=${nv}:normalize=0,apad=whole_dur=${TOTAL}[voice]`);
+  filters.push(
+    `${voices.map((_, k) => `[v${k}]`).join("")}amix=inputs=${nv}:normalize=0,apad=whole_dur=${TOTAL}[voice]`
+  );
   inputs.push("-i", "assets/audio/score.mp3");
-  filters.push(`[${nv}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${MUSIC_VOLUME}[bgm]`);
+  filters.push(
+    `[${nv}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${MUSIC_VOLUME}[bgm]`
+  );
   filters.push(`[voice]asplit=2[vmix][vkey]`);
-  filters.push(`[bgm][vkey]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350[duck]`);
+  filters.push(
+    `[bgm][vkey]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350[duck]`
+  );
   hits.forEach(([name, at, vol], k) => {
     inputs.push("-i", `assets/audio/${name}.mp3`);
     const ms = Math.max(0, Math.round((at - PEAK[name]) * 1000));
-    filters.push(`[${nv + 1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${vol},adelay=${ms}:all=1[x${k}]`);
+    filters.push(
+      `[${nv + 1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${vol},adelay=${ms}:all=1[x${k}]`
+    );
   });
-  filters.push(`${hits.map((_, k) => `[x${k}]`).join("")}amix=inputs=${hits.length}:normalize=0[sfx]`);
-  filters.push(`[vmix][duck][sfx]amix=inputs=3:normalize=0,atrim=0:${TOTAL},loudnorm=I=-14:TP=-1.5:LRA=11[out]`);
-  ff(...inputs, "-filter_complex", filters.join(";"), "-map", "[out]", "-ar", "48000", `assets/audio/mix-${lang}.wav`);
+  filters.push(
+    `${hits.map((_, k) => `[x${k}]`).join("")}amix=inputs=${hits.length}:normalize=0[sfx]`
+  );
+  filters.push(
+    `[vmix][duck][sfx]amix=inputs=3:normalize=0,atrim=0:${TOTAL},loudnorm=I=-14:TP=-1.5:LRA=11[out]`
+  );
+  ff(
+    ...inputs,
+    "-filter_complex",
+    filters.join(";"),
+    "-map",
+    "[out]",
+    "-ar",
+    "48000",
+    `assets/audio/mix-${lang}.wav`
+  );
 } else {
   // Music and effects only, normalised the same way.
   const inputs = ["-i", "assets/audio/score.mp3"];
-  const filters = [`[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=${MUSIC_VOLUME}[bgm]`];
+  const filters = [
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=${MUSIC_VOLUME}[bgm]`,
+  ];
   hits.forEach(([name, at, vol], k) => {
     inputs.push("-i", `assets/audio/${name}.mp3`);
     const ms = Math.max(0, Math.round((at - PEAK[name]) * 1000));
-    filters.push(`[${1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${vol},adelay=${ms}:all=1[x${k}]`);
+    filters.push(
+      `[${1 + k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${vol},adelay=${ms}:all=1[x${k}]`
+    );
   });
-  filters.push(`[bgm]${hits.map((_, k) => `[x${k}]`).join("")}amix=inputs=${hits.length + 1}:normalize=0,atrim=0:${TOTAL},loudnorm=I=-14:TP=-1.5:LRA=11[out]`);
-  ff(...inputs, "-filter_complex", filters.join(";"), "-map", "[out]", "-ar", "48000", `assets/audio/mix-${lang}.wav`);
+  filters.push(
+    `[bgm]${hits.map((_, k) => `[x${k}]`).join("")}amix=inputs=${hits.length + 1}:normalize=0,atrim=0:${TOTAL},loudnorm=I=-14:TP=-1.5:LRA=11[out]`
+  );
+  ff(
+    ...inputs,
+    "-filter_complex",
+    filters.join(";"),
+    "-map",
+    "[out]",
+    "-ar",
+    "48000",
+    `assets/audio/mix-${lang}.wav`
+  );
 }
 audioHtml = `<audio id="a-mix" src="assets/audio/mix-${lang}.wav" data-start="0" data-duration="${TOTAL}" data-track-index="10" data-volume="1"></audio>`;
 
@@ -328,12 +518,21 @@ if (caps.length) {
   };
   writeFileSync(
     join(root, `captions-${lang}.srt`),
-    caps.map((c, i) => `${i + 1}\n${srt(c.start)} --> ${srt(c.end)}\n${c.words.map((w) => w.text).join(" ")}\n`).join("\n"),
+    caps
+      .map(
+        (c, i) =>
+          `${i + 1}\n${srt(c.start)} --> ${srt(c.end)}\n${c.words.map((w) => w.text).join(" ")}\n`
+      )
+      .join("\n")
   );
 }
 
 const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 const pad = (i) => String(i).padStart(2, "0");
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const marked = (text, mark) => {
@@ -366,7 +565,8 @@ const P = {
   A: "M69.6 91L55.3 91L49.2 73.4L23.0 73.4L16.9 91L2.5 91L27.6 22.2L44.6 22.2L69.6 91ZM37.1 36.2L36.1 32.8L35.8 33.9Q35.3 35.6 34.6 37.9Q33.9 40.1 26.2 62.6L26.2 62.6L46.0 62.6L39.2 42.8L37.1 36.2Z",
   I: "M88.9 91L74.5 91L74.5 22.2L88.9 22.2L88.9 91Z",
   dot: "M114.9 54.3L100.8 54.3L100.8 40.5L114.9 40.5L114.9 54.3Z",
-  comma: "M114.9 77.3L114.9 87.8Q114.9 93.6 113.7 98.1Q112.4 102.6 109.6 106.5L109.6 106.5L100.6 106.5Q103.8 102.5 105.5 98.5Q107.1 94.5 107.1 91L107.1 91L100.8 91L100.8 77.3L114.9 77.3Z",
+  comma:
+    "M114.9 77.3L114.9 87.8Q114.9 93.6 113.7 98.1Q112.4 102.6 109.6 106.5L109.6 106.5L100.6 106.5Q103.8 102.5 105.5 98.5Q107.1 94.5 107.1 91L107.1 91L100.8 91L100.8 77.3L114.9 77.3Z",
   D: "M188.0 56.1L188.0 56.1Q188.0 66.7 183.8 74.7Q179.6 82.6 172.0 86.8Q164.4 91 154.5 91L154.5 91L126.7 91L126.7 22.2L151.6 22.2Q169.0 22.2 178.5 31.0Q188.0 39.7 188.0 56.1ZM173.5 56.1L173.5 56.1Q173.5 45.0 167.7 39.2Q162.0 33.3 151.3 33.3L151.3 33.3L141.1 33.3L141.1 79.9L153.3 79.9Q162.6 79.9 168.0 73.5Q173.5 67.1 173.5 56.1Z",
   R: "M257.9 91L241.7 91L225.7 64.9L208.9 64.9L208.9 91L194.4 91L194.4 22.2L228.8 22.2Q241.1 22.2 247.8 27.5Q254.5 32.8 254.5 42.7L254.5 42.7Q254.5 49.9 250.4 55.2Q246.3 60.4 239.3 62.1L239.3 62.1L257.9 91ZM240.0 43.3L240.0 43.3Q240.0 33.4 227.3 33.4L227.3 33.4L208.9 33.4L208.9 53.7L227.7 53.7Q233.8 53.7 236.9 51.0Q240.0 48.2 240.0 43.3Z",
 };
@@ -390,7 +590,7 @@ const statHtml = film.stats
 const capHtml = caps
   .map(
     (c, i) =>
-      `<div id="cap-${i}" class="clip cap" data-start="${r3(c.start)}" data-duration="${r3(c.end - c.start)}" data-track-index="6"><div class="line">${c.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`,
+      `<div id="cap-${i}" class="clip cap" data-start="${r3(c.start)}" data-duration="${r3(c.end - c.start)}" data-track-index="6"><div class="line">${c.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`
   )
   .join("\n      ");
 
@@ -400,8 +600,20 @@ const capHtml = caps
 // like aidr-launch-9x16/) with copies of the captures, fonts and sound.
 const suffix = lang === "en" ? "" : `-${lang}`;
 const FORMATS = {
-  "16x9": { dir: `${root}${suffix}`, w: 1920, h: 1080, win: { left: 790, top: 150, w: 1010, h: 780, bar: 52 }, bloom: [310, -110] },
-  "9x16": { dir: `${root}${suffix}-9x16`, w: 1080, h: 1920, win: { left: 80, top: 560, w: 860, h: 680, bar: 48 }, bloom: [-110, 140] },
+  "16x9": {
+    dir: `${root}${suffix}`,
+    w: 1920,
+    h: 1080,
+    win: { left: 790, top: 150, w: 1010, h: 780, bar: 52 },
+    bloom: [310, -110],
+  },
+  "9x16": {
+    dir: `${root}${suffix}-9x16`,
+    w: 1080,
+    h: 1920,
+    win: { left: 80, top: 560, w: 860, h: 680, bar: 48 },
+    bloom: [-110, 140],
+  },
 };
 
 const STYLE = `
@@ -538,18 +750,30 @@ function build(fmtName) {
     const VH = wh - bar - 2;
     const fo = s.focus9 ?? s.focus;
     const t = s.to;
-    const fit = fo ? Math.max(fo.w * 1.12, (fo.h * 1.1 * VW * s.size.h) / (VH * s.size.w)) : 0;
+    const fit = fo
+      ? Math.max(fo.w * 1.12, (fo.h * 1.1 * VW * s.size.h) / (VH * s.size.w))
+      : 0;
     const w = Math.min(Math.max(t.w * 0.72, fit), t.w);
     const h = (w * VH * s.size.w) / (VW * s.size.h);
     const c = fo
       ? { x: fo.x + fo.w / 2, y: fo.y + fo.h / 2 }
       : { x: t.x + t.w / 2, y: t.y + (t.w * 0.713 * s.size.w) / s.size.h / 2 };
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-    return { x: clamp(c.x - w / 2, Math.min(t.x, 0), 1 - w), y: clamp(c.y - h / 2, Math.min(t.y, 0), Math.max(1 - h, 0)), w };
+    return {
+      x: clamp(c.x - w / 2, Math.min(t.x, 0), 1 - w),
+      y: clamp(c.y - h / 2, Math.min(t.y, 0), Math.max(1 - h, 0)),
+      w,
+    };
   };
   const sceneHtml = (s, i) => {
     const { start, dur } = sceneSecs[i];
-    const bloom = [[1080, -260], [980, 60], [1160, -120], [1020, -40], [1120, 40]][i % 5];
+    const bloom = [
+      [1080, -260],
+      [980, 60],
+      [1160, -120],
+      [1020, -40],
+      [1120, 40],
+    ][i % 5];
     const W = win(s);
     const L = s.layout;
     const shot = SCENE_LAYOUTS[L].capture;
@@ -560,8 +784,12 @@ function build(fmtName) {
     return `
       <section id="s${i}" class="clip scene l-${L}" data-start="${r3(start)}" data-duration="${r3(dur)}" data-track-index="1">
         <div class="out" id="s${i}-out"><div class="push" id="s${i}-push">
-          ${L === "window" ? `<div class="bloom" style="left:${bloom[0]}px;top:${bloom[1]}px"></div>
-          <div class="ember"></div>` : ""}
+          ${
+            L === "window"
+              ? `<div class="bloom" style="left:${bloom[0]}px;top:${bloom[1]}px"></div>
+          <div class="ember"></div>`
+              : ""
+          }
           ${L === "poster" ? `<div class="p-panel" id="s${i}-panel"></div>` : ""}
           <div class="chrome-top" id="s${i}-chrome">AI;DR <span class="nc">v${esc(film.version)}</span><span class="d">${esc(film.dates)}</span></div>
           <div class="left">
@@ -569,17 +797,24 @@ function build(fmtName) {
             <div class="label" id="s${i}-label">${esc(s.label)}</div>
             <h2 class="title${s.title.length > 26 ? " long" : ""}" id="s${i}-title">${marked(s.title, s.mark)}</h2>
             <div class="rows">${s.rows
-              .map(([k, v], r) => `<div class="row" id="s${i}-r${r}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`)
+              .map(
+                ([k, v], r) =>
+                  `<div class="row" id="s${i}-r${r}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`
+              )
               .join("")}</div>
           </div>
-          ${shot ? `<div class="win" id="s${i}-win" style="left:${W.left}px;top:${W.top}px;width:${W.w}px;height:${W.h}px">
+          ${
+            shot
+              ? `<div class="win" id="s${i}-win" style="left:${W.left}px;top:${W.top}px;width:${W.w}px;height:${W.h}px">
             <div class="bar" style="height:${W.bar}px"><span class="dots"><i></i><i></i><i></i></span><span class="url">${esc(s.url)}</span></div>
             <div class="view" style="top:${W.bar}px">
               <div class="cam" id="s${i}-cam" style="width:${s.size.w}px;height:${s.size.h}px">
                 <img src="capture/${esc(s.shot)}.png" alt="" />${focus}
               </div>
             </div>
-          </div>` : ""}
+          </div>`
+              : ""
+          }
           <div class="pagenum">${pad(i + 1)} / ${pad(n)}</div>
         </div></div>
       </section>`;
@@ -599,13 +834,19 @@ function build(fmtName) {
       rows: s.rows.length,
       ...(SCENE_LAYOUTS[s.layout].capture
         ? {
-            from: view(s, (vertical && s.from9) || s.from || { x: 0.04, y: 0, w: 0.92 }),
-            to: view(s, vertical ? s.to9 ?? tighter(s) : s.to),
+            from: view(
+              s,
+              (vertical && s.from9) || s.from || { x: 0.04, y: 0, w: 0.92 }
+            ),
+            to: view(s, vertical ? (s.to9 ?? tighter(s)) : s.to),
             focus: Boolean(s.focus),
           }
         : {}),
     })),
-    caps: caps.map((c) => ({ start: r3(c.start), words: c.words.map((w) => r3(w.s)) })),
+    caps: caps.map((c) => ({
+      start: r3(c.start),
+      words: c.words.map((w) => r3(w.s)),
+    })),
   };
 
   const html = `<!doctype html>
@@ -671,9 +912,11 @@ ${readFileSync(join(HERE, "motion.js"), "utf8")}
   if (F.dir !== root) {
     mkdirSync(F.dir, { recursive: true });
     cpSync(join(root, CAPTURE), join(F.dir, "capture"), { recursive: true });
-    for (const sub of ["assets/fonts", "assets/audio"]) cpSync(join(root, sub), join(F.dir, sub), { recursive: true });
+    for (const sub of ["assets/fonts", "assets/audio"])
+      cpSync(join(root, sub), join(F.dir, sub), { recursive: true });
     for (const file of ["hyperframes.json", "package.json"]) {
-      if (!existsSync(join(F.dir, file))) cpSync(join(root, file), join(F.dir, file));
+      if (!existsSync(join(F.dir, file)))
+        cpSync(join(root, file), join(F.dir, file));
     }
   }
   writeFileSync(join(F.dir, "index.html"), html);
@@ -683,7 +926,7 @@ build("16x9");
 build("9x16");
 console.log(
   `${dir}: index.html + ${dir}-9x16/index.html, ${TOTAL}s, ${n} highlights, ${hits.length} effects` +
-    (V ? `, voice-over (${caps.length} caption lines)` : ""),
+    (V ? `, voice-over (${caps.length} caption lines)` : "")
 );
 console.log(sections.map((s) => `${s.kind}@${r3(s.start)}+${s.dur}`).join(" "));
 if (cast) console.log(`cast (${lang}): ${cast.voices.join(" ")}`);
