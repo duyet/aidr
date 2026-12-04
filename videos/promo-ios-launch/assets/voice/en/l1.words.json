@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "AI",
+    "start": 0,
+    "end": 0.337
+  },
+  {
+    "id": "w1",
+    "text": "news",
+    "start": 0.406,
+    "end": 0.592
+  },
+  {
+    "id": "w2",
+    "text": "never",
+    "start": 0.639,
+    "end": 0.824
+  },
+  {
+    "id": "w3",
+    "text": "stops.",
+    "start": 0.871,
+    "end": 1.347
+  },
+  {
+    "id": "w4",
+    "text": "You",
+    "start": 1.416,
+    "end": 1.556
+  },
+  {
+    "id": "w5",
+    "text": "can.",
+    "start": 1.637,
+    "end": 2.09
+  }
+]

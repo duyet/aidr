@@ -1,0 +1,45 @@
+{
+  "$comment": "Prompts for scripts/sound.mjs. All new for this film; nothing reused from promo-chrome-ext or the Pixabay pack.",
+  "sfx": {
+    "tick": {
+      "prompt": "one soft glassy touchscreen tap, tiny, dry, no reverb, very short",
+      "seconds": 0.5
+    },
+    "swipe": {
+      "prompt": "quick soft finger swipe across a glass phone screen, short airy slide, dry, close",
+      "seconds": 0.6
+    },
+    "thud": {
+      "prompt": "tight punchy modern commercial transition hit, short low thud with a crisp snap on top, dry",
+      "seconds": 0.8
+    },
+    "whoosh": {
+      "prompt": "fast heavy object flying past the camera, deep smooth air whoosh, cinematic, short",
+      "seconds": 0.9
+    },
+    "riser": {
+      "prompt": "tension riser, rising synth sweep with a noise swell that builds and cuts off sharply at the very end",
+      "seconds": 2
+    },
+    "drop": {
+      "prompt": "deep clean sub bass drop impact for a tech commercial, tight, short tail, no distortion",
+      "seconds": 1.5
+    },
+    "sting": {
+      "prompt": "bright warm logo sting for a tech commercial end card, glassy bell chord over a soft hit, clean ringing tail",
+      "seconds": 2.5
+    },
+    "thud2": {
+      "prompt": "short deep punchy kick drum impact with a soft click on top, dry, tight, loud, for a hard cut in a commercial",
+      "seconds": 0.7
+    },
+    "whoosh2": {
+      "prompt": "light quick airy swish with a bright shimmer, a thin card sliding past the camera, short",
+      "seconds": 0.7
+    }
+  },
+  "music": {
+    "seconds": 32,
+    "prompt": "Instrumental modern tech commercial track at exactly 120 BPM in 4/4, confident, warm and upbeat. Muted plucked synth ostinato, tight punchy kick on every beat, clap on 2 and 4, round sub bass, light shaker. Steady groove from the first bar all the way through, with a bigger, brighter final section. No vocals, no long intro."
+  }
+}

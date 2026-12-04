@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w0",
+    "text": "Read",
+    "start": 0,
+    "end": 0.29
+  },
+  {
+    "id": "w1",
+    "text": "it",
+    "start": 0.337,
+    "end": 0.418
+  },
+  {
+    "id": "w2",
+    "text": "in",
+    "start": 0.476,
+    "end": 0.546
+  },
+  {
+    "id": "w3",
+    "text": "minutes.",
+    "start": 0.639,
+    "end": 1.126
+  },
+  {
+    "id": "w4",
+    "text": "You're",
+    "start": 1.196,
+    "end": 1.428
+  },
+  {
+    "id": "w5",
+    "text": "caught",
+    "start": 1.463,
+    "end": 1.753
+  },
+  {
+    "id": "w6",
+    "text": "up.",
+    "start": 1.823,
+    "end": 2.229
+  }
+]
