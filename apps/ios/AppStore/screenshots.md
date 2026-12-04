@@ -62,11 +62,13 @@ The first one to three show in search results, so the native work comes first. F
 | 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
 | 06 | `calendar` | Calendar tab, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | `AppStoreScreenshotTests`, `06-calendar` |
 | 07 | `customize` | Settings sheet, style cards with cream look, serif type, violet accent | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize`; check it still frames the style cards after the Settings redesign |
-| 08 | `notifications` | Settings scrolled to Notifications: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds) |
+| 08 | `notifications` | Settings scrolled to Notifications: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds), and `-aidr.ui.settingsRow settings-notify-toggle`, so the form opens at that row |
 
 Eight shots per language and size: inside Apple's limit of 10. Captions are optional; raw screenshots are valid. If captions are added in a design tool, keep the screenshot visible and unchanged inside the frame and keep caption text free of pricing words.
 
-Not shown on purpose: Contribute (website account, see review-2026-12.md F1); any publisher image; a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).
+Guards: the run fails instead of saving a bad shot. Before 06, all seven week-strip days must sit inside the window. Before 03, the first Read next row must be on screen. Before 08, the Notifications row must sit under the bar with its header above it. Added after round 3, when 03, 06 and 08 shipped with a blank band, a clipped strip and a mid-scroll form.
+
+Not shown on purpose: Suggest a story (previously Contribute) (website account, see review-2026-12.md F1); any publisher image; a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).
 
 ## Rules to avoid a 2.3 rejection
 

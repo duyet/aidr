@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.15](https://github.com/duyet/aidr/compare/ios-v0.1.14...ios-v0.1.15) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** Settings says just now instead of in 0 sec. after a refresh ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** stories opened from Today, Weeks or Calendar reach the bottom of the screen again ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** story times follow the phone's 12 or 24 hour setting ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** Suggest a story and Delete account open from the Settings form, not from a section ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** the Calendar week strip is one page with a swipe and always lines up ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** the Feed picture card fills the page; pictures of another shape show whole with soft edges ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** Today and Feed label each story with its category in both languages ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** trending and weekly banners refresh during the day when the daily edition is on ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** Try again on Weeks, Calendar and a story shows progress and retries ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** Weeks cards show whole pictures and small tiles get three title lines ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+
+
+### ⚡ Performance
+
+* **ios:** cached pictures decode in one read, the gallery keeps only nearby pictures, and the share image encodes off the main thread ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+* **ios:** neighbour stories and background refresh respect Low Data Mode ([c63d58c](https://github.com/duyet/aidr/commit/c63d58c82b06944818e4bb2d311a1df505c0c282))
+
 ## [0.1.14](https://github.com/duyet/aidr/compare/ios-v0.1.13...ios-v0.1.14) (2026-12-04)
 
 
