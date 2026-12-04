@@ -179,9 +179,9 @@ public final class ImagePipeline: @unchecked Sendable {
     var cached: Bool
   }
 
-  /// The body: a URLCache hit is used as it is, one read. A miss is taken in the
-  /// chunks the system delivers and cancelled as soon as it passes the cap, so a
-  /// picture over it is dropped, not buffered.
+  /// The body: a URLCache hit is used as it is, one read. A miss is read as it
+  /// arrives, so a picture over the cap is dropped, not buffered. (The async
+  /// data(for:delegate:) does not hand the delegate its data, so it cannot stop early.)
   private func body(for request: URLRequest) async throws -> Body {
     let cap = Self.maxDownloadBytes
     if let hit = session.configuration.urlCache?.cachedResponse(for: request),
@@ -189,51 +189,24 @@ public final class ImagePipeline: @unchecked Sendable {
     {
       return Body(data: hit.data, response: hit.response, cached: true)
     }
-    let limit = CapDelegate(cap: Int64(cap))
-    do {
-      let (data, response) = try await session.data(for: request, delegate: limit)
-      if data.count > cap { throw TooLarge() }
-      return Body(data: data, response: response, cached: false)
-    } catch {
-      if limit.exceeded { throw TooLarge() }
-      throw error
-    }
-  }
-
-  /// Cancels a load once more than `cap` bytes were announced or have arrived.
-  private final class CapDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    private struct Progress: Sendable {
-      var received: Int64 = 0
-      var exceeded = false
-    }
-
-    private let cap: Int64
-    private let progress = OSAllocatedUnfairLock(initialState: Progress())
-
-    init(cap: Int64) { self.cap = cap }
-
-    var exceeded: Bool { progress.withLock { $0.exceeded } }
-
-    func urlSession(
-      _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-      completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
-    ) {
-      if response.expectedContentLength > cap {
-        progress.withLock { $0.exceeded = true }
-        completionHandler(.cancel)
-      } else {
-        completionHandler(.allow)
+    let (bytes, response) = try await session.bytes(for: request)
+    let announced = response.expectedContentLength
+    if announced > Int64(cap) { throw TooLarge() }
+    var data = Data()
+    if announced > 0 { data.reserveCapacity(Int(announced)) }
+    var chunk = [UInt8]()
+    chunk.reserveCapacity(64 * 1024)
+    for try await byte in bytes {
+      chunk.append(byte)
+      if chunk.count == 64 * 1024 {
+        data.append(contentsOf: chunk)
+        chunk.removeAll(keepingCapacity: true)
+        if data.count > cap { throw TooLarge() }
       }
     }
-
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-      let over = progress.withLock { state -> Bool in
-        state.received += Int64(data.count)
-        if state.received > cap { state.exceeded = true }
-        return state.exceeded
-      }
-      if over { dataTask.cancel() }
-    }
+    data.append(contentsOf: chunk)
+    if data.count > cap { throw TooLarge() }
+    return Body(data: data, response: response, cached: false)
   }
 
   /// A response the system did not cache (no lifetime or validator to cache it by) is put in the

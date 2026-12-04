@@ -88,8 +88,14 @@ extension ContentClient {
     guard var fetched = try await (held != nil ? revalidate(key) : force ? fetch(key) : load(key)) else {
       throw APIError.http(status: 404)
     }
-    if fetched.data.isEmpty, url.flatMap({ memo.loaded($0, as: Value.self) }) == nil {
-      // The copy was dropped while the server answered 304: read the saved body after all.
+    if fetched.data.isEmpty {
+      // A 304: the server still has the copy held in memory, so keep its value
+      // under the new meta. If it was dropped meanwhile, read the saved body after all.
+      if let url, let hit = memo.loaded(url, as: Value.self) {
+        let loaded = Loaded(value: hit.value, meta: fetched.meta)
+        memo.store(loaded, url, token: memo.token(url))
+        return loaded
+      }
       guard let full = try await fetch(key) else { throw APIError.http(status: 404) }
       fetched = full
     }
