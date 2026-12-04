@@ -358,10 +358,8 @@ private struct StoryContent: View {
     if case .absent = hero {
       EmptyView()
     } else {
-      let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
       StoryHero(
-        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
-        caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll,
+        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category), scroll: scroll,
         openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
     }
@@ -393,6 +391,14 @@ private struct StoryContent: View {
   /// line with the sources, tags.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
+      // The picture's credit, under it rather than over its own text.
+      if hasHero, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
+        Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
+          .font(.inter(12, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+          .lineLimit(1)
+          .padding(.bottom, Spacing.md)
+      }
       if lang == .vi {
         StoryLanguageSwitch(item: item, shown: textLang) { column in
           withAnimation(Motion.quick) { chosen = column }
