@@ -3,6 +3,7 @@
 
   python3 apps/ios/AppStore/check-metadata.py            # limits and format
   python3 apps/ios/AppStore/check-metadata.py --strict   # also fail on operator placeholders
+                                                         # (the contact rows pass when the four ASC_REVIEW_CONTACT_* variables are set)
   python3 apps/ios/AppStore/check-metadata.py --online   # also GET every URL (needs network)
 
 Standard library only. Exit 0 means every hard check passed.
@@ -17,6 +18,7 @@ control only Debug builds have, on "no account" claims while the app has a
 Contribute feature, and on "no URL field" claims while ContributeSheet has one.
 """
 import json
+import os
 import pathlib
 import plistlib
 import re
@@ -27,6 +29,16 @@ import urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
 STRICT = "--strict" in sys.argv
 ONLINE = "--online" in sys.argv
+# The review contact is never written in git. asc-listing.mjs reads it from these
+# variables (the ASC_CONTACT_* names are its older aliases), so when all four are
+# set, the contact rows of review-notes.md are not placeholders to fill.
+CONTACT_ENV = [
+    ("ASC_REVIEW_CONTACT_FIRST_NAME", "ASC_CONTACT_FIRST"),
+    ("ASC_REVIEW_CONTACT_LAST_NAME", "ASC_CONTACT_LAST"),
+    ("ASC_REVIEW_CONTACT_EMAIL", "ASC_CONTACT_EMAIL"),
+    ("ASC_REVIEW_CONTACT_PHONE", "ASC_CONTACT_PHONE"),
+]
+CONTACT_FROM_ENV = all(any(os.environ.get(n) for n in names) for names in CONTACT_ENV)
 
 LIMITS = {"Name": 30, "Subtitle": 30, "Promotional text": 170, "Description": 4000, "What's New": 4000}
 KEYWORD_BYTES = 100
@@ -126,6 +138,8 @@ def text_checks(label, text):
             err(f"{label}: banned marketing word '{w}'")
     if OLD_BUNDLE_ID in text:
         err(f"{label}: old bundle id; use {BUNDLE_ID}")
+    if CONTACT_FROM_ENV:
+        text = "\n".join(l for l in text.splitlines() if not re.match(r"\|\s*Contact\b", l))
     if "<<operator:" in text:
         (err if STRICT else warnings.append)(f"{label}: operator placeholder left in place")
 

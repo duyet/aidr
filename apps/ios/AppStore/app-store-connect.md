@@ -16,7 +16,7 @@ gh workflow run ios-appstore-listing.yml --ref master                # CI: lates
 gh workflow run ios-appstore-listing.yml --ref master -f mode=dry-run
 ```
 
-Auth: `ASC_KEY_ID`, `ASC_ISSUER_ID` and the key as `ASC_KEY_P8` (contents) or `ASC_KEY_PATH` / `ASC_KEY_P8_PATH` (file). Review notes holding an `<<operator:…>>` line are not written.
+Auth: `ASC_KEY_ID`, `ASC_ISSUER_ID` and the key as `ASC_KEY_P8` (contents) or `ASC_KEY_PATH` / `ASC_KEY_P8_PATH` (file). Review notes that still hold an operator placeholder line are not written.
 Still by hand in App Store Connect: App Privacy answers (the API has no endpoint for them), Pricing and Availability (remove China mainland), the DSA trader declaration, the review attachment, and Submit for Review.
 
 ## App Information (app level)

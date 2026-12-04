@@ -50,6 +50,12 @@ jobs:
 
       - name: Strict pack check (apply only)
         if: ${{ inputs.mode == 'apply' }}
+        env:
+          # The contact rows of review-notes.md stay placeholders in git; they pass only when these secrets are set.
+          ASC_REVIEW_CONTACT_FIRST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_FIRST_NAME || secrets.ASC_CONTACT_FIRST }}
+          ASC_REVIEW_CONTACT_LAST_NAME: ${{ secrets.ASC_REVIEW_CONTACT_LAST_NAME || secrets.ASC_CONTACT_LAST }}
+          ASC_REVIEW_CONTACT_EMAIL: ${{ secrets.ASC_REVIEW_CONTACT_EMAIL || secrets.ASC_CONTACT_EMAIL }}
+          ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
         run: python3 AppStore/check-metadata.py --strict
 
       - name: Download screenshots
