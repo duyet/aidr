@@ -83,7 +83,16 @@ extension ContentClient {
     {
       return hit
     }
-    guard let fetched = try await (force ? fetch(key) : load(key)) else { throw APIError.http(status: 404) }
+    // With the decoded copy in hand a 304 need not read the saved body back.
+    let held = url.flatMap { memo.loaded($0, as: Value.self) }
+    guard var fetched = try await (held != nil ? revalidate(key) : force ? fetch(key) : load(key)) else {
+      throw APIError.http(status: 404)
+    }
+    if fetched.data.isEmpty, url.flatMap({ memo.loaded($0, as: Value.self) }) == nil {
+      // The copy was dropped while the server answered 304: read the saved body after all.
+      guard let full = try await fetch(key) else { throw APIError.http(status: 404) }
+      fetched = full
+    }
     guard let url else { return Loaded(value: try APIClient.decode(Value.self, from: fetched.data), meta: fetched.meta) }
     if let hit = memo.loaded(url, as: Value.self), hit.meta.fetchedAt == fetched.meta.fetchedAt,
       hit.meta.etag == fetched.meta.etag

@@ -99,7 +99,7 @@ public enum RefreshJob {
       rest = rest.dropFirst(4)
       await withTaskGroup(of: Void.self) { group in
         for id in batch {
-          group.addTask { _ = try? await content.load(.story(id)) }
+          group.addTask { _ = try? await content.load(.story(id), allowsConstrained: false) }
         }
       }
     }
@@ -113,7 +113,11 @@ public enum RefreshJob {
       rest = rest.dropFirst(4)
       await withTaskGroup(of: Void.self) { group in
         for url in batch {
-          group.addTask { _ = try? await session.data(from: url) }
+          group.addTask {
+            var request = URLRequest(url: url)
+            request.allowsConstrainedNetworkAccess = false
+            _ = try? await session.data(for: request)
+          }
         }
       }
     }

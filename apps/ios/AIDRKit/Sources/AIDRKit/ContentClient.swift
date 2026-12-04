@@ -22,7 +22,14 @@ public struct ContentClient: Sendable {
   public let cache: ContentCache
   /// The feed and stories are never "fresh", so every `load` asks the server.
   let alwaysRevalidate: Bool
-  private let flights = Flights<ContentKey, ContentFetch?>()
+  /// One flight per key and kind of ask: a request that does not need the saved body
+  /// must not hand a caller that does an empty one.
+  private struct Flight: Hashable, Sendable {
+    var key: ContentKey
+    var body: Bool
+    var constrained: Bool
+  }
+  private let flights = Flights<Flight, ContentFetch?>()
   /// Reads of the decoded feed, so callers at the same moment share one decode.
   let feedReads = Flights<FeedRead, Loaded<Feed>?>()
 
@@ -48,18 +55,30 @@ public struct ContentClient: Sendable {
 
   /// Asks the server about `key` and updates the cache. Nil when the server has
   /// no such page (404 on a day or a week). Throws on the network or any other status.
-  public func fetch(_ key: ContentKey) async throws -> ContentFetch? {
+  /// `allowsConstrained: false` keeps the request off Low Data Mode, for work the reader did not ask for.
+  public func fetch(_ key: ContentKey, allowsConstrained: Bool = true) async throws -> ContentFetch? {
+    try await fetch(key, body: true, allowsConstrained: allowsConstrained)
+  }
+
+  /// Like `fetch`, but a 304 answers with an empty `data` instead of reading the saved
+  /// body back: for a caller that holds the decoded copy already.
+  func revalidate(_ key: ContentKey) async throws -> ContentFetch? {
+    try await fetch(key, body: false, allowsConstrained: true)
+  }
+
+  private func fetch(_ key: ContentKey, body: Bool, allowsConstrained: Bool) async throws -> ContentFetch? {
     let this = self
-    return try await flights.run(key) { try await this.download(key) }
+    let flight = Flight(key: key, body: body, constrained: allowsConstrained)
+    return try await flights.run(flight) { try await this.download(key, body: body, allowsConstrained: allowsConstrained) }
   }
 
   /// The cached entry when it is still fresh, else a fetch. A failed fetch with
   /// a cached entry returns the entry: the reader keeps what they have.
-  public func load(_ key: ContentKey, now: Date = Date()) async throws -> ContentFetch? {
+  public func load(_ key: ContentKey, now: Date = Date(), allowsConstrained: Bool = true) async throws -> ContentFetch? {
     if !revalidates(key), let entry = cache.read(key), key.freshness(entry.meta, now: now) != .stale {
       return ContentFetch(data: entry.data, meta: entry.meta, changed: false)
     }
-    return try await fetch(key)
+    return try await fetch(key, allowsConstrained: allowsConstrained)
   }
 
   /// True when `key` is asked about on every read (`alwaysRevalidate`).
@@ -69,9 +88,10 @@ public struct ContentClient: Sendable {
 
   // MARK: Private
 
-  private func download(_ key: ContentKey) async throws -> ContentFetch? {
+  private func download(_ key: ContentKey, body wantsBody: Bool, allowsConstrained: Bool) async throws -> ContentFetch? {
     let existing = cache.readMeta(key)
     var request = Self.request(api, key)
+    request.allowsConstrainedNetworkAccess = allowsConstrained
     if let etag = existing?.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
     let (body, response) = try await api.send(request)
     let http = response as? HTTPURLResponse
@@ -79,11 +99,12 @@ public struct ContentClient: Sendable {
     let now = Date()
     switch status {
     case 304:
-      guard let existing = cache.read(key) else { throw APIError.http(status: status) }
+      let saved = wantsBody ? cache.read(key) : nil
+      guard let known = wantsBody ? saved?.meta : existing else { throw APIError.http(status: status) }
       cache.touch(key, validatedAt: now)
-      var meta = existing.meta
+      var meta = known
       meta.validatedAt = now
-      return ContentFetch(data: existing.data, meta: meta, changed: false)
+      return ContentFetch(data: saved?.data ?? Data(), meta: meta, changed: false)
     case 404 where key.mayBeMissing:
       return nil
     case 200..<300:

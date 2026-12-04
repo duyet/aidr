@@ -48,7 +48,8 @@ public enum NotifyPrefs {
 
   /// The earliest start to ask iOS for the next background refresh. With the
   /// notification on it is 30 minutes before the next fire, so the headline is
-  /// that morning's edition, but never sooner than 15 minutes from now. With it
+  /// that morning's edition, but never sooner than 15 minutes from now (and no
+  /// later than the hourly time while a trending or weekly banner may come). With it
   /// off the refresh keeps the saved edition warm, hourly while a trending or
   /// weekly banner may still come from it, every 4 hours when no kind is on.
   public static func earliestRefresh(
@@ -60,7 +61,9 @@ public enum NotifyPrefs {
     let clamped = clamp(minutes)
     let time = DateComponents(hour: clamped / 60, minute: clamped % 60, second: 0)
     guard let fire = calendar.nextDate(after: now, matching: time, matchingPolicy: .nextTime) else { return hourly }
-    return max(now.addingTimeInterval(15 * 60), fire.addingTimeInterval(-30 * 60))
+    let preFire = max(now.addingTimeInterval(15 * 60), fire.addingTimeInterval(-30 * 60))
+    // A trending or weekly banner needs a refresh in the day too, not only before the daily fire.
+    return anyBanner ? min(hourly, preFire) : preFire
   }
 
   public static func minutes(_ defaults: UserDefaults = .standard) -> Int {
