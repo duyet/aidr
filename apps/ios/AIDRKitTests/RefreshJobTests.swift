@@ -78,6 +78,24 @@ struct RefreshJobTests {
     #expect(storyRequests().count == ids.count + 1, "the one story the phone lacks is fetched")
   }
 
+  @Test func lowPowerModeSkipsThePictures() async throws {
+    let feedBody = try Fixtures.data("feed")
+    let storyBody = try Fixtures.data("story")
+    let server = StubServer { request in
+      Reply(body: request.url?.path().hasPrefix("/api/story/") == true ? storyBody : feedBody)
+    }
+    let notifier = NotifyScheduler(center: FakeCenter(), defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let thumbRequests = { server.requests.filter { $0.url?.path().hasPrefix("/api/thumb/") == true } }
+
+    let saving = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    #expect(await RefreshJob.run(content: saving, notifier: notifier, lang: .en, session: server.session, lowPower: true))
+    #expect(thumbRequests().isEmpty, "Low Power Mode keeps the text and leaves the pictures")
+
+    let normal = ContentClient(api: server.client(), cache: ContentCache(directory: dir))
+    #expect(await RefreshJob.run(content: normal, notifier: notifier, lang: .en, session: server.session, force: true, lowPower: false))
+    #expect(!thumbRequests().isEmpty)
+  }
+
   @Test func aFailedFetchKeepsTheSavedEdition() async throws {
     let body = try Fixtures.data("feed")
     let up = Flag(true)

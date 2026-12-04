@@ -11,9 +11,11 @@ struct SettingsScreen: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var scenePhase
   @State private var model = SettingsModel()
   @State private var confirmingClear = false
   @State private var accountLink: StoryLink?
+  @State private var contributing = false
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
   // The kinds under the main switch; absent means on, as NotifyPrefs reads them.
@@ -53,6 +55,21 @@ struct SettingsScreen: View {
     .tint(Palette.foreground)
     .environment(\.locale, shown.locale)
     .task { await syncAuthorization() }
+    .task {
+      // The first fetch can land while the sheet is already open.
+      while model.editionUpdated == nil, !Task.isCancelled {
+        await model.refreshEdition()
+        if model.editionUpdated != nil { break }
+        try? await Task.sleep(for: .seconds(3))
+      }
+    }
+    .onChange(of: scenePhase) { _, phase in
+      guard phase == .active else { return }
+      Task {
+        await syncAuthorization()
+        await model.refreshEdition()
+      }
+    }
     .task { await model.refreshStorage() }
     .onChange(of: prefsStore.prefs.language) {
       // The pending notification is in the old language.
@@ -231,7 +248,15 @@ struct SettingsScreen: View {
     Section {
       linkRow(t("Giới thiệu aidr.today", "About aidr.today"), "https://aidr.today/about?lang=\(shown.rawValue)")
       linkRow(t("Quyền riêng tư", "Privacy"), "https://aidr.today/privacy?lang=\(shown.rawValue)")
-      linkRow(t("Đóng góp một tin", "Suggest a story"), "https://aidr.today/submit?lang=\(shown.rawValue)")
+      Button { contributing = true } label: {
+        HStack {
+          Text(t("Gợi ý tin", "Suggest a story"))
+          Spacer()
+        }
+        .contentShape(Rectangle())
+      }
+      .foregroundStyle(Palette.foreground)
+      .accessibilityIdentifier("settings-suggest")
       linkRow(t("Hỗ trợ", "Support"), "https://aidr.today/support")
       linkRow("Telegram", shown == .vi ? "https://t.me/aihomnay" : "https://t.me/aidr_today")
     } header: {
@@ -242,9 +267,10 @@ struct SettingsScreen: View {
         "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original.\n\nStory pictures load from the publisher's site, which sees your IP address like any website. Small list thumbnails are requested through aidr.today."))
     }
     .listRowBackground(Palette.muted)
+    .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
   }
 
-  /// Deletes the website account Contribute needs. The app keeps no account.
+  /// Deletes the website account Suggest a story needs. The app keeps no account.
   private var accountSection: some View {
     Section {
       Button {
@@ -263,8 +289,8 @@ struct SettingsScreen: View {
       .accessibilityIdentifier("settings-delete-account")
     } footer: {
       SettingsFootnote(text: t(
-        "Xoá tài khoản trên trang aidr.today dùng cho mục Đóng góp. Ứng dụng này không lưu tài khoản nào.",
-        "Deletes the aidr.today website account that Contribute uses. This app keeps no account."))
+        "Xoá tài khoản trên trang aidr.today dùng cho mục Gợi ý tin. Ứng dụng này không lưu tài khoản nào.",
+        "Deletes the aidr.today website account that Suggest a story uses. This app keeps no account."))
     }
     .listRowBackground(Palette.muted)
     .fullScreenCover(item: $accountLink) { link in

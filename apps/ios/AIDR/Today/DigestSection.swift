@@ -23,6 +23,8 @@ struct DigestSection: View {
     let all = TodayDigest.rows(feed, lang: lang, category: category, tag: tag)
     let rows = Array(all.prefix(limit))
     let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)
+    // Vietnamese kickers name the story's category; English ones show its tag.
+    let items = lang == .vi ? feed.itemsById : [:]
     VStack(alignment: .leading, spacing: 0) {
       if full.isEmpty {
         Text(lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.")
@@ -33,7 +35,8 @@ struct DigestSection: View {
         ForEach(rows) { row in
           DigestLink(
             row: row, learned: feed.learnedKeywords, view: prefs.digestView, day: feed.tldr?.date,
-            thumb: thumbs[row.rank], mark: row.itemId.flatMap { marks[$0] }, lang: lang, neighbors: order)
+            thumb: thumbs[row.rank], mark: row.itemId.flatMap { marks[$0] },
+            category: row.itemId.flatMap { items[$0]?.category }, lang: lang, neighbors: order)
             .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
         }
         if all.count > limit {
@@ -135,6 +138,8 @@ private struct DigestLink: View {
   /// The row's /api/thumb picture, if its story has one.
   let thumb: URL?
   let mark: RankMark?
+  /// The cited story's category, for the Vietnamese kicker.
+  let category: String?
   let lang: Lang
   /// The digest's stories in order. A digest story can be from the day before,
   /// outside today's ranked list, so the story screen pages through these.
@@ -154,7 +159,8 @@ private struct DigestLink: View {
       case nil: break
       }
     } label: {
-      DigestRowView(row: row, learned: learned, view: view, thumb: thumb, mark: mark, lang: lang)
+      DigestRowView(
+        row: row, learned: learned, view: view, thumb: thumb, mark: mark, category: category, lang: lang)
         .contentShape(Rectangle())
     }
     .buttonStyle(PressableRowStyle())
@@ -171,7 +177,10 @@ struct DigestRowView: View {
   let view: ReaderDigestView
   var thumb: URL?
   var mark: RankMark?
+  var category: String?
   var lang: Lang = .en
+
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     HStack(alignment: .top, spacing: Spacing.md) {
@@ -182,9 +191,11 @@ struct DigestRowView: View {
       VStack(alignment: .leading, spacing: 6) {
         Text(attributed)
           .lineSpacing(2)
-          .lineLimit(view == .rows2 ? 2 : 3)
+          // The bullet is the story: three lines unless the reader picked two,
+          // and all of it at accessibility sizes.
+          .lineLimit(typeSize.isAccessibilitySize ? nil : (view == .rows2 ? 2 : 3))
           .frame(maxWidth: .infinity, alignment: .leading)
-        if row.topic != nil || mark != nil { meta }
+        if kicker != nil || mark != nil { meta }
       }
       if thumb != nil {
         StoryPicture(
@@ -197,15 +208,23 @@ struct DigestRowView: View {
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
+  /// English shows the story's tag ("openai"). Tags are English slugs, so
+  /// Vietnamese shows the story's category in Vietnamese, or nothing.
+  private var kicker: (label: String, color: TopicColor?)? {
+    guard lang == .vi else { return row.topic.map { (label: $0, color: row.topicColor) } }
+    guard let category, Topic.isKnownCategory(category) else { return nil }
+    return (label: Topic.label(category, lang: .vi), color: Topic.color(forCategory: category))
+  }
+
   /// "• ANTHROPIC  New" under the bullet.
   private var meta: some View {
     HStack(spacing: 6) {
-      if let topic = row.topic {
+      if let kicker {
         Circle()
-          .fill(row.topicColor.map(Palette.topic) ?? Palette.mutedForeground)
+          .fill(kicker.color.map(Palette.topic) ?? Palette.mutedForeground)
           .frame(width: 6, height: 6)
-        // Topics are tag slugs ("openai"), so they read as a small caps label.
-        Text(Topic.label(topic, lang: lang).uppercased())
+        // Small caps label: "OPENAI", "NGHIÊN CỨU".
+        Text(kicker.label.uppercased())
           .font(.mono(11, weight: .medium))
           .tracking(0.8)
           .foregroundStyle(Palette.mutedForeground)

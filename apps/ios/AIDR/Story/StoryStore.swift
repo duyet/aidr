@@ -11,6 +11,9 @@ final class StoryStore {
   private(set) var isComplete = false
   /// Set when no copy exists and the fetch failed.
   private(set) var failed = false
+  /// Set with `failed` when the server has no such story (404 or 410): it was
+  /// taken down, and the connection is not to blame.
+  private(set) var missing = false
   /// When `item` was last fetched from the server.
   private(set) var fetchedAt: Date?
   /// True when the last refresh failed and the screen shows a saved copy.
@@ -56,11 +59,17 @@ final class StoryStore {
       item = loaded.value
       isComplete = true
       failed = false
+      missing = false
       isOffline = false
       fetchedAt = loaded.meta.fetchedAt
     } catch {
       isOffline = item != nil
       failed = item == nil
+      if case .http(let status)? = error as? APIError {
+        missing = failed && (status == 404 || status == 410)
+      } else {
+        missing = false
+      }
     }
   }
 }

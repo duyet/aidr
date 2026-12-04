@@ -14,9 +14,25 @@ struct PresetSection: View {
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 
+  /// The sheet's side margin that header and footer must keep once the section drops its own.
+  private var edgeInset: CGFloat { Self.flushesToEdge ? Spacing.lg : 0 }
+
+  /// iOS 26 can zero a section's side margins; earlier systems keep the cards inside the inset.
+  private static var flushesToEdge: Bool {
+    if #available(iOS 26, *) { true } else { false }
+  }
+
   var body: some View {
+    if #available(iOS 26, *) {
+      section.listSectionMargins(.horizontal, 0)
+    } else {
+      section
+    }
+  }
+
+  private var section: some View {
     let current = store.prefs.preset
-    Section {
+    return Section {
       ScrollViewReader { proxy in
         // A plain HStack, not a lazy one: every card exists, even off screen.
         ScrollView(.horizontal, showsIndicators: false) {
@@ -30,8 +46,8 @@ struct PresetSection: View {
           }
           .padding(.vertical, Spacing.sm)
         }
-        .contentMargins(.horizontal, Spacing.lg, for: .scrollContent)
-        // Cards slide out to the screen edge, not cut at the section's inset.
+        .contentMargins(.horizontal, Spacing.lg + edgeInset, for: .scrollContent)
+        // Cards slide out to the sheet edge, not cut at the section's inset.
         .scrollClipDisabled()
         .onAppear {
           if let current { proxy.scrollTo(current.id, anchor: .center) }
@@ -51,11 +67,14 @@ struct PresetSection: View {
             .accessibilityIdentifier("settings-preset-custom")
         }
       }
+      .padding(.horizontal, edgeInset)
     } footer: {
       SettingsFootnote(
         text: t(
           "Một phong cách đặt nhiều lựa chọn cùng lúc. Bạn vẫn đổi từng mục ở dưới.",
-          "A style sets several choices at once. You can still change each one below."))
+          "A style sets several choices at once. You can still change each one below.")
+      )
+      .padding(.horizontal, edgeInset)
     }
     .listRowBackground(Color.clear)
   }

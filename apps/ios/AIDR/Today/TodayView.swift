@@ -83,14 +83,7 @@ struct TodayView: View {
           refresh: { await store.refresh() })
       }
     } else if store.refreshFailed {
-      ContentUnavailableView {
-        Label(lang == .vi ? "Không tải được" : "Couldn't load", systemImage: "wifi.slash")
-      } description: {
-        Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
-      } actions: {
-        Button(lang == .vi ? "Thử lại" : "Try again") { Task { await store.refresh() } }
-          .aidrGlassButton(prominent: true)
-      }
+      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }

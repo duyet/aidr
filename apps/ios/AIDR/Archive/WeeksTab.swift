@@ -17,7 +17,7 @@ struct WeeksTab: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(lang == .vi ? "AI;DR Tuần Này" : "AI;DR Weekly")
+            Text(lang == .vi ? "AI;DR Tuần này" : "AI;DR Weekly")
               .font(.headline(28, .semibold, relativeTo: .title))
               .tracking(-0.6)
               .foregroundStyle(Palette.foreground)
@@ -33,7 +33,9 @@ struct WeeksTab: View {
           }
           .padding(.top, Spacing.md)
           .padding(.bottom, Spacing.lg)
-          if model.weeks.isEmpty {
+          if model.refreshFailed && model.editions.isEmpty {
+            ArchiveUnavailable(lang: lang) { await model.refresh() }
+          } else if model.weeks.isEmpty {
             ArchiveNote(text: lang == .vi ? "Số đầu tiên sẽ ra sau khi tuần này kết thúc." : "The first issue comes out once this week closes.")
           } else {
             LazyVStack(spacing: Spacing.lg) {
@@ -144,7 +146,7 @@ private struct WeekCard: View {
   private func headline(edition: ArchiveWeekEdition?, lead: ArchiveWeekStory?) -> some View {
     if let lead, let title = lead.title(in: lang) {
       ArchiveHeadline(text: title, size: hero ? 22 : 15, weight: .semibold)
-        .lineLimit(3)
+        .lineLimit(hero ? 3 : 4)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
     } else if edition != nil {

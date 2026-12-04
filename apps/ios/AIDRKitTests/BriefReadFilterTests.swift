@@ -35,6 +35,36 @@ struct BriefReadFilterTests {
     #expect(shown.read == [cover.date: 2])
   }
 
+  /// After read-hiding a page counts the stories left, as the cover does, not
+  /// its rank in the full edition. Page ids keep the rank, so the reader's
+  /// place and the scroll position survive the filter.
+  @Test func pagesCountTheStoriesLeftLikeTheCover() throws {
+    let deck = try deck()
+    let all = stories(deck.pages)
+    let readIds = try all.prefix(3).map { try #require($0.row.itemId) }
+    let shown = BriefReadFilter.apply(
+      deck: deck, past: [], read: Set(readIds.map(ReadState.key)), showRead: false)
+    let left = stories(shown.deck.pages)
+    guard case .cover(let cover) = shown.deck.pages[0] else { Issue.record("no cover"); return }
+    #expect(left.map(\.pageId) == (4...8).map { "story-\($0)" }, "page ids stay")
+    #expect(left.map { shown.number(of: $0).position } == Array(1...5))
+    #expect(left.allSatisfy { shown.number(of: $0).total == cover.storyCount })
+    #expect(shown.number(of: left[0]) == BriefStoryNumber(position: 1, total: 5), "not 04/08")
+  }
+
+  @Test func withNothingHiddenPagesShowTheirRank() throws {
+    let deck = try deck()
+    let first = try #require(stories(deck.pages).first?.row.itemId)
+    for shown in [
+      BriefReadFilter.apply(deck: deck, past: [], read: [], showRead: false),
+      BriefReadFilter.apply(deck: deck, past: [], read: [ReadState.key(first)], showRead: true),
+    ] {
+      for story in stories(shown.deck.pages) {
+        #expect(shown.number(of: story) == BriefStoryNumber(position: story.position, total: story.total))
+      }
+    }
+  }
+
   @Test func showReadKeepsEveryPageAndStillCountsTheReadOnes() throws {
     let deck = try deck()
     let first = try #require(stories(deck.pages).first?.row.itemId)
@@ -73,5 +103,10 @@ struct BriefReadFilterTests {
     // The progress bar counts the pages left in the day.
     let flow = BriefFlow(deck: shown.deck, past: shown.past, tail: nil)
     #expect(flow.progress(of: "story-2026-11-27-3")?.total == 3)
+    // The pages left count 1 and 2 of 2.
+    let left = stories(shown.past[0].pages)
+    #expect(left.map { shown.number(of: $0) } == [
+      BriefStoryNumber(position: 1, total: 2), BriefStoryNumber(position: 2, total: 2),
+    ])
   }
 }

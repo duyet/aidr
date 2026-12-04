@@ -69,7 +69,7 @@ struct ContributeSheet: View {
           .padding(.top, Spacing.lg)
         if tried && link == nil {
           Label(
-            lang == .vi ? "Đường dẫn cần bắt đầu bằng http:// hoặc https://" : "The link needs to start with http:// or https://",
+            lang == .vi ? "Chưa đúng đường dẫn. Hãy dán một liên kết như example.com/bai-viet." : "That doesn't look like a link. Paste one like example.com/story.",
             systemImage: "exclamationmark.circle"
           )
           .font(.inter(13, relativeTo: .footnote))
@@ -98,7 +98,7 @@ struct ContributeSheet: View {
       .padding(Spacing.xl)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(Palette.background)
-      .navigationTitle(lang == .vi ? "Đóng góp tin" : "Contribute")
+      .navigationTitle(lang == .vi ? "Gợi ý tin" : "Suggest a story")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -175,7 +175,7 @@ struct ContributeSheet: View {
   }
 }
 
-/// "Contribute" on the Feed pages. It owns its sheet, so a page needs no wiring.
+/// "Suggest a story" on the Feed pages. It owns its sheet, so a page needs no wiring.
 struct ContributeButton: View {
   let lang: Lang
   let title: String

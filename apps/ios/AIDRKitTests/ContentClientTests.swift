@@ -1,7 +1,8 @@
-import AIDRKit
 import Foundation
 import Testing
 import os
+
+@testable import AIDRKit
 
 struct ContentClientTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "client-" + UUID().uuidString)
@@ -45,6 +46,18 @@ struct ContentClientTests {
     #expect(second.meta.fetchedAt == first.meta.fetchedAt, "the bytes are still the first download")
     #expect(second.meta.validatedAt >= first.meta.validatedAt)
     #expect(content.cached(.feed)?.data == first.data)
+  }
+
+  @Test func a200ForTheFeedDecodesOnceAndTheEtagComesFromTheMetaLine() async throws {
+    let server = try origin()
+    let content = client(server)
+    _ = try await content.feed()
+    let url = try #require(content.cache.fileURL(.feed))
+    #expect(DecodedMemo.shared.decodes(url) == 1, "the check that the body decodes is the decode")
+    #expect(content.cache.readMeta(.feed)?.etag == "W/\"v1\"")
+    _ = try await content.feed(force: true)
+    #expect(server.requests[1].value(forHTTPHeaderField: "If-None-Match") == "W/\"v1\"")
+    #expect(DecodedMemo.shared.decodes(url) == 1, "a 304 reuses the decoded feed")
   }
 
   @Test func aBodyThatDoesNotDecodeNeverReplacesAGoodCopy() async throws {

@@ -1,10 +1,10 @@
 import AIDRKit
 import SwiftUI
 
-/// Text with its numbers and names picked out, the way the web's
-/// `KeywordText varied` does. The reader's highlight choice applies: each key
-/// word takes its own hue (the tag color for that word), or the accent for
-/// all, or none.
+/// Text with its numbers and names picked out. Figures and names take the
+/// same two keyword inks as Today and the Feed (Palette.keywordNumber and
+/// keywordEntity, which follow the reader's highlight choice), so a word keeps
+/// its color from screen to screen. With highlights off they stay plain.
 enum StoryKeywordText {
   /// `headline` uses the reader's headline font; the rest uses the body font.
   static func attributed(
@@ -22,15 +22,12 @@ enum StoryKeywordText {
       case (nil, _), (_, .none):
         piece.swiftUI.font = font(base)
         piece.swiftUI.foregroundColor = ink
-      case (.num?, .one):
+      case (.num?, _):
         piece.swiftUI.font = font(.semibold)
         piece.swiftUI.foregroundColor = Palette.keywordNumber
-      case (.entity?, .one):
+      case (.entity?, _):
         piece.swiftUI.font = font(.semibold)
         piece.swiftUI.foregroundColor = Palette.keywordEntity
-      case (_, .topic):
-        piece.swiftUI.font = font(.semibold)
-        piece.swiftUI.foregroundColor = Topic.color(forTag: segment.text).color
       }
       out += piece
     }

@@ -122,16 +122,8 @@ struct CalendarTab: View {
     settle()
   }
 
-  @ViewBuilder private var freshness: some View {
-    if model.failed && !model.isOffline {
-      Text(lang == .vi ? "\(model.failedCount) ngày chưa tải được · kéo để thử lại" : "\(model.failedCount) days didn't load · pull to retry")
-        .font(.mono(11))
-        .foregroundStyle(Palette.mutedForeground)
-        .accessibilityValue(model.lastError ?? "")
-        .accessibilityIdentifier("archive-freshness")
-    } else {
-      ArchiveFreshness(updatedAt: model.updatedAt, offline: model.isOffline, lang: lang, detail: model.lastError)
-    }
+  private var freshness: some View {
+    ArchiveFreshness(updatedAt: model.updatedAt, offline: model.isOffline, lang: lang, detail: model.lastError)
   }
 }
 
@@ -237,6 +229,7 @@ private struct WeekStrip: View {
         .accessibilityIdentifier("calendar-strip-next")
       }
       .tint(Palette.foreground)
+      ScrollViewReader { proxy in
       ScrollView(.horizontal) {
         HStack(spacing: 0) {
           ForEach(weeks, id: \.self) { item in
@@ -250,7 +243,6 @@ private struct WeekStrip: View {
       .scrollTargetBehavior(.paging)
       .scrollPosition(id: $week)
       .scrollIndicators(.hidden)
-      .defaultScrollAnchor(.trailing)
       .onScrollPhaseChange { _, phase in
         if phase == .idle { onSettle() }
       }
@@ -259,6 +251,9 @@ private struct WeekStrip: View {
       // .contain keeps each day's own identifier instead of overwriting it.
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("calendar-strip")
+      // .scrollPosition does not place the first page; start on the chosen week.
+      .onAppear { if let week { proxy.scrollTo(week, anchor: .leading) } }
+      }
     }
   }
 }
@@ -372,6 +367,12 @@ private struct MonthGrid: View {
   }
 }
 
+/// "W44" in English; Vietnamese has "Tuần" in the column header, so just "44".
+private func weekLabel(_ week: String, lang: Lang) -> String {
+  let number = ArchiveCalendar.weekNumber(week)
+  return lang == .vi ? String(number.dropFirst()) : number
+}
+
 private struct WeekCell: View {
   let week: String?
   let today: String
@@ -382,7 +383,7 @@ private struct WeekCell: View {
       if ArchiveCalendar.isLinkedWeek(week, today: today), let issue = ArchiveCalendar.issue(week) {
         NavigationLink(value: Route.week(id: week)) {
           VStack(spacing: 2) {
-            Text(ArchiveCalendar.weekNumber(week))
+            Text(weekLabel(week, lang: lang))
               .font(.mono(11, weight: .semibold))
               .foregroundStyle(Palette.foreground)
             Text(ArchiveCalendar.issueLabel(issue, lang: lang))
@@ -406,7 +407,7 @@ private struct WeekCell: View {
         )
         .accessibilityIdentifier("calendar-week-\(week)")
       } else {
-        Text(ArchiveCalendar.weekNumber(week))
+        Text(weekLabel(week, lang: lang))
           .font(.mono(11))
           .foregroundStyle(Palette.mutedForeground)
           .frame(maxWidth: .infinity)
@@ -545,25 +546,30 @@ private struct MonthAgenda: View {
   let lang: Lang
   let selected: String?
 
+  /// The highlight cards below already carry the day's headlines.
+  private var highlightsShown: Bool {
+    selected != nil && preview.date == selected && preview.phase == .loaded && !preview.highlights.isEmpty
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       ArchiveSectionLabel(lang == .vi ? "Nổi bật trong ngày" : "Highlights of the day")
         .padding(.bottom, Spacing.xs)
       if let selected, let summary = model.summaries[selected] {
-        AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang)
+        AgendaRow(summary: summary, thumb: model.thumb(summary), lang: lang, compact: highlightsShown)
       } else if model.agenda.isEmpty {
         if model.isLoading {
           ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
         } else {
-          ArchiveNote(
-            text: model.failed
-              ? (lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.")
-              : (lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet."),
-            systemImage: model.failed ? "wifi.slash" : nil)
+          if model.failed {
+            ArchiveUnavailable(lang: lang, detail: model.lastError) { await model.load(lang: lang, force: true) }
+          } else {
+            ArchiveNote(text: lang == .vi ? "Tháng này chưa có tin nào." : "No stories this month yet.")
+          }
         }
       }
       if let selected, preview.date == selected {
-        DayHighlights(preview: preview, lang: lang)
+        DayHighlights(preview: preview, lang: lang, expectsStories: model.summaries[selected] != nil)
           .padding(.top, Spacing.md)
       }
     }
@@ -577,15 +583,17 @@ private struct MonthAgenda: View {
 private struct DayHighlights: View {
   let preview: ArchiveDayPreview
   let lang: Lang
+  /// The month already counts stories for this day, so "no edition" would be wrong.
+  let expectsStories: Bool
 
   var body: some View {
     let picks = preview.highlights
     switch preview.phase {
     case .idle:
       EmptyView()
-    case .empty:
+    case .empty where !expectsStories:
       ArchiveNote(text: lang == .vi ? "Chưa có số báo cho ngày này." : "There is no edition for this day.", systemImage: "calendar")
-    case .failed:
+    case .empty, .failed:
       ArchiveNote(
         text: lang == .vi ? "Không tải được. Kiểm tra kết nối rồi kéo để thử lại." : "Couldn't load. Check your connection and pull to retry.",
         systemImage: "wifi.slash")
@@ -709,10 +717,12 @@ private struct AgendaRow: View {
   let summary: ArchiveDaySummary
   let thumb: URL?
   let lang: Lang
+  /// Date, count and chevron only: the highlights under the row show the headlines.
+  var compact = false
 
   var body: some View {
     NavigationLink(value: Route.day(date: summary.date)) {
-      HStack(alignment: .top, spacing: 14) {
+      HStack(alignment: compact ? .center : .top, spacing: 14) {
         VStack(spacing: 2) {
           Text("\(Int(summary.date.suffix(2)) ?? 0)")
             .font(.headline(26, .medium, relativeTo: .title))
@@ -726,7 +736,11 @@ private struct AgendaRow: View {
         }
         .frame(width: 44)
         VStack(alignment: .leading, spacing: 4) {
-          if let title = summary.leadTitle {
+          if compact {
+            Text(ArchiveCalendar.storiesLabel(summary.count, lang: lang))
+              .font(.inter(15, .medium, relativeTo: .body))
+              .foregroundStyle(Palette.foreground)
+          } else if let title = summary.leadTitle {
             ArchiveHeadline(text: title, tags: summary.tags, size: 15, weight: .medium)
               .lineLimit(3)
               .multilineTextAlignment(.leading)
@@ -735,18 +749,20 @@ private struct AgendaRow: View {
               .font(.inter(15, .medium, relativeTo: .body))
               .foregroundStyle(Palette.foreground)
           }
-          Text(ArchiveCalendar.storiesLabel(summary.count, lang: lang))
-            .font(.inter(13, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
+          if !compact {
+            Text(ArchiveCalendar.storiesLabel(summary.count, lang: lang))
+              .font(.inter(13, relativeTo: .footnote))
+              .foregroundStyle(Palette.mutedForeground)
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        if let thumb {
+        if let thumb, !compact {
           ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
         }
         Image(systemName: "chevron.right")
           .font(.system(size: 13, weight: .semibold))
           .foregroundStyle(Palette.mutedForeground)
-          .frame(height: 54)
+          .frame(height: compact ? nil : 54)
           .accessibilityHidden(true)
       }
       .padding(.vertical, 12)

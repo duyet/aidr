@@ -103,6 +103,8 @@ struct WeekScreen: View {
       .accessibilityIdentifier("week-banner")
   }
 
+  private var offline: Bool { model.refreshFailed && model.edition != nil }
+
   private var info: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(ArchiveCalendar.weekRange(model.week, lang: lang) ?? model.week)
@@ -126,7 +128,9 @@ struct WeekScreen: View {
         .font(.inter(14, relativeTo: .subheadline))
         .foregroundStyle(Palette.mutedForeground)
       }
-      ArchiveFreshness(updatedAt: model.updatedAt, offline: model.refreshFailed && model.edition != nil, lang: lang)
+      if offline || model.edition?.isProvisional == true {
+        ArchiveFreshness(updatedAt: model.updatedAt, offline: offline, lang: lang)
+      }
     }
     .padding(.top, Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)

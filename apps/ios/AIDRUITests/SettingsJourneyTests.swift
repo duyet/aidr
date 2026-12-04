@@ -30,6 +30,7 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertEqual(element(app, "settings-delete-account").label, "Xoá tài khoản aidr.today", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-vi")
+    openDeleteAccount(app, language: "vi")
   }
 
   @MainActor
@@ -49,6 +50,8 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertEqual(element(app, "settings-delete-account").label, "Delete aidr.today account", "account deletion row")
     scroll(app, to: "settings-version")
     capture(app, "settings-links-en")
+    openDeleteAccount(app, language: "en")
+    scroll(app, to: "settings-cache-clear", up: false)
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
     Driver.tap(app, element(app, "settings-cache-clear"))
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
@@ -337,6 +340,15 @@ final class SettingsJourneyTests: XCTestCase {
     }
     if !row.exists { failWithScreen(app, "settings-scroll-\(id)", "\(id) never scrolled into view") }
     Thread.sleep(forTimeInterval: 1)
+  }
+
+  /// The Delete account row is captured here. Opening its page needs live
+  /// Safari, which CI cannot draw reliably; the device walk covers that.
+  @MainActor
+  private func openDeleteAccount(_ app: XCUIApplication, language: String) {
+    scroll(app, to: "settings-delete-account")
+    XCTAssertTrue(element(app, "settings-delete-account").isHittable, "account deletion row")
+    capture(app, "settings-delete-row-\(language)")
   }
 
   @MainActor

@@ -53,6 +53,8 @@ public struct ShareCardView: View {
     static let body = Color(hex: "#3d3d3a")
     static let muted = Color(hex: "#64635d")
     static let rule = Color(hex: "#1f1e1d1a")
+    static let number = Color(hex: "#8f4300")
+    static let entity = Color(hex: "#1d4ed8")
   }
 
   private static func inter(_ size: CGFloat, _ weight: InterFont) -> Font {
@@ -163,14 +165,14 @@ public struct ShareCardView: View {
     }
   }
 
-  /// Names and figures take their own hue, like the story page.
+  /// Names and figures take the same inks as Today, Feed and the story page.
   private func attributed(_ text: String, size: CGFloat, base: InterFont, emphasis: InterFont) -> AttributedString {
     var out = AttributedString()
     for segment in Highlight.keywords(text, tags: content.tags) {
       var piece = AttributedString(segment.text)
       if segment.kind != nil {
         piece.swiftUI.font = Self.inter(size, emphasis)
-        piece.swiftUI.foregroundColor = Color(hex: Topic.color(forTag: segment.text).light)
+        piece.swiftUI.foregroundColor = segment.kind == .num ? Ink.number : Ink.entity
       } else {
         piece.swiftUI.font = Self.inter(size, base)
         piece.swiftUI.foregroundColor = base == .regular ? Ink.body : Ink.foreground
