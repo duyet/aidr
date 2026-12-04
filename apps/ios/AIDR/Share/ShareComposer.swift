@@ -285,9 +285,11 @@ struct ShareComposer: View {
   private func render() async {
     rendered = nil
     try? await Task.sleep(for: .milliseconds(200))
-    guard !Task.isCancelled, let image = ShareCardRenderer.render(content, style: style),
-      let png = image.pngData()
-    else { return }
+    // The renderer needs the main actor; encoding the PNG (up to 1080 by 1920) does not.
+    guard !Task.isCancelled, let image = ShareCardRenderer.render(content, style: style) else { return }
+    let boxed = RenderedImage(image: image)
+    let encoded = await Task.detached(priority: .userInitiated) { boxed.image.pngData() }.value
+    guard !Task.isCancelled, let png = encoded else { return }
     rendered = ShareCardImage(png: png)
     renderedPreview = image
     dumpForUITests(png)
@@ -302,4 +304,9 @@ struct ShareComposer: View {
     try? png.write(to: URL(fileURLWithPath: path), options: .atomic)
     #endif
   }
+}
+
+/// A finished bitmap handed to a detached task to encode; nothing draws into it afterwards.
+private struct RenderedImage: @unchecked Sendable {
+  let image: UIImage
 }

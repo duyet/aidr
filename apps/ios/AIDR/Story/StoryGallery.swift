@@ -39,11 +39,14 @@ struct StoryGallery: View {
       TabView(selection: $index) {
         ForEach(urls.indices, id: \.self) { page in
           GalleryPage(
-            url: urls[page], placeholder: page == 0 ? first : nil, lang: lang,
+            url: urls[page], placeholder: page == 0 ? first : nil, lang: lang, near: abs(page - index) <= 1,
             label: urls.count > 1
               ? (lang == .vi ? "Ảnh \(page + 1) trên \(urls.count)" : "Picture \(page + 1) of \(urls.count)")
               : (lang == .vi ? "Ảnh của tin" : "Story picture"),
-            loaded: { loaded[urls[page]] = $0 },
+            loaded: {
+              loaded[urls[page]] = $0
+              prune()
+            },
             tap: toggleChrome,
             drag: { drag = $0 },
             release: release
@@ -73,6 +76,14 @@ struct StoryGallery: View {
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-gallery")
+    .onChange(of: index) { prune() }
+  }
+
+  /// Only the picture on screen and its neighbours stay as full bitmaps (up to 16 MB each);
+  /// a page further away is read back from the pipeline when the reader reaches it.
+  private func prune() {
+    let near = Set(((index - 1)...(index + 1)).filter { urls.indices.contains($0) }.map { urls[$0] })
+    loaded = loaded.filter { near.contains($0.key) }
   }
 
   private var current: PipelineImage? {
@@ -184,6 +195,8 @@ private struct GalleryPage: View {
   let url: URL
   let placeholder: PipelineImage?
   let lang: Lang
+  /// The page is the current one or next to it. A farther page lets its bitmap go.
+  let near: Bool
   let label: String
   let loaded: (PipelineImage) -> Void
   let tap: () -> Void
@@ -216,7 +229,11 @@ private struct GalleryPage: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .task(id: url) {
+    .task(id: near ? url : nil) {
+      guard near else {
+        picture = nil
+        return
+      }
       let full = await ImagePipeline.shared.load(url, maxPixel: StoryGallery.fullPixels)
       if Task.isCancelled { return }
       if let full {
