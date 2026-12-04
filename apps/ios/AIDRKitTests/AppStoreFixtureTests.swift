@@ -107,10 +107,26 @@ struct AppStoreFixtureTests {
   }
 
   /// The screenshots are taken at 9:41; no story may read as later that day.
-  @Test func storiesArePublishedBeforeTheScreenshotClock() throws {
-    let morning = Calendar.current.startOfDay(for: Self.now).addingTimeInterval(9.5 * 3600)
-    for item in try Self.feed(Self.fixture()).days.flatMap(\.items) {
-      #expect(try #require(item.publishedDate) <= morning, "\(item.id) is published after 9:30")
+  /// The story page prints its clock in StoryDetail's zone, so the check
+  /// formats with it, at runs before and after 9:30 there and on either side
+  /// of midnight UTC (the runner's zone).
+  @Test(arguments: [
+    1_796_180_400,  // 2026-12-02 10:00 in the audience zone (03:00 UTC)
+    1_796_169_600,  // 07:00 there, before the fixture's morning
+    1_796_216_400,  // 20:00 there (13:00 UTC), the hour a CI run printed 14:54
+    1_796_169_600 - 6 * 3600,  // 01:00 there (18:00 UTC the day before)
+  ])
+  func storiesArePublishedBeforeTheScreenshotClock(epoch: Int) throws {
+    let now = Date(timeIntervalSince1970: TimeInterval(epoch))
+    let url = try #require(URL(string: "https://fixture.invalid/api/feed"))
+    let body = try Self.fixture().reply(to: url, now: now).body
+    let items = try APIClient.decode(Feed.self, from: body).days.flatMap(\.items)
+    #expect(!items.isEmpty)
+    for item in items {
+      let published = try #require(item.publishedDate)
+      #expect(published < now, "\(item.id) is published after the run")
+      let clock = StoryDetail.clock(published)
+      #expect(clock < "09:41", "\(item.id) reads \(clock) under a 9:41 status bar")
     }
   }
 

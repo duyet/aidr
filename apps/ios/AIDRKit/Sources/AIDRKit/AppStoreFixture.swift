@@ -187,11 +187,15 @@ public struct AppStoreFixture: Sendable {
   }
 
   /// Stories read as earlier than 9:41, the clock of the screenshots, whatever
-  /// the hour of the run, in the device's time zone.
+  /// the hour of the run: `hoursAgo` before 9:30 in StoryDetail's time zone,
+  /// the one the story page prints its clock in. Before that hour it is the
+  /// morning before, so no story is published in the future.
   private func publishedAt(_ story: Story, now: Date) -> Date {
-    let offset = story.hoursAgo * 3600
-    let morning = Calendar.current.startOfDay(for: now).addingTimeInterval(9.5 * 3600 - offset)
-    return min(now.addingTimeInterval(-offset), morning)
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = StoryDetail.timeZone
+    var published = calendar.startOfDay(for: now).addingTimeInterval(9.5 * 3600 - story.hoursAgo * 3600)
+    if published > now { published = published.addingTimeInterval(-86_400) }
+    return published
   }
 
   /// How many stories the calendar counts for a day.
