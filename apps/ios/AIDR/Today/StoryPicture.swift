@@ -98,6 +98,8 @@ struct PictureLayers: View {
   /// A small copy (ImagePipeline.backdrop) scaled up behind a whole picture.
   /// It needs no blur filter, which a scrolling list would pay every frame.
   var backdrop: UIImage? = nil
+  /// Fades a whole picture's edges into the copy behind it, so no hard seam shows.
+  var feather = false
 
   static func showsWhole(pictureAspect: CGFloat, boxAspect: CGFloat, fillsUpTo: CGFloat) -> Bool {
     abs(log(pictureAspect / boxAspect)) > log(fillsUpTo)
@@ -118,13 +120,28 @@ struct PictureLayers: View {
           }
           .clipped()
         Color.black.opacity(0.34)
-        image.scaledToFit()
+        if feather {
+          image.scaledToFit().mask { edgeFade(wide: picture.aspect > boxAspect) }
+        } else {
+          image.scaledToFit()
+        }
       }
     } else {
       Color.clear
         .overlay { image.scaledToFill() }
         .clipped()
     }
+  }
+
+  /// Opaque in the middle, clear at the two edges that meet the copy behind:
+  /// top and bottom for a picture wider than its box, else left and right.
+  private func edgeFade(wide: Bool) -> LinearGradient {
+    LinearGradient(
+      stops: [
+        .init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+        .init(color: .black, location: 0.9), .init(color: .clear, location: 1),
+      ],
+      startPoint: wide ? .top : .leading, endPoint: wide ? .bottom : .trailing)
   }
 }
 

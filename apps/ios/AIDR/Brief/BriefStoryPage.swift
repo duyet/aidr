@@ -149,12 +149,10 @@ struct BriefTrailingIconLabelStyle: LabelStyle {
   }
 }
 
-/// The story image as a card as wide as the text column that hugs its
-/// picture: as tall as the picture's own shape allows, up to what the page
-/// leaves, so many text screenshots are shown whole and never cropped into
-/// giant letters. Only when the page is too short does the picture sit whole
-/// over a small copy of itself. Until the picture arrives the card takes the
-/// free height.
+/// The story image as a card as wide as the text column, as tall as the page
+/// leaves (up to 4:5). A picture close to the card's shape fills it; any other
+/// shows whole over a small copy of itself, its edges faded into that copy, so
+/// a text screenshot is never cropped into giant letters and no hard seam shows.
 struct BriefImageCard: View {
   let url: URL
   /// The small copy behind a whole picture (BriefStory.backdropURL).
@@ -164,20 +162,19 @@ struct BriefImageCard: View {
   @State private var backdrop: UIImage?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The card is cut to the picture's shape, so the picture fills it unless
-  /// the page is too short; then it shows whole instead of being cropped.
-  private static let fillsUpTo: CGFloat = 1.03
+  /// A picture fills the card only when that crops at most about 9% a side.
+  private static let fillsUpTo: CGFloat = 1.2
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-    BriefPictureBox(pictureAspect: picture?.aspect) {
+    BriefPictureBox {
       shape.fill(.white.opacity(0.08))
         .overlay {
           if let picture {
             GeometryReader { box in
               PictureLayers(
                 picture: picture, boxAspect: box.size.width / max(box.size.height, 1), blur: 0,
-                fillsUpTo: Self.fillsUpTo, backdrop: backdrop)
+                fillsUpTo: Self.fillsUpTo, backdrop: backdrop, feather: true)
             }
             .transition(.opacity)
           }
@@ -206,13 +203,9 @@ struct BriefImageCard: View {
   }
 }
 
-/// Takes the width it is offered and the height of its picture at that width,
-/// capped by the height it is offered and by a 4:5 box: a picture never
-/// towers over the text, and a card with no picture yet takes the free height.
-/// The spare height goes to whatever flexible space sits above it.
+/// Takes the height it is offered at the width it is offered, up to a 4:5
+/// box: a picture that fills the free space but never towers over the text.
 struct BriefPictureBox: Layout {
-  /// Width over height of the picture, once it is known.
-  var pictureAspect: CGFloat?
   /// Height over width at most.
   var tallest: CGFloat = 5.0 / 4.0
 
@@ -220,8 +213,7 @@ struct BriefPictureBox: Layout {
     guard let width = proposal.width, width.isFinite else {
       return subviews.first?.sizeThatFits(proposal) ?? .zero
     }
-    var height = min(proposal.height ?? width * 9.0 / 16.0, width * tallest)
-    if let pictureAspect, pictureAspect > 0 { height = min(height, width / pictureAspect) }
+    let height = min(proposal.height ?? width * 9.0 / 16.0, width * tallest)
     return CGSize(width: width, height: max(height, 0))
   }
 
