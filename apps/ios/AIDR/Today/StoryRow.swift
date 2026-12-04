@@ -56,8 +56,6 @@ struct StoryRow: View {
       }
     }
     .buttonStyle(PressableRowStyle())
-    // A story already read sits back a little; Today never hides it.
-    .opacity(read ? 0.6 : 1)
     .scrollFade()
     .contextMenu {
       Button {
@@ -137,10 +135,13 @@ struct StoryRow: View {
   }
 
   /// Names and figures in the title take the same two keyword inks as the
-  /// digest, so the list reads in one voice, not a color per topic.
+  /// digest, so the list reads in one voice, not a color per topic. A story
+  /// already read keeps its place (Today never hides it) and only its title
+  /// steps back, so the summary and meta line keep their contrast.
   private func title(size: CGFloat) -> AttributedString {
     // With highlights off, keywords keep the regular weight too.
     let strong: InterFont = prefs.effectiveHighlight == .none ? .regular : .semibold
+    let read = marks.isRead(story.id)
     func face(_ weight: InterFont) -> Font {
       newspaper ? .headline(size, weight, relativeTo: .headline) : .inter(size, weight)
     }
@@ -150,13 +151,13 @@ struct StoryRow: View {
       switch segment.kind {
       case .num:
         piece.swiftUI.font = face(strong)
-        piece.swiftUI.foregroundColor = Palette.keywordNumber
+        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keywordNumber
       case .entity:
         piece.swiftUI.font = face(strong)
-        piece.swiftUI.foregroundColor = Palette.keywordEntity
+        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keywordEntity
       case nil:
         piece.swiftUI.font = face(.regular)
-        piece.swiftUI.foregroundColor = Palette.foreground
+        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.foreground
       }
       out += piece
     }

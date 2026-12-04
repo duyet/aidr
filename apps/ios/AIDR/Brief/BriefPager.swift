@@ -17,11 +17,15 @@ struct BriefPager: View {
   let lang: Lang
   /// Highlight keywords for every story page.
   let learned: [String]
+  /// Feed is the selected tab and no story is pushed over it.
+  let isFront: Bool
   let offline: Bool
   let updatedAt: Date?
   let readDays: BriefReadDays
   /// Stories of each day already read, hidden or not, by edition date.
   let readCounts: [String: Int]
+  /// Story places counted over the stories left, by page id (BriefReadView).
+  let numbers: [String: BriefStoryNumber]
   let onFinished: () -> Void
   /// The reader settled on a page of this day.
   let onArrive: (String) -> Void
@@ -35,17 +39,20 @@ struct BriefPager: View {
   @Environment(AppState.self) private var appState
 
   init(
-    flow: BriefFlow, lang: Lang, learned: [String], offline: Bool, updatedAt: Date?,
-    readDays: BriefReadDays, readCounts: [String: Int], onFinished: @escaping () -> Void,
+    flow: BriefFlow, lang: Lang, learned: [String], isFront: Bool, offline: Bool, updatedAt: Date?,
+    readDays: BriefReadDays, readCounts: [String: Int], numbers: [String: BriefStoryNumber],
+    onFinished: @escaping () -> Void,
     onArrive: @escaping (String) -> Void, onRetry: @escaping () -> Void
   ) {
     self.flow = flow
     self.lang = lang
     self.learned = learned
+    self.isFront = isFront
     self.offline = offline
     self.updatedAt = updatedAt
     self.readDays = readDays
     self.readCounts = readCounts
+    self.numbers = numbers
     self.onFinished = onFinished
     self.onArrive = onArrive
     self.onRetry = onRetry
@@ -114,13 +121,14 @@ struct BriefPager: View {
       followNewDay(old: old, new: new)
     }
     // A story page the reader stays on for 2 seconds counts as read. It
-    // stays in view until the Feed is left and opened again.
-    .task(id: settled) {
-      guard let id = settled, case .story(let story)? = pages.first(where: { $0.id == id }),
+    // stays in view until the Feed is left and opened again. Leaving the app,
+    // the tab or the page changes the task id, which cancels the wait.
+    .task(id: dwellPage) {
+      guard let id = dwellPage, case .story(let story)? = pages.first(where: { $0.id == id }),
         let itemId = story.row.itemId
       else { return }
       try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled, settled == id, scenePhase == .active else { return }
+      guard !Task.isCancelled, settled == id else { return }
       ReadingMarks.shared.markRead(itemId)
     }
     .preferredColorScheme(onArtwork ? .dark : nil)
@@ -130,6 +138,10 @@ struct BriefPager: View {
       appState.briefChromeHidden = false
     }
   }
+
+  /// The settled page while the reader is looking at it; nil in another tab,
+  /// under a pushed story or out of the app.
+  private var dwellPage: String? { isFront && scenePhase == .active ? settled : nil }
 
   private func settle() {
     let id = currentId
@@ -179,6 +191,9 @@ struct BriefPager: View {
     for case .story(let story) in pages[(index + 1)...].prefix(2) {
       if let url = story.imageURL {
         ImagePipeline.shared.prefetch(url, maxPixel: ImagePipeline.card)
+        if let small = story.backdropURL(base: ThumbSource.base) {
+          ImagePipeline.shared.prefetch(small, maxPixel: ImagePipeline.backdrop)
+        }
       }
     }
   }
@@ -195,7 +210,9 @@ struct BriefPager: View {
         active: settled == item.id && currentId == item.id && scenePhase == .active)
     case .story(let story):
       BriefStoryPage(
-        story: story, learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
+        story: story,
+        number: numbers[story.pageId] ?? BriefStoryNumber(position: story.position, total: story.total),
+        learned: learned, lang: lang, insets: insets, neighbors: storyIDs)
     case .end:
       BriefEndPage(
         date: flow.segments.first?.date, lang: lang, readDays: readDays, offline: offline,

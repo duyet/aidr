@@ -9,14 +9,17 @@ import SwiftUI
 /// saved edition in the new language instead of keeping the old headlines.
 struct BriefTab: View {
   let lang: Lang
+  /// Feed is the selected tab.
+  let isSelected: Bool
 
   var body: some View {
-    BriefTabContent(lang: lang).id(lang)
+    BriefTabContent(lang: lang, isSelected: isSelected).id(lang)
   }
 }
 
 private struct BriefTabContent: View {
   let lang: Lang
+  let isSelected: Bool
   @State private var store: BriefStore
   @State private var timeline: BriefTimeline
   @State private var path = NavigationPath()
@@ -26,8 +29,9 @@ private struct BriefTabContent: View {
   @State private var hiddenIds: Set<String>
   @Environment(\.scenePhase) private var scenePhase
 
-  init(lang: Lang) {
+  init(lang: Lang, isSelected: Bool) {
     self.lang = lang
+    self.isSelected = isSelected
     _store = State(initialValue: BriefStore(lang: lang))
     _timeline = State(
       initialValue: BriefTimeline(
@@ -81,8 +85,10 @@ private struct BriefTabContent: View {
         deck: deck, past: timeline.sections, read: hiddenIds, showRead: ReadingMarks.shared.showRead)
       BriefPager(
         flow: BriefFlow(deck: shown.deck, past: shown.past, tail: timeline.tail), lang: lang,
-        learned: deck.learned, offline: store.refreshFailed, updatedAt: store.feed?.updatedDate,
-        readDays: store.readDays, readCounts: shown.read, onFinished: { store.finish() },
+        learned: deck.learned, isFront: isSelected && path.isEmpty, offline: store.refreshFailed,
+        updatedAt: store.feed?.updatedDate,
+        readDays: store.readDays, readCounts: shown.read, numbers: shown.numbers,
+        onFinished: { store.finish() },
         onArrive: { timeline.arrived(on: $0) }, onRetry: { timeline.retry() }
       )
       // Back from another tab: stories read there leave the Feed too.
@@ -95,14 +101,7 @@ private struct BriefTabContent: View {
         lang == .vi ? "Chưa có AI;DR tiếng Việt cho hôm nay." : "No AI;DR for today yet.",
         systemImage: "text.line.first.and.arrowtriangle.forward")
     } else if store.refreshFailed {
-      ContentUnavailableView {
-        Label(lang == .vi ? "Không tải được" : "Couldn't load", systemImage: "wifi.slash")
-      } description: {
-        Text(lang == .vi ? "Kiểm tra kết nối rồi thử lại." : "Check your connection and try again.")
-      } actions: {
-        Button(lang == .vi ? "Thử lại" : "Try again") { Task { await store.refresh() } }
-          .aidrGlassButton(prominent: true)
-      }
+      LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }

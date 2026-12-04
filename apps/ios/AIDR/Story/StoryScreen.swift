@@ -95,9 +95,14 @@ struct StoryScreen: View {
     // The page color behind the clock and the back button, so the words never
     // run under them once the picture has scrolled away.
     .overlay(alignment: .top) {
-      ZStack {
+      // From the top edge of the screen: laid out in the safe area, the
+      // backdrop started under the clock and left it bare.
+      ZStack(alignment: .top) {
         if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .ignoresSafeArea(.container, edges: .top)
+      .allowsHitTesting(false)
       .animation(Motion.quick, value: chrome.heroUnderBar)
     }
     // A story reads full height: no tab bar and no bottom bar.
@@ -213,6 +218,11 @@ private struct StoryPage: View {
         lang: lang, isCurrent: isCurrent, chrome: chrome
       )
       .id(item.id)
+    } else if store.missing {
+      ContentUnavailableView(
+        lang == .vi ? "Tin này không còn nữa" : "This story is no longer available",
+        systemImage: "newspaper",
+        description: Text(lang == .vi ? "Có thể tin đã bị gỡ." : "It may have been taken down."))
     } else if store.failed {
       ContentUnavailableView {
         Label(lang == .vi ? "Không tải được tin" : "Couldn't load the story", systemImage: "wifi.slash")
@@ -358,10 +368,8 @@ private struct StoryContent: View {
     if case .absent = hero {
       EmptyView()
     } else {
-      let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url))
       StoryHero(
-        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category),
-        caption: host.map { lang == .vi ? "Ảnh: \($0)" : "Image: \($0)" }, scroll: scroll,
+        state: hero, glyph: TopicGlyph.symbol(forCategory: item.category), scroll: scroll,
         openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
     }
@@ -393,6 +401,14 @@ private struct StoryContent: View {
   /// line with the sources, tags.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
+      // The picture's credit, under it rather than over its own text.
+      if hasHero, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
+        Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
+          .font(.inter(12, relativeTo: .caption))
+          .foregroundStyle(Palette.mutedForeground)
+          .lineLimit(1)
+          .padding(.bottom, Spacing.md)
+      }
       if lang == .vi {
         StoryLanguageSwitch(item: item, shown: textLang) { column in
           withAnimation(Motion.quick) { chosen = column }
@@ -469,11 +485,14 @@ private struct StoryReadNext: View {
     .accessibilityIdentifier("story-read-next")
     // Rows here push with their own NavigationLink, onto whichever stack shows the story.
     .environment(\.storyOpener, nil)
-    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { load() }
+    .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
   }
 
-  private func load() {
-    guard let feed = ContentClient.live.cachedFeed()?.value else {
+  /// The feed is read off the main thread when this process has not decoded it yet.
+  private func load() async {
+    let saved = await ContentClient.live.savedFeed()
+    if Task.isCancelled { return }
+    guard let feed = saved?.value else {
       stories = []
       return
     }

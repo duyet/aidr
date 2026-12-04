@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Port of apps/web/src/lib/highlight.ts and keyword-highlight.ts. Offsets are
 /// UTF-16, as in JavaScript, so the segments match the web's character for
@@ -169,8 +170,8 @@ public enum Highlight {
 
   /// Whole word, case insensitive: is `needle` written in `text` with a
   /// capital letter? Lowercase topic tags ("funding") are not names.
-  static func appearsAsName(_ text: NSString, _ needle: String) -> Bool {
-    let lower = (text as String).lowercased() as NSString
+  /// `lower` is `text` lowercased, once for every needle.
+  static func appearsAsName(_ text: NSString, lower: NSString, _ needle: String) -> Bool {
     let n = needle.lowercased()
     if n.isEmpty { return false }
     var from = 0
@@ -194,8 +195,9 @@ public enum Highlight {
       masked.replaceCharacters(in: u, with: String(repeating: " ", count: u.length))
     }
     let maskedNS = masked as NSString
+    let lower = (maskedNS as String).lowercased() as NSString
     let candidates = tagsForHighlight(tags, learned: learned).filter {
-      appearsAsName(maskedNS, $0.trimmingCharacters(in: .whitespacesAndNewlines))
+      appearsAsName(maskedNS, lower: lower, $0.trimmingCharacters(in: .whitespacesAndNewlines))
     }
     var out: [NSRange] = []
     var cursor = 0
@@ -207,10 +209,27 @@ public enum Highlight {
     return out
   }
 
+  /// Rows split their text in `body`, and every read or like redraws them.
+  /// The same text, tags and learned keywords always split the same way.
+  private static let memo = OSAllocatedUnfairLock(initialState: [String: [Segment]]())
+  static let memoLimit = 512
+
   /// Splits `text` into plain, number and entity segments. Numbers win an
   /// overlap, URLs are never highlighted, the segments join back to `text`.
   public static func keywords(_ text: String, tags: [String] = [], learned: [String] = []) -> [Segment] {
     if text.isEmpty { return [Segment(text: text, kind: nil)] }
+    let key = [text, tags.joined(separator: "\u{1F}"), learned.joined(separator: "\u{1F}")]
+      .joined(separator: "\u{1E}")
+    if let hit = memo.withLock({ $0[key] }) { return hit }
+    let segments = split(text, tags: tags, learned: learned)
+    memo.withLock { kept in
+      if kept.count >= memoLimit { kept.removeAll(keepingCapacity: true) }
+      kept[key] = segments
+    }
+    return segments
+  }
+
+  private static func split(_ text: String, tags: [String], learned: [String]) -> [Segment] {
     var ranges: [(range: NSRange, kind: Kind)] = numberRanges(text).map { ($0, Kind.num) }
     for r in entityRanges(text, tags: tags, learned: learned) where !overlaps(r, ranges.map(\.range)) {
       ranges.append((r, Kind.entity))

@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// Text on the artwork is always white: the pages are dark in every appearance.
 /// Keyword colors come from Palette, so the reader's highlight choice applies;
@@ -11,6 +12,8 @@ enum BriefInk {
 /// One digest bullet on dark paper, under its story image when it has one.
 struct BriefStoryPage: View {
   let story: BriefStory
+  /// "02/05": counted over the stories the Feed still shows.
+  let number: BriefStoryNumber
   let learned: [String]
   let lang: Lang
   let insets: EdgeInsets
@@ -24,19 +27,23 @@ struct BriefStoryPage: View {
       HStack(alignment: .center) {
         topicChip
         Spacer()
-        Text(String(format: "%02d/%02d", story.position, story.total))
+        Text(String(format: "%02d/%02d", number.position, number.total))
           .font(.mono(12, weight: .medium))
           .tracking(0.8)
           .foregroundStyle(BriefInk.text.opacity(0.85))
           .accessibilityLabel(
             lang == .vi
-              ? "Tin \(story.position) trên \(story.total)" : "Story \(story.position) of \(story.total)")
+              ? "Tin \(number.position) trên \(number.total)" : "Story \(number.position) of \(number.total)")
       }
       .padding(.top, insets.top + 28)
-      if let url = story.imageURL {
-        BriefImageCard(url: url).padding(.top, Spacing.lg)
-      }
       Spacer(minLength: Spacing.lg)
+      // The picture takes the height the text leaves, so no gap opens between
+      // them; the spacer above takes only what a 4:5 picture cannot use.
+      if let url = story.imageURL {
+        BriefImageCard(url: url, backdropURL: story.backdropURL(base: ThumbSource.base))
+          .padding(.bottom, Spacing.lg)
+          .layoutPriority(0.5)
+      }
       Text(attributed)
         .lineSpacing(4)
         .minimumScaleFactor(0.6)
@@ -142,26 +149,75 @@ struct BriefTrailingIconLabelStyle: LabelStyle {
   }
 }
 
-/// The story image as a framed card in its own proportions. Many sources
-/// are text screenshots, so it is never cropped into giant letters.
+/// The story image as a card as wide as the text column and as tall as the
+/// page leaves it. A picture of about the card's shape fills it; any other
+/// sits whole over a small copy of itself, because many sources are text
+/// screenshots and must never be cropped into giant letters. The card's size
+/// does not depend on the picture, so nothing moves when it arrives.
 struct BriefImageCard: View {
   let url: URL
+  /// The small copy behind a whole picture (BriefStory.backdropURL).
+  var backdropURL: URL?
+
+  @State private var picture: PipelineImage?
+  @State private var backdrop: UIImage?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    BriefImage(urls: [url], maxPixel: ImagePipeline.card, replacesPlaceholder: true) { image in
-      image.resizable().scaledToFit()
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    BriefPictureBox {
+      shape.fill(.white.opacity(0.08))
         .overlay {
-          RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+          if let picture {
+            GeometryReader { box in
+              PictureLayers(
+                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), blur: 0,
+                backdrop: backdrop)
+            }
+            .transition(.opacity)
+          }
         }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5) }
         .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
-    } placeholder: {
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .fill(.white.opacity(0.08))
-        .aspectRatio(16.0 / 9.0, contentMode: .fit)
     }
-    .frame(maxWidth: .infinity, maxHeight: 240)
+    .task(id: url) { await load() }
     .accessibilityHidden(true)
+  }
+
+  private func load() async {
+    let pipeline = ImagePipeline.shared
+    let smallURL = backdropURL ?? url
+    // A prefetched picture is there in the first frame, with no fade.
+    if let hit = pipeline.cached(url, maxPixel: ImagePipeline.card) { picture = hit }
+    async let small = pipeline.load(smallURL, maxPixel: ImagePipeline.backdrop)
+    let loaded = await pipeline.load(url, maxPixel: ImagePipeline.card)
+    let copy = await small
+    if Task.isCancelled { return }
+    withAnimation(reduceMotion || picture != nil ? nil : .easeIn(duration: 0.25)) {
+      picture = loaded
+      backdrop = copy?.image
+    }
+  }
+}
+
+/// Takes the height it is offered at the width it is offered, up to a 4:5
+/// box: a picture that fills the free space but never towers over the text.
+struct BriefPictureBox: Layout {
+  /// Height over width at most.
+  var tallest: CGFloat = 5.0 / 4.0
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let width = proposal.width, width.isFinite else {
+      return subviews.first?.sizeThatFits(proposal) ?? .zero
+    }
+    let height = min(proposal.height ?? width * 9.0 / 16.0, width * tallest)
+    return CGSize(width: width, height: max(height, 0))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for subview in subviews {
+      subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
   }
 }

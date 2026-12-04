@@ -21,13 +21,12 @@ final class StoryScroll {
 
 /// The picture at its own shape over a heavily blurred, darkened copy of
 /// itself, so a link card keeps its text. A soft scrim carries it into the
-/// page and holds the caption. The frame follows the picture down to a tall
+/// page; the credit sits under it, never over the picture's own text. The frame follows the picture down to a tall
 /// phone shape, so a short scroll shows the rest of it. Pulling past the top
 /// opens whatever is still cropped. A tap opens the pictures full screen.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
-  let caption: String?
   let scroll: StoryScroll
   let openLabel: String
   let open: () -> Void
@@ -96,22 +95,14 @@ struct StoryHero: View {
   static let statusScrimHeight: CGFloat = 100
 
   private var scrim: some View {
-    ZStack(alignment: .bottomLeading) {
-      LinearGradient(
-        stops: [
-          .init(color: Palette.background.opacity(0), location: 0),
-          .init(color: Palette.background.opacity(0.85), location: 0.7),
-          .init(color: Palette.background, location: 1),
-        ], startPoint: .top, endPoint: .bottom)
-      if let caption {
-        Text(caption)
-          .font(.inter(12, relativeTo: .caption))
-          .foregroundStyle(Palette.mutedForeground)
-          .padding(.horizontal, Spacing.xl)
-          .padding(.bottom, 6)
-      }
-    }
-    .frame(height: caption == nil ? 48 : 64)
+    LinearGradient(
+      stops: [
+        .init(color: Palette.background.opacity(0), location: 0),
+        .init(color: Palette.background.opacity(0.85), location: 0.7),
+        .init(color: Palette.background, location: 1),
+      ], startPoint: .top, endPoint: .bottom
+    )
+    .frame(height: 48)
     .allowsHitTesting(false)
   }
 }

@@ -48,19 +48,22 @@ struct RootView: View {
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
+          .listTabBarBacking()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       // "Feed" in both languages: it is the word Vietnamese apps use too.
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
-        BriefTab(lang: lang)
+        BriefTab(lang: lang, isSelected: selection == .feed)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
         WeeksTab(lang: lang)
+          .listTabBarBacking()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar", value: AppTab.calendar) {
         CalendarTab(lang: lang)
+          .listTabBarBacking()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
     }
@@ -83,6 +86,20 @@ struct RootView: View {
         .environment(app)
         .preferredColorScheme(prefs.appearance.colorScheme)
         .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
+    }
+  }
+}
+
+extension View {
+  /// The glass tab bar takes on the hues of what scrolls under it, and the
+  /// list tabs scroll bright cards. A hard bottom edge puts the page color
+  /// under the bar. Before iOS 26 the bar is the system material.
+  @ViewBuilder
+  fileprivate func listTabBarBacking() -> some View {
+    if #available(iOS 26, *) {
+      self.scrollEdgeEffectStyle(.hard, for: .bottom)
+    } else {
+      self
     }
   }
 }

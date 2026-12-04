@@ -1,11 +1,31 @@
 import Foundation
 
+/// A story page's place among the stories its day shows: "02/05".
+public struct BriefStoryNumber: Equatable, Sendable {
+  public var position: Int
+  public var total: Int
+
+  public init(position: Int, total: Int) {
+    self.position = position
+    self.total = total
+  }
+}
+
 /// The Feed with the stories already read taken out.
 public struct BriefReadView: Equatable, Sendable {
   public var deck: BriefDeck
   public var past: [BriefDaySection]
   /// Stories of each day the reader has read, by edition date, hidden or not.
   public var read: [String: Int]
+  /// The places of the stories left, by page id. A story keeps its rank in
+  /// `position`, because page ids are built from it.
+  public var numbers: [String: BriefStoryNumber] = [:]
+
+  /// The place a story page shows: counted over the stories left, or its
+  /// rank when nothing was hidden.
+  public func number(of story: BriefStory) -> BriefStoryNumber {
+    numbers[story.pageId] ?? BriefStoryNumber(position: story.position, total: story.total)
+  }
 }
 
 /// Takes the read stories out of the Feed. Cover, video, end and day pages
@@ -36,8 +56,16 @@ public enum BriefReadFilter {
     }
     guard !showRead, !read.isEmpty else { return BriefReadView(deck: deck, past: past, read: counts) }
 
+    var numbers: [String: BriefStoryNumber] = [:]
+    func number(_ kept: [BriefStory]) {
+      for (index, story) in kept.enumerated() {
+        numbers[story.pageId] = BriefStoryNumber(position: index + 1, total: kept.count)
+      }
+    }
+
     var filtered = deck
     let left = stories(deck.pages).filter { !isRead($0) }
+    number(left)
     filtered.pages = deck.pages.compactMap { page -> BriefPage? in
       switch page {
       case .story(let story): return isRead(story) ? nil : page
@@ -53,6 +81,7 @@ public enum BriefReadFilter {
     let sections = past.map { section -> BriefDaySection in
       var out = section
       let kept = stories(section.pages).filter { !isRead($0) }
+      number(kept)
       out.pages = section.pages.compactMap { page -> BriefPage? in
         switch page {
         case .story(let story): return isRead(story) ? nil : page
@@ -66,6 +95,6 @@ public enum BriefReadFilter {
       out.storyIds = kept.compactMap(\.row.itemId)
       return out
     }
-    return BriefReadView(deck: filtered, past: sections, read: counts)
+    return BriefReadView(deck: filtered, past: sections, read: counts, numbers: numbers)
   }
 }

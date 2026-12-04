@@ -1,5 +1,6 @@
 import AIDRKit
 import SwiftUI
+import UIKit
 
 /// Where list thumbnails come from: the site's /api/thumb, on the same origin the feed uses.
 enum ThumbSource {
@@ -8,8 +9,8 @@ enum ThumbSource {
 
 /// A story picture in a fixed box: rounded corners, a hairline border and a
 /// soft shadow. A picture whose shape differs from the box is never cropped:
-/// it sits whole over a blurred, darkened copy of itself, so a link card keeps
-/// its text. A square-ish picture fills the box. While it loads, when it
+/// it sits whole over a small, darkened copy of itself scaled up, so a link
+/// card keeps its text. A square-ish picture fills the box. While it loads, when it
 /// fails, and when it is blank, a gray tile with the topic glyph stands in.
 struct StoryPicture: View {
   let url: URL?
@@ -20,6 +21,8 @@ struct StoryPicture: View {
   var radius: CGFloat = 10
 
   @State private var picture: PipelineImage?
+  /// The ImagePipeline.backdrop copy, for a picture shown whole.
+  @State private var backdrop: UIImage?
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
@@ -29,7 +32,7 @@ struct StoryPicture: View {
       .overlay {
         Group {
           if let picture, !picture.isBlank {
-            PictureLayers(picture: picture, boxAspect: boxAspect)
+            PictureLayers(picture: picture, boxAspect: boxAspect, blur: 0, backdrop: backdrop)
           } else {
             TopicPlaceholder(glyph: glyph)
           }
@@ -51,15 +54,32 @@ struct StoryPicture: View {
   private func load() async {
     guard let url else {
       picture = nil
+      backdrop = nil
       return
     }
-    if let hit = ImagePipeline.shared.cached(url, maxPixel: maxPixel) {
+    let pipeline = ImagePipeline.shared
+    if let hit = pipeline.cached(url, maxPixel: maxPixel) {
       picture = hit
-      return
+      let needed = needsBackdrop(hit)
+      backdrop = needed ? pipeline.cached(url, maxPixel: ImagePipeline.backdrop)?.image : nil
+      if !needed || backdrop != nil { return }
     }
-    let loaded = await ImagePipeline.shared.load(url, maxPixel: maxPixel)
+    let loaded = await pipeline.load(url, maxPixel: maxPixel)
+    var small: UIImage?
+    if let loaded, needsBackdrop(loaded) {
+      small = await pipeline.load(url, maxPixel: ImagePipeline.backdrop)?.image
+    }
     if Task.isCancelled { return }
-    withAnimation(Motion.fade) { picture = loaded }
+    withAnimation(Motion.fade) {
+      picture = loaded
+      backdrop = small
+    }
+  }
+
+  private func needsBackdrop(_ picture: PipelineImage) -> Bool {
+    !picture.isBlank
+      && PictureLayers.showsWhole(
+        pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: PictureLayers.defaultFillsUpTo)
   }
 }
 
@@ -67,11 +87,17 @@ struct StoryPicture: View {
 /// agree. Both fill layers are clipped to the box, so a tall picture never
 /// spills over what sits below it.
 struct PictureLayers: View {
+  static let defaultFillsUpTo: CGFloat = 1.35
+
   let picture: PipelineImage
   let boxAspect: CGFloat
+  /// Blur for the copy behind a whole picture when there is no `backdrop`.
   var blur: CGFloat = 16
   /// How far the shapes may differ before the picture shows whole.
-  var fillsUpTo: CGFloat = 1.35
+  var fillsUpTo: CGFloat = PictureLayers.defaultFillsUpTo
+  /// A small copy (ImagePipeline.backdrop) scaled up behind a whole picture.
+  /// It needs no blur filter, which a scrolling list would pay every frame.
+  var backdrop: UIImage? = nil
 
   static func showsWhole(pictureAspect: CGFloat, boxAspect: CGFloat, fillsUpTo: CGFloat) -> Bool {
     abs(log(pictureAspect / boxAspect)) > log(fillsUpTo)
@@ -83,7 +109,13 @@ struct PictureLayers: View {
       ZStack {
         Color.black
         Color.clear
-          .overlay { image.scaledToFill().scaleEffect(1.15).blur(radius: blur) }
+          .overlay {
+            if let backdrop {
+              Image(uiImage: backdrop).resizable().interpolation(.high).scaledToFill()
+            } else if blur > 0 {
+              image.scaledToFill().scaleEffect(1.15).blur(radius: blur)
+            }
+          }
           .clipped()
         Color.black.opacity(0.34)
         image.scaledToFit()
