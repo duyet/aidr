@@ -226,7 +226,7 @@ Spoken text says "AI DR" and "aidr dot today"; `config.captions.replace` shows t
 
 ## Sound
 
-One mixed track (`out/mix.wav`, 48 kHz stereo, loudness-normalised to about −14 LUFS): voice lines placed at `start + lead`; the music bed under a sidechain duck with a fade in and a 2.5 s fade out; effects placed so each one's peak lands on its visual hit (wipe, rank tile, stat). The date picks the sound like the look: each cue draws one effect from its pool, trimmed to the level of the pool's first file, and the bed starts on one of its 8 s phrase starts (a cut that would run off the end of the bed fails the build). Change pools and starts in `scripts/looks/sound.mjs`, not in the build; `node scripts/sound-measure.mjs` measures each file's peak and level and the bed's phrase starts.
+One mixed track (`out/mix.wav`, 48 kHz stereo, loudness-normalised to about −14 LUFS): voice lines placed at `start + lead`; the music bed under a sidechain duck with a fade in and a 2.5 s fade out; effects placed so each one's peak lands on its visual hit (wipe, rank tile, stat). The date picks each cue's effect from its pool, trimmed to the level of the pool's first file; the look picks where the bed starts: each intro entry names one of the bed's 8 s phrase starts (`bed`), so the same intro always opens on the same bar and the seven daily intros each get their own (a weekly cut, with three phrase starts, takes the latest one at or before it). A cut that would run off the end of the bed moves back to an earlier phrase start, or fails the build when none fits. Change pools and starts in `scripts/looks/sound.mjs`, not in the build; `node scripts/sound-measure.mjs` measures each file's peak and level and the bed's phrase starts.
 
 ## No voice (out of ElevenLabs quota)
 

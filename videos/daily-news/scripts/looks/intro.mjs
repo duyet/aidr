@@ -1,7 +1,7 @@
 // Intro variants (look axis "intro"). Each entry is the whole variant: its markup, its CSS, its motion and its
 // sound cues. `html(c)` gets the build's context (stories, date parts, labels, helpers); `motion(tl, I, h)` runs in
 // the page with the paused timeline, `__DN.intro` and the shared helpers; `cues(c)` returns [cue, at, gain] for
-// config.sfx.cues. `auto` puts it in the daily rotation. Motion functions are serialized into the page, so they use
+// config.sfx.cues. `auto` puts it in the daily rotation. `bed` is the phrase start of the music bed the intro's cut opens on (looks/sound.mjs BED); every intro names a different one. Motion functions are serialized into the page, so they use
 // only their arguments and page globals.
 import { gridCss } from "../grid.mjs";
 
@@ -64,6 +64,7 @@ export const INTROS = [
   {
     id: "grid",
     auto: true,
+    bed: 0,
     html: (c) => {
       const tiles = c.stories
         .map((s) => {
@@ -353,6 +354,7 @@ export const INTROS = [
   {
     id: "cover",
     auto: true,
+    bed: 16,
     // frame.md's Cover: the cover still's story as a half-frame picture with a date tab, its hook as the display,
     // and a footer band naming the other stories. Then the picture pushes in, the band is underlined cell by cell,
     // and a story the intro names takes the picture and the band.
@@ -643,6 +645,7 @@ export const INTROS = [
   {
     id: "date-slam",
     auto: true,
+    bed: 24,
     // frame.md's Poster Panel: the cover still's picture full bleed, and a flat yellow panel with the date set big
     // and the intro title. The rule under the date sweeps on the hit, the picture pushes in, and a story the intro
     // names takes the picture.
@@ -799,6 +802,7 @@ export const INTROS = [
   {
     id: "chapter",
     auto: true,
+    bed: 32,
     // frame.md's Chapter Divider: the story count as a jumbo numeral, a rail label up the left edge (across the
     // top in 9:16), the intro title, and every story's picture in a strip. Then the numeral drifts, each strip cell
     // is underlined in turn, and a cell the intro names lifts while the others step back.
@@ -1044,6 +1048,7 @@ export const INTROS = [
   {
     id: "hinge",
     auto: true,
+    bed: 40,
     // The semicolon hinge (brand.md): two stories' pictures either side of a yellow band carrying the date, a
     // jumbo semicolon and the count. The intro's named stories take the two sides when they can. Then the pictures
     // push in opposite ways, each caption is underlined, and the side the intro names holds while the other steps
@@ -1301,6 +1306,7 @@ ${second}`;
   {
     id: "headline-stack",
     auto: true,
+    bed: 48,
     // frame.md's Strand List: a dated header, the intro title, then one numbered row per story with its picture,
     // kicker and headline over hairline rules. Then the list drifts, each row is underlined in turn, and a row the
     // intro names holds while the others step back.
@@ -1471,6 +1477,7 @@ ${second}`;
   {
     id: "countdown",
     auto: true,
+    bed: 56,
     // The masthead: the logo, the show line, the intro title and the dateline, centred over a row of numbered
     // squares, one per story picture. Then the squares are underlined from the last rank to the first, and a square
     // the intro names lifts while the others step back.

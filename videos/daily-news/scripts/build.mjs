@@ -173,7 +173,7 @@ const issueTag = WEEKLY
 // One look per day for every cut: a pin is read from the English script.json, never script.vi.json.
 const look = resolveLook(withImages(read(join(dir, "script.json"))), edition);
 for (const n of look.notes) console.log(`! look: ${n}`);
-const sound = soundFor(edition.date);
+const sound = soundFor(edition.date, look);
 const esc = (s) =>
   String(s ?? "")
     .replace(/&/g, "&amp;")

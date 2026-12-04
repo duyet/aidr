@@ -484,7 +484,7 @@ test("over two weeks of CI days, no day repeats yesterday's intro, look or sound
   const days = datesFrom("2026-10-16", 14);
   const rows = days.map((date) => {
     const look = lookOn(date);
-    const { sfx, bedStart } = soundFor(date);
+    const { sfx, bedStart } = soundFor(date, look);
     return {
       ...Object.fromEntries(Object.keys(DAY_AXES).map((a) => [a, look[a]])),
       ...Object.fromEntries(

@@ -202,8 +202,8 @@ test("a cover with no story image anywhere shows the thumb story's paper card", 
 });
 
 // The vi cut mixes its own audio and visub copies the English mix: a pick read from anything but the date (the
-// language, a vi file) would give one day two soundtracks.
-test("the en and vi cuts of a day record the same sound, the date's", () => {
+// language, a vi file) would give one day two soundtracks. The 2026-10-10 script pins its intro, so the bed start is its look's.
+test("the en and vi cuts of a day record the same sound, the date's and the look's", () => {
   const date = "2026-10-10";
   const { dn, cleanup } = scratchRoot();
   cleanups.push(cleanup);
@@ -224,7 +224,7 @@ test("the en and vi cuts of a day record the same sound, the date's", () => {
     assert.equal(run.status, 0, run.stderr);
   }
   const en = read(join(dir, "timeline.json")).sound;
-  assert.deepEqual(en, soundFor(date));
+  assert.deepEqual(en, soundFor(date, read(join(dir, "script.json")).theme));
   assert.deepEqual(read(join(dir, "timeline.vi.json")).sound, en);
 });
 
@@ -323,9 +323,8 @@ test("every intro escapes the script's text, so a headline cannot inject markup"
 });
 
 test("a cut too long for the day's bed start records the earlier phrase start it moved back to", () => {
-  // 2026-09-30 rotates to the 56 s start, which leaves the bed room for 124 s. A longer cut ran off the bed.
+  // The countdown intro opens on the 56 s start, which leaves the bed room for 124 s. A longer cut ran off the bed.
   const date = "2026-09-30";
-  assert.equal(soundFor(date).bedStart, 56);
   const { dn, cleanup } = scratchRoot();
   cleanups.push(cleanup);
   const dir = join(dn, "editions", date);
@@ -337,6 +336,8 @@ test("a cut too long for the day's bed start records the earlier phrase start it
   writeFileSync(join(dir, "edition.json"), JSON.stringify(edition));
   const script = read(join(ROOT, "editions/2026-10-10/script.json"));
   for (const s of script.stories) s.voice = [...s.voice, { ...s.voice[0] }];
+  script.theme = { ...script.theme, intro: "countdown" };
+  assert.equal(soundFor(date, script.theme).bedStart, 56);
   writeFileSync(join(dir, "script.json"), JSON.stringify(script));
   for (const s of edition.stories)
     for (const im of s.images) writeFileSync(join(dir, im.local), "");
