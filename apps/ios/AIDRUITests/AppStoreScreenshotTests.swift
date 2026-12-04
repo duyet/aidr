@@ -133,7 +133,11 @@ final class AppStoreScreenshotTests: XCTestCase {
       "-aidr.ui.tab", "today",
     ]
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
-    if notifications { app.launchArguments += ["-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized"] }
+    if notifications {
+      app.launchArguments += [
+        "-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized", "-aidr.ui.settingsRow", "settings-notify-toggle",
+      ]
+    }
     app.launch()
     return app
   }
@@ -173,7 +177,9 @@ final class AppStoreScreenshotTests: XCTestCase {
       let from: CGFloat = up ? 0.7 : 0.35
       let to = up ? from - step : from + step
       window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
-        .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)))
+        .press(
+          forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)),
+          withVelocity: .slow, thenHoldForDuration: 0.3)
       Thread.sleep(forTimeInterval: 0.6)
     }
     for _ in 0..<16 where !row.exists { drag(up: true, by: 0.25) }

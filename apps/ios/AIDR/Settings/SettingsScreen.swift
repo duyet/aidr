@@ -29,29 +29,37 @@ struct SettingsScreen: View {
   var body: some View {
     @Bindable var store = prefsStore
     NavigationStack {
-      Form {
-        languageSection
-        CustomizeSections(store: store, lang: shown)
-        notificationSection
-        storageSection
-        linksSection
-        accountSection
-        resetSection
-        aboutSection
-      }
-      .font(.inter(16, relativeTo: .body))
-      .foregroundStyle(Palette.foreground)
-      .scrollContentBackground(.hidden)
-      .background(Palette.background)
-      // Presented from the Form, not from a Section: a modifier on a Section lands on its rows.
-      .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
-      .fullScreenCover(item: $accountLink) { link in accountPage(link) }
-      .navigationTitle(shown.pick("Cài đặt", "Settings"))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(shown.pick("Xong", "Done")) { dismiss() }
-            .accessibilityIdentifier("settings-done")
+      ScrollViewReader { proxy in
+        Form {
+          languageSection
+          CustomizeSections(store: store, lang: shown)
+          notificationSection
+          storageSection
+          linksSection
+          accountSection
+          resetSection
+          aboutSection
+        }
+        .font(.inter(16, relativeTo: .body))
+        .foregroundStyle(Palette.foreground)
+        .scrollContentBackground(.hidden)
+        .background(Palette.background)
+        // Presented from the Form, not from a Section: a modifier on a Section lands on its rows.
+        .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
+        .fullScreenCover(item: $accountLink) { link in accountPage(link) }
+        .navigationTitle(shown.pick("Cài đặt", "Settings"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) {
+            Button(shown.pick("Xong", "Done")) { dismiss() }
+              .accessibilityIdentifier("settings-done")
+          }
+        }
+        .task {
+          guard let row = SettingsHooks.initialRow else { return }
+          try? await Task.sleep(for: .milliseconds(500))
+          // A little below the top, so the section header shows above the row.
+          proxy.scrollTo(row, anchor: UnitPoint(x: 0.5, y: 0.12))
         }
       }
     }
@@ -130,6 +138,7 @@ struct SettingsScreen: View {
       }
       .tint(Palette.accent)
       .accessibilityIdentifier("settings-notify-toggle")
+      .id("settings-notify-toggle")
 
       if notifyEnabled {
         Toggle(isOn: $notifyDaily) {

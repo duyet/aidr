@@ -4,6 +4,7 @@ import SwiftUI
 /// Launch arguments for the UI tests and the screenshot journey. A reader never
 /// sets them, and a Release build ignores them.
 /// `-aidr.ui.settings YES` opens the Settings sheet at launch.
+/// `-aidr.ui.settingsRow <id>` opens it scrolled to that row (the screenshot journey).
 /// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
 /// the saved ones are put back, so the next launch starts clean.
 /// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
@@ -23,6 +24,15 @@ enum SettingsHooks {
     return UserDefaults.standard.bool(forKey: "aidr.ui.settings")
     #else
     return false
+    #endif
+  }
+
+  /// The row the Settings sheet opens scrolled to, so a test does not drag the form there.
+  static var initialRow: String? {
+    #if DEBUG
+    return UserDefaults.standard.string(forKey: "aidr.ui.settingsRow")
+    #else
+    return nil
     #endif
   }
 
