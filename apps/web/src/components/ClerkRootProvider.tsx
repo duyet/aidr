@@ -103,6 +103,12 @@ export function ClerkRootProvider({ children }: { children: ReactNode }) {
               colorPrimary: "oklch(0.555 0.163 48.998)",
               borderRadius: "0.625rem",
             },
+            // Apple sign-in is set up for the iPhone app only (native flow,
+            // no Services ID), so it would fail on the web.
+            elements: {
+              socialButtonsBlockButton__apple: { display: "none" },
+              socialButtonsIconButton__apple: { display: "none" },
+            },
           }}
         >
           {children}
