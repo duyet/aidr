@@ -511,7 +511,10 @@ describe("infinite days", () => {
     );
     act(() => FakeObserver.instances[0].fire());
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    const live = FakeObserver.instances.filter((o) => !o.disconnected);
-    expect(live).toHaveLength(0);
+    // The alert is in the DOM before the effect cleanup that disconnects runs.
+    expect(FakeObserver.instances).toHaveLength(1);
+    await waitFor(() =>
+      expect(FakeObserver.instances[0].disconnected).toBe(true)
+    );
   });
 });
