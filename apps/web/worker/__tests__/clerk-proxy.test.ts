@@ -385,6 +385,36 @@ describe("handleClerkProxy redirects and responses", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("passes the OAuth redirect back to the iPhone app unchanged", async () => {
+    const location = "oneni.aidr.app://callback?rotating_token_nonce=abc";
+    mockFetch(redirectResponse(location, 303));
+
+    const response = await handleClerkProxy(
+      proxyRequest("/__clerk/v1/oauth_callback"),
+      makeEnv()
+    );
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe(location);
+  });
+
+  it("allows no other app URL", async () => {
+    for (const location of [
+      "evil.app://callback",
+      "oneni.aidr.app.evil://callback",
+      "oneni.aidr.app://other",
+      "oneni.aidr.app://callback/path",
+      "oneni.aidr.app://user:password@callback",
+    ]) {
+      mockFetch(redirectResponse(location));
+      const response = await handleClerkProxy(
+        proxyRequest("/__clerk/v1/oauth_callback"),
+        makeEnv()
+      );
+      expect(response.status, location).toBe(502);
+    }
+  });
+
   it("keeps the app-origin allowance from becoming an open redirect", async () => {
     // Same host, different scheme/port/credentials, or an attacker suffix must
     // all still be rejected: only the exact publicProxy.origin passes.

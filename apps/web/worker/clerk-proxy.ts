@@ -14,6 +14,7 @@ import {
 /** Upstream Frontend API (Clerk's shared edge — not the broken custom CNAME). */
 export const CLERK_FAPI_ORIGIN = "https://frontend-api.clerk.dev";
 const APPROVED_CLERK_FAPI_ORIGIN = new URL(CLERK_FAPI_ORIGIN).origin;
+const IOS_BUNDLE_ID = "oneni.aidr.app";
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_TIMEOUT_MS = 30_000;
 const MAX_CANONICALIZATION_LAYERS = 8;
@@ -492,6 +493,14 @@ function sanitizeResponseHeaders(source: Headers): Headers {
   return result;
 }
 
+function isNativeAppCallback(url: URL): boolean {
+  return (
+    url.protocol === `${IOS_BUNDLE_ID}:` &&
+    url.host === "callback" &&
+    (url.pathname === "" || url.pathname === "/")
+  );
+}
+
 function rewriteSameOriginRedirect(
   location: string,
   publicProxy: URL
@@ -505,6 +514,13 @@ function rewriteSameOriginRedirect(
 
   if (upstream.username !== "" || upstream.password !== "") {
     return undefined;
+  }
+
+  // GitHub and X sign-in in the iPhone app ends on /v1/oauth_callback, which
+  // redirects to the app's callback URL (clerk-ios RedirectConfig default).
+  // Only that scheme and host pass, so no other app or site can be targeted.
+  if (isNativeAppCallback(upstream)) {
+    return location;
   }
 
   // The handshake flow legitimately finishes with a redirect back to the
