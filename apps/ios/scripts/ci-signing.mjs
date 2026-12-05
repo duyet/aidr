@@ -45,6 +45,16 @@ const KEYCHAIN = join(TEMP, "ci-sign.keychain-db");
 const CAPABILITIES = [
   { type: "PUSH_NOTIFICATIONS", entitlement: "aps-environment" },
   {
+    type: "APPLE_ID_AUTH",
+    entitlement: "com.apple.developer.applesignin",
+    settings: [
+      {
+        key: "APPLE_ID_AUTH_APP_CONSENT",
+        options: [{ key: "PRIMARY_APP_CONSENT" }],
+      },
+    ],
+  },
+  {
     type: "ASSOCIATED_DOMAINS",
     entitlement: "com.apple.developer.associated-domains",
   },
@@ -137,12 +147,12 @@ async function ensureCapabilities(bundle) {
     `/v1/bundleIds/${bundle.id}/bundleIdCapabilities`
   );
   const enabled = new Set(data.map((c) => c.attributes.capabilityType));
-  for (const { type } of CAPABILITIES) {
+  for (const { type, settings } of CAPABILITIES) {
     if (enabled.has(type)) continue;
     await asc("POST", "/v1/bundleIdCapabilities", {
       data: {
         type: "bundleIdCapabilities",
-        attributes: { capabilityType: type },
+        attributes: { capabilityType: type, ...(settings && { settings }) },
         relationships: {
           bundleId: { data: { type: "bundleIds", id: bundle.id } },
         },
