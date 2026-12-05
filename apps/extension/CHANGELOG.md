@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.30](https://github.com/duyet/aidr/compare/aidr-v0.1.29...aidr-v0.1.30) (2026-12-05)
+
+
+### ♻️ Refactoring
+
+* **extension:** drop restating comments, dead settings-form css and unused exports ([17b8342](https://github.com/duyet/aidr/commit/17b83423a4afe8c5eed3672419a09a4ed03c4bd6))
+* **extension:** move new-tab date and time helpers to format.js ([f111fb2](https://github.com/duyet/aidr/commit/f111fb298ada529597792c45caf74f696c009e64))
+* **extension:** move the story language rule into display-story.js with tests ([a686781](https://github.com/duyet/aidr/commit/a686781d8cb467d27d56df9c394301c5a6d149e3))
+* **extension:** render stories from one display story, not raw JSON and settings ([8ede400](https://github.com/duyet/aidr/commit/8ede400754bccbd51f50d1c37f87d740f96a2388))
+
 ## [0.1.29](https://github.com/duyet/aidr/compare/aidr-v0.1.28...aidr-v0.1.29) (2026-11-30)
 
 
