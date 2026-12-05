@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.17](https://github.com/duyet/aidr/compare/ios-v0.1.16...ios-v0.1.17) (2026-12-05)
+
+
+### ✨ Features
+
+* **ios:** add Sign in with Apple ([67db419](https://github.com/duyet/aidr/commit/67db419b2ed4900485b7272de52947e113b2515f))
+
 ## [0.1.16](https://github.com/duyet/aidr/compare/ios-v0.1.15...ios-v0.1.16) (2026-12-04)
 
 
