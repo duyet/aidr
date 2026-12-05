@@ -3,7 +3,7 @@
 // and <id>.words.json. One announcer per language (`host`, from videos/brand/voices.json) with the
 // script's own settings. A line is re-voiced only when its text, host, speed or settings change
 // (assets/voice/<lang>/cache.json). Each line is loudness-normalized to -20 LUFS.
-//   ELEVENLABS_API_KEY=... node scripts/voice.mjs [en|vi] [--host "Name"] [--out dir]
+//   ELEVENLABS_API_KEY=... node scripts/voice.mjs [en|vi] [--host "Name"] [--out dir] [--script data/cuts/<cut>.<lang>.json]
 // Needs ffmpeg on PATH. --host, --model and --out are for auditions.
 // The script's `model` picks the engine (default eleven_multilingual_v2). Vietnamese needs a model that
 // speaks it: multilingual v2 read these lines as non-Vietnamese sounds (Scribe heard Thai), while
@@ -17,7 +17,7 @@ const argv = process.argv.slice(2);
 const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
 const lang = argv[0] === "vi" ? "vi" : "en";
 const cast = JSON.parse(readFileSync(resolve(ROOT, "../brand/voices.json"), "utf8"));
-const script = JSON.parse(readFileSync(join(ROOT, lang === "vi" ? "data/script.vi.json" : "data/script.json"), "utf8"));
+const script = JSON.parse(readFileSync(opt("--script") ? resolve(opt("--script")) : join(ROOT, lang === "vi" ? "data/script.vi.json" : "data/script.json"), "utf8"));
 const dir = opt("--out") ?? join(ROOT, "assets/voice", lang);
 const cacheFile = join(dir, "cache.json");
 mkdirSync(dir, { recursive: true });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Measure a music file: tempo, the time of the first beat, and loudness per 2 s.
-//   node scripts/beats.mjs assets/music/track.mp3
+//   node scripts/beats.mjs assets/music/track.mp3 [minBpm maxBpm]
 // build.mjs trims the bed by the first-beat offset so beats sit on the 0.5 s grid.
 import { execFileSync } from "node:child_process";
 const file = process.argv[2];
@@ -17,7 +17,8 @@ const env = (a) => {
 const low = env(pcm("lowpass=f=160"));
 const onset = low.map((v, i) => Math.max(0, v - (low[i - 1] ?? 0)));
 let best = { score: 0 };
-for (let bpm = 100; bpm <= 140; bpm += 0.25) {
+const [lo, hi] = [Number(process.argv[3] ?? 100), Number(process.argv[4] ?? 140)];
+for (let bpm = lo; bpm <= hi; bpm += 0.25) {
   const period = 6000 / bpm; // hops per beat
   for (let ph = 0; ph < period; ph++) {
     let score = 0;

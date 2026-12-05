@@ -55,3 +55,11 @@ promo-ios-launch/*/cover/
 promo-ios-launch/*/renders/
 promo-ios-launch/*/snapshots/
 promo-ios-launch/*/.hyperframes/
+# promo-ios-launch later cuts: live captures carry publisher photos; each cut links assets/ to the project's
+promo-ios-launch/assets/live/
+promo-ios-launch/cuts/*/assets
+promo-ios-launch/cuts/*/cover/assets
+promo-ios-launch/cuts/*/renders/
+promo-ios-launch/cuts/*/snapshots/
+promo-ios-launch/cuts/*/.hyperframes/
+promo-ios-launch/cuts/*/cover/.hyperframes/

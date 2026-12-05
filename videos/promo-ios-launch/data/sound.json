@@ -1,5 +1,5 @@
 {
-  "$comment": "Prompts for scripts/sound.mjs. All new for this film; nothing reused from promo-chrome-ext or the Pixabay pack.",
+  "$comment": "Prompts for scripts/sound.mjs. All new for this film; nothing reused from promo-chrome-ext or the Pixabay pack. The entries from \"pop\" down and `tracks` are for the later cuts (data/cuts/, scripts/cuts.mjs), generated 2026-12-05.",
   "sfx": {
     "tick": {
       "prompt": "one soft glassy touchscreen tap, tiny, dry, no reverb, very short",
@@ -36,10 +36,64 @@
     "whoosh2": {
       "prompt": "light quick airy swish with a bright shimmer, a thin card sliding past the camera, short",
       "seconds": 0.7
+    },
+    "pop": {
+      "prompt": "soft bubbly UI pop, a card lifting off a glass screen, short, dry",
+      "seconds": 0.5
+    },
+    "shutter": {
+      "prompt": "soft camera shutter click with a paper slide, an image being saved, short, dry",
+      "seconds": 0.6
+    },
+    "slam": {
+      "prompt": "heavy tight slam impact, a phone landing flat on a desk with a deep punch, dry, short",
+      "seconds": 0.8
+    },
+    "page": {
+      "prompt": "quick crisp page flick, a light paper whip, very short, dry",
+      "seconds": 0.5
+    },
+    "blip": {
+      "prompt": "one tiny bright digital blip, a toggle switching on, clean, very short",
+      "seconds": 0.5
+    },
+    "rush": {
+      "prompt": "fast rushing stream of air and fluttering data that builds for two seconds then cuts off abruptly",
+      "seconds": 2.4
+    },
+    "chime": {
+      "prompt": "soft warm two-note notification chime, glassy, friendly, short",
+      "seconds": 1
+    },
+    "hit2": {
+      "prompt": "punchy cinematic trailer hit with a short bright crack on top, tight low end, dry",
+      "seconds": 0.8
+    },
+    "sting2": {
+      "prompt": "confident short brand sting, warm synth chord stab with a soft sparkle tail",
+      "seconds": 2.2
+    },
+    "swell": {
+      "prompt": "reverse cymbal swell that rises for one second and cuts off sharply",
+      "seconds": 1.2
     }
   },
   "music": {
     "seconds": 32,
     "prompt": "Instrumental modern tech commercial track at exactly 120 BPM in 4/4, confident, warm and upbeat. Muted plucked synth ostinato, tight punchy kick on every beat, clap on 2 and 4, round sub bass, light shaker. Steady groove from the first bar all the way through, with a bigger, brighter final section. No vocals, no long intro."
+  },
+  "tracks": {
+    "tour": {
+      "seconds": 34,
+      "prompt": "Instrumental upbeat modern product-demo track at exactly 120 BPM in 4/4, bright and playful. Bouncy marimba and plucked synth melody, tight kick on every beat, finger snaps on 2 and 4, warm round bass. Full groove from the very first beat, steady all the way through, with a brighter last section. No vocals, no intro."
+    },
+    "news": {
+      "seconds": 28,
+      "prompt": "Instrumental driving newsroom-style electronic track at exactly 120 BPM in 4/4, urgent but warm. Pulsing sixteenth-note synth bass, punchy kick on every beat, crisp hi-hats, short staccato string stabs. Starts at full energy on the first beat, with a lift in the final third. No vocals, no intro."
+    },
+    "hook": {
+      "seconds": 20,
+      "prompt": "Instrumental high-energy short-form social video track at exactly 150 BPM in 4/4, punchy and catchy. Hard tight kick on every beat, bright synth stabs, claps on 2 and 4, bouncing bass. Full energy from the first beat to the end. No vocals, no intro."
+    }
   }
 }

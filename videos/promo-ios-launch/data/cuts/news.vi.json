@@ -1,0 +1,62 @@
+{
+  "host": "Phan Anh",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "model": "eleven_v3",
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Hôm nay có bảy mươi tin AI.",
+      "keep": [
+        4
+      ]
+    },
+    {
+      "id": "l2",
+      "text": "Bạn chỉ cần tám tin đầu.",
+      "model": "eleven_v3",
+      "speed": 0.8
+    },
+    {
+      "id": "l3",
+      "text": "Tin nào cũng xếp hạng, có dẫn nguồn.",
+      "keep": [
+        4,
+        7
+      ],
+      "mark": [
+        7
+      ]
+    },
+    {
+      "id": "l4",
+      "text": "Hai phút là đọc xong.",
+      "speed": 0.93
+    },
+    {
+      "id": "l5",
+      "text": "Bản beta đã mở. aidr.today/ios",
+      "say": "Bản beta đã mở. A I D R chấm today, gạch chéo iOS.",
+      "model": "eleven_v3",
+      "check": "^bản beta đã mở (aidr|a i d r)( chấm)? today( gạch chéo)? ios$"
+    }
+  ],
+  "captions": {},
+  "slash": "gạch",
+  "end": {
+    "sub": "AI;DR cho iPhone",
+    "note": "Đang thử nghiệm trên TestFlight"
+  },
+  "cover": {
+    "head": [
+      "70 tin AI.",
+      "Bạn cần 8 tin."
+    ],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}

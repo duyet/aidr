@@ -32,6 +32,14 @@ for (const name of Object.keys(plan.sfx)) {
   renameSync(tmp, file);
   console.log("normalized", name, "from", max, "dBFS");
 }
+// The later cuts (data/cuts/) each have their own bed: plan.tracks, one file per name.
+for (const [name, { prompt, seconds }] of Object.entries(plan.tracks ?? {})) {
+  const file = join(ROOT, "assets/music", `${name}.mp3`);
+  if (existsSync(file)) continue;
+  await save(await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {
+    method: "POST", headers, body: JSON.stringify({ prompt, music_length_ms: seconds * 1000 }),
+  }), file);
+}
 const track = join(ROOT, "assets/music/track.mp3");
 if (!existsSync(track))
   await save(await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {

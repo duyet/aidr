@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w0",
+    "text": "Stop.",
+    "start": 0,
+    "end": 0.43
+  },
+  {
+    "id": "w1",
+    "text": "Here's",
+    "start": 0.488,
+    "end": 0.743
+  },
+  {
+    "id": "w2",
+    "text": "today's",
+    "start": 0.789,
+    "end": 1.173
+  },
+  {
+    "id": "w3",
+    "text": "top",
+    "start": 1.231,
+    "end": 1.486
+  },
+  {
+    "id": "w4",
+    "text": "eight.",
+    "start": 1.544,
+    "end": 2.043
+  }
+]

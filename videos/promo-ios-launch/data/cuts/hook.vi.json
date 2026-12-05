@@ -1,0 +1,71 @@
+{
+  "host": "Thanh",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "model": "eleven_v3",
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Còn lướt tìm tin AI à?",
+      "model": "eleven_v3"
+    },
+    {
+      "id": "l2",
+      "text": "Dừng lại. Đây là tám tin đầu.",
+      "split": 2,
+      "max": [
+        1.1,
+        1.9
+      ],
+      "speed": 1.15,
+      "rate": [
+        2.7,
+        4.3
+      ]
+    },
+    {
+      "id": "l3",
+      "text": "Đọc hết tám tin trong hai phút. Xong.",
+      "split": 7,
+      "groups": [
+        4,
+        7
+      ],
+      "max": [
+        2.3,
+        0.8
+      ],
+      "speed": 1.2,
+      "mark": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "l4",
+      "text": "Dùng thử tại aidr.today/ios",
+      "say": "Dùng thử tại A I D R chấm today, gạch chéo iOS.",
+      "model": "eleven_flash_v2_5",
+      "check": "^dùng thử tại (aidr|a i d r)( chấm)? today( gạch chéo)? ios$",
+      "speed": 1.15
+    }
+  ],
+  "captions": {},
+  "end": {
+    "sub": "AI;DR cho iPhone",
+    "note": "Đang thử nghiệm trên TestFlight"
+  },
+  "cover": {
+    "head": [
+      "8 tin AI đầu",
+      "trong 2 phút."
+    ],
+    "pill": "TestFlight beta · aidr.today/ios"
+  },
+  "slash": "gạch"
+}

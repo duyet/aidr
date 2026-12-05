@@ -11,4 +11,6 @@ Every effect and the music track were generated for this film with ElevenLabs (`
 | `riser.mp3` | riser into the first cut and into the end card | 2.0 s |
 | `drop.mp3` | sub hit on the end card; the film uses its first 0.5 s, faded | 1.5 s |
 | `sting.mp3` | logo sting on the end card | 2.5 s |
+| `pop.mp3`, `shutter.mp3`, `slam.mp3`, `page.mp3`, `blip.mp3`, `rush.mp3`, `chime.mp3`, `hit2.mp3`, `sting2.mp3`, `swell.mp3` | The later cuts' effects (tour, news, hook), generated 2026-12-05 the same way: a row lifting off the glass, the share card, a phone landing, a page, a switch, the rushing list, the daily edition, the cut hit, the end sting, the swell into the end card | 0.5 to 2.4 s |
+| `../music/tour.mp3`, `../music/news.mp3`, `../music/hook.mp3` | One bed per later cut, generated 2026-12-05. Measured with `scripts/beats.mjs`: tour 120 BPM (first beat 0.04 s), news 120 BPM (0.03 s), hook 150 BPM (0.05 s) | 34 s, 28 s, 20 s |
 | `../music/track.mp3` | 120 BPM instrumental bed, 32 s generated. Measured with `scripts/beats.mjs`: 120 BPM, first beat 0.04 s in, steady groove for 28 s | 32 s |

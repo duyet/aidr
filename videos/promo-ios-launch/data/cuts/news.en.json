@@ -1,0 +1,52 @@
+{
+  "host": "Tyler Cruz",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "text": "AI made news seventy times today.",
+      "speed": 1.1
+    },
+    {
+      "id": "l2",
+      "text": "You only need the top eight."
+    },
+    {
+      "id": "l3",
+      "text": "Each one ranked, with its source.",
+      "mark": [
+        5
+      ]
+    },
+    {
+      "id": "l4",
+      "text": "Two minutes, and you're caught up.",
+      "speed": 0.86
+    },
+    {
+      "id": "l5",
+      "text": "Beta's open. aidr.today/ios",
+      "say": "Beta's open. AIDR dot today slash iOS.",
+      "check": "^beta s open (aidr|a i d r)( dot)? today( slash)? ios$"
+    }
+  ],
+  "captions": {},
+  "slash": "slash",
+  "end": {
+    "sub": "AI;DR for iPhone",
+    "note": "Now in TestFlight beta"
+  },
+  "cover": {
+    "head": [
+      "70 AI headlines.",
+      "You need 8."
+    ],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}

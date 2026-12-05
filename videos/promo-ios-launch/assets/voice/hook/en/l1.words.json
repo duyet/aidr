@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w0",
+    "text": "Still",
+    "start": 0,
+    "end": 0.313
+  },
+  {
+    "id": "w1",
+    "text": "scrolling",
+    "start": 0.372,
+    "end": 0.766
+  },
+  {
+    "id": "w2",
+    "text": "for",
+    "start": 0.813,
+    "end": 0.917
+  },
+  {
+    "id": "w3",
+    "text": "AI",
+    "start": 0.975,
+    "end": 1.254
+  },
+  {
+    "id": "w4",
+    "text": "news?",
+    "start": 1.324,
+    "end": 1.904
+  }
+]

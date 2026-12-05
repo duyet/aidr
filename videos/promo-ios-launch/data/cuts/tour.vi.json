@@ -1,0 +1,57 @@
+{
+  "host": "An Nhiên",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "model": "eleven_v3",
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Lướt hết tin AI hôm nay."
+    },
+    {
+      "id": "l2",
+      "text": "Tin chính lên đầu. Tìm theo chủ đề.",
+      "split": 4,
+      "speed": 1
+    },
+    {
+      "id": "l3",
+      "text": "Biến tin thành ảnh để chia sẻ."
+    },
+    {
+      "id": "l4",
+      "text": "Xem lại từng tuần, từng ngày.",
+      "speed": 1.07
+    },
+    {
+      "id": "l5",
+      "text": "Dùng thử bản beta. aidr.today/ios",
+      "say": "Dùng thử bản beta. A I D R chấm today, gạch chéo iOS.",
+      "model": "eleven_flash_v2_5",
+      "check": "^dùng thử bản beta (aidr|a i d r)( chấm)? today( gạch chéo)? ios$"
+    }
+  ],
+  "captions": {
+    "notify": "Tin đến đúng giờ bạn chọn.",
+    "offline": "Mất mạng vẫn đọc được.",
+    "lang": "English Tiếng Việt",
+    "signin": "Không bắt buộc đăng nhập."
+  },
+  "slash": "gạch",
+  "end": {
+    "sub": "AI;DR cho iPhone",
+    "note": "Đang thử nghiệm trên TestFlight"
+  },
+  "cover": {
+    "head": [
+      "Mọi tin AI trong ngày,",
+      "đã xếp hạng."
+    ],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}
