@@ -24,7 +24,7 @@ The repo is public. Keep the real phone number and name out of git. Put them in 
 Paste the whole block. No operator line is left in it; the contact rows above stay placeholders in git. `check-metadata.py --strict` fails until the four `ASC_REVIEW_CONTACT_*` variables (or secrets, in CI) are set, which is how the owner supplies them.
 
 ```text
-AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account, and there is no purchase and no ads. Signing in is optional; a demo account is in the App Review fields above. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
+AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account, and there is no purchase and no ads. Signing in is optional and offers Sign in with Apple; a demo account is in the App Review fields above. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
 
 TABS (in this order)
 Today: ranked stories, a digest of 8, 12 or 16 lines, topic chips, search. Aa at the top right opens Settings.
