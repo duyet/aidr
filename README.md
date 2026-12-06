@@ -7,7 +7,7 @@
 **What's new in AI today?** Ranked AI news with a short daily digest, in English and Vietnamese.
 
 [![Website](https://img.shields.io/badge/Website-aidr.today-111111?style=for-the-badge)](https://aidr.today)
-[![iPhone](https://img.shields.io/badge/iPhone-TestFlight%20beta-000000?style=for-the-badge&logo=apple&logoColor=white)](https://aidr.today/ios)
+[![iPhone](https://img.shields.io/badge/iPhone-App%20Store-000000?style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/id6840882766)
 [![Chrome](https://img.shields.io/badge/Chrome-extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg)
 [![Telegram VI](https://img.shields.io/badge/Telegram-@aihomnay-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/aihomnay)
 [![Telegram EN](https://img.shields.io/badge/Telegram-@aidr__today-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/aidr_today)
@@ -25,7 +25,7 @@
 | Channel | Link |
 |---|---|
 | Website | [aidr.today](https://aidr.today) |
-| iPhone app | [aidr.today/ios](https://aidr.today/ios) (public beta on [TestFlight](https://testflight.apple.com/join/PJHB5ReB)) |
+| iPhone app | [App Store](https://apps.apple.com/app/id6840882766) ([aidr.today/ios](https://aidr.today/ios); upcoming builds on [TestFlight](https://testflight.apple.com/join/PJHB5ReB)) |
 | Chrome new tab | [Chrome Web Store](https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg) |
 | Telegram (Vietnamese) | [@aihomnay](https://t.me/aihomnay) |
 | Telegram (English) | [@aidr_today](https://t.me/aidr_today) |
@@ -34,7 +34,7 @@
 
 ## iPhone app
 
-The native SwiftUI app ([`apps/ios`](apps/ios/README.md)) reads the same edition, works offline, and shares a story as an image card. Join the beta from [aidr.today/ios](https://aidr.today/ios).
+The native SwiftUI app ([`apps/ios`](apps/ios/README.md)) reads the same edition, works offline, and shares a story as an image card. Get it on the [App Store](https://apps.apple.com/app/id6840882766), or scan the QR code on [aidr.today/ios](https://aidr.today/ios).
 
 <p>
 <img src="apps/web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">

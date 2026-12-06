@@ -16,6 +16,7 @@ import {
   weekIssue,
   weekPath,
 } from "../lib/week";
+import { AppStoreBadge, AppStoreQr } from "./AppStoreInstall";
 import { Bi } from "./Bi";
 import { RailSubscribe } from "./RailSubscribe";
 import { TrendingChips } from "./TrendingChips";
@@ -113,8 +114,12 @@ export function HomeRail({
           className="btn-link mt-2"
         >
           <Smartphone aria-hidden="true" />
-          <Bi vi="Ứng dụng iPhone (beta)" en="iPhone app (beta)" inline />
+          <Bi vi="Ứng dụng iPhone" en="iPhone app" inline />
         </a>
+        <div className="mt-3 flex flex-col items-start gap-3">
+          <AppStoreBadge lang={lang} placement="home_rail" />
+          <AppStoreQr lang={lang} size={84} />
+        </div>
       </section>
       <section>
         <RailHeading icon={<BookOpen className="size-[15px]" aria-hidden />}>

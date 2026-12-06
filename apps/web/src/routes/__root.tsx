@@ -22,6 +22,7 @@ import { WebMcpTools } from "../components/WebMcpTools";
 import { track } from "../lib/analytics/track";
 import Analytics from "../lib/analytics/vendors";
 import { splatOwnsDocumentTitle } from "../lib/html-title";
+import { iosSmartBannerMeta } from "../lib/ios-app";
 import { setClientLang } from "../lib/lang";
 import { LangContext } from "../lib/lang-context";
 import {
@@ -147,6 +148,8 @@ export const Route = createRootRoute({
           name: "description",
           content: SITE_DESCRIPTION,
         },
+        // Safari on iPhone shows the App Store install banner on every page.
+        ...iosSmartBannerMeta(),
       ],
       links: [
         // Icon order matters: browsers and crawlers take the last valid

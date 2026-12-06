@@ -90,6 +90,7 @@ export const NAV_TARGETS = [
   "/terms",
   "/sign-in",
   "/ios",
+  "app_store",
   "testflight",
   "extension",
   "telegram",

@@ -93,10 +93,7 @@ export function ChromeChannel({ lang }: { lang: Lang }) {
               }
               className="text-accent underline underline-offset-2 hover:no-underline"
             >
-              {t(
-                "Get the iPhone app (beta)",
-                "Dùng thử ứng dụng iPhone (beta)"
-              )}
+              {t("Get the iPhone app", "Tải ứng dụng iPhone")}
             </a>
           </p>
           {/* One column once the preview takes the right half, so the feature

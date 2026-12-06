@@ -1,25 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { iosInstallLabel, iosSmartBannerMeta } from "../lib/ios-app";
-import {
-  IOS_APP_STORE_LIVE,
-  IOS_APP_STORE_URL,
-  IOS_INSTALL_URL,
-  IOS_TESTFLIGHT_URL,
-} from "../lib/site";
+import { iosSmartBannerMeta } from "../lib/ios-app";
+import { IOS_APP_STORE_ID, IOS_APP_STORE_URL } from "../lib/site";
 import { SITEMAP_STATIC_PATHS } from "../lib/sitemap";
 
 describe("iPhone app page", () => {
-  it("points at the install route that is actually live", () => {
-    expect(IOS_INSTALL_URL).toBe(
-      IOS_APP_STORE_LIVE ? IOS_APP_STORE_URL : IOS_TESTFLIGHT_URL
+  it("links the country-neutral App Store listing, so every storefront resolves", () => {
+    expect(IOS_APP_STORE_URL).toBe(
+      `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`
     );
   });
 
-  it("makes no App Store claim or smart banner while the listing is not live", () => {
-    if (IOS_APP_STORE_LIVE) return;
-    expect(iosInstallLabel("en")).toMatch(/TestFlight/);
-    expect(iosInstallLabel("vi")).toMatch(/TestFlight/);
-    expect(iosSmartBannerMeta()).toEqual([]);
+  it("asks Safari for the install banner with the live app id", () => {
+    expect(iosSmartBannerMeta()).toEqual([
+      { name: "apple-itunes-app", content: "app-id=6840882766" },
+    ]);
   });
 
   it("is listed in the sitemap", () => {

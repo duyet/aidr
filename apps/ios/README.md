@@ -5,7 +5,7 @@ API (`/api/feed`, `/api/public`, `/api/story/:id`, `/api/week/:week`), paints
 the last good edition from disk at launch, then refreshes. The plan lives in
 [`plans/ios-app.md`](../../plans/ios-app.md).
 
-Public beta: [TestFlight](https://testflight.apple.com/join/PJHB5ReB). Showcase page: [aidr.today/ios](https://aidr.today/ios).
+On the [App Store](https://apps.apple.com/app/id6840882766). Upcoming builds: [TestFlight](https://testflight.apple.com/join/PJHB5ReB). Showcase page: [aidr.today/ios](https://aidr.today/ios).
 
 <p>
 <img src="../web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">

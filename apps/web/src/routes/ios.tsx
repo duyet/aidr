@@ -10,19 +10,19 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { AppStoreBadge, AppStoreQr } from "../components/AppStoreInstall";
 import { Bi } from "../components/Bi";
 import { track } from "../lib/analytics/track";
 import { headRouteInput } from "../lib/head-route";
-import { iosInstallLabel, iosSmartBannerMeta } from "../lib/ios-app";
 import { useLang } from "../lib/lang-context";
 import { PAGE_LEAD, PAGE_TITLE, PANEL, SECTION_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
-import { EXTENSION_PATH, IOS_INSTALL_URL } from "../lib/site";
+import { EXTENSION_PATH, IOS_TESTFLIGHT_URL } from "../lib/site";
 
 export const Route = createFileRoute("/ios")({
   head: ({ match }) => {
     const lang = match.context.lang;
-    const head = localizedPageHead({
+    return localizedPageHead({
       path: "/ios",
       title:
         lang === "vi"
@@ -35,7 +35,6 @@ export const Route = createFileRoute("/ios")({
       lang,
       route: headRouteInput(match),
     });
-    return { ...head, meta: [...head.meta, ...iosSmartBannerMeta()] };
   },
   component: IosPage,
 });
@@ -216,6 +215,11 @@ function IosPage() {
         vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên. Đọc tin không cần tài khoản."
       />
 
+      <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <AppStoreBadge lang={lang} placement="ios_page" />
+        <AppStoreQr lang={lang} size={96} />
+      </div>
+
       <Screenshots lang={lang} />
 
       <Section title={<Bi en="What is in the app" vi="Trong ứng dụng có gì" />}>
@@ -253,8 +257,12 @@ function IosPage() {
           />
         </p>
         <p>
+          <Bi
+            en="Want upcoming builds before they reach the App Store?"
+            vi="Muốn dùng các bản mới trước khi lên App Store?"
+          />{" "}
           <a
-            href={IOS_INSTALL_URL}
+            href={IOS_TESTFLIGHT_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() =>
@@ -262,8 +270,12 @@ function IosPage() {
             }
             className="text-accent underline underline-offset-2 hover:no-underline"
           >
-            {iosInstallLabel(lang)}
+            <Bi
+              en="Join the TestFlight beta"
+              vi="Tham gia bản beta TestFlight"
+            />
           </a>
+          .
         </p>
       </Section>
 

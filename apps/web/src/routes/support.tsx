@@ -34,7 +34,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
   en: [
     [
       "iPhone app: what it is",
-      "AI;DR for iPhone shows the day's ranked AI news in English and Vietnamese, with offline reading and optional notifications. It needs iOS 18 or later and is for iPhone only. Reading needs no account. To try upcoming builds, see the iPhone app page on aidr.today/ios.",
+      "AI;DR for iPhone shows the day's ranked AI news in English and Vietnamese, with offline reading and optional notifications. It needs iOS 18 or later and is for iPhone only. Reading needs no account. Get it free on the App Store: search “AI;DR”, or open aidr.today/ios for the link and a QR code.",
     ],
     [
       "A summary or translation is wrong",
@@ -60,7 +60,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
   vi: [
     [
       "Ứng dụng iPhone là gì",
-      "AI;DR cho iPhone đưa tin AI trong ngày đã xếp hạng, bằng tiếng Anh và tiếng Việt. Ứng dụng đọc được khi không có mạng và gửi thông báo nếu bạn bật. Ứng dụng cần iOS 18 trở lên và chỉ chạy trên iPhone. Đọc tin không cần tài khoản. Muốn dùng thử các bản sắp ra, xem trang ứng dụng iPhone tại aidr.today/ios.",
+      "AI;DR cho iPhone đưa tin AI trong ngày đã xếp hạng, bằng tiếng Anh và tiếng Việt. Ứng dụng đọc được khi không có mạng và gửi thông báo nếu bạn bật. Ứng dụng cần iOS 18 trở lên và chỉ chạy trên iPhone. Đọc tin không cần tài khoản. Tải miễn phí trên App Store: tìm “AI;DR”, hoặc mở aidr.today/ios để có liên kết và mã QR.",
     ],
     [
       "Tóm tắt hoặc bản dịch bị sai",
