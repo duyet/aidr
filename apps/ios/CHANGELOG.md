@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.19](https://github.com/duyet/aidr/compare/ios-v0.1.18...ios-v0.1.19) (2026-12-07)
+
+
+### ✨ Features
+
+* **ios:** nested Settings with one page per topic and values on each row ([e23e424](https://github.com/duyet/aidr/commit/e23e4240a2b8223996cb964ce409b0fb36feb5db))
+* **ios:** pull past the end of a story to open the next one; keep picture-less stories below the bars ([#1272](https://github.com/duyet/aidr/issues/1272)) ([068d518](https://github.com/duyet/aidr/commit/068d518c7e70b96a64cc86eab57817705bf93248))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** assign the Read next ids binding, not the local list ([f24967a](https://github.com/duyet/aidr/commit/f24967a6df562c07dddfda3794b62f744ce241c9))
+* **web:** restore missing story thumbnails (FT/Nikkei source param, late og:image, site marks) ([a9893e1](https://github.com/duyet/aidr/commit/a9893e15051287530809c60e58185cc0fdf9f374))
+
 ## [0.1.18](https://github.com/duyet/aidr/compare/ios-v0.1.17...ios-v0.1.18) (2026-12-07)
 
 
