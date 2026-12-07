@@ -63,6 +63,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     require(app, "share-preview", "the share composer")
     let gradient = app.buttons["share-bg-gradient-2"]
     if gradient.waitForExistence(timeout: 5) { gradient.tap() }
+    annotateCard(app, language: language)
     Thread.sleep(forTimeInterval: 2)
     attachShot(app, "\(language)-04-share")
     app.terminate()
@@ -150,6 +151,59 @@ final class AppStoreScreenshotTests: XCTestCase {
   @MainActor
   private func require(_ app: XCUIApplication, _ id: String, _ what: String, timeout: TimeInterval = 20) {
     if !element(app, id).waitForExistence(timeout: timeout) { failWithScreen(app, id, "\(what) never appeared") }
+  }
+
+  /// A red underline under "benchmark" in the headline, then a white label
+  /// low on the picture. Ends in Text mode, with the label selected.
+  @MainActor
+  private func annotateCard(_ app: XCUIApplication, language: String) {
+    require(app, "share-mode-draw", "the Draw mode button")
+    element(app, "share-mode-draw").tap()
+    require(app, "share-ink-red", "the ink colors")
+    element(app, "share-ink-red").tap()
+    Thread.sleep(forTimeInterval: 1)
+    // The Vietnamese line, "benchmark suy luận", is longer.
+    let end: CGFloat = language == "vi" ? 0.63 : 0.40
+    dragOnCard(app, from: CGVector(dx: 0.11, dy: 0.321), to: CGVector(dx: end, dy: 0.317))
+    if !element(app, "share-draw-undo").isEnabled { failWithScreen(app, "share-draw-\(language)", "the underline did not land on the card") }
+
+    element(app, "share-mode-text").tap()
+    require(app, "share-text-add", "the Add text button")
+    element(app, "share-text-add").tap()
+    let alert = app.alerts.firstMatch
+    if !alert.waitForExistence(timeout: 10) { failWithScreen(app, "share-text-\(language)", "the Add text alert never appeared") }
+    let field = alert.textFields.firstMatch
+    field.tap()
+    let text = language == "vi" ? "Đáng đọc" : "Worth a read"
+    field.typeText(text)
+    if field.value as? String != text { failWithScreen(app, "share-text-\(language)", "the alert holds \(String(describing: field.value))") }
+    alert.buttons[language == "vi" ? "Thêm" : "Add"].tap()
+    if !Driver.poll(timeout: 10, { !alert.exists }) { failWithScreen(app, "share-text-\(language)", "the Add text alert stayed up") }
+    require(app, "share-ink-white", "the ink colors")
+    element(app, "share-ink-white").tap()
+    Thread.sleep(forTimeInterval: 1)
+    // New text sits at the card's center, over the picture's glyph: move it below.
+    dragOnCard(app, from: CGVector(dx: 0.5, dy: 0.5), to: CGVector(dx: 0.5, dy: 0.595))
+    // A drag that misses the text clears the selection, which disables Delete.
+    if !element(app, "share-text-delete").isEnabled { failWithScreen(app, "share-move-\(language)", "the text was not moved") }
+  }
+
+  /// Drags between two card-relative points (0...1) of the 4:5 card, which is
+  /// centered in the preview with 24 pt side and 16 pt top and bottom margins.
+  @MainActor
+  private func dragOnCard(_ app: XCUIApplication, from: CGVector, to: CGVector) {
+    let preview = element(app, "share-preview")
+    let frame = preview.frame
+    // The element can report the card's own frame or the whole preview area.
+    let isCard = abs(frame.width / frame.height - 0.8) < 0.01
+    let width = isCard ? frame.width : min(frame.width - 48, (frame.height - 32) * 0.8)
+    let height = width / 0.8
+    let center = preview.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    func point(_ unit: CGVector) -> XCUICoordinate {
+      center.withOffset(CGVector(dx: (unit.dx - 0.5) * width, dy: (unit.dy - 0.5) * height))
+    }
+    point(from).press(forDuration: 0.05, thenDragTo: point(to), withVelocity: .slow, thenHoldForDuration: 0.2)
+    Thread.sleep(forTimeInterval: 0.5)
   }
 
   /// Room between the bottom of the bar and a section's first row: the
