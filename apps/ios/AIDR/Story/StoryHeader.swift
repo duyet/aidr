@@ -1,8 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// The line above the headline, the headline, the byline and the freshness
-/// line. The headline is big and tight, in New York when the reader picks serif.
+/// The line above the headline, the headline, and the notes under it (a
+/// headline with no translation, a saved copy read offline). The headline is big and tight, in New York when the reader picks serif.
 /// The headline reads `textLang`, the column on screen; the lines around it
 /// read the reader's `lang`.
 struct StoryHeader: View {
@@ -19,7 +19,7 @@ struct StoryHeader: View {
     VStack(alignment: .leading, spacing: 0) {
       metaLine
       headlineBlock
-      byline
+      notes
     }
   }
 
@@ -65,30 +65,34 @@ struct StoryHeader: View {
     }
   }
 
-  private var byline: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      if let byline = StoryDetail.byline(item, lang: lang) {
-        Text(byline)
-          .font(.inter(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
+  private var showsOriginalNotice: Bool { headline?.isOriginal == true }
+  private var showsOfflineNote: Bool { isComplete && isOffline && fetchedAt != nil }
+
+  /// No publisher byline and no "updated 4 minutes ago": the page opens on the
+  /// headline and the summary. Only what the reader must know stays.
+  @ViewBuilder private var notes: some View {
+    if showsOriginalNotice || showsOfflineNote {
+      VStack(alignment: .leading, spacing: 3) {
+        if showsOriginalNotice {
+          Text("Tiêu đề gốc tiếng Anh, chưa có bản dịch")
+            .font(.inter(12.5, relativeTo: .caption))
+            .foregroundStyle(Palette.quietForeground)
+        }
+        offlineNote
       }
-      if headline?.isOriginal == true {
-        Text("Tiêu đề gốc tiếng Anh, chưa có bản dịch")
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(Palette.quietForeground)
-      }
-      freshness
+      .padding(.bottom, Spacing.xl)
+    } else {
+      Spacer().frame(height: Spacing.sm)
     }
-    .padding(.bottom, Spacing.xl)
   }
 
-  /// "Cập nhật 5 phút trước", refreshed every minute; "Ngoại tuyến · bản lưu lúc 07:12" on a saved copy.
-  @ViewBuilder private var freshness: some View {
-    if isComplete, let fetchedAt {
+  /// "Ngoại tuyến · bản lưu lúc 07:12" on a saved copy, and nothing online.
+  @ViewBuilder private var offlineNote: some View {
+    if showsOfflineNote, let fetchedAt {
       TimelineView(.everyMinute) { context in
         Text(FreshnessLabel.line(updatedAt: fetchedAt, offline: isOffline, lang: lang, now: context.date) ?? "")
           .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(isOffline ? Palette.accent : Palette.quietForeground)
+          .foregroundStyle(Palette.accent)
           .accessibilityIdentifier("story-freshness")
       }
     }
