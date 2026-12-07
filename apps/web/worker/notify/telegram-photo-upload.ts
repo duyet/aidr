@@ -10,6 +10,7 @@
  */
 
 import { fetchWithSafeRedirects } from "../enrich.js";
+import { storyImageIssue } from "../media.js";
 import {
   checkIvDimensions,
   sniffIvImageHeader,
@@ -111,6 +112,13 @@ export async function downloadPhoto(url: string): Promise<PhotoDownload> {
     const verdict = header && checkIvDimensions(header.width, header.height);
     if (verdict && !verdict.ok) {
       return { ok: false, reason: `upload:${verdict.reason}`, unfit: true };
+    }
+    if (
+      header &&
+      storyImageIssue(url, { width: header.width, height: header.height }) ===
+        "too_small"
+    ) {
+      return { ok: false, reason: "upload:too_small", unfit: true };
     }
     return { ok: true, blob: new Blob([bytes], { type }), filename };
   } catch (error) {

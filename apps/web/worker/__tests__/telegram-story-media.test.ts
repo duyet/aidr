@@ -69,6 +69,25 @@ const calls = (fetchMock: ReturnType<typeof stubTelegram>) =>
 beforeEach(() => vi.mocked(reportDeliveryFailure).mockClear());
 afterEach(() => vi.unstubAllGlobals());
 
+describe("story image quality", () => {
+  it("drops a logo and a thumbnail from the gallery and keeps a real photo", () => {
+    const media = resolveStoryMedia(
+      hydrateStory(
+        row({
+          media_manifest: JSON.stringify({
+            assets: [
+              { type: "image", url: "https://cdn.example/thumb-300x200.jpg" },
+              { type: "image", url: "https://cdn.example/cover-1200x800.jpg" },
+            ],
+          }),
+        })
+      )
+    );
+    expect(media.gallery).toEqual(["https://cdn.example/cover-1200x800.jpg"]);
+    expect(media.dropped.map((d) => d.code)).toEqual(["image:too_small"]);
+  });
+});
+
 // The text of each reason is what the owner alert, the sent row's last_error
 // and the telegram_story_fallback log line carry, so log searches and
 // telegram-swap-card's `includes("sendPhoto:")` depend on it staying put.

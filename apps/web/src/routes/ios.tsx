@@ -69,19 +69,19 @@ const FEATURES: {
     icon: ShieldCheck,
     en: [
       "Sources",
-      "Every story shows where it came from and opens the original.",
+      "Every story shows where it came from and links to the original article.",
     ],
-    vi: ["Nguồn", "Mỗi tin cho biết nguồn gốc và mở được bài gốc."],
+    vi: ["Nguồn", "Mỗi tin cho biết nguồn gốc và có liên kết tới bài gốc."],
   },
   {
     icon: Share2,
     en: [
       "Share as an image",
-      "Turn a story into a card, with your own background and text sizes.",
+      "Turn a story into a card with your own background, add text and draw on it with a pencil.",
     ],
     vi: [
       "Chia sẻ dạng ảnh",
-      "Biến một tin thành thẻ ảnh, tự chọn nền và cỡ chữ.",
+      "Biến một tin thành thẻ ảnh với nền do bạn chọn, thêm chữ và vẽ lên bằng bút.",
     ],
   },
   {
@@ -119,7 +119,15 @@ const FEATURES: {
   },
 ];
 
-/** In-app screens from the App Store fixture capture (no publisher photos), one set per language, all 1206 x 2622. */
+/**
+ * In-app screens from the App Store fixture capture (no publisher photos),
+ * one set per language, all 1206 x 2622. Read from
+ * `public/media/ios/<key>-<lang>.webp`, so the files expected are
+ * today, brief, story, share, customize and calendar, each as `-en` and `-vi`.
+ * The App Store capture (AppStore/screenshots.md) names its shots feed,
+ * today, story, share, weeks, calendar, customize and notifications; when the
+ * refreshed webp files land, change the keys here to the ones you add.
+ */
 const SHOTS: { key: string; en: string; vi: string }[] = [
   {
     key: "today",

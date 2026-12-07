@@ -12,6 +12,7 @@ import {
   canonicalizeMediaImageUrl,
   canonicalizeMediaUrl,
   primaryThumbnailUrl,
+  storyImageIssue,
 } from "../media.js";
 import { TELEGRAM_IV_LIMITS } from "../telegram-iv.js";
 import { stripTrailingAttribution } from "../translation-terms.js";
@@ -85,8 +86,11 @@ const MESSAGE_CAP = 4000;
 export const DIGEST_STORIES = 6;
 /** Telegram caption hard limit is 1024 chars (TELEGRAM_IV_LIMITS.captionChars);
  *  the title and meta line are part of the same caption, so the summary cap
- *  is computed from whatever is left rather than fixed at 500. */
-const CAPTION_SUMMARY_CAP = 500;
+ *  is computed from whatever is left. The readable cap is 300: a post that
+ *  fits one phone screen is read, and a screenshot of it is legible. The
+ *  summary is written to this budget and, if still over, trimmed to whole
+ *  sentences (`fitText`), the same rule for photo, album and text posts. */
+const CAPTION_SUMMARY_CAP = 300;
 
 interface LinkPreviewOptions {
   is_disabled?: boolean;
@@ -671,9 +675,12 @@ export function resolveStoryMedia(story: StoryPayload): StoryMedia {
     // most such hosts serve the same file over https.
     const url = found.replace(/^http:/i, "https:");
     const verdict = imageVerdict("story", url);
+    const quality = storyImageIssue(url);
     if (!verdict.ok)
       media.dropped.push({ code: verdict.reason, host: hostOf(url) });
-    else if (isMediaHostRejected(hostOf(url))) {
+    else if (quality) {
+      media.dropped.push({ code: `image:${quality}`, host: hostOf(url) });
+    } else if (isMediaHostRejected(hostOf(url))) {
       media.dropped.push({ code: "image:host_rejected", host: hostOf(url) });
     } else if (media.gallery.length < TELEGRAM_ALBUM_CAP)
       media.gallery.push(url);

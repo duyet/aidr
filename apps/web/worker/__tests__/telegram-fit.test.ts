@@ -135,6 +135,21 @@ describe("story caption fits without mid-word cuts", () => {
     expect(visible(caption).length).toBeLessThanOrEqual(1024);
   });
 
+  for (const lang of ["en", "vi"] as const) {
+    it(`${lang}: a long summary is trimmed to whole sentences within 300 characters`, () => {
+      const sentence = lang === "en" ? EN_SENTENCE : VI_SENTENCE;
+      const caption = visible(
+        buildStoryCaption(story({ lang, summary: sentence.repeat(30) }))
+      );
+      const body = caption.split("\n\n")[1] ?? "";
+      // Short enough to read and to screenshot; never cut inside a sentence.
+      expect(body.length).toBeLessThanOrEqual(300);
+      expect(body.endsWith(".")).toBe(true);
+      expect(body).not.toContain("…");
+      expect((body.length + 1) % sentence.length).toBe(0);
+    });
+  }
+
   it("prefers the stored caption summary over the long source summary", () => {
     const caption = buildStoryCaption(
       story({ caption_summary: "A complete short summary." })
@@ -707,7 +722,9 @@ describe("story caption never restates its headline", () => {
   ])(
     "keeps a reworded headline clause with its dek (%s)",
     (_id, title, summary, lang) => {
-      expect(summaryOf(story({ title, summary, lang }))).toBe(summary);
+      // The reworded clause is kept; only the 300-character budget trims.
+      const s = story({ title, summary, lang });
+      expect(summaryOf(s)).toBe(fitText(summary, storySummaryBudget(s)));
     }
   );
 
@@ -1103,7 +1120,9 @@ describe("story caption never restates its headline", () => {
   ])(
     "keeps a repeat with one changed word: %s",
     (_probe, title, summary, lang) => {
-      expect(summaryOf(story({ title, summary, lang }))).toBe(summary);
+      // The reworded clause is kept; only the 300-character budget trims.
+      const s = story({ title, summary, lang });
+      expect(summaryOf(s)).toBe(fitText(summary, storySummaryBudget(s)));
     }
   );
 });

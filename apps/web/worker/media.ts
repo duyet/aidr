@@ -507,6 +507,57 @@ export function isGenericImageUrl(url: string): boolean {
   );
 }
 
+/** A story picture whose shorter side is under this reads as a smudge in a
+ *  feed and goes soft on a retina phone, so the post uses its fallback. */
+export const MIN_STORY_IMAGE_SIDE = 400;
+
+/** The pixel size a publisher put in the image URL, when it did:
+ *  `photo-300x200.jpg` or `?w=300&h=200`. Null when the URL says nothing;
+ *  an unknown size is never a reason to drop a picture. */
+export function imageSizeHint(
+  url: string
+): { width: number; height: number } | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const suffix = parsed.pathname.match(
+    /[-_.@](\d{2,5})x(\d{2,5})(?=\.[^/.]+$|$)/
+  );
+  if (suffix) return { width: Number(suffix[1]), height: Number(suffix[2]) };
+  const side = (...keys: string[]) => {
+    for (const key of keys) {
+      const value = Number(parsed.searchParams.get(key));
+      if (Number.isInteger(value) && value > 0) return value;
+    }
+    return null;
+  };
+  const width = side("w", "width");
+  const height = side("h", "height");
+  // One side alone bounds the shorter side from above.
+  if (width !== null && height !== null) return { width, height };
+  const only = width ?? height;
+  return only === null ? null : { width: only, height: only };
+}
+
+/** Why a story picture is not worth a post, or null when it is. `size` is
+ *  the real pixel size when the caller has read it; otherwise the URL's own
+ *  hint is used. A logo, avatar or placeholder is the site, not the story. */
+export function storyImageIssue(
+  url: string | null | undefined,
+  size?: { width: number; height: number } | null
+): "missing" | "generic" | "too_small" | null {
+  if (!url) return "missing";
+  if (isGenericImageUrl(url)) return "generic";
+  const known = size ?? imageSizeHint(url);
+  if (known && Math.min(known.width, known.height) < MIN_STORY_IMAGE_SIDE) {
+    return "too_small";
+  }
+  return null;
+}
+
 /**
  * A text-on-card share image rendered by a site's OG generator
  * (`/og/<slug>.png`, `/api/og?...`, `og-card-*.png`). It shows the

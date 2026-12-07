@@ -40,7 +40,11 @@ import {
 
 const DEFAULT_GRAPH_VERSION = "v26.0";
 export const GRAPH_ORIGIN = "https://graph.facebook.com";
-const MESSAGE_CAP = 63_206;
+/** Graph's own limit is 63,206 characters; nobody reads that. A story post
+ *  is the headline plus whole summary sentences within 600 characters, the
+ *  digest post within 1,500: short enough to read, or screenshot, at once. */
+const STORY_MESSAGE_CAP = 600;
+const DIGEST_MESSAGE_CAP = 1500;
 
 /** Meta asked us to stop. Another call in the same hour makes a ban likelier. */
 const TERMINAL_CODES = new Set([10, 100, 190, 200, 368]);
@@ -125,13 +129,15 @@ function asParagraphs(value: string): string[] {
   return blocks.flatMap((block) => splitSentences(block.replace(/\s+/g, " ")));
 }
 
-function joinParagraphs(paragraphs: string[]): string {
+/** Whole paragraphs (the heading, then one sentence each) up to `cap`; the
+ *  first is always kept, and none is ever cut. */
+function joinParagraphs(paragraphs: string[], cap: number): string {
   const kept: string[] = [];
   let length = 0;
   for (const paragraph of paragraphs) {
     const next =
       length === 0 ? paragraph.length : length + 2 + paragraph.length;
-    if (next > MESSAGE_CAP) break;
+    if (next > cap && kept.length > 0) break;
     kept.push(paragraph);
     length = next;
   }
@@ -158,7 +164,7 @@ export function buildFacebookDigest(
     digest.lang,
     digestCampaign(digest.date)
   );
-  return { message: joinParagraphs(paragraphs), link };
+  return { message: joinParagraphs(paragraphs, DIGEST_MESSAGE_CAP), link };
 }
 
 export function buildFacebookStory(
@@ -176,7 +182,7 @@ export function buildFacebookStory(
     STORY_CAMPAIGN,
     postContent("post", story.id)
   );
-  return { message: joinParagraphs(paragraphs), link };
+  return { message: joinParagraphs(paragraphs, STORY_MESSAGE_CAP), link };
 }
 
 function redact(value: string, token: string): string {

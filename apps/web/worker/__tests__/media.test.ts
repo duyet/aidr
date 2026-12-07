@@ -16,6 +16,7 @@ import {
   primaryThumbnailUrl,
   publicStoryMedia,
   serializeMediaManifest,
+  storyImageIssue,
   withoutFallbackImages,
 } from "../media.js";
 
@@ -983,5 +984,40 @@ describe("publicStoryMedia", () => {
     expect(
       countUrlParses(() => publicStoryMedia(raw, null, article))
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("storyImageIssue", () => {
+  // A logo or a thumbnail in a feed post looks broken; the post falls back
+  // to its branded tile or the publisher preview instead.
+  it("refuses a missing, tiny or logo picture and keeps a real one", () => {
+    expect(storyImageIssue(null)).toBe("missing");
+    expect(storyImageIssue("https://cdn.example/site-logo.png")).toBe(
+      "generic"
+    );
+    expect(storyImageIssue("https://cdn.example/img/avatars/9.jpg")).toBe(
+      "generic"
+    );
+    expect(storyImageIssue("https://cdn.example/photo-300x200.jpg")).toBe(
+      "too_small"
+    );
+    expect(storyImageIssue("https://cdn.example/p.jpg?w=320&h=900")).toBe(
+      "too_small"
+    );
+    expect(
+      storyImageIssue("https://cdn.example/photo-1200x630.jpg")
+    ).toBeNull();
+  });
+
+  it("never drops a picture only because its size is unknown", () => {
+    expect(storyImageIssue("https://cdn.example/story.jpg")).toBeNull();
+  });
+
+  it("trusts the measured size over the URL, and the shorter side decides", () => {
+    const url = "https://cdn.example/photo-1200x630.jpg";
+    expect(storyImageIssue(url, { width: 1200, height: 399 })).toBe(
+      "too_small"
+    );
+    expect(storyImageIssue(url, { width: 400, height: 400 })).toBeNull();
   });
 });

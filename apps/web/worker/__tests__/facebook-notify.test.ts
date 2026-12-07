@@ -154,6 +154,40 @@ describe("Facebook Page posts", () => {
     expect(post.message.length).toBeGreaterThan(summary.length);
   });
 
+  it("keeps a story post to the headline and whole sentences within 600 characters", () => {
+    const sentences = Array.from(
+      { length: 30 },
+      (_, i) => `Sentence number ${i} states one more fact about the release.`
+    );
+    const post = buildFacebookStory({ ...story, summary: sentences.join(" ") });
+    expect(post.message.length).toBeLessThanOrEqual(600);
+    const body = post.message.split("\n\n").slice(1);
+    expect(body.length).toBeGreaterThan(3);
+    for (const [i, paragraph] of body.entries()) {
+      expect(paragraph).toBe(sentences[i]);
+    }
+  });
+
+  it("keeps the headline even when it alone is over the cap", () => {
+    const title = `${"word ".repeat(150)}end`;
+    const post = buildFacebookStory({ ...story, title, summary: "" });
+    expect(post.message).toBe(title);
+  });
+
+  it("keeps a Vietnamese post to whole sentences too", () => {
+    const sentences = Array.from(
+      { length: 30 },
+      (_, i) => `Câu số ${i} nêu thêm một chi tiết về bản phát hành mới.`
+    );
+    const post = buildFacebookStory({
+      ...story,
+      lang: "vi",
+      summary: sentences.join(" "),
+    });
+    expect(post.message.length).toBeLessThanOrEqual(600);
+    expect(post.message.endsWith(".")).toBe(true);
+  });
+
   it("does not retry a policy block, and does retry a rate limit", async () => {
     const page = env({
       FACEBOOK_PAGE_ID: "123456",
