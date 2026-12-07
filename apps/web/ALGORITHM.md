@@ -715,7 +715,7 @@ The app adds `X-AIDR-Seen` to the first API request of a new UTC day:
 `d` (first open today), `dm` (also first this month) or `n` (first ever,
 which counts as both). Every other request carries no header. The app keeps
 three UserDefaults flags (last day, last month, ever) and stores them only
-after a 2xx, so a failed request announces again; the
+after a 2xx (or a 304 revalidation, which is real activity), so a failed request announces again; the
 requests of one open share one mark (`SeenMarker.swift`). There is no UUID, no
 device id and no time finer than the day. The Worker (`parseSeenHeader` in
 `usage.ts`) accepts exactly `n`, `d`, `dm`, only when the client bucket is

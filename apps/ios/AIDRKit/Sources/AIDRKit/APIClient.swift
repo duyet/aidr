@@ -111,7 +111,7 @@ public struct APIClient: Sendable {
   ///
   /// The first request of a day also carries `X-AIDR-Seen` (see `SeenMarker`).
   /// Retries repeat the same header; the day is stored only if the final answer
-  /// is a 2xx.
+  /// is a 2xx, or a 304 for a revalidation, which the server also answered.
   func send(_ original: URLRequest) async throws -> (Data, URLResponse) {
     if offline { throw URLError(.notConnectedToInternet) }
     var request = original
@@ -121,7 +121,7 @@ public struct APIClient: Sendable {
       let result = try await attempt(request)
       if mark != nil {
         let status = (result.1 as? HTTPURLResponse)?.statusCode ?? 0
-        if (200..<300).contains(status) { seen?.confirm() } else { seen?.release() }
+        if (200..<300).contains(status) || status == 304 { seen?.confirm() } else { seen?.release() }
       }
       return result
     } catch {
