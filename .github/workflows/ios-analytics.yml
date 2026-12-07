@@ -1,0 +1,44 @@
+name: ios-analytics
+
+# Installs, deletions and sessions of AI;DR for iPhone from App Store Connect
+# (apps/ios/scripts/asc-analytics.mjs). Read-only except --start, which opens
+# the ONGOING report request once. The app itself carries no analytics SDK.
+#   gh workflow run ios-analytics.yml --ref master -f start=true   # first time
+#   gh workflow run ios-analytics.yml --ref master
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: open the ONGOING report request when none exists
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test scripts/asc-analytics.test.mjs
+      - name: Report
+        env:
+          START: ${{ inputs.start && '--start' || '' }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          node scripts/asc-analytics.mjs $START | tee "$RUNNER_TEMP/analytics.txt"
+          { echo '### App Store analytics'; echo; echo '```'; cat "$RUNNER_TEMP/analytics.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
