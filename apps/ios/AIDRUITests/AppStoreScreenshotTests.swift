@@ -80,23 +80,24 @@ final class AppStoreScreenshotTests: XCTestCase {
     attachShot(app, "\(language)-05-weeks")
     app.terminate()
 
-    // 07 The Aa sheet with the cream look, New York and violet.
+    // 07 Display & text with the cream look, New York and violet.
     app = launch(language, locale, prefs: Self.customized, settings: true)
     require(app, "settings-done", "the Aa sheet")
+    require(app, "settings-row-display", "the Display & text row")
+    element(app, "settings-row-display").tap()
+    require(app, "settings-appearance-cream", "the appearance swatches")
     Thread.sleep(forTimeInterval: 2)
     attachShot(app, "\(language)-07-customize")
     app.terminate()
 
-    // 08 Settings scrolled to Notifications, every switch on. The permission
-    // is answered by the launch hook: the system alert is not part of the shot.
+    // 08 The Notifications page, every switch on. The permission is answered
+    // by the launch hook: the system alert is not part of the shot.
     app = launch(language, locale, settings: true, notifications: true)
     require(app, "settings-done", "the Settings sheet", timeout: 45)
-    let toggle = element(app, "settings-notify-toggle")
-    let header = app.staticTexts[language == "vi" ? "THÔNG BÁO" : "NOTIFICATIONS"]
-    alignUnderBar(app, toggle)
+    require(app, "settings-row-notifications", "the Notifications row")
+    element(app, "settings-row-notifications").tap()
     require(app, "settings-notify-weekly", "the notification switches")
     Thread.sleep(forTimeInterval: 2)
-    requireUnderBar(app, toggle, header: header, name: "notifications-\(language)")
     attachShot(app, "\(language)-08-notifications")
     app.terminate()
 
@@ -138,7 +139,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     if notifications {
       app.launchArguments += [
-        "-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized", "-aidr.ui.settingsRow", "settings-notify-toggle",
+        "-aidr.notify.enabled", "YES", "-aidr.ui.notifyAuth", "authorized",
       ]
     }
     app.launch()
@@ -206,68 +207,6 @@ final class AppStoreScreenshotTests: XCTestCase {
     }
     point(from).press(forDuration: 0.05, thenDragTo: point(to), withVelocity: .slow, thenHoldForDuration: 0.2)
     Thread.sleep(forTimeInterval: 0.5)
-  }
-
-  /// Room between the bottom of the bar and a section's first row: the
-  /// section header sits there.
-  private static let headerRoom: CGFloat = 56
-
-  /// The bottom of the sheet's navigation bar. Read again after each drag: a
-  /// large title collapses as the form scrolls.
-  @MainActor
-  private func barBottom(_ app: XCUIApplication) -> CGFloat {
-    let bar = app.navigationBars.containing(.any, identifier: "settings-done").firstMatch
-    if bar.exists { return bar.frame.maxY }
-    return element(app, "settings-done").frame.maxY + 8
-  }
-
-  /// Brings `row` just under the bar, with its section header above it, by
-  /// short drags. A swipe's fling carries the section past the top of the
-  /// lazy form, and then the row is no longer in the tree: so drag up until
-  /// it exists, drag back down while it is gone, then align it.
-  @MainActor
-  private func alignUnderBar(_ app: XCUIApplication, _ row: XCUIElement) {
-    let window = app.windows.firstMatch
-    let height = window.frame.height
-    func drag(up: Bool, by step: CGFloat) {
-      let from: CGFloat = up ? 0.7 : 0.35
-      let to = up ? from - step : from + step
-      window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
-        .press(
-          forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)),
-          withVelocity: .slow, thenHoldForDuration: 0.3)
-      Thread.sleep(forTimeInterval: 0.6)
-    }
-    for _ in 0..<16 where !row.exists { drag(up: true, by: 0.25) }
-    for _ in 0..<12 {
-      guard row.exists else {
-        drag(up: false, by: 0.15)
-        continue
-      }
-      let shift = row.frame.minY - (barBottom(app) + Self.headerRoom)
-      if abs(shift) < 12 { return }
-      drag(up: shift > 0, by: min(max(abs(shift) / height, 0.03), 0.25))
-    }
-  }
-
-  /// Fails unless `row` sits under the bar with room for its header, in the
-  /// top half of the window, and the header, when it is in the tree, is not
-  /// under the bar.
-  @MainActor
-  private func requireUnderBar(_ app: XCUIApplication, _ row: XCUIElement, header: XCUIElement, name: String) {
-    let bar = barBottom(app)
-    let height = app.windows.firstMatch.frame.height
-    guard row.exists, row.isHittable else {
-      failWithScreen(app, name, "the section's first row is not on screen")
-      return
-    }
-    let top = row.frame.minY
-    if top < bar + 20 || top > height / 2 {
-      failWithScreen(app, name, "the section's first row starts at y \(top), want between \(bar + 20) and \(height / 2)")
-    }
-    if header.exists, header.frame.minY < bar - 1 {
-      failWithScreen(app, name, "the section header starts at y \(header.frame.minY), under the bar ending at \(bar)")
-    }
   }
 
   /// The digest is on screen and its pictures have had a moment to draw.

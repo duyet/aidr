@@ -233,16 +233,16 @@ export function PrivacyVi() {
             về bạn trên máy chủ từ ứng dụng nếu bạn không đăng nhập.
           </li>
           <li>
-            Số liệu sử dụng ẩn danh: trừ khi bạn tắt Cài đặt, Chia sẻ số liệu sử
-            dụng ẩn danh, ứng dụng gửi các lượt đếm như mở ứng dụng, mở tin,
-            chia sẻ hoặc thích tin, đổi ngôn ngữ hay bật tắt thông báo. Mỗi lượt
-            chỉ có giá trị cố định: không có tin, tiêu đề, liên kết, tên, email
-            hay vị trí. Chúng đi kèm một mã ngẫu nhiên do ứng dụng tạo trên
-            iPhone của bạn, không phải tài khoản, mã quảng cáo hay mã nhà cung
-            cấp của bạn, và mã này bị xóa khi bạn tắt công tắc. Ứng dụng gửi
-            chúng tới aidr.today, nơi chuyển tiếp tới PostHog mà không kèm địa
-            chỉ IP hay vị trí của bạn. Website dùng cùng dự án PostHog, và các
-            sự kiện từ ứng dụng được đánh dấu là từ iOS.
+            Số liệu sử dụng ẩn danh: trừ khi bạn tắt Cài đặt, Quyền riêng tư,
+            Chia sẻ số liệu sử dụng ẩn danh, ứng dụng gửi các lượt đếm như mở
+            ứng dụng, mở tin, chia sẻ hoặc thích tin, đổi ngôn ngữ hay bật tắt
+            thông báo. Mỗi lượt chỉ có giá trị cố định: không có tin, tiêu đề,
+            liên kết, tên, email hay vị trí. Chúng đi kèm một mã ngẫu nhiên do
+            ứng dụng tạo trên iPhone của bạn, không phải tài khoản, mã quảng cáo
+            hay mã nhà cung cấp của bạn, và mã này bị xóa khi bạn tắt công tắc.
+            Ứng dụng gửi chúng tới aidr.today, nơi chuyển tiếp tới PostHog mà
+            không kèm địa chỉ IP hay vị trí của bạn. Website dùng cùng dự án
+            PostHog, và các sự kiện từ ứng dụng được đánh dấu là từ iOS.
           </li>
         </ul>
       </PageSection>

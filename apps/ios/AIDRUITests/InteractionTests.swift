@@ -195,9 +195,9 @@ final class InteractionTests: XCTestCase {
     let aa = app.buttons["settings-button"]
     XCTAssertTrue(aa.waitForExistence(timeout: 10), "Aa button")
     aa.tap()
-    let more = Driver.element(app, "settings-more")
-    XCTAssertTrue(Driver.reveal(app, more), "More disclosure")
-    more.tap()
+    let display = Driver.element(app, "settings-row-display")
+    XCTAssertTrue(display.waitForExistence(timeout: 20), "Display & text row")
+    display.tap()
     let dark = Driver.element(app, "settings-appearance-dark")
     XCTAssertTrue(dark.waitForExistence(timeout: 20), "dark swatch")
     dark.tap()

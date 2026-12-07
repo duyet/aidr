@@ -5,7 +5,7 @@ Ordered steps. "Auto" runs from CI or a script; "Owner" is a click only the owne
 ## Before the build
 
 1. Auto: `python3 apps/ios/AppStore/check-metadata.py` and `node --test apps/ios/scripts/asc-listing.test.mjs`. It checks lengths (name and subtitle 30, promotional text 170, keywords 100 bytes, What's New and description 4000, review notes 4000 bytes) and that privacy.md matches `AIDR/PrivacyInfo.xcprivacy`.
-2. Owner: read the metadata for stale claims against the build you upload: share as image with text and drawing, Read original on the story page, Trending, Settings > Share anonymous usage.
+2. Owner: read the metadata for stale claims against the build you upload: share as image with text and drawing, Read original on the story page, Trending, Settings > Privacy > Share anonymous usage.
 3. Owner: confirm the Settings switch, the pencil and Read original exist in the build; walk the numbered steps of review-notes.md on TestFlight (checklist 3.5).
 
 ## Build and screenshots

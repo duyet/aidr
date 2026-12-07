@@ -48,16 +48,18 @@ final class AccountJourneyTests: XCTestCase {
     if !app.descendants(matching: .any)["settings-done"].waitForExistence(timeout: 45) {
       failWithScreen(app, "account-settings", "the Settings sheet never appeared")
     }
+    let row = app.descendants(matching: .any)["settings-row-account"]
+    // Account sits low on the root; a swipe up cannot pull the sheet closed.
+    for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+    row.tap()
     return app
   }
 
-  /// Scrolls the form until the Sign in button sits clear of the bars. The form
-  /// builds rows lazily, so it may not exist before then, and a plain swipe
-  /// flings it past the top.
+  /// Waits for the Sign in button, the first row of the Account page.
   @MainActor
   private func revealSignIn(_ app: XCUIApplication) -> XCUIElement {
     let button = app.descendants(matching: .any)["settings-account-sign-in"]
-    Driver.reveal(app, button)
+    _ = button.waitForExistence(timeout: 10)
     // A row's frame, not isHittable: the form's cell can answer the hit test for its button.
     let window = app.windows.firstMatch.frame
     if !(button.exists && button.frame.midY > window.minY + 120 && button.frame.midY < window.maxY - 80) {

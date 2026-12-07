@@ -44,10 +44,15 @@ final class ReleaseSmokeTests: XCTestCase {
     }
 
     let scroller = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app
+    let row = one(app, "settings-row-notifications")
+    for _ in 0..<15 where !(row.exists && row.isHittable) { scroller.swipeUp() }
+    guard row.exists else {
+      return failWithScreen(app, "release-notify", "the Notifications row never scrolled into view")
+    }
+    row.tap()
     let toggle = one(app, "settings-notify-toggle")
-    for _ in 0..<15 where !(toggle.exists && toggle.isHittable) { scroller.swipeUp() }
-    guard toggle.exists else {
-      return failWithScreen(app, "release-notify", "the notification switch never scrolled into view")
+    guard toggle.waitForExistence(timeout: 20) else {
+      return failWithScreen(app, "release-notify", "the Notifications page never showed its switch")
     }
     XCTAssertFalse(
       one(app, "settings-notify-weekly").exists,

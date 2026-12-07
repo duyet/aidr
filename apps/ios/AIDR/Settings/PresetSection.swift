@@ -76,8 +76,8 @@ struct PresetSection: View {
     } footer: {
       SettingsFootnote(
         text: t(
-          "Một phong cách đặt nhiều lựa chọn cùng lúc. Bạn vẫn đổi từng mục ở dưới.",
-          "A style sets several choices at once. You can still change each one below.")
+          "Một phong cách đặt nhiều lựa chọn cùng lúc. Đổi từng mục trong Hiển thị và chữ, và Bố cục.",
+          "A style sets several choices at once. Change each one in Display & text and Layout.")
       )
       .padding(.horizontal, headerInset)
     }

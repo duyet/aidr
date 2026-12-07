@@ -4,7 +4,6 @@ import SwiftUI
 /// Launch arguments for the UI tests and the screenshot journey. A reader never
 /// sets them, and a Release build ignores them.
 /// `-aidr.ui.settings YES` opens the Settings sheet at launch.
-/// `-aidr.ui.settingsRow <id>` opens it scrolled to that row (the screenshot journey).
 /// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
 /// the saved ones are put back, so the next launch starts clean.
 /// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
@@ -23,15 +22,6 @@ enum SettingsHooks {
     return UserDefaults.standard.bool(forKey: "aidr.ui.settings")
     #else
     return false
-    #endif
-  }
-
-  /// The row the Settings sheet opens scrolled to, so a test does not drag the form there.
-  static var initialRow: String? {
-    #if DEBUG
-    return UserDefaults.standard.string(forKey: "aidr.ui.settingsRow")
-    #else
-    return nil
     #endif
   }
 
@@ -101,5 +91,55 @@ struct SettingsFootnote: View {
     Text(text)
       .font(.inter(13, relativeTo: .footnote))
       .foregroundStyle(Palette.mutedForeground)
+  }
+}
+
+/// The look every Settings page shares, its inline title, and Done, which closes
+/// the sheet from any depth (`dismiss` on a pushed page would only pop it).
+struct SettingsPage: ViewModifier {
+  let title: String
+  let done: String
+  @Environment(AppState.self) private var app
+
+  func body(content: Content) -> some View {
+    content
+      .font(.inter(16, relativeTo: .body))
+      .foregroundStyle(Palette.foreground)
+      .scrollContentBackground(.hidden)
+      .background(Palette.background)
+      .navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button(done) { app.showSettings = false }
+            .accessibilityIdentifier("settings-done")
+        }
+      }
+  }
+}
+
+/// The ";" mark with the app's name, under the last section.
+struct SettingsBrandMark: View {
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      Text(";")
+        .font(.inter(13, .bold))
+        .foregroundStyle(Palette.signalInk)
+        .frame(width: 20, height: 20)
+        .background(Palette.signal, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .accessibilityHidden(true)
+      Text("AI;DR · aidr.today")
+        .font(.inter(13, .medium, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.top, Spacing.lg)
+  }
+}
+
+extension SettingsModel {
+  /// The stored content's size, "…" until measured.
+  var storedSize: String {
+    storedBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "…"
   }
 }

@@ -2,48 +2,28 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The sections that mirror the website's Customize panel. Each choice writes
-/// to the shared ReaderPrefsStore, so the app behind the sheet changes at once.
-struct CustomizeSections: View {
+/// Settings > Display & text. Each choice writes to the shared ReaderPrefsStore,
+/// so the app behind the sheet changes at once.
+struct DisplaySettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
-  let lang: Lang
-  @State private var showMore = false
+
+  private var lang: Lang { store.prefs.language.resolve() }
 
   var body: some View {
-    PresetSection(store: store, lang: lang)
-    text
-    Section {
-      Button {
-        showMore.toggle()
-      } label: {
-        HStack {
-          Text(t("Thêm", "More"))
-            .font(.inter(16, .medium, relativeTo: .body))
-            .foregroundStyle(Palette.foreground)
-          Spacer()
-          Image(systemName: showMore ? "chevron.up" : "chevron.down")
-            .font(.inter(13, .semibold, relativeTo: .footnote))
-            .foregroundStyle(Palette.mutedForeground)
-        }
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("settings-more")
-    }
-    .listRowBackground(Palette.muted)
-    if showMore {
+    Form {
       appearance
+      text
       accent
       highlight
-      layout
     }
+    .modifier(SettingsPage(title: t("Hiển thị và chữ", "Display & text"), done: t("Xong", "Done")))
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 
   // MARK: Appearance
 
-  private struct Look {
+  struct Look {
     let value: ReaderAppearance
     let vi: String
     let en: String
@@ -51,7 +31,7 @@ struct CustomizeSections: View {
     let ink: Color
   }
 
-  private static let looks: [Look] = [
+  static let looks: [Look] = [
     Look(value: .system, vi: "Theo máy", en: "System", fill: Color(hex: "#ffffff"), ink: Color(hex: "#1f1e1d")),
     Look(value: .light, vi: "Sáng", en: "Light", fill: Color(hex: "#ffffff"), ink: Color(hex: "#1f1e1d")),
     Look(value: .cream, vi: "Kem", en: "Cream", fill: Color(hex: "#faf6ec"), ink: Color(hex: "#2b2620")),
@@ -105,6 +85,10 @@ struct CustomizeSections: View {
       .padding(.vertical, Spacing.xs)
     } header: {
       SettingsHeader(text: t("Giao diện", "Appearance"), lang: lang)
+    } footer: {
+      SettingsFootnote(text: t(
+        "“Theo máy” theo chế độ sáng tối của iPhone. E-ink bỏ màu và chuyển động. Đêm làm dịu ảnh.",
+        "System follows your iPhone's light and dark mode. E-ink removes color and motion. Night dims pictures."))
     }
     .listRowBackground(Palette.muted)
   }
@@ -178,21 +162,21 @@ struct CustomizeSections: View {
       .accessibilityIdentifier("settings-text-preview")
     } header: {
       SettingsHeader(text: t("Chữ", "Text"), lang: lang)
+    } footer: {
+      SettingsFootnote(text: t(
+        "“Theo iPhone” dùng cỡ chữ đặt trong Cài đặt của iPhone, kể cả các cỡ trợ năng.",
+        "Match iPhone uses the size set in iPhone Settings, including the accessibility sizes."))
     }
     .listRowBackground(Palette.muted)
   }
 
   private func fontPicker(_ title: String, selection: Binding<ReaderFontFamily>, id: String) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(title)
-      Picker(title, selection: selection) {
-        Text("Sans").tag(ReaderFontFamily.sans)
-        Text("Serif").tag(ReaderFontFamily.serif)
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .accessibilityIdentifier(id)
+    Picker(title, selection: selection) {
+      Text("Sans").tag(ReaderFontFamily.sans)
+      Text("Serif").tag(ReaderFontFamily.serif)
     }
+    .pickerStyle(.menu)
+    .accessibilityIdentifier(id)
   }
 
   // MARK: Accent
@@ -238,6 +222,8 @@ struct CustomizeSections: View {
       }
     } header: {
       SettingsHeader(text: t("Màu nhấn", "Accent"), lang: lang)
+    } footer: {
+      SettingsFootnote(text: t("Đổi màu dấu AI;DR, liên kết và phần tô sáng.", "Colors the AI;DR mark, links and highlights."))
     }
     .listRowBackground(Palette.muted)
   }
@@ -257,8 +243,20 @@ struct CustomizeSections: View {
       highlightPreview
     } header: {
       SettingsHeader(text: t("Tô sáng", "Highlight"), lang: lang)
+    } footer: {
+      SettingsFootnote(text: highlightFootnote)
     }
     .listRowBackground(Palette.muted)
+  }
+
+  /// E-ink has no color, so it says that the choice has no effect there.
+  private var highlightFootnote: String {
+    if store.prefs.appearance == .eink {
+      return t("E-ink không có màu nên phần tô sáng luôn tắt.", "E-ink has no color, so highlights stay off.")
+    }
+    return t(
+      "Tô màu tên riêng và con số trong tiêu đề: màu riêng của từng chủ đề, màu nhấn cho tất cả, hoặc tắt.",
+      "Colors names and numbers in a headline: each topic's own color, the accent for all, or none.")
   }
 
   /// A digest row's look: topic dot and label, then keywords in their colors.
@@ -293,47 +291,5 @@ struct CustomizeSections: View {
       .lineSpacing(2)
       .padding(.vertical, Spacing.xs)
       .accessibilityIdentifier("settings-highlight-preview")
-  }
-
-  // MARK: Layout
-
-  private var layout: some View {
-    Section {
-      Picker(t("Bố cục", "Layout"), selection: $store.prefs.layout) {
-        Text(t("Gọn", "Compact")).tag(ReaderLayout.compact)
-        Text(t("Thoáng", "Comfortable")).tag(ReaderLayout.comfortable)
-        Text(t("Báo", "Newspaper")).tag(ReaderLayout.newspaper)
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .accessibilityIdentifier("settings-layout")
-
-      Picker(t("Kiểu AI;DR", "Digest view"), selection: $store.prefs.digestView) {
-        Text(t("2 dòng", "2 lines")).tag(ReaderDigestView.rows2)
-        Text(t("3 dòng", "3 lines")).tag(ReaderDigestView.rows3)
-      }
-      .pickerStyle(.menu)
-      .accessibilityIdentifier("settings-digest-view")
-
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        Text(t("Số tin trong AI;DR", "Stories in the digest"))
-        Picker(t("Số tin", "Count"), selection: $store.prefs.digestCount) {
-          ForEach(ReaderPrefs.digestCounts, id: \.self) { Text("\($0)").tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .accessibilityIdentifier("settings-digest-count")
-      }
-
-      Toggle(t("Tóm tắt", "Summaries"), isOn: $store.prefs.summaries)
-        .tint(Palette.accent)
-        .accessibilityIdentifier("settings-summaries")
-      Toggle(t("Hai ngôn ngữ", "Both languages"), isOn: $store.prefs.bilingual)
-        .tint(Palette.accent)
-        .accessibilityIdentifier("settings-bilingual")
-    } header: {
-      SettingsHeader(text: t("Bố cục", "Layout"), lang: lang)
-    }
-    .listRowBackground(Palette.muted)
   }
 }

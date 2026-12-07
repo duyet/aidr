@@ -262,7 +262,7 @@ Don't: use an OG text card as a full-bleed background under white text (measured
 
 ### Settings
 
-Do: a sheet with Done [H12]. Sections: Language; Text (size, appearance, font); Notifications (toggle, time, permission state with "Open Settings" when denied, background refresh hint); Offline and storage (last checked, stored size, Clear cache, Download images on cellular); About.
+Do: a sheet with Done on every page [H12]. Root: Language row, style cards, then rows that show their value and push one page each (Display & text, Layout, Notifications, Stored content, Account, Privacy, About AI;DR), then Reset. Depth is two. Each footer explains only its own section. Notifications: toggle, time, permission state with "Open Settings" when denied, background refresh hint. Stored content: last checked, stored size, Clear cache, Download images on cellular.
 Don't: show "Send a test now" to everyone (debug build or when authorized only); put marketing copy inside a control card; ask for notification permission before the reader turns the toggle on [H4].
 
 ### Share card

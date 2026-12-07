@@ -32,11 +32,11 @@ struct AccountSection: View {
           .foregroundStyle(Palette.mutedForeground)
           .accessibilityIdentifier("settings-account-error")
       }
-    } header: {
-      SettingsHeader(text: t("Tài khoản", "Account"), lang: lang)
     } footer: {
       if user == nil {
         SettingsFootnote(text: t("Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập.", "Optional. Everything in the app works without an account."))
+      } else {
+        SettingsFootnote(text: t("Để xóa tài khoản, quay lại và mở Quyền riêng tư.", "To delete your account, go back and open Privacy."))
       }
     }
     .listRowBackground(Palette.muted)

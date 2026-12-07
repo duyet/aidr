@@ -17,17 +17,19 @@ final class SettingsJourneyTests: XCTestCase {
     let app = launch(language: "vi", locale: "vi_VN")
     assertSettings(app)
     capture(app, "settings-main-vi")
-    openMore(app)
-    scroll(app, to: "settings-layout")
+    openPage(app, "settings-row-layout", expect: "settings-layout")
     capture(app, "settings-layout-vi")
-    scroll(app, to: "settings-notify-time")
+    back(app, to: "settings-row-layout")
+    openPage(app, "settings-row-notifications", expect: "settings-notify-time")
     // The test button sits below the per-kind switches: the form builds it
     // only once it scrolls near the screen.
     scroll(app, to: "settings-test-button")
     XCTAssertTrue(element(app, "settings-test-button").exists, "test notification button")
     capture(app, "settings-notify-vi")
-    scroll(app, to: "settings-version")
+    back(app, to: "settings-row-notifications")
+    openPage(app, "settings-row-about", expect: "settings-version")
     capture(app, "settings-links-vi")
+    back(app, to: "settings-row-about")
     openPrivacy(app, language: "vi")
   }
 
@@ -36,18 +38,18 @@ final class SettingsJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
     capture(app, "settings-main-en")
-    openMore(app)
-    scroll(app, to: "settings-layout")
+    openPage(app, "settings-row-layout", expect: "settings-layout")
     capture(app, "settings-layout-en")
-    scroll(app, to: "settings-cache-clear")
+    back(app, to: "settings-row-layout")
+    openPage(app, "settings-row-about", expect: "settings-version")
+    capture(app, "settings-links-en")
+    back(app, to: "settings-row-about")
+    openPrivacy(app, language: "en")
+    openPage(app, "settings-row-storage", expect: "settings-cache-clear", up: false)
     XCTAssertTrue(element(app, "settings-cache-size").exists, "stored size row")
     XCTAssertTrue(element(app, "settings-cache-checked").exists, "last checked row")
     capture(app, "settings-storage-en")
     let checkedBefore = element(app, "settings-cache-checked").label
-    scroll(app, to: "settings-version")
-    capture(app, "settings-links-en")
-    openPrivacy(app, language: "en")
-    scroll(app, to: "settings-cache-clear", up: false)
     // Last: the dialog stays up (iOS 26 anchors it to the button, with no Cancel row).
     Driver.tap(app, element(app, "settings-cache-clear"))
     let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear cache' AND identifier != 'settings-cache-clear'"))
@@ -58,7 +60,6 @@ final class SettingsJourneyTests: XCTestCase {
     let checked = element(app, "settings-cache-checked")
     expectation(for: NSPredicate(format: "label != %@", checkedBefore), evaluatedWith: checked)
     waitForExpectations(timeout: 10)
-    scroll(app, to: "settings-cache-size", up: false)
     capture(app, "settings-storage-cleared-en")
   }
 
@@ -108,22 +109,22 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-large-en")
   }
 
-  /// Language is the first section of the sheet, above the preset cards: three
-  /// segments on one line, System, Tiếng Việt and English, the chosen one filled.
+  /// Language is the first row of the sheet, above the preset cards, and its
+  /// page lists System, Tiếng Việt and English, the chosen one checked.
   @MainActor
   func testLanguageIsTheFirstSection() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
-    let system = element(app, "settings-language-system")
-    XCTAssertTrue(system.waitForExistence(timeout: 10), "language rows")
+    let row = element(app, "settings-row-language")
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "Language row")
+    XCTAssertLessThan(
+      row.frame.minY, element(app, "settings-preset-ios").frame.minY, "language sits above the preset cards")
+    capture(app, "settings-language-first-en")
+    openPage(app, "settings-row-language", expect: "settings-language-system")
     for id in ["settings-language-vi", "settings-language-en"] {
       XCTAssertTrue(element(app, id).exists, id)
     }
-    XCTAssertTrue(system.isSelected, "System is the default language")
-    XCTAssertLessThan(
-      element(app, "settings-language-en").frame.minY, element(app, "settings-preset-ios").frame.minY,
-      "language sits above the preset cards")
-    capture(app, "settings-language-first-en")
+    XCTAssertTrue(element(app, "settings-language-system").isSelected, "System is the default language")
   }
 
   /// One tap on a language row switches the sheet, and the old footnote about
@@ -134,19 +135,21 @@ final class SettingsJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
     assertNoEditionsFootnote(app)
+    openPage(app, "settings-row-language", expect: "settings-language-system")
+    assertNoEditionsFootnote(app)
     let vi = element(app, "settings-language-vi")
     XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
     vi.tap()
     // Read everything first and assert after switching back: a failed
     // assertion stops the test, and Vietnamese would stay saved.
-    let switched = app.staticTexts["Cài đặt"].firstMatch.waitForExistence(timeout: 10)
+    let switched = app.navigationBars["Ngôn ngữ"].waitForExistence(timeout: 10)
     let viChecked = element(app, "settings-language-vi").isSelected
     let systemChecked = element(app, "settings-language-system").isSelected
     let footnoteVi = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "hai bản riêng")).firstMatch.exists
     capture(app, "settings-language-switched-vi")
 
     element(app, "settings-language-system").tap()
-    let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
+    let back = app.navigationBars["Language"].waitForExistence(timeout: 10)
 
     XCTAssertTrue(switched, "one tap on Tiếng Việt turns the sheet Vietnamese")
     XCTAssertTrue(viChecked, "Tiếng Việt is checked")
@@ -162,10 +165,11 @@ final class SettingsJourneyTests: XCTestCase {
   func testLanguageSwitchReachesTheTabs() {
     let app = launch(language: "en", locale: "en_US")
     assertSettings(app)
+    openPage(app, "settings-row-language", expect: "settings-language-system")
     let vi = element(app, "settings-language-vi")
     XCTAssertTrue(vi.waitForExistence(timeout: 10), "Tiếng Việt row")
     vi.tap()
-    let switched = app.staticTexts["Cài đặt"].firstMatch.waitForExistence(timeout: 10)
+    let switched = app.navigationBars["Ngôn ngữ"].waitForExistence(timeout: 10)
     app.buttons.matching(identifier: "settings-done").firstMatch.tap()
     let tabs = ["Hôm nay", "Feed", "Tuần", "Lịch"]
     let shown = tabs.map { app.tabBars.buttons[$0].waitForExistence(timeout: 10) }
@@ -173,9 +177,12 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-language-tabs-vi")
 
     app.buttons.matching(identifier: "settings-button").firstMatch.tap()
+    // The sheet opens on its root again.
+    let languageRow = element(app, "settings-row-language")
+    if languageRow.waitForExistence(timeout: 10) { languageRow.tap() }
     let system = element(app, "settings-language-system")
     if system.waitForExistence(timeout: 10) { system.tap() }
-    let back = app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 10)
+    let back = app.navigationBars["Language"].waitForExistence(timeout: 10)
     app.buttons.matching(identifier: "settings-done").firstMatch.tap()
     let tabsBack = app.tabBars.buttons["Today"].waitForExistence(timeout: 10)
 
@@ -192,6 +199,7 @@ final class SettingsJourneyTests: XCTestCase {
   func testTextSizeIsOneRow() {
     let following = launch(language: "en", locale: "en_US")
     assertSettings(following)
+    openPage(following, "settings-row-display", expect: "settings-appearance-system")
     scroll(following, to: "settings-text-system")
     XCTAssertTrue(element(following, "settings-text-system").exists, "match iPhone switch")
     XCTAssertFalse(element(following, "settings-text-size").exists, "no slider while following the iPhone")
@@ -200,6 +208,7 @@ final class SettingsJourneyTests: XCTestCase {
 
     let fixed = launch(language: "en", locale: "en_US", prefs: #"{"textSize":"medium"}"#)
     assertSettings(fixed)
+    openPage(fixed, "settings-row-display", expect: "settings-appearance-system")
     scroll(fixed, to: "settings-text-size")
     let match = element(fixed, "settings-text-system")
     let slider = element(fixed, "settings-text-size")
@@ -224,21 +233,22 @@ final class SettingsJourneyTests: XCTestCase {
     XCTAssertFalse(element(app, "settings-preset-custom").exists, "a preset is not Custom")
     capture(app, "settings-preset-newspaper-en")
 
-    openMore(app)
-    scroll(app, to: "settings-appearance-cream")
+    openPage(app, "settings-row-display", expect: "settings-appearance-cream")
     XCTAssertTrue(element(app, "settings-appearance-cream").isSelected, "Newspaper is cream paper")
-    Driver.tap(app, element(app, "settings-accent-violet"))
+    scroll(app, to: "settings-accent-violet")
+    element(app, "settings-accent-violet").tap()
     XCTAssertTrue(element(app, "settings-accent-violet").isSelected)
-    // The top of the sheet: language, then the style header that says Custom.
-    scroll(app, to: "settings-language-system", up: false)
+    back(app, to: "settings-row-display")
     XCTAssertTrue(element(app, "settings-preset-custom").waitForExistence(timeout: 5), "one change after a preset is Custom")
     XCTAssertFalse(element(app, "settings-preset-newspaper").isSelected)
 
     scroll(app, to: "settings-reset")
     element(app, "settings-reset").tap()
+    openPage(app, "settings-row-display", expect: "settings-appearance-system", up: false)
     // The form builds rows lazily: read each row while it is on screen.
-    scroll(app, to: "settings-accent-violet", up: false)
+    scroll(app, to: "settings-accent-violet")
     XCTAssertFalse(element(app, "settings-accent-violet").isSelected, "Reset clears the accent")
+    back(app, to: "settings-row-display")
     scroll(app, to: "settings-preset-ios", up: false)
     XCTAssertTrue(element(app, "settings-preset-ios").isSelected, "Reset restores the iOS style")
   }
@@ -250,8 +260,7 @@ final class SettingsJourneyTests: XCTestCase {
     assertSettings(app)
     XCTAssertTrue(element(app, "settings-preset-eink").isSelected)
     capture(app, "settings-eink-en")
-    openMore(app)
-    scroll(app, to: "settings-layout")
+    openPage(app, "settings-row-layout", expect: "settings-layout")
     capture(app, "settings-eink-layout-en")
   }
 
@@ -319,10 +328,22 @@ final class SettingsJourneyTests: XCTestCase {
     }
   }
 
+  /// Scrolls the root to a row, taps it and waits for one row of its page.
+  /// Not `Driver.tap`: it drags a row near the top down, which pulls the sheet closed.
   @MainActor
-  private func openMore(_ app: XCUIApplication) {
-    scroll(app, to: "settings-more")
-    element(app, "settings-more").tap()
+  private func openPage(_ app: XCUIApplication, _ row: String, expect id: String, up: Bool = true) {
+    scroll(app, to: row, up: up)
+    element(app, row).tap()
+    if !element(app, id).waitForExistence(timeout: 10) {
+      failWithScreen(app, "settings-open-\(row)", "\(row) did not open its page")
+    }
+  }
+
+  /// Back to the root, to the row the page was opened from.
+  @MainActor
+  private func back(_ app: XCUIApplication, to row: String) {
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(element(app, row).waitForExistence(timeout: 10), "back on the Settings sheet")
   }
 
   /// Drags in short steps until the row is on screen, and stops there. The form
@@ -347,15 +368,11 @@ final class SettingsJourneyTests: XCTestCase {
   /// and no Delete account row.
   @MainActor
   private func openPrivacy(_ app: XCUIApplication, language: String) {
-    scroll(app, to: "settings-privacy", up: false)
-    Driver.tap(app, element(app, "settings-privacy"))
-    guard element(app, "settings-privacy-policy").waitForExistence(timeout: 10) else {
-      return failWithScreen(app, "settings-privacy-\(language)", "the Privacy page did not open")
-    }
+    openPage(app, "settings-privacy", expect: "settings-privacy-policy")
+    XCTAssertTrue(element(app, "settings-analytics-toggle").exists, "usage switch")
     XCTAssertFalse(element(app, "settings-account-delete").exists, "signed out: no Delete account")
     capture(app, "settings-privacy-\(language)")
-    app.navigationBars.buttons.element(boundBy: 0).tap()
-    XCTAssertTrue(element(app, "settings-privacy").waitForExistence(timeout: 10), "back on the Settings sheet")
+    back(app, to: "settings-privacy")
   }
 
   @MainActor

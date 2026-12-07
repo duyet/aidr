@@ -256,10 +256,10 @@ function PrivacyPage() {
             nothing tied to you on our servers from the app.
           </li>
           <li>
-            Anonymous usage: unless you turn off Settings, Share anonymous
-            usage, the app sends counts such as an app open, a story opened,
-            shared or liked, a language switch or a notification switch. Each
-            has fixed values only: no story, title, link, name, email or
+            Anonymous usage: unless you turn off Settings, Privacy, Share
+            anonymous usage, the app sends counts such as an app open, a story
+            opened, shared or liked, a language switch or a notification switch.
+            Each has fixed values only: no story, title, link, name, email or
             location. They carry a random id the app makes on your iPhone. It is
             not your account, your advertising id or your vendor id, and it is
             deleted when you turn the switch off. The app sends them to
