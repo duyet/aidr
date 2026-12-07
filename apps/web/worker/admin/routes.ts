@@ -35,6 +35,7 @@ import {
   resolveTranslationReview,
 } from "../translation-review-queue.js";
 import type { Env } from "../types.js";
+import { userStats } from "../user-stats.js";
 import {
   checkAdminAuthRateLimit,
   classifyBearer,
@@ -717,6 +718,11 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
         await sendCampaign(env, params.id, hasTest ? { testEmail } : {})
       );
     },
+  },
+  {
+    method: "GET",
+    path: "users/summary",
+    handle: async ({ env }) => Response.json(await userStats(env.DB)),
   },
   {
     method: "GET",

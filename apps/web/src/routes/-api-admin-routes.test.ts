@@ -73,6 +73,9 @@ vi.mock("../../worker/clerk-users.js", () => ({
 vi.mock("../../worker/client-usage.js", () => ({
   fetchClientUsage: echo("fetchClientUsage"),
 }));
+vi.mock("../../worker/user-stats.js", () => ({
+  userStats: echo("userStats"),
+}));
 vi.mock("../../worker/ga4/insights.js", () => ({
   syncGa4Insights: echo("syncGa4Insights"),
 }));
@@ -501,6 +504,11 @@ const ROWS: [Call, number, unknown][] = [
     { method: "GET", path: "diagnostics" },
     200,
     { fn: "getDiagnostics", args: [] },
+  ],
+  [
+    { method: "GET", path: "users/summary" },
+    200,
+    { fn: "userStats", args: [] },
   ],
   [
     { method: "GET", path: "clients" },
