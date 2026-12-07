@@ -121,12 +121,12 @@ const FEATURES: {
 
 /**
  * In-app screens from the App Store fixture capture (no publisher photos),
- * one set per language, all 1206 x 2622. Read from
+ * one set per language, resized to 600 x 1304. Read from
  * `public/media/ios/<key>-<lang>.webp`, so the files expected are
  * today, brief, story, share, customize and calendar, each as `-en` and `-vi`.
- * The App Store capture (AppStore/screenshots.md) names its shots feed,
- * today, story, share, weeks, calendar, customize and notifications; when the
- * refreshed webp files land, change the keys here to the ones you add.
+ * They come from the ios-screenshots artifact: today = 02-today, brief =
+ * 01-feed, story = 03-story, share = 04-share, customize = 07-customize,
+ * calendar = 06-calendar. Refresh them from the next capture the same way.
  */
 const SHOTS: { key: string; en: string; vi: string }[] = [
   {
@@ -136,8 +136,8 @@ const SHOTS: { key: string; en: string; vi: string }[] = [
   },
   {
     key: "brief",
-    en: "AI;DR: the day's digest",
-    vi: "AI;DR: bản tin trong ngày",
+    en: "Feed: one story at a time",
+    vi: "Feed: mỗi lần một tin",
   },
   { key: "story", en: "A story with its sources", vi: "Một tin kèm nguồn" },
   {
