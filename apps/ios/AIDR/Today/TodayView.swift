@@ -25,6 +25,7 @@ struct TodayView: View {
         .routeDestinations(lang: lang)
     }
     .environment(\.storyOpener, StoryOpener { route in push(route) })
+    .environment(\.storySurface, store.query.isEmpty ? .today : .search)
     .task { await store.refreshIfStale() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }

@@ -47,7 +47,7 @@ struct DayScreen: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         if let url = URL(string: "https://aidr.today/date/\(model.date)?lang=\(lang.rawValue)") {
-          ShareLink(item: url)
+          ShareLink(item: url).simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
         }
       }
     }

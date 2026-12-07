@@ -728,6 +728,33 @@ route before the Worker runs, so a day's marker can be lost on a cached hit: all
 three are a floor. The marker stays in the App Store label's "Other Usage Data,
 not linked" category because it holds no identifier (`apps/ios/AppStore/privacy.md`, C9).
 
+#### iOS product analytics (`POST /api/e`)
+
+Separate from the counters above, the iPhone app sends anonymous product events
+(`app_open`, `story_open`, `read_original`, `open_aidr_page`, `share`, `like`,
+`language_switch`, `notify_toggle`, `signin`). The app has no analytics SDK and
+no third-party domain. `AnalyticsClient` queues up to 50 events in memory and
+posts at most 20 at a time to `POST /api/e` (`src/routes/api/e.ts`,
+`worker/ios-events.ts`) when the app goes to the background and every 30 s while
+active. The Worker reads only the `ios-app` client bucket (`X-AIDR-Client`), caps
+the body at 4 KB and a batch at 20 events, rate-limits per IP with
+`EVENTS_LIMITER` (6 a minute), keeps only names and params listed in
+`IOS_EVENTS` (`src/lib/analytics/events.ts`; enum values only, an event with a
+missing or unlisted required value is dropped), and forwards the rest with
+`ctx.waitUntil` to PostHog's `/batch/` endpoint. Each forwarded event carries
+`platform: "ios"`, `app_version`, the app's random install id as `distinct_id`,
+`$process_person_profile: false` and `$geoip_disable: true`. The client IP is not
+forwarded, but PostHog also sees the Worker's request: turn on "Discard client IP
+data" in the PostHog project settings. `POSTHOG_PROJECT_TOKEN` and
+`POSTHOG_HOST` (the website's `VITE_POSTHOG_*` values) are Worker vars; either one
+unset makes the endpoint accept and drop (204). The website's PostHog project is
+shared, so **website dashboards, funnels and retention must filter on
+`platform`** (web events have none or `surface: "web"`; iOS events have
+`platform = ios`). iOS names never repeat a web event name
+(`ios-events.test.ts`), and the Swift list (`AnalyticsEvent.swift`) is tested
+against `IOS_EVENTS`. The App Store privacy answers for this are in
+`apps/ios/AppStore/privacy.md` (C10 to C14).
+
 `GET /api/admin/clients` (`worker/client-usage.ts`, `agent clients`, the
 "API clients" section of the admin panel) reads the last 7 days from the SQL API
 with `CF_ANALYTICS_API_TOKEN`: hits per client per UTC day and the app versions

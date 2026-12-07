@@ -22,6 +22,7 @@ struct SettingsScreen: View {
   @AppStorage(SettingsKey.notifyEditionReady) private var notifyEditionReady = true
   @AppStorage(SettingsKey.notifyTrending) private var notifyTrending = true
   @AppStorage(SettingsKey.notifyWeekly) private var notifyWeekly = true
+  @AppStorage(AnalyticsClient.enabledKey) private var shareUsage = true
 
   private var shown: Lang { prefsStore.prefs.language.resolve() }
 
@@ -33,6 +34,7 @@ struct SettingsScreen: View {
           languageSection
           CustomizeSections(store: store, lang: shown)
           notificationSection
+          analyticsSection
           storageSection
           AccountSection(lang: shown)
           linksSection
@@ -81,6 +83,7 @@ struct SettingsScreen: View {
     }
     .task { await model.refreshStorage() }
     .onChange(of: prefsStore.prefs.language) {
+      track(.languageSwitch(to: shown))
       // The pending notification is in the old language.
       Task { await model.reschedule(lang: shown) }
     }
@@ -216,10 +219,34 @@ struct SettingsScreen: View {
       }
     }
     .listRowBackground(Palette.muted)
-    .onChange(of: notifyDaily) {
+    .onChange(of: notifyDaily) { _, on in
+      track(.notifyToggle(.daily, on: on))
       // Off removes the timed requests; on schedules them again.
       Task { await model.reschedule(lang: shown) }
     }
+    .onChange(of: notifyEditionReady) { _, on in track(.notifyToggle(.instant, on: on)) }
+    .onChange(of: notifyTrending) { _, on in track(.notifyToggle(.trending, on: on)) }
+    .onChange(of: notifyWeekly) { _, on in track(.notifyToggle(.weekly, on: on)) }
+  }
+
+  /// Settings > Share anonymous usage. On by default; off stops sending, drops
+  /// the queue and deletes the random id (`AnalyticsClient`).
+  private var analyticsSection: some View {
+    Section {
+      Toggle(isOn: Binding(get: { shareUsage }, set: { on in
+        shareUsage = on
+        AnalyticsClient.shared.setEnabled(on)
+      })) {
+        Text(t("Chia sẻ số liệu sử dụng ẩn danh", "Share anonymous usage"))
+      }
+      .tint(Palette.accent)
+      .accessibilityIdentifier("settings-analytics-toggle")
+    } footer: {
+      SettingsFootnote(text: t(
+        "Gửi những lượt đếm như mở ứng dụng, mở tin, chia sẻ. Không gửi tên, email, nội dung hay vị trí, và không liên kết với tài khoản. Tắt đi sẽ xóa mã ẩn danh trên máy này.",
+        "Sends counts like app opens, stories opened and shares. No name, email, content or location, and nothing tied to an account. Turning it off deletes this phone's anonymous id."))
+    }
+    .listRowBackground(Palette.muted)
   }
 
   private var storageSection: some View {

@@ -282,8 +282,8 @@ function IosPage() {
       <Section title={<Bi en="Your privacy" vi="Quyền riêng tư" />}>
         <p>
           <Bi
-            en="Reading needs no account. Signing in is optional; you can delete your account in the app under Settings, Privacy, Delete account. The app loads no analytics, advertising or tracking code. Your language, text size and notification time stay on your iPhone."
-            vi="Đọc tin không cần tài khoản. Đăng nhập là tùy chọn, và bạn xóa được tài khoản ngay trong ứng dụng: Cài đặt, Quyền riêng tư, Xóa tài khoản. Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi. Ngôn ngữ, cỡ chữ và giờ thông báo chỉ nằm trên iPhone của bạn."
+            en="Reading needs no account. Signing in is optional; you can delete your account in the app under Settings, Privacy, Delete account. The app loads no third-party analytics, advertising or tracking code, and sends only anonymous counts you can turn off in Settings. Your language, text size and notification time stay on your iPhone."
+            vi="Đọc tin không cần tài khoản. Đăng nhập là tùy chọn, và bạn xóa được tài khoản ngay trong ứng dụng: Cài đặt, Quyền riêng tư, Xóa tài khoản. Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi của bên thứ ba, và chỉ gửi các lượt đếm ẩn danh mà bạn tắt được trong Cài đặt. Ngôn ngữ, cỡ chữ và giờ thông báo chỉ nằm trên iPhone của bạn."
           />{" "}
           <Link
             to="/privacy"

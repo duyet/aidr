@@ -149,6 +149,7 @@ struct StoryGallery: View {
           .frame(width: 44, height: 44)
           .aidrGlass(.regularInteractive, in: Circle())
       }
+      .simultaneousGesture(TapGesture().onEnded { track(.share(.image)) })
       .accessibilityLabel(lang == .vi ? "Chia sẻ hoặc lưu ảnh" : "Share or save the picture")
       .accessibilityIdentifier("story-gallery-share")
     } else {

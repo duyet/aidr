@@ -12,6 +12,7 @@ import {
   EVENTS,
   type EventName,
   EXTENSION_EVENTS,
+  IOS_EVENTS,
 } from "../src/lib/analytics/events";
 import type { Spec } from "../src/lib/analytics/schema";
 import { VENDOR_EVENTS } from "../src/lib/analytics/vendor-events";
@@ -40,6 +41,16 @@ export function findCallSites(srcDir = SRC_DIR): Map<string, string[]> {
   }
   return new Map([...sites].map(([name, files]) => [name, [...files].sort()]));
 }
+
+export const IOS_SWIFT_FILE = join(
+  repoDir,
+  "apps",
+  "ios",
+  "AIDRKit",
+  "Sources",
+  "AIDRKit",
+  "AnalyticsEvent.swift"
+);
 
 const EXTENSION_CALL_RES = [
   /\btrack\(\s*"([a-z0-9_]+)"/g,
@@ -137,6 +148,10 @@ export function renderEventsDoc(
     const params = paramsCell(row.params as Record<string, Spec>) || "none";
     return `| \`${name}\` | ${params} | ${files.join("<br>")} | ${cell(row.question)} |`;
   });
+  const iosRows = Object.entries(IOS_EVENTS).map(
+    ([name, row]) =>
+      `| \`${name}\` | ${paramsCell(row.params as Record<string, Spec>) || "none"} | ${cell(row.question)} |`
+  );
   const vendorRows = VENDOR_EVENTS.map(
     (e) =>
       `| ${e.vendor} | \`${e.event}\` | ${cell(e.fires)} | ${cell(e.handling)} |`
@@ -149,7 +164,7 @@ export function renderEventsDoc(
 
 Generated from \`apps/web/src/lib/analytics/events.ts\` by \`${REGENERATE}\`. Do not edit by hand.
 
-Every event the app sends is a row in the registry. Two kinds are not rows in the table below: events the Chrome extension sends, listed under Extension events, and events a vendor script sends by itself, listed under Vendor automatic events. \`track(name, params)\` accepts only registry names and their exact params, so a wrong name, a missing or extra param, or an enum value outside its list fails \`check-types\`. At runtime, keys outside the row are dropped and each value must pass its kind. No kind accepts free text: a param holds an item id, an enum value, a number, a pathname without its query, a slug written in code, or a category or tag name from the feed. PostHog events also carry \`surface: "web"\`.
+Every event the app sends is a row in the registry. Three kinds are not rows in the table below: events the Chrome extension sends, listed under Extension events, events the iPhone app sends, listed under iPhone app events, and events a vendor script sends by itself, listed under Vendor automatic events. \`track(name, params)\` accepts only registry names and their exact params, so a wrong name, a missing or extra param, or an enum value outside its list fails \`check-types\`. At runtime, keys outside the row are dropped and each value must pass its kind. No kind accepts free text: a param holds an item id, an enum value, a number, a pathname without its query, a slug written in code, or a category or tag name from the feed. PostHog events also carry \`surface: "web"\`.
 
 To add an event, add a row with the product question it answers, call \`track()\`, and rerun the command above.
 
@@ -166,6 +181,14 @@ The Chrome extension has no analytics SDK (its privacy policy forbids one). It s
 | Event | Params | Fires from | Question |
 | --- | --- | --- | --- |
 ${extensionRows.join("\n")}
+
+## iPhone app events
+
+The iPhone app has no analytics SDK and talks to no third party. It posts a batch of these events to \`POST /api/e\` (\`worker/ios-events.ts\`), which keeps only the names and params below and forwards them to the website's PostHog project. Rows are \`IOS_EVENTS\` in the registry file; the Swift side is \`apps/ios/AIDRKit/Sources/AIDRKit/AnalyticsEvent.swift\`, and a test fails when the two lists differ. Every event carries \`platform: "ios"\` and \`app_version\`, a random install id as \`distinct_id\` (not the IDFA, the IDFV or the account id), \`$process_person_profile: false\` and \`$geoip_disable: true\`. The same project holds the website's events, so website dashboards filter on \`platform\`. A reader can turn the sending off in Settings, which deletes the id. \`on\` is \`on\` or \`off\`.
+
+| Event | Params | Question |
+| --- | --- | --- |
+${iosRows.join("\n")}
 
 ## Vendor automatic events
 

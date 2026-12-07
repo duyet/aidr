@@ -66,9 +66,14 @@ struct AccountSection: View {
         Button(t("Đăng nhập", "Sign in")) {
           failure = nil
           showingAuth = true
+          track(.signIn(.start))
         }
         .accessibilityIdentifier("settings-account-sign-in")
       }
+    }
+    // Signed in while the sheet was open: the step finished.
+    .onChange(of: user != nil) { _, signedIn in
+      if signedIn, showingAuth { track(.signIn(.done)) }
     }
     .sheet(isPresented: $showingAuth) {
       AuthView()

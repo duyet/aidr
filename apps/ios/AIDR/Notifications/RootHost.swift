@@ -38,6 +38,15 @@ struct RootHost: View {
         }
       }
       .task { await BackgroundRefresh.foreground() }
+      // `initial` counts the launch itself, which is cold; each return is warm.
+      .onChange(of: scenePhase, initial: true) { _, phase in
+        if phase == .active { AnalyticsClient.shared.opened() }
+      }
+      // Flush every 30 s while the app is on screen.
+      .task(id: scenePhase == .active) {
+        guard scenePhase == .active else { return }
+        await AnalyticsClient.shared.run()
+      }
       #if DEBUG
       .task {
         guard let hook = SettingsHooks.notifyStoryAfterLaunch else { return }
@@ -48,7 +57,9 @@ struct RootHost: View {
       .onChange(of: scenePhase) { _, phase in
         switch phase {
         case .active: Task { await BackgroundRefresh.foreground() }
-        case .background: BackgroundRefresh.schedule()
+        case .background:
+          BackgroundRefresh.schedule()
+          Task { await AnalyticsClient.shared.flush() }
         default: break
         }
       }
@@ -89,6 +100,7 @@ private struct StorySheet: View {
   var body: some View {
     NavigationStack {
       StoryScreen(id: id, lang: lang)
+        .environment(\.storySurface, .notification)
         .routeDestinations(lang: lang)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {

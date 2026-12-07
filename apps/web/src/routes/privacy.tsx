@@ -212,10 +212,11 @@ function PrivacyPage() {
           <li>
             Reading needs no account. Signing in is optional; if you do, Clerk,
             our sign-in provider, receives your email address, name and account
-            id. The app loads no analytics, advertising or tracking code, and it
-            does not ask to track you. Contribute opens aidr.today/contribute in
-            an in-app Safari view, where sending a story needs an aidr.today
-            website account. You can delete your account at any time at{" "}
+            id. The app loads no third-party analytics, advertising or tracking
+            code, and it does not ask to track you. Contribute opens
+            aidr.today/contribute in an in-app Safari view, where sending a
+            story needs an aidr.today website account. You can delete your
+            account at any time at{" "}
             <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>, or in the
             app under Settings, Privacy, Delete account.
           </li>
@@ -251,8 +252,20 @@ function PrivacyPage() {
           </li>
           <li>
             Your choices: turn notifications off in the app or in iOS Settings,
-            and delete the app to remove its data. We keep nothing about you on
-            our servers from the app.
+            and delete the app to remove its data. Without an account we keep
+            nothing tied to you on our servers from the app.
+          </li>
+          <li>
+            Anonymous usage: unless you turn off Settings, Share anonymous
+            usage, the app sends counts such as an app open, a story opened,
+            shared or liked, a language switch or a notification switch. Each
+            has fixed values only: no story, title, link, name, email or
+            location. They carry a random id the app makes on your iPhone. It is
+            not your account, your advertising id or your vendor id, and it is
+            deleted when you turn the switch off. The app sends them to
+            aidr.today, which forwards them to PostHog without your IP address
+            or location. The website uses the same PostHog project, and the
+            events from the app are marked as coming from iOS.
           </li>
         </ul>
       </PageSection>

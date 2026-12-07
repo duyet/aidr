@@ -42,7 +42,7 @@ struct WeekScreen: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         if let url = URL(string: "https://aidr.today/week/\(model.week)?lang=\(lang.rawValue)") {
-          ShareLink(item: url)
+          ShareLink(item: url).simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
         }
       }
     }

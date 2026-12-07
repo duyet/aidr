@@ -125,6 +125,8 @@ struct StoryActions: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    // ShareLink reports no tap, so count the tap itself.
+    .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
     .accessibilityLabel(lang == .vi ? "Chia sẻ liên kết" : "Share link")
     .accessibilityIdentifier("story-share")
   }
@@ -134,6 +136,7 @@ struct StoryActions: View {
       Button {
         UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
+        track(.share(.text))
       } label: {
         Label(lang == .vi ? "Chép AI;DR" : "Copy AI;DR", systemImage: "doc.on.doc")
       }

@@ -37,6 +37,7 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiReadRouteImport } from './routes/api/read'
+import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
@@ -213,6 +214,11 @@ const ApiPublicRoute = ApiPublicRouteImport.update({
 const ApiReadRoute = ApiReadRouteImport.update({
   id: '/api/read',
   path: '/api/read',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiERoute = ApiERouteImport.update({
+  id: '/api/e',
+  path: '/api/e',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
+  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -499,6 +506,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
+  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -567,6 +575,7 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
+  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -636,6 +645,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/public'
     | '/api/read'
+    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -703,6 +713,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/public'
     | '/api/read'
+    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -770,6 +781,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/public'
     | '/api/read'
+    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -838,6 +850,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
+  ApiERoute: typeof ApiERoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
   ContributeNewRoute: typeof ContributeNewRoute
@@ -1056,6 +1069,13 @@ declare module '@tanstack/react-router' {
       path: '/api/read'
       fullPath: '/api/read'
       preLoaderRoute: typeof ApiReadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/e': {
+      id: '/api/e'
+      path: '/api/e'
+      fullPath: '/api/e'
+      preLoaderRoute: typeof ApiERouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/subscribe': {
@@ -1412,6 +1432,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
+  ApiERoute: ApiERoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
   ContributeNewRoute: ContributeNewRoute,

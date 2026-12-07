@@ -19,6 +19,14 @@ export interface Env {
   /** One `POST /api/read` count per IP, story and kind a minute
    *  (`[[ratelimits]]`). Optional so node tests can omit it. */
   READ_LIMITER?: RateLimit;
+  /** Per-IP cap on `POST /api/e`, the iPhone app's analytics batch
+   *  (`[[ratelimits]]`). Optional so node tests can omit it. */
+  EVENTS_LIMITER?: RateLimit;
+  /** PostHog project token and host the iOS batch is forwarded to: the same
+   *  values as VITE_POSTHOG_PROJECT_TOKEN and VITE_POSTHOG_HOST. Either one
+   *  unset makes `/api/e` accept and drop. */
+  POSTHOG_PROJECT_TOKEN?: string;
+  POSTHOG_HOST?: string;
   /** Analytics Engine dataset `aidr_usage` (`[[analytics_engine_datasets]]`):
    *  one aggregate data point per RSS, API, MCP, llms and markdown request.
    *  Optional so tests and local dev skip it. */

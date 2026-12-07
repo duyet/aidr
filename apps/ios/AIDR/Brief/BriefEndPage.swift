@@ -54,6 +54,7 @@ struct BriefEndPage: View {
               .foregroundStyle(Palette.signalInk)
               .padding(.horizontal, Spacing.xs)
           }
+          .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
           .aidrGlassButton(prominent: true)
           .tint(Palette.signal)
           .controlSize(.large)

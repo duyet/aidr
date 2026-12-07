@@ -188,6 +188,7 @@ private struct StoryPage: View {
 
   @State private var store: StoryStore
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.storySurface) private var surface
 
   init(id: String, lang: Lang, isCurrent: Bool, chrome: StoryChrome) {
     self.id = id
@@ -202,7 +203,10 @@ private struct StoryPage: View {
       .task { await store.load() }
       // Only the page on screen counts as read, not the neighbors built beside it.
       .onChange(of: isCurrent, initial: true) { _, current in
-        if current { ReadingMarks.shared.markRead(id) }
+        if current {
+          ReadingMarks.shared.markRead(id)
+          track(.storyOpen(surface))
+        }
       }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active, isCurrent { Task { await store.refresh() } }
@@ -415,6 +419,7 @@ private struct StoryContent: View {
           .padding(.bottom, Spacing.md)
       }
       StoryLanguageSwitch(item: item, shown: textLang) { column in
+        track(.languageSwitch(to: column))
         withAnimation(Motion.quick) { chosen = column }
       }
       .padding(.bottom, Spacing.lg)
@@ -425,11 +430,18 @@ private struct StoryContent: View {
         item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
         sourceCount: StoryDetail.sourceCount(item),
         readSource: {
+          track(.readOriginal)
           web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
         },
-        readPage: { web = StoryLink(url: StoryShare.page(item, lang: textLang)) },
+        readPage: {
+          track(.openAidrPage)
+          web = StoryLink(url: StoryShare.page(item, lang: textLang))
+        },
         showSources: { showingSources = true },
-        shareImage: { composing = true }
+        shareImage: {
+          track(.share(.image))
+          composing = true
+        }
       )
       .padding(.bottom, Spacing.md)
       if !item.tags.isEmpty { StoryTags(tags: item.tags) }

@@ -34,7 +34,7 @@ import {
   slug,
 } from "./schema";
 
-export type Sender = "browser" | "worker" | "extension";
+export type Sender = "browser" | "worker" | "extension" | "ios";
 export type Sink = "ga4" | "posthog";
 export const SINKS = ["ga4", "posthog"] as const satisfies readonly Sink[];
 
@@ -430,6 +430,86 @@ export const EXTENSION_EVENTS = {
     sinks: [],
     question: "Which follow or install link on the new tab gets clicked?",
     params: { channel: oneOf(EXTENSION_CHANNELS), to: slug() },
+  },
+} as const satisfies Record<string, EventSpec>;
+
+/**
+ * Events the iPhone app sends (`apps/ios/AIDRKit/.../AnalyticsClient.swift`).
+ * The app has no analytics SDK. It posts a batch to `POST /api/e`, which
+ * keeps only these names and params and forwards them to PostHog. They are
+ * not `EVENTS` rows because no `track()` call in this app sends them. Names
+ * never repeat a website event: the iOS app shares the website's PostHog
+ * project, and the Worker adds `platform: "ios"` and `app_version` to each
+ * one. A Swift value missing here is dropped, and `ios-events.test.ts` checks
+ * the Swift list (`AnalyticsEvent.swift`) against this one. `on` is the enum
+ * `on`/`off`: the registry has no boolean kind.
+ */
+export const IOS_EVENTS = {
+  app_open: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "How often is the app opened from cold start versus resumed?",
+    params: { surface: oneOf(["cold", "warm"]) },
+  },
+  story_open: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Which app screen do readers open stories from?",
+    params: {
+      surface: oneOf([
+        "feed",
+        "today",
+        "weeks",
+        "calendar",
+        "notification",
+        "search",
+      ]),
+    },
+  },
+  read_original: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Is the summary enough, or do app readers go to the original?",
+    params: {},
+  },
+  open_aidr_page: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "How often does a reader open the story's page on aidr.today?",
+    params: {},
+  },
+  share: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Which way do readers share a story: link, image or text?",
+    params: { kind: oneOf(["link", "image", "text"]) },
+  },
+  like: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Do app readers like stories, and take it back?",
+    params: { dir: oneOf(["up", "down", "clear"]) },
+  },
+  language_switch: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Which language do app readers switch to?",
+    params: { to: oneOf(LANGS) },
+  },
+  notify_toggle: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "Which notification kinds do readers turn on or off?",
+    params: {
+      kind: oneOf(["daily", "instant", "trending", "weekly"]),
+      on: oneOf(ON_OFF),
+    },
+  },
+  signin: {
+    sender: "ios",
+    sinks: ["posthog"],
+    question: "How many readers start sign-in in the app, and finish it?",
+    params: { step: oneOf(["start", "done"]) },
   },
 } as const satisfies Record<string, EventSpec>;
 

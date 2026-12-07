@@ -1,15 +1,17 @@
 # App Privacy: answers, policy gaps and the privacy manifest
 
-Scope: AI;DR for iPhone v1, bundle id `oneni.aidr.app`. Optional account (Clerk), no ad or analytics SDK, no tracking.
+Scope: AI;DR for iPhone v1, bundle id `oneni.aidr.app`. Optional account (Clerk), no ad or third-party analytics SDK, anonymous product analytics through our own endpoint, no tracking.
 Guideline anchors: 5.1.1(i) privacy policy link in the metadata and in the app; 5.1.2 data use; 2.3 privacy information must match the app. See sources.md.
 
 ## Answer in one line
 
-Declare **Usage Data > Other Usage Data**, not linked to the user, not used for tracking, purpose Analytics. Declare nothing else.
+Declare four things, all not linked to the user, not used for tracking, purpose Analytics: **Usage Data > Other Usage Data** (request counts), **Usage Data > Product Interaction** (the anonymous events of C10 to C14) and **Identifiers > Device ID** (the random analytics id of C11). The optional-account entries (Name, Email Address, User ID) stay as they are, linked, App Functionality. **The label in App Store Connect is set by the owner by hand; it does not change when this file does.** Exact answers are in "App Store Connect: App Privacy" below. Ship no build with the analytics until the label says this.
 
 Why not "Data Not Collected": the worker counts every call to `/api/public`, `/api/feed`, `/api/story/:id` and `/api/week/:week` in an Analytics Engine dataset (route, status, coarse client type, and once a day an open marker that carries no identifier; `apps/web/src/lib/usage.ts`). The app sends an `X-AIDR-Client: ios/<version>+<build>` header and an `AIDR-iOS/<version>` User-Agent on every request (`APIClient.swift`), so the server can count requests per client; it stores the client type and the app version, never the header text or an identifier. The privacy policy says so. The app calls those routes, so a label of "Not Collected" would contradict the policy. Apple defines "collect" as sending data off the device in a way that lets you keep it longer than needed to serve the request (source 14). A request counter kept in a dataset meets that wording. An extra, harmless disclosure never gets an app rejected. A label that contradicts the published policy can.
 
 Why the open marker does not change the label: it answers "was the app opened today, this month, ever" with the same three values for every reader, so it cannot single out a person or a device. It is a usage count, so it stays in Other Usage Data, not linked, Analytics, with no new category (not Identifiers: no User ID or Device ID; not Product Interaction: it records no tap or screen). If the app ever sends a value that differs between readers (an install id, a random token, a timestamp finer than the day), C9 fails: declare Identifiers > Device ID and rework the answer before release.
+
+Why the label now also lists Product Interaction and Device ID: the app sends events such as "story opened" and "shared" under a random install id. Apple counts an id like that as a device identifier (Identifiers > Device ID) and the events as Product Interaction, even though the id is made by us, resets when the reader turns the switch off, and links to nothing. Not linked, not tracking: the data is not joined with other apps' data, no ad network sees it and there is no third-party SDK. Do not add `AppTrackingTransparency`. If any of C10 to C14 stops being true (an SDK, the IDFV or a Clerk id as `distinct_id`, free text in a param, no opt-out), the answers below are wrong: stop and rework them before release.
 
 If the operator later stops counting app requests in the worker, change the answer to "No, we do not collect data from this app" and delete the `NSPrivacyCollectedDataTypes` entry below. Change both in the same release.
 
@@ -20,14 +22,19 @@ The app lane must keep these true. Each one is checkable.
 | # | Condition | How to check |
 |---|---|---|
 | C1 | The app sends no open or click beacon. It never calls `POST /api/read`. That route feeds the per-story counters that move ranking. | `rg -n "api/read" apps/ios` returns nothing |
-| C2 | The only third-party SDK is Clerk, for the optional sign-in. No analytics, crash or ad code. | `apps/ios/project.yml` packages are `AIDRKit` and `Clerk` (sign-in only) |
+| C2 | The only third-party SDK is Clerk, for the optional sign-in. No analytics, crash or ad SDK or code from any vendor. Analytics is our own code (`AnalyticsClient.swift`) that talks to aidr.today only. | `apps/ios/project.yml` packages are `AIDRKit` and `Clerk` (sign-in only); `rg -n "posthog" -i apps/ios` returns nothing |
 | C3 | List thumbnails (Today rows, the digest, archive rows, the Brief's blurred backdrop, and the background prefetch) are requested through `/api/thumb/:id`, a 144 px square (`THUMB_SIDE` in `apps/web/src/routes/api/thumb.$id.ts`). Larger pictures (story hero, newspaper lead, Brief page card, week lead, share-card background, notification attachment) load from the publisher's server, which receives the IP, like any web server. No larger server variant exists, by decision. Checked 2026-11-28: production answers `/api/thumb` with a 302 to the publisher, so the app follows it and the publisher also sees the IP for a thumbnail until the server resizes in place (DESIGN.md B5). The copy therefore says "requested through aidr.today", never "the publisher does not see your address". The app says the same in Settings > About. | `rg -n "image_url\|api/thumb" apps/ios` shows which views use which. The policy sentence must match the result. |
-| C4 | A signed-out reader has nothing stored about them on any server; sign-in creates a Clerk account. Language, look, text size and notification choices stay in `UserDefaults`. | code review of every non-GET request: there are none |
-| C5 | Suggest a story only opens `https://aidr.today/contribute/new` (or `/submit`, which redirects there) in Safari or a Safari view. Anything the reader sends is sent by the website, under the website sections of the policy. The app itself posts nothing. | `rg -n "httpMethod|POST" apps/ios` returns nothing; the Suggest a story code only opens a URL |
+| C4 | A reader who has not signed in has nothing linked to them on any server: the anonymous events of C10 to C14 carry a random id that is tied to no account, name or device id. Sign-in creates a Clerk account. Language, look, text size and notification choices stay in `UserDefaults`. | code review: the analytics id is never sent with a Clerk id, and the events hold no account field |
+| C5 | Suggest a story only opens `https://aidr.today/contribute/new` (or `/submit`, which redirects there) in Safari or a Safari view. Anything the reader sends is sent by the website, under the website sections of the policy. The only request the app itself posts is the anonymous batch to `/api/e` (C10). | `rg -n "httpMethod\|POST" apps/ios` finds only `AnalyticsClient.swift`; the Suggest a story code only opens a URL |
 | C6 | The Foundation Models prompt and output never leave the device. No logging of them off device. (No Foundation Models code in 0.1.x.) | `rg -n "LanguageModelSession" apps/ios` shows no network call nearby |
 | C7 | The only web content inside the app is the Feed video: YouTube's IFrame player (`youtube.com/iframe_api`, host `youtube-nocookie.com`) in a `WKWebView` with touches off (`AIDR/Brief/BriefPlayer.swift`, `AIDRKit/.../BriefVideoLayout.swift`). YouTube receives the IP address and applies its own policy. It is not an SDK in the app, so it is not declared as a third-party partner on the label; the policy names it (F6 in review-2026-12.md). | `rg -n "WKWebView" apps/ios` lists only BriefPlayer |
 | C8 | Every notification (daily edition, edition ready, trending, weekly) is a local `UNNotificationRequest` built on the device. The app never calls `registerForRemoteNotifications`, so no push token exists, although the Release build carries `aps-environment` (`AIDR/AIDR.entitlements`, added in #1168). | `rg -n "registerForRemoteNotifications|deviceToken" apps/ios` returns nothing |
-| C9 | The open marker carries no identifier. The app sends `X-AIDR-Seen: d`, `dm` or `n` on the first request of a UTC day (`AIDRKit/.../SeenMarker.swift`). It keeps three UserDefaults flags (last day, last month, ever) and nothing else: no UUID, no device id, no timestamp finer than the day, no value that differs between two readers. The Worker accepts those three values for the iOS bucket only and stores one blob next to the route and status (`apps/web/src/lib/usage.ts`). | `rg -n "identifierForVendor\|advertisingIdentifier\|X-AIDR-Seen" apps/ios/AIDR apps/ios/AIDRKit/Sources` shows only `SeenMarker` and `APIClient`; no `UUID` is stored; `SeenMarkerTests` pin the stored keys |
+| C9 | The open marker carries no identifier. The app sends `X-AIDR-Seen: d`, `dm` or `n` on the first request of a UTC day (`AIDRKit/.../SeenMarker.swift`). It keeps three UserDefaults flags (last day, last month, ever) and nothing else: no UUID, no device id, no timestamp finer than the day, no value that differs between two readers. The Worker accepts those three values for the iOS bucket only and stores one blob next to the route and status (`apps/web/src/lib/usage.ts`). The analytics id of C11 is separate: the marker never carries it, and `/api/e` calls do not send the marker. | `rg -n "identifierForVendor\|advertisingIdentifier\|X-AIDR-Seen" apps/ios/AIDR apps/ios/AIDRKit/Sources` shows only `SeenMarker` and `APIClient`; `SeenMarkerTests` pin the stored keys |
+| C10 | No analytics SDK and no third-party domain in the app. Events go to `POST https://aidr.today/api/e`; the Worker forwards them to PostHog server-side. The PostHog project is the website's, so every iOS event carries `platform: "ios"` and `app_version`, and website dashboards filter on `platform`. | `rg -n "https://" apps/ios/AIDRKit/Sources/AIDRKit/AnalyticsClient.swift` shows no host; `apps/ios/project.yml` has no analytics package |
+| C11 | The analytics id is a random UUID made on first launch and kept in `UserDefaults` (`aidr.analytics.id`). It is never the IDFA, the IDFV, the Clerk user id or any value derived from them, and the app never calls `identify`. It is sent as `distinct_id` with `$process_person_profile: false`; the Worker sets `$geoip_disable` and does not forward the client IP. | `rg -n "identifierForVendor\|advertisingIdentifier\|ASIdentifierManager" apps/ios` returns nothing; `AnalyticsClientTests` pin the key and the UUID shape |
+| C12 | Not linked. Nothing in an event, and no field next to it, joins the id to a person: no name, email, account id, device id, IP address or location. | `AnalyticsEvent.swift` holds only enum values; `ios-events.test.ts` rejects any other param kind |
+| C13 | Opt-out: Settings > Share anonymous usage, on by default. Off stops sending, clears the queue and deletes the id; on again makes a new id. Events are never written to disk. Debug builds, the screenshot fixture, UI tests and `AIDR_OFFLINE` send nothing. | `AnalyticsClientTests`; UI id `settings-analytics-toggle` |
+| C14 | Params are enums only, never free text, URLs, titles or story ids. The Worker drops any event or param not in `IOS_EVENTS`, and `ios-events.test.ts` keeps the Swift list and the Worker list equal. | `apps/web/src/lib/analytics/ios-events.test.ts`, `worker/__tests__/ios-events.test.ts` |
 
 If C5 changes (the app posts a suggestion or signs the reader in itself), also declare Contact Info > Email Address and User Content > Other User Content, purpose App Functionality. The "optional disclosure" exemption does not fit: it needs the reader's account name shown in the form and an affirmative send each time (source 14).
 
@@ -47,9 +54,9 @@ If C5 changes (the app posts a suggestion or signs the reader in itself), also d
 | User Content (emails or messages, photos or videos, audio, gameplay, customer support, other) | not collected (see C5) |
 | Browsing History | not collected |
 | Search History | not collected. Search runs over the cached edition on the device. |
-| Identifiers (user ID, device ID) | not collected |
+| Identifiers (user ID, device ID) | **User ID**: App Functionality, linked, not tracking (optional sign-in, as above). **Device ID**: collected, **Analytics**, **not linked**, **not used for tracking** (the random analytics id, C11) |
 | Purchases | not collected |
-| Usage Data: Product Interaction | not collected |
+| Usage Data: **Product Interaction** | **collected**: **Analytics**, **not linked**, **not used for tracking** (C10 to C14) |
 | Usage Data: Advertising Data | not collected |
 | Usage Data: **Other Usage Data** | **collected** |
 | Diagnostics (crash, performance, other) | not collected. Apple's own opt-in crash reports are Apple's collection, not ours. |
@@ -89,7 +96,8 @@ The page is dated "Effective 21 October 2026" and says it "covers https://aidr.t
 ```text
 iPhone app (AI;DR for iPhone)
 Signing in is optional; reading needs no account. If you sign in, Clerk, our sign-in provider, receives your email address, name and account id. Delete your account in the app under Settings, Privacy.
-It loads no analytics, advertising or tracking code, and it does not ask to track you.
+It loads no third-party analytics, advertising or tracking code, and it does not ask to track you.
+If you leave "Share anonymous usage" on in Settings, the app sends anonymous counts (for example that a story was opened, shared or liked, with fixed values only) to aidr.today under a random id that belongs to no account and to no device identifier. It holds no name, email, location or story text. Turn it off in Settings and the id is deleted.
 The app asks aidr.today for the public edition. Like any server, aidr.today receives your IP address with each request. We never store it. A Cloudflare rate limiter keeps a one-minute counter for your IP address. We also count each API request by route, status and a coarse client type, with no identifier, to see how much each surface is read.
 The last edition, a picture cache, your language, look, text size and notification choices are saved on your iPhone only. Deleting the app deletes them.
 Story pictures, and the picture in the daily notification, load from the publisher's site, which receives your IP address like any web server. Small list thumbnails are requested through aidr.today. When you tap Read source, the page opens in an in-app Safari view. The publisher's own policy applies there.
@@ -98,7 +106,7 @@ The Feed tab can play the day's AI;DR video in YouTube's embedded player (youtub
 Share as image builds the picture on your iPhone. Nothing is uploaded.
 Suggest a story opens aidr.today/contribute in an in-app Safari view. Sending a story there needs a website account, covered by the website sections above, which you can delete at any time.
 The app sends its name and version (for example ios/0.1.0+12) with each request so we can count requests per app. It is not an identifier.
-Your choices and deletion: without an account the app keeps nothing about you on our servers. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
+Your choices and deletion: without an account the app keeps nothing tied to you on our servers. Turn off Share anonymous usage in Settings to stop the anonymous counts and delete their random id. Delete the app to remove its local data. Turn off notifications in iOS Settings. To delete an email you sent to submit@aidr.today, write to me@duyet.net.
 ```
 
 ### Ready to paste: iOS section, Vietnamese
@@ -106,7 +114,8 @@ Your choices and deletion: without an account the app keeps nothing about you on
 ```text
 Ứng dụng iPhone (AI;DR cho iPhone)
 Đăng nhập là tùy chọn; đọc tin không cần tài khoản. Nếu bạn đăng nhập, Clerk, dịch vụ đăng nhập của chúng tôi, nhận địa chỉ email, tên và mã tài khoản của bạn. Xóa tài khoản ngay trong ứng dụng ở Cài đặt, Quyền riêng tư.
-Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi, và không xin quyền theo dõi bạn.
+Ứng dụng không tải mã phân tích, quảng cáo hay theo dõi của bên thứ ba, và không xin quyền theo dõi bạn.
+Nếu bạn để bật “Chia sẻ số liệu sử dụng ẩn danh” trong Cài đặt, ứng dụng gửi các lượt đếm ẩn danh (ví dụ một tin được mở, chia sẻ hoặc thích, chỉ với các giá trị cố định) tới aidr.today dưới một mã ngẫu nhiên không thuộc tài khoản nào và không phải mã định danh thiết bị. Không có tên, email, vị trí hay nội dung tin. Tắt trong Cài đặt là mã bị xóa.
 Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ, aidr.today nhận địa chỉ IP của bạn trong mỗi yêu cầu. Chúng tôi không lưu địa chỉ này. Bộ giới hạn tốc độ của Cloudflare giữ một bộ đếm một phút cho địa chỉ IP của bạn. Chúng tôi cũng đếm mỗi yêu cầu API theo đường dẫn, mã trạng thái và loại ứng dụng khách ở mức đại khái, không kèm mã định danh, để biết mỗi kênh được đọc nhiều hay ít.
 Bản tin gần nhất, bộ nhớ đệm ảnh, ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ được lưu trên iPhone của bạn. Xóa ứng dụng là xóa hết các dữ liệu này.
 Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh trong thông báo hằng ngày, được tải từ máy chủ của nhà xuất bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Khi bạn chạm Đọc nguồn, trang mở trong khung Safari ngay trong ứng dụng. Chính sách riêng của nhà xuất bản áp dụng ở đó.
@@ -115,7 +124,7 @@ Tab Feed có thể phát video AI;DR của ngày trong trình phát nhúng của
 Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone. Không có gì được tải lên.
 Gợi ý tin mở trang aidr.today/contribute trong khung Safari ngay trong ứng dụng. Gửi tin ở đó cần tài khoản trên website, theo các mục về website ở trên, và bạn có thể xóa tài khoản đó bất cứ lúc nào.
 Ứng dụng gửi tên và phiên bản của nó (ví dụ ios/0.1.0+12) trong mỗi yêu cầu để chúng tôi đếm số yêu cầu theo ứng dụng. Đây không phải mã định danh.
-Lựa chọn và xóa dữ liệu của bạn: nếu không đăng nhập, ứng dụng không giữ gì về bạn trên máy chủ của chúng tôi. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
+Lựa chọn và xóa dữ liệu của bạn: nếu không đăng nhập, ứng dụng không giữ gì gắn với bạn trên máy chủ của chúng tôi. Tắt “Chia sẻ số liệu sử dụng ẩn danh” trong Cài đặt để ngừng các lượt đếm ẩn danh và xóa mã ngẫu nhiên của chúng. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
 ```
 
 Two label strings in the Vietnamese text ("Đọc nguồn", "Vì sao đáng chú ý") must match the app's own strings. Check them against `Localizable.xcstrings` before publishing.
@@ -174,6 +183,30 @@ Copy to `apps/ios/AIDR/PrivacyInfo.xcprivacy` (target resources). `check-metadat
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUsageData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

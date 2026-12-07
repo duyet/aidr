@@ -2,7 +2,7 @@
 
 Generated from `apps/web/src/lib/analytics/events.ts` by `pnpm --filter @aidr/web analytics:docs`. Do not edit by hand.
 
-Every event the app sends is a row in the registry. Two kinds are not rows in the table below: events the Chrome extension sends, listed under Extension events, and events a vendor script sends by itself, listed under Vendor automatic events. `track(name, params)` accepts only registry names and their exact params, so a wrong name, a missing or extra param, or an enum value outside its list fails `check-types`. At runtime, keys outside the row are dropped and each value must pass its kind. No kind accepts free text: a param holds an item id, an enum value, a number, a pathname without its query, a slug written in code, or a category or tag name from the feed. PostHog events also carry `surface: "web"`.
+Every event the app sends is a row in the registry. Three kinds are not rows in the table below: events the Chrome extension sends, listed under Extension events, events the iPhone app sends, listed under iPhone app events, and events a vendor script sends by itself, listed under Vendor automatic events. `track(name, params)` accepts only registry names and their exact params, so a wrong name, a missing or extra param, or an enum value outside its list fails `check-types`. At runtime, keys outside the row are dropped and each value must pass its kind. No kind accepts free text: a param holds an item id, an enum value, a number, a pathname without its query, a slug written in code, or a category or tag name from the feed. PostHog events also carry `surface: "web"`.
 
 To add an event, add a row with the product question it answers, call `track()`, and rerun the command above.
 
@@ -41,6 +41,22 @@ The Chrome extension has no analytics SDK (its privacy policy forbids one). It s
 | `lang_change` | `lang`: `vi`, `en` | `apps/extension/js/newtab.js` | How often do new-tab readers switch language, and to which? |
 | `prefs_change` | `pref`: `categories`, `trending`, `tldr`, `days`<br>`to`: `on`, `off` | `apps/extension/js/settings-panel.js` | Which new-tab sections do readers turn on or off? |
 | `channel_click` | `channel`: `chrome`, `telegram`, `email`<br>`to`: code slug | `apps/extension/js/newtab.js`<br>`apps/extension/js/track.js` | Which follow or install link on the new tab gets clicked? |
+
+## iPhone app events
+
+The iPhone app has no analytics SDK and talks to no third party. It posts a batch of these events to `POST /api/e` (`worker/ios-events.ts`), which keeps only the names and params below and forwards them to the website's PostHog project. Rows are `IOS_EVENTS` in the registry file; the Swift side is `apps/ios/AIDRKit/Sources/AIDRKit/AnalyticsEvent.swift`, and a test fails when the two lists differ. Every event carries `platform: "ios"` and `app_version`, a random install id as `distinct_id` (not the IDFA, the IDFV or the account id), `$process_person_profile: false` and `$geoip_disable: true`. The same project holds the website's events, so website dashboards filter on `platform`. A reader can turn the sending off in Settings, which deletes the id. `on` is `on` or `off`.
+
+| Event | Params | Question |
+| --- | --- | --- |
+| `app_open` | `surface`: `cold`, `warm` | How often is the app opened from cold start versus resumed? |
+| `story_open` | `surface`: `feed`, `today`, `weeks`, `calendar`, `notification`, `search` | Which app screen do readers open stories from? |
+| `read_original` | none | Is the summary enough, or do app readers go to the original? |
+| `open_aidr_page` | none | How often does a reader open the story's page on aidr.today? |
+| `share` | `kind`: `link`, `image`, `text` | Which way do readers share a story: link, image or text? |
+| `like` | `dir`: `up`, `down`, `clear` | Do app readers like stories, and take it back? |
+| `language_switch` | `to`: `vi`, `en` | Which language do app readers switch to? |
+| `notify_toggle` | `kind`: `daily`, `instant`, `trending`, `weekly`<br>`on`: `on`, `off` | Which notification kinds do readers turn on or off? |
+| `signin` | `step`: `start`, `done` | How many readers start sign-in in the app, and finish it? |
 
 ## Vendor automatic events
 

@@ -48,21 +48,25 @@ struct RootView: View {
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
+          .environment(\.storySurface, .today)
           .noTabBarBand()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       // "Feed" in both languages: it is the word Vietnamese apps use too.
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang, isSelected: selection == .feed)
+          .environment(\.storySurface, .feed)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
         WeeksTab(lang: lang)
+          .environment(\.storySurface, .weeks)
           .noTabBarBand()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar", value: AppTab.calendar) {
         CalendarTab(lang: lang)
+          .environment(\.storySurface, .calendar)
           .noTabBarBand()
           .toolbarColorScheme(barScheme, for: .tabBar)
       }

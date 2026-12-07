@@ -78,6 +78,16 @@ namespace_id = "8220"
   limit = 1
   period = 60
 
+# POST /api/e (worker/ios-events.ts): 6 batches a minute per IP. The app
+# flushes every 30 s, so a phone stays under it.
+[[ratelimits]]
+name = "EVENTS_LIMITER"
+namespace_id = "8221"
+
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
 # Aggregate request counts (src/lib/usage.ts): surface, route template, MCP
 # tool, client bucket and status. No IP, user agent or query string.
 [[analytics_engine_datasets]]
@@ -344,6 +354,13 @@ TELEGRAM_EN_CHAT_ID = "@aidr_today"
 # authorises the read is the GA4_SERVICE_ACCOUNT_JSON secret. With either one
 # missing the Audience tab reports "Unavailable" instead of a zero audience.
 GA4_PROPERTY_ID = ""
+# POST /api/e forwards the iPhone app's events (worker/ios-events.ts) to the
+# website's PostHog project: same token and host as VITE_POSTHOG_PROJECT_TOKEN
+# and VITE_POSTHOG_HOST. The project token is a public write-only key, so it
+# may be a plain var. Left unset, the endpoint accepts and drops every batch.
+# Website dashboards filter on the `platform` property, which is "ios" here.
+# POSTHOG_PROJECT_TOKEN = ""
+# POSTHOG_HOST = "https://us.i.posthog.com"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.
 EMAIL_FROM = "digest@aidr.today"

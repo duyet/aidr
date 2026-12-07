@@ -188,8 +188,8 @@ export function PrivacyVi() {
             Đọc tin không cần tài khoản. Đăng nhập là tùy chọn; nếu đăng nhập,
             Clerk, dịch vụ đăng nhập của chúng tôi, nhận địa chỉ email, tên và
             mã tài khoản của bạn. Ứng dụng không tải mã phân tích, quảng cáo hay
-            theo dõi, và không xin quyền theo dõi bạn. Gợi ý tin mở
-            aidr.today/contribute trong khung Safari ngay trong ứng dụng, nơi
+            theo dõi của bên thứ ba, và không xin quyền theo dõi bạn. Gợi ý tin
+            mở aidr.today/contribute trong khung Safari ngay trong ứng dụng, nơi
             việc gửi một tin cần tài khoản aidr.today trên website. Bạn có thể
             xóa tài khoản bất cứ lúc nào tại{" "}
             <a href={`${SITE_URL}/account?lang=vi`}>{SITE_URL}/account</a>, hoặc
@@ -231,6 +231,18 @@ export function PrivacyVi() {
             Lựa chọn của bạn: tắt thông báo trong ứng dụng hoặc trong Cài đặt
             iOS, và xóa ứng dụng để xóa dữ liệu của nó. Chúng tôi không giữ gì
             về bạn trên máy chủ từ ứng dụng nếu bạn không đăng nhập.
+          </li>
+          <li>
+            Số liệu sử dụng ẩn danh: trừ khi bạn tắt Cài đặt, Chia sẻ số liệu sử
+            dụng ẩn danh, ứng dụng gửi các lượt đếm như mở ứng dụng, mở tin,
+            chia sẻ hoặc thích tin, đổi ngôn ngữ hay bật tắt thông báo. Mỗi lượt
+            chỉ có giá trị cố định: không có tin, tiêu đề, liên kết, tên, email
+            hay vị trí. Chúng đi kèm một mã ngẫu nhiên do ứng dụng tạo trên
+            iPhone của bạn, không phải tài khoản, mã quảng cáo hay mã nhà cung
+            cấp của bạn, và mã này bị xóa khi bạn tắt công tắc. Ứng dụng gửi
+            chúng tới aidr.today, nơi chuyển tiếp tới PostHog mà không kèm địa
+            chỉ IP hay vị trí của bạn. Website dùng cùng dự án PostHog, và các
+            sự kiện từ ứng dụng được đánh dấu là từ iOS.
           </li>
         </ul>
       </PageSection>
