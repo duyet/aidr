@@ -29,7 +29,7 @@ describe("Worker discovery entry", () => {
     expect(src).toContain("isStoryMarkdownPath(path)");
     expect(src).toContain("handleStoryMarkdownRequest(request, env?.DB)");
     expect(src.indexOf("isStoryMarkdownPath(path)")).toBeLessThan(
-      src.indexOf("handler.fetch(request)")
+      src.indexOf("handler.fetch(target)")
     );
   });
 

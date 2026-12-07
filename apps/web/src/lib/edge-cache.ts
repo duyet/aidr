@@ -8,6 +8,10 @@
  * a response with `Set-Cookie`, never a non-200, never a request carrying
  * auth. Locale policy itself stays in `locale-response.ts`.
  *
+ * A render that may be stored gets the URL its key names, without the dropped
+ * params. Robots and JSON-LD read the query, so rendering the raw URL stored a
+ * `noindex` copy for the clean one.
+ *
  * An entry is fresh for the `s-maxage` its render declared, then served STALE
  * for up to `EDGE_CACHE_STALE_S` while one background render per key per
  * isolate replaces it. The stored copy carries the long `s-maxage` so the
@@ -89,6 +93,10 @@ export function normalizedCacheUrl(rawUrl: string): URL {
   for (const [name, value] of kept) url.searchParams.append(name, value);
   url.hash = "";
   return url;
+}
+
+function cleanRequest(request: Request): Request {
+  return new Request(normalizedCacheUrl(request.url), request);
 }
 
 /** Clerk session / dev-browser cookies and bearer tokens mean a signed-in view. */
@@ -381,22 +389,23 @@ async function serveThroughCache(
 
 /**
  * Serve `render()` through the edge cache when the request qualifies. `render`
- * must return the final, policy-stamped response (`withSsrLocaleResponse`).
+ * gets the request to render and must return the final, policy-stamped
+ * response (`withSsrLocaleResponse`).
  */
 export async function cachedSsrResponse(
   request: Request,
   ctx: WaitUntil,
-  render: () => Promise<Response>,
+  render: (request: Request) => Promise<Response>,
   globalCache: GlobalHtmlCache | null = null
 ): Promise<Response> {
   const cache = edgeCache();
   const key = cache ? edgeCacheKey(request) : null;
-  if (!(cache && key)) return renderStaged(render);
+  if (!(cache && key)) return renderStaged(() => render(request));
   return serveThroughCache(
     cache,
     key,
     ctx,
-    () => takeSettled(render),
+    () => takeSettled(() => render(cleanRequest(request))),
     ({ response, settled }) =>
       briefFresh(key, response) ??
       withSettledHint(settled, sharedMaxAge(response)),
@@ -453,12 +462,12 @@ export async function cachedLocaleResponse(
   ctx: WaitUntil,
   lang: string,
   sharedControl: string,
-  render: () => Promise<Response>,
+  render: (request: Request) => Promise<Response>,
   globalCache: GlobalHtmlCache | null = null
 ): Promise<Response> {
   const cache = edgeCache();
   if (!cache || request.method !== "GET" || hasAuthSignal(request)) {
-    return renderStaged(render);
+    return renderStaged(() => render(request));
   }
   const url = normalizedCacheUrl(request.url);
   url.searchParams.set("__l", lang);
@@ -469,7 +478,7 @@ export async function cachedLocaleResponse(
     cache,
     key,
     ctx,
-    () => takeSettled(render),
+    () => takeSettled(() => render(cleanRequest(request))),
     ({ response, settled }) =>
       response.status !== 200 || response.headers.has("set-cookie")
         ? 0

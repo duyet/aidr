@@ -21,6 +21,7 @@ import {
   withRequestTiming,
   withServerTiming,
 } from "./request-timing";
+import { routeIndexability } from "./route-indexability";
 
 const PUBLIC = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 const EXT =
@@ -604,6 +605,55 @@ describe("stale-while-revalidate", () => {
       `s-maxage=${600 + EDGE_CACHE_STALE_S}`
     );
   });
+});
+
+// Defect (#1267): a tracked click rendered a noindex page that was stored for
+// the clean URL.
+describe("renders stored for the clean URL", () => {
+  const render = async (request: Request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    const { robots } = routeIndexability({ pathname, search: searchParams });
+    return page({ "x-robots-tag": robots });
+  };
+  const serve = {
+    "https://aidr.today/": (
+      url: string,
+      ctx: ReturnType<typeof setup>["ctx"]
+    ) => cachedLocaleResponse(get(url), ctx, "vi", PUBLIC, render),
+    "https://aidr.today/?lang=vi": (
+      url: string,
+      ctx: ReturnType<typeof setup>["ctx"]
+    ) => cachedSsrResponse(get(url), ctx, render),
+    "https://aidr.today/74c9e10c?lang=en": (
+      url: string,
+      ctx: ReturnType<typeof setup>["ctx"]
+    ) => cachedSsrResponse(get(url), ctx, render),
+  };
+
+  it("never keys a tokened link, so it renders from its own URL", () => {
+    expect(
+      edgeCacheKey(get("https://aidr.today/subscribe?token=x"))
+    ).toBeNull();
+  });
+
+  for (const [clean, request] of Object.entries(serve)) {
+    const tracked = `${clean}${clean.includes("?") ? "&" : "?"}utm_source=telegram`;
+
+    it(`stays indexable after a tracked miss and revalidation: ${clean}`, async () => {
+      const { ctx, pending } = setup();
+      await request(tracked, ctx);
+      await Promise.all(pending);
+      const hit = await request(clean, ctx);
+      expect(hit.headers.get("x-robots-tag")).toBe("index, follow");
+
+      advance(301);
+      await request(tracked, ctx);
+      await Promise.all(pending);
+      const revalidated = await request(clean, ctx);
+      expect(revalidated.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+      expect(revalidated.headers.get("x-robots-tag")).toBe("index, follow");
+    });
+  }
 });
 
 describe("cachedLocaleResponse", () => {

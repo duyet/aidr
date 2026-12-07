@@ -415,18 +415,18 @@ const worker = {
       });
     }
 
-    const renderSsr = async () =>
+    const renderSsr = async (target: Request) =>
       withSsrLocaleResponse(
-        request,
+        target,
         await withRouteIndexabilityHeaders(
-          request,
-          handlePublicCors(request, () =>
-            handleSubscribeCors(request, async () =>
+          target,
+          handlePublicCors(target, () =>
+            handleSubscribeCors(target, async () =>
               withHomepageHeaders(
-                request,
+                target,
                 withSsrHead(
-                  request,
-                  applyNotFoundHttpStatus(await handler.fetch(request)),
+                  target,
+                  applyNotFoundHttpStatus(await handler.fetch(target)),
                   env.ASSETS
                 )
               )
