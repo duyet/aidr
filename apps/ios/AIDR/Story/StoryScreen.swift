@@ -424,7 +424,10 @@ private struct StoryContent: View {
       StoryActions(
         item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
         sourceCount: StoryDetail.sourceCount(item),
-        readSource: { web = StoryLink(url: StoryShare.page(item, lang: textLang)) },
+        readSource: {
+          web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
+        },
+        readPage: { web = StoryLink(url: StoryShare.page(item, lang: textLang)) },
         showSources: { showingSources = true },
         shareImage: { composing = true }
       )

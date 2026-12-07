@@ -2,8 +2,8 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// One quiet line under the summary: a link that opens the story on
-/// aidr.today, the sources, Share (one tap: the story link with its title),
+/// One quiet line under the summary: a link that opens the original article
+/// in one tap (the publisher's name is its label), the sources, Share (one tap: the story link with its title),
 /// and a "more" menu that holds the AI;DR text, the image card and a way to
 /// suggest a story. `lang` is the reader's language for the labels;
 /// `textLang` is the column on screen, which the link and the copy carry.
@@ -15,6 +15,8 @@ struct StoryActions: View {
   /// Rows in the sources sheet; no button when there are none.
   let sourceCount: Int
   let readSource: () -> Void
+  /// The story's page on aidr.today, kept in the "more" menu.
+  let readPage: () -> Void
   let showSources: () -> Void
   let shareImage: () -> Void
 
@@ -27,7 +29,7 @@ struct StoryActions: View {
     HStack(spacing: Spacing.md) {
       Button(action: readSource) {
         HStack(spacing: 4) {
-          Text("aidr.today")
+          Text(sourceHost)
           Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold))
         }
         .foregroundStyle(Palette.accent)
@@ -35,7 +37,7 @@ struct StoryActions: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(lang == .vi ? "Mở tin trên aidr.today" : "Open this story on aidr.today")
+      .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
       .accessibilityIdentifier("story-read-source")
       if copied {
         Label(lang == .vi ? "Đã chép" : "Copied", systemImage: "checkmark")
@@ -58,6 +60,12 @@ struct StoryActions: View {
     }
     .sensoryFeedback(.success, trigger: copied) { _, now in now }
     .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
+  }
+
+  /// The publisher of the article ("theguardian.com"), the label of the one-tap
+  /// link. A story with no usable article link falls back to its own page.
+  private var sourceHost: String {
+    StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) ?? "aidr.today"
   }
 
   /// "5 sources", "1 source", "5 nguồn".
@@ -113,6 +121,10 @@ struct StoryActions: View {
         Label(lang == .vi ? "Chia sẻ ảnh" : "Share as image", systemImage: "photo.on.rectangle.angled")
       }
       .accessibilityIdentifier("story-share-image")
+      Button(action: readPage) {
+        Label(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today", systemImage: "safari")
+      }
+      .accessibilityIdentifier("story-read-page")
       Divider()
       Button {
         contributing = true
