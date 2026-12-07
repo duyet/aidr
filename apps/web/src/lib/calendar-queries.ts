@@ -1,3 +1,4 @@
+import { canonicalizeMediaImageUrl } from "../../worker/media.js";
 import { AUDIENCE_UTC_OFFSET_SEC } from "../../worker/time.js";
 import { type CalendarDay, type CalendarMonth, shiftMonth } from "./calendar";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
@@ -92,7 +93,7 @@ export async function getCalendarMonth(
         lead_id: r.id,
         title: r.title,
         title_vi: translated(r.title_vi),
-        image_url: r.image_url || null,
+        image_url: canonicalizeMediaImageUrl(r.image_url),
         tags: parseTags(r.tags),
         runners: [],
         categories: categoriesByDay.get(r.d) ?? [],

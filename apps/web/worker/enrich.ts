@@ -16,7 +16,8 @@ const ENRICH_BATCH_SIZE = 4;
 const ENRICH_FETCH_TIMEOUT_MS = 8_000;
 /** Read at most this many bytes of the article HTML — og/description meta
  * tags live in <head>, no need to download the whole page. */
-const MAX_HTML_BYTES = 100_000;
+// Some publishers inline enough CSS and JSON that og:image sits past 100 KB.
+const MAX_HTML_BYTES = 400_000;
 // arXiv HTML renders the whole paper; the first figure can sit past 100 KB.
 const MAX_ARXIV_HTML_BYTES = 400_000;
 

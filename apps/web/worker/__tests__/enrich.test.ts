@@ -219,6 +219,23 @@ describe("enrichMissingContent", () => {
     expect(item.summary).toBe("Fetched description");
   });
 
+  // Real pages put og:image past 100 KB of inline CSS and JSON.
+  it("finds og:image behind a large inline head", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          htmlResponse(
+            `<style>${" ".repeat(150_000)}</style><meta property="og:image" content="https://example.com/late.png">`
+          )
+        )
+    );
+    const item = makeItem();
+    await enrichMissingContent([item]);
+    expect(item.imageUrl).toBe("https://example.com/late.png");
+  });
+
   describe("arxiv figures", () => {
     const abs = "https://arxiv.org/abs/2601.01234v2";
     const paperHtml = `<html><body>

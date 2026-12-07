@@ -1,3 +1,5 @@
+import { BLANK_IF_BROKEN } from "./calendar/shared";
+
 export function WeekThumb({
   week,
 }: {
@@ -16,6 +18,7 @@ export function WeekThumb({
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
+          {...BLANK_IF_BROKEN}
           className="h-full w-full object-cover"
         />
       </span>

@@ -1021,3 +1021,44 @@ describe("storyImageIssue", () => {
     expect(storyImageIssue(url, { width: 400, height: 400 })).toBeNull();
   });
 });
+
+describe("story images that were lost or shown broken", () => {
+  // images.ft.com answers 400 without `source=next-article`.
+  it("serves an FT picture with the source FT requires, also for stored rows", () => {
+    const stripped =
+      "https://images.ft.com/v3/image/raw/ftcms%3Aabc?fit=scale-down&width=700";
+    const published = publicStoryMedia(null, stripped, "https://ft.com/a");
+    expect(published.image_url).toContain("source=next-article");
+    expect(canonicalizeMediaImageUrl(`${stripped}&source=next-article`)).toBe(
+      published.image_url
+    );
+  });
+
+  it("keeps the publisher's own FT source, and picks Nikkei's for its files", () => {
+    const base = "https://images.ft.com/v3/image/raw/";
+    expect(canonicalizeMediaImageUrl(`${base}x?source=other`)).toContain(
+      "source=other"
+    );
+    expect(
+      canonicalizeMediaImageUrl(`${base}cms-image-bucket-a.jpg`)
+    ).toContain("source=nar-cms");
+  });
+
+  it("treats a publisher's own mark as no picture", () => {
+    for (const url of [
+      "http://www.techmeme.com/img/techmeme_sq328.png",
+      "https://buttondown.com/static/images/icons/icon@400.png",
+    ]) {
+      expect(canonicalizeMediaImageUrl(url)).toBeNull();
+    }
+  });
+
+  it("counts dpr when it reads the size from the URL", () => {
+    expect(
+      storyImageIssue("https://cdn.example/p.jpg?dpr=2&width=300")
+    ).toBeNull();
+    expect(storyImageIssue("https://cdn.example/p.jpg?width=300")).toBe(
+      "too_small"
+    );
+  });
+});

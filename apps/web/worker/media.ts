@@ -350,6 +350,22 @@ export function withStoryMediaSuffix(url: URL): void {
 }
 
 /**
+ * FT's image service (also behind Nikkei Asia) answers 400 without a
+ * `source` it knows, and the tracking-key pass strips `source`. Put the
+ * publisher's value back; rows already stored without it get the one that
+ * serves their kind of file.
+ */
+function withFtImageSource(url: URL, source: string | null): void {
+  if (url.hostname.toLowerCase() !== "images.ft.com") return;
+  if (!url.pathname.startsWith("/v3/image/")) return;
+  const fallback = url.pathname.includes("cms-image-bucket")
+    ? "nar-cms"
+    : "next-article";
+  url.searchParams.set("source", source || fallback);
+  url.searchParams.sort();
+}
+
+/**
  * Canonical forms and identity keys are pure functions of their input, and
  * the feed asks for the same few hundred URLs several times per request and
  * again on every request, so each is kept once per isolate. The maps evict
@@ -405,7 +421,9 @@ function computeCanonicalMediaUrl(raw: string): string | null {
 
   parsed.hash = "";
   withStoryMediaSuffix(parsed);
+  const ftSource = parsed.searchParams.get("source");
   removeQueryKeys(parsed, TRACKING_QUERY_KEYS);
+  withFtImageSource(parsed, ftSource);
   const normalized = parsed.toString();
   return normalized.length <= MAX_MEDIA_URL_LENGTH ? normalized : null;
 }
@@ -495,13 +513,20 @@ export function isGenericImageUrl(url: string): boolean {
     return true;
   }
   if (/^\/(?:.+\/)?(?:avatars?|profile_images)\//.test(pathname)) return true;
+  // Techmeme's square site mark, the og:image of its own permalink pages.
+  if (
+    /(^|\.)techmeme\.com$/.test(hostname) &&
+    /\/techmeme_sq\d+/.test(pathname)
+  ) {
+    return true;
+  }
   let filename: string;
   try {
     filename = decodeURIComponent(pathname.split("/").pop() ?? "");
   } catch {
     return true;
   }
-  filename = filename.replace(/\.[a-z0-9]+$/, "").replace(/[._-]+/g, "-");
+  filename = filename.replace(/\.[a-z0-9]+$/, "").replace(/[._@-]+/g, "-");
   return /(^|-)(logo|favicon|site-icon|icon|avatar|placeholder|default|default-image|og-image|brand|brandmark|wordmark|spacer|pixel|blank)(-|$)/.test(
     filename
   );
@@ -536,10 +561,16 @@ export function imageSizeHint(
   };
   const width = side("w", "width");
   const height = side("h", "height");
+  // `dpr` multiplies the served pixels: `width=300&dpr=2` is 600 wide.
+  const dpr = Number(parsed.searchParams.get("dpr"));
+  const scale = Math.max(1, dpr || 1);
   // One side alone bounds the shorter side from above.
-  if (width !== null && height !== null) return { width, height };
   const only = width ?? height;
-  return only === null ? null : { width: only, height: only };
+  if (only === null) return null;
+  return {
+    width: (width ?? only) * scale,
+    height: (height ?? only) * scale,
+  };
 }
 
 /** Why a story picture is not worth a post, or null when it is. `size` is
