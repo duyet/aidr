@@ -18,7 +18,9 @@ struct AnalyticsClientTests {
   private func ok() -> StubServer { StubServer { _ in .init(status: 204) } }
 
   private func body(_ request: URLRequest) throws -> [String: Any] {
-    try #require(JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: Any])
+    let data = try #require(request.httpBody)
+    let object = try JSONSerialization.jsonObject(with: data)
+    return try #require(object as? [String: Any])
   }
 
   @Test func theIdIsARandomUUIDMadeOnceAndKept() throws {
@@ -89,7 +91,10 @@ struct AnalyticsClientTests {
     let analytics = client(Self.defaults(), server: server)
     for _ in 0..<45 { analytics.track(.openAidrPage) }
     await analytics.flush()
-    let counts = try server.requests.map { try #require(body($0)["events"] as? [Any]).count }
+    let counts = try server.requests.map { request in
+      let events = try body(request)["events"] as? [Any]
+      return try #require(events).count
+    }
     #expect(counts == [20, 20, 5])
     #expect(analytics.queued.isEmpty)
   }
