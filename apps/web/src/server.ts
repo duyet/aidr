@@ -1,6 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
-import { AASA_PATH, aasaResponse } from "../worker/apple-app-site-association";
 import { appShortLinkResponse } from "../worker/app-short-link";
+import { AASA_PATH, aasaResponse } from "../worker/apple-app-site-association";
 import { chromeShortLinkResponse } from "../worker/chrome-short-link";
 import { handleClerkProxy, isClerkProxyPath } from "../worker/clerk-proxy";
 import { handleAidrZipRequest } from "../worker/extension-zip";
