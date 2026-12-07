@@ -63,7 +63,10 @@ final class StubServer: @unchecked Sendable {
 
   var requests: [URLRequest] { log.withLock { $0 } }
 
-  func client() -> APIClient {
-    APIClient(base: base, session: session, identity: ClientIdentity(version: "0.1.0", build: "1", osVersion: "26.5"))
+  /// `seen` is nil unless a test asks for a marker, so no test touches the real UserDefaults.
+  func client(seen: SeenMarker? = nil) -> APIClient {
+    APIClient(
+      base: base, session: session, identity: ClientIdentity(version: "0.1.0", build: "1", osVersion: "26.5"),
+      seen: seen)
   }
 }

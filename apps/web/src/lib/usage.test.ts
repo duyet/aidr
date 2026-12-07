@@ -4,6 +4,7 @@ import {
   classifyRequest,
   clientBucket,
   parseClientHeader,
+  parseSeenHeader,
   recordRequestUsage,
   recordUsage,
   templateRoute,
@@ -194,6 +195,30 @@ describe("classifyClient", () => {
   });
 });
 
+describe("parseSeenHeader", () => {
+  it.each(["d", "dm", "n"])("accepts %s", (value) => {
+    expect(parseSeenHeader(value)).toBe(value);
+  });
+
+  // The marker becomes a dataset blob: only the three exact values may reach it.
+  it.each([
+    null,
+    "",
+    "D",
+    "N",
+    "dmn",
+    " d",
+    "d ",
+    "y",
+    "1",
+    "d\n",
+    "x".repeat(300),
+    "__proto__",
+  ])("ignores spoofed %j", (value) => {
+    expect(parseSeenHeader(value)).toBe("");
+  });
+});
+
 describe("recordUsage", () => {
   it("is a no-op without the binding", () => {
     expect(() => recordUsage({}, event)).not.toThrow();
@@ -214,7 +239,7 @@ describe("recordUsage", () => {
     const USAGE = { writeDataPoint: vi.fn() };
     recordUsage({ USAGE }, { ...event, surface: "mcp", tool: "search_news" });
     expect(USAGE.writeDataPoint).toHaveBeenCalledWith({
-      blobs: ["mcp", "/api/public", "search_news", "other", ""],
+      blobs: ["mcp", "/api/public", "search_news", "other", "", ""],
       doubles: [1, 200],
       indexes: ["mcp"],
     });
@@ -238,6 +263,7 @@ describe("recordRequestUsage", () => {
       "/feed.xml",
       "",
       "feed-reader",
+      "",
       "",
     ]);
   });
@@ -263,11 +289,52 @@ describe("recordRequestUsage", () => {
     );
     const blobs = USAGE.writeDataPoint.mock.calls.map((c) => c[0].blobs);
     expect(blobs).toEqual([
-      ["api", "/api/feed", "", "ios-app", "0.1.0+12"],
-      ["api", "/api/feed", "", "chrome-extension", "1.2.3"],
-      ["api", "/api/feed", "", "other", ""],
+      ["api", "/api/feed", "", "ios-app", "0.1.0+12", ""],
+      ["api", "/api/feed", "", "chrome-extension", "1.2.3", ""],
+      ["api", "/api/feed", "", "other", "", ""],
     ]);
     expect(JSON.stringify(blobs)).not.toContain("AIDR-iOS");
+  });
+
+  describe("X-AIDR-Seen", () => {
+    const record = (headers: Record<string, string>) => {
+      const USAGE = { writeDataPoint: vi.fn() };
+      recordRequestUsage(
+        { USAGE },
+        new Request("https://aidr.today/api/feed", { headers }),
+        new Response("{}")
+      );
+      return USAGE.writeDataPoint.mock.calls[0]?.[0].blobs as string[];
+    };
+
+    it("is the last blob, for the iOS app only", () => {
+      expect(
+        record({ "X-AIDR-Client": "ios/0.1.0+12", "X-AIDR-Seen": "n" })
+      ).toEqual(["api", "/api/feed", "", "ios-app", "0.1.0+12", "n"]);
+      expect(record({ "X-AIDR-Client": "ios/0.1.0+12" })[5]).toBe("");
+    });
+
+    // An Android build, the extension or a script must not inflate iOS active users.
+    it.each([
+      { "X-AIDR-Client": "android/1.0.0" },
+      { "X-AIDR-Client": "extension/1.2.3" },
+      { Origin: "chrome-extension://abc" },
+      { "User-Agent": "curl/8" },
+      {},
+    ])("never counts it for %j", (headers) => {
+      const blobs = record({
+        ...(headers as Record<string, string>),
+        "X-AIDR-Seen": "n",
+      });
+      expect(blobs[5]).toBe("");
+      expect(blobs).not.toContain("n");
+    });
+
+    it("drops a spoofed value even from the iOS app", () => {
+      expect(
+        record({ "X-AIDR-Client": "ios/0.1.0", "X-AIDR-Seen": "yes please" })[5]
+      ).toBe("");
+    });
   });
 
   // Production answers text/markdown on a 404 for any `.md` path, so the

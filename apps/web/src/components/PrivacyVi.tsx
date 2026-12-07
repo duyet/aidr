@@ -201,6 +201,8 @@ export function PrivacyVi() {
             nó. Mỗi yêu cầu mang tên và phiên bản của ứng dụng (ví dụ{" "}
             <code>ios/0.1.0+12</code>), và chúng tôi đếm yêu cầu API theo đường
             dẫn, mã trạng thái và phiên bản ứng dụng, không kèm mã định danh.
+            Mỗi ngày một lần, ứng dụng cũng báo cho máy chủ biết nó đã được mở,
+            không kèm mã định danh.
           </li>
           <li>
             Bản tin gần nhất, bộ nhớ đệm ảnh, cùng ngôn ngữ, giao diện, cỡ chữ

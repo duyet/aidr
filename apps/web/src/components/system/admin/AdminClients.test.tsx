@@ -22,6 +22,7 @@ const usage = {
       lastSeen: "2026-11-28T12:30:01.000Z",
     },
   ],
+  active: [{ day: "2026-11-28", dau: 5, mau: 1, installs: 1 }],
 };
 
 describe("pivotClientDays", () => {

@@ -21,7 +21,7 @@ public enum RefreshJob {
   /// The production client. Debug builds can swap in the App Store fixture's
   /// origin (it never resolves) or an offline client; Release has neither.
   public static func defaultClient() -> APIClient {
-    if let base = DebugHooks.fixtureBase { return APIClient(base: base) }
+    if let base = DebugHooks.fixtureBase { return APIClient(base: base, seen: nil) }
     return APIClient(offline: DebugHooks.offline())
   }
 

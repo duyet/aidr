@@ -644,7 +644,8 @@ template (ids, dates and weeks replaced, no query), `blob3` MCP tool (or empty),
 `blob4` client bucket (`ios-app`, `chrome-extension`, `web`, `mcp-client`,
 `feed-reader`, `browser`, `bot`, `other`), `blob5` app version (only for
 `ios-app` and `chrome-extension`, else empty; rows from before it existed read
-it as empty), `double1` 1, `double2` HTTP status, `index1` surface. No IP, user agent or
+it as empty), `blob6` the iOS open marker (`d`, `dm`, `n`, else empty; see
+"iOS active users" below), `double1` 1, `double2` HTTP status, `index1` surface. No IP, user agent or
 query string is stored. Without the binding the code is a no-op, and a
 `writeDataPoint` error is swallowed. A negotiated Markdown response counts only
 for the negotiable pages (`/`, a story id, `/date/:date`, `/week/:week`); any
@@ -707,6 +708,25 @@ extension sends the header only from a real extension (a web preview would need
 a CORS preflight). The iOS app's list thumbnails load through `AsyncImage`,
 which cannot add a header, so `/api/thumb` hits from the app count under
 `other`; use the feed routes to read app usage.
+
+#### iOS active users (no identifier)
+
+The app adds `X-AIDR-Seen` to the first API request of a new UTC day:
+`d` (first open today), `dm` (also first this month) or `n` (first ever,
+which counts as both). Every other request carries no header. The app keeps
+three UserDefaults flags (last day, last month, ever) and stores them only
+after a 2xx (or a 304 revalidation), so a failed request announces again; the
+requests of one open share one mark (`SeenMarker.swift`). There is no UUID, no
+device id and no time finer than the day. The Worker (`parseSeenHeader` in
+`usage.ts`) accepts exactly `n`, `d`, `dm`, only when the client bucket is
+`ios-app`, and writes it as `blob6`, next to the route and status. Nothing
+else is stored with it: no IP, header text or user agent. Per UTC day:
+DAU = `d` + `dm` + `n`; MAU-proxy = `dm` + `n` (add up a calendar month for
+MAU); new installs = `n`. They are in `active` of `GET /api/admin/clients`
+and in `agent clients` (`CLIENT_ACTIVE_SQL`). Workers Cache can answer an API
+route before the Worker runs, so a day's marker can be lost on a cached hit: all
+three are a floor. The marker stays in the App Store label's "Other Usage Data,
+not linked" category because it holds no identifier (`apps/ios/AppStore/privacy.md`, C9).
 
 `GET /api/admin/clients` (`worker/client-usage.ts`, `agent clients`, the
 "API clients" section of the admin panel) reads the last 7 days from the SQL API

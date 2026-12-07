@@ -34,6 +34,33 @@ WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY AND blob5 != ''
 GROUP BY client, version
 ORDER BY hits DESC`;
 
+/** Active iOS readers per UTC day, from the `X-AIDR-Seen` marker (blob6),
+ *  which carries no identifier: the app says once a day that it was opened.
+ *  `d` = first open today, `dm` = also first this month, `n` = first ever.
+ *  DAU = d + dm + n. MAU-proxy = dm + n (sum a calendar month's days for MAU).
+ *  New installs = n. Workers Cache can answer an API route before the Worker
+ *  runs, so a day's marker can be lost: every count is a floor. */
+export const CLIENT_ACTIVE_SQL = `SELECT toDate(timestamp) AS day,
+       SUM(_sample_interval * if(blob6 IN ('d', 'dm', 'n'), 1, 0)) AS dau,
+       SUM(_sample_interval * if(blob6 IN ('dm', 'n'), 1, 0)) AS mau,
+       SUM(_sample_interval * if(blob6 = 'n', 1, 0)) AS installs
+FROM aidr_usage
+WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY
+  AND blob4 = 'ios-app' AND blob6 != ''
+GROUP BY day
+ORDER BY day DESC`;
+
+export interface ClientActiveRow {
+  /** UTC day, `YYYY-MM-DD`. */
+  day: string;
+  /** Daily active iOS readers (a floor). */
+  dau: number;
+  /** First opens of a month that day; sum a month for MAU (a floor). */
+  mau: number;
+  /** New installs that day (a floor). */
+  installs: number;
+}
+
 export interface ClientDailyRow {
   /** UTC day, `YYYY-MM-DD`. */
   day: string;
@@ -57,6 +84,8 @@ export type ClientUsageReport =
        * API routes before the Worker runs (ALGORITHM.md, "Usage counters"). */
       daily: ClientDailyRow[];
       versions: ClientVersionRow[];
+      /** iOS DAU, MAU-proxy and new installs per day, newest first. */
+      active: ClientActiveRow[];
     }
   | { status: "unconfigured" | "error"; reason: string };
 
@@ -87,6 +116,12 @@ function hitsOf(row: SqlRow): number {
   return hits;
 }
 
+function countOf(row: SqlRow, key: string): number {
+  const value = Number(row[key]);
+  if (!Number.isFinite(value)) throw new Error("unexpected shape");
+  return value;
+}
+
 /** The dataset stores `YYYY-MM-DD HH:MM:SS` in UTC. */
 function isoUtc(value: unknown): string {
   const raw = text(value);
@@ -103,9 +138,10 @@ export async function fetchClientUsage(
     return { status: "unconfigured", reason: "CF_ANALYTICS_API_TOKEN unset" };
   }
   try {
-    const [daily, versions] = await Promise.all([
+    const [daily, versions, active] = await Promise.all([
       runSql(token, CLIENT_DAILY_SQL),
       runSql(token, CLIENT_VERSIONS_SQL),
+      runSql(token, CLIENT_ACTIVE_SQL),
     ]);
     return {
       status: "ok",
@@ -120,6 +156,12 @@ export async function fetchClientUsage(
         version: text(row.version),
         hits: hitsOf(row),
         lastSeen: isoUtc(row.last_seen),
+      })),
+      active: active.map((row) => ({
+        day: text(row.day).slice(0, 10),
+        dau: countOf(row, "dau"),
+        mau: countOf(row, "mau"),
+        installs: countOf(row, "installs"),
       })),
     };
   } catch (error) {

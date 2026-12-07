@@ -224,7 +224,8 @@ function PrivacyPage() {
             aidr.today receives your IP address with each request and does not
             store it. Each request carries the app's name and version (for
             example <code>ios/0.1.0+12</code>), and we count API requests by
-            route, status and app version, with no identifier.
+            route, status and app version, with no identifier. Once a day the
+            app also tells the server it was opened, with no identifier.
           </li>
           <li>
             The last edition, a picture cache, and your language, look, text

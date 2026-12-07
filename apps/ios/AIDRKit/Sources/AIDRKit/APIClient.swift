@@ -50,17 +50,21 @@ public struct APIClient: Sendable {
   public let identity: ClientIdentity
   /// Every call fails as with no connection. Pictures are not API calls and still load.
   let offline: Bool
+  /// Announces the first open of a day. Nil counts nothing (tests, fixtures).
+  let seen: SeenMarker?
 
   public init(
     base: URL = APIClient.production,
     session: URLSession = .shared,
     identity: ClientIdentity = ClientIdentity(),
-    offline: Bool = false
+    offline: Bool = false,
+    seen: SeenMarker? = .shared
   ) {
     self.base = base
     self.session = session
     self.identity = identity
     self.offline = offline
+    self.seen = seen
   }
 
   /// The origin caches a response publicly only when the query names one
@@ -104,8 +108,29 @@ public struct APIClient: Sendable {
   /// `session.data` that retries a dropped or timed-out connection and a 5xx
   /// answer, then gives up with the last error or response. Any other status
   /// (404 included) is an answer and returns at once.
-  func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+  ///
+  /// The first request of a day also carries `X-AIDR-Seen` (see `SeenMarker`).
+  /// Retries repeat the same header; the day is stored only if the final answer
+  /// is a 2xx, or a 304 for a revalidation, which the server also answered.
+  func send(_ original: URLRequest) async throws -> (Data, URLResponse) {
     if offline { throw URLError(.notConnectedToInternet) }
+    var request = original
+    let mark = seen?.claim()
+    if let mark { request.setValue(mark.rawValue, forHTTPHeaderField: SeenMarker.headerName) }
+    do {
+      let result = try await attempt(request)
+      if mark != nil {
+        let status = (result.1 as? HTTPURLResponse)?.statusCode ?? 0
+        if (200..<300).contains(status) || status == 304 { seen?.confirm() } else { seen?.release() }
+      }
+      return result
+    } catch {
+      if mark != nil { seen?.release() }
+      throw error
+    }
+  }
+
+  private func attempt(_ request: URLRequest) async throws -> (Data, URLResponse) {
     for delay in Self.retryDelays {
       do {
         let (data, response) = try await session.data(for: request)

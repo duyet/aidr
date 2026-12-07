@@ -369,7 +369,16 @@ async function clients(): Promise<void> {
     .sort((a, b) => b[1] - a[1])
     .map(([client, hits]) => `${client} ${hits}`)
     .join(", ");
-  print(report, `clients (${report.windowDays}d): ${line || "no requests"}`);
+  const active = report.active
+    .map(
+      ({ day, dau, mau, installs }) =>
+        `${day} dau ${dau} mau-first ${mau} new ${installs}`
+    )
+    .join("; ");
+  print(
+    report,
+    `clients (${report.windowDays}d): ${line || "no requests"}\nios active (floor): ${active || "none"}`
+  );
 }
 
 async function ranking(args: Args): Promise<void> {

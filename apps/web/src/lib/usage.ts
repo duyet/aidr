@@ -22,9 +22,24 @@ export interface UsageEvent {
   client: ClientBucket;
   /** Set only for `ios-app` and `chrome-extension`; otherwise empty. */
   appVersion?: string;
+  /** Set only for `ios-app`; otherwise empty. See `parseSeenHeader`. */
+  seen?: SeenMark | "";
 }
 
 export const CLIENT_HEADER = "X-AIDR-Client";
+export const SEEN_HEADER = "X-AIDR-Seen";
+
+/** What the iOS app says about this open: `d` first open today, `dm` also
+ *  first this month, `n` first ever (counts as both). Empty means nothing. */
+export type SeenMark = "d" | "dm" | "n";
+const SEEN_MARKS: ReadonlySet<string> = new Set(["d", "dm", "n"]);
+
+/** Exact allowlist: any other value, case or whitespace included, is ignored,
+ *  so a spoofed header cannot put free text in the dataset. It carries no
+ *  identifier and is stored with the request's route and status only. */
+export function parseSeenHeader(value: string | null): SeenMark | "" {
+  return value !== null && SEEN_MARKS.has(value) ? (value as SeenMark) : "";
+}
 
 const APP_BUCKETS = {
   ios: "ios-app",
@@ -149,6 +164,7 @@ export function recordUsage(
         event.tool ?? "",
         event.client,
         event.appVersion ?? "",
+        event.seen ?? "",
       ],
       doubles: [1, event.status],
       indexes: [event.surface],
@@ -177,9 +193,16 @@ export function recordRequestUsage(
       ? { surface: "markdown" as const, route: templateRoute(pathname) }
       : null);
   if (!hit) return;
+  const identity = classifyClient(request.headers);
   recordUsage(env, {
     ...hit,
     status: response.status,
-    ...classifyClient(request.headers),
+    ...identity,
+    // Only our iOS app announces itself; any other bucket sending the header
+    // (android, the extension, curl) counts nothing.
+    seen:
+      identity.client === "ios-app"
+        ? parseSeenHeader(request.headers.get(SEEN_HEADER))
+        : "",
   });
 }
