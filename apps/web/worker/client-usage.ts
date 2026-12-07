@@ -19,7 +19,12 @@ const SQL_URL = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/
 const SQL_TIMEOUT_MS = 10_000;
 
 /** `_sample_interval` scales a sampled row back to the requests it stands for. */
-export const CLIENT_DAILY_SQL = `SELECT toDate(timestamp) AS day, blob4 AS client,
+/** Rows written before `ios-dev` existed read as `ios-app` with a CI or smoke-test
+ *  version, so the same rule as `isDevBuild` (src/lib/usage.ts) runs here. */
+const CLIENT_BUCKET =
+  "if(blob4 = 'ios-app' AND (blob5 LIKE '%+1' OR blob5 LIKE '%-verify'), 'ios-dev', blob4)";
+
+export const CLIENT_DAILY_SQL = `SELECT toDate(timestamp) AS day, ${CLIENT_BUCKET} AS client,
        SUM(_sample_interval * double1) AS hits
 FROM aidr_usage
 WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY
@@ -27,7 +32,7 @@ GROUP BY day, client
 ORDER BY day DESC, hits DESC`;
 
 /** Rows from before the version blob existed read it as empty. */
-export const CLIENT_VERSIONS_SQL = `SELECT blob4 AS client, blob5 AS version,
+export const CLIENT_VERSIONS_SQL = `SELECT ${CLIENT_BUCKET} AS client, blob5 AS version,
        SUM(_sample_interval * double1) AS hits, MAX(timestamp) AS last_seen
 FROM aidr_usage
 WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY AND blob5 != ''
@@ -47,6 +52,7 @@ export const CLIENT_ACTIVE_SQL = `SELECT toDate(timestamp) AS day,
 FROM aidr_usage
 WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY
   AND blob4 = 'ios-app' AND blob6 != ''
+  AND blob5 NOT LIKE '%+1' AND blob5 NOT LIKE '%-verify'
 GROUP BY day
 ORDER BY day DESC`;
 

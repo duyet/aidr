@@ -11,6 +11,7 @@ export type ClientBucket =
   | "bot"
   | "other"
   | "ios-app"
+  | "ios-dev"
   | "chrome-extension"
   | "web";
 
@@ -20,7 +21,7 @@ export interface UsageEvent {
   tool?: string;
   status: number;
   client: ClientBucket;
-  /** Set only for `ios-app` and `chrome-extension`; otherwise empty. */
+  /** Set only for `ios-app`, `ios-dev` and `chrome-extension`; otherwise empty. */
   appVersion?: string;
   /** Set only for `ios-app`; otherwise empty. See `parseSeenHeader`. */
   seen?: SeenMark | "";
@@ -57,6 +58,15 @@ export interface ClientIdentity {
   appVersion: string;
 }
 
+/** A build that is not an installed release: Xcode's default build number is
+ *  `1` (CI test runs, simulators, the screenshot job) and the live smoke test
+ *  sends `0.0.0-verify`. Release builds carry the CI run number instead.
+ *  `client-usage.ts` applies the same rule to rows written before this
+ *  bucket existed. */
+export function isDevBuild(appVersion: string): boolean {
+  return /\+1$/.test(appVersion) || /-verify$/.test(appVersion);
+}
+
 /** Parses `X-AIDR-Client`. Anything but `ios/<version>` or
  *  `extension/<version>` is null, so an unknown app or a garbage version
  *  falls through to the other signals. */
@@ -68,7 +78,13 @@ export function parseClientHeader(value: string | null): ClientIdentity | null {
   if (!Object.hasOwn(APP_BUCKETS, app) || !APP_VERSION_RE.test(appVersion)) {
     return null;
   }
-  return { client: APP_BUCKETS[app as keyof typeof APP_BUCKETS], appVersion };
+  const client = APP_BUCKETS[app as keyof typeof APP_BUCKETS];
+  // Counted apart, so "iOS users" is never CI or a smoke test. The seen marker
+  // and the analytics endpoint read only `ios-app`, so they skip it too.
+  if (client === "ios-app" && isDevBuild(appVersion)) {
+    return { client: "ios-dev", appVersion };
+  }
+  return { client, appVersion };
 }
 
 const MCP_CLIENT_RE =

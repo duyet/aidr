@@ -64,10 +64,31 @@ describe("clientBucket", () => {
   });
 });
 
+describe("dev and CI builds", () => {
+  it.each(["ios/0.1.17+1", "ios/0.0.0-verify"])(
+    "%s is counted as ios-dev, never as an iOS user",
+    (value) => {
+      expect(parseClientHeader(value)?.client).toBe("ios-dev");
+    }
+  );
+
+  it("a release build, whose number is the CI run number, stays ios-app", () => {
+    expect(parseClientHeader("ios/0.1.17+330")?.client).toBe("ios-app");
+    expect(parseClientHeader("ios/0.1.17+11")?.client).toBe("ios-app");
+  });
+
+  it("never reads the seen marker from a dev build", () => {
+    const hit = classifyClient(
+      new Headers({ "X-AIDR-Client": "ios/0.1.17+1" })
+    );
+    expect(hit.client).toBe("ios-dev");
+  });
+});
+
 describe("parseClientHeader", () => {
   it.each([
     ["ios/0.1.0+12", "ios-app", "0.1.0+12"],
-    ["ios/0.0.0-verify", "ios-app", "0.0.0-verify"],
+    ["ios/0.0.0-verify", "ios-dev", "0.0.0-verify"],
     ["extension/1.4.2", "chrome-extension", "1.4.2"],
     ["extension/0.1", "chrome-extension", "0.1"],
     ["extension/1.2.3.4", "chrome-extension", "1.2.3.4"],
