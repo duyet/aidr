@@ -19,6 +19,28 @@ export function safeHref(raw: string): string | null {
 
 type HrefTagger = (href: string) => string;
 
+/** A line that is only an image, `![alt](src)`, or a linked one,
+ *  `[![alt](src)](href)`. It becomes a centered block with its own width in
+ *  pixels from a trailing `{w=NNN}`. Gmail and Outlook ignore SVG and WebP,
+ *  so the source is a PNG or JPEG over https. */
+const IMAGE_LINE =
+  /^(?:\[)?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?(?:\{w=(\d{2,3})\})?$/;
+
+function imageBlock(line: string, tagHref: HrefTagger): string | null {
+  const match = IMAGE_LINE.exec(line.trim());
+  if (!match) return null;
+  const [, alt, rawSrc, rawHref, width] = match;
+  const src = safeHref(rawSrc);
+  if (!src) return null;
+  const px = Math.min(Number(width) || 560, 560);
+  const img = `<img src="${escapeHtml(src)}" width="${px}" alt="${escapeHtml(alt)}" style="display:block;margin:0 auto;width:100%;max-width:${px}px;height:auto;border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic">`;
+  const href = rawHref ? safeHref(rawHref) : null;
+  const inner = href
+    ? `<a href="${escapeHtml(tagHref(href))}" target="_blank" style="text-decoration:none;border:0">${img}</a>`
+    : img;
+  return `<div style="margin:0 0 20px;text-align:center">${inner}</div>`;
+}
+
 function inline(text: string, tagHref: HrefTagger): string {
   let html = escapeHtml(text);
   html = html.replace(
@@ -89,6 +111,12 @@ export function markdownToEmailHtml(
       i++;
       continue;
     }
+    const image = imageBlock(line, tagHref);
+    if (image) {
+      blocks.push(image);
+      i++;
+      continue;
+    }
     const level = headingLevel(line);
     if (level) {
       const text = line.replace(/^#{1,3}\s+/, "");
@@ -117,6 +145,7 @@ export function markdownToEmailHtml(
       i < lines.length &&
       lines[i].trim() !== "" &&
       !headingLevel(lines[i]) &&
+      !IMAGE_LINE.test(lines[i].trim()) &&
       !isBullet(lines[i]) &&
       !isOrdered(lines[i])
     ) {
@@ -136,6 +165,9 @@ export function markdownToPlainText(
 ): string {
   return md
     .replace(/\r\n/g, "\n")
+    .replace(/^\[?!\[([^\]]*)\]\([^)\s]+\)(?:\]\(([^)\s]+)\))?(?:\{w=\d+\})?$/gm, (_m, alt: string, href?: string) =>
+      href ? `${alt} (${tagHref(href)})` : alt
+    )
     .replace(/^#{1,3}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")

@@ -67,6 +67,40 @@ describe("markdownToEmailHtml", () => {
   });
 });
 
+describe("markdownToEmailHtml images", () => {
+  it("renders a linked badge as a tagged link around an https image", () => {
+    const html = markdownToEmailHtml(
+      "[![Download on the App Store](https://aidr.today/b.png)](https://aidr.today/app){w=150}",
+      (href) => `${href}?t=1`
+    );
+    expect(html).toContain('<a href="https://aidr.today/app?t=1"');
+    expect(html).toContain('src="https://aidr.today/b.png"');
+    expect(html).toContain('width="150"');
+    expect(html).toContain('alt="Download on the App Store"');
+  });
+
+  it("never emits an image whose source is not http(s)", () => {
+    const html = markdownToEmailHtml("![x](javascript:alert(1))");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain('src="javascript');
+  });
+
+  it("caps the width at the email column", () => {
+    expect(markdownToEmailHtml("![x](https://aidr.today/a.jpg){w=900}")).toContain(
+      'width="560"'
+    );
+  });
+
+  it("keeps the plain-text part readable: alt text, and the link when there is one", () => {
+    const text = markdownToPlainText(
+      "![Feed, Today and Share](https://aidr.today/a.jpg)\n\n[![Get it](https://aidr.today/b.png)](https://aidr.today/app)"
+    );
+    expect(text).toContain("Feed, Today and Share");
+    expect(text).toContain("Get it (https://aidr.today/app)");
+    expect(text).not.toContain("a.jpg");
+  });
+});
+
 describe("markdownToPlainText", () => {
   it("strips marks and keeps link URLs", () => {
     expect(markdownToPlainText("**Hi** [a](https://x.com)")).toBe(
