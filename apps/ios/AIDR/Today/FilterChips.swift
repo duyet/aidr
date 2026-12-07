@@ -33,7 +33,7 @@ struct FilterChips: View {
           Image(systemName: "chart.line.uptrend.xyaxis")
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Palette.mutedForeground)
-            .accessibilityLabel(lang == .vi ? "Xu hướng" : "Trending")
+            .accessibilityLabel("Trending")
         }
         .padding(.horizontal, Spacing.xs)
         ForEach(tags) { chip in

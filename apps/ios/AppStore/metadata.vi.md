@@ -21,7 +21,7 @@ Trong app
 • Tuần: bản tin của từng tuần cùng các tin nổi bật nhất.
 • Lịch: mọi bản tin cũ trên bản đồ nhiệt theo tháng, chỉ một chạm.
 • Đọc offline: bản tin gần nhất và các tin của nó được lưu trên iPhone, nên app mở nhanh và vẫn đọc được khi không có mạng.
-• Thông báo, mỗi loại có công tắc riêng: bản tin hằng ngày vào giờ bạn chọn, báo ngay khi có bản mới, tin đang nổi, và bản tin tuần. Thông báo được tạo ngay trên iPhone.
+• Thông báo, mỗi loại có công tắc riêng: bản tin hằng ngày vào giờ bạn chọn, báo ngay khi có bản mới, tin Trending, và bản tin tuần. Thông báo được tạo ngay trên iPhone.
 • Chia sẻ: gửi đường dẫn, chép phần tóm tắt, hoặc biến tin thành thẻ ảnh với nền, lề và góc bo do bạn chọn, vẽ ngay trên iPhone.
 • Đọc theo cách của bạn: ngôn ngữ, nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ sans hoặc serif (SF Pro hoặc New York).
 

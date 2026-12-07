@@ -164,7 +164,7 @@ struct SettingsScreen: View {
         }
 
         Toggle(isOn: $notifyTrending) {
-          Text(t("Tin đang nổi", "Trending stories"))
+          Text(t("Tin Trending", "Trending stories"))
         }
         .tint(Palette.accent)
         .accessibilityIdentifier("settings-notify-trending")
@@ -211,7 +211,7 @@ struct SettingsScreen: View {
         SettingsFootnote(text: t("Thông báo đang tắt cho AI;DR trong Cài đặt của iPhone.", "Notifications are off for AI;DR in iPhone Settings."))
       } else {
         SettingsFootnote(text: t(
-          "Bản tin hằng ngày đến vào giờ bạn chọn, kèm tin nổi bật nhất và ảnh; bật “Báo ngay khi có bản mới” để nhận thêm một thông báo khi bản mới vừa ra. Tin đang nổi là những tin kênh Telegram AI;DR đăng trong ngày. Bản tin tuần báo khi số tuần trước đã ra.\n\nĐây không phải thông báo đẩy tức thì: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
+          "Bản tin hằng ngày đến vào giờ bạn chọn, kèm tin nổi bật nhất và ảnh; bật “Báo ngay khi có bản mới” để nhận thêm một thông báo khi bản mới vừa ra. Tin Trending là những tin kênh Telegram AI;DR đăng trong ngày. Bản tin tuần báo khi số tuần trước đã ra.\n\nĐây không phải thông báo đẩy tức thì: ứng dụng chỉ thấy tin mới khi bạn mở nó hoặc khi iPhone làm mới nền, nên thông báo có thể đến muộn.",
           "The daily edition arrives at the time you pick, with the top story and its picture; “Also as soon as it's out” adds a banner when a new edition appears. Trending stories are the ones the AI;DR Telegram channel posts during the day. The weekly edition tells you when last week's issue is out.\n\nThese are not instant push notifications: the app only sees news when you open it or when iPhone refreshes it in the background, so a banner can arrive late."))
       }
     }

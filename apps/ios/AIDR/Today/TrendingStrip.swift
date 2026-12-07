@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// "ĐANG NỔI": up to five stories the AI;DR Telegram channel posted as
+/// "TRENDING": up to five stories the AI;DR Telegram channel posted as
 /// trending in the reader's language, newest first, as small cards that page
 /// sideways. TodayPage leaves it out when there are none.
 struct TrendingStrip: View {
@@ -18,7 +18,7 @@ struct TrendingStrip: View {
           .font(.system(size: 11, weight: .semibold))
           .foregroundStyle(Palette.accent)
           .accessibilityHidden(true)
-        Text(lang == .vi ? "ĐANG NỔI" : "TRENDING NOW")
+        Text(lang == .vi ? "TRENDING" : "TRENDING NOW")
           .font(.mono(11, weight: .semibold))
           .tracking(1.1)
           .foregroundStyle(Palette.mutedForeground)
@@ -72,7 +72,7 @@ struct TrendingStrip: View {
   }
 }
 
-/// "Đang nổi" / "Trending" at the end of a row's meta line: the Telegram
+/// "Trending" (the same word in Vietnamese) at the end of a row's meta line: the Telegram
 /// channel posted this story as trending. It stays whole when the line truncates.
 struct TrendingBadge: View {
   let lang: Lang
@@ -82,7 +82,7 @@ struct TrendingBadge: View {
       Image(systemName: "flame.fill")
         .font(.system(size: 10, weight: .semibold))
         .accessibilityHidden(true)
-      Text(lang == .vi ? "Đang nổi" : "Trending")
+      Text("Trending")
         .font(.inter(12, .semibold, relativeTo: .caption))
     }
     .foregroundStyle(Palette.accent)

@@ -119,7 +119,7 @@ struct NotifyKindsTests {
     await sut.noteTrending(feed: try Self.feed(items: items, posts: [Self.post("z", "vi", at: seconds - 60)]), lang: .vi)
     let request = try #require(center.added.first)
     #expect(center.added.count == 1)
-    #expect(request.content.title == "🔥 Đang nổi")
+    #expect(request.content.title == "🔥 Trending")
     #expect(request.content.subtitle == "Tin z")
     #expect(request.content.body == "Về z.")
 

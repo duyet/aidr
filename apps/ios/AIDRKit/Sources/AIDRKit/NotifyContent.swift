@@ -40,7 +40,7 @@ public struct NotifyContent: Equatable, Sendable {
   public static func trending(_ item: Item, more: Int, lang: Lang) -> NotifyContent? {
     guard let headline = item.title(in: lang) else { return nil }
     let summary = plainText(lang == .vi ? (item.summaryVi ?? "") : (item.summary ?? ""))
-    var title = lang == .vi ? "🔥 Đang nổi" : "🔥 Trending"
+    var title = lang == .vi ? "🔥 Trending" : "🔥 Trending"
     if more > 0 { title += lang == .vi ? " · + \(more) tin nữa" : " · + \(more) more" }
     return NotifyContent(
       title: title,
