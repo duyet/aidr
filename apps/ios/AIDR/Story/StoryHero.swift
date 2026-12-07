@@ -17,6 +17,10 @@ enum HeroState {
 final class StoryScroll {
   /// Negative while the reader pulls down past the top.
   var offset: CGFloat = 0
+  /// How far the reader pulls up past the end. Only the pull hint reads it.
+  var endPull: CGFloat = 0
+  /// A finger is on the story.
+  var dragging = false
 }
 
 /// The picture at its own shape over a heavily blurred, darkened copy of
