@@ -1040,6 +1040,7 @@ function seedMailDb(): DatabaseSync {
   db.exec(`
     CREATE TABLE subscribers (
       email TEXT PRIMARY KEY,
+      lang TEXT NOT NULL DEFAULT 'en',
       confirmed INTEGER NOT NULL DEFAULT 0,
       unsubscribe_token TEXT NOT NULL
     );
@@ -1085,11 +1086,16 @@ function seedCampaign(
   ).run(CAMPAIGN_ID, status, sentCount, failedCount);
 }
 
-function seedSubscriber(db: DatabaseSync, email: string, confirmed = 1): void {
+function seedSubscriber(
+  db: DatabaseSync,
+  email: string,
+  confirmed = 1,
+  lang = "en"
+): void {
   db.prepare(
-    `INSERT INTO subscribers (email, confirmed, unsubscribe_token)
-     VALUES (?, ?, ?)`
-  ).run(email, confirmed, `tok-${email}`);
+    `INSERT INTO subscribers (email, confirmed, unsubscribe_token, lang)
+     VALUES (?, ?, ?, ?)`
+  ).run(email, confirmed, `tok-${email}`, lang);
 }
 
 function storedCampaign(db: DatabaseSync): {
@@ -1120,6 +1126,22 @@ function campaignEnv(
 }
 
 describe("sendCampaign", () => {
+  it("mails only the readers of the campaign's language when given one", async () => {
+    resetMailSchemaCache();
+    const db = seedMailDb();
+    seedCampaign(db);
+    seedSubscriber(db, "en@example.com", 1, "en");
+    seedSubscriber(db, "vi@example.com", 1, "vi");
+    const send = vi.fn(async (_mail: { to: string }) => {});
+    const result = await sendCampaign(campaignEnv(db, send), CAMPAIGN_ID, {
+      lang: "vi",
+    });
+    expect(result).toEqual({ ok: true, sent: 1, failed: 0 });
+    expect(send.mock.calls.map(([mail]) => mail.to)).toEqual([
+      "vi@example.com",
+    ]);
+  });
+
   it("returns 400 when nobody is confirmed", async () => {
     resetMailSchemaCache();
     const db = seedMailDb();

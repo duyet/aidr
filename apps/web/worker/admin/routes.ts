@@ -714,8 +714,15 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       const hasTest = url.searchParams.has("test");
       const testEmail = url.searchParams.get("test")?.trim() || undefined;
       if (hasTest && !testEmail) return badRequest("test email required");
+      const lang = url.searchParams.get("lang");
+      if (lang !== null && lang !== "en" && lang !== "vi")
+        return badRequest("lang must be en or vi");
       return mailResponse(
-        await sendCampaign(env, params.id, hasTest ? { testEmail } : {})
+        await sendCampaign(
+          env,
+          params.id,
+          hasTest ? { testEmail } : lang ? { lang } : {}
+        )
       );
     },
   },

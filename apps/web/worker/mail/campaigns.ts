@@ -270,7 +270,7 @@ export async function wrapCampaign(
 export async function sendCampaign(
   env: Env,
   id: string,
-  opts: { testEmail?: string } = {}
+  opts: { testEmail?: string; lang?: "en" | "vi" } = {}
 ): Promise<
   { ok: true; sent: number; failed: number; test?: boolean } | HandlerError
 > {
@@ -311,9 +311,14 @@ export async function sendCampaign(
     return { ok: true, sent: 1, failed: 0, test: true };
   }
 
+  // One campaign is written in one language: `lang` keeps it from reaching
+  // readers of the other. Without it the campaign goes to everyone.
   const { results: subscribers } = await env.DB.prepare(
-    "SELECT email, unsubscribe_token FROM subscribers WHERE confirmed = 1"
-  ).all<{ email: string; unsubscribe_token: string }>();
+    `SELECT email, unsubscribe_token FROM subscribers
+     WHERE confirmed = 1${opts.lang ? " AND lang = ?" : ""}`
+  )
+    .bind(...(opts.lang ? [opts.lang] : []))
+    .all<{ email: string; unsubscribe_token: string }>();
   if (!subscribers || subscribers.length === 0) {
     return { error: "no subscribers", status: 400 };
   }
