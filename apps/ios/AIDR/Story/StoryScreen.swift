@@ -577,7 +577,7 @@ private struct StoryReadNext: View {
       picked += ordered.filter { !taken.contains($0.id) }.prefix(3 - picked.count)
     }
     stories = picked
-    ids = picked.map(\.id)
+    self.ids = picked.map(\.id)
     learned = feed.learnedKeywords
   }
 }
