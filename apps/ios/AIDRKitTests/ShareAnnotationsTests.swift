@@ -57,7 +57,8 @@ struct ShareAnnotationsTests {
 
   @Test func aLabelStaysInsideTheCardWhenMoved() throws {
     var marks = ShareAnnotations()
-    let id = try #require(marks.addLabel(text: "hi", color: .white))
+    let added = marks.addLabel(text: "hi", color: .white)
+    let id = try #require(added)
     marks.moveLabel(id, to: CGPoint(x: 5, y: -5))
     #expect(marks.label(id)?.center == CGPoint(x: 1, y: 0))
   }
@@ -71,7 +72,8 @@ struct ShareAnnotationsTests {
 
   @Test func aTouchPicksTheLabelUnderIt() throws {
     var marks = ShareAnnotations()
-    let id = try #require(marks.addLabel(text: "hello", color: .white))
+    let added = marks.addLabel(text: "hello", color: .white)
+    let id = try #require(added)
     let card = CGSize(width: 360, height: 450)
     #expect(marks.label(at: CGPoint(x: 0.5, y: 0.5), cardSize: card)?.id == id)
     #expect(marks.label(at: CGPoint(x: 0.05, y: 0.95), cardSize: card) == nil)
