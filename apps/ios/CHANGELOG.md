@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.18](https://github.com/duyet/aidr/compare/ios-v0.1.17...ios-v0.1.18) (2026-12-07)
+
+
+### ✨ Features
+
+* **ios:** anonymous usage analytics through the Worker to PostHog ([4a75098](https://github.com/duyet/aidr/commit/4a7509857d659f8295c8794d0f2101666d5aa995))
+* **ios:** count daily and monthly opens with no identifier ([d407020](https://github.com/duyet/aidr/commit/d40702069cb633a316f6540844d60d9a26e7c02b))
+* **ios:** open the original article in one tap ([749bc40](https://github.com/duyet/aidr/commit/749bc406d80425532b5056e92aaf91e1111f127a))
+* **ios:** put the original and aidr.today links side by side and drop the byline ([06c0c9a](https://github.com/duyet/aidr/commit/06c0c9af2223be0cb13edaedf7a4579c9296d531))
+* **ios:** report installs and sessions from App Store Connect ([1f8553a](https://github.com/duyet/aidr/commit/1f8553ad3c78e9467c94fb906010b3ead61ea4b3))
+* **ios:** text and pencil drawing in Share as image, App Store submission package ([d9560fc](https://github.com/duyet/aidr/commit/d9560fc26a4b4f74d663a67953ae00502db4715d))
+* **web:** link the App Store listing with a badge, QR code and smart banner ([e8ffd64](https://github.com/duyet/aidr/commit/e8ffd6484ef68357a7542574b4494b955b2523dd))
+* **web:** show app screenshots and the App Store badge in the iOS email ([f5c1bda](https://github.com/duyet/aidr/commit/f5c1bdab1d76cfb3842d1713484465968471d75c))
+* **web:** show App Store Connect installs and usage in the admin dashboard ([376f8e6](https://github.com/duyet/aidr/commit/376f8e686e55c63791e93ba9850044cde08dfaf3))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** announce the day only after a 2xx answer ([4e88864](https://github.com/duyet/aidr/commit/4e88864d730cef7073944ec88d8f80ac7e0dddbf))
+* **ios:** call the mutating addLabel outside #require in the annotation tests ([fac41bc](https://github.com/duyet/aidr/commit/fac41bc567bbb3c6f69edf9127cdfab76bdbfead))
+* **ios:** count a 304 revalidation as an open ([8276c50](https://github.com/duyet/aidr/commit/8276c5051e67358eb8a11a340c69a3145f8d6496))
+* **ios:** keep the word Trending in Vietnamese ([29c50d3](https://github.com/duyet/aidr/commit/29c50d38bfa4719e1e761af85f2aa85e1561f6fd))
+* **ios:** make the analytics and marker code compile ([c358176](https://github.com/duyet/aidr/commit/c358176ddcecc8b7189c8ecece647d80393a2ecf))
+* **ios:** read the analytics test body from the URLProtocol stream ([1d457ef](https://github.com/duyet/aidr/commit/1d457ef7df0475aacd27a89414e35c0f9907a13c))
+* **ios:** split nested #require in the analytics tests ([ec86e55](https://github.com/duyet/aidr/commit/ec86e55d65fb59cfeaa18ff3c5c2a188f86891fa))
+
 ## [0.1.17](https://github.com/duyet/aidr/compare/ios-v0.1.16...ios-v0.1.17) (2026-12-05)
 
 
