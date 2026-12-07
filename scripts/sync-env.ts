@@ -73,6 +73,11 @@ const WORKER_OPTIONAL = [
   // /api/admin/diagnostics. Not CLOUDFLARE_API_TOKEN: the Worker gets a
   // read-only token, never the deploy one.
   "CF_ANALYTICS_API_TOKEN",
+  // POST /api/e forwards the iPhone app's events to the website's PostHog
+  // project (same values as VITE_POSTHOG_*; the token is a public write key).
+  // Optional: unset, the endpoint accepts and drops every batch.
+  "POSTHOG_PROJECT_TOKEN",
+  "POSTHOG_HOST",
   // Facebook Page for this install. Empty in git. The hourly post uses the
   // Page id and Page token. The app id and secret stay local; they only mint a replacement token.
   // Graph version and SITE_URL are optional public overrides.
