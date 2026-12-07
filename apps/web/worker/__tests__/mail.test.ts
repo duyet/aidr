@@ -123,6 +123,27 @@ describe("templates", () => {
     expect(applied.body_md).toContain("Lede.");
   });
 
+  it("builds a launch email whose images and badge survive the renderer", () => {
+    const applied = applyTemplate(templateById("announcement")!, {
+      subject: "App is out",
+      preheader: "P",
+      intro: "Intro.",
+      image_alt: "Screens",
+      image_url: "https://aidr.today/a.jpg",
+      bullets: "- One\n- Two",
+      note: "Note.",
+      badge_alt: "Get it",
+      badge_url: "https://aidr.today/b.png",
+      store_url: "https://aidr.today/app",
+      cta_label: "Get the app",
+    });
+    expect(applied.cta_url).toBe("https://aidr.today/app");
+    const html = markdownToEmailHtml(applied.body_md);
+    expect(html).toContain('src="https://aidr.today/a.jpg"');
+    expect(html).toContain('<a href="https://aidr.today/app"');
+    expect(html).toContain('src="https://aidr.today/b.png"');
+  });
+
   it("drops unknown placeholders", () => {
     expect(applyPlaceholders("x {{missing}} y", {})).toBe("x  y");
   });

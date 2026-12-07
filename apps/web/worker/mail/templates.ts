@@ -41,6 +41,18 @@ export const BUILTIN_TEMPLATES: EmailTemplate[] = [
     cta_label: "Open aidr.today",
     cta_url: "https://aidr.today",
   },
+  {
+    id: "announcement",
+    name: "App announcement",
+    description:
+      "Launch of an app or feature: intro, screenshot strip, bullets, store badge and a button. Images must be PNG or JPEG over https. First used for the iPhone app (docs/marketing/ios-launch-email.md).",
+    subject: "{{subject}}",
+    preheader: "{{preheader}}",
+    body_md:
+      "{{intro}}\n\n![{{image_alt}}]({{image_url}})\n\n{{bullets}}\n\n{{note}}\n\n[![{{badge_alt}}]({{badge_url}})]({{store_url}}){w=150}\n",
+    cta_label: "{{cta_label}}",
+    cta_url: "{{store_url}}",
+  },
 ];
 
 export function templateById(id: string): EmailTemplate | undefined {
