@@ -101,6 +101,29 @@ describe("stripTitleMarker", () => {
   });
 });
 
+// Aggregators (Techmeme) append the author and outlet to the headline; the
+// card already credits the outlet, so the credit only eats the 70-80
+// character headline budget. A parenthetical that is part of the headline
+// must survive.
+describe("cleanTitle byline", () => {
+  it("drops a trailing (Name/Outlet) credit", () => {
+    expect(
+      cleanTitle(
+        "Britain plans to ban AI chatbots for children (Kiran Stacey/The Guardian)"
+      )
+    ).toBe("Britain plans to ban AI chatbots for children");
+  });
+
+  it.each([
+    "Apple ships the app for iOS (iOS/Android)",
+    "Which one to buy (Mac/PC)",
+    "Scaling laws, part 1 (1/2)",
+    "Microsoft invests in OpenAI (Reuters)",
+  ])("keeps %s", (title) => {
+    expect(cleanTitle(title)).toBe(title);
+  });
+});
+
 describe("cleanTitle", () => {
   it("decodes entities, then strips the marker", () => {
     expect(cleanTitle("UPDATE: Anthropic&#039;s plan")).toBe(

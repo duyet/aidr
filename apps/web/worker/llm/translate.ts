@@ -1,3 +1,4 @@
+import { stripTitleByline } from "../../src/lib/plain-text.js";
 import { chunk } from "../chunk.js";
 import { mapWithConcurrency } from "../concurrency.js";
 import {
@@ -6,6 +7,7 @@ import {
   enSummaryPrompt,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
+import { VI_SUMMARY_MAX_CHARS, VI_TITLE_MAX_CHARS } from "../summary-budget.js";
 import {
   acceptsRepair,
   translationDraftIssues,
@@ -37,6 +39,10 @@ export interface TranslateInput {
   i: number;
   title: string;
   summary?: string;
+  /** The current English card summary (`items.summary_en`). When present the
+   * Vietnamese summary is written from it, not from the article, so both
+   * languages state the same single fact. */
+  enSummary?: string;
   /** Explicit source metadata; absent means English for legacy callers. */
   sourceLang?: "en" | "vi";
 }
@@ -71,7 +77,8 @@ export function sanitizeTranslateResults(
   const out: TranslatedRow[] = [];
   const take = (i: number, e: Record<string, unknown>) => {
     if (!Number.isInteger(i) || !validIndexes.has(i) || seen.has(i)) return;
-    const title = typeof e.title === "string" ? e.title.trim() : "";
+    const title =
+      typeof e.title === "string" ? stripTitleByline(e.title.trim()) : "";
     if (!title) return;
     seen.add(i);
     const summary = typeof e.summary === "string" ? e.summary.trim() : "";
@@ -137,15 +144,17 @@ export function sentSource(
   const summary =
     titlesOnly || item.summary === undefined
       ? undefined
-      : clipSummary(stripSourceBoilerplate(item.summary));
-  return { title: item.title, summary };
+      : item.enSummary
+        ? item.enSummary.trim()
+        : clipSummary(stripSourceBoilerplate(item.summary));
+  return { title: stripTitleByline(item.title), summary };
 }
 
 /** Lines the translate user message states before the length rule. The house
  *  style already carries the long version; this is the short card a small
  *  model follows. Locked by test. Not appended inside viSystemPrompt. */
-export const RULES_OVERVIEW = `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
-Translate every summary sentence. Merging two clauses is allowed only when every fact remains. Cutting a sentence is a failed translation.
+export const RULES_OVERVIEW = `Every fact you state must be exact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
+Write the summary as one sentence of at most ${VI_SUMMARY_MAX_CHARS} characters: the main fact, in fewer words than the source if needed. Keep the headline at most ${VI_TITLE_MAX_CHARS} characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
@@ -173,7 +182,7 @@ function translatePrompt(
 
 ${RULES_OVERVIEW}
 
-A complete Vietnamese summary is about as long as the English one, at least 80% of its length. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
+The Vietnamese summary is one sentence, at most ${VI_SUMMARY_MAX_CHARS} characters and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
 
 Bad: "Clef ra mắt mô hình quyết định mở trọng lượng". Good: "Clef ra mắt decision model open-weight".
 Bad: "Các đại lý AI của OpenAI đã xâm nhập". Good: "Các AI agent của OpenAI đã xâm nhập".
@@ -268,7 +277,8 @@ export function translatedRowIssues(
     { title: sent.title, summary: sent.summary ?? "" },
     row,
     rules,
-    sent.summary === undefined
+    sent.summary === undefined,
+    { cardBudget: true, sourceIsCardSummary: Boolean(item.enSummary) }
   );
 }
 

@@ -37,6 +37,22 @@ export function stripTitleMarker(title: string): string {
   return stripped.trim() ? stripped : title;
 }
 
+/** A trailing "(Kiran Stacey/The Guardian)" credit that aggregators append
+ *  to a headline. The person part needs two capitalized words, so a
+ *  parenthetical such as "(iOS/Android)", "(Mac/PC)" or "(1/2)" stays. */
+const NAME = String.raw`\p{Lu}[\p{L}.'’-]*`;
+const TITLE_BYLINE_RE = new RegExp(
+  String.raw`\s*\(\s*${NAME}(?:\s+${NAME})+\s*/\s*\p{Lu}[^()/]{1,40}\)\s*$`,
+  "u"
+);
+
+export function stripTitleByline(title: string): string {
+  const stripped = title.replace(TITLE_BYLINE_RE, "").trim();
+  return stripped || title;
+}
+
 export function cleanTitle(title: string): string {
-  return stripTitleMarker(decodeHtmlEntitiesOnce(title)).trim();
+  return stripTitleByline(
+    stripTitleMarker(decodeHtmlEntitiesOnce(title)).trim()
+  );
 }

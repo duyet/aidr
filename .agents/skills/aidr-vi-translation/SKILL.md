@@ -22,7 +22,7 @@ Read, in this order:
 
 ## Translate one item
 
-Restate the news the way a Vietnamese tech journalist would say it out loud. Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing. A merged clause is allowed only when every fact remains. A cut sentence is a failed translation.
+Restate the news the way a Vietnamese tech journalist would say it out loud. Every fact you state is exact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing. The summary carries the main fact only, within the card budget below.
 
 - Headline: Vietnamese sentence case. First word and proper names only. An unchanged English title is a failed translation unless the title is already Vietnamese.
 - Jargon in `KEEP_ENGLISH_TERMS` stays English. `open-source` becomes `mã nguồn mở`. An AI agent stays `AI agent`, never `đại lý` or `đặc vụ`.
@@ -32,7 +32,7 @@ Restate the news the way a Vietnamese tech journalist would say it out loud. Kee
 - Do not swap who did what. If A accuses B, do not write B's thing of A.
 - Write news in the third person, not the source's own voice. A press release's, paper's, or blog's "we", "our", or "I" becomes the company or author the text names, else `nhóm tác giả` for a paper, `tác giả` for a blog post, `hãng` for a company announcement. Never name a speaker the text does not give. "You" the reader becomes `người dùng` or is dropped. Keep the first person only inside a direct quote. Drop a feed footer ("The post … appeared first on …").
 - Prefer everyday words (`dùng`, `hãng`) over formalese when they mean the same thing. Split a long English sentence. Drop a repeated subject Vietnamese would omit.
-- A complete summary is about as long as the English one, at least 80% when the source is long enough for the gate.
+- The card summary is one sentence, at most 160 characters, and at most 125% of the English card summary when one exists. Keep the main fact, not every clause. The headline is at most 80 characters with no trailing "(Name/Outlet)" credit, and the summary never just repeats it (`worker/summary-budget.ts`). A too-long draft is regenerated, never cut.
 - Only Vietnamese plus the kept English terms. No third-language word (`abonnement` is `gói thuê bao`) and no English word that has a plain Vietnamese one (`các senators` is `các thượng nghị sĩ`, `AI-powered` is `dùng AI`).
 - Proofread for stutters and near-miss spellings: `thỏa thỏa thuận`, `285 triệu triệu USD`, `địch chính trị` for `địa chính trị`. The draft gate flags a doubled word with diacritics.
 - A named conjecture, theorem, or paper title you cannot render with certainty stays in English (`Unique Games Conjecture`).
@@ -115,7 +115,7 @@ Run it from the repo root. With `--fixture` it scores a saved edition instead of
 | `vi_calque_gloss` | 1 | Calque, parenthetical English gloss, and knowledge-rule `avoid` checks are empty | Auto |
 | `vi_doubled_case` | 0.5 | No doubled word, no Title Case headline | Auto |
 | `vi_untranslated` | 0.5 | No English headline echoed as the VI title | Auto |
-| `vi_length` | 0.5 | VI summary is at least 60% of the English one when the source has 200 or more characters | Auto |
+| `vi_length` | 0.5 | VI summary is one sentence of at most 160 characters, headline at most 80, within 125% of the English summary when one exists | Auto |
 | `vi_title_present` | 1 | Every edition story has a VI title, and no VI bullet equals its English twin | Auto |
 | `vi_keep_terms` | 1 | Every `KEEP_ENGLISH_TERMS` term in the source survives | Auto |
 | `vi_native` | 1 | Read each title and bullet aloud. It sounds like a Vietnamese tech journalist, not English syntax in Vietnamese words | Judged |

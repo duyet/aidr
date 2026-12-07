@@ -54,7 +54,9 @@ describe("accented entities in Techmeme summaries", () => {
       { feed: "https://www.techmeme.com/feed.xml" },
       0
     );
-    expect(item?.title).toContain("Naón");
+    // The "(Camila Grigera Naón/Fortune)" credit is dropped from the headline,
+    // so the accent is checked in the summary below.
+    expect(item?.title).toBe("Causa Prima raised a $20M seed");
     expect(item?.summary).toContain("Naón");
     expect(item?.summary).toContain("Gené Teare");
     expect(`${item?.title}${item?.summary}`).not.toMatch(/&[a-z]+;/i);

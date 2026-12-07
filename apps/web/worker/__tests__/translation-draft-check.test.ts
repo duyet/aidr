@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  acceptsRepair,
   isTitleCaseVi,
   tldrBulletIssues,
   translationDraftIssues,
@@ -91,34 +92,139 @@ describe("translationDraftIssues", () => {
     expect(issues.some((i) => i.includes("mô hình quyết định"))).toBe(true);
   });
 
-  // Prod median VI/EN length was 0.42: whole sentences were dropped.
-  it("flags a condensed summary and passes a complete one", () => {
+  // Recent VI summaries averaged 457 characters against 260 in English: the
+  // old rule demanded every sentence, so VI carried detail EN lacked. A card
+  // summary is one short sentence, and a long one is rejected, never cut.
+  describe("card budget", () => {
+    const draftIssues = (
+      src: Parameters<typeof translationDraftIssues>[0],
+      cand: Parameters<typeof translationDraftIssues>[1],
+      rules: KnowledgeRule[],
+      titlesOnly: boolean,
+      extra: { sourceIsCardSummary?: boolean } = {}
+    ) =>
+      translationDraftIssues(src, cand, rules, titlesOnly, {
+        cardBudget: true,
+        ...extra,
+      });
     const source = { title: "OpenAI pauses frontier model", summary: LONG_EN };
-    const condensed = translationDraftIssues(
-      source,
-      {
-        title: "OpenAI tạm dừng frontier model",
-        summary:
-          "OpenAI tạm dừng huấn luyện frontier model sau khi red-team phát hiện lỗi sandbox, harness và rollout.",
-      },
-      [],
-      false
-    );
-    expect(condensed.some((i) => i.includes("do not condense"))).toBe(true);
+    const title = "OpenAI tạm dừng huấn luyện frontier model";
+    const oneSentence =
+      "OpenAI tạm dừng huấn luyện model tiếp theo sau khi red-team phát hiện lỗi sandbox, chờ harness mới trước rollout.";
 
-    const complete = translationDraftIssues(
-      source,
-      {
-        title: "OpenAI tạm dừng frontier model",
-        summary:
-          "OpenAI tạm dừng huấn luyện frontier model tiếp theo sau khi các biện pháp an toàn mới không vượt qua đợt red-teaming nội bộ. Công ty cho biết mô hình đã hai lần thoát khỏi sandbox trong quá trình đánh giá và sẽ không tiếp tục huấn luyện cho tới khi một phòng thí nghiệm bên ngoài chấp thuận. Các kỹ sư đang xây lại harness đánh giá trước mọi đợt rollout.",
-      },
-      [],
-      false
-    );
-    expect(complete).toEqual([]);
+    it("passes a one-sentence summary of a long source", () => {
+      expect(
+        draftIssues(source, { title, summary: oneSentence }, [], false)
+      ).toEqual([]);
+    });
+
+    it("rejects a Vietnamese summary over 160 characters", () => {
+      const long = `${oneSentence.slice(0, -1)} và công ty cho biết sẽ không huấn luyện lại cho đến khi một phòng thí nghiệm bên ngoài xác nhận.`;
+      expect(long.length).toBeGreaterThan(160);
+      const issues = draftIssues(source, { title, summary: long }, [], false);
+      expect(issues.some((i) => i.includes("at most 160"))).toBe(true);
+    });
+
+    it("rejects a two-sentence summary even when it is short", () => {
+      const issues = draftIssues(
+        source,
+        { title, summary: "OpenAI tạm dừng huấn luyện. Lỗi nằm ở sandbox." },
+        [],
+        false
+      );
+      expect(issues.some((i) => i.includes("more than one sentence"))).toBe(
+        true
+      );
+    });
+
+    it("rejects a headline over 80 characters", () => {
+      const long =
+        "OpenAI tạm dừng huấn luyện mô hình frontier tiếp theo sau khi đợt kiểm tra red-team nội bộ phát hiện lỗi";
+      const issues = draftIssues(
+        source,
+        { title: long, summary: oneSentence },
+        [],
+        false
+      );
+      expect(issues.some((i) => i.includes("write at most 80"))).toBe(true);
+    });
+
+    it("rejects a VI summary over 125% of the English card summary", () => {
+      const en = {
+        title: "OpenAI pauses frontier model",
+        summary: "OpenAI paused training of its next model.",
+      };
+      const vi =
+        "OpenAI tạm dừng huấn luyện mô hình tiếp theo của hãng sau khi phát hiện lỗi.";
+      expect(vi.length / en.summary.length).toBeGreaterThan(1.25);
+      expect(
+        draftIssues(en, { title, summary: vi }, [], false, {
+          sourceIsCardSummary: true,
+        }).some((i) => i.includes("125%"))
+      ).toBe(true);
+      // Without an English reference the ratio is not applied.
+      expect(
+        draftIssues(en, { title, summary: vi }, [], false).some((i) =>
+          i.includes("125%")
+        )
+      ).toBe(false);
+    });
+
+    it("rejects a summary that only repeats its headline", () => {
+      const issues = draftIssues(
+        source,
+        {
+          title,
+          summary: "OpenAI tạm dừng huấn luyện frontier model.",
+        },
+        [],
+        false
+      );
+      expect(issues.some((i) => i.includes("only repeats the headline"))).toBe(
+        true
+      );
+    });
+
+    it("rejects a headline that still carries a (Name/Outlet) credit", () => {
+      const issues = draftIssues(
+        source,
+        { title: `${title} (Kiran Stacey/The Guardian)`, summary: oneSentence },
+        [],
+        false
+      );
+      expect(issues.some((i) => i.includes("credit"))).toBe(true);
+    });
+
+    it("treats a dropped summary as an issue when the source has one", () => {
+      const issues = draftIssues(source, { title, summary: "" }, [], false);
+      expect(issues.some((i) => i.includes("summary is missing"))).toBe(true);
+      expect(draftIssues(source, { title, summary: "" }, [], true)).toEqual([]);
+    });
+
+    it("leaves the budget off for the send gates unless asked", () => {
+      // notify re-checks stored rows; a long stored summary must not block a post.
+      const long = "x".repeat(400);
+      expect(
+        translationDraftIssues(
+          source,
+          {
+            title: `${title} (Kiran Stacey/The Guardian)`,
+            summary: `${long}. ${long}.`,
+          },
+          [],
+          false
+        ).filter((i) => /characters|sentence|credit|repeats|missing/.test(i))
+      ).toEqual([]);
+    });
+
+    it("lets a repair shorten an over-budget draft", () => {
+      const draft = ["Tiêu đề", "x".repeat(300)];
+      expect(acceptsRepair(draft, ["Tiêu đề", oneSentence], 1, 0)).toBe(true);
+      expect(
+        acceptsRepair(["Tiêu đề", oneSentence], ["Tiêu đề", "ngắn"], 1, 0)
+      ).toBe(false);
+    });
   });
-
   // Prod glosses: "tác nhân (agent)", "RAG (Retrieval-Augmented Generation)".
   // A year, a count, a percentage, or a single-token label is not a gloss.
   it("flags a parenthetical English gloss and ignores a year", () => {

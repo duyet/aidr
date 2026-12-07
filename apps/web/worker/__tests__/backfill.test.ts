@@ -253,16 +253,13 @@ describe("buildMissingTranslationQuery", () => {
   ): string[] {
     const db = new DatabaseSync(":memory:");
     db.exec(`CREATE TABLE items (id TEXT, title TEXT, summary TEXT,
-      source_lang TEXT, status TEXT, published_at INTEGER);
+      source_lang TEXT, status TEXT, published_at INTEGER,
+      summary_en TEXT, summary_en_revision INTEGER, source_revision INTEGER);
       CREATE TABLE translations (item_id TEXT, lang TEXT, title TEXT, summary TEXT);`);
     rows.forEach((r, n) => {
-      db.prepare("INSERT INTO items VALUES (?, 't', ?, ?, ?, ?)").run(
-        r.id,
-        r.summary ?? "",
-        r.lang ?? "en",
-        r.status ?? "published",
-        n
-      );
+      db.prepare(
+        "INSERT INTO items (id, title, summary, source_lang, status, published_at) VALUES (?, 't', ?, ?, ?, ?)"
+      ).run(r.id, r.summary ?? "", r.lang ?? "en", r.status ?? "published", n);
       if (r.vi)
         db.prepare("INSERT INTO translations VALUES (?, 'vi', ?, ?)").run(
           r.id,
@@ -299,30 +296,19 @@ describe("buildMissingTranslationQuery", () => {
     expect(buildMissingTranslationQuery(3)).toContain("LIMIT 3");
   });
 
-  it("selects a short VI summary again after the English source grew", () => {
-    // Same bar as translationDraftIssues: source >= 200 and vi/en < 0.6.
-    // A non-empty VI summary of the old blurb must not count as done once
-    // the English summary is the longer text.
-    const source = "S".repeat(200);
+  it("treats a short VI summary of a long source as done", () => {
+    // The card summary is one sentence, so a short VI summary of a long
+    // article is the goal, not a cut. Length against the article is not a
+    // reason to translate again.
     expect(
       pick([
         {
-          id: "cut",
-          summary: source,
-          vi: { title: "T", summary: "V".repeat(119) },
-        },
-        {
-          id: "kept",
-          summary: source,
-          vi: { title: "T", summary: "V".repeat(120) },
-        },
-        {
-          id: "short-source",
-          summary: "S".repeat(199),
-          vi: { title: "T", summary: "V" },
+          id: "short-of-long",
+          summary: "S".repeat(600),
+          vi: { title: "T", summary: "V".repeat(100) },
         },
       ])
-    ).toEqual(["cut"]);
+    ).toEqual([]);
     // Selecting the row again is the whole job. The query must not write
     // a replacement translation.
     const sql = buildMissingTranslationQuery();
@@ -361,7 +347,8 @@ describe("item_llm_tries ledger", () => {
     const db = new DatabaseSync(":memory:");
     db.exec(`CREATE TABLE items (id TEXT, title TEXT, summary TEXT,
       source_lang TEXT, status TEXT, published_at INTEGER, tags TEXT,
-      fetched_at INTEGER, llm_relevance REAL);
+      fetched_at INTEGER, llm_relevance REAL,
+      summary_en TEXT, summary_en_revision INTEGER, source_revision INTEGER);
       CREATE TABLE translations (item_id TEXT, lang TEXT, title TEXT, summary TEXT);
       CREATE TABLE votes (item_id TEXT, value INTEGER);`);
     db.exec(ledger);
@@ -370,7 +357,7 @@ describe("item_llm_tries ledger", () => {
 
   function addItem(db: DatabaseSync, id: string, n: number): void {
     db.prepare(
-      "INSERT INTO items VALUES (?, 't', '', 'en', 'published', ?, '[]', 0, NULL)"
+      "INSERT INTO items (id, title, summary, source_lang, status, published_at, tags, fetched_at, llm_relevance) VALUES (?, 't', '', 'en', 'published', ?, '[]', 0, NULL)"
     ).run(id, n);
   }
 

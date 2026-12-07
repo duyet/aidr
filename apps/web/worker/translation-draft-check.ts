@@ -9,6 +9,15 @@
  * stay in the review guard instead.
  */
 
+import {
+  bylineIssues,
+  headlineLengthIssues,
+  repeatIssues,
+  summarySizeIssues,
+  VI_SUMMARY_MAX_CHARS,
+  VI_TITLE_MAX_CHARS,
+  viEnRatioIssues,
+} from "./summary-budget.js";
 import { looksVietnamese } from "./tldr-lang.js";
 import {
   type KnowledgeRule,
@@ -23,12 +32,6 @@ import {
 import { VI_COMPOUNDS, VI_STANDALONE } from "./vi-compounds.js";
 import { garbledWords } from "./vi-syllable.js";
 
-/** Below this the source is too short for a length ratio to mean much. */
-const MIN_SOURCE_CHARS_FOR_RATIO = 200;
-/** Vietnamese runs about as long as English; under 0.6 means sentences
- * were dropped (prod median was 0.42 when the prompt said "rephrase
- * freely"). */
-export const MIN_VI_EN_LENGTH_RATIO = 0.6;
 /** A source summary this long is prose, not a name. In 60 days of prod
  * (4,480 EN→VI rows to 2026-10-15) every summary kept English on purpose
  * was a name of at most 4 words ("Earth AI", "Agents.md in Google Docs"),
@@ -638,6 +641,17 @@ export function isTitleCaseVi(viTitle: string, sourceTitle: string): boolean {
   return capitalized >= 3 && capitalized === vietnamese;
 }
 
+export interface DraftOptions {
+  /** Hold the text to the card budget (`worker/summary-budget.ts`): one
+   * short sentence, a short headline, no repeated headline, no credit. Off by
+   * default: the send gates (notify) check stored rows and must not block a
+   * post over length. Translation and its audits turn it on. */
+  cardBudget?: boolean;
+  /** `source.summary` is the English card summary, so the Vietnamese one
+   * can be held to a ratio against it. */
+  sourceIsCardSummary?: boolean;
+}
+
 export type DraftCheck =
   | "echo"
   | "keep"
@@ -651,7 +665,8 @@ export type DraftCheck =
   | "decimal"
   | "dollar"
   | "titleCase"
-  | "length";
+  | "length"
+  | "repeat";
 
 /** Issues in one translated item per check, in repair-prompt order.
  * `source` must be what the generator was sent (stripped and clipped). */
@@ -659,8 +674,10 @@ export function draftIssuesByCheck(
   source: TranslationText,
   candidate: TranslationText,
   rules: KnowledgeRule[],
-  titlesOnly: boolean
+  titlesOnly: boolean,
+  options: DraftOptions = {}
 ): Record<DraftCheck, string[]> {
+  const { cardBudget = false, sourceIsCardSummary = false } = options;
   const src = titlesOnly ? { title: source.title, summary: "" } : source;
   const cand = titlesOnly ? { title: candidate.title, summary: "" } : candidate;
   const missing = missingProtectedTerms(src, cand).jargon;
@@ -688,14 +705,28 @@ export function draftIssuesByCheck(
           "the title is in Title Case; use Vietnamese sentence case (capitalize only the first word and proper names)",
         ]
       : [],
-    length:
-      !titlesOnly &&
-      src.summary.length >= MIN_SOURCE_CHARS_FOR_RATIO &&
-      cand.summary.length / src.summary.length < MIN_VI_EN_LENGTH_RATIO
-        ? [
-            `the summary is ${Math.round((cand.summary.length / src.summary.length) * 100)}% of the source length; translate every sentence, do not condense`,
-          ]
-        : [],
+    length: !cardBudget
+      ? []
+      : [
+          ...headlineLengthIssues(cand.title, VI_TITLE_MAX_CHARS),
+          ...(titlesOnly
+            ? []
+            : [
+                ...(src.summary && !cand.summary
+                  ? ["the summary is missing; write it"]
+                  : []),
+                ...summarySizeIssues(cand.summary, VI_SUMMARY_MAX_CHARS),
+                ...(sourceIsCardSummary
+                  ? viEnRatioIssues(cand.summary, src.summary)
+                  : []),
+              ]),
+        ],
+    repeat: !cardBudget
+      ? []
+      : [
+          ...bylineIssues(cand.title),
+          ...(titlesOnly ? [] : repeatIssues(cand.title, cand.summary)),
+        ],
   };
 }
 
@@ -703,10 +734,11 @@ export function translationDraftIssues(
   source: TranslationText,
   candidate: TranslationText,
   rules: KnowledgeRule[],
-  titlesOnly: boolean
+  titlesOnly: boolean,
+  options: DraftOptions = {}
 ): string[] {
   return Object.values(
-    draftIssuesByCheck(source, candidate, rules, titlesOnly)
+    draftIssuesByCheck(source, candidate, rules, titlesOnly, options)
   ).flat();
 }
 
@@ -734,7 +766,8 @@ export function tldrBulletIssues(
  * cheating: an English title, or a short summary, echoed from the source
  * and a clause cut out of the draft pass every check above, so each
  * Vietnamese field must stay Vietnamese and the text must keep ≥ 80% of the
- * draft's length. */
+ * draft's length. A draft over the card budget is the exception: shortening
+ * it is the repair, so no floor applies. */
 export function acceptsRepair(
   draft: readonly string[],
   repair: readonly string[],
@@ -748,5 +781,10 @@ export function acceptsRepair(
     )
   )
     return false;
+  if (
+    (draft[0] ?? "").length > VI_TITLE_MAX_CHARS ||
+    (draft[1] ?? "").length > VI_SUMMARY_MAX_CHARS
+  )
+    return true;
   return repair.join("").length >= 0.8 * draft.join("").length;
 }

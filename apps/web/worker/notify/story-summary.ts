@@ -75,10 +75,7 @@ function parseSummary(raw: string): string | null {
   }
 }
 
-export const OMISSION_ISSUES = [
-  /^the summary is \d+% of the source length/,
-  /^keep these terms in English: /,
-];
+export const OMISSION_ISSUES = [/^keep these terms in English: /];
 
 /** Draft-check issues in a Vietnamese caption rewrite, against the English
  *  the translation was made from. A rewrite is judged on what it says, not

@@ -36,6 +36,8 @@ interface MissingTranslationRow {
   title: string;
   summary: string | null;
   source_lang: string;
+  /** The current English card summary, when `backfill-en-summary` wrote one. */
+  en_summary?: string | null;
   /** Set on a stored row the draft check flagged: its issue count, which a
    * retry must beat before it replaces the row. */
   storedIssues?: number;
@@ -51,6 +53,7 @@ function translateInput(row: MissingTranslationRow, i: number): TranslateInput {
     i,
     title: row.title,
     summary: row.summary ?? undefined,
+    ...(row.en_summary ? { enSummary: row.en_summary } : {}),
     sourceLang: backfillSourceLang(row.source_lang),
   };
 }
@@ -135,7 +138,10 @@ async function translateSlice(
           );
           count++;
           written.push({ model: result.model, summary });
-          await clearLlmTries(env.DB, "translate", [row.id]);
+          // A title with no summary while the source has one is not done:
+          // keep counting the attempt so the retry cap and cooldown apply.
+          if (summary || !row.summary)
+            await clearLlmTries(env.DB, "translate", [row.id]);
         }
         failed = titled < rows.length;
       } catch (error) {

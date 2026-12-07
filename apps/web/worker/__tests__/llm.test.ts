@@ -908,8 +908,8 @@ describe("streaming anyrouter responses", () => {
 
   it("locks the translate rules overview ahead of the length rule", () => {
     expect(RULES_OVERVIEW).toBe(
-      `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
-Translate every summary sentence. Merging two clauses is allowed only when every fact remains. Cutting a sentence is a failed translation.
+      `Every fact you state must be exact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
+Write the summary as one sentence of at most 160 characters: the main fact, in fewer words than the source if needed. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
@@ -940,7 +940,7 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     expect(user).not.toContain("appeared first on");
   });
 
-  it("puts that overview in the translate user message and keeps the 80% rule", async () => {
+  it("puts that overview in the translate user message and keeps the length budget", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(chatResponse(JSON.stringify({ results: [] })));
@@ -952,9 +952,9 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     const user = messages[1].content as string;
     const overviewAt = user.indexOf(RULES_OVERVIEW);
     expect(overviewAt).toBeGreaterThan(-1);
-    expect(user.indexOf("at least 80% of its length")).toBeGreaterThan(
-      overviewAt
-    );
+    expect(
+      user.indexOf("no longer than 125% of the English summary")
+    ).toBeGreaterThan(overviewAt);
     expect(user).toContain('"(SEC)"');
     expect(user).toContain('"(YC S22)"');
     expect(user).toContain("Clef ra mắt decision model open-weight");
@@ -3483,9 +3483,9 @@ describe("translateItems draft repair", () => {
     };
     const viRow = {
       title:
-        "Các ngân hàng đang tìm cách bán bớt khoản nợ trung tâm dữ liệu AI mà chính họ vừa bảo lãnh",
+        "Các ngân hàng tìm cách bán bớt khoản nợ trung tâm dữ liệu AI vừa bảo lãnh",
       summary:
-        "Các ngân hàng, trong đó có JPMorgan và MUFG, đang chào bán khoản nợ trung tâm dữ liệu AI gắn với Oracle khi phí hoán đổi rủi ro tín dụng tăng vọt và sổ lệnh trái phiếu mỏng dần.",
+        "Các ngân hàng gồm JPMorgan và MUFG đang chào bán nợ trung tâm dữ liệu AI gắn với Oracle khi phí hoán đổi rủi ro tín dụng tăng vọt.",
     };
     const reply = (row: { title: string; summary: string }) =>
       chatResponse(JSON.stringify({ results: [{ i: 0, ...row }] }));

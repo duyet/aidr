@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-07",
+    text: {
+      en: "Story summaries are now one short sentence. The English summary is at most 140 characters and the Vietnamese one at most 160, and the Vietnamese one may not run more than a quarter longer than the English one it is paired with. Before, Vietnamese summaries averaged 457 characters against 260 in English, because they were written from the whole article and the old rule demanded every sentence. Vietnamese headlines are held to 80 characters, a trailing credit such as (Kiran Stacey/The Guardian) is dropped, and a summary that only repeats its headline is rejected. A summary that breaks a limit is written again, never cut, so it never ends mid-thought. Stories whose page could not be read have no summary text to translate, so they show a headline only.",
+      vi: "Tóm tắt của mỗi tin giờ là một câu ngắn. Bản tiếng Anh tối đa 140 ký tự, bản tiếng Việt tối đa 160 ký tự, và bản tiếng Việt không được dài hơn bản tiếng Anh đi kèm quá một phần tư. Trước đây tóm tắt tiếng Việt trung bình 457 ký tự so với 260 ký tự bản tiếng Anh, vì được viết từ cả bài và quy tắc cũ đòi dịch đủ mọi câu. Tiêu đề tiếng Việt giờ tối đa 80 ký tự, phần ghi tác giả ở cuối như (Kiran Stacey/The Guardian) bị bỏ, và tóm tắt chỉ lặp lại tiêu đề bị loại. Tóm tắt vi phạm giới hạn được viết lại, không bao giờ bị cắt, nên không kết thúc dở câu. Tin có trang không đọc được thì không có văn bản để dịch, nên chỉ hiện tiêu đề.",
+    },
+  },
+  {
     date: "2026-12-05",
     text: {
       en: "The model that writes the daily video script can now ask for how a story is shown: the usual photo beside the text, a full-frame photo, a huge number, a yellow poster panel or a centred headline. It only asks. The request is checked against the same limits as every other choice: a scene that needs a picture is ignored for a story without one, the poster is shown once a day, the number and headline scenes twice, and no scene appears three times in a row. When a request fails a limit or names a scene that does not exist, the video picks the scene that fits the story, as before. The English and Vietnamese cuts of a day always use the same scenes.",

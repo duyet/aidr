@@ -59,7 +59,7 @@ export const RUBRIC: RubricRow[] = [
     id: "vi_length",
     points: 0.5,
     auto: true,
-    ask: "Each VI summary keeps at least 60% of the English length",
+    ask: "Each VI summary is one sentence of at most 160 characters, and the VI headline at most 80",
   },
   {
     id: "vi_title_present",
@@ -174,7 +174,8 @@ export function autoChecks(input: ViInput): AutoResult {
         { title: sent.title, summary: sent.summary ?? "" },
         { title: item.viTitle, summary: item.viSummary ?? "" },
         input.rules,
-        titlesOnly
+        titlesOnly,
+        { cardBudget: true }
       )
     );
   }

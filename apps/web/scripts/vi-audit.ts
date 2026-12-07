@@ -87,7 +87,8 @@ function auditRow(
     { title: sent.title, summary: sent.summary ?? "" },
     { title: row.vi_title ?? "", summary: row.vi_summary ?? "" },
     rules,
-    titlesOnly
+    titlesOnly,
+    { cardBudget: true }
   );
 }
 

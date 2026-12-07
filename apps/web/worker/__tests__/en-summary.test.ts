@@ -463,6 +463,48 @@ describe("enSummaryIssues", () => {
   });
 });
 
+// Recent EN summaries averaged 260 characters and VI 457. A card summary is
+// one short sentence; an over-budget one is rejected so it is written again,
+// and it is never cut to fit.
+describe("enSummaryIssues card budget", () => {
+  const source =
+    "Acme released Orbit 2 with 40 percent lower latency on Monday.";
+
+  it("accepts one sentence within 140 characters", () => {
+    expect(
+      enSummaryIssues(
+        source,
+        "Acme released Orbit 2 with 40 percent lower latency.",
+        "Acme ships Orbit 2"
+      )
+    ).toEqual([]);
+  });
+
+  it("rejects a summary over 140 characters instead of cutting it", () => {
+    const long = `Acme released Orbit 2 with 40 percent lower latency on Monday, and the company said ${"the update is available to every customer ".repeat(2)}today.`;
+    expect(long.length).toBeGreaterThan(140);
+    expect(enSummaryIssues(source, long, "Acme ships Orbit 2")).toEqual([
+      expect.stringContaining("at most 140"),
+    ]);
+  });
+
+  it("rejects two sentences", () => {
+    expect(
+      enSummaryIssues(
+        source,
+        "Acme released Orbit 2. Latency fell 40 percent.",
+        "Acme ships Orbit 2"
+      )
+    ).toContain("the summary has more than one sentence; write exactly one");
+  });
+
+  it("rejects a summary that only restates its headline", () => {
+    expect(
+      enSummaryIssues(source, "Acme released Orbit 2.", "Acme released Orbit 2")
+    ).toContain("the summary only repeats the headline; state a new fact");
+  });
+});
+
 describe("sanitizeEnSummaryResults", () => {
   const batch = [
     { i: 0, title: "A", summary: "Alpha shipped 3 models." },
@@ -486,7 +528,11 @@ describe("sanitizeEnSummaryResults", () => {
       rejected: [
         {
           i: 1,
-          issues: ["chrome or teaser: \\bread more\\b", "unfinished sentence"],
+          issues: [
+            "the summary has more than one sentence; write exactly one",
+            "chrome or teaser: \\bread more\\b",
+            "unfinished sentence",
+          ],
         },
       ],
     });

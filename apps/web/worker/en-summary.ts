@@ -17,13 +17,12 @@
 
 import { llmTriesGateSql } from "./backfill.js";
 import { fenceUntrusted } from "./llm/prompt-safety.js";
+import { cardSummaryIssues, EN_SUMMARY_MAX_CHARS } from "./summary-budget.js";
 
 /** Rows per run. The step runs every 30 minutes and covers fresh items too
  * (it runs after `write`), so 24 drains ~1,100 rows a day. */
 export const BACKFILL_EN_SUMMARY_CAP = 24;
 export const EN_SUMMARY_BATCH_SIZE = 4;
-/** Hard ceiling on a generated summary. 2–4 sentences fit well under this. */
-const EN_SUMMARY_MAX_CHARS = 700;
 
 /**
  * Display expression for the English summary: the LLM rewrite when it was
@@ -107,11 +106,15 @@ function numbers(text: string): Set<string> {
  * Deterministic reasons to reject a generated summary. Any issue keeps the
  * raw fallback on screen; the row is retried on a later run.
  */
-export function enSummaryIssues(source: string, output: string): string[] {
+export function enSummaryIssues(
+  source: string,
+  output: string,
+  title = ""
+): string[] {
   const text = output.trim();
   const issues: string[] = [];
   if (!text) return ["empty"];
-  if (text.length > EN_SUMMARY_MAX_CHARS) issues.push("too long");
+  issues.push(...cardSummaryIssues(text, EN_SUMMARY_MAX_CHARS, title));
   for (const pattern of TEASER_PATTERNS) {
     if (pattern.test(text)) {
       issues.push(`chrome or teaser: ${pattern.source}`);
@@ -140,14 +143,15 @@ export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
   return `Write the English summary readers see for each AI/tech news item below.
 
 Rules:
-- Fluent, neutral English. 2–4 sentences is a ceiling, not a target: a source with one fact gets one sentence.
+- Fluent, neutral English. Exactly one sentence of at most ${EN_SUMMARY_MAX_CHARS} characters: the single most important fact. Cut detail instead of running long.
+- Do not restate the title; add the fact the title leaves out.
 - Use only facts in the item's title and text. Add nothing, guess nothing.
 - Keep names, product names, numbers, dates, and hedges ("may", "reportedly") exactly as written.
 - No hype or marketing words ("revolutionary", "game-changing", "exciting").
 - Leave out site navigation, bylines, counters (points, comments, views), UI text, "[…]", "Read more", "Continue reading", links, and calls to subscribe.
 - Every sentence ends with a full stop. Never end with an ellipsis.
 - Do not start with "This article" or "The post"; state the news.
-- If the text has no usable facts beyond the title, write one sentence from the title.
+- If the text has no usable fact beyond the title, return an empty summary for that item.
 - Never mention the input, the title, or missing content; only state the news.
 
 ${fenceUntrusted(
@@ -213,7 +217,11 @@ export function sanitizeEnSummaryResults(
     const item = byIndex.get(i);
     if (!item || seen.has(i)) return;
     const summary = typeof e.summary === "string" ? e.summary.trim() : "";
-    const issues = enSummaryIssues(`${item.title}\n${item.summary}`, summary);
+    const issues = enSummaryIssues(
+      `${item.title}\n${item.summary}`,
+      summary,
+      item.title
+    );
     if (issues.length > 0) {
       if (!firstIssues.has(i)) firstIssues.set(i, issues);
       return;
