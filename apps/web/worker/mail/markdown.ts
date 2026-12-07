@@ -165,8 +165,10 @@ export function markdownToPlainText(
 ): string {
   return md
     .replace(/\r\n/g, "\n")
-    .replace(/^\[?!\[([^\]]*)\]\([^)\s]+\)(?:\]\(([^)\s]+)\))?(?:\{w=\d+\})?$/gm, (_m, alt: string, href?: string) =>
-      href ? `${alt} (${tagHref(href)})` : alt
+    .replace(
+      /^\[?!\[([^\]]*)\]\([^)\s]+\)(?:\]\(([^)\s]+)\))?(?:\{w=\d+\})?$/gm,
+      (_m, alt: string, href?: string) =>
+        href ? `${alt} (${tagHref(href)})` : alt
     )
     .replace(/^#{1,3}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

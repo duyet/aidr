@@ -7,7 +7,7 @@ import {
   enSummaryPrompt,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
-import { VI_SUMMARY_MAX_CHARS, VI_TITLE_MAX_CHARS } from "../summary-budget.js";
+import { VI_SUMMARY_MAX_CHARS } from "../summary-budget.js";
 import {
   acceptsRepair,
   translationDraftIssues,

@@ -86,9 +86,9 @@ describe("markdownToEmailHtml images", () => {
   });
 
   it("caps the width at the email column", () => {
-    expect(markdownToEmailHtml("![x](https://aidr.today/a.jpg){w=900}")).toContain(
-      'width="560"'
-    );
+    expect(
+      markdownToEmailHtml("![x](https://aidr.today/a.jpg){w=900}")
+    ).toContain('width="560"');
   });
 
   it("keeps the plain-text part readable: alt text, and the link when there is one", () => {
