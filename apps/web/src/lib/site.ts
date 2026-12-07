@@ -61,6 +61,10 @@ export const IOS_APP_STORE_ID = "6840882766";
 /** Country-neutral listing: Apple redirects to the reader's own storefront.
  *  `public/media/ios/app-store-qr.svg` encodes this exact URL. */
 export const IOS_APP_STORE_URL = `https://apps.apple.com/app/id${IOS_APP_STORE_ID}`;
+/** Short link for videos and print. The Worker answers it with a 302 to the
+ *  App Store listing (`worker/app-short-link.ts`). */
+export const APP_SHORT_PATH = "/app";
+export const APP_SHORT_URL = `${SITE_URL}${APP_SHORT_PATH}`;
 
 /**
  * Public syndication paths. These live here, not in the server-only builders,

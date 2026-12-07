@@ -1,5 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 import { AASA_PATH, aasaResponse } from "../worker/apple-app-site-association";
+import { appShortLinkResponse } from "../worker/app-short-link";
 import { chromeShortLinkResponse } from "../worker/chrome-short-link";
 import { handleClerkProxy, isClerkProxyPath } from "../worker/clerk-proxy";
 import { handleAidrZipRequest } from "../worker/extension-zip";
@@ -72,6 +73,7 @@ import { withSecurityHeaders } from "./lib/security-headers";
 import { classifyServerFnPath } from "./lib/server-fn-registry";
 import { isServerFnBasePath, isServerFnPath } from "./lib/server-fn-request";
 import {
+  APP_SHORT_PATH,
   CHROME_SHORT_PATH,
   NEWS_SITEMAP_PATH,
   RSS_ALIAS_PATH,
@@ -201,6 +203,9 @@ const worker = {
         request,
         handleClerkProxy(request, env)
       );
+    }
+    if (path === APP_SHORT_PATH) {
+      return appShortLinkResponse();
     }
     if (path === CHROME_SHORT_PATH) {
       return chromeShortLinkResponse(request);
