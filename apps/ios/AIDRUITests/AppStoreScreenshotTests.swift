@@ -73,6 +73,8 @@ final class AppStoreScreenshotTests: XCTestCase {
     awaitToday(app)
     Driver.openTab(app, weeksTab)
     let weeks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'weeks-row-'")).firstMatch
+    // A tab tap can be dropped (run 47805668926 stayed on Today): tap once more.
+    if !weeks.waitForExistence(timeout: 10) { Driver.openTab(app, weeksTab) }
     if !weeks.waitForExistence(timeout: 30) { failWithScreen(app, "weeks-\(language)", "the weekly edition cards never appeared") }
     Thread.sleep(forTimeInterval: 3)
     attachShot(app, "\(language)-05-weeks")
