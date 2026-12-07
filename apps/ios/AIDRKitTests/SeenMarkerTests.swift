@@ -1,7 +1,8 @@
-import AIDRKit
 import Foundation
 import Testing
 import os
+
+@testable import AIDRKit
 
 /// The app tells the server once a day that it was opened, with no identifier.
 /// These tests pin the contract the server counts on: one mark per open, a

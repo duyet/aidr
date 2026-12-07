@@ -20,7 +20,7 @@ public final class AnalyticsClient: @unchecked Sendable {
 
   /// Debug builds (UI tests, the screenshot fixture, `AIDR_OFFLINE`, a developer's
   /// run) send nothing, so a test never reaches production data.
-  public static let shared = AnalyticsClient(api: APIClient(seen: nil), sending: Self.releaseBuild)
+  public static let shared = AnalyticsClient(api: APIClient(seen: nil), sending: AnalyticsClient.releaseBuild)
 
   #if DEBUG
   private static let releaseBuild = false
