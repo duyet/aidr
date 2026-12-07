@@ -49,6 +49,7 @@ import {
 import { buildRoute } from "../llm/transport.js";
 import type { LlmCallLogEntry } from "../llm/types.js";
 import { VI_STYLE } from "../llm/vi-style.js";
+import { VI_SUMMARY_MAX_CHARS, VI_TITLE_MAX_CHARS } from "../summary-budget.js";
 import { servedByJev } from "../systemone.js";
 import { providerErrorSnippet, sanitizeError } from "../telemetry-safe.js";
 import { tldrBulletIssues } from "../translation-draft-check.js";
@@ -908,12 +909,22 @@ describe("streaming anyrouter responses", () => {
 
   it("locks the translate rules overview ahead of the length rule", () => {
     expect(RULES_OVERVIEW).toBe(
-      `Every fact you state must be exact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
+      `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
 Write the summary as one sentence of at most 160 characters: the main fact, in fewer words than the source if needed. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
 Write news in the third person, not the source's own voice. For "we", "our", or "I", name who it is from the title or text; otherwise write "nhóm tác giả" for a paper or study, "tác giả" for a blog post, "hãng" for a company announcement. "You" the reader becomes "người dùng" or is dropped. Keep the first person only inside a direct quote.`
+    );
+  });
+
+  it("states the budget as digits, because visub.mjs sends the overview as written", () => {
+    expect(RULES_OVERVIEW).not.toContain("${");
+    expect(RULES_OVERVIEW).toContain(
+      `at most ${VI_SUMMARY_MAX_CHARS} characters`
+    );
+    expect(RULES_OVERVIEW).toContain(
+      `at most ${VI_TITLE_MAX_CHARS} characters`
     );
   });
 
