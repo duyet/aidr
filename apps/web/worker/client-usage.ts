@@ -14,7 +14,7 @@ import { sanitizeText } from "./telemetry-safe.js";
 import { CF_ACCOUNT_ID } from "./traffic.js";
 import type { Env } from "./types.js";
 
-const CLIENT_USAGE_DAYS = 7;
+const CLIENT_USAGE_DAYS = 14;
 const SQL_URL = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/analytics_engine/sql`;
 const SQL_TIMEOUT_MS = 10_000;
 

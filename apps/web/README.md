@@ -305,9 +305,16 @@ Other routes: `GET /api/admin/sources`, `PUT /api/admin/sources/:id`,
 
 `GET /api/admin/clients` shows which client pulls the news (`ios-app`,
 `chrome-extension`, `web`, feed readers, MCP clients, browsers, bots, other):
-hits per client per day for 7 days and the iOS and extension versions seen,
+hits per client per day for 14 days and the iOS and extension versions seen,
 from the `aidr_usage` dataset (ALGORITHM.md, "Usage counters"). It needs the
 `CF_ANALYTICS_API_TOKEN` secret and answers `unconfigured` without it.
+
+The same panel has an "iPhone app" block that puts App Store Connect numbers
+(installs, deletions, sessions, devices; a floor, because Apple withholds small
+counts) next to the Worker's own real-build requests and DAU. The daily
+`ios-analytics` workflow posts them to `POST /api/admin/ios/store-stats`
+(D1 `ios_store_stats`); `GET /api/admin/ios/store-stats?days=30` reads them.
+CI and smoke builds (`ios-dev`) are listed apart and never count as users.
 `pnpm --filter @aidr/web agent clients` prints it.
 
 `GET /api/admin/diagnostics` answers "why is the site slow or quiet" in one

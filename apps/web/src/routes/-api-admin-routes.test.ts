@@ -73,6 +73,11 @@ vi.mock("../../worker/clerk-users.js", () => ({
 vi.mock("../../worker/client-usage.js", () => ({
   fetchClientUsage: echo("fetchClientUsage"),
 }));
+vi.mock("../../worker/ios-store-stats.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/ios-store-stats.js")>()),
+  listStoreStats: echo("listStoreStats"),
+  upsertStoreStats: echo("upsertStoreStats"),
+}));
 vi.mock("../../worker/user-stats.js", () => ({
   userStats: echo("userStats"),
 }));
@@ -514,6 +519,67 @@ const ROWS: [Call, number, unknown][] = [
     { method: "GET", path: "clients" },
     200,
     { fn: "fetchClientUsage", args: [] },
+  ],
+  [
+    { method: "GET", path: "ios/store-stats", query: "?days=14" },
+    200,
+    { fn: "listStoreStats", args: [14] },
+  ],
+  [
+    { method: "GET", path: "ios/store-stats" },
+    200,
+    { fn: "listStoreStats", args: [30] },
+  ],
+  [
+    {
+      method: "POST",
+      path: "ios/store-stats",
+      body: { days: [{ day: "2026-12-05", installs: 4 }] },
+    },
+    200,
+    {
+      upserted: {
+        fn: "upsertStoreStats",
+        args: [[{ day: "2026-12-05", metric: "installs", value: 4 }]],
+      },
+    },
+  ],
+  [
+    {
+      method: "POST",
+      path: "ios/store-stats",
+      body: { days: [{ day: "2026-12-05", installs: -4 }] },
+    },
+    400,
+    { error: "installs must be a non-negative integer" },
+  ],
+  [
+    {
+      method: "POST",
+      path: "ios/store-stats",
+      body: { days: [{ day: "yesterday", installs: 4 }] },
+    },
+    400,
+    { error: "day must be YYYY-MM-DD" },
+  ],
+  [
+    {
+      method: "POST",
+      path: "ios/store-stats",
+      body: { days: [{ day: "2026-12-05", revenue: 4 }] },
+    },
+    400,
+    { error: "unknown metric: revenue" },
+  ],
+  [
+    { method: "POST", path: "ios/store-stats", rawBody: "{" },
+    400,
+    { error: "invalid JSON body" },
+  ],
+  [
+    { method: "POST", path: "ios/store-stats", auth: false },
+    401,
+    { error: "unauthorized" },
   ],
   [
     { method: "POST", path: "clerk-sync" },

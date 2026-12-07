@@ -812,6 +812,14 @@ manual `DELETE` or `UPDATE`):
   rollback. Dropping it loses who ran each admin action since the deploy. The
   old Worker ignores the column, so leaving it is safe.
 
+## 0086_ios_store_stats.sql
+
+- Rollback: `DROP TABLE IF EXISTS ios_store_stats;`, after the Worker rollback.
+  Without the table the admin store-stats routes fail and the Clients panel
+  shows no App Store Connect numbers; nothing else reads it. The rows are a
+  copy of Apple's reports, and the next daily ios-analytics run refills the
+  last 30 days, so nothing is lost.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

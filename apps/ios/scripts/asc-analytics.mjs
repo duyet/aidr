@@ -4,12 +4,14 @@
 //
 //   node apps/ios/scripts/asc-analytics.mjs            # report what exists, change nothing
 //   node apps/ios/scripts/asc-analytics.mjs --start    # also open the ONGOING report request
+//   node apps/ios/scripts/asc-analytics.mjs --json out.json   # also write per-day numbers
 //
 // Apple prepares the first reports one to two days after the request, then
 // one instance per day. Run it through ios-analytics.yml (the keys are
 // GitHub secrets only).
-import { gunzipSync } from "node:zlib";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { ascClient, fetchWithTimeout, signAppStoreJwt } from "./asc-client.mjs";
 
 const BUNDLE_ID = "oneni.aidr.app";
@@ -45,6 +47,51 @@ export function sumByDay(rows, column) {
   return out;
 }
 
+/** The value after `--json`, or null. A flag with no file is an error, not a skip. */
+export function jsonPathArg(argv) {
+  const at = argv.indexOf("--json");
+  if (at === -1) return null;
+  const path = argv[at + 1];
+  if (!path || path.startsWith("--"))
+    throw new Error("--json needs a file path");
+  return path;
+}
+
+/**
+ * One row per day for the Worker: installs, deletions, sessions, devices.
+ * A number is only present when its report had that column, so a report
+ * Apple has not prepared yet is absent, never a made-up zero. Every sum is a
+ * floor: Apple withholds small counts.
+ */
+export function buildDays({ installRows = [], sessionRows = [] }) {
+  const byDay = {};
+  const put = (day, key, value) => {
+    byDay[day] ??= { day };
+    byDay[day][key] = value;
+  };
+  if (installRows.some((row) => "Counts" in row)) {
+    for (const [day, events] of Object.entries(
+      sumByDay(installRows, "Counts")
+    )) {
+      put(day, "installs", events.Install ?? 0);
+      put(day, "deletions", events.Delete ?? 0);
+    }
+  }
+  for (const [column, key] of [
+    ["Sessions", "sessions"],
+    ["Unique Devices", "devices"],
+  ]) {
+    if (!sessionRows.some((row) => column in row)) continue;
+    for (const [day, events] of Object.entries(sumByDay(sessionRows, column)))
+      put(
+        day,
+        key,
+        Object.values(events).reduce((a, b) => a + b, 0)
+      );
+  }
+  return Object.values(byDay).sort((a, b) => a.day.localeCompare(b.day));
+}
+
 async function segmentRows(url) {
   const res = await fetchWithTimeout(url);
   if (!res.ok) throw new Error(`segment -> ${res.status}`);
@@ -55,6 +102,20 @@ async function segmentRows(url) {
 
 async function main() {
   const start = process.argv.includes("--start");
+  const jsonPath = jsonPathArg(process.argv);
+  const collected = {};
+  const writeJson = () => {
+    if (!jsonPath) return;
+    const days = buildDays({
+      installRows: collected.installs,
+      sessionRows: collected.sessions,
+    });
+    writeFileSync(
+      jsonPath,
+      `${JSON.stringify({ generatedAt: new Date().toISOString(), days })}\n`
+    );
+    console.log(`wrote ${days.length} days to ${jsonPath}`);
+  };
   const keyId = process.env.ASC_KEY_ID;
   const issuer = process.env.ASC_ISSUER_ID;
   if (!keyId || !issuer || !process.env.ASC_KEY_P8)
@@ -71,7 +132,9 @@ async function main() {
     await asc("GET", `/v1/apps/${app.id}/analyticsReportRequests`)
   ).data;
   let ongoing = requests.find(
-    (r) => r.attributes.accessType === "ONGOING" && !r.attributes.stoppedDueToInactivity
+    (r) =>
+      r.attributes.accessType === "ONGOING" &&
+      !r.attributes.stoppedDueToInactivity
   );
   if (!ongoing && start) {
     ongoing = (
@@ -87,11 +150,15 @@ async function main() {
   }
   if (!ongoing) {
     console.log("no ONGOING report request. Run with --start to open one.");
+    writeJson();
     return;
   }
 
   const reports = (
-    await asc("GET", `/v1/analyticsReportRequests/${ongoing.id}/reports?limit=200`)
+    await asc(
+      "GET",
+      `/v1/analyticsReportRequests/${ongoing.id}/reports?limit=200`
+    )
   ).data;
   console.log(`${reports.length} reports in the catalog`);
   for (const [fragment, label] of Object.entries(REPORTS)) {
@@ -115,14 +182,17 @@ async function main() {
       const segments = (
         await asc("GET", `/v1/analyticsReportInstances/${inst.id}/segments`)
       ).data;
-      for (const seg of segments) rows.push(...(await segmentRows(seg.attributes.url)));
+      for (const seg of segments)
+        rows.push(...(await segmentRows(seg.attributes.url)));
     }
+    collected[label] = rows;
     const column = label === "sessions" ? "Unique Devices" : "Counts";
     const perDay = sumByDay(rows, column);
     console.log(`${label} (${column}, per day, a floor):`);
     for (const day of Object.keys(perDay).sort())
       console.log(`  ${day} ${JSON.stringify(perDay[day])}`);
   }
+  writeJson();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

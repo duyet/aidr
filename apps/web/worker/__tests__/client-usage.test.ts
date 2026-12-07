@@ -60,7 +60,7 @@ describe("fetchClientUsage", () => {
     const report = await fetchClientUsage({ CF_ANALYTICS_API_TOKEN: token });
     expect(report).toEqual({
       status: "ok",
-      windowDays: 7,
+      windowDays: 14,
       daily: [
         { day: "2026-11-28", client: "ios-app", hits: 12 },
         { day: "2026-11-28", client: "chrome-extension", hits: 7 },

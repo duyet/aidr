@@ -3,6 +3,8 @@ name: ios-analytics
 # Installs, deletions and sessions of AI;DR for iPhone from App Store Connect
 # (apps/ios/scripts/asc-analytics.mjs). Read-only except --start, which opens
 # the ONGOING report request once. The app itself carries no analytics SDK.
+# Each run also POSTs the per-day numbers to /api/admin/ios/store-stats, which
+# the admin Clients panel reads next to the Worker's own app numbers.
 #   gh workflow run ios-analytics.yml --ref master -f start=true   # first time
 #   gh workflow run ios-analytics.yml --ref master
 
@@ -14,7 +16,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "17 6 * * 1"
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
@@ -40,5 +42,19 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           set -o pipefail
-          node scripts/asc-analytics.mjs $START | tee "$RUNNER_TEMP/analytics.txt"
+          node scripts/asc-analytics.mjs $START --json "$RUNNER_TEMP/store-stats.json" | tee "$RUNNER_TEMP/analytics.txt"
           { echo '### App Store analytics'; echo; echo '```'; cat "$RUNNER_TEMP/analytics.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Send to the admin dashboard
+        env:
+          NEWS_ADMIN_TOKEN: ${{ secrets.NEWS_ADMIN_TOKEN }}
+        run: |
+          # -sS hides the progress bar but keeps errors; the token is only in the
+          # header and no step echoes it. Any non-2xx fails the job.
+          code=$(curl -sS -o "$RUNNER_TEMP/store-stats-response.txt" -w '%{http_code}' \
+            -X POST https://aidr.today/api/admin/ios/store-stats \
+            -H "Authorization: Bearer $NEWS_ADMIN_TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/store-stats.json")
+          echo "store-stats -> HTTP $code"
+          cat "$RUNNER_TEMP/store-stats-response.txt"; echo
+          case "$code" in 2??) ;; *) echo "::error::store-stats POST failed ($code)"; exit 1;; esac

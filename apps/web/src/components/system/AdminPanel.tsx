@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ClientUsageReport } from "../../../worker/client-usage.js";
+import type { StoreStatsReport } from "../../../worker/ios-store-stats.js";
 import type { JevVerdictRow } from "../../../worker/jev-panel/audit.js";
 import { type AdminState, authedFetch } from "../../lib/admin";
 import { AdminAction } from "./admin/AdminAction";
@@ -62,6 +63,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
   const [status, setStatus] = useState<unknown>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [clients, setClients] = useState<ClientUsageReport | null>(null);
+  const [storeStats, setStoreStats] = useState<StoreStatsReport | null>(null);
   const [calls, setCalls] = useState<LlmCall[]>([]);
   const [callsBusy, setCallsBusy] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
@@ -103,6 +105,18 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       if (res.ok) setClients(await res.json());
     } catch {
       // leave previous clients in place
+    }
+  }
+
+  async function loadStoreStats() {
+    try {
+      const res = await authedFetch(
+        admin,
+        "/api/admin/ios/store-stats?days=14"
+      );
+      if (res.ok) setStoreStats(await res.json());
+    } catch {
+      // leave previous numbers in place
     }
   }
 
@@ -239,6 +253,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       await Promise.all([
         loadStatus(),
         loadClients(),
+        loadStoreStats(),
         loadCalls(),
         loadItems(),
         loadAudit(),
@@ -487,7 +502,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       <AdminAudit audit={audit} />
       <AdminLastRunSteps status={status} />
       <AdminStatusJson status={status} />
-      <AdminClients usage={clients} />
+      <AdminClients usage={clients} storeStats={storeStats} />
       <AdminLlmCalls calls={calls} />
       <AdminQueue
         suggestions={queueSuggestions}

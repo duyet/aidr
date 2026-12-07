@@ -756,7 +756,7 @@ against `IOS_EVENTS`. The App Store privacy answers for this are in
 `apps/ios/AppStore/privacy.md` (C10 to C14).
 
 `GET /api/admin/clients` (`worker/client-usage.ts`, `agent clients`, the
-"API clients" section of the admin panel) reads the last 7 days from the SQL API
+"API clients" section of the admin panel) reads the last 14 days from the SQL API
 with `CF_ANALYTICS_API_TOKEN`: hits per client per UTC day and the app versions
 seen with their hits and last time. Without the token it answers
 `{ "status": "unconfigured", … }`, never zeros. Other totals can be read

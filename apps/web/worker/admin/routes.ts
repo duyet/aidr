@@ -8,6 +8,12 @@ import { backfillClerkUsers } from "../clerk-users.js";
 import { fetchClientUsage } from "../client-usage.js";
 import { syncGa4Insights } from "../ga4/insights.js";
 import {
+  listStoreStats,
+  parseStoreStats,
+  storeStatsDays,
+  upsertStoreStats,
+} from "../ios-store-stats.js";
+import {
   listJevPanelVerdicts,
   overrideJevPanelVerdict,
 } from "../jev-panel/audit.js";
@@ -422,6 +428,31 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     method: "GET",
     path: "clients",
     handle: async ({ env }) => Response.json(await fetchClientUsage(env)),
+  },
+  // App Store Connect numbers, posted daily by the ios-analytics workflow.
+  {
+    method: "POST",
+    path: "ios/store-stats",
+    async handle({ env, request }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      const parsed = parseStoreStats(read.body);
+      if ("error" in parsed) return badRequest(parsed.error);
+      return Response.json({
+        upserted: await upsertStoreStats(env.DB, parsed.rows),
+      });
+    },
+  },
+  {
+    method: "GET",
+    path: "ios/store-stats",
+    handle: async ({ env, url }) =>
+      Response.json(
+        await listStoreStats(
+          env.DB,
+          storeStatsDays(url.searchParams.get("days"))
+        )
+      ),
   },
   // Backfills Clerk accounts into D1 so the /data signup total is real before
   // the first webhook lands.
