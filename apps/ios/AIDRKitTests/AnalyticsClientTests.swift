@@ -18,7 +18,19 @@ struct AnalyticsClientTests {
   private func ok() -> StubServer { StubServer { _ in .init(status: 204) } }
 
   private func body(_ request: URLRequest) throws -> [String: Any] {
-    let data = try #require(request.httpBody)
+    // URLProtocol hands the body over as a stream, not as httpBody.
+    var data = request.httpBody ?? Data()
+    if data.isEmpty, let stream = request.httpBodyStream {
+      stream.open()
+      defer { stream.close() }
+      var buffer = [UInt8](repeating: 0, count: 4096)
+      while stream.hasBytesAvailable {
+        let n = stream.read(&buffer, maxLength: buffer.count)
+        if n <= 0 { break }
+        data.append(buffer, count: n)
+      }
+    }
+    try #require(!data.isEmpty)
     let object = try JSONSerialization.jsonObject(with: data)
     return try #require(object as? [String: Any])
   }
