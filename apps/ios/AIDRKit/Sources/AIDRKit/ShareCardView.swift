@@ -41,10 +41,12 @@ public struct ShareCardContent {
 public struct ShareCardView: View {
   private let content: ShareCardContent
   private let style: ShareCardStyle
+  private let annotations: ShareAnnotations
 
-  public init(content: ShareCardContent, style: ShareCardStyle) {
+  public init(content: ShareCardContent, style: ShareCardStyle, annotations: ShareAnnotations = ShareAnnotations()) {
     self.content = content
     self.style = style
+    self.annotations = annotations
   }
 
   private enum Ink {
@@ -66,6 +68,7 @@ public struct ShareCardView: View {
     ZStack {
       ShareCardBackdrop(background: style.background, image: content.image, custom: content.custom, size: size)
       card.padding(style.padding)
+      ShareAnnotationsLayer(annotations: annotations, size: size)
     }
     .frame(width: size.width, height: size.height)
     .clipped()
@@ -183,6 +186,47 @@ public struct ShareCardView: View {
   }
 }
 
+/// The reader's pencil strokes and text, drawn above the card. Canvas and Text
+/// only, so `ImageRenderer` draws them into the PNG like the rest.
+struct ShareAnnotationsLayer: View {
+  let annotations: ShareAnnotations
+  let size: CGSize
+
+  var body: some View {
+    ZStack {
+      Canvas { context, canvasSize in
+        for stroke in annotations.strokes {
+          let lineWidth = max(CGFloat(stroke.width) * canvasSize.width, 1)
+          let points = stroke.points.map { CGPoint(x: $0.x * canvasSize.width, y: $0.y * canvasSize.height) }
+          guard let first = points.first else { continue }
+          let color = Color(hex: stroke.color.hex)
+          if points.count == 1 {
+            let dot = CGRect(x: first.x - lineWidth / 2, y: first.y - lineWidth / 2, width: lineWidth, height: lineWidth)
+            context.fill(Path(ellipseIn: dot), with: .color(color))
+          } else {
+            var path = Path()
+            path.move(to: first)
+            for point in points.dropFirst() { path.addLine(to: point) }
+            context.stroke(
+              path, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+          }
+        }
+      }
+      ForEach(annotations.labels) { label in
+        Text(label.text)
+          .font(.system(size: label.fontSize(cardWidth: size.width), weight: .bold))
+          .foregroundStyle(Color(hex: label.color.hex))
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: size.width * 0.9)
+          .shadow(color: (label.color == .black ? Color.white : Color.black).opacity(0.45), radius: 2, x: 0, y: 1)
+          .position(x: label.center.x * size.width, y: label.center.y * size.height)
+      }
+    }
+    .frame(width: size.width, height: size.height)
+    .allowsHitTesting(false)
+  }
+}
+
 struct ShareCardBackdrop: View {
   let background: ShareCardBackground
   let image: UIImage?
@@ -234,8 +278,10 @@ struct ShareCardBackdrop: View {
 /// Draws the card into a PNG at 3x.
 @MainActor
 public enum ShareCardRenderer {
-  public static func render(_ content: ShareCardContent, style: ShareCardStyle) -> UIImage? {
-    let renderer = ImageRenderer(content: ShareCardView(content: content, style: style))
+  public static func render(
+    _ content: ShareCardContent, style: ShareCardStyle, annotations: ShareAnnotations = ShareAnnotations()
+  ) -> UIImage? {
+    let renderer = ImageRenderer(content: ShareCardView(content: content, style: style, annotations: annotations))
     renderer.scale = ShareCardAspect.renderScale
     renderer.proposedSize = ProposedViewSize(style.aspect.size)
     renderer.isOpaque = true

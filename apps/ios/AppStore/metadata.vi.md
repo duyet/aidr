@@ -10,10 +10,10 @@ AI;DR: Tin AI mỗi ngày
 Xếp hạng, tóm tắt, dẫn nguồn
 
 ## Promotional text
-Mỗi ngày một bản tin AI đã xếp hạng, bằng tiếng Việt và tiếng Anh. Vuốt qua từng tin, đọc khi mất mạng, nhận thông báo và chia sẻ tin dưới dạng ảnh.
+Mỗi ngày một bản tin AI đã xếp hạng, bằng tiếng Việt và tiếng Anh. Vuốt qua từng tin, đọc khi mất mạng, nhận thông báo và chia sẻ tin dưới dạng ảnh, thêm chữ và vẽ tay.
 
 ## Description
-AI;DR đọc tin AI trong ngày và gom thành một bản tin đã xếp hạng, bằng tiếng Việt và tiếng Anh. Mỗi tin có phần tóm tắt ngắn do AI;DR viết và đường dẫn tới nơi đăng đầu tiên. Đọc tin không cần tài khoản. Mục Gợi ý tin dùng tài khoản trên website aidr.today, bạn có thể xóa tại https://aidr.today/account.
+AI;DR đọc tin AI trong ngày và gom thành một bản tin đã xếp hạng, bằng tiếng Việt và tiếng Anh. Mỗi tin có phần tóm tắt ngắn do AI;DR viết, nút Đọc bài gốc và đường dẫn tới nơi đăng đầu tiên. Đọc tin không cần tài khoản. Mục Gợi ý tin dùng tài khoản trên website aidr.today, bạn có thể xóa tại https://aidr.today/account.
 
 Trong app
 • Feed: bản tin trong ngày, mỗi trang một tin. Vuốt lên để sang tin kế tiếp, chạm Đọc tiếp để xem trọn tin. Có ngày kèm video ngắn của ngày đó.
@@ -22,11 +22,11 @@ Trong app
 • Lịch: mọi bản tin cũ trên bản đồ nhiệt theo tháng, chỉ một chạm.
 • Đọc offline: bản tin gần nhất và các tin của nó được lưu trên iPhone, nên app mở nhanh và vẫn đọc được khi không có mạng.
 • Thông báo, mỗi loại có công tắc riêng: bản tin hằng ngày vào giờ bạn chọn, báo ngay khi có bản mới, tin Trending, và bản tin tuần. Thông báo được tạo ngay trên iPhone.
-• Chia sẻ: gửi đường dẫn, chép phần tóm tắt, hoặc biến tin thành thẻ ảnh với nền, lề và góc bo do bạn chọn, vẽ ngay trên iPhone.
+• Chia sẻ: gửi đường dẫn, chép phần tóm tắt, hoặc biến tin thành thẻ ảnh với nền, lề và góc bo do bạn chọn, thêm chữ và vẽ bằng bút. Thẻ ảnh được tạo ngay trên iPhone.
 • Đọc theo cách của bạn: ngôn ngữ, nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ sans hoặc serif (SF Pro hoặc New York).
 
 Quyền riêng tư
-Đọc tin không cần tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. Ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ nằm trên iPhone của bạn.
+Đọc tin không cần tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. App gửi số liệu sử dụng ẩn danh, như mở hay chia sẻ một tin, dưới một mã ngẫu nhiên không gắn với bạn. Tắt tại Cài đặt, mục Chia sẻ số liệu sử dụng ẩn danh. Ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ nằm trên iPhone của bạn.
 
 Về nội dung
 AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với việc quan trọng, hãy đọc bản gốc. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin. Mỗi tin đều dẫn về nơi đăng đầu tiên.
@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Bản đầu tiên của AI;DR cho iPhone trên App Store: Feed vuốt từng tin, tin xếp hạng và bản tóm tắt hôm nay, bản tin tuần, lịch các bản tin cũ, đọc offline, bốn loại thông báo và thẻ ảnh chia sẻ.
+Bản đầu tiên của AI;DR cho iPhone trên App Store: Feed vuốt từng tin, tin xếp hạng và bản tóm tắt hôm nay, bản tin tuần, lịch các bản tin cũ, đọc offline, bốn loại thông báo, và chia sẻ tin thành ảnh với chữ và nét vẽ của bạn. Mỗi tin đều dẫn tới bài gốc. Có thể tắt số liệu sử dụng ẩn danh trong Cài đặt.
 
 ## Support URL
 https://aidr.today/support

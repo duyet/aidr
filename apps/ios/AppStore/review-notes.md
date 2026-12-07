@@ -34,7 +34,7 @@ Weeks: weekly editions. Calendar: past editions on a month heat map.
 TEST STEPS
 1. Feed: swipe up through a few stories, tap Read more to open one.
 2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller.
-3. Story > Share > Share as image. Pick a background, padding and corners, then Share > Save Image. The photo-add permission is asked only then.
+3. Story > Share > Share as image. Pick a background, padding and corners, add text or draw with the pencil, then Share > Save Image. The photo-add permission is asked only then.
 4. Weeks: open a week. Calendar: tap a day.
 5. Aa > Language: switch English and Vietnamese. Pick a look and a text size.
 6. Notifications: Aa > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
@@ -43,7 +43,7 @@ The other kinds are also local. They fire after a refresh (app open or iOS backg
 8. Account: Aa > Account > Sign in (demo account). Delete account: Aa > Privacy (under About) > Delete account; the row shows only while signed in. If you delete the demo account, tell us and we restore it. Suggest a story (Feed cover) opens aidr.today in a Safari view; sending needs the same demo account.
 
 PRIVACY (5.1.1, 5.1.2)
-No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) go to aidr.today under a random id, not the IDFA or vendor id, not linked to the account; reviewers can turn them off at Aa > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, Analytics, not linked, no tracking. Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > Privacy > Privacy policy). Support: https://aidr.today/support.
+No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) are posted to aidr.today/api/e under a random id, not the IDFA or vendor id, not linked to the account. No ATT prompt is needed, since nothing is tracked; reviewers can turn them off at Aa > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, Analytics, not linked, no tracking. Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > Privacy > Privacy policy). Support: https://aidr.today/support.
 
 CONTENT (5.2)
 Each story shows a headline, a short AI-written summary, a publisher picture and links to the original. No article text is copied. Source list: https://aidr.today/data. Removal requests: me@duyet.net. Settings says summaries can be wrong.

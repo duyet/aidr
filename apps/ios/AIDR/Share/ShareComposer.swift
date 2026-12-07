@@ -20,6 +20,21 @@ struct ShareComposer: View {
   @State private var importFailed = false
   @State private var rendered: ShareCardImage?
   @State private var renderedPreview: UIImage?
+  @State private var mode = Mode.style
+  /// The pencil strokes and text the reader added.
+  @State private var annotations = ShareAnnotations()
+  @State private var ink = ShareInk.red
+  @State private var penWidth = 0.012
+  /// The stroke being drawn, before the finger lifts.
+  @State private var stroke: [CGPoint] = []
+  @State private var selectedLabel: UUID?
+  @State private var addingText = false
+  @State private var draftText = ""
+  @State private var grabChecked = false
+  @State private var grabbed: UUID?
+  @State private var grabOffset = CGSize.zero
+
+  private enum Mode { case style, draw, text }
 
   private let memory = ShareCardMemory.live
 
@@ -50,6 +65,14 @@ struct ShareComposer: View {
   private struct RenderKey: Equatable {
     let style: ShareCardStyle
     let customVersion: Int
+    let annotations: ShareAnnotations
+  }
+
+  /// The marks plus the stroke still under the finger, for the live preview.
+  private var liveAnnotations: ShareAnnotations {
+    var out = annotations
+    if !stroke.isEmpty { out.addStroke(points: stroke, color: ink, width: penWidth) }
+    return out
   }
 
   var body: some View {
@@ -74,8 +97,24 @@ struct ShareComposer: View {
         ToolbarItem(placement: .confirmationAction) { shareButton }
       }
     }
-    .task(id: RenderKey(style: style, customVersion: customVersion)) { await render() }
+    .task(id: RenderKey(style: style, customVersion: customVersion, annotations: annotations)) { await render() }
     .onChange(of: style) { _, new in memory.save(new) }
+    .onChange(of: mode) { _, new in
+      if new != .text { selectedLabel = nil }
+    }
+    .onChange(of: draftText) { _, new in
+      if new.count > ShareAnnotations.maxLabelLength {
+        draftText = String(new.prefix(ShareAnnotations.maxLabelLength))
+      }
+    }
+    .alert(lang == .vi ? "Thêm chữ" : "Add text", isPresented: $addingText) {
+      TextField(lang == .vi ? "Nhập chữ" : "Your text", text: $draftText)
+        .accessibilityIdentifier("share-text-field")
+      Button(lang == .vi ? "Thêm" : "Add") { addLabel() }
+      Button(lang == .vi ? "Hủy" : "Cancel", role: .cancel) { draftText = "" }
+    }
+    // A drag on the card draws or moves text; it must not pull the sheet down.
+    .interactiveDismissDisabled(mode != .style)
     .photosPicker(isPresented: $picking, selection: $pick, matching: .images)
     .onChange(of: pick) { _, item in
       guard let item else { return }
@@ -97,10 +136,15 @@ struct ShareComposer: View {
     let size = style.aspect.size
     let room = CGSize(width: available.width - 2 * Spacing.xl, height: available.height - 2 * Spacing.lg)
     let scale = max(min(room.width / size.width, room.height / size.height), 0.1)
-    return ShareCardView(content: cardContent, style: style)
+    return ShareCardView(content: cardContent, style: style, annotations: liveAnnotations)
       .frame(width: size.width, height: size.height)
       .scaleEffect(scale)
       .frame(width: size.width * scale, height: size.height * scale)
+      .overlay {
+        GeometryReader { geometry in
+          annotationTouch(in: geometry.size)
+        }
+      }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .animation(.snappy, value: style.aspect)
       .accessibilityElement(children: .ignore)
@@ -111,6 +155,22 @@ struct ShareComposer: View {
   // MARK: Controls
 
   private var controls: some View {
+    VStack(spacing: Spacing.md) {
+      modeRow
+      switch mode {
+      case .style: styleControls
+      case .draw: drawControls
+      case .text: textControls
+      }
+    }
+    .padding(Spacing.lg)
+    .aidrGlass(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    .padding(.horizontal, Spacing.md)
+    .padding(.bottom, Spacing.xs)
+  }
+
+  /// The backgrounds and sliders, as they always were.
+  private var styleControls: some View {
     VStack(spacing: Spacing.md) {
       Picker(lang == .vi ? "Tỷ lệ" : "Aspect", selection: $style.aspect) {
         ForEach(ShareCardAspect.allCases) { aspect in
@@ -152,10 +212,201 @@ struct ShareComposer: View {
           .accessibilityIdentifier("share-summary-size")
       }
     }
-    .padding(Spacing.lg)
-    .aidrGlass(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .padding(.horizontal, Spacing.md)
-    .padding(.bottom, Spacing.xs)
+  }
+
+  // MARK: Draw and text
+
+  private var modeRow: some View {
+    HStack(spacing: Spacing.sm) {
+      modeButton(.style, title: lang == .vi ? "Kiểu" : "Style", icon: "paintpalette", id: "share-mode-style")
+      modeButton(.draw, title: lang == .vi ? "Vẽ" : "Draw", icon: "pencil.tip", id: "share-mode-draw")
+      modeButton(.text, title: lang == .vi ? "Chữ" : "Text", icon: "textformat", id: "share-mode-text")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("share-mode")
+  }
+
+  private func modeButton(_ target: Mode, title: String, icon: String, id: String) -> some View {
+    let selected = mode == target
+    return Button {
+      mode = target
+    } label: {
+      Label(title, systemImage: icon)
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.foreground)
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .background(selected ? Palette.muted : Color.clear, in: Capsule())
+        .overlay(Capsule().strokeBorder(selected ? Palette.foreground : Palette.border, lineWidth: selected ? 1.5 : 1))
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier(id)
+  }
+
+  private var inkRow: some View {
+    HStack(spacing: 6) {
+      ForEach(ShareInk.allCases) { color in
+        Button {
+          pickInk(color)
+        } label: {
+          Circle()
+            .fill(Color(hex: color.hex))
+            .frame(width: 26, height: 26)
+            .overlay(Circle().strokeBorder(Palette.border, lineWidth: 1))
+            .overlay {
+              if ink == color {
+                Circle().strokeBorder(Palette.foreground, lineWidth: 2.5).padding(-4)
+              }
+            }
+            .frame(minWidth: 34, minHeight: 40)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(color.name(lang))
+        .accessibilityAddTraits(ink == color ? .isSelected : [])
+        .accessibilityIdentifier("share-ink-\(color.rawValue)")
+      }
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private var drawControls: some View {
+    VStack(spacing: Spacing.sm) {
+      inkRow
+      HStack(spacing: Spacing.lg) {
+        slider(lang == .vi ? "Nét" : "Width", value: $penWidth, range: ShareStroke.widthRange)
+          .accessibilityIdentifier("share-draw-width")
+        Button {
+          annotations.undo()
+        } label: {
+          Image(systemName: "arrow.uturn.backward").frame(minWidth: 44, minHeight: 44)
+        }
+        .disabled(annotations.isEmpty)
+        .accessibilityLabel(lang == .vi ? "Hoàn tác" : "Undo")
+        .accessibilityIdentifier("share-draw-undo")
+        Button {
+          annotations.clear()
+          selectedLabel = nil
+        } label: {
+          Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
+        }
+        .disabled(annotations.isEmpty)
+        .accessibilityLabel(lang == .vi ? "Xóa hết" : "Clear")
+        .accessibilityIdentifier("share-draw-clear")
+      }
+      .foregroundStyle(Palette.foreground)
+    }
+  }
+
+  private var textControls: some View {
+    VStack(spacing: Spacing.sm) {
+      inkRow
+      HStack(spacing: Spacing.lg) {
+        slider(lang == .vi ? "Cỡ chữ" : "Size", value: labelScale, range: ShareLabel.scaleRange)
+          .disabled(selectedLabel == nil)
+          .accessibilityIdentifier("share-text-size")
+        Button {
+          draftText = ""
+          addingText = true
+        } label: {
+          Label(lang == .vi ? "Thêm chữ" : "Add text", systemImage: "plus")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
+            .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("share-text-add")
+        Button(role: .destructive) {
+          if let id = selectedLabel { annotations.removeLabel(id) }
+          selectedLabel = nil
+        } label: {
+          Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
+        }
+        .disabled(selectedLabel == nil)
+        .accessibilityLabel(lang == .vi ? "Xóa chữ" : "Delete text")
+        .accessibilityIdentifier("share-text-delete")
+      }
+      .foregroundStyle(Palette.foreground)
+    }
+  }
+
+  /// A color tapped in Text mode recolors the selected text; it is also the ink for the next stroke or text.
+  private func pickInk(_ color: ShareInk) {
+    ink = color
+    if mode == .text, let id = selectedLabel { annotations.setLabelColor(color, for: id) }
+  }
+
+  private var labelScale: Binding<Double> {
+    Binding(
+      get: { selectedLabel.flatMap { annotations.label($0)?.scale } ?? 1 },
+      set: { value in
+        if let id = selectedLabel { annotations.setLabelScale(value, for: id) }
+      })
+  }
+
+  private func addLabel() {
+    selectedLabel = annotations.addLabel(text: draftText, color: ink)
+    draftText = ""
+  }
+
+  /// A touch in the preview as a point on the card, 0...1.
+  private func unit(_ point: CGPoint, in size: CGSize) -> CGPoint {
+    ShareAnnotations.clamp(CGPoint(x: point.x / max(size.width, 1), y: point.y / max(size.height, 1)))
+  }
+
+  private func drawGesture(in size: CGSize) -> some Gesture {
+    DragGesture(minimumDistance: 0)
+      .onChanged { value in
+        stroke.append(unit(value.location, in: size))
+      }
+      .onEnded { value in
+        stroke.append(unit(value.location, in: size))
+        annotations.addStroke(points: stroke, color: ink, width: penWidth)
+        stroke = []
+      }
+  }
+
+  /// One gesture for tap and drag: the touch grabs the text under it, if any, and moves it.
+  private func labelGesture(in size: CGSize) -> some Gesture {
+    DragGesture(minimumDistance: 0)
+      .onChanged { value in
+        if !grabChecked {
+          grabChecked = true
+          let start = unit(value.startLocation, in: size)
+          let hit = annotations.label(at: start, cardSize: size)
+          selectedLabel = hit?.id
+          grabbed = hit?.id
+          if let hit {
+            grabOffset = CGSize(width: hit.center.x - start.x, height: hit.center.y - start.y)
+          }
+        }
+        guard let id = grabbed else { return }
+        let now = unit(value.location, in: size)
+        annotations.moveLabel(id, to: CGPoint(x: now.x + grabOffset.width, y: now.y + grabOffset.height))
+      }
+      .onEnded { _ in
+        grabChecked = false
+        grabbed = nil
+      }
+  }
+
+  /// The gesture layer over the preview; the card itself is not touched.
+  @ViewBuilder private func annotationTouch(in size: CGSize) -> some View {
+    switch mode {
+    case .style:
+      EmptyView()
+    case .draw:
+      Color.clear.contentShape(Rectangle()).gesture(drawGesture(in: size))
+    case .text:
+      ZStack {
+        if let id = selectedLabel, let label = annotations.label(id) {
+          let box = label.boxSize(cardWidth: size.width)
+          RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .strokeBorder(Palette.foreground, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .frame(width: box.width + 12, height: box.height + 8)
+            .position(x: label.center.x * size.width, y: label.center.y * size.height)
+            .allowsHitTesting(false)
+        }
+        Color.clear.contentShape(Rectangle()).gesture(labelGesture(in: size))
+      }
+    }
   }
 
   /// "+" opens the system photo picker, which runs out of process: no
@@ -286,7 +537,7 @@ struct ShareComposer: View {
     rendered = nil
     try? await Task.sleep(for: .milliseconds(200))
     // The renderer needs the main actor; encoding the PNG (up to 1080 by 1920) does not.
-    guard !Task.isCancelled, let image = ShareCardRenderer.render(content, style: style) else { return }
+    guard !Task.isCancelled, let image = ShareCardRenderer.render(cardContent, style: style, annotations: annotations) else { return }
     let boxed = RenderedImage(image: image)
     let encoded = await Task.detached(priority: .userInitiated) { boxed.image.pngData() }.value
     guard !Task.isCancelled, let png = encoded else { return }

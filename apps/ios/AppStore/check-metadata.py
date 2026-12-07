@@ -291,6 +291,12 @@ def check_privacy():
     for item in plist.get("NSPrivacyCollectedDataTypes", []):
         if item.get("NSPrivacyCollectedDataTypeTracking") is not False:
             err("privacy.md: a collected data type is marked as tracking")
+    real = HERE.parent / "AIDR" / "PrivacyInfo.xcprivacy"
+    if real.exists():
+        def shape(p):
+            return sorted((i.get("NSPrivacyCollectedDataType"), i.get("NSPrivacyCollectedDataTypeLinked"), tuple(sorted(i.get("NSPrivacyCollectedDataTypePurposes", [])))) for i in p.get("NSPrivacyCollectedDataTypes", []))
+        if shape(plistlib.loads(real.read_bytes())) != shape(plist):
+            err("privacy.md: collected data types differ from apps/ios/AIDR/PrivacyInfo.xcprivacy; the App Privacy answers must match the shipped manifest")
     apis = plist.get("NSPrivacyAccessedAPITypes", [])
     cats = [a.get("NSPrivacyAccessedAPIType") for a in apis]
     rows.append(("privacy.md", "Manifest", f"{len(apis)} required-reason categories", ", ".join(c.rsplit("Category", 1)[-1] for c in cats)))
