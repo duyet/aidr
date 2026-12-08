@@ -27,7 +27,7 @@ struct StoryActions: View {
     // The original link and the controls share one line; a narrow phone or
     // large text puts the link on a line of its own instead of clipping.
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.md) {
+      HStack(spacing: Spacing.sm) {
         originalButton.fixedSize()
         controls
       }
@@ -63,7 +63,7 @@ struct StoryActions: View {
   }
 
   private var controls: some View {
-    HStack(spacing: Spacing.md) {
+    HStack(spacing: Spacing.sm) {
       if copied {
         Label(lang == .vi ? "Đã chép" : "Copied", systemImage: "checkmark")
           .foregroundStyle(Palette.mutedForeground)
