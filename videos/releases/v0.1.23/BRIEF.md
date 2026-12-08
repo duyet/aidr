@@ -60,11 +60,11 @@ v0.1.23/render.sh                                          # 1080p, one worker, 
 | 4 | Your news, the way you read. (Alex) | Tin tức theo đúng cách bạn đọc. (An Nhiên) |
 | 5 | Get the app at AI DR dot today. (Tyler Cruz) | Tải ứng dụng tại AI DR chấm today. (Thanh) |
 
-Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 2.74, 3.14, 3.40, 3.45; VI 3.97, 4.19, 3.35, 3.59, 3.51. EN line 2 ends on a drawn-out "glance" (three takes with this host all ran 2.5 to 2.7); VI line 3 sits just under the floor. All are inside the rushed limit.
+Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 2.88, 3.14, 3.40, 3.45; VI 3.97, 4.19, 3.48, 3.59, 3.51. EN line 2 and VI line 3 are tightened with `tempo` (ffmpeg atempo, pitch kept): their hosts draw the line out on every take.
 
 ## Review status
 
-Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 4.75/10, round 2 5.75/10, round 3 5.75/10. Round 3 fixes in this build: one Settings page instead of a stacked second card, the share stroke drawn on screen, a larger lift in 9:16 so the Read next marker sits in the safe zone, lower opening zooms, no burned-in caption on the close, the hook line at full opacity from frame 0.
+Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 4.75/10, round 2 5.75/10, round 3 5.75/10, round 4 6.75/10 (two gates failing: `content.no-feature-list`, `vo.tvc` on pace). After round 4: line pace fixed with `tempo`, the hook marker waits for the stroke, the VI stroke patch no longer cuts glyphs, `youtube.md` no longer says "one sentence". Round 3 fixes, also in this build: one Settings page instead of a stacked second card, the share stroke drawn on screen, a larger lift in 9:16 so the Read next marker sits in the safe zone, lower opening zooms, no burned-in caption on the close, the hook line at full opacity from frame 0.
 
 Known conflict: the reviewers read covering four changes, Settings included, as a feature tour (`content.no-feature-list`). The lane's kickoff asks for Settings to be covered, so it stays as one Display & text page under one benefit line ("Your news, the way you read.").
 

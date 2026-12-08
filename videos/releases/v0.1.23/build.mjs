@@ -50,6 +50,8 @@ cpSync(join(BRAND, "assets/fonts"), join(ROOT, "assets/fonts"), { recursive: tru
 const lines = [...film.scenes.map((s) => s.voice), film.close.voice];
 // A line may set its own "speed" when its host reads slower or faster than the rest.
 const speeds = [...film.scenes, film.close].map((s) => s.speed ?? film.voice.speed);
+// "tempo" tightens a finished take with ffmpeg atempo (pitch kept) when a host draws a line out.
+const tempos = [...film.scenes, film.close].map((s) => s.tempo ?? 1);
 const cast = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
 const pool = [...cast[lang]];
 let seed = [...film.version].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -72,7 +74,12 @@ const voices = lines.map((text, k) => {
   const words = wav.replace(/\.wav$/, ".words.json");
   if (!existsSync(wav))
     execFileSync(process.execPath, [TTS, host.id, text, "-o", wav, "--words", words, "--speed", String(speeds[k]), "--settings", settings], { stdio: "inherit" });
-  return { host: host.name, text, wav, words: JSON.parse(readFileSync(words, "utf8")) };
+  const said = JSON.parse(readFileSync(words, "utf8"));
+  const tempo = tempos[k];
+  if (tempo === 1) return { host: host.name, text, wav, words: said };
+  const fast = wav.replace(/\.wav$/, `-t${tempo}.wav`);
+  ff("-i", wav, "-af", `atempo=${tempo}`, fast);
+  return { host: host.name, text, wav: fast, words: said.map((w) => ({ ...w, start: w.start / tempo, end: w.end / tempo })) };
 });
 
 // Sections: as long as the line needs (lead + line + tail), rounded up to the 120 BPM beat. The
@@ -103,7 +110,7 @@ writeFileSync(
 const ev = sections.map((sec, k) => {
   const s = k < n ? film.scenes[k] : film.close;
   const e = { start: sec.start, dur: sec.dur, line: k === 0 || k < n ? sec.start : round(sec.start + 0.5) };
-  e.marker = round(e.line + 0.55);
+  e.marker = round(k === 0 ? 0.9 : e.line + 0.55); // the hook's marker waits for the pencil stroke
   if (k < n) {
     e.cam = k === 0 ? 0.93 : round(sec.start + 0.2); // camera move start, 0.75 s
     if (s.stroke) e.stroke = 0.27; // the pencil stroke draws over 0.6 s
