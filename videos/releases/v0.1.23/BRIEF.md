@@ -64,10 +64,14 @@ Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 
 
 ## Review status
 
-Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 4.75/10, round 2 5.75/10, round 3 5.75/10, round 4 6.75/10 (two gates failing: `content.no-feature-list`, `vo.tvc` on pace). After round 4: line pace fixed with `tempo`, the hook marker waits for the stroke, the VI stroke patch no longer cuts glyphs, `youtube.md` no longer says "one sentence". Round 3 fixes, also in this build: one Settings page instead of a stacked second card, the share stroke drawn on screen, a larger lift in 9:16 so the Read next marker sits in the safe zone, lower opening zooms, no burned-in caption on the close, the hook line at full opacity from frame 0.
+Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 4.75/10, round 2 5.75/10, round 3 5.75/10, round 4 6.75/10 (two gates failing: `content.no-feature-list`, `vo.tvc` on pace), round 5 (this build) EN 16:9 7.75, EN 9:16 8.25, VI 16:9 8.5, VI 9:16 9.0, with `content.no-feature-list` still failing on scope alone (four screens for four changes; no line names a control). After round 4: line pace fixed with `tempo`, the hook marker waits for the stroke, the VI stroke patch no longer cuts glyphs, `youtube.md` no longer says "one sentence". Round 3 fixes, also in this build: one Settings page instead of a stacked second card, the share stroke drawn on screen, a larger lift in 9:16 so the Read next marker sits in the safe zone, lower opening zooms, no burned-in caption on the close, the hook line at full opacity from frame 0.
 
 Known conflict: the reviewers read covering four changes, Settings included, as a feature tour (`content.no-feature-list`). The lane's kickoff asks for Settings to be covered, so it stays as one Display & text page under one benefit line ("Your news, the way you read.").
 
-Left for a later pass:
+Left for a later pass (round 5 list):
+- Story shot: the pull exposes the Read next thumbnail sliced by the capture edge (EN) and a sliced meta line (VI); patch them with #1f1e1d or recapture with the full row. Underline line 2 of the next headline too.
+- Hook: open closer on the stroke (`from: [0.30, 0.34, 1.5]`) and pull out at 1.3 s as "Send it on" starts; the stroke barely reads at 320 px.
+- EN line 2: a new take, or trim the 0.25 s gap after "read"; atempo kept the hitch.
+- Shots outlast their lines by 0.3 to 0.6 s.
 - The App Store fixture's story `summary` is two sentences (`apps/ios/AIDR/Resources/Fixtures/appstore.json`), so the share card and story page show a two-sentence summary. The film avoids claiming "one sentence" over them. Making the fixture one sentence needs an `ios-screenshots` run (about 37 min) and a recapture.
 - The release page (`apps/web/src/content/releases/v0.1.23.ts`) does not list pull to next story or nested Settings yet.

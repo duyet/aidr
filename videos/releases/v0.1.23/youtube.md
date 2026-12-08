@@ -20,7 +20,7 @@ AI;DR v0.1.23: draw on a story and send it, from the iPhone app
 ### Description
 
 ```
-On the AI;DR iPhone app you can write and draw on a story, then send it on as an image. New summaries are short, at most 140 characters in English and 160 in Vietnamese, so a story reads at a glance. When you reach the end of a story, keep pulling and the next one opens. Settings now give each topic its own page.
+On the AI;DR iPhone app you can write and draw on a story, then send it on as an image. New summaries are short, at most 140 characters in English and 160 in Vietnamese, so a story reads at a glance. When you reach the end of a story, keep pulling and the next one opens. Settings are now split into separate pages.
 
 Release notes: https://aidr.today/release/v0.1.23
 Read AI;DR: https://aidr.today
@@ -52,7 +52,7 @@ AI;DR v0.1.23: vẽ lên tin rồi gửi đi, ngay trên iPhone
 ### Description
 
 ```
-Trên ứng dụng AI;DR cho iPhone, bạn có thể viết và vẽ lên một tin rồi gửi đi dưới dạng ảnh. Tóm tắt mới ngắn gọn, tối đa 140 ký tự tiếng Anh và 160 ký tự tiếng Việt, đọc lướt là nắm được tin. Đọc hết một tin, kéo thêm là sang tin tiếp theo. Mỗi nhóm cài đặt giờ có trang riêng.
+Trên ứng dụng AI;DR cho iPhone, bạn có thể viết và vẽ lên một tin rồi gửi đi dưới dạng ảnh. Tóm tắt mới ngắn gọn, tối đa 140 ký tự tiếng Anh và 160 ký tự tiếng Việt, đọc lướt là nắm được tin. Đọc hết một tin, kéo thêm là sang tin tiếp theo. Cài đặt giờ chia thành từng trang riêng.
 
 Ghi chú phát hành: https://aidr.today/release/v0.1.23?lang=vi
 Đọc AI;DR: https://aidr.today/?lang=vi
