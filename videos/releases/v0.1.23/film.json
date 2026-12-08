@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen; `lift` moves the shot up by that share of the screen, as a pull past the end does, over the scene's `bg`. `to9` overrides `to` in 9:16; `stroke` [x, y, w, h] is the pencil stroke in the shot, hidden at the cut and drawn left to right; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
+  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen; `lift` moves the shot up by that share of the screen, as a pull past the end does, over the scene's `bg`. `to9` overrides `to` in 9:16; `camOn` names the word of the line on which the camera moves (otherwise 0.2 s after the cut); `stroke` [x, y, w, h] is the pencil stroke in the shot, hidden at the cut and drawn left to right; `underline` is a list of [x, y, w] markers drawn under the lines of a headline in the shot once the camera lands; `hide` is a list of [x, y, w, h] rects in the `bg` colour over what the capture edge slices. A line may set its own voice `speed`, a `tempo`, and a `cut` [from, to] that removes a pause from the take (seconds in the take).",
   "version": "0.1.23",
   "voice": {
     "speed": 1.06,
@@ -16,14 +16,19 @@
       "line": "Draw on it.",
       "mark": "Draw",
       "voice": "Draw on the story. Send it on.",
-      "from": null,
+      "from": [
+        0.3,
+        0.34,
+        1.5
+      ],
       "to": null,
       "stroke": [
         0.147,
         0.351,
         0.275,
         0.012
-      ]
+      ],
+      "camOn": "Send"
     },
     {
       "id": "summary",
@@ -39,7 +44,11 @@
         0.66,
         1.06
       ],
-      "tempo": 1.05
+      "tempo": 1.05,
+      "cut": [
+        1.19,
+        1.37
+      ]
     },
     {
       "id": "next",
@@ -57,15 +66,30 @@
         -0.12
       ],
       "underline": [
-        0.063,
-        0.971,
-        0.622
+        [
+          0.063,
+          0.971,
+          0.622
+        ],
+        [
+          0.063,
+          0.9947,
+          0.208
+        ]
       ],
       "to9": [
         0.5,
         0.5,
         1,
         -0.22
+      ],
+      "hide": [
+        [
+          0.755,
+          0.94,
+          0.245,
+          0.065
+        ]
       ]
     },
     {
@@ -111,23 +135,32 @@
           0.3534,
           0.48,
           0.0078
-        ]
+        ],
+        "camOn": "gửi"
       },
       {
         "line": "Đọc lướt là hiểu.",
         "mark": "lướt",
         "voice": "Tóm tắt đủ ngắn để đọc lướt.",
         "speed": 1.15,
-        "tempo": 1
+        "tempo": 1,
+        "cut": null
       },
       {
         "line": "Đọc tiếp.",
         "mark": "tiếp",
         "voice": "Đọc tiếp, tin sau đã chờ sẵn.",
         "underline": [
-          0.058,
-          0.925,
-          0.605
+          [
+            0.058,
+            0.925,
+            0.605
+          ],
+          [
+            0.058,
+            0.9485,
+            0.174
+          ]
         ],
         "to9": [
           0.5,
@@ -135,7 +168,15 @@
           1,
           -0.17
         ],
-        "tempo": 1.04
+        "tempo": 1.04,
+        "hide": [
+          [
+            0.04,
+            0.9455,
+            0.72,
+            0.06
+          ]
+        ]
       },
       {
         "line": "Theo cách của bạn.",

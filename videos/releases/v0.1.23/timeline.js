@@ -32,17 +32,16 @@
     if (k === 0) tl.set(phone, { rotation: rot }, 0);
     else arrive(phone, { y: 70, rotation: rot + 1.5 }, { y: 0, rotation: rot }, e.start, 0.5);
 
-    // Camera: the hook stays on the whole card while its stroke draws; the summary pushes in on the
-    // sentence; the story is pulled up past its end to the next story, which then gets its marker;
-    // Settings pulls out.
+    // Camera: the hook opens close on the pencil stroke while it draws, then pulls out to the whole
+    // card; the summary pushes in on the sentence; the story is pulled up past its end to the next
+    // story, whose headline lines then get their markers; Settings pulls out.
     tl.set(cam, camAt(from, cam), e.start);
     arrive(cam, camAt(from, cam), camAt(to, cam), e.cam, 0.75);
     // The pencil stroke already in the shot is drawn left to right: a patch of the card's white
     // over it shrinks toward its right end.
     const patch = $("patch" + k);
     if (patch) tl.fromTo(patch, { scaleX: 1 }, { scaleX: 0, duration: 0.6, ease: "power1.inOut" }, e.stroke);
-    const ul = $("ul" + k);
-    if (ul) arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.swap, 0.45);
+    cam.querySelectorAll(".ul").forEach((ul, i) => arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.uls[i], 0.45));
 
     // A second Settings page arrives as its own card over the first, which steps back.
     const b = $("phone" + k + "b");

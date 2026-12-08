@@ -52,6 +52,8 @@ const lines = [...film.scenes.map((s) => s.voice), film.close.voice];
 const speeds = [...film.scenes, film.close].map((s) => s.speed ?? film.voice.speed);
 // "tempo" tightens a finished take with ffmpeg atempo (pitch kept) when a host draws a line out.
 const tempos = [...film.scenes, film.close].map((s) => s.tempo ?? 1);
+// "cut" [from, to] removes a pause from the take (seconds in the take, before tempo).
+const cuts = [...film.scenes, film.close].map((s) => s.cut ?? null);
 const cast = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
 const pool = [...cast[lang]];
 let seed = [...film.version].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -74,21 +76,31 @@ const voices = lines.map((text, k) => {
   const words = wav.replace(/\.wav$/, ".words.json");
   if (!existsSync(wav))
     execFileSync(process.execPath, [TTS, host.id, text, "-o", wav, "--words", words, "--speed", String(speeds[k]), "--settings", settings], { stdio: "inherit" });
-  const said = JSON.parse(readFileSync(words, "utf8"));
+  let take = wav;
+  let said = JSON.parse(readFileSync(words, "utf8"));
+  const cut = cuts[k];
+  if (cut) {
+    const [a, b] = cut;
+    take = wav.replace(/\.wav$/, `-c${a}-${b}.wav`);
+    ff("-i", wav, "-af", `aselect='not(between(t,${a},${b}))',asetpts=N/SR/TB`, take);
+    const shift = (t) => (t >= b ? t - (b - a) : t);
+    said = said.map((w) => ({ ...w, start: shift(w.start), end: shift(w.end) }));
+  }
   const tempo = tempos[k];
-  if (tempo === 1) return { host: host.name, text, wav, words: said };
-  const fast = wav.replace(/\.wav$/, `-t${tempo}.wav`);
-  ff("-i", wav, "-af", `atempo=${tempo}`, fast);
+  if (tempo === 1) return { host: host.name, text, wav: take, words: said };
+  const fast = take.replace(/\.wav$/, `-t${tempo}.wav`);
+  ff("-i", take, "-af", `atempo=${tempo}`, fast);
   return { host: host.name, text, wav: fast, words: said.map((w) => ({ ...w, start: w.start / tempo, end: w.end / tempo })) };
 });
 
-// Sections: as long as the line needs (lead + line + tail), rounded up to the 120 BPM beat. The
-// first line starts at once: the hook is the picture and the voice together.
+// Sections: as long as the line needs (lead + line + tail), rounded up to the half-beat of the
+// 120 BPM bed, so a shot never outlasts its line by more than about 0.35 s. The first line starts
+// at once: the hook is the picture and the voice together.
 const kinds = [...film.scenes.map((s) => (s.next || s.underline ? "two" : "one")), "close"];
 const LEAD = { one: 0.25, two: 0.25, close: 0.4 };
 const MIN = { one: 2, two: 2.5, close: 3 };
-const TAIL = 0.15;
-const beat = (t) => Math.ceil(t * 2 - 1e-6) / 2;
+const TAIL = 0.1;
+const beat = (t) => Math.ceil(t * 4 - 1e-6) / 4;
 let clock = 0;
 const sections = kinds.map((kind, k) => {
   const lead = k === 0 ? 0.15 : LEAD[kind];
@@ -105,16 +117,19 @@ writeFileSync(
 );
 
 // Choreography times, shared by the timeline and the effects so each sound sits on its hit.
-// The line lands right after the cut, so the frame never waits empty; the hook holds its close-up
-// for six frames before the camera pulls out.
+// The line lands right after the cut, so the frame never waits empty. The hook holds its close-up
+// on the pencil stroke and pulls out as the word named by its "camOn" is spoken.
 const ev = sections.map((sec, k) => {
   const s = k < n ? film.scenes[k] : film.close;
   const e = { start: sec.start, dur: sec.dur, line: k === 0 || k < n ? sec.start : round(sec.start + 0.5) };
   e.marker = round(k === 0 ? 0.9 : e.line + 0.55); // the hook's marker waits for the pencil stroke
   if (k < n) {
-    e.cam = k === 0 ? 0.93 : round(sec.start + 0.2); // camera move start, 0.75 s
+    const on = s.camOn && voices[k].words.find((w) => fold(w.text) === fold(s.camOn));
+    if (s.camOn && !on) throw new Error(`scene ${k}: camOn "${s.camOn}" is not a word of its line`);
+    e.cam = on ? round(sec.voiceAt + on.start - 0.13) : round(sec.start + 0.2); // camera move start, 0.75 s
     if (s.stroke) e.stroke = 0.27; // the pencil stroke draws over 0.6 s
     if (s.next || s.underline) e.swap = round(Math.max(e.cam + 0.95, sec.start + sec.dur - 1.2)); // second page or underline
+    if (s.underline) e.uls = s.underline.map((_, i) => round(e.swap + i * 0.2)); // one marker per headline line
   }
   return e;
 });
@@ -139,7 +154,8 @@ ev.forEach((e, k) => {
     const s = film.scenes[k];
     if (JSON.stringify(s.from) !== JSON.stringify(s.to) || s.to9) hits.push(["swish", e.cam + 0.033, 0.3]);
     if (e.stroke != null) hits.push(["scratch", e.stroke, 0.35]);
-    if (e.swap) hits.push(s.next ? ["swish", e.swap + 0.033, 0.35] : ["tick", e.swap + 0.033, 0.3]);
+    if (s.next) hits.push(["swish", e.swap + 0.033, 0.35]);
+    for (const at of e.uls ?? []) hits.push(["tick", at + 0.033, 0.3]);
   } else hits.push(["sting", e.start + 0.03, 0.6]);
   hits.push(["tick", e.marker, 0.3]);
 });
@@ -259,6 +275,7 @@ const STYLE = (F, tall) => {
       .cam { position: absolute; left: 0; top: 0; width: ${pw}px; height: ${F.phone.h}px; transform-origin: 0 0; }
       .cam img { display: block; width: 100%; height: 100%; }
       .patch { position: absolute; background: #fbfbfb; transform-origin: 100% 50%; }
+      .hide { position: absolute; }
       .ul { position: absolute; height: 5px; border-radius: 3px; background: #f5c518; transform-origin: 0% 50%; }
       .dim { position: absolute; inset: 0; background: #0a0a0a; opacity: 0; }
       .c-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -290,11 +307,15 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
     const [x, y, w, h] = s.stroke;
     return `<i class="patch" id="patch${k}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></i>`;
   };
-  const ul = (s, k) => {
-    if (!s.underline) return "";
-    const [x, y, w] = s.underline;
-    return `<i class="ul" id="ul${k}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%"></i>`;
-  };
+  const ul = (s) =>
+    (s.underline ?? [])
+      .map(([x, y, w]) => `<i class="ul" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%"></i>`)
+      .join("");
+  // Rects of the pane colour over what the capture edge slices (a thumbnail, a meta line).
+  const hide = (s) =>
+    (s.hide ?? [])
+      .map(([x, y, w, h]) => `<i class="hide" style="background:${s.bg};left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></i>`)
+      .join("");
   const img = (shot) => `capture/${shot}-${lang}.png`;
   const chrome = `<div class="chrome">AI;DR v${esc(film.version)}</div>`;
   const scenesHtml = film.scenes
@@ -308,7 +329,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
           ${chrome}
           <div class="txt" id="txt${k}"><div class="line" id="line${k}">${marked(s.line, s.mark)}</div></div>
           <div class="phone" id="phone${k}"><div class="screen">
-            <div class="pane" id="pa${k}"${s.bg ? ` style="background:${s.bg}"` : ""}><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}${stroke(s, k)}</div><div class="dim" id="dim${k}"></div></div>
+            <div class="pane" id="pa${k}"${s.bg ? ` style="background:${s.bg}"` : ""}><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${hide(s)}${ul(s)}${stroke(s, k)}</div><div class="dim" id="dim${k}"></div></div>
           </div></div>
           ${second}
         </div>
@@ -344,7 +365,7 @@ ${STYLE(F, tall)}
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="${TOTAL}" data-width="${F.W}" data-height="${F.H}" data-fps="${FPS}" data-cover-at="1.6">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="${TOTAL}" data-width="${F.W}" data-height="${F.H}" data-fps="${FPS}" data-cover-at="${r3(ev[0].cam - 0.1)}">
       ${scenesHtml}
       ${closeHtml}
       ${capHtml}
