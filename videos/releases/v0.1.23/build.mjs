@@ -102,7 +102,7 @@ writeFileSync(
 // for six frames before the camera pulls out.
 const ev = sections.map((sec, k) => {
   const s = k < n ? film.scenes[k] : film.close;
-  const e = { start: sec.start, dur: sec.dur, line: k === 0 ? 0 : round(sec.start + (k < n ? 0.1 : 0.5)) };
+  const e = { start: sec.start, dur: sec.dur, line: k === 0 || k < n ? sec.start : round(sec.start + 0.5) };
   e.marker = round(e.line + 0.55);
   if (k < n) {
     e.cam = k === 0 ? 0.2 : round(sec.start + 0.2); // camera move start, 0.75 s
@@ -128,7 +128,7 @@ ev.forEach((e, k) => {
     // The parking ease is fastest in its first frames, so a swish peaks just after the move starts.
     hits.push(["swish", e.cam + 0.033, 0.3]);
     if (e.swap) hits.push(film.scenes[k].next ? ["swish", e.swap + 0.033, 0.35] : ["tick", e.swap + 0.033, 0.3]);
-  } else hits.push(["sting", e.start + 0.2, 0.6]);
+  } else hits.push(["sting", e.start + 0.03, 0.6]);
   hits.push(["tick", e.marker, 0.3]);
 });
 
@@ -256,7 +256,7 @@ const STYLE = (F, tall) => {
       .c-meta { margin-top: 34px; font-size: ${tall ? 24 : 21}px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
       .cap { z-index: 15; }
       .cap .cl { position: absolute; left: ${tall ? 80 : 120}px; width: ${tall ? 900 : 860}px; top: ${tall ? 500 : 880}px; text-align: left;
-        font-weight: 600; font-size: ${tall ? 40 : 36}px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
+        font-weight: 600; font-size: ${tall ? 46 : 44}px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; ${tall ? "bottom: 1320px;" : "right: 1040px;"} }
       #cover .line { font-size: ${tall ? 118 : 136}px; }
 `;
@@ -290,7 +290,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
           ${chrome}
           <div class="txt" id="txt${k}"><div class="line" id="line${k}">${marked(s.line, s.mark)}</div></div>
           <div class="phone" id="phone${k}"><div class="screen">
-            <div class="pane" id="pa${k}"><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}</div><div class="dim" id="dim${k}"></div></div>
+            <div class="pane" id="pa${k}"${s.bg ? ` style="background:${s.bg}"` : ""}><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}</div><div class="dim" id="dim${k}"></div></div>
           </div></div>
           ${second}
         </div>

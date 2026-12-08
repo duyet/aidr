@@ -7,21 +7,21 @@ Draw on the story.
 Send it on.
 
 3
-00:00:03,250 --> 00:00:05,883
-Each summary now fits in one sentence.
+00:00:03,250 --> 00:00:06,254
+Summaries you can read at a glance.
 
 4
-00:00:06,250 --> 00:00:07,039
+00:00:06,750 --> 00:00:07,539
 Keep reading.
 
 5
-00:00:07,039 --> 00:00:08,929
+00:00:07,539 --> 00:00:09,429
 The next story is waiting.
 
 6
-00:00:09,250 --> 00:00:11,450
-Pick your look and your news time.
+00:00:09,750 --> 00:00:12,336
+Your news, when and how you like.
 
 7
-00:00:11,900 --> 00:00:14,450
+00:00:12,900 --> 00:00:15,450
 Get the app at aidr.today.

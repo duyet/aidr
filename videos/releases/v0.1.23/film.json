@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom] on the 1206x2622 shot, null for the whole screen. `next` is a second page that slides in as its own card; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
+  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen; `lift` moves the shot up by that share of the screen, as a pull past the end does, over the scene's `bg`. `next` is a second page that slides in as its own card; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
   "version": "0.1.23",
   "voice": {
     "speed": 1.06,
@@ -27,29 +27,31 @@
       "id": "summary",
       "shot": "feed",
       "ground": "ink",
-      "line": "One sentence.",
-      "mark": "One sentence",
-      "voice": "Each summary now fits in one sentence.",
+      "line": "At a glance.",
+      "mark": "glance",
+      "voice": "Summaries you can read at a glance.",
+      "speed": 1.2,
       "from": null,
       "to": [
         0.48,
         0.66,
-        1.15
-      ],
-      "speed": 1.2
+        1.06
+      ]
     },
     {
       "id": "next",
       "shot": "story",
       "ground": "ink",
+      "bg": "#1f1e1d",
       "line": "Keep going.",
       "mark": "going",
       "voice": "Keep reading. The next story is waiting.",
       "from": null,
       "to": [
-        0.45,
-        0.92,
-        1.2
+        0.5,
+        0.5,
+        1,
+        -0.12
       ],
       "underline": [
         0.063,
@@ -64,20 +66,20 @@
       "ground": "yellow",
       "line": "Your way.",
       "mark": "Your way",
-      "voice": "Pick your look and your news time.",
+      "voice": "Your news, when and how you like.",
       "from": [
         0.5,
         0.22,
         1.3
       ],
       "to": null,
-      "speed": 0.92
+      "speed": 1
     }
   ],
   "close": {
     "kicker": "AI;DR for iPhone",
     "url": "aidr.today",
-    "meta": "v0.1.23 · iPhone app 0.1.19",
+    "meta": "What's new, Dec 2 to 7, 2026",
     "voice": "Get the app at AI DR dot today."
   },
   "cover": {
@@ -98,10 +100,10 @@
         "voice": "Viết, vẽ lên tin rồi gửi đi."
       },
       {
-        "line": "Chỉ một câu.",
-        "mark": "một câu",
-        "voice": "Mỗi bản tóm tắt giờ chỉ một câu.",
-        "speed": 1.1
+        "line": "Đọc lướt là hiểu.",
+        "mark": "lướt",
+        "voice": "Tóm tắt đủ ngắn để đọc lướt.",
+        "speed": 1.15
       },
       {
         "line": "Đọc tiếp.",
@@ -116,13 +118,13 @@
       {
         "line": "Theo cách của bạn.",
         "mark": "của bạn",
-        "voice": "Chọn giao diện và giờ nhận tin.",
-        "speed": 1.15
+        "voice": "Đọc theo cách và giờ bạn muốn.",
+        "speed": 1.1
       }
     ],
     "close": {
       "kicker": "AI;DR trên iPhone",
-      "meta": "v0.1.23 · ứng dụng iPhone 0.1.19",
+      "meta": "Có gì mới, 2 đến 7/12/2026",
       "voice": "Tải ứng dụng tại AI DR chấm today.",
       "speed": 1.15
     },
