@@ -169,7 +169,9 @@
     // over it shrinks toward its right end.
     const patch = $("patch" + k);
     if (patch) tl.fromTo(patch, { scaleX: 1 }, { scaleX: 0, duration: 0.6, ease: "power1.inOut" }, e.stroke);
-    cam.querySelectorAll(".ul").forEach((ul, i) => arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.uls[i], 0.45));
+    cam.querySelectorAll(".ul").forEach((ul, i) => {
+      arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.uls[i], 0.45);
+    });
 
     // A second Settings page arrives as its own card over the first, which steps back.
     const b = $("phone" + k + "b");
