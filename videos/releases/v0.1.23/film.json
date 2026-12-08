@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen; `lift` moves the shot up by that share of the screen, as a pull past the end does, over the scene's `bg`. `next` is a second page that slides in as its own card; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
+  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen; `lift` moves the shot up by that share of the screen, as a pull past the end does, over the scene's `bg`. `to9` overrides `to` in 9:16; `stroke` [x, y, w, h] is the pencil stroke in the shot, hidden at the cut and drawn left to right; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
   "version": "0.1.23",
   "voice": {
     "speed": 1.06,
@@ -16,12 +16,14 @@
       "line": "Draw on it.",
       "mark": "Draw",
       "voice": "Draw on the story. Send it on.",
-      "from": [
-        0.5,
-        0.36,
-        1.25
-      ],
-      "to": null
+      "from": null,
+      "to": null,
+      "stroke": [
+        0.147,
+        0.351,
+        0.275,
+        0.012
+      ]
     },
     {
       "id": "summary",
@@ -57,23 +59,28 @@
         0.063,
         0.971,
         0.622
+      ],
+      "to9": [
+        0.5,
+        0.5,
+        1,
+        -0.22
       ]
     },
     {
       "id": "settings",
       "shot": "customize",
-      "next": "notifications",
       "ground": "yellow",
       "line": "Your way.",
       "mark": "Your way",
-      "voice": "Your news, when and how you like.",
+      "voice": "Your news, the way you read.",
       "from": [
         0.5,
         0.22,
-        1.3
+        1.04
       ],
       "to": null,
-      "speed": 1
+      "speed": 0.92
     }
   ],
   "close": {
@@ -97,7 +104,13 @@
       {
         "line": "Viết, vẽ lên tin.",
         "mark": "vẽ",
-        "voice": "Viết, vẽ lên tin rồi gửi đi."
+        "voice": "Viết, vẽ lên tin rồi gửi đi.",
+        "stroke": [
+          0.147,
+          0.351,
+          0.48,
+          0.012
+        ]
       },
       {
         "line": "Đọc lướt là hiểu.",
@@ -113,13 +126,19 @@
           0.058,
           0.925,
           0.605
+        ],
+        "to9": [
+          0.5,
+          0.5,
+          1,
+          -0.17
         ]
       },
       {
         "line": "Theo cách của bạn.",
         "mark": "của bạn",
-        "voice": "Đọc theo cách và giờ bạn muốn.",
-        "speed": 1.1
+        "voice": "Tin tức theo đúng cách bạn đọc.",
+        "speed": 1.18
       }
     ],
     "close": {

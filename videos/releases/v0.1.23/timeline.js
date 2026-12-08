@@ -32,11 +32,15 @@
     if (k === 0) tl.set(phone, { rotation: rot }, 0);
     else arrive(phone, { y: 70, rotation: rot + 1.5 }, { y: 0, rotation: rot }, e.start, 0.5);
 
-    // Camera: the hook holds close on the drawn card, then pulls out; the summary pushes in on the
+    // Camera: the hook stays on the whole card while its stroke draws; the summary pushes in on the
     // sentence; the story is pulled up past its end to the next story, which then gets its marker;
     // Settings pulls out.
     tl.set(cam, camAt(from, cam), e.start);
     arrive(cam, camAt(from, cam), camAt(to, cam), e.cam, 0.75);
+    // The pencil stroke already in the shot is drawn left to right: a patch of the card's white
+    // over it shrinks toward its right end.
+    const patch = $("patch" + k);
+    if (patch) tl.fromTo(patch, { scaleX: 1 }, { scaleX: 0, duration: 0.6, ease: "power1.inOut" }, e.stroke);
     const ul = $("ul" + k);
     if (ul) arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.swap, 0.45);
 
@@ -51,8 +55,7 @@
     }
 
     // The line is on screen from the cut and settles; the marker sweeps once it has landed.
-    if (k === 0) arrive($("line" + k), { y: 44, opacity: 0 }, { y: 0, opacity: 1 }, e.line, 0.55);
-    else arrive($("line" + k), { y: 36 }, { y: 0 }, e.start, 0.55);
+    arrive($("line" + k), { y: 36 }, { y: 0 }, e.start, 0.55);
     const hl = document.querySelector("#line" + k + " .hl");
     if (hl) arrive(hl, { scaleX: 0 }, { scaleX: 1 }, e.marker, 0.4);
   }

@@ -80,7 +80,7 @@ const voices = lines.map((text, k) => {
 const kinds = [...film.scenes.map((s) => (s.next || s.underline ? "two" : "one")), "close"];
 const LEAD = { one: 0.25, two: 0.25, close: 0.4 };
 const MIN = { one: 2, two: 2.5, close: 3 };
-const TAIL = 0.25;
+const TAIL = 0.15;
 const beat = (t) => Math.ceil(t * 2 - 1e-6) / 2;
 let clock = 0;
 const sections = kinds.map((kind, k) => {
@@ -105,17 +105,20 @@ const ev = sections.map((sec, k) => {
   const e = { start: sec.start, dur: sec.dur, line: k === 0 || k < n ? sec.start : round(sec.start + 0.5) };
   e.marker = round(e.line + 0.55);
   if (k < n) {
-    e.cam = k === 0 ? 0.2 : round(sec.start + 0.2); // camera move start, 0.75 s
+    e.cam = k === 0 ? 0.93 : round(sec.start + 0.2); // camera move start, 0.75 s
+    if (s.stroke) e.stroke = 0.27; // the pencil stroke draws over 0.6 s
     if (s.next || s.underline) e.swap = round(Math.max(e.cam + 0.95, sec.start + sec.dur - 1.2)); // second page or underline
   }
   return e;
 });
 
 // Effects, made here: a low thump on every cut, an air swish that peaks with each camera move,
-// a paper tick on each marker, and a struck chord on the logo. peak is the loudest point in s.
+// a paper tick on each marker, a pencil scratch under the drawn stroke, and a struck chord on the
+// logo. peak is the loudest point in s (the scratch is level, so its onset is the hit).
 const SFX = {
   thump: { d: 0.5, peak: 0.012, expr: "(0.9*sin(2*PI*(52+90*exp(-28*t))*t)*exp(-8*t)+0.25*(random(0)*2-1)*exp(-150*t))*min(1,t/0.003)" },
   swish: { d: 0.5, peak: 0.25, expr: "(random(0)*2-1)*pow(sin(PI*t/0.5),4)", af: "highpass=f=900,lowpass=f=6500,volume=1.6" },
+  scratch: { d: 0.6, peak: 0.0, expr: "(random(0)*2-1)*(0.55+0.45*sin(2*PI*14*t))*min(1,t/0.01)*min(1,(0.6-t)/0.08)", af: "highpass=f=2500,lowpass=f=7000,volume=0.9" },
   tick: { d: 0.08, peak: 0.004, expr: "0.6*sin(2*PI*2300*t)*exp(-80*t)*min(1,t/0.002)+0.2*(random(0)*2-1)*exp(-260*t)" },
   sting: { d: 1.8, peak: 0.02, expr: "(0.22*(sin(2*PI*392*t)+sin(2*PI*493.88*t)+sin(2*PI*587.33*t)+0.5*sin(2*PI*783.99*t))*exp(-2*t)+0.7*sin(2*PI*(48+70*exp(-25*t))*t)*exp(-7*t))*min(1,t/0.004)" },
 };
@@ -126,8 +129,10 @@ ev.forEach((e, k) => {
   if (k > 0) hits.push(["thump", e.start, 0.55]);
   if (k < n) {
     // The parking ease is fastest in its first frames, so a swish peaks just after the move starts.
-    hits.push(["swish", e.cam + 0.033, 0.3]);
-    if (e.swap) hits.push(film.scenes[k].next ? ["swish", e.swap + 0.033, 0.35] : ["tick", e.swap + 0.033, 0.3]);
+    const s = film.scenes[k];
+    if (JSON.stringify(s.from) !== JSON.stringify(s.to) || s.to9) hits.push(["swish", e.cam + 0.033, 0.3]);
+    if (e.stroke != null) hits.push(["scratch", e.stroke, 0.35]);
+    if (e.swap) hits.push(s.next ? ["swish", e.swap + 0.033, 0.35] : ["tick", e.swap + 0.033, 0.3]);
   } else hits.push(["sting", e.start + 0.03, 0.6]);
   hits.push(["tick", e.marker, 0.3]);
 });
@@ -246,6 +251,7 @@ const STYLE = (F, tall) => {
       .pane { position: absolute; inset: 0; overflow: hidden; }
       .cam { position: absolute; left: 0; top: 0; width: ${pw}px; height: ${F.phone.h}px; transform-origin: 0 0; }
       .cam img { display: block; width: 100%; height: 100%; }
+      .patch { position: absolute; background: #fbfbfb; transform-origin: 100% 50%; }
       .ul { position: absolute; height: 5px; border-radius: 3px; background: #f5c518; transform-origin: 0% 50%; }
       .dim { position: absolute; inset: 0; background: #0a0a0a; opacity: 0; }
       .c-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -272,6 +278,11 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
     pkg.name = `aidr-release-v${film.version}${suffix}${tall ? "-9x16" : ""}`;
     writeFileSync(join(F.dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
   }
+  const stroke = (s, k) => {
+    if (!s.stroke) return "";
+    const [x, y, w, h] = s.stroke;
+    return `<i class="patch" id="patch${k}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></i>`;
+  };
   const ul = (s, k) => {
     if (!s.underline) return "";
     const [x, y, w] = s.underline;
@@ -290,7 +301,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
           ${chrome}
           <div class="txt" id="txt${k}"><div class="line" id="line${k}">${marked(s.line, s.mark)}</div></div>
           <div class="phone" id="phone${k}"><div class="screen">
-            <div class="pane" id="pa${k}"${s.bg ? ` style="background:${s.bg}"` : ""}><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}</div><div class="dim" id="dim${k}"></div></div>
+            <div class="pane" id="pa${k}"${s.bg ? ` style="background:${s.bg}"` : ""}><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}${stroke(s, k)}</div><div class="dim" id="dim${k}"></div></div>
           </div></div>
           ${second}
         </div>
@@ -308,10 +319,11 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
         </div></div>
       </section>`;
   const capHtml = caps
+    .filter((cp) => cp.section < n) // the close shows its address; its words stay in the SRT
     .map((cp, i) => `<div id="cap-${i}" class="clip cap" data-start="${r3(cp.start)}" data-duration="${r3(cp.end - cp.start)}" data-track-index="6"><div class="cl">${cp.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`)
     .join("\n      ");
   const coverHtml = `<div id="cover"><div class="txt"><div class="kicker">AI;DR v${esc(film.version)}</div><div class="line">${marked(film.cover.hook, film.cover.mark)}</div></div></div>`;
-  const CFG = { W: F.W, H: F.H, tall, TOTAL, n, ev, cams: film.scenes.map((s) => [s.from, s.to]), tilt: F.tilt };
+  const CFG = { W: F.W, H: F.H, tall, TOTAL, n, ev, cams: film.scenes.map((s) => [s.from, (tall && s.to9) || s.to]), tilt: F.tilt };
   writeFileSync(join(F.dir, "index.html"), `<!doctype html>
 <html lang="${lang}">
   <head>

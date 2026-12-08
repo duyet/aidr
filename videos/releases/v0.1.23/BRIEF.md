@@ -1,11 +1,11 @@
 ---
 workflow: product-launch-video
 storyboard: yes
-message: "AI;DR on iPhone reads and shares faster: draw on a story and send it, summaries you read at a glance, the next story already waiting, your news when and how you like."
+message: "AI;DR on iPhone reads and shares faster: draw on a story and send it, summaries you read at a glance, the next story already waiting, your news the way you read."
 destination: youtube (16:9 video, 9:16 Short), release page hero
 aspect: 1920x1080 and 1080x1920 (rendered at 1080p on a low-memory Linux host)
 language: en, vi
-length: 15.5s (en), 13.5s (vi)
+length: 14.5s (en), 13s (vi)
 narration: yes (house cast, ElevenLabs)
 ---
 
@@ -23,10 +23,10 @@ It is cut as a TV spot by the rules in `aidr-video` "Script and voice": the hook
 
 | # | Shot (App Store capture) | Change | Grounding |
 |---|---|---|---|
-| 1 | `04-share`: Share as image, pencil underline and a "Worth a read" label | Text and pencil drawing in Share as image | d9560fc, release page highlight 3 |
+| 1 | `04-share`: Share as image; the pencil stroke under the headline draws itself, then the "Worth a read" label is there | Text and pencil drawing in Share as image | d9560fc, release page highlight 3 |
 | 2 | `01-feed` (dark): the story card and its one-sentence summary | Short summaries (one sentence, at most 140 characters EN and 160 VI) | 8e16ff34 |
 | 3 | `03-story`: the page is pulled up past its end, as the new gesture does, and a marker draws under the Read next headline | Pull past the end of a story to open the next one; the original link sits on this page too | 068d518 (#1272), 749bc40, 06c0c9a |
-| 4 | `07-customize` (Display & text), then `08-notifications` arrives as its own card | Nested Settings, one page per topic, values on each row | e23e424 |
+| 4 | `07-customize` (Display & text), one page per topic with the value on each row | Nested Settings | e23e424 |
 | 5 | Close: logo, aidr.today, "What's new, Dec 2 to 7, 2026" | Where to get the app | aidr.today/ios links the App Store listing (e8ffd64) |
 
 Not in the film: the anonymous usage switch, the Trending label in Vietnamese, the thumbnail fixes. The release page lists neither pull to next story nor nested Settings yet; they shipped in iPhone 0.1.19 after the page was written.
@@ -57,16 +57,16 @@ v0.1.23/render.sh                                          # 1080p, one worker, 
 | 1 | Draw on the story. Send it on. (Allison) | Viết, vẽ lên tin rồi gửi đi. (Phan Anh) |
 | 2 | Summaries you can read at a glance. (Kristen) | Tóm tắt đủ ngắn để đọc lướt. (Thanh) |
 | 3 | Keep reading. The next story is waiting. (Ivanna) | Đọc tiếp, tin sau đã chờ sẵn. (Đức Huy) |
-| 4 | Your news, when and how you like. (Alex) | Đọc theo cách và giờ bạn muốn. (An Nhiên) |
+| 4 | Your news, the way you read. (Alex) | Tin tức theo đúng cách bạn đọc. (An Nhiên) |
 | 5 | Get the app at AI DR dot today. (Tyler Cruz) | Tải ứng dụng tại AI DR chấm today. (Thanh) |
 
-Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 2.74, 3.14, 3.28, 3.45; VI 3.97, 4.19, 3.35, 3.97, 3.51. EN line 2 ends on a drawn-out "glance"; VI line 3 sits just under the floor. Both are well inside the rushed limit.
+Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 2.74, 3.14, 3.40, 3.45; VI 3.97, 4.19, 3.35, 3.59, 3.51. EN line 2 ends on a drawn-out "glance" (three takes with this host all ran 2.5 to 2.7); VI line 3 sits just under the floor. All are inside the rushed limit.
 
 ## Review status
 
-Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 scored 4.75/10, round 2 5.75/10. The fixes from both rounds are in this build; see the end of the lane report for round 3.
+Independent reviews (fresh Sonnet subagents, `aidr-video-review` rubric judged by hand): round 1 4.75/10, round 2 5.75/10, round 3 5.75/10. Round 3 fixes in this build: one Settings page instead of a stacked second card, the share stroke drawn on screen, a larger lift in 9:16 so the Read next marker sits in the safe zone, lower opening zooms, no burned-in caption on the close, the hook line at full opacity from frame 0.
 
-Known conflict: the reviewers read covering four changes, Settings included, as a feature tour (`content.no-feature-list`). The lane's kickoff asks for Settings to be covered, so it stays as one benefit line ("Your news, when and how you like.").
+Known conflict: the reviewers read covering four changes, Settings included, as a feature tour (`content.no-feature-list`). The lane's kickoff asks for Settings to be covered, so it stays as one Display & text page under one benefit line ("Your news, the way you read.").
 
 Left for a later pass:
 - The App Store fixture's story `summary` is two sentences (`apps/ios/AIDR/Resources/Fixtures/appstore.json`), so the share card and story page show a two-sentence summary. The film avoids claiming "one sentence" over them. Making the fixture one sentence needs an `ios-screenshots` run (about 37 min) and a recapture.
