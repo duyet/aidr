@@ -75,6 +75,28 @@ export const release: Release = {
       },
       href: "/privacy",
     },
+    {
+      label: {
+        en: "Pull past the end for the next story",
+        vi: "Kéo quá cuối trang để sang tin sau",
+      },
+      text: {
+        en: "On the iPhone story page, pull up past the end of the page and the next story opens. A ring fills as you pull. Let go once it is full. This is in iPhone 0.1.19, on TestFlight now. The App Store still has an older version.",
+        vi: "Trên trang tin của ứng dụng iPhone, kéo trang lên quá phần cuối để mở tin tiếp theo. Vòng tròn đầy dần khi kéo, đầy rồi thì thả tay. Tính năng có trong bản iPhone 0.1.19, đã có trên TestFlight. App Store vẫn là bản cũ hơn.",
+      },
+      href: "/ios",
+    },
+    {
+      label: {
+        en: "Settings, one page per topic",
+        vi: "Cài đặt, mỗi mục một trang",
+      },
+      text: {
+        en: "Settings is a short list of rows, such as Language, Display & text, Layout and Notifications. Each row shows its current value and opens a page of its own. This is also in iPhone 0.1.19 on TestFlight, not yet in the App Store.",
+        vi: "Cài đặt giờ là danh sách ngắn các mục như Ngôn ngữ, Hiển thị và chữ, Bố cục, Thông báo. Mỗi dòng hiện giá trị đang chọn và mở ra một trang riêng. Tính năng này cũng có trong bản iPhone 0.1.19 trên TestFlight, chưa có trên App Store.",
+      },
+      href: "/ios",
+    },
   ],
   changes: [
     {
@@ -100,6 +122,25 @@ export const release: Release = {
         en: "Optional anonymous usage events, on by default, with a switch under Settings.",
         vi: "Số liệu dùng ẩn danh là tùy chọn, bật sẵn, và có công tắc trong Cài đặt.",
       },
+    },
+    {
+      kind: "feature",
+      scope: "ios",
+      text: {
+        en: "Pull past the end of a story to open the next one. On TestFlight in iPhone 0.1.19.",
+        vi: "Kéo quá cuối một tin để mở tin tiếp theo. Đã có trên TestFlight, bản iPhone 0.1.19.",
+      },
+      commit: "068d518c",
+      pr: 1272,
+    },
+    {
+      kind: "feature",
+      scope: "ios",
+      text: {
+        en: "Settings has one page per topic, with the current value on each row. On TestFlight in iPhone 0.1.19.",
+        vi: "Cài đặt chia mỗi mục một trang, mỗi dòng hiện giá trị đang chọn. Đã có trên TestFlight, bản iPhone 0.1.19.",
+      },
+      commit: "e23e4240",
     },
     {
       kind: "fix",
