@@ -1,6 +1,6 @@
 # YouTube: AI;DR v0.1.23 release film
 
-All files are in `renders/` (gitignored): 1080p cuts with voice-over and burned-in captions, 14.5 s (EN) and 13 s (VI), plus a cover still per cut (`-cover.png`). The film is too short for chapters. Nothing is uploaded yet.
+All files are in `renders/` (gitignored): 1080p cuts with voice-over and burned-in captions, 13.25 s (EN) and 12.5 s (VI), plus a cover still per cut (`-cover.png`). The film is too short for chapters. Nothing is uploaded yet.
 
 | Cut | File |
 |-----|------|
