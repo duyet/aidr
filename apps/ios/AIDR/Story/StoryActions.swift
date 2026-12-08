@@ -2,9 +2,9 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Two quiet lines under the summary: the original article and the story's
-/// page on aidr.today, each one tap, then the sources, Share (one tap: the story link with its title),
-/// and a "more" menu that holds the AI;DR text, the image card and a way to
+/// One line under the summary: the original article, then like, the sources,
+/// Share (one tap: the story link with its title) and a "more" menu that holds
+/// the story's page on aidr.today, the AI;DR text, the image card and a way to
 /// suggest a story. `lang` is the reader's language for the labels;
 /// `textLang` is the column on screen, which the link and the copy carry.
 struct StoryActions: View {
@@ -15,7 +15,7 @@ struct StoryActions: View {
   /// Rows in the sources sheet; no button when there are none.
   let sourceCount: Int
   let readSource: () -> Void
-  /// The story's page on aidr.today, next to the original link.
+  /// The story's page on aidr.today, in the "more" menu.
   let readPage: () -> Void
   let showSources: () -> Void
   let shareImage: () -> Void
@@ -24,21 +24,17 @@ struct StoryActions: View {
   @State private var contributing = false
 
   var body: some View {
-    // The two links share a line of their own, the original first. The five
-    // controls below keep "Share" and the sources count on one line each on a
-    // 6.3 inch phone.
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: Spacing.lg) {
-        linkButton(
-          title: lang == .vi ? "Đọc bài gốc" : "Read original", action: readSource,
-          label: lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)",
-          identifier: "story-read-source")
-        linkButton(
-          title: "aidr.today", action: readPage,
-          label: lang == .vi ? "Mở tin trên aidr.today" : "Open this story on aidr.today",
-          identifier: "story-read-page")
+    // The original link and the controls share one line; a narrow phone or
+    // large text puts the link on a line of its own instead of clipping.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.md) {
+        originalButton.fixedSize()
+        controls
       }
-      controls
+      VStack(alignment: .leading, spacing: 0) {
+        originalButton
+        controls
+      }
     }
     .animation(Motion.spring, value: copied)
     .task(id: copied) {
@@ -50,10 +46,10 @@ struct StoryActions: View {
     .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
   }
 
-  private func linkButton(title: String, action: @escaping () -> Void, label: String, identifier: String) -> some View {
-    Button(action: action) {
+  private var originalButton: some View {
+    Button(action: readSource) {
       HStack(spacing: 4) {
-        Text(title)
+        Text(lang == .vi ? "Đọc bài gốc" : "Read original")
         Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold))
       }
       .font(.inter(13.5, .medium, relativeTo: .footnote))
@@ -62,8 +58,8 @@ struct StoryActions: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(label)
-    .accessibilityIdentifier(identifier)
+    .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
+    .accessibilityIdentifier("story-read-source")
   }
 
   private var controls: some View {
@@ -133,6 +129,10 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
+      Button(action: readPage) {
+        Label(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today", systemImage: "arrow.up.right")
+      }
+      .accessibilityIdentifier("story-read-page")
       Button {
         UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
