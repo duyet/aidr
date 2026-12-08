@@ -1,39 +1,67 @@
 ---
 workflow: product-launch-video
-storyboard: no
-message: "v0.1.23: AI;DR has an iPhone page, the day's video leads the homepage, and Vietnamese text arrives on time again."
+storyboard: yes
+message: "AI;DR on iPhone now lets you draw on a story and send it, sums up every story in one sentence, opens the next story with a pull, and gives each setting its own page."
 destination: youtube (16:9 video, 9:16 Short), release page hero
 aspect: 1920x1080 and 1080x1920 (rendered at 1080p on a low-memory Linux host)
 language: en, vi
-length: 29.5s
-narration: no (music and effects only, as v0.1.18; this lane spends no ElevenLabs quota and touches no secrets)
+length: 16.5s (en and vi)
+narration: yes (house cast, ElevenLabs)
 ---
 
 ## Intent
 
-The release film for aidr.today v0.1.23 (range `web-v0.1.22..web-v0.1.23`, release-please PR #1192). It reuses the v0.1.18 project with three scenes, each at a station the machine already has. `plateDay` in `film.json` sets the letter on the TL;DR press plate (here ▶ for the day's video).
+The release film for aidr.today v0.1.23 (`apps/web/src/content/releases/v0.1.23.ts`, Dec 2 to 7) plus iPhone build 0.1.19 (`apps/ios/CHANGELOG.md`, `ios-v0.1.19`). It replaces the first music-only draft of this folder, which covered an earlier v0.1.23 page (iPhone page, day video, Vietnamese fallback) and failed the hook, voice and fresh-sound gates.
 
-## Highlights (copy from `apps/web/src/content/releases/v0.1.23.ts`)
+It is cut as a TV spot by the rules in `aidr-video` "Script and voice": the hook is the hero picture and the first line together, five voice lines of eight words or fewer, one idea (AI;DR on iPhone reads and shares faster), no feature tour. Each change is one shot that serves that idea.
 
-| # | Station | Capture | Grounding |
+## Length
+
+`aidr-release-notes` asks for 45 to 75 s that opens on an "AI;DR vX.Y.Z" title card. That layout fails the `content.hook` and `vo.tvc` gates in `aidr-video-review`, which block shipping whatever the total. The gates are the newer, stricter rule, so this film follows them: 16.5 s, no title card, the version in the corner chrome and on the close. The release-notes recipe should be brought in line (left for the owner).
+
+## Highlights and grounding
+
+| # | Shot (App Store capture) | Change | Grounding |
 |---|---|---|---|
-| 1 | Dispatch web port, three "iOS" chips leave | `/ios` | 414a488, cba0d5f |
-| 2 | TL;DR press stamps a ▶ plate | `/date/2026-12-02` (a day with its video) | ddc4e13, 36dd747 |
-| 3 | TL;DR press stamps the VI plate | `/?lang=vi` | 7bc5d66 |
+| 1 | `04-share`: Share as image, pencil underline and a "Worth a read" label | Text and pencil drawing in Share as image | d9560fc, release page highlight 3 |
+| 2 | `03-story` (dark): one-sentence summary, Read original | One-sentence summaries; original link on the story page | 8e16ff34, 749bc40, 06c0c9a |
+| 3 | `03-story` to its Read next row, then `02-today` | Pull past the end of a story to open the next one | 068d518 (#1272); the line on screen is the app's own string in `StoryPullHint.swift` |
+| 4 | `07-customize` (Display & text) pushed to `08-notifications` | Nested Settings, one page per topic | e23e424 |
+| 5 | Close: logo, aidr.today/ios | Where to get the app | /ios links the App Store listing (e8ffd64) |
 
-Not in the film: /account (needs sign-in to capture), the suggest-form fixes, RSS language fix, title entities, Hugging Face sitemap, confirm mail retry, Telegram picture fallback, story page caching.
+Not in the film: the anonymous usage switch, the Trending label in Vietnamese, the thumbnail fixes. The release page lists neither pull to next story nor nested Settings yet; they shipped in iPhone 0.1.19 after the page was written.
 
-## Review status
+## Data
 
-Not shipped. Without a voice-over the three `vo.*` rows (3 points) score 0, so the rubric tops out at 7/10. The `content.hook` gate fails too, because the first 2 s are the title card. The `style.sound-fresh` gate also fails, because the effects are the launch film's stock whooshes. `motion_report.py` on the English 16:9 cut flags only two music onsets (frames 2 and 116). To ship it: open on scene 1's hero frame, add a voice-over from `videos/brand/voices.json`, swap the effects, then render and review again.
+Every picture is a capture of the real app from the `ios-screenshots` workflow, run 48019015770 (2026-12-08, iPhone 17 Pro, 1206x2622), the same set aidr.today/ios shows (688f7dc1). The headlines in them are the App Store fixture (`apps/ios/AIDR/Resources/Fixtures/appstore.json`), the listing copy the app ships for screenshots, not a live edition. `data/shots.md` records the run and how to fetch it again. No other figure is on screen.
 
 ## Build
 
 ```bash
-export PATH=/usr/lib/jellyfin-ffmpeg:$PATH   # any ffmpeg on PATH
-PUPPETEER_CORE=<puppeteer-core entry> CHROME=<chrome binary> node v0.1.23/capture.mjs
-node v0.1.23/build.mjs && node v0.1.23/build.mjs --lang vi
-cd v0.1.23 && npx --yes hyperframes@0.8.96 render --workers 1 --low-memory-mode --resolution landscape --quality high --output renders/aidr-v0.1.23-en-16x9.mp4
+export PATH=~/.nvm/versions/node/v22.12.0/bin:/usr/lib/jellyfin-ffmpeg:$PATH
+cd videos/releases
+node v0.1.23/capture.mjs                                   # shots into v0.1.23/capture/ (gitignored)
+node v0.1.23/build.mjs && node v0.1.23/build.mjs --lang vi  # voice (needs ELEVENLABS_API_KEY for uncached lines), mix, captions, 4 projects
+v0.1.23/render.sh                                          # 1080p, one worker, one cut at a time, cover stills
 ```
 
-The 1080p render of one cut took 1 min 40 s and peaked at about 1 GB RSS.
+- `film.json`: copy, voice lines, camera focus per shot. The `vi` block overrides by field (scenes by index).
+- `build.mjs`: voice by the house cast (seeded by the version; closer differs from opener; a line may set its own `speed`), captions, effects made with ffmpeg `aevalsrc` (thump on each cut, swish on each camera move, tick on each marker, a struck chord on the logo; no stock whooshes), the News Theme bed from 16 s in with a sidechain duck, -14 LUFS. Writes `assets/audio/cues-<lang>.json` (effect times) and `vo-<lang>.json` (word timings).
+- `timeline.js`: the one paused GSAP timeline; it reads the same event times as the effects.
+- One render took about 50 s and peaked under 1 GB RSS. The kickoff for this lane asked for the render, which stands as the owner's approval.
+
+## Voice
+
+| # | EN (host) | VI (host) |
+|---|---|---|
+| 1 | Draw on the story. Send it on. (Allison) | Viết, vẽ lên tin rồi gửi đi. (Phan Anh) |
+| 2 | Each summary now fits in one sentence. (Kristen) | Mỗi bản tóm tắt giờ chỉ một câu. (Thanh) |
+| 3 | The next story is one pull away. (Ivanna) | Kéo thêm là sang tin tiếp theo. (Đức Huy) |
+| 4 | Find any setting on its own page. (Alex) | Mỗi nhóm cài đặt có trang riêng. (An Nhiên) |
+| 5 | Get the app at AI DR dot today. (Tyler Cruz) | Tải ứng dụng tại AI DR chấm today. (Thanh) |
+
+Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 3.21, 3.28, 3.43, 3.45; VI 3.97, 3.38, 4.07, 3.77, 3.51.
+
+## Review status
+
+See the end of this file once `aidr-video-review` has run.
