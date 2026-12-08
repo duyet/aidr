@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.20](https://github.com/duyet/aidr/compare/ios-v0.1.19...ios-v0.1.20) (2026-12-08)
+
+
+### ✨ Features
+
+* **ios:** keep the story actions on one line, move the aidr.today link into the more menu ([8ea2ad9](https://github.com/duyet/aidr/commit/8ea2ad9cc4074dee9500a868cc632445defeff1d))
+
 ## [0.1.19](https://github.com/duyet/aidr/compare/ios-v0.1.18...ios-v0.1.19) (2026-12-07)
 
 
