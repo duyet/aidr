@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.21](https://github.com/duyet/aidr/compare/ios-v0.1.20...ios-v0.1.21) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** fit Read original on the actions line in English ([8e394f1](https://github.com/duyet/aidr/commit/8e394f1af10be7e6a136c3bcd5d4f33a37720b61))
+
 ## [0.1.20](https://github.com/duyet/aidr/compare/ios-v0.1.19...ios-v0.1.20) (2026-12-08)
 
 
