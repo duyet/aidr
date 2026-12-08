@@ -23,7 +23,7 @@
       .ink .field { background: #0a0a0a; }
       .chrome { position: absolute; left: 80px; top: 210px; font-size: 19px; font-weight: 600;
         letter-spacing: 0.2em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
-      .txt { position: absolute; left: 80px; top: 290px; width: 900px; }
+      .txt { position: absolute; left: 80px; top: 280px; width: 900px; }
       .kicker { font-size: 24px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #b45309; }
       .line { margin-top: 18px; font-family: "EB Garamond Variable", serif; font-weight: 500; font-size: 100px;
         line-height: 1.02; letter-spacing: -0.015em; isolation: isolate; text-wrap: balance; }
@@ -32,10 +32,12 @@
       .phone { position: absolute; left: 269px; top: 640px; width: 543px; height: 1180px; }
       .screen { position: absolute; inset: 0; overflow: hidden; border-radius: 71px; background: #0a0a0a; }
       .yellow .screen { box-shadow: 0 0 0 1px rgba(10,10,10,0.22); }
+      .phone.b { z-index: 2; }
       .ink .screen { box-shadow: 0 0 0 1px rgba(247,247,245,0.22); }
       .pane { position: absolute; inset: 0; overflow: hidden; }
       .cam { position: absolute; left: 0; top: 0; width: 543px; height: 1180px; transform-origin: 0 0; }
       .cam img { display: block; width: 100%; height: 100%; }
+      .ul { position: absolute; height: 5px; border-radius: 3px; background: #f5c518; transform-origin: 0% 50%; }
       .dim { position: absolute; inset: 0; background: #0a0a0a; opacity: 0; }
       .c-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
       .tile { display: block; width: 200px; height: 200px; }
@@ -44,63 +46,62 @@
       .c-url .hl { height: 0.36em; bottom: 0.06em; }
       .c-meta { margin-top: 34px; font-size: 24px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
       .cap { z-index: 15; }
-      .cap .cl { position: absolute; left: 60px; right: 60px; top: 1470px; text-align: center;
-        font-weight: 700; font-size: 46px; line-height: 1.2; opacity: 0; }
-      .cap .w { display: inline-block; padding: 2px 10px 6px; background: #f7f7f5; color: #0a0a0a; }
+      .cap .cl { position: absolute; left: 80px; width: 900px; top: 500px; text-align: left;
+        font-weight: 600; font-size: 40px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; bottom: 1320px; }
       #cover .line { font-size: 118px; }
 
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="16.5" data-width="1080" data-height="1920" data-fps="30" data-cover-at="1.6">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="13.5" data-width="1080" data-height="1920" data-fps="30" data-cover-at="1.6">
       
       <section id="s0" class="clip scene yellow" data-start="0" data-duration="2.5" data-track-index="1">
         <div class="push" id="push0">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.23</div>
-          <div class="txt" id="txt0"><div class="kicker" id="kick0">Chia sẻ dạng ảnh</div><div class="line" id="line0">Viết, <span class="mk">vẽ<i class="hl"></i></span> lên tin.</div></div>
+          <div class="txt" id="txt0"><div class="line" id="line0">Viết, <span class="mk">vẽ<i class="hl"></i></span> lên tin.</div></div>
           <div class="phone" id="phone0"><div class="screen">
             <div class="pane" id="pa0"><div class="cam" id="cam0"><img src="capture/share-vi.png" alt="" /></div><div class="dim" id="dim0"></div></div>
-            
           </div></div>
+          
         </div>
       </section>
-      <section id="s1" class="clip scene ink" data-start="2.5" data-duration="3.5" data-track-index="1">
+      <section id="s1" class="clip scene ink" data-start="2.5" data-duration="2.5" data-track-index="1">
         <div class="push" id="push1">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.23</div>
-          <div class="txt" id="txt1"><div class="kicker" id="kick1">Tóm tắt</div><div class="line" id="line1">Chỉ <span class="mk">một câu<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt1"><div class="line" id="line1">Chỉ <span class="mk">một câu<i class="hl"></i></span>.</div></div>
           <div class="phone" id="phone1"><div class="screen">
-            <div class="pane" id="pa1"><div class="cam" id="cam1"><img src="capture/story-vi.png" alt="" /></div><div class="dim" id="dim1"></div></div>
-            
+            <div class="pane" id="pa1"><div class="cam" id="cam1"><img src="capture/feed-vi.png" alt="" /></div><div class="dim" id="dim1"></div></div>
           </div></div>
+          
         </div>
       </section>
-      <section id="s2" class="clip scene ink" data-start="6" data-duration="3.5" data-track-index="1">
+      <section id="s2" class="clip scene ink" data-start="5" data-duration="3" data-track-index="1">
         <div class="push" id="push2">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.23</div>
-          <div class="txt" id="txt2"><div class="kicker" id="kick2">Đọc tiếp</div><div class="line" id="line2">Kéo để xem <span class="mk">tin tiếp theo<i class="hl"></i></span></div></div>
+          <div class="txt" id="txt2"><div class="line" id="line2">Đọc <span class="mk">tiếp<i class="hl"></i></span>.</div></div>
           <div class="phone" id="phone2"><div class="screen">
-            <div class="pane" id="pa2"><div class="cam" id="cam2"><img src="capture/story-vi.png" alt="" /></div><div class="dim" id="dim2"></div></div>
-            <div class="pane" id="pb2"><div class="cam"><img src="capture/today-vi.png" alt="" /></div></div>
+            <div class="pane" id="pa2"><div class="cam" id="cam2"><img src="capture/story-vi.png" alt="" /><i class="ul" id="ul2" style="left:5.80%;top:92.50%;width:60.50%"></i></div><div class="dim" id="dim2"></div></div>
           </div></div>
+          
         </div>
       </section>
-      <section id="s3" class="clip scene yellow" data-start="9.5" data-duration="3.5" data-track-index="1">
+      <section id="s3" class="clip scene yellow" data-start="8" data-duration="2.5" data-track-index="1">
         <div class="push" id="push3">
           <div class="field"></div>
           <div class="chrome">AI;DR v0.1.23</div>
-          <div class="txt" id="txt3"><div class="kicker" id="kick3">Cài đặt</div><div class="line" id="line3">Mỗi nhóm <span class="mk">một trang<i class="hl"></i></span>.</div></div>
+          <div class="txt" id="txt3"><div class="line" id="line3">Theo cách <span class="mk">của bạn<i class="hl"></i></span>.</div></div>
           <div class="phone" id="phone3"><div class="screen">
             <div class="pane" id="pa3"><div class="cam" id="cam3"><img src="capture/customize-vi.png" alt="" /></div><div class="dim" id="dim3"></div></div>
-            <div class="pane" id="pb3"><div class="cam"><img src="capture/notifications-vi.png" alt="" /></div></div>
           </div></div>
+          <div class="phone b" id="phone3b"><div class="screen"><div class="pane"><div class="cam"><img src="capture/notifications-vi.png" alt="" /></div></div></div></div>
         </div>
       </section>
       
-      <section id="s4" class="clip scene" data-start="13" data-duration="3.5" data-track-index="1">
+      <section id="s4" class="clip scene" data-start="10.5" data-duration="3" data-track-index="1">
         <div class="push" id="push4"><div class="c-wrap">
           <div id="c-tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="tile" aria-hidden="true">
   <rect width="160" height="160" rx="30" fill="#f5c518"/>
@@ -108,31 +109,32 @@
 </svg>
 </div>
           <div class="c-kicker" id="c-kicker">AI;DR trên iPhone</div>
-          <div class="c-url" id="c-url">aidr.today/ios<i class="hl"></i></div>
-          <div class="c-meta" id="c-meta">v0.1.23 · 7/12/2026</div>
+          <div class="c-url" id="c-url">aidr.today<i class="hl"></i></div>
+          <div class="c-meta" id="c-meta">v0.1.23 · ứng dụng iPhone 0.1.19</div>
         </div></div>
       </section>
       <div id="cap-0" class="clip cap" data-start="0.15" data-duration="2.215" data-track-index="6"><div class="cl"><span class="w">Viết,</span> <span class="w">vẽ</span> <span class="w">lên</span> <span class="w">tin</span> <span class="w">rồi</span> <span class="w">gửi</span> <span class="w">đi.</span></div></div>
-      <div id="cap-1" class="clip cap" data-start="2.8" data-duration="2.818" data-track-index="6"><div class="cl"><span class="w">Mỗi</span> <span class="w">bản</span> <span class="w">tóm</span> <span class="w">tắt</span> <span class="w">giờ</span> <span class="w">chỉ</span> <span class="w">một</span> <span class="w">câu.</span></div></div>
-      <div id="cap-2" class="clip cap" data-start="6.3" data-duration="2.168" data-track-index="6"><div class="cl"><span class="w">Kéo</span> <span class="w">thêm</span> <span class="w">là</span> <span class="w">sang</span> <span class="w">tin</span> <span class="w">tiếp</span> <span class="w">theo.</span></div></div>
-      <div id="cap-3" class="clip cap" data-start="9.8" data-duration="2.308" data-track-index="6"><div class="cl"><span class="w">Mỗi</span> <span class="w">nhóm</span> <span class="w">cài</span> <span class="w">đặt</span> <span class="w">có</span> <span class="w">trang</span> <span class="w">riêng.</span></div></div>
-      <div id="cap-4" class="clip cap" data-start="13.4" data-duration="2.726" data-track-index="6"><div class="cl"><span class="w">Tải</span> <span class="w">ứng</span> <span class="w">dụng</span> <span class="w">tại</span> <span class="w">aidr.today.</span></div></div>
+      <div id="cap-1" class="clip cap" data-start="2.75" data-duration="2.2" data-track-index="6"><div class="cl"><span class="w">Mỗi</span> <span class="w">bản</span> <span class="w">tóm</span> <span class="w">tắt</span> <span class="w">giờ</span> <span class="w">chỉ</span> <span class="w">một</span> <span class="w">câu.</span></div></div>
+      <div id="cap-2" class="clip cap" data-start="5.25" data-duration="2.54" data-track-index="6"><div class="cl"><span class="w">Đọc</span> <span class="w">tiếp,</span> <span class="w">tin</span> <span class="w">sau</span> <span class="w">đã</span> <span class="w">chờ</span> <span class="w">sẵn.</span></div></div>
+      <div id="cap-3" class="clip cap" data-start="8.25" data-duration="2.168" data-track-index="6"><div class="cl"><span class="w">Chọn</span> <span class="w">giao</span> <span class="w">diện</span> <span class="w">và</span> <span class="w">giờ</span> <span class="w">nhận</span> <span class="w">tin.</span></div></div>
+      <div id="cap-4" class="clip cap" data-start="10.9" data-duration="2.55" data-track-index="6"><div class="cl"><span class="w">Tải</span> <span class="w">ứng</span> <span class="w">dụng</span> <span class="w">tại</span> <span class="w">aidr.today.</span></div></div>
       <div id="cover"><div class="txt"><div class="kicker">AI;DR v0.1.23</div><div class="line"><span class="mk">Vẽ<i class="hl"></i></span> lên tin rồi gửi</div></div></div>
-      <audio id="a-mix" src="assets/audio/mix-vi.wav" data-start="0" data-duration="16.5" data-track-index="10" data-volume="1"></audio>
+      <audio id="a-mix" src="assets/audio/mix-vi.wav" data-start="0" data-duration="13.5" data-track-index="10" data-volume="1"></audio>
     </div>
     <script>
-      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":16.5,"n":4,"ev":[{"start":0,"dur":2.5,"line":0.43333333333333335,"marker":1,"cam":0},{"start":2.5,"dur":3.5,"line":3,"marker":3.566666666666667,"cam":2.7666666666666666},{"start":6,"dur":3.5,"line":6.5,"marker":7.066666666666666,"cam":6.266666666666667,"swap":8.166666666666666},{"start":9.5,"dur":3.5,"line":10,"marker":10.566666666666666,"cam":9.766666666666667,"swap":11.666666666666666},{"start":13,"dur":3.5,"line":13.5,"marker":14.066666666666666}],"focus":[[0.5,0.36,1.9],[0.42,0.66,1.2],[0.42,0.95,1.2],[0.5,0.22,1.3]],"swapDir":["y","y","y","x"],"tilt":2};
+      const CFG = {"W":1080,"H":1920,"tall":true,"TOTAL":13.5,"n":4,"ev":[{"start":0,"dur":2.5,"line":0,"marker":0.5666666666666667,"cam":0.2},{"start":2.5,"dur":2.5,"line":2.6,"marker":3.1666666666666665,"cam":2.7},{"start":5,"dur":3,"line":5.1,"marker":5.633333333333334,"cam":5.2,"swap":6.8},{"start":8,"dur":2.5,"line":8.1,"marker":8.666666666666666,"cam":8.2,"swap":9.3},{"start":10.5,"dur":3,"line":11,"marker":11.566666666666666}],"cams":[[[0.5,0.36,1.25],null],[null,[0.48,0.66,1.15]],[null,[0.45,0.92,1.2]],[[0.5,0.22,1.3],null]],"tilt":2};
 (() => {
   // One paused GSAP timeline for the whole film. Times come from build.mjs (CFG.ev), so every
   // effect in the mix sits on the hit it belongs to. Arrivals use the parking ease: each frame
   // covers 15% of the distance left, so things arrive fast and land soft.
-  const { TOTAL, n, ev, focus, swapDir, tilt } = CFG;
+  const { TOTAL, n, ev, cams, tilt, tall } = CFG;
   const tl = gsap.timeline({ paused: true });
   const park = (dur, k = 0.15) => (p) => (1 - Math.pow(1 - k, p * dur * 30)) / (1 - Math.pow(1 - k, dur * 30));
   const $ = (id) => document.getElementById(id);
   const arrive = (el, from, to, at, dur) => tl.fromTo(el, from, { ...to, duration: dur, ease: park(dur) }, at);
-  const later = (el, from, to, at, dur, ease) => tl.fromTo(el, from, { ...to, duration: dur, ease: ease ?? park(dur), immediateRender: false }, at);
-  // The camera centres the focus point [x, y] of the shot at a zoom, kept inside the screen.
+  const later = (el, from, to, at, dur) => tl.fromTo(el, from, { ...to, duration: dur, ease: park(dur), immediateRender: false }, at);
+  // The camera centres the point [x, y] of the shot at a zoom, kept inside the screen; null is the
+  // whole screen.
   const camAt = (f, el) => {
     if (!f) return { x: 0, y: 0, scale: 1 };
     const [fx, fy, s] = f;
@@ -142,41 +144,35 @@
     const y = Math.min(0, Math.max(ph * (1 - s), ph * (0.5 - fy * s)));
     return { x, y, scale: s };
   };
-  const full = null; // the whole screen
 
   for (let k = 0; k < n; k += 1) {
     const e = ev[k];
     const cam = $("cam" + k);
     const phone = $("phone" + k);
     const rot = k % 2 ? tilt : -tilt;
+    const [from, to] = cams[k];
     // A slow push on the scene root from its first frame keeps every hold alive.
     tl.fromTo($("push" + k), { scale: 1 }, { scale: 1.03, duration: e.dur, ease: "none" }, e.start);
+    // The phone is on screen from the cut's first frame and settles from just below.
     if (k === 0) tl.set(phone, { rotation: rot }, 0);
-    else arrive(phone, { y: 90, rotation: rot + 2, opacity: 0 }, { y: 0, rotation: rot, opacity: 1 }, e.start, 0.5);
+    else arrive(phone, { y: 70, rotation: rot + 1.5 }, { y: 0, rotation: rot }, e.start, 0.5);
 
-    // Camera: the hook opens close on the card and pulls out; the summary pushes in on the
-    // sentence; Read next pans on from where the summary left off; Settings pulls out.
-    const from = k === 1 ? full : k === 2 ? focus[1] : focus[k];
-    const to = k === 0 || k === 3 ? full : focus[k];
+    // Camera: the hook holds close on the drawn card, then pulls out; the summary pushes in on the
+    // sentence; Read next pans down to the next story, which then gets its marker; Settings pulls out.
+    tl.set(cam, camAt(from, cam), e.start);
     arrive(cam, camAt(from, cam), camAt(to, cam), e.cam, 0.75);
+    const ul = $("ul" + k);
+    if (ul) arrive(ul, { scaleX: 0 }, { scaleX: 1 }, e.swap, 0.45);
 
-    if (e.swap != null) {
-      const pa = $("pa" + k);
-      const pb = $("pb" + k);
-      if (swapDir[k] === "y") {
-        // Pull past the end: the story lifts away and the day's next stories rise under it.
-        later(pa, { y: 0 }, { y: -phone.offsetHeight }, e.swap, 0.55, "power2.inOut");
-        arrive(pb, { y: phone.offsetHeight }, { y: 0 }, e.swap, 0.55);
-      } else {
-        // A Settings row opens its own page, pushed in from the right.
-        later(pa, { x: 0 }, { x: -0.3 * phone.offsetWidth }, e.swap, 0.55, "power2.out");
-        later($("dim" + k), { opacity: 0 }, { opacity: 0.35 }, e.swap, 0.55, "power2.out");
-        arrive(pb, { x: phone.offsetWidth }, { x: 0 }, e.swap, 0.55);
-      }
+    // A second Settings page arrives as its own card over the first, which steps back.
+    const b = $("phone" + k + "b");
+    if (b) {
+      later(phone, { x: 0, scale: 1 }, { x: tall ? -40 : -70, scale: 0.94 }, e.swap, 0.55);
+      later($("dim" + k), { opacity: 0 }, { opacity: 0.3 }, e.swap, 0.55);
+      arrive(b, { x: tall ? 760 : 640, y: 20, rotation: -rot + 6 }, { x: tall ? 30 : 50, y: 20, rotation: -rot }, e.swap, 0.55);
     }
 
-    // The line lands on its spoken word; the marker sweeps once it has settled.
-    arrive($("kick" + k), { y: 28, opacity: 0 }, { y: 0, opacity: 1 }, Math.max(e.start, e.line - 0.1), 0.5);
+    // The line lands; the marker sweeps once it has settled.
     arrive($("line" + k), { y: 44, opacity: 0 }, { y: 0, opacity: 1 }, e.line, 0.55);
     const hl = document.querySelector("#line" + k + " .hl");
     if (hl) arrive(hl, { scaleX: 0 }, { scaleX: 1 }, e.marker, 0.4);
@@ -186,10 +182,10 @@
   const c = ev[n];
   tl.fromTo($("push" + n), { scale: 1 }, { scale: 1.03, duration: c.dur, ease: "none" }, c.start);
   arrive($("c-tile"), { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1 }, c.start, 0.45);
-  arrive($("c-kicker"), { y: 30, opacity: 0 }, { y: 0, opacity: 1 }, c.start + 0.3, 0.5);
-  arrive($("c-url"), { y: 26, opacity: 0 }, { y: 0, opacity: 1 }, Math.max(c.start + 0.4, c.line), 0.5);
-  arrive(document.querySelector("#c-url .hl"), { scaleX: 0 }, { scaleX: 1 }, Math.max(c.start + 0.95, c.marker), 0.4);
-  arrive($("c-meta"), { opacity: 0 }, { opacity: 1 }, Math.max(c.start + 1.1, c.marker + 0.1), 0.5);
+  arrive($("c-kicker"), { y: 30, opacity: 0 }, { y: 0, opacity: 1 }, c.start + 0.25, 0.5);
+  arrive($("c-url"), { y: 26, opacity: 0 }, { y: 0, opacity: 1 }, c.line, 0.5);
+  arrive(document.querySelector("#c-url .hl"), { scaleX: 0 }, { scaleX: 1 }, c.marker, 0.4);
+  arrive($("c-meta"), { opacity: 0 }, { opacity: 1 }, c.marker + 0.1, 0.5);
 
   // Captions cut in and out with their words (two frames each way), so the picture stays the thing moving.
   document.querySelectorAll(".cap").forEach((cap) => {

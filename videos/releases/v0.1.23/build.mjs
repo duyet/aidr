@@ -77,10 +77,10 @@ const voices = lines.map((text, k) => {
 
 // Sections: as long as the line needs (lead + line + tail), rounded up to the 120 BPM beat. The
 // first line starts at once: the hook is the picture and the voice together.
-const kinds = [...film.scenes.map((s) => (s.next ? "two" : "one")), "close"];
-const LEAD = { one: 0.3, two: 0.3, close: 0.4 };
-const MIN = { one: 2.5, two: 3.5, close: 3.5 };
-const TAIL = 0.35;
+const kinds = [...film.scenes.map((s) => (s.next || s.underline ? "two" : "one")), "close"];
+const LEAD = { one: 0.25, two: 0.25, close: 0.4 };
+const MIN = { one: 2, two: 2.5, close: 3 };
+const TAIL = 0.25;
 const beat = (t) => Math.ceil(t * 2 - 1e-6) / 2;
 let clock = 0;
 const sections = kinds.map((kind, k) => {
@@ -92,27 +92,21 @@ const sections = kinds.map((kind, k) => {
 });
 const TOTAL = clock;
 const fold = (s) => s.toLowerCase().normalize("NFC").replace(/[.,!?]/g, "");
-const word = (k, key) => {
-  const w = voices[k].words.find((x) => fold(x.text) === fold(key)) ?? voices[k].words.find((x) => fold(x.text).startsWith(fold(key)));
-  if (!w) throw new Error(`no word "${key}" in line ${k}: ${lines[k]}`);
-  return round(sections[k].voiceAt + w.start);
-};
 writeFileSync(
   join(ROOT, `assets/audio/vo-${lang}.json`),
   `${JSON.stringify(voices.map((v, k) => ({ section: k, kind: kinds[k], host: v.host, text: v.text, start: r3(sections[k].voiceAt), words: v.words })), null, 1)}\n`,
 );
 
 // Choreography times, shared by the timeline and the effects so each sound sits on its hit.
+// The line lands right after the cut, so the frame never waits empty; the hook holds its close-up
+// for six frames before the camera pulls out.
 const ev = sections.map((sec, k) => {
   const s = k < n ? film.scenes[k] : film.close;
-  const key = word(k, s.key);
-  // The line lands on its key word, or half a second after the cut when the word comes later, so
-  // the frame never waits empty.
-  const e = { start: sec.start, dur: sec.dur, line: Math.max(sec.start, round(Math.min(key - 0.2, sec.start + 0.5))) };
+  const e = { start: sec.start, dur: sec.dur, line: k === 0 ? 0 : round(sec.start + (k < n ? 0.1 : 0.5)) };
   e.marker = round(e.line + 0.55);
   if (k < n) {
-    e.cam = k === 0 ? sec.start : round(sec.start + 0.25); // camera move start, 0.75 s
-    if (s.next) e.swap = round(Math.max(e.line + 0.9, sec.start + sec.dur - 1.35)); // second screen, 0.55 s
+    e.cam = k === 0 ? 0.2 : round(sec.start + 0.2); // camera move start, 0.75 s
+    if (s.next || s.underline) e.swap = round(Math.max(e.cam + 0.95, sec.start + sec.dur - 1.2)); // second page or underline
   }
   return e;
 });
@@ -132,8 +126,8 @@ ev.forEach((e, k) => {
   if (k > 0) hits.push(["thump", e.start, 0.55]);
   if (k < n) {
     // The parking ease is fastest in its first frames, so a swish peaks just after the move starts.
-    hits.push(["swish", Math.max(SFX.swish.peak, e.cam + 0.08), 0.3]);
-    if (e.swap) hits.push(["swish", e.swap + 0.1, 0.35]);
+    hits.push(["swish", e.cam + 0.033, 0.3]);
+    if (e.swap) hits.push(film.scenes[k].next ? ["swish", e.swap + 0.033, 0.35] : ["tick", e.swap + 0.033, 0.3]);
   } else hits.push(["sting", e.start + 0.2, 0.6]);
   hits.push(["tick", e.marker, 0.3]);
 });
@@ -238,7 +232,7 @@ const STYLE = (F, tall) => {
       .ink .field { background: #0a0a0a; }
       .chrome { position: absolute; left: ${tall ? 80 : 120}px; top: ${tall ? 210 : 64}px; font-size: ${tall ? 19 : 17}px; font-weight: 600;
         letter-spacing: 0.2em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
-      .txt { position: absolute; left: ${tall ? 80 : 120}px; top: ${tall ? 290 : 360}px; width: ${tall ? 900 : 860}px; }
+      .txt { position: absolute; left: ${tall ? 80 : 120}px; top: ${tall ? 280 : 390}px; width: ${tall ? 900 : 860}px; }
       .kicker { font-size: ${tall ? 24 : 21}px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #b45309; }
       .line { margin-top: ${tall ? 18 : 22}px; font-family: "EB Garamond Variable", serif; font-weight: 500; font-size: ${tall ? 100 : 120}px;
         line-height: 1.02; letter-spacing: -0.015em; isolation: isolate; text-wrap: balance; }
@@ -247,10 +241,12 @@ const STYLE = (F, tall) => {
       .phone { position: absolute; left: ${left}px; top: ${F.phone.top}px; width: ${pw}px; height: ${F.phone.h}px; }
       .screen { position: absolute; inset: 0; overflow: hidden; border-radius: ${Math.round(pw * 0.13)}px; background: #0a0a0a; }
       .yellow .screen { box-shadow: 0 0 0 1px rgba(10,10,10,0.22); }
+      .phone.b { z-index: 2; }
       .ink .screen { box-shadow: 0 0 0 1px rgba(247,247,245,0.22); }
       .pane { position: absolute; inset: 0; overflow: hidden; }
       .cam { position: absolute; left: 0; top: 0; width: ${pw}px; height: ${F.phone.h}px; transform-origin: 0 0; }
       .cam img { display: block; width: 100%; height: 100%; }
+      .ul { position: absolute; height: 5px; border-radius: 3px; background: #f5c518; transform-origin: 0% 50%; }
       .dim { position: absolute; inset: 0; background: #0a0a0a; opacity: 0; }
       .c-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
       .tile { display: block; width: ${tall ? 200 : 180}px; height: ${tall ? 200 : 180}px; }
@@ -259,9 +255,8 @@ const STYLE = (F, tall) => {
       .c-url .hl { height: 0.36em; bottom: 0.06em; }
       .c-meta { margin-top: 34px; font-size: ${tall ? 24 : 21}px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(10,10,10,0.6); }
       .cap { z-index: 15; }
-      .cap .cl { position: absolute; ${tall ? "left: 60px; right: 60px; top: 1470px; text-align: center;" : "left: 120px; width: 860px; top: 880px; text-align: left;"}
-        font-weight: 700; font-size: ${tall ? 46 : 40}px; line-height: 1.2; opacity: 0; }
-      .cap .w { display: inline-block; padding: 2px 10px 6px; background: #f7f7f5; color: #0a0a0a; }
+      .cap .cl { position: absolute; left: ${tall ? 80 : 120}px; width: ${tall ? 900 : 860}px; top: ${tall ? 500 : 880}px; text-align: left;
+        font-weight: 600; font-size: ${tall ? 40 : 36}px; line-height: 1.25; color: rgba(10,10,10,0.78); opacity: 0; }
       #cover { display: none; position: absolute; inset: 0; z-index: 20; background: #f7f7f5; ${tall ? "bottom: 1320px;" : "right: 1040px;"} }
       #cover .line { font-size: ${tall ? 118 : 136}px; }
 `;
@@ -277,22 +272,27 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
     pkg.name = `aidr-release-v${film.version}${suffix}${tall ? "-9x16" : ""}`;
     writeFileSync(join(F.dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
   }
+  const ul = (s, k) => {
+    if (!s.underline) return "";
+    const [x, y, w] = s.underline;
+    return `<i class="ul" id="ul${k}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%"></i>`;
+  };
   const img = (shot) => `capture/${shot}-${lang}.png`;
   const chrome = `<div class="chrome">AI;DR v${esc(film.version)}</div>`;
   const scenesHtml = film.scenes
     .map((s, k) => {
       const e = ev[k];
-      const second = s.next ? `<div class="pane" id="pb${k}"><div class="cam"><img src="${img(s.next)}" alt="" /></div></div>` : "";
+      const second = s.next ? `<div class="phone b" id="phone${k}b"><div class="screen"><div class="pane"><div class="cam"><img src="${img(s.next)}" alt="" /></div></div></div></div>` : "";
       return `
       <section id="s${k}" class="clip scene ${s.ground}" data-start="${r3(e.start)}" data-duration="${r3(e.dur)}" data-track-index="1">
         <div class="push" id="push${k}">
           <div class="field"></div>
           ${chrome}
-          <div class="txt" id="txt${k}"><div class="kicker" id="kick${k}">${esc(s.kicker)}</div><div class="line" id="line${k}">${marked(s.line, s.mark)}</div></div>
+          <div class="txt" id="txt${k}"><div class="line" id="line${k}">${marked(s.line, s.mark)}</div></div>
           <div class="phone" id="phone${k}"><div class="screen">
-            <div class="pane" id="pa${k}"><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" /></div><div class="dim" id="dim${k}"></div></div>
-            ${second}
+            <div class="pane" id="pa${k}"><div class="cam" id="cam${k}"><img src="${img(s.shot)}" alt="" />${ul(s, k)}</div><div class="dim" id="dim${k}"></div></div>
           </div></div>
+          ${second}
         </div>
       </section>`;
     })
@@ -304,14 +304,14 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
           <div id="c-tile">${tile}</div>
           <div class="c-kicker" id="c-kicker">${esc(film.close.kicker)}</div>
           <div class="c-url" id="c-url">${esc(film.close.url)}<i class="hl"></i></div>
-          <div class="c-meta" id="c-meta">v${esc(film.version)} · ${esc(film.dates)}</div>
+          <div class="c-meta" id="c-meta">${esc(film.close.meta)}</div>
         </div></div>
       </section>`;
   const capHtml = caps
     .map((cp, i) => `<div id="cap-${i}" class="clip cap" data-start="${r3(cp.start)}" data-duration="${r3(cp.end - cp.start)}" data-track-index="6"><div class="cl">${cp.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`)
     .join("\n      ");
   const coverHtml = `<div id="cover"><div class="txt"><div class="kicker">AI;DR v${esc(film.version)}</div><div class="line">${marked(film.cover.hook, film.cover.mark)}</div></div></div>`;
-  const CFG = { W: F.W, H: F.H, tall, TOTAL, n, ev, focus: film.scenes.map((s) => s.focus), swapDir: film.scenes.map((s) => (s.id === "settings" ? "x" : "y")), tilt: F.tilt };
+  const CFG = { W: F.W, H: F.H, tall, TOTAL, n, ev, cams: film.scenes.map((s) => [s.from, s.to]), tilt: F.tilt };
   writeFileSync(join(F.dir, "index.html"), `<!doctype html>
 <html lang="${lang}">
   <head>

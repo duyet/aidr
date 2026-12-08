@@ -1,11 +1,11 @@
 ---
 workflow: product-launch-video
 storyboard: yes
-message: "AI;DR on iPhone now lets you draw on a story and send it, sums up every story in one sentence, opens the next story with a pull, and gives each setting its own page."
+message: "AI;DR on iPhone reads and shares faster: draw on a story and send it, a one-sentence summary, the next story already waiting, your look and your news time."
 destination: youtube (16:9 video, 9:16 Short), release page hero
 aspect: 1920x1080 and 1080x1920 (rendered at 1080p on a low-memory Linux host)
 language: en, vi
-length: 16.5s (en and vi)
+length: 14.5s (en), 13.5s (vi)
 narration: yes (house cast, ElevenLabs)
 ---
 
@@ -17,17 +17,17 @@ It is cut as a TV spot by the rules in `aidr-video` "Script and voice": the hook
 
 ## Length
 
-`aidr-release-notes` asks for 45 to 75 s that opens on an "AI;DR vX.Y.Z" title card. That layout fails the `content.hook` and `vo.tvc` gates in `aidr-video-review`, which block shipping whatever the total. The gates are the newer, stricter rule, so this film follows them: 16.5 s, no title card, the version in the corner chrome and on the close. The release-notes recipe should be brought in line (left for the owner).
+`aidr-release-notes` asks for 45 to 75 s that opens on an "AI;DR vX.Y.Z" title card. That layout fails the `content.hook` and `vo.tvc` gates in `aidr-video-review`, which block shipping whatever the total. The gates are the newer, stricter rule, so this film follows them: about 14 s, no title card, no feature labels, the version in the corner chrome and on the close. The release-notes recipe should be brought in line (left for the owner).
 
 ## Highlights and grounding
 
 | # | Shot (App Store capture) | Change | Grounding |
 |---|---|---|---|
 | 1 | `04-share`: Share as image, pencil underline and a "Worth a read" label | Text and pencil drawing in Share as image | d9560fc, release page highlight 3 |
-| 2 | `03-story` (dark): one-sentence summary, Read original | One-sentence summaries; original link on the story page | 8e16ff34, 749bc40, 06c0c9a |
-| 3 | `03-story` to its Read next row, then `02-today` | Pull past the end of a story to open the next one | 068d518 (#1272); the line on screen is the app's own string in `StoryPullHint.swift` |
-| 4 | `07-customize` (Display & text) pushed to `08-notifications` | Nested Settings, one page per topic | e23e424 |
-| 5 | Close: logo, aidr.today/ios | Where to get the app | /ios links the App Store listing (e8ffd64) |
+| 2 | `01-feed` (dark): the story card, its summary one sentence | One-sentence summaries | 8e16ff34 |
+| 3 | `03-story`, the camera pans to its Read next row and a marker draws under the next headline | Pull past the end of a story to open the next one; the original link sits on this page too | 068d518 (#1272), 749bc40, 06c0c9a |
+| 4 | `07-customize` (Display & text), then `08-notifications` arrives as its own card | Nested Settings, one page per topic, values on each row | e23e424 |
+| 5 | Close: logo, aidr.today, "v0.1.23 · iPhone app 0.1.19" | Where to get the app | aidr.today/ios links the App Store listing (e8ffd64) |
 
 Not in the film: the anonymous usage switch, the Trending label in Vietnamese, the thumbnail fixes. The release page lists neither pull to next story nor nested Settings yet; they shipped in iPhone 0.1.19 after the page was written.
 
@@ -46,7 +46,7 @@ v0.1.23/render.sh                                          # 1080p, one worker, 
 ```
 
 - `film.json`: copy, voice lines, camera focus per shot. The `vi` block overrides by field (scenes by index).
-- `build.mjs`: voice by the house cast (seeded by the version; closer differs from opener; a line may set its own `speed`), captions, effects made with ffmpeg `aevalsrc` (thump on each cut, swish on each camera move, tick on each marker, a struck chord on the logo; no stock whooshes), the News Theme bed from 16 s in with a sidechain duck, -14 LUFS. Writes `assets/audio/cues-<lang>.json` (effect times) and `vo-<lang>.json` (word timings).
+- `build.mjs`: voice by the house cast (seeded by the version; closer differs from opener; a line may set its own `speed`), captions, effects made with ffmpeg `aevalsrc` (thump on each cut, swish on each camera move and card, tick on each marker, a struck chord on the logo; no stock whooshes), the News Theme bed from 16 s in with a sidechain duck, -14 LUFS. Writes `assets/audio/cues-<lang>.json` (effect times) and `vo-<lang>.json` (word timings).
 - `timeline.js`: the one paused GSAP timeline; it reads the same event times as the effects.
 - One render took about 50 s and peaked under 1 GB RSS. The kickoff for this lane asked for the render, which stands as the owner's approval.
 
@@ -56,11 +56,11 @@ v0.1.23/render.sh                                          # 1080p, one worker, 
 |---|---|---|
 | 1 | Draw on the story. Send it on. (Allison) | Viết, vẽ lên tin rồi gửi đi. (Phan Anh) |
 | 2 | Each summary now fits in one sentence. (Kristen) | Mỗi bản tóm tắt giờ chỉ một câu. (Thanh) |
-| 3 | The next story is one pull away. (Ivanna) | Kéo thêm là sang tin tiếp theo. (Đức Huy) |
-| 4 | Find any setting on its own page. (Alex) | Mỗi nhóm cài đặt có trang riêng. (An Nhiên) |
+| 3 | Keep reading. The next story is waiting. (Ivanna) | Đọc tiếp, tin sau đã chờ sẵn. (Đức Huy) |
+| 4 | Pick your look and your news time. (Alex) | Chọn giao diện và giờ nhận tin. (An Nhiên) |
 | 5 | Get the app at AI DR dot today. (Tyler Cruz) | Tải ứng dụng tại AI DR chấm today. (Thanh) |
 
-Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 3.21, 3.28, 3.43, 3.45; VI 3.97, 3.38, 4.07, 3.77, 3.51.
+Pace (words per second over each line, target EN 2.8 to 3.3, VI 3.4 to 4.0): EN 3.14, 3.21, 3.14, 3.87, 3.45; VI 3.97, 4.10, 3.35, 4.07, 3.51. EN line 4 reads fast for its host; it stays under the 4.7 rushed limit.
 
 ## Review status
 

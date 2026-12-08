@@ -1,7 +1,6 @@
 {
-  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Each scene's `focus` is [x, y, zoom] on the 1206x2622 shot: the point the camera centres and how far it zooms. `key` is the spoken word the on-screen line lands on.",
+  "$comment": "Copy, voice and framing for the v0.1.23 film, cut as a TV spot (aidr-video \"Script and voice\"). Shots are the App Store captures of iPhone build 0.1.19 (ios-screenshots run 48019015770, the same captures as aidr.today/ios); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom] on the 1206x2622 shot, null for the whole screen. `next` is a second page that slides in as its own card; `underline` [x, y, w] is a marker drawn under a headline in the shot once the camera lands. A line may set its own voice `speed`.",
   "version": "0.1.23",
-  "dates": "Dec 7, 2026",
   "voice": {
     "speed": 1.06,
     "settings": {
@@ -14,47 +13,48 @@
       "id": "share",
       "shot": "share",
       "ground": "yellow",
-      "kicker": "Share as image",
       "line": "Draw on it.",
       "mark": "Draw",
       "voice": "Draw on the story. Send it on.",
-      "key": "Draw",
-      "focus": [
+      "from": [
         0.5,
         0.36,
-        1.9
-      ]
+        1.25
+      ],
+      "to": null
     },
     {
       "id": "summary",
-      "shot": "story",
+      "shot": "feed",
       "ground": "ink",
-      "kicker": "Summaries",
       "line": "One sentence.",
       "mark": "One sentence",
       "voice": "Each summary now fits in one sentence.",
-      "key": "one",
-      "focus": [
-        0.42,
+      "from": null,
+      "to": [
+        0.48,
         0.66,
-        1.2
+        1.15
       ],
       "speed": 1.2
     },
     {
       "id": "next",
       "shot": "story",
-      "next": "today",
       "ground": "ink",
-      "kicker": "Read next",
-      "line": "Pull for next story",
-      "mark": "next story",
-      "voice": "The next story is one pull away.",
-      "key": "next",
-      "focus": [
-        0.42,
-        0.95,
+      "line": "Keep going.",
+      "mark": "going",
+      "voice": "Keep reading. The next story is waiting.",
+      "from": null,
+      "to": [
+        0.45,
+        0.92,
         1.2
+      ],
+      "underline": [
+        0.063,
+        0.971,
+        0.622
       ]
     },
     {
@@ -62,23 +62,23 @@
       "shot": "customize",
       "next": "notifications",
       "ground": "yellow",
-      "kicker": "Settings",
-      "line": "Its own page.",
-      "mark": "own page",
-      "voice": "Find any setting on its own page.",
-      "key": "own",
-      "focus": [
+      "line": "Your way.",
+      "mark": "Your way",
+      "voice": "Pick your look and your news time.",
+      "from": [
         0.5,
         0.22,
         1.3
-      ]
+      ],
+      "to": null,
+      "speed": 0.92
     }
   ],
   "close": {
     "kicker": "AI;DR for iPhone",
-    "url": "aidr.today/ios",
-    "voice": "Get the app at AI DR dot today.",
-    "key": "AI"
+    "url": "aidr.today",
+    "meta": "v0.1.23 · iPhone app 0.1.19",
+    "voice": "Get the app at AI DR dot today."
   },
   "cover": {
     "hook": "Draw on the news",
@@ -91,41 +91,39 @@
     ]
   ],
   "vi": {
-    "dates": "7/12/2026",
     "scenes": [
       {
-        "kicker": "Chia sẻ dạng ảnh",
         "line": "Viết, vẽ lên tin.",
         "mark": "vẽ",
-        "voice": "Viết, vẽ lên tin rồi gửi đi.",
-        "key": "vẽ"
+        "voice": "Viết, vẽ lên tin rồi gửi đi."
       },
       {
-        "kicker": "Tóm tắt",
         "line": "Chỉ một câu.",
         "mark": "một câu",
         "voice": "Mỗi bản tóm tắt giờ chỉ một câu.",
-        "key": "chỉ"
+        "speed": 1.1
       },
       {
-        "kicker": "Đọc tiếp",
-        "line": "Kéo để xem tin tiếp theo",
-        "mark": "tin tiếp theo",
-        "voice": "Kéo thêm là sang tin tiếp theo.",
-        "key": "tin"
+        "line": "Đọc tiếp.",
+        "mark": "tiếp",
+        "voice": "Đọc tiếp, tin sau đã chờ sẵn.",
+        "underline": [
+          0.058,
+          0.925,
+          0.605
+        ]
       },
       {
-        "kicker": "Cài đặt",
-        "line": "Mỗi nhóm một trang.",
-        "mark": "một trang",
-        "voice": "Mỗi nhóm cài đặt có trang riêng.",
-        "key": "trang"
+        "line": "Theo cách của bạn.",
+        "mark": "của bạn",
+        "voice": "Chọn giao diện và giờ nhận tin.",
+        "speed": 1.15
       }
     ],
     "close": {
       "kicker": "AI;DR trên iPhone",
+      "meta": "v0.1.23 · ứng dụng iPhone 0.1.19",
       "voice": "Tải ứng dụng tại AI DR chấm today.",
-      "key": "AI",
       "speed": 1.15
     },
     "cover": {
