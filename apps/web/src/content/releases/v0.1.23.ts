@@ -88,6 +88,39 @@ export const release: Release = {
     },
     {
       label: {
+        en: "Play story videos in the iPhone app",
+        vi: "Xem video của tin ngay trong ứng dụng iPhone",
+      },
+      text: {
+        en: "A story with a video now plays it on the story page, no need to leave the app. This comes in iPhone 0.1.22.",
+        vi: "Tin có video giờ phát ngay trên trang tin, không cần rời ứng dụng. Tính năng có trong bản iPhone 0.1.22.",
+      },
+      href: "/ios",
+    },
+    {
+      label: {
+        en: "Tap a hashtag to see its stories",
+        vi: "Chạm vào hashtag để xem các tin cùng chủ đề",
+      },
+      text: {
+        en: "Hashtags on a story are tappable and open a tag screen with the stories that share it. You can also select the headline text to copy it, and the image credit now sits inline under the picture. All in iPhone 0.1.22.",
+        vi: "Hashtag trên một tin giờ chạm được và mở màn hình thẻ với các tin cùng thẻ đó. Bạn cũng có thể chọn chữ ở tiêu đề để sao chép, còn phần ghi nguồn ảnh nằm ngay dưới ảnh. Tất cả có trong bản iPhone 0.1.22.",
+      },
+      href: "/ios",
+    },
+    {
+      label: {
+        en: "Long-press to preview a story",
+        vi: "Nhấn giữ để xem nhanh một tin",
+      },
+      text: {
+        en: "Press and hold a story in the list to preview it without opening it. This comes in iPhone 0.1.22.",
+        vi: "Nhấn giữ một tin trong danh sách để xem nhanh mà không cần mở. Tính năng có trong bản iPhone 0.1.22.",
+      },
+      href: "/ios",
+    },
+    {
+      label: {
         en: "Settings, one page per topic",
         vi: "Cài đặt, mỗi mục một trang",
       },
@@ -141,6 +174,33 @@ export const release: Release = {
         vi: "Cài đặt chia mỗi mục một trang, mỗi dòng hiện giá trị đang chọn. Đã có trên TestFlight, bản iPhone 0.1.19.",
       },
       commit: "e23e4240",
+    },
+    {
+      kind: "feature",
+      scope: "ios",
+      text: {
+        en: "Story videos play on the story page. In iPhone 0.1.22.",
+        vi: "Video của tin phát ngay trên trang tin. Có trong bản iPhone 0.1.22.",
+      },
+      commit: "c20c35a8",
+    },
+    {
+      kind: "feature",
+      scope: "ios",
+      text: {
+        en: "Hashtags are tappable and open a tag screen, the headline text can be selected, and the image credit sits inline. In iPhone 0.1.22.",
+        vi: "Hashtag chạm được và mở màn hình thẻ, chữ ở tiêu đề chọn được, phần ghi nguồn ảnh nằm ngay dưới ảnh. Có trong bản iPhone 0.1.22.",
+      },
+      commit: "c20c35a8",
+    },
+    {
+      kind: "feature",
+      scope: "ios",
+      text: {
+        en: "Long-press a story to preview it, with its pictures painted from cache. In iPhone 0.1.22.",
+        vi: "Nhấn giữ một tin để xem nhanh, ảnh hiện từ bộ nhớ đệm. Có trong bản iPhone 0.1.22.",
+      },
+      commit: "5bee73d6",
     },
     {
       kind: "fix",
