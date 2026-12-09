@@ -14,7 +14,7 @@ struct TodayFilter {
   /// `stories` after the category and the tag.
   let ranked: [TodayStory]
 
-  init(store: TodayStore, feed: Feed, lang: Lang, bilingual: Bool) {
+  @MainActor init(store: TodayStore, feed: Feed, lang: Lang, bilingual: Bool) {
     let today = TodayStories.today(feed, lang: lang, bilingual: bilingual)
     let chips = TodayStories.chips(today.stories)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
