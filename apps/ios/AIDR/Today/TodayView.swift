@@ -9,6 +9,7 @@ struct TodayView: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.scenePhase) private var scenePhase
   @State private var path: [Route] = []
+  @State private var searchPresented = false
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -18,15 +19,23 @@ struct TodayView: View {
         .toolbar { masthead }
         .searchable(
           text: $store.query,
+          isPresented: $searchPresented,
           placement: .toolbar,
-          prompt: lang == .vi ? "Tìm trong tin đã tải" : "Search stories"
-        )
+          prompt: lang == .vi ? "Tìm từ khóa hoặc #thẻ" : "Search keywords or #tags"
+        ) {
+          suggestions
+        }
         .aidrSearchToolbar()
         .routeDestinations(lang: lang)
     }
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, store.query.isEmpty ? .today : .search)
     .task { await store.refreshIfStale() }
+    // A hashtag tapped elsewhere: leave the open story and show the results.
+    .onChange(of: store.searchToken) {
+      path.removeAll()
+      searchPresented = true
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }
     }
@@ -40,6 +49,15 @@ struct TodayView: View {
       var transaction = Transaction()
       transaction.disablesAnimations = true
       withTransaction(transaction) { path.append(route) }
+    }
+  }
+
+  /// Tags and topics that finish the word being typed.
+  @ViewBuilder private var suggestions: some View {
+    ForEach(store.suggestions(store.query, lang: lang), id: \.completion) { suggestion in
+      Text(suggestion.kind == .topic ? Topic.label(suggestion.label, lang: lang) : suggestion.label)
+        .searchCompletion(suggestion.completion)
+        .accessibilityIdentifier("search-suggestion-\(suggestion.label)")
     }
   }
 
@@ -79,7 +97,7 @@ struct TodayView: View {
       } else {
         SearchResultsView(
           results: TodayStories.visible(
-            store.search(store.query), lang: lang, bilingual: prefsStore.prefs.bilingual),
+            store.search(store.query, lang: lang), lang: lang, bilingual: prefsStore.prefs.bilingual),
           query: store.query, learned: feed.learnedKeywords, lang: lang,
           refresh: { await store.refresh() })
       }

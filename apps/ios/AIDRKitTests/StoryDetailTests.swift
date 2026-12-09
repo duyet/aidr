@@ -73,18 +73,6 @@ struct StoryDetailTests {
     #expect(videos.last?.poster == nil)
   }
 
-  @Test func aTagListsItsStoriesWithATitleInThatLanguage() throws {
-    let feed = try Fixtures.feed()
-    let tag = try #require(feed.days.flatMap(\.items).flatMap(\.tags).first)
-    let en = StoryDetail.tagged(feed, tag: tag.uppercased(), lang: .en)
-    #expect(!en.isEmpty)
-    #expect(en.allSatisfy { story in story.item.tags.contains { $0.lowercased() == tag.lowercased() } })
-    #expect(Set(en.map(\.id)).count == en.count)
-    let vi = StoryDetail.tagged(feed, tag: tag, lang: .vi)
-    #expect(vi.allSatisfy { $0.title == $0.item.titleVi })
-    #expect(StoryDetail.tagged(feed, tag: "no-such-tag", lang: .en).isEmpty)
-  }
-
   // MARK: Headline and summary
 
   @Test func headlineMarksAnEnglishOriginalOnAVietnameseStory() throws {

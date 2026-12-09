@@ -37,6 +37,10 @@ struct RootHost: View {
           dismissPresented()
         }
       }
+      // A hashtag tapped on the notification's story: close it, Today shows the results.
+      .onChange(of: app.searchRequest) { _, request in
+        if request != nil { inbox.storyID = nil }
+      }
       .task { await BackgroundRefresh.foreground() }
       // `initial` counts the launch itself, which is cold; each return is warm.
       .onChange(of: scenePhase, initial: true) { _, phase in

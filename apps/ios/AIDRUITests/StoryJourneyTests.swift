@@ -106,9 +106,9 @@ final class StoryJourneyTests: XCTestCase {
     captureSafari(app, "story-sources-safari-en")
   }
 
-  /// A tag chip opens the saved stories that carry it, and the picture's
-  /// credit is on the story with a picture.
-  @MainActor func testTagOpensItsStories() throws {
+  /// A tag chip opens Today's search with "#tag" in the field and its
+  /// results listed, and the picture's credit is on the story with a picture.
+  @MainActor func testTagOpensSearchWithItsStories() throws {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
     if app.descendants(matching: .any)["story-hero"].waitForExistence(timeout: 10) {
@@ -123,9 +123,14 @@ final class StoryJourneyTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
     }
     XCTAssertTrue(chip.isHittable, "no tag chip in the first stories")
+    let tag = chip.identifier.replacingOccurrences(of: "story-tag-", with: "")
     chip.tap()
-    XCTAssertTrue(app.descendants(matching: .any)["tag-row-1"].waitForExistence(timeout: 10), "the tag screen lists no story")
-    capture(app, "story-tag-screen-en")
+    XCTAssertTrue(app.descendants(matching: .any)["search-result-1"].waitForExistence(timeout: 15), "the tag search lists no story")
+    XCTAssertTrue(app.descendants(matching: .any)["search-count"].exists, "result count")
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 5), "search field")
+    XCTAssertEqual(field.value as? String, "#\(tag)", "the field holds the hashtag")
+    capture(app, "story-tag-search-en")
   }
 
   /// A Vietnamese reader can read the story's English column: the switch

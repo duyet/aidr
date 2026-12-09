@@ -168,19 +168,6 @@ public enum StoryDetail {
     }
   }
 
-  // MARK: Tags
-
-  /// The feed's stories tagged `tag` (case aside) that have a title in `lang`,
-  /// newest day first, once each.
-  public static func tagged(_ feed: Feed, tag: String, lang: Lang, bilingual: Bool = false) -> [TodayStory] {
-    let needle = tag.lowercased()
-    var seen = Set<String>()
-    let items = feed.days.flatMap(\.items).filter { item in
-      item.tags.contains { $0.lowercased() == needle } && seen.insert(item.id).inserted
-    }
-    return TodayStories.visible(items, lang: lang, bilingual: bilingual)
-  }
-
   // MARK: Links and sources
 
   /// An http(s) URL with a host, else nil. SFSafariViewController crashes on anything else.

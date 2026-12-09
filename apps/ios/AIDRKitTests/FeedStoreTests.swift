@@ -46,6 +46,6 @@ struct FeedStoreTests {
     await store.refreshIfStale()
     let item = try #require(store.feed?.days.first?.items.first)
     let word = try #require(item.title.split(separator: " ").first.map(String.init))
-    #expect(store.search(word).contains { $0.id == item.id })
+    #expect(store.search(word, lang: .en).contains { $0.id == item.id })
   }
 }

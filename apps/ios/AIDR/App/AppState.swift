@@ -16,4 +16,7 @@ final class AppState {
   /// The list the open story belongs to, in reading order. A sideways swipe
   /// moves to the next or previous id.
   var storyIDs: [String] = []
+  /// A hashtag or keyword to search for, set from any tab. RootView moves to
+  /// Today, shows the results and clears it.
+  var searchRequest: SearchRequest?
 }

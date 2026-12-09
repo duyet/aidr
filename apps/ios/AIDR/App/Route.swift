@@ -4,8 +4,6 @@ import Foundation
 /// RouteDestination maps each case to one.
 enum Route: Hashable {
   case story(id: String)
-  /// The saved feed's stories that carry this tag.
-  case tag(name: String)
   /// YYYY-MM-DD
   case day(date: String)
   /// ISO week, e.g. 2026-W48

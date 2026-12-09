@@ -6,10 +6,14 @@ import SwiftUI
 struct StoryTags: View {
   let tags: [String]
 
+  @Environment(AppState.self) private var appState
+
   var body: some View {
     FlowLayout(spacing: Spacing.sm) {
       ForEach(tags, id: \.self) { tag in
-        NavigationLink(value: Route.tag(name: tag)) {
+        Button {
+          appState.searchRequest = SearchRequest(query: "#\(tag)")
+        } label: {
           Text("#\(tag)")
             .font(.inter(13, .medium, relativeTo: .footnote))
             .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))

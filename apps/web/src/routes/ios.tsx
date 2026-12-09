@@ -88,11 +88,11 @@ export const FEATURES: {
     icon: Hash,
     en: [
       "Hashtags",
-      "Tap a hashtag to open its tag screen with every story under it. You can select and copy a headline.",
+      "Tap a hashtag to search it: every story under that tag, plus typo-tolerant full-text search for Anthropic or #anthropic. You can select and copy a headline.",
     ],
     vi: [
       "Hashtag",
-      "Chạm vào hashtag để mở màn hình thẻ với mọi tin cùng thẻ. Bạn có thể chọn và sao chép tiêu đề.",
+      "Chạm vào hashtag để tìm kiếm: mọi tin cùng thẻ, cùng tìm toàn văn chịu lỗi gõ cho Anthropic hoặc #anthropic. Bạn có thể chọn và sao chép tiêu đề.",
     ],
   },
   {

@@ -82,6 +82,13 @@ struct RootView: View {
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .environment(prefsStore)
     .environment(app)
+    // A hashtag tapped on any tab: Today opens with its results.
+    .onChange(of: app.searchRequest) { _, request in
+      guard let request else { return }
+      selection = .today
+      today.openSearch(request.query)
+      app.searchRequest = nil
+    }
     // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
     .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
     .sheet(isPresented: $app.showSettings) {
