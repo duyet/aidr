@@ -116,9 +116,11 @@ struct ArchiveCalendarTests {
   }
 
   @Test func theCurrentMonthStopsAtTheWeekThatHoldsToday() throws {
-    // 2026-11-18 is a Wednesday in the third row (W46). Weeks after it are not shown.
+    // Weeks run Monday first and 2026-11-01 is a Sunday, so the first row holds
+    // only that day. 2026-11-18 is a Wednesday in the fourth row (W47).
+    // Weeks after it are not shown.
     let rows = ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-11-18")
-    #expect(rows.count == 3)
+    #expect(rows.count == 4)
     #expect(rows.last?.contains("2026-11-18") == true)
     // A past month keeps every row, and a month with today on its last row keeps them all.
     #expect(ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-12-10").count == 6)
