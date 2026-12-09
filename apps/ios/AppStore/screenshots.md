@@ -37,7 +37,7 @@ Upload order in App Store Connect is the shot number. Never upload a set the che
 | Item | Value |
 |---|---|
 | Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story` |
-| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE live`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab; `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized` shows the notification switches |
+| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE live`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|archive\|search` picks the first tab (`weeks` and `calendar` open Archive on that segment); `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized` shows the notification switches |
 | `-AIDR_FIXTURE live` | The real site and its real pictures; the app installs nothing and only hides the debug-only controls (`AppStoreFixture.liveRequested`). The shots need the network. `-AIDR_FIXTURE appstore` (bundled `appstore.json`, drawn tiles, no network) stays for the per-push UI tests, not the screenshots. |
 | No dummy art | `check-live-feed.py` covers the Today rows. In the test, shot 03 requires `story-hero` (hidden while a placeholder shows) and shot 01 requires `brief-story-1-image` (`-plain` means no picture). A miss fails the run; nothing falls back to fixture or tile art. Pictures on the Weeks and Calendar cards are not asserted: read them in the artifact. |
 | Story list | The run uploads `appstore-screenshots-stories` (`live-feed.json`: the six rows per language with their picture URLs) for review. |
@@ -60,11 +60,11 @@ The first one to three show in search results, so the native work comes first. F
 | # | Slug | Screen and steps | Caption EN | Caption VI | Test status |
 |---|---|---|---|---|---|
 | 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | `AppStoreScreenshotTests`, `01-feed` |
-| 02 | `today` | Today tab at the top: day header, topic chips, digest rows with pictures | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | `AppStoreScreenshotTests`, `02-today` (launches with `-aidr.ui.tab today`) |
+| 02 | `today` | Today tab at the top: day header, topic menu, the lead story with its picture, then the brief | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | `AppStoreScreenshotTests`, `02-today` (launches with `-aidr.ui.tab today`) |
 | 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | `AppStoreScreenshotTests`, `03-story` |
-| 04 | `share` | Story > Share > Share as image, gradient background, a pencil underline in the headline and a text label on the card, Text controls showing | Turn a story into an image | Biến tin thành ảnh để chia sẻ | `AppStoreScreenshotTests`, `04-share` |
-| 05 | `weeks` | Weeks tab with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
-| 06 | `calendar` | Calendar tab, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | `AppStoreScreenshotTests`, `06-calendar` |
+| 04 | `share` | Story > More (bottom bar) > Share as image > Edit, gradient background, a pencil underline in the headline and a text label on the card, Text controls showing | Turn a story into an image | Biến tin thành ảnh để chia sẻ | `AppStoreScreenshotTests`, `04-share` |
+| 05 | `weeks` | Archive tab, Weeks segment, with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
+| 06 | `calendar` | Archive tab, Calendar segment, previous month (every day has an edition), heat map and day list | Every past edition, one tap away | Mọi bản tin cũ, chỉ một chạm | `AppStoreScreenshotTests`, `06-calendar` |
 | 07 | `customize` | Settings > Display & text with the cream swatch chosen, serif preview | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize` |
 | 08 | `notifications` | Settings > Notifications page: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds) |
 
@@ -80,4 +80,4 @@ Not shown on purpose: Suggest a story (previously Contribute) (website account, 
 - No other platform's name or imagery (2.3.10). No device frames with Apple logos.
 - Captions match what the app does (2.3.1). Notifications are local and depend on refreshes; the caption makes no "instant" or "breaking" promise.
 - Icon and screenshots fit a 4+ audience even though the rating is 13+ (2.3.8). Fixture headlines carry no violence or abuse wording.
-- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Tuần / Weeks, Lịch / Calendar, Chia sẻ ảnh / Share as image). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.
+- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Lưu trữ / Archive with its Tuần / Weeks and Lịch / Calendar segments, Tìm kiếm / Search, Chia sẻ ảnh / Share as image). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.

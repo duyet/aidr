@@ -240,9 +240,15 @@ Small, concrete, no change made by this work. Each ties to a measurement above.
 
 Each block is the rule, then do and don't. The lanes own the code. Audit findings are in the audit file.
 
+### Navigation
+
+Four tabs: Today / Hôm nay, Feed (the same word in Vietnamese), Archive / Lưu trữ, and Search / Tìm kiếm as the system search tab (`Tab(role: .search)`) [A25], [H8]. The app opens on Feed. Archive holds Weeks and Calendar as a two-button segment at the top (remembered in `aidr.archive.segment`); each keeps its own navigation stack, and the segment bar steps aside while a page is pushed. A hashtag or keyword tapped anywhere (story tags, the story peek, a long press on a highlighted name in Feed) opens the Search tab with that query. Settings is a sheet behind the "Aa" button, which every tab carries (`settings-button` on Today, `feed-settings`, `archive-settings`, `search-settings`). Headlines are serif by default (`ReaderPrefs.headFont = .serif`, also the iOS preset); body text stays sans, and a saved sans choice stays sans. Labels are sentence case, never letter-spaced capitals; mono is for numbers only.
+Do: keep the tab bar's system edge effect; keep a story's own bottom bar (Read original, like, sources, share, more) in place of the tab bar.
+Don't: add a fifth tab; put a search field inside Today; ship the story hero zoom (`StoryZoom.enabled`) before a device check.
+
 ### Today
 
-Do: masthead with the date as the title (not the app name [H19]); one freshness line; categories as one chip row; system search via `.searchable` and a Search tab role [A25], [H8], [W6]; layout and count in one `Menu` in the toolbar; ranked list with source, category colour and age; read stories dim to secondary; restore scroll position when returning within 30 minutes.
+Do: masthead with the date as the title (not the app name [H19]); one freshness line; one topic `Menu` in the toolbar that holds what to show (the brief or all stories), the topics and trending tags, and the count; system search in the Search tab, not on Today [A25], [H8], [W6]; ranked list with source, category colour and age; read stories dim to secondary; restore scroll position when returning within 30 minutes.
 Don't: stack more than three rows of chrome above the first headline; show unlabeled icon segments ("=" and "≡"); put the app name as a nav title; show a count the reader cannot explain; mutate the list while scrolling; show black or centre-cropped thumbnails.
 
 ### Story
@@ -251,6 +257,8 @@ Do: system navigation bar or a standard back button so edge-swipe back works; co
 Don't: let body text pass under the status bar or a floating button; show "Suggest a story" on every story (it belongs in Settings or the overflow menu); duplicate the headline in a cropped hero.
 
 ### Calendar and Weeks
+
+Both live in the Archive tab, switched by its segment.
 
 Do: month grid where intensity shows the number of stories and today has a ring; week rows link to the week page; day list below with the first headline; month arrows with a 44 pt hit area; Weeks as a plain list of issue number, date range, intro line.
 Don't: draw dashed outlines for 14 empty cells (use no fill); rely on colour alone for the heat scale (also expose the count to VoiceOver); mix a freshness label in (archives are immutable).
