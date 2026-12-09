@@ -41,6 +41,7 @@ struct ArchiveTab: View {
       }
     }
     .environment(\.routePresence, presence)
+    .environment(\.storySurface, segment == .weeks ? .weeks : .calendar)
     .safeAreaInset(edge: .top, spacing: 0) {
       if presence.count == 0 { header }
     }

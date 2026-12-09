@@ -14,6 +14,16 @@ struct ReaderPresetTests {
     #expect(ReaderPreset.ios.apply(to: ReaderPrefs()) == ReaderPrefs())
   }
 
+  @Test func theIOSPresetSetsHeadlinesInSerif() {
+    #expect(ReaderPrefs().headFont == .serif)
+    #expect(ReaderPrefs().bodyFont == .sans)
+    // A fresh install matches a preset, not "Custom".
+    #expect(ReaderPrefs().preset != nil)
+    var saved = ReaderPrefs()
+    saved.headFont = .sans
+    #expect(saved.preset == nil)
+  }
+
   @Test func presetsNeverMatchTwoAtOnce() {
     for preset in ReaderPreset.allCases {
       let prefs = preset.apply(to: ReaderPrefs())

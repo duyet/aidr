@@ -28,6 +28,8 @@ final class ReleaseSmokeTests: XCTestCase {
     guard feedTab.waitForExistence(timeout: 30) else {
       return failWithScreen(app, "release-tabs", "the tab bar never appeared")
     }
+    XCTAssertTrue(
+      one(app, "brief-cover").waitForExistence(timeout: 30), "Release opens on the Feed tab, on the brief's cover")
     XCTAssertFalse(
       one(app, "settings-done").waitForExistence(timeout: 5), "Release opened Settings from a launch hook")
     XCTAssertFalse(

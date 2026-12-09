@@ -33,6 +33,13 @@ struct ReaderPrefsTests {
     #expect(prefs.highlight == .topic)
   }
 
+  @Test func headlinesDefaultToSerifButASavedSansStaysSans() throws {
+    let fresh = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"appearance":"dark"}"#.utf8))
+    #expect(fresh.headFont == .serif)
+    let saved = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"headFont":"sans"}"#.utf8))
+    #expect(saved.headFont == .sans, "a reader who chose sans keeps it")
+  }
+
   @Test func aRetiredImageDigestViewDecodesToTheDefault() throws {
     let json = #"{"digestView":"image","appearance":"dark"}"#
     let prefs = try JSONDecoder().decode(ReaderPrefs.self, from: Data(json.utf8))

@@ -14,7 +14,14 @@ struct RootView: View {
   let app: AppState
   @State private var today = TodayStore()
   @State private var prefsStore = ReaderPrefsStore.shared
-  @State private var selection = AppTab.atLaunch
+  @State private var selection = AppTab.launch.tab
+  @State private var search = SearchModel()
+  @State private var launchSegment = AppTab.launch.segment
+  /// One namespace per tab for the story zoom.
+  @Namespace private var todayZoom
+  @Namespace private var feedZoom
+  @Namespace private var archiveZoom
+  @Namespace private var searchZoom
   /// The system Dynamic Type setting. Font sizes are computed when a view
   /// is built and UIFontMetrics is not observable, so a change of the system
   /// setting rebuilds the tree.
@@ -22,15 +29,21 @@ struct RootView: View {
   @Environment(\.colorScheme) private var colorScheme
 
   private enum AppTab: String, Hashable {
-    case today, feed, weeks, calendar
+    case today, feed, archive, search
 
-    /// A reader starts on Feed. In Debug builds `-aidr.ui.tab today|feed|weeks|calendar`
-    /// (UI tests) picks another tab at launch.
-    static var atLaunch: AppTab {
+    /// A reader starts on Feed. In Debug builds `-aidr.ui.tab today|feed|archive|search`
+    /// (UI tests) picks another tab at launch; `weeks` and `calendar` open the
+    /// Archive tab on that segment.
+    static var launch: (tab: AppTab, segment: ArchiveSegment?) {
       #if DEBUG
-      return UserDefaults.standard.string(forKey: "aidr.ui.tab").flatMap(AppTab.init(rawValue:)) ?? .feed
+      let value = UserDefaults.standard.string(forKey: "aidr.ui.tab")
+      switch value {
+      case "weeks": return (.archive, .weeks)
+      case "calendar": return (.archive, .calendar)
+      default: return (value.flatMap(AppTab.init(rawValue:)) ?? .feed, nil)
+      }
       #else
-      return .feed
+      return (.feed, nil)
       #endif
     }
   }
@@ -49,25 +62,24 @@ struct RootView: View {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
           .environment(\.storySurface, .today)
-          .noTabBarBand()
+          .environment(\.storyZoom, todayZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       // "Feed" in both languages: it is the word Vietnamese apps use too.
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang, isSelected: selection == .feed)
           .environment(\.storySurface, .feed)
+          .environment(\.storyZoom, feedZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
-      Tab(lang == .vi ? "Tuần" : "Weeks", systemImage: "calendar.day.timeline.left", value: AppTab.weeks) {
-        WeeksTab(lang: lang)
-          .environment(\.storySurface, .weeks)
-          .noTabBarBand()
+      Tab(lang == .vi ? "Lưu trữ" : "Archive", systemImage: "calendar", value: AppTab.archive) {
+        ArchiveTab(lang: lang, initial: launchSegment)
+          .environment(\.storyZoom, archiveZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
-      Tab(lang == .vi ? "Lịch" : "Calendar", systemImage: "calendar", value: AppTab.calendar) {
-        CalendarTab(lang: lang)
-          .environment(\.storySurface, .calendar)
-          .noTabBarBand()
+      Tab(lang == .vi ? "Tìm kiếm" : "Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+        SearchTab(store: today, model: search, lang: lang)
+          .environment(\.storyZoom, searchZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
     }
@@ -82,11 +94,11 @@ struct RootView: View {
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .environment(prefsStore)
     .environment(app)
-    // A hashtag tapped on any tab: Today opens with its results.
+    // A hashtag tapped on any tab: Search opens with its results.
     .onChange(of: app.searchRequest) { _, request in
       guard let request else { return }
-      selection = .today
-      today.openSearch(request.query)
+      selection = .search
+      search.open(request.query)
       app.searchRequest = nil
     }
     // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
@@ -97,20 +109,6 @@ struct RootView: View {
         .environment(app)
         .preferredColorScheme(prefs.appearance.colorScheme)
         .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
-    }
-  }
-}
-
-extension View {
-  /// No band behind the tab bar: the list tabs scroll straight under the glass,
-  /// with no edge effect that blurs or paints over the last rows. Before iOS 26
-  /// the bar is the system material.
-  @ViewBuilder
-  fileprivate func noTabBarBand() -> some View {
-    if #available(iOS 26, *) {
-      self.scrollEdgeEffectHidden(true, for: .bottom)
-    } else {
-      self
     }
   }
 }

@@ -171,9 +171,9 @@ final class SettingsJourneyTests: XCTestCase {
     vi.tap()
     let switched = app.navigationBars["Ngôn ngữ"].waitForExistence(timeout: 10)
     app.buttons.matching(identifier: "settings-done").firstMatch.tap()
-    let tabs = ["Hôm nay", "Feed", "Tuần", "Lịch"]
+    let tabs = ["Hôm nay", "Feed", "Lưu trữ", "Tìm kiếm"]
     let shown = tabs.map { app.tabBars.buttons[$0].waitForExistence(timeout: 10) }
-    let stayedEnglish = ["Today", "Weeks", "Calendar"].filter { app.tabBars.buttons[$0].exists }
+    let stayedEnglish = ["Today", "Archive", "Search"].filter { app.tabBars.buttons[$0].exists }
     capture(app, "settings-language-tabs-vi")
 
     app.buttons.matching(identifier: "settings-button").firstMatch.tap()

@@ -17,6 +17,6 @@ final class AppState {
   /// moves to the next or previous id.
   var storyIDs: [String] = []
   /// A hashtag or keyword to search for, set from any tab. RootView moves to
-  /// Today, shows the results and clears it.
+  /// the Search tab, shows the results and clears it.
   var searchRequest: SearchRequest?
 }

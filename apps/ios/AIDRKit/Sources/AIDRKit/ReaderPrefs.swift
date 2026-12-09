@@ -62,7 +62,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var appearance: ReaderAppearance = .system
   public var language: ReaderLanguage = .system
   public var bodyFont: ReaderFontFamily = .sans
-  public var headFont: ReaderFontFamily = .sans
+  public var headFont: ReaderFontFamily = .serif
   public var textSize: ReaderTextSize = .system
   public var accent: ReaderAccent = .yellow
   public var highlight: ReaderHighlight = .topic
