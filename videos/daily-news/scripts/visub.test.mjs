@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { complete, retry5xx } from "./auto-script.mjs";
 import { cutFor } from "./lang.mjs";
 import {
   addRows,
@@ -1101,4 +1102,28 @@ test("visub's Telegram post goes out without a YouTube button when the day page 
   // The lookup is not made when the cut has an id of its own.
   visub.youtube = { id: "VIsub16x9ab" };
   assert.equal(await telegramYoutubeId(visub, rows, down), "VIsub16x9ab");
+});
+
+test("a brief 5xx from the model gateway is retried with backoff, a 4xx is not", async () => {
+  const call = (statuses) => () =>
+    complete({
+      model: "m",
+      messages: [],
+      apiKey: "k",
+      baseUrl: "http://x",
+      fetchImpl: async () => {
+        const status = statuses.shift() ?? 200;
+        return new Response('data: {"choices":[{"delta":{"content":"ok"}}]}', {
+          status,
+        });
+      },
+    });
+  const waits = [];
+  const options = { sleep: async (ms) => waits.push(ms), log: () => {} };
+  assert.equal(await retry5xx(call([503, 502]), options), "ok");
+  assert.deepEqual(waits, [5000, 15_000]);
+  await assert.rejects(retry5xx(call([400]), options), /400/);
+  assert.equal(waits.length, 2);
+  await assert.rejects(retry5xx(call([503, 503, 503, 503]), options), /503/);
+  assert.equal(waits.length, 5);
 });

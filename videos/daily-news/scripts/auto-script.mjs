@@ -636,8 +636,11 @@ export async function complete({
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok)
-    throw new Error(
-      `anyrouter ${model}: ${res.status} ${(await res.text()).slice(0, 200)}`
+    throw Object.assign(
+      new Error(
+        `anyrouter ${model}: ${res.status} ${(await res.text()).slice(0, 200)}`
+      ),
+      { status: res.status }
     );
   const raw = await res.text();
   let content = "";
@@ -649,6 +652,26 @@ export async function complete({
     } catch {}
   }
   return content;
+}
+
+/** `call` again after each delay while it fails with a 5xx (an error with `status`); other errors throw at once. */
+export async function retry5xx(
+  call,
+  {
+    delays = [5000, 15_000, 45_000],
+    sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
+    log = console.log,
+  } = {}
+) {
+  for (let i = 0; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e.status >= 500) || i >= delays.length) throw e;
+      log(`! HTTP ${e.status}; retrying in ${delays[i] / 1000}s`);
+      await sleep(delays[i]);
+    }
+  }
 }
 
 export function fromModel(text, edition, hostKeys) {

@@ -17,7 +17,7 @@
 // Usage: node scripts/visub.mjs <date> [--youtube] [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { complete, videoModels } from "./auto-script.mjs";
+import { complete, retry5xx, videoModels } from "./auto-script.mjs";
 import { lintText } from "./gate.mjs";
 import { cutFor } from "./lang.mjs";
 import { requireLlmKey } from "./local-llm-key.mjs";
@@ -563,7 +563,8 @@ async function main() {
       envVar("ANYROUTER_BASE_URL") ?? "https://anyrouter.dev/api/v1";
     return {
       models,
-      llm: (model, messages) => complete({ model, messages, apiKey, baseUrl }),
+      llm: (model, messages) =>
+        retry5xx(() => complete({ model, messages, apiKey, baseUrl })),
     };
   };
   if (argv.includes("--youtube")) {

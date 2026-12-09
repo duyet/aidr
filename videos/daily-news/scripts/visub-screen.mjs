@@ -13,7 +13,12 @@
 // Usage: node scripts/visub-screen.mjs <date> [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { complete, videoModels, WORD_LIMITS } from "./auto-script.mjs";
+import {
+  complete,
+  retry5xx,
+  videoModels,
+  WORD_LIMITS,
+} from "./auto-script.mjs";
 import { cutFor } from "./lang.mjs";
 import { requireLlmKey } from "./local-llm-key.mjs";
 import { envVar } from "./telegram-video.mjs";
@@ -336,7 +341,8 @@ async function main() {
     edition,
     cached,
     models,
-    llm: (model, messages) => complete({ model, messages, apiKey, baseUrl }),
+    llm: (model, messages) =>
+      retry5xx(() => complete({ model, messages, apiKey, baseUrl })),
   });
   const fresh = Object.entries(fields).filter(
     ([k, f]) => f.from !== "edition" && f !== cached[k]
