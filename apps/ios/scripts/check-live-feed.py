@@ -15,6 +15,7 @@ import datetime
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -62,11 +63,17 @@ def main():
 
     def thumb_ok(item_id, image_url):
         query = urllib.parse.quote(image_url, safe="-._~")
-        try:
-            code, ctype, data = fetch(f"{args.base}/api/thumb/{item_id}?u={query}")
-        except (urllib.error.URLError, TimeoutError):
-            return False
-        return code == 200 and ctype.startswith("image/") and len(data) > 500
+        # The first request can be the one that fetches the publisher's image, so
+        # a cold miss is asked again before it counts as a missing picture.
+        for attempt in range(3):
+            try:
+                code, ctype, data = fetch(f"{args.base}/api/thumb/{item_id}?u={query}")
+                if code == 200 and ctype.startswith("image/") and len(data) > 500:
+                    return True
+            except (urllib.error.URLError, TimeoutError):
+                pass
+            time.sleep(3)
+        return False
 
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     errors = problems(feed, today, thumb_ok, args.top)
