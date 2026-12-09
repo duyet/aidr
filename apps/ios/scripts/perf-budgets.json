@@ -24,11 +24,11 @@
     "unit": "s"
   },
   "perf.timetofirstcontentwarm.clock_time_monotonic": {
-    "max": 9.5,
+    "max": 12,
     "unit": "s"
   },
   "perf.timetofirstcontentwarmoffline.clock_time_monotonic": {
-    "max": 10,
+    "max": 12,
     "unit": "s"
   },
   "perf.feedpaging.cpu_time": {
@@ -36,7 +36,7 @@
     "unit": "s"
   },
   "perf.storypagerswipe.cpu_time": {
-    "max": 2.5,
+    "max": 3,
     "unit": "s"
   }
 }

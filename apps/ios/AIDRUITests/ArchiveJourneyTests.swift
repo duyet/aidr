@@ -56,7 +56,9 @@ final class ArchiveJourneyTests: XCTestCase {
     // Last month: every day of it has an edition.
     let currentDay = selectedDay(app)
     app.buttons["calendar-previous"].tap()
-    let moved = Driver.poll(timeout: 30) {
+    // The month's editions load over the network; a cold runner took over 30 s
+    // (run 48278034222: still loading), and the selection moves only after them.
+    let moved = Driver.poll(timeout: 90) {
       let day = selectedDay(app)
       return !day.isEmpty && day.prefix(20) != currentDay.prefix(20)
     }
