@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.22](https://github.com/duyet/aidr/compare/ios-v0.1.21...ios-v0.1.22) (2026-12-09)
+
+
+### ✨ Features
+
+* **ios:** play story videos, tag screen, selectable headline, inline image credit ([c20c35a](https://github.com/duyet/aidr/commit/c20c35a803a3cd52f024f27c384664d326e9e325))
+* **ios:** preview a story on long press ([5bee73d](https://github.com/duyet/aidr/commit/5bee73d6c94c51f2726e97c3fe20c0f30fa36405))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** paint the story preview from cached pictures ([574d10f](https://github.com/duyet/aidr/commit/574d10f42f4dba97db13b87ffcb7bae6098ce712))
+* **ios:** safer video player teardown and video journey test ([9d35f46](https://github.com/duyet/aidr/commit/9d35f466174c26525898993c52cc57eb422eaea5))
+
 ## [0.1.21](https://github.com/duyet/aidr/compare/ios-v0.1.20...ios-v0.1.21) (2026-12-08)
 
 
