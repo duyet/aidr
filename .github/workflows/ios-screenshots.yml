@@ -1,6 +1,8 @@
 name: ios-screenshots
 
-# App Store screenshots from the bundled fixture (apps/ios/AppStore/screenshots.md):
+# App Store screenshots from the LIVE edition of today, with its real story
+# pictures (apps/ios/AppStore/screenshots.md): scripts/check-live-feed.py stops
+# the run when the edition is not today's or a top row has no real picture, then
 # AppStoreScreenshotTests on a 6.3 inch and a 6.9 inch iPhone, status bar at
 # 9:41, checked by AppStore/check-screenshots.py and uploaded as the
 # appstore-screenshots artifact (screenshots/6.3/*.png, screenshots/6.9/*.png).
@@ -64,18 +66,16 @@ jobs:
             -destination "id=${{ steps.sim.outputs.pro }}" \
             -derivedDataPath build/dd -quiet 2>&1 | tee build/build.log
 
-      # The fixture decodes with the app's decoders and names no real company,
-      # product or person, before anything is captured from it.
-      - name: Fixture tests
+      # No dummy art: today's edition must be out, its first six rows (EN and VI)
+      # must have pictures that load, and none may carry a pricing word. Run
+      # again after the capture, so a mid-run edition change that breaks them is caught.
+      - name: Live edition preflight
         run: |
-          set -o pipefail
-          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
-            -destination "id=${{ steps.sim.outputs.pro }}" \
-            -derivedDataPath build/dd \
-            -only-testing:AIDRKitTests/AppStoreFixtureTests \
-            -resultBundlePath build/fixture.xcresult -quiet 2>&1 | tee build/fixture.log
+          mkdir -p build
+          python3 scripts/check-live-feed.py --top 6 --save build/live-feed.json
 
       - name: Capture
+        id: capture
         timeout-minutes: 30
         run: |
           set -o pipefail
@@ -94,6 +94,10 @@ jobs:
           capture 6.3 "${{ steps.sim.outputs.pro }}"
           capture 6.9 "${{ steps.sim.outputs.max }}"
 
+      - name: Live edition still valid
+        if: ${{ !cancelled() && steps.capture.conclusion == 'success' }}
+        run: python3 scripts/check-live-feed.py --top 6 --save build/live-feed-after.json
+
       - name: Export and check
         if: ${{ !cancelled() }}
         run: |
@@ -109,6 +113,14 @@ jobs:
           find build/appstore/screenshots -name '*.png' -print0 | xargs -0 python3 scripts/flatten-png.py
           set -o pipefail
           python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The stories behind the shots: the owner reviews them for guideline 5.2.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: appstore-screenshots-stories
+          path: apps/ios/build/live-feed*.json
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

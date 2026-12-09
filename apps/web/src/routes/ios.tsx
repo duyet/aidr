@@ -150,7 +150,7 @@ export const FEATURES: {
 ];
 
 /**
- * In-app screens from the App Store fixture capture (no publisher photos),
+ * In-app screens from the live-edition App Store capture (real story pictures),
  * one set per language, resized to 600 x 1304. Read from
  * `public/media/ios/<key>-<lang>.webp`, so the files expected are
  * today, brief, story, share, customize and calendar, each as `-en` and `-vi`.

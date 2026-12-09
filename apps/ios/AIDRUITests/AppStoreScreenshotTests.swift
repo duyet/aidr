@@ -1,8 +1,10 @@
 import XCTest
 
 /// The App Store screenshots (apps/ios/AppStore/screenshots.md): eight shots per
-/// language, read from the bundled fixture (`-AIDR_FIXTURE appstore`) with no
-/// network. Attachments are named `<lang>-<NN>-<slug>`. The ios-screenshots
+/// language, read from the LIVE edition of today (`-AIDR_FIXTURE live`: the real
+/// site, real story pictures). The workflow's scripts/check-live-feed.py has
+/// already checked that the Today rows have pictures; here the story and brief
+/// shots fail when their picture is a placeholder. Attachments are named `<lang>-<NN>-<slug>`. The ios-screenshots
 /// workflow runs this class on a 6.3 inch and a 6.9 inch iPhone with the
 /// status bar set to 9:41 and drops the alpha channel; the per-push UI run skips it.
 final class AppStoreScreenshotTests: XCTestCase {
@@ -32,6 +34,8 @@ final class AppStoreScreenshotTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
     }
     require(app, "brief-progress-story-1", "the brief's first story page")
+    // The page's id says whether it has a picture: "plain" is a placeholder.
+    require(app, "brief-story-1-image", "the first brief story with its real picture", timeout: 30)
     Thread.sleep(forTimeInterval: 3)
     attachShot(app, "\(language)-01-feed")
     app.terminate()
@@ -41,6 +45,9 @@ final class AppStoreScreenshotTests: XCTestCase {
     app = launch(language, locale, prefs: Self.dark)
     awaitToday(app)
     openFirstStory(app)
+    // The hero is hidden from accessibility while it shows a placeholder, so this
+    // fails the run instead of shipping dummy art.
+    require(app, "story-hero", "the story's real picture", timeout: 30)
     require(app, "read-next-1", "the first Read next row", timeout: 30)
     Thread.sleep(forTimeInterval: 1)
     attachShot(app, "\(language)-03-story")
@@ -129,7 +136,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
-      "-AIDR_FIXTURE", "appstore",
+      "-AIDR_FIXTURE", "live",
       "-aidr.ui.prefs", prefs,
       "-aidr.ui.shareReset", "YES",
       "-aidr.read.reset", "YES",
@@ -156,7 +163,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     if !element(app, id).waitForExistence(timeout: timeout) { failWithScreen(app, id, "\(what) never appeared") }
   }
 
-  /// A red underline under "benchmark" in the headline, then a white label
+  /// A red underline under the first words of the headline, then a white label
   /// low on the picture. Ends in Text mode, with the label selected.
   @MainActor
   private func annotateCard(_ app: XCUIApplication, language: String) {
@@ -165,7 +172,8 @@ final class AppStoreScreenshotTests: XCTestCase {
     require(app, "share-ink-red", "the ink colors")
     element(app, "share-ink-red").tap()
     Thread.sleep(forTimeInterval: 1)
-    // The Vietnamese line, "benchmark suy luận", is longer.
+    // A live headline is not a fixed string: the underline sits under its first
+    // words, and the Vietnamese one is a longer guess.
     let end: CGFloat = language == "vi" ? 0.63 : 0.40
     dragOnCard(app, from: CGVector(dx: 0.11, dy: 0.321), to: CGVector(dx: end, dy: 0.317))
     if !element(app, "share-draw-undo").isEnabled { failWithScreen(app, "share-draw-\(language)", "the underline did not land on the card") }
@@ -212,7 +220,7 @@ final class AppStoreScreenshotTests: XCTestCase {
   /// The digest is on screen and its pictures have had a moment to draw.
   @MainActor
   private func awaitToday(_ app: XCUIApplication) {
-    if !Driver.waitForDigest(app, timeout: 30) { failWithScreen(app, "today", "the fixture digest never appeared") }
+    if !Driver.waitForDigest(app, timeout: 30) { failWithScreen(app, "today", "the live digest never appeared") }
     Thread.sleep(forTimeInterval: 3)
   }
 

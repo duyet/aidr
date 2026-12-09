@@ -18,7 +18,7 @@ Rules from the same page: 1 to 10 screenshots per size, `.jpeg`, `.jpg` or `.png
 
 ## Regenerate
 
-The screenshots are made on CI from the bundled fixture, never by hand:
+The screenshots are made on CI from the live edition of today (real story pictures, EN and VI), never by hand:
 
 ```bash
 gh workflow run ios-screenshots.yml --ref <branch>        # master once the shot changes below are merged
@@ -28,7 +28,7 @@ gh run download <run-id> -n appstore-screenshots -D apps/ios/build/appstore   # 
 python3 apps/ios/AppStore/check-screenshots.py apps/ios/build/appstore/screenshots
 ```
 
-What the run does: builds the AIDR scheme for testing (Debug), runs `AppStoreFixtureTests`, boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name, English and Vietnamese sets that differ, or shots that are not exactly the table below (number and slug; `AppStore/test_check_screenshots.py` keeps that rule honest). On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
+What the run does: builds the AIDR scheme for testing (Debug), runs `scripts/check-live-feed.py` (today's edition is out, the first six digest rows in English and Vietnamese each have a picture that loads through `/api/thumb`, no pricing word; otherwise the run fails and is dispatched again later), boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and runs the preflight again. It fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name, English and Vietnamese sets that differ, or shots that are not exactly the table below (number and slug; `AppStore/test_check_screenshots.py` keeps that rule honest). On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
 
 Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots run on the same branch, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
 
@@ -37,13 +37,17 @@ Upload order in App Store Connect is the shot number. Never upload a set the che
 | Item | Value |
 |---|---|
 | Attachment name | `<lang>-<NN>-<slug>`, for example `vi-03-story` |
-| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE appstore`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab; `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized` shows the notification switches |
-| `-AIDR_FIXTURE appstore` | `AppStoreFixture` (AIDRKit) answers every request from `AIDR/Resources/Fixtures/appstore.json` with today's dates and draws the pictures in the app. No network call. |
+| Launch arguments | `-AppleLanguages (en)` `-AppleLocale en_US` (or `(vi)`, `vi_VN`), `-AIDR_FIXTURE live`, `-aidr.ui.prefs <json>`, `-aidr.ui.shareReset YES`; `-aidr.ui.settings YES` opens Settings; `-aidr.ui.tab today\|feed\|weeks\|calendar` picks the first tab; `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized` shows the notification switches |
+| `-AIDR_FIXTURE live` | The real site and its real pictures; the app installs nothing and only hides the debug-only controls (`AppStoreFixture.liveRequested`). The shots need the network. `-AIDR_FIXTURE appstore` (bundled `appstore.json`, drawn tiles, no network) stays for the per-push UI tests, not the screenshots. |
+| No dummy art | `check-live-feed.py` covers the Today rows. In the test, shot 03 requires `story-hero` (hidden while a placeholder shows) and shot 01 requires `brief-story-1-image` (`-plain` means no picture). A miss fails the run; nothing falls back to fixture or tile art. Pictures on the Weeks and Calendar cards are not asserted: read them in the artifact. |
+| Story list | The run uploads `appstore-screenshots-stories` (`live-feed.json`: the six rows per language with their picture URLs) for review. |
 | Status bar | `xcrun simctl status_bar <udid> override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100` |
 
-## Fixture rule (5.2.1, 2.3.1, 2.3.7)
+## Live content rule (5.2, 2.3.1, 2.3.7)
 
-A screenshot is metadata. The live feed carries publisher photos, AI company names and sometimes words like "free". None of that may be in the listing.
+Since 2026-12-09 the screenshots show today's real stories with their publisher pictures, on the owner's request (no dummy thumbnails). This is a **guideline 5.2 (intellectual property, third-party content) risk**: publisher photos, headlines and company names sit in the listing metadata, and 5.2.1/5.2.2 want rights or permission for third-party content shown. The rights statement of checklist.md row 2 must cover the listing images too, or the reviewer can reject or ask for proof. The guard we keep is the pricing-word check (2.3.7, `check-live-feed.py`); company and product names are no longer filtered. Read the artifact stories and the shots before any upload; to go back, set the launch argument to `appstore` and restore the "Fixture tests" step.
+
+The old fixture rules below describe `appstore.json`, which still feeds the per-push UI tests:
 
 - `appstore.json` holds 10 to 12 stories written for the listing: neutral wording, no real company, product, person or publisher; pictures are tiles the app draws (topic gradient and glyph); pictures and permalinks sit under `aidr.today`; story and source URLs use the made-up publisher `labwire.news`, so the app never credits itself as the publisher. No `example.*` host or "Example" name may appear: `AppStoreFixtureTests` fails on it.
 - **No pricing words** in any text the screenshots can show (2.3.7: screenshots "should not include prices"): not "free", "sale", "discount", "price", "miễn phí", "giảm giá", "khuyến mãi". `check-metadata.py` scans every string of the fixture. The citation-checker story said "Free tool" until 2026-12-03; it now says "New tool".
@@ -68,7 +72,7 @@ Eight shots per language and size: inside Apple's limit of 10. Captions are opti
 
 Guards: the run fails instead of saving a bad shot. Before 06, all seven week-strip days must sit inside the window. Before 03, the first Read next row must be on screen. Added after round 3, when 03, 06 and 08 shipped with a blank band, a clipped strip and a mid-scroll form.
 
-Not shown on purpose: Suggest a story (previously Contribute) (website account, see review-2026-12.md F1); any publisher image; a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).
+Not shown on purpose: Suggest a story (previously Contribute) (website account, see review-2026-12.md F1); a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).
 
 ## Rules to avoid a 2.3 rejection
 

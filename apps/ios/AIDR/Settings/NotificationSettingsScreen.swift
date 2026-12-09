@@ -27,7 +27,7 @@ struct NotificationSettingsScreen: View {
       savedSection
       // A developer's check, not a reader's setting: debug builds only, and not in the screenshots.
       #if DEBUG
-      if notifyEnabled, !AppStoreFixture.isRequested {
+      if notifyEnabled, !AppStoreFixture.isRequested, !AppStoreFixture.liveRequested {
         testSection
       }
       #endif

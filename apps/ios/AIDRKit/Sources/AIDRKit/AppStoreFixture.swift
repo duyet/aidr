@@ -20,6 +20,9 @@ public struct AppStoreFixture: Sendable {
   public static let cacheDirectory = URL.temporaryDirectory.appending(path: "aidr-fixture", directoryHint: .isDirectory)
 
   public static var isRequested: Bool { UserDefaults.standard.string(forKey: argument) == value }
+  /// `-AIDR_FIXTURE live`: the App Store screenshot run against the real site and
+  /// its real pictures. Nothing is installed; it only hides the developer's controls.
+  public static var liveRequested: Bool { UserDefaults.standard.string(forKey: argument) == "live" }
   /// `-aidr.ui.fixtureTrending YES`: the fixture feed names trending stories.
   public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
 

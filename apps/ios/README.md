@@ -15,7 +15,7 @@ On the [App Store](https://apps.apple.com/app/id6840882766). Upcoming builds: [T
 <img src="../web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
 </p>
 
-The pictures are the App Store fixture captures (`ios-screenshots.yml`, neutral sample stories, no publisher photos), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
+The pictures are captures of the live edition of the day with its real story pictures (`ios-screenshots.yml`, guideline 5.2 risk in `AppStore/screenshots.md`), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
 
 | | |
 |---|---|
