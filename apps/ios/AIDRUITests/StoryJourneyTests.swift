@@ -125,7 +125,15 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(chip.isHittable, "no tag chip in the first stories")
     let tag = chip.identifier.replacingOccurrences(of: "story-tag-", with: "")
     chip.tap()
-    XCTAssertTrue(app.descendants(matching: .any)["search-result-1"].waitForExistence(timeout: 15), "the tag search lists no story")
+    let result = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-result-'")).firstMatch
+    if !result.waitForExistence(timeout: 15) {
+      capture(app, "failure-tag-search")
+      let tree = XCTAttachment(string: app.debugDescription)
+      tree.name = "failure-tree-tag-search"
+      tree.lifetime = .keepAlways
+      add(tree)
+      XCTFail("the tag search lists no story")
+    }
     XCTAssertTrue(app.descendants(matching: .any)["search-count"].exists, "result count")
     let field = app.searchFields.firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 5), "search field")
