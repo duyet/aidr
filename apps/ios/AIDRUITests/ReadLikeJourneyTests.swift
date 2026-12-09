@@ -50,7 +50,7 @@ final class ReadLikeJourneyTests: XCTestCase {
     XCTAssertFalse(progress(app, "story-\(position)").exists, "the story just read is still in the Feed")
 
     // "Show read stories" on the end page brings it back.
-    XCTAssertTrue(swipe(to: "end", in: app), "end page missing")
+    guard swipe(to: "end", in: app) else { return failWithScreen(app, "read-like-end", "end page missing") }
     let toggle = Driver.element(app, "brief-end-show-read")
     XCTAssertTrue(toggle.waitForExistence(timeout: 5), "no Show read stories on the end page")
     attachShot(app, "read-like-end-en")

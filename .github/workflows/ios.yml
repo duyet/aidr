@@ -17,7 +17,7 @@ on:
       # Re-ship a tag with this ref's workflow and scripts:
       #   gh workflow run ios.yml --ref master -f release_tag=ios-v0.1.10 -f upload_only=true
       release_tag:
-        description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.10. Both jobs build the tag's source. Empty runs tests only."
+        description: "ios-v* tag to upload to TestFlight, for example ios-v0.1.10. Only the testflight job runs, on the tag's source: master CI already tested it. Empty runs tests only."
         required: false
         default: ""
       upload_only:
@@ -26,24 +26,31 @@ on:
         default: "false"
 
 concurrency:
-  # A release re-shipped from master gets its own group, so a master push
-  # queued behind it cannot replace it.
-  group: ios-${{ inputs.release_tag || github.ref }}
-  # Master runs append to the perf history and publish ios-latest, so a newer
-  # push waits for them instead of cancelling them. Only a branch push cancels
-  # its older run: a dispatch (the ios-v* TestFlight release) is never cancelled.
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
+  # Dispatches have their own groups, so a push never cancels or replaces one
+  # (an ios-v* TestFlight release, or a run started by hand).
+  group: ios-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.release_tag || github.ref) || github.ref }}
+  # A newer push, master included, cancels the older run. The scope step
+  # compares with the last green run, so a cancelled change is still tested.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
+  # Compiles app and tests once and runs the unit tests. The ui and perf jobs
+  # download the products and test without building; report puts it together.
   build:
-    if: ${{ inputs.upload_only != 'true' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
     # macos-26 is the arm64 image. Its Xcode 26.6 carries the iOS 26.5 SDK and
     # simulators (actions/runner-images, images/macos/macos-26-arm64-Readme.md).
     runs-on: macos-26
-    timeout-minutes: 110
+    timeout-minutes: 70
+    outputs:
+      ui: ${{ steps.scope.outputs.ui }}
+      unit: ${{ steps.unit.outcome }}
+      xcode: ${{ steps.xcode.outputs.version }}
+      simulator: ${{ steps.sim.outputs.name }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     defaults:
@@ -51,24 +58,21 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.release_tag }}
 
       - name: TestFlight notes
         run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
 
       - name: App Store pack checks
         run: python3 -m unittest discover -s AppStore -p "test_*.py"
-      # A re-shipped tag older than these tests has none to run.
-      - name: Perf script tests
-        run: |
-          test -f scripts/perf_history_test.py || exit 0
-          python3 -m unittest discover -s scripts -p '*_test.py'
+
+      - name: CI script tests
+        run: python3 -m unittest discover -s scripts -p '*_test.py'
 
       - name: Select Xcode
+        id: xcode
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
-          xcodebuild -version
+          echo "version=$(xcodebuild -version | tr '\n' ' ' | sed 's/ *$//')" >> "$GITHUB_OUTPUT"
           xcrun simctl list runtimes
 
       # Start the boot now and wait for it later, so it overlaps the XcodeGen
@@ -78,28 +82,30 @@ jobs:
         run: |
           udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          name=$(xcrun simctl list devices -j | python3 -c 'import json,sys; u=sys.argv[1]; print(next((d["name"] + ", " + r.rsplit(".",1)[-1] for r,ds in json.load(sys.stdin)["devices"].items() for d in ds if d["udid"]==u), ""))' "$udid")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$udid" || true
 
       # The UI journey and the perf run only matter when the app can have
       # changed. A push that touches no app, package, UI test or project file
       # (scripts, notes, CHANGELOG) runs the unit tests and the archive only.
-      # A dispatch (release, upload) always runs everything.
+      # The comparison starts at the last green run of this branch, not the
+      # previous push, whose run may have been cancelled by this one.
+      # A dispatch always runs everything.
       - name: Decide scope
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
         run: |
           ui=true
           if [ "$EVENT" = push ]; then
-            base="$BEFORE"
-            # A new branch has no previous commit: compare with master.
-            if [ -z "${base//0/}" ]; then base=master; fi
-            if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$GITHUB_SHA" --paginate --jq '.files[].filename') && [ -n "$files" ]; then
-              if echo "$files" | grep -qE '^(apps/ios/(AIDR|AIDRKit|AIDRUITests)/|apps/ios/project\.yml$|\.github/workflows/ios\.yml$)'; then
-                ui=true
-              else
+            base=$(gh run list -R "$GITHUB_REPOSITORY" -w ios.yml -b "$GITHUB_REF_NAME" -e push -s success -L 1 --json headSha -q '.[0].headSha' || true)
+            # A new branch has no green run: compare with master. Master with
+            # none runs everything.
+            if [ -z "$base" ] && [ "$GITHUB_REF_NAME" != master ]; then base=master; fi
+            if [ -n "$base" ] && files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$GITHUB_SHA" --paginate --jq '.files[].filename') && [ -n "$files" ]; then
+              if ! echo "$files" | grep -qE '^(apps/ios/(AIDR|AIDRKit|AIDRUITests)/|apps/ios/project\.yml$|apps/ios/scripts/ui-shards\.py$|\.github/workflows/ios\.yml$)'; then
                 ui=false
               fi
             fi
@@ -109,32 +115,40 @@ jobs:
         working-directory: .
 
       - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
+        run: scripts/install-xcodegen.sh
 
       - name: Generate project
         run: xcodegen generate
 
-      # Compile app, unit tests and UI tests once. The three test steps below
-      # reuse it with test-without-building instead of building again.
       - name: Build for testing
         id: build
         timeout-minutes: 25
         run: |
           set -o pipefail
-          mkdir -p build
+          mkdir -p build/part
           # Xcode can fail with "Unable to find a device matching the provided
           # destination" when it starts before the simulator has booted.
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
           xcodebuild build-for-testing -project AIDR.xcodeproj -scheme AIDR \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build/dd -quiet 2>&1 | tee build/build.log
+            -derivedDataPath build/dd -quiet 2>&1 | tee build/part/build.log
+
+      - name: Pack test products
+        if: ${{ steps.scope.outputs.ui == 'true' }}
+        run: tar -C build/dd/Build -czf build/products.tgz Products
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ steps.scope.outputs.ui == 'true' }}
+        with:
+          name: ios-test-products
+          path: apps/ios/build/products.tgz
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
 
       - name: Unit tests
         id: unit
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 25
         run: |
           set -o pipefail
@@ -142,78 +156,188 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
             -only-testing:AIDRKitTests \
-            -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/unit.log
+            -resultBundlePath build/unit.xcresult -quiet 2>&1 | tee build/part/unit.log
 
-      # Parallel clones (-parallel-testing-worker-count 2) were tried on this
-      # runner: the step hit its 50 minute limit with no result bundle (run
-      # 46690606072), against 41 minutes serial. Do not retry without data.
-      # The journey reads live aidr.today, and a slow response failed the
-      # archive tests on commits that passed a run earlier (213 against 212).
-      # A failed test runs once more; failing twice fails the step, and a pass
-      # on the second try is flagged in the summary.
+      # The unit bundle also carries the feed decode benchmark.
+      - name: Export unit results
+        if: always()
+        run: |
+          mkdir -p build/part
+          test -d build/unit.xcresult || exit 0
+          xcrun xcresulttool get test-results summary --path build/unit.xcresult --compact > build/part/unit.json
+          xcrun xcresulttool get test-results tests --path build/unit.xcresult --compact > build/part/unit-tests.json
+          xcrun xcresulttool get test-results metrics --path build/unit.xcresult > build/part/unit-raw.json || echo '[]' > build/part/unit-raw.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: part-unit
+          path: apps/ios/build/part
+          if-no-files-found: warn
+          overwrite: true
+
+  # Three runners, split by test class (scripts/ui-shards.py). Parallel
+  # simulator clones on one runner were tried: the step hit its 50 minute
+  # limit with no result bundle (run 46690606072). Do not retry without data.
+  # The journey reads live aidr.today, and a slow response failed the archive
+  # tests on commits that passed a run earlier (213 against 212). A failed test
+  # runs once more; failing twice fails the shard, and a pass on the second try
+  # is flagged in the summary.
+  ui:
+    needs: build
+    if: ${{ needs.build.outputs.ui == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick and boot simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-test-products
+          path: apps/ios/build
+
+      # A tar, because artifacts drop the executable bit.
+      - name: Unpack test products
+        run: |
+          mkdir -p build/dd/Build build/part
+          tar -C build/dd/Build -xzf build/products.tgz
+
       - name: UI tests (screenshot journey)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' }}
-        timeout-minutes: 80
+        timeout-minutes: 70
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          filters=$(python3 scripts/ui-shards.py ${{ matrix.shard }})
+          # shellcheck disable=SC2086 # one argument per filter
+          xcodebuild test-without-building -xctestrun build/dd/Build/Products/*.xctestrun \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build/dd \
-            -retry-tests-on-failure -test-iterations 2 \
-            -only-testing:AIDRUITests -skip-testing:AIDRUITests/PerformanceTests \
-            -skip-testing:AIDRUITests/AppStoreScreenshotTests \
-            -skip-testing:AIDRUITests/ReleaseSmokeTests \
-            -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/ui.log
+            -retry-tests-on-failure -test-iterations 2 $filters \
+            -resultBundlePath build/ui.xcresult -quiet 2>&1 | tee build/part/ui-${{ matrix.shard }}.log
 
-      # Simulator numbers for the history on the ios-metrics branch (apps/ios/perf/README.md).
-      # A failing perf test must not stop the IPA from publishing.
-      - name: Performance tests (simulator)
-        id: perf
-        continue-on-error: true
-        timeout-minutes: 25
-        # The history is master only, so a branch push skips the ten minutes.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.scope.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
-        run: |
-          set -o pipefail
-          xcodebuild test-without-building -project AIDR.xcodeproj -scheme AIDR \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build/dd \
-            -only-testing:AIDRUITests/PerformanceTests \
-            -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/perf.log
-
-      - name: Export screenshots
+      - name: Export results and screenshots
         if: always()
         run: |
+          mkdir -p build/part
           test -d build/ui.xcresult || exit 0
+          xcrun xcresulttool get test-results summary --path build/ui.xcresult --compact > build/part/ui-${{ matrix.shard }}.json
+          xcrun xcresulttool get test-results tests --path build/ui.xcresult --compact > build/part/ui-${{ matrix.shard }}-tests.json
           xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/attachments
-          python3 scripts/export-screenshots.py build/attachments build/screenshots
+          python3 scripts/export-screenshots.py build/attachments build/part/screenshots || echo "::warning::no screenshots from this shard"
 
-      - name: Test summary
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: part-ui-${{ matrix.shard }}
+          path: apps/ios/build/part
+          if-no-files-found: warn
+          overwrite: true
+
+  # Simulator numbers for the history on the ios-metrics branch
+  # (apps/ios/perf/README.md). The history is master only, so a branch push
+  # skips it. A failing perf test must not fail the run.
+  perf:
+    needs: build
+    if: ${{ needs.build.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
+    continue-on-error: true
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick and boot simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 scripts/pick-simulator.py)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-test-products
+          path: apps/ios/build
+
+      # A tar, because artifacts drop the executable bit.
+      - name: Unpack test products
+        run: |
+          mkdir -p build/dd/Build build/part
+          tar -C build/dd/Build -xzf build/products.tgz
+
+      - name: Performance tests (simulator)
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild test-without-building -xctestrun build/dd/Build/Products/*.xctestrun \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:AIDRUITests/PerformanceTests \
+            -resultBundlePath build/perf.xcresult -quiet 2>&1 | tee build/part/perf.log
+
+      - name: Export perf results
         if: always()
         run: |
-          mkdir -p build/summary
-          for r in unit ui perf; do
-            test -d "build/$r.xcresult" || continue
-            xcrun xcresulttool get test-results summary --path "build/$r.xcresult" --compact > "build/summary/$r.json"
-            python3 scripts/test-summary.py "build/summary/$r.json" "$r" | tee -a build/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
-            # Per-test seconds: the slowest cases are where the next cut comes from.
-            xcrun xcresulttool get test-results tests --path "build/$r.xcresult" --compact > "build/summary/$r-tests.json" || continue
-            python3 scripts/test-retries.py "build/summary/$r-tests.json" "$r" || true
-            python3 scripts/test-durations.py "build/summary/$r-tests.json" "$r" 60 > "build/summary/$r-durations.md" || true
-            cat "build/summary/$r-durations.md" >> "$GITHUB_STEP_SUMMARY"
-          done
-          cp build/*.log build/summary/ 2>/dev/null || true
+          mkdir -p build/part
+          test -d build/perf.xcresult || exit 0
+          xcrun xcresulttool get test-results summary --path build/perf.xcresult --compact > build/part/perf.json
+          xcrun xcresulttool get test-results tests --path build/perf.xcresult --compact > build/part/perf-tests.json
+          xcrun xcresulttool get test-results metrics --path build/perf.xcresult > build/part/perf-raw.json || echo '[]' > build/part/perf-raw.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: part-perf
+          path: apps/ios/build/part
+          if-no-files-found: warn
+          overwrite: true
+
+  archive:
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: scripts/install-xcodegen.sh
+
+      - name: Generate project
+        run: xcodegen generate
 
       - name: Archive unsigned IPA
         id: archive
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         timeout-minutes: 25
         run: |
           set -o pipefail
+          mkdir -p build/part
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/AIDR.xcarchive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet 2>&1 | tee build/archive.log
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet 2>&1 | tee build/part/archive.log
           mkdir -p build/ipa/Payload
           cp -R build/AIDR.xcarchive/Products/Applications/AIDR.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../AIDR-unsigned.ipa Payload)
@@ -225,26 +349,85 @@ jobs:
             if grep -aq -- "$s" "$app/AIDR"; then echo "Release binary still contains $s"; exit 1; fi
           done
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AIDR-unsigned-ipa
+          path: apps/ios/build/AIDR-unsigned.ipa
+          if-no-files-found: error
+          overwrite: true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: part-archive
+          path: apps/ios/build/part
+          if-no-files-found: warn
+          overwrite: true
+
+  # Merges the other jobs' results into the test-summary, ios-screenshots and
+  # perf-metrics artifacts, checks the budgets, and publishes from master.
+  report:
+    needs: [build, ui, perf, archive]
+    # !cancelled() alone would also run it when every job above was skipped.
+    if: ${{ !cancelled() && inputs.upload_only != 'true' && !inputs.release_tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: apps/ios/build/parts
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.archive.result == 'success' }}
+        with:
+          name: AIDR-unsigned-ipa
+          path: apps/ios/build
+
+      - name: Test summary
+        env:
+          UI: ${{ needs.build.outputs.ui }}
+        run: |
+          mkdir -p build/summary build/parts
+          cp build/parts/{unit,perf}{,-tests}.json build/parts/*.log build/summary/ 2>/dev/null || true
+          if [ "$UI" = true ]; then
+            python3 scripts/merge-test-results.py build/parts build/summary 3
+            cat build/parts/ui-?.log > build/summary/ui.log 2>/dev/null || true
+          fi
+          for r in unit ui perf; do
+            test -f "build/summary/$r.json" || continue
+            python3 scripts/test-summary.py "build/summary/$r.json" "$r" | tee -a build/summary/summary.md >> "$GITHUB_STEP_SUMMARY"
+            # Per-test seconds: the slowest cases are where the next cut comes from.
+            test -f "build/summary/$r-tests.json" || continue
+            python3 scripts/test-retries.py "build/summary/$r-tests.json" "$r" || true
+            python3 scripts/test-durations.py "build/summary/$r-tests.json" "$r" 60 > "build/summary/$r-durations.md" || true
+            cat "build/summary/$r-durations.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+
       - name: Perf metrics
         id: metrics
         continue-on-error: true
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        env:
+          XCODE: ${{ needs.build.outputs.xcode }}
+          SIMULATOR: ${{ needs.build.outputs.simulator }}
         run: |
           mkdir -p build/perf-metrics
-          # The unit bundle carries the feed decode benchmark, so it is read on every run.
           for r in perf unit; do
-            if [ -d "build/$r.xcresult" ]; then
-              xcrun xcresulttool get test-results metrics --path "build/$r.xcresult" > "build/perf-metrics/$r-raw.json" || echo '[]' > "build/perf-metrics/$r-raw.json"
-            else
-              echo '[]' > "build/perf-metrics/$r-raw.json"
-            fi
+            cp "build/parts/$r-raw.json" "build/perf-metrics/$r-raw.json" 2>/dev/null || echo '[]' > "build/perf-metrics/$r-raw.json"
           done
+          if [ -f build/AIDR-unsigned.ipa ]; then unzip -qo build/AIDR-unsigned.ipa Payload/AIDR.app/AIDR -d build/unpacked; fi
           python3 scripts/perf-metrics.py --out build/perf-metrics/record.json \
             --perf build/perf-metrics/perf-raw.json --perf build/perf-metrics/unit-raw.json \
             --unit build/summary/unit.json --ui build/summary/ui.json --perf-summary build/summary/perf.json \
             --ipa build/AIDR-unsigned.ipa \
-            --app build/AIDR.xcarchive/Products/Applications/AIDR.app/AIDR \
-            --udid "${{ steps.sim.outputs.udid }}"
+            --app build/unpacked/Payload/AIDR.app/AIDR \
+            --xcode "$XCODE" --simulator "$SIMULATOR"
           cat build/perf-metrics/record.json
 
       # The table against the history only warns. A metric over its budget in
@@ -259,7 +442,7 @@ jobs:
       # which does not trigger this workflow.
       - name: Append to the ios-metrics history
         continue-on-error: true
-        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && steps.perf.outcome != 'skipped' && github.ref == 'refs/heads/master' && !inputs.release_tag }}
+        if: ${{ !cancelled() && steps.metrics.outcome == 'success' && needs.perf.result != 'skipped' && github.ref == 'refs/heads/master' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/perf-history.py append build/perf-metrics/record.json
@@ -270,25 +453,28 @@ jobs:
           name: perf-metrics
           path: apps/ios/build/perf-metrics
           if-no-files-found: warn
+          overwrite: true
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-screenshots
-          path: apps/ios/build/screenshots
+          path: apps/ios/build/parts/screenshots
           if-no-files-found: warn
+          overwrite: true
 
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
+        if: always()
         with:
-          name: AIDR-unsigned-ipa
-          path: apps/ios/build/AIDR-unsigned.ipa
-          if-no-files-found: error
+          name: test-summary
+          path: apps/ios/build/summary
+          if-no-files-found: warn
+          overwrite: true
 
       # One fixed download for Sideloadly: every master build that compiles and
       # passes its unit tests replaces the IPA on the ios-latest prerelease.
       - name: Publish to the ios-latest release
-        if: ${{ !cancelled() && github.ref == 'refs/heads/master' && !inputs.release_tag && steps.archive.outcome == 'success' && steps.unit.outcome == 'success' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.archive.result == 'success' && needs.build.outputs.unit == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -300,17 +486,10 @@ jobs:
           fi
           gh release upload ios-latest build/AIDR-unsigned.ipa --clobber
 
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: test-summary
-          path: apps/ios/build/summary
-          if-no-files-found: warn
-
   # The only launch of the Release configuration: it proves the Debug-only
   # hooks are compiled out, which the Debug jobs above cannot.
   release-smoke:
-    if: ${{ inputs.upload_only != 'true' }}
+    if: ${{ inputs.upload_only != 'true' && !inputs.release_tag }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -320,8 +499,6 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.release_tag }}
 
       - name: Select Xcode
         run: |
@@ -336,10 +513,7 @@ jobs:
           xcrun simctl boot "$udid" || true
 
       - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
+        run: scripts/install-xcodegen.sh
 
       - name: Generate project
         run: xcodegen generate
@@ -378,6 +552,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          overwrite: true
           name: release-smoke
           path: |
             apps/ios/build/release-smoke.xcresult
@@ -388,8 +563,8 @@ jobs:
   # Signs the Release build with Xcode 27 (iOS 27 SDK) and uploads it.
   # App Store Connect rejects an iOS 26.5 SDK binary after April 2027
   # (ITMS-90725). The phone minimum is iOS 18. Release-please dispatches
-  # this with release_tag=ios-v0.1.x. upload_only skips the test job.
-  # It does not wait for the build job: the tag is a commit master CI already
+  # this with release_tag=ios-v0.1.x, which skips every test job (so does
+  # upload_only). It waits for none of them: the tag is a commit master CI already
   # tested, and the macos-26 queue dropped three runs on 12-02 ("not acquired
   # by Runner"), which would hold a release back for nothing.
   # Safe to re-run: the build number is the run number, which a re-run keeps,
@@ -479,7 +654,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true' && steps.preflight.outputs.uploaded != 'true'
         run: |
           set -o pipefail
-          command -v xcodegen >/dev/null || brew install xcodegen || { sleep 20; brew install xcodegen; }
+          PATH="$(scripts/install-xcodegen.sh):$PATH"
           xcodegen generate
           xcodebuild archive -project AIDR.xcodeproj -scheme AIDR \
             -configuration Release -destination "generic/platform=iOS" \

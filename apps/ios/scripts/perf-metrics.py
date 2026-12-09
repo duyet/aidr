@@ -3,12 +3,13 @@
 
 usage: perf-metrics.py --out record.json [--perf perf-raw.json ...] [--unit unit.json]
          [--ui ui.json] [--perf-summary perf.json] [--ipa AIDR-unsigned.ipa]
-         [--app AIDR.app/AIDR] [--udid UDID]
+         [--app AIDR.app/AIDR] [--udid UDID] [--xcode TEXT] [--simulator TEXT]
 
 --perf is `xcresulttool get test-results metrics` output, once per result bundle
 (the perf tests, and the unit tests for the feed decode benchmark). --unit, --ui and
 --perf-summary are `get test-results summary` output. Run, commit and tool
-facts come from the GitHub Actions environment. Metrics that report no
+facts come from the GitHub Actions environment; --xcode and --simulator name the
+test runner's when the record is built on another machine. Metrics that report no
 measurements (a signpost metric the simulator cannot emit) are dropped.
 
 Record: {sha, run_id, run_number, ref, date, xcode, simulator,
@@ -113,7 +114,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True)
     p.add_argument("--perf", action="append", default=[])
-    for flag in ("unit", "ui", "perf-summary", "ipa", "app", "udid"):
+    for flag in ("unit", "ui", "perf-summary", "ipa", "app", "udid", "xcode", "simulator"):
         p.add_argument(f"--{flag}")
     a = p.parse_args()
 
@@ -133,8 +134,8 @@ def main():
         "run_number": env("GITHUB_RUN_NUMBER", ""),
         "ref": env("GITHUB_REF_NAME", ""),
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "xcode": tool_version(),
-        "simulator": simulator(a.udid) if a.udid else "",
+        "xcode": a.xcode or tool_version(),
+        "simulator": a.simulator or (simulator(a.udid) if a.udid else ""),
         "metrics": dict(sorted(metrics.items())),
     }
     with open(a.out, "w") as f:

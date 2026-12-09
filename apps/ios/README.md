@@ -45,9 +45,20 @@ The pictures are the App Store fixture captures (`ios-screenshots.yml`, neutral 
 gh workflow run ios.yml --ref feat/ios-app
 ```
 
-The job runs on `macos-26` with Xcode 26.6 (iOS 26.5 SDK). It generates the
-project, runs the unit tests and the UI journey on the newest iPhone simulator,
-then archives without signing. Artifacts:
+The test jobs run on `macos-26` with Xcode 26.6 (iOS 26.5 SDK):
+
+| Job | What it does |
+|---|---|
+| `build` | Compiles app and tests once, runs the unit tests |
+| `ui` (3 shards) | Runs the UI journey from those products. `scripts/ui-shards.py` splits it by test class; the last shard takes every class not listed |
+| `perf` | Performance tests (master and dispatches) |
+| `archive` | Unsigned Release archive |
+| `report` | Merges the results, checks the perf budgets, appends `ios-metrics`, publishes `ios-latest` |
+| `release-smoke` | Launches the Release configuration |
+
+A newer push cancels the older run, on master too. Dispatches are never
+cancelled by a push. XcodeGen is a pinned, checksummed release
+(`scripts/install-xcodegen.sh`). Artifacts:
 
 - `ios-screenshots`: `today-vi.png`, `today-en.png`, `today-offline.png`
 - `AIDR-unsigned-ipa`: `AIDR-unsigned.ipa` (`Payload/AIDR.app`)
@@ -127,8 +138,8 @@ git. Add people to the two groups once in App Store Connect. Later builds are
 attached for you. The marketing version is `MARKETING_VERSION` in
 `project.yml`. The build number is the Actions run number. A new dispatch of
 the same 0.1.x is a new build; a re-run of a failed job keeps its number. The
-`testflight` job does not wait for the test job, so a failed UI test does not
-skip the upload (the tag is a commit master CI already tested). The upload
+`testflight` job is the only one a `release_tag` dispatch runs, so a failed UI
+test does not skip the upload (the tag is a commit master CI already tested). The upload
 steps skip until the secrets below exist. After the upload, the job asks App
 Store Connect for that build number every 30 seconds for up to 20 minutes.
 Apple has taken close to 3 minutes to create the record. The uploads of
@@ -220,7 +231,7 @@ Read the issue, then the run's step summary. In order:
   `apps/ios/scripts` from the dispatched ref. Preflight fails when the tag's
   `project.yml` has another `MARKETING_VERSION`, or when it predates manual
   signing (tags before `ios-v0.1.9`). Those cannot be re-shipped: cut the next
-  release instead. Drop `upload_only` to run the tests on the tag as well.
+  release instead. To run the tests on a tag, dispatch with `--ref <tag>` and no `release_tag`.
 - **The app code is wrong:** fix it on master and cut the next release. A newer
   build replaces an older one for testers, so an old tag rarely needs re-shipping.
 
