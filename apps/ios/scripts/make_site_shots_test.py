@@ -3,7 +3,10 @@ import pathlib
 import tempfile
 import unittest
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError as error:  # the macOS runner has no Pillow; the script runs on a dev machine
+    raise unittest.SkipTest("Pillow is not installed") from error
 
 spec = importlib.util.spec_from_file_location(
     "make_site_shots", pathlib.Path(__file__).with_name("make-site-shots.py")
