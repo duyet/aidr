@@ -11,17 +11,17 @@ final class AppStoreScreenshotTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor
-  func testEnglish() { shoot(language: "en", locale: "en_US", weeksTab: "Weeks", calendarTab: "Calendar") }
+  func testEnglish() { shoot(language: "en", locale: "en_US", archiveTab: "Archive") }
 
   @MainActor
-  func testVietnamese() { shoot(language: "vi", locale: "vi_VN", weeksTab: "Tuần", calendarTab: "Lịch") }
+  func testVietnamese() { shoot(language: "vi", locale: "vi_VN", archiveTab: "Lưu trữ") }
 
   private static let dark = #"{"appearance":"dark"}"#
   /// Cream paper, New York (the serif face) and the violet accent.
   private static let customized = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"violet"}"#
 
   @MainActor
-  private func shoot(language: String, locale: String, weeksTab: String, calendarTab: String) {
+  private func shoot(language: String, locale: String, archiveTab: String) {
     // 02 Today, then 01 a story page of the Feed tab.
     var app = launch(language, locale)
     awaitToday(app)
@@ -58,16 +58,18 @@ final class AppStoreScreenshotTests: XCTestCase {
     }
     app.terminate()
 
-    // 04 Share as image with a gradient background.
+    // 04 Share as image with a gradient background. The More menu sits in the
+    // story's bottom bar; the composer opens ready to send, and Edit shows the controls.
     app = launch(language, locale)
     awaitToday(app)
     openFirstStory(app)
-    let menu = element(app, "story-share-menu")
-    Driver.reveal(app, menu)
-    menu.tap()
+    require(app, "story-share-menu", "the More menu in the story's bottom bar")
+    element(app, "story-share-menu").tap()
     require(app, "story-share-image", "Share as image in the menu")
     element(app, "story-share-image").tap()
     require(app, "share-preview", "the share composer")
+    require(app, "share-edit", "Edit on the ready composer")
+    element(app, "share-edit").tap()
     let gradient = app.buttons["share-bg-gradient-2"]
     if gradient.waitForExistence(timeout: 5) { gradient.tap() }
     annotateCard(app, language: language)
@@ -75,13 +77,13 @@ final class AppStoreScreenshotTests: XCTestCase {
     attachShot(app, "\(language)-04-share")
     app.terminate()
 
-    // 05 The weekly edition cards.
+    // 05 The weekly edition cards: the Archive tab, Weeks segment.
     app = launch(language, locale)
     awaitToday(app)
-    Driver.openTab(app, weeksTab)
+    Driver.openArchive(app, segment: "weeks", label: archiveTab)
     let weeks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'weeks-row-'")).firstMatch
     // A tab tap can be dropped (run 47805668926 stayed on Today): tap once more.
-    if !weeks.waitForExistence(timeout: 10) { Driver.openTab(app, weeksTab) }
+    if !weeks.waitForExistence(timeout: 10) { Driver.openArchive(app, segment: "weeks", label: archiveTab) }
     if !weeks.waitForExistence(timeout: 30) { failWithScreen(app, "weeks-\(language)", "the weekly edition cards never appeared") }
     Thread.sleep(forTimeInterval: 3)
     attachShot(app, "\(language)-05-weeks")
@@ -108,11 +110,11 @@ final class AppStoreScreenshotTests: XCTestCase {
     attachShot(app, "\(language)-08-notifications")
     app.terminate()
 
-    // 06 The calendar. The current month can be a day old, so the shot shows
-    // the full month before it.
+    // 06 The calendar: the Archive tab, Calendar segment. The current month can
+    // be a day old, so the shot shows the full month before it.
     app = launch(language, locale)
     awaitToday(app)
-    Driver.openTab(app, calendarTab)
+    Driver.openArchive(app, segment: "calendar", label: archiveTab)
     require(app, "calendar-grid", "the calendar")
     let previous = element(app, "calendar-previous")
     XCTAssertTrue(previous.waitForExistence(timeout: 10), "previous month button")
