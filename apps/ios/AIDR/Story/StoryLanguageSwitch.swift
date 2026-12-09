@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// "Tiếng Việt | English" over every story: switches the
+/// "Tiếng Việt | English", compact, on the slim line under the picture: switches the
 /// headline and the AI;DR between the story's two columns. A column the story
 /// does not have is greyed out, never filled from the other language.
 struct StoryLanguageSwitch: View {
@@ -27,10 +27,10 @@ struct StoryLanguageSwitch: View {
       choose(column)
     } label: {
       Text(title)
-        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .font(.inter(12, .semibold, relativeTo: .caption))
         .foregroundStyle(on ? Palette.foreground : Palette.mutedForeground)
-        .padding(.horizontal, Spacing.md)
-        .frame(minHeight: 32)
+        .padding(.horizontal, Spacing.sm)
+        .frame(minHeight: 28)
         .background {
           if on {
             Capsule().fill(Palette.background).shadow(color: .black.opacity(0.08), radius: 2, y: 1)

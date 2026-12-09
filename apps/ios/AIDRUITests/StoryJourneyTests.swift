@@ -88,7 +88,7 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertGreaterThan(count, 0, "the button names the count, got: \(button.label)")
     let metas = app.descendants(matching: .any).matching(identifier: "story-meta").allElementsBoundByIndex.map(\.label)
     XCTAssertTrue(
-      metas.contains { $0.contains("\(count) SOURCE") },
+      metas.contains { $0.contains("\(count) source") },
       "the line above the headline names the same count as the button (\(count)), got: \(metas)")
     XCTAssertFalse(app.descendants(matching: .any)["story-sources"].exists, "the list is not inline any more")
     button.tap()
@@ -296,6 +296,13 @@ final class StoryJourneyTests: XCTestCase {
     shareImage.tap()
     XCTAssertTrue(app.descendants(matching: .any)["share-preview"].waitForExistence(timeout: 10), "composer did not open")
     Thread.sleep(forTimeInterval: 3)
+    // The composer opens ready to send; Edit opens the style controls.
+    XCTAssertTrue(app.descendants(matching: .any)["share-send"].exists, "Share is ready on open")
+    XCTAssertFalse(app.buttons["share-bg-gradient-2"].exists, "the style controls stay closed until Edit")
+    capture(app, "story-share-composer-ready-\(tag)")
+    let edit = app.buttons["share-edit"]
+    XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit on the ready composer")
+    edit.tap()
     capture(app, "story-share-composer-1-\(tag)")
 
     let second = app.buttons["share-bg-gradient-2"]
@@ -338,6 +345,8 @@ final class StoryJourneyTests: XCTestCase {
     app.descendants(matching: .any)["story-share-image"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["share-preview"].waitForExistence(timeout: 10), "composer did not reopen")
     Thread.sleep(forTimeInterval: 3)
+    app.buttons["share-edit"].tap()
+    XCTAssertTrue(app.buttons["share-bg-photo-dusk"].waitForExistence(timeout: 5), "photo swatch missing after Edit")
     XCTAssertTrue(app.buttons["share-bg-photo-dusk"].isSelected, "the photo was not remembered")
     XCTAssertTrue(app.buttons["9:16"].isSelected, "the aspect was not remembered")
     capture(app, "story-share-composer-remembered-\(tag)")

@@ -1,26 +1,24 @@
 import AIDRKit
 import SwiftUI
 
-/// The story's tags as wrapping capsules, each in its own hue when the reader
-/// highlights by topic.
+/// The story's tags as wrapping text links, each in its own hue when the reader
+/// highlights by topic. No capsules: the colour is the whole affordance.
 struct StoryTags: View {
   let tags: [String]
 
   @Environment(AppState.self) private var appState
 
   var body: some View {
-    FlowLayout(spacing: Spacing.sm) {
+    FlowLayout(spacing: Spacing.md) {
       ForEach(tags, id: \.self) { tag in
         Button {
           appState.searchRequest = SearchRequest(query: "#\(tag)")
         } label: {
           Text("#\(tag)")
-            .font(.inter(13, .medium, relativeTo: .footnote))
+            .font(.inter(15, .medium, relativeTo: .subheadline))
             .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, 6)
-            .background(Palette.muted, in: Capsule())
-            .contentShape(Capsule())
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("story-tag-\(tag)")

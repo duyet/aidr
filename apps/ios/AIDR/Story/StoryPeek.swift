@@ -23,6 +23,8 @@ private struct StoryPeek: ViewModifier {
   let thumbURL: URL?
   let open: (@MainActor () -> Void)?
 
+  @Environment(AppState.self) private var appState
+
   func body(content: Content) -> some View {
     if let id {
       content.contextMenu {
@@ -48,6 +50,15 @@ private struct StoryPeek: ViewModifier {
       Label(
         liked ? (lang == .vi ? "Bỏ thích" : "Unlike") : (lang == .vi ? "Thích" : "Like"),
         systemImage: liked ? "heart.slash" : "heart")
+    }
+    // The first keyword comes from the saved copy, so the menu does not wait for the story to load.
+    if let keyword = ContentClient.live.cachedStory(id)?.value.tags.first {
+      Button {
+        appState.searchRequest = SearchRequest(query: "#\(keyword)")
+      } label: {
+        Label(lang == .vi ? "Tìm “\(keyword)”" : "Search “\(keyword)”", systemImage: "magnifyingglass")
+      }
+      .accessibilityIdentifier("story-peek-search")
     }
     if let url = link(id) {
       ShareLink(item: url, subject: Text(title), message: Text(title), preview: SharePreview(title)) {

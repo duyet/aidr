@@ -12,12 +12,12 @@ public struct StorySourceRow: Equatable, Sendable, Identifiable {
   public var url: URL?
 }
 
-/// The line above the headline: "TÁC NHÂN · 27 THG 11, 2026 · 23:37 · 6 NGUỒN".
+/// The line above the headline: "Agents · theverge.com · 23h · 6 sources".
 public struct StoryMetaLine: Equatable, Sendable {
-  /// The story's category in the reader's language, upper case. Nil when the story has none.
+  /// The story's category in the reader's language, in its own case. Nil when the story has none.
   public var topic: String?
   public var topicColor: TopicColor
-  /// Date, clock and source count, upper case, in the order they read.
+  /// Publisher host, relative age and source count, in the order they read.
   public var parts: [String]
 }
 
@@ -75,22 +75,18 @@ public enum StoryDetail {
     item.publishedDate.map { dateLabel($0, lang: lang).uppercased(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US")) }
   }
 
-  public static func meta(
-    _ item: Item, lang: Lang, hour24: Bool = FreshnessLabel.deviceUses24Hour()
-  ) -> StoryMetaLine {
-    let locale = Locale(identifier: lang == .vi ? "vi_VN" : "en_US")
+  /// The publisher host, how long ago it ran ("23h", "23 giờ") and the source count.
+  public static func meta(_ item: Item, lang: Lang, now: Date = .now) -> StoryMetaLine {
     var parts: [String] = []
-    if let date = item.publishedDate, let line = dateLine(item, lang: lang) {
-      parts.append(line)
-      parts.append(clock(date, lang: lang, hour24: hour24))
-    }
+    if let host = publisherHost(safeURL(item.url)) { parts.append(host) }
+    if let date = item.publishedDate { parts.append(TodayFormat.ago(date, now: now, lang: lang, short: true)) }
     let count = sourceCount(item)
     if count > 0 {
-      parts.append(lang == .vi ? "\(count) NGUỒN" : "\(count) \(count == 1 ? "SOURCE" : "SOURCES")")
+      parts.append(lang == .vi ? "\(count) nguồn" : "\(count) \(count == 1 ? "source" : "sources")")
     }
     let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines)
     return StoryMetaLine(
-      topic: category.flatMap { $0.isEmpty ? nil : Topic.label($0, lang: lang).uppercased(with: locale) },
+      topic: category.flatMap { $0.isEmpty ? nil : Topic.label($0, lang: lang) },
       topicColor: Topic.color(forCategory: item.category),
       parts: parts)
   }

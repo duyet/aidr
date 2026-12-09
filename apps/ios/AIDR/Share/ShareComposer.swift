@@ -21,6 +21,8 @@ struct ShareComposer: View {
   @State private var rendered: ShareCardImage?
   @State private var renderedPreview: UIImage?
   @State private var mode = Mode.style
+  /// Closed, the composer is ready to send: the card, Share and Edit. Edit opens the controls.
+  @State private var editing = false
   /// The pencil strokes and text the reader added.
   @State private var annotations = ShareAnnotations()
   @State private var ink = ShareInk.red
@@ -81,7 +83,9 @@ struct ShareComposer: View {
         preview(in: proxy.size)
       }
       .background(Palette.muted)
-      .safeAreaInset(edge: .bottom) { controls }
+      .safeAreaInset(edge: .bottom) {
+        if editing { controls } else { sendRow }
+      }
       .navigationTitle(lang == .vi ? "Chia sẻ ảnh" : "Share as image")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -94,7 +98,9 @@ struct ShareComposer: View {
           .accessibilityLabel(lang == .vi ? "Đóng" : "Close")
           .accessibilityIdentifier("share-close")
         }
-        ToolbarItem(placement: .confirmationAction) { shareButton }
+        if editing {
+          ToolbarItem(placement: .confirmationAction) { shareButton }
+        }
       }
     }
     .task(id: RenderKey(style: style, customVersion: customVersion, annotations: annotations)) { await render() }
@@ -154,8 +160,61 @@ struct ShareComposer: View {
 
   // MARK: Controls
 
+  /// The card as the reader left it last time, one tap from the share sheet.
+  private var sendRow: some View {
+    HStack(spacing: Spacing.md) {
+      sendButton
+      Button {
+        withAnimation(Motion.quick) { editing = true }
+      } label: {
+        Label(lang == .vi ? "Chỉnh sửa" : "Edit", systemImage: "slider.horizontal.3")
+          .font(.inter(15, .semibold, relativeTo: .body))
+          .frame(minHeight: 36)
+          .padding(.horizontal, Spacing.xs)
+      }
+      .aidrGlassButton()
+      .accessibilityIdentifier("share-edit")
+    }
+    .padding(.horizontal, Spacing.lg)
+    .padding(.bottom, Spacing.sm)
+  }
+
+  @ViewBuilder private var sendButton: some View {
+    if let rendered, let renderedPreview {
+      ShareLink(
+        item: rendered,
+        preview: SharePreview(content.headline, image: Image(uiImage: renderedPreview))
+      ) {
+        Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
+          .font(.inter(15, .semibold, relativeTo: .body))
+          .frame(maxWidth: .infinity, minHeight: 36)
+      }
+      .aidrGlassButton(prominent: true)
+      .accessibilityIdentifier("share-send")
+    } else {
+      // The PNG is drawn a beat after each change; Share waits for it.
+      Button {} label: {
+        ProgressView().frame(maxWidth: .infinity, minHeight: 36)
+      }
+      .aidrGlassButton(prominent: true)
+      .disabled(true)
+      .accessibilityLabel(lang == .vi ? "Chia sẻ" : "Share")
+      .accessibilityIdentifier("share-send")
+    }
+  }
+
   private var controls: some View {
     VStack(spacing: Spacing.md) {
+      Button {
+        mode = .style
+        withAnimation(Motion.quick) { editing = false }
+      } label: {
+        Text(lang == .vi ? "Xong" : "Done")
+          .font(.inter(15, .semibold, relativeTo: .body))
+          .frame(maxWidth: .infinity, minHeight: 36)
+      }
+      .aidrGlassButton()
+      .accessibilityIdentifier("share-edit-done")
       modeRow
       switch mode {
       case .style: styleControls

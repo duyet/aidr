@@ -32,15 +32,13 @@ struct StoryHeader: View {
       dot.swiftUI.foregroundColor = Palette.topic(meta.topicColor)
       dot.swiftUI.baselineOffset = 1.5
       var name = AttributedString(topic)
-      name.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
+      name.swiftUI.font = .inter(13, .semibold, relativeTo: .footnote)
       name.swiftUI.foregroundColor = Palette.foreground
-      name.swiftUI.kern = 0.7
       out += dot + name
     }
     if !meta.parts.isEmpty {
-      var rest = AttributedString((meta.topic == nil ? "" : "  ·  ") + meta.parts.joined(separator: "  ·  "))
-      rest.swiftUI.font = .inter(11.5, .bold, relativeTo: .caption)
-      rest.swiftUI.kern = 0.7
+      var rest = AttributedString((meta.topic == nil ? "" : " · ") + meta.parts.joined(separator: " · "))
+      rest.swiftUI.font = .inter(13, .medium, relativeTo: .footnote)
       out += rest
     }
     return Text(out)

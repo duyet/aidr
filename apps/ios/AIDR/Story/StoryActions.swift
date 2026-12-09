@@ -2,11 +2,12 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// One line under the summary: the original article, then like, the sources,
-/// Share (one tap: the story link with its title) and a "more" menu that holds
-/// the story's page on aidr.today, the AI;DR text, the image card and a way to
-/// suggest a story. `lang` is the reader's language for the labels;
-/// `textLang` is the column on screen, which the link and the copy carry.
+/// The bottom bar of a story: Read original (prominent), like, the sources with
+/// their count, Share (one tap: the story link with its title) and a "more"
+/// menu that holds the story's page on aidr.today, the AI;DR text, the image
+/// card and a way to suggest a story. `lang` is the reader's language for the
+/// labels; `textLang` is the column on screen, which the link and the copy carry.
+/// Sits in one bottom-bar toolbar item of the page on screen.
 struct StoryActions: View {
   let item: Item
   let lang: Lang
@@ -19,22 +20,25 @@ struct StoryActions: View {
   let readPage: () -> Void
   let showSources: () -> Void
   let shareImage: () -> Void
+  let suggest: () -> Void
 
   @State private var copied = false
-  @State private var contributing = false
 
   var body: some View {
-    // The original link and the controls share one line; a narrow phone or
-    // large text puts the link on a line of its own instead of clipping.
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.sm) {
-        originalButton.fixedSize()
-        controls
+    HStack(spacing: Spacing.xs) {
+      originalButton
+      Spacer(minLength: 0)
+      if copied {
+        Image(systemName: "checkmark")
+          .foregroundStyle(Palette.mutedForeground)
+          .transition(.opacity)
+          .accessibilityLabel(lang == .vi ? "Đã chép" : "Copied")
+          .accessibilityIdentifier("story-copied")
       }
-      VStack(alignment: .leading, spacing: 0) {
-        originalButton
-        controls
-      }
+      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, identifier: "story-like")
+      if sourceCount > 0 { sourcesButton }
+      shareButton
+      moreMenu
     }
     .animation(Motion.spring, value: copied)
     .task(id: copied) {
@@ -43,40 +47,23 @@ struct StoryActions: View {
       copied = false
     }
     .sensoryFeedback(.success, trigger: copied) { _, now in now }
-    .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
   }
 
   private var originalButton: some View {
     Button(action: readSource) {
       HStack(spacing: 4) {
         Text(lang == .vi ? "Đọc bài gốc" : "Read original")
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
         Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold))
       }
-      .font(.inter(13.5, .medium, relativeTo: .footnote))
-      .foregroundStyle(Palette.accent)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
+      .font(.inter(14, .semibold, relativeTo: .footnote))
+      .padding(.horizontal, Spacing.xs)
     }
-    .buttonStyle(.plain)
+    .aidrGlassButton(prominent: true)
+    .tint(Palette.accent)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
     .accessibilityIdentifier("story-read-source")
-  }
-
-  private var controls: some View {
-    HStack(spacing: Spacing.sm) {
-      if copied {
-        Label(lang == .vi ? "Đã chép" : "Copied", systemImage: "checkmark")
-          .foregroundStyle(Palette.mutedForeground)
-          .transition(.opacity)
-          .accessibilityIdentifier("story-copied")
-      }
-      Spacer(minLength: 0)
-      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, identifier: "story-like")
-      if sourceCount > 0 { sourcesButton }
-      shareButton
-      moreMenu
-    }
-    .font(.inter(13.5, .medium, relativeTo: .footnote))
   }
 
   /// The publisher of the article ("theguardian.com"), the label of the one-tap
@@ -90,15 +77,23 @@ struct StoryActions: View {
     lang == .vi ? "\(sourceCount) nguồn" : "\(sourceCount) \(sourceCount == 1 ? "source" : "sources")"
   }
 
+  /// The list icon with the count as a badge; the label says "2 sources".
   private var sourcesButton: some View {
     Button(action: showSources) {
-      HStack(spacing: 5) {
-        Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
-        Text(sourcesLabel)
-      }
-      .foregroundStyle(Palette.foreground)
-      .frame(minHeight: 44)
-      .contentShape(Rectangle())
+      Image(systemName: "list.bullet")
+        .font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+        .frame(minWidth: 36, minHeight: 44)
+        .overlay(alignment: .topTrailing) {
+          Text("\(sourceCount)")
+            .font(.inter(10, .bold, relativeTo: .caption2))
+            .foregroundStyle(Palette.background)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(Palette.accent, in: Capsule())
+            .offset(x: 2, y: 4)
+        }
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(sourcesLabel)
@@ -112,12 +107,10 @@ struct StoryActions: View {
       item: StoryShare.link(item, lang: textLang, slot: "link"),
       subject: Text(headline), message: Text(headline), preview: SharePreview(headline)
     ) {
-      HStack(spacing: 5) {
-        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
-        Text(lang == .vi ? "Chia sẻ" : "Share")
-      }
-      .foregroundStyle(Palette.foreground)
-      .frame(minHeight: 44)
+      Image(systemName: "square.and.arrow.up")
+        .font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(Palette.foreground)
+        .frame(minWidth: 36, minHeight: 44)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -146,17 +139,15 @@ struct StoryActions: View {
       }
       .accessibilityIdentifier("story-share-image")
       Divider()
-      Button {
-        contributing = true
-      } label: {
+      Button(action: suggest) {
         Label(lang == .vi ? "Gợi ý tin" : "Suggest a story", systemImage: "plus.bubble")
       }
       .accessibilityIdentifier("story-suggest")
     } label: {
       Image(systemName: "ellipsis")
-        .font(.system(size: 15, weight: .semibold))
+        .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(Palette.foreground)
-        .frame(minWidth: 32, minHeight: 44)
+        .frame(minWidth: 36, minHeight: 44)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(lang == .vi ? "Thêm" : "More")

@@ -109,7 +109,7 @@ struct StoryScreen: View {
     }
     // One destination for the screen, not one per page of the pager.
     .navigationDestination(item: $pulled) { RouteDestination(route: $0, lang: lang) }
-    // A story reads full height: no tab bar and no bottom bar.
+    // A story hides the tab bar; its own bottom bar (Read original, like, share) takes its place.
     .toolbarVisibility(.hidden, for: .tabBar)
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
@@ -281,6 +281,7 @@ private struct StoryContent: View {
   @State private var playing: StoryLink?
   @State private var composing = false
   @State private var showingSources = false
+  @State private var contributing = false
   @State private var showingPictures = false
   @Namespace private var pictureZoom
   /// The column the reader picked for this story. Nil until they pick.
@@ -347,10 +348,13 @@ private struct StoryContent: View {
     // The bar sits clear on the picture, then takes its usual edge once the
     // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
-    // The list tabs give their scroll views a hard bottom edge to back the
-    // tab bar. A story hides that bar, so it has no bottom edge effect at all:
-    // a hard one drew a blank band and a soft one washed out the last lines.
-    .aidrNoBottomEdge()
+    // The bottom bar belongs to the page on screen. The pages built beside it
+    // would merge their items into it, so only the current one adds them.
+    .toolbar {
+      if isCurrent {
+        ToolbarItem(placement: .bottomBar) { actions }
+      }
+    }
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
@@ -401,6 +405,7 @@ private struct StoryContent: View {
     .sheet(isPresented: $composing) {
       ShareComposer(content: cardContent, lang: lang)
     }
+    .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
     .sheet(isPresented: $showingSources) {
       let groups = StoryDetail.sources(item)
       StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
@@ -458,10 +463,12 @@ private struct StoryContent: View {
 
   // MARK: Text
 
-  /// The reading column: the language switch, headline, summary, the share
-  /// line with the sources, tags.
+  /// The reading column, after the picture: the credit and language line, a
+  /// video, the meta line, headline, summary, tags and Read next. The actions
+  /// live in the bottom bar.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
+      slimLine.padding(.bottom, Spacing.md)
       ForEach(Array(StoryDetail.videos(item).enumerated()), id: \.element.url) { index, video in
         StoryVideoTile(
           video: video, glyph: TopicGlyph.symbol(forCategory: item.category), lang: lang, index: index
@@ -470,29 +477,10 @@ private struct StoryContent: View {
         }
         .padding(.bottom, Spacing.md)
       }
-      languageRow.padding(.bottom, Spacing.lg)
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
       StorySummary(item: item, isComplete: isComplete, lang: textLang)
-      StoryActions(
-        item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
-        sourceCount: StoryDetail.sourceCount(item),
-        readSource: {
-          track(.readOriginal)
-          web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
-        },
-        readPage: {
-          track(.openAidrPage)
-          web = StoryLink(url: StoryShare.page(item, lang: textLang))
-        },
-        showSources: { showingSources = true },
-        shareImage: {
-          track(.share(.image))
-          composing = true
-        }
-      )
-      .padding(.bottom, Spacing.md)
-      if !item.tags.isEmpty { StoryTags(tags: item.tags) }
+      if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
     }
     .padding(.horizontal, Spacing.xl - 4)
@@ -502,20 +490,35 @@ private struct StoryContent: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// The language switch, with the picture's credit to its right, or under it
-  /// when both do not fit on one line.
-  private var languageRow: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.md) {
-        languageSwitch
-        Spacer(minLength: 0)
-        imageCredit
-      }
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        languageSwitch
-        imageCredit
-      }
+  /// One slim line under the picture: its credit on the left, the compact
+  /// language switch on the right.
+  private var slimLine: some View {
+    HStack(spacing: Spacing.md) {
+      imageCredit
+      Spacer(minLength: 0)
+      languageSwitch.fixedSize()
     }
+  }
+
+  private var actions: some View {
+    StoryActions(
+      item: item, lang: lang, textLang: textLang, headline: headline?.text ?? item.title,
+      sourceCount: StoryDetail.sourceCount(item),
+      readSource: {
+        track(.readOriginal)
+        web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
+      },
+      readPage: {
+        track(.openAidrPage)
+        web = StoryLink(url: StoryShare.page(item, lang: textLang))
+      },
+      showSources: { showingSources = true },
+      shareImage: {
+        track(.share(.image))
+        composing = true
+      },
+      suggest: { contributing = true }
+    )
   }
 
   private var languageSwitch: some View {
@@ -564,9 +567,8 @@ private struct StoryReadNext: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if !stories.isEmpty {
-        Text(lang == .vi ? "ĐỌC TIẾP" : "READ NEXT")
-          .font(.mono(11, weight: .semibold))
-          .tracking(1.1)
+        Text(lang == .vi ? "Đọc tiếp" : "Read next")
+          .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
           .padding(.top, Spacing.xl)
           .padding(.bottom, Spacing.xs)
@@ -582,6 +584,8 @@ private struct StoryReadNext: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    // The rows push their story with a plain push, not the zoom of the list that opened this one.
+    .environment(\.storyZoom, nil)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
     // Rows here use the opener of the stack that shows the story (a tab's, or the
@@ -662,18 +666,6 @@ private struct StoryPopGate: UIViewControllerRepresentable {
       if #available(iOS 26, *) {
         nav.interactiveContentPopGestureRecognizer?.isEnabled = content
       }
-    }
-  }
-}
-
-extension View {
-  /// No bottom edge effect, over the hard one the tabs above set.
-  @ViewBuilder
-  fileprivate func aidrNoBottomEdge() -> some View {
-    if #available(iOS 26, *) {
-      self.scrollEdgeEffectHidden(true, for: .bottom)
-    } else {
-      self
     }
   }
 }

@@ -11,22 +11,29 @@ struct StoryDetailTests {
 
   // MARK: Meta line
 
-  @Test func metaLineReadsTheAudienceDayAndClockNotTheDeviceZone() throws {
+  /// 1795797467 is 2026-11-27 16:37 UTC; a reader 23 hours later sees "23h".
+  private var later: Date { Date(timeIntervalSince1970: 1_795_797_467 + 23 * 3600) }
+
+  @Test func metaLineReadsHostAgeAndSourcesInTheirOwnCase() throws {
     let story = try story()
-    // 1795797467 is 2026-11-27 16:37 UTC, which is 23:37 on the 27th in Ho Chi Minh City.
-    let vi = StoryDetail.meta(story, lang: .vi, hour24: true)
-    #expect(vi.topic == "TÁC NHÂN")
-    #expect(vi.parts == ["27 THG 11, 2026", "23:37", "8 NGUỒN"])
-    let en = StoryDetail.meta(story, lang: .en, hour24: true)
-    #expect(en.topic == "AGENTS")
-    #expect(en.parts == ["NOV 27, 2026", "23:37", "8 SOURCES"])
+    let vi = StoryDetail.meta(story, lang: .vi, now: later)
+    #expect(vi.topic == "Tác nhân")
+    #expect(vi.parts == ["marketbrief.now", "23 giờ", "8 nguồn"])
+    let en = StoryDetail.meta(story, lang: .en, now: later)
+    #expect(en.topic == "Agents")
+    #expect(en.parts == ["marketbrief.now", "23h", "8 sources"])
     #expect(vi.topicColor == Topic.color(forCategory: "Agents"))
   }
 
-  /// The clock follows the phone's 12 or 24 hour setting, in the audience zone.
-  @Test func metaClockFollowsTheDevice12HourSetting() throws {
+  /// No clock and no upper case anywhere on the line: the story's age is all the time it says.
+  @Test func metaLineHasNoClockAndNoCapitals() throws {
     let story = try story()
-    #expect(StoryDetail.meta(story, lang: .en, hour24: false).parts == ["NOV 27, 2026", "11:37 PM", "8 SOURCES"])
+    for lang in [Lang.en, .vi] {
+      let line = StoryDetail.meta(story, lang: lang, now: later)
+      let text = ([line.topic].compactMap { $0 } + line.parts).joined(separator: " ")
+      #expect(!text.contains(":"), "a clock leaked into the meta line: \(text)")
+      #expect(line.parts.allSatisfy { $0 == $0.lowercased() }, "the parts are not capitalised: \(line.parts)")
+    }
   }
 
   /// The line above the headline and the sources button name one number:
@@ -36,17 +43,17 @@ struct StoryDetailTests {
     let groups = StoryDetail.sources(story)
     #expect(StoryDetail.sourceCount(story) == groups.main.count + groups.more.count)
     #expect(StoryDetail.sourceCount(story) == 8)
-    #expect(StoryDetail.meta(story, lang: .en).parts.last == "\(StoryDetail.sourceCount(story)) SOURCES")
+    #expect(StoryDetail.meta(story, lang: .en).parts.last == "\(StoryDetail.sourceCount(story)) sources")
   }
 
   @Test func anUnknownCategoryKeepsItsOwnName() throws {
     let other = try item(#"{"id":"abcdef123","url":"https://a.b/x","title":"T","category":"Robotics"}"#)
-    #expect(StoryDetail.meta(other, lang: .vi).topic == "ROBOTICS")
+    #expect(StoryDetail.meta(other, lang: .vi).topic == "Robotics")
   }
 
   @Test func oneSourceIsSingular() throws {
     let one = try item(#"{"id":"abcdef123","url":"https://a.b/x","title":"T","sources":[{"kind":"source","url":"https://a.b/x"}]}"#)
-    #expect(StoryDetail.meta(one, lang: .en).parts == ["1 SOURCE"])
+    #expect(StoryDetail.meta(one, lang: .en).parts == ["a.b", "1 source"])
   }
 
   // MARK: Videos and tags

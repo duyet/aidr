@@ -14,8 +14,7 @@ struct StorySummary: View {
       HStack(spacing: 6) {
         Circle().fill(Palette.signal).frame(width: 6, height: 6)
         Text("AI;DR")
-          .font(.mono(11.5, weight: .bold))
-          .tracking(1.1)
+          .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.accent)
       }
       if !paragraphs.isEmpty {
