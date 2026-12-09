@@ -9,16 +9,20 @@ struct StoryTags: View {
   var body: some View {
     FlowLayout(spacing: Spacing.sm) {
       ForEach(tags, id: \.self) { tag in
-        Text("#\(tag)")
-          .font(.inter(13, .medium, relativeTo: .footnote))
-          .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))
-          .padding(.horizontal, Spacing.md)
-          .padding(.vertical, 6)
-          .background(Palette.muted, in: Capsule())
+        NavigationLink(value: Route.tag(name: tag)) {
+          Text("#\(tag)")
+            .font(.inter(13, .medium, relativeTo: .footnote))
+            .foregroundStyle(Palette.topic(Topic.color(forTag: tag)))
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, 6)
+            .background(Palette.muted, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("story-tag-\(tag)")
       }
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(tags.map { "#\($0)" }.joined(separator: " "))
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-tags")
   }
 }

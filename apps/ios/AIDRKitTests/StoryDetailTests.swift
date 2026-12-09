@@ -49,6 +49,42 @@ struct StoryDetailTests {
     #expect(StoryDetail.meta(one, lang: .en).parts == ["1 SOURCE"])
   }
 
+  // MARK: Videos and tags
+
+  @Test func onlyPlayableHTTPSVideosAreKept() throws {
+    let story = try item(
+      #"""
+      {"id":"abcdef123","url":"https://a.b/x","title":"T","media_manifest":{"version":1,"assets":[
+        {"type":"video","url":"https://openrouter.ai/state-of-ai-2026.json"},
+        {"type":"video","url":"https://openrouter.ai/state-of-ai/2026/llms.txt"},
+        {"type":"video","url":"https://volume.vox-cdn.com/embed/64b528052?autoplay=false"},
+        {"type":"video","url":"http://a.b/plain.mp4"},
+        {"type":"image","url":"https://a.b/not-a-video.mp4"},
+        {"type":"video","url":"https://a.b/one.MP4?x=1","poster_url":"https://a.b/one.png"},
+        {"type":"video","url":"https://a.b/one.MP4?x=1"},
+        {"type":"video","url":"https://a.b/two.m3u8"},
+        {"type":"video","url":"https://a.b/three.mov"},
+        {"type":"video","url":"https://a.b/four.m4v"}
+      ]}}
+      """#)
+    let videos = StoryDetail.videos(story)
+    #expect(videos.map(\.url.lastPathComponent) == ["one.MP4", "two.m3u8", "three.mov", "four.m4v"])
+    #expect(videos.first?.poster?.absoluteString == "https://a.b/one.png")
+    #expect(videos.last?.poster == nil)
+  }
+
+  @Test func aTagListsItsStoriesWithATitleInThatLanguage() throws {
+    let feed = try Fixtures.feed()
+    let tag = try #require(feed.days.flatMap(\.items).flatMap(\.tags).first)
+    let en = StoryDetail.tagged(feed, tag: tag.uppercased(), lang: .en)
+    #expect(!en.isEmpty)
+    #expect(en.allSatisfy { story in story.item.tags.contains { $0.lowercased() == tag.lowercased() } })
+    #expect(Set(en.map(\.id)).count == en.count)
+    let vi = StoryDetail.tagged(feed, tag: tag, lang: .vi)
+    #expect(vi.allSatisfy { $0.title == $0.item.titleVi })
+    #expect(StoryDetail.tagged(feed, tag: "no-such-tag", lang: .en).isEmpty)
+  }
+
   // MARK: Headline and summary
 
   @Test func headlineMarksAnEnglishOriginalOnAVietnameseStory() throws {

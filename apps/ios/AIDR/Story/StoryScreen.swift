@@ -278,6 +278,7 @@ private struct StoryContent: View {
   @State private var heroCoversBar = true
   @State private var scroll = StoryScroll()
   @State private var web: StoryLink?
+  @State private var playing: StoryLink?
   @State private var composing = false
   @State private var showingSources = false
   @State private var showingPictures = false
@@ -394,6 +395,9 @@ private struct StoryContent: View {
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
     }
+    .fullScreenCover(item: $playing) { link in
+      StoryVideoPlayer(url: link.url, lang: lang)
+    }
     .sheet(isPresented: $composing) {
       ShareComposer(content: cardContent, lang: lang)
     }
@@ -458,19 +462,15 @@ private struct StoryContent: View {
   /// line with the sources, tags.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
-      // The picture's credit, under it rather than over its own text.
-      if hasHero, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
-        Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
-          .font(.inter(12, relativeTo: .caption))
-          .foregroundStyle(Palette.mutedForeground)
-          .lineLimit(1)
-          .padding(.bottom, Spacing.md)
+      ForEach(Array(StoryDetail.videos(item).enumerated()), id: \.element.url) { index, video in
+        StoryVideoTile(
+          video: video, glyph: TopicGlyph.symbol(forCategory: item.category), lang: lang, index: index
+        ) {
+          playing = StoryLink(url: video.url)
+        }
+        .padding(.bottom, Spacing.md)
       }
-      StoryLanguageSwitch(item: item, shown: textLang) { column in
-        track(.languageSwitch(to: column))
-        withAnimation(Motion.quick) { chosen = column }
-      }
-      .padding(.bottom, Spacing.lg)
+      languageRow.padding(.bottom, Spacing.lg)
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
       StorySummary(item: item, isComplete: isComplete, lang: textLang)
@@ -500,6 +500,39 @@ private struct StoryContent: View {
     .padding(.bottom, Spacing.xxl)
     .frame(maxWidth: 680, alignment: .leading)
     .frame(maxWidth: .infinity)
+  }
+
+  /// The language switch, with the picture's credit to its right, or under it
+  /// when both do not fit on one line.
+  private var languageRow: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.md) {
+        languageSwitch
+        Spacer(minLength: 0)
+        imageCredit
+      }
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        languageSwitch
+        imageCredit
+      }
+    }
+  }
+
+  private var languageSwitch: some View {
+    StoryLanguageSwitch(item: item, shown: textLang) { column in
+      track(.languageSwitch(to: column))
+      withAnimation(Motion.quick) { chosen = column }
+    }
+  }
+
+  @ViewBuilder private var imageCredit: some View {
+    if hasHero, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
+      Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
+        .font(.inter(12, relativeTo: .caption))
+        .foregroundStyle(Palette.mutedForeground)
+        .lineLimit(1)
+        .accessibilityIdentifier("story-image-credit")
+    }
   }
 
   // MARK: Share card

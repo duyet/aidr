@@ -74,6 +74,28 @@ final class GalleryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
+  /// A story with a video shows its poster, which opens the player full screen.
+  /// The live feed does not always hold one near the top.
+  @MainActor func testVideoOpensThePlayer() throws {
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
+    app.launch()
+    try openFirstStory(app)
+    let tile = app.buttons["story-video-0"]
+    for _ in 0..<8 where !(tile.exists && tile.isHittable) {
+      app.swipeLeft()
+      Thread.sleep(forTimeInterval: 1)
+    }
+    guard tile.exists && tile.isHittable else { throw XCTSkip("no playable video in the first nine stories") }
+    tile.tap()
+    let close = app.buttons["story-video-close"]
+    // A file that fails to load shows Safari, which has no such button.
+    guard close.waitForExistence(timeout: 5) else { throw XCTSkip("the video did not load") }
+    attachShot(app, "story-video-player-en")
+    close.tap()
+    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 5), "back on the story")
+  }
+
   // MARK: Helpers
 
   /// Pages along the stories from the open one until a gallery has a

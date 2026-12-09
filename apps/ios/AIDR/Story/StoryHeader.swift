@@ -59,6 +59,7 @@ struct StoryHeader: View {
       .tracking(-0.8)
       .lineSpacing(1)
       .fixedSize(horizontal: false, vertical: true)
+      .textSelection(.enabled)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier("story-headline")
       .padding(.bottom, Spacing.md)

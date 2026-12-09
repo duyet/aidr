@@ -106,6 +106,28 @@ final class StoryJourneyTests: XCTestCase {
     captureSafari(app, "story-sources-safari-en")
   }
 
+  /// A tag chip opens the saved stories that carry it, and the picture's
+  /// credit is on the story with a picture.
+  @MainActor func testTagOpensItsStories() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    if app.descendants(matching: .any)["story-hero"].waitForExistence(timeout: 10) {
+      XCTAssertTrue(app.staticTexts["story-image-credit"].firstMatch.waitForExistence(timeout: 5), "image credit")
+    }
+    let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-tag-'")).firstMatch
+    // The first stories may have no tag: page along until one does.
+    for _ in 0..<5 {
+      scroll(app, until: chip, swipes: 6)
+      if chip.exists && chip.isHittable { break }
+      app.swipeLeft()
+      Thread.sleep(forTimeInterval: 1)
+    }
+    XCTAssertTrue(chip.isHittable, "no tag chip in the first stories")
+    chip.tap()
+    XCTAssertTrue(app.descendants(matching: .any)["tag-row-1"].waitForExistence(timeout: 10), "the tag screen lists no story")
+    capture(app, "story-tag-screen-en")
+  }
+
   /// A Vietnamese reader can read the story's English column: the switch
   /// starts on Vietnamese, English swaps the headline, and the next story
   /// starts on Vietnamese again.

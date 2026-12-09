@@ -21,6 +21,12 @@ public struct StoryMetaLine: Equatable, Sendable {
   public var parts: [String]
 }
 
+/// A video the app can play, with its still frame when the server has one.
+public struct StoryVideo: Equatable, Sendable {
+  public var url: URL
+  public var poster: URL?
+}
+
 public struct StoryHeadline: Equatable, Sendable {
   public var text: String
   /// True when a Vietnamese reader gets the original English title because
@@ -143,6 +149,36 @@ public enum StoryDetail {
     var seen = Set<String>()
     let candidates = [item.imageUrl] + item.media.filter { $0.type == "image" }.map(\.url)
     return candidates.compactMap(safeURL).filter { seen.insert($0.absoluteString).inserted }
+  }
+
+  // MARK: Videos
+
+  static let videoExtensions: Set<String> = ["mp4", "m4v", "mov", "m3u8"]
+
+  /// The story's videos the system player can open: https files of a known
+  /// type, once each, in the server's order. The feed also types embed pages
+  /// and text files as video; those are left out.
+  public static func videos(_ item: Item) -> [StoryVideo] {
+    var seen = Set<String>()
+    return item.media.compactMap { asset in
+      guard asset.type == "video", let url = safeURL(asset.url), url.scheme?.lowercased() == "https",
+        videoExtensions.contains(url.pathExtension.lowercased()), seen.insert(url.absoluteString).inserted
+      else { return nil }
+      return StoryVideo(url: url, poster: safeURL(asset.posterUrl))
+    }
+  }
+
+  // MARK: Tags
+
+  /// The feed's stories tagged `tag` (case aside) that have a title in `lang`,
+  /// newest day first, once each.
+  public static func tagged(_ feed: Feed, tag: String, lang: Lang, bilingual: Bool = false) -> [TodayStory] {
+    let needle = tag.lowercased()
+    var seen = Set<String>()
+    let items = feed.days.flatMap(\.items).filter { item in
+      item.tags.contains { $0.lowercased() == needle } && seen.insert(item.id).inserted
+    }
+    return TodayStories.visible(items, lang: lang, bilingual: bilingual)
   }
 
   // MARK: Links and sources
