@@ -37,7 +37,7 @@ Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 | `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |
 | `AIDRKitTests/FeedDecodeBenchmarkTests.testFeedDecode` | `XCTClockMetric` | decoding `Fixtures/feed-large.json` (831 KB, 385 stories, the live feed of 2026-12-03), 10 iterations. A unit test, so every run measures it |
 | (build) | `build.ipa_bytes`, `build.app_binary_bytes` | size of the unsigned IPA and of the `AIDR` binary in the Release archive |
-| (build) | `tests.unit_*`, `tests.ui_*`, `tests.perf_*` | passed and failed counts and wall time of each test step |
+| (build) | `tests.unit_*`, `tests.ui_*`, `tests.perf_*` | passed and failed counts and wall time of each test step. `tests.ui_seconds` is wall time across the 3 UI shards (the first start to the last finish, from `scripts/merge-test-results.py`), not the sum of their run times |
 
 There is no cold-install time to first content: the app has no launch argument
 that clears its snapshot, and a UI test cannot reach the app's container.
