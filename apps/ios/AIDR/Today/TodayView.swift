@@ -34,10 +34,15 @@ struct TodayView: View {
     .environment(\.storySurface, store.query.isEmpty ? .today : .search)
     .task { await store.refreshIfStale() }
     // A hashtag tapped elsewhere: leave the open story and show the results.
-    .onChange(of: store.searchToken, initial: true) {
+    // A task, not onChange: when the tab was never shown, `searchable` ignores
+    // `isPresented` set while the view is still being attached, so the field
+    // opens only after the first layout pass (the keyword menu in Feed).
+    .task(id: store.searchToken) {
       guard store.searchToken != handledSearchToken else { return }
       handledSearchToken = store.searchToken
       path.removeAll()
+      try? await Task.sleep(for: .milliseconds(400))
+      guard !Task.isCancelled else { return }
       searchPresented = true
     }
     .onChange(of: scenePhase) { _, phase in

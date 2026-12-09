@@ -208,8 +208,13 @@ final class StoryJourneyTests: XCTestCase {
     let counter = app.descendants(matching: .any)["story-gallery-counter"]
     if counter.exists {
       XCTAssertTrue(counter.label.hasPrefix("1 / "), "counter starts at 1, got: \(counter.label)")
-      app.images["story-gallery-image"].firstMatch.swipeLeft()
-      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
+      // A swipe right after the zoom reset can be eaten by the pager: try twice.
+      var paged = false
+      for _ in 0..<2 where !paged {
+        app.images["story-gallery-image"].firstMatch.swipeLeft()
+        paged = Driver.poll(timeout: 4, { counter.label.hasPrefix("2 / ") })
+      }
+      guard paged else {
         return failWithScreen(app, "story-gallery-paging", "paging did not move the counter: \(counter.label)")
       }
       Thread.sleep(forTimeInterval: 1.5)
