@@ -130,6 +130,20 @@ enum Driver {
     }
   }
 
+  /// Opens the Archive tab and picks `segment` ("weeks" or "calendar").
+  /// `label` is the tab's name in the app's language ("Archive" / "Lưu trữ").
+  static func openArchive(_ app: XCUIApplication, segment: String, label: String = "Archive") {
+    openTab(app, label)
+    let button = element(app, "archive-segment-\(segment)")
+    if button.waitForExistence(timeout: 20) { button.tap() }
+  }
+
+  /// Opens the Search tab. The field sits in the tab bar or the navigation bar
+  /// by iOS version; callers use `app.searchFields.firstMatch`.
+  static func openSearch(_ app: XCUIApplication, label: String = "Search") {
+    openTab(app, label)
+  }
+
   /// The story screen's back button: the first button of the navigation bar.
   static func back(_ app: XCUIApplication) {
     let button = app.navigationBars.buttons.element(boundBy: 0)
