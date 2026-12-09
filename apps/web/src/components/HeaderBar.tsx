@@ -6,6 +6,7 @@ import {
 import { useState } from "react";
 import type { Lang } from "../lib/types";
 import { CompactHeaderRow } from "./header/CompactRow";
+import { DayStrip } from "./header/DayStrip";
 import { isLangToggleDisabledPath } from "./header/lib";
 import { PhoneMenu } from "./header/PhoneMenu";
 import { TabBar } from "./header/TabBar";
@@ -39,6 +40,7 @@ export function HeaderBar({
           searchPlaceholder={searchPlaceholder}
           menu={menu}
         />
+        <DayStrip lang={lang} />
       </header>
       <TabBar lang={lang} menu={menu} />
       <PhoneMenu
