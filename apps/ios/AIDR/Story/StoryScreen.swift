@@ -584,8 +584,8 @@ private struct StoryReadNext: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    // Rows here push with their own NavigationLink, onto whichever stack shows the story.
-    .environment(\.storyOpener, nil)
+    // Rows here use the opener of the stack that shows the story (a tab's, or the
+    // notification sheet's), so a long press can offer Open. Each opener is a plain push.
     .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
   }
 

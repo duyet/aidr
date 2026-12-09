@@ -96,9 +96,10 @@ private struct StorySheet: View {
   let id: String
   let lang: Lang
   @Environment(\.dismiss) private var dismiss
+  @State private var path: [Route] = []
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       StoryScreen(id: id, lang: lang)
         .environment(\.storySurface, .notification)
         .routeDestinations(lang: lang)
@@ -108,5 +109,7 @@ private struct StorySheet: View {
           }
         }
     }
+    // Rows under the story (Read next) push onto this stack, and a long press can offer Open.
+    .environment(\.storyOpener, StoryOpener { route in path.append(route) })
   }
 }
