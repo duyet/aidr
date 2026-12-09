@@ -22,9 +22,8 @@ struct TodayView: View {
           isPresented: $searchPresented,
           placement: .toolbar,
           prompt: lang == .vi ? "Tìm từ khóa hoặc #thẻ" : "Search keywords or #tags"
-        ) {
-          suggestions
-        }
+        )
+        .searchSuggestions { suggestions }
         .aidrSearchToolbar()
         .routeDestinations(lang: lang)
     }
