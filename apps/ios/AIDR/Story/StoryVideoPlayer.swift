@@ -61,7 +61,7 @@ struct StoryVideoPlayer: View {
       }
       .background(Color.black.ignoresSafeArea())
       .task { await play() }
-      .onDisappear(perform: stop)
+      .onDisappear { stop() }
     }
   }
 

@@ -77,12 +77,14 @@ final class GalleryJourneyTests: XCTestCase {
   /// A story with a video shows its poster, which opens the player full screen.
   /// The live feed does not always hold one near the top.
   @MainActor func testVideoOpensThePlayer() throws {
-    let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today"]
+    let app = Driver.app()
     app.launch()
     try openFirstStory(app)
     let tile = app.buttons["story-video-0"]
     for _ in 0..<8 where !(tile.exists && tile.isHittable) {
+      // A tall hero can push the tile below the screen.
+      app.swipeUp()
+      if tile.exists && tile.isHittable { continue }
       app.swipeLeft()
       Thread.sleep(forTimeInterval: 1)
     }
