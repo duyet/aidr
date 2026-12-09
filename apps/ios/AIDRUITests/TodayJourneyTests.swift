@@ -180,7 +180,12 @@ final class TodayJourneyTests: XCTestCase {
     brief.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the switch")
     menu.tap()
+    // Count is the menu's last section, below every topic and tag, so a long menu
+    // scrolls: the menu draws only the rows on screen until it is dragged up.
     let count = element(app, "digest-count-12")
+    for _ in 0..<4 where !(count.exists && count.isHittable) {
+      element(app, "chip-all").swipeUp()
+    }
     XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: 12")
     count.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the count")
