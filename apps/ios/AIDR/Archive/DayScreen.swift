@@ -103,6 +103,7 @@ private struct DigestBulletRow: View {
   let bullet: ArchiveDigestBullet
   let stories: ArchiveStories
   let lang: Lang
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     let item = stories.item(bullet.storyId)
@@ -113,6 +114,9 @@ private struct DigestBulletRow: View {
     if let id = bullet.storyId {
       NavigationLink(value: Route.story(id: id)) { row(item, topic, color) }
         .buttonStyle(.plain)
+        .storyPeek(
+          id: id, lang: lang, title: bullet.text, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
+          open: opener.map { opener in { opener.open(.story(id: id)) } })
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(bullet.text)
@@ -195,6 +199,7 @@ private struct RankedRow: View {
   let thumbs: Bool
   let summaries: Bool
   let stories: ArchiveStories
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     NavigationLink(value: Route.story(id: story.storyId)) {
@@ -226,6 +231,9 @@ private struct RankedRow: View {
       .overlay(alignment: .bottom) { ArchiveHairline() }
     }
     .buttonStyle(.plain)
+    .storyPeek(
+      id: story.storyId, lang: lang, title: story.title, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
+      open: opener.map { opener in { opener.open(.story(id: story.storyId)) } })
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(

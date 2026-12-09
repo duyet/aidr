@@ -149,15 +149,19 @@ private struct DigestLink: View {
   @Environment(AppState.self) private var appState
 
 
+  private func open() {
+    switch row.target(day: day) {
+    case .story(let id):
+      if neighbors.contains(id) { appState.storyIDs = neighbors }
+      opener?.open(.story(id: id))
+    case .day(let date): opener?.open(.day(date: date))
+    case nil: break
+    }
+  }
+
   var body: some View {
     Button {
-      switch row.target(day: day) {
-      case .story(let id):
-        if neighbors.contains(id) { appState.storyIDs = neighbors }
-        opener?.open(.story(id: id))
-      case .day(let date): opener?.open(.day(date: date))
-      case nil: break
-      }
+      open()
     } label: {
       DigestRowView(
         row: row, learned: learned, view: view, thumb: thumb, mark: mark, category: category, lang: lang)
@@ -165,6 +169,8 @@ private struct DigestLink: View {
     }
     .buttonStyle(PressableRowStyle())
     .scrollFade()
+    // A bullet that cites no story opens the day page, so it has no preview.
+    .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, open: { open() })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("digest-row-\(row.rank)")

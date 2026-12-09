@@ -8,6 +8,7 @@ struct WeeksTab: View {
   /// A Try again is running: the failed view stays up with its spinner,
   /// since the model clears its failure when the refresh starts.
   @State private var retrying = false
+  @State private var path: [Route] = []
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -16,7 +17,7 @@ struct WeeksTab: View {
   }
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -66,6 +67,8 @@ struct WeeksTab: View {
       .refreshable { await model.refresh() }
       .routeDestinations(lang: lang)
     }
+    // For the story preview's Open: links push by themselves, a menu button cannot.
+    .environment(\.storyOpener, StoryOpener { route in path.append(route) })
     .accessibilityIdentifier("weeks-list")
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.refresh() } }

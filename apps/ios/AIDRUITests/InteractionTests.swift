@@ -44,6 +44,24 @@ final class InteractionTests: XCTestCase {
     attachShot(app, "interaction-story-open")
   }
 
+  /// A long press previews the story over its menu; Open goes to the story.
+  @MainActor
+  func testLongPressingADigestRowOffersItsStory() {
+    let app = launchToday()
+    Driver.row(app, 1).press(forDuration: 1.2)
+    let open = app.buttons["Open"]
+    guard open.waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "interaction-peek", "no menu after a long press on digest row 1")
+    }
+    // The like may be left over from an earlier test on this simulator.
+    XCTAssertTrue(app.buttons["Like"].exists || app.buttons["Unlike"].exists, "Like")
+    XCTAssertTrue(app.buttons["Share"].exists, "Share")
+    XCTAssertTrue(app.buttons["Copy link"].exists, "Copy link")
+    attachShot(app, "interaction-peek-menu")
+    open.tap()
+    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "story screen")
+  }
+
   /// Opening a story and coming back leaves the list where the reader left it.
   @MainActor
   func testBackReturnsToTheSameScrollPosition() {

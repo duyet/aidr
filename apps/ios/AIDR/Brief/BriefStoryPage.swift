@@ -41,6 +41,9 @@ struct BriefStoryPage: View {
       // them; the spacer above takes only what a 4:5 picture cannot use.
       if let url = story.imageURL {
         BriefImageCard(url: url, backdropURL: story.backdropURL(base: ThumbSource.base))
+          .storyPeek(
+            id: story.row.itemId, lang: lang, title: story.row.text, imageURL: url,
+            open: { if let id = story.row.itemId { open(id) } })
           .padding(.bottom, Spacing.lg)
           .layoutPriority(0.5)
       }
@@ -48,6 +51,9 @@ struct BriefStoryPage: View {
         .lineSpacing(4)
         .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .storyPeek(
+          id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
+          open: { if let id = story.row.itemId { open(id) } })
         .layoutPriority(1)
       if let id = story.row.itemId {
         HStack(spacing: Spacing.md) {

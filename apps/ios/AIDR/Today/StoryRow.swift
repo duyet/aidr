@@ -43,8 +43,7 @@ struct StoryRow: View {
     Group {
       if let opener {
         Button {
-          if !neighbors.isEmpty { appState.storyIDs = neighbors }
-          opener.open(.story(id: story.id))
+          open(with: opener)
         } label: {
           label
         }
@@ -57,18 +56,19 @@ struct StoryRow: View {
     }
     .buttonStyle(PressableRowStyle())
     .scrollFade()
-    .contextMenu {
-      Button {
-        marks.toggleLike(story.id)
-      } label: {
-        Label(likeAction(liked), systemImage: liked ? "heart.slash" : "heart")
-      }
-    }
+    .storyPeek(
+      id: story.id, lang: lang, title: story.title, imageURL: imageURL,
+      open: opener.map { opener in { open(with: opener) } })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityValue(Text(read ? (lang == .vi ? "Đã đọc" : "Read") : ""))
     .accessibilityAction(named: Text(likeAction(liked))) { marks.toggleLike(story.id) }
     .accessibilityIdentifier(identifier)
+  }
+
+  private func open(with opener: StoryOpener) {
+    if !neighbors.isEmpty { appState.storyIDs = neighbors }
+    opener.open(.story(id: story.id))
   }
 
   private func likeAction(_ liked: Bool) -> String {

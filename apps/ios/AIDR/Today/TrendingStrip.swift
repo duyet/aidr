@@ -30,12 +30,14 @@ struct TrendingStrip: View {
         HStack(alignment: .top, spacing: Spacing.sm) {
           ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
             Button {
-              appState.storyIDs = stories.map(\.id)
-              opener?.open(.story(id: story.id))
+              open(story)
             } label: {
               card(story)
             }
             .buttonStyle(PressableRowStyle())
+            .storyPeek(
+              id: story.id, lang: lang, title: story.title,
+              imageURL: story.item.imageUrl.flatMap(URL.init(string:)), open: { open(story) })
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("trending-row-\(index + 1)")
@@ -47,6 +49,11 @@ struct TrendingStrip: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("today-trending")
+  }
+
+  private func open(_ story: TodayStory) {
+    appState.storyIDs = stories.map(\.id)
+    opener?.open(.story(id: story.id))
   }
 
   private func card(_ story: TodayStory) -> some View {

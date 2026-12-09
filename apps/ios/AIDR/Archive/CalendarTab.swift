@@ -11,6 +11,7 @@ struct CalendarTab: View {
   @State private var weeks: ArchiveWeeksModel
   /// The day shown under the grid. Nil until the month's days arrive.
   @State private var selectedDate: String?
+  @State private var path: [Route] = []
   @Environment(\.scenePhase) private var scenePhase
 
   init(lang: Lang) {
@@ -24,7 +25,7 @@ struct CalendarTab: View {
   private var selectedWeek: String? { selectedDate.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) } }
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           MonthHeader(model: model, lang: lang)
@@ -48,6 +49,8 @@ struct CalendarTab: View {
       .refreshable { await model.load(lang: lang, force: true) }
       .routeDestinations(lang: lang)
     }
+    // For the story preview's Open: links push by themselves, a menu button cannot.
+    .environment(\.storyOpener, StoryOpener { route in path.append(route) })
     .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
     .task(id: ArchiveLoadKey(page: selectedDate ?? "", lang: lang)) {
       guard let date = selectedDate else { return }
@@ -421,6 +424,7 @@ private struct HighlightCard: View {
   let style: ArchiveStoryCard.Style
   let stories: ArchiveStories
   let lang: Lang
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     let item = stories.item(pick.storyId)
@@ -432,6 +436,9 @@ private struct HighlightCard: View {
     if let id = pick.storyId {
       NavigationLink(value: Route.story(id: id)) { card }
         .buttonStyle(.plain)
+        .storyPeek(
+          id: id, lang: lang, title: pick.text, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
+          open: opener.map { opener in { opener.open(.story(id: id)) } })
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(pick.text)
@@ -451,6 +458,7 @@ private struct WeekEditionSection: View {
   let week: String?
   let weeks: ArchiveWeeksModel
   let lang: Lang
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     if let week, let issue = ArchiveCalendar.issue(week), ArchiveCalendar.isLinkedWeek(week, today: weeks.today) {
@@ -496,6 +504,10 @@ private struct WeekEditionSection: View {
                 imageURL: story.imageUrl.flatMap(URL.init(string:)), style: .tile, lang: lang)
             }
             .buttonStyle(.plain)
+            .storyPeek(
+              id: story.itemId, lang: lang, title: story.title(in: lang) ?? "",
+              imageURL: story.imageUrl.flatMap(URL.init(string:)),
+              open: opener.map { opener in { opener.open(.story(id: story.itemId)) } })
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(

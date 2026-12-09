@@ -1,0 +1,125 @@
+import AIDRKit
+import SwiftUI
+import UIKit
+
+extension View {
+  /// Long press on a story: its picture, headline and first summary paragraph,
+  /// over Open, Like, Share and Copy link. `title` and `imageURL` are what the
+  /// row already shows, so the preview has them in its first frame. With no
+  /// `id` the view is left as it is; with no `open` the menu has no Open.
+  func storyPeek(
+    id: String?, lang: Lang, title: String, imageURL: URL? = nil, open: (@MainActor () -> Void)? = nil
+  ) -> some View {
+    modifier(StoryPeek(id: id, lang: lang, title: title, imageURL: imageURL, open: open))
+  }
+}
+
+private struct StoryPeek: ViewModifier {
+  let id: String?
+  let lang: Lang
+  let title: String
+  let imageURL: URL?
+  let open: (@MainActor () -> Void)?
+
+  func body(content: Content) -> some View {
+    if let id {
+      content.contextMenu {
+        menu(id)
+      } preview: {
+        StoryPeekCard(id: id, lang: lang, seedTitle: title, seedImage: imageURL)
+      }
+    } else {
+      content
+    }
+  }
+
+  @ViewBuilder private func menu(_ id: String) -> some View {
+    let liked = ReadingMarks.shared.isLiked(id)
+    if let open {
+      Button(action: open) {
+        Label(lang == .vi ? "Mở" : "Open", systemImage: "arrow.up.right")
+      }
+    }
+    Button {
+      ReadingMarks.shared.toggleLike(id)
+    } label: {
+      Label(
+        liked ? (lang == .vi ? "Bỏ thích" : "Unlike") : (lang == .vi ? "Thích" : "Like"),
+        systemImage: liked ? "heart.slash" : "heart")
+    }
+    if let url = link(id) {
+      ShareLink(item: url, subject: Text(title), message: Text(title), preview: SharePreview(title)) {
+        Label(lang == .vi ? "Chia sẻ" : "Share", systemImage: "square.and.arrow.up")
+      }
+      Button {
+        UIPasteboard.general.url = url
+        track(.share(.link))
+      } label: {
+        Label(lang == .vi ? "Chép liên kết" : "Copy link", systemImage: "link")
+      }
+    }
+  }
+
+  /// The same tagged permalink the story screen shares. It needs only the id,
+  /// so the menu does not wait for the story to load.
+  private func link(_ id: String) -> URL? {
+    guard let data = try? JSONEncoder().encode(["id": id]),
+      let item = try? JSONDecoder().decode(Item.self, from: data)
+    else { return nil }
+    return StoryShare.link(item, lang: lang, slot: "link")
+  }
+}
+
+/// A fixed size: the system sizes a preview once, before the story has loaded.
+private struct StoryPeekCard: View {
+  let id: String
+  let lang: Lang
+  let seedTitle: String
+  let seedImage: URL?
+
+  @State private var item: Item?
+
+  var body: some View {
+    let picture = StoryDetail.safeURL(item?.imageUrl) ?? seedImage
+    VStack(alignment: .leading, spacing: Spacing.md) {
+      if let picture {
+        StoryPicture(
+          url: picture, boxAspect: 16.0 / 9.0, glyph: TopicGlyph.symbol(forCategory: item?.category),
+          maxPixel: ImagePipeline.card, radius: 12)
+      }
+      Text(headline)
+        .font(.headline(20, .semibold, relativeTo: .headline))
+        .foregroundStyle(Palette.foreground)
+        .lineLimit(4)
+      // This language's summary only: VI and EN never fill in for each other.
+      if let summary = item.flatMap({ StoryDetail.summary($0, lang: lang).first }) {
+        Text(summary)
+          .font(.inter(14, relativeTo: .subheadline))
+          .lineSpacing(3)
+          .foregroundStyle(Palette.mutedForeground)
+      }
+    }
+    .padding(Spacing.lg)
+    .frame(width: 340, height: 420, alignment: .topLeading)
+    .clipped()
+    .background(Palette.background)
+    .task { await load() }
+  }
+
+  /// The story's own headline in this language, else what the row showed.
+  private var headline: String {
+    guard let own = item.flatMap({ StoryDetail.headline($0, lang: lang) }), !own.isOriginal else { return seedTitle }
+    return own.text
+  }
+
+  /// The saved copy first, then the server's when the saved one is stale.
+  private func load() async {
+    let content = ContentClient.live
+    if let cached = content.cachedStory(id) {
+      item = cached.value
+    } else {
+      item = await content.savedFeed()?.value.itemsById[id]
+    }
+    if let loaded = try? await content.story(id) { item = loaded.value }
+  }
+}

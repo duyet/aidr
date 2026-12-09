@@ -240,6 +240,7 @@ private struct WeekStoryCard: View {
   let style: ArchiveStoryCard.Style
   var blurbLines: Int? = 3
   let lang: Lang
+  @Environment(\.storyOpener) private var opener
 
   var body: some View {
     NavigationLink(value: Route.story(id: story.itemId)) {
@@ -250,6 +251,10 @@ private struct WeekStoryCard: View {
         style: style, lang: lang)
     }
     .buttonStyle(.plain)
+    .storyPeek(
+      id: story.itemId, lang: lang, title: story.title(in: lang) ?? "",
+      imageURL: story.imageUrl.flatMap(URL.init(string:)),
+      open: opener.map { opener in { opener.open(.story(id: story.itemId)) } })
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(
