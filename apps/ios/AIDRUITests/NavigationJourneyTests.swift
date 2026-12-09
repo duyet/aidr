@@ -1,7 +1,7 @@
 import XCTest
 
-/// Two ways into a story that no other journey takes: a card of the Trending
-/// strip, and a tap on a notification. Both read the bundled fixture, so the
+/// Two ways into a story that no other journey takes: a Trending row of the
+/// ranked list, and a tap on a notification. Both read the bundled fixture, so the
 /// strip and the story are there whatever the live site holds.
 final class NavigationJourneyTests: XCTestCase {
   /// The first story of `appstore.json`.
@@ -9,24 +9,37 @@ final class NavigationJourneyTests: XCTestCase {
 
   override func setUp() { continueAfterFailure = false }
 
+  /// With a trending story in the fixture, the ranked list marks its row "Trending",
+  /// and that row opens the story.
   @MainActor
-  func testTrendingCardOpensItsStory() {
+  func testTrendingRowOpensItsStory() {
     let app = launch(extra: ["-aidr.ui.fixtureTrending", "YES"])
-    let card = Driver.element(app, "trending-row-1")
-    guard card.waitForExistence(timeout: 45) else {
-      return failWithScreen(app, "trending", "the Trending strip never appeared on Today")
+    guard Driver.waitForDigest(app, timeout: 45) else {
+      return failWithScreen(app, "trending", "Today never showed the digest")
     }
-    attachShot(app, "trending-strip-en")
+    let menu = Driver.element(app, "topic-menu")
+    XCTAssertTrue(menu.waitForExistence(timeout: 10), "topic menu")
+    menu.tap()
+    let ranked = Driver.element(app, "today-mode-ranked")
+    XCTAssertTrue(ranked.waitForExistence(timeout: 5), "Show: all stories")
+    ranked.tap()
+    // A row's children merge into one element, so the badge reads as "Trending" in its label.
+    let card = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier BEGINSWITH 'ranked-row-' AND label CONTAINS 'Trending'")).firstMatch
+    guard card.waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "trending", "no ranked row carried the Trending badge")
+    }
+    attachShot(app, "trending-row-en")
     let title = card.label
     Driver.tap(app, card)
     guard Driver.element(app, "story-headline").waitForExistence(timeout: 30) else {
-      return failWithScreen(app, "trending-story", "the Trending card did not open a story")
+      return failWithScreen(app, "trending-story", "the Trending row did not open a story")
     }
     let headline = Driver.onScreen(app, "story-headline")?.label ?? ""
     XCTAssertFalse(headline.isEmpty, "the story opened with no headline on screen")
     let opening = headline.lowercased().split(separator: " ").prefix(3).joined(separator: " ")
     XCTAssertTrue(
-      title.lowercased().contains(opening), "the card said \"\(title)\" but the story is \"\(headline)\"")
+      title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
     attachShot(app, "trending-story-en")
   }
 

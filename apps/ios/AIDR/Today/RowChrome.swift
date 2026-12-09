@@ -29,6 +29,33 @@ struct RowChrome: ViewModifier {
   }
 }
 
+/// Names and figures in a headline or a sentence take the keyword inks (one ink
+/// per name, KeywordColor), so a name looks the same in every list. `muted`
+/// steps a story already read back to the quiet ink.
+enum KeywordInk {
+  static func attributed(
+    _ text: String, tags: [String], learned: [String], plain: Font, strong: Font, muted: Bool = false
+  ) -> AttributedString {
+    var out = AttributedString()
+    for segment in Highlight.keywords(text, tags: tags, learned: learned) {
+      var piece = AttributedString(segment.text)
+      switch segment.kind {
+      case .num:
+        piece.swiftUI.font = strong
+        piece.swiftUI.foregroundColor = muted ? Palette.mutedForeground : Palette.keywordNumber
+      case .entity:
+        piece.swiftUI.font = strong
+        piece.swiftUI.foregroundColor = muted ? Palette.mutedForeground : Palette.keyword(segment.text)
+      case nil:
+        piece.swiftUI.font = plain
+        piece.swiftUI.foregroundColor = muted ? Palette.mutedForeground : Palette.foreground
+      }
+      out += piece
+    }
+    return out
+  }
+}
+
 /// The card: page paper, then the topic wash, then a hairline.
 struct RowBackground: View {
   let topic: TopicColor?

@@ -39,7 +39,7 @@ final class TodayJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US", prefs: Self.darkPrefs)
     assertDigest(app)
     capture(app, "today-dark-top-en")
-    scroll(app, until: "ranked-header", fraction: 0.92)
+    showRanked(app)
     capture(app, "today-dark-ranked-en")
   }
 
@@ -49,7 +49,7 @@ final class TodayJourneyTests: XCTestCase {
   func testTodayLayoutsFollowReaderPrefs() {
     let newspaper = launch(language: "vi", locale: "vi_VN", prefs: "<7b226c61796f7574223a226e6577737061706572222c2273756d6d6172696573223a747275652c2262696c696e6775616c223a747275652c2264696765737456696577223a22696d616765227d>")
     assertDigest(newspaper)
-    scroll(newspaper, until: "ranked-header", fraction: 0.92)
+    showRanked(newspaper)
     XCTAssertTrue(element(newspaper, "ranked-row-1").waitForExistence(timeout: 20))
     Thread.sleep(forTimeInterval: 3)
     capture(newspaper, "today-newspaper-vi")
@@ -57,7 +57,7 @@ final class TodayJourneyTests: XCTestCase {
 
     let comfortable = launch(language: "en", locale: "en_US", prefs: "<7b226c61796f7574223a22636f6d666f727461626c65222c2273756d6d6172696573223a747275652c227468756d626e61696c73223a747275652c22686967686c69676874223a226f6e65222c22616363656e74223a22626c7565227d>")
     assertDigest(comfortable)
-    scroll(comfortable, until: "ranked-header", fraction: 0.92)
+    showRanked(comfortable)
     XCTAssertTrue(element(comfortable, "ranked-row-1").waitForExistence(timeout: 20))
     Thread.sleep(forTimeInterval: 3)
     capture(comfortable, "today-comfortable-en")
@@ -85,7 +85,7 @@ final class TodayJourneyTests: XCTestCase {
     let app = launch(language: language, locale: locale, prefs: Self.plist(json))
     assertDigest(app)
     capture(app, "today-preset-\(preset)-top-\(language)")
-    scroll(app, until: "ranked-header", fraction: 0.92)
+    showRanked(app)
     XCTAssertTrue(element(app, "ranked-row-1").waitForExistence(timeout: 20))
     Thread.sleep(forTimeInterval: 3)
     capture(app, "today-preset-\(preset)-ranked-\(language)")
@@ -128,82 +128,68 @@ final class TodayJourneyTests: XCTestCase {
   @MainActor
   private func journey(_ app: XCUIApplication, lang: String) {
     XCTAssertTrue(element(app, "day-header").exists, "day header")
-    XCTAssertTrue(element(app, "chip-all").exists, "All chip")
+    XCTAssertTrue(element(app, "topic-menu").exists, "topic menu")
+    XCTAssertTrue(element(app, "brief-header").exists, "The brief header under the lead")
+    XCTAssertFalse(element(app, "ranked-header").exists, "the brief shows no ranked list under it")
     capture(app, "today-top-\(lang)")
 
-    // Show more steps the digest from 8 rows to 12.
-    XCTAssertFalse(row(app, 9).exists, "digest starts at 8 rows")
+    // Show more steps the digest: more rows than the first 8.
+    let shown = Driver.digestLabels(app).count
+    XCTAssertLessThanOrEqual(shown, 8, "digest starts at 8 rows")
     let more = element(app, "digest-more")
     scroll(app, until: "digest-more", fraction: 0.8)
     XCTAssertTrue(more.exists, "Show more")
     more.tap()
-    XCTAssertTrue(row(app, 9).waitForExistence(timeout: 20), "digest grows to 12 rows")
+    XCTAssertTrue(Driver.poll(timeout: 20) { Driver.digestLabels(app).count > shown }, "digest grows past 8 rows")
 
-    // The ranked list.
-    scroll(app, until: "ranked-header", fraction: 0.92)
+    // The ranked list, from the menu's Show section.
+    showRanked(app)
     XCTAssertTrue(element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
     Thread.sleep(forTimeInterval: 3)  // thumbnails
     capture(app, "today-ranked-\(lang)")
 
-    // A category chip filters the list.
-    scroll(app, until: "chip-all", up: true, fraction: 0.5)
-    let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: 5), "category chip")
+    // A topic from the menu filters the list; All topics clears it.
+    let chip = openMenu(app, item: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")
+    XCTAssertTrue(chip.waitForExistence(timeout: 5), "topic item")
     chip.tap()
     Thread.sleep(forTimeInterval: 1)
     capture(app, "today-chip-\(lang)")
-    chip.tap()
+    openMenu(app, item: "identifier == 'chip-all'").tap()
 
     // A trending tag filters too (when today's stories match one).
-    // Tags share the chips' row, after the categories: swipe it left to bring one on screen.
-    let tagChip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
-    if tagChip.waitForExistence(timeout: 3) {
-      let window = app.windows.firstMatch
-      let rowY = element(app, "chip-all").frame.midY / window.frame.height
-      // Tags sit in the same row as the categories. A tag left of the screen
-      // needs a rightward drag; a leftward drag only reveals tags past the right edge.
-      for _ in 0..<8 {
-        let frame = tagChip.frame
-        if frame.minX >= 8 && frame.maxX <= window.frame.width - 8 { break }
-        let towardRight = frame.minX < 8
-        let startX: CGFloat = towardRight ? 0.2 : 0.8
-        let endX: CGFloat = towardRight ? 0.8 : 0.2
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: rowY))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: rowY))
-        start.press(forDuration: 0.05, thenDragTo: end)
-      }
-      XCTAssertTrue(tagChip.isHittable, "tag chip is on screen")
-      tagChip.tap()
+    let menu = element(app, "topic-menu")
+    menu.tap()
+    let tagItem = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
+    if tagItem.waitForExistence(timeout: 3) {
+      tagItem.tap()
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
-      tagChip.tap()
+      openMenu(app, item: "identifier == 'chip-all'").tap()
+    } else {
+      element(app, "chip-all").tap()
     }
 
-    // The digest switch writes the preference, rebuilds the tree and lands
-    // back on the digest with three lines a row. The switch lives in the
-    // toolbar's digest menu, and thumbnails always show: no "With images" choice.
-    let menu = app.buttons.matching(identifier: "digest-menu").firstMatch
-    XCTAssertTrue(menu.waitForExistence(timeout: 5), "digest menu")
+    // Back to the brief: the menu's Count writes the preference and keeps the lead on top.
+    // The old digest-view switch is gone: a row is the story's headline, not 2 or 3 lines.
     menu.tap()
-    let threeLines = element(app, "digest-view-rows3")
-    XCTAssertTrue(threeLines.waitForExistence(timeout: 5), "digest view switch")
-    XCTAssertTrue(element(app, "digest-view-rows2").exists, "2 lines choice")
-    XCTAssertFalse(element(app, "digest-view-image").exists, "no with-images choice: thumbnails always show")
-    threeLines.tap()
+    XCTAssertFalse(element(app, "digest-view-rows3").exists, "no digest view choice")
+    XCTAssertFalse(element(app, "digest-menu").exists, "the digest menu is the topic menu now")
+    let brief = element(app, "today-mode-brief")
+    XCTAssertTrue(brief.waitForExistence(timeout: 5), "Show: the brief")
+    brief.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the switch")
+    menu.tap()
+    let count = element(app, "digest-count-12")
+    XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: 12")
+    count.tap()
+    XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the count")
     Thread.sleep(forTimeInterval: 3)
-    capture(app, "today-digest-rows3-\(lang)")
+    capture(app, "today-digest-count-\(lang)")
 
-    // Search over every loaded story.
-    // The field is minimized to a toolbar button until it is tapped.
-    var field = app.searchFields.firstMatch
-    if !field.waitForExistence(timeout: 2) {
-      let search = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'search' OR label CONTAINS[c] 'tìm'")).firstMatch
-      XCTAssertTrue(search.waitForExistence(timeout: 5), "search button")
-      search.tap()
-      field = app.searchFields.firstMatch
-    }
-    XCTAssertTrue(field.waitForExistence(timeout: 5), "search field")
+    // Search lives in the Search tab: every loaded story, results with a count.
+    Driver.openSearch(app, label: lang == "vi" ? "Tìm kiếm" : "Search")
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 10), "search field")
     field.tap()
     field.typeText("ai")
     XCTAssertTrue(element(app, "search-result-1").waitForExistence(timeout: 10), "search results")
@@ -214,6 +200,25 @@ final class TodayJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "search-result-1").exists, "results left with the keyboard")
     Thread.sleep(forTimeInterval: 1)
     capture(app, "today-search-\(lang)")
+  }
+
+  /// Opens the topic menu and returns the menu item that matches `predicate`.
+  @MainActor
+  @discardableResult
+  private func openMenu(_ app: XCUIApplication, item predicate: String) -> XCUIElement {
+    let menu = element(app, "topic-menu")
+    XCTAssertTrue(menu.waitForExistence(timeout: 5), "topic menu")
+    menu.tap()
+    return app.buttons.matching(NSPredicate(format: predicate)).firstMatch
+  }
+
+  /// Show: All stories, then wait for the ranked list's header.
+  @MainActor
+  private func showRanked(_ app: XCUIApplication) {
+    let item = openMenu(app, item: "identifier == 'today-mode-ranked'")
+    XCTAssertTrue(item.waitForExistence(timeout: 5), "Show: all stories")
+    item.tap()
+    XCTAssertTrue(element(app, "ranked-header").waitForExistence(timeout: 10), "ranked header")
   }
 
   // MARK: Helpers

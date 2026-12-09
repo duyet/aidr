@@ -55,6 +55,7 @@ struct StoryRow: View {
       }
     }
     .buttonStyle(PressableRowStyle())
+    .storyZoomSource(id: story.id)
     .scrollFade()
     .storyPeek(
       id: story.id, lang: lang, title: story.title, imageURL: imageURL, thumbURL: thumbURL,
@@ -146,23 +147,8 @@ struct StoryRow: View {
     func face(_ weight: InterFont) -> Font {
       newspaper ? .headline(size, weight, relativeTo: .headline) : .inter(size, weight)
     }
-    var out = AttributedString()
-    for segment in Highlight.keywords(story.title, tags: story.item.tags, learned: learned) {
-      var piece = AttributedString(segment.text)
-      switch segment.kind {
-      case .num:
-        piece.swiftUI.font = face(strong)
-        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keywordNumber
-      case .entity:
-        piece.swiftUI.font = face(strong)
-        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keyword(segment.text)
-      case nil:
-        piece.swiftUI.font = face(.regular)
-        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.foreground
-      }
-      out += piece
-    }
-    return out
+    return KeywordInk.attributed(
+      story.title, tags: story.item.tags, learned: learned, plain: face(.regular), strong: face(strong), muted: read)
   }
 
   private var meta: some View {
@@ -186,6 +172,27 @@ struct StoryRow: View {
   }
 
   private var metaLine: String { TodayFormat.rowMeta(story.item, now: .now, lang: lang) }
+}
+
+/// "Trending" (the same word in Vietnamese) at the end of a row's meta line: the Telegram
+/// channel posted this story as trending. It stays whole when the line truncates.
+struct TrendingBadge: View {
+  let lang: Lang
+
+  var body: some View {
+    HStack(spacing: 3) {
+      Image(systemName: "flame.fill")
+        .font(.system(size: 10, weight: .semibold))
+        .accessibilityHidden(true)
+      Text("Trending")
+        .font(.inter(12, .semibold, relativeTo: .caption))
+    }
+    .foregroundStyle(Palette.accent)
+    .fixedSize()
+    .layoutPriority(1)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("trending-badge")
+  }
 }
 
 /// "New" or "↑3" at the end of a row's meta line, in the accent, with no

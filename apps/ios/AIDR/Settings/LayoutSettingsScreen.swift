@@ -41,13 +41,6 @@ struct LayoutSettingsScreen: View {
 
   private var digest: some View {
     Section {
-      Picker(t("Kiểu AI;DR", "Digest view"), selection: $store.prefs.digestView) {
-        Text(t("2 dòng", "2 lines")).tag(ReaderDigestView.rows2)
-        Text(t("3 dòng", "3 lines")).tag(ReaderDigestView.rows3)
-      }
-      .pickerStyle(.menu)
-      .accessibilityIdentifier("settings-digest-view")
-
       Picker(t("Số tin trong AI;DR", "Stories in the digest"), selection: $store.prefs.digestCount) {
         ForEach(ReaderPrefs.digestCounts, id: \.self) { Text("\($0)").tag($0) }
       }

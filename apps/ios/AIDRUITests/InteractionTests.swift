@@ -111,32 +111,44 @@ final class InteractionTests: XCTestCase {
 
   // MARK: Today
 
-  /// A category chip narrows the digest; All brings it back.
+  /// Today's topic menu holds the topics. Opens it and returns its topic items
+  /// (not "All topics").
+  @MainActor
+  private func openTopicMenu(_ app: XCUIApplication) -> XCUIElementQuery {
+    let menu = Driver.element(app, "topic-menu")
+    XCTAssertTrue(menu.waitForExistence(timeout: 10), "topic menu")
+    menu.tap()
+    return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
+  }
+
+  /// A topic from the menu narrows the digest; All topics brings it back.
   @MainActor
   func testCategoryChipFiltersTheList() {
     let app = launchToday()
     let all = Driver.digestLabels(app)
     XCTAssertFalse(all.isEmpty, "digest rows")
-    let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
-    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "category chips")
     var narrowed = false
-    for i in 0..<min(chips.count, 4) {
-      let chip = chips.element(boundBy: i)
-      guard chip.isHittable else { continue }
-      chip.tap()
+    for i in 0..<4 {
+      let chips = openTopicMenu(app)
+      XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
+      guard i < chips.count, chips.element(boundBy: i).isHittable else {
+        Driver.element(app, "chip-all").tap()
+        break
+      }
+      chips.element(boundBy: i).tap()
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
         narrowed = true
         attachShot(app, "interaction-chip-filtered")
         break
       }
-      chip.tap()
+      _ = openTopicMenu(app)
+      Driver.element(app, "chip-all").tap()
     }
-    XCTAssertTrue(narrowed, "no category chip changed the digest")
-    let allChip = Driver.element(app, "chip-all")
-    if !allChip.isHittable { app.swipeDown() }
-    allChip.tap()
-    // The count, not the labels: the live feed can refresh mid-test and add a "New" mark to a row.
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All restores the digest")
+    XCTAssertTrue(narrowed, "no topic changed the digest")
+    _ = openTopicMenu(app)
+    Driver.element(app, "chip-all").tap()
+    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All topics restores the digest")
   }
 
   /// Pulling the list down refreshes in place: no offline note, content stays.
@@ -162,14 +174,14 @@ final class InteractionTests: XCTestCase {
 
     // Today: a filter. (Scroll position is covered by the back test: scrolling
     // here would shrink the tab bar.)
-    let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: 10), "category chip")
+    let chip = openTopicMenu(app).firstMatch
+    XCTAssertTrue(chip.waitForExistence(timeout: 10), "topic item")
     chip.tap()
     _ = Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }
     let filtered = Driver.digestLabels(app)
 
     // Calendar: one month back.
-    Driver.openTab(app, "Calendar")
+    Driver.openArchive(app, segment: "calendar")
     XCTAssertTrue(Driver.element(app, "calendar-grid").waitForExistence(timeout: 30), "calendar grid")
     let previous = app.buttons["calendar-previous"]
     XCTAssertTrue(Driver.poll(timeout: 30) { previous.exists && previous.isEnabled }, "previous month enabled")
@@ -181,7 +193,7 @@ final class InteractionTests: XCTestCase {
     // A visit to the Feed tab, then back to Calendar and Today.
     Driver.openTab(app, "Feed")
     Thread.sleep(forTimeInterval: 2)
-    Driver.openTab(app, "Calendar")
+    Driver.openArchive(app, segment: "calendar")
     XCTAssertTrue(Driver.element(app, "calendar-month").waitForExistence(timeout: 10), "calendar again")
     XCTAssertEqual(Driver.element(app, "calendar-month").label, lastMonth, "Calendar keeps its month")
 

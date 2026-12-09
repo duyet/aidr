@@ -2,6 +2,11 @@ import AIDRKit
 import Foundation
 import Observation
 
+/// What Today lists under the day title.
+enum TodayMode {
+  case brief, ranked
+}
+
 /// Today's edition: painted from the cached feed at once, then refreshed.
 @MainActor
 @Observable
@@ -18,9 +23,8 @@ final class TodayStore {
   private(set) var savedAt: Date?
 
   // Screen state lives here, not in the views, so a rebuilt page keeps the reader's place.
-  var query = ""
-  /// Counts `openSearch` calls, so the view opens the search field again for the same text.
-  private(set) var searchToken = 0
+  /// The brief (the digest) or every ranked story.
+  var mode: TodayMode = .brief
   var category: String?
   var tag: String?
   /// Digest rows on screen; nil follows the reader's digest count preference.
@@ -51,12 +55,6 @@ final class TodayStore {
   /// Tags and topics that complete the word being typed.
   func suggestions(_ query: String, lang: Lang) -> [SearchSuggestion] {
     searchIndex().suggestions(for: query, lang: lang)
-  }
-
-  /// A tapped hashtag or keyword: Today shows the results for `query`.
-  func openSearch(_ query: String) {
-    self.query = query
-    searchToken += 1
   }
 
   private func searchIndex() -> SearchIndex {

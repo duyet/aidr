@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// "TIN XẾP HẠNG HÔM NAY": the day's stories in rank order.
+/// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
   /// A chip filters the list.
@@ -14,9 +14,8 @@ struct RankedSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(lang == .vi ? "TIN XẾP HẠNG HÔM NAY" : "RANKED TODAY")
-        .font(.mono(11, weight: .semibold))
-        .tracking(1.1)
+      Text(lang == .vi ? "Tất cả tin" : "All stories")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.xs)
@@ -45,42 +44,6 @@ struct RankedSection: View {
         }
         .animation(Motion.spring, value: ids)
       }
-    }
-  }
-}
-
-/// Matches for the search field, over every story of the loaded days.
-struct SearchResultsView: View {
-  let results: [TodayStory]
-  let query: String
-  let learned: [String]
-  let lang: Lang
-  let refresh: @MainActor () async -> Void
-
-  var body: some View {
-    if results.isEmpty {
-      ContentUnavailableView.search(text: query)
-    } else {
-      let ids = results.map(\.id)
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 0) {
-          Text(lang == .vi ? "\(results.count) KẾT QUẢ" : "\(results.count) RESULTS")
-            .font(.mono(11, weight: .semibold))
-            .tracking(1.1)
-            .foregroundStyle(Palette.mutedForeground)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.bottom, Spacing.xs)
-            .accessibilityIdentifier("search-count")
-          ForEach(Array(results.enumerated()), id: \.element.id) { index, story in
-            StoryRow(
-              story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)",
-              neighbors: ids)
-          }
-        }
-        .padding(.bottom, Spacing.xxl)
-      }
-      .scrollDismissesKeyboard(.interactively)
-      .refreshable { await refresh() }
     }
   }
 }

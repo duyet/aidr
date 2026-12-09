@@ -12,7 +12,10 @@ public enum RankMark: Equatable, Sendable {
 /// the stories that are new or climbed since. The first look at a day is
 /// quiet. The marks stay until the order changes again.
 public enum RankBoard {
-  /// A climb of 3 places or more, or into the top 5, earns a mark.
+  /// A climb of 3 places or more, or into the top 5, earns a mark. "New" is for
+  /// a few stories added since the last look: when more than a third of the list
+  /// would carry it, the last look was a different edition (or a short list), and
+  /// no row says New.
   public static func diff(from previous: [String], to ids: [String]) -> [String: RankMark] {
     guard !previous.isEmpty else { return [:] }
     let before = Dictionary(previous.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
@@ -25,6 +28,8 @@ public enum RankBoard {
       let rose = was - index
       if rose >= 3 || (was >= 5 && index < 5) { out[id] = .up(rose) }
     }
+    let fresh = out.filter { $0.value == .fresh }
+    if fresh.count * 3 > ids.count { for id in fresh.keys { out[id] = nil } }
     return out
   }
 

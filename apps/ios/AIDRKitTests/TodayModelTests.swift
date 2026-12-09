@@ -21,6 +21,20 @@ struct TodayModelTests {
     #expect(TodayFormat.dayHeading("nope", lang: .en) == nil)
   }
 
+  @Test func dayTitleHasNoYear() {
+    #expect(TodayFormat.dayTitle("2026-12-09", lang: .en) == "Wednesday, December 9")
+    #expect(TodayFormat.dayTitle("2026-12-09", lang: .vi) == "Thứ Tư, 9 tháng 12")
+    #expect(TodayFormat.dayTitle("nope", lang: .en) == nil)
+  }
+
+  @Test func summaryNamesTheBriefCount() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let updated = now.addingTimeInterval(-2 * 60)
+    #expect(TodayFormat.summary(count: 65, inBrief: 14, updatedAt: updated, now: now, lang: .en) == "65 stories · 14 in the brief · updated 2m ago")
+    #expect(TodayFormat.summary(count: 65, inBrief: 14, updatedAt: updated, now: now, lang: .vi) == "65 tin · 14 trong bản tin · cập nhật 2 phút trước")
+    #expect(TodayFormat.summary(count: 65, inBrief: 0, updatedAt: nil, now: now, lang: .en) == "65 stories")
+  }
+
   @Test func agoPortsTheWebsTimeAgo() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     func ago(_ seconds: Double, _ lang: Lang, short: Bool = false) -> String {
@@ -102,6 +116,20 @@ struct TodayModelTests {
     #expect(TodayDigest.next(after: 16) == 16)
     let feed = try Fixtures.feed()
     #expect(TodayDigest.rows(feed, lang: .en, category: nil).count == 16)
+  }
+
+  @Test func aStoryShowsOnceInTheDigest() throws {
+    let feed = try Fixtures.feed()
+    let rows = TodayDigest.rows(feed, lang: .en, category: nil)
+    let first = try #require(rows.first { $0.itemId != nil })
+    var uncited = first
+    uncited.itemId = nil
+    let crowded = rows + [first, uncited, uncited]
+    let unique = TodayDigest.unique(crowded)
+    let ids = unique.compactMap(\.itemId)
+    #expect(Set(ids).count == ids.count, "no story twice")
+    #expect(unique.filter { $0.itemId == nil }.count >= 2, "bullets that cite nothing stay")
+    #expect(unique.first?.rank == rows.first?.rank, "the first row keeps its place")
   }
 
   @Test func digestFilterKeepsEachRowsOwnRank() throws {

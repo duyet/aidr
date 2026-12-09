@@ -18,6 +18,17 @@ public enum TodayFormat {
     return formatter.string(from: value)
   }
 
+  /// "Thứ Tư, 9 tháng 12" / "Wednesday, December 9": the page title, no year.
+  public static func dayTitle(_ date: String, lang: Lang) -> String? {
+    guard let value = EditionDate.parse(date) else { return nil }
+    let formatter = DateFormatter()
+    formatter.locale = locale(lang)
+    formatter.timeZone = .gmt
+    formatter.formattingContext = .beginningOfSentence
+    formatter.dateFormat = lang == .vi ? "EEEE, d MMMM" : "EEEE, MMMM d"
+    return formatter.string(from: value)
+  }
+
   /// "9 phút trước" / "9m ago"; `short` drops the "trước" / "ago": "9 giờ" / "9h".
   public static func ago(_ date: Date, now: Date, lang: Lang, short: Bool = false) -> String {
     let seconds = max(0, Int(now.timeIntervalSince(date)))
@@ -39,11 +50,17 @@ public enum TodayFormat {
 
   /// "36 tin · cập nhật 9 phút trước" / "36 stories · updated 9m ago". Offline,
   /// the count alone: the offline note above it already says when the copy is from.
-  public static func summary(count: Int, updatedAt: Date?, offline: Bool = false, now: Date, lang: Lang) -> String {
-    let stories = lang == .vi ? "\(count) tin" : "\(count) \(count == 1 ? "story" : "stories")"
-    guard let updatedAt, !offline else { return stories }
-    let ago = ago(updatedAt, now: now, lang: lang)
-    return lang == .vi ? "\(stories) · cập nhật \(ago)" : "\(stories) · updated \(ago)"
+  /// With `inBrief`: "65 stories · 14 in the brief · updated 9m ago".
+  public static func summary(
+    count: Int, inBrief: Int? = nil, updatedAt: Date?, offline: Bool = false, now: Date, lang: Lang
+  ) -> String {
+    var parts = [lang == .vi ? "\(count) tin" : "\(count) \(count == 1 ? "story" : "stories")"]
+    if let inBrief, inBrief > 0 { parts.append(lang == .vi ? "\(inBrief) trong bản tin" : "\(inBrief) in the brief") }
+    if let updatedAt, !offline {
+      let ago = ago(updatedAt, now: now, lang: lang)
+      parts.append(lang == .vi ? "cập nhật \(ago)" : "updated \(ago)")
+    }
+    return parts.joined(separator: " · ")
   }
 
   /// A row's meta line: "Chính sách · theverge.com · 2 giờ" / "Regulation · theverge.com · 2h".
@@ -188,6 +205,16 @@ public enum TodayDigest {
   public static func next(after limit: Int) -> Int {
     steps.first { $0 > limit } ?? limit
   }
+  /// Rows with each story once: a bullet that cites a story an earlier row
+  /// already cited is skipped. A bullet that cites none always stays.
+  public static func unique(_ rows: [DigestRow]) -> [DigestRow] {
+    var seen = Set<String>()
+    return rows.filter { row in
+      guard let id = row.itemId, !id.isEmpty else { return true }
+      return seen.insert(id).inserted
+    }
+  }
+
   /// Up to 16 digest rows; with a category, only the rows whose first cited
   /// story is in it. Rows keep the rank they have in the whole digest.
   public static func rows(_ feed: Feed, lang: Lang, category: String?, tag: String? = nil) -> [DigestRow] {
