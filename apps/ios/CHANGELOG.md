@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.23](https://github.com/duyet/aidr/compare/ios-v0.1.22...ios-v0.1.23) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** offer Open in the long-press menu of Read next and the notification sheet ([9f0bc55](https://github.com/duyet/aidr/commit/9f0bc557d363756065a7b9b4fef548c03a34685f))
+
 ## [0.1.22](https://github.com/duyet/aidr/compare/ios-v0.1.21...ios-v0.1.22) (2026-12-09)
 
 
