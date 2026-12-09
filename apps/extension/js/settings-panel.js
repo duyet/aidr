@@ -172,6 +172,21 @@ export function mountSettingsPanel(root, settings, onSaved) {
   const buildThemeTab = () => {
     const dark = isDarkAppearance(state);
 
+    const skinRow = el("div", { className: "prefs-grid-2" }, [
+      choiceButton("AI;DR", state.skin === "aidr", async () => {
+        state.skin = "aidr";
+        await persist();
+      }),
+      choiceButton(
+        t(state, "layoutNewspaper"),
+        state.skin === "newspaper",
+        async () => {
+          state.skin = "newspaper";
+          await persist();
+        }
+      ),
+    ]);
+
     const appearanceRow = el("div", { className: "prefs-grid-2" }, [
       choiceButton(t(state, "light"), !dark, async () => {
         await setDarkMode(false);
@@ -286,6 +301,10 @@ export function mountSettingsPanel(root, settings, onSaved) {
     }
 
     return el("div", { className: "prefs-tab-body" }, [
+      el("div", { className: "prefs-field" }, [
+        el("span", { className: "prefs-label" }, [t(state, "theme")]),
+        skinRow,
+      ]),
       el("div", { className: "prefs-field" }, [
         el("span", { className: "prefs-label" }, [t(state, "appearance")]),
         appearanceRow,

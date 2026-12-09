@@ -39,6 +39,13 @@ test("normalizeSettings clamps size, count, and unknown enums", () => {
   assert.equal(settings.showFooter, false);
 });
 
+test("normalizeSettings keeps a known skin and falls back on junk", () => {
+  assert.equal(DEFAULT_SETTINGS.skin, "aidr");
+  assert.equal(normalizeSettings({}).skin, "aidr");
+  assert.equal(normalizeSettings({ skin: "newspaper" }).skin, "newspaper");
+  assert.equal(normalizeSettings({ skin: "neon" }).skin, "aidr");
+});
+
 test("normalizeSettings migrates legacy fonts and px sizes", () => {
   const settings = normalizeSettings({
     font: "editorial",

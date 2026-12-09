@@ -1,0 +1,94 @@
+/*
+ * The Newspaper theme (plans/034): a printed broadsheet skin over the
+ * existing newspaper *layout* (`.np-*`, [data-layout="newspaper"]).
+ *
+ * A theme is an override under html[data-skin="newspaper"]; AI;DR is the
+ * absence of the attribute, so nothing here can change the default look.
+ * Imported after tokens.css, so equal-specificity rules below win.
+ *
+ * Palette and type are from the plan's spec table; contrast-tokens.test.ts
+ * is the gate on the text steps (the values are a starting point, the test
+ * decides).
+ */
+
+html[data-skin="newspaper"] {
+  --background: #f4efe4;
+  --card: #f4efe4;
+  --foreground: #141210;
+  --muted: #e9e2d3;
+  --muted-foreground: #4a453d;
+  --quiet-foreground: #5e584e;
+  --border: #14121033;
+  --rule: #141210;
+  --accent: #8b1a1a;
+  --primary: #141210;
+
+  --radius: 0;
+  --label-variant: small-caps;
+  --label-tracking: 0.06em;
+  --feed-columns: 3;
+
+  /* Headlines print in Playfair, body copy in the reader serif. */
+  --editorial-font-heading: "Playfair Display", Georgia, ui-serif, serif;
+  --editorial-font-sans:
+    "Newsreader Variable", "Newsreader", Georgia, ui-serif, serif;
+  --content-font-sans:
+    "Newsreader Variable", "Newsreader", Georgia, ui-serif, serif;
+}
+
+html[data-skin="newspaper"].dark {
+  --background: #16140f;
+  --card: #16140f;
+  --foreground: #ebe5d6;
+  --muted: #24211a;
+  --muted-foreground: #b5ad9c;
+  --quiet-foreground: #a39b8a;
+  --border: #ebe5d633;
+  --rule: #ebe5d6;
+  --accent: #e07a5f;
+  --primary: #ebe5d6;
+}
+
+/* Section heads: centered small caps between a heavy and a hairline rule. */
+html[data-skin="newspaper"] h2,
+html[data-skin="newspaper"] .np-masthead {
+  font-family: "Playfair Display", Georgia, ui-serif, serif;
+  font-variant: var(--label-variant);
+  letter-spacing: var(--label-tracking);
+}
+
+html[data-skin="newspaper"] .np-masthead {
+  text-align: center;
+  font-weight: 900;
+}
+
+/* Multi-column reading, driven by the theme's own token. */
+html[data-skin="newspaper"] .np-columns {
+  column-count: var(--feed-columns);
+  column-rule: 1px solid var(--border);
+}
+
+html[data-skin="newspaper"] .np-justify {
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* Chips become a small-caps text row: no pill fill, no rounding. */
+html[data-skin="newspaper"] .chip {
+  background: transparent;
+  border-radius: 0;
+  font-variant: var(--label-variant);
+  letter-spacing: var(--label-tracking);
+}
+
+@media (max-width: 1023px) {
+  html[data-skin="newspaper"] {
+    --feed-columns: 2;
+  }
+}
+
+@media (max-width: 699px) {
+  html[data-skin="newspaper"] {
+    --feed-columns: 1;
+  }
+}

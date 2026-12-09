@@ -35,9 +35,12 @@ export const TLDR_COLS = [1, 2, 3];
 export { TLDR_VIEWS };
 export const NEWS_COLS = [2, 3];
 export const FEED_DAYS = [1, 3, 7];
+/** Reader themes, kept in sync with packages/ui/themes.ts (plans/034). */
+export const SKINS = ["aidr", "newspaper"];
 
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME,
+  skin: "aidr",
   font: "sans",
   fontSize: 1,
   language: "vi",
@@ -149,6 +152,7 @@ export function normalizeSettings(raw) {
     input.sections && typeof input.sections === "object" ? input.sections : {};
   return {
     theme: pick(THEMES, input.theme, DEFAULT_SETTINGS.theme),
+    skin: pick(SKINS, input.skin, DEFAULT_SETTINGS.skin),
     font: normalizeFont(input.font),
     headFont: normalizeFont(input.headFont),
     fontSize: clampFontSize(input.fontSize),
@@ -241,6 +245,9 @@ export function applyAppearance(settings) {
   const root = document.documentElement;
   const dark = isDarkAppearance(settings);
   root.dataset.theme = settings.theme;
+  // AI;DR is the absence of the attribute, matching the web head script.
+  if (settings.skin === "aidr") delete root.dataset.skin;
+  else root.dataset.skin = settings.skin;
   root.dataset.font = settings.font;
   root.dataset.density = settings.density;
   root.classList.toggle("dark", dark);
