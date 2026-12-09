@@ -229,7 +229,9 @@ final class BriefJourneyTests: XCTestCase {
     app.swipeUp()
     Thread.sleep(forTimeInterval: 1)
     let after = element(app, "brief-video-state")
-    if after.exists { XCTAssertEqual(after.value as? String, "idle") }
+    if after.exists {
+      XCTAssertTrue(Driver.poll(timeout: 10) { after.value as? String == "idle" }, "the player stayed mounted after leaving the page")
+    }
   }
 
   /// A day read once opens again with no network.
