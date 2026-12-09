@@ -128,7 +128,7 @@ final class TodayJourneyTests: XCTestCase {
   @MainActor
   private func journey(_ app: XCUIApplication, lang: String) {
     XCTAssertTrue(element(app, "day-header").exists, "day header")
-    XCTAssertTrue(element(app, "topic-menu").exists, "topic menu")
+    XCTAssertTrue(app.buttons["topic-menu"].exists, "topic menu")
     XCTAssertTrue(element(app, "brief-header").exists, "The brief header under the lead")
     XCTAssertFalse(element(app, "ranked-header").exists, "the brief shows no ranked list under it")
     capture(app, "today-top-\(lang)")
@@ -137,7 +137,8 @@ final class TodayJourneyTests: XCTestCase {
     let shown = Driver.digestLabels(app).count
     XCTAssertLessThanOrEqual(shown, 8, "digest starts at 8 rows")
     let more = element(app, "digest-more")
-    scroll(app, until: "digest-more", fraction: 0.8)
+    // Brief mode ends at Show more, so it cannot scroll far above the floating tab bar.
+    scroll(app, until: "digest-more", fraction: 0.9)
     XCTAssertTrue(more.exists, "Show more")
     more.tap()
     XCTAssertTrue(Driver.poll(timeout: 20) { Driver.digestLabels(app).count > shown }, "digest grows past 8 rows")
@@ -157,7 +158,7 @@ final class TodayJourneyTests: XCTestCase {
     openMenu(app, item: "identifier == 'chip-all'").tap()
 
     // A trending tag filters too (when today's stories match one).
-    let menu = element(app, "topic-menu")
+    let menu = app.buttons["topic-menu"]
     menu.tap()
     let tagItem = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
     if tagItem.waitForExistence(timeout: 3) {
@@ -206,7 +207,8 @@ final class TodayJourneyTests: XCTestCase {
   @MainActor
   @discardableResult
   private func openMenu(_ app: XCUIApplication, item predicate: String) -> XCUIElement {
-    let menu = element(app, "topic-menu")
+    // The menu is a wrapper and a button with one id; the button is the one to tap.
+    let menu = app.buttons["topic-menu"]
     XCTAssertTrue(menu.waitForExistence(timeout: 5), "topic menu")
     menu.tap()
     return app.buttons.matching(NSPredicate(format: predicate)).firstMatch
@@ -231,8 +233,8 @@ final class TodayJourneyTests: XCTestCase {
 
   /// The look fields of each preset (ReaderPreset.apply), as the JSON the app saves.
   static let newspaperPrefs = #"{"appearance":"cream","bodyFont":"serif","headFont":"serif","accent":"rose","highlight":"one","layout":"newspaper"}"#
-  static let einkPrefs = #"{"appearance":"eink","textSize":"xLarge","highlight":"none","layout":"comfortable"}"#
-  static let nightPrefs = #"{"appearance":"night","highlight":"one","layout":"comfortable"}"#
+  static let einkPrefs = #"{"appearance":"eink","bodyFont":"sans","headFont":"sans","textSize":"xLarge","highlight":"none","layout":"comfortable"}"#
+  static let nightPrefs = #"{"appearance":"night","bodyFont":"sans","headFont":"sans","highlight":"one","layout":"comfortable"}"#
 
   /// JSON as the plist data literal `-aidr.prefs` takes: <7b7d> is {}.
   static func plist(_ json: String) -> String {

@@ -115,7 +115,7 @@ final class InteractionTests: XCTestCase {
   /// (not "All topics").
   @MainActor
   private func openTopicMenu(_ app: XCUIApplication) -> XCUIElementQuery {
-    let menu = Driver.element(app, "topic-menu")
+    let menu = app.buttons["topic-menu"]
     XCTAssertTrue(menu.waitForExistence(timeout: 10), "topic menu")
     menu.tap()
     return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))

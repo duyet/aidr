@@ -17,7 +17,7 @@ final class NavigationJourneyTests: XCTestCase {
     guard Driver.waitForDigest(app, timeout: 45) else {
       return failWithScreen(app, "trending", "Today never showed the digest")
     }
-    let menu = Driver.element(app, "topic-menu")
+    let menu = app.buttons["topic-menu"]
     XCTAssertTrue(menu.waitForExistence(timeout: 10), "topic menu")
     menu.tap()
     let ranked = Driver.element(app, "today-mode-ranked")

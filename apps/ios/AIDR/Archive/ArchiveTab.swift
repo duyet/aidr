@@ -34,17 +34,19 @@ struct ArchiveTab: View {
   }
 
   var body: some View {
-    Group {
-      switch segment {
-      case .weeks: WeeksTab(lang: lang)
-      case .calendar: CalendarTab(lang: lang)
+    // A stack, not a safeAreaInset: the NavigationStack below does not pass an
+    // inset on to its scroll view, so the month header sat under the bar.
+    VStack(spacing: 0) {
+      if presence.count == 0 { header }
+      Group {
+        switch segment {
+        case .weeks: WeeksTab(lang: lang)
+        case .calendar: CalendarTab(lang: lang)
+        }
       }
     }
     .environment(\.routePresence, presence)
     .environment(\.storySurface, segment == .weeks ? .weeks : .calendar)
-    .safeAreaInset(edge: .top, spacing: 0) {
-      if presence.count == 0 { header }
-    }
     .onChange(of: segment) { _, value in
       UserDefaults.standard.set(value.rawValue, forKey: ArchiveSegment.storageKey)
     }
@@ -64,7 +66,7 @@ struct ArchiveTab: View {
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.vertical, Spacing.sm)
-    .background(Palette.background)
+    .background(Palette.background, ignoresSafeAreaEdges: .top)
   }
 
   private func button(_ value: ArchiveSegment, label: String, id: String) -> some View {

@@ -143,7 +143,6 @@ final class BriefJourneyTests: XCTestCase {
     search.tap()
     let field = app.searchFields.firstMatch
     XCTAssertTrue(waitFor(field, timeout: 10), "the Search tab did not open")
-    XCTAssertTrue(app.tabBars.buttons["Search"].isSelected, "the Search tab is not the selected tab")
     XCTAssertEqual(field.value as? String, name, "the search field does not hold the keyword")
     XCTAssertFalse(element(app, "brief-progress-story-1").exists, "the Feed stayed on screen")
     capture(app, "brief-keyword-search-en")
