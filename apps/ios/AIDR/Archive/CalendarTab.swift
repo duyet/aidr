@@ -2,8 +2,8 @@ import AIDRKit
 import SwiftUI
 
 /// The month heatmap, like aidr.today/calendar. A day selects the highlights
-/// under the grid, then that week's edition. A week cell opens the weekly
-/// edition.
+/// under the grid; that week's edition sits under them and opens the issue.
+/// The current month stops at the week that holds today.
 struct CalendarTab: View {
   let lang: Lang
   @State private var model: ArchiveMonthModel
@@ -94,7 +94,6 @@ private struct MonthHeader: View {
     HStack(spacing: Spacing.sm) {
       Text(ArchiveCalendar.monthTitle(model.month, lang: lang))
         .font(.headline(26, .semibold, relativeTo: .title))
-        .tracking(-0.5)
         .foregroundStyle(Palette.foreground)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -141,25 +140,21 @@ private struct MonthGrid: View {
   let lang: Lang
   @Binding var selected: String?
   private let gap: CGFloat = 4
-  private let weekColumn: CGFloat = 46
 
   var body: some View {
-    let rows = ArchiveCalendar.monthRows(model.month)
+    let rows = ArchiveCalendar.visibleRows(month: model.month, today: model.today)
     let maxCount = model.maxCount
     VStack(spacing: gap) {
       HStack(spacing: gap) {
-        Text(lang == .vi ? "Tuần" : "Wk").frame(width: weekColumn)
         ForEach(Array(ArchiveCalendar.weekdayInitials(lang: lang).enumerated()), id: \.offset) { _, initial in
           Text(initial).frame(maxWidth: .infinity)
         }
       }
-      .font(.mono(11))
+      .font(.inter(12, relativeTo: .caption))
       .foregroundStyle(Palette.mutedForeground)
       .accessibilityHidden(true)
       ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
         HStack(spacing: gap) {
-          WeekCell(week: row.compactMap { $0 }.first.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) }, today: model.today, lang: lang)
-            .frame(width: weekColumn)
           ForEach(Array(row.enumerated()), id: \.offset) { _, date in
             DayCell(date: date, model: model, maxCount: maxCount, lang: lang, selected: $selected)
               .frame(maxWidth: .infinity)
@@ -169,65 +164,6 @@ private struct MonthGrid: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("calendar-grid")
-  }
-}
-
-/// "W44" in English; Vietnamese has "Tuần" in the column header, so just "44".
-private func weekLabel(_ week: String, lang: Lang) -> String {
-  let number = ArchiveCalendar.weekNumber(week)
-  return lang == .vi ? String(number.dropFirst()) : number
-}
-
-private struct WeekCell: View {
-  let week: String?
-  let today: String
-  let lang: Lang
-
-  var body: some View {
-    if let week {
-      if ArchiveCalendar.isLinkedWeek(week, today: today), let issue = ArchiveCalendar.issue(week) {
-        NavigationLink(value: Route.week(id: week)) {
-          VStack(spacing: 2) {
-            Text(weekLabel(week, lang: lang))
-              .font(.mono(11, weight: .semibold))
-              .foregroundStyle(Palette.foreground)
-            Text(ArchiveCalendar.issueLabel(issue, lang: lang))
-              .font(.mono(9))
-              .foregroundStyle(Palette.accent)
-          }
-          .frame(maxWidth: .infinity)
-          .frame(height: cellHeight)
-          .overlay(
-            RoundedRectangle(cornerRadius: cellRadius, style: .continuous).strokeBorder(Palette.border, lineWidth: 1)
-          )
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(
-          lang == .vi
-            ? "Bản tin tuần: \(ArchiveCalendar.issueLabel(issue, lang: lang)), \(ArchiveCalendar.weekRange(week, lang: lang) ?? week)"
-            : "Weekly edition: \(ArchiveCalendar.issueLabel(issue, lang: lang)), \(ArchiveCalendar.weekRange(week, lang: lang) ?? week)"
-        )
-        .accessibilityIdentifier("calendar-week-\(week)")
-      } else {
-        Text(weekLabel(week, lang: lang))
-          .font(.mono(11))
-          .foregroundStyle(Palette.mutedForeground)
-          .frame(maxWidth: .infinity)
-          .frame(height: cellHeight)
-          .overlay(dashed)
-          .accessibilityHidden(true)
-      }
-    } else {
-      Color.clear.frame(height: cellHeight)
-    }
-  }
-
-  private var dashed: some View {
-    RoundedRectangle(cornerRadius: cellRadius, style: .continuous)
-      .strokeBorder(Palette.mutedForeground.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
   }
 }
 
@@ -257,7 +193,7 @@ private struct DayCell: View {
       } label: {
         face(
           number: number, foreground: ArchiveHeat.foreground(level), background: ArchiveHeat.background(level),
-          isToday: isToday, selected: selected == date, dashed: false)
+          isToday: isToday, selected: selected == date, hasEdition: true)
       }
       .buttonStyle(.plain)
       .accessibilityElement(children: .ignore)
@@ -266,7 +202,7 @@ private struct DayCell: View {
       .accessibilityIdentifier("calendar-day-\(date)")
     } else {
       let waiting = model.isLoading && ArchiveCalendar.isArchiveDate(date, today: model.today)
-      face(number: number, foreground: Palette.mutedForeground, background: waiting ? Palette.muted : Color.clear, isToday: isToday, selected: false, dashed: !waiting)
+      face(number: number, foreground: Palette.mutedForeground, background: waiting ? Palette.muted : Color.clear, isToday: isToday, selected: false, hasEdition: false)
         .accessibilityLabel(ArchiveCalendar.dayLong(date, lang: lang))
     }
   }
@@ -277,9 +213,9 @@ private struct DayCell: View {
     return out
   }
 
-  private func face(number: Int, foreground: Color, background: Color, isToday: Bool, selected: Bool, dashed: Bool) -> some View {
+  private func face(number: Int, foreground: Color, background: Color, isToday: Bool, selected: Bool, hasEdition: Bool) -> some View {
     Text("\(number)")
-      .font(.inter(14, .semibold, relativeTo: .callout))
+      .font(hasEdition ? .inter(18, .semibold, relativeTo: .title3) : .inter(14, relativeTo: .callout))
       .monospacedDigit()
       .minimumScaleFactor(0.7)
       .foregroundStyle(foreground)
@@ -290,12 +226,6 @@ private struct DayCell: View {
       }
       .frame(height: cellHeight)
       .background(background, in: RoundedRectangle(cornerRadius: cellRadius, style: .continuous))
-      .overlay {
-        if dashed {
-          RoundedRectangle(cornerRadius: cellRadius, style: .continuous)
-            .strokeBorder(Palette.mutedForeground.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-        }
-      }
       .overlay {
         if selected || isToday {
           RoundedRectangle(cornerRadius: cellRadius, style: .continuous)
@@ -320,12 +250,6 @@ private struct MonthLegend: View {
             .frame(width: 10, height: 10)
         }
         Text(lang == .vi ? "Nhiều" : "More")
-      }
-      HStack(spacing: 4) {
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
-          .strokeBorder(Palette.mutedForeground.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-          .frame(width: 10, height: 10)
-        Text(lang == .vi ? "Chưa có số báo" : "No edition")
       }
       HStack(spacing: 4) {
         Circle().fill(Palette.foreground).frame(width: 6, height: 6)
@@ -479,7 +403,7 @@ private struct WeekEditionSection: View {
               [ArchiveCalendar.issueLabel(issue, lang: lang), ArchiveWeekStrip.label(week, lang: lang)]
                 .compactMap { $0 }.joined(separator: " · ")
             )
-            .font(.mono(11))
+            .font(.inter(12, relativeTo: .caption))
             .foregroundStyle(Palette.mutedForeground)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -544,12 +468,10 @@ private struct AgendaRow: View {
         VStack(spacing: 2) {
           Text("\(Int(summary.date.suffix(2)) ?? 0)")
             .font(.headline(26, .medium, relativeTo: .title))
-            .tracking(-0.5)
             .monospacedDigit()
             .foregroundStyle(Palette.foreground)
-          Text(ArchiveCalendar.weekdayShort(summary.date, lang: lang).uppercased())
-            .font(.mono(11))
-            .tracking(1.1)
+          Text(ArchiveCalendar.weekdayShort(summary.date, lang: lang))
+            .font(.inter(12, relativeTo: .caption))
             .foregroundStyle(Palette.mutedForeground)
         }
         .frame(width: 44)

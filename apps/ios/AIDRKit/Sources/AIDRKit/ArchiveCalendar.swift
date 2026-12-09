@@ -210,6 +210,16 @@ public enum ArchiveCalendar {
     return stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<($0 + 7)]) }
   }
 
+  /// The rows the calendar shows: the whole month, except the current one,
+  /// which stops at the week that holds `today`. A later month has no rows
+  /// to show yet, so it keeps them all.
+  public static func visibleRows(month: String, today: String) -> [[String?]] {
+    let rows = monthRows(month)
+    guard month == Self.month(of: today) else { return rows }
+    guard let last = rows.firstIndex(where: { $0.contains(today) }) else { return rows }
+    return Array(rows[...last])
+  }
+
   /// Heat level 0 to 4 for a story count, relative to the busiest day shown.
   public static func heatLevel(count: Int, max: Int) -> Int {
     if count <= 0 || max <= 0 { return 0 }

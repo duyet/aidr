@@ -6,19 +6,19 @@ import XCTest
 final class ArchiveJourneyTests: XCTestCase {
   @MainActor
   func testArchiveVietnamese() {
-    runJourney(language: "vi", locale: "vi_VN", suffix: "vi", calendarTab: "Lịch", weeksTab: "Tuần")
+    runJourney(language: "vi", locale: "vi_VN", suffix: "vi", archiveLabel: "Lưu trữ")
   }
 
   @MainActor
   func testArchiveEnglish() {
-    runJourney(language: "en", locale: "en_US", suffix: "en", calendarTab: "Calendar", weeksTab: "Weeks")
+    runJourney(language: "en", locale: "en_US", suffix: "en", archiveLabel: "Archive")
   }
 
   @MainActor
   func testCalendarDark() {
     continueAfterFailure = false
     let app = launch(language: "vi", locale: "vi_VN", dark: true)
-    openTab(app, "Lịch")
+    Driver.openArchive(app, segment: "calendar", label: "Lưu trữ")
     waitForCalendar(app)
     capture(app, "archive-calendar-dark")
     if waitFor(app, "calendar-highlight-", timeout: 45) {
@@ -28,17 +28,17 @@ final class ArchiveJourneyTests: XCTestCase {
       for _ in 0..<4 { app.swipeDown() }
     }
 
-    // A week in dark mode.
-    let weekCells = elements(app, prefix: "calendar-week-")
-    if weekCells.count > 0 {
-      Driver.tap(app, weekCells.element(boundBy: 0))
+    // A week in dark mode, through the edition under the agenda.
+    let openEdition = Driver.element(app, "calendar-open-edition")
+    if openEdition.waitForExistence(timeout: 45) {
+      Driver.tap(app, openEdition)
       if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week-dark") }
       Thread.sleep(forTimeInterval: 3)
       capture(app, "archive-week-dark")
       app.navigationBars.buttons.firstMatch.tap()
     }
 
-    openTab(app, "Tuần")
+    Driver.openArchive(app, segment: "weeks", label: "Lưu trữ")
     if !waitFor(app, "weeks-row-", timeout: 20) { failWithTree(app, "weeks-dark") }
     Thread.sleep(forTimeInterval: 4)
     capture(app, "archive-weeks-dark")
@@ -50,7 +50,7 @@ final class ArchiveJourneyTests: XCTestCase {
   func testCalendarSelectDay() {
     continueAfterFailure = false
     let app = launch(language: "en", locale: "en_US")
-    openTab(app, "Calendar")
+    Driver.openArchive(app, segment: "calendar", label: "Archive")
     waitForCalendar(app)
 
     // Last month: every day of it has an edition.
@@ -78,12 +78,12 @@ final class ArchiveJourneyTests: XCTestCase {
   // MARK: Journey
 
   @MainActor
-  private func runJourney(language: String, locale: String, suffix: String, calendarTab: String, weeksTab: String) {
+  private func runJourney(language: String, locale: String, suffix: String, archiveLabel: String) {
     continueAfterFailure = false
     let app = launch(language: language, locale: locale)
 
     // Calendar
-    openTab(app, calendarTab)
+    Driver.openArchive(app, segment: "calendar", label: archiveLabel)
     waitForCalendar(app)
     capture(app, "archive-calendar-\(suffix)")
 
@@ -122,11 +122,12 @@ final class ArchiveJourneyTests: XCTestCase {
     capture(app, "archive-day-ranked-\(suffix)")
     app.navigationBars.buttons.firstMatch.tap()
 
-    // A week
+    // A week, from the edition under the agenda
     waitForCalendar(app)
-    let weekCells = elements(app, prefix: "calendar-week-")
-    XCTAssertGreaterThan(weekCells.count, 0, "no linked weeks in the month grid")
-    Driver.tap(app, weekCells.element(boundBy: 0))
+    if !waitFor(app, "calendar-edition", timeout: 45) { failWithTree(app, "calendar-edition-section") }
+    let openEdition = Driver.element(app, "calendar-open-edition")
+    XCTAssertTrue(openEdition.waitForExistence(timeout: 10), "no calendar-open-edition under the agenda")
+    Driver.tap(app, openEdition)
     if !waitFor(app, "week-screen", timeout: 20) { failWithTree(app, "week-screen") }
     if !waitFor(app, "week-story-", timeout: 45) { failWithTree(app, "week") }
     Thread.sleep(forTimeInterval: 5)
@@ -138,7 +139,7 @@ final class ArchiveJourneyTests: XCTestCase {
     app.navigationBars.buttons.firstMatch.tap()
 
     // Weeks list
-    openTab(app, weeksTab)
+    Driver.openArchive(app, segment: "weeks", label: archiveLabel)
     if !waitFor(app, "weeks-row-", timeout: 20) { failWithTree(app, "weeks") }
     // Let the rows fetch their editions and thumbnails.
     Thread.sleep(forTimeInterval: 8)
@@ -162,25 +163,6 @@ final class ArchiveJourneyTests: XCTestCase {
     if dark { app.launchArguments += ["-aidr.prefs", "<7b22617070656172616e6365223a226461726b227d>"] }
     app.launch()
     return app
-  }
-
-  @MainActor
-  private func openTab(_ app: XCUIApplication, _ label: String) {
-    // Tab buttons carry the SF Symbol name as identifier; match the visible label.
-    let tab = app.tabBars.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
-    // After scrolling down, iOS 26 shrinks the tab bar to one pill holding
-    // only the selected tab. A screen already at its top cannot scroll up to
-    // bring it back, so tap the pill, which expands the bar as it does for a
-    // reader, and fall back to scrolling up.
-    for attempt in 0..<4 where !tab.waitForExistence(timeout: 2) {
-      let pill = app.tabBars.buttons.firstMatch
-      if attempt.isMultiple(of: 2), pill.exists { pill.tap() } else { app.swipeDown() }
-    }
-    if tab.waitForExistence(timeout: 20) {
-      tab.tap()
-    } else {
-      app.buttons[label].firstMatch.tap()
-    }
   }
 
   /// The identifiers of the selected grid days joined ("calendar-day-2026-12-02"

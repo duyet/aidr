@@ -46,10 +46,9 @@ struct ArchiveHeadline: View {
       dot.swiftUI.font = .system(size: 8)
       dot.swiftUI.foregroundColor = topicColor.map { Palette.topic($0) } ?? Palette.mutedForeground
       dot.swiftUI.baselineOffset = 1.5
-      var label = AttributedString(topic.uppercased() + "  ")
-      label.swiftUI.font = .mono(11, weight: .medium)
+      var label = AttributedString(topic + "  ")
+      label.swiftUI.font = .inter(12, .medium)
       label.swiftUI.foregroundColor = Palette.mutedForeground
-      label.swiftUI.kern = 0.8
       out += dot + label
     }
     for segment in Highlight.keywords(text, tags: tags) {
@@ -108,7 +107,7 @@ struct ArchiveThumb: View {
   }
 }
 
-/// "● MODELS · deepmind.google": the category dot and name, then the publisher.
+/// "● Models · deepmind.google": the category dot and name, then the publisher.
 struct ArchiveEyebrow: View {
   let category: String?
   let host: String?
@@ -118,30 +117,28 @@ struct ArchiveEyebrow: View {
     HStack(spacing: 6) {
       if let category {
         Circle().fill(Palette.topic(Topic.color(forCategory: category))).frame(width: 6, height: 6)
-        Text(Topic.label(category, lang: lang).uppercased())
+        Text(Topic.label(category, lang: lang))
       }
       if let host {
         if category != nil { Text("·") }
         Text(host)
       }
     }
-    .font(.mono(11, weight: .medium))
-    .tracking(0.8)
+    .font(.inter(12, .medium, relativeTo: .caption))
     .foregroundStyle(Palette.mutedForeground)
     .lineLimit(1)
   }
 }
 
-/// A small mono section label.
+/// A section label: sentence case, semibold.
 struct ArchiveSectionLabel: View {
   let text: String
 
   init(_ text: String) { self.text = text }
 
   var body: some View {
-    Text(text.uppercased())
-      .font(.mono(11, weight: .medium))
-      .tracking(1.1)
+    Text(text)
+      .font(.inter(13, .semibold, relativeTo: .footnote))
       .foregroundStyle(Palette.mutedForeground)
       .accessibilityAddTraits(.isHeader)
   }
@@ -213,7 +210,7 @@ struct ArchiveNote: View {
   }
 }
 
-/// The day block ("26 • AI;DR / THỨ NĂM · THÁNG 11 2026"), like Today's.
+/// The day block ("26 • AI;DR / Thứ Năm, 26 tháng 11"), like Today's.
 struct ArchiveDayBlock: View {
   let date: String
   let lang: Lang
@@ -224,20 +221,17 @@ struct ArchiveDayBlock: View {
     HStack(alignment: .center, spacing: Spacing.md) {
       Text(parts?.day ?? String(date.suffix(2)))
         .font(.headline(44, .semibold, relativeTo: .largeTitle))
-        .tracking(-1.2)
         .monospacedDigit()
         .foregroundStyle(Palette.foreground)
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
           Circle().fill(Palette.signal).frame(width: 6, height: 6)
           Text("AI;DR")
-            .font(.mono(11, weight: .semibold))
-            .tracking(1.1)
+            .font(.inter(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(Palette.accent)
         }
-        Text(parts?.line ?? date)
-          .font(.mono(11))
-          .tracking(1.1)
+        Text(ArchiveCalendar.dayLong(date, lang: lang))
+          .font(.inter(12, relativeTo: .caption))
           .foregroundStyle(Palette.mutedForeground)
       }
       Spacer(minLength: Spacing.sm)

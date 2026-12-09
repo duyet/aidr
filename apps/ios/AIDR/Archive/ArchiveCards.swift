@@ -96,7 +96,7 @@ struct ArchivePlaceholder: View {
   }
 }
 
-/// "● MODELS" on a small capsule, readable over a picture.
+/// "● Models" on a small capsule, readable over a picture.
 struct ArchiveTopicChip: View {
   let category: String
   let lang: Lang
@@ -106,10 +106,9 @@ struct ArchiveTopicChip: View {
       Circle()
         .fill(Palette.topic(Topic.color(forCategory: category)))
         .frame(width: 6, height: 6)
-      Text(Topic.label(category, lang: lang).uppercased())
+      Text(Topic.label(category, lang: lang))
     }
-    .font(.mono(10, weight: .semibold))
-    .tracking(0.8)
+    .font(.inter(11, .semibold, relativeTo: .caption2))
     .foregroundStyle(Palette.foreground)
     .lineLimit(1)
     .padding(.horizontal, 8)
@@ -172,7 +171,7 @@ struct ArchiveStoryCard: View {
         Spacer(minLength: 0)
         if let meta {
           Text(meta)
-            .font(.mono(11))
+            .font(.inter(12, relativeTo: .caption))
             .foregroundStyle(Palette.mutedForeground)
             .lineLimit(1)
         }

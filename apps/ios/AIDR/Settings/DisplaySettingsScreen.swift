@@ -267,10 +267,9 @@ struct DisplaySettingsScreen: View {
     dot.swiftUI.font = .system(size: 8)
     dot.swiftUI.foregroundColor = Palette.topic(Topic.color(forTag: "benchmark"))
     dot.swiftUI.baselineOffset = 1.5
-    var label = AttributedString("BENCHMARK  ")
-    label.swiftUI.font = .mono(11, weight: .medium)
+    var label = AttributedString("Benchmark  ")
+    label.swiftUI.font = .inter(12, .medium)
     label.swiftUI.foregroundColor = Palette.mutedForeground
-    label.swiftUI.kern = 0.8
     out += dot + label
     for segment in Highlight.keywords(sample, tags: ["benchmark", "model"]) {
       var piece = AttributedString(segment.text)

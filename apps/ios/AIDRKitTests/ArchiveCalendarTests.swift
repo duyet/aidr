@@ -115,6 +115,18 @@ struct ArchiveCalendarTests {
     #expect(ArchiveCalendar.daysInMonth("2026-02") == 28)
   }
 
+  @Test func theCurrentMonthStopsAtTheWeekThatHoldsToday() throws {
+    // 2026-11-18 is a Wednesday in the third row (W46). Weeks after it are not shown.
+    let rows = ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-11-18")
+    #expect(rows.count == 3)
+    #expect(rows.last?.contains("2026-11-18") == true)
+    // A past month keeps every row, and a month with today on its last row keeps them all.
+    #expect(ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-12-10").count == 6)
+    #expect(ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-11-30").count == 6)
+    // On the 1st the month shows its first row only.
+    #expect(ArchiveCalendar.visibleRows(month: "2026-12", today: "2026-12-01").count == 1)
+  }
+
   @Test func heatLevelsAreRelativeToTheBusiestDay() {
     #expect(ArchiveCalendar.heatLevel(count: 0, max: 195) == 0)
     #expect(ArchiveCalendar.heatLevel(count: 10, max: 0) == 0)

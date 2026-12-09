@@ -69,16 +69,15 @@ extension Lang {
   func pick(_ vi: String, _ en: String) -> String { self == .vi ? vi : en }
 }
 
-/// A section's small caps title, in the mono eyebrow face the web uses.
+/// A section's title: sentence case, semibold.
 struct SettingsHeader: View {
   let text: String
   let lang: Lang
-  @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 11
+  @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
 
   var body: some View {
-    Text(text.uppercased(with: lang.locale))
-      .font(.mono(size, weight: .medium))
-      .tracking(1.1)
+    Text(text)
+      .font(.inter(size, .semibold))
       .foregroundStyle(Palette.mutedForeground)
       .textCase(nil)
   }

@@ -88,7 +88,6 @@ struct WeekScreen: View {
           }
           Text(lang == .vi ? "AI;DR Tuần Này" : "AI;DR Weekly")
             .font(.headline(30, .semibold, relativeTo: .title))
-            .tracking(-0.6)
             .foregroundStyle(.white)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
@@ -108,7 +107,7 @@ struct WeekScreen: View {
   private var info: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(ArchiveCalendar.weekRange(model.week, lang: lang) ?? model.week)
-        .font(.mono(12, weight: .semibold))
+        .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.foreground)
         .lineLimit(1)
         .minimumScaleFactor(0.7)

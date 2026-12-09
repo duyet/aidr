@@ -28,11 +28,6 @@ struct WeeksTab: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(lang == .vi ? "AI;DR Tuần này" : "AI;DR Weekly")
-              .font(.headline(28, .semibold, relativeTo: .title))
-              .tracking(-0.6)
-              .foregroundStyle(Palette.foreground)
-              .accessibilityAddTraits(.isHeader)
             Text(
               lang == .vi
                 ? "Mỗi tuần, những tin AI đáng đọc nhất từ bản tin hằng ngày của AI;DR."
@@ -130,8 +125,7 @@ private struct WeekCard: View {
         .overlay(alignment: .topLeading) { badge.padding(hero ? 12 : 8) }
       VStack(alignment: .leading, spacing: hero ? 8 : 6) {
         Text(ArchiveWeekStrip.label(week, lang: lang) ?? week)
-          .font(.mono(11, weight: .medium))
-          .tracking(0.6)
+          .font(.inter(12, .medium, relativeTo: .caption))
           .foregroundStyle(Palette.mutedForeground)
           .lineLimit(1)
           .minimumScaleFactor(0.8)
@@ -153,11 +147,11 @@ private struct WeekCard: View {
     if isOpen {
       HStack(spacing: 5) {
         Circle().fill(Palette.signal).frame(width: 6, height: 6)
-        Text((lang == .vi ? "Đang diễn ra" : "In progress").uppercased())
+        Text(lang == .vi ? "Đang diễn ra" : "In progress")
       }
       .modifier(BadgeStyle())
     } else if let issue = ArchiveCalendar.issue(week) {
-      Text(ArchiveCalendar.issueLabel(issue, lang: lang).uppercased())
+      Text(ArchiveCalendar.issueLabel(issue, lang: lang))
         .modifier(BadgeStyle())
     }
   }
@@ -217,8 +211,7 @@ private struct WeekCard: View {
 private struct BadgeStyle: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .font(.mono(10, weight: .bold))
-      .tracking(0.8)
+      .font(.inter(11, .bold, relativeTo: .caption2))
       .foregroundStyle(Palette.foreground)
       .lineLimit(1)
       .padding(.horizontal, 8)

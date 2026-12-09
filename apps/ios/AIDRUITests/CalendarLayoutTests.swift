@@ -25,7 +25,7 @@ final class CalendarLayoutTests: XCTestCase {
     continueAfterFailure = false
     let app = Driver.app(tab: "today")
     app.launch()
-    Driver.openTab(app, "Calendar")
+    Driver.openArchive(app, segment: "calendar")
     let previous = Driver.element(app, "calendar-previous")
     let month = Driver.element(app, "calendar-month")
     if !previous.waitForExistence(timeout: 30) || !month.waitForExistence(timeout: 10) {
