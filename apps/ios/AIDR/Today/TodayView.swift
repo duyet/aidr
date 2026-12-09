@@ -10,6 +10,9 @@ struct TodayView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var path: [Route] = []
   @State private var searchPresented = false
+  /// The last `searchToken` this view acted on. Today may not be mounted when a
+  /// keyword is searched from Feed, so it catches up when it first appears.
+  @State private var handledSearchToken = 0
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -31,7 +34,9 @@ struct TodayView: View {
     .environment(\.storySurface, store.query.isEmpty ? .today : .search)
     .task { await store.refreshIfStale() }
     // A hashtag tapped elsewhere: leave the open story and show the results.
-    .onChange(of: store.searchToken) {
+    .onChange(of: store.searchToken, initial: true) {
+      guard store.searchToken != handledSearchToken else { return }
+      handledSearchToken = store.searchToken
       path.removeAll()
       searchPresented = true
     }
