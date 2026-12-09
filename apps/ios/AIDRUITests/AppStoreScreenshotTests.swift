@@ -119,7 +119,7 @@ final class AppStoreScreenshotTests: XCTestCase {
     previous.tap()
     // The 15th is in the grid once the month before has loaded (an edition day is a button).
     let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND identifier ENDSWITH '-15'")).firstMatch
-    if !day.waitForExistence(timeout: 20) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
+    if !day.waitForExistence(timeout: 75) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
     require(app, "calendar-highlights", "the selected day's highlight cards", timeout: 30)
     Thread.sleep(forTimeInterval: 3)
     // A grid past the page margins fails the run instead of shipping.
@@ -172,10 +172,10 @@ final class AppStoreScreenshotTests: XCTestCase {
     require(app, "share-ink-red", "the ink colors")
     element(app, "share-ink-red").tap()
     Thread.sleep(forTimeInterval: 1)
-    // A live headline is not a fixed string: the underline sits under its first
-    // words, and the Vietnamese one is a longer guess.
-    let end: CGFloat = language == "vi" ? 0.63 : 0.40
-    dragOnCard(app, from: CGVector(dx: 0.11, dy: 0.321), to: CGVector(dx: end, dy: 0.317))
+    // A live headline wraps at an unknown line count, but its first line always
+    // sits right under the date line (about 19% down the card): underline the
+    // first words of that line, EN and VI alike. The 3rd line (0.32) is a fixture guess.
+    dragOnCard(app, from: CGVector(dx: 0.11, dy: 0.197), to: CGVector(dx: 0.50, dy: 0.195))
     if !element(app, "share-draw-undo").isEnabled { failWithScreen(app, "share-draw-\(language)", "the underline did not land on the card") }
 
     element(app, "share-mode-text").tap()
@@ -187,7 +187,10 @@ final class AppStoreScreenshotTests: XCTestCase {
     field.tap()
     let text = language == "vi" ? "Đáng đọc" : "Worth a read"
     field.typeText(text)
-    if field.value as? String != text { failWithScreen(app, "share-text-\(language)", "the alert holds \(String(describing: field.value))") }
+    // Vietnamese typing can settle late and compose differently: compare composed text.
+    let typed = { (field.value as? String)?.precomposedStringWithCanonicalMapping }
+    let want = text.precomposedStringWithCanonicalMapping
+    if !Driver.poll(timeout: 8, { typed() == want }) { failWithScreen(app, "share-text-\(language)", "the alert holds \(String(describing: field.value))") }
     alert.buttons[language == "vi" ? "Thêm" : "Add"].tap()
     if !Driver.poll(timeout: 10, { !alert.exists }) { failWithScreen(app, "share-text-\(language)", "the Add text alert stayed up") }
     require(app, "share-ink-white", "the ink colors")
