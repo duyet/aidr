@@ -8,6 +8,12 @@ public enum SearchInsights {
     public let total: Int
     /// Days of the feed that hold at least one result.
     public let days: Int
+
+    public init(today: Int, total: Int, days: Int) {
+      self.today = today
+      self.total = total
+      self.days = days
+    }
   }
 
   public static func counts(results: [Item], feed: Feed) -> Counts {
