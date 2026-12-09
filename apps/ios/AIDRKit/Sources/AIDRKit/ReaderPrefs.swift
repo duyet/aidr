@@ -66,7 +66,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var textSize: ReaderTextSize = .system
   public var accent: ReaderAccent = .yellow
   public var highlight: ReaderHighlight = .topic
-  public var layout: ReaderLayout = .compact
+  public var layout: ReaderLayout = .comfortable
   public var digestView: ReaderDigestView = .rows3
   public var digestCount: Int = 8
   /// Kept so a saved value still decodes. Rows ignore it: a story with a

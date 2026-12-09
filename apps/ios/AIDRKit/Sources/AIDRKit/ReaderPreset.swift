@@ -46,7 +46,7 @@ public enum ReaderPreset: String, CaseIterable, Identifiable, Sendable {
       out.textSize = .system
       out.accent = .yellow
       out.highlight = .topic
-      out.layout = .compact
+      out.layout = .comfortable
     case .newspaper:
       out.appearance = .cream
       out.bodyFont = .serif
