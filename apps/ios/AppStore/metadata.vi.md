@@ -16,10 +16,10 @@ Mỗi ngày một bản tin AI đã xếp hạng, bằng tiếng Việt và ti�
 AI;DR đọc tin AI trong ngày và gom thành một bản tin đã xếp hạng, bằng tiếng Việt và tiếng Anh. Mỗi tin có phần tóm tắt ngắn do AI;DR viết, nút Đọc bài gốc và đường dẫn tới nơi đăng đầu tiên. Đọc tin không cần tài khoản. Mục Gợi ý tin dùng tài khoản trên website aidr.today, bạn có thể xóa tại https://aidr.today/account.
 
 Trong app
-• Feed: bản tin trong ngày, mỗi trang một tin. Vuốt lên để sang tin kế tiếp, chạm Đọc tiếp để xem trọn tin. Có ngày kèm video ngắn của ngày đó.
-• Hôm nay: mọi tin trong ngày theo thứ tự xếp hạng, có bản tóm tắt 8, 12 hoặc 16 dòng, bộ lọc chủ đề và tìm kiếm.
-• Tuần: bản tin của từng tuần cùng các tin nổi bật nhất.
-• Lịch: mọi bản tin cũ trên bản đồ nhiệt theo tháng, chỉ một chạm.
+• Hôm nay: bản tin gọn của ngày. Một tin chính có ảnh, rồi các tin còn lại thành dòng chữ ngắn (8, 12 hoặc 16), có menu chủ đề.
+• Feed: bản tin trong ngày, mỗi trang một tin, theo giao diện sáng hoặc tối bạn chọn. Vuốt lên để sang tin kế tiếp, chạm Đọc tiếp để xem trọn tin. Có ngày kèm video ngắn của ngày đó.
+• Lưu trữ: Tuần, bản tin của từng tuần cùng các tin nổi bật nhất, và Lịch, mọi bản tin cũ trên bản đồ nhiệt theo tháng.
+• Tìm kiếm: chạm hashtag hoặc từ khóa trong một tin để xem thêm tin liên quan, hoặc tự gõ. Nhấn giữ một tin để xem nhanh.
 • Đọc offline: bản tin gần nhất và các tin của nó được lưu trên iPhone, nên app mở nhanh và vẫn đọc được khi không có mạng.
 • Thông báo, mỗi loại có công tắc riêng: bản tin hằng ngày vào giờ bạn chọn, báo ngay khi có bản mới, tin Trending, và bản tin tuần. Thông báo được tạo ngay trên iPhone.
 • Chia sẻ: gửi đường dẫn, chép phần tóm tắt, hoặc biến tin thành thẻ ảnh với nền, lề và góc bo do bạn chọn, thêm chữ và vẽ bằng bút. Thẻ ảnh được tạo ngay trên iPhone.
@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Bản đầu tiên của AI;DR cho iPhone trên App Store: Feed vuốt từng tin, tin xếp hạng và bản tóm tắt hôm nay, bản tin tuần, lịch các bản tin cũ, đọc offline, bốn loại thông báo, và chia sẻ tin thành ảnh với chữ và nét vẽ của bạn. Mỗi tin đều dẫn tới bài gốc. Có thể tắt số liệu sử dụng ẩn danh trong Cài đặt.
+Bản đầu tiên của AI;DR cho iPhone trên App Store: bản tin gọn hôm nay, Feed vuốt từng tin, Lưu trữ các bản tin tuần và lịch bản tin cũ, tìm kiếm, đọc offline, bốn loại thông báo, và chia sẻ tin thành ảnh với chữ và nét vẽ của bạn. Mỗi tin đều dẫn tới bài gốc. Có thể tắt số liệu sử dụng ẩn danh trong Cài đặt.
 
 ## Support URL
 https://aidr.today/support

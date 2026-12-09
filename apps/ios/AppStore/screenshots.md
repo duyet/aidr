@@ -60,7 +60,7 @@ The first one to three show in search results, so the native work comes first. F
 | # | Slug | Screen and steps | Caption EN | Caption VI | Test status |
 |---|---|---|---|---|---|
 | 01 | `feed` | Feed tab (opens at launch), a story page of the day's edition with picture and summary | The day's AI news, one swipe at a time | Tin AI trong ngày, mỗi lần vuốt một tin | `AppStoreScreenshotTests`, `01-feed` |
-| 02 | `today` | Today tab at the top: day header, topic menu, the lead story with its picture, then the brief | Every story of the day, ranked | Mọi tin trong ngày, đã xếp hạng | `AppStoreScreenshotTests`, `02-today` (launches with `-aidr.ui.tab today`) |
+| 02 | `today` | Today tab at the top: day header, topic menu, the lead story with its picture, then the brief | The day's brief, lead story first | Bản tin gọn trong ngày, tin chính lên đầu | `AppStoreScreenshotTests`, `02-today` (launches with `-aidr.ui.tab today`) |
 | 03 | `story` | Digest row 1 opened, **dark** look (`{"appearance":"dark"}`): highlighted title, picture, summary, sources | Short summary. Link to the source. | Tóm tắt ngắn. Có link nguồn. | `AppStoreScreenshotTests`, `03-story` |
 | 04 | `share` | Story > More (bottom bar) > Share as image > Edit, gradient background, a pencil underline in the headline and a text label on the card, Text controls showing | Turn a story into an image | Biến tin thành ảnh để chia sẻ | `AppStoreScreenshotTests`, `04-share` |
 | 05 | `weeks` | Archive tab, Weeks segment, with the weekly edition cards, the current issue first | Each week in one edition | Mỗi tuần gói trong một bản tin | `AppStoreScreenshotTests`, `05-weeks` (waits for the first `weeks-row-*`) |
@@ -80,4 +80,4 @@ Not shown on purpose: Suggest a story (previously Contribute) (website account, 
 - No other platform's name or imagery (2.3.10). No device frames with Apple logos.
 - Captions match what the app does (2.3.1). Notifications are local and depend on refreshes; the caption makes no "instant" or "breaking" promise.
 - Icon and screenshots fit a 4+ audience even though the rating is 13+ (2.3.8). Fixture headlines carry no violence or abuse wording.
-- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Lưu trữ / Archive with its Tuần / Weeks and Lịch / Calendar segments, Tìm kiếm / Search, Chia sẻ ảnh / Share as image). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.
+- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Lưu trữ / Archive with its Tuần / Weeks and Lịch / Calendar segments, Tìm kiếm / Search, Chia sẻ ảnh / Share as image; "Aa" opens Settings from every tab). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.

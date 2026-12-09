@@ -15,7 +15,7 @@ On the [App Store](https://apps.apple.com/app/id6840882766). Upcoming builds: [T
 <img src="../web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">
 </p>
 
-The pictures are captures of the live edition of the day with its real story pictures (`ios-screenshots.yml`, guideline 5.2 risk in `AppStore/screenshots.md`), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language.
+The pictures are captures of the live edition of the day with its real story pictures (`ios-screenshots.yml`, guideline 5.2 risk in `AppStore/screenshots.md`), resized to 600 px WebP in `apps/web/public/media/ios/`, one set per language. To refresh them, download the `appstore-screenshots` artifact of an `ios-screenshots` run and run `python3 apps/ios/scripts/make-site-shots.py <artifact dir>`: it writes `today`, `brief` (the Feed shot), `story`, `share`, `calendar` and `customize` in `-en` and `-vi` at 600 px (needs Pillow; test: `python3 -m unittest apps/ios/scripts/make_site_shots_test.py`).
 
 | | |
 |---|---|

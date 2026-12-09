@@ -4,7 +4,7 @@ Everything the operator pastes into App Store Connect > App Review, plus the ans
 The "Notes" block is capped at 4000 bytes by Apple (source 4). `check-metadata.py` measures it and fails if it names a Debug-only control.
 Rule from the forums: a note that names a button the build does not have is a rejection (source 27, HackerNoon). Before every submit, walk each numbered step below on the build you upload (checklist 3.5).
 
-Written for the integrated 0.1.x build: the tabs are Today, Feed (was "AI;DR"), Weeks and Calendar, in that order, and Feed opens at launch (RootView.swift); Settings has the notification switches Allow notifications, Daily edition, Also as soon as it's out, Trending stories and Weekly edition; the feature named "Suggest a story" (Vietnamese "Gợi ý tin") everywhere in the app, the website and these notes opens aidr.today in a Safari view. If any of those did not land in the build you upload, change the labels first.
+Written for the integrated 0.1.x build: the tabs are Today, Feed, Archive (with Weeks and Calendar segments) and Search, in that order, Feed opens at launch (RootView.swift), and Settings opens from the "Aa" button at the top right of every tab; Settings has the notification switches Allow notifications, Daily edition, Also as soon as it's out, Trending stories and Weekly edition; the feature named "Suggest a story" (Vietnamese "Gợi ý tin") everywhere in the app, the website and these notes opens aidr.today in a Safari view. If any of those did not land in the build you upload, change the labels first.
 
 ## App Review Information: other fields
 
@@ -27,28 +27,29 @@ Paste the whole block. No operator line is left in it; the contact rows above st
 AI;DR is a native SwiftUI app for iPhone (iOS 18 and later) that reads the public aidr.today edition. Reading needs no account, and there is no purchase and no ads. Signing in is optional and offers Sign in with Apple; a demo account is in the App Review fields above. All content is live from aidr.today and updates every 30 minutes. The app follows the device language (English or Vietnamese).
 
 TABS (in this order)
-Today: ranked stories, a digest of 8, 12 or 16 lines, topic chips, search. Aa at the top right opens Settings.
-Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (muted, no browsing). If YouTube declines the embed, the page shows "Watch on YouTube", which opens YouTube.
-Weeks: weekly editions. Calendar: past editions on a month heat map.
+Today: the day's brief, a lead story then text rows (8, 12 or 16), topic menu. Aa at the top right of every tab opens Settings.
+Feed (opens at launch): the day's edition, one story per page. Some days start with the day's video in an embedded YouTube player (no browsing). If YouTube declines the embed, the page shows "Watch on YouTube", which opens YouTube.
+Archive: a Weeks segment (weekly editions) and a Calendar segment (past editions on a month heat map).
+Search: keywords and topics; a hashtag or keyword tapped in a story opens it here.
 
 TEST STEPS
 1. Feed: swipe up through a few stories, tap Read more to open one.
-2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller.
-3. Story > Share > Share as image. Pick a background, padding and corners, add text or draw with the pencil, then Share > Save Image. The photo-add permission is asked only then.
-4. Weeks: open a week. Calendar: tap a day.
+2. Today: tap a story, then "aidr.today" or a source. It opens in Safari View Controller. Press and hold for a preview.
+3. Story > More (bottom bar) > Share as image. It opens ready to send; tap Edit to pick a background, padding and corners, add text or draw with the pencil, then Save Image. The photo-add permission is asked only then.
+4. Archive > Weeks: open a week. Calendar: tap a day. Search: type a word, or tap a hashtag in a story.
 5. Aa > Language: switch English and Vietnamese. Pick a look; text size is in Display & text.
 6. Notifications: Aa > Notifications > Allow notifications (the system prompt appears only now) > Daily edition on > set Time two minutes ahead. A banner with the top headline and its picture arrives at that minute, also while the app is open. A time already passed today fires tomorrow.
-The other kinds are also local. They fire after a refresh (app open or iOS background refresh) finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state, so they may not fire during review.
+The other kinds are local too and fire after a refresh finds new data: "Also as soon as it's out" when a newer edition appears, "Trending stories" when the AI;DR Telegram channel marks a story trending, "Weekly edition" once when last week's issue is out. The first refresh after install only records state.
 7. Offline: open the app once online, turn on Airplane Mode, relaunch. Today shows the saved edition with "Offline · saved HH:mm". A first launch with no network shows "Couldn't load" and Try again.
 8. Account: Aa > Account > Sign in (demo account). Delete account: Aa > Privacy > Delete account; the row shows only while signed in. If you delete the demo account, tell us and we restore it. Suggest a story (Feed cover) opens aidr.today in a Safari view; sending needs the same demo account.
 
 PRIVACY (5.1.1, 5.1.2)
-No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) are posted to aidr.today/api/e under a random id, not the IDFA or vendor id, not linked to the account. No ATT prompt is needed, since nothing is tracked; reviewers can turn them off at Aa > Privacy > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, Analytics, not linked, no tracking. Story pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > Privacy > Privacy policy). Support: https://aidr.today/support.
+No tracking. The one third-party SDK is Clerk, for the optional sign-in (email, name, user ID). The server counts API requests by route, status and app version, with no identifier (App Privacy: Other Usage Data, not linked). Anonymous usage counts (app open, story open, share, like) are posted to aidr.today/api/e under a random id, not the IDFA or vendor id, not linked to the account. No ATT prompt: nothing is tracked. Turn them off at Aa > Privacy > Share anonymous usage (on by default), which deletes the id. App Privacy lists Product Interaction and Device ID, Analytics, not linked, no tracking. Pictures load from publishers. Notifications are scheduled on the device; the app registers no push token. Privacy: https://aidr.today/privacy (also Aa > Privacy > Privacy policy). Support: https://aidr.today/support.
 
 CONTENT (5.2)
 Each story shows a headline, a short AI-written summary, a publisher picture and links to the original. No article text is copied. Source list: https://aidr.today/data. Removal requests: me@duyet.net. Settings says summaries can be wrong.
 
-The screenshots use neutral sample stories so the listing shows no publisher photos or brand names. The app shows the live edition.
+The screenshots show the live edition of the day, with its publisher pictures. The app shows the same edition.
 
 Encryption: HTTPS through the system only (ITSAppUsesNonExemptEncryption = NO). iPhone only, portrait.
 ```
@@ -59,11 +60,11 @@ The block above is the short form. This is the walk to do on the TestFlight buil
 
 1. Delete any old copy. Install the TestFlight build. Launch with a network. [No permission prompt. Feed opens on the cover page of today's edition.]
 2. Feed: swipe up three times. [One story per page, picture, summary.] Tap Read more. [The story page opens.] Back. Keep swiping to the end page. [End page with share and the read days.] If today has a video page, it plays muted inline. [No address bar, no links in the player.]
-3. Today tab. [Day header, topic chips, digest rows, ranked list.] Tap "Show more" in the digest. [8, then 12, then 16 rows.] Tap a topic chip. [List filters.] Tap the search button (magnifier) and type a word. [Results from the saved edition.]
-4. Tap a ranked story. [Headline, picture, summary, sources count.] Tap "Read original". [Safari View Controller on the original article; Done returns.] Tap "aidr.today". [Safari View Controller with the story page.] Tap the sources button, then a source. [Safari View Controller on the publisher page.]
-5. Share > Share link. [System share sheet.] Share > Copy AI;DR. ["Copied".] Share > Share as image. [Composer with a live preview.] Change background (photo, gradient, solid, "+" for own photo), aspect, padding, corners. Tap Share > Save Image. [Photo-add prompt with the AI;DR text; after Allow the card is in Photos.] Deny on a second device. [Share sheet still works; nothing else breaks.]
-6. Weeks tab. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar tab. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
-7. Aa (top right of Today). Language > Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards), then Display & text > Text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
+3. Today tab. [Day header, a lead story with its picture, then the brief as text rows.] Tap "Show more" in the brief. [8, then 12, then 16 rows.] Open the topic menu. [Pick a topic; the list filters.] Press and hold a story. [A preview of the story.]
+4. Tap a story. [Headline, picture, summary, bottom action bar, image credit and language switch.] Tap "Read original". [Safari View Controller on the original article; Done returns.] Tap "aidr.today". [Safari View Controller with the story page.] Tap the sources button, then a source. [Safari View Controller on the publisher page.] Tap a hashtag or keyword. [Search tab opens with results from the saved edition.] If the story has a video, tap play. [The video plays in the story.]
+5. Story > More > Share link. [System share sheet.] Copy AI;DR. ["Copied".] Share as image. [The composer opens ready to send, with a live preview.] Tap Edit. Change background (photo, gradient, solid, "+" for own photo), aspect, padding, corners. Tap Share > Save Image. [Photo-add prompt with the AI;DR text; after Allow the card is in Photos.] Deny on a second device. [Share sheet still works; nothing else breaks.]
+6. Archive tab, Weeks segment. [List of weekly editions.] Open one. [Week page with ranked stories.] Calendar segment. [Month heat map.] Previous month, tap a day. [Day list; a row opens the story.]
+7. Aa (top right of any tab). Language > Tiếng Việt. [Whole app in Vietnamese, Vietnamese edition; no English bullets.] Back to English. Pick a look (style cards), then Display & text > Text size. [Applies at once behind the sheet.] Reset to defaults. [Back to the start look.]
 8. Aa > Notifications: Allow notifications on. [System prompt now, not before.] Allow. Daily edition on, Time = now + 2 minutes. Wait. [Banner with today's top headline and picture, in the foreground too. Tap opens the story.] Turn Allow notifications off. [No more banners.] On a second run deny the prompt. [Switch stays off; "Open iPhone Settings" row; the app works.]
 9. Account: Aa > Account > Sign in with the demo account. [Name and email show, with Sign out.] Aa > Privacy. [Share anonymous usage switch, Privacy policy and Delete account. Signed out, no Delete account.] Suggest a story: Feed cover > Suggest a story. [Sheet with a link field; Send opens aidr.today in a Safari view.]
 10. About links: Privacy, Support, About aidr.today. [Each opens and returns 200.]
@@ -74,8 +75,8 @@ The block above is the short form. This is the walk to do on the TestFlight buil
 
 - No demo mode is needed: every reading feature works on first launch without an account. The owner makes a demo account for sign-in and Suggest a story and enters it in App Store Connect (never in git).
 - The reviewer sees the live edition from aidr.today, the same data the website shows that day. Check `.agents/skills/verify-aidr/bin/verify-aidr doctor` on submit day so the edition is not empty (checklist 3.13).
-- `-AIDR_FIXTURE appstore` is a launch argument used only by the CI screenshot run (`AppStoreScreenshotTests`, `ios-screenshots.yml`). It swaps the network for `AIDR/Resources/Fixtures/appstore.json`: neutral sample stories with no real company, product, person or publisher photo. A reader cannot turn it on. Integrator fix F3 compiles it out of Release builds.
-- If App Review asks why the screenshots differ from the live content: the screenshots are the real app UI with sample stories, so the listing does not reuse publishers' photos and brand names (5.2.1, 2.3.7). Layout, ranking, chips and highlights are the app's own.
+- `-AIDR_FIXTURE` (`live` for the store screenshots, `appstore` for per-push UI tests) is a launch argument used only by CI (`AppStoreScreenshotTests`, `ios-screenshots.yml`). `appstore` swaps the network for `AIDR/Resources/Fixtures/appstore.json`: neutral sample stories. A reader cannot turn it on. Integrator fix F3 compiles it out of Release builds.
+- If App Review asks about the screenshots: they are the real app UI with the live edition of that day, including publisher pictures and headlines; every story links to the original (5.2.1, 2.3.7). Layout, ranking and highlights are the app's own.
 
 ## Age rating answers
 
