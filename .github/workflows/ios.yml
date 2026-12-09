@@ -28,7 +28,7 @@ on:
 concurrency:
   # Dispatches have their own groups, so a push never cancels or replaces one
   # (an ios-v* TestFlight release, or a run started by hand).
-  group: ios-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.release_tag || github.ref) || github.ref }}
+  group: ios-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.release_tag || github.run_id) || github.ref }}
   # A newer push, master included, cancels the older run. The scope step
   # compares with the last green run, so a cancelled change is still tested.
   cancel-in-progress: ${{ github.event_name == 'push' }}
@@ -48,6 +48,7 @@ jobs:
     timeout-minutes: 70
     outputs:
       ui: ${{ steps.scope.outputs.ui }}
+      built: ${{ steps.build.outcome }}
       unit: ${{ steps.unit.outcome }}
       xcode: ${{ steps.xcode.outputs.version }}
       simulator: ${{ steps.sim.outputs.name }}
@@ -185,7 +186,8 @@ jobs:
   # is flagged in the summary.
   ui:
     needs: build
-    if: ${{ needs.build.outputs.ui == 'true' }}
+    # A red unit test fails the build job but must not skip the journey.
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' }}
     runs-on: macos-26
     timeout-minutes: 90
     strategy:
@@ -253,7 +255,7 @@ jobs:
   # skips it. A failing perf test must not fail the run.
   perf:
     needs: build
-    if: ${{ needs.build.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' && needs.build.outputs.ui == 'true' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}
     continue-on-error: true
     runs-on: macos-26
     timeout-minutes: 40
