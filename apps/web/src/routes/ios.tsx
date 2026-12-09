@@ -2,9 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bell,
   CalendarDays,
+  Eye,
   GalleryHorizontal,
+  Hash,
   Languages,
   Newspaper,
+  PlayCircle,
   Share2,
   ShieldCheck,
   WifiOff,
@@ -39,7 +42,7 @@ export const Route = createFileRoute("/ios")({
   component: IosPage,
 });
 
-const FEATURES: {
+export const FEATURES: {
   icon: typeof Newspaper;
   en: [string, string];
   vi: [string, string];
@@ -69,9 +72,36 @@ const FEATURES: {
     icon: ShieldCheck,
     en: [
       "Sources",
-      "Every story shows where it came from and links to the original article.",
+      "Every story shows where it came from and links to the original article. The image credit sits beside the language switch.",
     ],
-    vi: ["Nguồn", "Mỗi tin cho biết nguồn gốc và có liên kết tới bài gốc."],
+    vi: [
+      "Nguồn",
+      "Mỗi tin cho biết nguồn gốc và có liên kết tới bài gốc. Ghi công ảnh nằm cạnh nút đổi ngôn ngữ.",
+    ],
+  },
+  {
+    icon: PlayCircle,
+    en: ["Story video", "Play a story's video right in the story."],
+    vi: ["Video của tin", "Xem video của tin ngay trong trang tin."],
+  },
+  {
+    icon: Hash,
+    en: [
+      "Hashtags",
+      "Tap a hashtag to open its tag screen with every story under it. You can select and copy a headline.",
+    ],
+    vi: [
+      "Hashtag",
+      "Chạm vào hashtag để mở màn hình thẻ với mọi tin cùng thẻ. Bạn có thể chọn và sao chép tiêu đề.",
+    ],
+  },
+  {
+    icon: Eye,
+    en: [
+      "Story preview",
+      "Long-press a story to peek at it before you open it.",
+    ],
+    vi: ["Xem nhanh tin", "Nhấn giữ một tin để xem trước khi mở."],
   },
   {
     icon: Share2,

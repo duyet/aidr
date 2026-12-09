@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { iosSmartBannerMeta } from "../lib/ios-app";
 import { IOS_APP_STORE_ID, IOS_APP_STORE_URL } from "../lib/site";
 import { SITEMAP_STATIC_PATHS } from "../lib/sitemap";
+import { FEATURES } from "./ios";
 
 describe("iPhone app page", () => {
   it("links the country-neutral App Store listing, so every storefront resolves", () => {
@@ -14,6 +15,16 @@ describe("iPhone app page", () => {
     expect(iosSmartBannerMeta()).toEqual([
       { name: "apple-itunes-app", content: "app-id=6840882766" },
     ]);
+  });
+
+  it("lists the 0.1.22 and 0.1.23 features in both languages", () => {
+    const names = FEATURES.map((f) => f.en[0]);
+    expect(names).toEqual(
+      expect.arrayContaining(["Story video", "Hashtags", "Story preview"])
+    );
+    for (const f of FEATURES) {
+      expect(f.vi[0] && f.vi[1]).toBeTruthy();
+    }
   });
 
   it("is listed in the sitemap", () => {
