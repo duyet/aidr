@@ -8,7 +8,10 @@ import { Bi } from "./Bi";
 import { CategoryLabel } from "./CategoryLabel";
 import { anyVotes, StoryRow } from "./StoryRow";
 
-export function useDayMarks(date: string, ids: string[]): Map<string, RankMark> {
+export function useDayMarks(
+  date: string,
+  ids: string[]
+): Map<string, RankMark> {
   const key = ids.join("\n");
   const [marks, setMarks] = useState<Map<string, RankMark>>(() => new Map());
   useEffect(() => {
