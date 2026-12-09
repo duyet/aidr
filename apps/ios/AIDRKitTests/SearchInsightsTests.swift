@@ -10,7 +10,7 @@ struct SearchInsightsTests {
   private func feed(_ days: [[Item]]) throws -> Feed {
     let json: [String: Any] = [
       "days": days.enumerated().map { index, items -> [String: Any] in
-        ["date": "2026-12-0\(9 - index)", "items": items.map { ["id": $0.id, "url": $0.url, "title": $0.title, "tags": $0.tags] }]
+        ["date": "2026-12-0\(9 - index)", "items": items.map { ["id": $0.id, "url": $0.url, "title": $0.title, "tags": $0.tags] as [String: Any] }]
       }
     ]
     return try APIClient.decode(Feed.self, from: JSONSerialization.data(withJSONObject: json))
