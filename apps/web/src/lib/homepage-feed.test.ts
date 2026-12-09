@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DAY_STORY_LIMIT,
   dayFeedParams,
+  GRID_CARD_COUNT,
+  gridDetailIds,
   mergeRefreshedFeed,
   shapeHomepageFeed,
+  withGridSummaries,
 } from "./homepage-feed";
 import type { DayGroup, FeedItem, FeedResponse } from "./types";
 
@@ -64,8 +67,20 @@ describe("shapeHomepageFeed", () => {
     expect(out.hasMore).toBe(true);
   });
 
-  it("caps the day and records its true size for the count and Load more", () => {
-    const out = shapeHomepageFeed(feed([day("2026-10-11", 78)]));
+  // The card grid shows the whole day, and crawlers read the first render,
+  // so the full ranked list must be in the SSR payload with no gate.
+  it("carries every story of the newest day", () => {
+    const out = shapeHomepageFeed(feed([day("2026-10-11", 118)]));
+    expect(out.days[0].items).toHaveLength(118);
+    expect(out.days[0].items[117].id).toBe("2026-10-11-117");
+    expect(out.days[0].totalItems).toBeUndefined();
+  });
+
+  it("still caps the day and records its true size when given a limit", () => {
+    const out = shapeHomepageFeed(
+      feed([day("2026-10-11", 78)]),
+      DAY_STORY_LIMIT
+    );
     expect(out.days[0].items).toHaveLength(DAY_STORY_LIMIT);
     expect(out.days[0].totalItems).toBe(78);
     expect(out.hasMore).toBe(false);
@@ -102,6 +117,39 @@ describe("shapeHomepageFeed", () => {
         image_url: "https://img.example/x.png",
       },
     ]);
+  });
+});
+
+describe("grid summaries", () => {
+  it("asks for the lead and the cards, no more", () => {
+    const ids = gridDetailIds(feed([day("2026-10-11", 40)]));
+    expect(ids).toHaveLength(1 + GRID_CARD_COUNT);
+    expect(ids[0]).toBe("2026-10-11-0");
+  });
+
+  it("copies each language's summary and nothing else onto those stories", () => {
+    const base = feed([day("2026-10-11", 9)]);
+    const out = withGridSummaries(base, [
+      item("2026-10-11-0", {
+        summary: "English summary",
+        summary_vi: null,
+        sources: [
+          {
+            kind: "source",
+            author: null,
+            posted_at: null,
+            quote: null,
+            url: null,
+          },
+        ],
+      }),
+    ]);
+    const lead = out.days[0].items[0];
+    expect(lead.summary).toBe("English summary");
+    // No fallback between the language columns.
+    expect(lead.summary_vi).toBeNull();
+    expect(lead.sources).toEqual([]);
+    expect(out.days[0].items[1]).toBe(base.days[0].items[1]);
   });
 });
 

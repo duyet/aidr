@@ -62,7 +62,16 @@ export function sameOriginReturnPath(returnTo: string): string | null {
  * back on `returnTo` after signing in.
  */
 export function signInHref(lang: Lang, returnTo: string): string {
-  const href = withLang("/sign-in", lang);
+  return authHref("/sign-in", lang, returnTo);
+}
+
+/** `signInHref` for the sign-up page. */
+export function signUpHref(lang: Lang, returnTo: string): string {
+  return authHref("/sign-up", lang, returnTo);
+}
+
+function authHref(path: string, lang: Lang, returnTo: string): string {
+  const href = withLang(path, lang);
   const back = sameOriginReturnPath(returnTo);
   if (!back) return href;
   const url = new URL(href, PROBE_ORIGIN);
