@@ -37,7 +37,9 @@ struct TrendingStrip: View {
             .buttonStyle(PressableRowStyle())
             .storyPeek(
               id: story.id, lang: lang, title: story.title,
-              imageURL: story.item.imageUrl.flatMap(URL.init(string:)), open: { open(story) })
+              imageURL: story.item.imageUrl.flatMap(URL.init(string:)),
+              thumbURL: ThumbURL.url(base: ThumbSource.base, itemId: story.id, image: story.item.imageUrl),
+              open: { open(story) })
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("trending-row-\(index + 1)")

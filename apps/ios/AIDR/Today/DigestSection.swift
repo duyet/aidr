@@ -170,7 +170,8 @@ private struct DigestLink: View {
     .buttonStyle(PressableRowStyle())
     .scrollFade()
     // A bullet that cites no story opens the day page, so it has no preview.
-    .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, open: { open() })
+    .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, thumbURL: thumb,
+      open: { open() })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("digest-row-\(row.rank)")

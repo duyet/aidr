@@ -24,6 +24,13 @@ struct CalendarTab: View {
   /// The week of the selected day, for the edition section.
   private var selectedWeek: String? { selectedDate.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) } }
 
+  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
+  private func push(_ route: Route) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = !Motion.enabled
+    withTransaction(transaction) { path.append(route) }
+  }
+
   var body: some View {
     NavigationStack(path: $path) {
       ScrollView {
@@ -50,7 +57,7 @@ struct CalendarTab: View {
       .routeDestinations(lang: lang)
     }
     // For the story preview's Open: links push by themselves, a menu button cannot.
-    .environment(\.storyOpener, StoryOpener { route in path.append(route) })
+    .environment(\.storyOpener, StoryOpener { route in push(route) })
     .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
     .task(id: ArchiveLoadKey(page: selectedDate ?? "", lang: lang)) {
       guard let date = selectedDate else { return }

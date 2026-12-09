@@ -116,6 +116,7 @@ private struct DigestBulletRow: View {
         .buttonStyle(.plain)
         .storyPeek(
           id: id, lang: lang, title: bullet.text, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
+          thumbURL: stories.thumb(id),
           open: opener.map { opener in { opener.open(.story(id: id)) } })
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
@@ -233,6 +234,7 @@ private struct RankedRow: View {
     .buttonStyle(.plain)
     .storyPeek(
       id: story.storyId, lang: lang, title: story.title, imageURL: item?.imageUrl.flatMap(URL.init(string:)),
+      thumbURL: stories.thumb(story.storyId),
       open: opener.map { opener in { opener.open(.story(id: story.storyId)) } })
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)

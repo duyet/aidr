@@ -57,7 +57,7 @@ struct StoryRow: View {
     .buttonStyle(PressableRowStyle())
     .scrollFade()
     .storyPeek(
-      id: story.id, lang: lang, title: story.title, imageURL: imageURL,
+      id: story.id, lang: lang, title: story.title, imageURL: imageURL, thumbURL: thumbURL,
       open: opener.map { opener in { open(with: opener) } })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)

@@ -16,6 +16,13 @@ struct WeeksTab: View {
     _model = State(initialValue: ArchiveWeeksModel())
   }
 
+  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
+  private func push(_ route: Route) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = !Motion.enabled
+    withTransaction(transaction) { path.append(route) }
+  }
+
   var body: some View {
     NavigationStack(path: $path) {
       ScrollView {
@@ -68,7 +75,7 @@ struct WeeksTab: View {
       .routeDestinations(lang: lang)
     }
     // For the story preview's Open: links push by themselves, a menu button cannot.
-    .environment(\.storyOpener, StoryOpener { route in path.append(route) })
+    .environment(\.storyOpener, StoryOpener { route in push(route) })
     .accessibilityIdentifier("weeks-list")
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.refresh() } }

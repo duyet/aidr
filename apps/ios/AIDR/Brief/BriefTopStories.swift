@@ -71,6 +71,7 @@ private struct BriefTopRow: View {
     // Open does what a tap does: it goes to the story's page.
     .storyPeek(
       id: story.row.itemId, lang: lang, title: headline, imageURL: story.imageURL,
+      thumbURL: story.backdropURL(base: ThumbSource.base),
       open: { onOpen(story.pageId) })
     .accessibilityLabel(headline)
     .accessibilityHint(lang == .vi ? "Mở tin này" : "Opens this story")
