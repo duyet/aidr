@@ -4,6 +4,7 @@ import { CategoryNav } from "../components/CategoryNav";
 import { DayHeader, dayBefore } from "../components/DayHeader";
 import { FeedDays } from "../components/FeedDays";
 import { FeedSkeleton } from "../components/FeedSkeleton";
+import { GridFeed } from "../components/grid/GridFeed";
 import { HomeRail } from "../components/HomeRail";
 import { HomeSections } from "../components/HomeSections";
 import {
@@ -122,7 +123,9 @@ function IndexPage() {
     if (!loaderFeed) {
       setFeed(null);
       setError(false);
-      fetch(homepageFeedUrl(q ? { q } : { days: "3" }, lang))
+      // One day: the card grid shows the newest day, and earlier days load
+      // one at a time behind Load more.
+      fetch(homepageFeedUrl(q ? { q } : { days: "1" }, lang))
         .then((res) => (res.ok ? (res.json() as Promise<FeedResponse>) : null))
         .then((res) => {
           if (cancelled) return;
@@ -203,11 +206,12 @@ function IndexPage() {
   function mergeOlderDays(older: FeedResponse) {
     setFeed((prev) => {
       if (!prev) return older;
-      const seen = new Set(prev.days.map((d) => d.date));
+      // A day the reader asked for replaces a copy a refresh window cut short.
+      const incoming = new Set(older.days.map((d) => d.date));
       const merged = [
-        ...prev.days,
-        ...older.days.filter((d) => !seen.has(d.date)),
-      ];
+        ...prev.days.filter((d) => !incoming.has(d.date)),
+        ...older.days,
+      ].sort((a, b) => b.date.localeCompare(a.date));
       return {
         ...prev,
         days: merged,
@@ -239,6 +243,53 @@ function IndexPage() {
   const firstDay = feed.days[0];
   const date = firstDay?.date ?? feed.tldr?.date;
   const showList = Boolean(q) || prefs.sections.days;
+  // The card grid is the home page; search results and the newspaper layout
+  // keep the ranked list.
+  const grid = browseChrome && showList && prefs.layout !== "newspaper";
+
+  const digest =
+    !q && prefs.sections.tldr ? (
+      <div>
+        <TldrSection
+          bullets={chosen(bullets)}
+          secondBullets={
+            prefs.bilingual
+              ? chosen(
+                  displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi")
+                )
+              : undefined
+          }
+          defaultCount={prefs.tldrCount}
+          lang={lang}
+          totalStories={feed.totalStories}
+          updatedAt={feed.updatedAt}
+          lastFetchedAt={feed.lastFetchedAt}
+          topicByItemId={topicByItemId}
+          categoryByItemId={categoryByItemId}
+          pathByItemId={pathByItemId}
+          tagsByItemId={tagsByItemId}
+          imageByItemId={imageByItemId}
+          snapshotDate={feed.tldr?.date}
+          dateHref={
+            feed.tldr?.date ? dayArchivePath(feed.tldr.date, lang) : undefined
+          }
+          layout={parseAidrLayout(aidr)}
+          layoutLabeled={Boolean(aidr)}
+          footerHint={
+            <button
+              type="button"
+              onClick={() => setKeysOpen((v) => !v)}
+              aria-expanded={keysOpen}
+              className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)]:hidden"
+            >
+              <kbd className={KBD_CLASS}>?</kbd>
+              {lang === "vi" ? "Phím tắt" : "Shortcuts"}
+            </button>
+          }
+        />
+        <span id={AIDR_END_ID} hidden />
+      </div>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-(--home-section-gap) pt-5">
@@ -262,9 +313,9 @@ function IndexPage() {
           )}
         </p>
       ) : null}
-      {browseChrome && (date || prefs.sections.categories) && (
+      {browseChrome && ((date && !grid) || prefs.sections.categories) && (
         <div className="flex flex-col gap-4">
-          {date && (
+          {date && !grid && (
             <DayHeader
               date={date}
               prevDate={
@@ -290,81 +341,66 @@ function IndexPage() {
           )}
         </div>
       )}
-      {!q && prefs.sections.tldr && (
-        <div>
-          <TldrSection
-            bullets={chosen(bullets)}
-            secondBullets={
-              prefs.bilingual
-                ? chosen(
-                    displayTldrBullets(feed.tldr, lang === "vi" ? "en" : "vi")
-                  )
-                : undefined
-            }
-            defaultCount={prefs.tldrCount}
-            lang={lang}
-            totalStories={feed.totalStories}
-            updatedAt={feed.updatedAt}
-            lastFetchedAt={feed.lastFetchedAt}
-            topicByItemId={topicByItemId}
-            categoryByItemId={categoryByItemId}
-            pathByItemId={pathByItemId}
-            tagsByItemId={tagsByItemId}
-            imageByItemId={imageByItemId}
-            snapshotDate={feed.tldr?.date}
-            dateHref={
-              feed.tldr?.date ? dayArchivePath(feed.tldr.date, lang) : undefined
-            }
-            layout={parseAidrLayout(aidr)}
-            layoutLabeled={Boolean(aidr)}
-            footerHint={
-              <button
-                type="button"
-                onClick={() => setKeysOpen((v) => !v)}
-                aria-expanded={keysOpen}
-                className="hidden items-center gap-1.5 rounded-[6px] hover:text-foreground sm:inline-flex [@media(hover:none)]:hidden"
-              >
-                <kbd className={KBD_CLASS}>?</kbd>
-                {lang === "vi" ? "Phím tắt" : "Shortcuts"}
-              </button>
-            }
-          />
-          <span id={AIDR_END_ID} hidden />
-        </div>
-      )}
-      <div
-        className={
-          browseChrome
-            ? `grid items-start gap-x-(--home-col-gap) gap-y-(--home-section-gap) ${
-                prefs.sidebar
-                  ? "min-[900px]:grid-cols-[minmax(0,1fr)_var(--rail-width)]"
-                  : ""
-              }`
-            : undefined
-        }
-      >
+      {grid ? null : digest}
+      {grid ? (
         <div className="flex min-w-0 flex-col gap-(--home-section-gap) [--row-pad:var(--home-row-pad)] [--thumb-size:var(--home-thumb-size)]">
-          <FeedDays
+          <GridFeed
             feed={feed}
             lang={lang}
             selectedTag={selectedTag}
-            q={q}
             selectedCategories={selectedCategories}
-            showList={showList}
+            afterCards={digest}
+            rail={
+              prefs.sidebar ? (
+                <HomeRail
+                  feed={feed}
+                  lang={lang}
+                  selectedTag={selectedTag}
+                  onSelectTag={setSelectedTag}
+                  showTrending={prefs.sections.trending}
+                  strip
+                />
+              ) : null
+            }
             onMergeOlder={mergeOlderDays}
             onLoadDay={replaceDay}
           />
         </div>
-        {browseChrome && prefs.sidebar && (
-          <HomeRail
-            feed={feed}
-            lang={lang}
-            selectedTag={selectedTag}
-            onSelectTag={setSelectedTag}
-            showTrending={prefs.sections.trending}
-          />
-        )}
-      </div>
+      ) : (
+        <div
+          className={
+            browseChrome
+              ? `grid items-start gap-x-(--home-col-gap) gap-y-(--home-section-gap) ${
+                  prefs.sidebar
+                    ? "min-[900px]:grid-cols-[minmax(0,1fr)_var(--rail-width)]"
+                    : ""
+                }`
+              : undefined
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-(--home-section-gap) [--row-pad:var(--home-row-pad)] [--thumb-size:var(--home-thumb-size)]">
+            <FeedDays
+              feed={feed}
+              lang={lang}
+              selectedTag={selectedTag}
+              q={q}
+              selectedCategories={selectedCategories}
+              showList={showList}
+              onMergeOlder={mergeOlderDays}
+              onLoadDay={replaceDay}
+            />
+          </div>
+          {browseChrome && prefs.sidebar && (
+            <HomeRail
+              feed={feed}
+              lang={lang}
+              selectedTag={selectedTag}
+              onSelectTag={setSelectedTag}
+              showTrending={prefs.sections.trending}
+            />
+          )}
+        </div>
+      )}
       {q ? null : <HomeSections />}
       {keysOpen && (
         <ShortcutSheet

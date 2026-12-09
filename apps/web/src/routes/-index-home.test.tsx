@@ -105,6 +105,17 @@ const feed: FeedResponse = {
   hasMore: false,
 };
 
+/** The first day with enough stories for a lead, the six cards and a list. */
+function withManyStories(base: FeedResponse): FeedResponse {
+  const many = Array.from({ length: 12 }, (_, i) =>
+    item(`s${i}`, i === 0 ? "Lead model story" : `Story ${i + 1}`, "Models")
+  );
+  return {
+    ...base,
+    days: [{ ...base.days[0], items: many }, ...base.days.slice(1)],
+  };
+}
+
 function renderHome(
   prefs: Partial<Prefs> = {},
   search: { q?: string } = {},
@@ -138,14 +149,14 @@ afterEach(() => {
 });
 
 describe("home composition", () => {
-  it("stacks the day header, topic chips, the AI;DR card, then the lead, list and rail", () => {
-    renderHome({ feedDays: 1 });
+  it("stacks the topic chips, the lead, the cards, the AI;DR card, the list and the rail", () => {
+    renderHome({ feedDays: 1 }, {}, withManyStories(feed));
     const order = [
-      screen.getByRole("heading", { level: 2, name: /Nov 15/ }),
       screen.getByRole("navigation", { name: "Topics" }),
-      screen.getByRole("list", { name: "digest" }),
       screen.getByRole("heading", { name: "Lead model story" }),
-      screen.getByRole("heading", { name: "Ranked today" }),
+      screen.getByRole("heading", { name: "Story 3" }),
+      screen.getByRole("list", { name: "digest" }),
+      screen.getByRole("heading", { name: "More today" }),
       screen.getByRole("complementary"),
     ];
     for (let i = 1; i < order.length; i++) {
@@ -156,11 +167,9 @@ describe("home composition", () => {
     }
   });
 
-  it("links the day header back to the previous day's page", () => {
+  it("leaves the day and its arrows to the sticky header, not the page", () => {
     renderHome({ feedDays: 1 });
-    expect(
-      screen.getByRole("link", { name: "Previous day" }).getAttribute("href")
-    ).toBe("/date/2026-11-14?lang=en");
+    expect(screen.queryByRole("link", { name: "Previous day" })).toBeNull();
   });
 
   it("filters the feed and the AI;DR card together when a topic chip is chosen", () => {

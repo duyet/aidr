@@ -57,12 +57,15 @@ export function HomeRail({
   selectedTag,
   onSelectTag,
   showTrending,
+  strip = false,
 }: {
   feed: FeedResponse;
   lang: Lang;
   selectedTag: string | null;
   onSelectTag: (tag: string | null) => void;
   showTrending: boolean;
+  /** Under the card grid: the sections sit side by side, not in a sticky column. */
+  strip?: boolean;
 }) {
   const week = lastClosedWeek(Date.now());
   const bounds = weekBounds(week);
@@ -75,7 +78,11 @@ export function HomeRail({
   return (
     <aside
       aria-label={lang === "vi" ? "Bên lề" : "Sidebar"}
-      className="flex min-w-0 flex-col gap-(--home-rail-gap) min-[900px]:sticky min-[900px]:top-[72px] min-[900px]:self-start"
+      className={
+        strip
+          ? "grid min-w-0 items-start gap-x-10 gap-y-8 min-[700px]:grid-cols-3"
+          : "flex min-w-0 flex-col gap-(--home-rail-gap) min-[900px]:sticky min-[900px]:top-[72px] min-[900px]:self-start"
+      }
     >
       {showTrending && (
         <TrendingChips

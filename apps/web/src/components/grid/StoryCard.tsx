@@ -1,0 +1,107 @@
+import { timeAgo } from "../../lib/lang";
+import { usePrefs } from "../../lib/prefs";
+import { publisherHost } from "../../lib/publisher-host";
+import { storyPath } from "../../lib/slug";
+import type { FeedItem, Lang } from "../../lib/types";
+import { CategoryLabel } from "../CategoryLabel";
+import { KeywordText } from "../KeywordText";
+import { storySummaries, storyTitles } from "../row-text";
+import { CardImage } from "./CardImage";
+
+/** One line under a story picture: topic, publisher and age. */
+export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
+  const host = item.url ? publisherHost(item.url) : null;
+  const time = Number.isFinite(item.published_at)
+    ? timeAgo(item.published_at, Date.now(), lang)
+    : "";
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-muted-foreground">
+      {item.category ? (
+        <CategoryLabel name={item.category} lang={lang} quiet />
+      ) : null}
+      {host && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{host}</span>
+        </>
+      )}
+      {time && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span suppressHydrationWarning>{time}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * A picture card of the grid. From 700px it is a picture over text; on a
+ * phone the picture moves to the right of the text. The headline is the one
+ * link, stretched over the card, so a tap anywhere opens the story.
+ */
+export function StoryCard({
+  item,
+  lang,
+  priority = false,
+}: {
+  item: FeedItem;
+  lang: Lang;
+  priority?: boolean;
+}) {
+  const { prefs } = usePrefs();
+  const [title, secondTitle] = storyTitles(item, lang, prefs);
+  const [summary] = storySummaries(item, lang, prefs);
+  return (
+    <article
+      data-keynav=""
+      className="group relative flex min-w-0 gap-4 rounded-[14px] py-3 min-[700px]:flex-col min-[700px]:gap-2.5 min-[700px]:py-0"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-2 min-[700px]:flex-none">
+        <div className="order-last min-[700px]:order-first">
+          <CardMeta item={item} lang={lang} />
+        </div>
+        <h3 className="line-clamp-3 break-words text-[15.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-foreground min-[700px]:text-[16.5px]">
+          <a
+            href={storyPath(item, lang)}
+            lang={
+              title.fallbackFromEnglish
+                ? "en"
+                : prefs.bilingual
+                  ? title.lang
+                  : undefined
+            }
+            className="after:absolute after:inset-0 after:z-[1] after:rounded-[14px] group-hover:underline group-hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <KeywordText
+              text={title.text}
+              tags={item.tags}
+              ink
+              category={item.category}
+            />
+          </a>
+        </h3>
+        {secondTitle && (
+          <p lang={secondTitle.lang} className="bi-second line-clamp-2">
+            {secondTitle.text}
+          </p>
+        )}
+        {summary && (
+          <p
+            lang={summary.lang}
+            className="line-clamp-2 text-[13.5px] leading-[1.5] text-body max-[699px]:hidden"
+          >
+            {summary.text}
+          </p>
+        )}
+      </div>
+      <CardImage
+        src={item.image_url}
+        itemId={item.id}
+        lang={lang}
+        priority={priority}
+        className="h-[78px] w-[104px] shrink-0 rounded-md min-[700px]:order-first min-[700px]:aspect-[16/10] min-[700px]:h-auto min-[700px]:w-full min-[700px]:rounded-[10px]"
+      />
+    </article>
+  );
+}
