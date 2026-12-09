@@ -175,6 +175,7 @@ describe("prefs", () => {
       fontSize: 1.1,
       density: "compact",
       bg: "gray",
+      skin: "aidr",
       sections: { trending: false, tldr: true, days: true, categories: true },
       sectionOrder: ["tldr", "trending", "days", "categories"],
       tldrCount: 12,

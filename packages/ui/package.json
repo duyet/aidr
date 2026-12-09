@@ -14,7 +14,9 @@
     ".": "./index.tsx",
     "./ThemeProvider": "./ThemeProvider.tsx",
     "./styles.css": "./styles.css",
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.css",
+    "./themes": "./themes.ts",
+    "./themes/newspaper.css": "./themes/newspaper.css"
   },
   "scripts": {
     "lint": "biome check .",

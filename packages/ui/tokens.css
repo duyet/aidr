@@ -5,9 +5,8 @@
  * apps/extension/css/tokens.css (`pnpm --filter @aidr/ui sync-tokens`);
  * tokens.test.mjs fails on drift.
  *
- * Dark mode: the web toggles `.dark` (next-themes, attribute="class"); the
- * extension sets html[data-theme="dark"], or html[data-theme="system"] to
- * follow the OS (the media block below mirrors the dark block exactly).
+ * Dark mode: `.dark` on html, set by next-themes on the web and by the
+ * extension's applyAppearance, which resolves "system" against the OS itself.
  */
 
 :root {
@@ -104,11 +103,16 @@
   --sidebar-accent-foreground: #1f1e1d;
   --sidebar-border: #1f1e1d1a;
   --sidebar-ring: #b45309;
+
+  /* Theme plumbing (plans/034): a theme is an override under
+     html[data-skin="…"], so AI;DR is the absence of one. */
+  --rule: var(--border);
+  --label-variant: normal;
+  --label-tracking: 0;
+  --feed-columns: 1;
 }
 
-:root.dark,
-.dark,
-html[data-theme="dark"] {
+.dark {
   --editorial-bg: #1f1e1d;
   --editorial-fg: #f5f4ee;
   --editorial-muted: #a19f96;
@@ -154,6 +158,11 @@ html[data-theme="dark"] {
   --sidebar-border: #ffffff1a;
   --sidebar-ring: #f5c518;
 
+  --rule: var(--border);
+  --label-variant: normal;
+  --label-tracking: 0;
+  --feed-columns: 1;
+
   --brand: #f5c518;
   --brand-soft: #292209;
   --signal: #f5c518;
@@ -168,68 +177,4 @@ html[data-theme="dark"] {
   --heat-2-fg: #fafafa;
   --heat-3-fg: #0a0a0a;
   --heat-4-fg: #0a0a0a;
-}
-
-@media (prefers-color-scheme: dark) {
-  html[data-theme="system"] {
-    --editorial-bg: #1f1e1d;
-    --editorial-fg: #f5f4ee;
-    --editorial-muted: #a19f96;
-    --editorial-faint: #ffffff0f;
-    --editorial-hairline: #ffffff1a;
-    --editorial-accent: #f5c518;
-
-    --background: #1f1e1d;
-    --foreground: #f5f4ee;
-    --body: #d6d4cc;
-    --card: #262624;
-    --card-foreground: #f5f4ee;
-    --popover: #262624;
-    --popover-foreground: #f5f4ee;
-    --primary: #f5f4ee;
-    --primary-foreground: #1f1e1d;
-    --secondary: #30302e;
-    --secondary-foreground: #f5f4ee;
-    --muted: #30302e;
-    --muted-foreground: #a19f96;
-    /* Mirror of the light --quiet-foreground: the darkest tone that still
-       clears AA on the lightest dark surface, the #30302e sunk surface
-       (4.69:1), and 5.91:1 on #1f1e1d. */
-    --quiet-foreground: #9c9a92;
-    --primary-foreground-quiet: #4a4944;
-    --accent: #f5c518;
-    --accent-foreground: #0a0a0a;
-    --destructive: #f87171;
-    --border: #ffffff1a;
-    --input: #ffffff33;
-    --ring: #f5c518;
-    --chart-1: #f59e0b;
-    --chart-2: #fbbf24;
-    --chart-3: #e8926e;
-    --chart-4: #d97706;
-    --chart-5: #b45309;
-    --sidebar: #262624;
-    --sidebar-foreground: #f5f4ee;
-    --sidebar-primary: #f5c518;
-    --sidebar-primary-foreground: #0a0a0a;
-    --sidebar-accent: #30302e;
-    --sidebar-accent-foreground: #f5f4ee;
-    --sidebar-border: #ffffff1a;
-    --sidebar-ring: #f5c518;
-
-    --brand: #f5c518;
-    --brand-soft: #292209;
-    --signal: #f5c518;
-    --signal-ink: #0a0a0a;
-    --kw-num: #f5c518;
-    --kw-entity: #a0c3ec;
-    --heat-1: #3a300b;
-    --heat-2: #6b5612;
-    --heat-3: #b8930f;
-    --heat-4: #f5c518;
-    --heat-1-fg: #fafafa;
-    --heat-2-fg: #fafafa;
-    --heat-3-fg: #0a0a0a;
-    --heat-4-fg: #0a0a0a;
-  }
 }

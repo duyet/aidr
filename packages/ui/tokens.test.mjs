@@ -24,13 +24,20 @@ function tokensOf(css, selector) {
 }
 
 const light = tokensOf(tokensCss, ":root {");
-const dark = tokensOf(tokensCss, 'html[data-theme="dark"] {');
-const system = tokensOf(tokensCss, 'html[data-theme="system"] {');
+const dark = tokensOf(tokensCss, ".dark {");
 
 test("extension ships a byte-identical copy of the shared tokens", () => {
   assert.equal(
     read("../../apps/extension/css/tokens.css"),
     tokensCss,
+    "run `pnpm --filter @aidr/ui sync-tokens`"
+  );
+});
+
+test("extension ships a byte-identical copy of the newspaper theme", () => {
+  assert.equal(
+    read("../../apps/extension/css/newspaper.css"),
+    read("themes/newspaper.css"),
     "run `pnpm --filter @aidr/ui sync-tokens`"
   );
 });
@@ -56,10 +63,6 @@ test("extension stylesheet does not redefine shared color tokens", () => {
   );
 });
 
-test("dark and OS-dark (system) blocks are identical", () => {
-  assert.deepEqual(system, dark);
-});
-
 test("every themed light token has a dark value", () => {
   // Fonts and radius are theme-independent, and white-on-red stays white;
   // every other color must be declared for dark mode.
@@ -69,14 +72,6 @@ test("every themed light token has a dark value", () => {
     (name) => !themeless.test(name) && !(name in dark)
   );
   assert.deepEqual(missing, []);
-});
-
-test("web styles.css tokens match the shared tokens", () => {
-  // apps/web/src/styles.css still declares its own :root/.dark blocks;
-  // they must stay value-identical to tokens.css until they are removed.
-  const web = read("../../apps/web/src/styles.css");
-  assert.deepEqual(tokensOf(web, ":root {"), light);
-  assert.deepEqual(tokensOf(web, ":root.dark,\n.dark {"), dark);
 });
 
 test("font stacks resolve to the extension's bundled faces", () => {

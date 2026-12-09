@@ -1,7 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Contrast regression for the design tokens in `src/styles.css` (issue #228).
+ * Contrast regression for the design tokens in `packages/ui/tokens.css` and
+ * the reader swatches in `src/styles.css` (issue #228).
  *
  * Muted text used to be produced with a Tailwind `opacity-*` utility on an
  * already-themed color. Opacity is a compositing step applied *after* color
@@ -33,6 +34,10 @@ import { TOPIC_COLOR_PALETTE } from "./topic-color";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "../styles.css"), "utf8");
+const tokensCss = readFileSync(
+  join(here, "../../../../packages/ui/tokens.css"),
+  "utf8"
+);
 const prefsSource = readFileSync(join(here, "prefs.ts"), "utf8");
 
 /** WCAG 2.2 AA: 4.5:1 body text, 3:1 large text and non-text UI boundaries. */
@@ -52,15 +57,32 @@ function parseTokens(blockSource: string): Tokens {
   return tokens;
 }
 
+function blockOf(source: string, selector: string): string {
+  const start = source.indexOf(selector);
+  if (start < 0) throw new Error(`selector ${selector} missing`);
+  return source.slice(source.indexOf("{", start) + 1, source.indexOf("}", start));
+}
+
 function blockAt(selector: string): string {
-  const start = css.indexOf(selector);
-  if (start < 0)
-    throw new Error(`selector ${selector} missing from styles.css`);
-  return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+  return blockOf(tokensCss, selector);
 }
 
 const lightTokens = parseTokens(blockAt(":root {"));
-const darkTokens = parseTokens(blockAt(":root.dark,\n.dark {"));
+const darkTokens = parseTokens(blockAt(".dark {"));
+
+/** plans/034: the Newspaper theme's overrides, layered on the base tokens. */
+const newspaperCss = readFileSync(
+  join(here, "../../../../packages/ui/themes/newspaper.css"),
+  "utf8"
+);
+const paperLight = {
+  ...lightTokens,
+  ...parseTokens(blockOf(newspaperCss, 'html[data-skin="newspaper"] {')),
+};
+const paperDark = {
+  ...darkTokens,
+  ...parseTokens(blockOf(newspaperCss, 'html[data-skin="newspaper"].dark {')),
+};
 
 /** The tokens each reader-background swatch pins on the app shell. */
 const readerOverrides: Record<string, Tokens> = {};
@@ -237,6 +259,48 @@ function code(source: string): string {
 
 const TOPIC_LABEL_PERCENT = topicMixPercent("topic-colored");
 const TOPIC_COUNT_PERCENT = topicMixPercent("topic-muted");
+
+describe("newspaper theme (plans/034)", () => {
+  it("keeps every text step at AA on its surfaces in both modes", () => {
+    for (const [mode, tokens] of [
+      ["light", paperLight],
+      ["dark", paperDark],
+    ] as const) {
+      for (const surface of [tokens.background, tokens.card, tokens.muted]) {
+        for (const step of [
+          "foreground",
+          "muted-foreground",
+          "quiet-foreground",
+        ]) {
+          const value = tokens[step];
+          expect(value, `${mode} --${step} is not a hex color`).toMatch(
+            /^#[0-9a-f]{6}$/i
+          );
+          const ratio = contrastRatio(value, surface);
+          expect(
+            ratio,
+            `${mode} --${step} ${value} on ${surface} = ${ratio.toFixed(2)}:1`
+          ).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+      }
+    }
+  });
+
+  it("keeps the accent link and ring legible on the page", () => {
+    for (const [mode, tokens] of [
+      ["light", paperLight],
+      ["dark", paperDark],
+    ] as const) {
+      expect(
+        contrastRatio(tokens.accent, tokens.background),
+        `${mode} accent`
+      ).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrastRatio(tokens.ring, tokens.background), `${mode} ring`).toBeGreaterThanOrEqual(
+        AA_LARGE_OR_NON_TEXT
+      );
+    }
+  });
+});
 
 describe("muted text tokens", () => {
   it("enumerates every reader background the prefs feature supports", () => {

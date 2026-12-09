@@ -1,3 +1,4 @@
+import { THEME_IDS, THEMES } from "@aidr/ui/themes";
 import { Button } from "@ui-sdk/react/button";
 import { useTheme } from "next-themes";
 import { useState } from "react";
@@ -177,7 +178,7 @@ export function Customize({
 }) {
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [more, setMore] = useState(false);
   const mode = modeOf(prefs.bg, theme);
 
@@ -265,6 +266,46 @@ export function Customize({
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
         <h3 className={EYEBROW}>
+          <Bi vi="Giao diện" en="Theme" inline />
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+          {THEME_IDS.map((id) => {
+            const meta = THEMES[id];
+            const on = prefs.skin === id;
+            const strip =
+              resolvedTheme === "dark" ? meta.preview.dark : meta.preview.light;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  if (on) return;
+                  track("prefs_change", { pref: "skin", pref_value: id });
+                  setPrefs({ skin: id });
+                }}
+                className={`flex flex-col gap-1.5 rounded-xl border p-2.5 text-left text-[12.5px] font-semibold leading-tight transition-colors ${
+                  on ? "border-foreground" : "border-border hover:border-muted-foreground"
+                }`}
+              >
+                <span className="flex items-center gap-1">
+                  {strip.map((color) => (
+                    <span
+                      key={color}
+                      className="size-3 rounded-full border border-input"
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </span>
+                <Bi vi={meta.label.vi} en={meta.label.en} inline />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h3 className={EYEBROW}>
           <Bi vi="Bộ nhanh" en="Quick looks" inline />
         </h3>
         <div className="grid grid-cols-2 gap-2">
@@ -341,7 +382,13 @@ export function Customize({
             value={
               BACKGROUNDS.some((o) => o.value === prefs.bg) ? prefs.bg : null
             }
-            options={choiceOptions(BACKGROUNDS)}
+            // Newspaper is already a paper tone; the gray swatch would fight
+            // it. The stored value is kept, so switching back restores it.
+            options={choiceOptions(
+              prefs.skin === "newspaper"
+                ? BACKGROUNDS.filter((o) => o.value !== "gray")
+                : BACKGROUNDS
+            )}
             onPick={pickBg}
           />
 

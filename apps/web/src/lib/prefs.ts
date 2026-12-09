@@ -3,6 +3,13 @@ import {
   TLDR_VIEWS,
   type TldrView,
 } from "@aidr/libs/reader-view";
+import {
+  DEFAULT_THEME,
+  parseThemeId,
+  THEME_IDS,
+  THEME_STORAGE_KEY,
+  type ThemeId,
+} from "@aidr/ui/themes";
 import { createContext, useContext } from "react";
 
 export type ReaderFont = "sans" | "serif";
@@ -87,6 +94,9 @@ export interface Prefs {
   fontSize: number;
   density: ReaderDensity;
   bg: ReaderBg;
+  /** The reader theme. Stored in its own bare key (THEME_STORAGE_KEY) so the
+   *  head boot script can read it before paint; this field is the React copy. */
+  skin: ThemeId;
   sections: ReaderSections;
   /** Ordered list of section keys; drives on-page section ordering. */
   sectionOrder: SectionKey[];
@@ -124,6 +134,7 @@ export const DEFAULT_PREFS: Prefs = {
   fontSize: 1,
   density: "medium",
   bg: "default",
+  skin: DEFAULT_THEME,
   sections: { trending: true, tldr: true, days: true, categories: true },
   sectionOrder: [...DEFAULT_SECTION_ORDER],
   tldrCount: 8,
@@ -154,6 +165,7 @@ const PREF_CHOICES = {
   font: READER_FONTS,
   headFont: READER_FONTS,
   bg: READER_BGS,
+  skin: THEME_IDS,
   density: READER_DENSITIES,
   tldrCount: TLDR_COUNTS,
   layout: LAYOUTS,
@@ -230,6 +242,7 @@ export function parsePrefs(raw: string | null): Prefs {
     fontSize: clampFontSize(s.fontSize),
     density: choice(s, "density"),
     bg: choice(s, "bg"),
+    skin: choice(s, "skin"),
     sections: { ...DEFAULT_PREFS.sections, ...sections },
     sectionOrder,
     tldrCount: choice(s, "tldrCount"),
@@ -254,20 +267,35 @@ export function parsePrefs(raw: string | null): Prefs {
 export function loadPrefs(): Prefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
-    return parsePrefs(localStorage.getItem(STORAGE_KEY));
+    // The skin lives in its own bare key (readable before paint by the head
+    // script), so it wins over any copy inside news_prefs.
+    return {
+      ...parsePrefs(localStorage.getItem(STORAGE_KEY)),
+      skin: parseThemeId(localStorage.getItem(THEME_STORAGE_KEY)),
+    };
   } catch {
     // storage unavailable (private mode, blocked) — fall back to defaults
     return DEFAULT_PREFS;
   }
 }
 
+/** Paints the skin on <html>. AI;DR is the absence of the attribute, which
+ *  the head boot script (skin.ts) assumes too. */
+export function applySkin(id: ThemeId): void {
+  if (typeof document === "undefined") return;
+  if (id === DEFAULT_THEME) delete document.documentElement.dataset.skin;
+  else document.documentElement.dataset.skin = id;
+}
+
 export function savePrefs(prefs: Prefs): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    localStorage.setItem(THEME_STORAGE_KEY, prefs.skin);
   } catch {
     // localStorage unavailable (private mode) — prefs just won't persist
   }
+  applySkin(prefs.skin);
 }
 
 const DENSITY_PAD: Record<ReaderDensity, string> = {

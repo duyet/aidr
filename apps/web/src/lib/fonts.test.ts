@@ -34,6 +34,11 @@ import {
 // The font CSS lives in src/, this test in src/lib/.
 const srcDir = fileURLToPath(new URL("../", import.meta.url));
 const stylesCss = readFileSync(`${srcDir}styles.css`, "utf8");
+// Design tokens live in the shared package now (plans/034 phase 1).
+const tokensCss = readFileSync(
+  fileURLToPath(new URL("../../../../packages/ui/tokens.css", import.meta.url)),
+  "utf8"
+);
 const fontsCss = readFileSync(`${srcDir}fonts.css`, "utf8");
 
 interface Face {
@@ -189,8 +194,13 @@ describe("self-hosted font stack (#229)", () => {
   it("declares font-display: optional on every webfont face", () => {
     // `swap` is the measured 0.089 CLS. `block` extends the invisible-text
     // window. `optional` never swaps, so a late font cannot reflow the page.
+    // The Newspaper theme faces are the one exception: they are on-demand
+    // (only [data-skin="newspaper"] uses them) and the reader chose the
+    // theme, so they ship `swap` on purpose (plans/034).
     expect(webfaces.length).toBeGreaterThan(0);
-    for (const face of webfaces) {
+    for (const face of webfaces.filter(
+      (f) => f.family !== "Playfair Display"
+    )) {
       expect(`${face.family} ${face.url}`).toMatch(/./);
       expect(face.display, face.url).toBe("optional");
     }
@@ -234,7 +244,7 @@ describe("self-hosted font stack (#229)", () => {
     // 64 KB is affordable only because the default page never asks for it:
     // the family must be reachable solely through the serif reader pref.
     const stack = (name: string) =>
-      new RegExp(`${name}:([^;]*);`).exec(stylesCss)?.[1] ?? "";
+      new RegExp(`${name}:([^;]*);`).exec(tokensCss)?.[1] ?? "";
     for (const name of ["--content-font-sans", "--editorial-font-heading"]) {
       expect(stack(name)).not.toContain("Newsreader");
     }
@@ -323,8 +333,10 @@ describe("self-hosted font stack (#229)", () => {
   it("puts the metric-matched fallback in each font stack", () => {
     // Declaring the face is not enough: it has to be reachable from the
     // family that renders the LCP row, or the overrides never apply.
-    expect(stylesCss).toMatch(/--content-font-sans:[^;]*"Inter Fallback"/);
-    expect(stylesCss).toMatch(/--editorial-font-heading:[^;]*"Inter Fallback"/);
+    expect(tokensCss).toMatch(/--content-font-sans:[^;]*"Inter Fallback"/);
+    expect(tokensCss).toMatch(
+      /--editorial-font-heading:[^;]*"Inter Fallback"/
+    );
   });
 
   it("sets headings in the first-paint face, not a second family", () => {
@@ -340,15 +352,19 @@ describe("self-hosted font stack (#229)", () => {
     expect(stylesCss).toMatch(
       /\.typeset-page \{[^}]*--typeset-font-heading: var\(--editorial-font-heading\)/
     );
-    expect(stylesCss).toMatch(/--editorial-font-heading:\s*"Inter Variable"/);
+    expect(tokensCss).toMatch(/--editorial-font-heading:\s*"Inter Variable"/);
   });
 
   it("serves each webfont family from exactly one face", () => {
     // font-display: optional picks per face. With latin and vietnamese as
     // two faces, a reader whose cache held only latin saw "đầu" with d and u
     // in the webfont and đ, ầ in Arial. One face makes it all or nothing.
+    // Playfair Display (Newspaper theme) is exempt: it ships `swap`, where a
+    // per-character subset pick is the normal behavior (plans/034).
     const perFamily = new Map<string, number>();
-    for (const face of webfaces) {
+    for (const face of webfaces.filter(
+      (f) => f.family !== "Playfair Display"
+    )) {
       perFamily.set(face.family, (perFamily.get(face.family) ?? 0) + 1);
     }
     expect(Object.fromEntries(perFamily)).toEqual(

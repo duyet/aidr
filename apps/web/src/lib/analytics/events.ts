@@ -5,6 +5,7 @@
  * object. To add an event, add a row with its question; if you cannot write
  * the question, do not add the event.
  */
+import { THEME_IDS } from "@aidr/ui/themes";
 import type { Metric } from "web-vitals";
 import type {
   Accent,
@@ -221,6 +222,7 @@ export const PREF_VALUES = {
   feedDays: FEED_DAYS,
   infiniteDays: ON_OFF,
   look: LOOKS,
+  skin: THEME_IDS,
 } as const satisfies Record<string, readonly string[]>;
 type PrefName = keyof typeof PREF_VALUES;
 type PrefValue = (typeof PREF_VALUES)[PrefName][number];
