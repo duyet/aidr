@@ -1,0 +1,82 @@
+{
+  "$comment": "Copy, voice and framing for the iPhone 0.1.23 film (features of 0.1.22 and 0.1.23), cut as a TV spot (aidr-video \"Script and voice\"). Shots are screenshots of the live app from the ios workflow's UI test journey (run 48254837903, see data/shots.md); capture.mjs fetches them. Camera points `from` and `to` are [x, y, zoom, lift] on the 1206x2622 shot, null for the whole screen. `to9` overrides `to` in 9:16; `camOn` names the word of the line on which the camera moves (otherwise 0.2 s after the cut). `chrome` is the corner label and the cover kicker. Fields not used here are documented in v0.1.23/film.json.",
+  "version": "ios-0.1.23",
+  "chrome": "AI;DR iPhone 0.1.23",
+  "voice": {
+    "speed": 1.06,
+    "settings": {
+      "stability": 0.35,
+      "style": 0.35
+    }
+  },
+  "scenes": [
+    {
+      "id": "peek",
+      "shot": "peek",
+      "ground": "yellow",
+      "line": "Peek first.",
+      "mark": "Peek",
+      "voice": "See the story before you open it.",
+      "from": [
+        0.5,
+        0.42,
+        1.25
+      ],
+      "to": null,
+      "camOn": "open"
+    },
+    {
+      "id": "deeper",
+      "shot": "story",
+      "ground": "ink",
+      "line": "Go deeper.",
+      "mark": "deeper",
+      "voice": "Then go as deep as you like.",
+      "from": [
+        0.62,
+        0.33,
+        1.5
+      ],
+      "to": [
+        0.5,
+        0.62,
+        1.04
+      ],
+      "speed": 0.8
+    },
+    {
+      "id": "thread",
+      "shot": "tags",
+      "ground": "yellow",
+      "line": "Pull a thread.",
+      "mark": "thread",
+      "voice": "Pull one thread. Find every story.",
+      "from": [
+        0.5,
+        0.2,
+        1.35
+      ],
+      "to": null,
+      "camOn": "Find",
+      "speed": 1.15,
+      "tempo": 1.1
+    }
+  ],
+  "close": {
+    "kicker": "AI;DR for iPhone",
+    "url": "aidr.today",
+    "meta": "What's new, Dec 9, 2026",
+    "voice": "Get the app at AI DR dot today.",
+    "speed": 0.92
+  },
+  "cover": {
+    "hook": "Peek before you open",
+    "mark": "Peek"
+  },
+  "captionReplace": [
+    [
+      "AI DR dot today",
+      "aidr.today"
+    ]
+  ]
+}
