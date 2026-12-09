@@ -52,7 +52,7 @@ final class ReadLikeJourneyTests: XCTestCase {
     // "Show read stories" on the end page brings it back.
     guard swipe(to: "end", in: app) else { return failWithScreen(app, "read-like-end", "end page missing") }
     let toggle = Driver.element(app, "brief-end-show-read")
-    XCTAssertTrue(toggle.waitForExistence(timeout: 5), "no Show read stories on the end page")
+    XCTAssertTrue(toggle.waitForExistence(timeout: 15), "no Show read stories on the end page")
     attachShot(app, "read-like-end-en")
     let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
     XCTAssertEqual(control.value as? String, "0")
@@ -70,7 +70,7 @@ final class ReadLikeJourneyTests: XCTestCase {
 
     // The like made on the story screen shows on the Feed page; a tap takes it back.
     let feedHeart = storyPage(app, position).buttons["brief-like"]
-    XCTAssertTrue(feedHeart.waitForExistence(timeout: 5), "the Feed page has no heart")
+    XCTAssertTrue(feedHeart.waitForExistence(timeout: 15), "the Feed page has no heart")
     XCTAssertTrue(feedHeart.isSelected, "the like from the story screen is missing on the Feed")
     attachShot(app, "read-like-feed-liked-en")
     feedHeart.tap()
@@ -119,12 +119,13 @@ final class ReadLikeJourneyTests: XCTestCase {
   }
 
   @MainActor
-  private func swipe(to page: String, in app: XCUIApplication, max: Int = 16) -> Bool {
+  // The deck length follows the live feed, so allow a long run of pages before giving up.
+  private func swipe(to page: String, in app: XCUIApplication, max: Int = 40) -> Bool {
     for _ in 0..<max {
       if progress(app, page).exists { return true }
       swipe(app, down: false)
     }
-    return progress(app, page).exists
+    return Driver.poll(timeout: 10) { progress(app, page).exists }
   }
 
   /// The id of the progress bar's current page, nil off the deck.

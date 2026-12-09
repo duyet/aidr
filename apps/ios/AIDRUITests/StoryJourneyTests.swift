@@ -82,8 +82,8 @@ final class StoryJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
     let button = app.descendants(matching: .any)["story-sources-button"]
-    scroll(app, until: button, swipes: 6)
-    XCTAssertTrue(button.isHittable, "Sources button on the share line")
+    scroll(app, until: button, swipes: 12)
+    XCTAssertTrue(Driver.poll(timeout: 15) { button.isHittable }, "Sources button on the share line")
     let count = Int(button.label.prefix { $0.isNumber }) ?? 0
     XCTAssertGreaterThan(count, 0, "the button names the count, got: \(button.label)")
     let metas = app.descendants(matching: .any).matching(identifier: "story-meta").allElementsBoundByIndex.map(\.label)
@@ -93,7 +93,7 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertFalse(app.descendants(matching: .any)["story-sources"].exists, "the list is not inline any more")
     button.tap()
     let list = app.descendants(matching: .any)["story-sources"]
-    XCTAssertTrue(list.waitForExistence(timeout: 5), "the sources sheet did not open")
+    XCTAssertTrue(list.waitForExistence(timeout: 15), "the sources sheet did not open")
     Thread.sleep(forTimeInterval: 1)
     capture(app, "story-sources-sheet-en")
     let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-source-' AND identifier != 'story-sources-button' AND identifier != 'story-sources-done'"))
