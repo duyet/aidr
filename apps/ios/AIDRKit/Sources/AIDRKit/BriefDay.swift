@@ -96,7 +96,8 @@ public enum BriefDayBuilder {
       stories.append(
         BriefStory(
           day: date, row: row, position: bullet.rank, total: bullets.count,
-          imageURL: withImages ? row.thumbnail : nil))
+          imageURL: withImages ? row.thumbnail : nil, host: item.flatMap { TodayFormat.host($0.url) },
+          publishedAt: item?.publishedDate))
     }
     var pages: [BriefPage] = [
       .day(

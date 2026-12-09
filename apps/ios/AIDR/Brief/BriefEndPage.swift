@@ -125,7 +125,7 @@ struct BriefEndPage: View {
               .overlay { Circle().stroke(day.done ? Palette.signal : Palette.border, lineWidth: 1) }
               .frame(width: 14, height: 14)
             Text(weekdayLabel(day.weekday))
-              .font(.mono(11, weight: day.key == today ? .semibold : .regular))
+              .font(.inter(11, day.key == today ? .semibold : .regular, relativeTo: .caption2))
               .foregroundStyle(day.key == today ? Palette.foreground : Palette.mutedForeground)
           }
           .frame(maxWidth: .infinity)

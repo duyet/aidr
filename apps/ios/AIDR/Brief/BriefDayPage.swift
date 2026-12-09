@@ -22,9 +22,8 @@ struct BriefDayPage: View {
           .foregroundStyle(Palette.foreground)
         Spacer()
       }
-      Text(lang == .vi ? "TRƯỚC ĐÓ" : "EARLIER")
-        .font(.mono(12, weight: .semibold))
-        .tracking(1.3)
+      Text(lang == .vi ? "Trước đó" : "Earlier")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.top, Spacing.xl)
       Text(header.title)
@@ -37,9 +36,8 @@ struct BriefDayPage: View {
         .accessibilityIdentifier("brief-day-title")
       HStack(spacing: 7) {
         Circle().fill(Palette.signal).frame(width: 8, height: 8)
-        Text(header.detail.uppercased(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US")))
-          .font(.mono(13, weight: .semibold))
-          .tracking(1.3)
+        Text(header.detail)
+          .font(.inter(14, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.accent)
       }
       .padding(.top, Spacing.md)
@@ -124,8 +122,7 @@ struct BriefTailPage: View {
           .multilineTextAlignment(.center)
           .foregroundStyle(Palette.foreground)
         Text(startLine)
-          .font(.mono(12, weight: .medium))
-          .tracking(1)
+          .font(.inter(13, .medium, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
       }
     }

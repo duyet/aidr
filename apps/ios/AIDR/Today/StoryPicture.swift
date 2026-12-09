@@ -19,6 +19,8 @@ struct StoryPicture: View {
   var glyph = TopicGlyph.fallback
   var maxPixel = 420
   var radius: CGFloat = 10
+  /// The topic's tint for the placeholder; nil keeps it gray.
+  var topic: TopicColor?
 
   @State private var picture: PipelineImage?
   /// The ImagePipeline.backdrop copy, for a picture shown whole.
@@ -34,7 +36,7 @@ struct StoryPicture: View {
           if let picture, !picture.isBlank {
             PictureLayers(picture: picture, boxAspect: boxAspect, blur: 0, backdrop: backdrop)
           } else {
-            TopicPlaceholder(glyph: glyph)
+            TopicPlaceholder(glyph: glyph, topic: topic)
           }
         }
         .readerImageFilter()
@@ -109,7 +111,8 @@ struct PictureLayers: View {
     let image = Image(uiImage: picture.image).resizable()
     if Self.showsWhole(pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: fillsUpTo) {
       ZStack {
-        Color.black
+        // A feathered picture (the Feed's card) sits on the page, not on black bands.
+        if feather { Palette.muted } else { Color.black }
         Color.clear
           .overlay {
             if let backdrop {
@@ -119,7 +122,7 @@ struct PictureLayers: View {
             }
           }
           .clipped()
-        Color.black.opacity(0.34)
+        if !feather { Color.black.opacity(0.34) }
         if feather {
           image.scaledToFit().mask { edgeFade(wide: picture.aspect > boxAspect) }
         } else {
@@ -145,17 +148,20 @@ struct PictureLayers: View {
   }
 }
 
-/// A gray tile with the topic glyph.
+/// A tile with the topic glyph: gray, or washed with the topic's tint and
+/// glyph color when `topic` is given.
 struct TopicPlaceholder: View {
   let glyph: String
   var glyphSize: CGFloat = 22
+  var topic: TopicColor?
 
   var body: some View {
     ZStack {
       Palette.muted
+      if let topic { Palette.topic(topic).opacity(0.14) }
       Image(systemName: glyph)
         .font(.system(size: glyphSize, weight: .medium))
-        .foregroundStyle(Palette.mutedForeground)
+        .foregroundStyle(topic.map { Palette.topic($0) } ?? Palette.mutedForeground)
     }
   }
 }

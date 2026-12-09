@@ -22,6 +22,10 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var total: Int
   /// Nil draws the topic-colored gradient.
   public var imageURL: URL?
+  /// The publisher's host of the cited story, "theverge.com"; nil until it is known.
+  public var host: String?
+  /// When the cited story was published; nil until it is known.
+  public var publishedAt: Date?
 
   public var id: Int { position }
 
@@ -95,10 +99,13 @@ public struct BriefDeck: Equatable, Sendable {
       return BriefDeck(pages: [], date: feed.tldr?.date, learned: [])
     }
     let parts = EditionDate.parts(tldr.date, lang: lang)
-    let stories = rows.map {
-      BriefStory(
-        day: nil, row: $0, position: $0.rank, total: rows.count,
-        imageURL: withImages ? $0.thumbnail : nil)
+    let items = feed.itemsById
+    let stories = rows.map { row -> BriefStory in
+      let item = row.itemId.flatMap { items[$0] }
+      return BriefStory(
+        day: nil, row: row, position: row.rank, total: rows.count,
+        imageURL: withImages ? row.thumbnail : nil, host: item.flatMap { TodayFormat.host($0.url) },
+        publishedAt: item?.publishedDate)
     }
     let cover = BriefCover(
       date: tldr.date, day: parts?.day ?? "", line: parts?.line ?? tldr.date,

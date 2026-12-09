@@ -186,9 +186,8 @@ struct BriefVideoPage: View {
           .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
       }
       HStack(spacing: Spacing.md) {
-        Text(lang == .vi ? "BẢN TIN VIDEO" : "VIDEO BRIEFING")
-          .font(.mono(11, weight: .semibold))
-          .tracking(1)
+        Text(lang == .vi ? "Bản tin video" : "Video briefing")
+          .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(BriefInk.text)
           .padding(.horizontal, 12)
           .padding(.vertical, 8)

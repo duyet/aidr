@@ -1,14 +1,17 @@
 import AIDRKit
 import SwiftUI
 
-/// The paper of a story page: the Feed's dark paper with a soft wash of the
-/// picture's own average color across the middle, fading back to plain paper at
-/// the top and the bottom edge. Both edges are plain paper, so two pages of
-/// different pictures meet with no seam while they slide past each other.
+/// The paper of a story page. It follows the reader's appearance: in dark, the
+/// Feed's dark paper with a soft wash of the picture's own average color across
+/// the middle; in light, the page background with a pale wash of that color.
+/// Both edges are plain paper, so two pages of different pictures meet with no
+/// seam while they slide past each other.
 ///
-/// The wash is pulled dark enough (Ambient.maxBrightness) that white text and
-/// every keyword ink keep AA contrast. It is left out with Reduce Transparency
-/// and Increase Contrast, and it settles in without a fade with Reduce Motion.
+/// The dark wash is pulled dark enough (Ambient.maxBrightness) that white text
+/// and every keyword ink keep AA contrast; the light wash is pulled pale enough
+/// (Ambient.minLightLuminance) for the same. The wash is left out with Reduce
+/// Transparency and Increase Contrast, and it settles in without a fade with
+/// Reduce Motion.
 struct BriefAmbientBackground: View {
   let url: URL?
 
@@ -16,8 +19,9 @@ struct BriefAmbientBackground: View {
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.colorScheme) private var scheme
 
-  /// #161513, the Feed's paper.
+  /// #161513, the Feed's dark paper.
   static let paper = Color(hex: "#161513")
 
   init(url: URL?) {
@@ -28,17 +32,20 @@ struct BriefAmbientBackground: View {
 
   private var washed: Bool { !reduceTransparency && contrast == .standard }
 
+  /// The plain paper the wash fades into.
+  private var base: Color { scheme == .dark ? Self.paper : Palette.background }
+
   var body: some View {
     ZStack {
-      Self.paper
+      base
       if washed, let tint {
-        let wash = Self.color(Ambient.wash(for: tint))
+        let wash = Self.color(scheme == .dark ? Ambient.wash(for: tint) : Ambient.lightWash(for: tint))
         LinearGradient(
           stops: [
-            .init(color: Self.paper, location: 0),
+            .init(color: base, location: 0),
             .init(color: wash, location: 0.3),
             .init(color: wash, location: 0.7),
-            .init(color: Self.paper, location: 1),
+            .init(color: base, location: 1),
           ], startPoint: .top, endPoint: .bottom)
       }
     }

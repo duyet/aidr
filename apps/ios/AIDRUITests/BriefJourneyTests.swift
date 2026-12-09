@@ -122,7 +122,7 @@ final class BriefJourneyTests: XCTestCase {
   }
 
   /// A long press on a highlighted name in a story offers "Search <name>", and
-  /// that opens Today's search on it. A long press elsewhere in the text is
+  /// that opens the Search tab on it. A long press elsewhere in the text is
   /// still the story peek (its "Open" item), so the keyword region does not
   /// swallow the rest.
   @MainActor
@@ -142,7 +142,8 @@ final class BriefJourneyTests: XCTestCase {
     capture(app, "brief-keyword-menu-en")
     search.tap()
     let field = app.searchFields.firstMatch
-    XCTAssertTrue(waitFor(field, timeout: 10), "Today's search did not open")
+    XCTAssertTrue(waitFor(field, timeout: 10), "the Search tab did not open")
+    XCTAssertTrue(app.tabBars.buttons["Search"].isSelected, "the Search tab is not the selected tab")
     XCTAssertEqual(field.value as? String, name, "the search field does not hold the keyword")
     XCTAssertFalse(element(app, "brief-progress-story-1").exists, "the Feed stayed on screen")
     capture(app, "brief-keyword-search-en")

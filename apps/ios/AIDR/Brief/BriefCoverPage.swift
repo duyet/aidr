@@ -26,6 +26,7 @@ struct BriefCoverPage: View {
         ContributeButton(lang: lang, title: lang == .vi ? "Gợi ý tin" : "Suggest a story")
           .controlSize(.small)
           .accessibilityIdentifier("brief-contribute")
+        SettingsButton(lang: lang, identifier: "feed-settings")
       }
       dateBlock
         .padding(.top, Spacing.xl)
@@ -71,18 +72,19 @@ struct BriefCoverPage: View {
       .lineLimit(1)
       .minimumScaleFactor(0.5)
       .foregroundStyle(Palette.foreground)
-    let parts = cover.line.components(separatedBy: " · ")
+    // The kit's line is upper case ("THURSDAY · DECEMBER 2026"); read it in sentence case.
+    let line = cover.line.capitalized(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US"))
+    let parts = line.components(separatedBy: " · ")
     let caption = VStack(alignment: .leading, spacing: 2) {
-      Text(parts.first ?? cover.line)
-        .font(.mono(13, weight: .semibold))
+      Text(parts.first ?? line)
+        .font(.inter(15, .semibold, relativeTo: .subheadline))
         .foregroundStyle(Palette.foreground)
       if parts.count > 1 {
         Text(parts.dropFirst().joined(separator: " · "))
-          .font(.mono(13))
+          .font(.inter(15, relativeTo: .subheadline))
           .foregroundStyle(Palette.mutedForeground)
       }
     }
-    .tracking(1.3)
     return ViewThatFits(in: .horizontal) {
       HStack(alignment: .lastTextBaseline, spacing: Spacing.md) {
         number.accessibilityIdentifier("brief-cover-day")
@@ -98,8 +100,7 @@ struct BriefCoverPage: View {
   /// "8 stories · 2 min read" and the freshness line, on one line when they fit.
   private var metaLine: some View {
     let metaText = Text(meta)
-      .font(.mono(13, weight: .medium))
-      .tracking(0.6)
+      .font(.inter(13, .medium, relativeTo: .footnote))
       .foregroundStyle(Palette.mutedForeground)
     return ViewThatFits(in: .horizontal) {
       HStack(spacing: Spacing.md) {

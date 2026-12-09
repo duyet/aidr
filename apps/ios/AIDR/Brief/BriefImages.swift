@@ -40,7 +40,7 @@ struct BriefImage<Content: View, Placeholder: View>: View {
 /// A story's picture as a small rounded square: the site's /api/thumb, with
 /// the publisher's own picture as the second choice (a bullet's picture can
 /// belong to a story the thumbnail route does not know). A story with no
-/// picture, or a blank one, gets a gray tile with the topic's first letter,
+/// picture, or a blank one, gets the topic's tinted tile with its glyph,
 /// never an empty box.
 struct BriefThumb: View {
   let story: BriefStory
@@ -70,17 +70,8 @@ struct BriefThumb: View {
   }
 
   private var tile: some View {
-    ZStack {
-      Palette.muted
-      if let letter = story.row.topic?.first {
-        Text(String(letter).uppercased())
-          .font(.headline(size * 0.42, .semibold, relativeTo: .title2))
-          .foregroundStyle(Palette.mutedForeground)
-      } else {
-        Image(systemName: TopicGlyph.fallback)
-          .font(.system(size: size * 0.36, weight: .medium))
-          .foregroundStyle(Palette.mutedForeground)
-      }
-    }
+    TopicPlaceholder(
+      glyph: TopicGlyph.symbol(forCategory: story.row.category), glyphSize: size * 0.36,
+      topic: story.row.topicColor)
   }
 }

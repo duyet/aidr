@@ -2,17 +2,43 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Text on the artwork is always white: the pages are dark in every appearance.
-/// Keyword colors come from Palette, so the reader's highlight choice applies;
-/// the pages force the dark scheme, which is the one they are designed for.
+/// Text on the story pages follows the reader's appearance, like every other
+/// screen. Only the video page and a full-bleed photo page are always dark, and
+/// they force the dark scheme, so this color resolves to white there.
 enum BriefInk {
-  static let text = Color.white
+  static var text: Color { Palette.foreground }
 }
 
-/// One digest bullet on dark paper, under its story image when it has one.
+/// How each story page drew its picture. The first answer for a page stands:
+/// a page never changes layout on screen, and the pager reads the same answer
+/// to know which pages sit on dark artwork.
+@MainActor
+enum BriefPictureKinds {
+  private static var kinds: [String: BriefPictureKind] = [:]
+
+  /// Decided from the picture already decoded for the page. Not cached yet
+  /// counts as a card, which every picture can be.
+  static func kind(for story: BriefStory) -> BriefPictureKind {
+    if let known = kinds[story.pageId] { return known }
+    let kind = decide(story)
+    kinds[story.pageId] = kind
+    return kind
+  }
+
+  private static func decide(_ story: BriefStory) -> BriefPictureKind {
+    guard let url = story.imageURL,
+      let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.card), !hit.isBlank
+    else { return .card }
+    return .of(aspect: hit.aspect, pixelWidth: Int(hit.image.size.width * hit.image.scale))
+  }
+}
+
+/// One digest bullet on the reader's paper, under its story picture when it
+/// has one. A large photo runs full bleed from the top; any other picture is a
+/// card at its own shape.
 struct BriefStoryPage: View {
   let story: BriefStory
-  /// "02/05": counted over the stories the Feed still shows.
+  /// "02 / 05": counted over the stories the Feed still shows.
   let number: BriefStoryNumber
   let learned: [String]
   let lang: Lang
@@ -21,37 +47,54 @@ struct BriefStoryPage: View {
 
   @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Where the highlighted keywords of the text were laid out (KeywordSearch).
   @State private var keywordFrames = KeywordFrames()
+  @State private var picture: PipelineImage?
+  /// The ImagePipeline.backdrop copy, for a picture the card shows whole.
+  @State private var backdrop: UIImage?
+  /// The picture failed or says nothing (blank): the page is text only.
+  @State private var failed = false
+
+  init(
+    story: BriefStory, number: BriefStoryNumber, learned: [String], lang: Lang, insets: EdgeInsets,
+    neighbors: [String] = []
+  ) {
+    self.story = story
+    self.number = number
+    self.learned = learned
+    self.lang = lang
+    self.insets = insets
+    self.neighbors = neighbors
+    // A picture seen before is in the first frame, with no fade.
+    let hit = story.imageURL.flatMap { ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.card) }
+    _picture = State(initialValue: hit?.isBlank == true ? nil : hit)
+    _failed = State(initialValue: hit?.isBlank == true)
+  }
+
+  private var kind: BriefPictureKind { BriefPictureKinds.kind(for: story) }
+  /// A card shows while the picture loads and once it is there; never when it failed.
+  private var showsCard: Bool { story.imageURL != nil && !failed && kind == .card }
+  private var onPhoto: Bool { kind == .photo && picture != nil && !failed }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .center) {
-        topicChip
-        Spacer()
-        Text(String(format: "%02d/%02d", number.position, number.total))
-          .font(.mono(12, weight: .medium))
-          .tracking(0.8)
-          .foregroundStyle(BriefInk.text.opacity(0.85))
-          .accessibilityLabel(
-            lang == .vi
-              ? "Tin \(number.position) trên \(number.total)" : "Story \(number.position) of \(number.total)")
-      }
-      .padding(.top, insets.top + 28)
+      header
+        .padding(.top, insets.top + 28)
       Spacer(minLength: Spacing.lg)
-      // The picture takes the height the text leaves, so no gap opens between
-      // them; the spacer above takes only what a 4:5 picture cannot use.
-      if let url = story.imageURL {
-        BriefImageCard(url: url, backdropURL: story.backdropURL(base: ThumbSource.base))
-          .storyPeek(
-            id: story.row.itemId, lang: lang, title: story.row.text, imageURL: url,
-            open: { if let id = story.row.itemId { open(id) } })
+      if showsCard {
+        pictureCard
+          .padding(.bottom, Spacing.xs)
+        credit
           .padding(.bottom, Spacing.lg)
-          .layoutPriority(0.5)
+      } else if onPhoto {
+        credit
+          .padding(.bottom, Spacing.sm)
       }
       attributed
-        .lineSpacing(4)
-        .minimumScaleFactor(0.6)
+        .lineSpacing(5)
+        .minimumScaleFactor(0.85)
         .reportKeywordFrames(to: keywordFrames)
         .frame(maxWidth: .infinity, alignment: .leading)
         .keywordSearchMenu(keywordFrames, lang: lang)
@@ -59,36 +102,190 @@ struct BriefStoryPage: View {
           id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
           open: { if let id = story.row.itemId { open(id) } })
         .layoutPriority(1)
-      if let id = story.row.itemId {
-        HStack(spacing: Spacing.md) {
-          Button { open(id) } label: {
-            Label(lang == .vi ? "Đọc tiếp" : "Read more", systemImage: "arrow.right")
-              .labelStyle(BriefTrailingIconLabelStyle())
-              .font(.inter(16, .semibold, relativeTo: .body))
-              .foregroundStyle(Palette.signalInk)
-              .padding(.horizontal, Spacing.xs)
-          }
-          .aidrGlassButton(prominent: true)
-          .tint(Palette.signal)
-          .controlSize(.large)
-          .accessibilityIdentifier("brief-read-more")
-          Spacer(minLength: 0)
-          StoryLikeButton(id: id, lang: lang, onArtwork: true, size: 22, identifier: "brief-like")
-            .frame(width: 52, height: 52)
-            .aidrGlass(.regularInteractive, in: Circle())
-        }
-        .padding(.top, Spacing.xl)
-      }
+      actions
       // With no picture above it, the text sits in the middle of the page.
-      if story.imageURL == nil { Spacer(minLength: Spacing.lg) }
+      if !showsCard && !onPhoto { Spacer(minLength: Spacing.lg) }
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background { BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL) }
-    .environment(\.colorScheme, .dark)
+    .background {
+      ZStack(alignment: .top) {
+        BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL)
+        if onPhoto, let picture { photoLayer(picture) }
+      }
+    }
+    // A full-bleed photo page is dark in every appearance, like the video page.
+    .environment(\.colorScheme, kind == .photo ? .dark : scheme)
+    .task(id: story.imageURL) { await load() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
+  }
+
+  // MARK: Parts
+
+  /// "● Regulation · host · 22h" and "02 / 14".
+  private var header: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+      HStack(spacing: 7) {
+        if let color = topicColor {
+          Circle().fill(Palette.topic(color)).frame(width: 8, height: 8)
+        }
+        Text(story.meta(lang: lang, now: .now))
+          .font(.inter(13, .medium, relativeTo: .footnote))
+          .foregroundStyle(secondaryInk)
+          .lineLimit(1)
+      }
+      Spacer(minLength: Spacing.sm)
+      Text(String(format: "%02d / %02d", number.position, number.total))
+        .font(.mono(12, weight: .medium))
+        .foregroundStyle(secondaryInk)
+        .accessibilityLabel(
+          lang == .vi
+            ? "Tin \(number.position) trên \(number.total)" : "Story \(number.position) of \(number.total)")
+    }
+  }
+
+  private var topicColor: TopicColor? {
+    guard let category = story.row.category, !category.isEmpty,
+      lang == .en || Topic.isKnownCategory(category)
+    else { return nil }
+    return Topic.color(forCategory: category)
+  }
+
+  /// Muted on the paper, a soft white on a photo.
+  private var secondaryInk: Color { kind == .photo ? Color.white.opacity(0.85) : Palette.mutedForeground }
+
+  /// "Image: host", under the picture, at the right.
+  @ViewBuilder private var credit: some View {
+    if let host = story.imageHost {
+      Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
+        .font(.inter(11, .regular, relativeTo: .caption2))
+        .foregroundStyle(secondaryInk)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityIdentifier("brief-image-credit")
+    }
+  }
+
+  /// The picture at its own shape (1.91:1 to 4:5); a topic-tinted tile while it loads.
+  private var pictureCard: some View {
+    let aspect = BriefPictureKind.cardAspect(for: picture?.aspect ?? 16.0 / 9.0)
+    let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    return Color.clear
+      .aspectRatio(aspect, contentMode: .fit)
+      .frame(maxWidth: .infinity)
+      .overlay {
+        Group {
+          if let picture {
+            PictureLayers(
+              picture: picture, boxAspect: aspect, blur: 0, fillsUpTo: Self.fillsUpTo, backdrop: backdrop,
+              feather: true)
+          } else {
+            TopicPlaceholder(
+              glyph: TopicGlyph.symbol(forCategory: story.row.category), glyphSize: 44,
+              topic: story.row.topicColor)
+          }
+        }
+        .readerImageFilter()
+      }
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
+      .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 16, y: 8)
+      .storyZoomSource(id: story.row.itemId ?? story.pageId)
+      .storyPeek(
+        id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
+        open: { if let id = story.row.itemId { open(id) } }
+      )
+      .layoutPriority(0)
+      .accessibilityHidden(true)
+  }
+
+  /// The photo under the status bar for about 55% of the page, melting into
+  /// the page color at its foot; a soft scrim keeps the top line legible.
+  private func photoLayer(_ picture: PipelineImage) -> some View {
+    GeometryReader { page in
+      let height = page.size.height * Self.photoShare
+      Image(uiImage: picture.image)
+        .resizable()
+        .scaledToFill()
+        .frame(width: page.size.width, height: height)
+        .clipped()
+        .readerImageFilter()
+        .overlay(alignment: .top) {
+          LinearGradient(colors: [.black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom)
+            .frame(height: insets.top + 80)
+        }
+        .mask {
+          LinearGradient(
+            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+            startPoint: .top, endPoint: .bottom)
+        }
+        .storyZoomSource(id: story.row.itemId ?? story.pageId)
+    }
+    .accessibilityHidden(true)
+  }
+
+  @ViewBuilder private var actions: some View {
+    if let id = story.row.itemId {
+      HStack(spacing: Spacing.md) {
+        Button { open(id) } label: {
+          Label(lang == .vi ? "Đọc bài viết" : "Read the story", systemImage: "chevron.right")
+            .labelStyle(BriefTrailingIconLabelStyle())
+            .font(.inter(16, .semibold, relativeTo: .body))
+            .foregroundStyle(Palette.signalInk)
+            .padding(.horizontal, Spacing.xs)
+        }
+        .aidrGlassButton(prominent: true)
+        .tint(Palette.signal)
+        .controlSize(.large)
+        .accessibilityIdentifier("brief-read-more")
+        Spacer(minLength: 0)
+        StoryLikeButton(id: id, lang: lang, onArtwork: kind == .photo, size: 22, identifier: "brief-like")
+          .frame(width: 52, height: 52)
+          .aidrGlass(.regularInteractive, in: Circle())
+        if let url = story.shareURL(lang: lang) {
+          ShareLink(item: url) {
+            Image(systemName: "square.and.arrow.up")
+              .font(.system(size: 20, weight: .semibold))
+              .foregroundStyle(BriefInk.text)
+              .frame(width: 52, height: 52)
+          }
+          .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
+          .aidrGlass(.regularInteractive, in: Circle())
+          .accessibilityLabel(lang == .vi ? "Chia sẻ tin" : "Share story")
+          .accessibilityIdentifier("brief-share-story")
+        }
+      }
+      .padding(.top, Spacing.xl)
+    }
+  }
+
+  // MARK: Loading
+
+  /// A picture fills the card only when that crops at most about 9% a side.
+  private static let fillsUpTo: CGFloat = 1.2
+  /// How much of a full-bleed photo page the photo covers.
+  private static let photoShare: CGFloat = 0.55
+
+  private func load() async {
+    guard let url = story.imageURL else { return }
+    let pipeline = ImagePipeline.shared
+    let smallURL = story.backdropURL(base: ThumbSource.base) ?? url
+    async let small = pipeline.load(smallURL, maxPixel: ImagePipeline.backdrop)
+    let loaded = await pipeline.load(url, maxPixel: ImagePipeline.card)
+    let copy = await small
+    if Task.isCancelled { return }
+    guard let loaded, !loaded.isBlank else {
+      picture = nil
+      failed = true
+      return
+    }
+    withAnimation(reduceMotion || picture != nil ? nil : .easeIn(duration: 0.25)) {
+      picture = loaded
+      backdrop = copy?.image
+      failed = false
+    }
   }
 
   /// The list goes in before the push: the story screen reads it once, when it opens.
@@ -101,32 +298,8 @@ struct BriefStoryPage: View {
     opener.open(.story(id: id))
   }
 
-  @ViewBuilder private var topicChip: some View {
-    if let category = story.row.category, !category.isEmpty, lang == .en || Topic.isKnownCategory(category) {
-      HStack(spacing: 7) {
-        Circle()
-          .fill(Palette.topic(Topic.color(forCategory: category)))
-          .frame(width: 8, height: 8)
-        Text(Topic.label(category, lang: lang).uppercased())
-          .font(.mono(11, weight: .semibold))
-          .tracking(1)
-          .foregroundStyle(BriefInk.text)
-          .lineLimit(1)
-      }
-      .padding(.horizontal, 12)
-      .padding(.vertical, 8)
-      .aidrGlass(.regular, in: Capsule())
-    }
-  }
-
   /// Longer bullets get a smaller size so a page rarely needs to shrink.
-  private var size: CGFloat {
-    switch story.row.text.count {
-    case ..<170: 30
-    case ..<240: 26
-    default: 23
-    }
-  }
+  private var size: CGFloat { story.row.text.count > 240 ? 19 : 22 }
 
   /// The bullet with its figures and names picked out. Each name's run
   /// carries a KeywordRun, so a long press on it can offer a search; with
@@ -139,15 +312,15 @@ struct BriefStoryPage: View {
       let run: Text
       switch segment.kind {
       case .num:
-        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title)
+        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title3)
         piece.swiftUI.foregroundColor = Palette.keywordNumber
         run = Text(piece)
       case .entity:
-        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title)
+        piece.swiftUI.font = .headline(size, .bold, relativeTo: .title3)
         piece.swiftUI.foregroundColor = Palette.keyword(segment.text)
         run = marked ? Text(piece).customAttribute(KeywordRun(text: segment.text)) : Text(piece)
       case nil:
-        piece.swiftUI.font = .headline(size, .medium, relativeTo: .title)
+        piece.swiftUI.font = .headline(size, .medium, relativeTo: .title3)
         piece.swiftUI.foregroundColor = BriefInk.text
         run = Text(piece)
       }
@@ -163,81 +336,6 @@ struct BriefTrailingIconLabelStyle: LabelStyle {
     HStack(spacing: Spacing.sm) {
       configuration.title
       configuration.icon
-    }
-  }
-}
-
-/// The story image as a card as wide as the text column, as tall as the page
-/// leaves (up to 4:5). A picture close to the card's shape fills it; any other
-/// shows whole over a small copy of itself, its edges faded into that copy, so
-/// a text screenshot is never cropped into giant letters and no hard seam shows.
-struct BriefImageCard: View {
-  let url: URL
-  /// The small copy behind a whole picture (BriefStory.backdropURL).
-  var backdropURL: URL?
-
-  @State private var picture: PipelineImage?
-  @State private var backdrop: UIImage?
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  /// A picture fills the card only when that crops at most about 9% a side.
-  private static let fillsUpTo: CGFloat = 1.2
-
-  var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-    BriefPictureBox {
-      shape.fill(.white.opacity(0.08))
-        .overlay {
-          if let picture {
-            GeometryReader { box in
-              PictureLayers(
-                picture: picture, boxAspect: box.size.width / max(box.size.height, 1), blur: 0,
-                fillsUpTo: Self.fillsUpTo, backdrop: backdrop, feather: true)
-            }
-            .transition(.opacity)
-          }
-        }
-        .clipShape(shape)
-        .overlay { shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5) }
-        .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
-    }
-    .task(id: url) { await load() }
-    .accessibilityHidden(true)
-  }
-
-  private func load() async {
-    let pipeline = ImagePipeline.shared
-    let smallURL = backdropURL ?? url
-    // A prefetched picture is there in the first frame, with no fade.
-    if let hit = pipeline.cached(url, maxPixel: ImagePipeline.card) { picture = hit }
-    async let small = pipeline.load(smallURL, maxPixel: ImagePipeline.backdrop)
-    let loaded = await pipeline.load(url, maxPixel: ImagePipeline.card)
-    let copy = await small
-    if Task.isCancelled { return }
-    withAnimation(reduceMotion || picture != nil ? nil : .easeIn(duration: 0.25)) {
-      picture = loaded
-      backdrop = copy?.image
-    }
-  }
-}
-
-/// Takes the height it is offered at the width it is offered, up to a 4:5
-/// box: a picture that fills the free space but never towers over the text.
-struct BriefPictureBox: Layout {
-  /// Height over width at most.
-  var tallest: CGFloat = 5.0 / 4.0
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    guard let width = proposal.width, width.isFinite else {
-      return subviews.first?.sizeThatFits(proposal) ?? .zero
-    }
-    let height = min(proposal.height ?? width * 9.0 / 16.0, width * tallest)
-    return CGSize(width: width, height: max(height, 0))
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for subview in subviews {
-      subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
   }
 }

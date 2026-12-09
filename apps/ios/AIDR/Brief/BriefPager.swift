@@ -65,7 +65,8 @@ struct BriefPager: View {
   private var currentId: String { page ?? pages.first?.id ?? "" }
   private var current: BriefPage? { pages.first { $0.id == currentId } }
 
-  /// Story and video pages sit on dark artwork; the others follow the system.
+  /// A video page and a full-bleed photo page sit on dark artwork; every other
+  /// page follows the reader's appearance.
   private var onArtwork: Bool { Self.isArtwork(current) }
 
   /// The same for the page the reader settled on. The color scheme and the
@@ -78,7 +79,8 @@ struct BriefPager: View {
 
   private static func isArtwork(_ page: BriefPage?) -> Bool {
     switch page {
-    case .story, .video: true
+    case .video: true
+    case .story(let story): BriefPictureKinds.kind(for: story) == .photo
     default: false
     }
   }

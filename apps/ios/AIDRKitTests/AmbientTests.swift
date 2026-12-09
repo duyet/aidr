@@ -42,6 +42,36 @@ struct AmbientTests {
     }
   }
 
+  /// Light pages: the pale wash keeps every light-mode ink at AA, on any picture,
+  /// and never gets darker than the floor.
+  @Test func theLightWashKeepsEveryInkReadable() {
+    let pictures = [
+      AmbientTint(red: 1, green: 1, blue: 1), AmbientTint(red: 0, green: 0, blue: 0),
+      AmbientTint(red: 1, green: 0, blue: 0), AmbientTint(red: 0, green: 1, blue: 0),
+      AmbientTint(red: 0, green: 0, blue: 1), AmbientTint(red: 1, green: 1, blue: 0),
+      AmbientTint(red: 0.5, green: 0.5, blue: 0.5), AmbientTint(red: 0.9, green: 0.7, blue: 0.1),
+    ]
+    let inks = (Topic.palette + [Topic.neutral]).map { ink -> Double in
+      let value = UInt32(ink.light.dropFirst(), radix: 16) ?? 0
+      return Ambient.luminance(
+        Double((value >> 16) & 255) / 255, Double((value >> 8) & 255) / 255, Double(value & 255) / 255)
+    }
+    for picture in pictures {
+      let luminance = Ambient.luminance(Ambient.lightWash(for: picture))
+      #expect(luminance >= Ambient.minLightLuminance - 1e-9, "a light wash on \(picture) is too dark")
+      for ink in inks { #expect(Ambient.contrast(ink, luminance) >= 4.5, "a light ink on \(picture)") }
+      // The page text is near black: it needs far less, but it must not slip.
+      #expect(Ambient.contrast(0.01, luminance) >= 7, "page text on \(picture)")
+    }
+  }
+
+  @Test func theLightWashKeepsThePicturesHue() {
+    let blue = Ambient.lightWash(for: AmbientTint(red: 0.1, green: 0.2, blue: 0.9))
+    #expect(blue.blue >= blue.red && blue.blue >= blue.green)
+    let red = Ambient.lightWash(for: AmbientTint(red: 0.9, green: 0.1, blue: 0.1))
+    #expect(red.red >= red.green && red.red >= red.blue)
+  }
+
   @Test func theWashKeepsThePicturesHue() {
     let red = Ambient.wash(for: AmbientTint(red: 0.9, green: 0.1, blue: 0.1))
     #expect(red.red > red.green && red.red > red.blue)

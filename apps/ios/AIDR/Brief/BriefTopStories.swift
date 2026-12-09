@@ -23,9 +23,8 @@ struct BriefTopStories: View {
 
   private func section(_ shown: ArraySlice<BriefStory>) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(lang == .vi ? "TIN CHÍNH" : "TOP STORIES")
-        .font(.mono(11, weight: .semibold))
-        .tracking(1.3)
+      Text(lang == .vi ? "Tin chính" : "Top stories")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.bottom, Spacing.xs)
       ForEach(Array(shown.enumerated()), id: \.element.pageId) { index, story in
@@ -49,9 +48,8 @@ private struct BriefTopRow: View {
       HStack(alignment: .top, spacing: Spacing.md) {
         BriefThumb(story: story)
         VStack(alignment: .leading, spacing: 3) {
-          Text(eyebrow)
-            .font(.mono(11, weight: .medium))
-            .tracking(0.8)
+          eyebrow
+            .font(.inter(12, .medium, relativeTo: .caption))
             .lineLimit(1)
             .foregroundStyle(Palette.mutedForeground)
           Text(headline)
@@ -78,12 +76,11 @@ private struct BriefTopRow: View {
     .accessibilityIdentifier("\(idPrefix)-\(story.position)")
   }
 
-  /// "01 · ANTHROPIC": its place in the day and its first tag or category.
-  private var eyebrow: String {
-    let place = String(format: "%02d", number)
+  /// "01 · Anthropic": its place in the day (mono, a number) and its first tag or category.
+  private var eyebrow: Text {
+    let place = Text(String(format: "%02d", number)).font(.mono(11, weight: .medium))
     guard let topic = story.row.topic else { return place }
-    let locale = Locale(identifier: lang == .vi ? "vi_VN" : "en_US")
-    return "\(place) · \(Topic.label(topic, lang: lang).uppercased(with: locale))"
+    return Text("\(place) · \(Topic.label(topic, lang: lang))")
   }
 
   private var headline: String {

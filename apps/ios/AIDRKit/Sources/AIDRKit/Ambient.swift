@@ -97,6 +97,27 @@ public enum Ambient {
     }
   }
 
+  /// The lightest the light-mode wash may get darker than: a wash this bright
+  /// (or brighter) keeps every light-mode topic ink at 4.5:1. The tightest ink
+  /// is green (#15803d, 5.02:1 on white).
+  public static let minLightLuminance = 0.92
+
+  /// The light-mode wash: white with a little of the picture's color in it. The
+  /// picture is taken at its full brightness (a dark picture keeps its hue, not
+  /// its darkness), then mixed in as far as `minLightLuminance` allows.
+  public static func lightWash(for tint: AmbientTint) -> AmbientTint {
+    let top = max(tint.red, tint.green, tint.blue)
+    let hue = top > 0 ? AmbientTint(red: tint.red / top, green: tint.green / top, blue: tint.blue / top) : AmbientTint(red: 1, green: 1, blue: 1)
+    func mixed(_ strength: Double) -> AmbientTint {
+      AmbientTint(
+        red: 1 - (1 - hue.red) * strength, green: 1 - (1 - hue.green) * strength,
+        blue: 1 - (1 - hue.blue) * strength)
+    }
+    var strength = 0.16
+    while strength > 0, luminance(mixed(strength)) < minLightLuminance { strength -= 0.01 }
+    return mixed(max(strength, 0))
+  }
+
   /// WCAG relative luminance of a color.
   public static func luminance(_ tint: AmbientTint) -> Double { luminance(tint.red, tint.green, tint.blue) }
 
