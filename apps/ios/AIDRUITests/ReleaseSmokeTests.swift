@@ -67,6 +67,10 @@ final class ReleaseSmokeTests: XCTestCase {
       return failWithScreen(app, "release-permission", "the notification permission alert never appeared")
     }
     alert.buttons["Allow"].tap()
+    // A slow runner can leave the alert up, or raise it again; the rows sit behind it.
+    for _ in 0..<5 where alert.waitForExistence(timeout: 3) {
+      if alert.buttons["Allow"].exists { alert.buttons["Allow"].tap() }
+    }
 
     let weekly = one(app, "settings-notify-weekly")
     let testButton = one(app, "settings-test-button")
