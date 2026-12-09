@@ -198,6 +198,41 @@ Newspaper helpers in `styles.css` do nothing in the other layouts:
 `.np-masthead-title` and `.np-masthead-date`, `.np-columns` (`--news-cols`
 columns, one under 700px, no column rule), `.np-justify` and `.drop-cap`.
 
+## Home card grid
+
+The home page (compact and comfortable layouts) is a card grid, not a ranked
+list. The newspaper layout, a search (`?q=`) and the Daily feed section set to
+off keep the older list (`FeedDays`).
+
+- **One sticky bar.** The site header holds the brand, nav, search, Customize,
+  layout, language and sign-in; a second row of the same `<header>` (40px,
+  `DayStrip`) holds previous day, the date with its story count and when it
+  was updated, and next day. It reads the home route's loader data from the
+  router matches, so it renders on the server and never shifts. It shows on
+  the home grid only.
+- **Order.** Topic chips, the lead story, six picture cards, the AI;DR digest
+  (kept, under its own pref), then "More today": every other story of the day
+  as the compact `StoryRow` list, two columns from 900px. Then the sidebar
+  sections as a three-column strip (`HomeRail strip`), the earlier days, and
+  Load more.
+- **Lead.** Picture 6fr, text 5fr from 700px (16:10 picture, 28px headline,
+  32px from 1000px); picture above the text under 700px (22px headline).
+- **Cards.** 3 columns from 960px, 2 from 700px. Under 700px a card is a row:
+  headline and meta on the left, a 104 x 78px picture on the right, no
+  summary. The headline is the one link, stretched over the card; the picture
+  is a plain image (no zoom button inside the link).
+- **Whole day, server-rendered.** `shapeHomepageFeed` keeps every story of the
+  newest day. The lead and the cards carry their summaries (`getItemsByIds`);
+  the rest stay collapsed (`lazyDetail`).
+- **Earlier days.** Load more fetches `/api/feed?days=1&before=<oldest>` and
+  shows one day (date heading, cards, list). A day with no stories steps the
+  cursor back. Only a signed-in reader loads: a signed-out press opens an
+  inline prompt with links to `/sign-in` and `/sign-up` (Clerk's own forms,
+  returning to the page) and fetches nothing. Clerk is not mounted on the
+  home page for a visitor with no session cookie, so the prompt does not
+  open a modal (that would remount the page). The gate is a UI rule: the feed
+  API stays public.
+
 Other page-wide prefs on `.app-shell`: `data-thumbs` (`.row-thumb` hides when
 `off`), `data-summaries` (`.row-summary` shows when `on`, and always in
 newspaper), `data-tldr-cols` (`.tldr-grid` uses `--tldr-cols`, one column under
