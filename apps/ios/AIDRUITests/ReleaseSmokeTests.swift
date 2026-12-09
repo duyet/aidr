@@ -28,8 +28,15 @@ final class ReleaseSmokeTests: XCTestCase {
     guard feedTab.waitForExistence(timeout: 30) else {
       return failWithScreen(app, "release-tabs", "the tab bar never appeared")
     }
-    XCTAssertTrue(
-      one(app, "brief-cover").waitForExistence(timeout: 30), "Release opens on the Feed tab, on the brief's cover")
+    // Release reads the live API, which a CI runner sometimes cannot reach: the Feed then shows
+    // "Couldn't load" instead of the cover (run 48420785624). Retry a few times, then judge by
+    // the selected tab, which is what a launch hook would have changed.
+    let cover = one(app, "brief-cover")
+    for _ in 0..<3 where !cover.waitForExistence(timeout: 20) {
+      let retry = app.buttons["Try again"].firstMatch
+      if retry.exists { retry.tap() }
+    }
+    XCTAssertTrue(feedTab.isSelected, "Release opens on the Feed tab, not the tab a launch hook asked for")
     XCTAssertFalse(
       one(app, "settings-done").waitForExistence(timeout: 5), "Release opened Settings from a launch hook")
     XCTAssertFalse(
