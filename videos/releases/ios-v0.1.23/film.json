@@ -20,7 +20,7 @@
       "from": [
         0.5,
         0.42,
-        1.25
+        1.2
       ],
       "to": null,
       "camOn": "open"
@@ -33,28 +33,29 @@
       "mark": "deeper",
       "voice": "Then go as deep as you like.",
       "from": [
-        0.62,
-        0.33,
-        1.5
+        0.42,
+        0.42,
+        1.2
       ],
       "to": [
         0.5,
         0.62,
         1.04
       ],
-      "speed": 0.8
+      "speed": 0.8,
+      "tempo": 0.97
     },
     {
       "id": "thread",
       "shot": "tags",
       "ground": "yellow",
-      "line": "Pull a thread.",
+      "line": "Pull one thread.",
       "mark": "thread",
       "voice": "Pull one thread. Find every story.",
       "from": [
-        0.5,
+        0.4,
         0.2,
-        1.35
+        1.25
       ],
       "to": null,
       "camOn": "Find",

@@ -5,7 +5,7 @@ message: "On AI;DR for iPhone you can look at a story before you open it, go as 
 destination: youtube (16:9 video, 9:16 Short), release page
 aspect: 1920x1080 and 1080x1920 (rendered at 1080p on a low-memory Linux host)
 language: en
-length: 10.75s
+length: 11s
 narration: yes (house cast, ElevenLabs)
 ---
 
@@ -53,7 +53,7 @@ Each render took about 40 s on one worker.
 | # | EN (host) | Read |
 |---|---|---|
 | 1 | See the story before you open it. (Allison) | 3.14 words/s |
-| 2 | Then go as deep as you like. (Ivanna, speed 0.8) | 3.35 words/s |
+| 2 | Then go as deep as you like. (Ivanna, speed 0.8, tempo 0.97) | 3.25 words/s |
 | 3 | Pull one thread. Find every story. (Tyler Cruz, speed 1.15, tempo 1.1) | 2.84 words/s |
 | 4 | Get the app at AI DR dot today. (Alex, speed 0.92) | 3.13 words/s |
 

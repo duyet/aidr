@@ -1,6 +1,6 @@
 # YouTube: AI;DR iPhone 0.1.23 release film
 
-All files are in `renders/` (gitignored): 1080p cuts with voice-over and burned-in captions, 10.75 s, plus a cover still for each cut (`-cover.png`). The film is too short for chapters. Nothing is uploaded yet.
+All files are in `renders/` (gitignored): 1080p cuts with voice-over and burned-in captions, 11 s, plus a cover still for each cut (`-cover.png`). The film is too short for chapters. Nothing is uploaded yet.
 
 | Cut | File |
 |-----|------|
