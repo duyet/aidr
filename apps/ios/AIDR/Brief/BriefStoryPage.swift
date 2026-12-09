@@ -21,6 +21,8 @@ struct BriefStoryPage: View {
 
   @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
+  /// Where the highlighted keywords of the text were laid out (KeywordSearch).
+  @State private var keywordFrames = KeywordFrames()
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -47,10 +49,12 @@ struct BriefStoryPage: View {
           .padding(.bottom, Spacing.lg)
           .layoutPriority(0.5)
       }
-      Text(attributed)
+      attributed
         .lineSpacing(4)
         .minimumScaleFactor(0.6)
+        .reportKeywordFrames(to: keywordFrames)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .keywordSearchMenu(keywordFrames, lang: lang)
         .storyPeek(
           id: story.row.itemId, lang: lang, title: story.row.text, imageURL: story.imageURL,
           open: { if let id = story.row.itemId { open(id) } })
@@ -81,7 +85,7 @@ struct BriefStoryPage: View {
     .padding(.horizontal, Spacing.xl)
     .padding(.bottom, insets.bottom + Spacing.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background { Color(hex: "#161513").ignoresSafeArea() }
+    .background { BriefAmbientBackground(url: story.backdropURL(base: ThumbSource.base) ?? story.imageURL) }
     .environment(\.colorScheme, .dark)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
@@ -124,22 +128,30 @@ struct BriefStoryPage: View {
     }
   }
 
-  private var attributed: AttributedString {
-    var out = AttributedString()
+  /// The bullet with its figures and names picked out. Each name's run
+  /// carries a KeywordRun, so a long press on it can offer a search; with
+  /// highlights off no name is picked out, so none is marked.
+  private var attributed: Text {
+    let marked = ReaderStyle.current.effectiveHighlight != .none
+    var out = Text(verbatim: "")
     for segment in Highlight.keywords(story.row.text, tags: story.row.tags, learned: learned) {
       var piece = AttributedString(segment.text)
+      let run: Text
       switch segment.kind {
       case .num:
         piece.swiftUI.font = .headline(size, .bold, relativeTo: .title)
         piece.swiftUI.foregroundColor = Palette.keywordNumber
+        run = Text(piece)
       case .entity:
         piece.swiftUI.font = .headline(size, .bold, relativeTo: .title)
-        piece.swiftUI.foregroundColor = Palette.keywordEntity
+        piece.swiftUI.foregroundColor = Palette.keyword(segment.text)
+        run = marked ? Text(piece).customAttribute(KeywordRun(text: segment.text)) : Text(piece)
       case nil:
         piece.swiftUI.font = .headline(size, .medium, relativeTo: .title)
         piece.swiftUI.foregroundColor = BriefInk.text
+        run = Text(piece)
       }
-      out += piece
+      out = Text("\(out)\(run)")
     }
     return out
   }

@@ -60,7 +60,7 @@ struct ArchiveHeadline: View {
         piece.swiftUI.foregroundColor = Palette.keywordNumber
       case .entity:
         piece.swiftUI.font = .headline(size, .semibold)
-        piece.swiftUI.foregroundColor = Palette.keywordEntity
+        piece.swiftUI.foregroundColor = Palette.keyword(segment.text)
       case nil:
         piece.swiftUI.font = .headline(size, weight)
         piece.swiftUI.foregroundColor = Palette.foreground

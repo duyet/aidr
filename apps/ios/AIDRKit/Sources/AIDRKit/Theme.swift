@@ -284,10 +284,11 @@ public struct PaletteLook {
     }
   }
 
-  /// Keyword highlights: companies, products, people.
-  public var keywordEntity: Color {
+  /// Keyword highlights: companies, products, people. Each keyword has its
+  /// own ink (KeywordColor), the same on every screen.
+  public func keyword(_ text: String) -> Color {
     switch p.effectiveHighlight {
-    case .topic: Color(light: "#1d4ed8", dark: "#a0c3ec")
+    case .topic: KeywordColor.color(for: text).color
     case .one: accent
     case .none: foreground
     }
@@ -333,7 +334,7 @@ public enum Palette {
   public static var signal: Color { look.signal }
   public static var signalInk: Color { look.signalInk }
   public static var keywordNumber: Color { look.keywordNumber }
-  public static var keywordEntity: Color { look.keywordEntity }
+  public static func keyword(_ text: String) -> Color { look.keyword(text) }
 
   /// A topic's dot or label color under the reader's highlight choice.
   public static func topic(_ color: TopicColor) -> Color { look.topic(color) }

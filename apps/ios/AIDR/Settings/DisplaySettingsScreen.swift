@@ -280,7 +280,7 @@ struct DisplaySettingsScreen: View {
         piece.swiftUI.foregroundColor = Palette.keywordNumber
       case .entity:
         piece.swiftUI.font = .inter(15, .semibold)
-        piece.swiftUI.foregroundColor = Palette.keywordEntity
+        piece.swiftUI.foregroundColor = Palette.keyword(segment.text)
       case nil:
         piece.swiftUI.font = .inter(15)
         piece.swiftUI.foregroundColor = Palette.foreground

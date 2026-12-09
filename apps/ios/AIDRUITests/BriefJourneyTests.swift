@@ -121,6 +121,33 @@ final class BriefJourneyTests: XCTestCase {
     captureSafari(app, "brief-contribute-safari-vi")
   }
 
+  /// A long press on a highlighted name in a story offers "Search <name>", and
+  /// that opens Today's search on it. A long press elsewhere in the text is
+  /// still the story peek (its "Open" item), so the keyword region does not
+  /// swallow the rest.
+  @MainActor
+  func testLongPressOnAKeywordSearchesForIt() {
+    let app = launch(language: "en", locale: "en_US")
+    XCTAssertTrue(swipe(to: "story-1", in: app))
+    Thread.sleep(forTimeInterval: 2)
+    let keyword = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH 'brief-keyword-'")
+    ).firstMatch
+    XCTAssertTrue(waitFor(keyword), "story 1 has no highlighted name to long press")
+    let name = keyword.label.replacingOccurrences(of: "Search ", with: "")
+    keyword.press(forDuration: 1.2)
+    let search = app.buttons["keyword-search-action"]
+    XCTAssertTrue(waitFor(search), "the keyword menu has no Search item")
+    XCTAssertEqual(search.label, "Search \(name)")
+    capture(app, "brief-keyword-menu-en")
+    search.tap()
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(waitFor(field, timeout: 10), "Today's search did not open")
+    XCTAssertEqual(field.value as? String, name, "the search field does not hold the keyword")
+    XCTAssertFalse(element(app, "brief-progress-story-1").exists, "the Feed stayed on screen")
+    capture(app, "brief-keyword-search-en")
+  }
+
   /// A tap on a cover thumbnail jumps to that story's page.
   @MainActor
   func testCoverThumbnailOpensItsStory() {

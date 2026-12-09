@@ -134,8 +134,9 @@ struct StoryRow: View {
     }
   }
 
-  /// Names and figures in the title take the same two keyword inks as the
-  /// digest, so the list reads in one voice, not a color per topic. A story
+  /// Names and figures in the title take the same keyword inks as the
+  /// digest (one ink per name, KeywordColor), so a name looks the same in
+  /// every list. A story
   /// already read keeps its place (Today never hides it) and only its title
   /// steps back, so the summary and meta line keep their contrast.
   private func title(size: CGFloat) -> AttributedString {
@@ -154,7 +155,7 @@ struct StoryRow: View {
         piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keywordNumber
       case .entity:
         piece.swiftUI.font = face(strong)
-        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keywordEntity
+        piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.keyword(segment.text)
       case nil:
         piece.swiftUI.font = face(.regular)
         piece.swiftUI.foregroundColor = read ? Palette.mutedForeground : Palette.foreground
