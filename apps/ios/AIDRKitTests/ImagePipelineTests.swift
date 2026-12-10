@@ -90,6 +90,36 @@ struct ImagePipelineTests {
     #expect(server.requests.count == 2)
   }
 
+  /// A network hands a body over in many pieces. Read that way, a picture must
+  /// decode to the same pixels as its whole body, and one over the cap must still be dropped.
+  @Test func aBodyInManyChunksDecodesToTheSamePixelsAndTheCapStillHolds() async throws {
+    // Noise from a fixed seed, so the PNG does not compress below a few pieces.
+    var seed: UInt32 = 7
+    var pixels = [UInt8](repeating: 255, count: 400 * 300 * 4)
+    for i in pixels.indices where i % 4 != 3 {
+      seed = seed &* 1_664_525 &+ 1_013_904_223
+      pixels[i] = UInt8(truncatingIfNeeded: seed >> 24)
+    }
+    let provider = try #require(CGDataProvider(data: Data(pixels) as CFData))
+    let noise = try #require(
+      CGImage(
+        width: 400, height: 300, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 400 * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+    let data = try #require(UIImage(cgImage: noise).pngData())
+    let big = Data(count: ImagePipeline.maxDownloadBytes + 1)
+    let server = StubServer { request in
+      request.url?.lastPathComponent == "big.png" ? Reply(body: big, chunk: 64 * 1024) : Reply(body: data, chunk: 16 * 1024)
+    }
+    let pipeline = ImagePipeline(session: server.session)
+    let loaded = try #require(await pipeline.load(server.base.appending(path: "a.png"), maxPixel: 300))
+    let whole = try #require(ImagePipeline.decode(data, maxPixel: 300))
+    #expect(data.count > 16 * 1024 * 4, "the body must arrive in several pieces")
+    #expect(loaded.image.cgImage?.dataProvider?.data as Data? == whole.image.cgImage?.dataProvider?.data as Data?)
+    #expect(loaded.aspect == whole.aspect)
+    #expect(await pipeline.load(server.base.appending(path: "big.png"), maxPixel: 100) == nil)
+  }
+
   @Test func aFailedPictureIsNotAskedForAgainSoonButClearingForgetsIt() async throws {
     let server = StubServer { _ in Reply(status: 404) }
     let pipeline = ImagePipeline(session: server.session)
