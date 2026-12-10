@@ -1,5 +1,46 @@
 [
   {
+    "id": "ios-0.1.29",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.29",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "List today's trending stories under Search's tags."
+      },
+      {
+        "stage": "new",
+        "en": "Merge videos into the story hero and its viewer."
+      },
+      {
+        "stage": "new",
+        "en": "Offer one Continue row for a story left part-read."
+      },
+      {
+        "stage": "new",
+        "en": "One offline line on every tab, and list what is saved."
+      },
+      {
+        "stage": "new",
+        "en": "Open the story viewer on the hero's picture, media mixed."
+      },
+      {
+        "stage": "new",
+        "en": "Rank and pace notifications for iOS summaries."
+      },
+      {
+        "stage": "new",
+        "en": "Show each publisher's mark and name."
+      },
+      {
+        "stage": "fixed",
+        "en": "Give the report menu's picture URL its own name."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.28",
     "date": "2026-12-10",
     "product": "ios",

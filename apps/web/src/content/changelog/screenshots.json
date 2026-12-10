@@ -322,5 +322,21 @@
       "en": "/media/changelog/ios/v0.1.9/calendar-en.webp",
       "vi": "/media/changelog/ios/v0.1.9/calendar-vi.webp"
     }
+  ],
+  "website@0.1.22": [
+    {
+      "name": "home-desktop",
+      "width": 1200,
+      "height": 750,
+      "en": "/media/changelog/website/v0.1.22/home-desktop-en.webp",
+      "vi": "/media/changelog/website/v0.1.22/home-desktop-vi.webp"
+    },
+    {
+      "name": "home-phone",
+      "width": 390,
+      "height": 844,
+      "en": "/media/changelog/website/v0.1.22/home-phone-en.webp",
+      "vi": "/media/changelog/website/v0.1.22/home-phone-vi.webp"
+    }
   ]
 }
