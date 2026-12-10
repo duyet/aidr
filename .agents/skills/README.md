@@ -10,6 +10,7 @@ Each folder here is one skill with a `SKILL.md`. `.claude/skills`, `.cursor/skil
 | `verify-aidr` | Drive and check the live site (health, feed, HTML cache, thumbnails, link preview images), the extension package, and analytics. Entry: `bin/verify-aidr doctor`, then `drive <feature>`. |
 | `verify-aidr-ios` | Build and prove the iPhone app (`apps/ios`) on GitHub macOS runners and download screenshots and the unsigned IPA. Entry: `bin/verify-aidr-ios doctor`, then `drive`. Also `appstore`, `feedback`, and `demo-signin` for App Review, TestFlight, and the demo account. |
 | `aidr-ops` | Validate and sync secrets and Worker config, and deploy. Run it before `pnpm sync-env` or any deploy. |
+| `verify-formal-publish` | Model-check (TLA+) that the digest, highlight, trending posts and daily mail go out once across overlapping runs, retries and crashes. Entry: `bin/check`. Run it before changing notify delivery or the mail stamp. |
 | `bugsink-triage` | Triage new production errors from Bugsink and file or fix them. |
 | `aidr-issue-loop` | File deduped issues from TestFlight and red master CI, fix the `auto-fix` ones with headless Claude, ship them with `pnpm ship`, revert on red. herdr-desk job `local:issue-loop`. |
 
