@@ -707,21 +707,42 @@ The same header carries the request's stages (`request-timing.ts`): `cache`
 `total` and `iso` (this isolate's request count). Each `dur` is the I/O
 waited on since the previous mark.
 
-The homepage also has a tier shared by every colo: R2 (`OG_CACHE`, objects
-under `html/`, `global-html-cache.ts`) holds the same stored entry for its
-four keys (bare `/` and `/?lang=` in each language; a `?q=`, `?tag=` or any
-other param stays local). There is one object per key, overwritten in place,
-so nothing accumulates. Its custom metadata is `{version, expiresAt}`: a copy
-is read only when `version` equals this deployment's id
-(`CF_VERSION_METADATA`) and `expiresAt` (render time + fresh +
-`EDGE_CACHE_STALE_S`) has not passed, so a copy never names another build's
-chunks. A colo with no usable local copy reads R2 before it renders: a fresh
-or stale copy is served as `R2` and copied into the local cache with its
-original `x-aidr-stored-at`, so the fresh and stale windows still count from
-the render. A local STALE entry checks R2 first and takes a fresh copy
-without rendering. A render writes R2 only when the R2 copy is absent or at
-least `GLOBAL_WRITE_INTERVAL_S` (600 s) old: about 4 keys x 144 a day = 576
-writes in steady traffic, plus one per key after each deploy, against R2's
+Homepage, story and archive pages also have a tier shared by every colo: R2
+(`OG_CACHE`, objects under `html/`, `global-html-cache.ts`) holds the same
+stored entry, gzipped, for keys in exactly one language
+(`isGloballyCachedKey`): bare `/` and `/?lang=`, the homepage with a blanked
+facet, story pages and day and week archives. `?q=` and any other param stay
+local. The homepage's `?tag=` and `?category=` keep their name with an empty
+value in the key and the render (`normalizedCacheUrl`): the loader ignores
+them and `routes/index.tsx` applies the filter after hydration, so every tag
+view shares one copy per language. That copy is still faceted (`noindex,
+follow`) and apart from the plain homepage, and stays fresh
+`HOME_FACET_FRESH_S` (30 min): crawlers following story tag links were more
+than half of the homepage's renders. There is one object per key, overwritten
+in place. Its custom metadata is `{version, expiresAt, encoding, settled?}`: a
+copy is read only while `expiresAt` (render time + fresh +
+`EDGE_CACHE_STALE_S`) holds and either `version` equals this deployment's id
+(`CF_VERSION_METADATA`) or the render was settled. A settled page (a story
+past its 72h rank window, a past day, both marked with
+`EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h) and
+survives deploys: its HTML names chunks the deploy carries for
+`ASSET_RETENTION_MS` (48h) after the build that rendered it was replaced, and
+`html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
+shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, so
+an admin reject, restore or re-rate and an unmerge apply drop the story's R2
+copies (`purgeStoryHtml`, free deletes) and every colo shows the change
+within about an hour. Other edits to a settled story (translation review,
+tag backfill, suggestions) show within the 36h; day pages that list a
+rejected story keep it up to their settled window. Bump `EDGE_CACHE_VERSION`
+to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
+fresh or stale copy is served as `R2` and copied into the local cache with
+its original `x-aidr-stored-at`, so the fresh and stale windows still count
+from the render. A local STALE entry checks R2 first and takes a fresh copy
+without rendering. Every render of a 200 for a shared key writes R2, except a
+story still in its rank window (fresh for minutes, rarely read back), since a
+render only happens when neither the colo nor R2 holds a fresh copy: writes
+stay near one per key per fresh window, about 4 homepage keys x 288 a day
+plus one per story or day render that found no copy, against R2's
 1M free writes a month. A request served by the local cache costs no R2
 operation; a cold colo costs one read. A failed read or write is swallowed:
 that colo falls back to its own cache and renders. Each document served

@@ -91,14 +91,18 @@ function IndexPage() {
     () => loaderFeed ?? null
   );
   const [error, setError] = useState(false);
-  const [selectedTag, setSelectedTag] = useState<string | null>(tag ?? null);
+  // The server renders every `?tag=`/`?category=` view unfiltered, so all
+  // of them share one cached copy per language (edge-cache-routes.ts). The
+  // filter starts empty to hydrate that markup, then the effects below apply
+  // it.
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
-    () => new Set(category ? [category] : [])
+    () => new Set()
   );
 
-  // Picking a "filter" suggestion from the header SearchBox navigates here
-  // with ?tag=/?category= — sync it in even if this component was already
-  // mounted (SPA nav doesn't remount).
+  // Applies ?tag=/?category= after the first render, and again when a
+  // header SearchBox "filter" suggestion navigates here while this component
+  // is already mounted (SPA nav doesn't remount).
   useEffect(() => {
     if (tag) setSelectedTag(tag);
   }, [tag]);

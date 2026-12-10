@@ -14,7 +14,11 @@ import {
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_FRESH_HINT_HEADER,
 } from "./edge-cache-window";
-import { type GlobalHtmlCache, globalHtmlCache } from "./global-html-cache";
+import {
+  type GlobalHtmlCache,
+  globalHtmlCache,
+  purgeStoryHtml,
+} from "./global-html-cache";
 import { hasCanonicalLocaleQuery } from "./locale-url";
 import {
   markStage,
@@ -42,6 +46,11 @@ function page(headers: Record<string, string> = {}, status = 200): Response {
   });
 }
 
+/** A story past its rank window, as `routes/$slug.tsx` answers it. */
+async function settledPage(): Promise<Response> {
+  return page({ [EDGE_FRESH_HINT_HEADER]: "settled" });
+}
+
 describe("normalizedCacheUrl", () => {
   it("drops tracking params and sorts the rest", () => {
     expect(normalizedCacheUrl(EXT).toString()).toBe(
@@ -57,7 +66,41 @@ describe("normalizedCacheUrl", () => {
   it("keeps non-tracking params that merely look similar", () => {
     expect(
       normalizedCacheUrl("https://aidr.today/?reference=1&tag=ai").search
-    ).toBe("?reference=1&tag=ai");
+    ).toBe("?reference=1&tag=");
+  });
+
+  // Defect: one homepage render per tag. Crawlers follow every story's tag
+  // links, and these were more than half of the homepage renders.
+  it("blanks the homepage facets so every tag shares one key", () => {
+    const clean = (url: string) => normalizedCacheUrl(url).toString();
+    expect(clean("https://aidr.today/?tag=agents&lang=en")).toBe(
+      clean("https://aidr.today/?lang=en&tag=openai")
+    );
+    expect(clean("https://aidr.today/?tag=a&tag=b&lang=en")).toBe(
+      "https://aidr.today/?lang=en&tag="
+    );
+    expect(clean("https://aidr.today/?category=Funding&lang=vi")).toBe(
+      "https://aidr.today/?category=&lang=vi"
+    );
+    // A search is not a facet; another path keeps its own values.
+    expect(clean("https://aidr.today/?q=gpt&lang=en")).toBe(
+      "https://aidr.today/?lang=en&q=gpt"
+    );
+    expect(clean("https://aidr.today/data?tag=x")).toBe(
+      "https://aidr.today/data?tag=x"
+    );
+  });
+
+  // Defect: the shared tag render reading as the indexable homepage, or the
+  // plain homepage sharing the tag view's noindex copy.
+  it("renders the shared tag view as faceted, apart from the plain homepage", () => {
+    const tag = normalizedCacheUrl("https://aidr.today/?tag=ai&lang=en");
+    expect(
+      routeIndexability({ pathname: "/", search: tag.searchParams }).robots
+    ).toBe("noindex, follow");
+    expect(edgeCacheKey(get(tag.toString()))?.url).not.toBe(
+      edgeCacheKey(get("https://aidr.today/?lang=en"))?.url
+    );
   });
 });
 
@@ -869,26 +912,33 @@ describe("global R2 tier", () => {
   function kvTier() {
     const objects = new Map<
       string,
-      { body: string; customMetadata: Record<string, string> }
+      { body: ArrayBuffer; customMetadata: Record<string, string> }
     >();
     const metadata: Record<string, string>[] = [];
     const kv = {
       get: vi.fn(async (key: string) => {
         const o = objects.get(key);
         return o
-          ? { customMetadata: o.customMetadata, text: async () => o.body }
+          ? {
+              customMetadata: o.customMetadata,
+              arrayBuffer: async () => o.body,
+              text: async () => new TextDecoder().decode(o.body),
+            }
           : null;
       }),
       put: vi.fn(
         async (
           key: string,
-          body: string,
+          body: ArrayBuffer,
           options: { customMetadata: Record<string, string> }
         ) => {
           objects.set(key, { body, customMetadata: options.customMetadata });
           metadata.push(options.customMetadata);
         }
       ),
+      delete: vi.fn(async (keys: string[]) => {
+        for (const key of keys) objects.delete(key);
+      }),
     };
     const tier = globalHtmlCache({
       OG_CACHE: kv as unknown as R2Bucket,
@@ -981,6 +1031,7 @@ describe("global R2 tier", () => {
         expiresAt: String(
           Math.floor(Date.now() / 1000) + 300 + EDGE_CACHE_STALE_S
         ),
+        encoding: "gzip",
       },
     ]);
     advance(300 + EDGE_CACHE_STALE_S + 1);
@@ -1020,8 +1071,10 @@ describe("global R2 tier", () => {
     expect(await hit.text()).toBe("<html>v2</html>");
   });
 
-  // Defect: unbounded R2 writes, one per colo render instead of one per window.
-  it("writes R2 at most once per write interval per key", async () => {
+  // Defect: a render that leaves R2 holding a stale copy (the old write
+  // interval was longer than the homepage's fresh window), so every other
+  // colo renders again; or a write on a hit.
+  it("refreshes R2 on every storable render and never on a hit", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
     const render = vi.fn(v2);
@@ -1029,17 +1082,24 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(kv.put).toHaveBeenCalledTimes(1);
 
-    advance(301);
     await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
-    expect(render).toHaveBeenCalledTimes(2);
+    expect(render).toHaveBeenCalledTimes(1);
     expect(kv.put).toHaveBeenCalledTimes(1);
 
     advance(301);
     await cachedSsrResponse(get(HOME), ctx, render, tier);
     await Promise.all(pending);
-    expect(render).toHaveBeenCalledTimes(3);
+    expect(render).toHaveBeenCalledTimes(2);
     expect(kv.put).toHaveBeenCalledTimes(2);
+
+    // Another colo with an old local copy now finds R2 fresh: no render.
+    store.clear();
+    advance(10);
+    const cold = await cachedSsrResponse(get(HOME), ctx, render, tier);
+    await Promise.all(pending);
+    expect(cold.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
+    expect(render).toHaveBeenCalledTimes(2);
   });
 
   // Defect: a response the local cache refuses (private, Set-Cookie, an
@@ -1065,18 +1125,23 @@ describe("global R2 tier", () => {
     expect(fake.put).not.toHaveBeenCalled();
   });
 
-  // Defect: story pages, searches and the feed reading or writing R2, whose
-  // key counts no write interval can bound.
-  it("leaves every key but the unfiltered homepage out of R2", async () => {
+  // Defect: searches and the feed reading or writing R2, whose key counts no
+  // fresh window can bound.
+  it("leaves searches and other routes out of R2", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
-    for (const url of [
-      "https://aidr.today/74c9e10c?lang=en",
-      "https://aidr.today/?lang=en&q=x",
-      "https://aidr.today/?lang=en&tag=ai",
-    ]) {
-      await cachedSsrResponse(get(url), ctx, v1, tier);
-    }
+    await cachedSsrResponse(
+      get("https://aidr.today/?lang=en&q=x"),
+      ctx,
+      v1,
+      tier
+    );
+    await cachedSsrResponse(
+      get("https://aidr.today/about?lang=en"),
+      ctx,
+      v1,
+      tier
+    );
     await cachedLocaleResponse(
       new Request("https://aidr.today/feed.xml"),
       ctx,
@@ -1086,9 +1151,161 @@ describe("global R2 tier", () => {
       tier
     );
     await Promise.all(pending);
-    expect(fake.put).toHaveBeenCalledTimes(4);
     expect(kv.get).not.toHaveBeenCalled();
     expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  // Defect: crawlers walking stories and tag links, each a render on every
+  // colo they reach (story MISS share 92% in 2 days of logs to 2026-12-10).
+  it("shares story pages and every tag view of the homepage through R2", async () => {
+    const { ctx, pending } = setup();
+    const { tier, kv } = kvTier();
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      settledPage,
+      tier
+    );
+    await cachedSsrResponse(
+      get("https://aidr.today/?lang=en&tag=ai"),
+      ctx,
+      v1,
+      tier
+    );
+    await Promise.all(pending);
+    expect(kv.put).toHaveBeenCalledTimes(2);
+    store.clear();
+    const render = vi.fn(v2);
+    const story = await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en&utm_source=x"),
+      ctx,
+      render,
+      tier
+    );
+    const otherTag = await cachedSsrResponse(
+      get("https://aidr.today/?tag=agents&lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    await Promise.all(pending);
+    expect(story.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
+    expect(otherTag.headers.get(EDGE_CACHE_HEADER)).toBe("R2");
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  // Defect: a moving story's copy written to R2, where crawlers spread over
+  // colos almost never read it back inside its 10 minutes (about 250K class A
+  // writes a month for under 1M CPU-ms); or a settled copy not marked so and
+  // dropped at the next deploy.
+  it("writes a story to R2 only once settled, and marks it settled", async () => {
+    const { ctx, pending } = setup();
+    const { tier, metadata } = kvTier();
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      settledPage,
+      tier
+    );
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10d?lang=en"),
+      ctx,
+      v1,
+      tier
+    );
+    await Promise.all(pending);
+    expect(metadata.map((m) => m.settled)).toEqual(["1"]);
+    expect(Number(metadata[0]?.expiresAt)).toBe(
+      Math.floor(Date.now() / 1000) +
+        EDGE_CACHE_SETTLED_FRESH_S +
+        EDGE_CACHE_STALE_S
+    );
+  });
+
+  // Defect: a rejected or unmerged story served from a colo's own copy for
+  // the whole 36h settled window. A colo holds a shared key at most an hour,
+  // then asks R2, so a purge reaches every colo within that hour.
+  it("keeps a settled story an hour per colo and re-renders it after a purge", async () => {
+    const { ctx, pending } = setup();
+    const { tier, objects, kv } = kvTier();
+    const STORY = "https://aidr.today/74c9e10c0123?lang=en";
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      settledPage,
+      tier
+    );
+    await cachedLocaleResponse(
+      get("https://aidr.today/74c9e10c"),
+      ctx,
+      "en",
+      "public, max-age=60, s-maxage=300",
+      settledPage,
+      tier
+    );
+    await Promise.all(pending);
+    expect(objects.size).toBe(2);
+
+    // Past the colo's hour: STALE, refreshed from R2 without a render.
+    advance(3601);
+    const render = vi.fn(v2);
+    const stale = await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    await Promise.all(pending);
+    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(render).not.toHaveBeenCalled();
+    const hit = await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+
+    // Purged (bare and ?lang= keys alike): the next refresh renders.
+    await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [
+      STORY.slice(19, 31),
+    ]);
+    expect(objects.size).toBe(0);
+    advance(3601);
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    await Promise.all(pending);
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  // Defect: a tag view rendered every 5 minutes like the live homepage,
+  // although crawlers are most of its readers.
+  it("holds a tag view for 30 minutes and the plain homepage for its 300s", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(v1);
+    await cachedSsrResponse(
+      get("https://aidr.today/?lang=en&tag=ai"),
+      ctx,
+      render,
+      null
+    );
+    await cachedSsrResponse(get(HOME), ctx, render, null);
+    await Promise.all(pending);
+    advance(1700);
+    const tag = await cachedSsrResponse(
+      get("https://aidr.today/?lang=en&tag=x"),
+      ctx,
+      render,
+      null
+    );
+    const home = await cachedSsrResponse(get(HOME), ctx, render, null);
+    await Promise.all(pending);
+    expect(tag.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(home.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
   // Defect: bare / (private to clients, keyed by resolved language) left off

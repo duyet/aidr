@@ -18,25 +18,30 @@
  * Cache API keeps it through the stale window; the client always receives
  * the render's own Cache-Control and Vary.
  *
- * The homepage has a second tier in R2 (`global-html-cache.ts`): a colo with
- * no usable copy serves another colo's stored render instead of rendering.
+ * The homepage, story and archive pages have a second tier in R2
+ * (`global-html-cache.ts`): a colo with no usable copy serves another colo's
+ * stored render instead of rendering.
  */
 
 import {
   ARCHIVE_SSR_PATH,
   edgeSearchParams,
+  HOME_FACET_FRESH_S,
+  HOME_FACET_PARAMS,
+  isFacetedHomeKey,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
 import {
   EDGE_CACHE_FRESH_MAX_S,
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_CACHE_STALE_S,
+  EDGE_CACHE_VERSION,
   EDGE_FRESH_HINT_HEADER,
 } from "./edge-cache-window";
 import {
-  GLOBAL_WRITE_INTERVAL_S,
   type GlobalHtmlCache,
   isGloballyCachedKey,
+  isGlobalWriteAllowed,
 } from "./global-html-cache";
 import { resolveLocale } from "./lang";
 import {
@@ -57,8 +62,6 @@ export const EDGE_CACHE_HEADER = "x-aidr-cache";
 function isLocaleKeyedSsrPath(pathname: string): boolean {
   return isLocalizedSsrPath(pathname) || ARCHIVE_SSR_PATH.test(pathname);
 }
-/** Bump to orphan every stored page after a markup-shape change. */
-const EDGE_CACHE_VERSION = "3";
 
 /** A story id with no row: briefly stored so a crawler walking ids costs one lookup per minute. */
 const NOT_FOUND_FRESH_S = 60;
@@ -79,7 +82,9 @@ function isTrackingParam(name: string): boolean {
 /**
  * Origin + path + the params the route reads, sorted. Pages that read only
  * the locale keep nothing else, so `?x=N` cannot mint a new key. Everywhere
- * else tracking params are dropped. Hash never reaches a Worker.
+ * else tracking params are dropped. The homepage's facets keep their name
+ * with an empty value (`HOME_FACET_PARAMS`), so every tag shares one key.
+ * Hash never reaches a Worker.
  */
 export function normalizedCacheUrl(rawUrl: string): URL {
   const url = new URL(rawUrl);
@@ -90,7 +95,14 @@ export function normalizedCacheUrl(rawUrl: string): URL {
       a === b ? av.localeCompare(bv) : a.localeCompare(b)
     );
   url.search = "";
-  for (const [name, value] of kept) url.searchParams.append(name, value);
+  const home = url.pathname === "/";
+  for (const [name, value] of kept) {
+    if (home && HOME_FACET_PARAMS.has(name)) {
+      if (!url.searchParams.has(name)) url.searchParams.append(name, "");
+      continue;
+    }
+    url.searchParams.append(name, value);
+  }
   url.hash = "";
   return url;
 }
@@ -300,11 +312,16 @@ async function serveThroughCache(
   globalCache: GlobalHtmlCache | null
 ): Promise<Response> {
   const shared = globalCache && isGloballyCachedKey(key) ? globalCache : null;
-  const freshFor = (rendered: Rendered) =>
-    Math.min(
-      declaredFresh(rendered),
+  const facetFloor = isFacetedHomeKey(new URL(key.url))
+    ? HOME_FACET_FRESH_S
+    : 0;
+  const freshFor = (rendered: Rendered) => {
+    const declared = declaredFresh(rendered);
+    return Math.min(
+      declared > 0 ? Math.max(declared, facetFloor) : 0,
       rendered.settled ? EDGE_CACHE_SETTLED_FRESH_S : EDGE_CACHE_FRESH_MAX_S
     );
+  };
   const served = (entry: Response, state: CacheState) => {
     logServed(key, state, entryAge(entry), shared !== null);
     return toClient(entry, state);
@@ -314,18 +331,37 @@ async function serveThroughCache(
     if (ctx?.waitUntil) ctx.waitUntil(safe);
     else await safe;
   };
-  // R2 is written only once its copy is GLOBAL_WRITE_INTERVAL_S old, which
-  // bounds writes per key whatever the number of colos rendering.
-  const store = (response: Response, fresh: number, copy: Response | null) => {
-    const stored = toStored(response, fresh);
+  // A render happens only when neither this colo nor R2 holds a fresh copy,
+  // so every render of a 200 refreshes R2: writes per key stay at about one
+  // per fresh window, and other colos read it fresh instead of rendering.
+  // A colo keeps a shared key at most `EDGE_CACHE_FRESH_MAX_S` before it asks
+  // R2 again, so a purged copy (`purgeStoryHtml`) leaves every colo within
+  // that hour while the R2 copy stays fresh for its full window.
+  const store = (rendered: Rendered, fresh: number) => {
+    const local = toStored(
+      rendered.response,
+      shared ? Math.min(fresh, EDGE_CACHE_FRESH_MAX_S) : fresh
+    );
     const forGlobal =
-      shared && (!copy || entryAge(copy) >= GLOBAL_WRITE_INTERVAL_S)
-        ? stored.clone()
+      shared &&
+      rendered.response.status === 200 &&
+      isGlobalWriteAllowed(key, rendered.settled)
+        ? toStored(rendered.response, fresh)
         : null;
     return Promise.all([
-      cache.put(key, stored).catch(() => undefined),
-      forGlobal && shared?.put(key, forGlobal, fresh),
+      cache.put(key, local).catch(() => undefined),
+      forGlobal && shared?.put(key, forGlobal, fresh, rendered.settled),
     ]);
+  };
+  /** An R2 copy as this colo keeps it: same render time, at most an hour more. */
+  const localCopy = (copy: Response): Response => {
+    const out = new Response(copy.clone().body, copy);
+    const fresh = Number(copy.headers.get(FRESH) ?? 0);
+    out.headers.set(
+      FRESH,
+      String(Math.min(fresh, entryAge(copy) + EDGE_CACHE_FRESH_MAX_S))
+    );
+    return out;
   };
   // `copy` undefined: R2 not read yet. Null: read, nothing usable.
   const revalidate = (copy?: Response | null) => {
@@ -341,11 +377,11 @@ async function serveThroughCache(
           // Another colo already refreshed it; keep its stored-at so the
           // copy expires on the render's clock, not this colo's.
           if (known && entryState(known) === "HIT") {
-            return await cache.put(key, known);
+            return await cache.put(key, localCopy(known));
           }
           const rendered = await render();
           const fresh = freshFor(rendered);
-          if (fresh > 0) await store(rendered.response, fresh, known);
+          if (fresh > 0) await store(rendered, fresh);
         } catch {
           // The stale entry stays; the next stale hit retries.
         } finally {
@@ -373,7 +409,7 @@ async function serveThroughCache(
   markStage("cache");
   const remote = copy ? entryState(copy) : "EXPIRED";
   if (copy && remote !== "EXPIRED") {
-    await settle(cache.put(key, copy.clone()));
+    await settle(cache.put(key, localCopy(copy)));
     if (remote === "STALE") revalidate(copy);
     return served(copy, "R2");
   }
@@ -383,7 +419,7 @@ async function serveThroughCache(
   logServed(key, "MISS", null, shared !== null);
   const fresh = freshFor(rendered);
   if (fresh <= 0) return rendered.response;
-  await settle(store(rendered.response, fresh, copy));
+  await settle(store(rendered, fresh));
   return stamp(rendered.response, "MISS");
 }
 

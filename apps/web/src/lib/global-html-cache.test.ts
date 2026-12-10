@@ -7,19 +7,25 @@ const HOME = "https://aidr.today/?lang=en&__v=2";
 function fakeR2() {
   const objects = new Map<
     string,
-    { body: string; customMetadata: Record<string, string> }
+    { body: string | ArrayBuffer; customMetadata: Record<string, string> }
   >();
+  const bytes = (body: string | ArrayBuffer) =>
+    typeof body === "string" ? new TextEncoder().encode(body).buffer : body;
   const r2 = {
     get: vi.fn(async (key: string) => {
       const o = objects.get(key);
       return o
-        ? { customMetadata: o.customMetadata, text: async () => o.body }
+        ? {
+            customMetadata: o.customMetadata,
+            arrayBuffer: async () => bytes(o.body),
+            text: async () => new TextDecoder().decode(bytes(o.body)),
+          }
         : null;
     }),
     put: vi.fn(
       async (
         key: string,
-        body: string,
+        body: string | ArrayBuffer,
         options: { customMetadata: Record<string, string> }
       ) => {
         objects.set(key, { body, customMetadata: options.customMetadata });
@@ -78,6 +84,55 @@ describe("globalHtmlCache", () => {
     );
   });
 
+  // Defect: every deploy (several a day) orphaning the archive's copies, so a
+  // crawler's daily revisit of a settled story always renders.
+  it("serves a settled copy to a later build until its expiry", async () => {
+    const { binding } = fakeR2();
+    const a = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+    });
+    const b = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-b" },
+    });
+    const story = new Request("https://aidr.today/74c9e10c?lang=en&__v=3");
+    await a?.put(story, entry("<html>old</html>"), 3600, true);
+    expect(await (await b?.get(story))?.text()).toBe("<html>old</html>");
+    vi.advanceTimersByTime((3600 + EDGE_CACHE_STALE_S) * 1000);
+    expect(await b?.get(story)).toBeNull();
+  });
+
+  // Defect: R2 storage growing with every story and language at ~60 KB of
+  // HTML each; the object is gzipped, and an older plain object still reads.
+  it("stores the entry gzipped and still reads a plain one", async () => {
+    const { binding, objects } = fakeR2();
+    const cache = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+    });
+    const body = `<html>${"story ".repeat(2000)}</html>`;
+    await cache?.put(new Request(HOME), entry(body), 300);
+    const [object] = [...objects.values()];
+    expect(object?.body).toBeInstanceOf(ArrayBuffer);
+    expect(
+      (object?.body as ArrayBuffer | undefined)?.byteLength ?? Infinity
+    ).toBeLessThan(body.length / 10);
+    expect(await (await cache?.get(new Request(HOME)))?.text()).toBe(body);
+
+    const head = JSON.stringify({ headers: [...entry().headers] });
+    objects.set(`html/${encodeURIComponent(HOME)}`, {
+      body: `${head}\n<html>plain</html>`,
+      customMetadata: {
+        version: "build-a",
+        expiresAt: String(Math.floor(Date.now() / 1000) + 100),
+      },
+    });
+    expect(await (await cache?.get(new Request(HOME)))?.text()).toBe(
+      "<html>plain</html>"
+    );
+  });
+
   // Defect: objects accumulating per deploy, or leaving the html/ prefix
   // the bucket's other users (og-story/, og-day/) stay clear of.
   it("keeps one object per key under html/, overwritten by the next build", async () => {
@@ -112,6 +167,7 @@ describe("globalHtmlCache", () => {
       expiresAt: String(
         Math.floor(Date.now() / 1000) + 300 + EDGE_CACHE_STALE_S
       ),
+      encoding: "gzip",
     });
     vi.advanceTimersByTime((300 + EDGE_CACHE_STALE_S - 1) * 1000);
     expect(await cache?.get(new Request(HOME))).not.toBeNull();
@@ -166,22 +222,32 @@ describe("globalHtmlCache", () => {
 });
 
 describe("isGloballyCachedKey", () => {
-  // Defect: unbounded keys (story pages, `?q=` searches) each writing R2,
-  // so no write interval could bound the objects or the writes.
-  it("admits only the unfiltered homepage in one language", () => {
+  // Defect: unbounded keys (`?q=` searches, junk params, a tag value per key)
+  // each writing R2, so nothing could bound the objects or the writes.
+  it("admits the homepage, its blanked facets, stories and archives in one language", () => {
     for (const url of [
       HOME,
       "https://aidr.today/?lang=vi&__v=2",
       "https://aidr.today/?__l=en&__v=2",
       "https://aidr.today/?__l=vi&__v=2",
+      "https://aidr.today/?lang=en&tag=&__v=2",
+      "https://aidr.today/?category=&lang=en&tag=&__v=2",
+      "https://aidr.today/74c9e10c?lang=en&__v=2",
+      "https://aidr.today/74c9e10c?__l=vi&__v=2",
+      "https://aidr.today/date/2026-12-01?lang=en&__v=2",
+      "https://aidr.today/week/2026-W48?lang=vi&__v=2",
     ]) {
       expect(isGloballyCachedKey(new Request(url))).toBe(true);
     }
     for (const url of [
-      "https://aidr.today/74c9e10c?lang=en&__v=2",
       "https://aidr.today/feed.xml?__l=en&__v=2",
+      "https://aidr.today/about?__l=en&__v=2",
       "https://aidr.today/?lang=en&q=openai&__v=2",
       "https://aidr.today/?lang=en&tag=agents&__v=2",
+      "https://aidr.today/?lang=en&tag=&tag=&__v=2",
+      "https://aidr.today/?lang=en&__l=en&__v=2",
+      "https://aidr.today/74c9e10c?lang=en",
+      "https://aidr.today/74c9e10c?lang=en&x=1&__v=2",
     ]) {
       expect(isGloballyCachedKey(new Request(url))).toBe(false);
     }

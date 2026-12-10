@@ -84,7 +84,9 @@ import {
 import {
   buildSitemapIndexXml,
   buildSitemapXml,
+  isCrawlerUserAgent,
   isRobotsBlockedCrawler,
+  isRobotsDisallowedPath,
   loadDaySitemapUrls,
   loadSitemapMonthCounts,
   loadSitemapShardUrls,
@@ -129,6 +131,8 @@ async function resolveDb(env?: Env): Promise<D1Database | undefined> {
 /** Retired page paths and where they moved. Each is a locale-safe 301
  *  (307 when the request carries an explicit locale, see below), mirrored
  *  in-app by the matching route's `beforeLoad` for client navigations. */
+const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
+
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/extension": "/subscribe",
   "/changelog": "/release",
@@ -170,6 +174,14 @@ const worker = {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     const moved = alternatePortRedirect(request);
     if (moved) return moved;
+    // Headless clients stringify a missing image URL into `/null`; no page
+    // lives there, so answer before the asset lookup and the SPA render.
+    if (STRINGIFIED_NULL_PATHS.has(new URL(request.url).pathname)) {
+      return new Response("Not found\n", {
+        status: 404,
+        headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },
+      });
+    }
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
@@ -411,7 +423,15 @@ const worker = {
 
     // Crawlers that robots.txt bans site-wide and that fetch pages anyway get
     // a cheap 403 before any cache lookup or render (issue #1140).
-    if (!isApi && isRobotsBlockedCrawler(request.headers.get("user-agent"))) {
+    // Crawlers that fetch a robots.txt-disallowed path anyway (AI crawlers
+    // on /sign-in, each with its own redirect_url) get the same 403 instead
+    // of a render. Story, day and home pages are never disallowed.
+    const userAgent = request.headers.get("user-agent");
+    if (
+      !isApi &&
+      (isRobotsBlockedCrawler(userAgent) ||
+        (isRobotsDisallowedPath(path) && isCrawlerUserAgent(userAgent)))
+    ) {
       return new Response("Disallowed by robots.txt\n", {
         status: 403,
         headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },

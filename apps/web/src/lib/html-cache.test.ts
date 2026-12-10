@@ -2,12 +2,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { DAY_PAGE_SETTLED_CACHE_CONTROL } from "./day-archive";
 import { ASSET_RETENTION_MS } from "./deploy-assets";
 import {
   EDGE_CACHE_FRESH_MAX_S,
   EDGE_CACHE_STALE_S,
   edgeCacheKey,
 } from "./edge-cache";
+import { HOME_FACET_FRESH_S } from "./edge-cache-routes";
 import { EDGE_CACHE_SETTLED_FRESH_S } from "./edge-cache-window";
 
 const WEB_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -157,6 +159,31 @@ describe("HTML cache lifetime", () => {
       EDGE_CACHE_SETTLED_FRESH_S +
       EDGE_CACHE_STALE_S +
       htmlLifetimeSeconds(cc, "/74c9e10c?lang=en") -
+      (300 + EDGE_CACHE_STALE_S);
+    expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
+  });
+
+  // A settled day carries the same hint; its own policy is the CDN and
+  // browser layer on top of the settled Worker and R2 window.
+  it("keeps a settled day inside asset retention", () => {
+    const cc = DAY_PAGE_SETTLED_CACHE_CONTROL;
+    const page = "/date/2026-01-01?lang=en";
+    const declared = Number(/s-maxage=(\d+)/.exec(cc)?.[1]);
+    const lifetime =
+      Math.max(declared, EDGE_CACHE_SETTLED_FRESH_S) +
+      EDGE_CACHE_STALE_S +
+      htmlLifetimeSeconds(cc, page) -
+      (Math.min(declared, EDGE_CACHE_FRESH_MAX_S) + EDGE_CACHE_STALE_S);
+    expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
+  });
+
+  // A faceted homepage (`?tag=`) is held longer than the plain one.
+  it("keeps a faceted homepage inside asset retention", () => {
+    const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+    const lifetime =
+      HOME_FACET_FRESH_S +
+      EDGE_CACHE_STALE_S +
+      htmlLifetimeSeconds(cc, "/?lang=en") -
       (300 + EDGE_CACHE_STALE_S);
     expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
   });

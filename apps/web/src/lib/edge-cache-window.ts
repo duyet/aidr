@@ -18,10 +18,13 @@ export const EDGE_CACHE_FRESH_MAX_S = 3600;
 /**
  * Fresh window for a page that marks itself settled with
  * `EDGE_FRESH_HINT_HEADER`: a story old enough that ranks, summary and
- * sources no longer move. Worker fresh + stale + the CDN and browser layers of
- * the 300s policy must stay under `ASSET_RETENTION_MS` (html-cache.test.ts).
+ * sources no longer move, or a past day. Worker fresh + stale + the CDN and
+ * browser layers of the page's policy must stay under `ASSET_RETENTION_MS`
+ * (html-cache.test.ts). Its R2 copy outlives deploys, so 36h lets a crawler's
+ * daily revisit of a settled story land on a copy (2 days of logs to
+ * 2026-12-10: about 1.8 requests per settled story and language in 48h).
  */
-export const EDGE_CACHE_SETTLED_FRESH_S = 28_800;
+export const EDGE_CACHE_SETTLED_FRESH_S = 129_600;
 /** Story age after which ranks stop moving (ALGORITHM.md rank window, 72h). */
 export const STORY_SETTLED_AGE_S = 72 * 3600;
 /**
@@ -31,3 +34,5 @@ export const STORY_SETTLED_AGE_S = 72 * 3600;
  * strips it before the client sees the response.
  */
 export const EDGE_FRESH_HINT_HEADER = "x-aidr-edge-fresh";
+/** Bump to orphan every stored page (Worker cache and R2) after a markup-shape change. */
+export const EDGE_CACHE_VERSION = "3";

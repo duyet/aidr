@@ -1,3 +1,4 @@
+import { purgeStoryHtml } from "../../../src/lib/global-html-cache.js";
 import type { Env } from "../../types.js";
 import { applyUnmerge, type BatchResult } from "../../unmerge/apply.js";
 import {
@@ -96,6 +97,11 @@ export async function unmergeItems(
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
   const applied = await applyUnmerge(env.DB, plan);
   await writeAudit(env, "unmerge.apply", `batch=${applied.batchId}`, actor);
+  // Canonical pages lose sources and summary text; drop their R2 copies.
+  await purgeStoryHtml(
+    env,
+    plan.canonicals.map(({ canonicalId }) => canonicalId)
+  );
   return { dryRun: false, counts, applied, plan };
 }
 
