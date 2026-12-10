@@ -6,6 +6,9 @@
 #   verify-aidr-ios drive [--no-push] push HEAD, wait for ios.yml, download evidence
 #   verify-aidr-ios evidence <run-id> download one finished run's artifacts
 #   verify-aidr-ios cleanup           cancel ios.yml runs on the branch this lever queued
+#   verify-aidr-ios appstore          read-only: version, review, and TestFlight build states
+#   verify-aidr-ios feedback          read-only: TestFlight feedback into the evidence folder
+#   verify-aidr-ios demo-signin       sign in once as the App Review demo user (live Clerk)
 #
 # Env: VERIFY_IOS_BRANCH (default feat/ios-app), VERIFY_IOS_EVIDENCE (default
 # <skill>/evidence). Evidence survives cleanup.
@@ -109,5 +112,6 @@ case "${1:-}" in
   drive) shift; drive "$@" ;;
   evidence) [[ -n "${2:-}" ]] || fail "usage: verify-aidr-ios evidence <run-id>"; evidence "$2" ;;
   cleanup) cleanup ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  appstore|feedback|demo-signin) VERIFY_IOS_EVIDENCE="$EVIDENCE" exec node "$SKILL_DIR/bin/verify-aidr-ios-store.mjs" "$1" ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac
