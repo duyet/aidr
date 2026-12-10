@@ -264,7 +264,7 @@ Don't: let body text pass under the status bar or a floating button; show "Sugge
 
 Both live in the Archive tab, switched by its segment.
 
-Do: month grid where intensity shows the number of stories and today has a ring; week rows link to the week page; day list below with the first headline; month arrows with a 44 pt hit area; Weeks as a plain list of issue number, date range, intro line.Don't: draw dashed outlines for 14 empty cells (use no fill); rely on colour alone for the heat scale (also expose the count to VoiceOver); mix a freshness label in (archives are immutable).
+Do: month grid where intensity shows the number of stories and today has a ring; week rows link to the week page; day list below with the first headline; month arrows with a 44 pt hit area; Weeks as a plain list of issue number, date range, intro line. A week page is previous and next, then the week in words on a flat panel with no pictures, then the "ranking" heading over the story cards.Don't: draw dashed outlines for 14 empty cells (use no fill); rely on colour alone for the heat scale (also expose the count to VoiceOver); mix a freshness label in (archives are immutable).
 
 ### AI;DR brief
 
