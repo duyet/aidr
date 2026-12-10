@@ -26,6 +26,21 @@ struct ContentCacheTests {
     #expect(entry.meta == meta)
   }
 
+  /// Stored content lists what is saved: a 304 marker next to a story is not a second story.
+  @Test func theInventoryCountsEachKindOnce() throws {
+    let cache = ContentCache(directory: dir)
+    #expect(cache.inventory() == ContentInventory())
+    let meta = ContentMeta(fetchedAt: Date())
+    try cache.write(Data("f".utf8), meta: meta, for: .feed)
+    try cache.write(Data("s".utf8), meta: meta, for: .story(id64))
+    try cache.write(Data("t".utf8), meta: meta, for: .story("abcdef01"))
+    try cache.write(Data("d".utf8), meta: meta, for: .day("2026-12-01", .en))
+    try cache.write(Data("d".utf8), meta: meta, for: .day("2026-12-01", .vi))
+    try cache.write(Data("w".utf8), meta: meta, for: .week("2026-W49"))
+    cache.touch(.story(id64), validatedAt: Date())
+    #expect(cache.inventory() == ContentInventory(hasFeed: true, stories: 2, days: 2, weeks: 1, months: 0))
+  }
+
   @Test func anUnreadableFileIsAMissAndIsRemoved() throws {
     let cache = ContentCache(directory: dir)
     try cache.write(Data("x".utf8), meta: ContentMeta(fetchedAt: Date()), for: .month("2026-11"))
