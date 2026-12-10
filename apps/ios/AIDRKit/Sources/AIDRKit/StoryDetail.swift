@@ -27,6 +27,24 @@ public struct StoryVideo: Equatable, Sendable {
   public var poster: URL?
 }
 
+/// One page of the story's full-screen viewer.
+public enum StoryMedia: Equatable, Sendable {
+  case picture(URL)
+  case video(StoryVideo)
+
+  public var isVideo: Bool {
+    if case .video = self { true } else { false }
+  }
+
+  /// The still that stands for it: the picture itself, or the video's poster.
+  public var still: URL? {
+    switch self {
+    case .picture(let url): url
+    case .video(let video): video.poster
+    }
+  }
+}
+
 public struct StoryHeadline: Equatable, Sendable {
   public var text: String
   /// True when a Vietnamese reader gets the original English title because
@@ -158,6 +176,23 @@ public enum StoryDetail {
       else { return nil }
       return StoryVideo(url: url, poster: safeURL(asset.posterUrl))
     }
+  }
+
+  // MARK: Viewer and hero
+
+  /// What the viewer pages through: the videos first, since the hero's play
+  /// badge promises one, then the pictures. A picture that is only a video's
+  /// poster is left to that video.
+  public static func media(_ item: Item) -> [StoryMedia] {
+    let clips = videos(item)
+    let posters = Set(clips.compactMap { $0.poster?.absoluteString })
+    let stills = pictures(item).filter { !posters.contains($0.absoluteString) }
+    return clips.map(StoryMedia.video) + stills.map(StoryMedia.picture)
+  }
+
+  /// What the hero tries to show, in order: the story's picture, else a video's poster.
+  public static func heroSources(_ item: Item) -> [URL] {
+    [safeURL(item.imageUrl)].compactMap { $0 } + videos(item).compactMap(\.poster)
   }
 
   // MARK: Links and sources

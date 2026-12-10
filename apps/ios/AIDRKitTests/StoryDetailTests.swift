@@ -200,6 +200,34 @@ struct StoryDetailTests {
     #expect(story.media.isEmpty)
   }
 
+  // MARK: Viewer and hero
+
+  /// The hero's play badge promises a video, so the viewer opens on one; a
+  /// picture that only repeats a poster is not a second page.
+  @Test func theViewerHoldsVideosThenPicturesWithoutPosterCopies() throws {
+    let story = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/embed"},{"type":"image","url":"https://img.example/second.jpg"}]}}"#)
+    let media = StoryDetail.media(story)
+    #expect(media.map(\.isVideo) == [true, false, false])
+    #expect(
+      media.compactMap { $0.still?.absoluteString }
+        == ["https://img.example/poster.jpg", "https://img.example/hero.png", "https://img.example/second.jpg"])
+    #expect(StoryDetail.heroSources(story).first?.absoluteString == "https://img.example/hero.png")
+  }
+
+  @Test func aVideoWithNoPictureLendsItsPosterToTheHero() throws {
+    let story = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/poster.jpg","media_manifest":{"version":1,"assets":[{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"}]}}"#)
+    #expect(StoryDetail.media(story).map(\.isVideo) == [true])
+    let bare = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","media_manifest":{"version":1,"assets":[{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/frame.jpg"}]}}"#)
+    #expect(StoryDetail.heroSources(bare).map(\.absoluteString) == ["https://img.example/frame.jpg"])
+    let noPoster = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","media_manifest":{"version":1,"assets":[{"type":"video","url":"https://v.example/clip.mp4"}]}}"#)
+    #expect(StoryDetail.heroSources(noPoster).isEmpty)
+    #expect(StoryDetail.media(noPoster).count == 1, "still reachable from a placeholder hero")
+  }
+
   // MARK: Copy and share
 
   @Test func copyAIDRMatchesTheWebFormat() throws {

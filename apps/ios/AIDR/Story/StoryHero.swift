@@ -2,8 +2,9 @@ import AIDRKit
 import Observation
 import SwiftUI
 
-/// Where the story's picture stands. A story with no picture, or only a blank
-/// one, has no hero at all.
+/// Where the story's picture stands. A story with no video and no picture, or
+/// only a blank one, has no hero at all. A video with nothing to show keeps the
+/// `loading` placeholder, so it can still be opened.
 enum HeroState {
   case absent
   case loading
@@ -27,11 +28,16 @@ final class StoryScroll {
 /// itself, so a link card keeps its text. A soft scrim carries it into the
 /// page; the credit sits under it, never over the picture's own text. The frame follows the picture down to a tall
 /// phone shape, so a short scroll shows the rest of it. Pulling past the top
-/// opens whatever is still cropped. A tap opens the pictures full screen.
+/// opens whatever is still cropped. A tap opens the pictures and videos full
+/// screen; a play badge says there is a video, and a count that there is more.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
   let scroll: StoryScroll
+  let hasVideo: Bool
+  /// How many pictures and videos the viewer holds, and how VoiceOver says it.
+  let count: Int
+  let countLabel: String
   let openLabel: String
   let open: () -> Void
   /// The page's namespace: the gallery grows out of the hero and back into it.
@@ -41,6 +47,9 @@ struct StoryHero: View {
     guard case .ready(let picture) = state else { return nil }
     return picture
   }
+
+  /// A placeholder has nothing to open unless a video is behind it.
+  private var canOpen: Bool { picture != nil || hasVideo }
 
   var body: some View {
     // The box follows the picture, from a tall 9:16 up to a wide 2:1. A square
@@ -63,17 +72,41 @@ struct StoryHero: View {
       }
       .overlay(alignment: .bottom) { scrim }
       .overlay(alignment: .top) { statusScrim.offset(y: -pull) }
+      .overlay { if hasVideo { playBadge } }
+      .overlay(alignment: .bottomTrailing) { if canOpen, count > 1 { countBadge } }
       .animation(Motion.spring, value: aspect)
       .contentShape(Rectangle())
-      .onTapGesture { if picture != nil { open() } }
+      .onTapGesture { if canOpen { open() } }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(openLabel)
+      .accessibilityValue(count > 1 ? countLabel : "")
       .accessibilityAddTraits([.isButton, .isImage])
-      .accessibilityAction { if picture != nil { open() } }
-      // A placeholder has nothing to open.
-      .accessibilityHidden(picture == nil)
+      .accessibilityAction { if canOpen { open() } }
+      .accessibilityHidden(!canOpen)
       .accessibilityIdentifier("story-hero")
       .galleryZoomSource(transition)
+  }
+
+  private var playBadge: some View {
+    Image(systemName: "play.circle.fill")
+      .font(.system(size: 64))
+      .symbolRenderingMode(.palette)
+      .foregroundStyle(.white, .black.opacity(0.55))
+      .shadow(color: .black.opacity(0.3), radius: 8)
+      .allowsHitTesting(false)
+  }
+
+  private var countBadge: some View {
+    Label("\(count)", systemImage: "square.on.square")
+      .font(.inter(12, .semibold, relativeTo: .caption))
+      .monospacedDigit()
+      .foregroundStyle(.white)
+      .padding(.horizontal, Spacing.sm)
+      .padding(.vertical, 4)
+      .background(.black.opacity(0.55), in: Capsule())
+      .padding(.trailing, Spacing.lg)
+      .padding(.bottom, Spacing.xl)
+      .allowsHitTesting(false)
   }
 
   @ViewBuilder private func layers(aspect: CGFloat) -> some View {

@@ -74,35 +74,61 @@ final class GalleryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
-  /// A story with a video shows its poster, which opens the player full screen.
-  /// The live feed does not always hold one near the top.
-  @MainActor func testVideoOpensThePlayer() throws {
+  /// A story with a video shows a play badge on its picture, which opens the
+  /// viewer on the playing video. A swipe left and right pages through the
+  /// rest, and close goes back. The live feed does not always hold one near the top.
+  @MainActor func testVideoPlaysInTheViewer() throws {
     let app = Driver.app()
     app.launch()
     try openFirstStory(app)
-    let tile = app.buttons["story-video-0"]
-    for _ in 0..<8 where !(tile.exists && tile.isHittable) {
-      // A tall hero can push the tile below the screen.
-      app.swipeUp()
-      if tile.exists && tile.isHittable { continue }
-      app.swipeLeft()
-      Thread.sleep(forTimeInterval: 1)
+    let hero = Driver.element(app, "story-hero")
+    var found = false
+    for story in 0..<9 where !found {
+      if story > 0 {
+        app.swipeLeft()
+        Thread.sleep(forTimeInterval: 1)
+      }
+      found = hero.waitForExistence(timeout: 8) && Driver.heroPlaysVideo(app)
     }
-    guard tile.exists && tile.isHittable else { throw XCTSkip("no playable video in the first nine stories") }
-    tile.tap()
-    let close = app.buttons["story-video-close"]
-    // A file that fails to load shows Safari, which has no such button.
-    guard close.waitForExistence(timeout: 5) else { throw XCTSkip("the video did not load") }
+    guard found else { throw XCTSkip("no playable video in the first nine stories") }
+    attachShot(app, "story-video-hero-en")
+    hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+    let close = app.buttons["story-gallery-close"]
+    guard close.waitForExistence(timeout: 5) else {
+      return failWithScreen(app, "video-open", "the viewer did not open from a video story")
+    }
+    let video = Driver.element(app, "story-gallery-video")
+    // A file that fails to load offers the browser instead.
+    guard video.waitForExistence(timeout: 8) else { throw XCTSkip("the video did not load") }
     attachShot(app, "story-video-player-en")
+    let counter = Driver.element(app, "story-gallery-counter")
+    if counter.exists {
+      XCTAssertTrue(counter.label.hasPrefix("1 / "), "the video is the first page, got: \(counter.label)")
+      app.swipeLeft()
+      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
+        return failWithScreen(app, "video-swipe", "a swipe on the video did not page: \(counter.label)")
+      }
+      // The player lives only while its page is on screen. A second video has its own.
+      let first = app.descendants(matching: .any).matching(
+        NSPredicate(format: "identifier == 'story-gallery-video' AND label BEGINSWITH 'Video 1 of'")
+      ).firstMatch
+      XCTAssertTrue(Driver.poll(timeout: 3) { !first.exists }, "the video kept playing after a swipe")
+      Thread.sleep(forTimeInterval: 1)
+      attachShot(app, "story-video-swiped-en")
+      app.swipeRight()
+      XCTAssertTrue(Driver.poll(timeout: 5) { counter.label.hasPrefix("1 / ") }, "a swipe back returns to the video")
+    }
     close.tap()
-    XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 5), "back on the story")
+    XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+    XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
   // MARK: Helpers
 
   /// Pages along the stories from the open one until a gallery has a
   /// counter, so more than one picture. False when none of eight has. A
-  /// single-picture gallery on the way must show no strip.
+  /// single-picture gallery on the way must show no strip. Stories with a
+  /// video are passed over: this walk is about pictures.
   @MainActor
   private func openGalleryWithSeveralPictures(_ app: XCUIApplication) throws -> Bool {
     let hero = Driver.element(app, "story-hero")
@@ -114,7 +140,7 @@ final class GalleryJourneyTests: XCTestCase {
         app.swipeLeft()
         Thread.sleep(forTimeInterval: 1)
       }
-      guard hero.waitForExistence(timeout: 8) else { continue }
+      guard hero.waitForExistence(timeout: 8), !Driver.heroPlaysVideo(app) else { continue }
       // The top of the picture sits under the navigation bar.
       hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
       guard close.waitForExistence(timeout: 5) else {

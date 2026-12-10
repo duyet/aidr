@@ -45,15 +45,16 @@ final class AppStoreScreenshotTests: XCTestCase {
     app = launch(language, locale, prefs: Self.dark)
     awaitToday(app)
     openFirstStory(app)
-    // A story's video poster is whatever the publisher posted, often a meme that
-    // does not belong in the store. Page on to the first story without one.
+    // A video's poster is whatever the publisher posted, often a meme that does
+    // not belong in the store. Page on to the first story with no video.
     for _ in 0..<5 {
-      let video = app.descendants(matching: .any)["story-video-0"].firstMatch
-      guard video.exists, video.isHittable else { break }
+      _ = element(app, "story-hero").waitForExistence(timeout: 10)
+      guard Driver.heroPlaysVideo(app) else { break }
       app.swipeLeft()
       Thread.sleep(forTimeInterval: 4)
     }
-    // The hero is hidden from accessibility while it shows a placeholder, so this
+    XCTAssertFalse(Driver.heroPlaysVideo(app), "six video stories in a row: no real picture to show")
+    // A hero with no video is hidden from accessibility while it shows a placeholder, so this
     // fails the run instead of shipping dummy art.
     require(app, "story-hero", "the story's real picture", timeout: 30)
     require(app, "read-next-1", "the first Read next row", timeout: 30)
