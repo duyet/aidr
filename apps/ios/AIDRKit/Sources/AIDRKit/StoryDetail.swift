@@ -151,16 +151,6 @@ public enum StoryDetail {
     item.title(in: lang) != nil || !summary(item, lang: lang).isEmpty
   }
 
-  // MARK: Pictures
-
-  /// Every distinct picture of the story: the hero first, then the other
-  /// images in the server's order. Videos are left out.
-  public static func pictures(_ item: Item) -> [URL] {
-    var seen = Set<String>()
-    let candidates = [item.imageUrl] + item.media.filter { $0.type == "image" }.map(\.url)
-    return candidates.compactMap(safeURL).filter { seen.insert($0.absoluteString).inserted }
-  }
-
   // MARK: Videos
 
   static let videoExtensions: Set<String> = ["mp4", "m4v", "mov", "m3u8"]
@@ -180,14 +170,44 @@ public enum StoryDetail {
 
   // MARK: Viewer and hero
 
-  /// What the viewer pages through: the videos first, since the hero's play
-  /// badge promises one, then the pictures. A picture that is only a video's
-  /// poster is left to that video.
+  /// What the viewer pages through: the hero's picture first, then the
+  /// other pictures and the videos mixed, in the server's order. A picture
+  /// that is only a video's poster is left to that video, so a hero that is a
+  /// poster opens on its video.
   public static func media(_ item: Item) -> [StoryMedia] {
     let clips = videos(item)
     let posters = Set(clips.compactMap { $0.poster?.absoluteString })
-    let stills = pictures(item).filter { !posters.contains($0.absoluteString) }
-    return clips.map(StoryMedia.video) + stills.map(StoryMedia.picture)
+    var seen = Set<String>()
+    var pages: [StoryMedia] = []
+    func add(picture url: URL?) {
+      guard let url, !posters.contains(url.absoluteString), seen.insert(url.absoluteString).inserted else { return }
+      pages.append(.picture(url))
+    }
+    func add(video url: URL?) {
+      guard let url, let clip = clips.first(where: { $0.url == url }), seen.insert(url.absoluteString).inserted
+      else { return }
+      pages.append(.video(clip))
+    }
+    let hero = safeURL(item.imageUrl)
+    if let hero, let clip = clips.first(where: { $0.poster == hero }) {
+      add(video: clip.url)
+    } else {
+      add(picture: hero)
+    }
+    for asset in item.media {
+      switch asset.type {
+      case "image": add(picture: safeURL(asset.url))
+      case "video": add(video: safeURL(asset.url))
+      default: break
+      }
+    }
+    return pages
+  }
+
+  /// The page the viewer opens on: the one the hero shows, else the first.
+  public static func startPage(_ media: [StoryMedia], hero: URL?) -> Int {
+    guard let hero else { return 0 }
+    return media.firstIndex { $0.still == hero } ?? 0
   }
 
   /// What the hero tries to show, in order: the story's picture, else a video's poster.

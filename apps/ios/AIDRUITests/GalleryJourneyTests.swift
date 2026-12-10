@@ -74,9 +74,10 @@ final class GalleryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
-  /// A story with a video shows a play badge on its picture, which opens the
-  /// viewer on the playing video. A swipe left and right pages through the
-  /// rest, and close goes back. The live feed does not always hold one near the top.
+  /// A story with a video shows a play badge on its picture. A tap opens the
+  /// viewer on the picture the hero shows (or on the video when the hero is its
+  /// poster); paging reaches the video, which plays in its page and stops when
+  /// swiped away. Close goes back. The live feed does not always hold one near the top.
   @MainActor func testVideoPlaysInTheViewer() throws {
     let app = Driver.app()
     app.launch()
@@ -88,8 +89,9 @@ final class GalleryJourneyTests: XCTestCase {
         app.swipeLeft()
         Thread.sleep(forTimeInterval: 1)
       }
-      found = hero.waitForExistence(timeout: 8) && Driver.heroPlaysVideo(app)
+      found = hero.waitForExistence(timeout: 8) && Driver.heroHasVideo(app)
     }
+    let opensOnVideo = Driver.heroPlaysVideo(app)
     guard found else { throw XCTSkip("no playable video in the first nine stories") }
     attachShot(app, "story-video-hero-en")
     hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
@@ -98,25 +100,45 @@ final class GalleryJourneyTests: XCTestCase {
       return failWithScreen(app, "video-open", "the viewer did not open from a video story")
     }
     let video = Driver.element(app, "story-gallery-video")
+    let play = app.buttons["story-gallery-play"]
+    let counter = Driver.element(app, "story-gallery-counter")
+    XCTAssertTrue(
+      opensOnVideo || counter.waitForExistence(timeout: 3), "a picture and a video share one viewer with a counter")
+    if counter.exists {
+      XCTAssertTrue(counter.label.hasPrefix("1 / "), "the viewer opens on the hero's page, got: \(counter.label)")
+    }
+    // Page on to the first video: the pictures and videos are one row of pages.
+    var page = 1
+    // The pager keeps the next page in the tree, so only what can be tapped is on screen.
+    while !video.isHittable, !play.isHittable, counter.exists, page < pictureCount(counter) {
+      page += 1
+      app.swipeLeft()
+      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(page) / ") }) else {
+        return failWithScreen(app, "video-page", "a swipe did not page: \(counter.label)")
+      }
+      Thread.sleep(forTimeInterval: 1)
+    }
+    // Without autoplay a paged-to video waits for its play button.
+    if !video.exists, play.isHittable { play.tap() }
     // A file that fails to load offers the browser instead.
     guard video.waitForExistence(timeout: 8) else { throw XCTSkip("the video did not load") }
     attachShot(app, "story-video-player-en")
-    let counter = Driver.element(app, "story-gallery-counter")
     if counter.exists {
-      XCTAssertTrue(counter.label.hasPrefix("1 / "), "the video is the first page, got: \(counter.label)")
-      app.swipeLeft()
-      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("2 / ") }) else {
+      let back = page > 1
+      if back { app.swipeRight() } else { app.swipeLeft() }
+      let other = back ? page - 1 : page + 1
+      guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(other) / ") }) else {
         return failWithScreen(app, "video-swipe", "a swipe on the video did not page: \(counter.label)")
       }
-      // The player lives only while its page is on screen. A second video has its own.
-      let first = app.descendants(matching: .any).matching(
-        NSPredicate(format: "identifier == 'story-gallery-video' AND label BEGINSWITH 'Video 1 of'")
+      // The player lives only while its page is on screen. Another video has its own.
+      let playing = app.descendants(matching: .any).matching(
+        NSPredicate(format: "identifier == 'story-gallery-video' AND label BEGINSWITH %@", "Video \(page) of")
       ).firstMatch
-      XCTAssertTrue(Driver.poll(timeout: 3) { !first.exists }, "the video kept playing after a swipe")
+      XCTAssertTrue(Driver.poll(timeout: 3) { !playing.exists }, "the video kept playing after a swipe")
       Thread.sleep(forTimeInterval: 1)
       attachShot(app, "story-video-swiped-en")
-      app.swipeRight()
-      XCTAssertTrue(Driver.poll(timeout: 5) { counter.label.hasPrefix("1 / ") }, "a swipe back returns to the video")
+      if back { app.swipeLeft() } else { app.swipeRight() }
+      XCTAssertTrue(Driver.poll(timeout: 5) { counter.label.hasPrefix("\(page) / ") }, "a swipe back returns to the video")
     }
     close.tap()
     XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
@@ -140,7 +162,7 @@ final class GalleryJourneyTests: XCTestCase {
         app.swipeLeft()
         Thread.sleep(forTimeInterval: 1)
       }
-      guard hero.waitForExistence(timeout: 8), !Driver.heroPlaysVideo(app) else { continue }
+      guard hero.waitForExistence(timeout: 8), !Driver.heroHasVideo(app) else { continue }
       // The top of the picture sits under the navigation bar.
       hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
       guard close.waitForExistence(timeout: 5) else {

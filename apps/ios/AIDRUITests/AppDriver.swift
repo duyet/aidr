@@ -30,10 +30,17 @@ enum Driver {
     app.descendants(matching: .any)[id]
   }
 
-  /// The shown story's hero carries the play badge: its label offers the video.
+  /// The shown story's hero is a video's poster: a tap opens the viewer on the video.
   static func heroPlaysVideo(_ app: XCUIApplication) -> Bool {
     let hero = element(app, "story-hero")
     return hero.exists && ["Play video", "Phát video"].contains(hero.label)
+  }
+
+  /// The shown story has a video, behind its picture or as the hero itself.
+  static func heroHasVideo(_ app: XCUIApplication) -> Bool {
+    let hero = element(app, "story-hero")
+    return heroPlaysVideo(app)
+      || (hero.exists && ["Open pictures and videos", "Xem ảnh và video"].contains(hero.label))
   }
 
   static func row(_ app: XCUIApplication, _ rank: Int) -> XCUIElement {
