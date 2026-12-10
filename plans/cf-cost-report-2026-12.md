@@ -77,7 +77,7 @@ Workers AI and AI Gateway are not bound by aidr. LLM calls go to AnyRouter.
 
 | Query | Calls | Time | Rows read | State |
 |---|---|---|---|---|
-| Lookups of a few stories by id (feed items, public digest, merged official rows) | about 5,300 | 1,100 s | 71M | fixed in this pass |
+| Lookups of a few stories by id (feed items, public digest, merged official rows) | about 5,600 | 1,100 s | 63M | fixed in current code |
 | Feed list, newest first | 13,689 | 306 s | 56M | open: also computes read counts per row |
 | Run history list, old order expression | 329 | 157 s | 2.7M | fixed (`verify-aidr`) |
 | Previous source streaks | 263 | 148 s | 1.9M | fixed |
