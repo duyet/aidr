@@ -7,8 +7,15 @@
 //
 // One source of truth: metadata.en.md and metadata.vi.md (text, URLs,
 // category, copyright), review-notes.md (the Notes block and the age-rating
-// table), project.yml (MARKETING_VERSION). It never submits for review.
-// Export compliance is in Info.plist (ITSAppUsesNonExemptEncryption).
+// table), project.yml (MARKETING_VERSION). It submits for review only with
+// --submit (below). Export compliance is in Info.plist (ITSAppUsesNonExemptEncryption).
+//
+//   node apps/ios/scripts/asc-listing.mjs --submit              # submit the editable version with the newest VALID build
+//
+// --submit writes no listing text. It attaches that build, then submits the
+// version (asc-submit.mjs). A question only the owner answers (export
+// compliance, agreement, DSA trader, App Privacy, any 409) prints BLOCKED and
+// exits 1; a version already waiting for or in review with that build exits 0.
 //
 // Auth: ASC_KEY_ID, ASC_ISSUER_ID and the .p8 key as ASC_KEY_P8 (contents) or
 // ASC_KEY_PATH / ASC_KEY_P8_PATH (file). Review contact: ASC_REVIEW_CONTACT_FIRST_NAME,
@@ -26,6 +33,7 @@ import {
   redact,
   signAppStoreJwt,
 } from "./asc-client.mjs";
+import { Blocked, submitForReview } from "./asc-submit.mjs";
 
 export const BUNDLE_ID = "oneni.aidr.app";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -380,13 +388,18 @@ function contact() {
 }
 
 function parseArgs(argv) {
-  const args = { apply: false, screenshots: null };
+  const args = { apply: false, submit: false, screenshots: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--apply") args.apply = true;
     else if (argv[i] === "--dry-run") args.apply = false;
+    else if (argv[i] === "--submit") args.submit = true;
     else if (argv[i] === "--screenshots") args.screenshots = argv[++i];
     else throw new Error(`unknown argument ${argv[i]}`);
   }
+  if (args.submit && (args.apply || args.screenshots))
+    throw new Error(
+      "--submit stands alone: it takes no --apply or --screenshots"
+    );
   return args;
 }
 
@@ -399,9 +412,11 @@ async function main() {
   const want = desiredListing(readRepoFiles());
   const plan = args.screenshots ? screenshotPlan(args.screenshots) : [];
   const asc = api(signAppStoreJwt(keyPem(), { keyId, issuer }));
-  const mode = args.apply
-    ? "APPLY"
-    : "DRY RUN (nothing is written; pass --apply)";
+  const mode = args.submit
+    ? "SUBMIT FOR REVIEW"
+    : args.apply
+      ? "APPLY"
+      : "DRY RUN (nothing is written; pass --apply)";
   console.log(`App Store listing for ${BUNDLE_ID}: ${mode}`);
   let changes = 0;
   const report = (title, rows) => {
@@ -420,6 +435,20 @@ async function main() {
   ).data?.[0];
   if (!app) throw new Error(`no App Store Connect app for ${BUNDLE_ID}`);
   console.log(`app ${app.id} (${app.attributes.name})`);
+
+  if (args.submit) {
+    try {
+      await submitForReview(asc, {
+        appId: app.id,
+        versionString: want.versionString,
+      });
+    } catch (error) {
+      if (!(error instanceof Blocked)) throw error;
+      console.log(redact(`BLOCKED: ${error.message}`));
+      process.exitCode = 1;
+    }
+    return;
+  }
 
   // App: content rights.
   const rights = diff(app.attributes, {

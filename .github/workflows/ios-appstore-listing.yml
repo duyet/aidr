@@ -3,18 +3,24 @@ name: ios-appstore-listing
 # Writes the App Store listing of AI;DR for iPhone from apps/ios/AppStore
 # (metadata, review notes, age rating, categories, content rights) and the
 # screenshots of an ios-screenshots run, through the App Store Connect API
-# (apps/ios/scripts/asc-listing.mjs). It never submits for review.
+# (apps/ios/scripts/asc-listing.mjs). dry-run and apply never submit for review.
+# mode=submit is the one opt-in that does: it attaches the newest VALID build of
+# the MARKETING_VERSION in project.yml and submits that version. It writes no
+# listing text, answers no declaration, and prints BLOCKED (exit 1) for anything
+# the owner has to settle in App Store Connect; a version already in review with
+# that build exits 0.
 #   gh workflow run ios-appstore-listing.yml --ref master                       # dry run, latest ios-screenshots run
 #   gh workflow run ios-appstore-listing.yml --ref master -f mode=apply
+#   gh workflow run ios-appstore-listing.yml --ref master -f mode=submit
 #   gh workflow run ios-appstore-listing.yml --ref master -f screenshots_run=<run id>
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: apply writes to App Store Connect; dry-run prints the diff only
+        description: apply writes to App Store Connect; dry-run prints the diff only; submit sends the version for review (opt-in, never the default)
         type: choice
-        options: [dry-run, apply]
+        options: [dry-run, apply, submit]
         default: dry-run
       screenshots_run:
         description: ios-screenshots run id (empty = latest successful run on the branch this workflow runs from)
@@ -45,7 +51,7 @@ jobs:
 
       - name: Check the pack
         run: |
-          node --test scripts/asc-listing.test.mjs
+          node --test scripts/asc-listing.test.mjs scripts/asc-submit.test.mjs scripts/asc-client.test.mjs
           python3 AppStore/check-metadata.py
 
       - name: Strict pack check (apply only)
@@ -59,6 +65,7 @@ jobs:
         run: python3 AppStore/check-metadata.py --strict
 
       - name: Download screenshots
+        if: ${{ inputs.mode != 'submit' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.screenshots_run }}
@@ -72,7 +79,7 @@ jobs:
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n appstore-screenshots -D "$RUNNER_TEMP/appstore"
           python3 AppStore/check-screenshots.py "$RUNNER_TEMP/appstore/screenshots"
 
-      - name: Write the listing
+      - name: Write the listing (or submit, with mode=submit)
         env:
           MODE: ${{ inputs.mode }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -85,5 +92,9 @@ jobs:
           ASC_REVIEW_CONTACT_PHONE: ${{ secrets.ASC_REVIEW_CONTACT_PHONE || secrets.ASC_CONTACT_PHONE }}
         run: |
           set -o pipefail
-          node scripts/asc-listing.mjs "--$MODE" --screenshots "$RUNNER_TEMP/appstore/screenshots" | tee "$RUNNER_TEMP/listing.txt"
+          if [ "$MODE" = submit ]; then
+            node scripts/asc-listing.mjs --submit | tee "$RUNNER_TEMP/listing.txt"
+          else
+            node scripts/asc-listing.mjs "--$MODE" --screenshots "$RUNNER_TEMP/appstore/screenshots" | tee "$RUNNER_TEMP/listing.txt"
+          fi
           { echo '### App Store listing ('"$MODE"')'; echo; echo '```'; cat "$RUNNER_TEMP/listing.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
