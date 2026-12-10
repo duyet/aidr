@@ -38,5 +38,21 @@
   "perf.storypagerswipe.cpu_time": {
     "max": 3,
     "unit": "s"
+  },
+  "perf.pictureload.clock_time_monotonic": {
+    "max": 0.12,
+    "unit": "s"
+  },
+  "perf.journey.cpu_time": {
+    "max": 8.5,
+    "unit": "s"
+  },
+  "perf.scroll.ossignpost_scroll_dragging_duration": {
+    "max": 0.2,
+    "unit": "s"
+  },
+  "perf.storyopentransition.ossignpost_navigationtransition_duration": {
+    "max": 0.9,
+    "unit": "s"
   }
 }
