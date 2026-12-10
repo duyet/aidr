@@ -59,11 +59,14 @@ final class AppStoreScreenshotTests: XCTestCase {
     app.terminate()
 
     // 04 Share as image with a gradient background. The More menu sits in the
-    // story's bottom bar; the composer opens ready to send, and Edit shows the controls.
+    // story's actions row under the tags; the composer opens ready to send, and Edit shows the controls.
     app = launch(language, locale)
     awaitToday(app)
     openFirstStory(app)
-    require(app, "story-share-menu", "the More menu in the story's bottom bar")
+    require(app, "story-share-menu", "the More menu on the story's actions row")
+    if !Driver.reveal(app, element(app, "story-share-menu")) {
+      failWithScreen(app, "story-share-menu", "the More menu does not reach the screen")
+    }
     element(app, "story-share-menu").tap()
     require(app, "story-share-image", "Share as image in the menu")
     element(app, "story-share-image").tap()

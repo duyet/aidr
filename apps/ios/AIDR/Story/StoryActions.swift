@@ -2,12 +2,13 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The bottom bar of a story: Read original (prominent), like, the sources with
-/// their count, Share (one tap: the story link with its title) and a "more"
-/// menu that holds the story's page on aidr.today, the AI;DR text, the image
-/// card and a way to suggest a story. `lang` is the reader's language for the
-/// labels; `textLang` is the column on screen, which the link and the copy carry.
-/// Sits in one bottom-bar toolbar item of the page on screen.
+/// The actions under a story's tags, inline in the page: two links (the
+/// original article and the story's page on aidr.today), then one row of quiet
+/// capsules: like, the sources with their count, Share (one tap: the story
+/// link with its title) and a "more" menu for the AI;DR text, the image card,
+/// reporting a bad picture or video, and suggesting a story. No tint: the
+/// links and capsules use the page ink. `lang` is the reader's language for
+/// the labels; `textLang` is the column on screen, which the link and the copy carry.
 struct StoryActions: View {
   let item: Item
   let lang: Lang
@@ -16,29 +17,23 @@ struct StoryActions: View {
   /// Rows in the sources sheet; no button when there are none.
   let sourceCount: Int
   let readSource: () -> Void
-  /// The story's page on aidr.today, in the "more" menu.
+  /// The story's page on aidr.today.
   let readPage: () -> Void
   let showSources: () -> Void
   let shareImage: () -> Void
   let suggest: () -> Void
+  /// Reports the story's picture or video as bad. Nil when it has neither.
+  var reportMedia: (() -> Void)? = nil
 
   @State private var copied = false
 
+  /// The visible height of a capsule; its tap area stays 44 pt.
+  private static let chipHeight: CGFloat = 34
+
   var body: some View {
-    HStack(spacing: Spacing.xs) {
-      originalButton
-      Spacer(minLength: 0)
-      if copied {
-        Image(systemName: "checkmark")
-          .foregroundStyle(Palette.mutedForeground)
-          .transition(.opacity)
-          .accessibilityLabel(lang == .vi ? "Đã chép" : "Copied")
-          .accessibilityIdentifier("story-copied")
-      }
-      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, identifier: "story-like")
-      if sourceCount > 0 { sourcesButton }
-      shareButton
-      moreMenu
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      links
+      controls
     }
     .animation(Motion.spring, value: copied)
     .task(id: copied) {
@@ -49,27 +44,86 @@ struct StoryActions: View {
     .sensoryFeedback(.success, trigger: copied) { _, now in now }
   }
 
-  private var originalButton: some View {
-    Button(action: readSource) {
-      HStack(spacing: 4) {
-        Text(lang == .vi ? "Đọc bài gốc" : "Read original")
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
-        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold))
+  // MARK: Links
+
+  /// Read original and aidr.today side by side; a narrow phone or large text
+  /// stacks them instead of clipping.
+  private var links: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xl) {
+        originalLink
+        pageLink
       }
-      .font(.inter(14, .semibold, relativeTo: .footnote))
-      .padding(.horizontal, Spacing.xs)
+      VStack(alignment: .leading, spacing: 0) {
+        originalLink
+        pageLink
+      }
     }
-    .aidrGlassButton(prominent: true)
-    .tint(Palette.accent)
+  }
+
+  private func linkLabel(_ text: String, weight: Font.Weight, ink: Color) -> some View {
+    HStack(spacing: 4) {
+      Text(text)
+      Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
+    }
+    .font(.inter(15, weight, relativeTo: .subheadline))
+    .foregroundStyle(ink)
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+  }
+
+  private var originalLink: some View {
+    Button(action: readSource) {
+      linkLabel(lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground)
+    }
+    .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
     .accessibilityIdentifier("story-read-source")
   }
 
-  /// The publisher of the article ("theguardian.com"), the label of the one-tap
-  /// link. A story with no usable article link falls back to its own page.
+  private var pageLink: some View {
+    Button(action: readPage) {
+      linkLabel("aidr.today", weight: .medium, ink: Palette.mutedForeground)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today")
+    .accessibilityIdentifier("story-read-page")
+  }
+
+  /// The publisher of the article ("theguardian.com"), named in the link's
+  /// spoken label. A story with no usable article link falls back to its own page.
   private var sourceHost: String {
     StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) ?? "aidr.today"
+  }
+
+  // MARK: Controls
+
+  private var controls: some View {
+    HStack(spacing: Spacing.sm) {
+      StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, size: 15, identifier: "story-like")
+        .padding(.horizontal, Spacing.md)
+        .background { chip }
+      if sourceCount > 0 { sourcesButton }
+      shareButton
+      Spacer(minLength: 0)
+      if copied {
+        Image(systemName: "checkmark")
+          .foregroundStyle(Palette.mutedForeground)
+          .transition(.opacity)
+          .accessibilityLabel(lang == .vi ? "Đã chép" : "Copied")
+          .accessibilityIdentifier("story-copied")
+      }
+      moreMenu
+    }
+    .font(.inter(14, .medium, relativeTo: .footnote))
+  }
+
+  /// A quiet capsule behind a control, the page ink at low opacity, so it
+  /// reads in light and dark without a colour of its own.
+  private var chip: some View {
+    Capsule()
+      .fill(Palette.foreground.opacity(0.06))
+      .frame(height: Self.chipHeight)
   }
 
   /// "5 sources", "1 source", "5 nguồn".
@@ -77,23 +131,17 @@ struct StoryActions: View {
     lang == .vi ? "\(sourceCount) nguồn" : "\(sourceCount) \(sourceCount == 1 ? "source" : "sources")"
   }
 
-  /// The list icon with the count as a badge; the label says "2 sources".
   private var sourcesButton: some View {
     Button(action: showSources) {
-      Image(systemName: "list.bullet")
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(Palette.foreground)
-        .frame(minWidth: 36, minHeight: 44)
-        .overlay(alignment: .topTrailing) {
-          Text("\(sourceCount)")
-            .font(.inter(10, .bold, relativeTo: .caption2))
-            .foregroundStyle(Palette.background)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 16, minHeight: 16)
-            .background(Palette.accent, in: Capsule())
-            .offset(x: 2, y: 4)
-        }
-        .contentShape(Rectangle())
+      HStack(spacing: 6) {
+        Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
+        Text(sourcesLabel).lineLimit(1)
+      }
+      .foregroundStyle(Palette.foreground)
+      .padding(.horizontal, Spacing.md)
+      .frame(minHeight: 44)
+      .background { chip }
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(sourcesLabel)
@@ -107,10 +155,14 @@ struct StoryActions: View {
       item: StoryShare.link(item, lang: textLang, slot: "link"),
       subject: Text(headline), message: Text(headline), preview: SharePreview(headline)
     ) {
-      Image(systemName: "square.and.arrow.up")
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(Palette.foreground)
-        .frame(minWidth: 36, minHeight: 44)
+      HStack(spacing: 6) {
+        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
+        Text(lang == .vi ? "Chia sẻ" : "Share").lineLimit(1)
+      }
+      .foregroundStyle(Palette.foreground)
+      .padding(.horizontal, Spacing.md)
+      .frame(minHeight: 44)
+      .background { chip }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -122,10 +174,6 @@ struct StoryActions: View {
 
   private var moreMenu: some View {
     Menu {
-      Button(action: readPage) {
-        Label(lang == .vi ? "Mở trên aidr.today" : "Open on aidr.today", systemImage: "arrow.up.right")
-      }
-      .accessibilityIdentifier("story-read-page")
       Button {
         UIPasteboard.general.string = StoryShare.copyText(item, lang: textLang)
         copied = true
@@ -139,15 +187,23 @@ struct StoryActions: View {
       }
       .accessibilityIdentifier("story-share-image")
       Divider()
+      if let reportMedia {
+        Button(action: reportMedia) {
+          Label(lang == .vi ? "Báo ảnh hoặc video lỗi" : "Report picture or video", systemImage: "exclamationmark.bubble")
+        }
+        .accessibilityIdentifier("story-report-media")
+      }
       Button(action: suggest) {
         Label(lang == .vi ? "Gợi ý tin" : "Suggest a story", systemImage: "plus.bubble")
       }
       .accessibilityIdentifier("story-suggest")
     } label: {
       Image(systemName: "ellipsis")
-        .font(.system(size: 16, weight: .semibold))
+        .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(Palette.foreground)
-        .frame(minWidth: 36, minHeight: 44)
+        .frame(width: Self.chipHeight, height: Self.chipHeight)
+        .background(Palette.foreground.opacity(0.06), in: Circle())
+        .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(lang == .vi ? "Thêm" : "More")

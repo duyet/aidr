@@ -122,11 +122,6 @@ final class StoryJourneyTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
     }
     XCTAssertTrue(chip.isHittable, "no tag chip in the first stories")
-    // A chip at the very bottom sits under the floating action bar: lift it clear first.
-    let window = app.windows.firstMatch.frame
-    for _ in 0..<3 where chip.frame.midY > window.height - 160 {
-      app.swipeUp()
-    }
     let tag = chip.identifier.replacingOccurrences(of: "story-tag-", with: "")
     chip.tap()
     let result = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-result-'")).firstMatch
@@ -296,9 +291,10 @@ final class StoryJourneyTests: XCTestCase {
     scroll(app, until: app.descendants(matching: .any)["story-tags"], swipes: 6)
     capture(app, "story-sources-\(tag)")
 
-    // The more menu holds the AI;DR text, the image card and Suggest a story.
+    // The more menu, on the actions row under the tags, holds the AI;DR text,
+    // the image card and Suggest a story.
     let menu = app.descendants(matching: .any)["story-share-menu"]
-    scroll(app, until: menu, swipes: 6, down: true)
+    scroll(app, until: menu, swipes: 6)
     menu.tap()
     let shareImage = app.descendants(matching: .any)["story-share-image"]
     XCTAssertTrue(shareImage.waitForExistence(timeout: 5), "Share as image in the menu")

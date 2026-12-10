@@ -25,10 +25,10 @@ final class ReadLikeJourneyTests: XCTestCase {
     page.buttons["brief-read-more"].tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "Read more did not open a story")
 
-    // Like it on the story screen. The share line sits under the summary:
-    // scroll the page down to it. Pages beside it carry the same identifier.
+    // Like it on the story screen. The actions row sits under the summary and
+    // the tags: scroll the page down to it. Pages beside it carry the same identifier.
     XCTAssertTrue(Driver.poll(timeout: 15) { Driver.onScreen(app, "story-headline") != nil }, "the story never painted")
-    for _ in 0..<10 where Driver.onScreen(app, "story-like") == nil {
+    for _ in 0..<16 where Driver.onScreen(app, "story-like") == nil {
       Driver.nudge(app)
       _ = Driver.poll(timeout: 1.5) { Driver.onScreen(app, "story-like") != nil }
     }

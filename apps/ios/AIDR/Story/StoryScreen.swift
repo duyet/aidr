@@ -109,7 +109,8 @@ struct StoryScreen: View {
     }
     // One destination for the screen, not one per page of the pager.
     .navigationDestination(item: $pulled) { RouteDestination(route: $0, lang: lang) }
-    // A story hides the tab bar; its own bottom bar (Read original, like, share) takes its place.
+    // A story reads full height: no tab bar and no bottom bar. Its actions sit
+    // inline under the tags.
     .toolbarVisibility(.hidden, for: .tabBar)
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
@@ -283,6 +284,8 @@ private struct StoryContent: View {
   @State private var showingSources = false
   @State private var contributing = false
   @State private var showingPictures = false
+  /// The note shown after a picture or video report, then cleared.
+  @State private var reportNote: StoryReportNote?
   @Namespace private var pictureZoom
   /// The column the reader picked for this story. Nil until they pick.
   @State private var chosen: Lang?
@@ -348,13 +351,10 @@ private struct StoryContent: View {
     // The bar sits clear on the picture, then takes its usual edge once the
     // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
-    // The bottom bar belongs to the page on screen. The pages built beside it
-    // would merge their items into it, so only the current one adds them.
-    .toolbar {
-      if isCurrent {
-        ToolbarItem(placement: .bottomBar) { actions }
-      }
-    }
+    // The list tabs give their scroll views a hard bottom edge to back the
+    // tab bar. A story hides that bar, so it has no bottom edge effect at all:
+    // a hard one drew a blank band and a soft one washed out the last lines.
+    .aidrNoBottomEdge()
     .onScrollGeometryChange(
       for: Bool.self,
       of: { [heroHeight] geometry in
@@ -391,6 +391,18 @@ private struct StoryContent: View {
     }
     .overlay(alignment: .bottom) {
       if !readNext.isEmpty { StoryPullHint(scroll: scroll, lang: lang) }
+    }
+    .overlay(alignment: .bottom) {
+      if let reportNote {
+        StoryReportToast(note: reportNote, lang: lang)
+          .padding(.bottom, Spacing.xl)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+    .task(id: reportNote) {
+      guard reportNote != nil else { return }
+      try? await Task.sleep(for: .seconds(2.6))
+      withAnimation(Motion.quick) { reportNote = nil }
     }
     .accessibilityIdentifier("story-screen")
     // The neighbors load their picture without Low Data access; the page
@@ -438,6 +450,9 @@ private struct StoryContent: View {
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category), scroll: scroll,
         openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
+      .contextMenu {
+        if let picture = heroURL { reportButton([(.image, picture)]) }
+      }
     }
   }
 
@@ -464,8 +479,7 @@ private struct StoryContent: View {
   // MARK: Text
 
   /// The reading column, after the picture: the credit and language line, a
-  /// video, the meta line, headline, summary, tags and Read next. The actions
-  /// live in the bottom bar.
+  /// video, the meta line, headline, summary, tags, the actions and Read next.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
       slimLine.padding(.bottom, Spacing.md)
@@ -475,12 +489,14 @@ private struct StoryContent: View {
         ) {
           playing = StoryLink(url: video.url)
         }
+        .contextMenu { reportButton([(.video, video.url)]) }
         .padding(.bottom, Spacing.md)
       }
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
       StorySummary(item: item, isComplete: isComplete, lang: textLang)
       if !item.tags.isEmpty { StoryTags(tags: item.tags).padding(.bottom, Spacing.md) }
+      actions
       StoryReadNext(currentID: item.id, lang: lang, ids: $readNext)
     }
     .padding(.horizontal, Spacing.xl - 4)
@@ -517,8 +533,50 @@ private struct StoryContent: View {
         track(.share(.image))
         composing = true
       },
-      suggest: { contributing = true }
+      suggest: { contributing = true },
+      reportMedia: reportAction
     )
+  }
+
+  // MARK: Report a picture or video
+
+  /// The hero picture's URL while the page shows one.
+  private var heroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
+
+  /// What the more menu's report covers: the picture on the page and its videos.
+  private var reportableMedia: [(MediaReportKind, URL)] {
+    let picture: [(MediaReportKind, URL)] = heroURL.map { [(MediaReportKind.image, $0)] } ?? []
+    return picture + StoryDetail.videos(item).map { (MediaReportKind.video, $0.url) }
+  }
+
+  /// The more menu's report action; nil hides it on a story with no picture or video.
+  private var reportAction: (() -> Void)? {
+    let media = reportableMedia
+    guard !media.isEmpty else { return nil }
+    return { report(media) }
+  }
+
+  private func reportButton(_ media: [(MediaReportKind, URL)]) -> some View {
+    Button {
+      report(media)
+    } label: {
+      Label(lang == .vi ? "Báo ảnh hoặc video lỗi" : "Report picture or video", systemImage: "exclamationmark.bubble")
+    }
+  }
+
+  /// Sends one report per media and says whether they went through.
+  private func report(_ media: [(MediaReportKind, URL)]) {
+    let id = item.id
+    Task {
+      var sent = true
+      for (kind, url) in media {
+        let ok = await MediaReporter.live.send(itemID: id, kind: kind, url: url)
+        if !ok { sent = false }
+      }
+      let note: StoryReportNote = sent ? .sent : .failed
+      withAnimation(Motion.quick) { reportNote = note }
+      AccessibilityNotification.Announcement(note.text(lang)).post()
+    }
   }
 
   private var languageSwitch: some View {
@@ -666,6 +724,55 @@ private struct StoryPopGate: UIViewControllerRepresentable {
       if #available(iOS 26, *) {
         nav.interactiveContentPopGestureRecognizer?.isEnabled = content
       }
+    }
+  }
+}
+
+/// What a picture or video report came to.
+enum StoryReportNote: Hashable {
+  case sent
+  case failed
+
+  func text(_ lang: Lang) -> String {
+    switch self {
+    case .sent:
+      lang == .vi ? "Cảm ơn bạn. AI;DR sẽ xem lại ảnh hoặc video này." : "Thanks. We'll check this picture or video."
+    case .failed:
+      lang == .vi ? "Chưa gửi được. Thử lại sau nhé." : "Couldn't send the report. Try again later."
+    }
+  }
+}
+
+/// The short confirmation after a report, floating over the bottom of the page.
+private struct StoryReportToast: View {
+  let note: StoryReportNote
+  let lang: Lang
+
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      Image(systemName: note == .sent ? "checkmark.circle.fill" : "exclamationmark.circle")
+      Text(note.text(lang))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .font(.inter(14, .medium, relativeTo: .footnote))
+    .foregroundStyle(Palette.foreground)
+    .padding(.horizontal, Spacing.lg)
+    .padding(.vertical, Spacing.md)
+    .aidrGlass(.regular, in: Capsule())
+    .padding(.horizontal, Spacing.xl)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("story-report-toast")
+  }
+}
+
+extension View {
+  /// No bottom edge effect, over the hard one the tabs above set.
+  @ViewBuilder
+  fileprivate func aidrNoBottomEdge() -> some View {
+    if #available(iOS 26, *) {
+      self.scrollEdgeEffectHidden(true, for: .bottom)
+    } else {
+      self
     }
   }
 }
