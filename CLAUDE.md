@@ -17,7 +17,7 @@ After user-visible website changes ship, run the aidr-release flow: release page
 ## Deploy
 
 - Worker name: `aidr` (`apps/web/wrangler.toml`)
-- Deploy: `pnpm --filter @aidr/web deploy` or `pnpm run cf:deploy:prod`. D1 and Worker secrets use the `cf` CLI. `wrangler deploy` still uploads the Worker: `cf migrate` drops Workflow and Durable Object bindings, which the 30-minute ingest needs. That was verified on cf 1.0.0-beta.5. `apps/web` now pins beta.14, so recheck before you rely on it or change it. Config stays `apps/web/wrangler.toml`.
+- Deploy: `pnpm --filter @aidr/web deploy` or `pnpm run cf:deploy:prod`. D1 and Worker secrets use the `cf` CLI. `wrangler deploy` still uploads the Worker. On a scratch copy, `cf migrate` from cf 1.0.0 kept the Workflow and Durable Object bindings, which the 30-minute ingest needs, but nothing was built or deployed with it (cf 1.0.0-beta.5 dropped them). Config stays `apps/web/wrangler.toml`.
 - Secrets: `pnpm sync-env` (GitHub Actions + Worker) — see `scripts/sync-env.ts`
 - Account / zone IDs: `apps/web/wrangler.toml` + Cloudflare dashboard (not in env docs)
 

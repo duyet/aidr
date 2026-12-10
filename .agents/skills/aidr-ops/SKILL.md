@@ -38,7 +38,7 @@ These look like mistakes but are **correct** here. Do not "fix" them:
 ## Traps
 
 - **`sync-env` never passes `.env.local` into the child environment.** `scripts/sync-env.ts` spawns `cf workers secrets bulk` with `env: process.env`, so a token that lives only in `.env.local` is invisible to it. `aidr-ops sync` exports `CLOUDFLARE_API_TOKEN` for the child process to work around this.
-- **Do not run `cf migrate` on this Worker yet.** cf 1.0.0-beta.5 drops Workflow and Durable Object bindings. Keep `wrangler.toml` and `wrangler deploy`. Use `cf` for D1 (`cf d1 query` / `cf d1 migrations`) and secrets.
+- **`cf migrate` is untested past a scratch copy.** There, cf 1.0.0 kept the Workflow and Durable Object bindings, but nothing was built or deployed with it (cf 1.0.0-beta.5 dropped them). Keep `wrangler.toml` and `wrangler deploy`. Use `cf` for D1 (`cf d1 query` / `cf d1 migrations`) and secrets.
 - **The deploy gate is fail-closed.** Once #211 landed, a missing `CLERK_WEBHOOK_SECRET` fails `deploy-web.yml` at "Smoke — /api/webhooks/clerk configured". That is intentional: it turns a silently dead signup sync into a loud failure. Push the secret *before* merging anything that relies on it.
 - **Merging to `master` deploys to production.** `deploy-web.yml` triggers on `apps/web/**`, `apps/extension/**`, `packages/**`, `pnpm-lock.yaml`, `package.json`, `pnpm-workspace.yaml`. Every web PR is a release.
 - **Registering the Clerk webhook endpoint does not backfill history.** The endpoint (`https://aidr.today/api/webhooks/clerk`, events `user.created`/`user.updated`/`user.deleted`) only delivers *future* signups. Existing accounts still need `POST /api/admin/clerk-sync`.

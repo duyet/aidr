@@ -265,6 +265,6 @@ describe("story page, bilingual mode", () => {
     expect(html).toContain("Từ Berber Jin · wsj.com");
     expect(html).toContain("By Berber Jin · wsj.com");
     expect(html).toContain("Đọc bài gốc");
-    expect(html).toContain("Read the source");
+    expect(html).toContain("Read original");
   });
 });

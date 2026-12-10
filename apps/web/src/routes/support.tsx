@@ -38,7 +38,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "A summary or translation is wrong",
-      "Every summary and translation is written by AI and can be wrong. Open the story and use Read source to check the original. Email us the story link and what is wrong, and we fix or remove it.",
+      "Every summary and translation is written by AI and can be wrong. Open the story and use Read original to check it. Email us the story link and what is wrong, and we fix or remove it.",
     ],
     [
       "Remove a source or a picture",
@@ -64,7 +64,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "Tóm tắt hoặc bản dịch bị sai",
-      "Mọi bản tóm tắt và bản dịch đều do AI viết, nên có thể sai. Mở tin rồi mở bài gốc để đối chiếu. Gửi email cho chúng tôi kèm link tin và chỗ sai, chúng tôi sẽ sửa hoặc gỡ.",
+      "Mọi bản tóm tắt và bản dịch đều do AI viết, nên có thể sai. Mở tin rồi bấm Đọc bài gốc để đối chiếu. Gửi email cho chúng tôi kèm link tin và chỗ sai, chúng tôi sẽ sửa hoặc gỡ.",
     ],
     [
       "Gỡ một nguồn hoặc một ảnh",

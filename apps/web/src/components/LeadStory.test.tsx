@@ -66,7 +66,7 @@ describe("LeadStory", () => {
     expect(
       screen.getByRole("link", { name: /Read more/ }).getAttribute("href")
     ).toBe("/abcdef12?lang=en");
-    const source = screen.getByRole("link", { name: /Read source/ });
+    const source = screen.getByRole("link", { name: /Read original/ });
     expect(source.getAttribute("href")).toBe(item.url);
     expect(source.getAttribute("target")).toBe("_blank");
     expect(source.getAttribute("rel")).toBe("noopener noreferrer");
@@ -75,7 +75,7 @@ describe("LeadStory", () => {
 
   it("counts a click on the source as a source click and an outbound read", () => {
     lead("en");
-    fireEvent.click(screen.getByRole("link", { name: /Read source/ }));
+    fireEvent.click(screen.getByRole("link", { name: /Read original/ }));
     expect(track).toHaveBeenCalledWith("source_click", {
       item_id: item.id,
       placement: "row",
@@ -85,7 +85,7 @@ describe("LeadStory", () => {
 
   it("drops the source link and host when the story has no valid URL", () => {
     lead("en", {}, { ...item, url: "" });
-    expect(screen.queryByRole("link", { name: /Read source/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Read original/ })).toBeNull();
     expect(screen.queryByText("example.com")).toBeNull();
   });
 

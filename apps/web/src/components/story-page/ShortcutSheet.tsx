@@ -8,7 +8,7 @@ export const STORY_SHORTCUTS: ShortcutList = {
     [["J", "K"], "Next / previous block"],
     [["Enter"], "Open the selected block"],
     [["C"], "Copy AI;DR for social"],
-    [["O"], "Read the original"],
+    [["O"], "Read original"],
     [["S"], "Go to sources"],
     [["?"], "Show or hide this list"],
     [["Esc"], "Close"],

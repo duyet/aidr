@@ -230,7 +230,7 @@ export function DialogHeader({
                 }}
                 className="btn-link"
               >
-                <Bi vi="Đọc nguồn" en="Source" inline />
+                <Bi vi="Đọc bài gốc" en="Read original" inline />
                 {host && <span className="text-muted-foreground">{host}</span>}
                 <ArrowUpRight aria-hidden />
               </a>

@@ -100,7 +100,7 @@ It loads no third-party analytics, advertising or tracking code, and it does not
 If you leave "Share anonymous usage" on in Settings > Privacy, the app sends anonymous counts (for example that a story was opened, shared or liked, with fixed values only) to aidr.today under a random id that belongs to no account and to no device identifier. It holds no name, email, location or story text. Turn it off in Settings and the id is deleted.
 The app asks aidr.today for the public edition. Like any server, aidr.today receives your IP address with each request. We never store it. A Cloudflare rate limiter keeps a one-minute counter for your IP address. We also count each API request by route, status and a coarse client type, with no identifier, to see how much each surface is read.
 The last edition, a picture cache, your language, look, text size and notification choices are saved on your iPhone only. Deleting the app deletes them.
-Story pictures, and the picture in the daily notification, load from the publisher's site, which receives your IP address like any web server. Small list thumbnails are requested through aidr.today. When you tap Read source, the page opens in an in-app Safari view. The publisher's own policy applies there.
+Story pictures, and the picture in the daily notification, load from the publisher's site, which receives your IP address like any web server. Small list thumbnails are requested through aidr.today. When you tap Read original, the page opens in an in-app Safari view. The publisher's own policy applies there.
 Notifications (the daily edition, a new edition, trending stories and the weekly edition) are local notifications made on your iPhone after it checks aidr.today. They use no push token. Turn each kind off in the app, or all of them in iOS Settings > Notifications.
 The Feed tab can play the day's AI;DR video in YouTube's embedded player (youtube-nocookie.com). YouTube receives your IP address and applies Google's privacy policy.
 Share as image builds the picture on your iPhone. Nothing is uploaded.
@@ -118,7 +118,7 @@ Your choices and deletion: without an account the app keeps nothing tied to you 
 Nếu bạn để bật “Chia sẻ số liệu sử dụng ẩn danh” trong Cài đặt, ứng dụng gửi các lượt đếm ẩn danh (ví dụ một tin được mở, chia sẻ hoặc thích, chỉ với các giá trị cố định) tới aidr.today dưới một mã ngẫu nhiên không thuộc tài khoản nào và không phải mã định danh thiết bị. Không có tên, email, vị trí hay nội dung tin. Tắt trong Cài đặt là mã bị xóa.
 Ứng dụng lấy bản tin công khai từ aidr.today. Như mọi máy chủ, aidr.today nhận địa chỉ IP của bạn trong mỗi yêu cầu. Chúng tôi không lưu địa chỉ này. Bộ giới hạn tốc độ của Cloudflare giữ một bộ đếm một phút cho địa chỉ IP của bạn. Chúng tôi cũng đếm mỗi yêu cầu API theo đường dẫn, mã trạng thái và loại ứng dụng khách ở mức đại khái, không kèm mã định danh, để biết mỗi kênh được đọc nhiều hay ít.
 Bản tin gần nhất, bộ nhớ đệm ảnh, ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ được lưu trên iPhone của bạn. Xóa ứng dụng là xóa hết các dữ liệu này.
-Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh trong thông báo hằng ngày, được tải từ máy chủ của nhà xuất bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Khi bạn chạm Đọc nguồn, trang mở trong khung Safari ngay trong ứng dụng. Chính sách riêng của nhà xuất bản áp dụng ở đó.
+Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh trong thông báo hằng ngày, được tải từ máy chủ của nhà xuất bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Khi bạn chạm Đọc bài gốc, trang mở trong khung Safari ngay trong ứng dụng. Chính sách riêng của nhà xuất bản áp dụng ở đó.
 Thông báo (bản tin hằng ngày, bản tin mới, tin Trending và bản tin tuần) là thông báo cục bộ, được tạo ngay trên iPhone sau khi ứng dụng kiểm tra aidr.today. Không dùng mã push. Bạn tắt từng loại trong ứng dụng, hoặc tắt hết trong Cài đặt iOS > Thông báo.
 Tab Feed có thể phát video AI;DR của ngày trong trình phát nhúng của YouTube (youtube-nocookie.com). YouTube nhận địa chỉ IP của bạn và áp dụng chính sách quyền riêng tư của Google.
 Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone. Không có gì được tải lên.
@@ -127,7 +127,7 @@ Gợi ý tin mở trang aidr.today/contribute trong khung Safari ngay trong ứn
 Lựa chọn và xóa dữ liệu của bạn: nếu không đăng nhập, ứng dụng không giữ gì gắn với bạn trên máy chủ của chúng tôi. Tắt “Chia sẻ số liệu sử dụng ẩn danh” trong Cài đặt để ngừng các lượt đếm ẩn danh và xóa mã ngẫu nhiên của chúng. Xóa ứng dụng để xóa dữ liệu cục bộ. Tắt thông báo trong Cài đặt iOS. Muốn xóa một email đã gửi tới submit@aidr.today, hãy viết tới me@duyet.net.
 ```
 
-Two label strings in the Vietnamese text ("Đọc nguồn", "Vì sao đáng chú ý") must match the app's own strings. Check them against `Localizable.xcstrings` before publishing.
+Two label strings in the Vietnamese text ("Đọc bài gốc", "Vì sao đáng chú ý") must match the app's own strings. Check them against `Localizable.xcstrings` before publishing.
 
 ## PrivacyInfo.xcprivacy
 

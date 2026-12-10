@@ -96,7 +96,7 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
               }}
               className="btn-link"
             >
-              <Bi vi="Đọc bài gốc" en="Read source" inline />
+              <Bi vi="Đọc bài gốc" en="Read original" inline />
               <ExternalLink aria-hidden="true" />
             </a>
           )}
