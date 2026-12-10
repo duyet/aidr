@@ -86,60 +86,13 @@ struct TopicSheet: View {
     let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.lg) {
-        section(lang == .vi ? "Hiển thị" : "Show") {
-          segments {
-            segment(lang == .vi ? "Bản tin" : "The brief", on: store.mode == .brief, id: "today-mode-brief") {
-              store.mode = .brief
-            }
-            segment(lang == .vi ? "Tất cả tin" : "All stories", on: store.mode == .ranked, id: "today-mode-ranked") {
-              store.mode = .ranked
-            }
-          }
-        }
+        section(lang == .vi ? "Hiển thị" : "Show") { modeControl }
         if store.mode == .brief {
-          section(lang == .vi ? "Số tin" : "Count") {
-            segments {
-              ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
-                segment(String(value), on: value == count, id: "digest-count-\(value)") {
-                  guard value != count else { return }
-                  store.digestLimit = value
-                  if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
-                }
-              }
-            }
-          }
+          section(lang == .vi ? "Số tin" : "Count") { countControl }
         }
-        section(lang == .vi ? "Chủ đề" : "Topics") {
-          FlowLayout(spacing: Spacing.sm) {
-            chip(
-              lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil,
-              id: "chip-all"
-            ) {
-              store.category = nil
-              store.tag = nil
-            }
-            ForEach(filter.chips) { topic in
-              let isOn = TodayStories.sameCategory(filter.category, topic.name)
-              chip(
-                Topic.label(topic.name, lang: lang), count: topic.count, dot: Topic.color(forCategory: topic.name),
-                on: isOn, id: "chip-\(topic.name)"
-              ) {
-                store.category = isOn ? nil : topic.name
-              }
-            }
-          }
-        }
+        section(lang == .vi ? "Chủ đề" : "Topics") { topics(filter) }
         if !filter.tags.isEmpty {
-          section(lang == .vi ? "Thẻ" : "Tags") {
-            FlowLayout(spacing: Spacing.sm) {
-              ForEach(filter.tags) { tag in
-                let isOn = filter.tag == tag.name
-                chip("#\(tag.name)", count: tag.count, small: true, on: isOn, id: "tag-\(tag.name)") {
-                  store.tag = isOn ? nil : tag.name
-                }
-              }
-            }
-          }
+          section(lang == .vi ? "Thẻ" : "Tags") { tags(filter) }
         }
       }
       .padding(.horizontal, Spacing.lg)
@@ -150,6 +103,60 @@ struct TopicSheet: View {
     .presentationDragIndicator(.visible)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("topic-sheet")
+  }
+
+  private var modeControl: some View {
+    segments {
+      segment(lang == .vi ? "Bản tin" : "The brief", on: store.mode == .brief, id: "today-mode-brief") {
+        store.mode = .brief
+      }
+      segment(lang == .vi ? "Tất cả tin" : "All stories", on: store.mode == .ranked, id: "today-mode-ranked") {
+        store.mode = .ranked
+      }
+    }
+  }
+
+  private var countControl: some View {
+    segments {
+      ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
+        segment(String(value), on: value == count, id: "digest-count-\(value)") {
+          guard value != count else { return }
+          store.digestLimit = value
+          if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
+        }
+      }
+    }
+  }
+
+  private func topics(_ filter: TodayFilter) -> some View {
+    FlowLayout(spacing: Spacing.sm) {
+      chip(
+        lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil, id: "chip-all"
+      ) {
+        store.category = nil
+        store.tag = nil
+      }
+      ForEach(filter.chips) { topic in
+        let isOn = TodayStories.sameCategory(filter.category, topic.name)
+        chip(
+          Topic.label(topic.name, lang: lang), count: topic.count, dot: Topic.color(forCategory: topic.name),
+          on: isOn, id: "chip-\(topic.name)"
+        ) {
+          store.category = isOn ? nil : topic.name
+        }
+      }
+    }
+  }
+
+  private func tags(_ filter: TodayFilter) -> some View {
+    FlowLayout(spacing: Spacing.sm) {
+      ForEach(filter.tags) { tag in
+        let isOn = filter.tag == tag.name
+        chip("#\(tag.name)", count: tag.count, small: true, on: isOn, id: "tag-\(tag.name)") {
+          store.tag = isOn ? nil : tag.name
+        }
+      }
+    }
   }
 
   private func choose(_ change: () -> Void) {
