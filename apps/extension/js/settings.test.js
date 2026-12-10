@@ -123,7 +123,8 @@ test("DEFAULT_SETTINGS matches website PrefsPanel shape", () => {
   assert.equal(DEFAULT_SETTINGS.summaries, false);
   assert.equal(DEFAULT_SETTINGS.votes, false);
   assert.equal(DEFAULT_SETTINGS.rail, true);
-  assert.equal(DEFAULT_SETTINGS.feedDays, 3);
+  // The site opens on one whole day and loads earlier days on request.
+  assert.equal(DEFAULT_SETTINGS.feedDays, 1);
 });
 
 test("normalizeSettings keeps every density step, including pre-0.1.21 values", () => {

@@ -406,11 +406,11 @@ async function settle(cdp) {
 }
 
 async function scrollToStories(cdp) {
-  await waitFor(cdp, `!!document.querySelector(".day-section")`, "day feed");
+  await waitFor(cdp, `!!document.querySelector(".card-grid")`, "story cards");
   await evaluate(
     cdp,
     `(() => {
-      const head = document.querySelector(".day-section .day-head");
+      const head = document.querySelector(".card-grid");
       scrollTo(0, head.getBoundingClientRect().top + scrollY - 32);
     })()`
   );

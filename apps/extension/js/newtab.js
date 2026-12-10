@@ -1,4 +1,9 @@
-import { digestPaintKey, fetchDigest, hydrateDigest } from "./api.js";
+import {
+  digestPaintKey,
+  fetchDigest,
+  fetchEarlierDay,
+  hydrateDigest,
+} from "./api.js";
 import { bindAidrDialogLink, openStoryDialogLazy } from "./dialog-link.js";
 import {
   displayStory,
@@ -19,6 +24,7 @@ import {
   setLearnedKeywords,
   tagsForHighlight,
 } from "./highlight.js";
+import { homeDays, loadCursor } from "./home-days.js";
 import { t, uiLang } from "./i18n.js";
 import { icon } from "./icons.js";
 import { loadRankMarks } from "./rank-marks.js";
@@ -954,17 +960,41 @@ function matchesSelectedTag(story) {
   );
 }
 
-function filteredDays(digest) {
+/** Earlier days fetched by Load more; kept across repaints of one tab. */
+const older = {
+  days: [],
+  cursor: "",
+  done: false,
+  busy: false,
+  failed: false,
+  apiBase: "",
+};
+
+/** The digest's days; a payload without dates is one undated day. */
+function digestDays(digest) {
   const days = Array.isArray(digest.days) ? digest.days : [];
   if (!days.length && digest.stories?.length) {
-    return [
-      {
-        date: "",
-        items: digest.stories.filter(storyMatchesFilters),
-        categoryCounts: {},
-      },
-    ].filter((d) => d.items.length);
+    return [{ date: "", items: digest.stories, categoryCounts: {} }];
   }
+  return days;
+}
+
+/** The days on the page before the category filter, newest first. */
+function shownDays(settings, digest) {
+  if (older.apiBase !== settings.apiBase) {
+    Object.assign(older, {
+      days: [],
+      cursor: "",
+      done: false,
+      failed: false,
+      apiBase: settings.apiBase,
+    });
+  }
+  const initial = Math.max(1, Number(settings.feedDays) || 1);
+  return homeDays(digestDays(digest), older.days, initial);
+}
+
+function filterDays(days) {
   return days
     .map((day) => {
       const items = day.items.filter(storyMatchesFilters);
@@ -1488,24 +1518,396 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
   return section;
 }
 
+/** Picture cards after the lead story (web GRID_CARD_COUNT). */
+const GRID_CARD_COUNT = 6;
+
+/** The card grid is the home page; the newspaper layout keeps the ranked
+ *  list, and with the daily feed off there is nothing to lay out. */
+function isGridView(settings) {
+  return settings.sections.days && settings.layout !== "newspaper";
+}
+
+/** A story picture: the publisher image, then the first-party story card,
+ *  then the brand tile. A plain image, since the whole card is the link. */
+function cardImage(story, className, eager = false) {
+  const own = safeHttpUrl(story.image_url, "");
+  const og = story.id
+    ? `${NEWS_SITE}/api/og/${story.id}.png?lang=${story.lang === "en" ? "en" : "vi"}`
+    : "";
+  const queue = [own, og].filter(Boolean);
+  const box = el("span", `card-media ${className}`);
+  const next = () => {
+    const src = queue.shift();
+    if (!src) {
+      box.replaceChildren(thumbTile("card-tile"));
+      return;
+    }
+    const img = document.createElement("img");
+    img.className = "card-img";
+    img.alt = "";
+    img.loading = eager ? "eager" : "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", next, { once: true });
+    img.src = src;
+    box.replaceChildren(img);
+  };
+  next();
+  return box;
+}
+
+/** The headline: the one link, stretched over its card. */
+function cardLink(settings, story) {
+  const { lang } = story;
+  const link = el("a", "card-link");
+  link.href =
+    safeHttpUrl(withExtRef(storyHref(story, lang), "story", lang)) ||
+    withExtRef(NEWS_SITE, "story", lang);
+  link.rel = "noreferrer";
+  if (story.title.fallback) link.lang = "en";
+  appendKeywords(link, story.title.text, story.tags, {
+    ink: true,
+    category: story.category,
+  });
+  if (story.id) {
+    bindAidrDialogLink(link, () =>
+      openStoryDialogLazy({
+        apiBase: settings.apiBase,
+        language: lang,
+        itemId: story.id,
+        digest: { items: { [story.id]: story.raw } },
+        permalink: link.href,
+        bilingual: settings.bilingualDialog,
+      })
+    );
+  }
+  return link;
+}
+
+/** Topic, publisher (the source link) and age under a card. */
+function cardMeta(settings, story, { showVotes, mark }) {
+  const { lang } = story;
+  const meta = el("p", "card-meta");
+  const parts = [];
+  if (story.category) parts.push(categoryLabelNode(story.category));
+  const source = safeHttpUrl(story.url, "");
+  const host = source ? publisherHost(source) : null;
+  if (host) {
+    const link = el("a", "card-source", host);
+    link.href = source;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = homeCopy(settings, "readSource");
+    parts.push(link);
+  }
+  if (story.published_at) {
+    parts.push(el("span", "", timeAgo(story.published_at, lang)));
+  }
+  parts.forEach((part, i) => {
+    if (i > 0) {
+      const sep = el("span", "story-sep", "·");
+      sep.setAttribute("aria-hidden", "true");
+      meta.append(sep);
+    }
+    meta.append(part);
+  });
+  if (story.title.fallback) {
+    const badge = el("span", "en-badge", "EN");
+    badge.title =
+      lang === "vi"
+        ? "Tiêu đề gốc tiếng Anh — chưa có bản dịch"
+        : "Original English title — no Vietnamese translation yet";
+    meta.append(badge);
+  }
+  if (mark === "new" || mark === "up") {
+    const labels = lang === "vi" ? ["Mới", "Lên"] : ["New", "Up"];
+    meta.append(el("span", "row-mark", labels[mark === "new" ? 0 : 1]));
+  }
+  if (showVotes && settings.votes) meta.append(renderVotes(settings, story));
+  return meta;
+}
+
+function paintTagMatch(node, story) {
+  if (!matchesSelectedTag(story)) return;
+  const color = topicColor(filterTag);
+  node.classList.add("topic-hl-row");
+  node.style.setProperty("--tc-light", color.light);
+  node.style.setProperty("--tc-dark", color.dark);
+}
+
+function secondLine(row, className) {
+  if (!row) return null;
+  const node = el("p", `bi-second ${className}`, row.text);
+  node.lang = row.lang;
+  return node;
+}
+
+/** One language's summary; null when that language has none. */
+function summaryLine(row, className) {
+  if (!row) return null;
+  const node = el("p", className, row.text);
+  node.lang = row.lang;
+  return node;
+}
+
+/** The day's top story: picture beside headline and summary (web GridLead). */
+function renderGridLead(settings, story, extras) {
+  const article = el("article", "grid-lead");
+  article.setAttribute("aria-label", homeCopy(settings, "topStory"));
+  paintTagMatch(article, story);
+
+  const kicker = el("p", "grid-lead-kicker");
+  const dot = el("span", "signal-dot");
+  dot.setAttribute("aria-hidden", "true");
+  const label = el("span", "");
+  setBiText(label, "AI;DR · tin đầu", "AI;DR · top story", settings);
+  kicker.append(dot, label);
+
+  const body = el(
+    "div",
+    "grid-lead-body",
+    kicker,
+    el("h3", "grid-lead-title", cardLink(settings, story)),
+    secondLine(story.secondTitle, "card-second"),
+    summaryLine(story.summary, "grid-lead-summary"),
+    settings.summaries
+      ? secondLine(story.secondSummary, "grid-lead-summary")
+      : null,
+    cardMeta(settings, story, extras)
+  );
+  article.append(cardImage(story, "grid-lead-media", true), body);
+  return article;
+}
+
+function renderCard(settings, story, extras, eager) {
+  const article = el("article", "story-card");
+  paintTagMatch(article, story);
+  const body = el(
+    "div",
+    "story-card-body",
+    cardMeta(settings, story, extras),
+    el("h3", "story-card-title", cardLink(settings, story)),
+    secondLine(story.secondTitle, "card-second"),
+    summaryLine(story.summary, "story-card-summary"),
+    settings.summaries
+      ? secondLine(story.secondSummary, "story-card-summary")
+      : null
+  );
+  article.append(body, cardImage(story, "story-card-media", eager));
+  return article;
+}
+
+/**
+ * One day as the card grid (web DayStories): an optional lead, six picture
+ * cards, and every other story as a compact list in two columns.
+ */
+function gridDayParts(settings, day, { withLead, showVotes }) {
+  const stories = day.items.map((story) => displayStory(story, settings));
+  const marks = loadRankMarks(
+    day.date,
+    day.items.map((story) => story.id).filter(Boolean)
+  );
+  const extras = (story) => ({ showVotes, mark: marks.get(story.id) });
+  const cardStart = withLead && stories.length ? 1 : 0;
+  const cards = stories.slice(cardStart, cardStart + GRID_CARD_COUNT);
+  const rest = stories.slice(cardStart + cards.length);
+
+  const top = [];
+  if (cardStart) {
+    top.push(renderGridLead(settings, stories[0], extras(stories[0])));
+  }
+  if (cards.length) {
+    const grid = el("div", "card-grid");
+    cards.forEach((story, i) => {
+      grid.append(renderCard(settings, story, extras(story), i < 3));
+    });
+    top.push(grid);
+  }
+
+  let list = null;
+  if (rest.length) {
+    const heading = el("h3", "section-label list-label");
+    const today = withLead;
+    setBiText(
+      heading,
+      today ? "Tin khác hôm nay" : "Tin khác",
+      today ? "More today" : "More stories",
+      settings
+    );
+    const rows = el("div", "grid-list");
+    const firstRank = 1 + cardStart + cards.length;
+    rest.forEach((story, i) => {
+      rows.append(
+        renderStoryRow(
+          settings,
+          story,
+          firstRank + i,
+          false,
+          showVotes,
+          marks.get(story.id)
+        )
+      );
+    });
+    list = el("section", "grid-list-section", heading, rows);
+  }
+  return { top, list };
+}
+
+/** An earlier day: its date heading, cards and list. */
+function renderGridDay(settings, day, showVotes) {
+  const lang = primaryLang(settings);
+  const section = el("section", "grid-day");
+  const head = el("div", "grid-day-head");
+  const title = el("h2", "day-header-title");
+  const link = el("a", "day-link");
+  if (SNAPSHOT_DATE.test(day.date || "")) {
+    link.href = dayPageUrl(day.date, lang);
+  }
+  setBiText(
+    link,
+    day.date ? formatDayHeading(day.date, "vi") : t(settings, "stories"),
+    day.date ? formatDayHeading(day.date, "en") : t(settings, "stories"),
+    settings
+  );
+  title.append(link);
+  const count = el("span", "day-count");
+  const n = day.items.length;
+  setBiText(
+    count,
+    `${n} tin`,
+    `${n} ${n === 1 ? "story" : "stories"}`,
+    settings
+  );
+  head.append(title, count);
+  const { top, list } = gridDayParts(settings, day, {
+    withLead: false,
+    showVotes,
+  });
+  section.append(head, ...top);
+  if (list) section.append(list);
+  return section;
+}
+
+/** Load more: one earlier day per press, no sign-in in the extension. */
+function loadMoreControl(settings, digest) {
+  const date = loadCursor(shownDays(settings, digest), older.cursor);
+  if (!SNAPSHOT_DATE.test(date) || older.done || digest.hasMore === false) {
+    return null;
+  }
+  const wrap = el("div", "load-more");
+  const status = (vi, en, role) => {
+    const node = el("p", "load-more-status");
+    node.setAttribute("role", role);
+    setBiText(node, vi, en, settings);
+    return node;
+  };
+  if (older.busy) {
+    wrap.append(status("Đang tải…", "Loading…", "status"));
+  }
+  if (older.failed) {
+    wrap.append(
+      status(
+        "Không tải được ngày trước.",
+        "Couldn't load the earlier day.",
+        "alert"
+      )
+    );
+  }
+  const label = el("span", "");
+  setBiText(
+    label,
+    older.failed ? "Thử lại" : "Xem thêm",
+    older.failed ? "Try again" : "Load more",
+    settings
+  );
+  const button = el("button", "btn-link load-more-btn");
+  button.type = "button";
+  button.disabled = older.busy;
+  button.append(icon("chevron-down"), label);
+  button.addEventListener("click", () => void loadEarlier(settings, digest));
+  wrap.append(button);
+  return wrap;
+}
+
+function paintLoadMore(settings, digest) {
+  const current = document.querySelector(".load-more");
+  const next = loadMoreControl(settings, digest);
+  if (!current) return;
+  if (next) current.replaceWith(next);
+  else current.remove();
+}
+
+/** Repaints the page with the settings and digest now on screen. */
+let repaint = () => {};
+
+async function loadEarlier(settings, digest) {
+  if (older.busy) return;
+  const before = loadCursor(shownDays(settings, digest), older.cursor);
+  older.busy = true;
+  older.failed = false;
+  paintLoadMore(settings, digest);
+  try {
+    const page = await fetchEarlierDay(
+      settings.apiBase,
+      before,
+      uiLang(settings)
+    );
+    older.days.push(...page.days);
+    older.cursor = page.cursor;
+    older.done = !page.hasMore;
+  } catch {
+    older.failed = true;
+  }
+  older.busy = false;
+  repaint();
+  document.querySelector(".load-more-btn")?.focus({ preventScroll: true });
+}
+
 function renderStories(settings, digest) {
   const root = $("section-days");
+  const rest = $("section-rest");
+  const earlier = $("section-earlier");
   clearSectionContent(root);
+  clearSectionContent(rest);
+  clearSectionContent(earlier);
+  rest.hidden = true;
+  earlier.hidden = true;
   if (!settings.sections.days) {
     root.hidden = true;
     return;
   }
 
-  const dayLimit = Math.max(1, Number(settings.feedDays) || 3);
-  const days = filteredDays(digest).slice(0, dayLimit);
-  if (!days.length) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
+  const all = shownDays(settings, digest);
+  const days = filterDays(all);
+  const more = loadMoreControl(settings, digest);
+  root.hidden = !days.length;
   const showVotes = anyVotes(days.flatMap((day) => day.items));
 
-  // The first story of the newest day is the lead; the list below starts at 2.
+  if (isGridView(settings)) {
+    const [first, ...others] = days;
+    if (first) {
+      // The lead is the newest day's top story only; a filter can hide that
+      // day, and then the cards start at the next one.
+      const { top, list } = gridDayParts(settings, first, {
+        withLead: first.date === all[0]?.date,
+        showVotes,
+      });
+      root.append(...top);
+      if (list) {
+        rest.append(list);
+        rest.hidden = false;
+      }
+    }
+    for (const day of others) {
+      earlier.append(renderGridDay(settings, day, showVotes));
+    }
+    if (more) earlier.append(more);
+    earlier.hidden = !earlier.firstChild;
+    return;
+  }
+
+  // Newspaper: the ranked list. The first story of the newest day is the
+  // lead; the list below starts at 2.
   const lead = days[0]?.items?.[0];
   if (lead)
     root.append(renderLeadStory(settings, displayStory(lead, settings)));
@@ -1515,6 +1917,10 @@ function renderStories(settings, digest) {
     if ((fromLead ? day.items.slice(1) : day.items).length === 0) return;
     root.append(renderDaySection(settings, day, { fromLead, showVotes }));
   });
+  if (more) {
+    root.append(more);
+    root.hidden = false;
+  }
 }
 
 const SECTION_ORDER_KEYS = ["categories", "trending", "tldr", "days"];
@@ -1573,6 +1979,9 @@ function applySectionOrder(settings) {
   const categoriesFirst =
     order.indexOf("categories") < order.indexOf("tldr") ||
     order.indexOf("tldr") < 0;
+  // The site puts the AI;DR digest between the cards and the day's list; a
+  // reader who ordered it above the categories keeps it on top.
+  const tldrInFeed = categoriesFirst && isGridView(settings);
   const wrappers = [
     {
       key: "categories",
@@ -1580,7 +1989,7 @@ function applySectionOrder(settings) {
       host: categoriesFirst ? top : page,
     },
     { key: "trending", id: "section-trending", host: rail },
-    { key: "tldr", id: "section-tldr", host: page },
+    { key: "tldr", id: "section-tldr", host: tldrInFeed ? main : page },
     { key: "days", id: "section-days", host: main },
   ];
   const railAnchor = rail.querySelector(".rail-subscribe");
@@ -1590,7 +1999,9 @@ function applySectionOrder(settings) {
     const node = $(w.id);
     if (!node) continue;
     if (w.host === page && grid) page.insertBefore(node, grid);
+    else if (w.key === "tldr") main.insertBefore(node, $("section-rest"));
     else if (w.host === rail && railAnchor) rail.insertBefore(node, railAnchor);
+    else if (w.key === "days") main.prepend(node);
     else w.host.append(node);
   }
 }
@@ -1611,14 +2022,16 @@ function applyBriefLayout() {
 /** Web DayHeader: the big date, a story count and prev/next arrows. */
 function renderDayHeader(settings, digest) {
   const root = $("day-header");
-  if (!root) return;
-  const days = filteredDays(digest);
+  const strip = $("day-strip");
+  if (!root || !strip) return;
+  const days = filterDays(shownDays(settings, digest));
   const date = days[0]?.date || digest.tldr?.date || "";
-  if (!SNAPSHOT_DATE.test(date)) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
+  const dated = SNAPSHOT_DATE.test(date);
+  const grid = isGridView(settings);
+  // The card grid dates the page in the sticky header (web DayStrip).
+  strip.hidden = !dated || !grid;
+  root.hidden = !dated || grid;
+  if (!dated) return;
 
   const total =
     days[0]?.items?.length || digest.totalStories || digest.stories.length;
@@ -1646,7 +2059,26 @@ function renderDayHeader(settings, digest) {
   );
   setBiText($("day-masthead-count"), summary("vi"), summary("en"), settings);
 
+  const lang = primaryLang(settings);
+  $("day-strip-date").textContent = formatDayHeading(date, lang);
+  $("day-strip-count").textContent =
+    lang === "vi" ? `${total} tin` : `${total} stories`;
+  $("day-strip-updated").textContent = stamp
+    ? lang === "vi"
+      ? ` · cập nhật ${timeAgo(stamp, lang)}`
+      : ` · updated ${timeAgo(stamp, lang)}`
+    : "";
+  $("day-strip-link").href = dayPageUrl(date, lang);
+  strip.setAttribute("aria-label", lang === "vi" ? "Ngày đang xem" : "Day");
+
   const prevDate = days[1]?.date || dayBefore(date);
+  for (const [id, key] of [
+    ["day-strip-prev", "previousDay"],
+    ["day-strip-next", "nextDay"],
+  ]) {
+    $(id).setAttribute("aria-label", homeCopy(settings, key));
+  }
+  if (prevDate) $("day-strip-prev").href = dayPageUrl(prevDate, lang);
   const prev = $("day-prev");
   if (prevDate) {
     prev.href = dayPageUrl(prevDate, primaryLang(settings));
@@ -1705,6 +2137,9 @@ function renderRail(settings) {
 
 function render(settings, digest) {
   setLearnedKeywords(digest.learnedKeywords);
+  document.querySelector(".app-shell").dataset.view = isGridView(settings)
+    ? "grid"
+    : "list";
   applyChrome(settings);
   tagSiteLinks(document, {}, uiLang(settings));
   renderDayHeader(settings, digest);
@@ -1947,6 +2382,8 @@ async function main() {
       .catch(onFail)
       .finally(finish);
   };
+
+  repaint = () => render(settings, digest);
 
   $("tldr-reload")?.addEventListener("click", () => {
     refreshLive({ force: true });

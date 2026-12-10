@@ -1,5 +1,6 @@
 import "./preview-shim.js";
 import { clientHeaders } from "./client-header.js";
+import { dayBefore } from "./format.js";
 import { withExtRef } from "./ref.js";
 import { normalizeApiBase } from "./settings.js";
 import { apiUrl, normalizeLang } from "./site-url.js";
@@ -252,6 +253,7 @@ export function enrichDigest(digest, feedRaw) {
     items: { ...digest.items, ...itemIndexFromFeed(feedRaw) },
     totalStories: Number(feedRaw.totalStories) || digest.totalStories,
     lastFetchedAt: Number(feedRaw.lastFetchedAt) || digest.lastFetchedAt,
+    hasMore: feedRaw.hasMore !== false,
     learnedKeywords: learnedKeywordsFrom(feedRaw).length
       ? learnedKeywordsFrom(feedRaw)
       : digest.learnedKeywords,
@@ -306,6 +308,8 @@ export function normalizeDigest(raw) {
     totalStories: Number(raw?.totalStories) || stories.length,
     lastFetchedAt: Number(raw?.lastFetchedAt) || 0,
     updatedAt: Number(raw?.updatedAt) || Date.now(),
+    // Unknown (the public digest says nothing) counts as "there may be more".
+    hasMore: raw?.hasMore !== false,
     learnedKeywords: learnedKeywordsFrom(raw),
   };
   if (raw?.items && typeof raw.items === "object") {
@@ -447,6 +451,33 @@ export async function fetchDigest(
       throw new Error("unavailable");
     }
   }
+}
+
+/** Empty days one press steps over before it gives up and keeps its place. */
+const MAX_EMPTY_DAYS = 14;
+
+/**
+ * The one day before `before` that has stories (web GridFeed Load more).
+ * `cursor` is where the next press starts. Throws when a request fails.
+ */
+export async function fetchEarlierDay(apiBase, before, lang = "vi") {
+  const base = normalizeApiBase(apiBase);
+  const locale = normalizeLang(lang);
+  let cursor = before;
+  for (let step = 0; step < MAX_EMPTY_DAYS; step++) {
+    const path = `/api/feed?days=1&before=${encodeURIComponent(cursor)}`;
+    const raw = await readJson(
+      tagged(apiUrl(base, path, locale), "load_more", locale)
+    );
+    if (!Array.isArray(raw?.days)) throw new Error("no days");
+    const days = raw.days.map(normalizeDay).filter((d) => d?.items.length);
+    const hasMore = raw.hasMore !== false;
+    if (days.length) return { days, hasMore, cursor: days.at(-1).date };
+    if (!hasMore) return { days, hasMore, cursor };
+    // A day with no stories: step back, or the cursor never moves.
+    cursor = dayBefore(cursor);
+  }
+  return { days: [], hasMore: true, cursor };
 }
 
 /**

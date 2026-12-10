@@ -6,6 +6,7 @@ import {
   enrichDigest,
   feedUrl,
   fetchDigest,
+  fetchEarlierDay,
   fetchStory,
   hydrateDigest,
   isCacheFresh,
@@ -469,5 +470,76 @@ test("prefetchDigest only fetches when the cache is stale", async () => {
   assert.equal(
     (await readCachedDigest("https://aidr.today", "en")).stories[0].id,
     "p"
+  );
+});
+
+const earlierDay = (date) => ({
+  date,
+  items: [{ id: date, url: "https://example.com/a", title: `story ${date}` }],
+});
+
+/** Answers each `before=` request with the next body and records the URLs. */
+function queueFetch(...bodies) {
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(new URL(url));
+    return jsonResponse(bodies.shift());
+  };
+  return urls;
+}
+
+test("fetchEarlierDay asks the configured API for one day before the cursor", async () => {
+  const urls = queueFetch({ days: [earlierDay("2026-12-06")], hasMore: true });
+  const page = await fetchEarlierDay(
+    "http://localhost:3014",
+    "2026-12-07",
+    "en"
+  );
+  assert.equal(urls[0].origin, "http://localhost:3014");
+  assert.equal(urls[0].pathname, "/api/feed");
+  assert.equal(urls[0].searchParams.get("days"), "1");
+  assert.equal(urls[0].searchParams.get("before"), "2026-12-07");
+  assert.equal(urls[0].searchParams.get("lang"), "en");
+  assert.equal(page.days[0].items[0].title, "story 2026-12-06");
+  assert.equal(page.cursor, "2026-12-06");
+  assert.equal(page.hasMore, true);
+});
+
+test("fetchEarlierDay steps over a day with no stories", async () => {
+  const urls = queueFetch(
+    { days: [], hasMore: true },
+    { days: [earlierDay("2026-12-05")], hasMore: false }
+  );
+  const page = await fetchEarlierDay("https://aidr.today", "2026-12-07");
+  assert.deepEqual(
+    urls.map((u) => u.searchParams.get("before")),
+    ["2026-12-07", "2026-12-06"]
+  );
+  assert.equal(page.cursor, "2026-12-05");
+  assert.equal(page.hasMore, false);
+});
+
+test("fetchEarlierDay stops at the oldest day", async () => {
+  const urls = queueFetch({ days: [], hasMore: false });
+  const page = await fetchEarlierDay("https://aidr.today", "2026-12-07");
+  assert.equal(urls.length, 1);
+  assert.deepEqual(page.days, []);
+  assert.equal(page.hasMore, false);
+});
+
+test("fetchEarlierDay fails loudly on a bad answer", async () => {
+  queueFetch({ error: "nope" });
+  await assert.rejects(
+    fetchEarlierDay("https://aidr.today", "2026-12-07"),
+    /no days/
+  );
+});
+
+test("the digest remembers whether there are earlier days", () => {
+  assert.equal(normalizeDigest({}).hasMore, true);
+  assert.equal(normalizeDigest({ hasMore: false }).hasMore, false);
+  assert.equal(
+    enrichDigest(normalizeDigest({}), { hasMore: false }).hasMore,
+    false
   );
 });

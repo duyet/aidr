@@ -77,7 +77,8 @@ export const DEFAULT_SETTINGS = {
   votes: false,
   /** The right column: trending, newsletter, Telegram, this week. */
   rail: true,
-  feedDays: 3,
+  /** Days that open with the page; Load more adds earlier ones. */
+  feedDays: 1,
   newsCols: 2,
 };
 
