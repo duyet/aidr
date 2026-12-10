@@ -5,6 +5,8 @@ import {
   type EnSummaryBatchResult,
   type EnSummaryInput,
   enSummaryPrompt,
+  isDeclined,
+  isUnanswered,
   sanitizeEnSummaryResults,
 } from "../en-summary.js";
 import { VI_SUMMARY_MAX_CHARS } from "../summary-budget.js";
@@ -454,10 +456,48 @@ export async function translateItems(
 const EN_SUMMARY_TIMEOUT_MS = 70_000;
 const EN_SUMMARY_MAX_TOKENS = 2048;
 
+/** One chain call. `accept` fails only when no requested row was answered:
+ * a row the guard rejects is not a model outage, and failing the whole chain
+ * on it raised `llm-task-failing:summarize` for a batch of hard rows. */
+async function summarizeEnglishBatch(
+  env: Env,
+  batch: EnSummaryInput[],
+  timeoutMs: number
+): Promise<EnSummaryBatchResult & { tokens: number }> {
+  const { content, tokens } = await callAnyrouter(
+    env,
+    [{ role: "user", content: enSummaryPrompt(batch) }],
+    {
+      json: true,
+      modelSpec: env.ANYROUTER_TRANSLATE_MODEL,
+      task: "summarize",
+      sensitive: true,
+      timeoutMs,
+      maxSliceMs: TRANSLATE_SLICE_MAX_MS,
+      firstTokenMs: TRANSLATE_FIRST_TOKEN_MS,
+      maxTokens: EN_SUMMARY_MAX_TOKENS,
+      accept: (raw) => {
+        try {
+          const out = sanitizeEnSummaryResults(parseJson(raw), batch);
+          return (
+            out.results.length > 0 ||
+            out.rejected.some((row) => !isUnanswered(row.issues))
+          );
+        } catch {
+          return false;
+        }
+      },
+    }
+  );
+  return { ...sanitizeEnSummaryResults(parseJson(content), batch), tokens };
+}
+
 /** LLM English summaries for English-source stories (worker/en-summary.ts).
  * Input goes through `sentSource`, the exact text the VI translator sees, so
  * both languages carry the same facts. Rows that fail the deterministic
- * guard are dropped; the caller keeps the raw summary for them. */
+ * guard are asked for once more with the reasons (temperature is 0, so the
+ * same prompt gives the same answer); what still fails is dropped and the
+ * caller keeps the raw summary for it. */
 export async function summarizeEnglish(
   env: Env,
   items: { i: number; title: string; summary: string }[]
@@ -470,28 +510,32 @@ export async function summarizeEnglish(
     }))
     .filter((item) => item.summary.length > 0);
   if (batch.length === 0) return { results: [], rejected: [], tokens: 0 };
-  const { content, tokens } = await callAnyrouter(
-    env,
-    [{ role: "user", content: enSummaryPrompt(batch) }],
-    {
-      json: true,
-      modelSpec: env.ANYROUTER_TRANSLATE_MODEL,
-      task: "summarize",
-      sensitive: true,
-      timeoutMs: EN_SUMMARY_TIMEOUT_MS,
-      maxSliceMs: TRANSLATE_SLICE_MAX_MS,
-      firstTokenMs: TRANSLATE_FIRST_TOKEN_MS,
-      maxTokens: EN_SUMMARY_MAX_TOKENS,
-      accept: (raw) => {
-        try {
-          return (
-            sanitizeEnSummaryResults(parseJson(raw), batch).results.length > 0
-          );
-        } catch {
-          return false;
-        }
-      },
-    }
+  const deadline = Date.now() + EN_SUMMARY_TIMEOUT_MS;
+  const first = await summarizeEnglishBatch(env, batch, EN_SUMMARY_TIMEOUT_MS);
+
+  const fixes = new Map(
+    first.rejected
+      .filter((row) => !isDeclined(row.issues) && !isUnanswered(row.issues))
+      .map((row) => [row.i, row.issues])
   );
-  return { ...sanitizeEnSummaryResults(parseJson(content), batch), tokens };
+  const remaining = deadline - Date.now();
+  if (fixes.size === 0 || remaining < TRANSLATE_REPAIR_MIN_MS) return first;
+  try {
+    const repair = await summarizeEnglishBatch(
+      env,
+      batch
+        .filter((item) => fixes.has(item.i))
+        .map((item) => ({ ...item, fix: fixes.get(item.i) })),
+      remaining
+    );
+    const repaired = new Set(repair.results.map((row) => row.i));
+    return {
+      results: [...first.results, ...repair.results],
+      rejected: first.rejected.filter((row) => !repaired.has(row.i)),
+      tokens: first.tokens + repair.tokens,
+    };
+  } catch (error) {
+    console.error("summarizeEnglish repair failed:", error);
+    return first;
+  }
 }

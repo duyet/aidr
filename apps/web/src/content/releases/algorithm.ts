@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-10",
+    text: {
+      en: "English summaries that break a rule now get a second try that tells the model what was wrong, for example that it ran over 140 characters or used a number the article does not have. Before, the same request was sent again later and got the same answer. When the model says an article has nothing to add beyond its headline, the story is no longer asked about again until its text changes. A rejected summary is also no longer counted as the model being down. The models are unchanged.",
+      vi: "Bản tóm tắt tiếng Anh vi phạm quy tắc giờ được viết lại một lần, kèm lý do bị loại, ví dụ dài quá 140 ký tự hoặc nêu một con số bài viết không có. Trước đây cùng một yêu cầu được gửi lại sau đó và nhận về đúng câu trả lời cũ. Khi model cho biết bài không có gì để thêm ngoài tiêu đề, tin đó không bị hỏi lại cho đến khi nội dung thay đổi. Một bản tóm tắt bị loại cũng không còn bị tính là model đang lỗi. Các model giữ nguyên.",
+    },
+  },
+  {
     date: "2026-12-07",
     text: {
       en: "Posts to Telegram and Facebook are shorter. The summary in a Telegram caption is now at most 300 characters, down from 500, and a Facebook story post is the headline plus whole summary sentences within 600 characters (a digest post within 1500). A summary that does not fit is shortened at a sentence boundary, never in the middle of a word. A story picture under 400 pixels on its shorter side, or one that looks like a logo or an avatar, is no longer posted with the story.",

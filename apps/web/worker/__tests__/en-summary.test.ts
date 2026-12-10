@@ -348,6 +348,26 @@ describe("backfillEnSummaries", () => {
     expect((await run(sqlite)).action).toBe("0 candidates");
   });
 
+  // The prompt asks for an empty summary when the text adds nothing; treating
+  // that as a failure re-sent the row every 6 hours for good.
+  it("stops asking about a row the model says adds nothing to its title", async () => {
+    const sqlite = db();
+    insert(sqlite, { id: "thinrow1", summary: "Beta raised funds." });
+    summarize.mockResolvedValue({
+      results: [],
+      rejected: [{ i: 0, issues: ["empty"] }],
+      tokens: 1,
+    });
+
+    const note = await run(sqlite);
+    expect(note.action).toBe("wrote 0/1 English summaries, declined 1");
+    expect(note.reason).toBe("no fact beyond the title: thinrow1");
+    expect(displayed(sqlite, "thinrow1")).toBe("Beta raised funds.");
+    expect(sqlite.prepare("SELECT * FROM item_llm_tries").all()).toEqual([]);
+    expect((await run(sqlite)).action).toBe("0 candidates");
+    expect(summarize).toHaveBeenCalledTimes(1);
+  });
+
   it("clears the ledger row when the summary is written", async () => {
     const sqlite = db();
     insert(sqlite, { id: "ok", summary: "Alpha shipped 3 models." });
@@ -536,6 +556,13 @@ describe("sanitizeEnSummaryResults", () => {
         },
       ],
     });
+  });
+
+  it("reads a renamed summary key as missing, not as a declined row", () => {
+    expect(
+      sanitizeEnSummaryResults({ results: [{ i: 0, text: "x" }] }, batch)
+        .rejected[0]
+    ).toEqual({ i: 0, issues: ["missing"] });
   });
 
   it("reports a row the model left out as missing", () => {

@@ -65,9 +65,10 @@ export const EN_SUMMARY_UPDATE_SQL = `UPDATE items
   SET summary_en = ?, summary_en_revision = ?
   WHERE id = ? AND source_revision = ?`;
 
-/** `summary_en` value for "nothing to summarize at this revision". A summary
- * that is only a byline ("By Jane Doe / Fortune.") strips to nothing, so the
- * row never reaches the model and was otherwise re-queued every run.
+/** `summary_en` value for "nothing to summarize at this revision": a summary
+ * that is only a byline ("By Jane Doe / Fortune.") strips to nothing, or the
+ * model answered with the empty summary the prompt asks for when the text has
+ * no fact beyond the title. Either was otherwise re-queued for good.
  * `enSummarySql` shows the raw summary for it. */
 export const EN_SUMMARY_NO_TEXT = "";
 
@@ -137,9 +138,14 @@ export interface EnSummaryInput {
   title: string;
   /** Already stripped and clipped (`sentSource`). */
   summary: string;
+  /** Why the previous answer for this item was rejected. */
+  fix?: string[];
 }
 
 export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
+  const fixRule = batch.some((item) => item.fix)
+    ? '\n- An item with a "fix" list was answered before and broke those rules; write it again and fix every one.'
+    : "";
   return `Write the English summary readers see for each AI/tech news item below.
 
 Rules:
@@ -152,11 +158,16 @@ Rules:
 - Every sentence ends with a full stop. Never end with an ellipsis.
 - Do not start with "This article" or "The post"; state the news.
 - If the text has no usable fact beyond the title, return an empty summary for that item.
-- Never mention the input, the title, or missing content; only state the news.
+- Never mention the input, the title, or missing content; only state the news.${fixRule}
 
 ${fenceUntrusted(
   "untrusted_items",
-  batch.map(({ i, title, summary }) => ({ i, title, text: summary }))
+  batch.map(({ i, title, summary, fix }) => ({
+    i,
+    title,
+    text: summary,
+    fix,
+  }))
 )}
 
 Respond with strict JSON only: {"results":[{"i":0,"summary":"..."}]}`;
@@ -192,6 +203,15 @@ export interface EnSummaryBatchResult {
   rejected: EnSummaryRejection[];
 }
 
+/** The model returned the empty summary: nothing to add to the title. */
+export function isDeclined(issues: readonly string[]): boolean {
+  return issues[0] === "empty";
+}
+
+export function isUnanswered(issues: readonly string[]): boolean {
+  return issues[0] === "missing";
+}
+
 /** Keep only requested indexes, once each, with a summary that passes
  * `enSummaryIssues` against its own source. Rows without `i` are matched by
  * position only when the array lines up with the batch. Every other batch
@@ -216,7 +236,9 @@ export function sanitizeEnSummaryResults(
   const take = (i: number, e: Record<string, unknown>) => {
     const item = byIndex.get(i);
     if (!item || seen.has(i)) return;
-    const summary = typeof e.summary === "string" ? e.summary.trim() : "";
+    // A renamed key is a missing answer, not a declined one.
+    if (typeof e.summary !== "string") return;
+    const summary = e.summary.trim();
     const issues = enSummaryIssues(
       `${item.title}\n${item.summary}`,
       summary,
