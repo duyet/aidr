@@ -355,17 +355,17 @@ function IosPage() {
         </p>
       </Section>
 
-      <p className="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+      <p className="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground max-sm:mt-7 max-sm:-mb-3 max-sm:gap-y-0">
         <Link
           to="/support"
-          className="text-accent underline underline-offset-2 hover:no-underline"
+          className="text-accent underline underline-offset-2 hover:no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
         >
           <Bi en="Support and FAQ" vi="Hỗ trợ và câu hỏi thường gặp" />
         </Link>
         <Link
           to={EXTENSION_PATH}
           search={{ lang }}
-          className="text-accent underline underline-offset-2 hover:no-underline"
+          className="text-accent underline underline-offset-2 hover:no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
         >
           <Bi en="Chrome extension" vi="Tiện ích Chrome" />
         </Link>
