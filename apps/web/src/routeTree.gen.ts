@@ -53,6 +53,7 @@ import { Route as ApiAdminSplatRouteImport } from './routes/api/admin.$'
 import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshness'
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
+import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
 import { Route as ApiSubscribePreviewRouteImport } from './routes/api/subscribe.preview'
@@ -297,6 +298,11 @@ const ApiOgIdRoute = ApiOgIdRouteImport.update({
   path: '/api/og/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
+  id: '/api/push/devices',
+  path: '/api/push/devices',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStoryIdRoute = ApiStoryIdRouteImport.update({
   id: '/api/story/$id',
   path: '/api/story/$id',
@@ -460,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -529,6 +536,7 @@ export interface FileRoutesByTo {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -599,6 +607,7 @@ export interface FileRoutesById {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -670,6 +679,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -739,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -808,6 +819,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -877,6 +889,7 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
+  ApiPushDevicesRoute: typeof ApiPushDevicesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
@@ -1196,6 +1209,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/push/devices': {
+      id: '/api/push/devices'
+      path: '/api/push/devices'
+      fullPath: '/api/push/devices'
+      preLoaderRoute: typeof ApiPushDevicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/story/$id': {
       id: '/api/story/$id'
       path: '/api/story/$id'
@@ -1467,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
+  ApiPushDevicesRoute: ApiPushDevicesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,

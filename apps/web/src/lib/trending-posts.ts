@@ -13,7 +13,7 @@ export const TRENDING_POSTS_PER_LANG = 20;
 
 /** Notifier channel to the language of its posts: `telegram` is Vietnamese,
  *  `telegram-en` is English. Languages never mix. */
-const CHANNEL_LANG = { telegram: "vi", "telegram-en": "en" } as const;
+export const CHANNEL_LANG = { telegram: "vi", "telegram-en": "en" } as const;
 
 /**
  * Stories posted as trending posts in the last 48 hours, newest first, at most

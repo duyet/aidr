@@ -827,6 +827,15 @@ manual `DELETE` or `UPDATE`):
   send"), and the admin media-reports route reports the error in a 200. The rows are reader reports of
   bad pictures and videos; dropping them loses only reports not yet read.
 
+## 0088_push_devices.sql
+
+- Rollback: set `PUSH_ENABLED` off and roll back the Worker, then
+  `DROP TABLE IF EXISTS push_jobs; DROP TABLE IF EXISTS push_devices;`.
+  Without the tables `PUT /api/push/devices` answers 500 and the `push` step
+  fails when it is enabled; nothing else reads them. Dropping
+  `push_devices` loses registrations until each app registers again (at
+  least weekly), and dropping `push_jobs` makes the next run seed again.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

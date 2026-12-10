@@ -218,19 +218,28 @@ export function PrivacyVi() {
           </li>
           <li>
             Thông báo (bản tin hằng ngày, bản mới, tin đang nổi và bản tin tuần)
-            là thông báo cục bộ, được tạo ngay trên iPhone sau khi ứng dụng kiểm
-            tra aidr.today. Chúng không dùng mã push và không cần máy chủ. Bạn
-            tắt từng loại trong ứng dụng, hoặc tắt hết trong Cài đặt iOS. Tab
-            Feed có thể phát video AI;DR của ngày trong trình phát nhúng của
-            YouTube (youtube-nocookie.com), mà ứng dụng tải trong một web view.
-            YouTube nhận địa chỉ IP của bạn và áp dụng chính sách quyền riêng tư
-            của Google. Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone và không tải
-            gì lên.
+            được tạo ngay trên iPhone sau khi ứng dụng kiểm tra aidr.today. Ở
+            các phiên bản ứng dụng có thông báo đẩy, tin đang nổi còn có thể đến
+            dưới dạng thông báo đẩy từ máy chủ của chúng tôi, kèm một thông báo
+            đẩy im lặng để ứng dụng làm mới khi có bản tin mới. Để làm việc đó,
+            ứng dụng gửi cho aidr.today mã thông báo đẩy, một mã cài đặt ngẫu
+            nhiên (chúng tôi chỉ lưu bản băm), ngôn ngữ, các loại thông báo bạn
+            chọn, múi giờ và phiên bản ứng dụng. Không dữ liệu nào trong số này
+            được gắn với tài khoản. Chúng được xóa khi bạn tắt thông báo, và mã
+            thông báo đẩy không còn được dùng khi Apple báo là không hợp lệ. Lời
+            nhắc hằng ngày vẫn là thông báo cục bộ. Bạn tắt từng loại trong ứng
+            dụng, hoặc tắt hết trong Cài đặt iOS. Tab Feed có thể phát video
+            AI;DR của ngày trong trình phát nhúng của YouTube
+            (youtube-nocookie.com), mà ứng dụng tải trong một web view. YouTube
+            nhận địa chỉ IP của bạn và áp dụng chính sách quyền riêng tư của
+            Google. Chia sẻ dạng ảnh tạo ảnh ngay trên iPhone và không tải gì
+            lên.
           </li>
           <li>
             Lựa chọn của bạn: tắt thông báo trong ứng dụng hoặc trong Cài đặt
             iOS, và xóa ứng dụng để xóa dữ liệu của nó. Chúng tôi không giữ gì
-            về bạn trên máy chủ từ ứng dụng nếu bạn không đăng nhập.
+            về bạn trên máy chủ từ ứng dụng nếu bạn không đăng nhập. Bản đăng ký
+            thông báo đẩy không chứa tên, email hay tài khoản.
           </li>
           <li>
             Số liệu sử dụng ẩn danh: trừ khi bạn tắt Cài đặt, Quyền riêng tư,
