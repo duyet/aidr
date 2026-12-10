@@ -123,6 +123,11 @@ final class StoryJourneyTests: XCTestCase {
       Thread.sleep(forTimeInterval: 1)
     }
     XCTAssertTrue(chip.isHittable, "no tag chip in the first stories")
+    // A chip at the very bottom sits under the floating action bar: lift it clear first.
+    let window = app.windows.firstMatch.frame
+    for _ in 0..<3 where chip.frame.midY > window.height - 160 {
+      app.swipeUp()
+    }
     let tag = chip.identifier.replacingOccurrences(of: "story-tag-", with: "")
     chip.tap()
     let result = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-result-'")).firstMatch
