@@ -242,7 +242,7 @@ Each block is the rule, then do and don't. The lanes own the code. Audit finding
 
 ### Navigation
 
-Four tabs: Today / Hôm nay, Feed (the same word in Vietnamese), Archive / Lưu trữ, and Search / Tìm kiếm as the system search tab (`Tab(role: .search)`) [A25], [H8]. The app opens on Feed. Archive holds Weeks and Calendar as a two-button segment at the top (remembered in `aidr.archive.segment`); each keeps its own navigation stack, and the segment bar steps aside while a page is pushed. A hashtag or keyword tapped anywhere (story tags, the story peek, a long press on a highlighted name in Feed) opens the Search tab with that query. Settings is a sheet behind the sliders button, which only Today carries (`settings-button`). Headlines are serif by default (`ReaderPrefs.headFont = .serif`, also the iOS preset); body text stays sans, and a saved sans choice stays sans. Labels are sentence case, never letter-spaced capitals; mono is for numbers only.
+Four tabs: Today / Hôm nay, Feed (the same word in Vietnamese), Archive / Lưu trữ, and Search / Tìm kiếm as the system search tab (`Tab(role: .search)`) [A25], [H8]. The app opens on Feed. Archive holds Weeks and Calendar as a two-button segment at the top (remembered in `aidr.archive.segment`); each keeps its own navigation stack, and the segment bar steps aside while a page is pushed. A hashtag or keyword tapped anywhere (story tags, the story peek, a long press on a highlighted name in Feed) opens the Search tab with that query. A "#..." query also matches as one phrase in a tag or in either headline, so a trending chip never opens an empty page. Under the exact hits, "Related stories" lists up to ten that share some of the words or two tags. Settings is a sheet behind the sliders button, which only Today carries (`settings-button`). Headlines are serif by default (`ReaderPrefs.headFont = .serif`, also the iOS preset); body text stays sans, and a saved sans choice stays sans. Labels are sentence case, never letter-spaced capitals; mono is for numbers only.
 Do: draw no scroll edge effect under the tab bar on Today, Archive and Search (`aidrNoTabBarBand`; testers asked twice for no blur band, #1239 and #1242); a story hides the tab bar and has no bottom bar: its actions (Read original and aidr.today links, then like, sources, share and more in quiet capsules) sit inline under the tags, before Read next. The owner asked for this over a floating bar that covered the text.
 Don't: add a fifth tab; put a search field inside Today; ship the story hero zoom (`StoryZoom.enabled`) before a device check.
 
@@ -264,8 +264,7 @@ Don't: let body text pass under the status bar or a floating button; show "Sugge
 
 Both live in the Archive tab, switched by its segment.
 
-Do: month grid where intensity shows the number of stories and today has a ring; week rows link to the week page; day list below with the first headline; month arrows with a 44 pt hit area; Weeks as a plain list of issue number, date range, intro line.
-Don't: draw dashed outlines for 14 empty cells (use no fill); rely on colour alone for the heat scale (also expose the count to VoiceOver); mix a freshness label in (archives are immutable).
+Do: month grid where intensity shows the number of stories and today has a ring; week rows link to the week page; day list below with the first headline; month arrows with a 44 pt hit area; Weeks as a plain list of issue number, date range, intro line.Don't: draw dashed outlines for 14 empty cells (use no fill); rely on colour alone for the heat scale (also expose the count to VoiceOver); mix a freshness label in (archives are immutable).
 
 ### AI;DR brief
 

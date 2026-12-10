@@ -77,10 +77,13 @@ struct SearchTab: View {
       if query.isEmpty {
         SearchLanding(feed: feed, lang: lang) { model.query = "#\($0)" }
       } else {
-        let results = TodayStories.visible(
-          store.search(query, lang: lang), lang: lang, bilingual: prefsStore.prefs.bilingual)
+        let hits = store.search(query, lang: lang)
+        let bilingual = prefsStore.prefs.bilingual
         SearchResultsPage(
-          results: results, feed: feed, query: query, lang: lang,
+          results: TodayStories.visible(hits, lang: lang, bilingual: bilingual),
+          similar: TodayStories.visible(
+            store.similar(query, lang: lang, to: hits), lang: lang, bilingual: bilingual),
+          feed: feed, query: query, lang: lang,
           refresh: { await store.refresh() }, setQuery: { model.query = $0 })
       }
     } else if store.refreshFailed {
@@ -138,9 +141,11 @@ private struct SearchLanding: View {
   }
 }
 
-/// The keyword, how many stories match, related tags and the results.
+/// The keyword, how many stories match, related tags, the results and the
+/// stories close to them.
 private struct SearchResultsPage: View {
   let results: [TodayStory]
+  let similar: [TodayStory]
   let feed: Feed
   let query: String
   let lang: Lang
@@ -154,11 +159,16 @@ private struct SearchResultsPage: View {
   }
 
   var body: some View {
-    if results.isEmpty {
-      ContentUnavailableView.search(text: query)
+    if results.isEmpty && similar.isEmpty {
+      ContentUnavailableView(
+        lang == .vi ? "Không tìm thấy “\(query)”" : "No results for “\(query)”",
+        systemImage: "magnifyingglass",
+        description: Text(lang == .vi ? "Thử từ khóa khác." : "Try another keyword.")
+      )
     } else {
       let items = results.map(\.item)
-      let related = SearchInsights.related(results: items, query: query)
+      let related = SearchInsights.related(results: items.isEmpty ? similar.map(\.item) : items, query: query)
+      let ids = (results + similar).map(\.id)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -169,7 +179,11 @@ private struct SearchResultsPage: View {
               .font(.headline(30, .semibold, relativeTo: .title))
               .foregroundStyle(keywordColor)
               .accessibilityIdentifier("search-keyword")
-            Text(SearchInsights.countLine(SearchInsights.counts(results: items, feed: feed), lang: lang))
+            Text(
+              items.isEmpty
+                ? (lang == .vi ? "Không có tin khớp hoàn toàn" : "No exact match")
+                : SearchInsights.countLine(SearchInsights.counts(results: items, feed: feed), lang: lang)
+            )
               .font(.inter(14, relativeTo: .subheadline))
               .foregroundStyle(Palette.mutedForeground)
               .accessibilityIdentifier("search-count")
@@ -193,7 +207,18 @@ private struct SearchResultsPage: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.top, Spacing.md)
           .padding(.bottom, Spacing.lg)
-          SearchResultsList(results: results, learned: feed.learnedKeywords, lang: lang)
+          if !results.isEmpty {
+            SearchResultsList(
+              title: lang == .vi ? "\(results.count) kết quả" : "\(results.count) \(results.count == 1 ? "result" : "results")",
+              identifier: "search-result", results: results, neighbors: ids, learned: feed.learnedKeywords, lang: lang)
+          }
+          if !similar.isEmpty {
+            SearchResultsList(
+              title: lang == .vi ? "Tin liên quan" : "Related stories",
+              identifier: "search-similar", results: similar, neighbors: ids, learned: feed.learnedKeywords, lang: lang
+            )
+            .padding(.top, results.isEmpty ? 0 : Spacing.xxl)
+          }
         }
         .padding(.bottom, Spacing.xxl)
       }
@@ -203,25 +228,29 @@ private struct SearchResultsPage: View {
   }
 }
 
-/// The matching stories, one row each. The old `SearchResultsView` stays in
+/// A titled list of stories, one row each. The old `SearchResultsView` stays in
 /// RankedSection until Today drops it.
 struct SearchResultsList: View {
+  let title: String
+  /// The rows are "\(identifier)-1", "-2" and so on.
+  let identifier: String
   let results: [TodayStory]
+  /// Every story on the page, for swiping from one to the next.
+  let neighbors: [String]
   let learned: [String]
   let lang: Lang
 
   var body: some View {
-    let ids = results.map(\.id)
     LazyVStack(alignment: .leading, spacing: 0) {
-      Text(lang == .vi ? "\(results.count) kết quả" : "\(results.count) \(results.count == 1 ? "result" : "results")")
+      Text(title)
         .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.horizontal, Spacing.lg)
         .padding(.bottom, Spacing.xs)
       ForEach(Array(results.enumerated()), id: \.element.id) { index, story in
         StoryRow(
-          story: story, learned: learned, lang: lang, identifier: "search-result-\(index + 1)",
-          neighbors: ids)
+          story: story, learned: learned, lang: lang, identifier: "\(identifier)-\(index + 1)",
+          neighbors: neighbors)
       }
     }
   }

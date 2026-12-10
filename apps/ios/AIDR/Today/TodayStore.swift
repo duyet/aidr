@@ -90,6 +90,11 @@ final class TodayStore {
     searchIndex().search(query, lang: lang)
   }
 
+  /// Stories close to `query` that `search` left out (`SearchIndex.similar`).
+  func similar(_ query: String, lang: Lang, to hits: [Item]) -> [Item] {
+    searchIndex().similar(query, lang: lang, to: hits)
+  }
+
   /// Tags and topics that complete the word being typed.
   func suggestions(_ query: String, lang: Lang) -> [SearchSuggestion] {
     searchIndex().suggestions(for: query, lang: lang)

@@ -98,6 +98,35 @@ struct TodaySearchTests {
     #expect(index.search("#open-source", lang: .en, now: Self.now).count == 1)
   }
 
+  /// A trending chip is picked from either headline, so its tap must find the
+  /// story even when the reader's headline words the name differently.
+  @Test func aTrendingPhraseFindsTheStoriesThatPutItOnScreen() throws {
+    let index = SearchIndex(items: [
+      try Self.item("a", title: "AI Attacks Force 7 Portals Offline", titleVi: "Tấn công AI làm sập 7 cổng"),
+      try Self.item("b", title: "A chat app", titleVi: "Một ứng dụng", tags: ["ChatGPT Violence Tools"]),
+    ])
+    #expect(index.search("#AI Attacks Force 7", lang: .vi, now: Self.now).map(\.id) == ["a"])
+    #expect(index.search("#ChatGPT Violence Tools", lang: .vi, now: Self.now).map(\.id) == ["b"])
+    // Without the "#" it is a Vietnamese word search, which has no such words.
+    #expect(index.search("attacks force", lang: .vi, now: Self.now).isEmpty)
+  }
+
+  @Test func similarStoriesShareSomeWordsOrTwoTagsAndNeverRepeatAHit() throws {
+    let index = SearchIndex(items: [
+      try Self.item("hit", title: "Claude gets a violence filter", tags: ["anthropic", "safety"]),
+      try Self.item("tags", title: "A new policy", tags: ["anthropic", "safety"]),
+      try Self.item("word", title: "Report on violence online"),
+      try Self.item("two", title: "A violence filter for chat"),
+      try Self.item("one-tag", title: "Funding news", tags: ["anthropic"]),
+      try Self.item("none", title: "Chip prices"),
+    ])
+    let hits = index.search("claude violence filter", lang: .en, now: Self.now)
+    #expect(hits.map(\.id) == ["hit"])
+    let similar = index.similar("claude violence filter", lang: .en, to: hits, now: Self.now)
+    #expect(similar.map(\.id) == ["two", "word", "tags"])
+    #expect(index.similar("claude violence filter", lang: .vi, to: [], now: Self.now).isEmpty)
+  }
+
   @Test func theStartOfAWordAndSmallTyposMatch() throws {
     let index = SearchIndex(items: [try Self.item("a", title: "Anthropic launches Claude", tags: ["anthropic"])])
     #expect(index.search("anthro", lang: .en, now: Self.now).count == 1)
