@@ -565,11 +565,11 @@ private struct StoryContent: View {
   // MARK: Report a picture or video
 
   /// The hero picture's URL while the page shows one.
-  private var heroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
+  private var reportHeroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
 
   /// What the more menu's report covers: the picture on the page and its videos.
   private var reportableMedia: [(MediaReportKind, URL)] {
-    let picture: [(MediaReportKind, URL)] = heroURL.map { [(MediaReportKind.image, $0)] } ?? []
+    let picture: [(MediaReportKind, URL)] = reportHeroURL.map { [(MediaReportKind.image, $0)] } ?? []
     return picture + StoryDetail.videos(item).map { (MediaReportKind.video, $0.url) }
   }
 
