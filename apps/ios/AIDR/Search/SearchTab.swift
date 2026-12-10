@@ -107,7 +107,7 @@ private struct SearchLanding: View {
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.md) {
-        Text(lang == .vi ? "Đang nổi hôm nay" : "Trending today")
+        Text(lang == .vi ? "Trending hôm nay" : "Trending today")
           .font(.inter(13, .semibold, relativeTo: .footnote))
           .foregroundStyle(Palette.mutedForeground)
           .accessibilityAddTraits(.isHeader)

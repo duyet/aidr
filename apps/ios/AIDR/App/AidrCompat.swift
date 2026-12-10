@@ -62,6 +62,18 @@ extension View {
     }
   }
 
+  /// No band behind the tab bar: lists scroll straight under the glass, with
+  /// no edge effect that blurs or paints over the last rows, also while the
+  /// bar tucks away. Before iOS 26 the bar is the system material.
+  @ViewBuilder
+  func aidrNoTabBarBand() -> some View {
+    if #available(iOS 26, *) {
+      self.scrollEdgeEffectHidden(true, for: .bottom)
+    } else {
+      self
+    }
+  }
+
   /// The list tabs tuck the bar while scrolling. The brief pins it, because
   /// that tab already scrolls vertically. Older than iOS 26 keeps the bar put.
   @ViewBuilder

@@ -61,6 +61,7 @@ struct RootView: View {
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
         TodayView(store: today, lang: lang)
+          .aidrNoTabBarBand()
           .environment(\.storySurface, .today)
           .environment(\.storyZoom, todayZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
@@ -74,11 +75,13 @@ struct RootView: View {
       }
       Tab(lang == .vi ? "Lưu trữ" : "Archive", systemImage: "calendar", value: AppTab.archive) {
         ArchiveTab(lang: lang, initial: launchSegment)
+          .aidrNoTabBarBand()
           .environment(\.storyZoom, archiveZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
       Tab(lang == .vi ? "Tìm kiếm" : "Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
         SearchTab(store: today, model: search, lang: lang)
+          .aidrNoTabBarBand()
           .environment(\.storyZoom, searchZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
