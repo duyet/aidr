@@ -38,6 +38,18 @@ enum Driver {
     row(app, 1).waitForExistence(timeout: timeout)
   }
 
+  /// Taps Today's topic button once the sheet of the last choice is gone: a
+  /// tap during its dismissal opens nothing.
+  @MainActor
+  static func openTopicSheet(_ app: XCUIApplication) {
+    let sheet = element(app, "topic-sheet").firstMatch
+    XCTAssertTrue(poll(timeout: 10) { !sheet.exists }, "the topic sheet stayed up")
+    let button = app.buttons["topic-menu"].firstMatch
+    XCTAssertTrue(button.waitForExistence(timeout: 10), "topic button")
+    button.tap()
+    XCTAssertTrue(sheet.waitForExistence(timeout: 10), "topic sheet")
+  }
+
   /// The element with `id` that lies inside the window and takes a tap, if
   /// one does. Pages off to the side carry the same identifiers.
   static func onScreen(_ app: XCUIApplication, _ id: String) -> XCUIElement? {

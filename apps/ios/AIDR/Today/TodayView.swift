@@ -6,7 +6,10 @@ struct TodayView: View {
   let lang: Lang
 
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(AppState.self) private var appState
   @State private var path: [Route] = []
+  @State private var choosingTopic = false
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -15,6 +18,15 @@ struct TodayView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { masthead }
         .routeDestinations(lang: lang)
+    }
+    .sheet(isPresented: $choosingTopic) {
+      if let feed = store.feed {
+        TopicSheet(store: store, feed: feed, lang: lang)
+          .environment(prefsStore)
+          .environment(appState)
+          .preferredColorScheme(prefsStore.prefs.appearance.colorScheme)
+          .dynamicTypeSize(prefsStore.prefs.textSize.dynamicTypeRange)
+      }
     }
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .today)
@@ -50,7 +62,9 @@ struct TodayView: View {
     // A title, not a button: without this iOS 26 wraps it in a glass capsule that clips it.
     .aidrHiddenSharedBackground()
     if store.feed != nil {
-      ToolbarItem(placement: .topBarTrailing) { TopicMenu(store: store, lang: lang) }
+      ToolbarItem(placement: .topBarTrailing) {
+        TopicMenu(store: store, lang: lang, isPresented: $choosingTopic)
+      }
     }
     ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
   }

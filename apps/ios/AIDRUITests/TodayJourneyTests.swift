@@ -137,11 +137,18 @@ final class TodayJourneyTests: XCTestCase {
     let shown = Driver.digestLabels(app).count
     XCTAssertLessThanOrEqual(shown, 8, "digest starts at 8 rows")
     let more = element(app, "digest-more")
-    // Brief mode ends at Show more, so it cannot scroll far above the floating tab bar.
-    scroll(app, until: "digest-more", fraction: 0.9)
+    // More today follows Show more, so it can sit clear above the floating tab bar.
+    scroll(app, until: "digest-more", fraction: 0.8)
     XCTAssertTrue(more.exists, "Show more")
     more.tap()
     XCTAssertTrue(Driver.poll(timeout: 20) { Driver.digestLabels(app).count > shown }, "digest grows past 8 rows")
+
+    // The rest of the day under the brief. Back to the top afterwards: the
+    // ranked list below is lazy and would not build row 1 off screen.
+    scroll(app, until: "more-header", fraction: 0.8)
+    XCTAssertTrue(element(app, "more-row-1").waitForExistence(timeout: 10), "rest of the day")
+    capture(app, "today-more-\(lang)")
+    scroll(app, until: "digest-row-1", up: true)
 
     // The ranked list, from the menu's Show section.
     showRanked(app)
@@ -152,15 +159,14 @@ final class TodayJourneyTests: XCTestCase {
     // A topic from the menu filters the list; All topics clears it.
     let chip = openMenu(app, item: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")
     XCTAssertTrue(chip.waitForExistence(timeout: 5), "topic item")
+    capture(app, "today-topic-sheet-\(lang)")
     chip.tap()
     Thread.sleep(forTimeInterval: 1)
     capture(app, "today-chip-\(lang)")
     openMenu(app, item: "identifier == 'chip-all'").tap()
 
     // A trending tag filters too (when today's stories match one).
-    let menu = app.buttons["topic-menu"]
-    menu.tap()
-    let tagItem = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).firstMatch
+    let tagItem = openMenu(app, item: "identifier BEGINSWITH 'tag-'")
     if tagItem.waitForExistence(timeout: 3) {
       tagItem.tap()
       Thread.sleep(forTimeInterval: 1)
@@ -170,29 +176,16 @@ final class TodayJourneyTests: XCTestCase {
       element(app, "chip-all").tap()
     }
 
-    // Back to the brief: the menu's Count writes the preference and keeps the lead on top.
+    // Back to the brief: the sheet's Count writes the preference and keeps the lead on top.
     // The old digest-view switch is gone: a row is the story's headline, not 2 or 3 lines.
-    menu.tap()
+    openMenu(app, item: "identifier == 'today-mode-brief'")
     XCTAssertFalse(element(app, "digest-view-rows3").exists, "no digest view choice")
     XCTAssertFalse(element(app, "digest-menu").exists, "the digest menu is the topic menu now")
     let brief = element(app, "today-mode-brief")
     XCTAssertTrue(brief.waitForExistence(timeout: 5), "Show: the brief")
     brief.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the switch")
-    // The first tap can land while the closing menu is still settling and open
-    // nothing (CI run 48420785624: no menu item in the tree), so tap again until
-    // the menu shows, then scroll Count (the last section) into view.
-    let count = element(app, "digest-count-12")
-    // chip-all stays in the tree while the old menu fades, so wait for it to go
-    // before the tap, or the tap lands on the closing menu.
-    XCTAssertTrue(Driver.poll(timeout: 10) { !element(app, "chip-all").exists }, "the menu closed")
-    for _ in 0..<3 where !count.exists {
-      menu.tap()
-      _ = count.waitForExistence(timeout: 4)
-    }
-    for _ in 0..<4 where count.exists && !count.isHittable {
-      app.windows.firstMatch.swipeUp()
-    }
+    let count = openMenu(app, item: "identifier == 'digest-count-12'")
     XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: 12")
     count.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the count")
@@ -215,14 +208,11 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-search-\(lang)")
   }
 
-  /// Opens the topic menu and returns the menu item that matches `predicate`.
+  /// Opens the topic sheet and returns its first button that matches `predicate`.
   @MainActor
   @discardableResult
   private func openMenu(_ app: XCUIApplication, item predicate: String) -> XCUIElement {
-    // The menu is a wrapper and a button with one id; the button is the one to tap.
-    let menu = app.buttons["topic-menu"]
-    XCTAssertTrue(menu.waitForExistence(timeout: 5), "topic menu")
-    menu.tap()
+    Driver.openTopicSheet(app)
     return app.buttons.matching(NSPredicate(format: predicate)).firstMatch
   }
 

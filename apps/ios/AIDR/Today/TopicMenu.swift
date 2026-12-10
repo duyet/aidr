@@ -30,65 +30,21 @@ struct TodayFilter {
   }
 }
 
-/// The one menu in Today's bar: what to show (the brief or every story), which
-/// topic or trending tag, and how many brief rows. Its label is the topic.
+/// The one control in Today's bar. Its label is the topic; it opens
+/// `TopicSheet`, where the reader picks what to show.
 struct TopicMenu: View {
-  @Bindable var store: TodayStore
+  let store: TodayStore
   let lang: Lang
+  @Binding var isPresented: Bool
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
-
-  private var count: Int { store.digestLimit ?? prefsStore.prefs.digestCount }
 
   var body: some View {
     if let feed = store.feed {
       let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
       let heading = heading(filter)
-      Menu {
-        Section(lang == .vi ? "Hiển thị" : "Show") {
-          item(lang == .vi ? "Bản tin" : "The brief", on: store.mode == .brief, id: "today-mode-brief") {
-            withAnimation(Motion.spring) { store.mode = .brief }
-          }
-          item(lang == .vi ? "Tất cả tin" : "All stories", on: store.mode == .ranked, id: "today-mode-ranked") {
-            withAnimation(Motion.spring) { store.mode = .ranked }
-          }
-        }
-        if store.mode == .brief {
-          Section(lang == .vi ? "Số tin" : "Count") {
-            ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
-              item(String(value), on: value == count, id: "digest-count-\(value)") {
-                guard value != count else { return }
-                withAnimation(Motion.spring) {
-                  store.digestLimit = value
-                  if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
-                }
-              }
-            }
-          }
-        }
-        Section(lang == .vi ? "Chủ đề" : "Topics") {
-          item(
-            lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil,
-            id: "chip-all"
-          ) {
-            withAnimation(Motion.spring) {
-              store.category = nil
-              store.tag = nil
-            }
-          }
-          ForEach(filter.chips) { chip in
-            let isOn = TodayStories.sameCategory(filter.category, chip.name)
-            item("\(Topic.label(chip.name, lang: lang)) · \(chip.count)", on: isOn, id: "chip-\(chip.name)") {
-              withAnimation(Motion.spring) { store.category = isOn ? nil : chip.name }
-            }
-          }
-          ForEach(filter.tags) { chip in
-            let isOn = filter.tag == chip.name
-            item("#\(chip.name) · \(chip.count)", on: isOn, id: "tag-\(chip.name)") {
-              withAnimation(Motion.spring) { store.tag = isOn ? nil : chip.name }
-            }
-          }
-        }
+      Button {
+        isPresented = true
       } label: {
         HStack(spacing: 4) {
           Text(heading)
@@ -112,15 +68,162 @@ struct TopicMenu: View {
     if let tag = filter.tag { return "#" + tag }
     return lang == .vi ? "Tất cả chủ đề" : "All topics"
   }
+}
 
-  private func item(_ title: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      if on {
-        Label(title, systemImage: "checkmark")
-      } else {
-        Text(title)
+/// What to show (the brief or every story), how many brief rows, and which
+/// topic or trending tag. A choice applies at once and closes the sheet.
+struct TopicSheet: View {
+  let store: TodayStore
+  let feed: Feed
+  let lang: Lang
+
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.dismiss) private var dismiss
+
+  private var count: Int { store.digestLimit ?? prefsStore.prefs.digestCount }
+
+  var body: some View {
+    let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    ScrollView {
+      VStack(alignment: .leading, spacing: Spacing.lg) {
+        section(lang == .vi ? "Hiển thị" : "Show") {
+          segments {
+            segment(lang == .vi ? "Bản tin" : "The brief", on: store.mode == .brief, id: "today-mode-brief") {
+              store.mode = .brief
+            }
+            segment(lang == .vi ? "Tất cả tin" : "All stories", on: store.mode == .ranked, id: "today-mode-ranked") {
+              store.mode = .ranked
+            }
+          }
+        }
+        if store.mode == .brief {
+          section(lang == .vi ? "Số tin" : "Count") {
+            segments {
+              ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
+                segment(String(value), on: value == count, id: "digest-count-\(value)") {
+                  guard value != count else { return }
+                  store.digestLimit = value
+                  if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
+                }
+              }
+            }
+          }
+        }
+        section(lang == .vi ? "Chủ đề" : "Topics") {
+          FlowLayout(spacing: Spacing.sm) {
+            chip(
+              lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil,
+              id: "chip-all"
+            ) {
+              store.category = nil
+              store.tag = nil
+            }
+            ForEach(filter.chips) { topic in
+              let isOn = TodayStories.sameCategory(filter.category, topic.name)
+              chip(
+                Topic.label(topic.name, lang: lang), count: topic.count, dot: Topic.color(forCategory: topic.name),
+                on: isOn, id: "chip-\(topic.name)"
+              ) {
+                store.category = isOn ? nil : topic.name
+              }
+            }
+          }
+        }
+        if !filter.tags.isEmpty {
+          section(lang == .vi ? "Thẻ" : "Tags") {
+            FlowLayout(spacing: Spacing.sm) {
+              ForEach(filter.tags) { tag in
+                let isOn = filter.tag == tag.name
+                chip("#\(tag.name)", count: tag.count, small: true, on: isOn, id: "tag-\(tag.name)") {
+                  store.tag = isOn ? nil : tag.name
+                }
+              }
+            }
+          }
+        }
       }
+      .padding(.horizontal, Spacing.lg)
+      .padding(.top, Spacing.xl)
+      .padding(.bottom, Spacing.lg)
     }
+    .presentationDetents([.medium, .large])
+    .presentationDragIndicator(.visible)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("topic-sheet")
+  }
+
+  private func choose(_ change: () -> Void) {
+    withAnimation(Motion.spring) { change() }
+    dismiss()
+  }
+
+  private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      Text(title)
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.mutedForeground)
+        .accessibilityAddTraits(.isHeader)
+      content()
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func segments<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    HStack(spacing: Spacing.xs) {
+      content()
+    }
+    .padding(Spacing.xs)
+    .background(Palette.muted, in: Capsule())
+  }
+
+  private func segment(_ title: String, on: Bool, id: String, change: @escaping () -> Void) -> some View {
+    Button {
+      choose(change)
+    } label: {
+      Text(title)
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .multilineTextAlignment(.center)
+        .foregroundStyle(on ? Palette.primaryForeground : Palette.foreground)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(on ? Palette.primary : Color.clear, in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? .isSelected : [])
+    .accessibilityIdentifier(id)
+  }
+
+  /// A topic or tag capsule with its story count. The capsule is small; the
+  /// tap target around it is 44 pt.
+  private func chip(
+    _ title: String, count: Int? = nil, dot: TopicColor? = nil, small: Bool = false, on: Bool, id: String,
+    change: @escaping () -> Void
+  ) -> some View {
+    Button {
+      choose(change)
+    } label: {
+      HStack(spacing: 6) {
+        if let dot {
+          Circle().fill(Palette.topic(dot)).frame(width: 6, height: 6)
+        }
+        Text(title)
+          .font(.inter(small ? 13 : 14, .medium, relativeTo: small ? .footnote : .subheadline))
+          .foregroundStyle(on ? Palette.primaryForeground : Palette.foreground)
+        if let count {
+          Text(String(count))
+            .font(.inter(12, relativeTo: .caption))
+            .foregroundStyle(on ? Palette.primaryForeground : Palette.mutedForeground)
+        }
+      }
+      .lineLimit(1)
+      .padding(.horizontal, small ? 10 : 12)
+      .frame(minHeight: small ? 30 : 36)
+      .background(on ? Palette.primary : Palette.muted, in: Capsule())
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier(id)
   }
 }

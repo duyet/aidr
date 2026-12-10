@@ -111,13 +111,11 @@ final class InteractionTests: XCTestCase {
 
   // MARK: Today
 
-  /// Today's topic menu holds the topics. Opens it and returns its topic items
+  /// Today's topic sheet holds the topics. Opens it and returns its topic chips
   /// (not "All topics").
   @MainActor
   private func openTopicMenu(_ app: XCUIApplication) -> XCUIElementQuery {
-    let menu = app.buttons["topic-menu"]
-    XCTAssertTrue(menu.waitForExistence(timeout: 10), "topic menu")
-    menu.tap()
+    Driver.openTopicSheet(app)
     return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
   }
 
