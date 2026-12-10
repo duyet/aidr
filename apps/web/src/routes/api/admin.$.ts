@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminActor, checkAdminAuth } from "../../../worker/admin/auth.js";
-import { matchAdminRoute } from "../../../worker/admin/routes.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
@@ -17,6 +15,14 @@ async function handle(
       { status: 500 }
     );
   }
+
+  // Imported here, not at the top: every page render evaluates this file, and
+  // the admin handlers are the largest part of what it used to pull in.
+  const [{ adminActor, checkAdminAuth }, { matchAdminRoute }] =
+    await Promise.all([
+      import("../../../worker/admin/auth.js"),
+      import("../../../worker/admin/routes.js"),
+    ]);
 
   const match = matchAdminRoute(method, splat.split("/").filter(Boolean));
   let actor: string | null = null;

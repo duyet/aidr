@@ -47,13 +47,17 @@ const HANDLER_ONLY = [
   "src/lib/day-og-render.ts",
   // Shares a chunk with satori, so importing it loads the renderer.
   "src/lib/og-fonts.ts",
+  "worker/admin/auth.ts",
+  "worker/admin/mcp.ts",
+  "worker/admin/routes.ts",
+  "worker/unmerge/plan.ts",
 ];
 
 describe("route tree static imports", () => {
   const graph = staticGraph(["src/routeTree.gen.ts", "src/router.tsx"]);
 
   it("walks into the API routes and their libraries", () => {
-    expect(graph).toContain("src/routes/api/og.$id.tsx");
+    expect(graph).toContain("src/routes/api/admin.$.ts");
     expect(graph).toContain("src/lib/story-queries.ts");
   });
 
