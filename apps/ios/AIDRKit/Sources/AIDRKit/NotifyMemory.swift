@@ -38,7 +38,9 @@ public enum NotifyMemory {
     if let last, date <= last { return nil }
     defaults.set(date, forKey: key)
     guard last != nil, NotifyContent.isCurrent(editionDate: date, fire: now, timeZone: timeZone) else { return nil }
-    return content
+    var ready = content
+    ready.relevance = NotifyContent.Relevance.editionReady
+    return ready
   }
 
   // MARK: Trending
