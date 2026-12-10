@@ -248,14 +248,24 @@ final class StoryJourneyTests: XCTestCase {
   /// cross removes it for good.
   @MainActor func testAStoryLeftPartReadOffersContinueOnToday() throws {
     // Starts with nothing read, so a retry does not inherit the row dismissed below.
+    // The bundled fixture, so the story's length does not change with the news.
     let app = XCUIApplication()
     app.launchArguments = [
-      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today", "-aidr.read.reset", "YES",
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AIDR_FIXTURE", "appstore",
+      "-aidr.ui.tab", "today", "-aidr.read.reset", "YES",
     ]
     app.launch()
     try openFirstStory(app)
-    app.swipeUp()
-    app.swipeUp()
+    XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
+    // Part of the way down, not to the end. A short story is only about a
+    // screen and a half, so one fling reaches its end, and a story read past
+    // 90% counts as finished and offers no row. A slow drag held at its end
+    // moves the page by the drag alone, with no momentum.
+    let window = app.windows.firstMatch
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+      .press(
+        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+        withVelocity: .slow, thenHoldForDuration: 0.5)
     Thread.sleep(forTimeInterval: 1)
     Driver.back(app)
     let row = app.descendants(matching: .any)["continue-row"]
