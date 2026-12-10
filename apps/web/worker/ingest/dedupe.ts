@@ -204,6 +204,17 @@ export function officialReadmissions(
   );
 }
 
+/** `+status`: seek the ids, do not scan every merged story. */
+export const MERGED_OFFICIAL_SQL = `SELECT i.id, i.source_id, i.external_id, i.url, i.title, i.summary,
+       i.published_at, i.points, i.comments, i.image_url,
+       i.source_lang, i.media_manifest, i.llm_relevance,
+       c.source_id AS canonical_source_id, c.url AS canonical_url,
+       c.title AS canonical_title,
+       c.published_at AS canonical_published_at
+FROM items i JOIN items c ON c.id = i.duplicate_of
+WHERE i.id IN ({placeholders}) AND +i.status = 'merged'
+  AND +c.status = 'published'`;
+
 /** Fetched official URLs whose stored row is merged under a rewrite, as
  * new rows (their stored copy, so the plan matches what D1 holds). */
 async function readmitOfficialRows(
@@ -218,17 +229,7 @@ async function readmitOfficialRows(
   for (const part of chunk(official, DEDUPE_IN_CHUNK)) {
     const placeholders = part.map(() => "?").join(",");
     const { results } = await db
-      .prepare(
-        `SELECT i.id, i.source_id, i.external_id, i.url, i.title, i.summary,
-                i.published_at, i.points, i.comments, i.image_url,
-                i.source_lang, i.media_manifest, i.llm_relevance,
-                c.source_id AS canonical_source_id, c.url AS canonical_url,
-                c.title AS canonical_title,
-                c.published_at AS canonical_published_at
-         FROM items i JOIN items c ON c.id = i.duplicate_of
-         WHERE i.id IN (${placeholders}) AND i.status = 'merged'
-           AND c.status = 'published'`
-      )
+      .prepare(MERGED_OFFICIAL_SQL.replace("{placeholders}", placeholders))
       .bind(...part.map((c) => c.id))
       .all<MergedOfficialRow>();
     for (const row of officialReadmissions(results ?? [])) {

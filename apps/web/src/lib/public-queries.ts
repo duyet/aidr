@@ -106,8 +106,10 @@ const TLDR_SQL =
 
 // Published only, like every other reader query: `/api/thumb` vouches only
 // for a published story's media, so a merged item's image would 404 there.
-const IMAGES_SQL = `SELECT id, url, image_url, media_manifest FROM items
-WHERE id IN ({placeholders}) AND status = 'published'
+// `+status` in the by-id lookups: otherwise SQLite scans the status index
+// (every published story) instead of seeking the ids.
+export const IMAGES_SQL = `SELECT id, url, image_url, media_manifest FROM items
+WHERE id IN ({placeholders}) AND +status = 'published'
   AND (image_url IS NOT NULL AND image_url != ''
        OR media_manifest IS NOT NULL AND media_manifest != '')`;
 
@@ -206,9 +208,9 @@ async function loadTopStories(
 
 /** The top-stories query keyed by id instead of rank/window: a cited item
  *  may be older than the 48h window. */
-const STORIES_BY_ID_SQL = STORIES_SQL.replace(
-  "i.published_at >= ?",
-  "i.id IN ({placeholders})"
+export const STORIES_BY_ID_SQL = STORIES_SQL.replace(
+  "i.status = 'published' AND i.published_at >= ?",
+  "+i.status = 'published' AND i.id IN ({placeholders})"
 ).replace(/\nORDER BY i\.rank_score DESC\nLIMIT \?$/, "");
 
 async function loadStoriesByIds(

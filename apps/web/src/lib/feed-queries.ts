@@ -620,7 +620,8 @@ export async function getItemsByIds(
   if (ids.length === 0) return [];
   const { results } = await db
     .prepare(
-      `${itemSelectSql({ reads: false, detail: true })} AND i.id IN (SELECT value FROM json_each(?))`
+      // `+i.status`: seek the ids, do not scan every published story.
+      `${itemSelectSql({ reads: false, detail: true }).replace("WHERE i.status", "WHERE +i.status")} AND i.id IN (SELECT value FROM json_each(?))`
     )
     .bind(JSON.stringify(ids))
     .all<ItemRow>();
