@@ -84,7 +84,7 @@ const HOME_COPY = {
     editionCalendar: "Edition calendar",
     rankedToday: "Ranked today",
     readMore: "Read more",
-    readSource: "Read source",
+    readSource: "Read original",
     topStory: "Top story",
     storyPage: "Story page",
     email: "Email",

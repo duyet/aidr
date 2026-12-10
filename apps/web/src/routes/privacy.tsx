@@ -236,8 +236,8 @@ function PrivacyPage() {
           <li>
             List thumbnails come through aidr.today. Larger pictures, and the
             picture in the daily reminder, load from the publisher, which
-            receives your IP address like any web server. Read source opens the
-            page in an in-app Safari view, where the publisher's own policy
+            receives your IP address like any web server. Read original opens
+            the page in an in-app Safari view, where the publisher's own policy
             applies.
           </li>
           <li>

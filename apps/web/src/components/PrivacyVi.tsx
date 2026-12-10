@@ -212,7 +212,7 @@ export function PrivacyVi() {
           <li>
             Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh
             trong thông báo bản tin hằng ngày, được tải từ máy chủ của nhà xuất
-            bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Đọc nguồn mở
+            bản, nơi nhận địa chỉ IP của bạn như mọi máy chủ web. Đọc bài gốc mở
             trang trong khung Safari ngay trong ứng dụng, nơi chính sách riêng
             của nhà xuất bản được áp dụng.
           </li>

@@ -268,7 +268,7 @@ export function StoryPage({
                 data-kb=""
                 className="btn-primary"
               >
-                <Bi vi="Đọc bài gốc" en="Read the source" inline />
+                <Bi vi="Đọc bài gốc" en="Read original" inline />
                 <ArrowUpRight aria-hidden />
               </a>
             )}
