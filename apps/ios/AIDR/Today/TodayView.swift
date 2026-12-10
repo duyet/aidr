@@ -47,6 +47,8 @@ struct TodayView: View {
       .fixedSize()
       .accessibilityElement(children: .combine)
     }
+    // A title, not a button: without this iOS 26 wraps it in a glass capsule that clips it.
+    .aidrHiddenSharedBackground()
     if store.feed != nil {
       ToolbarItem(placement: .topBarTrailing) { TopicMenu(store: store, lang: lang) }
     }
