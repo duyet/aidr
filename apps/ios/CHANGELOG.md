@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.26](https://github.com/duyet/aidr/compare/ios-v0.1.25...ios-v0.1.26) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** show the customize icon instead of Aa on the settings button ([8af75b6](https://github.com/duyet/aidr/commit/8af75b64c9c77a55c96fbe028db16258c7e195c2))
+
 ## [0.1.25](https://github.com/duyet/aidr/compare/ios-v0.1.24...ios-v0.1.25) (2026-12-10)
 
 
