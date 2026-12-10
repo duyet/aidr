@@ -8,6 +8,8 @@ import { ensureIngestAlarm, tickIngest } from "../worker/ingest-schedule";
 import { NewsIngestScheduler } from "../worker/ingest-scheduler";
 import { handlePublicAsset } from "../worker/public-assets";
 import { handlePublicCors } from "../worker/public-cors";
+import { consumePushBatch } from "../worker/push/consume";
+import type { PushMessage } from "../worker/push/jobs";
 import { handleSubscribeCors } from "../worker/subscribe/cors";
 import type { Env } from "../worker/types";
 import { NewsIngestWorkflow } from "../worker/workflow";
@@ -483,6 +485,9 @@ const worker = {
   },
   async scheduled(_controller: ScheduledController, env: Env) {
     await tickIngest(env);
+  },
+  async queue(batch: MessageBatch<PushMessage>, env: Env) {
+    await consumePushBatch(batch, env);
   },
 };
 

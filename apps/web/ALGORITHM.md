@@ -153,7 +153,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3292,6 +3292,36 @@ deliberately non-spammy.
   The daily video Reel on the same Page is not the Worker's: it comes from
   `.github/workflows/daily-reel.yml` (`videos/daily-news/scripts/facebook-reel.mjs`),
   once a day, with the same Page token and the same engagement-bait regex.
+
+#### Push (APNs, `worker/push/`)
+
+iPhone pushes for readers who turned notifications on. **Off while
+`PUSH_ENABLED` is not `"true"`**: registrations are stored and nothing is
+enqueued or sent. The `push` step runs after `notify` and is skipped in dry
+runs.
+
+- _Trigger_: the Telegram `sent` rows in `notifications`, so a push never
+  carries a story the channel did not choose. A trending row from the last 2
+  hours is one alert job for its language (`telegram` is VI, `telegram-en`
+  is EN). A `digest:<date>` row (not `:top`) means that language's edition
+  landed: one silent `refresh` job (`content-available`, no alert, sound or
+  badge) so the app can refresh its cache.
+- The first run of each kind only seeds what is already posted.
+- _Caps_: at most 3 alerts per language in a rolling 24 hours, all alert kinds
+  together, and at most 2 of them trending. Over the cap a job is `capped`.
+  The silent refresh is not an alert and is not counted. No alert is Time
+  Sensitive (`interruption-level: active`).
+- _Copy_: the Telegram notifier's per-language selection (`channelCopy`), no
+  fallback across languages. APNs expiry is 6 hours for trending and 1 hour
+  for a refresh, with a collapse id, so old news is not delivered late.
+- _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
+  flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
+  token; a refused provider token stops the job and reports to Bugsink.
+- _Registration_: `PUT`/`DELETE /api/push/devices`, anonymous. The row is
+  keyed by the SHA-256 of the app's install id and is never linked to a Clerk
+  account; an `Authorization` header is ignored.
+- `POST /api/admin/push/probe` sends one test push
+  ([transport decision](../../docs/decisions/apns-transport.md)).
 
 ### 13. Review gates (LLM, rating ≥ 0.6)
 

@@ -100,6 +100,11 @@ const WORKER_OPTIONAL = [
   "YOUTUBE_WEB_CLIENT_SECRET",
   "YOUTUBE_TOKEN_MAX_AGE_DAYS",
   "YOUTUBE_CHANNEL_ID",
+  // APNs token key for iPhone push (docs/decisions/apns-transport.md). Unset:
+  // push stays off.
+  "APNS_KEY_P8",
+  "APNS_KEY_ID",
+  "APNS_TEAM_ID",
 ] as const;
 
 /** Secrets GitHub Actions workflows read (`secrets.*`). */
@@ -190,17 +195,17 @@ function promoteLegacyTelegramChat(env: Record<string, string>): void {
   delete env.TELEGRAM_CHAT_ID;
 }
 
-/** The App Store Connect key is a multi-line .p8 file, so .env.local names
- *  its path and the secret carries the file's text. */
-function loadAppStoreKey(env: Record<string, string>): void {
-  const path = env.ASC_KEY_P8_PATH?.replace(/^~(?=\/)/, os.homedir());
-  delete env.ASC_KEY_P8_PATH;
-  if (!path || env.ASC_KEY_P8) return;
+/** An Apple key is a multi-line .p8 file, so .env.local names its path and
+ *  the secret carries the file's text. */
+function loadKeyFile(env: Record<string, string>, name: string): void {
+  const path = env[`${name}_PATH`]?.replace(/^~(?=\/)/, os.homedir());
+  delete env[`${name}_PATH`];
+  if (!path || env[name]) return;
   if (!existsSync(path)) {
-    console.warn(`  [warn] ASC_KEY_P8_PATH not found: ${path}`);
+    console.warn(`  [warn] ${name}_PATH not found: ${path}`);
     return;
   }
-  env.ASC_KEY_P8 = readFileSync(path, "utf-8").trim();
+  env[name] = readFileSync(path, "utf-8").trim();
 }
 
 function loadEnvFiles(): { env: Record<string, string>; sources: string[] } {
@@ -232,7 +237,8 @@ function loadEnvFiles(): { env: Record<string, string>; sources: string[] } {
     env.VITE_CLERK_PUBLISHABLE_KEY = env.CLERK_PUBLISHABLE_KEY;
   }
   promoteLegacyTelegramChat(env);
-  loadAppStoreKey(env);
+  loadKeyFile(env, "ASC_KEY_P8");
+  loadKeyFile(env, "APNS_KEY_P8");
   // Local-only AnyRouter key (videos/daily-news/scripts/local-llm-key.mjs, #656): it must never
   // reach the Worker or GitHub, even if an allowlist above grows.
   delete env.ANYROUTER_LOCAL_API_KEY;

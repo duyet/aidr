@@ -88,6 +88,28 @@ namespace_id = "8221"
   limit = 6
   period = 60
 
+# PUT/DELETE /api/push/devices: 10 a minute per IP.
+[[ratelimits]]
+name = "PUSH_LIMITER"
+namespace_id = "8222"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# iPhone push fan-out (worker/push/). Commented out so a deploy never depends on
+# the queue or on the deploy token's Queues permission. To turn push on: run
+# `wrangler queues create aidr-push`, uncomment both blocks, set the APNS_*
+# secrets, then set PUSH_ENABLED.
+# [[queues.producers]]
+# binding = "PUSH_QUEUE"
+# queue = "aidr-push"
+#
+# [[queues.consumers]]
+# queue = "aidr-push"
+# max_batch_size = 1
+# max_retries = 3
+
 # Aggregate request counts (src/lib/usage.ts): surface, route template, MCP
 # tool, client bucket and status. No IP, user agent or query string.
 [[analytics_engine_datasets]]
@@ -361,6 +383,11 @@ GA4_PROPERTY_ID = ""
 # Website dashboards filter on the `platform` property, which is "ios" here.
 # POSTHOG_PROJECT_TOKEN = ""
 # POSTHOG_HOST = "https://us.i.posthog.com"
+# APNs push (worker/push/, ALGORITHM.md §12). Off while PUSH_ENABLED is unset:
+# registrations are stored and nothing is sent. Turn it on only after the probe
+# in docs/decisions/apns-transport.md answers 200.
+# PUSH_ENABLED = "true"
+APNS_TOPIC = "oneni.aidr.app"
 # Cloudflare Email Sending. Onboard aidr.today (`wrangler email sending enable aidr.today`)
 # then these From addresses can deliver. Override with EMAIL_FROM / EMAIL_NOTES_FROM.
 EMAIL_FROM = "digest@aidr.today"
