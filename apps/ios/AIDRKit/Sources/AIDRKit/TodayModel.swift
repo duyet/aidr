@@ -215,6 +215,11 @@ public enum TodayDigest {
     }
   }
 
+  /// The rows the brief draws: each story once, in the chosen topic and tag, up to `limit`.
+  public static func shown(_ feed: Feed, lang: Lang, category: String?, tag: String?, limit: Int) -> [DigestRow] {
+    Array(unique(rows(feed, lang: lang, category: category, tag: tag)).prefix(limit))
+  }
+
   /// Up to 16 digest rows; with a category, only the rows whose first cited
   /// story is in it. Rows keep the rank they have in the whole digest.
   public static func rows(_ feed: Feed, lang: Lang, category: String?, tag: String? = nil) -> [DigestRow] {

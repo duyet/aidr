@@ -22,7 +22,7 @@ struct DigestSection: View {
     // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
     let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: category, tag: tag))
-    let rows = Array(all.prefix(limit))
+    let rows = TodayDigest.shown(feed, lang: lang, category: category, tag: tag, limit: limit)
     let items = feed.itemsById
     let compact = prefs.layout == .compact
     let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)
@@ -100,7 +100,7 @@ struct DigestSection: View {
   }
 }
 
-private struct TrailingIconLabelStyle: LabelStyle {
+struct TrailingIconLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: 4) {
       configuration.title

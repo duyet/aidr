@@ -68,7 +68,7 @@ struct TodayView: View {
   }
 }
 
-/// The edition: day header, chips, AI;DR digest, ranked list.
+/// The edition: day header, then the AI;DR digest with the rest of the day under it, or the ranked list.
 private struct TodayPage: View {
   @Bindable var store: TodayStore
   let feed: Feed
@@ -106,6 +106,9 @@ private struct TodayPage: View {
         case .brief:
           DigestSection(store: store, feed: feed, lang: lang, category: filter.category, tag: filter.tag)
             .id("digest")
+          MoreSection(
+            store: store, feed: feed, lang: lang, filter: filter, marks: marks,
+            trending: TrendingNow.ids(feed, lang: lang))
         case .ranked:
           RankedSection(
             stories: filter.ranked,

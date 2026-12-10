@@ -7,6 +7,13 @@ enum TodayMode {
   case brief, ranked
 }
 
+/// Where "Load earlier day" stands.
+enum EarlierPhase {
+  case idle, loading, failed
+  /// The server has no older day.
+  case end
+}
+
 /// Today's edition: painted from the cached feed at once, then refreshed.
 @MainActor
 @Observable
@@ -29,6 +36,9 @@ final class TodayStore {
   var tag: String?
   /// Digest rows on screen; nil follows the reader's digest count preference.
   var digestLimit: Int?
+  /// The days the reader added under the brief, newest first.
+  private(set) var earlierDays: [Day] = []
+  private(set) var earlierPhase: EarlierPhase = .idle
 
   private let content: ContentClient
 
@@ -42,9 +52,37 @@ final class TodayStore {
   }
 
   private func adopt(_ loaded: Loaded<Feed>) {
+    // A new day starts the page over: yesterday is then the first earlier day.
+    if loaded.value.days.first?.date != feed?.days.first?.date {
+      earlierDays = []
+      earlierPhase = .idle
+    }
     feed = loaded.value
     index = nil
     savedAt = loaded.meta.validatedAt
+  }
+
+  /// Adds the day before the oldest one on the page: from the feed when it
+  /// holds that day in full, else from the server.
+  func loadEarlierDay() async {
+    guard let feed, let today = feed.days.first?.date, earlierPhase != .loading, earlierPhase != .end else { return }
+    let cursor = earlierDays.last?.date ?? today
+    if let day = TodayMore.wholeDay(in: feed, before: cursor) {
+      earlierDays.append(day)
+      earlierPhase = .idle
+      return
+    }
+    earlierPhase = .loading
+    do {
+      let day = try await content.api.earlierDay(before: cursor)
+      // A refresh into a new day cleared the list while this was on its way.
+      guard self.feed?.days.first?.date == today else { return }
+      if let day { earlierDays.append(day) }
+      earlierPhase = day == nil ? .end : .idle
+    } catch {
+      guard self.feed?.days.first?.date == today else { return }
+      earlierPhase = .failed
+    }
   }
 
   /// Stories of the loaded days that match `query` (`SearchIndex.search`).

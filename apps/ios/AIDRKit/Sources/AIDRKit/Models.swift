@@ -23,18 +23,20 @@ public struct Feed: Decodable, Sendable, Equatable {
   public var totalStories: Int?
   /// Milliseconds since the epoch.
   public var updatedAt: Int64?
+  /// Whether the server holds stories older than this window. Nil when it does not say.
+  public var hasMore: Bool?
   /// Every item in the feed by id, built once when the feed is decoded.
   public let itemsById: [String: Item]
 
   enum CodingKeys: String, CodingKey {
-    case tldr, days, categories, trending, trendingPosts, learnedKeywords, totalStories, updatedAt
+    case tldr, days, categories, trending, trendingPosts, learnedKeywords, totalStories, updatedAt, hasMore
   }
 
   public static func == (lhs: Feed, rhs: Feed) -> Bool {
     lhs.tldr == rhs.tldr && lhs.days == rhs.days && lhs.categories == rhs.categories
       && lhs.trending == rhs.trending && lhs.trendingPosts == rhs.trendingPosts
       && lhs.learnedKeywords == rhs.learnedKeywords && lhs.totalStories == rhs.totalStories
-      && lhs.updatedAt == rhs.updatedAt
+      && lhs.updatedAt == rhs.updatedAt && lhs.hasMore == rhs.hasMore
   }
 
   public init(from decoder: Decoder) throws {
@@ -47,6 +49,7 @@ public struct Feed: Decodable, Sendable, Equatable {
     learnedKeywords = try c.decodeLossy(String.self, forKey: .learnedKeywords)
     totalStories = try c.decodeIfPresent(Int.self, forKey: .totalStories)
     updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt)
+    hasMore = try c.decodeIfPresent(Bool.self, forKey: .hasMore)
     var byId: [String: Item] = [:]
     for day in days { for item in day.items where byId[item.id] == nil { byId[item.id] = item } }
     itemsById = byId
