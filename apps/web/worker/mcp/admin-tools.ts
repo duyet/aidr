@@ -177,6 +177,15 @@ export const ADMIN_MCP_TOOLS = [
       required: ["date", "lang"],
     },
   },
+  {
+    name: "list_media_reports",
+    description:
+      "Read-only: story pictures and videos readers of the iPhone app reported as bad in the last `days` (default 7, at most 90), newest first, one row per story and media URL with the number of readers who reported it and the story's title and link.",
+    inputSchema: {
+      type: "object",
+      properties: { days: { type: "number", minimum: 1, maximum: 90 } },
+    },
+  },
 ] as const;
 
 export type AdminMcpToolName = (typeof ADMIN_MCP_TOOLS)[number]["name"];

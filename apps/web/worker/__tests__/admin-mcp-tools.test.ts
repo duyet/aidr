@@ -31,6 +31,10 @@ vi.mock("../admin/handlers/tldr.js", async (orig) => ({
   ...(await orig<typeof import("../admin/handlers/tldr.js")>()),
   previewTldr: echo("previewTldr"),
 }));
+vi.mock("../media-reports.js", async (orig) => ({
+  ...(await orig<typeof import("../media-reports.js")>()),
+  listMediaReports: echo("listMediaReports"),
+}));
 vi.mock("../admin/handlers/items.js", async (orig) => ({
   ...(await orig<typeof import("../admin/handlers/items.js")>()),
   pushItems: echo("pushItems"),
@@ -47,6 +51,7 @@ const handlers = {
   ...(await import("../admin/handlers/captions.js")),
   ...(await import("../admin/handlers/moderation.js")),
   ...(await import("../admin/handlers/day-video.js")),
+  ...(await import("../media-reports.js")),
 };
 const { ADMIN_MCP_TOOL_NAMES } = await import("../mcp/admin-tools.js");
 const { handleMcpRequest } = await import("../admin/mcp.js");
@@ -170,6 +175,8 @@ const ROWS: [string, unknown, HandlerName, unknown[]][] = [
     "sendDayVideoTelegram",
     ["2026-01-02", { lang: "en", chat_id: "@x" }],
   ],
+  ["list_media_reports", { days: 3 }, "listMediaReports", [3]],
+  ["list_media_reports", {}, "listMediaReports", [undefined]],
 ];
 
 describe("admin MCP tools", () => {

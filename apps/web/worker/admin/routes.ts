@@ -31,6 +31,7 @@ import {
 } from "../mail/campaigns.js";
 import { listMailContent } from "../mail/content.js";
 import { feedbackCounts } from "../mail/feedback.js";
+import { listMediaReports } from "../media-reports.js";
 import { renderDigestPreview } from "../mail/preview.js";
 import type { AdminMcpToolName } from "../mcp/admin-tools.js";
 import { previewDigest } from "../notify/index.js";
@@ -617,6 +618,24 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
         // email_feedback not migrated yet (0054): report it, do not 500.
         return Response.json({ feedback: null, error: String(error) });
       }
+    },
+  },
+  {
+    method: "GET",
+    path: "media-reports",
+    async handle({ env, url }) {
+      try {
+        return Response.json(
+          await listMediaReports(env, url.searchParams.get("days"))
+        );
+      } catch (error) {
+        // media_reports not migrated yet (0087): report it, do not 500.
+        return Response.json({ reports: null, error: String(error) });
+      }
+    },
+    tool: {
+      name: "list_media_reports",
+      call: (env, args) => listMediaReports(env, args.days),
     },
   },
   {

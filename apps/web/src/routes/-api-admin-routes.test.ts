@@ -113,6 +113,9 @@ vi.mock("../../worker/mail/content.js", () => ({
 vi.mock("../../worker/mail/feedback.js", () => ({
   feedbackCounts: echo("feedbackCounts"),
 }));
+vi.mock("../../worker/media-reports.js", () => ({
+  listMediaReports: echo("listMediaReports"),
+}));
 vi.mock("../../worker/mail/preview.js", () => ({
   renderDigestPreview: vi.fn(async (_env: unknown, params: URLSearchParams) =>
     Response.json({ fn: "renderDigestPreview", args: [params.toString()] })
@@ -742,6 +745,11 @@ const ROWS: [Call, number, unknown][] = [
     { feedback: { fn: "feedbackCounts", args: [0] } },
   ],
   [
+    { method: "GET", path: "media-reports", query: "?days=3" },
+    200,
+    { fn: "listMediaReports", args: ["3"] },
+  ],
+  [
     { method: "GET", path: "mail/subscribers" },
     200,
     { fn: "listSubscribers", args: [] },
@@ -1070,6 +1078,16 @@ describe("admin REST routes", () => {
       status: 200,
       cache: "no-store",
       body: { feedback: null, error: "Error: no table" },
+    });
+  });
+
+  it("reports a media-reports read failure in a 200", async () => {
+    const { listMediaReports } = await import("../../worker/media-reports.js");
+    vi.mocked(listMediaReports).mockRejectedValueOnce(new Error("no table"));
+    expect(await call({ method: "GET", path: "media-reports" })).toEqual({
+      status: 200,
+      cache: "no-store",
+      body: { reports: null, error: "Error: no table" },
     });
   });
 

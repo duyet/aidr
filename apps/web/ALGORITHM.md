@@ -253,6 +253,19 @@ Local CLI: `pnpm --filter @aidr/web agent <audit|ranking|tldr-preview|tldr-regen
 `tldr-regenerate [--date YYYY-MM-DD] [--dry-run]` always calls the dated
 route, which a server without it answers 404.
 
+### Media reports (iPhone app)
+
+A reader of the iPhone app can report a bad story picture or video ("Report
+picture or video" in the story's more menu, or a long press on the picture or
+video). The app posts `{ item_id, kind: "image" | "video", url }` to
+`POST /api/report` (`worker/media-reports.ts`). Only the app's client header
+is read; a published story is required; one row per story, media URL and
+reporter IP hash goes to `media_reports` (0087), at most 30 a day per IP hash,
+and the raw IP is never stored. Reports change nothing on their own: they do
+not touch ranking, the picture pick or any post. The owner and agents read
+them with `GET /api/admin/media-reports?days=7` or the `list_media_reports`
+MCP tool, grouped per story and media URL with a reader count.
+
 ### Unmerge (admin)
 
 `POST /api/admin/unmerge` with `{ pairs, dryRun? }` reverses wrong cluster

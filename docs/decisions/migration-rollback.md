@@ -820,6 +820,13 @@ manual `DELETE` or `UPDATE`):
   copy of Apple's reports, and the next daily ios-analytics run refills the
   last 30 days, so nothing is lost.
 
+## 0087_media_reports.sql
+
+- Rollback: `DROP TABLE IF EXISTS media_reports;`, after the Worker rollback.
+  Without the table `POST /api/report` answers 204 and stores nothing, and the
+  admin media-reports route reports the error. The rows are reader reports of
+  bad pictures and videos; dropping them loses only reports not yet read.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
