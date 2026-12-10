@@ -61,7 +61,7 @@ struct StoryActions: View {
     }
   }
 
-  private func linkLabel(_ text: String, weight: Font.Weight, ink: Color) -> some View {
+  private func linkLabel(_ text: String, weight: InterFont, ink: Color) -> some View {
     HStack(spacing: 4) {
       Text(text)
       Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
