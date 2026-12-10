@@ -1091,18 +1091,21 @@ export const HN_POPULAR_SOURCE: SourceSpec = {
   enabled: true,
 };
 
-export const SOURCE_REGISTRY: readonly SourceSpec[] = mergeRegistryRows(
-  REGISTRY_0027,
-  [ARXIV_SOURCE],
-  REGISTRY_0032,
-  [CLOUDFLARE_BLOG_SOURCE],
-  [HN_SCOPE_SOURCE],
-  REGISTRY_0044,
-  REGISTRY_0051,
-  REGISTRY_0058,
-  REGISTRY_0064,
-  [HN_POPULAR_SOURCE]
-);
+// Pure, so a client bundle that only imports this module for a constant
+// elsewhere does not carry the registry.
+export const SOURCE_REGISTRY: readonly SourceSpec[] =
+  /* @__PURE__ */ mergeRegistryRows(
+    REGISTRY_0027,
+    [ARXIV_SOURCE],
+    REGISTRY_0032,
+    [CLOUDFLARE_BLOG_SOURCE],
+    [HN_SCOPE_SOURCE],
+    REGISTRY_0044,
+    REGISTRY_0051,
+    REGISTRY_0058,
+    REGISTRY_0064,
+    [HN_POPULAR_SOURCE]
+  );
 
 export function registrySourceIds(): string[] {
   return SOURCE_REGISTRY.map((s) => s.id);

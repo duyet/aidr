@@ -107,7 +107,7 @@ describe("CalendarButton popover", () => {
     });
     await within(dialog).findByText("October 2026");
 
-    const nine = within(dialog).getByRole("link", {
+    const nine = await within(dialog).findByRole("link", {
       name: /^Friday, October 9: 4 stories/,
     });
     expect(nine.getAttribute("href")).toBe(dayArchivePath("2026-10-09", "en"));

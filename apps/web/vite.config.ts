@@ -135,6 +135,14 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
                     test: /node_modules\/(react|react-dom|scheduler)\//,
                     priority: 20,
                   },
+                  // One icon chunk instead of a request per lucide icon: the
+                  // icons are tiny and nearly every page uses several.
+                  {
+                    name: "icons",
+                    test: /node_modules\/lucide-react\//,
+                    includeDependenciesRecursively: false,
+                    priority: 10,
+                  },
                   // No clerk group on purpose: a named chunk also captures
                   // Clerk's shared deps (react-router hooks, query-core),
                   // which the entry imports — that creates a static edge and

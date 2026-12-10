@@ -8,11 +8,16 @@ import {
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
 import { X } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 import { useLang } from "../lib/lang-context";
+import { lazyPanel } from "../lib/lazy-panel";
 import type { Lang } from "../lib/types";
 import { Bi } from "./Bi";
-import { Customize } from "./prefs/Customize";
+
+/** The panel body mounts only when the drawer opens. */
+const customize = lazyPanel(() =>
+  import("./prefs/Customize").then((m) => m.Customize)
+);
 
 const PHONE_QUERY = "(max-width: 699px)";
 
@@ -45,6 +50,7 @@ export function PrefsPanel({
 }) {
   const lang = useLang();
   const phone = usePhone();
+  customize.usePreload();
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
 
   return (
@@ -75,7 +81,12 @@ export function PrefsPanel({
           </DrawerClose>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Customize onLangChange={onLangChange} langDisabled={langDisabled} />
+          <Suspense fallback={null}>
+            <customize.Component
+              onLangChange={onLangChange}
+              langDisabled={langDisabled}
+            />
+          </Suspense>
           <DrawerDescription className="mt-2 text-[12.5px] text-muted-foreground">
             <Bi
               vi="Lưu trong trình duyệt này."
