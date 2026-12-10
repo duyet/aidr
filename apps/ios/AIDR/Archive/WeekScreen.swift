@@ -113,7 +113,7 @@ struct WeekScreen: View {
     }
     .padding(Spacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.muted, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     .padding(.top, Spacing.md)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("week-header")

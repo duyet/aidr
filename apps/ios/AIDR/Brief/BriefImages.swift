@@ -47,7 +47,7 @@ struct BriefThumb: View {
   var size: CGFloat = 64
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
     BriefImage(
       urls: urls, maxPixel: ImagePipeline.row, replacesPlaceholder: true, skipsBlank: true,
       content: { image in image.resizable().scaledToFill() },

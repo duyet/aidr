@@ -66,9 +66,9 @@ struct DisplaySettingsScreen: View {
                   .foregroundStyle(look.value == .system ? Color(hex: "#8a8880") : look.ink)
               }
               .frame(height: 54)
-              .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
               .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
                   .strokeBorder(selected ? Palette.accent : Palette.border, lineWidth: selected ? 2.5 : 1)
               }
               Text(t(look.vi, look.en))

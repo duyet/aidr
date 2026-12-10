@@ -84,7 +84,7 @@ struct CalendarTab: View {
 }
 
 private let cellHeight: CGFloat = 52
-private let cellRadius: CGFloat = 12
+private let cellRadius: CGFloat = Radius.picture
 
 private struct MonthHeader: View {
   let model: ArchiveMonthModel
@@ -244,9 +244,9 @@ private struct MonthLegend: View {
       HStack(spacing: 4) {
         Text(lang == .vi ? "Ít" : "Fewer")
         ForEach(0..<5, id: \.self) { level in
-          RoundedRectangle(cornerRadius: 3, style: .continuous)
+          RoundedRectangle(cornerRadius: Radius.mark, style: .continuous)
             .fill(ArchiveHeat.background(level))
-            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
             .frame(width: 10, height: 10)
         }
         Text(lang == .vi ? "Nhiều" : "More")
@@ -497,7 +497,7 @@ private struct AgendaRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if let thumb, !compact {
-          ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
+          ArchiveThumb(url: thumb, width: 72, height: 54, radius: Radius.picture)
         }
         Image(systemName: "chevron.right")
           .font(.system(size: 13, weight: .semibold))

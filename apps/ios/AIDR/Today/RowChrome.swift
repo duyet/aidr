@@ -59,7 +59,7 @@ enum KeywordInk {
 /// The card: page paper, then the topic wash, then a hairline.
 struct RowBackground: View {
   let topic: TopicColor?
-  var radius: CGFloat = 18
+  var radius: CGFloat = Radius.card
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)

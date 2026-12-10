@@ -77,7 +77,7 @@ struct ArchiveThumb: View {
   let url: URL?
   var width: CGFloat? = 56
   var height: CGFloat? = 56
-  var radius: CGFloat = 8
+  var radius: CGFloat = Radius.picture
   var maxPixel = ImagePipeline.row
 
   @State private var picture: UIImage?

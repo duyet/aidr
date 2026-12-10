@@ -143,7 +143,7 @@ struct BriefMark: View {
       .font(.inter(size * 0.72, .bold))
       .foregroundStyle(Palette.signalInk)
       .frame(width: size, height: size)
-      .background(Palette.signal, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+      .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
       .accessibilityHidden(true)
   }
 }

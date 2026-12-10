@@ -125,7 +125,7 @@ struct SettingsBrandMark: View {
         .font(.inter(13, .bold))
         .foregroundStyle(Palette.signalInk)
         .frame(width: 20, height: 20)
-        .background(Palette.signal, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
         .accessibilityHidden(true)
       Text("AI;DR · aidr.today")
         .font(.inter(13, .medium, relativeTo: .footnote))
