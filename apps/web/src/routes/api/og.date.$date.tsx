@@ -1,7 +1,5 @@
-import { cache } from "@cf-wasm/og/workerd";
 import { createFileRoute } from "@tanstack/react-router";
 import { isSettledArchiveDate, parseArchiveDate } from "../../lib/day-archive";
-import { renderDayCard } from "../../lib/day-og-render";
 import { cachedOgResponse, dayOgObjectKey } from "../../lib/og-cache";
 import { storyOgLanguage } from "../../lib/story-og";
 
@@ -28,6 +26,12 @@ export const Route = createFileRoute("/api/og/date/$date")({
             // not running in a workers runtime
           }
         }
+        // Imported here, not at the top, for the reason in og.$id.tsx: the
+        // renderer would otherwise load with every page render.
+        const [{ cache }, { renderDayCard }] = await Promise.all([
+          import("@cf-wasm/og/workerd"),
+          import("../../lib/day-og-render"),
+        ]);
         const ctx = context?.cloudflare?.ctx ?? context?.ctx;
         if (ctx?.waitUntil) cache.setExecutionContext(ctx);
         const db: D1Database | undefined = env?.DB;

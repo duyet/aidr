@@ -1,4 +1,3 @@
-import { cache, ImageResponse } from "@cf-wasm/og/workerd";
 import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
 import { cachedOgResponse } from "../../lib/og-cache";
@@ -107,6 +106,10 @@ export const Route = createFileRoute("/api/og/$id")({
             // not running in a workers runtime
           }
         }
+        // Imported here, not at the top: this file is in the route tree every
+        // page render loads, and satori with its wasm cost each new isolate
+        // ~15 ms of CPU on its first story render (story-render-profile.ts).
+        const { cache, ImageResponse } = await import("@cf-wasm/og/workerd");
         const ctx = context?.cloudflare?.ctx ?? context?.ctx;
         if (ctx?.waitUntil) cache.setExecutionContext(ctx);
         const db: D1Database | undefined = env?.DB;
