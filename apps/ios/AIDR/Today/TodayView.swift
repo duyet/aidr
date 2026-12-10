@@ -120,6 +120,7 @@ private struct TodayPage: View {
           .padding(.top, 2)
           .padding(.bottom, Spacing.sm)
         }
+        ContinueRow(feed: feed, lang: lang)
         switch store.mode {
         case .brief:
           DigestSection(store: store, feed: feed, lang: lang, category: filter.category, tag: filter.tag)
