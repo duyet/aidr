@@ -4319,10 +4319,6 @@ html[data-theme="dark"] .story-topic-colored {
   }
 }
 
-.app-shell[data-thumbs="off"] .story-card-media {
-  display: none;
-}
-
 .list-label {
   margin: 0;
   padding-bottom: 0.375rem;
