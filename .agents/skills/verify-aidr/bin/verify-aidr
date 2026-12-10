@@ -895,7 +895,7 @@ async function driveHtmlCache(ctx) {
   const pages = [];
   for (const path of ["/", story].filter(Boolean)) {
     const clean = `${base}${path}?lang=vi`;
-    const tracked = await htmlGet(`${clean}&utm_source=telegram&utm_campaign=${probe}`);
+    const tracked = await htmlGet(`${clean}&utm_source=verify&utm_campaign=${probe}`);
     // A one-off `ref` is dropped from the Worker's key but not the CDN's, so
     // this reads the entry stored for the clean URL. The store finishes after
     // the response, so give it a moment.
