@@ -59,7 +59,7 @@ export const RUBRIC: RubricRow[] = [
     id: "vi_length",
     points: 0.5,
     auto: true,
-    ask: "Each VI summary is one sentence of at most 160 characters, and the VI headline at most 80",
+    ask: "Each VI summary is one or two sentences of at most 230 characters, and the VI headline at most 80",
   },
   {
     id: "vi_title_present",

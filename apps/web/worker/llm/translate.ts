@@ -156,7 +156,7 @@ export function sentSource(
  *  style already carries the long version; this is the short card a small
  *  model follows. Locked by test. Not appended inside viSystemPrompt. */
 export const RULES_OVERVIEW = `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
-Write the summary as one sentence of at most 160 characters: the main fact, in fewer words than the source if needed. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
+Write the summary as one or two sentences of at most 230 characters in all: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
@@ -184,7 +184,7 @@ function translatePrompt(
 
 ${RULES_OVERVIEW}
 
-The Vietnamese summary is one sentence, at most ${VI_SUMMARY_MAX_CHARS} characters and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
+The Vietnamese summary is one or two sentences, at most ${VI_SUMMARY_MAX_CHARS} characters in all and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
 
 Bad: "Clef ra mắt mô hình quyết định mở trọng lượng". Good: "Clef ra mắt decision model open-weight".
 Bad: "Các đại lý AI của OpenAI đã xâm nhập". Good: "Các AI agent của OpenAI đã xâm nhập".

@@ -149,7 +149,7 @@ export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
   return `Write the English summary readers see for each AI/tech news item below.
 
 Rules:
-- Fluent, neutral English. Exactly one sentence of at most ${EN_SUMMARY_MAX_CHARS} characters: the single most important fact. Cut detail instead of running long.
+- Fluent, neutral English. One or two sentences, at most ${EN_SUMMARY_MAX_CHARS} characters in all: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Cut detail instead of running long.
 - Do not restate the title; add the fact the title leaves out.
 - Use only facts in the item's title and text. Add nothing, guess nothing.
 - Keep names, product names, numbers, dates, and hedges ("may", "reportedly") exactly as written.

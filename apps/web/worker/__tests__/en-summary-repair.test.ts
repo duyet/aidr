@@ -20,7 +20,7 @@ const item = {
   summary: "Orbit cuts latency by 40 percent for every Acme customer.",
 };
 const good = "Orbit cuts latency by 40 percent for customers.";
-const long = `Orbit cuts latency by 40 percent ${"for every customer ".repeat(8)}today.`;
+const long = `Orbit cuts latency by 40 percent ${"for every customer ".repeat(12)}today.`;
 
 /** Answers each call with the next summary; returns the request bodies. */
 function stubModel(...summaries: string[]): string[] {
@@ -49,8 +49,8 @@ describe("summarizeEnglish rejected rows", () => {
     expect(out.results).toEqual([{ i: 0, summary: good }]);
     expect(out.rejected).toEqual([]);
     expect(bodies).toHaveLength(2);
-    expect(bodies[0]).not.toContain("write one sentence of at most 140");
-    expect(bodies[1]).toContain("write one sentence of at most 140");
+    expect(bodies[0]).not.toContain("sentences of at most 200 in all");
+    expect(bodies[1]).toContain("sentences of at most 200 in all");
     expect(JSON.parse(bodies[1] ?? "").model).toBe("test/head");
   });
 
@@ -60,7 +60,7 @@ describe("summarizeEnglish rejected rows", () => {
 
     expect(out.results).toEqual([]);
     expect(out.rejected).toEqual([
-      { i: 0, issues: [expect.stringContaining("at most 140")] },
+      { i: 0, issues: [expect.stringContaining("at most 200")] },
     ]);
     expect(bodies).toHaveLength(2);
   });
