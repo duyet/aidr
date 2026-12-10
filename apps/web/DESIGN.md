@@ -15,8 +15,9 @@ copying the block into `styles.css`.
 
 ## Themes
 
-- The site follows the system setting by default (next-themes,
-  `defaultTheme="system"`, class `.dark` on `<html>`).
+- The site is light until the reader picks a mode (next-themes with
+  `DEFAULT_THEME` from `@aidr/libs/reader-view`, system mode enabled, class
+  `.dark` on `<html>`). The iPhone app follows the system by default.
 - A reader's own choice in Customize (Mode, Background) overrides it and is
   kept in `localStorage`.
 - Reader backgrounds: paper (`default`), `gray` and `black` are offered;
