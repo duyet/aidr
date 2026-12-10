@@ -621,6 +621,29 @@ normal path (Workers Free, 10 ms CPU):
   `private, max-age=3600`. A stored card is still served. Crawlers were ~97%
   of slow-path calls, ~1.5M CPU-ms a day (measured 2026-10-31).
 
+## Feed thumbnails
+
+Rows, the digest and the iOS app load a story picture through
+`/api/thumb/{id}?u=<image_url>`, a 144 px square WebP. It is resized once and
+kept in the `aidr-og` bucket at `thumb/v1/<sha256 of u>.webp`:
+
+- `scripts/render-thumbs.ts` (`story-thumbs.yml`) draws it with sharp,
+  off the Worker and without a Cloudflare Images transformation. It checks the
+  200 newest candidate stories (`thumb_scan` on `workflow_dispatch`, up to
+  the 14-day window, backfills), skips a key that `og.aidr.today` already
+  answers, and uploads through `PUT /api/admin/thumbs/{id}?u=`, which refuses
+  a picture the story does not carry and never replaces a key.
+- A run that publishes stories dispatches the workflow
+  (`worker/ingest/dispatch-thumbs.ts`, needs `GITHUB_ALERT_TOKEN` with
+  Actions: write). Its cron fires only a few times a day.
+- The route serves the R2 copy. A picture not drawn yet is resized through the
+  Images binding while the monthly quota lasts and stored the same way;
+  otherwise the answer is a 302 to the publisher, cached 5 minutes.
+- Objects are kept. At about 3.3 KB each and 3,500 pictured stories a month
+  they add about 140 MB a year. A lifecycle rule on `thumb/` would be safe:
+  a missing object falls back as above. A taken-down picture stays at its
+  hashed og.aidr.today key until the object is deleted.
+
 ## Agent read surfaces
 
 Agents read the published edition. They never trigger a run. Every surface

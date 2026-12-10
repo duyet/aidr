@@ -124,7 +124,7 @@ export interface PendingStory {
  *  The off-Worker renderer runs `pendingFromRows` on them. */
 export async function listOgCardCandidates(
   db: DbReader,
-  options: { limit: number; now: number }
+  options: { limit: number; now: number; before?: number }
 ): Promise<Record<string, unknown>[]> {
   const limit = Math.min(
     Math.max(Math.trunc(options.limit) || 1, 1),
@@ -141,10 +141,11 @@ export async function listOgCardCandidates(
          LEFT JOIN story_og_cards e ON e.item_id = i.id AND e.lang = 'en'
          LEFT JOIN story_og_cards v ON v.item_id = i.id AND v.lang = 'vi'
         WHERE i.status = 'published' AND i.published_at >= ?
+          AND i.published_at <= ?
         ORDER BY i.published_at DESC
         LIMIT ${limit}`
     )
-    .bind(since)
+    .bind(since, options.before ?? Number.MAX_SAFE_INTEGER)
     .all<Record<string, unknown>>();
   return results ?? [];
 }

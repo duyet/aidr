@@ -21,6 +21,7 @@ import { backfillTranslations } from "./ingest/backfill-translate.js";
 import { type IngestContext, LLM_STEP } from "./ingest/context.js";
 import { prerenderDayCards } from "./ingest/day-card.js";
 import { dedupeNewRows } from "./ingest/dedupe.js";
+import { dispatchThumbRender } from "./ingest/dispatch-thumbs.js";
 import { enrichNewRows } from "./ingest/enrich.js";
 import { fetchSources, loadSources, seedSourceHealth } from "./ingest/fetch.js";
 import { freshnessCheck } from "./ingest/freshness.js";
@@ -312,6 +313,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         clusterGate = fresh.clusterGate;
         clusterRefs = fresh.clusterRefs;
         liveTranslateDown = fresh.translateDown;
+        await dispatchThumbRender(ctx, published);
       }
 
       if (!skipUnselectedStep(ctx, "backfill-content")) {

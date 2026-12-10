@@ -157,6 +157,13 @@ vi.mock("../lib/og-cards", async (orig) => ({
   ),
 }));
 
+vi.mock("../lib/story-thumb", async (orig) => ({
+  ...(await orig<typeof import("../lib/story-thumb")>()),
+  storeStoryThumb: vi.fn(async (_db: unknown, _r2: unknown, id: string) =>
+    Response.json({ fn: "storeStoryThumb", args: [id] })
+  ),
+}));
+
 const handlers = {
   ...(await import("../../worker/admin/handlers/common.js")),
   ...(await import("../../worker/admin/handlers/items.js")),
@@ -263,6 +270,11 @@ const ROWS: [Call, number, unknown][] = [
     { method: "PUT", path: "og-cards/abc/en" },
     200,
     { fn: "storeOgCard", args: ["abc", "en"] },
+  ],
+  [
+    { method: "PUT", path: "thumbs/abc" },
+    200,
+    { fn: "storeStoryThumb", args: ["abc"] },
   ],
   [
     { method: "POST", path: "og-cards/ack", body: { cards: [] } },

@@ -52,6 +52,7 @@ const NON_HTML_FILES = new Set([
   "src/routes/api/og.date.$date.tsx",
   "src/routes/api/story.$id.ts",
   "src/routes/api/thumb.$id.ts",
+  "src/lib/story-thumb.ts",
   "worker/apple-app-site-association.ts",
   "worker/public-assets.ts",
 ]);

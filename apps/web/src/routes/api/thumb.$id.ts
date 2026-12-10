@@ -1,106 +1,70 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
 import {
-  isSafeStoryImageUrl,
-  readBoundedBody,
-  storyOgImageCandidates,
-} from "../../lib/story-og";
-import { getStoryMedia } from "../../lib/story-queries";
-import { resizeCdnImageUrl, sanitizeImageUrl } from "../../lib/tldr-images";
+  fetchThumbSource,
+  ownedThumbSource,
+  putStoryThumb,
+  storyThumbKey,
+  THUMB_QUALITY,
+  THUMB_SIDE,
+} from "../../lib/story-thumb";
 
-/** Pixels on each side. The feed thumb is 48 CSS px (`2lh`), so one square
- *  covers a 3x display without a srcset. */
-export const THUMB_SIDE = 144;
+/** Bump to drop every cached miss on the next deploy. "1" also keyed the
+ *  resized 200s the edge held before R2, which must not read as misses. */
+export const THUMB_RENDER_VERSION = "2";
 
-/** Bump to drop every edge copy on the next deploy (encoder or size change). */
-export const THUMB_RENDER_VERSION = "1";
-
-/** Larger sources are a miss. The Worker holds the whole body in memory,
- *  and the largest homepage thumb source on 2026-10-16 was 1.1 MB. */
-export const MAX_THUMB_SOURCE_BYTES = 8_000_000;
-
-const ITEM_ID = /^[0-9a-f]{64}$/;
-
+/** The URL names its source picture, so a browser keeps it for good. A shared
+ *  cache sits in front of the ownership check, so it keeps it 7 days only. */
 const THUMB_CACHE_CONTROL =
-  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
+  "public, max-age=31536000, s-maxage=604800, immutable";
 
-/** A miss (publisher down, not an image, no binding) sends the browser to
- *  the publisher URL it would have loaded before this route existed, so the
- *  thumb still shows. The edge keeps the 302 under the hit's key for this
- *  long too, so a failing source costs one fetch per location per 5 minutes
- *  and a transient failure is retried after that. */
+/** A miss sends the browser to the publisher URL it would have loaded before
+ *  this route existed, so the thumb still shows. Short, so the thumbnail the
+ *  render job stores a little later takes over. */
 const FALLBACK_CACHE_CONTROL = "public, max-age=300";
 
 /** The source loaded but would not resize. Mostly the Images plan's monthly
- *  quota, which stays spent for days, so the edge keeps this miss for 6 hours
- *  instead of downloading the source again every 5 minutes. */
+ *  quota, which stays spent for days, so the Worker remembers this miss for 6
+ *  hours instead of downloading the source again every 5 minutes. */
 const RESIZE_FAILED_CACHE_CONTROL = "public, max-age=300, s-maxage=21600";
-
-/** Covers the headers and the whole body, so a publisher that trickles
- *  bytes cannot hold the Worker past it. */
-export const SOURCE_TIMEOUT_MS = 5000;
-
-async function fetchSource(url: string): Promise<Uint8Array | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      // "manual" hands a 3xx back unfollowed, so a publisher can never bounce
-      // the Worker to a private host. A redirect is a miss.
-      redirect: "manual",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      headers: {
-        Accept: "image/webp,image/png,image/jpeg,image/gif",
-        "User-Agent":
-          "Mozilla/5.0 (compatible; AIDRBot/1.0; +https://aidr.today)",
-      },
-      signal: controller.signal,
-    });
-    const type = response.headers
-      .get("content-type")
-      ?.split(";", 1)[0]
-      .trim()
-      .toLowerCase();
-    const length = response.headers.get("content-length");
-    if (
-      !response.ok ||
-      !type?.startsWith("image/") ||
-      type === "image/svg+xml" ||
-      (length !== null &&
-        (!/^\d+$/.test(length) || Number(length) > MAX_THUMB_SOURCE_BYTES))
-    ) {
-      return null;
-    }
-    return await readBoundedBody(response, MAX_THUMB_SOURCE_BYTES);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function renderThumb(
   images: ImagesBinding,
   source: string
-): Promise<Response | "resize-failed" | null> {
-  const bytes = await fetchSource(source);
+): Promise<Uint8Array | "resize-failed" | null> {
+  const bytes = await fetchThumbSource(source);
   if (!bytes) return null;
   try {
     const out = await images
       .input(new Blob([new Uint8Array(bytes)]).stream())
       .transform({ width: THUMB_SIDE, height: THUMB_SIDE, fit: "cover" })
-      .output({ format: "image/webp", quality: 75 });
-    return out.response();
+      .output({ format: "image/webp", quality: THUMB_QUALITY });
+    return new Uint8Array(await out.response().arrayBuffer());
   } catch {
     return "resize-failed";
   }
 }
 
-/** One edge entry per (item, image, render version), whatever else the
+function thumbResponse(body: BodyInit): Response {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "image/webp",
+      "Cache-Control": THUMB_CACHE_CONTROL,
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function publisherRedirect(location: string, cacheControl: string): Response {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: location, "Cache-Control": cacheControl },
+  });
+}
+
+/** One remembered miss per (item, image, render version), whatever else the
  *  request URL carries, so query noise cannot force a fresh fetch. */
-function thumbCacheKey(origin: string, id: string, wanted: string): Request {
+function thumbMissKey(origin: string, id: string, wanted: string): Request {
   const key = new URL(`/api/thumb/v${THUMB_RENDER_VERSION}/${id}`, origin);
   key.searchParams.set("u", wanted);
   return new Request(key.toString(), { method: "GET" });
@@ -111,17 +75,15 @@ function thumbCacheKey(origin: string, id: string, wanted: string): Request {
  *
  * `u` must be an image the story already carries (`image_url` or a manifest
  * image asset), so this is not an open image proxy: an unknown URL is a 404
- * before any fetch. Ownership is read on every request before the edge
- * cache, so once a story drops an image the Worker answers 404 for it, edge
- * copy or not. `StoryThumb` then falls back to the publisher URL, so the
- * image leaves the page only when the page HTML stops carrying it (up to
- * about 2 hours at the edge). A browser that already loaded the thumb can
- * keep it up to a day (`max-age`) and show it once more within the next day
- * while it revalidates (`stale-while-revalidate`). `s-maxage` also lets a shared
- * proxy outside Cloudflare keep it up to 7 days. The source is fetched once
- * per edge location and resized through the Images binding to a
- * `THUMB_SIDE` square WebP, which turns a 1 MB publisher hero into a few KB
- * for a 48 px box.
+ * before any fetch. Ownership is read on every request that reaches the
+ * Worker, so once a story drops an image the Worker answers 404 for it. A
+ * shared cache can keep the copy up to 7 days, and a browser that already
+ * loaded it keeps it, but the page stops asking for that URL.
+ *
+ * The thumbnail comes from R2, where `scripts/render-thumbs.ts` puts it. One
+ * the job has not drawn yet is resized here through the Images binding while
+ * its monthly quota lasts, and stored, so it is resized once. Otherwise the
+ * answer is a 302 to the publisher.
  */
 export const Route = createFileRoute("/api/thumb/$id")({
   server: {
@@ -154,66 +116,51 @@ export const Route = createFileRoute("/api/thumb/$id")({
             { status: 500 }
           );
         }
-        const requested = new URL(request.url).searchParams.get("u");
-        const wanted = sanitizeImageUrl(requested);
-        if (
-          !ITEM_ID.test(params.id) ||
-          !wanted ||
-          !isSafeStoryImageUrl(wanted)
-        ) {
+        const wanted = await ownedThumbSource(
+          readSession(db),
+          params.id,
+          new URL(request.url).searchParams.get("u")
+        );
+        if (!wanted) {
           return Response.json({ error: "not found" }, { status: 404 });
         }
 
-        const item = await getStoryMedia(readSession(db), params.id);
-        const owned = item
-          ? storyOgImageCandidates(item).some(
-              (candidate) => sanitizeImageUrl(candidate) === wanted
-            )
-          : false;
-        if (!owned) {
-          return Response.json({ error: "not found" }, { status: 404 });
-        }
+        const bucket: R2Bucket | undefined = env?.OG_CACHE;
+        const key = await storyThumbKey(wanted);
+        const stored = await bucket?.get(key).catch(() => null);
+        if (stored) return thumbResponse(stored.body);
 
         const cache = (globalThis as { caches?: { default?: Cache } }).caches
           ?.default;
-        const cacheKey = thumbCacheKey(
+        const missKey = thumbMissKey(
           new URL(request.url).origin,
           params.id,
           wanted
         );
-        const hit = await cache?.match(cacheKey).catch(() => undefined);
-        if (hit) return new Response(hit.body, hit);
+        const missed = await cache?.match(missKey).catch(() => undefined);
+        if (missed) return publisherRedirect(wanted, FALLBACK_CACHE_CONTROL);
 
-        // A CDN that already serves a small variant (twimg `name=small`)
-        // saves the egress before the resize.
-        const source = resizeCdnImageUrl(wanted, "thumb") ?? wanted;
+        const background = async (work: Promise<unknown>) => {
+          const safe = work.catch(() => undefined);
+          if (ctx?.waitUntil) ctx.waitUntil(safe);
+          else await safe;
+        };
         const images: ImagesBinding | undefined = env?.IMAGES;
-        const rendered = images ? await renderThumb(images, source) : null;
-        const res =
-          rendered instanceof Response
-            ? new Response(await rendered.arrayBuffer(), {
-                headers: {
-                  "Content-Type": "image/webp",
-                  "Cache-Control": THUMB_CACHE_CONTROL,
-                  "X-Content-Type-Options": "nosniff",
-                },
-              })
-            : new Response(null, {
-                status: 302,
-                headers: {
-                  Location: wanted,
-                  "Cache-Control":
-                    rendered === "resize-failed"
-                      ? RESIZE_FAILED_CACHE_CONTROL
-                      : FALLBACK_CACHE_CONTROL,
-                },
-              });
-        if (cache) {
-          const store = cache.put(cacheKey, res.clone()).catch(() => undefined);
-          if (ctx?.waitUntil) ctx.waitUntil(store);
-          else await store;
+        const rendered = images ? await renderThumb(images, wanted) : null;
+        if (rendered instanceof Uint8Array) {
+          if (bucket) await background(putStoryThumb(bucket, key, rendered));
+          return thumbResponse(new Uint8Array(rendered));
         }
-        return res;
+        if (cache) {
+          const miss = publisherRedirect(
+            wanted,
+            rendered === "resize-failed"
+              ? RESIZE_FAILED_CACHE_CONTROL
+              : FALLBACK_CACHE_CONTROL
+          );
+          await background(cache.put(missKey, miss));
+        }
+        return publisherRedirect(wanted, FALLBACK_CACHE_CONTROL);
       },
     },
   },

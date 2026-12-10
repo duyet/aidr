@@ -4,6 +4,7 @@ import {
   parseCardAcks,
   storeOgCard,
 } from "../../src/lib/og-cards.js";
+import { storeStoryThumb } from "../../src/lib/story-thumb.js";
 import { backfillClerkUsers } from "../clerk-users.js";
 import { fetchClientUsage } from "../client-usage.js";
 import { syncGa4Insights } from "../ga4/insights.js";
@@ -194,10 +195,23 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     path: "og-cards/candidates",
     async handle({ env, url }) {
       const limit = Number(url.searchParams.get("limit") ?? 200);
+      const before = Number(url.searchParams.get("before")) || undefined;
       return Response.json({
-        rows: await listOgCardCandidates(env.DB, { limit, now: Date.now() }),
+        rows: await listOgCardCandidates(env.DB, {
+          limit,
+          before,
+          now: Date.now(),
+        }),
       });
     },
+  },
+  // The off-Worker thumbnail renderer (scripts/render-thumbs.ts) reads the
+  // same candidates and uploads here.
+  {
+    method: "PUT",
+    path: "thumbs/:id",
+    handle: ({ env, request, params }) =>
+      storeStoryThumb(env.DB, env.OG_CACHE, params.id, request),
   },
   {
     method: "PUT",
