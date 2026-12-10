@@ -179,7 +179,6 @@ const mf = new Miniflare({
     {
       config: {
         name: "story-og-workerd-smoke",
-        type: "worker",
         compatibilityDate: "2026-09-24",
         manifest: {
           mainModule: "main.mjs",

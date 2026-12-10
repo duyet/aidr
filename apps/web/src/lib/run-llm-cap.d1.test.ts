@@ -77,7 +77,6 @@ beforeAll(async () => {
       {
         config: {
           name: "run-llm-cap-d1",
-          type: "worker",
           compatibilityDate: "2026-09-25",
           manifest: {
             mainModule: "main.mjs",

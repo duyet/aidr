@@ -40,7 +40,6 @@ beforeAll(async () => {
       {
         config: {
           name: "health-llm-failure-rate-d1",
-          type: "worker",
           compatibilityDate: "2026-09-25",
           manifest: {
             mainModule: "main.mjs",
