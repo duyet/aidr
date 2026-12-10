@@ -6,7 +6,7 @@ Read-only measurements of production. Every figure is marked **measured** (Cloud
 
 - aidr costs about **$4 to $5 a month** on Cloudflare beyond the shared $5 plan fee (estimate). Money is not the problem.
 - No rewrite, Rust or other. CPU is $1.91 of that (estimate), so even a free runtime would save about $2.
-- The biggest user-facing problem is **feed thumbnails**: since about 12-04 most are not resized, so readers download the full publisher image for a 48 px box. The cause is most likely the Images Free quota (5,000 unique transformations a month). It needs your decision.
+- The biggest user-facing problem is **feed thumbnails**: the 8 newest pictured stories were all redirected to the full publisher image (measured 12-10), 622 KB for a 48 px box on the first. The cause is most likely the Images Free quota (5,000 unique transformations a month). It needs your decision.
 
 ## Production is not on the AI;DR account
 
@@ -69,6 +69,23 @@ All fetches: p50 24 ms, p90 118 ms, p99 340 ms. Verified bots (AI, search, previ
 | Home | 2 ms | 217 ms | 196 ms | 232 ms | 6% |
 | Story | 1 ms | 63 ms | none | 56 ms | 4% |
 
+Workers AI and AI Gateway are not bound by aidr. LLM calls go to AnyRouter.
+
+## Where D1 time goes
+
+7 days, 3,100 s of D1 query time (measured). Rows read cost nothing here, so this is latency.
+
+| Query | Calls | Time | Rows read | State |
+|---|---|---|---|---|
+| Lookups of a few stories by id (feed items, public digest, merged official rows) | about 5,300 | 1,100 s | 71M | fixed in this pass |
+| Feed list, newest first | 13,689 | 306 s | 56M | open: also computes read counts per row |
+| Run history list, old order expression | 329 | 157 s | 2.7M | fixed (`verify-aidr`) |
+| Previous source streaks | 263 | 148 s | 1.9M | fixed |
+| Feed list, second variant | 4,537 | 81 s | 12M | open |
+| Sitemap months | 249 | 69 s | 11M | open: low value |
+
+The by-id fix is one character per query. With `status = 'published'` indexable, SQLite read every published story through a status index to find 8 of them. `+status` makes it seek the ids.
+
 ## Rewrite, including Rust
 
 Not justified.
@@ -88,8 +105,9 @@ Committed, **not deployed**. Production effect is unmeasured until the next depl
 | A thumbnail that loads but will not resize stays 6 hours at the edge, not 5 minutes | the whole source downloaded again every 5 minutes per location | at most once per 6 hours per location |
 | Previous source-streak query filters with `instr`, so D1 uses the order index | 7,580 rows, 155 ms | 1 row, 0.2 ms (measured on production D1) |
 | `verify-aidr` run queries use the indexed expression | 4,423 rows, 11 ms | 49 rows, 0.2 ms (measured), same results |
+| By-id lookups seek the primary key (`+status`) | 11,548 rows, 25 ms (public digest, 8 ids); 11,580 (feed items); 10,892, 192 ms (merged rows); 11,540 (images) | 24, 56, 24 and 16 rows, about 1 ms, same results (measured on production D1) |
 
-No migration was needed. No ranking, prompt or model change. Local SQLite already used the index for the old streak query, so the new test case cannot reproduce D1's plan. The proof is the D1 `rows_read`.
+No migration was needed. No ranking, prompt or model change. Local SQLite already used the index for the old streak query, so that test case cannot reproduce D1's plan, and the proof is the D1 `rows_read`. The by-id plan does reproduce locally and `by-id-query-plan.test.ts` guards it.
 
 ## Baseline
 
@@ -106,13 +124,17 @@ No migration was needed. No ranking, prompt or model change. Local SQLite alread
 | OG image | 271 ms | 528 ms | 58 KB | |
 | Thumbnail | 215 ms | 720 ms | 622 KB | 302 to the publisher: not resized |
 
-Usage per day, 7-day average: 192K requests, 3.17M CPU ms, 46M D1 rows read, 37K written, 0 errors, 65% cache hits, **32% of thumbnails resized**.
+Thumbnails resized among the 8 newest pictured stories: **0 of 8** (measured 12-10).
+
+Usage per day, 7-day average: 192K requests, 3.17M CPU ms, 46M D1 rows read, 37K written, 0 errors, 65% cache hits.
+
+Analytics Engine shows 32% of thumbnail requests resized over those 7 days. Do not track that number. It counts only requests that reached the Worker, and a resized image is cached for 7 days while a failure was cached for 5 minutes. The benchmark asks the live site instead.
 
 ## Improving over time
 
 `.github/workflows/live-budget.yml` now also runs `apps/web/scripts/cf-benchmark.ts` daily. A broken budget opens one issue, updates it daily and closes it on a clean run. It needs no new secret.
 
-- **It will open an issue on its first run** because of the thumbnail share.
+- **It will open an issue on its first run** because of the thumbnails.
 - The CI `CLOUDFLARE_API_TOKEN` is assumed to be the local one that `sync-env` uploads. If it cannot read analytics, the issue says "usage unreadable".
 - The issue is public and shows aidr's own request, CPU and row counts.
 
@@ -121,10 +143,12 @@ There is no automatic migration or automatic code change. Indexes and queries st
 ## Next steps
 
 1. **Thumbnails (your call).**
-   - Free: resize only recent stories. About 3,300 distinct images were published in 30 days (measured), under the 5,000 quota if crawlers of old pages stop spending it. Old stories keep the publisher image, as they do today.
-   - Paid: Images Paid, $0.50 per 1,000 unique transformations, about $2 to $12 a month (estimate).
+   - Paid: Images Paid includes the first 5,000 unique transformations a month, then $0.50 per 1,000 (Cloudflare pricing page). About 3,500 stories with a picture were published in 30 days (measured), so this is likely $0 to $10 a month (estimate). It removes the hard stop.
+   - Free: resize only recent stories, so crawlers of old pages stop spending the quota. Old stories keep the publisher image, as they do today.
    - Free, more work: pre-render thumbnails to R2 in CI, like the story share cards.
-2. **Cache policy for SSR.** Skip the stale re-render when no ingest ran since the copy was stored, or keep settled stories fresh longer. This is the main CPU and latency lever. Read `plans/architect-edge-cache.md` first.
+2. **Render fewer pages.** This is the main CPU and latency lever. Read `plans/architect-edge-cache.md` first.
+   - Stories: crawlers walk the long tail (1,781 distinct stories in 2,307 sampled requests, measured), so most requests find no copy. A longer-lived global R2 copy or a pre-render for settled stories would help. A better stale policy alone would not.
+   - Home: 167 of 301 sampled renders are `?tag=` views. Each is its own cache key, and the global R2 tier skips them (`isGloballyCachedKey`).
 3. **Smaller home HTML and feed JSON.** This is what readers feel.
 4. **`/sign-in` for verified bots.** AI crawlers fetch it despite `robots.txt`. A cheap 403 would save about 3% of CPU (estimate).
 5. **`workflow_runs` is never pruned**: 34 MB of the 145 MB database.
