@@ -15,6 +15,7 @@ import {
   handleAgentDiscovery,
   withHomepageHeaders,
 } from "./lib/agent-discovery";
+import { alternatePortRedirect } from "./lib/canonical-port";
 import {
   handleDayMarkdownRequest,
   isDayMarkdownPath,
@@ -167,6 +168,8 @@ function isHtmlRequest(request: Request): boolean {
 
 const worker = {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+    const moved = alternatePortRedirect(request);
+    if (moved) return moved;
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
