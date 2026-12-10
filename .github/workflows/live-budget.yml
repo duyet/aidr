@@ -19,6 +19,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   live-budget:
@@ -44,3 +45,38 @@ jobs:
         run: >-
           pnpm --filter @aidr/web run check:live-budget --
           --origin "$ORIGIN" --story "$STORY"
+
+      # Latency, cache and Cloudflare usage against the budgets in
+      # apps/web/scripts/cf-benchmark.ts. One issue stays open while a budget
+      # is broken and closes on the next clean run.
+      - name: Cost and latency budgets
+        if: ${{ !cancelled() }}
+        env:
+          ORIGIN: ${{ inputs.origin || 'https://aidr.today' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report="$RUNNER_TEMP/cf-benchmark.md"
+          code=0
+          pnpm --filter @aidr/web exec tsx scripts/cf-benchmark.ts \
+            --origin "$ORIGIN" --usage --enforce --markdown "$report" || code=$?
+          if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          # Exit 2 is a broken budget. Anything else non-zero is a failed run.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi
+          # A manual run against another origin must not touch the issue.
+          if [ "$ORIGIN" != "https://aidr.today" ]; then exit 0; fi
+          title="perf: cost or latency budget broken"
+          number=$(gh issue list --state open --search "in:title \"$title\"" \
+            --json number,title \
+            --jq "map(select(.title == \"$title\"))[0].number // empty")
+          if [ "$code" -eq 2 ]; then
+            printf '\nRun: %s\n' "$RUN_URL" >> "$report"
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file "$report"
+            else
+              gh issue create --title "$title" --label improve --body-file "$report"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "All budgets met: $RUN_URL"
+          fi

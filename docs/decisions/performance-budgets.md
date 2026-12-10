@@ -49,6 +49,12 @@ The check also fails if a response is not `200` or the body lacks a marker strin
 
 `.github/workflows/live-budget.yml` runs daily at 06:17 UTC and on manual dispatch (`workflow_dispatch`, with optional `origin` and `story` inputs). It never runs on pull requests. A failure is a signal to look at the live surface, not a merge gate.
 
+## Cost and cache budgets
+
+The same workflow then runs `apps/web/scripts/cf-benchmark.ts`: TTFB, size and cache status for the home page, a story, the feed, the public digest, the OG image and a feed thumbnail, plus 7-day averages from Cloudflare analytics (requests, CPU ms, errors, D1 rows, Workers Cache hit share, and the share of thumbnails served resized). The budgets and their values are in the script. A broken budget opens one issue, "perf: cost or latency budget broken", updates it daily and closes it on a clean run. It does not fail the job.
+
+`pnpm --filter @aidr/web run bench:cf -- --json bench.json` records a run to compare with the next one.
+
 ## Approved exceptions
 
 These have no latency budget yet. They are bounded by call and fetch counts
