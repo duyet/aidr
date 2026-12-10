@@ -129,7 +129,7 @@ struct TopicSheet: View {
   }
 
   private func topics(_ filter: TodayFilter) -> some View {
-    FlowLayout(spacing: Spacing.sm) {
+    FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
       chip(
         lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil, id: "chip-all"
       ) {
@@ -149,7 +149,7 @@ struct TopicSheet: View {
   }
 
   private func tags(_ filter: TodayFilter) -> some View {
-    FlowLayout(spacing: Spacing.sm) {
+    FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
       ForEach(filter.tags) { tag in
         let isOn = filter.tag == tag.name
         chip("#\(tag.name)", count: tag.count, small: true, on: isOn, id: "tag-\(tag.name)") {
