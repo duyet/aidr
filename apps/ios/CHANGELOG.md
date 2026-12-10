@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.29](https://github.com/duyet/aidr/compare/ios-v0.1.28...ios-v0.1.29) (2026-12-10)
+
+
+### ✨ Features
+
+* **ios:** add opt-in App Store review submission ([3367844](https://github.com/duyet/aidr/commit/33678445e2c6cf5eae31aeab7c6e8f4c7e768b60))
+* **ios:** list today's trending stories under Search's tags ([8e5ae7f](https://github.com/duyet/aidr/commit/8e5ae7ffb9cb7bbe58b26190531343704d51ab58))
+* **ios:** merge videos into the story hero and its viewer ([600ec6c](https://github.com/duyet/aidr/commit/600ec6cd3e964abcdeffda6866c3dbc62dae548b))
+* **ios:** offer one Continue row for a story left part-read ([b3f44f5](https://github.com/duyet/aidr/commit/b3f44f5d78a62fd7db90f3bc64e8d7c4f3ec9e3b))
+* **ios:** one offline line on every tab, and list what is saved ([00ab377](https://github.com/duyet/aidr/commit/00ab37709d62e8d4f02f8e21821601e4a93ab46a))
+* **ios:** open the story viewer on the hero's picture, media mixed ([6f627c0](https://github.com/duyet/aidr/commit/6f627c0716c924c5747a5db4e9809633773eba49))
+* **ios:** rank and pace notifications for iOS summaries ([72ea820](https://github.com/duyet/aidr/commit/72ea820bd538b6b7ba5af8407e9b9929cf6a7793))
+* **ios:** show each publisher's mark and name ([2a5636f](https://github.com/duyet/aidr/commit/2a5636f1f89dda95372539ac43bb370df7222161))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** give the report menu's picture URL its own name ([222202d](https://github.com/duyet/aidr/commit/222202d4d2b90aa9667279a364ec2f1e1cb7a279))
+* **ios:** keep the screenshot fixture check out of release builds ([2f5c298](https://github.com/duyet/aidr/commit/2f5c2983e93a894f08670ddf80587861b87c0315))
+* **ios:** letter tiles in live store shots, paper archive buttons, sturdier tests ([ecf8263](https://github.com/duyet/aidr/commit/ecf8263051be7a0cebca53dfde7b3e39ffc4a825))
+
+
+### ♻️ Refactoring
+
+* **ios:** keep three corner radii and one quiet capsule ([6e85ee8](https://github.com/duyet/aidr/commit/6e85ee807b150f3164d1b5a07c149b363b41fccc))
+
 ## [0.1.28](https://github.com/duyet/aidr/compare/ios-v0.1.27...ios-v0.1.28) (2026-12-10)
 
 
