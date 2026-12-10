@@ -63,15 +63,19 @@ The same workflow then runs `apps/web/scripts/cf-benchmark.ts`: TTFB, size and c
 
 Measured 2026-12-11, `perf/web-slim` against master `1239e0b1`:
 
-| Page | Preloaded JS gzip | JS files | LCP (ms) | TBT (ms) | CLS | SSR CPU (ms) |
+| Page | Preloaded JS gzip | JS files | LCP (ms), before → after | TBT (ms), before → after | CLS | SSR CPU (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Home `/?lang=en` | 355,069 → 335,387 (-5.5%) | 64 → 60 | 3,411 → 2,753 | 989 → 510 | 0 → 0 | 22.7 → 22.2 |
-| Story | 343,031 → 322,782 (-5.9%) | 60 → 59 | 3,075 → 3,186 | 505 → 1,074 | 0 → 0.011 | 15.7 → 13.2 |
-| `/ios` | 334,284 → 291,173 (-12.9%) | 55 → 47 | 5,141 → 4,933 | 325 → 103 | 0 → 0 | 12.3 → 11.8 |
+| Home `/?lang=en` | 355,069 → 335,387 (-5.5%) | 64 → 60 | 3,411 / 3,419 / 3,783 → 2,753 / 3,138 / 3,423 | 989 / 475 / 391 → 510 / 362 / 337 | 0 → 0 | 22.7 → 22.2 |
+| Story | 343,031 → 322,782 (-5.9%) | 60 → 59 | 3,075 / 3,214 / 2,758 → 3,186 / 3,154 / 3,522 | 505 / 390 / 336 → 1,074 / 420 / 326 | 0 → 0.011 | 15.7 → 13.2 |
+| `/ios` | 334,284 → 291,173 (-12.9%) | 55 → 47 | 5,141 / 5,267 / 5,213 → 4,933 / 4,933 / 4,822 | 325 / 125 / 113 → 103 / 128 / 112 | 0 → 0 | 12.3 → 11.8 |
 
-CSS is 26,438 B gzip on every page, unchanged. The host was shared and loaded, so Lighthouse and CPU numbers move a lot between runs: three alternating story runs gave TBT 0/390/336 ms before and 332/420/326 ms after, so the story row shows no real change either way. Lighthouse's unthrottled (observed) LCP equals FCP on these pages; the simulated LCP counts module download and evaluation before that paint, which is why less preloaded JS lowers it.
+In the LCP and TBT columns the first value is the 3-run median from `perf-web.ts`, the next two are single Lighthouse runs taken before, after, before, after. The first alternating pair per page is left out: its "before" run started cold and read TBT 0. On this evidence home LCP and TBT went down, `/ios` LCP went down slightly with TBT unchanged, and story shows no change. Only the preloaded JS numbers are deterministic.
 
-What moved: the story dialog, the Customize drawer body and the calendar panel load on `import()` and are fetched after the first paint (`src/lib/lazy-panel.ts`), the source catalog no longer ships to the client (`/* @__PURE__ */` on `SOURCE_REGISTRY`), route heads import `weeklyTitle` without the weekly paper, and lucide icons share one chunk. The JS a page loads by the end of the Lighthouse trace is about the same as before (home 358.3 KB → 358.5 KB), because the deferred panels still arrive after paint, and total requests rose by 4 to 9. SSR HTML is byte-identical once asset hashes, preload lists and per-request timestamps are normalized.
+CSS is 26,438 B gzip on every page, unchanged. The host was shared and loaded, so Lighthouse and CPU numbers move a lot between runs. Lighthouse's unthrottled (observed) LCP equals FCP on these pages; the simulated LCP counts module download and evaluation before that paint, which is why less preloaded JS lowers it.
+
+What moved: the story dialog, the Customize drawer body and the calendar panel load on `import()` and are fetched after the first paint (`src/lib/lazy-panel.ts`), the source catalog no longer ships to the client (`/* @__PURE__ */` on `SOURCE_REGISTRY`), route heads import `weeklyTitle` without the weekly paper, and lucide icons share one chunk. The JS a page loads by the end of the Lighthouse trace is about the same as before (home 358.3 KB → 358.5 KB), because the deferred panels still arrive after paint, and total requests rose by 4 to 9. SSR HTML is byte-identical once asset hashes, preload lists and per-request timestamps are normalized, and screenshots of the closed and opened panels match pixel for pixel when opened after the preload. A panel opened before its chunk arrives (in the first seconds after paint, on a slow link) shows its frame first and fills in when the chunk lands.
+
+The budgets have no headroom on purpose. A branch that adds preloaded JS (for example a change to `ios.tsx` or the root layout) fails `check:bundle-budget`; that branch raises the number in the script and says why in its commit.
 
 ## Approved exceptions
 
