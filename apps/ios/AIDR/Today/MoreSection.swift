@@ -34,14 +34,23 @@ struct MoreSection: View {
       ForEach(earlier) { day in
         header(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date, id: "earlier-day-\(day.date)")
         if day.stories.isEmpty {
-          note(lang == .vi ? "Không có tin nào trong chủ đề này." : "No stories in this topic.")
+          note(emptyDay)
         }
         ForEach(Array(day.stories.enumerated()), id: \.element.id) { index, story in
           row(story, id: "earlier-\(day.date)-row-\(index + 1)", neighbors: ids)
         }
       }
-      if !filter.stories.isEmpty, store.earlierPhase != .end { loadButton }
+      // Also with nothing today in the reader's language: that is when yesterday matters most.
+      if !feed.days.isEmpty, store.earlierPhase != .end { loadButton }
     }
+  }
+
+  /// Why an earlier day lists nothing: the topic, else no story has a title in this language.
+  private var emptyDay: String {
+    if filter.category == nil, filter.tag == nil {
+      return lang == .vi ? "Không có tin nào cho ngày này." : "No stories for this day."
+    }
+    return lang == .vi ? "Không có tin nào trong chủ đề này." : "No stories in this topic."
   }
 
   private func header(_ title: String, id: String) -> some View {

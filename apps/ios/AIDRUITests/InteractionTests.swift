@@ -149,6 +149,21 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All topics restores the digest")
   }
 
+  /// "Load earlier day" under the brief adds the day before.
+  @MainActor
+  func testLoadEarlierDay() {
+    let app = launchToday()
+    let chips = openTopicMenu(app)
+    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
+    // The chips run busiest first: the last one has the fewest stories to scroll past.
+    chips.element(boundBy: chips.count - 1).tap()
+    Driver.tap(app, Driver.element(app, "earlier-more"))
+    let day = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-day-'")).firstMatch
+    XCTAssertTrue(day.waitForExistence(timeout: 30), "the earlier day")
+    attachShot(app, "interaction-earlier-day")
+  }
+
   /// Pulling the list down refreshes in place: no offline note, content stays.
   @MainActor
   func testPullToRefreshKeepsFreshContent() {
