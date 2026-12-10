@@ -73,6 +73,17 @@ export function previousHealthFromStreaks(
   );
 }
 
+/** The newest run that recorded source health (`instr` is NULL on NULL
+ *  stats, so those are skipped). `instr`, not `stats LIKE`: with `LIKE`,
+ *  SQLite scanned and sorted every run (about 7.5k rows, 150-560 ms in D1)
+ *  instead of reading one row off the order index. */
+export const PREVIOUS_STREAKS_SQL = `SELECT stats FROM workflow_runs
+             WHERE id != ? AND instr(stats, '"sourceHealth"') > 0
+               AND instr(stats, '"sourceHealth":{}') = 0
+               AND ${NOT_DRY_RUN_SQL}
+             ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC
+             LIMIT 1`;
+
 /**
  * Carry the empty-run and fetch-failure streaks forward from the previous run's stats instead
  * of scanning run history, so surfacing "stale" on the read path stays a
@@ -91,14 +102,7 @@ export async function carrySourceStreaks(
     "carry-source-streaks",
     {} as Record<string, SourceStreaks>,
     async () => {
-      const { results } = await env.DB.prepare(
-        `SELECT stats FROM workflow_runs
-             WHERE id != ? AND stats IS NOT NULL AND stats LIKE '%"sourceHealth"%'
-               AND stats NOT LIKE '%"sourceHealth":{}%'
-               AND ${NOT_DRY_RUN_SQL}
-             ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC
-             LIMIT 1`
-      )
+      const { results } = await env.DB.prepare(PREVIOUS_STREAKS_SQL)
         .bind(runId)
         .all<{ stats: string | null }>();
       return parsePreviousStreaks(results?.[0]?.stats ?? null);

@@ -425,6 +425,10 @@ function toMs(v) {
   return v < 1e11 ? v * 1000 : v;
 }
 
+/** `WORKFLOW_RUN_STARTED_AT_ORDER_SQL` (apps/web/worker/workflow-run.ts), the
+ *  expression the index covers. Any other spelling sorts the whole table. */
+const RUN_STARTED_AT_S = "CASE WHEN started_at > 1000000000000 THEN started_at / 1000 ELSE started_at END";
+
 function hoursSince(ms, now) {
   return ms == null ? null : Math.round(((now - ms) / HOUR_MS) * 10) / 10;
 }
@@ -437,8 +441,8 @@ async function runPipeline() {
   try {
     sets = d1Query(
       [
-        "SELECT id, started_at, finished_at, error, stats FROM workflow_runs ORDER BY (CASE WHEN started_at < 100000000000 THEN started_at * 1000 ELSE started_at END) DESC LIMIT 1",
-        `SELECT started_at, error, stats FROM workflow_runs WHERE (CASE WHEN started_at < 100000000000 THEN started_at * 1000 ELSE started_at END) >= ${since24} ORDER BY (CASE WHEN started_at < 100000000000 THEN started_at * 1000 ELSE started_at END) DESC LIMIT 100`,
+        `SELECT id, started_at, finished_at, error, stats FROM workflow_runs ORDER BY ${RUN_STARTED_AT_S} DESC, id DESC LIMIT 1`,
+        `SELECT started_at, error, stats FROM workflow_runs WHERE ${RUN_STARTED_AT_S} >= ${Math.floor(since24 / 1000)} ORDER BY ${RUN_STARTED_AT_S} DESC, id DESC LIMIT 100`,
         "SELECT channel, MAX(posted_at) AS last_posted_at, COUNT(*) AS total FROM notifications WHERE status = 'sent' GROUP BY channel",
         `SELECT channel, item_id, attempts, last_error, posted_at FROM notifications WHERE status IN ('failed', 'ambiguous') AND posted_at >= ${since24} ORDER BY posted_at DESC LIMIT 20`,
         `SELECT task, COUNT(*) AS runs, SUM(last_ts >= ${sinceStale}) AS recent, MAX(last_ts) > COALESCE((SELECT MAX(ts) FROM llm_calls s WHERE s.task = d.task AND s.ok = 1 AND s.ts >= ${since24}), 0) AS still_down FROM (SELECT task, run_id, MAX(ts) AS last_ts FROM llm_calls WHERE ts >= ${since24} AND run_id IS NOT NULL GROUP BY task, run_id HAVING SUM(ok) = 0 AND SUM(COALESCE(error_status, 0) != 429) >= ${LLM_TASK_FAILING_MIN_ATTEMPTS}) d GROUP BY task ORDER BY runs DESC`,

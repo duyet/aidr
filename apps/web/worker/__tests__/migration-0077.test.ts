@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LATEST_RUN_SQL } from "../../src/lib/feed-freshness.js";
+import { PREVIOUS_STREAKS_SQL } from "../ingest/source-health.js";
 import {
   NOT_DRY_RUN_SQL,
   SELECT_RECENT_WORKFLOW_RUNS_SQL,
@@ -39,6 +40,7 @@ describe("migration 0077_workflow_runs_started_order", () => {
   it.each([
     ["lastRun", LATEST_RUN_SQL],
     ["admin run list", SELECT_RECENT_WORKFLOW_RUNS_SQL],
+    ["previous source streaks", PREVIOUS_STREAKS_SQL.replace("?", "'x'")],
     [
       "non-dry-run history",
       `SELECT started_at, stats FROM workflow_runs WHERE id != 'x' AND ${NOT_DRY_RUN_SQL} ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC LIMIT 5`,
