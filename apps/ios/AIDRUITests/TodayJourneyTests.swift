@@ -183,13 +183,15 @@ final class TodayJourneyTests: XCTestCase {
     // nothing (CI run 48420785624: no menu item in the tree), so tap again until
     // the menu shows, then scroll Count (the last section) into view.
     let count = element(app, "digest-count-12")
-    for _ in 0..<3 where !element(app, "chip-all").exists {
+    // chip-all stays in the tree while the old menu fades, so wait for it to go
+    // before the tap, or the tap lands on the closing menu.
+    XCTAssertTrue(Driver.poll(timeout: 10) { !element(app, "chip-all").exists }, "the menu closed")
+    for _ in 0..<3 where !count.exists {
       menu.tap()
-      _ = element(app, "chip-all").waitForExistence(timeout: 3)
+      _ = count.waitForExistence(timeout: 4)
     }
-    XCTAssertTrue(element(app, "chip-all").exists, "the topic menu opened for Count")
-    for _ in 0..<4 where !(count.exists && count.isHittable) {
-      element(app, "chip-all").swipeUp()
+    for _ in 0..<4 where count.exists && !count.isHittable {
+      app.windows.firstMatch.swipeUp()
     }
     XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: 12")
     count.tap()
