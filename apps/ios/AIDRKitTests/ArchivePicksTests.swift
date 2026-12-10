@@ -64,11 +64,31 @@ struct ArchivePicksTests {
     ]}
     """#
 
-  @Test func collageTakesTopPicturesOncePerPictureAndLanguage() throws {
-    let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.edition.utf8))
-    #expect(ArchiveCollage.pick(edition, lang: .en).map(\.itemId) == ["a1", "d4", "e5"])
+  private func week(_ json: String = ArchivePicksTests.edition) throws -> ArchiveWeekEdition {
+    try APIClient.decode(ArchiveWeekEdition.self, from: Data(json.utf8))
+  }
+
+  @Test func collageSkipsTheFirstCardsPictureOncePerPictureAndLanguage() throws {
+    let edition = try week()
+    // c3 shares a1's picture, which the first card shows right below.
+    #expect(ArchiveCollage.pick(edition, lang: .en).cover.map(\.itemId) == ["d4", "e5"])
     // Vietnamese never shows the untranslated story's picture.
-    #expect(ArchiveCollage.pick(edition, lang: .vi).map(\.itemId) == ["a1", "d4"])
-    #expect(ArchiveCollage.pick(edition, lang: .en, limit: 1).map(\.itemId) == ["a1"])
+    #expect(ArchiveCollage.pick(edition, lang: .vi).cover.map(\.itemId) == ["d4"])
+    #expect(ArchiveCollage.pick(edition, lang: .en, limit: 1).cover.map(\.itemId) == ["d4"])
+    // A repeated picture shows on the first of its cards only.
+    #expect(ArchiveCollage.pick(edition, lang: .en).hiddenCards == ["c3"])
+  }
+
+  @Test func theOnlyPictureStaysOnTheCoverAndLeavesTheFirstCard() throws {
+    let pictures = ArchiveCollage.pick(
+      try week(
+        #"""
+        {"week":"2026-W48","issue":9,"start_date":"2026-11-23","end_date":"2026-11-29","stories":[
+          {"rank":1,"item_id":"a1","title":"One","image_url":"https://img.example/a.jpg"},
+          {"rank":2,"item_id":"b2","title":"Two","image_url":null}
+        ]}
+        """#), lang: .en)
+    #expect(pictures.cover.map(\.itemId) == ["a1"])
+    #expect(pictures.hiddenCards == ["a1"])
   }
 }

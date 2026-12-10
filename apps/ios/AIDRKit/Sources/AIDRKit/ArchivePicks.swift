@@ -75,18 +75,37 @@ public enum ArchiveHighlights {
   }
 }
 
-/// The pictures of a weekly edition's banner.
+/// The pictures of a weekly edition's page, banner and cards together, so
+/// that none is on screen twice.
 public enum ArchiveCollage {
-  /// The top stories in `lang` that have a picture, in rank order, one per
-  /// picture, at most `limit`.
-  public static func pick(_ edition: ArchiveWeekEdition, lang: Lang, limit: Int = 5) -> [ArchiveWeekStory] {
-    var seen: Set<String> = []
-    var out: [ArchiveWeekStory] = []
-    for story in edition.stories(in: lang) where out.count < limit {
-      guard let image = ArchiveWeekEdition.clean(story.imageUrl), !seen.contains(image) else { continue }
-      seen.insert(image)
-      out.append(story)
+  public struct Pictures: Equatable, Sendable {
+    /// The stories whose pictures make the banner, the large one first.
+    public var cover: [ArchiveWeekStory]
+    /// The item ids of the cards that leave their picture out.
+    public var hiddenCards: Set<String>
+  }
+
+  /// The banner takes the top pictures in `lang`, in rank order, one per
+  /// picture, at most `limit`, never the first card's: that card sits right
+  /// under it. When the first card's is the week's only picture, the banner
+  /// keeps it and the card leaves it out. A later card also leaves out a
+  /// picture an earlier card already shows.
+  public static func pick(_ edition: ArchiveWeekEdition, lang: Lang, limit: Int = 5) -> Pictures {
+    let stories = edition.stories(in: lang)
+    let first = stories.first.flatMap { ArchiveWeekEdition.clean($0.imageUrl) }
+    var carded: Set<String> = []
+    var hidden: Set<String> = []
+    var covered: Set<String> = []
+    var cover: [ArchiveWeekStory] = []
+    for story in stories {
+      guard let image = ArchiveWeekEdition.clean(story.imageUrl) else { continue }
+      if !carded.insert(image).inserted { hidden.insert(story.itemId) }
+      if cover.count < limit, image != first, covered.insert(image).inserted { cover.append(story) }
     }
-    return out
+    if cover.isEmpty, first != nil, limit > 0, let lead = stories.first {
+      cover = [lead]
+      hidden.insert(lead.itemId)
+    }
+    return Pictures(cover: cover, hiddenCards: hidden)
   }
 }

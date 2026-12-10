@@ -59,12 +59,14 @@ struct WeekScreen: View {
 
   private var stories: [ArchiveWeekStory] { model.edition?.stories(in: lang) ?? [] }
 
+  private var pictures: ArchiveCollage.Pictures? { model.edition.map { ArchiveCollage.pick($0, lang: lang) } }
+
   /// A collage of the week's top pictures under a scrim, with the issue and
   /// the title on it; the dates sit under it, on the page. Its height is
   /// fixed, so pictures arriving never move the page.
   private var banner: some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-    return WeekCollage(stories: model.edition.map { ArchiveCollage.pick($0, lang: lang) } ?? [])
+    return WeekCollage(stories: pictures?.cover ?? [])
       .frame(height: 248)
       .overlay {
         LinearGradient(
@@ -157,13 +159,16 @@ struct WeekScreen: View {
         if stories.isEmpty {
           ArchiveNote(text: lang == .vi ? "Chưa có bản tiếng Việt cho tuần này." : "No English edition for this week yet.")
         } else {
+          let hidden = pictures?.hiddenCards ?? []
           VStack(alignment: .leading, spacing: Spacing.lg) {
             // The cover story whole, the next two as features, the rest two to a row.
             ForEach(stories.prefix(3)) { story in
-              WeekStoryCard(story: story, style: .hero, blurbLines: story.rank == 1 ? nil : 3, lang: lang)
+              WeekStoryCard(
+                story: story, style: .hero, blurbLines: story.rank == 1 ? nil : 3,
+                showsPicture: !hidden.contains(story.itemId), lang: lang)
             }
             ArchiveCardPairs(items: Array(stories.dropFirst(3))) { story in
-              WeekStoryCard(story: story, style: .tile, lang: lang)
+              WeekStoryCard(story: story, style: .tile, showsPicture: !hidden.contains(story.itemId), lang: lang)
             }
           }
           .padding(.top, Spacing.lg)
@@ -173,7 +178,7 @@ struct WeekScreen: View {
   }
 }
 
-/// The banner's pictures: the cover story large on the left, up to four
+/// The banner's pictures: the first large on the left, up to four
 /// more beside it. With no pictures yet, the topic placeholder fills it.
 private struct WeekCollage: View {
   let stories: [ArchiveWeekStory]
@@ -238,6 +243,8 @@ private struct WeekStoryCard: View {
   let story: ArchiveWeekStory
   let style: ArchiveStoryCard.Style
   var blurbLines: Int? = 3
+  /// False when the page already shows this picture: the topic glyph stands in.
+  var showsPicture = true
   let lang: Lang
   @Environment(\.storyOpener) private var opener
 
@@ -246,8 +253,8 @@ private struct WeekStoryCard: View {
       ArchiveStoryCard(
         title: story.title(in: lang) ?? "", category: story.category,
         meta: ArchiveCardMeta.line(rank: story.rank, host: story.source),
-        imageURL: story.imageUrl.flatMap(URL.init(string:)), blurb: story.blurb(in: lang), blurbLines: blurbLines,
-        style: style, lang: lang)
+        imageURL: showsPicture ? story.imageUrl.flatMap(URL.init(string:)) : nil,
+        blurb: story.blurb(in: lang), blurbLines: blurbLines, style: style, lang: lang)
     }
     .buttonStyle(.plain)
     .storyPeek(
