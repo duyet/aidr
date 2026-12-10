@@ -70,6 +70,21 @@ struct NotifyKindsTests {
     #expect(TrendingNow.stories(try Fixtures.feed(), lang: .en).isEmpty, "no trending posts: the strip hides")
   }
 
+  /// Search shows today's trending stories: a post older than the cutoff is
+  /// dropped even when the feed still carries it, and only the reader's language counts.
+  @Test func searchTrendingKeepsOnlyPostsSinceTheCutoff() throws {
+    let feed = try Self.feed(
+      items: ["a", "b", "c", "d"].map { Self.story($0) },
+      posts: [
+        Self.post("a", "en", at: 100), Self.post("b", "en", at: 200), Self.post("c", "en", at: 300),
+        Self.post("d", "vi", at: 400),
+      ])
+    let since = Date(timeIntervalSince1970: 200)
+    #expect(TrendingNow.stories(feed, lang: .en, since: since).map(\.id) == ["c", "b"])
+    #expect(TrendingNow.stories(feed, lang: .vi, since: since).map(\.id) == ["d"])
+    #expect(TrendingNow.stories(feed, lang: .en, since: Date(timeIntervalSince1970: 500)).isEmpty)
+  }
+
   // MARK: Trending banner
 
   @Test func theFirstSnapshotIsSilentThenOneBannerForTheNewestPost() async throws {
