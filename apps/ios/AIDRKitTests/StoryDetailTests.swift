@@ -14,14 +14,16 @@ struct StoryDetailTests {
   /// 1795797467 is 2026-11-27 16:37 UTC; a reader 23 hours later sees "23h".
   private var later: Date { Date(timeIntervalSince1970: 1_795_797_467 + 23 * 3600) }
 
-  @Test func metaLineReadsHostAgeAndSourcesInTheirOwnCase() throws {
+  /// The owner asked for a simple line: the topic and the age, no publisher
+  /// and no source count (the credit and the sources button carry those).
+  @Test func metaLineReadsTopicAndAgeOnly() throws {
     let story = try story()
     let vi = StoryDetail.meta(story, lang: .vi, now: later)
     #expect(vi.topic == "Tác nhân")
-    #expect(vi.parts == ["marketbrief.now", "23 giờ", "8 nguồn"])
+    #expect(vi.parts == ["23 giờ"])
     let en = StoryDetail.meta(story, lang: .en, now: later)
     #expect(en.topic == "Agents")
-    #expect(en.parts == ["marketbrief.now", "23h", "8 sources"])
+    #expect(en.parts == ["23h"])
     #expect(vi.topicColor == Topic.color(forCategory: "Agents"))
   }
 
@@ -36,14 +38,12 @@ struct StoryDetailTests {
     }
   }
 
-  /// The line above the headline and the sources button name one number:
-  /// the rows the sheet lists, the article link included.
+  /// The sources button names the rows the sheet lists, the article link included.
   @Test func theSourceCountIsTheRowsOfTheSheet() throws {
     let story = try story()
     let groups = StoryDetail.sources(story)
     #expect(StoryDetail.sourceCount(story) == groups.main.count + groups.more.count)
     #expect(StoryDetail.sourceCount(story) == 8)
-    #expect(StoryDetail.meta(story, lang: .en).parts.last == "\(StoryDetail.sourceCount(story)) sources")
   }
 
   @Test func anUnknownCategoryKeepsItsOwnName() throws {
@@ -51,9 +51,9 @@ struct StoryDetailTests {
     #expect(StoryDetail.meta(other, lang: .vi).topic == "Robotics")
   }
 
-  @Test func oneSourceIsSingular() throws {
+  @Test func aStoryWithNoDateHasNoParts() throws {
     let one = try item(#"{"id":"abcdef123","url":"https://a.b/x","title":"T","sources":[{"kind":"source","url":"https://a.b/x"}]}"#)
-    #expect(StoryDetail.meta(one, lang: .en).parts == ["a.b", "1 source"])
+    #expect(StoryDetail.meta(one, lang: .en).parts.isEmpty)
   }
 
   // MARK: Videos and tags

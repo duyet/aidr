@@ -63,8 +63,7 @@ public enum StoryDetail {
     FreshnessLabel.clock(date, lang: lang, timeZone: timeZone, hour24: hour24)
   }
 
-  /// The rows the sources sheet lists, so the line above the headline and the
-  /// sources button name the same number.
+  /// The rows the sources sheet lists: the number the sources button names.
   public static func sourceCount(_ item: Item) -> Int {
     let rows = sources(item)
     return rows.main.count + rows.more.count
@@ -75,15 +74,12 @@ public enum StoryDetail {
     item.publishedDate.map { dateLabel($0, lang: lang).uppercased(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US")) }
   }
 
-  /// The publisher host, how long ago it ran ("23h", "23 giờ") and the source count.
+  /// The topic and how long ago the story ran ("23h", "23 giờ"), nothing
+  /// more: the publisher is in the picture credit and the count on the
+  /// sources button.
   public static func meta(_ item: Item, lang: Lang, now: Date = .now) -> StoryMetaLine {
     var parts: [String] = []
-    if let host = publisherHost(safeURL(item.url)) { parts.append(host) }
     if let date = item.publishedDate { parts.append(TodayFormat.ago(date, now: now, lang: lang, short: true)) }
-    let count = sourceCount(item)
-    if count > 0 {
-      parts.append(lang == .vi ? "\(count) nguồn" : "\(count) \(count == 1 ? "source" : "sources")")
-    }
     let category = item.category?.trimmingCharacters(in: .whitespacesAndNewlines)
     return StoryMetaLine(
       topic: category.flatMap { $0.isEmpty ? nil : Topic.label($0, lang: lang) },

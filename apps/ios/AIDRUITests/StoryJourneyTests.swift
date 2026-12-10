@@ -86,10 +86,9 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 15) { button.isHittable }, "Sources button on the share line")
     let count = Int(button.label.prefix { $0.isNumber }) ?? 0
     XCTAssertGreaterThan(count, 0, "the button names the count, got: \(button.label)")
+    // The line above the headline is the topic and the age only; the count lives on this button.
     let metas = app.descendants(matching: .any).matching(identifier: "story-meta").allElementsBoundByIndex.map(\.label)
-    XCTAssertTrue(
-      metas.contains { $0.contains("\(count) source") },
-      "the line above the headline names the same count as the button (\(count)), got: \(metas)")
+    XCTAssertFalse(metas.contains { $0.contains("source") }, "the meta line names no source count, got: \(metas)")
     XCTAssertFalse(app.descendants(matching: .any)["story-sources"].exists, "the list is not inline any more")
     button.tap()
     let list = app.descendants(matching: .any)["story-sources"]
