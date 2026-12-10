@@ -1,46 +1,29 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
-<style>
-@font-face { font-family: Inter; font-weight: 800; src: url("../../../../.agents/skills/embedded-captions/modes/standard/fonts/files/inter-latin-800-normal.woff2"); }
-@font-face { font-family: Viet; font-weight: 500; src: url("../../../../apps/web/public/fonts/be-vietnam-pro-500.ttf"); }
-@font-face { font-family: Viet; font-weight: 700; src: url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf"); }
-html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; }
-body {
-  background: radial-gradient(ellipse 60vw 70vh at 50% 45%, #ffd84a 0%, #f5c518 55%, #e9b70c 100%);
-  color: #1f1e1d; font-family: Viet, sans-serif; position: relative;
-}
-.center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); text-align: center; width: 52vw; }
-.mark { font-family: Inter; font-weight: 800; font-size: 18vh; letter-spacing: -0.035em; line-height: 1; }
-.tag { font-weight: 700; font-size: 5vh; letter-spacing: -0.01em; margin-top: 3.2vh; line-height: 1.15; }
-.sub { font-weight: 500; font-size: 3.3vh; margin-top: 2.6vh; opacity: .78; }
-.phone {
-  position: absolute; height: 72vh; aspect-ratio: 1320 / 2868; top: 16vh;
-  border-radius: 6.2vh; border: 1.1vh solid #141413; background: #141413; overflow: hidden;
-  box-shadow: 0 4vh 9vh rgba(60, 40, 0, .35);
-}
-.phone img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.l1 { left: 18vw; transform: translateX(-50%) rotate(-5deg); }
-.l2 { left: 6vw; transform: translateX(-50%) rotate(-11deg); top: 26vh; height: 66vh; }
-.r1 { left: 82vw; transform: translateX(-50%) rotate(5deg); }
-.r2 { left: 94vw; transform: translateX(-50%) rotate(11deg); top: 26vh; height: 66vh; }
-</style></head>
-<body>
-<div class="phone l2"><img id="l2"></div>
-<div class="phone l1"><img id="l1"></div>
-<div class="phone r2"><img id="r2"></div>
-<div class="phone r1"><img id="r1"></div>
-<div class="center">
-  <div class="mark">AI;DR</div>
-  <div class="tag">The day's AI news,<br>ranked into one edition</div>
-  <div class="sub">In English and Tiếng Việt</div>
-</div>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;font-weight:800;src:url("../../../../.agents/skills/embedded-captions/modes/standard/fonts/files/inter-latin-800-normal.woff2")}
+@font-face{font-family:Viet;font-weight:500;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-500.ttf")}
+@font-face{font-family:Viet;font-weight:700;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf")}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden;color:#1f1e1d;font-family:Viet,sans-serif;position:relative}
+body{background:#f5c518}
+.phone{position:absolute;box-sizing:border-box;border:18px solid #141413;border-radius:130px;background:#141413;overflow:hidden;box-shadow:0 40px 110px rgba(80,55,0,.38)}
+.phone img{width:100%;display:block;border-radius:112px}
+.mark{font-family:Inter,Viet;font-weight:800;letter-spacing:-.035em;line-height:1}
+h1{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.08}
+p{margin:0;font-weight:500}
+.copy{position:absolute;left:1100px;top:540px;width:1060px}
+.mark{font-size:170px}
+h1{font-size:88px;margin-top:56px;line-height:1.18}
+p{font-size:52px;margin-top:36px;opacity:.75}
+.main{left:2180px;top:330px;width:560px;height:1500px;transform:rotate(6deg)}
+.side{left:2860px;top:520px;width:520px;height:1400px;transform:rotate(12deg)}
+.left{left:380px;top:480px;width:520px;height:1400px;transform:rotate(-9deg)}
+</style></head><body>
+<div class="phone left"><img id="left"></div>
+<div class="phone side"><img id="side"></div>
+<div class="phone main"><img id="main"></div>
+<div class="copy"><div class="mark">AI;DR</div><h1 id="h">The day's AI news,<br>ranked into one edition</h1><p id="p">English · Tiếng Việt</p></div>
 <script>
-const q = new URLSearchParams(location.search);
-const lang = q.get("lang") || "en";
-for (const id of ["l1", "l2", "r1", "r2"]) document.getElementById(id).src = q.get("dir") + "/" + lang + "-" + q.get(id);
-if (lang === "vi") {
-  document.querySelector(".tag").innerHTML = "Tin AI trong ngày,<br>xếp hạng thành một bản tin";
-  document.querySelector(".sub").textContent = "Bằng tiếng Việt và tiếng Anh";
-}
-</script>
-</body></html>
+const q=new URLSearchParams(location.search), lang=q.get("lang")||"en";
+for(const [id,name] of [["main","today"],["side","story"],["left","brief"]]) document.getElementById(id).src=q.get("dir")+"/"+name+"-"+lang+".webp";
+if(lang==="vi"){document.getElementById("h").innerHTML="Tin AI trong ngày,<br>xếp thành một bản tin";document.getElementById("p").textContent="Tiếng Việt · English";}
+</script></body></html>

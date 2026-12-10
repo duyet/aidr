@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;font-weight:800;src:url("../../../../.agents/skills/embedded-captions/modes/standard/fonts/files/inter-latin-800-normal.woff2")}
+@font-face{font-family:Viet;font-weight:500;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-500.ttf")}
+@font-face{font-family:Viet;font-weight:700;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf")}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden;color:#1f1e1d;font-family:Viet,sans-serif;position:relative}
+body{background:#f5c518}
+.phone{position:absolute;box-sizing:border-box;border:18px solid #141413;border-radius:130px;background:#141413;overflow:hidden;box-shadow:0 40px 110px rgba(80,55,0,.38)}
+.phone img{width:100%;display:block;border-radius:112px}
+.mark{font-family:Inter,Viet;font-weight:800;letter-spacing:-.035em;line-height:1}
+h1{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.08}
+p{margin:0;font-weight:500}
+.copy{position:absolute;left:870px;top:800px;width:1130px}
+.mark{font-size:150px}
+h1{font-size:190px;margin-top:80px}
+p{font-size:70px;margin-top:60px;opacity:.75}
+/* The second screen sits outside the safe area: wider screens show it. */
+.main{left:2090px;top:560px;width:900px;height:1960px;transform:rotate(5deg)}
+.side{left:2990px;top:900px;width:780px;height:1700px;transform:rotate(11deg)}
+.left{left:-250px;top:820px;width:780px;height:1700px;transform:rotate(-10deg)}
+</style></head><body>
+<div class="phone left"><img id="left"></div>
+<div class="phone side"><img id="side"></div>
+<div class="phone main"><img id="main"></div>
+<div class="copy"><div class="mark">AI;DR</div><h1 id="h">Today's<br>AI news,<br>ranked</h1><p id="p">English · Tiếng Việt</p></div>
+<script>
+const q=new URLSearchParams(location.search), lang=q.get("lang")||"en";
+for(const [id,name] of [["main","today"],["side","story"],["left","brief"]]) document.getElementById(id).src=q.get("dir")+"/"+name+"-"+lang+".webp";
+if(lang==="vi"){document.getElementById("h").innerHTML="Tin AI<br>hôm nay,<br>xếp hạng";document.getElementById("p").textContent="Tiếng Việt · English";}
+</script></body></html>
