@@ -37,8 +37,8 @@
 The native SwiftUI app ([`apps/ios`](apps/ios/README.md)) reads the same edition, works offline, and shares a story as an image card. Get it on the [App Store](https://apps.apple.com/app/id6840882766), or scan the QR code on [aidr.today/ios](https://aidr.today/ios).
 
 <p>
-<img src="apps/web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
-<img src="apps/web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
+<img src="apps/web/public/media/ios/today-en.webp" alt="Today: the day's brief" width="160">
+<img src="apps/web/public/media/ios/brief-en.webp" alt="Feed: one story at a time" width="160">
 <img src="apps/web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
 <img src="apps/web/public/media/ios/share-en.webp" alt="Make a share card your way" width="160">
 <img src="apps/web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">

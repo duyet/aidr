@@ -8,8 +8,8 @@ the last good edition from disk at launch, then refreshes. The plan lives in
 On the [App Store](https://apps.apple.com/app/id6840882766). Upcoming builds: [TestFlight](https://testflight.apple.com/join/PJHB5ReB). Showcase page: [aidr.today/ios](https://aidr.today/ios).
 
 <p>
-<img src="../web/public/media/ios/today-en.webp" alt="Today: the ranked stories" width="160">
-<img src="../web/public/media/ios/brief-en.webp" alt="AI;DR: the day's digest" width="160">
+<img src="../web/public/media/ios/today-en.webp" alt="Today: the day's brief" width="160">
+<img src="../web/public/media/ios/brief-en.webp" alt="Feed: one story at a time" width="160">
 <img src="../web/public/media/ios/story-en.webp" alt="A story with its sources" width="160">
 <img src="../web/public/media/ios/share-en.webp" alt="Make a share card your way" width="160">
 <img src="../web/public/media/ios/calendar-en.webp" alt="Every past edition" width="160">

@@ -31,7 +31,7 @@ copying the block into `styles.css`.
 | --------------------------- | ------------------------ | ----------- | ----------- |
 | Canvas (page)               | `--background`           | `#1f1e1d`   | `#ffffff`   |
 | Panel (cards, popovers)     | `--card`, `--popover`    | `#262624`   | `#ffffff`   |
-| Sunk (soft fills, hover)    | `--muted`, `--secondary` | `#30302e`   | `#f0eee6`   |
+| Sunk (soft fills, hover)    | `--muted`, `--secondary` | `#30302e`   | `#f5f5f3`   |
 | Fg (titles, labels)         | `--foreground`           | `#f5f4ee`   | `#1f1e1d`   |
 | Body (long text)            | `--body`                 | `#d6d4cc`   | `#3d3d3a`   |
 | Mute (meta, captions)       | `--muted-foreground`     | `#a19f96`   | `#64635d`   |
@@ -69,11 +69,11 @@ Rules:
 | Dark quiet `#9c9a92`             | 5.91   | 5.38  | 4.69 | black 7.45  |
 | Dark kw-num / accent `#f5c518`   | 10.21  | 9.30  | 8.11 | black 12.88 |
 | Dark kw-entity `#a0c3ec`         | 9.12   | 8.31  | 7.25 |             |
-| Light mute `#64635d`             | 5.72   | 6.03  | 5.19 | gray 4.72   |
-| Light quiet `#66655f`            | 5.55   | 5.85  | 5.03 | gray 4.58   |
-| Light kw-num / accent `#8f4300`  | 6.71   | 7.07  | 6.09 | gray 5.54   |
-| Light kw-entity `#1d4ed8`        | 6.36   | 6.70  | 5.77 | gray 5.25   |
-| Light ring `#b45309` (needs 3:1) | 4.77   | 5.02  | 4.32 | gray 3.94   |
+| Light mute `#64635d`             | 6.03   | 6.03  | 5.52 | gray 4.72   |
+| Light quiet `#66655f`            | 5.85   | 5.85  | 5.36 | gray 4.58   |
+| Light kw-num / accent `#8f4300`  | 7.07   | 7.07  | 6.48 | gray 5.54   |
+| Light kw-entity `#1d4ed8`        | 6.70   | 6.70  | 6.14 | gray 5.25   |
+| Light ring `#b45309` (needs 3:1) | 5.02   | 5.02  | 4.60 | gray 3.94   |
 
 The accent choices (below) are checked the same way in
 `contrast-tokens.test.ts`.
@@ -130,7 +130,7 @@ a metric-matched "Inter Fallback" (Arial at 107%). See `src/fonts.css`.
   negative tracking. `font-heading` and `font-serif` (an older name kept for
   the same role) both resolve to it. The headline font pref (`data-head-font`)
   and the newspaper layout point it at the serif.
-- `--reader-font-serif`: Source Serif 4, when a reader picks the serif for
+- `--reader-font-serif`: Newsreader, when a reader picks the serif for
   headlines or body in Customize, and for the newspaper layout.
 - `--editorial-font-mono`: the system mono, for eyebrows and `kbd`. No mono
   file ships, and system monos such as DejaVu Sans Mono lack the stacked
