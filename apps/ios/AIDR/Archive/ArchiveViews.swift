@@ -107,7 +107,7 @@ struct ArchiveThumb: View {
   }
 }
 
-/// "● Models · deepmind.google": the category dot and name, then the publisher.
+/// "● Models · [mark] Google DeepMind": the category dot and name, then the publisher's mark and name.
 struct ArchiveEyebrow: View {
   let category: String?
   let host: String?
@@ -119,9 +119,10 @@ struct ArchiveEyebrow: View {
         Circle().fill(Palette.topic(Topic.color(forCategory: category))).frame(width: 6, height: 6)
         Text(Topic.label(category, lang: lang))
       }
-      if let host {
+      if let source = SourceMarks.mark(host: host) {
         if category != nil { Text("·") }
-        Text(host)
+        SourceMarkView(mark: source, size: 14.5)
+        Text(source.name)
       }
     }
     .font(.inter(12, .medium, relativeTo: .caption))

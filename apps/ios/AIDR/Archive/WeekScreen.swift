@@ -186,7 +186,7 @@ private struct WeekStoryCard: View {
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(
-      [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source].compactMap { $0 }.joined(separator: ", ")
+      [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, SourceMarks.mark(host: story.source)?.name].compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("week-story-\(story.rank)")
   }

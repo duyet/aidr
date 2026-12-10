@@ -1,7 +1,7 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > About AI;DR: links, Suggest a story and the version.
+/// Settings > About AI;DR: links, the credit for the source marks, Suggest a story and the version.
 struct AboutSettingsScreen: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -16,9 +16,13 @@ struct AboutSettingsScreen: View {
         linkRow(t("Hỗ trợ", "Support"), "https://aidr.today/support")
         linkRow("Telegram", shown == .vi ? "https://t.me/aihomnay" : "https://t.me/aidr_today")
       } footer: {
-        SettingsFootnote(text: t(
-          "Tóm tắt và bản dịch do AI viết từ nguồn công khai và có thể sai. Mỗi tin đều có liên kết tới bài gốc.",
-          "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original."))
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+          SettingsFootnote(text: t(
+            "Tóm tắt và bản dịch do AI viết từ nguồn công khai và có thể sai. Mỗi tin đều có liên kết tới bài gốc.",
+            "Summaries and translations are written by AI from public sources and can be wrong. Every story links to the original."))
+          SettingsFootnote(text: markCredit)
+            .accessibilityIdentifier("settings-mark-credits")
+        }
       }
       .listRowBackground(Palette.muted)
 
@@ -66,6 +70,14 @@ struct AboutSettingsScreen: View {
       }
     }
     .foregroundStyle(Palette.foreground)
+  }
+
+  /// Each publisher's icon belongs to its owner; the app shows it only to say where a story comes from.
+  private var markCredit: String {
+    let names = SourceMarks.credits.joined(separator: ", ")
+    return t(
+      "Biểu tượng nguồn thuộc về chủ sở hữu và chỉ dùng để cho biết tin đến từ đâu: \(names). Chủ sở hữu muốn gỡ biểu tượng, hãy liên hệ qua trang Hỗ trợ.",
+      "Source icons belong to their owners and are shown only to say where a story comes from: \(names). Owners can ask us to remove one through Support.")
   }
 
   private var versionString: String {

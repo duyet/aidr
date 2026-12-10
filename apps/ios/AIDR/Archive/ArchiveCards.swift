@@ -210,10 +210,10 @@ struct ArchiveCardPairs<Entry, Card: View>: View {
   }
 }
 
-/// The meta line of a card: "01 · techmeme.com".
+/// The meta line of a card: "01 · Techmeme", the publisher by its own name.
 enum ArchiveCardMeta {
   static func line(rank: Int?, host: String?) -> String? {
-    let parts = [rank.map { String(format: "%02d", $0) }, host].compactMap { $0 }
+    let parts = [rank.map { String(format: "%02d", $0) }, SourceMarks.mark(host: host)?.name].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 }

@@ -74,6 +74,11 @@ struct TodayModelTests {
     #expect(TodayFormat.rowMeta(story, now: now, lang: .en) == "Regulation · example.com")
     let other = try Self.item("a2", title: "T", category: "Robotics")
     #expect(TodayFormat.rowMeta(other, now: now, lang: .vi) == "Robotics · example.com")
+    // An unknown publisher keeps its bare host as the name and gets a letter tile.
+    let parts = TodayFormat.rowMetaParts(story, now: now, lang: .en)
+    #expect(parts.topic == "Regulation")
+    #expect(parts.source?.name == "example.com")
+    #expect(parts.source?.asset == nil)
   }
 
   @Test func hostDropsWww() {

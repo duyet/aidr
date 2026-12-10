@@ -28,7 +28,7 @@ struct StoryActions: View {
   @State private var copied = false
 
   /// The visible height of a capsule; its tap area stays 44 pt.
-  private static let chipHeight: CGFloat = 34
+  private static let chipHeight: CGFloat = QuietCapsule.height
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -61,8 +61,11 @@ struct StoryActions: View {
     }
   }
 
-  private func linkLabel(_ text: String, weight: InterFont, ink: Color) -> some View {
+  private func linkLabel(_ text: String, weight: InterFont, ink: Color, mark: SourceMark? = nil) -> some View {
     HStack(spacing: 4) {
+      if let mark {
+        SourceMarkView(mark: mark, size: 16).padding(.trailing, 2)
+      }
       Text(text)
       Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
     }
@@ -74,7 +77,9 @@ struct StoryActions: View {
 
   private var originalLink: some View {
     Button(action: readSource) {
-      linkLabel(lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground)
+      linkLabel(
+        lang == .vi ? "Đọc bài gốc" : "Read original", weight: .semibold, ink: Palette.foreground,
+        mark: SourceMarks.mark(url: StoryDetail.safeURL(item.url)?.absoluteString))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(lang == .vi ? "Đọc bài gốc trên \(sourceHost)" : "Read the original on \(sourceHost)")
@@ -90,10 +95,10 @@ struct StoryActions: View {
     .accessibilityIdentifier("story-read-page")
   }
 
-  /// The publisher of the article ("theguardian.com"), named in the link's
-  /// spoken label. A story with no usable article link falls back to its own page.
+  /// The publisher of the article ("The Guardian", else "theguardian.com"), named
+  /// in the link's spoken label. A story with no usable article link falls back to its own page.
   private var sourceHost: String {
-    StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) ?? "aidr.today"
+    SourceMarks.mark(host: StoryDetail.publisherHost(StoryDetail.safeURL(item.url)))?.name ?? "aidr.today"
   }
 
   // MARK: Controls
@@ -102,7 +107,7 @@ struct StoryActions: View {
     HStack(spacing: Spacing.sm) {
       StoryLikeButton(id: item.id, lang: lang, voteNet: item.voteNet, size: 15, identifier: "story-like")
         .padding(.horizontal, Spacing.md)
-        .background { chip }
+        .background { QuietCapsule() }
       if sourceCount > 0 { sourcesButton }
       shareButton
       Spacer(minLength: 0)
@@ -118,34 +123,11 @@ struct StoryActions: View {
     .font(.inter(14, .medium, relativeTo: .footnote))
   }
 
-  /// A quiet capsule behind a control, the page ink at low opacity, so it
-  /// reads in light and dark without a colour of its own.
-  private var chip: some View {
-    Capsule()
-      .fill(Palette.foreground.opacity(0.06))
-      .frame(height: Self.chipHeight)
-  }
-
-  /// "5 sources", "1 source", "5 nguồn".
-  private var sourcesLabel: String {
-    lang == .vi ? "\(sourceCount) nguồn" : "\(sourceCount) \(sourceCount == 1 ? "source" : "sources")"
-  }
-
+  /// The publishers' marks, then the count.
   private var sourcesButton: some View {
-    Button(action: showSources) {
-      HStack(spacing: 6) {
-        Image(systemName: "list.bullet").font(.system(size: 13, weight: .semibold))
-        Text(sourcesLabel).lineLimit(1)
-      }
-      .foregroundStyle(Palette.foreground)
-      .padding(.horizontal, Spacing.md)
-      .frame(minHeight: 44)
-      .background { chip }
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(sourcesLabel)
-    .accessibilityIdentifier("story-sources-button")
+    SourcesCapsule(
+      marks: SourceMarks.stack(item), count: sourceCount, lang: lang, identifier: "story-sources-button",
+      action: showSources)
   }
 
   /// The aidr.today link in the column on screen, with the headline as the
@@ -162,7 +144,7 @@ struct StoryActions: View {
       .foregroundStyle(Palette.foreground)
       .padding(.horizontal, Spacing.md)
       .frame(minHeight: 44)
-      .background { chip }
+      .background { QuietCapsule() }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

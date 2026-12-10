@@ -442,7 +442,7 @@ private struct WeekEditionSection: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(
-              [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source]
+              [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, SourceMarks.mark(host: story.source)?.name]
                 .compactMap { $0 }.joined(separator: ", ")
             )
             .accessibilityIdentifier("calendar-edition-story-\(story.rank)")
