@@ -49,6 +49,37 @@ That is **-32 ms (-22%) per new isolate's first page render**, with early and wa
 
 Monthly saving (estimate): 1.64M Worker runs a month. If 5-10% are an isolate's first page render, that is 2.6-5M CPU ms a month.
 
+## Follow-up, 2026-12-11: the rest of the first-render cuts
+
+**The renderer was still in the page render path.** `og.$id.tsx` kept a static import of `og-fonts`, which the build put in the same chunk as the day card renderer. So the router chunk imported that 800 KB chunk (satori, opentype, linebreak, tiny-inflate) and every new isolate still evaluated it. `og-fonts` is now loaded in the handler. Check the built chunks, not only the source: a dynamic `import()` does nothing if anything else imports the same chunk statically.
+
+**Admin and MCP handlers load on demand.** `admin.$.ts` and `mcp.ts` import their handlers inside the handler. The router chunk went from 517 KB to 262 KB.
+
+`src/routes/-route-tree-imports.test.ts` fails if one of these modules is a static import of the route tree again.
+
+This also corrects the section above. The build of commit `ee041b7b` still evaluated satori on the first story render, so its -32 ms did not come from skipping the renderer. HEAD read 152-184 ms in this session's quietest runs, not 116. Do not add the two savings, or compare absolute numbers across the sessions.
+
+### Measured
+
+Base against the final tree, ten alternating runs (`--requests 1`), on a shared host at 1-minute load 6 to 20:
+
+| First render, median of 10 | base | final | final lower in |
+|---|---|---|---|
+| Lazy module evaluation | 52 ms | 26 ms | 9 of 10 |
+| Total app CPU | 233 ms | 250 ms | 6 of 10 |
+
+The `day-og-render` chunk is no longer evaluated (about 16 ms on quiet runs, up to 50 ms under load) and lazy module evaluation is halved. **The change in total first-render CPU is unresolved on this host.** Earlier, partial builds read lower (quietest runs 112-150 ms against 152-184 ms), but those are not the final tree. Early and warm were not measured for the final tree. Re-measure on a quiet host.
+
+The admin and MCP cut alone: the router chunk's evaluation, as a ratio to unchanged story chunks in the same run, went from 0.43 (n=16) to 0.29 (n=5 to 16 per build), about 0.5 ms.
+
+### Tried and reverted (no measured gain)
+
+- **Other API routes** (system, YouTube auth, Clerk webhook, thumb, report, events, story ranking). The router chunk fell further to 233 KB, but its evaluation time did not change against the admin and MCP cut alone.
+- **`worker/time.ts`.** The formatter is already built on first use. Computing the audience date from the fixed offset removed about 2.4 ms there, and `storyClock`, the next `Intl` user, picked up about the same.
+- **Lazy `Intl.Segmenter` in `seo.ts`: unresolved, the best candidate for a quiet-host run.** The head chunk's evaluation fell from about 6 ms to none, and the first date formatter then cost 2-5 ms more on the quieter runs (far more under load), so ICU setup partly moves to the next `Intl` user. Only descriptions over 200 characters use the segmenter (16 of 341 live EN and VI summaries), so most pages would not build it at all. The net was not clear under load.
+- **`@ui-sdk` `definePrimitive`.** About 1.5 ms at import and 3 ms during render. No lever in our code short of loading different components.
+- **`serveThroughCache` self time.** 0 in most runs and 12-24 ms in a few, in builds before and after alike. Not investigated further.
+
 ## Design (not built): a lighter story renderer
 
 **Idea.** Answer `/{8-hex}?lang=` misses in `server.ts` before `handler.fetch`:
@@ -72,7 +103,7 @@ The story entry would load only the story route's modules, not the 517 KB router
 **Effort.** One to two weeks, including a parity test that diffs light and Start HTML across EN/VI, missing, merged and redirect cases.
 
 **Recommendation.** Do not build it yet.
-- Cheaper levers first. Cut what the route tree evaluates on first render: more top-level imports in API routes, @ui-sdk's `definePrimitive` work at import (about 8 ms on first render), and `worker/time.ts` formatter setup.
+- Cheaper levers first. The route tree cuts are done or ruled out (see the follow-up above).
 - Raise the story cache HIT share, which was 4% of Worker-served story requests in the cost report. Only a HIT saves CPU.
 - Re-measure with this harness after each change.
 
