@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-11",
+    text: {
+      en: "Every picture and video of a story is now rated for whether it shows the story, and only the ones that pass are kept, best first. Author photos, site logos, a site's default share image, ad players and files that are not videos at all no longer appear on the site, in the app, on share cards or in the API. A share card that only shows a headline or a brand stays only when the story has no picture of its own. On 5,010 recent stories this removed 328 of 5,987 pictures and 9 of 213 videos; 25 stories whose only picture was an avatar, a logo or a site default now show none. The rating reads the address of the file and calls no model. Nothing is added in place of what was removed.",
+      vi: "Mỗi ảnh và video của một tin giờ được chấm xem có đúng là hình của tin đó không, chỉ những cái đạt mới được giữ, cái tốt nhất đứng đầu. Ảnh tác giả, logo trang, ảnh chia sẻ mặc định của trang, trình phát quảng cáo và những tệp không phải video không còn hiện trên web, trong app, trên thẻ chia sẻ hay trong API. Thẻ chia sẻ chỉ có tiêu đề hoặc thương hiệu chỉ được giữ khi tin không có ảnh riêng. Trên 5.010 tin gần đây, thay đổi này bỏ 328 trên 5.987 ảnh và 9 trên 213 video; 25 tin mà ảnh duy nhất là ảnh đại diện, logo hoặc ảnh mặc định của trang giờ không có ảnh. Việc chấm chỉ đọc địa chỉ của tệp và không gọi model nào. Không có gì được thêm vào chỗ những thứ bị bỏ.",
+    },
+  },
+  {
     date: "2026-12-10",
     text: {
       en: "English summaries that break a rule now get a second try that tells the model what was wrong, for example that it ran over 140 characters or used a number the article does not have. Before, the same request was sent again later and got the same answer. When the model says an article has nothing to add beyond its headline, the story is no longer asked about again until its text changes. A rejected summary is also no longer counted as the model being down. The models are unchanged.",

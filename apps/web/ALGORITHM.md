@@ -1454,11 +1454,60 @@ images rather than a broken-src fallback.
   or `profile_images` directory before the filename, and `pbs.twimg.com`
   `/profile_images/` and `/profile_banners/` paths. `pbs.twimg.com/media/…`
   tweet photos stay.
+- **Every candidate is rated, and only relevant media stays**
+  (`worker/media-rating.ts`). `buildMediaManifest` gives each image and
+  video a relevance score from 0 to 1 out of its URL and the story's page
+  URL. It drops a candidate under `MEDIA_RELEVANCE_THRESHOLD` (0.5) and
+  orders the rest by score, then by the collected order. A clean candidate
+  scores 0.8; rules only take away, so two clean candidates keep their
+  order. Nothing is fetched and no model is called, so the same rule runs at
+  ingest and on every read: stored rows are filtered when they are served
+  (feed, story page, `/api/public`, the iPhone app, share cards, email,
+  Telegram), with no migration and no D1 write. A story whose candidates all
+  fail has no media; nothing is made up in their place.
+  - Score 0: a tracker or ad host, Gravatar, a file under a `logo`,
+    `logos`, `icons` or `favicon` directory, an image named after its own
+    site (`google-1000x1000.png` on `blog.google`, `TheGuardian_AMP.png` on
+    a Guardian story), a name with no word of its own (`Home_1200x630`,
+    `default`, `monogram`) outside a post's directory.
+  - A stated size takes away: shorter side under 200 px, 0.35 (the 96 px
+    author box, a `?w=150` byline); 200 to 399 px, 0.1. A square box under
+    300 px, or under 400 px with a person word, takes 0.25 more. A person
+    word in the file name (`headshot`, `portrait`, `author`, `byline`) takes
+    0.15 and an `.svg` 0.2; neither drops a picture alone. An unknown size is
+    never a reason.
+  - A video stays when its URL is a video file (`.mp4`, `.webm`, `.m3u8`,
+    ...), a known player host (YouTube, Vimeo, Vox Volume, Mux, Cloudflare
+    Stream, X) or a publisher's `/video/` or `/embed/` page. A "video" that
+    is a `.json`, `.md`, `.txt` or `.pdf` file, a recommended-clips player
+    (`ex.co`, Connatix, Primis, ...) or any other shape is dropped. A video
+    whose poster fails the image rule keeps the video and loses the poster.
+  - JSON-LD under `author`, `creator`, `editor`, `contributor`,
+    `publisher`, `sponsor` or `logo` is no longer collected.
+  - Why no model: a text model sees the same URL the rules see, and a vision
+    model would cost a call for each of about 3,500 pictured stories a month
+    to fix what the rules already catch. Measured on 5,010 published stories
+    (2026-10-15 to 12-11, `scripts/media-rating-eval.ts`): images 5,987 to
+    5,659, videos 213 to 204, pictured stories 4,487 to 4,462. Of the 260
+    candidates the rating dropped, 255 were author pictures, logos, site
+    defaults and non-video files, checked by hand; the 5 wrong ones were
+    real pictures served at 150 px or smaller. 82 more left as fallback
+    cards or duplicates (next rule). Of 150 kept assets drawn at random, one
+    was a publisher's generic header.
+  - Not caught: a site default with a name of its own (Mistral's
+    `cover-mistral-sovereign` led 7 stories) and an author picture with no
+    size in its URL. Both need a count across stories, which a pure rule
+    cannot see.
 - **Images are ranked in three tiers, and a manifest keeps only the best
   tier it has** (`withoutFallbackImages`). Tier 0 is real media. Tier 1 is
   an imgur upload (`isImageHostUpload`). Tier 2 is a generated share card,
   an image whose path is an OG generator (`/og/…`, `/api/og`,
-  `og-image`/`og-card` file names, see `isGeneratedOgCard`). So a real image
+  `og-image`/`og-card` file names, see `isGeneratedOgCard`). Since 2026-12-11 that
+  tier also holds a Next.js `opengraph-image`, GitHub's drawn repo card
+  (`opengraph.githubassets.com`), Hugging Face's `social-thumbnails` card,
+  Substack's `post_preview` card and a site's own share card (`og.png`,
+  `social-card.jpg`, `<site>-og.png`, see `isSiteShareCard`). They show a
+  title or a brand, so they stay only when the story has no picture. So a real image
   drops both, and an imgur capture drops the card: it still shows the story,
   while the card only shows the headline. A video is never dropped. It
   ranks by its poster's tier, so a video whose poster is a share card sorts
