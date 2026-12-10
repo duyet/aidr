@@ -53,6 +53,19 @@ struct TopicMenu: View {
             withAnimation(Motion.spring) { store.mode = .ranked }
           }
         }
+        if store.mode == .brief {
+          Section(lang == .vi ? "Số tin" : "Count") {
+            ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
+              item(String(value), on: value == count, id: "digest-count-\(value)") {
+                guard value != count else { return }
+                withAnimation(Motion.spring) {
+                  store.digestLimit = value
+                  if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
+                }
+              }
+            }
+          }
+        }
         Section(lang == .vi ? "Chủ đề" : "Topics") {
           item(
             lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil,
@@ -73,19 +86,6 @@ struct TopicMenu: View {
             let isOn = filter.tag == chip.name
             item("#\(chip.name) · \(chip.count)", on: isOn, id: "tag-\(chip.name)") {
               withAnimation(Motion.spring) { store.tag = isOn ? nil : chip.name }
-            }
-          }
-        }
-        if store.mode == .brief {
-          Section(lang == .vi ? "Số tin" : "Count") {
-            ForEach(ReaderPrefs.digestCounts, id: \.self) { value in
-              item(String(value), on: value == count, id: "digest-count-\(value)") {
-                guard value != count else { return }
-                withAnimation(Motion.spring) {
-                  store.digestLimit = value
-                  if value != prefsStore.prefs.digestCount { prefsStore.prefs.digestCount = value }
-                }
-              }
             }
           }
         }
