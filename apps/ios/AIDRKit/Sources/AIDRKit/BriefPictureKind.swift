@@ -30,16 +30,23 @@ public enum BriefPictureKind: Equatable, Sendable {
 }
 
 extension BriefStory {
-  /// "Regulation · theverge.com · 22h": the line over a story page. The
+  /// "Regulation · The Verge · 22h": the line over a story page. The
   /// category reads in the reader's language; a part the story lacks is left out.
   public func meta(lang: Lang, now: Date) -> String {
-    var parts: [String] = []
-    if let category = row.category, !category.isEmpty, lang == .en || Topic.isKnownCategory(category) {
-      parts.append(Topic.label(category, lang: lang))
+    metaParts(lang: lang, now: now).text
+  }
+
+  /// The parts of the line over a story page, for the view that draws the source's mark.
+  public func metaParts(lang: Lang, now: Date) -> RowMeta {
+    let category = row.category.flatMap { category -> String? in
+      guard !category.isEmpty, lang == .en || Topic.isKnownCategory(category) else { return nil }
+      return category
     }
-    if let host { parts.append(host) }
-    if let publishedAt { parts.append(TodayFormat.ago(publishedAt, now: now, lang: lang, short: true)) }
-    return parts.joined(separator: " · ")
+    return RowMeta(
+      topic: category.map { Topic.label($0, lang: lang) },
+      topicColor: category.map { Topic.color(forCategory: $0) },
+      source: SourceMarks.mark(host: host),
+      age: publishedAt.map { TodayFormat.ago($0, now: now, lang: lang, short: true) })
   }
 
   /// "theverge.com", the picture's own host, for the credit under it.

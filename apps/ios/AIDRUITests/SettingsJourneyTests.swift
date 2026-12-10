@@ -42,6 +42,8 @@ final class SettingsJourneyTests: XCTestCase {
     capture(app, "settings-layout-en")
     back(app, to: "settings-row-layout")
     openPage(app, "settings-row-about", expect: "settings-version")
+    // The bundled source icons are credited to their owners.
+    XCTAssertTrue(element(app, "settings-mark-credits").exists, "source mark credit line")
     capture(app, "settings-links-en")
     back(app, to: "settings-row-about")
     openPrivacy(app, language: "en")

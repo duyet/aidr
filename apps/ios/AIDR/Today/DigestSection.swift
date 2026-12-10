@@ -163,21 +163,14 @@ private struct ZoomSource: ViewModifier {
   }
 }
 
-/// "● Regulation · host · 4h" under a headline, with the dot in the category's color.
+/// "● Regulation · [mark] The Verge · 4h" under a headline, with the dot in the category's color.
 struct DigestMetaLine: View {
   let item: Item
   var mark: RankMark?
   let lang: Lang
 
   var body: some View {
-    HStack(spacing: 6) {
-      if let category = item.category, !category.isEmpty {
-        Circle().fill(Palette.topic(Topic.color(forCategory: category))).frame(width: 6, height: 6)
-      }
-      Text(TodayFormat.rowMeta(item, now: .now, lang: lang))
-        .font(.inter(12.5, relativeTo: .caption))
-        .foregroundStyle(Palette.mutedForeground)
-        .lineLimit(1)
+    MetaLine(meta: TodayFormat.rowMetaParts(item, now: .now, lang: lang)) {
       if let mark { RankMarkText(mark: mark, lang: lang) }
     }
   }

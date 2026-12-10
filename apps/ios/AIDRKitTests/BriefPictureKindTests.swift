@@ -44,10 +44,14 @@ struct BriefPictureKindTests {
       host: "theverge.com", publishedAt: Date(timeIntervalSince1970: 1_000_000))
   }
 
-  @Test func theMetaLineIsCategoryHostAndAge() {
+  /// The source goes by its own name ("The Verge"), and the line carries its mark.
+  @Test func theMetaLineIsCategorySourceAndAge() {
     let now = Date(timeIntervalSince1970: 1_000_000 + 22 * 3600)
-    #expect(story(category: "Regulation").meta(lang: .en, now: now) == "Regulation · theverge.com · 22h")
-    #expect(story(category: nil).meta(lang: .en, now: now) == "theverge.com · 22h")
+    #expect(story(category: "Regulation").meta(lang: .en, now: now) == "Regulation · The Verge · 22h")
+    #expect(story(category: nil).meta(lang: .en, now: now) == "The Verge · 22h")
+    let parts = story(category: "Regulation").metaParts(lang: .en, now: now)
+    #expect(parts.source?.asset == "mark-theverge")
+    #expect(parts.topicColor == Topic.color(forCategory: "Regulation"))
   }
 
   @Test func theImageCreditNamesThePicturesHost() {

@@ -95,6 +95,7 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(list.waitForExistence(timeout: 15), "the sources sheet did not open")
     Thread.sleep(forTimeInterval: 1)
     capture(app, "story-sources-sheet-en")
+    XCTAssertFalse(app.staticTexts["MORE POSTS AND DISCUSSION"].exists, "section headers are sentence case")
     let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-source-' AND identifier != 'story-sources-button' AND identifier != 'story-sources-done'"))
     XCTAssertEqual(rows.count, count, "the sheet lists as many sources as the button says")
     let first = rows.firstMatch

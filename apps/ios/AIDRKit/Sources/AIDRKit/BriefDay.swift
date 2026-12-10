@@ -97,7 +97,8 @@ public enum BriefDayBuilder {
         BriefStory(
           day: date, row: row, position: bullet.rank, total: bullets.count,
           imageURL: withImages ? row.thumbnail : nil, host: item.flatMap { TodayFormat.host($0.url) },
-          publishedAt: item?.publishedDate))
+          publishedAt: item?.publishedDate, sources: item.map { StoryDetail.sources($0).main } ?? [],
+          moreSources: item.map { StoryDetail.sources($0).more } ?? []))
     }
     var pages: [BriefPage] = [
       .day(

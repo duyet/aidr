@@ -26,6 +26,9 @@ public struct BriefStory: Equatable, Sendable, Identifiable {
   public var host: String?
   /// When the cited story was published; nil until it is known.
   public var publishedAt: Date?
+  /// The cited story's sources, as the story's sources sheet lists them. Empty until it is known.
+  public var sources: [StorySourceRow] = []
+  public var moreSources: [StorySourceRow] = []
 
   public var id: Int { position }
 
@@ -105,7 +108,8 @@ public struct BriefDeck: Equatable, Sendable {
       return BriefStory(
         day: nil, row: row, position: row.rank, total: rows.count,
         imageURL: withImages ? row.thumbnail : nil, host: item.flatMap { TodayFormat.host($0.url) },
-        publishedAt: item?.publishedDate)
+        publishedAt: item?.publishedDate, sources: item.map { StoryDetail.sources($0).main } ?? [],
+        moreSources: item.map { StoryDetail.sources($0).more } ?? [])
     }
     let cover = BriefCover(
       date: tldr.date, day: parts?.day ?? "", line: parts?.line ?? tldr.date,

@@ -152,14 +152,8 @@ struct StoryRow: View {
   }
 
   private var meta: some View {
-    HStack(spacing: 6) {
-      if let category = story.item.category, !category.isEmpty {
-        Circle().fill(Palette.topic(Topic.color(forCategory: category))).frame(width: 6, height: 6)
-      }
-      Text(metaLine)
-        .font(.inter(12.5, relativeTo: .caption))
-        .foregroundStyle(Palette.mutedForeground)
-        .lineLimit(1)
+    MetaLine(meta: TodayFormat.rowMetaParts(story.item, now: .now, lang: lang)) {
+      if isLead && newspaper { LeadCoverage(item: story.item, lang: lang) }
       if trending { TrendingBadge(lang: lang) }
       if let mark { RankMarkText(mark: mark, lang: lang) }
       if marks.isLiked(story.id) {
@@ -170,8 +164,29 @@ struct StoryRow: View {
       }
     }
   }
+}
 
-  private var metaLine: String { TodayFormat.rowMeta(story.item, now: .now, lang: lang) }
+/// On the lead: where else the story is covered, as a small stack of marks
+/// and the count. Nothing when only one source covers it.
+private struct LeadCoverage: View {
+  let item: Item
+  let lang: Lang
+
+  var body: some View {
+    let marks = SourceMarks.stack(item)
+    let count = StoryDetail.sourceCount(item)
+    if marks.count > 1 {
+      HStack(spacing: 4) {
+        SourceMarkStack(marks: marks, size: 14)
+        Text("\(count)").font(.mono(12, weight: .medium))
+      }
+      .fixedSize()
+      .layoutPriority(1)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(SourcesCapsule.label(count, lang: lang))
+      .accessibilityIdentifier("lead-coverage")
+    }
+  }
 }
 
 /// "Trending" (the same word in Vietnamese) at the end of a row's meta line: the Telegram

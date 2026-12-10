@@ -63,20 +63,49 @@ public enum TodayFormat {
     return parts.joined(separator: " · ")
   }
 
-  /// A row's meta line: "Chính sách · theverge.com · 2 giờ" / "Regulation · theverge.com · 2h".
+  /// A row's meta line: "Chính sách · The Verge · 2 giờ" / "Regulation · The Verge · 2h".
   /// The category reads in the reader's language; the filter keeps the feed's own name.
   public static func rowMeta(_ item: Item, now: Date, lang: Lang) -> String {
-    var parts: [String] = []
-    if let category = item.category, !category.isEmpty { parts.append(Topic.label(category, lang: lang)) }
-    if let host = host(item.url) { parts.append(host) }
-    if let date = item.publishedDate { parts.append(ago(date, now: now, lang: lang, short: true)) }
-    return parts.joined(separator: " · ")
+    rowMetaParts(item, now: now, lang: lang).text
+  }
+
+  /// The parts of a row's meta line, for the view that draws the source's mark.
+  public static func rowMetaParts(_ item: Item, now: Date, lang: Lang) -> RowMeta {
+    let category = item.category.flatMap { $0.isEmpty ? nil : $0 }
+    return RowMeta(
+      topic: category.map { Topic.label($0, lang: lang) },
+      topicColor: category.map { Topic.color(forCategory: $0) },
+      source: SourceMarks.mark(url: item.url),
+      age: item.publishedDate.map { ago($0, now: now, lang: lang, short: true) })
   }
 
   /// The publisher's host without "www.", as the web's meta line shows it.
   public static func host(_ url: String) -> String? {
     guard let host = URL(string: url)?.host(percentEncoded: false), !host.isEmpty else { return nil }
     return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+  }
+}
+
+/// One meta line: the topic, then the source (its mark and name), then the age.
+/// Every list row and the Feed page draw it the same way (DESIGN.md §4, Components).
+public struct RowMeta: Equatable, Sendable {
+  /// The category in the reader's language. Nil when the story has none.
+  public var topic: String?
+  public var topicColor: TopicColor?
+  public var source: SourceMark?
+  /// "2h", "2 giờ".
+  public var age: String?
+
+  public init(topic: String? = nil, topicColor: TopicColor? = nil, source: SourceMark? = nil, age: String? = nil) {
+    self.topic = topic
+    self.topicColor = topicColor
+    self.source = source
+    self.age = age
+  }
+
+  /// "Regulation · The Verge · 2h", what VoiceOver and the plain-text callers read.
+  public var text: String {
+    [topic, source?.name, age].compactMap { $0 }.joined(separator: " · ")
   }
 }
 

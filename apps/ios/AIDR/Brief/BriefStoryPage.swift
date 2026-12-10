@@ -56,6 +56,7 @@ struct BriefStoryPage: View {
   @State private var backdrop: UIImage?
   /// The picture failed or says nothing (blank): the page is text only.
   @State private var failed = false
+  @State private var showingSources = false
 
   init(
     story: BriefStory, number: BriefStoryNumber, learned: [String], lang: Lang, insets: EdgeInsets,
@@ -118,24 +119,21 @@ struct BriefStoryPage: View {
     // A full-bleed photo page is dark in every appearance, like the video page.
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
+    .sheet(isPresented: $showingSources) {
+      // The reader's own appearance, also over a page that is dark for its photo.
+      StorySourcesSheet(main: story.sources, more: story.moreSources, lang: lang)
+        .environment(\.colorScheme, scheme)
+    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
   }
 
   // MARK: Parts
 
-  /// "● Regulation · host · 22h" and "02 / 14".
+  /// "● Regulation · [mark] The Verge · 22h" and "02 / 14".
   private var header: some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-      HStack(spacing: 7) {
-        if let color = topicColor {
-          Circle().fill(Palette.topic(color)).frame(width: 8, height: 8)
-        }
-        Text(story.meta(lang: lang, now: .now))
-          .font(.inter(13, .medium, relativeTo: .footnote))
-          .foregroundStyle(secondaryInk)
-          .lineLimit(1)
-      }
+      MetaLine(meta: story.metaParts(lang: lang, now: .now), size: 13, weight: .medium, ink: secondaryInk)
       Spacer(minLength: Spacing.sm)
       Text(String(format: "%02d / %02d", number.position, number.total))
         .font(.mono(12, weight: .medium))
@@ -144,13 +142,6 @@ struct BriefStoryPage: View {
           lang == .vi
             ? "Tin \(number.position) trên \(number.total)" : "Story \(number.position) of \(number.total)")
     }
-  }
-
-  private var topicColor: TopicColor? {
-    guard let category = story.row.category, !category.isEmpty,
-      lang == .en || Topic.isKnownCategory(category)
-    else { return nil }
-    return Topic.color(forCategory: category)
   }
 
   /// Muted on the paper, a soft white on a photo.
@@ -228,36 +219,60 @@ struct BriefStoryPage: View {
 
   @ViewBuilder private var actions: some View {
     if let id = story.row.itemId {
-      HStack(spacing: Spacing.md) {
-        Button { open(id) } label: {
-          Label(lang == .vi ? "Đọc bài viết" : "Read the story", systemImage: "chevron.right")
-            .labelStyle(BriefTrailingIconLabelStyle())
-            .font(.inter(16, .semibold, relativeTo: .body))
-            .foregroundStyle(Palette.signalInk)
-            .padding(.horizontal, Spacing.xs)
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        if sourceCount > 0 {
+          SourcesCapsule(
+            marks: sourceMarks, count: sourceCount, lang: lang, identifier: "brief-sources-button",
+            action: { showingSources = true })
         }
-        .aidrGlassButton(prominent: true)
-        .tint(Palette.signal)
-        .controlSize(.large)
-        .accessibilityIdentifier("brief-read-more")
-        Spacer(minLength: 0)
-        StoryLikeButton(id: id, lang: lang, onArtwork: kind == .photo, size: 22, identifier: "brief-like")
-          .frame(width: 52, height: 52)
-          .aidrGlass(.regularInteractive, in: Circle())
-        if let url = story.shareURL(lang: lang) {
-          ShareLink(item: url) {
-            Image(systemName: "square.and.arrow.up")
-              .font(.system(size: 20, weight: .semibold))
-              .foregroundStyle(BriefInk.text)
-              .frame(width: 52, height: 52)
-          }
-          .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
-          .aidrGlass(.regularInteractive, in: Circle())
-          .accessibilityLabel(lang == .vi ? "Chia sẻ tin" : "Share story")
-          .accessibilityIdentifier("brief-share-story")
-        }
+        actionRow(id)
       }
       .padding(.top, Spacing.xl)
+    }
+  }
+
+  /// The cited story's sources, as its sources sheet lists them.
+  private var sourceCount: Int { story.sources.count + story.moreSources.count }
+
+  /// Up to three publishers, the article's first.
+  private var sourceMarks: [SourceMark] {
+    var seen = Set<String>()
+    return (story.sources + story.moreSources)
+      .compactMap { SourceMarks.mark(host: $0.host) }
+      .filter { seen.insert($0.id).inserted }
+      .prefix(3)
+      .map { $0 }
+  }
+
+  private func actionRow(_ id: String) -> some View {
+    HStack(spacing: Spacing.md) {
+      Button { open(id) } label: {
+        Label(lang == .vi ? "Đọc bài viết" : "Read the story", systemImage: "chevron.right")
+          .labelStyle(BriefTrailingIconLabelStyle())
+          .font(.inter(16, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.signalInk)
+          .padding(.horizontal, Spacing.xs)
+      }
+      .aidrGlassButton(prominent: true)
+      .tint(Palette.signal)
+      .controlSize(.large)
+      .accessibilityIdentifier("brief-read-more")
+      Spacer(minLength: 0)
+      StoryLikeButton(id: id, lang: lang, onArtwork: kind == .photo, size: 22, identifier: "brief-like")
+        .frame(width: 52, height: 52)
+        .aidrGlass(.regularInteractive, in: Circle())
+      if let url = story.shareURL(lang: lang) {
+        ShareLink(item: url) {
+          Image(systemName: "square.and.arrow.up")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(BriefInk.text)
+            .frame(width: 52, height: 52)
+        }
+        .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
+        .aidrGlass(.regularInteractive, in: Circle())
+        .accessibilityLabel(lang == .vi ? "Chia sẻ tin" : "Share story")
+        .accessibilityIdentifier("brief-share-story")
+      }
     }
   }
 
