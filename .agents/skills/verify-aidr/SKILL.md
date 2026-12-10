@@ -46,7 +46,7 @@ Pass requires:
 
 - Pipeline check (below) is included when wrangler credentials work; if the D1 query cannot run, `pipeline` is `{ skipped: true, reason }` and does not fail doctor. Pipeline warnings do fail doctor.
 
-Do not drive an instance whose doctor reports `ok: false`. The one exception: when only `pipeline.warnings` fail, the public drives still mean what they say, so run them and report the warnings with the claim. HTML without Chrome UA may be challenged; the lever always sends one.
+Do not drive an instance whose doctor reports `ok: false`. HTML without Chrome UA may be challenged; the lever always sends one.
 
 ## Pipeline
 
