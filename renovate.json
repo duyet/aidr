@@ -7,6 +7,11 @@
   },
   "packageRules": [
     {
+      "description": "v2 drops wrangler.toml and changes how the Worker deploys (see #1294)",
+      "matchPackageNames": ["@cloudflare/vite-plugin"],
+      "allowedVersions": "<2"
+    },
+    {
       "matchPackageNames": ["*"],
       "matchUpdateTypes": [
         "minor",
