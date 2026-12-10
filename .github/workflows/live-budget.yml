@@ -59,8 +59,9 @@ jobs:
         run: |
           report="$RUNNER_TEMP/cf-benchmark.md"
           code=0
-          pnpm --filter @aidr/web exec tsx scripts/cf-benchmark.ts \
-            --origin "$ORIGIN" --usage --enforce --markdown "$report" || code=$?
+          # Not `pnpm exec`: it reports every failure as 1 and hides the 2.
+          (cd apps/web && ./node_modules/.bin/tsx scripts/cf-benchmark.ts \
+            --origin "$ORIGIN" --usage --enforce --markdown "$report") || code=$?
           if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
           # Exit 2 is a broken budget. Anything else non-zero is a failed run.
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi
