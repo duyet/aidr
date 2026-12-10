@@ -19,12 +19,17 @@ const IOS_SCRIPTS = join(ROOT, "apps/ios/scripts");
 const { ascClient, fetchWithTimeout, signAppStoreJwt } = await import(
   join(IOS_SCRIPTS, "asc-client.mjs")
 );
-const { APP_ID, redact } = await import(join(IOS_SCRIPTS, "testflight-crashes.mjs"));
+const { APP_ID, redact } = await import(
+  join(IOS_SCRIPTS, "testflight-crashes.mjs")
+);
 
-const RUN_ID = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+const RUN_ID = new Date()
+  .toISOString()
+  .replace(/[-:]/g, "")
+  .replace(/\.\d+Z$/, "Z");
 const OUT = join(
   process.env.VERIFY_IOS_EVIDENCE || join(SKILL_DIR, "evidence"),
-  `store-${RUN_ID}`,
+  `store-${RUN_ID}`
 );
 const FAPI = "https://aidr.today/__clerk";
 const BAPI = "https://api.clerk.com/v1";
@@ -34,14 +39,22 @@ const REJECTED = /REJECTED|INVALID_BINARY/;
 function loadEnv() {
   let main = ROOT;
   try {
-    const list = execFileSync("git", ["-C", ROOT, "worktree", "list", "--porcelain"], {
-      encoding: "utf8",
-    });
+    const list = execFileSync(
+      "git",
+      ["-C", ROOT, "worktree", "list", "--porcelain"],
+      {
+        encoding: "utf8",
+      }
+    );
     main = /^worktree (.+)$/m.exec(list)?.[1] || ROOT;
   } catch {
     // not a git checkout
   }
-  const file = [process.env.VERIFY_AIDR_ENV_FILE, join(ROOT, ".env.local"), join(main, ".env.local")]
+  const file = [
+    process.env.VERIFY_AIDR_ENV_FILE,
+    join(ROOT, ".env.local"),
+    join(main, ".env.local"),
+  ]
     .filter(Boolean)
     .find((p) => existsSync(p));
   const env = { ...process.env };
@@ -55,15 +68,22 @@ function loadEnv() {
 
 function need(env, ...names) {
   const missing = names.filter((n) => !env[n]);
-  if (missing.length) throw new Error(`missing ${missing.join(", ")} in the environment or .env.local`);
+  if (missing.length)
+    throw new Error(
+      `missing ${missing.join(", ")} in the environment or .env.local`
+    );
 }
 
 function appStore(env) {
   need(env, "ASC_KEY_ID", "ASC_ISSUER_ID");
   const keyPath = env.ASC_KEY_PATH || env.ASC_KEY_P8_PATH;
-  if (!(env.ASC_KEY_P8 || keyPath)) throw new Error("set ASC_KEY_P8 or ASC_KEY_PATH");
-  const pem = env.ASC_KEY_P8 || readFileSync(keyPath.replace(/^~/, homedir()), "utf8");
-  return ascClient(signAppStoreJwt(pem, { keyId: env.ASC_KEY_ID, issuer: env.ASC_ISSUER_ID }));
+  if (!(env.ASC_KEY_P8 || keyPath))
+    throw new Error("set ASC_KEY_P8 or ASC_KEY_PATH");
+  const pem =
+    env.ASC_KEY_P8 || readFileSync(keyPath.replace(/^~/, homedir()), "utf8");
+  return ascClient(
+    signAppStoreJwt(pem, { keyId: env.ASC_KEY_ID, issuer: env.ASC_ISSUER_ID })
+  );
 }
 
 function related(json, row, name) {
@@ -75,24 +95,37 @@ function report(name, out) {
   mkdirSync(OUT, { recursive: true });
   const file = join(OUT, `${name}.json`);
   writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
-  process.stdout.write(`${JSON.stringify({ ...out, evidence: file }, null, 2)}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ ...out, evidence: file }, null, 2)}\n`
+  );
   if (!out.ok) process.exitCode = 1;
 }
 
 async function reviewDetail(asc, versionId) {
-  const detail = await asc("GET", `/v1/appStoreVersions/${versionId}/appStoreReviewDetail`, undefined, {
-    nullOn404: true,
-  });
+  const detail = await asc(
+    "GET",
+    `/v1/appStoreVersions/${versionId}/appStoreReviewDetail`,
+    undefined,
+    {
+      nullOn404: true,
+    }
+  );
   return detail?.data?.attributes || {};
 }
 
 async function appstore(env) {
   const asc = appStore(env);
-  const versions = await asc("GET", `/v1/apps/${APP_ID}/appStoreVersions?limit=3&include=build`);
-  const submissions = await asc("GET", `/v1/reviewSubmissions?filter[app]=${APP_ID}&limit=5`);
+  const versions = await asc(
+    "GET",
+    `/v1/apps/${APP_ID}/appStoreVersions?limit=3&include=build`
+  );
+  const submissions = await asc(
+    "GET",
+    `/v1/reviewSubmissions?filter[app]=${APP_ID}&limit=5`
+  );
   const builds = await asc(
     "GET",
-    `/v1/builds?filter[app]=${APP_ID}&sort=-uploadedDate&limit=5&include=preReleaseVersion,buildBetaDetail`,
+    `/v1/builds?filter[app]=${APP_ID}&sort=-uploadedDate&limit=5&include=preReleaseVersion,buildBetaDetail`
   );
   const latest = versions.data?.[0];
   const detail = latest ? await reviewDetail(asc, latest.id) : {};
@@ -119,18 +152,26 @@ async function appstore(env) {
       build: b.attributes.version,
       version: related(builds, b, "preReleaseVersion")?.version ?? null,
       processing: b.attributes.processingState,
-      internal: related(builds, b, "buildBetaDetail")?.internalBuildState ?? null,
-      external: related(builds, b, "buildBetaDetail")?.externalBuildState ?? null,
+      internal:
+        related(builds, b, "buildBetaDetail")?.internalBuildState ?? null,
+      external:
+        related(builds, b, "buildBetaDetail")?.externalBuildState ?? null,
     })),
     review,
   };
   const [version] = out.versions;
   const [build] = out.builds;
   out.problems = [
-    REJECTED.test(version?.state || "") && `version ${version.version} is ${version.state}`,
-    out.submissions.some((s) => s.state === "UNRESOLVED_ISSUES") && "a review submission has unresolved issues",
-    build && build.processing !== "VALID" && `newest build is ${build.processing}`,
-    review.demoAccountRequired && !(review.hasDemoName && review.hasDemoPassword) && "demo account is required and incomplete",
+    REJECTED.test(version?.state || "") &&
+      `version ${version.version} is ${version.state}`,
+    out.submissions.some((s) => s.state === "UNRESOLVED_ISSUES") &&
+      "a review submission has unresolved issues",
+    build &&
+      build.processing !== "VALID" &&
+      `newest build is ${build.processing}`,
+    review.demoAccountRequired &&
+      !(review.hasDemoName && review.hasDemoPassword) &&
+      "demo account is required and incomplete",
   ].filter(Boolean);
   out.ok = out.problems.length === 0;
   report("appstore", out);
@@ -148,7 +189,10 @@ async function feedback(env) {
   ];
   const notes = [];
   for (const [kind, path] of kinds) {
-    const list = await asc("GET", `/v1/apps/${APP_ID}/${path}?limit=50&sort=-createdDate&include=build`);
+    const list = await asc(
+      "GET",
+      `/v1/apps/${APP_ID}/${path}?limit=50&sort=-createdDate&include=build`
+    );
     for (const [index, row] of (list.data || []).entries()) {
       const a = row.attributes;
       const shots = a.screenshots || [];
@@ -161,11 +205,16 @@ async function feedback(env) {
         hasComment: Boolean(a.comment),
         shots: shots.length,
       });
-      if (a.comment) notes.push(`## ${row.id} ${a.createdDate}\n\n${redact(a.comment)}\n`);
+      if (a.comment)
+        notes.push(`## ${row.id} ${a.createdDate}\n\n${redact(a.comment)}\n`);
       if (index >= 4) continue;
       for (const [i, shot] of shots.entries()) {
         const res = await fetchWithTimeout(shot.url);
-        if (res.ok) writeFileSync(join(dir, `${row.id}-${i}.png`), Buffer.from(await res.arrayBuffer()));
+        if (res.ok)
+          writeFileSync(
+            join(dir, `${row.id}-${i}.png`),
+            Buffer.from(await res.arrayBuffer())
+          );
       }
     }
   }
@@ -181,14 +230,27 @@ async function feedback(env) {
 async function demoSignin(env) {
   need(env, "CLERK_SECRET_KEY");
   const asc = appStore(env);
-  const versions = await asc("GET", `/v1/apps/${APP_ID}/appStoreVersions?limit=1`);
-  const { demoAccountName: name, demoAccountPassword: password } = await reviewDetail(asc, versions.data[0].id);
-  if (!(name && password)) throw new Error("the newest version has no demo account in its review detail");
+  const versions = await asc(
+    "GET",
+    `/v1/apps/${APP_ID}/appStoreVersions?limit=1`
+  );
+  const { demoAccountName: name, demoAccountPassword: password } =
+    await reviewDetail(asc, versions.data[0].id);
+  if (!(name && password))
+    throw new Error(
+      "the newest version has no demo account in its review detail"
+    );
 
   const field = name.includes("@") ? "email_address" : "username";
-  const lookup = await fetchWithTimeout(`${BAPI}/users?${field}=${encodeURIComponent(name)}`, {
-    headers: { Authorization: `Bearer ${env.CLERK_SECRET_KEY}`, "User-Agent": "aidr-ops" },
-  });
+  const lookup = await fetchWithTimeout(
+    `${BAPI}/users?${field}=${encodeURIComponent(name)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${env.CLERK_SECRET_KEY}`,
+        "User-Agent": "aidr-ops",
+      },
+    }
+  );
   const user = lookup.ok ? (await lookup.json())[0] : null;
   const out = {
     ok: false,
@@ -210,15 +272,26 @@ async function demoSignin(env) {
   // A failed attempt counts toward a lock on the account Apple uses.
   if (user.locked || user.banned) return report("demo-signin", out);
 
-  const res = await fetchWithTimeout(`${FAPI}/v1/client/sign_ins?_is_native=1`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "aidr-ops" },
-    body: new URLSearchParams({ identifier: name, password, strategy: "password" }),
-  });
+  const res = await fetchWithTimeout(
+    `${FAPI}/v1/client/sign_ins?_is_native=1`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "aidr-ops",
+      },
+      body: new URLSearchParams({
+        identifier: name,
+        password,
+        strategy: "password",
+      }),
+    }
+  );
   const json = await res.json().catch(() => null);
   out.httpStatus = res.status;
   out.signInStatus = json?.response?.status ?? null;
-  out.secondFactors = json?.response?.supported_second_factors?.map((f) => f.strategy) ?? null;
+  out.secondFactors =
+    json?.response?.supported_second_factors?.map((f) => f.strategy) ?? null;
   out.errorCodes = json?.errors?.map((e) => e.code) ?? [];
   out.ok = out.signInStatus === "complete";
   report("demo-signin", out);
@@ -227,12 +300,16 @@ async function demoSignin(env) {
 const COMMANDS = { appstore, feedback, "demo-signin": demoSignin };
 const command = COMMANDS[process.argv[2]];
 if (!command) {
-  process.stderr.write(`usage: verify-aidr-ios-store.mjs ${Object.keys(COMMANDS).join("|")}\n`);
+  process.stderr.write(
+    `usage: verify-aidr-ios-store.mjs ${Object.keys(COMMANDS).join("|")}\n`
+  );
   process.exit(2);
 }
 try {
   await command(loadEnv());
 } catch (error) {
-  process.stdout.write(`${JSON.stringify({ ok: false, error: redact(error.message) })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ ok: false, error: redact(error.message) })}\n`
+  );
   process.exit(1);
 }
