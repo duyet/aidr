@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.25](https://github.com/duyet/aidr/compare/ios-v0.1.24...ios-v0.1.25) (2026-12-10)
+
+
+### ✨ Features
+
+* **ios:** list the rest of the day and earlier days under the Today brief ([e3578a3](https://github.com/duyet/aidr/commit/e3578a3648994ba3e56aba680ebb28fbde0efbe7))
+* **ios:** put the story actions back inline and add Report picture or video ([d0e6962](https://github.com/duyet/aidr/commit/d0e696252685d1f7b66eb6f141e4b8045205f2ba))
+* **ios:** replace the long Today topic menu with a compact sheet ([7f78745](https://github.com/duyet/aidr/commit/7f7874597f7875195bc13ecf5e8a2c943e516313))
+* **ios:** show only the topic and age above the story headline ([dc0ca0c](https://github.com/duyet/aidr/commit/dc0ca0c289af7997e53d4995e3cc24e9cc457a0d))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** do not show a picture twice on the weekly edition page ([62ea992](https://github.com/duyet/aidr/commit/62ea992402a904cf0c58b944a64ff6384088f721))
+* **ios:** no blur band behind the tab bar again, and keep the word Trending ([27bcb37](https://github.com/duyet/aidr/commit/27bcb37a61f300cf7d90743f1afcda09d17a3dc9))
+* **ios:** pass the Inter weight to the story action links ([e8c1c1a](https://github.com/duyet/aidr/commit/e8c1c1a8fea51ad5d72b2a9f300ed1f233cb522d))
+* **ios:** show the AI;DR title in the bar without a glass capsule ([4a982ed](https://github.com/duyet/aidr/commit/4a982ed227ea2a1724841c86585be301ea84d1bc))
+* **ios:** tighten the space between story tag rows ([52f669e](https://github.com/duyet/aidr/commit/52f669ecaa6c31907de8d99cea800af2ecc243ca))
+* **ios:** tighten the topic sheet chip rows ([877b603](https://github.com/duyet/aidr/commit/877b603b089e0cee0bda06c736686e7d04be5fe1))
+
+
+### ♻️ Refactoring
+
+* **ios:** split the topic sheet into smaller views ([edafa2e](https://github.com/duyet/aidr/commit/edafa2ea2712e042ce2c739df92b7f5bef445349))
+
 ## [0.1.24](https://github.com/duyet/aidr/compare/ios-v0.1.23...ios-v0.1.24) (2026-12-10)
 
 
