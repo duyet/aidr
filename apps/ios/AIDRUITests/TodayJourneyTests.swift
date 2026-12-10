@@ -121,6 +121,12 @@ final class TodayJourneyTests: XCTestCase {
       XCTAssertTrue(painted, "row \(best.0) lost its picture offline: \(colors) colors, \(best.1) online")
     }
     capture(offline, "today-offline")
+    // Search reads the same saved edition and says so with the same line.
+    Driver.openSearch(offline)
+    let searchNote = element(offline, "offline-note")
+    XCTAssertTrue(searchNote.waitForExistence(timeout: 10), "Search shows the offline line")
+    XCTAssertTrue(searchNote.label.hasPrefix("Offline · Saved"), "one wording on every tab, got: \(searchNote.label)")
+    capture(offline, "search-offline")
   }
 
   // MARK: Journey

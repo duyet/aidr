@@ -32,6 +32,16 @@ struct StorageSettingsScreen: View {
         lastCheckedAge
       }
       .accessibilityIdentifier("settings-cache-checked")
+
+      if let inventory = model.inventory {
+        savedRow(t("3 ngày gần nhất", "Last 3 days"), inventory.hasFeed ? t("Đã lưu", "Saved") : t("Chưa có", "None"))
+          .accessibilityIdentifier("settings-cache-feed")
+        savedRow(t("Bài viết", "Stories"), "\(inventory.stories)")
+          .accessibilityIdentifier("settings-cache-stories")
+        savedRow(t("Ngày", "Days"), "\(inventory.days)")
+        savedRow(t("Tuần", "Weeks"), "\(inventory.weeks)")
+        savedRow(t("Tháng", "Months"), "\(inventory.months)")
+      }
     } footer: {
       SettingsFootnote(text: t(
         "Bản tin và bài viết lưu trên iPhone để đọc khi không có mạng. Ứng dụng tải lại khi cần.",
@@ -58,6 +68,14 @@ struct StorageSettingsScreen: View {
         }
     }
     .listRowBackground(Palette.muted)
+  }
+
+  private func savedRow(_ title: String, _ value: String) -> some View {
+    LabeledContent(title) {
+      Text(value)
+        .font(.inter(14, relativeTo: .callout))
+        .foregroundStyle(Palette.mutedForeground)
+    }
   }
 
   /// When the server last confirmed the saved feed, counted afresh every minute.

@@ -146,8 +146,8 @@ struct ArchiveSectionLabel: View {
 }
 
 /// "Cập nhật 5 phút trước" / "Updated 5 min. ago", refreshed every minute. While
-/// the screen shows saved content because a refresh failed: "Ngoại tuyến · bản
-/// lưu lúc 07:12" / "Offline · saved 07:12".
+/// the screen shows saved content because a refresh failed: the shared
+/// offline line (OfflineBanner).
 struct ArchiveFreshness: View {
   let updatedAt: Date?
   let offline: Bool
@@ -155,15 +155,19 @@ struct ArchiveFreshness: View {
   /// Extra diagnostics for the accessibility tree, e.g. the last error.
   var detail: String?
 
-  var body: some View {
-    TimelineView(.everyMinute) { context in
-      let text = label(now: context.date)
-      if !text.isEmpty {
-        Text(text)
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(offline ? Palette.accent : Palette.quietForeground)
-          .accessibilityValue(detail ?? "")
-          .accessibilityIdentifier("archive-freshness")
+  @ViewBuilder var body: some View {
+    if offline {
+      OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "archive-freshness", detail: detail)
+    } else {
+      TimelineView(.everyMinute) { context in
+        let text = label(now: context.date)
+        if !text.isEmpty {
+          Text(text)
+            .font(.inter(12.5, relativeTo: .caption))
+            .foregroundStyle(Palette.quietForeground)
+            .accessibilityValue(detail ?? "")
+            .accessibilityIdentifier("archive-freshness")
+        }
       }
     }
   }

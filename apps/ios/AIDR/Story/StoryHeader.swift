@@ -85,15 +85,10 @@ struct StoryHeader: View {
     }
   }
 
-  /// "Ngoại tuyến · bản lưu lúc 07:12" on a saved copy, and nothing online.
+  /// The shared offline line on a saved copy, and nothing online.
   @ViewBuilder private var offlineNote: some View {
     if showsOfflineNote, let fetchedAt {
-      TimelineView(.everyMinute) { context in
-        Text(FreshnessLabel.line(updatedAt: fetchedAt, offline: isOffline, lang: lang, now: context.date) ?? "")
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(Palette.accent)
-          .accessibilityIdentifier("story-freshness")
-      }
+      OfflineBanner(savedAt: fetchedAt, lang: lang, identifier: "story-freshness")
     }
   }
 }

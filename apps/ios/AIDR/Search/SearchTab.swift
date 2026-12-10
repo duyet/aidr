@@ -19,6 +19,14 @@ struct SearchTab: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
+        .safeAreaInset(edge: .top, spacing: 0) {
+          // Search runs over the saved edition, so offline it says how old that is.
+          if store.refreshFailed, store.feed != nil {
+            OfflineBanner(savedAt: store.savedAt, lang: lang)
+              .padding(.horizontal, Spacing.lg)
+              .padding(.bottom, Spacing.sm)
+          }
+        }
         .background(Palette.background)
         .navigationTitle(lang == .vi ? "Tìm kiếm" : "Search")
         .navigationBarTitleDisplayMode(.inline)

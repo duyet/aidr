@@ -91,8 +91,17 @@ struct BriefEndPage: View {
     .accessibilityIdentifier("brief-end")
   }
 
-  /// Updated 3m ago, or when the saved copy is from.
+  /// Updated 3m ago, or the shared offline line.
   @ViewBuilder private var freshness: some View {
+    if offline {
+      OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "brief-end-offline")
+        .padding(.top, Spacing.sm)
+    } else {
+      onlineFreshness
+    }
+  }
+
+  private var onlineFreshness: some View {
     TimelineView(.everyMinute) { context in
       if let text = FreshnessLabel.line(
         updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
