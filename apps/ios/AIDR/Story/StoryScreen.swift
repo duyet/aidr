@@ -506,13 +506,13 @@ private struct StoryContent: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// One slim line under the picture: its credit on the left, the compact
-  /// language switch on the right.
+  /// One slim line under the picture: the compact language switch, then the
+  /// picture's credit to its right.
   private var slimLine: some View {
     HStack(spacing: Spacing.md) {
+      languageSwitch.fixedSize()
       imageCredit
       Spacer(minLength: 0)
-      languageSwitch.fixedSize()
     }
   }
 
