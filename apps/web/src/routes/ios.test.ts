@@ -35,6 +35,14 @@ describe("iPhone app page", () => {
     expect(text.get("Today")).not.toMatch(/search|filter/i);
   });
 
+  it("names every notification kind and the display settings, in both languages", () => {
+    const find = (name: string) => FEATURES.find((f) => f.en[0] === name);
+    const notify = find("Notifications");
+    expect(notify?.en[1]).toMatch(/daily edition.*trending.*weekly/i);
+    expect(notify?.vi[1]).toMatch(/hằng ngày.*Trending.*tuần/);
+    expect(find("Display and text")?.vi[0]).toBe("Hiển thị và chữ");
+  });
+
   it("is listed in the sitemap", () => {
     expect(SITEMAP_STATIC_PATHS).toContain("/ios");
   });

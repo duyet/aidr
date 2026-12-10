@@ -16,6 +16,17 @@ describe("support page", () => {
     }
   });
 
+  it("points iPhone readers at the settings button the app has, not the old Aa one", () => {
+    for (const [lang, notifications] of [
+      ["en", "Notifications"],
+      ["vi", "Thông báo"],
+    ] as const) {
+      const text = SECTIONS[lang].map(([, body]) => body).join(" ");
+      expect(text).not.toMatch(/\bAa\b/);
+      expect(text).toContain(notifications);
+    }
+  });
+
   it("does not describe the app as a beta (App Review 2.2 reads the Support URL)", () => {
     for (const lang of ["en", "vi"] as const) {
       const text = SECTIONS[lang].flat().join(" ");

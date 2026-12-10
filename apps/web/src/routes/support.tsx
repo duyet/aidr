@@ -46,7 +46,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "iPhone app: the daily edition does not arrive",
-      "Open the app, tap Aa, turn on Allow notifications, then Daily edition, and pick a Time. If notifications are off in iPhone Settings > Notifications > AI;DR, turn them on there. The app finds a new edition when you open it or when iPhone refreshes it in the background, so a notification can arrive late. Open the app now and then.",
+      "Open the app, tap the settings button (the sliders icon) at the top of Today, then Notifications. Turn on Allow notifications, then Daily edition, and pick a Time. If notifications are off in iPhone Settings > Notifications > AI;DR, turn them on there. The app finds a new edition when you open it or when iPhone refreshes it in the background, so a notification can arrive late. Open the app now and then.",
     ],
     [
       "iPhone app: stories look old or say Offline",
@@ -54,7 +54,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "Your data",
-      "The iPhone app and the Chrome extension keep your settings on your device only. Deleting the app or the extension deletes them. Reading needs no account. Signing in is optional. To delete your account, open Aa, Privacy, Delete account in the app while signed in, or go to aidr.today/account. See the privacy page for what the website and the API record.",
+      "The iPhone app and the Chrome extension keep your settings on your device only. Deleting the app or the extension deletes them. Reading needs no account. Signing in is optional. To delete your account, sign in, then in the app open Settings (the sliders button on Today), Privacy, Delete account, or go to aidr.today/account. See the privacy page for what the website and the API record.",
     ],
   ],
   vi: [
@@ -72,7 +72,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "Ứng dụng iPhone: không nhận được bản tin hằng ngày",
-      "Mở ứng dụng, chạm Aa, bật Cho phép thông báo, rồi Bản tin hằng ngày, và chọn Giờ nhận. Nếu thông báo đang tắt trong Cài đặt iPhone > Thông báo > AI;DR, hãy bật ở đó. Ứng dụng chỉ thấy bản tin mới khi bạn mở nó hoặc khi iPhone làm mới ở chế độ nền, nên thông báo có thể đến trễ. Thỉnh thoảng hãy mở ứng dụng.",
+      "Mở ứng dụng, chạm nút cài đặt (biểu tượng thanh trượt) ở đầu tab Hôm nay, rồi chọn Thông báo. Bật Cho phép thông báo, rồi Bản tin hằng ngày, và chọn Giờ nhận. Nếu thông báo đang tắt trong Cài đặt iPhone > Thông báo > AI;DR, hãy bật ở đó. Ứng dụng chỉ thấy bản tin mới khi bạn mở nó hoặc khi iPhone làm mới ở chế độ nền, nên thông báo có thể đến trễ. Thỉnh thoảng hãy mở ứng dụng.",
     ],
     [
       "Ứng dụng iPhone: tin cũ hoặc hiện Ngoại tuyến",
@@ -80,7 +80,7 @@ export const SECTIONS: Record<Lang, [string, string][]> = {
     ],
     [
       "Dữ liệu của bạn",
-      "Ứng dụng iPhone và tiện ích Chrome chỉ lưu cài đặt trên thiết bị của bạn. Xóa ứng dụng hoặc tiện ích là xóa luôn các cài đặt đó. Đọc tin không cần tài khoản, đăng nhập là tùy chọn. Để xóa tài khoản, hãy mở Aa, Quyền riêng tư, Xóa tài khoản trong ứng dụng khi đang đăng nhập, hoặc vào aidr.today/account. Trang quyền riêng tư cho biết trang web và API ghi lại những gì.",
+      "Ứng dụng iPhone và tiện ích Chrome chỉ lưu cài đặt trên thiết bị của bạn. Xóa ứng dụng hoặc tiện ích là xóa luôn các cài đặt đó. Đọc tin không cần tài khoản, đăng nhập là tùy chọn. Để xóa tài khoản, hãy đăng nhập, rồi trong ứng dụng mở Cài đặt (nút thanh trượt ở tab Hôm nay), Quyền riêng tư, Xóa tài khoản, hoặc vào aidr.today/account. Trang quyền riêng tư cho biết trang web và API ghi lại những gì.",
     ],
   ],
 };

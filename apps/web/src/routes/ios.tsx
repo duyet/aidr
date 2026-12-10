@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ALargeSmall,
   Bell,
   CalendarDays,
   Eye,
@@ -136,22 +137,33 @@ export const FEATURES: {
     icon: WifiOff,
     en: [
       "Offline reading",
-      "The last edition and the stories you saved stay on your iPhone.",
+      "The last edition and the stories you opened stay on your iPhone.",
     ],
     vi: [
       "Đọc offline",
-      "Số báo gần nhất và các tin đã lưu nằm sẵn trên iPhone.",
+      "Số báo gần nhất và các tin đã mở nằm sẵn trên iPhone.",
     ],
   },
   {
     icon: Bell,
     en: [
-      "Daily edition notification",
-      "Pick a time. It is a local notification, off until you turn it on in Settings.",
+      "Notifications",
+      "The daily edition at a time you pick, trending stories and the weekly edition. They are local notifications, off until you allow them in Settings.",
     ],
     vi: [
-      "Thông báo bản tin hằng ngày",
-      "Chọn giờ. Đây là thông báo cục bộ, tắt cho đến khi bạn bật trong Cài đặt.",
+      "Thông báo",
+      "Bản tin hằng ngày vào giờ bạn chọn, tin Trending và bản tin tuần. Đây là thông báo cục bộ, tắt cho đến khi bạn cho phép trong Cài đặt.",
+    ],
+  },
+  {
+    icon: ALargeSmall,
+    en: [
+      "Display and text",
+      "Light, cream, gray, dark, black, E-ink or night. Change the text size, the fonts and the accent color.",
+    ],
+    vi: [
+      "Hiển thị và chữ",
+      "Sáng, kem, xám, tối, đen, E-ink hoặc đêm. Đổi cỡ chữ, kiểu chữ và màu nhấn.",
     ],
   },
   {
