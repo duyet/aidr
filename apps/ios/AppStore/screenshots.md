@@ -80,4 +80,4 @@ Not shown on purpose: Suggest a story (previously Contribute) (website account, 
 - No other platform's name or imagery (2.3.10). No device frames with Apple logos.
 - Captions match what the app does (2.3.1). Notifications are local and depend on refreshes; the caption makes no "instant" or "breaking" promise.
 - Icon and screenshots fit a 4+ audience even though the rating is 13+ (2.3.8). Fixture headlines carry no violence or abuse wording.
-- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Lưu trữ / Archive with its Tuần / Weeks and Lịch / Calendar segments, Tìm kiếm / Search, Chia sẻ ảnh / Share as image; "Aa" opens Settings from every tab). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.
+- Labels in the shots equal the labels in metadata.*.md and review-notes.md (Feed, Hôm nay / Today, Lưu trữ / Archive with its Tuần / Weeks and Lịch / Calendar segments, Tìm kiếm / Search, Chia sẻ ảnh / Share as image; the sliders button opens Settings from every tab). The tab reads "Feed" in Vietnamese too (`RootView.swift`), so the VI listing says Feed.

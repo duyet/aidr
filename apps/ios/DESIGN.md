@@ -315,7 +315,7 @@ Run on every screen before a lane is called done. CI screenshots cover only the 
 
 - [ ] Text uses styles or `.inter(...)` and `.headline(...)` tokens only; scales to accessibility sizes. Capture one screenshot at AX3 per screen [H16], [H15], [A26]. The Settings size choices up to xxxLarge are fine; System must keep the full range.
 - [ ] Layout switches at `dynamicTypeSize >= .accessibility1` (stack instead of side by side; drop thumbnails) [A26].
-- [ ] Every icon-only control has a label and a hint: Aa, layout, count, back, close, share, month arrows, brief exit.
+- [ ] Every icon-only control has a label and a hint: Settings (sliders), layout, count, back, close, share, month arrows, brief exit.
 - [ ] Targets at least 44 x 44 pt, including the Calendar chevrons.
 - [ ] Contrast 4.5:1 for text, 3:1 for controls, in light and dark, with Increase Contrast on [H14], [H15]. Measured failures today: brief counter 1.4:1; Settings switch track against its card 1.6:1.
 - [ ] Reduce Motion: brief page changes cross-fade, no parallax [H15]. Reduce Transparency: glass falls back to opaque [A23].
