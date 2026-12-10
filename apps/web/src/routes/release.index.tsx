@@ -145,7 +145,17 @@ function ReleaseIndexPage(): ReactElement {
         {vi ? "Ghi chú phát hành" : "Release notes"}
       </h1>
       <p className="mt-2 text-[16px] leading-[1.6] text-muted-foreground">
-        {DESCRIPTION[lang]}
+        {DESCRIPTION[lang]}{" "}
+        <Link
+          to="/changelog"
+          search={{ lang }}
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          {vi
+            ? "Xem mọi thay đổi theo dòng thời gian"
+            : "See every change on one timeline"}
+        </Link>
+        .
       </p>
 
       <ol className="mt-6 space-y-2">

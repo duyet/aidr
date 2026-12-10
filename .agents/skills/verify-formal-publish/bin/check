@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Model-check the notify and mail exactly-once promises. One command:
+#   .agents/skills/verify-formal-publish/bin/check             # anchors + every model
+#   .agents/skills/verify-formal-publish/bin/check publish.cfg # anchors + one model
+# Exit 0 only when every anchor is found and every model ends as EXPECTED says.
+set -euo pipefail
+
+TLA_VERSION=1.8.0
+TLA_SHA256=28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b
+TLA_URL="https://github.com/tlaplus/tlaplus/releases/download/v$TLA_VERSION/tla2tools.jar"
+# Last commit at which the models were confirmed against the covered code.
+SYNC_COMMIT=b50597a5
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+CACHE="${AIDR_TLA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/aidr-tla}/$TLA_VERSION"
+JAR="$CACHE/tla2tools.jar"
+
+# cfg  expected: pass, finding:<Invariant> (current code breaks it; reported),
+# or broken:<Invariant> (a seeded bug the model must catch).
+EXPECTED="
+publish.cfg                              pass
+publish-no-trending-after-highlight.cfg  finding:NoTrendingAfterHighlight
+publish-story-once.cfg                   finding:StoryOnce
+publish-sequential-no-trending-after-highlight.cfg  pass
+publish-sequential-no-highlight-after-trending.cfg  finding:NoHighlightAfterTrending
+broken-claim-reclaims-sending.cfg        broken:DigestOnce
+broken-unknown-as-failed.cfg             broken:DigestOnce
+broken-highlight-after-unknown.cfg       broken:HighlightAfterDigest
+broken-no-digest-items.cfg               broken:NoTrendingAfterHighlight
+email.cfg                                pass
+email-ambiguous-throw.cfg                finding:EmailOnce
+broken-email-no-claim-stamp.cfg          broken:EmailOnce
+"
+
+# file <TAB> exact fragment <TAB> model action that encodes it
+ANCHORS="
+apps/web/worker/notify/index.ts	export const NOTIFY_MAX_ATTEMPTS = 3;	MaxAttempts
+apps/web/worker/notify/index.ts	WHERE notifications.status = 'failed'	CanClaim
+apps/web/worker/notify/index.ts	AND notifications.attempts < \${NOTIFY_MAX_ATTEMPTS}\`	CanClaim
+apps/web/worker/notify/index.ts	unknown: \"ambiguous\",	RowStatus
+apps/web/worker/notify/index.ts	attempts = notifications.attempts + 1,	Record
+apps/web/worker/notify/index.ts	if (existing.status === \"failed\" && existing.attempts < NOTIFY_MAX_ATTEMPTS) {	DigestSkip
+apps/web/worker/notify/index.ts	} else if (!(await claimDelivery(env, notifier.id, target, key))) {	DClaim
+apps/web/worker/notify/index.ts	await recordDigestItems(env, notifier.id, digest.date, shownIds);	DItems
+apps/web/worker/notify/index.ts	existing?.status === \"sent\" &&	HGate
+apps/web/worker/notify/index.ts	(digestReason === \"sent\" || recentDigest)	HGate
+apps/web/worker/notify/index.ts	if (!(await claimDelivery(env, notifier.id, target, key))) return null;	HClaim
+apps/web/worker/notify/index.ts	const card = await loadDayCard(env, date, lang);	HSend
+apps/web/worker/notify/index.ts	AND (n.status IN ('sent', 'ambiguous', 'sending') OR n.attempts >= \${NOTIFY_MAX_ATTEMPTS})	TQuery
+apps/web/worker/notify/posted-events.ts	const POSTED_STATUSES = \"('sent', 'ambiguous', 'sending')\";	TPosted
+apps/web/worker/notify/index.ts	if (!(await claimDelivery(env, notifier.id, target, story.id))) {	TClaim
+apps/web/worker/ingest/publish.ts	{ rethrowErrors: true }	Runs (step retry)
+apps/web/worker/subscribe/send.ts	\`UPDATE subscribers SET \${column} = ? WHERE email = ? AND \${column} IS ?\`	Claim/Release (email)
+apps/web/worker/subscribe/send.ts	if (!(await claimStamp(env, stamp))) continue;	Claim (email)
+apps/web/worker/subscribe/send.ts	await releaseStamp(env, stamp);	Release (email)
+apps/web/worker/mail/send.ts	await logMailFailure(\"email send\", mail.to, error);	Send (email)
+"
+
+COVERED="apps/web/worker/notify/index.ts apps/web/worker/notify/posted-events.ts apps/web/worker/ingest/publish.ts apps/web/worker/subscribe/send.ts apps/web/worker/mail/send.ts"
+
+fail=0
+
+echo "== anchors (code the models encode)"
+while IFS=$'\t' read -r file fragment action; do
+  [ -z "$file" ] && continue
+  if grep -qF -- "$fragment" "$REPO/$file"; then
+    echo "ok      $action  $file"
+  else
+    echo "MISSING $action  $file: $fragment"
+    fail=1
+  fi
+done <<<"$ANCHORS"
+
+# shellcheck disable=SC2086
+if ! git -C "$REPO" diff --quiet "$SYNC_COMMIT" -- $COVERED 2>/dev/null; then
+  echo "WARN covered code changed since sync commit $SYNC_COMMIT:"
+  git -C "$REPO" diff --stat "$SYNC_COMMIT" -- $COVERED | sed 's/^/  /'
+  echo "  Re-read the changed functions against tla/*.tla before trusting a pass."
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "FAIL: an anchor moved. Update the model action it names (or the anchor) before running TLC."
+  exit 1
+fi
+
+if [ ! -f "$JAR" ]; then
+  mkdir -p "$CACHE"
+  echo "== downloading tla2tools $TLA_VERSION to $CACHE"
+  curl -fsSL -o "$JAR.part" "$TLA_URL"
+  mv "$JAR.part" "$JAR"
+fi
+if ! echo "$TLA_SHA256  $JAR" | sha256sum -c --quiet -; then
+  echo "FAIL: $JAR does not match the pinned sha256; delete it and rerun."
+  exit 1
+fi
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/verify-formal-publish.XXXXXX")"
+cp "$SKILL_DIR"/tla/*.tla "$SKILL_DIR"/tla/*.cfg "$WORK"/
+
+echo "== models (TLC $TLA_VERSION, 1 worker; full output in $WORK)"
+while read -r cfg expect; do
+  [ -z "$cfg" ] && continue
+  if [ "$#" -gt 0 ] && [[ " $* " != *" $cfg "* ]]; then continue; fi
+  module="$(head -1 "$WORK/$cfg" | sed 's/^[\\* ]*//')"
+  log="$WORK/${cfg%.cfg}.out"
+  (cd "$WORK" && java -XX:+UseSerialGC -Xmx512m -cp "$JAR" tlc2.TLC \
+     -workers 1 -deadlock -cleanup -metadir "$WORK/states-${cfg%.cfg}" \
+     -config "$cfg" "$module" >"$log" 2>&1) || true
+  got=error
+  if grep -q "Model checking completed. No error has been found." "$log"; then
+    got=pass
+  else
+    inv="$(grep -oE 'Invariant [A-Za-z]+ is violated' "$log" | head -1 | awk '{print $2}' || true)"
+    [ -n "$inv" ] && got="violated:$inv"
+  fi
+  states="$(grep -oE '[0-9]+ distinct states found' "$log" | tail -1 | awk '{print $1}' || true)"
+  want="$expect"
+  [ "$expect" != pass ] && want="violated:${expect#*:}"
+  if [ "$got" = "$want" ]; then
+    printf 'ok    %-42s %-36s %s states\n' "$cfg" "$expect" "${states:-?}"
+  else
+    printf 'FAIL  %-42s expected %s, got %s (see %s)\n' "$cfg" "$expect" "$got" "$log"
+    fail=1
+  fi
+done <<<"$EXPECTED"
+
+if [ "$fail" -ne 0 ]; then
+  echo "FAIL: a model did not end as expected. Read the trace in the .out file named above."
+  exit 1
+fi
+echo "PASS: every model ended as expected."

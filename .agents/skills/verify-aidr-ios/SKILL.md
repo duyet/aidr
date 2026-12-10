@@ -1,6 +1,6 @@
 ---
 name: verify-aidr-ios
-description: Build and prove the AI;DR iPhone app (apps/ios, SwiftUI) on GitHub Actions macOS runners, since this machine has no Mac or Swift toolchain. Use before claiming an iOS change works, when ios.yml fails, or to fetch the CI screenshots and the unsigned IPA for Sideloadly.
+description: Build and prove the AI;DR iPhone app (apps/ios, SwiftUI) on GitHub Actions macOS runners, since this machine has no Mac or Swift toolchain. Use before claiming an iOS change works, when ios.yml fails, or to fetch the CI screenshots and the unsigned IPA for Sideloadly. Also checks App Store review and TestFlight build state, pulls TestFlight feedback, and probes the App Review demo sign-in.
 ---
 
 # Verify AI;DR for iPhone
@@ -96,6 +96,23 @@ test pass on the tag and does not gate the upload. When it did not land, follow
 App Store Connect already has), or re-ship from master with
 `gh workflow run ios.yml --ref master -f release_tag=<tag> -f upload_only=true`.
 Only do either when the task asks for an upload.
+
+## App Store and demo account
+
+These run on this machine with Node, with no Mac and no CI run. Keys come from
+the environment or the main checkout's `.env.local`, whose values win.
+
+```bash
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios appstore      # GET only
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios feedback      # GET only
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios demo-signin   # signs in once
+```
+
+Each writes JSON under `evidence/store-<run-id>/` and exits non-zero when the
+claim is not met. See `features/appstore-status.md`,
+`features/testflight-feedback.md`, and `features/demo-signin.md`.
+
+Proven 2026-12-10: `appstore` showed the newest version released and its build in internal testing, `feedback` pulled notes and screenshots into the ignored folder, and `demo-signin` completed. `drive` was not run for this change.
 
 ## Cleanup
 

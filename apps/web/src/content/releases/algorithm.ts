@@ -11,6 +11,27 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-11",
+    text: {
+      en: "Story summaries get a little more room. A summary may now be one or two sentences, up to 200 characters in English and 230 in Vietnamese, instead of one sentence of 140 and 160. The model is asked for the main fact and then the one detail a reader needs next, such as a number or why it matters, and told never to pad, so a story with one fact still gets one sentence. The other rules stay: the Vietnamese summary may not run more than a quarter longer than the English one, a summary over the limit is written again and never cut, and it may not repeat the headline. Summaries already written are not rewritten; new stories get the longer form.",
+      vi: "Tóm tắt của mỗi tin được rộng chỗ hơn một chút. Tóm tắt giờ có thể gồm một hoặc hai câu, tối đa 200 ký tự với tiếng Anh và 230 ký tự với tiếng Việt, thay vì một câu 140 và 160 ký tự. Model được yêu cầu nêu ý chính rồi đến một chi tiết người đọc cần biết tiếp theo, như một con số hoặc lý do tin đó quan trọng, và không được viết cho dài, nên tin chỉ có một ý vẫn chỉ có một câu. Các quy tắc khác giữ nguyên: bản tiếng Việt không được dài hơn bản tiếng Anh quá một phần tư, tóm tắt vượt giới hạn được viết lại chứ không bị cắt, và không được lặp lại tiêu đề. Các tóm tắt đã viết không bị viết lại; tin mới sẽ có dạng dài hơn.",
+    },
+  },
+  {
+    date: "2026-12-11",
+    text: {
+      en: "Every picture and video of a story is now rated for whether it shows the story, and only the ones that pass are kept, best first. Author photos, site logos, a site's default share image, ad players and files that are not videos at all no longer appear on the site, in the app, on share cards or in the API. A share card that only shows a headline or a brand stays only when the story has no picture of its own. On 5,010 recent stories this removed 328 of 5,987 pictures and 9 of 213 videos; 25 stories whose only picture was an avatar, a logo or a site default now show none. The rating reads the address of the file and calls no model. Nothing is added in place of what was removed.",
+      vi: "Mỗi ảnh và video của một tin giờ được chấm xem có đúng là hình của tin đó không, chỉ những cái đạt mới được giữ, cái tốt nhất đứng đầu. Ảnh tác giả, logo trang, ảnh chia sẻ mặc định của trang, trình phát quảng cáo và những tệp không phải video không còn hiện trên web, trong app, trên thẻ chia sẻ hay trong API. Thẻ chia sẻ chỉ có tiêu đề hoặc thương hiệu chỉ được giữ khi tin không có ảnh riêng. Trên 5.010 tin gần đây, thay đổi này bỏ 328 trên 5.987 ảnh và 9 trên 213 video; 25 tin mà ảnh duy nhất là ảnh đại diện, logo hoặc ảnh mặc định của trang giờ không có ảnh. Việc chấm chỉ đọc địa chỉ của tệp và không gọi model nào. Không có gì được thêm vào chỗ những thứ bị bỏ.",
+    },
+  },
+  {
+    date: "2026-12-10",
+    text: {
+      en: "English summaries that break a rule now get a second try that tells the model what was wrong, for example that it ran over 140 characters or used a number the article does not have. Before, the same request was sent again later and got the same answer. When the model says an article has nothing to add beyond its headline, the story is no longer asked about again until its text changes. A rejected summary is also no longer counted as the model being down. The models are unchanged.",
+      vi: "Bản tóm tắt tiếng Anh vi phạm quy tắc giờ được viết lại một lần, kèm lý do bị loại, ví dụ dài quá 140 ký tự hoặc nêu một con số bài viết không có. Trước đây cùng một yêu cầu được gửi lại sau đó và nhận về đúng câu trả lời cũ. Khi model cho biết bài không có gì để thêm ngoài tiêu đề, tin đó không bị hỏi lại cho đến khi nội dung thay đổi. Một bản tóm tắt bị loại cũng không còn bị tính là model đang lỗi. Các model giữ nguyên.",
+    },
+  },
+  {
     date: "2026-12-07",
     text: {
       en: "Posts to Telegram and Facebook are shorter. The summary in a Telegram caption is now at most 300 characters, down from 500, and a Facebook story post is the headline plus whole summary sentences within 600 characters (a digest post within 1500). A summary that does not fit is shortened at a sentence boundary, never in the middle of a word. A story picture under 400 pixels on its shorter side, or one that looks like a logo or an avatar, is no longer posted with the story.",

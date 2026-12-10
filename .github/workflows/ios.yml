@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: TestFlight notes
-        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs
+        run: node --test scripts/testflight-notes.test.mjs scripts/testflight-crashes.test.mjs scripts/testflight-confirm.test.mjs scripts/asc-listing.test.mjs scripts/asc-submit.test.mjs scripts/asc-client.test.mjs
 
       - name: App Store pack checks
         run: python3 -m unittest discover -s AppStore -p "test_*.py"

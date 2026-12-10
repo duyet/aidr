@@ -2,8 +2,8 @@ import { EYEBROW } from "../lib/page-style";
 import type { Lang } from "../lib/types";
 import { formatWeekRange, weekPath } from "../lib/week";
 import type { OpenWeekSummary } from "../lib/week-model";
+import { weeklyTitle } from "../lib/weekly-title";
 import { ShareWeekButton } from "./ShareWeekButton";
-import { weeklyTitle } from "./WeeklyPaper";
 import { WeekThumb } from "./WeekThumb";
 
 /**

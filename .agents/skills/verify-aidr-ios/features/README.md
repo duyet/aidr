@@ -9,6 +9,9 @@ same four sections: `Sub-features`, `How to get to it (user POV)`,
 | Today | [today.md](today.md) | `today-vi.png`, `today-en.png` |
 | Offline cache | [offline-cache.md](offline-cache.md) | `today-offline.png`, `SnapshotStoreTests` |
 | IPA install with Sideloadly | [ipa-sideload.md](ipa-sideload.md) | `ipa-listing.txt`, then a manual install |
+| App Store and TestFlight status | [appstore-status.md](appstore-status.md) | `appstore.json` |
+| TestFlight feedback | [testflight-feedback.md](testflight-feedback.md) | `feedback.json`, `comments.md`, screenshots |
+| App Review demo sign-in | [demo-signin.md](demo-signin.md) | `demo-signin.json` |
 
 ## Baseline preconditions
 

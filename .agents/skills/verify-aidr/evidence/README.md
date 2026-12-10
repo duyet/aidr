@@ -17,6 +17,10 @@ Default layout:
     ├── api-public.json
     ├── homepage-desktop.png   # optional
     ├── homepage-mobile.png    # optional
+    ├── health.json
+    ├── thumbs.json
+    ├── html-cache-*.html
+    ├── og-{home,story,day}.{png,jpg}
     └── report.json
 ```
 

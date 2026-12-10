@@ -100,3 +100,16 @@ test("a token function is called for every request", async () => {
   await asc("GET", "/b");
   assert.deepEqual(seen, ["Bearer t0", "Bearer t1"]);
 });
+
+test("a failed call carries the API's own detail for callers that print it", async () => {
+  const asc = ascClient("t", {
+    fetchImpl: async () =>
+      reply(409, { errors: [{ code: "STATE_ERROR", detail: "Not ready" }] }),
+    ...noSleep,
+  });
+  await assert.rejects(asc("POST", "/v1/x", {}), (error) => {
+    assert.equal(error.status, 409);
+    assert.equal(error.detail, "Not ready");
+    return true;
+  });
+});

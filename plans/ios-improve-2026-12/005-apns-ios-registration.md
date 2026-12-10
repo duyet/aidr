@@ -23,6 +23,19 @@
 - **Category**: direction (owner request: "support notification")
 - **Planned at**: commit `d22d4cdd`, 2026-12-03
 
+## Contract as built by 004 (overrides the text below)
+
+- No account link. Send no `Authorization` header; the route never answers 401.
+  Skip the `bearer` closure and the "linked when signed in" wording.
+- Register whenever the main switch is on, even with empty `kinds`, and
+  `DELETE` only when the main switch goes off. The silent refresh goes to every
+  registered device, so a reader with only the daily reminder gets it too.
+- Handle the silent push: add `remote-notification` to `UIBackgroundModes` and
+  start a refresh from `application(_:didReceiveRemoteNotification:)`. Its
+  payload is `{"aps":{"content-available":1},"kind":"refresh"}`.
+- `sending` is `[]` until the server can really send.
+- `apps/ios/AppStore/privacy.md` must say the token is never linked to an account.
+
 ## Why this matters
 
 Plan 004 lets the Worker push a trending story the moment the Telegram

@@ -3,7 +3,7 @@ import { EYEBROW, PAGE_TITLE } from "../lib/page-style";
 import type { Lang } from "../lib/types";
 import { formatWeekRange, weekPath } from "../lib/week";
 import type { WeekSummary } from "../lib/week-model";
-import { weeklyTitle } from "./WeeklyPaper";
+import { weeklyTitle } from "../lib/weekly-title";
 import { WeeklySubscribeBlock } from "./WeeklySubscribeCta";
 
 export function WeeklyMasthead({

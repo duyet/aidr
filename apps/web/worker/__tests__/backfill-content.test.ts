@@ -85,7 +85,7 @@ describe("backfillContent media queue", () => {
           ('blocked', 'https://blocked.example/story', 'openai', 'published',
            'A finished summary.', NULL, '[]', 20),
           ('legacy', 'https://legacy.example/story', 'hn', 'published',
-           'A finished summary.', 'https://cdn.example/legacy.jpg', '[]', 10);
+           'A finished summary.', 'https://cdn.example/old-photo.jpg', '[]', 10);
         ALTER TABLE items ADD COLUMN summary_checked_at INTEGER;
       `);
       const fetchMock = vi.fn(
@@ -101,9 +101,9 @@ describe("backfillContent media queue", () => {
         .prepare("SELECT media_manifest, image_url FROM items WHERE id = ?")
         .get("legacy") as { media_manifest: string; image_url: string };
       expect(parseMediaManifest(legacy.media_manifest).assets).toEqual([
-        { type: "image", url: "https://cdn.example/legacy.jpg" },
+        { type: "image", url: "https://cdn.example/old-photo.jpg" },
       ]);
-      expect(legacy.image_url).toBe("https://cdn.example/legacy.jpg");
+      expect(legacy.image_url).toBe("https://cdn.example/old-photo.jpg");
 
       await backfillContent(context(sqlite));
       expect(fetchMock).toHaveBeenCalledTimes(2);

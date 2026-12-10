@@ -12,9 +12,9 @@ import {
   type StorySuggestion,
 } from "../lib/search-match";
 import type { FeedResponse, Lang } from "../lib/types";
-import { StoryDialog } from "./StoryDialog";
 import { SearchResults } from "./search/SearchResults";
 import { useSearchKeyNav } from "./search/use-search-keynav";
+import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
 
 const DEBOUNCE_MS = 200;
 const MIN_QUERY_LEN = 2;
@@ -36,6 +36,7 @@ export function SearchBox({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [dialogIdPrefix, setDialogIdPrefix] = useState<string | null>(null);
+  usePreloadStoryDialog();
   const containerRef = useRef<HTMLFormElement | null>(null);
   const navigate = useNavigate();
 

@@ -22,13 +22,10 @@ import {
   weekStoriesFor,
   weekStoryText,
 } from "../lib/week-model";
+import { weeklyTitle } from "../lib/weekly-title";
 import { BLANK_IF_BROKEN } from "./calendar/shared";
 import { ShareWeekButton } from "./ShareWeekButton";
 import { WeeklySubscribeCta } from "./WeeklySubscribeCta";
-
-export function weeklyTitle(lang: Lang): string {
-  return lang === "vi" ? "AI;DR Tuần Này" : "AI;DR Weekly";
-}
 
 /** Headline in `lang` only: the title in that language, else the edition's
  * own line (which is in that language) stands as the headline. Never the

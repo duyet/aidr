@@ -31,6 +31,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WeeksRouteImport } from './routes/weeks'
 import { Route as CatSlugRouteImport } from './routes/$cat.$slug'
 import { Route as ApiCalendarRouteImport } from './routes/api/calendar'
+import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiExtensionRouteImport } from './routes/api/extension'
 import { Route as ApiFeedRouteImport } from './routes/api/feed'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -38,7 +39,6 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
-import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
@@ -53,6 +53,7 @@ import { Route as ApiAdminSplatRouteImport } from './routes/api/admin.$'
 import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshness'
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
+import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
 import { Route as ApiSubscribePreviewRouteImport } from './routes/api/subscribe.preview'
@@ -187,6 +188,11 @@ const ApiCalendarRoute = ApiCalendarRouteImport.update({
   path: '/api/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiERoute = ApiERouteImport.update({
+  id: '/api/e',
+  path: '/api/e',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionRoute = ApiExtensionRouteImport.update({
   id: '/api/extension',
   path: '/api/extension',
@@ -220,11 +226,6 @@ const ApiReadRoute = ApiReadRouteImport.update({
 const ApiReportRoute = ApiReportRouteImport.update({
   id: '/api/report',
   path: '/api/report',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiERoute = ApiERouteImport.update({
-  id: '/api/e',
-  path: '/api/e',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
@@ -295,6 +296,11 @@ const ApiInternalYoutubeTokenRoute = ApiInternalYoutubeTokenRouteImport.update({
 const ApiOgIdRoute = ApiOgIdRouteImport.update({
   id: '/api/og/$id',
   path: '/api/og/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
+  id: '/api/push/devices',
+  path: '/api/push/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStoryIdRoute = ApiStoryIdRouteImport.update({
@@ -438,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -445,7 +452,6 @@ export interface FileRoutesByFullPath {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -460,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -507,6 +514,7 @@ export interface FileRoutesByTo {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -514,7 +522,6 @@ export interface FileRoutesByTo {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -529,6 +536,7 @@ export interface FileRoutesByTo {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -577,6 +585,7 @@ export interface FileRoutesById {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -584,7 +593,6 @@ export interface FileRoutesById {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -599,6 +607,7 @@ export interface FileRoutesById {
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
   '/api/subscribe/preview': typeof ApiSubscribePreviewRoute
@@ -648,6 +657,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -655,7 +665,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -670,6 +679,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -717,6 +727,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -724,7 +735,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -739,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -786,6 +797,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -793,7 +805,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -808,6 +819,7 @@ export interface FileRouteTypes {
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
     | '/api/subscribe/preview'
@@ -856,6 +868,7 @@ export interface RootRouteChildren {
   WeeksRoute: typeof WeeksRoute
   CatSlugRoute: typeof CatSlugRoute
   ApiCalendarRoute: typeof ApiCalendarRoute
+  ApiERoute: typeof ApiERoute
   ApiExtensionRoute: typeof ApiExtensionRoute
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
@@ -863,7 +876,6 @@ export interface RootRouteChildren {
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
   ApiReportRoute: typeof ApiReportRoute
-  ApiERoute: typeof ApiERoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
   ContributeNewRoute: typeof ContributeNewRoute
@@ -877,6 +889,7 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
+  ApiPushDevicesRoute: typeof ApiPushDevicesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
   ApiWebhooksClerkRoute: typeof ApiWebhooksClerkRoute
@@ -1042,6 +1055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/e': {
+      id: '/api/e'
+      path: '/api/e'
+      fullPath: '/api/e'
+      preLoaderRoute: typeof ApiERouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension': {
       id: '/api/extension'
       path: '/api/extension'
@@ -1089,13 +1109,6 @@ declare module '@tanstack/react-router' {
       path: '/api/report'
       fullPath: '/api/report'
       preLoaderRoute: typeof ApiReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/e': {
-      id: '/api/e'
-      path: '/api/e'
-      fullPath: '/api/e'
-      preLoaderRoute: typeof ApiERouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/subscribe': {
@@ -1194,6 +1207,13 @@ declare module '@tanstack/react-router' {
       path: '/api/og/$id'
       fullPath: '/api/og/$id'
       preLoaderRoute: typeof ApiOgIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push/devices': {
+      id: '/api/push/devices'
+      path: '/api/push/devices'
+      fullPath: '/api/push/devices'
+      preLoaderRoute: typeof ApiPushDevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/story/$id': {
@@ -1446,6 +1466,7 @@ const rootRouteChildren: RootRouteChildren = {
   WeeksRoute: WeeksRoute,
   CatSlugRoute: CatSlugRoute,
   ApiCalendarRoute: ApiCalendarRoute,
+  ApiERoute: ApiERoute,
   ApiExtensionRoute: ApiExtensionRoute,
   ApiFeedRoute: ApiFeedRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
@@ -1453,7 +1474,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
   ApiReportRoute: ApiReportRoute,
-  ApiERoute: ApiERoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
   ContributeNewRoute: ContributeNewRoute,
@@ -1467,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
+  ApiPushDevicesRoute: ApiPushDevicesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,
   ApiWebhooksClerkRoute: ApiWebhooksClerkRoute,

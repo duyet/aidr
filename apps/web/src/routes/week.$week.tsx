@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
-import { WeeklyPaper, weeklyTitle } from "../components/WeeklyPaper";
+import { WeeklyPaper } from "../components/WeeklyPaper";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
@@ -23,6 +23,7 @@ import {
   weekIntro,
   weekStoriesFor,
 } from "../lib/week-model";
+import { weeklyTitle } from "../lib/weekly-title";
 
 type LoaderResult =
   | { kind: "week"; edition: WeekEdition }

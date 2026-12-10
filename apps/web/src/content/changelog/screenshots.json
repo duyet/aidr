@@ -1,0 +1,326 @@
+{
+  "ios@0.1.17": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/share-vi.webp"
+    },
+    {
+      "name": "customize",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/customize-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/customize-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.17/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.17/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.18": [
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.18/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.18/share-vi.webp"
+    }
+  ],
+  "ios@0.1.19": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/share-vi.webp"
+    },
+    {
+      "name": "customize",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/customize-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/customize-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.19/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.19/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.20": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.20/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.20/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.20/brief-en.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.20/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.20/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.20/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.20/share-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "vi": "/media/changelog/ios/v0.1.20/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.25": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.25/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.25/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.25/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.25/brief-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.25/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.25/share-vi.webp"
+    },
+    {
+      "name": "customize",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.25/customize-en.webp",
+      "vi": "/media/changelog/ios/v0.1.25/customize-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.25/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.25/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.26": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.26/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.26/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.26/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.26/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.26/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.26/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.26/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.26/share-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.26/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.26/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.28": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.28/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.28/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.28/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.28/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.28/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.28/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.28/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.28/share-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.28/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.28/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.8": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.8/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.8/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.8/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.8/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.8/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.8/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1067,
+      "en": "/media/changelog/ios/v0.1.8/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.8/share-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.8/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.8/calendar-vi.webp"
+    }
+  ],
+  "ios@0.1.9": [
+    {
+      "name": "today",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/today-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/today-vi.webp"
+    },
+    {
+      "name": "brief",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/brief-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/brief-vi.webp"
+    },
+    {
+      "name": "story",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/story-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/story-vi.webp"
+    },
+    {
+      "name": "share",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/share-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/share-vi.webp"
+    },
+    {
+      "name": "customize",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/customize-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/customize-vi.webp"
+    },
+    {
+      "name": "calendar",
+      "width": 600,
+      "height": 1304,
+      "en": "/media/changelog/ios/v0.1.9/calendar-en.webp",
+      "vi": "/media/changelog/ios/v0.1.9/calendar-vi.webp"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ import { ensureIngestAlarm, tickIngest } from "../worker/ingest-schedule";
 import { NewsIngestScheduler } from "../worker/ingest-scheduler";
 import { handlePublicAsset } from "../worker/public-assets";
 import { handlePublicCors } from "../worker/public-cors";
+import { consumePushBatch } from "../worker/push/consume";
+import type { PushMessage } from "../worker/push/jobs";
 import { handleSubscribeCors } from "../worker/subscribe/cors";
 import type { Env } from "../worker/types";
 import { NewsIngestWorkflow } from "../worker/workflow";
@@ -16,6 +18,10 @@ import {
   withHomepageHeaders,
 } from "./lib/agent-discovery";
 import { alternatePortRedirect } from "./lib/canonical-port";
+import {
+  CHANGELOG_FEED_CACHE_CONTROL,
+  CHANGELOG_FEED_PATH,
+} from "./lib/changelog/feed-path";
 import {
   handleDayMarkdownRequest,
   isDayMarkdownPath,
@@ -135,7 +141,6 @@ const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
 
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/extension": "/subscribe",
-  "/changelog": "/release",
 };
 
 function atPath(request: Request, pathname: string): Request {
@@ -313,6 +318,23 @@ const worker = {
         async () => handleFeedXmlRequest(request, await resolveDb(env))
       );
     }
+    // Atom feed of /changelog. Built from the bundled entries, no database.
+    if (path === CHANGELOG_FEED_PATH) {
+      const feedLocale = resolveApiRequestLocale(request);
+      if (!feedLocale.ok) return feedLocale.response;
+      return cachedLocaleResponse(
+        request,
+        ctx,
+        feedLocale.locale.lang,
+        CHANGELOG_FEED_CACHE_CONTROL,
+        async () => {
+          const { changelogFeedResponse } = await import(
+            "./lib/changelog/feed"
+          );
+          return changelogFeedResponse(feedLocale.locale.lang);
+        }
+      );
+    }
     // The query rides along unchanged, so the target depends on the URL alone
     // and the 301 is safe to cache for every reader.
     if (path === RSS_PRETTY_PATH) {
@@ -483,6 +505,9 @@ const worker = {
   },
   async scheduled(_controller: ScheduledController, env: Env) {
     await tickIngest(env);
+  },
+  async queue(batch: MessageBatch<PushMessage>, env: Env) {
+    await consumePushBatch(batch, env);
   },
 };
 

@@ -13,7 +13,7 @@ bugs, perf, accessibility, tests, App Store readiness and direction.
 | [001](001-notification-reliability.md) | Local notifications keep their schedule, follow the device clock, stay quiet in the foreground, always open their story | P1 | M | none | TODO |
 | [002](002-release-build-safety.md) | Release builds carry no test hooks and are smoke-tested on CI | P1 | M | none | DONE on `feat/ios-r1-reliability` once CI is green; 3.10 can be ticked. The offline hook is now `AIDR_OFFLINE=1`, not `AIDR_API_BASE` |
 | [003](003-decoded-memo.md) | Re-creating a screen's store reads decoded content from memory, not disk | P1 | M | none | DONE on `feat/ios-r1-perf` (with R1-PERF-1: off-main launch decode, 304 reuse, sidecar check time). Before: ios.yml run 47125240757; after: the dispatched ios.yml run at that branch's head |
-| [004](004-apns-push-backend.md) | The Worker sends an APNs push when a Telegram channel posts a trending story | P1 | L | none to build; operator deploy for the first send | TODO |
+| [004](004-apns-push-backend.md) | The Worker sends an APNs push when a Telegram channel posts a trending story | P1 | L | none to build; operator deploy for the first send | IN REVIEW (feat/push-backend; operator steps below) |
 | [005](005-apns-ios-registration.md) | The app registers for push and stops its own trending banner when the server sends one | P1 | L | 001, 004 | TODO |
 | [006](006-story-etag-full-id.md) | Story and week responses carry ETags; the app asks for a story by its full id | P2 | S | none | TODO |
 | [007](007-story-list-context.md) | A story opened from a Day or Week screen swipes through that screen's list | P2 | S | none | TODO |
@@ -32,11 +32,13 @@ bugs, perf, accessibility, tests, App Store readiness and direction.
 3. After 001 and 004: 005. The operator deploys 004 with `PUSH_ENABLED = "false"`, runs its probe, and records the result in `docs/decisions/apns-transport.md` (004 step 10).
 4. After the probe says APNs works from the Worker: 012. If it does not, 004's decision record names the fallbacks (an HTTP/2 relay behind the same `PushTransport`, or FCM); write a follow-up plan before 012.
 
-Migrations: 004 claims `0080`. Any other lane that adds a migration first moves it to the next number (004's STOP conditions cover this).
+004 operator steps, in order: (1) merge; CI applies `0088_push_devices.sql` before the deploy. (2) `wrangler queues create aidr-push`, then uncomment the two queue blocks in `apps/web/wrangler.toml`. (3) Create the APNs key and set `APNS_KEY_P8_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID`, then `pnpm sync-env`. (4) Deploy with `PUSH_ENABLED` unset, register a phone (005), run the probe and record it in `docs/decisions/apns-transport.md`. (5) Set `PUSH_ENABLED = "true"` and deploy.
+
+Migrations: 004 uses `0088`. Any other lane that adds a migration first moves it to the next number (004's STOP conditions cover this).
 
 ## The owner's three asks
 
-- **Notifications.** Already shipped as local notifications (daily, edition-ready, trending, weekly) with real defects: 001. Real push: 004 (server, trending first, opt-in kinds, device tokens stored by hashed install id with an optional Clerk link, a per-IP rate limit, Queue fan-out, a switch that defaults off), 005 (app), 012 (edition and weekly).
+- **Notifications.** Already shipped as local notifications (daily, edition-ready, trending, weekly) with real defects: 001. Real push: 004 (server, trending first, opt-in kinds, device tokens stored by hashed install id with no account link, a per-IP rate limit, Queue fan-out, a switch that defaults off), 005 (app), 012 (edition and weekly).
 - **Hide read items on the Feed.** In flight on `feat/ios-read-like` (commit `32edcb16`, reviewed as a diff only, not merged at planning time). It stores read state on the phone keyed by the 8-character id prefix. No plan duplicates it; 009 and 011 wait for it.
 - **Like each item and the feed tab.** Local likes are in the same lane. 011 makes a signed-in reader's like a vote on the site through an idempotent REST route (the existing server function toggles, so a retried request would undo a like).
 

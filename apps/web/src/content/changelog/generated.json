@@ -1,0 +1,1208 @@
+[
+  {
+    "id": "ios-0.1.28",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.28",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Put the picture credit to the right of the language switch.",
+        "vi": "Dòng ghi nguồn ảnh nằm bên phải nút chuyển ngôn ngữ."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.27",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.27",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Find stories for trending chips and show related ones.",
+        "vi": "Bấm vào thẻ xu hướng giờ tìm ra tin và hiện các tin liên quan."
+      },
+      {
+        "stage": "fixed",
+        "en": "Separate the week summary from its stories.",
+        "vi": "Tách phần tóm tắt tuần khỏi danh sách tin của tuần."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show the settings button on Today only.",
+        "vi": "Nút cài đặt chỉ hiện ở tab Hôm nay."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.26",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.26",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Show the customize icon instead of Aa on the settings button.",
+        "vi": "Nút cài đặt dùng biểu tượng tùy chỉnh thay cho chữ Aa."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.25",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.25",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "List the rest of the day and earlier days under the Today brief.",
+        "vi": "Dưới bản tin ngắn của tab Hôm nay có các tin còn lại trong ngày và các ngày trước."
+      },
+      {
+        "stage": "new",
+        "en": "Put the story actions back inline and add Report picture or video.",
+        "vi": "Các nút thao tác trở lại ngay trong trang tin, thêm mục Báo ảnh hoặc video."
+      },
+      {
+        "stage": "new",
+        "en": "Replace the long Today topic menu with a compact sheet.",
+        "vi": "Menu chủ đề dài ở tab Hôm nay được thay bằng một bảng chọn gọn."
+      },
+      {
+        "stage": "new",
+        "en": "Show only the topic and age above the story headline.",
+        "vi": "Phía trên tiêu đề tin chỉ còn chủ đề và thời gian."
+      },
+      {
+        "stage": "fixed",
+        "en": "Do not show a picture twice on the weekly edition page.",
+        "vi": "Trang số báo tuần không còn hiện một ảnh hai lần."
+      },
+      {
+        "stage": "fixed",
+        "en": "No blur band behind the tab bar again, and keep the word Trending.",
+        "vi": "Bỏ dải mờ phía sau thanh tab, và giữ nguyên chữ Trending."
+      },
+      {
+        "stage": "fixed",
+        "en": "Pass the Inter weight to the story action links.",
+        "vi": "Các liên kết thao tác trong trang tin dùng đúng độ đậm của phông Inter."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show the AI;DR title in the bar without a glass capsule.",
+        "vi": "Tiêu đề AI;DR trên thanh đầu trang không còn nằm trong viên kính."
+      },
+      {
+        "stage": "fixed",
+        "en": "Tighten the space between story tag rows.",
+        "vi": "Thu hẹp khoảng cách giữa các hàng hashtag của tin."
+      },
+      {
+        "stage": "fixed",
+        "en": "Tighten the topic sheet chip rows.",
+        "vi": "Thu gọn các hàng thẻ trong bảng chọn chủ đề."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.24",
+    "date": "2026-12-10",
+    "product": "ios",
+    "version": "0.1.24",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "A hashtag opens Search with the tag, smart search by keyword or #tag."
+      },
+      {
+        "stage": "new",
+        "en": "Tint Feed pages with the picture, one color per keyword, long-press a keyword to search."
+      },
+      {
+        "stage": "fixed",
+        "en": "Open Today's search after the first layout pass, retry the gallery page swipe."
+      },
+      {
+        "stage": "fixed",
+        "en": "Today opens the search when a keyword is searched before the tab was ever shown."
+      },
+      {
+        "stage": "fixed",
+        "en": "Underline the live headline's first line, wait out slow calendar loads, compare composed Vietnamese text in screenshots."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.23",
+    "date": "2026-12-09",
+    "product": "ios",
+    "version": "0.1.23",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Offer Open in the long-press menu of Read next and the notification sheet."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.22",
+    "date": "2026-12-09",
+    "product": "ios",
+    "version": "0.1.22",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Play story videos, tag screen, selectable headline, inline image credit."
+      },
+      {
+        "stage": "new",
+        "en": "Preview a story on long press."
+      },
+      {
+        "stage": "fixed",
+        "en": "Paint the story preview from cached pictures."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.21",
+    "date": "2026-12-08",
+    "product": "ios",
+    "version": "0.1.21",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Fit Read original on the actions line in English."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.20",
+    "date": "2026-12-08",
+    "product": "ios",
+    "version": "0.1.20",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Keep the story actions on one line, move the aidr.today link into the more menu."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.19",
+    "date": "2026-12-07",
+    "product": "ios",
+    "version": "0.1.19",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Nested Settings with one page per topic and values on each row."
+      },
+      {
+        "stage": "new",
+        "en": "Pull past the end of a story to open the next one; keep picture-less stories below the bars."
+      },
+      {
+        "stage": "fixed",
+        "en": "Assign the Read next ids binding, not the local list."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.18",
+    "date": "2026-12-07",
+    "product": "ios",
+    "version": "0.1.18",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Anonymous usage analytics through the Worker to PostHog."
+      },
+      {
+        "stage": "new",
+        "en": "Count daily and monthly opens with no identifier."
+      },
+      {
+        "stage": "new",
+        "en": "Open the original article in one tap."
+      },
+      {
+        "stage": "new",
+        "en": "Put the original and aidr.today links side by side and drop the byline."
+      },
+      {
+        "stage": "fixed",
+        "en": "Announce the day only after a 2xx answer."
+      },
+      {
+        "stage": "fixed",
+        "en": "Count a 304 revalidation as an open."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the word Trending in Vietnamese."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.17",
+    "date": "2026-12-05",
+    "product": "ios",
+    "version": "0.1.17",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add Sign in with Apple."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.15",
+    "date": "2026-12-04",
+    "product": "ios",
+    "version": "0.1.15",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Settings says just now instead of in 0 sec. after a refresh."
+      },
+      {
+        "stage": "fixed",
+        "en": "Stories opened from Today, Weeks or Calendar reach the bottom of the screen again."
+      },
+      {
+        "stage": "fixed",
+        "en": "Story times follow the phone's 12 or 24 hour setting."
+      },
+      {
+        "stage": "fixed",
+        "en": "Suggest a story and Delete account open from the Settings form, not from a section."
+      },
+      {
+        "stage": "fixed",
+        "en": "The Calendar week strip is one page with a swipe and always lines up."
+      },
+      {
+        "stage": "fixed",
+        "en": "The Feed picture card fills the page; pictures of another shape show whole with soft edges."
+      },
+      {
+        "stage": "fixed",
+        "en": "Today and Feed label each story with its category in both languages."
+      },
+      {
+        "stage": "fixed",
+        "en": "Trending and weekly banners refresh during the day when the daily edition is on."
+      },
+      {
+        "stage": "fixed",
+        "en": "Try again on Weeks, Calendar and a story shows progress and retries."
+      },
+      {
+        "stage": "fixed",
+        "en": "Weeks cards show whole pictures and small tiles get three title lines."
+      },
+      {
+        "stage": "improved",
+        "en": "Cached pictures decode in one read, the gallery keeps only nearby pictures, and the share image encodes off the main thread."
+      },
+      {
+        "stage": "improved",
+        "en": "Neighbour stories and background refresh respect Low Data Mode."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.14",
+    "date": "2026-12-04",
+    "product": "ios",
+    "version": "0.1.14",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "A notification tap dismisses any open sheet before opening its story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Align the calendar week strip on first open."
+      },
+      {
+        "stage": "fixed",
+        "en": "Archive polish for copy, agenda row, freshness and tiles."
+      },
+      {
+        "stage": "fixed",
+        "en": "Cap picture downloads and keep prefetch off Low Data Mode."
+      },
+      {
+        "stage": "fixed",
+        "en": "Count a Feed story as read only while Feed is on screen."
+      },
+      {
+        "stage": "fixed",
+        "en": "Cover and day previews number stories like the pages they open."
+      },
+      {
+        "stage": "fixed",
+        "en": "Decode gallery pictures at 2048 px."
+      },
+      {
+        "stage": "fixed",
+        "en": "Dim only the title of a read story row."
+      },
+      {
+        "stage": "fixed",
+        "en": "Hide Updated on closed past editions and drop the repeated day title."
+      },
+      {
+        "stage": "fixed",
+        "en": "Let the Feed picture take the height the headline leaves."
+      },
+      {
+        "stage": "fixed",
+        "en": "Let the style presets reach the sheet edge on iOS 26."
+      },
+      {
+        "stage": "fixed",
+        "en": "Number Feed pages over the stories left after read-hiding."
+      },
+      {
+        "stage": "fixed",
+        "en": "Page color under the tab bar on Today, Weeks and Calendar."
+      },
+      {
+        "stage": "fixed",
+        "en": "Put the story picture credit under the picture."
+      },
+      {
+        "stage": "fixed",
+        "en": "Run the story bar backdrop up under the clock."
+      },
+      {
+        "stage": "fixed",
+        "en": "Say a removed story is gone instead of blaming the connection."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show a retry block when the archive fails to load."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show progress on Try again and retry when the network returns."
+      },
+      {
+        "stage": "fixed",
+        "en": "Story keywords use the same number and name inks as Today and Feed."
+      },
+      {
+        "stage": "fixed",
+        "en": "Strict pack check accepts review contact from env."
+      },
+      {
+        "stage": "fixed",
+        "en": "Suggest a story opens the in-app sheet; Settings re-reads permission and saved edition."
+      },
+      {
+        "stage": "fixed",
+        "en": "Three-line digest by default, one keyword ink on the share card, Suggest a story on the Feed cover."
+      },
+      {
+        "stage": "fixed",
+        "en": "Today digest rows run unclipped at accessibility text sizes."
+      },
+      {
+        "stage": "fixed",
+        "en": "Vietnamese digest kickers name the category, not an English tag."
+      },
+      {
+        "stage": "improved",
+        "en": "Lowercase a highlight text once and keep its split."
+      },
+      {
+        "stage": "improved",
+        "en": "Refresh less often with notifications off and skip pictures in Low Power Mode."
+      },
+      {
+        "stage": "improved",
+        "en": "Revalidate the feed from its meta line and decode a 200 once."
+      },
+      {
+        "stage": "improved",
+        "en": "Scale up a small copy behind whole list pictures instead of a live blur."
+      },
+      {
+        "stage": "improved",
+        "en": "Scan the story cache only when a write may pass the limit."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.13",
+    "date": "2026-12-04",
+    "product": "ios",
+    "version": "0.1.13",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "The Feed hides stories you have read, with a switch to show them again, and you can like stories from the Feed and the story screen."
+      },
+      {
+        "stage": "new",
+        "en": "Settings has a \"Delete aidr.today account\" row that opens the website account page."
+      },
+      {
+        "stage": "fixed",
+        "en": "Design review fixes: page colour behind the status bar, one source count, Vietnamese category names, whole lead pictures, share card headlines that shrink before they are cut, week titles, and the same freshness line on every screen."
+      },
+      {
+        "stage": "fixed",
+        "en": "Text no longer runs under the clock on a scrolled story, and the clock reads over a bright picture."
+      },
+      {
+        "stage": "fixed",
+        "en": "A story opened from the digest swipes through the digest's stories."
+      },
+      {
+        "stage": "fixed",
+        "en": "The story share line stays on one row with the heart."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.12",
+    "date": "2026-12-03",
+    "product": "ios",
+    "version": "0.1.12",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "improved",
+        "en": "Set the budgets from the first measured run."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.11",
+    "date": "2026-12-03",
+    "product": "ios",
+    "version": "0.1.11",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add a strip of small pictures to the gallery."
+      },
+      {
+        "stage": "new",
+        "en": "Archive cards, swipeable week strip, day highlights and week banner."
+      },
+      {
+        "stage": "new",
+        "en": "Open on a Feed tab, fix Read more, add Contribute."
+      },
+      {
+        "stage": "new",
+        "en": "Redesign the Settings language rows and style cards."
+      },
+      {
+        "stage": "new",
+        "en": "Trending, edition-ready and weekly notifications."
+      },
+      {
+        "stage": "new",
+        "en": "Zoom the gallery out of the story picture."
+      },
+      {
+        "stage": "fixed",
+        "en": "Do not shadow the calendar selection in settle."
+      },
+      {
+        "stage": "fixed",
+        "en": "Remove tapped-away gallery buttons from the screen."
+      },
+      {
+        "stage": "fixed",
+        "en": "Take hidden gallery buttons out of the accessibility tree."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.10",
+    "date": "2026-12-03",
+    "product": "ios",
+    "version": "0.1.10",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Drop the with-images digest choice, one text size row, language first in Settings."
+      },
+      {
+        "stage": "new",
+        "en": "Sources sheet, picture gallery and VI/EN switch on the story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the gallery buttons' own accessibility ids."
+      },
+      {
+        "stage": "fixed",
+        "en": "Let the gallery page sideways at zoom 1."
+      },
+      {
+        "stage": "fixed",
+        "en": "Page between stories live and let a pull open the picture."
+      },
+      {
+        "stage": "fixed",
+        "en": "Page stories in place and always show thumbnails."
+      },
+      {
+        "stage": "fixed",
+        "en": "Use neutral sample headlines in Settings."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.9",
+    "date": "2026-12-02",
+    "product": "ios",
+    "version": "0.1.9",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Save the digest's stories for offline reading."
+      },
+      {
+        "stage": "fixed",
+        "en": "Lock a story drag to the axis it starts on."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.8",
+    "date": "2026-12-02",
+    "product": "ios",
+    "version": "0.1.8",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Inline share line, compact sources, card text sizes."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.7",
+    "date": "2026-12-01",
+    "product": "ios",
+    "version": "0.1.7",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Retry a transient fetch failure once or twice."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show the offline state at once instead of retrying."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.6",
+    "date": "2026-12-01",
+    "product": "ios",
+    "version": "0.1.6",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Lay Today out as flat rows with thumbnails."
+      },
+      {
+        "stage": "new",
+        "en": "Quiet Today and AI;DR pages, mark what moved."
+      },
+      {
+        "stage": "new",
+        "en": "Turn story pages with a slide and run the picture under the bars."
+      },
+      {
+        "stage": "new",
+        "en": "Match the ranked row and drop the read-next card."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep keywords regular weight with highlights off."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep Today's zoom origin, refresh Read next, key marks by bilingual."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show digest topics as a small caps label."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.5",
+    "date": "2026-11-30",
+    "product": "ios",
+    "version": "0.1.5",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Tap the video to hide the title and the bars."
+      },
+      {
+        "stage": "new",
+        "en": "Show thumbs and mark stories that moved."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.4",
+    "date": "2026-11-30",
+    "product": "ios",
+    "version": "0.1.4",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Run on iOS 18 and later."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.3",
+    "date": "2026-11-30",
+    "product": "ios",
+    "version": "0.1.3",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Drop Aa from the AI;DR tab and shorten Settings."
+      },
+      {
+        "stage": "new",
+        "en": "Enable Push Notifications on the release build."
+      },
+      {
+        "stage": "new",
+        "en": "Flatten the app icon."
+      },
+      {
+        "stage": "new",
+        "en": "Notify when a refresh finds a new story."
+      },
+      {
+        "stage": "new",
+        "en": "Open a ticket when TestFlight reports a crash."
+      },
+      {
+        "stage": "new",
+        "en": "Swipe between stories."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.2",
+    "date": "2026-11-30",
+    "product": "ios",
+    "version": "0.1.2",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Lay the weekly issue out as a magazine."
+      },
+      {
+        "stage": "new",
+        "en": "Select a calendar day in place."
+      }
+    ]
+  },
+  {
+    "id": "ios-0.1.1",
+    "date": "2026-11-30",
+    "product": "ios",
+    "version": "0.1.1",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Compact Today, stories start higher."
+      },
+      {
+        "stage": "new",
+        "en": "Endless days and a vertical video page in the AI;DR tab."
+      },
+      {
+        "stage": "new",
+        "en": "Magazine story page, style presets, tinted rows and zoom navigation."
+      },
+      {
+        "stage": "new",
+        "en": "Redesign the AI;DR tab pages with thumbnails and a blended backdrop."
+      },
+      {
+        "stage": "new",
+        "en": "Share image gets built-in photos, your own photo, and remembers the last background."
+      },
+      {
+        "stage": "new",
+        "en": "The brief cover and day pages carry their top stories, and a lead color grid."
+      },
+      {
+        "stage": "fixed",
+        "en": "A day or week is final by when its copy was fetched, not by today."
+      },
+      {
+        "stage": "fixed",
+        "en": "A null source url or a bad array element no longer fails the whole feed."
+      },
+      {
+        "stage": "fixed",
+        "en": "Calendar, day, week and weeks screens follow a language change."
+      },
+      {
+        "stage": "fixed",
+        "en": "Clear cache also empties the picture caches."
+      },
+      {
+        "stage": "fixed",
+        "en": "Content cache dates read back exactly as they were written."
+      },
+      {
+        "stage": "fixed",
+        "en": "Daily notification survives races, stays current and stops blocking main."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep the selected tab readable on dark artwork pages."
+      },
+      {
+        "stage": "fixed",
+        "en": "Match iPhone text size toggle, so the slider never shrinks the default."
+      },
+      {
+        "stage": "fixed",
+        "en": "Move the video chip, fallback note and button off the poster text."
+      },
+      {
+        "stage": "fixed",
+        "en": "Offline relaunch still asks the overridden origin; clamp last-checked time."
+      },
+      {
+        "stage": "fixed",
+        "en": "Preview rows keep their two-line headlines and a row is dropped instead of squeezing."
+      },
+      {
+        "stage": "fixed",
+        "en": "Retry a failed day read once before the day-before error."
+      },
+      {
+        "stage": "fixed",
+        "en": "Two-line preview headlines, so the fourth story fits under the cover and day pages."
+      },
+      {
+        "stage": "fixed",
+        "en": "Video page layout, language change in the AI;DR tab."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.29",
+    "date": "2026-11-30",
+    "product": "extension",
+    "version": "0.1.29",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Show thumbs and mark stories that moved."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.28",
+    "date": "2026-11-30",
+    "product": "extension",
+    "version": "0.1.28",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Match the new tab to the aidr.today homepage."
+      },
+      {
+        "stage": "new",
+        "en": "Share reader view code with the web and match the new web UI."
+      },
+      {
+        "stage": "fixed",
+        "en": "Simple story rows, bounded newspaper lead, hide-right-column pref."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.27",
+    "date": "2026-11-25",
+    "product": "extension",
+    "version": "0.1.27",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Align new tab with the redesigned website."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.26",
+    "date": "2026-10-27",
+    "product": "extension",
+    "version": "0.1.26",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Keep AI;DR row count across tabs, add story link copy."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.25",
+    "date": "2026-10-26",
+    "product": "extension",
+    "version": "0.1.25",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Match aidr.today chip colors and shapes."
+      }
+    ]
+  },
+  {
+    "id": "api-web-0.1.16",
+    "date": "2026-10-26",
+    "product": "api",
+    "version": "0.1.16",
+    "component": "web",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Isometric anatomy figure that explains the MCP server."
+      },
+      {
+        "stage": "new",
+        "en": "One-click install buttons for MCP clients."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.23",
+    "date": "2026-10-12",
+    "product": "extension",
+    "version": "0.1.23",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Web dialog parity and cached feed."
+      },
+      {
+        "stage": "new",
+        "en": "Calendar popover on desktop, bottom sheet on phone."
+      },
+      {
+        "stage": "new",
+        "en": "Add relaxed and airy density levels; extension defaults to spacious."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.21",
+    "date": "2026-10-09",
+    "product": "extension",
+    "version": "0.1.21",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Five density steps, aligned story rows, image/text day card switch (web + extension)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.20",
+    "date": "2026-10-04",
+    "product": "extension",
+    "version": "0.1.20",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Match the new tab to the homepage digest."
+      },
+      {
+        "stage": "fixed",
+        "en": "Keep story votes on the title line."
+      },
+      {
+        "stage": "fixed",
+        "en": "Make density slider visible, drop About tab, match web Get AI;DR menu."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.15",
+    "date": "2026-09-10",
+    "product": "extension",
+    "version": "0.1.15",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Reload icon beside the digest updated timestamp (force network refresh)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.14",
+    "date": "2026-09-10",
+    "product": "extension",
+    "version": "0.1.14",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Section tiles in Settings repaint so on/off state updates immediately."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.13",
+    "date": "2026-09-09",
+    "product": "extension",
+    "version": "0.1.13",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Hide header Submit (+) unless the session is signed in."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.12",
+    "date": "2026-09-09",
+    "product": "extension",
+    "version": "0.1.12",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Drop oversized \"Add section\" restore chip from new tab (restore sections in Settings)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.11",
+    "date": "2026-09-09",
+    "product": "extension",
+    "version": "0.1.11",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Digest-first layout tighter (AI;DR padding, chips, footer hidden by default)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.10",
+    "date": "2026-09-08",
+    "product": "extension",
+    "version": "0.1.10",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Theme tokens aligned with web styles.css (secondary, input, popover, card-foreground, border-radius)."
+      },
+      {
+        "stage": "new",
+        "en": "Bilingual dialog preference toggle in Settings panel (persists across stories)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.3.0",
+    "date": "2026-09-07",
+    "product": "extension",
+    "version": "0.3.0",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Chrome Web Store link in header next to Telegram icon."
+      },
+      {
+        "stage": "new",
+        "en": "Submit button now icon-only in desktop header with aria-label."
+      },
+      {
+        "stage": "new",
+        "en": "Contrast tuning for muted/accent colors light and dark, matching website theme."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.2.0",
+    "date": "2026-09-06",
+    "product": "extension",
+    "version": "0.2.0",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Digest-first new tab — AI;DR brief above a collapsed daily feed with per-section Hide / Move up / Move down chrome, \"Add section\" restore, section ordering, show-footer toggle, and cache-first fast paint."
+      },
+      {
+        "stage": "new",
+        "en": "Footer hidden by default for a cleaner digest-first layout (toggle in Settings)."
+      },
+      {
+        "stage": "fixed",
+        "en": "Export el() helper so newtab.js section-chrome helpers resolve (was undefined in newtab.js module scope)."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.7",
+    "date": "2026-09-05",
+    "product": "extension",
+    "version": "0.1.7",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Replace unclickable settings drawer with Aa prefs dialog."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.6",
+    "date": "2026-09-05",
+    "product": "extension",
+    "version": "0.1.6",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Match live homepage header, footer, day feed, and reader fonts."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.5",
+    "date": "2026-09-05",
+    "product": "extension",
+    "version": "0.1.5",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "AI;DR wordmark logo and sticky branded new-tab topbar."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.4",
+    "date": "2026-09-05",
+    "product": "extension",
+    "version": "0.1.4",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Pack a CWS zip with manifest at archive root."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.3",
+    "date": "2026-09-04",
+    "product": "extension",
+    "version": "0.1.3",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Bootstrap aidr monorepo from news + news-tab."
+      },
+      {
+        "stage": "new",
+        "en": "Prepare CWS auto-update and first-review checklist."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.2",
+    "date": "2026-09-03",
+    "product": "extension",
+    "version": "0.1.2",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Match live homepage AI;DR layout."
+      },
+      {
+        "stage": "new",
+        "en": "Public Chrome new-tab zip and load-unpacked guide."
+      },
+      {
+        "stage": "fixed",
+        "en": "Unzip then Load unpacked the folder, not the zip."
+      }
+    ]
+  },
+  {
+    "id": "extension-0.1.1",
+    "date": "2026-08-29",
+    "product": "extension",
+    "version": "0.1.1",
+    "component": "extension",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add Chrome new-tab extension to monorepo."
+      }
+    ]
+  }
+]

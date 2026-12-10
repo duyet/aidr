@@ -61,6 +61,7 @@ import { writeItems } from "./ingest/write.js";
 import { setLlmCallLogger, withLlmCallContext } from "./llm/call-log.js";
 import { createD1LlmCallLogger, pruneLlmCalls } from "./llm-call-log.js";
 import type { NotifyChannelReason } from "./notify/index.js";
+import { pushStep } from "./push/jobs.js";
 import { pruneSubscribeAttempts } from "./rate-limit.js";
 import {
   buildRunStats,
@@ -408,6 +409,11 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         const notifyResult = await notifyChannels(ctx);
         notified = notifyResult.sent;
         notifyReason = notifyResult.reasons;
+      }
+
+      // After notify: pushes are derived from the Telegram rows it wrote.
+      if (!skipUnselectedStep(ctx, "push")) {
+        await pushStep(ctx);
       }
     } catch (error) {
       // Do not rethrow. Cloudflare Workflows retry a thrown `run()` (and

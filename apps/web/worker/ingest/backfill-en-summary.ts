@@ -5,6 +5,7 @@ import {
   EN_SUMMARY_BATCH_SIZE,
   EN_SUMMARY_NO_TEXT,
   EN_SUMMARY_UPDATE_SQL,
+  isDeclined,
 } from "../en-summary.js";
 import { sentSource, summarizeEnglish } from "../llm/translate.js";
 import { recordStep } from "../run-stats.js";
@@ -42,6 +43,7 @@ function capped(parts: readonly string[], separator: string): string {
 
 function stepNote(input: {
   noTextIds: readonly string[];
+  declinedIds: readonly string[];
   rejected: readonly RowRejection[];
   unanswered: boolean;
 }): string | undefined {
@@ -49,6 +51,12 @@ function stepNote(input: {
     input.noTextIds.length > 0
       ? `no text after boilerplate: ${capped(
           input.noTextIds.map((id) => id.slice(0, 8)),
+          ", "
+        )}`
+      : "",
+    input.declinedIds.length > 0
+      ? `no fact beyond the title: ${capped(
+          input.declinedIds.map((id) => id.slice(0, 8)),
           ", "
         )}`
       : "",
@@ -115,8 +123,14 @@ export async function backfillEnSummaries(
   let written = 0;
   let tokens = 0;
   const rejected: RowRejection[] = [];
+  const declined: string[] = [];
   for (const offset of sliceOffsets(candidates.length, EN_SUMMARY_BATCH_SIZE)) {
-    let part: { count: number; tokens: number; rejected?: RowRejection[] } = {
+    let part: {
+      count: number;
+      tokens: number;
+      rejected?: RowRejection[];
+      declined?: string[];
+    } = {
       count: 0,
       tokens: 0,
     };
@@ -126,12 +140,18 @@ export async function backfillEnSummaries(
         env,
         runId,
         `backfill-en-summary-${offset}`,
-        { count: 0, tokens: 0, rejected: [] as RowRejection[] },
+        {
+          count: 0,
+          tokens: 0,
+          rejected: [] as RowRejection[],
+          declined: [] as string[],
+        },
         async () => {
           const rows = candidates.slice(offset, offset + EN_SUMMARY_BATCH_SIZE);
           let count = 0;
           let partTokens = 0;
           let partRejected: RowRejection[] = [];
+          const partDeclined: string[] = [];
           try {
             await recordLlmTries(
               env.DB,
@@ -150,28 +170,41 @@ export async function backfillEnSummaries(
             partTokens = out.tokens;
             partRejected = out.rejected.flatMap((r) => {
               const row = rows[r.i];
-              return row ? [{ id: row.id, issues: r.issues }] : [];
+              return row && !isDeclined(r.issues)
+                ? [{ id: row.id, issues: r.issues }]
+                : [];
             });
+            const save = async (
+              row: MissingEnSummaryRow,
+              summary: string
+            ): Promise<boolean> => {
+              const res = await env.DB.prepare(EN_SUMMARY_UPDATE_SQL)
+                .bind(summary, row.source_revision, row.id, row.source_revision)
+                .run();
+              if ((res.meta?.changes ?? 0) === 0) return false;
+              await clearLlmTries(env.DB, "en-summary", [row.id]);
+              return true;
+            };
             for (const result of out.results) {
               const row = rows[result.i];
-              if (!row) continue;
-              const res = await env.DB.prepare(EN_SUMMARY_UPDATE_SQL)
-                .bind(
-                  result.summary,
-                  row.source_revision,
-                  row.id,
-                  row.source_revision
-                )
-                .run();
-              if ((res.meta?.changes ?? 0) > 0) {
-                count++;
-                await clearLlmTries(env.DB, "en-summary", [row.id]);
+              if (row && (await save(row, result.summary))) count++;
+            }
+            for (const r of out.rejected) {
+              const row = rows[r.i];
+              if (!row || !isDeclined(r.issues)) continue;
+              if (await save(row, EN_SUMMARY_NO_TEXT)) {
+                partDeclined.push(row.id);
               }
             }
           } catch (error) {
             console.error("backfill-en-summary batch failed:", error);
           }
-          return { count, tokens: partTokens, rejected: partRejected };
+          return {
+            count,
+            tokens: partTokens,
+            rejected: partRejected,
+            declined: partDeclined,
+          };
         },
         { config: BACKFILL_TRANSLATE_STEP }
       );
@@ -182,6 +215,7 @@ export async function backfillEnSummaries(
     tokens += part.tokens;
     // A step output cached before `rejected` existed replays without it.
     rejected.push(...(part.rejected ?? []));
+    declined.push(...(part.declined ?? []));
   }
 
   const action = [
@@ -189,6 +223,7 @@ export async function backfillEnSummaries(
       ? `wrote ${written}/${candidates.length} English summaries`
       : "",
     noText.length > 0 ? `skipped ${noText.length} with no text` : "",
+    declined.length > 0 ? `declined ${declined.length}` : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -198,9 +233,13 @@ export async function backfillEnSummaries(
     action || "0 candidates",
     stepNote({
       noTextIds: noText.map((row) => row.id),
+      declinedIds: declined,
       rejected,
       unanswered:
-        candidates.length > 0 && written === 0 && rejected.length === 0,
+        candidates.length > 0 &&
+        written === 0 &&
+        rejected.length === 0 &&
+        declined.length === 0,
     })
   );
   return { written, tokens };

@@ -28,6 +28,7 @@ const CHROME_UA =
 const EXT_ORIGIN = "chrome-extension://abcdefghijklmnopqrstuvwxyzabcdef";
 const PERMALINK_RE = /href="\/[0-9a-f]{8}(\?[^"]*)?"/;
 const FEATURES = [
+  "health",
   "homepage",
   "tldr",
   "about",
@@ -35,6 +36,9 @@ const FEATURES = [
   "api-public",
   "analytics",
   "telegram",
+  "html-cache",
+  "thumbs",
+  "og",
 ];
 
 /** Mirrors LLM_TASK_FAILING_MIN_ATTEMPTS in apps/web/worker/health.ts. */
@@ -61,7 +65,8 @@ Commands:
                                   Run the Telegram IV field gate (#231): field verdict,
                                   generated-card probe, and the IV Editor checklist with
                                   clearly-labelled rhash/query-template placeholders
-  drive <feature>                 homepage | tldr | about | extension | api-public | analytics | telegram | all
+  drive <feature>                 health | homepage | tldr | about | extension | api-public |
+                                  analytics | telegram | html-cache | thumbs | og | all
   fetch [--path /]                GET a path; save body under evidence
   screenshot [--path /] [--viewport desktop|mobile]
   drive analytics               Campaign landing + channel-link HTTP proof
@@ -618,6 +623,8 @@ async function cmdDoctor(flags) {
       identity,
     },
   };
+  out.health = await driveHealth({ base, evidenceDir });
+  if (!out.health.ok) out.ok = false;
   // Skipped (not failed) when wrangler credentials are missing; warnings do fail doctor.
   const pipeline = await runPipeline();
   out.pipeline = pipeline.available
@@ -820,6 +827,203 @@ async function cmdScreenshot(flags) {
   if (!out.ok) process.exit(1);
 }
 
+/** `/{8-hex}` hrefs on a page, query kept, in page order. */
+function permalinksOf(html) {
+  return [...new Set([...html.matchAll(/href="(\/[0-9a-f]{8}(?:\?[^"]*)?)"/g)].map((m) => m[1]))].map(
+    (p) => p.replaceAll("&amp;", "&"),
+  );
+}
+
+function metaContent(html, property) {
+  const m = new RegExp(`<meta[^>]*property="${property}"[^>]*content="([^"]*)"`).exec(html);
+  return m ? m[1].replaceAll("&amp;", "&") : "";
+}
+
+/** Width and height from a PNG IHDR or a JPEG start-of-frame, else null. */
+function imageSize(buf) {
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { type: "png", width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (buf.length < 4 || buf.readUInt16BE(0) !== 0xffd8) return null;
+  for (let i = 2; i + 9 < buf.length; ) {
+    const marker = buf[i + 1];
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return { type: "jpeg", width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+const htmlGet = (url) => httpGet(url, { ua: CHROME_UA, accept: "text/html" });
+
+/** The route answers 503 when the newest run failed or none ran in 6h. */
+async function driveHealth(ctx) {
+  const { base, evidenceDir } = ctx;
+  const res = await httpGet(`${base}/api/health`, { accept: "application/json" });
+  save(evidenceDir, "health.json", res.body);
+  let body = null;
+  try {
+    body = JSON.parse(res.body);
+  } catch {
+    body = null;
+  }
+  const fetchedAgeMin = body?.lastFetchedAt
+    ? Math.round((Date.now() / 1000 - body.lastFetchedAt) / 60)
+    : null;
+  return {
+    ok: res.status === 200 && ["ok", "degraded"].includes(body?.status),
+    feature: "health",
+    status: res.status,
+    pipeline: body?.status ?? null,
+    fetchedAgeMin,
+  };
+}
+
+/**
+ * The shared HTML cache: pages are stored, and a tracking-parameter request
+ * never becomes the clean page (#1267). The story pair only exercises a render
+ * when its first request is a MISS, so that is reported.
+ */
+async function driveHtmlCache(ctx) {
+  const { base, evidenceDir } = ctx;
+  // The oldest story in the feed is the least likely to be cached already.
+  const feed = await httpGet(`${base}/api/feed`, { accept: "application/json" });
+  const oldest = JSON.parse(feed.body).days?.at(-1)?.items?.at(-1)?.id;
+  const story = oldest ? `/${oldest.slice(0, 8)}` : "";
+  const probe = `verify${Date.now()}`;
+  const pages = [];
+  for (const path of ["/", story].filter(Boolean)) {
+    const clean = `${base}${path}?lang=vi`;
+    const tracked = await htmlGet(`${clean}&utm_source=verify&utm_campaign=${probe}`);
+    // A one-off `ref` is dropped from the Worker's key but not the CDN's, so
+    // this reads the entry stored for the clean URL. The store finishes after
+    // the response, so give it a moment.
+    let stored = await htmlGet(`${clean}&ref=${probe}-0`);
+    for (let i = 1; i < 3 && stored.headers["x-aidr-cache"] === "MISS"; i += 1) {
+      await new Promise((r) => setTimeout(r, 1000));
+      stored = await htmlGet(`${clean}&ref=${probe}-${i}`);
+    }
+    const after = await htmlGet(clean);
+    const slug = path === "/" ? "home" : path.slice(1);
+    save(evidenceDir, `html-cache-${slug}.html`, after.body);
+    const canonical = /<link rel="canonical" href="([^"]*)"/.exec(after.body)?.[1] || "";
+    const reads = [tracked, stored, after];
+    const page = {
+      path,
+      status: reads.map((r) => r.status),
+      cache: reads.map((r) => r.headers["x-aidr-cache"] || null),
+      cdn: reads.map((r) => r.headers["cf-cache-status"] || null),
+      cacheControl: after.headers["cache-control"] || "",
+      setCookie: Boolean(after.headers["set-cookie"]),
+      noindex: reads.some((r) => /<meta name="robots" content="[^"]*noindex/.test(r.body)),
+      leakedProbe: [stored, after].some((r) => r.body.includes(`utm_campaign=${probe}`)),
+      canonicalClean: Boolean(canonical) && !canonical.includes("utm_"),
+      exercisedStore:
+        tracked.headers["x-aidr-cache"] === "MISS" && stored.headers["x-aidr-cache"] !== "MISS",
+    };
+    page.ok =
+      page.status.every((s) => s === 200) &&
+      page.cache.every(Boolean) &&
+      !(page.setCookie || page.noindex || page.leakedProbe) &&
+      page.canonicalClean;
+    pages.push(page);
+  }
+  return { ok: pages.length === 2 && pages.every((p) => p.ok), feature: "html-cache", pages };
+}
+
+const THUMB_SAMPLE = 3;
+
+/**
+ * Feed thumbnails as the homepage asks for them. A miss resizes and stores on
+ * the live Worker, exactly as a reader's first view does, so the sample is small.
+ */
+async function driveThumbs(ctx) {
+  const { base, evidenceDir } = ctx;
+  const home = await htmlGet(`${base}/`);
+  const urls = [
+    ...new Set(
+      [...home.body.matchAll(/src="(\/api\/thumb\/[^"]+)"/g)].map((m) => m[1].replaceAll("&amp;", "&")),
+    ),
+  ].slice(0, THUMB_SAMPLE);
+  const thumbs = [];
+  for (const path of urls) {
+    const res = await httpGet(`${base}${path}`, { ua: CHROME_UA, redirect: "manual" });
+    const wanted = new URL(path, base).searchParams.get("u");
+    const row = {
+      id: path.slice("/api/thumb/".length).slice(0, 8),
+      status: res.status,
+      contentType: res.contentType,
+      bytes: res.bytes,
+    };
+    if (res.status === 200) {
+      row.kind = "r2";
+      row.ok =
+        res.contentType === "image/webp" &&
+        res.bytes > 0 &&
+        (res.headers["cache-control"] || "").includes("immutable");
+    } else {
+      row.kind = "publisher-fallback";
+      row.ok = res.status === 302 && res.headers.location === wanted;
+      const source = await httpGet(wanted, { ua: CHROME_UA }).catch(() => null);
+      row.publisherImage = Boolean(source?.status === 200 && source.contentType.startsWith("image/"));
+    }
+    thumbs.push(row);
+  }
+  let unownedStatus = null;
+  if (urls[0]) {
+    const unowned = `${urls[0].split("?")[0]}?u=${encodeURIComponent("https://example.invalid/x.jpg")}`;
+    unownedStatus = (await httpGet(`${base}${unowned}`, { redirect: "manual" })).status;
+  }
+  const out = {
+    ok:
+      thumbs.length > 0 &&
+      thumbs.every((t) => t.ok) &&
+      thumbs.some((t) => t.kind === "r2") &&
+      unownedStatus === 404,
+    feature: "thumbs",
+    thumbs,
+    unownedStatus,
+  };
+  save(evidenceDir, "thumbs.json", `${JSON.stringify(out, null, 2)}\n`);
+  return out;
+}
+
+/** The images a link unfurl fetches: home, the newest listed story, the day card. */
+async function driveOg(ctx) {
+  const { base, evidenceDir } = ctx;
+  const home = await htmlGet(`${base}/`);
+  const permalink = permalinksOf(home.body)[0];
+  const story = permalink ? await htmlGet(`${base}${permalink}`) : null;
+  const pub = await httpGet(`${base}/api/public`, { accept: "application/json" });
+  const date = publicShape(pub.body).tldrDate;
+  const targets = [
+    ["home", metaContent(home.body, "og:image")],
+    ["story", story ? metaContent(story.body, "og:image") : ""],
+    ["day", date ? `${base}/api/og/date/${date}.png?lang=vi` : ""],
+  ];
+  const images = [];
+  for (const [name, url] of targets) {
+    if (!url) {
+      images.push({ name, ok: false, error: "no image URL" });
+      continue;
+    }
+    const res = await httpGet(new URL(url, base).toString(), { ua: CHROME_UA, redirect: "manual" });
+    const size = res.status === 200 ? imageSize(res.buf) : null;
+    if (size) save(evidenceDir, `og-${name}.${size.type === "png" ? "png" : "jpg"}`, res.buf);
+    images.push({
+      name,
+      url,
+      status: res.status,
+      location: res.headers.location,
+      bytes: res.bytes,
+      ...size,
+      ok: Boolean(size) && size.width === 1200 && (name === "day" || size.height === 630),
+    });
+  }
+  return { ok: images.every((i) => i.ok), feature: "og", images };
+}
+
 async function driveHomepage(ctx) {
   const { base, evidenceDir } = ctx;
   const home = await httpGet(`${base}/`, { ua: CHROME_UA, accept: "text/html" });
@@ -830,6 +1034,11 @@ async function driveHomepage(ctx) {
     "og:image",
   ]);
   const permalinks = PERMALINK_RE.test(home.body);
+  // A listed story has answered 404 right after a deploy, so open some.
+  const storyStatus = [];
+  for (const path of permalinksOf(home.body).slice(0, 3)) {
+    storyStatus.push((await htmlGet(`${base}${path}`)).status);
+  }
   const feed = await httpGet(`${base}/api/feed`, { accept: "application/json" });
   save(evidenceDir, "feed.json", feed.body);
   let feedJson = null;
@@ -844,6 +1053,7 @@ async function driveHomepage(ctx) {
     home.status === 200 &&
     Object.values(identity).every(Boolean) &&
     permalinks &&
+    storyStatus.every((s) => s === 200) &&
     feed.status === 200 &&
     Array.isArray(feedJson?.days) &&
     Array.isArray(feedJson?.categories) &&
@@ -856,6 +1066,7 @@ async function driveHomepage(ctx) {
       bytes: home.bytes,
       identity,
       permalinks,
+      storyStatus,
     },
     feed: {
       status: feed.status,
@@ -1195,6 +1406,10 @@ const DRIVERS = {
   feed: driveHomepage,
   "homepage-feed": driveHomepage,
   tldr: driveTldr,
+  health: driveHealth,
+  "html-cache": driveHtmlCache,
+  thumbs: driveThumbs,
+  og: driveOg,
   about: driveAbout,
   extension: driveExtension,
   analytics: driveAnalytics,
@@ -1207,7 +1422,7 @@ const DRIVERS = {
 
 async function cmdDrive(flags) {
   const feature = flags.rest[0] || "";
-  if (!feature) die("drive requires a feature id (homepage|tldr|about|extension|api-public|analytics|telegram|all)");
+  if (!feature) die(`drive requires a feature id (${FEATURES.join("|")}|all)`);
   const ctx = resolveRun(flags);
   const ids = feature === "all" ? FEATURES : [feature];
   const results = [];

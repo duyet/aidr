@@ -39,7 +39,7 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "fetched item text",
   },
-  "llm/translate.ts#summarizeEnglish": {
+  "llm/translate.ts#summarizeEnglishBatch": {
     readerData: false,
     why: "fetched item text",
   },
