@@ -73,7 +73,7 @@ Each D1 statement is one step. Each send is one step whose outcome is `sent`, `r
 
 ## Scope and bounds
 
-- 3 runs, one channel, one local date, one story X (the top card story, also trending eligible). Channels are independent because every row is keyed by `(channel, item_id)`, so one channel stands for all four.
+- 3 runs, one channel, one local date, one story X (the top card story, also trending eligible). Channels are independent because every row is keyed by `(channel, item_id)`, so one channel stands for all four. That holds for these safety properties only: `budgetSpent` is shared across channels within one dispatch, but it can only stop a send, never add one.
 - Free choices, taken as worst case: trending hours, cap, gap and rank bar can pass or fail on any run. `HIGHLIGHT_WINDOW_MS` is still open. `loadDigest` may find no snapshot. `recordDigestItems` succeeds when it runs.
 - Not covered: `forceSendDigest` (the admin action sends with no claim; resending is its job), `previewDigest` (staging chat), the trending cap and diversity pick, the day-card step, Facebook feed reconciliation inside `sendStory` (it only turns `unknown` into `sent`), weekly mail (`last_weekly_sent` uses the same `claimStamp`/`releaseStamp` pair, so Finding 3 applies to it by the same reasoning), and liveness (a crashed claim stays `sending` and the post is missed, by design).
 
