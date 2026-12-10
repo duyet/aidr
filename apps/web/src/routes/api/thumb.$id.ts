@@ -31,6 +31,11 @@ const THUMB_CACHE_CONTROL =
  *  and a transient failure is retried after that. */
 const FALLBACK_CACHE_CONTROL = "public, max-age=300";
 
+/** The source loaded but would not resize. Mostly the Images plan's monthly
+ *  quota, which stays spent for days, so the edge keeps this miss for 6 hours
+ *  instead of downloading the source again every 5 minutes. */
+const RESIZE_FAILED_CACHE_CONTROL = "public, max-age=300, s-maxage=21600";
+
 /** Covers the headers and the whole body, so a publisher that trickles
  *  bytes cannot hold the Worker past it. */
 export const SOURCE_TIMEOUT_MS = 5000;
@@ -79,7 +84,7 @@ async function fetchSource(url: string): Promise<Uint8Array | null> {
 async function renderThumb(
   images: ImagesBinding,
   source: string
-): Promise<Response | null> {
+): Promise<Response | "resize-failed" | null> {
   const bytes = await fetchSource(source);
   if (!bytes) return null;
   try {
@@ -89,7 +94,7 @@ async function renderThumb(
       .output({ format: "image/webp", quality: 75 });
     return out.response();
   } catch {
-    return null;
+    return "resize-failed";
   }
 }
 
@@ -184,21 +189,25 @@ export const Route = createFileRoute("/api/thumb/$id")({
         const source = resizeCdnImageUrl(wanted, "thumb") ?? wanted;
         const images: ImagesBinding | undefined = env?.IMAGES;
         const rendered = images ? await renderThumb(images, source) : null;
-        const res = rendered
-          ? new Response(await rendered.arrayBuffer(), {
-              headers: {
-                "Content-Type": "image/webp",
-                "Cache-Control": THUMB_CACHE_CONTROL,
-                "X-Content-Type-Options": "nosniff",
-              },
-            })
-          : new Response(null, {
-              status: 302,
-              headers: {
-                Location: wanted,
-                "Cache-Control": FALLBACK_CACHE_CONTROL,
-              },
-            });
+        const res =
+          rendered instanceof Response
+            ? new Response(await rendered.arrayBuffer(), {
+                headers: {
+                  "Content-Type": "image/webp",
+                  "Cache-Control": THUMB_CACHE_CONTROL,
+                  "X-Content-Type-Options": "nosniff",
+                },
+              })
+            : new Response(null, {
+                status: 302,
+                headers: {
+                  Location: wanted,
+                  "Cache-Control":
+                    rendered === "resize-failed"
+                      ? RESIZE_FAILED_CACHE_CONTROL
+                      : FALLBACK_CACHE_CONTROL,
+                },
+              });
         if (cache) {
           const store = cache.put(cacheKey, res.clone()).catch(() => undefined);
           if (ctx?.waitUntil) ctx.waitUntil(store);

@@ -244,12 +244,19 @@ describe("api/thumb/$id", () => {
     expect(fetched).toEqual([OWNED]);
   });
 
-  it("sends the browser to the publisher URL when the resize fails", async () => {
+  // Once the Images quota is spent every new resize fails, and a 5-minute miss
+  // downloaded the whole source again in each location all month.
+  it("sends the browser to the publisher URL when the resize fails, and keeps that miss for 6 hours at the edge", async () => {
     transformFails = true;
-    const res = await call(OWNED);
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(OWNED);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    for (let i = 0; i < 3; i++) {
+      const res = await call(OWNED);
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe(OWNED);
+      expect(res.headers.get("cache-control")).toBe(
+        "public, max-age=300, s-maxage=21600"
+      );
+    }
+    expect(fetched).toEqual([OWNED]);
   });
 
   it("sends the browser to the publisher URL when the publisher answers 3xx, without following it", async () => {
