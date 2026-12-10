@@ -21,6 +21,31 @@ struct QuietCapsule: View {
   }
 }
 
+/// A button inside content in the quiet capsule: the calendar's month arrows
+/// and the archive's previous and next. `circle` for an icon alone.
+struct QuietButtonStyle: ButtonStyle {
+  var circle = false
+
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(Palette.foreground)
+      .padding(.horizontal, circle ? 0 : Spacing.md)
+      .frame(minWidth: QuietCapsule.height, minHeight: QuietCapsule.height)
+      .background {
+        if circle {
+          Circle().fill(Palette.foreground.opacity(0.06))
+        } else {
+          Capsule().fill(Palette.foreground.opacity(0.06))
+        }
+      }
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Rectangle())
+      .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
+  }
+}
+
 /// "[marks] 3 sources": up to three publisher marks, then the count. Opens the sources sheet.
 struct SourcesCapsule: View {
   let marks: [SourceMark]

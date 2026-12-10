@@ -255,7 +255,7 @@ struct ArchiveDayBlock: View {
   }
 }
 
-/// Previous and next as two glass capsules.
+/// Previous and next as two quiet capsules: paper, not glass, inside the page.
 struct ArchiveStepper: View {
   let previousTitle: String
   let nextTitle: String
@@ -270,7 +270,7 @@ struct ArchiveStepper: View {
         Label(previousTitle, systemImage: "chevron.left")
           .font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .aidrGlassButton()
+      .buttonStyle(QuietButtonStyle())
       .disabled(!canGoPrevious)
       .accessibilityIdentifier("archive-previous")
       Spacer(minLength: 0)
@@ -281,7 +281,7 @@ struct ArchiveStepper: View {
         }
         .font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .aidrGlassButton()
+      .buttonStyle(QuietButtonStyle())
       .disabled(!canGoNext)
       .accessibilityIdentifier("archive-next")
     }
