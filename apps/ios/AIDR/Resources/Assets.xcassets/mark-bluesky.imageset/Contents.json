@@ -1,1 +1,4 @@
-{"images":[{"filename":"mark-bluesky.png","idiom":"universal"}],"info":{"author":"xcode","version":1}}
+{
+  "images": [{ "filename": "mark-bluesky.png", "idiom": "universal" }],
+  "info": { "author": "xcode", "version": 1 }
+}
