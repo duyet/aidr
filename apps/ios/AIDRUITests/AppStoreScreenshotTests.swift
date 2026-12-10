@@ -64,10 +64,12 @@ final class AppStoreScreenshotTests: XCTestCase {
     awaitToday(app)
     openFirstStory(app)
     require(app, "story-share-menu", "the More menu on the story's actions row")
-    if !Driver.reveal(app, element(app, "story-share-menu")) {
+    // An inline Menu can be a wrapper and a button with one id: tap the button.
+    let more = app.buttons.matching(identifier: "story-share-menu").firstMatch
+    if !Driver.reveal(app, more) {
       failWithScreen(app, "story-share-menu", "the More menu does not reach the screen")
     }
-    element(app, "story-share-menu").tap()
+    more.tap()
     require(app, "story-share-image", "Share as image in the menu")
     element(app, "story-share-image").tap()
     require(app, "share-preview", "the share composer")
@@ -87,6 +89,9 @@ final class AppStoreScreenshotTests: XCTestCase {
     let weeks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'weeks-row-'")).firstMatch
     // A tab tap can be dropped (run 47805668926 stayed on Today): tap once more.
     if !weeks.waitForExistence(timeout: 10) { Driver.openArchive(app, segment: "weeks", label: archiveTab) }
+    // A dropped connection leaves "Couldn't load" with a Try again button.
+    let retry = app.buttons.matching(identifier: "archive-unavailable").firstMatch
+    if retry.exists { Driver.tap(app, retry) }
     if !weeks.waitForExistence(timeout: 30) { failWithScreen(app, "weeks-\(language)", "the weekly edition cards never appeared") }
     Thread.sleep(forTimeInterval: 3)
     attachShot(app, "\(language)-05-weeks")
@@ -115,17 +120,7 @@ final class AppStoreScreenshotTests: XCTestCase {
 
     // 06 The calendar: the Archive tab, Calendar segment. The current month can
     // be a day old, so the shot shows the full month before it.
-    app = launch(language, locale)
-    awaitToday(app)
-    Driver.openArchive(app, segment: "calendar", label: archiveTab)
-    require(app, "calendar-grid", "the calendar")
-    let previous = element(app, "calendar-previous")
-    XCTAssertTrue(previous.waitForExistence(timeout: 10), "previous month button")
-    previous.tap()
-    // The 15th is in the grid once the month before has loaded (an edition day is a button).
-    let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND identifier ENDSWITH '-15'")).firstMatch
-    if !day.waitForExistence(timeout: 75) { failWithScreen(app, "calendar-\(language)", "the previous month has no days") }
-    require(app, "calendar-highlights", "the selected day's highlight cards", timeout: 30)
+    app = openPreviousMonth(language, locale, archiveTab: archiveTab)
     Thread.sleep(forTimeInterval: 3)
     // A grid past the page margins fails the run instead of shipping.
     assertMonthGridFits(app, shot: nil)
@@ -133,6 +128,33 @@ final class AppStoreScreenshotTests: XCTestCase {
   }
 
   // MARK: Helpers
+
+  /// The calendar on the month before this one, its days and highlight cards
+  /// loaded. The month and the day come from the live site, and one dropped TLS
+  /// connection leaves "Couldn't load" (run 48471716026), so a failed load
+  /// relaunches the app, up to three times.
+  @MainActor
+  private func openPreviousMonth(_ language: String, _ locale: String, archiveTab: String) -> XCUIApplication {
+    for attempt in 1...3 {
+      let app = launch(language, locale)
+      awaitToday(app)
+      Driver.openArchive(app, segment: "calendar", label: archiveTab)
+      require(app, "calendar-grid", "the calendar")
+      let previous = element(app, "calendar-previous")
+      XCTAssertTrue(previous.waitForExistence(timeout: 10), "previous month button")
+      previous.tap()
+      // The 15th is a button once the month before has loaded (an edition day is one).
+      let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND identifier ENDSWITH '-15'")).firstMatch
+      let failed = app.buttons.matching(identifier: "archive-unavailable").firstMatch
+      _ = Driver.poll(timeout: 75) { day.exists || failed.exists }
+      if day.exists, element(app, "calendar-highlights").waitForExistence(timeout: 30) { return app }
+      if attempt == 3 {
+        failWithScreen(app, "calendar-\(language)", "the previous month or its highlights did not load")
+      }
+      app.terminate()
+    }
+    return XCUIApplication()
+  }
 
   @MainActor
   private func launch(
