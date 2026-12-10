@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Bản đầu tiên của AI;DR cho iPhone trên App Store: bản tin gọn hôm nay, Feed vuốt từng tin, Lưu trữ các bản tin tuần và lịch bản tin cũ, tìm kiếm, đọc offline, bốn loại thông báo, và chia sẻ tin thành ảnh với chữ và nét vẽ của bạn. Mỗi tin đều dẫn tới bài gốc. Có thể tắt số liệu sử dụng ẩn danh trong Cài đặt.
+Giao diện mới, gọn hơn. Tab Hôm nay mở bằng bản tin ngắn, bên dưới là các tin còn lại trong ngày và có thể xem thêm từng ngày trước. Trang tin phát được video, đặt nút thao tác ngay trong bài và cho báo ảnh hoặc video lỗi. Chạm hashtag hoặc từ khóa được tô để tìm. Nhấn giữ một tin để xem trước. Chọn chủ đề trong bảng mới gọn hơn.
 
 ## Support URL
 https://aidr.today/support

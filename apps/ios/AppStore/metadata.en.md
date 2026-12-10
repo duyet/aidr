@@ -35,7 +35,7 @@ AI;DR picks and summarizes stories with software, so it can make mistakes. For a
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
 ## What's New
-First App Store release of AI;DR for iPhone: today's brief, the swipeable Feed, the Archive of weekly editions and a calendar of past editions, search, offline reading, four kinds of notification, and share as image with your own text and drawing. Every story links to the original article. Anonymous usage counts can be turned off in Settings.
+A calmer new design. Today opens with a short brief, then every other story of the day, and earlier days one tap at a time. Story pages play video, show their actions inline, and let you report a bad picture or video. Tap a hashtag or a highlighted keyword to search it. Long press a story to preview it. Pick topics from a new compact sheet.
 
 ## Primary category
 News
