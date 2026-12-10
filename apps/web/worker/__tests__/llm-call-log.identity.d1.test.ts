@@ -136,7 +136,6 @@ beforeAll(async () => {
       {
         config: {
           name: "llm-call-log-identity-d1",
-          type: "worker",
           compatibilityDate: "2026-09-25",
           manifest: {
             mainModule: "main.mjs",

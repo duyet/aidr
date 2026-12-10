@@ -38,7 +38,6 @@ const mf = new Miniflare({
     {
       config: {
         name: "clerk-proxy-workerd-smoke",
-        type: "worker",
         compatibilityDate: "2026-09-24",
         manifest: {
           mainModule: "main.mjs",
