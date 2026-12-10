@@ -101,7 +101,7 @@ pnpm run deploy              # migration gate, build, artifact checks, wrangler 
 pnpm run cf:deploy:prod      # production env, then deploy and smoke
 ```
 
-`wrangler deploy` uploads the Worker because `cf migrate` cannot carry Workflow and Durable Object bindings yet (see CLAUDE.md). The deploy stops first if the remote D1 ledger lacks a migration (`apps/web/README.md`, "Migration gate").
+`wrangler deploy` uploads the Worker because the `cf migrate` output has not been built or deployed yet (see CLAUDE.md). The deploy stops first if the remote D1 ledger lacks a migration (`apps/web/README.md`, "Migration gate").
 
 CI, all in `.github/workflows/`:
 
