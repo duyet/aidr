@@ -24,6 +24,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/about",
   "/brand",
   "/release",
+  "/changelog",
   "/privacy",
   "/terms",
   "/mcp",

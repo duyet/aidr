@@ -31,6 +31,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WeeksRouteImport } from './routes/weeks'
 import { Route as CatSlugRouteImport } from './routes/$cat.$slug'
 import { Route as ApiCalendarRouteImport } from './routes/api/calendar'
+import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiExtensionRouteImport } from './routes/api/extension'
 import { Route as ApiFeedRouteImport } from './routes/api/feed'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -38,7 +39,6 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
-import { Route as ApiERouteImport } from './routes/api/e'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as ApiSystemRouteImport } from './routes/api/system'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
@@ -188,6 +188,11 @@ const ApiCalendarRoute = ApiCalendarRouteImport.update({
   path: '/api/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiERoute = ApiERouteImport.update({
+  id: '/api/e',
+  path: '/api/e',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionRoute = ApiExtensionRouteImport.update({
   id: '/api/extension',
   path: '/api/extension',
@@ -221,11 +226,6 @@ const ApiReadRoute = ApiReadRouteImport.update({
 const ApiReportRoute = ApiReportRouteImport.update({
   id: '/api/report',
   path: '/api/report',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiERoute = ApiERouteImport.update({
-  id: '/api/e',
-  path: '/api/e',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
@@ -444,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -451,7 +452,6 @@ export interface FileRoutesByFullPath {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -514,6 +514,7 @@ export interface FileRoutesByTo {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -521,7 +522,6 @@ export interface FileRoutesByTo {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -585,6 +585,7 @@ export interface FileRoutesById {
   '/weeks': typeof WeeksRoute
   '/$cat/$slug': typeof CatSlugRoute
   '/api/calendar': typeof ApiCalendarRoute
+  '/api/e': typeof ApiERoute
   '/api/extension': typeof ApiExtensionRoute
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
@@ -592,7 +593,6 @@ export interface FileRoutesById {
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
-  '/api/e': typeof ApiERoute
   '/api/subscribe': typeof ApiSubscribeRouteWithChildren
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
@@ -657,6 +657,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -664,7 +665,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -727,6 +727,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -734,7 +735,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -797,6 +797,7 @@ export interface FileRouteTypes {
     | '/weeks'
     | '/$cat/$slug'
     | '/api/calendar'
+    | '/api/e'
     | '/api/extension'
     | '/api/feed'
     | '/api/health'
@@ -804,7 +805,6 @@ export interface FileRouteTypes {
     | '/api/public'
     | '/api/read'
     | '/api/report'
-    | '/api/e'
     | '/api/subscribe'
     | '/api/system'
     | '/contribute/new'
@@ -868,6 +868,7 @@ export interface RootRouteChildren {
   WeeksRoute: typeof WeeksRoute
   CatSlugRoute: typeof CatSlugRoute
   ApiCalendarRoute: typeof ApiCalendarRoute
+  ApiERoute: typeof ApiERoute
   ApiExtensionRoute: typeof ApiExtensionRoute
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
@@ -875,7 +876,6 @@ export interface RootRouteChildren {
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
   ApiReportRoute: typeof ApiReportRoute
-  ApiERoute: typeof ApiERoute
   ApiSubscribeRoute: typeof ApiSubscribeRouteWithChildren
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
   ContributeNewRoute: typeof ContributeNewRoute
@@ -1055,6 +1055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/e': {
+      id: '/api/e'
+      path: '/api/e'
+      fullPath: '/api/e'
+      preLoaderRoute: typeof ApiERouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension': {
       id: '/api/extension'
       path: '/api/extension'
@@ -1102,13 +1109,6 @@ declare module '@tanstack/react-router' {
       path: '/api/report'
       fullPath: '/api/report'
       preLoaderRoute: typeof ApiReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/e': {
-      id: '/api/e'
-      path: '/api/e'
-      fullPath: '/api/e'
-      preLoaderRoute: typeof ApiERouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/subscribe': {
@@ -1466,6 +1466,7 @@ const rootRouteChildren: RootRouteChildren = {
   WeeksRoute: WeeksRoute,
   CatSlugRoute: CatSlugRoute,
   ApiCalendarRoute: ApiCalendarRoute,
+  ApiERoute: ApiERoute,
   ApiExtensionRoute: ApiExtensionRoute,
   ApiFeedRoute: ApiFeedRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
@@ -1473,7 +1474,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
   ApiReportRoute: ApiReportRoute,
-  ApiERoute: ApiERoute,
   ApiSubscribeRoute: ApiSubscribeRouteWithChildren,
   ApiSystemRoute: ApiSystemRouteWithChildren,
   ContributeNewRoute: ContributeNewRoute,

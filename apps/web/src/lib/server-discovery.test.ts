@@ -19,7 +19,9 @@ describe("Worker discovery entry", () => {
     expect(src).toContain('path === "/sitemap.xml"');
     expect(src).toContain('path === "/robots.txt"');
     expect(src).toContain('"/extension": "/subscribe"');
-    expect(src).toContain('"/changelog": "/release"');
+    // /changelog is a page again, with its own Atom feed.
+    expect(src).not.toContain('"/changelog": "/release"');
+    expect(src).toContain("path === CHANGELOG_FEED_PATH");
     expect(src).toContain("dest.pathname = legacyDest");
     expect(src).toContain("legacyStoryRedirectPath");
   });

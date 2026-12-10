@@ -87,6 +87,7 @@ export const NAV_TARGETS = [
   "/data/runs",
   "/contribute",
   "/release",
+  "/changelog",
   "/privacy",
   "/terms",
   "/sign-in",

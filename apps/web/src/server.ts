@@ -19,6 +19,10 @@ import {
 } from "./lib/agent-discovery";
 import { alternatePortRedirect } from "./lib/canonical-port";
 import {
+  CHANGELOG_FEED_CACHE_CONTROL,
+  CHANGELOG_FEED_PATH,
+} from "./lib/changelog/feed-path";
+import {
   handleDayMarkdownRequest,
   isDayMarkdownPath,
 } from "./lib/day-markdown";
@@ -137,7 +141,6 @@ const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
 
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
   "/extension": "/subscribe",
-  "/changelog": "/release",
 };
 
 function atPath(request: Request, pathname: string): Request {
@@ -313,6 +316,23 @@ const worker = {
         feedLocale.locale.lang,
         RSS_CACHE_CONTROL,
         async () => handleFeedXmlRequest(request, await resolveDb(env))
+      );
+    }
+    // Atom feed of /changelog. Built from the bundled entries, no database.
+    if (path === CHANGELOG_FEED_PATH) {
+      const feedLocale = resolveApiRequestLocale(request);
+      if (!feedLocale.ok) return feedLocale.response;
+      return cachedLocaleResponse(
+        request,
+        ctx,
+        feedLocale.locale.lang,
+        CHANGELOG_FEED_CACHE_CONTROL,
+        async () => {
+          const { changelogFeedResponse } = await import(
+            "./lib/changelog/feed"
+          );
+          return changelogFeedResponse(feedLocale.locale.lang);
+        }
       );
     }
     // The query rides along unchanged, so the target depends on the URL alone

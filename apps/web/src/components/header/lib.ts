@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Database,
   Globe,
+  History,
   House,
   Info,
   Palette,
@@ -188,6 +189,13 @@ export const SITE_LINKS = [
     vi: "Phát hành",
     en: "Release",
     icon: Rocket,
+  },
+  {
+    id: "/changelog",
+    href: "/changelog",
+    vi: "Thay đổi",
+    en: "Changelog",
+    icon: History,
   },
   { id: "/data", href: "/data", vi: "Dữ liệu", en: "Data", icon: Database },
   {
