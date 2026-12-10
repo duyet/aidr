@@ -1,8 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// The Search tab: trending tags while the field is empty, then the keyword,
-/// how many stories match, related tags and the results.
+/// The Search tab: trending tags and today's trending stories while the field
+/// is empty, then the keyword, how many stories match, related tags and the results.
 struct SearchTab: View {
   let store: TodayStore
   @Bindable var model: SearchModel
@@ -102,7 +102,9 @@ struct SearchTab: View {
   }
 }
 
-/// Today's trending tags as coloured text, before anything is typed.
+/// Today's trending tags as coloured text, before anything is typed, then
+/// the stories the Telegram channel in the reader's language posted as
+/// trending in the last day, newest first, as the usual rows.
 private struct SearchLanding: View {
   let feed: Feed
   let lang: Lang
@@ -113,35 +115,47 @@ private struct SearchLanding: View {
   var body: some View {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
+    let trending = TrendingNow.stories(
+      feed, lang: lang, bilingual: prefsStore.prefs.bilingual, since: .now.addingTimeInterval(-TrendingNow.todayWindow))
     ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.md) {
-        Text(lang == .vi ? "Trending hôm nay" : "Trending today")
-          .font(.inter(13, .semibold, relativeTo: .footnote))
-          .foregroundStyle(Palette.mutedForeground)
-          .accessibilityAddTraits(.isHeader)
-        if tags.isEmpty {
-          Text(lang == .vi ? "Nhập từ khóa hoặc #thẻ để tìm tin." : "Type a keyword or #tag to find stories.")
-            .font(.inter(15, relativeTo: .subheadline))
+      VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+          Text(lang == .vi ? "Trending hôm nay" : "Trending today")
+            .font(.inter(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(Palette.mutedForeground)
-        } else {
-          FlowLayout(spacing: Spacing.md) {
-            ForEach(tags) { chip in
-              Button { pick(chip.name) } label: {
-                Text("#\(chip.name)")
-                  .font(.inter(17, .medium, relativeTo: .body))
-                  .foregroundStyle(Palette.topic(Topic.color(forTag: chip.name)))
-                  .padding(.vertical, 8)
-                  .contentShape(Rectangle())
+            .accessibilityAddTraits(.isHeader)
+          if tags.isEmpty {
+            Text(lang == .vi ? "Nhập từ khóa hoặc #thẻ để tìm tin." : "Type a keyword or #tag to find stories.")
+              .font(.inter(15, relativeTo: .subheadline))
+              .foregroundStyle(Palette.mutedForeground)
+          } else {
+            FlowLayout(spacing: Spacing.md) {
+              ForEach(tags) { chip in
+                Button { pick(chip.name) } label: {
+                  Text("#\(chip.name)")
+                    .font(.inter(17, .medium, relativeTo: .body))
+                    .foregroundStyle(Palette.topic(Topic.color(forTag: chip.name)))
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("search-trending-\(chip.name)")
               }
-              .buttonStyle(.plain)
-              .accessibilityIdentifier("search-trending-\(chip.name)")
             }
           }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.top, Spacing.lg)
+        if !trending.isEmpty {
+          SearchResultsList(
+            title: lang == .vi ? "Tin trending hôm nay" : "Trending stories today",
+            identifier: "search-trending-row", results: trending, neighbors: trending.map(\.id),
+            learned: feed.learnedKeywords, lang: lang
+          )
+          .padding(.top, Spacing.xl)
+        }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, Spacing.lg)
-      .padding(.top, Spacing.lg)
       .padding(.bottom, Spacing.xxl)
     }
     .accessibilityElement(children: .contain)

@@ -1,7 +1,7 @@
 import XCTest
 
-/// Two ways into a story that no other journey takes: a Trending row of the
-/// ranked list, and a tap on a notification. Both read the bundled fixture, so the
+/// Ways into a story that no other journey takes: a Trending row of the
+/// ranked list, a trending story under Search's tags, and a tap on a notification. Both read the bundled fixture, so the
 /// strip and the story are there whatever the live site holds.
 final class NavigationJourneyTests: XCTestCase {
   /// The first story of `appstore.json`.
@@ -39,6 +39,32 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(
       title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
     attachShot(app, "trending-story-en")
+  }
+
+  /// Before anything is typed, Search lists today's trending stories under the
+  /// trending tags (the fixture's first three), with their pictures, and a row opens its story.
+  @MainActor
+  func testSearchListsTodaysTrendingStories() {
+    let app = launch(extra: ["-aidr.ui.fixtureTrending", "YES"], tab: "search")
+    let landing = Driver.element(app, "search-landing")
+    guard landing.waitForExistence(timeout: 45) else {
+      return failWithScreen(app, "search-trending", "Search never showed its landing page")
+    }
+    let first = Driver.element(app, "search-trending-row-1")
+    guard first.waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "search-trending", "no trending story under the tags")
+    }
+    XCTAssertTrue(Driver.element(app, "search-trending-row-3").exists, "the fixture names three trending stories")
+    XCTAssertFalse(Driver.element(app, "search-trending-row-4").exists, "and no more")
+    attachShot(app, "search-trending-en")
+    let title = first.label
+    Driver.tap(app, first)
+    guard Driver.element(app, "story-headline").waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "search-trending-story", "the trending row did not open a story")
+    }
+    let headline = Driver.onScreen(app, "story-headline")?.label ?? ""
+    let opening = headline.lowercased().split(separator: " ").prefix(3).joined(separator: " ")
+    XCTAssertTrue(title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
   }
 
   @MainActor

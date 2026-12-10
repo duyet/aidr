@@ -36,12 +36,17 @@ public enum TrendingNow {
     Set(posts(feed, lang: lang).map(\.id))
   }
 
+  /// How far back Search's "today" reaches. The feed sends 48 hours of posts.
+  public static let todayWindow: TimeInterval = 24 * 60 * 60
+
   /// The strip: newest post first, only stories the feed holds with a title in `lang`.
+  /// `since` drops the posts sent before it.
   public static func stories(
-    _ feed: Feed, lang: Lang, bilingual: Bool = false, limit: Int = TrendingNow.limit
+    _ feed: Feed, lang: Lang, bilingual: Bool = false, limit: Int = TrendingNow.limit, since: Date? = nil
   ) -> [TodayStory] {
     let items = feed.itemsById
-    let picked = posts(feed, lang: lang).compactMap { items[$0.id] }
+    let cutoff = since.map { Int64($0.timeIntervalSince1970) } ?? .min
+    let picked = posts(feed, lang: lang).filter { $0.postedAt >= cutoff }.compactMap { items[$0.id] }
     return Array(TodayStories.visible(picked, lang: lang, bilingual: bilingual).prefix(limit))
   }
 }
