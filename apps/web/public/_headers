@@ -52,3 +52,9 @@
 # /logo-icon.png, one file over. Same name-keyed invalidation policy.
 /og-home.jpg
   Cache-Control: public, max-age=2592000
+# The /ios share cards, rendered by scripts/render-ios-og.py from the real
+# screenshots. Same name-keyed policy: a new render gets a new version.
+/media/ios/og-iphone-v1-en.jpg
+  Cache-Control: public, max-age=2592000
+/media/ios/og-iphone-v1-vi.jpg
+  Cache-Control: public, max-age=2592000
