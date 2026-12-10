@@ -7,6 +7,7 @@ import {
   renderMarkdown,
   type Sample,
   summarize,
+  tallyThumbs,
   type UsageRows,
   usageMetrics,
 } from "../../scripts/cf-benchmark.js";
@@ -32,13 +33,9 @@ const rows: UsageRows = {
     { cacheStatus: "miss", requests: 500 },
     { cacheStatus: "bypass", requests: 100 },
   ],
-  // Analytics Engine returns 64-bit sums as strings.
-  thumbs: [
-    { status: 200, n: "25" },
-    { status: 302, n: "75" },
-    { status: 404, n: "900" },
-  ],
 };
+
+const resized = { resized: 8, probed: 8 };
 
 describe("cf-benchmark", () => {
   it("summarizes latency percentiles, the largest body and every cache state", () => {
@@ -66,9 +63,18 @@ describe("cf-benchmark", () => {
       d1RowsReadPerDay: 1000,
       d1RowsWrittenPerDay: 10,
       cacheHitShare: 1500 / 2100,
-      // A 404 is not a failed resize.
-      thumbResizedShare: 0.25,
     });
+  });
+
+  it("counts a publisher redirect as a failed resize, and a 404 as neither", () => {
+    expect(
+      tallyThumbs([
+        { status: 200, type: "image/webp" },
+        { status: 302, type: "" },
+        { status: 302, type: "" },
+        { status: 404, type: "text/plain" },
+      ])
+    ).toEqual({ resized: 1, probed: 3 });
   });
 
   it("prices a month at list rates", () => {
@@ -88,9 +94,11 @@ describe("cf-benchmark", () => {
       summarize("home", [sample()]),
       summarize("thumb", [sample({ status: "302>200" })]),
     ];
-    const usage = { ...usageMetrics(rows, 7), thumbResizedShare: 0.9 };
-    expect(breaches(surfaces, usage)).toEqual([]);
-    expect(renderMarkdown(surfaces, usage, [])).toContain("All budgets met.");
+    const usage = usageMetrics(rows, 7);
+    expect(breaches(surfaces, usage, resized)).toEqual([]);
+    expect(renderMarkdown(surfaces, usage, resized, [])).toContain(
+      "All budgets met."
+    );
   });
 
   it("names each broken budget, including a failed status after good ones", () => {
@@ -99,24 +107,32 @@ describe("cf-benchmark", () => {
       summarize("feed", [sample({ status: "500" }), sample()]),
       summarize("thumb", [sample({ bytes: 600_000 })]),
     ];
-    expect(breaches(surfaces, usageMetrics(rows, 7))).toEqual([
+    expect(
+      breaches(surfaces, usageMetrics(rows, 7), { resized: 1, probed: 8 })
+    ).toEqual([
       "home: TTFB p50 5000 ms > 600 ms",
       "feed: status 500:1,200:1",
       "thumb: 600000 B > 100000 B",
-      "thumbResizedShare: 0.25 < 0.5",
+      "thumbnails: 1 of 8 newest were resized",
     ]);
   });
 
-  it("treats unreadable or missing usage as a breach, not as healthy", () => {
-    expect(breaches([], { error: "no permission" })).toEqual([
+  it("treats unreadable or missing data as a breach, not as healthy", () => {
+    expect(breaches([], { error: "no permission" }, resized)).toEqual([
       "usage unreadable: no permission",
     ]);
-    expect(breaches([], usageMetrics({ ...rows, thumbs: [] }, 7))).toContain(
-      "thumbResizedShare: no data"
-    );
+    expect(
+      breaches([], usageMetrics({ ...rows, cache: [] }, 7), {
+        resized: 0,
+        probed: 0,
+      })
+    ).toEqual([
+      "thumbnails: 0 of 0 newest were resized",
+      "cacheHitShare: no data",
+    ]);
   });
 
-  it("picks the newest story, and the newest one with a picture", () => {
+  it("picks the newest story, and the newest ones with a picture", () => {
     expect(
       pickStories({
         days: [
@@ -124,7 +140,7 @@ describe("cf-benchmark", () => {
           { items: [{ id: "b", image_url: "https://x.test/b.png" }] },
         ],
       })
-    ).toEqual({ id: "a", image: { id: "b", url: "https://x.test/b.png" } });
+    ).toEqual({ id: "a", images: [{ id: "b", url: "https://x.test/b.png" }] });
     expect(() => pickStories({ days: [] })).toThrow("no stories");
   });
 

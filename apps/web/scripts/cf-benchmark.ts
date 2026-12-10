@@ -22,6 +22,8 @@ const DEFAULT_ORIGIN = "https://aidr.today";
 const DEFAULT_SAMPLES = 5;
 const USER_AGENT = "aidr-cf-benchmark";
 const MAX_HOPS = 3;
+/** Newest pictured stories whose thumbnail the resize check asks for. */
+const THUMB_PROBES = 8;
 
 export interface Sample {
   /** Time to the final response's headers, redirect hops included. */
@@ -70,8 +72,13 @@ export interface UsageMetrics {
   d1RowsWrittenPerDay: number;
   /** Requests answered by Workers Cache, of all requests. */
   cacheHitShare: number | null;
-  /** Thumbnails served resized (200), of those plus publisher redirects. */
-  thumbResizedShare: number | null;
+}
+
+export interface ThumbTally {
+  /** Served as a resized WebP. */
+  resized: number;
+  /** Resized, or sent to the publisher's full image. */
+  probed: number;
 }
 
 export const USAGE_BUDGETS = {
@@ -81,8 +88,9 @@ export const USAGE_BUDGETS = {
   d1RowsReadPerDay: { max: 90_000_000 },
   d1RowsWrittenPerDay: { max: 100_000 },
   cacheHitShare: { min: 0.45 },
-  thumbResizedShare: { min: 0.5 },
 } as const;
+
+const THUMB_MIN_RESIZED_SHARE = 0.5;
 
 /** USD per million, Workers Paid list prices (read 2026-12-10). */
 const PRICE = {
@@ -96,7 +104,21 @@ export interface UsageRows {
   invocations: { requests: number; errors: number; cpuTimeUs: number }[];
   d1: { rowsRead: number; rowsWritten: number }[];
   cache: { cacheStatus: string; requests: number }[];
-  thumbs: { status: number; n: number | string }[];
+}
+
+/** What readers get now. Analytics cannot say: it only counts requests that
+ * reached the Worker, and a resized image stays cached far longer than the
+ * redirect for a failed one. A 404 is not a failed resize. */
+export function tallyThumbs(
+  probes: { status: number; type: string }[]
+): ThumbTally {
+  const resized = probes.filter(
+    (p) => p.status === 200 && p.type.startsWith("image/webp")
+  ).length;
+  return {
+    resized,
+    probed: probes.filter((p) => p.status === 200 || p.status === 302).length,
+  };
 }
 
 export function summarize(name: string, samples: Sample[]): SurfaceSummary {
@@ -143,13 +165,6 @@ export function usageMetrics(rows: UsageRows, days: number): UsageMetrics {
     rows.cache.filter((r) => r.cacheStatus === "hit"),
     (r) => r.requests
   );
-  const thumbs = (status: number) =>
-    total(
-      rows.thumbs.filter((r) => Number(r.status) === status),
-      (r) => Number(r.n)
-    );
-  const resized = thumbs(200);
-  const redirected = thumbs(302);
   return {
     days,
     requestsPerDay: Math.round(requests / days),
@@ -165,8 +180,6 @@ export function usageMetrics(rows: UsageRows, days: number): UsageMetrics {
       total(rows.d1, (r) => r.rowsWritten) / days
     ),
     cacheHitShare: requests > 0 ? hits / requests : null,
-    thumbResizedShare:
-      resized + redirected > 0 ? resized / (resized + redirected) : null,
   };
 }
 
@@ -183,7 +196,8 @@ export function monthlyUsd(m: UsageMetrics): number {
 
 export function breaches(
   surfaces: SurfaceSummary[],
-  usage: UsageMetrics | { error: string } | null
+  usage: UsageMetrics | { error: string } | null,
+  thumbs: ThumbTally
 ): string[] {
   const out: string[] = [];
   for (const s of surfaces) {
@@ -195,6 +209,14 @@ export function breaches(
       out.push(`${s.name}: TTFB p50 ${s.ttfbP50} ms > ${budget.ttfbP50Ms} ms`);
     if (s.bytes > budget.maxBytes)
       out.push(`${s.name}: ${s.bytes} B > ${budget.maxBytes} B`);
+  }
+  if (
+    thumbs.probed === 0 ||
+    thumbs.resized / thumbs.probed < THUMB_MIN_RESIZED_SHARE
+  ) {
+    out.push(
+      `thumbnails: ${thumbs.resized} of ${thumbs.probed} newest were resized`
+    );
   }
   if (!usage) return out;
   // Unreadable usage is a breach: a silent skip would read as healthy.
@@ -213,6 +235,7 @@ export function breaches(
 export function renderMarkdown(
   surfaces: SurfaceSummary[],
   usage: UsageMetrics | { error: string } | null,
+  thumbs: ThumbTally,
   broken: string[]
 ): string {
   const lines = [
@@ -226,6 +249,8 @@ export function renderMarkdown(
       (s) =>
         `| ${s.name} | ${s.ttfbP50} | ${s.ttfbP95} | ${s.totalP50} | ${s.bytes} | ${s.status} | ${s.cf} | ${s.aidr} |`
     ),
+    "",
+    `Thumbnails resized: ${thumbs.resized} of ${thumbs.probed} newest.`,
   ];
   if (usage && !("error" in usage)) {
     lines.push("", `Usage, average of the last ${usage.days} full days:`, "");
@@ -242,18 +267,19 @@ export function renderMarkdown(
   return `${lines.join("\n")}\n`;
 }
 
-/** The newest feed story, and the newest one with a picture. */
+/** The newest feed story, and the newest ones with a picture. */
 export function pickStories(feed: {
   days?: { items?: { id: string; image_url?: string | null }[] }[];
-}): { id: string; image: { id: string; url: string } | null } {
+}): { id: string; images: { id: string; url: string }[] } {
   const items = (feed.days ?? []).flatMap((day) => day.items ?? []);
   if (!items[0]) throw new Error("/api/feed returned no stories");
-  const pictured = items.find((item) => item.image_url);
   return {
     id: items[0].id,
-    image: pictured?.image_url
-      ? { id: pictured.id, url: pictured.image_url }
-      : null,
+    images: items
+      .flatMap((item) =>
+        item.image_url ? [{ id: item.id, url: item.image_url }] : []
+      )
+      .slice(0, THUMB_PROBES),
   };
 }
 
@@ -267,6 +293,8 @@ export function ogImageFrom(html: string): string | null {
 async function sample(url: string, accept: string): Promise<Sample> {
   const start = performance.now();
   const statuses: number[] = [];
+  // Our edge's headers: after a redirect the last hop is someone else's.
+  let first: Headers | undefined;
   let target = url;
   for (;;) {
     const res = await fetch(target, {
@@ -274,6 +302,7 @@ async function sample(url: string, accept: string): Promise<Sample> {
       redirect: "manual",
     });
     statuses.push(res.status);
+    first ??= res.headers;
     const location = res.headers.get("location");
     if (location && res.status >= 300 && statuses.length <= MAX_HOPS) {
       await res.body?.cancel();
@@ -287,16 +316,25 @@ async function sample(url: string, accept: string): Promise<Sample> {
       totalMs: performance.now() - start,
       status: statuses.join(">"),
       bytes,
-      cf: res.headers.get("cf-cache-status") ?? "none",
-      aidr: res.headers.get("x-aidr-cache") ?? "none",
+      cf: first.get("cf-cache-status") ?? "none",
+      aidr: first.get("x-aidr-cache") ?? "none",
     };
   }
+}
+
+async function probeThumb(url: string) {
+  const res = await fetch(url, {
+    headers: { accept: "image/webp,image/*", "user-agent": USER_AGENT },
+    redirect: "manual",
+  });
+  await res.body?.cancel();
+  return { status: res.status, type: res.headers.get("content-type") ?? "" };
 }
 
 async function benchSurfaces(
   origin: string,
   count: number
-): Promise<SurfaceSummary[]> {
+): Promise<{ surfaces: SurfaceSummary[]; thumbs: ThumbTally }> {
   const get = async (path: string) => {
     const res = await fetch(origin + path, {
       headers: { "user-agent": USER_AGENT },
@@ -304,7 +342,9 @@ async function benchSurfaces(
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res.text();
   };
-  const { id, image } = pickStories(JSON.parse(await get("/api/feed?lang=en")));
+  const { id, images } = pickStories(
+    JSON.parse(await get("/api/feed?lang=en"))
+  );
   const story = `/${id.slice(0, 8)}`;
   const og = ogImageFrom(await get(`${story}?lang=en`));
   const html = "text/html";
@@ -319,21 +359,20 @@ async function benchSurfaces(
     ["public", `${origin}/api/public?lang=en`, json],
   ];
   if (og) targets.push(["og image", new URL(og, origin).toString(), img]);
-  // A publisher redirect here means the resize failed.
-  if (image) {
-    targets.push([
-      "thumb",
-      `${origin}/api/thumb/${image.id}?u=${encodeURIComponent(image.url)}`,
-      img,
-    ]);
-  }
+  const thumbUrls = images.map(
+    (image) =>
+      `${origin}/api/thumb/${image.id}?u=${encodeURIComponent(image.url)}`
+  );
+  if (thumbUrls[0]) targets.push(["thumb", thumbUrls[0], img]);
   const out: SurfaceSummary[] = [];
   for (const [name, url, accept] of targets) {
     const samples: Sample[] = [];
     for (let i = 0; i < count; i++) samples.push(await sample(url, accept));
     out.push(summarize(name, samples));
   }
-  return out;
+  const probes: Awaited<ReturnType<typeof probeThumb>>[] = [];
+  for (const url of thumbUrls) probes.push(await probeThumb(url));
+  return { surfaces: out, thumbs: tallyThumbs(probes) };
 }
 
 async function fetchUsage(token: string, days: number): Promise<UsageMetrics> {
@@ -379,21 +418,11 @@ async function fetchUsage(token: string, days: number): Promise<UsageMetrics> {
       body.errors?.[0]?.message ?? `analytics HTTP ${graphql.status}`
     );
   }
-  const sql = await fetch(
-    `${api}/accounts/${CF_ACCOUNT_ID}/analytics_engine/sql`,
-    {
-      method: "POST",
-      headers: { authorization },
-      body: `SELECT double2 AS status, SUM(_sample_interval) AS n FROM aidr_usage WHERE blob2 = '/api/thumb/:id' AND timestamp >= toDateTime('${from} 00:00:00') AND timestamp < toDateTime('${today} 00:00:00') GROUP BY status FORMAT JSON`,
-    }
-  );
-  if (!sql.ok) throw new Error(`Analytics Engine HTTP ${sql.status}`);
   return usageMetrics(
     {
       invocations: account.invocations.map((r) => r.sum),
       d1: account.d1.map((r) => r.sum),
       cache: account.cache.map((r) => ({ ...r.sum, ...r.dimensions })),
-      thumbs: ((await sql.json()) as { data: UsageRows["thumbs"] }).data,
     },
     days
   );
@@ -406,7 +435,7 @@ function arg(name: string): string | undefined {
 
 async function main() {
   const origin = (arg("--origin") ?? DEFAULT_ORIGIN).replace(/\/$/, "");
-  const surfaces = await benchSurfaces(
+  const { surfaces, thumbs } = await benchSurfaces(
     origin,
     Number(arg("--samples") ?? DEFAULT_SAMPLES)
   );
@@ -420,8 +449,8 @@ async function main() {
       usage = { error: error instanceof Error ? error.message : String(error) };
     }
   }
-  const broken = breaches(surfaces, usage);
-  const markdown = renderMarkdown(surfaces, usage, broken);
+  const broken = breaches(surfaces, usage, thumbs);
+  const markdown = renderMarkdown(surfaces, usage, thumbs, broken);
   console.log(markdown);
   const markdownPath = arg("--markdown");
   if (markdownPath) writeFileSync(markdownPath, markdown);
@@ -429,7 +458,7 @@ async function main() {
   if (jsonPath) {
     writeFileSync(
       jsonPath,
-      `${JSON.stringify({ at: new Date().toISOString(), origin, surfaces, usage, broken }, null, 2)}\n`
+      `${JSON.stringify({ at: new Date().toISOString(), origin, surfaces, thumbs, usage, broken }, null, 2)}\n`
     );
   }
   if (broken.length && process.argv.includes("--enforce")) process.exitCode = 2;
