@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.27](https://github.com/duyet/aidr/compare/ios-v0.1.26...ios-v0.1.27) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** find stories for trending chips and show related ones ([6145f2d](https://github.com/duyet/aidr/commit/6145f2d0eebf484b27da806658b65503ae795f8c))
+* **ios:** separate the week summary from its stories ([2a2ad74](https://github.com/duyet/aidr/commit/2a2ad74c31b05564dd74f8de3ee4103a9629c58a))
+* **ios:** show the settings button on Today only ([9e6f829](https://github.com/duyet/aidr/commit/9e6f829cbd7ff7fca1cbb8516925be19b1a36476))
+
 ## [0.1.26](https://github.com/duyet/aidr/compare/ios-v0.1.25...ios-v0.1.26) (2026-12-10)
 
 
