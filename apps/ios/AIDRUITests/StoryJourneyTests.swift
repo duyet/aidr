@@ -244,6 +244,23 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
   }
 
+  /// A story left part-read comes back as one Continue row on Today, and its
+  /// cross removes it for good.
+  @MainActor func testAStoryLeftPartReadOffersContinueOnToday() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    app.swipeUp()
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 1)
+    Driver.back(app)
+    let row = app.descendants(matching: .any)["continue-row"]
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "no Continue row on Today after leaving a story part-read")
+    XCTAssertTrue(row.label.hasPrefix("Continue reading: "), "the row names the story, got: \(row.label)")
+    capture(app, "today-continue-en")
+    app.descendants(matching: .any)["continue-dismiss"].firstMatch.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !row.exists }, "the cross did not remove the row")
+  }
+
   @MainActor func testStoryOpensOffline() throws {
     let online = launch(language: "en", locale: "en_US")
     try openFirstStory(online)

@@ -386,6 +386,18 @@ private struct StoryContent: View {
       scroll.offset = min(0, past)
       scroll.endPull = max(0, past)
     }
+    // How far down the reader is, in twentieths, for the Continue row on
+    // Today. It changes once per 5% of the story, not on every frame.
+    .onScrollGeometryChange(
+      for: Int.self,
+      of: { geometry in
+        ContinueReading.step(
+          offsetY: geometry.contentOffset.y + geometry.contentInsets.top, contentHeight: geometry.contentSize.height,
+          containerHeight: geometry.containerSize.height)
+      }
+    ) { _, step in
+      if isCurrent { ContinueMarks.shared.record(item.id, step: step) }
+    }
     // Decided as the finger lifts. The bounce of a fling never counts.
     .onScrollPhaseChange { old, new in
       scroll.dragging = new == .interacting
