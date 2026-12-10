@@ -5,7 +5,7 @@ The homepage is the ranked AI news feed: brand, daily AI;DR, category chips, and
 ## Sub-features
 
 - `home-shell` renders the SSR shell with brand identity.
-- `home-feed` lists ranked stories with permalinks.
+- `home-feed` lists ranked stories with permalinks, and the listed stories open.
 - `home-feed-api` returns the same feed as JSON from `/api/feed`.
 - `home-mobile` (optional) captures a phone viewport of `/`.
 
@@ -23,6 +23,7 @@ Preconditions:
 
 - **Open homepage.** Run `.agents/skills/verify-aidr/bin/verify-aidr drive homepage`. HTTP 200 HTML includes `AI;DR`, `Hôm nay AI có gì mới?`, `AI;DR | ranked AI digest | aidr.today`, `aidr.today`, `og:title`, and `/og.jpg`. Do not require a homepage `<h1>`.
 - **Feed rows.** The saved `homepage.html` contains at least one story permalink matching `/[0-9a-f]{8}` (no category segment).
+- **Stories open.** The drive requests the first 3 permalinks and requires 200 (`storyStatus`). A deploy once left linked stories answering 404.
 - **Feed API.** The same drive fetches `GET /api/feed` and requires `days[]` plus `categories[]`, with at least one day that has `items`.
 - **Mobile viewport.** If Chrome is available, run `.agents/skills/verify-aidr/bin/verify-aidr screenshot --path / --viewport mobile`. The PNG is optional proof; missing Chrome is a skip, not a product failure.
 

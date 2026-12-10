@@ -6,6 +6,7 @@
 ```text
 evidence/
 ├── .last-run                     # run id the last drive watched (cleanup cancels it)
+├── store-<run-id>/               # appstore, feedback, demo-signin (may hold tester notes)
 └── <run-id>/
     ├── run.json                  # url, head sha, conclusion
     ├── ios-screenshots/*.png     # today-vi, today-en, today-offline

@@ -1,6 +1,6 @@
 ---
 name: verify-aidr
-description: Drive and prove aidr.today (AI news digest — TL;DR + ranked stories), the Chrome extension package, analytics attribution, and the public Telegram path. Use mid-ship or /poteto-mode when verifying homepage/feed, AI;DR, /about, /extension, channel workflows, or GET /api/public before claiming a public-surface change works.
+description: Drive and prove aidr.today (AI news digest — TL;DR + ranked stories), the Chrome extension package, analytics attribution, and the public Telegram path. Use mid-ship or /poteto-mode when verifying homepage/feed, AI;DR, /about, /extension, channel workflows, GET /api/public or /api/health, story thumbnails, the shared HTML cache, or link preview (OG) images before claiming a public-surface change works.
 ---
 
 # Verify aidr (aidr.today)
@@ -41,11 +41,12 @@ Pass requires:
 
 - `GET /api/public` → JSON 200 with parseable `{ tldr, stories }` (`tldr` null or `{ bullets_en, bullets_vi }`; stories are an array).
 - `GET /` with Chrome UA → HTML 200.
+- `GET /api/health` → 200 with `ok` or `degraded`.
 - Homepage identity strings: `AI;DR`, `Hôm nay AI có gì mới?`, `AI News`, `aidr.today`, `AI;DR | ranked AI digest | aidr.today`.
 
 - Pipeline check (below) is included when wrangler credentials work; if the D1 query cannot run, `pipeline` is `{ skipped: true, reason }` and does not fail doctor. Pipeline warnings do fail doctor.
 
-Do not drive an instance whose doctor reports `ok: false`. HTML without Chrome UA may be challenged; the lever always sends one.
+Do not drive an instance whose doctor reports `ok: false`. The one exception: when only `pipeline.warnings` fail, the public drives still mean what they say, so run them and report the warnings with the claim. HTML without Chrome UA may be challenged; the lever always sends one.
 
 ## Pipeline
 
@@ -97,7 +98,11 @@ Prefer the lever over ad-hoc curl. Recipes live in `features/`. Stable handles:
 - Get AI;DR: `/subscribe` tabs + Chrome Web Store; `/extension` → `/subscribe`.
 
 ```bash
+.agents/skills/verify-aidr/bin/verify-aidr drive health
 .agents/skills/verify-aidr/bin/verify-aidr drive homepage
+.agents/skills/verify-aidr/bin/verify-aidr drive html-cache
+.agents/skills/verify-aidr/bin/verify-aidr drive thumbs
+.agents/skills/verify-aidr/bin/verify-aidr drive og
 .agents/skills/verify-aidr/bin/verify-aidr drive tldr
 .agents/skills/verify-aidr/bin/verify-aidr drive about
 .agents/skills/verify-aidr/bin/verify-aidr drive extension
@@ -118,6 +123,7 @@ Named location: `.agents/skills/verify-aidr/evidence/<run-id>/` (printed as `evi
 - `analytics-*.html` / `telegram-subscribe.html` — campaign and channel-link proof.
 - `api-public.json` / `feed.json` / `tldr-public.json` — JSON bodies.
 - `*-desktop.png` / `*-mobile.png` when Chrome can screenshot.
+- `health.json` / `thumbs.json` / `html-cache-*.html` / `og-*.{png,jpg}` — pipeline, thumbnail, cache, and unfurl proof.
 - `report.json` — last drive result.
 - `doctor-iv-input.json` — the `doctor iv` run's id/lang/target. The gate's own JSON verdict is printed to stdout, so pipe it to a file when attaching it as evidence.
 
@@ -148,7 +154,11 @@ Stops only the local PID this lever started (recorded in `evidence/.state.json`)
 .agents/skills/verify-aidr/bin/verify-aidr launch
 .agents/skills/verify-aidr/bin/verify-aidr doctor
 .agents/skills/verify-aidr/bin/verify-aidr doctor iv --id <8hex> --lang vi
+.agents/skills/verify-aidr/bin/verify-aidr drive health
 .agents/skills/verify-aidr/bin/verify-aidr drive homepage
+.agents/skills/verify-aidr/bin/verify-aidr drive html-cache
+.agents/skills/verify-aidr/bin/verify-aidr drive thumbs
+.agents/skills/verify-aidr/bin/verify-aidr drive og
 .agents/skills/verify-aidr/bin/verify-aidr drive tldr
 .agents/skills/verify-aidr/bin/verify-aidr drive about
 .agents/skills/verify-aidr/bin/verify-aidr drive extension
@@ -163,6 +173,8 @@ Stops only the local PID this lever started (recorded in `evidence/.state.json`)
 `--help` or an empty invocation prints the same list instead of JSON. All other commands emit one JSON object on stdout. Non-zero exit means the claim is not verified.
 
 ## Proven drive
+
+2026-12-10, live `https://aidr.today`. `doctor` passed the public checks and `health` (`ok`, fetched 29 minutes before) and exited non-zero on a real pipeline warning (24h: 1 failed tldr, 1 chain exhausted). `drive html-cache` passed with `exercisedStore: true` on an old story; `homepage`, `thumbs` (3 of 3 stored, unknown source 404), and `og` (three 1200x630 images) passed. `cleanup` kept the evidence.
 
 2026-09-06 — `.agents/skills/verify-aidr/bin/verify-aidr` against live `https://aidr.today`.
 

@@ -18,7 +18,7 @@ This directory is the maintained source for verifying the public surfaces of aid
 - Treat route paths as literal (`/`, `/about`, `/subscribe`, `/api/public`). `/extension` redirects to `/subscribe`.
 - Run HTTP through `verify-aidr fetch` / `verify-aidr drive <feature>`.
 - Screenshots are optional. `verify-aidr screenshot --path / --viewport mobile` when Chrome/Chromium is on `PATH`.
-- Restore nothing: these features are read-only against the public site.
+- Restore nothing: these drives only send GET and OPTIONS requests. `thumbs` and `og` can make the live Worker render and store an image, as a reader would.
 
 ## Proof and skip reporting
 
@@ -43,7 +43,11 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
-- [Homepage / feed](./homepage.md) covers the ranked story list, SSR shell, and `/api/feed`.
+- [Pipeline health](./health.md) covers `/api/health` and ingest freshness.
+- [Homepage / feed](./homepage.md) covers the ranked story list, SSR shell, listed permalinks, and `/api/feed`.
+- [Shared HTML cache](./html-cache.md) covers cached pages and tracking-parameter safety.
+- [Feed thumbnails](./thumbnails.md) covers `/api/thumb` and the R2 copies.
+- [Link preview images](./og-images.md) covers the home, story, and day cards.
 - [AI;DR](./tldr.md) covers the daily digest on `/` and bullets on `/api/public`.
 - [About](./about.md) covers `/about` (English-only pipeline + install pointer).
 - [Get AI;DR](./extension.md) covers `/subscribe` (and `/extension` → `/subscribe`), including the local Chrome-extension verification path.
