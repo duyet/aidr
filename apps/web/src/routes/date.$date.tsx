@@ -8,12 +8,14 @@ import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { TldrSection } from "../components/TldrSection";
 import {
-  dayArchiveCacheControl,
   dayArchiveMarkdownPath,
   dayArchiveOgPath,
   dayArchivePath,
+  dayPageCacheControl,
+  isSettledArchiveDate,
 } from "../lib/day-archive";
 import { fetchDayArchive } from "../lib/day-archive-fn";
+import { EDGE_FRESH_HINT_HEADER } from "../lib/edge-cache-window";
 import type { DayArchive } from "../lib/feed-queries";
 import { headRouteInput } from "../lib/head-route";
 import { formatDayHeading } from "../lib/lang";
@@ -62,9 +64,13 @@ export const Route = createFileRoute("/date/$date")({
     // is shareable; a cookie/Accept-Language pick stays private.
     const explicitLocale =
       match.search.lang !== undefined && match.search.locale === undefined;
+    // A past day no longer changes, so the Worker cache and its R2 copy keep
+    // it past a deploy (edge-cache-window.ts).
+    const settled = isSettledArchiveDate(loaderData.archive.date, Date.now());
     return {
+      ...(settled ? { [EDGE_FRESH_HINT_HEADER]: "settled" } : {}),
       "Cache-Control": explicitLocale
-        ? dayArchiveCacheControl(loaderData.archive.date, Date.now())
+        ? dayPageCacheControl(loaderData.archive.date, Date.now())
         : "private, no-store",
       "Content-Language": match.context.lang,
       ...(explicitLocale ? {} : { Vary: "Cookie, Accept-Language" }),

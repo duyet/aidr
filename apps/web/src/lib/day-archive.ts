@@ -27,6 +27,14 @@ const DAY_ARCHIVE_SETTLE_DAYS = 3;
  */
 export const DAY_ARCHIVE_SETTLED_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=43200";
+/**
+ * The settled day's HTML page. It also asks the Worker cache and its R2 copy
+ * for the settled window (`EDGE_FRESH_HINT_HEADER`), which is the long
+ * layer, so the CDN and browser layers on top stay short and the sum stays
+ * inside retention.
+ */
+export const DAY_PAGE_SETTLED_CACHE_CONTROL =
+  "public, max-age=3600, s-maxage=3600, stale-while-revalidate=3600";
 export const DAY_ARCHIVE_RECENT_CACHE_CONTROL =
   "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 
@@ -87,5 +95,12 @@ export function isSettledArchiveDate(date: string, nowMs: number): boolean {
 export function dayArchiveCacheControl(date: string, nowMs: number): string {
   return isSettledArchiveDate(date, nowMs)
     ? DAY_ARCHIVE_SETTLED_CACHE_CONTROL
+    : DAY_ARCHIVE_RECENT_CACHE_CONTROL;
+}
+
+/** `dayArchiveCacheControl` for the day's HTML page (settled hint on top). */
+export function dayPageCacheControl(date: string, nowMs: number): string {
+  return isSettledArchiveDate(date, nowMs)
+    ? DAY_PAGE_SETTLED_CACHE_CONTROL
     : DAY_ARCHIVE_RECENT_CACHE_CONTROL;
 }
