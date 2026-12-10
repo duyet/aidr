@@ -20,9 +20,9 @@ import { CategoryLabel } from "./CategoryLabel";
 import { KeywordText } from "./KeywordText";
 import { storySummaries, storyTitles } from "./row-text";
 import { StoryDetail } from "./StoryDetail";
-import { StoryDialog } from "./StoryDialog";
 import { StoryThumb } from "./StoryThumb";
 import { StoryVotes } from "./story/StoryVotes";
+import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
 
 function shortTimeAgo(epochSec: number, lang: Lang): string {
   return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
@@ -137,6 +137,7 @@ export function StoryRow({
   const { prefs } = usePrefs();
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  usePreloadStoryDialog();
   // First expand loads /api/story when the row is a lean SSR item
   // (`lazyDetail`) or the feed omitted `content_log`. A permalink item
   // already came from getStory and keeps the log it arrived with.

@@ -296,7 +296,7 @@ export function IosScreens({ lang }: { lang: Lang }) {
       className="-mx-4 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-12 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3"
       aria-label={vi ? "Ảnh chụp màn hình" : "Screenshots"}
     >
-      {SHOTS.map((shot) => (
+      {SHOTS.map((shot, index) => (
         <li
           key={shot.key}
           className="w-[78%] max-w-[300px] shrink-0 snap-center md:w-auto md:max-w-none"
@@ -305,6 +305,9 @@ export function IosScreens({ lang }: { lang: Lang }) {
             <PhoneFrame
               shot={shot}
               lang={lang}
+              // On narrow screens the hero phones are hidden and this is
+              // the first picture in view.
+              eager={index === 0}
               numbered
               className="mx-auto w-full md:max-w-[270px]"
             />

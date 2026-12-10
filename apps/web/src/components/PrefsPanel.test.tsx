@@ -100,6 +100,8 @@ async function openPanel(trigger = "Reader preferences", { more = true } = {}) {
   button.focus();
   fireEvent.click(button);
   await settle();
+  // The panel body is a lazy chunk (lib/lazy-panel); wait for it to mount.
+  await screen.findAllByRole("radiogroup");
   if (more) {
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     await settle();

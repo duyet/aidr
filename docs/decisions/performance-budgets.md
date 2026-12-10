@@ -55,6 +55,30 @@ The same workflow then runs `apps/web/scripts/cf-benchmark.ts`: TTFB, size and c
 
 `pnpm --filter @aidr/web run bench:cf -- --json bench.json` records a run to compare with the next one.
 
+## Client bundle (web, first visit)
+
+`apps/web/scripts/check-bundle-budget.ts` (`pnpm --filter @aidr/web run check:bundle-budget`) sums, per page, the JS and CSS that the SSR HTML preloads, gzip level 9, from TanStack Start's own manifest in `dist/server`. It needs no browser or server, so it runs in `validate:deploy-artifact` (the Validate workflow) and fails over budget. The budgets are in the script.
+
+`apps/web/scripts/perf-web.ts` (`pnpm --filter @aidr/web run perf:web -- --dist DIR`) is the local tracker: production build on `wrangler dev`, a seeded local D1 (40 clones of `scripts/fixtures/story-profile/story.json` and a TL;DR snapshot, no images), Lighthouse 12 on mobile with simulated throttling and third-party analytics blocked, median of 3 runs, and SSR CPU from the V8 profiler over 40 cache-bypassed renders. Compare runs of it with each other, on the same host, before and after.
+
+Measured 2026-12-11, `perf/web-slim` against master `1239e0b1`:
+
+| Page | Preloaded JS gzip | JS files | LCP (ms), before → after | TBT (ms), before → after | CLS | SSR CPU (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Home `/?lang=en` | 355,069 → 335,387 (-5.5%) | 64 → 60 | 3,411 / 3,419 / 3,783 → 2,753 / 3,138 / 3,423 | 989 / 475 / 391 → 510 / 362 / 337 | 0 → 0 | 22.7 → 22.2 |
+| Story | 343,031 → 322,782 (-5.9%) | 60 → 59 | 3,075 / 3,214 / 2,758 → 3,186 / 3,154 / 3,522 | 505 / 390 / 336 → 1,074 / 420 / 326 | 0 → 0.011 | 15.7 → 13.2 |
+| `/ios` | 334,284 → 291,173 (-12.9%) | 55 → 47 | 5,141 / 5,267 / 5,213 → 4,933 / 4,933 / 4,822 | 325 / 125 / 113 → 103 / 128 / 112 | 0 → 0 | 12.3 → 11.8 |
+
+In the LCP and TBT columns the first value is the 3-run median from `perf-web.ts`, the next two are single Lighthouse runs taken before, after, before, after. The first alternating pair per page is left out: its "before" run started cold and read TBT 0. On this evidence home LCP and TBT went down, `/ios` LCP went down slightly with TBT unchanged, and story shows no change. Only the preloaded JS numbers are deterministic.
+
+CSS is 26,438 B gzip on every page, unchanged. The host was shared and loaded, so Lighthouse and CPU numbers move a lot between runs. Lighthouse's unthrottled (observed) LCP equals FCP on these pages; the simulated LCP counts module download and evaluation before that paint, which is why less preloaded JS lowers it.
+
+What moved: the story dialog, the Customize drawer body and the calendar panel load on `import()` and are fetched after the first paint (`src/lib/lazy-panel.ts`), the source catalog no longer ships to the client (`/* @__PURE__ */` on `SOURCE_REGISTRY`), route heads import `weeklyTitle` without the weekly paper, and lucide icons share one chunk. The JS a page loads by the end of the Lighthouse trace is about the same as before (home 358.3 KB → 358.5 KB), because the deferred panels still arrive after paint, and total requests rose by 4 to 9. SSR HTML is byte-identical once asset hashes, preload lists and per-request timestamps are normalized, and screenshots of the closed and opened panels match pixel for pixel when opened after the preload. A panel opened before its chunk arrives (in the first seconds after paint, on a slow link) shows its frame first and fills in when the chunk lands.
+
+Re-measured 2026-12-11 when `perf/web-slim` merged onto master `54e7fec0`, which had grown since the table above (redesigned /ios page, /changelog and other features). Preloaded JS gzip, master → merged: home 413,192 → 392,081, story 401,148 → 379,491, `/ios` 394,391 → 348,717; files 69 → 62, 65 → 61, 60 → 48; CSS 27,036 B on both. The budgets are the merged values. LCP, TBT and CPU were not re-run.
+
+The budgets have no headroom on purpose. A branch that adds preloaded JS (for example a change to `ios.tsx` or the root layout) fails `check:bundle-budget`; that branch raises the number in the script and says why in its commit.
+
 ## Approved exceptions
 
 These have no latency budget yet. They are bounded by call and fetch counts

@@ -5,7 +5,7 @@ import { storyPath } from "../lib/slug";
 import { categoryColor, isKnownCategory, topicColor } from "../lib/topic-color";
 import type { Lang, TldrBullet } from "../lib/types";
 import { KeywordText } from "./KeywordText";
-import { StoryDialog } from "./StoryDialog";
+import { StoryDialog, usePreloadStoryDialog } from "./story-dialog/lazy";
 import { TldrBulletRow } from "./TldrBulletRow";
 
 export function TldrBulletList({
@@ -44,6 +44,7 @@ export function TldrBulletList({
     itemId: string;
     relatedIds: string[];
   } | null>(null);
+  usePreloadStoryDialog();
   const secondLang: Lang = lang === "vi" ? "en" : "vi";
 
   return (

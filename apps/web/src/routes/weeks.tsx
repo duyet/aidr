@@ -5,7 +5,6 @@ import { LoadErrorPage } from "../components/LoadErrorPage";
 import { OpenWeekRow } from "../components/OpenWeekRow";
 import { ShareWeekButton } from "../components/ShareWeekButton";
 import { WeeklyMasthead } from "../components/WeeklyMasthead";
-import { weeklyTitle } from "../components/WeeklyPaper";
 import { WeekThumb } from "../components/WeekThumb";
 import { fetchCalendarMonth } from "../lib/calendar-fn";
 import { latestArchiveDate } from "../lib/day-archive";
@@ -23,6 +22,7 @@ import type { Lang } from "../lib/types";
 import { formatWeekRange, WEEKS_INDEX_PATH, weekPath } from "../lib/week";
 import { fetchCurrentOpenWeek, fetchWeekIndex } from "../lib/week-fn";
 import type { WeekSummary } from "../lib/week-model";
+import { weeklyTitle } from "../lib/weekly-title";
 
 const INDEX_CACHE_CONTROL =
   "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600";
