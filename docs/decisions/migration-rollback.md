@@ -823,8 +823,8 @@ manual `DELETE` or `UPDATE`):
 ## 0087_media_reports.sql
 
 - Rollback: `DROP TABLE IF EXISTS media_reports;`, after the Worker rollback.
-  Without the table `POST /api/report` answers 204 and stores nothing, and the
-  admin media-reports route reports the error. The rows are reader reports of
+  Without the table `POST /api/report` answers 503 (the app shows "couldn't
+  send"), and the admin media-reports route reports the error in a 200. The rows are reader reports of
   bad pictures and videos; dropping them loses only reports not yet read.
 
 ## Human steps
