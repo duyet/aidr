@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.28](https://github.com/duyet/aidr/compare/ios-v0.1.27...ios-v0.1.28) (2026-12-10)
+
+
+### ✨ Features
+
+* **ios:** add the App Store search results image and redo the page header ([93d9e93](https://github.com/duyet/aidr/commit/93d9e93b46fc551ed53d918b6be4ab8380b6b3cc))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** put the picture credit to the right of the language switch ([cffc62d](https://github.com/duyet/aidr/commit/cffc62d2370eababbd5178abc6074bb41895cb98))
+
 ## [0.1.27](https://github.com/duyet/aidr/compare/ios-v0.1.26...ios-v0.1.27) (2026-12-10)
 
 
