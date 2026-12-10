@@ -45,7 +45,9 @@ public struct SearchSuggestion: Equatable, Sendable {
 /// Local, instant search over every story the feed holds. Case and accents
 /// do not matter: "nguoi" finds "Người", "dong" finds "đông". Small typos and
 /// the start of a word match too. Titles and summaries are searched in the
-/// reader's language only: EN and VI never stand in for each other.
+/// reader's language only. The one exception: a "#..." query also matches as a
+/// phrase in a tag or in either headline, like Today's tag filter. Results
+/// still show in the reader's language only.
 public struct SearchIndex: Sendable {
   /// Folded text and its words.
   struct Field: Sendable {
