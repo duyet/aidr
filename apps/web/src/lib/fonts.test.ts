@@ -334,9 +334,7 @@ describe("self-hosted font stack (#229)", () => {
     // Declaring the face is not enough: it has to be reachable from the
     // family that renders the LCP row, or the overrides never apply.
     expect(tokensCss).toMatch(/--content-font-sans:[^;]*"Inter Fallback"/);
-    expect(tokensCss).toMatch(
-      /--editorial-font-heading:[^;]*"Inter Fallback"/
-    );
+    expect(tokensCss).toMatch(/--editorial-font-heading:[^;]*"Inter Fallback"/);
   });
 
   it("sets headings in the first-paint face, not a second family", () => {

@@ -285,7 +285,9 @@ export function Customize({
                   setPrefs({ skin: id });
                 }}
                 className={`flex flex-col gap-1.5 rounded-xl border p-2.5 text-left text-[12.5px] font-semibold leading-tight transition-colors ${
-                  on ? "border-foreground" : "border-border hover:border-muted-foreground"
+                  on
+                    ? "border-foreground"
+                    : "border-border hover:border-muted-foreground"
                 }`}
               >
                 <span className="flex items-center gap-1">

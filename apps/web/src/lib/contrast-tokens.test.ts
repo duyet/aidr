@@ -60,7 +60,10 @@ function parseTokens(blockSource: string): Tokens {
 function blockOf(source: string, selector: string): string {
   const start = source.indexOf(selector);
   if (start < 0) throw new Error(`selector ${selector} missing`);
-  return source.slice(source.indexOf("{", start) + 1, source.indexOf("}", start));
+  return source.slice(
+    source.indexOf("{", start) + 1,
+    source.indexOf("}", start)
+  );
 }
 
 function blockAt(selector: string): string {
@@ -295,9 +298,10 @@ describe("newspaper theme (plans/034)", () => {
         contrastRatio(tokens.accent, tokens.background),
         `${mode} accent`
       ).toBeGreaterThanOrEqual(AA_TEXT);
-      expect(contrastRatio(tokens.ring, tokens.background), `${mode} ring`).toBeGreaterThanOrEqual(
-        AA_LARGE_OR_NON_TEXT
-      );
+      expect(
+        contrastRatio(tokens.ring, tokens.background),
+        `${mode} ring`
+      ).toBeGreaterThanOrEqual(AA_LARGE_OR_NON_TEXT);
     }
   });
 });
