@@ -103,8 +103,8 @@ export const SHOTS: Shot[] = [
         vi: "Chạm hashtag để tìm.",
       },
       {
-        top: 97,
-        left: 34,
+        top: 94.5,
+        left: 6,
         en: "Every story links to the original article.",
         vi: "Mỗi tin có liên kết tới bài gốc.",
       },

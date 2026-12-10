@@ -246,8 +246,8 @@ function IosPage() {
         <Bi
           as="p"
           className="mt-2 max-w-2xl text-[15px] leading-[1.6] text-muted-foreground"
-          en="Real screens from the App Store version, with a real day's stories. The numbers match the notes under each phone."
-          vi="Ảnh chụp thật từ bản trên App Store, với tin thật của một ngày. Các số khớp với ghi chú dưới mỗi điện thoại."
+          en="Real screens from the app, with one day's real stories. The numbers match the notes under each phone."
+          vi="Ảnh chụp thật từ ứng dụng, với tin thật của một ngày. Các số khớp với ghi chú dưới mỗi điện thoại."
         />
         <IosScreens lang={lang} />
       </section>
