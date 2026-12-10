@@ -339,6 +339,8 @@ public final class NotifyScheduler {
     if let subtitle = content.subtitle { out.subtitle = subtitle }
     out.body = content.body
     out.threadIdentifier = content.threadID
+    out.relevanceScore = content.relevance
+    out.interruptionLevel = content.level == .passive ? .passive : .active
     out.sound = .default
     if let id = content.storyID { out.userInfo = [NotifyContent.userInfoStoryKey: id] }
     out.attachments = await attachment(from: content.imageURLs)
