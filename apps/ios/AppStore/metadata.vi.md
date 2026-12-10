@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Giao diện mới, gọn hơn. Tab Hôm nay mở bằng bản tin ngắn, bên dưới là các tin còn lại trong ngày và có thể xem thêm từng ngày trước. Trang tin phát được video, đặt nút thao tác ngay trong bài và cho báo ảnh hoặc video lỗi. Chạm hashtag hoặc từ khóa được tô để tìm. Nhấn giữ một tin để xem trước. Chọn chủ đề trong bảng mới gọn hơn.
+Giao diện mới, gọn hơn. Tab Hôm nay mở bằng bản tin ngắn, bên dưới là các tin còn lại trong ngày và có thể xem thêm từng ngày trước. Trang tin phát được video, đặt nút thao tác ngay trong bài và cho báo ảnh hoặc video lỗi. Chạm hashtag hoặc từ khóa được tô để tìm, kèm các tin liên quan. Nhấn giữ một tin để xem trước. Chọn chủ đề trong bảng mới gọn hơn.
 
 ## Support URL
 https://aidr.today/support
