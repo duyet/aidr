@@ -19,7 +19,8 @@ import {
   HOME_FACET_PARAMS,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
-import { EDGE_CACHE_STALE_S } from "./edge-cache-window";
+import { EDGE_CACHE_STALE_S, EDGE_CACHE_VERSION } from "./edge-cache-window";
+import { SITE_URL } from "./site";
 
 export interface GlobalHtmlCache {
   get(key: Request): Promise<Response | null>;
@@ -66,8 +67,56 @@ export function isGloballyCachedKey(key: Request): boolean {
   );
 }
 
+/**
+ * A story is written to R2 only once settled: a story still in its rank
+ * window is fresh for minutes, and crawlers spread over colos rarely ask for
+ * it twice in that time (about 5% would hit), so its writes would cost a
+ * quarter of the account's free class A operations for almost no CPU.
+ */
+export function isGlobalWriteAllowed(key: Request, settled: boolean): boolean {
+  return settled || !STORY_SSR_PATH.test(new URL(key.url).pathname);
+}
+
+/**
+ * Every cache key a story's page is stored under: its canonical path in each
+ * language, keyed by `?lang=` or, bare, by the resolved `__l`.
+ */
+export function storyHtmlCacheKeys(itemId: string): Request[] {
+  const path = `${SITE_URL}/${itemId.slice(0, 8)}`;
+  return ["lang", "__l"].flatMap((param) =>
+    ["en", "vi"].map(
+      (lang) =>
+        new Request(`${path}?${param}=${lang}&__v=${EDGE_CACHE_VERSION}`)
+    )
+  );
+}
+
+/**
+ * Drop the R2 copies of these stories' pages after an editorial change
+ * (reject, restore, re-rate, unmerge). Colos notice within
+ * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Never throws.
+ */
+export async function purgeStoryHtml(
+  env: GlobalHtmlCacheEnv,
+  itemIds: readonly string[]
+): Promise<void> {
+  if (!env.OG_CACHE || itemIds.length === 0) return;
+  const keys = itemIds.flatMap(storyHtmlCacheKeys).map(objectKeyFor);
+  try {
+    for (let i = 0; i < keys.length; i += 1000) {
+      await env.OG_CACHE.delete(keys.slice(i, i + 1000));
+    }
+  } catch (error) {
+    console.error("purgeStoryHtml failed", error);
+  }
+}
+
 /** Prefix of every object this tier writes to the shared bucket. */
 const KEY_PREFIX = "html/";
+
+function objectKeyFor(key: Request): string {
+  return `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+}
 
 async function gzip(text: string): Promise<ArrayBuffer> {
   const stream = new Blob([text])
@@ -89,8 +138,7 @@ export function globalHtmlCache(
   const bucket = env.OG_CACHE;
   const version = env.CF_VERSION_METADATA?.id;
   if (!(bucket && version)) return null;
-  const objectKey = (key: Request) =>
-    `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+  const objectKey = objectKeyFor;
   const nowS = () => Math.floor(Date.now() / 1000);
   return {
     async get(key) {

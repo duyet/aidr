@@ -704,13 +704,19 @@ past its 72h rank window, a past day, both marked with
 `EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h) and
 survives deploys: its HTML names chunks the deploy carries for
 `ASSET_RETENTION_MS` (48h) after the build that rendered it was replaced, and
-`html-cache.test.ts` holds every layer's sum inside that. A change to a
-settled story shows within those 36h; bump `EDGE_CACHE_VERSION` to drop every
-copy at once. A colo with no usable local copy reads R2 before it renders: a
+`html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
+shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, so
+an admin reject, restore or re-rate and an unmerge apply drop the story's R2
+copies (`purgeStoryHtml`, free deletes) and every colo shows the change
+within about an hour. Other edits to a settled story (translation review,
+tag backfill, suggestions) show within the 36h; day pages that list a
+rejected story keep it up to their settled window. Bump `EDGE_CACHE_VERSION`
+to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
 fresh or stale copy is served as `R2` and copied into the local cache with
 its original `x-aidr-stored-at`, so the fresh and stale windows still count
 from the render. A local STALE entry checks R2 first and takes a fresh copy
-without rendering. Every render of a 200 for a shared key writes R2, since a
+without rendering. Every render of a 200 for a shared key writes R2, except a
+story still in its rank window (fresh for minutes, rarely read back), since a
 render only happens when neither the colo nor R2 holds a fresh copy: writes
 stay near one per key per fresh window, about 4 homepage keys x 288 a day
 plus one per story or day render that found no copy, against R2's

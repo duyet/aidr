@@ -14,7 +14,11 @@ import {
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_FRESH_HINT_HEADER,
 } from "./edge-cache-window";
-import { type GlobalHtmlCache, globalHtmlCache } from "./global-html-cache";
+import {
+  type GlobalHtmlCache,
+  globalHtmlCache,
+  purgeStoryHtml,
+} from "./global-html-cache";
 import { hasCanonicalLocaleQuery } from "./locale-url";
 import {
   markStage,
@@ -40,6 +44,11 @@ function page(headers: Record<string, string> = {}, status = 200): Response {
       ...headers,
     },
   });
+}
+
+/** A story past its rank window, as `routes/$slug.tsx` answers it. */
+async function settledPage(): Promise<Response> {
+  return page({ [EDGE_FRESH_HINT_HEADER]: "settled" });
 }
 
 describe("normalizedCacheUrl", () => {
@@ -927,6 +936,9 @@ describe("global R2 tier", () => {
           metadata.push(options.customMetadata);
         }
       ),
+      delete: vi.fn(async (keys: string[]) => {
+        for (const key of keys) objects.delete(key);
+      }),
     };
     const tier = globalHtmlCache({
       OG_CACHE: kv as unknown as R2Bucket,
@@ -1151,7 +1163,7 @@ describe("global R2 tier", () => {
     await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
-      v1,
+      settledPage,
       tier
     );
     await cachedSsrResponse(
@@ -1182,15 +1194,17 @@ describe("global R2 tier", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: a settled story's R2 copy dropped at the next deploy, or a
-  // moving story's copy outliving one.
-  it("marks only a settled render's R2 copy as settled", async () => {
+  // Defect: a moving story's copy written to R2, where crawlers spread over
+  // colos almost never read it back inside its 10 minutes (about 250K class A
+  // writes a month for under 1M CPU-ms); or a settled copy not marked so and
+  // dropped at the next deploy.
+  it("writes a story to R2 only once settled, and marks it settled", async () => {
     const { ctx, pending } = setup();
     const { tier, metadata } = kvTier();
     await cachedSsrResponse(
       get("https://aidr.today/74c9e10c?lang=en"),
       ctx,
-      async () => page({ [EDGE_FRESH_HINT_HEADER]: "settled" }),
+      settledPage,
       tier
     );
     await cachedSsrResponse(
@@ -1200,12 +1214,72 @@ describe("global R2 tier", () => {
       tier
     );
     await Promise.all(pending);
-    expect(metadata.map((m) => m.settled)).toEqual(["1", undefined]);
+    expect(metadata.map((m) => m.settled)).toEqual(["1"]);
     expect(Number(metadata[0]?.expiresAt)).toBe(
       Math.floor(Date.now() / 1000) +
         EDGE_CACHE_SETTLED_FRESH_S +
         EDGE_CACHE_STALE_S
     );
+  });
+
+  // Defect: a rejected or unmerged story served from a colo's own copy for
+  // the whole 36h settled window. A colo holds a shared key at most an hour,
+  // then asks R2, so a purge reaches every colo within that hour.
+  it("keeps a settled story an hour per colo and re-renders it after a purge", async () => {
+    const { ctx, pending } = setup();
+    const { tier, objects, kv } = kvTier();
+    const STORY = "https://aidr.today/74c9e10c0123?lang=en";
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      settledPage,
+      tier
+    );
+    await cachedLocaleResponse(
+      get("https://aidr.today/74c9e10c"),
+      ctx,
+      "en",
+      "public, max-age=60, s-maxage=300",
+      settledPage,
+      tier
+    );
+    await Promise.all(pending);
+    expect(objects.size).toBe(2);
+
+    // Past the colo's hour: STALE, refreshed from R2 without a render.
+    advance(3601);
+    const render = vi.fn(v2);
+    const stale = await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    await Promise.all(pending);
+    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(render).not.toHaveBeenCalled();
+    const hit = await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+
+    // Purged (bare and ?lang= keys alike): the next refresh renders.
+    await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [
+      STORY.slice(19, 31),
+    ]);
+    expect(objects.size).toBe(0);
+    advance(3601);
+    await cachedSsrResponse(
+      get("https://aidr.today/74c9e10c?lang=en"),
+      ctx,
+      render,
+      tier
+    );
+    await Promise.all(pending);
+    expect(render).toHaveBeenCalledOnce();
   });
 
   // Defect: a tag view rendered every 5 minutes like the live homepage,

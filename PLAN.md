@@ -375,7 +375,7 @@ Each unit names the Batch A unit whose file it shares. Units inside Batch B shar
 - **Evidence (read).** `S/server.ts:274-281` returns 403 before any cache lookup for Semrush, Ahrefs, DataForSeo and DotBot. Elevenlabs, which #1140 names, is not in `ROBOTS_BLOCKED_CRAWLERS` (`S/lib/sitemap.ts:135-140`).
 - **Files owned.** `S/lib/sitemap.ts` and its robots test.
 - **Change.** Add the agents the owner picks from one UTC day of Workers Observability CPU by user agent, measured after A4 ships.
-- **Not planned:** per-story static prerender. A deploy per story update fights the 30-minute ingest. The cross-colo tier now covers stories and archives (perf/cpu-1210, objects gzipped); add an R2 lifecycle rule expiring `html/` after 3 days before it deploys, so expired copies do not accumulate.
+- **Not planned:** per-story static prerender. A deploy per story update fights the 30-minute ingest. If a cross-colo tier is wanted later, extend `isGloballyCachedKey` (`S/lib/global-html-cache.ts:35-44`) to settled stories, only after an R2 lifecycle rule on `html/` exists.
 
 ---
 

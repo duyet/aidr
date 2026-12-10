@@ -34,3 +34,5 @@ export const STORY_SETTLED_AGE_S = 72 * 3600;
  * strips it before the client sees the response.
  */
 export const EDGE_FRESH_HINT_HEADER = "x-aidr-edge-fresh";
+/** Bump to orphan every stored page (Worker cache and R2) after a markup-shape change. */
+export const EDGE_CACHE_VERSION = "3";

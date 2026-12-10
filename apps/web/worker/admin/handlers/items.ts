@@ -1,3 +1,4 @@
+import { purgeStoryHtml } from "../../../src/lib/global-html-cache.js";
 import {
   prepareItemContentChangeLog,
   prepareLoggedTranslationUpsert,
@@ -290,6 +291,8 @@ export async function updateItem(
   }
 
   await writeAudit(env, "items.update", `${input.id} ${input.action}`, actor);
+  // A settled story's page sits in R2 for 36h; a rejected one must not.
+  await purgeStoryHtml(env, [String(input.id)]);
   const updated = await env.DB.prepare("SELECT * FROM items WHERE id = ?")
     .bind(input.id)
     .first();
