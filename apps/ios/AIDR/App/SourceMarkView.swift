@@ -9,8 +9,9 @@ struct SourceMarkView: View {
   let mark: SourceMark
   var size: CGFloat = 16
 
-  /// App Store screenshots show letter tiles only: no third-party marks in store art.
-  static let lettersOnly = AppStoreFixture.isRequested
+  /// App Store screenshots show letter tiles only: no third-party marks in store
+  /// art. Both screenshot runs count: the invented fixture and the live one.
+  static let lettersOnly = AppStoreFixture.isRequested || AppStoreFixture.liveRequested
 
   var body: some View {
     let side = Font.scaledSize(size, relativeTo: .caption)

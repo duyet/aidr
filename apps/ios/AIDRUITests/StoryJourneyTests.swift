@@ -247,7 +247,12 @@ final class StoryJourneyTests: XCTestCase {
   /// A story left part-read comes back as one Continue row on Today, and its
   /// cross removes it for good.
   @MainActor func testAStoryLeftPartReadOffersContinueOnToday() throws {
-    let app = launch(language: "en", locale: "en_US")
+    // Starts with nothing read, so a retry does not inherit the row dismissed below.
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.tab", "today", "-aidr.read.reset", "YES",
+    ]
+    app.launch()
     try openFirstStory(app)
     app.swipeUp()
     app.swipeUp()

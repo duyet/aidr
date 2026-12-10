@@ -22,7 +22,7 @@ struct SearchTab: View {
         .safeAreaInset(edge: .top, spacing: 0) {
           // Search runs over the saved edition, so offline it says how old that is.
           if store.refreshFailed, store.feed != nil {
-            OfflineBanner(savedAt: store.savedAt, lang: lang)
+            OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "search-offline-note")
               .padding(.horizontal, Spacing.lg)
               .padding(.bottom, Spacing.sm)
           }
