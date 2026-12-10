@@ -17,8 +17,10 @@ import {
 import type { ReactNode } from "react";
 import { AppStoreBadge, AppStoreQr } from "../components/AppStoreInstall";
 import { Bi } from "../components/Bi";
+import { IosHeroPhones, IosScreens } from "../components/ios/IosScreens";
 import { track } from "../lib/analytics/track";
 import { headRouteInput } from "../lib/head-route";
+import { iosOgImageUrl } from "../lib/ios-app";
 import { useLang } from "../lib/lang-context";
 import { PAGE_LEAD, PAGE_TITLE, PANEL, SECTION_TITLE } from "../lib/page-style";
 import { localizedPageHead } from "../lib/seo";
@@ -37,6 +39,7 @@ export const Route = createFileRoute("/ios")({
         lang === "vi"
           ? "Ứng dụng iPhone của AI;DR: bản tin AI đã xếp hạng bằng tiếng Anh và tiếng Việt, đọc offline, thông báo bản tin hằng ngày, đọc tin không cần tài khoản."
           : "The AI;DR iPhone app: the ranked AI digest in English and Vietnamese, offline reading, a daily edition notification, no account needed to read.",
+      imageUrl: iosOgImageUrl(lang),
       lang,
       route: headRouteInput(match),
     });
@@ -179,63 +182,6 @@ export const FEATURES: {
   },
 ];
 
-/**
- * In-app screens from the live-edition App Store capture (real story pictures),
- * one set per language, resized to 600 x 1304. Read from
- * `public/media/ios/<key>-<lang>.webp`, so the files expected are
- * today, brief, story, share, customize and calendar, each as `-en` and `-vi`.
- * They come from the ios-screenshots artifact: today = 02-today, brief =
- * 01-feed, story = 03-story, share = 04-share, customize = 07-customize,
- * calendar = 06-calendar. Refresh them from the next capture the same way.
- */
-const SHOTS: { key: string; en: string; vi: string }[] = [
-  {
-    key: "today",
-    en: "Today: the day's brief",
-    vi: "Hôm nay: bản tin ngắn",
-  },
-  {
-    key: "brief",
-    en: "Feed: one story at a time",
-    vi: "Feed: mỗi lần một tin",
-  },
-  { key: "story", en: "A story with its sources", vi: "Một tin kèm nguồn" },
-  {
-    key: "share",
-    en: "Make a share card your way",
-    vi: "Tự chỉnh thẻ ảnh để chia sẻ",
-  },
-  { key: "customize", en: "Read it your way", vi: "Đọc theo cách của bạn" },
-  { key: "calendar", en: "Every past edition", vi: "Mọi số báo trước đây" },
-];
-
-function Screenshots({ lang }: { lang: "en" | "vi" }) {
-  return (
-    <ul
-      className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3"
-      aria-label={lang === "vi" ? "Ảnh chụp màn hình" : "Screenshots"}
-    >
-      {SHOTS.map((s) => {
-        const caption = lang === "vi" ? s.vi : s.en;
-        return (
-          <li key={s.key} className="w-[200px] shrink-0 snap-start">
-            <img
-              src={`/media/ios/${s.key}-${lang}.webp`}
-              alt={caption}
-              width={600}
-              height={1304}
-              loading="lazy"
-              decoding="async"
-              className="w-full rounded-[22px] border border-border bg-muted"
-            />
-            <p className="mt-2 text-[13px] text-muted-foreground">{caption}</p>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function Section({
   title,
   children,
@@ -257,38 +203,54 @@ function IosPage() {
   const lang = useLang();
   return (
     <div className="pt-5 pb-10 max-sm:pt-4">
-      <div className="flex items-center gap-4">
-        <img
-          src="/logo-icon.png"
-          alt=""
-          width={56}
-          height={56}
-          className="size-14 shrink-0 rounded-[12px]"
-        />
-        <h1 className={PAGE_TITLE}>
-          <Bi en="AI;DR for iPhone" vi="AI;DR cho iPhone" />
-        </h1>
+      <div className="flex items-center gap-12">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-4">
+            <img
+              src="/logo-icon.png"
+              alt=""
+              width={56}
+              height={56}
+              className="size-14 shrink-0 rounded-[12px]"
+            />
+            <h1 className={PAGE_TITLE}>
+              <Bi en="AI;DR for iPhone" vi="AI;DR cho iPhone" />
+            </h1>
+          </div>
+          <p className={`mt-3 max-w-3xl ${PAGE_LEAD}`}>
+            <Bi
+              en="One ranked edition of AI news a day, in English and Vietnamese. Every story has a short summary and a link to the original."
+              vi="Mỗi ngày một số báo tin AI đã xếp hạng, bằng tiếng Anh và tiếng Việt. Mỗi tin có bản tóm tắt ngắn và liên kết tới bài gốc."
+            />
+          </p>
+
+          <Bi
+            as="p"
+            className="mt-4 text-[13px] text-muted-foreground"
+            en="iPhone only. Needs iOS 18 or later. Reading needs no account."
+            vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên. Đọc tin không cần tài khoản."
+          />
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <AppStoreBadge lang={lang} placement="ios_page" />
+            <AppStoreQr lang={lang} size={96} />
+          </div>
+        </div>
+        <IosHeroPhones lang={lang} />
       </div>
-      <p className={`mt-3 max-w-3xl ${PAGE_LEAD}`}>
+
+      <section className="mt-10 rounded-[var(--radius)] bg-muted px-4 py-7 sm:px-6 md:px-8 md:py-10">
+        <h2 className={SECTION_TITLE}>
+          <Bi en="The app, screen by screen" vi="Ứng dụng, từng màn hình" />
+        </h2>
         <Bi
-          en="One ranked edition of AI news a day, in English and Vietnamese. Every story has a short summary and a link to the original."
-          vi="Mỗi ngày một số báo tin AI đã xếp hạng, bằng tiếng Anh và tiếng Việt. Mỗi tin có bản tóm tắt ngắn và liên kết tới bài gốc."
+          as="p"
+          className="mt-2 max-w-2xl text-[15px] leading-[1.6] text-muted-foreground"
+          en="Real screens from the app, with one day's real stories. The numbers match the notes under each phone."
+          vi="Ảnh chụp thật từ ứng dụng, với tin thật của một ngày. Các số khớp với ghi chú dưới mỗi điện thoại."
         />
-      </p>
-
-      <Bi
-        as="p"
-        className="mt-4 text-[13px] text-muted-foreground"
-        en="iPhone only. Needs iOS 18 or later. Reading needs no account."
-        vi="Chỉ dành cho iPhone. Cần iOS 18 trở lên. Đọc tin không cần tài khoản."
-      />
-
-      <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <AppStoreBadge lang={lang} placement="ios_page" />
-        <AppStoreQr lang={lang} size={96} />
-      </div>
-
-      <Screenshots lang={lang} />
+        <IosScreens lang={lang} />
+      </section>
 
       <Section title={<Bi en="What is in the app" vi="Trong ứng dụng có gì" />}>
         <ul className="grid gap-3 sm:grid-cols-2">
