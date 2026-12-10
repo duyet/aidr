@@ -256,7 +256,8 @@ private struct StoryPage: View {
 }
 
 private struct HeroLoadKey: Equatable {
-  let imageUrl: String?
+  let sources: [URL]
+  let hasVideo: Bool
   let isCurrent: Bool
 }
 
@@ -279,19 +280,15 @@ private struct StoryContent: View {
   @State private var heroCoversBar = true
   @State private var scroll = StoryScroll()
   @State private var web: StoryLink?
-  @State private var playing: StoryLink?
   @State private var composing = false
   @State private var showingSources = false
   @State private var contributing = false
-  @State private var showingPictures = false
+  @State private var showingMedia = false
   /// The note shown after a picture or video report, then cleared.
   @State private var reportNote: StoryReportNote?
   @Namespace private var pictureZoom
   /// The column the reader picked for this story. Nil until they pick.
   @State private var chosen: Lang?
-
-  /// The long side the hero is decoded at.
-  private static let heroPixels = 1400
 
   init(
     item: Item, isComplete: Bool, fetchedAt: Date?, isOffline: Bool, lang: Lang,
@@ -306,12 +303,13 @@ private struct StoryContent: View {
     self.isCurrent = isCurrent
     self.chrome = chrome
     // Paint the first frame from whatever size the rows already decoded, so the zoom lands on a picture.
-    if let url = StoryDetail.safeURL(item.imageUrl) {
+    let empty: HeroState = StoryDetail.videos(item).isEmpty ? .absent : .loading
+    if let url = StoryDetail.heroSources(item).first {
       let pipeline = ImagePipeline.shared
-      let known = [Self.heroPixels, 900, 420, 288].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
-      _hero = State(initialValue: known.map { $0.isBlank ? HeroState.absent : HeroState.ready($0) } ?? HeroState.loading)
+      let known = [ImagePipeline.hero, 900, 420, 288].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
+      _hero = State(initialValue: known.map { $0.isBlank ? empty : HeroState.ready($0) } ?? HeroState.loading)
     } else {
-      _hero = State(initialValue: .absent)
+      _hero = State(initialValue: empty)
     }
   }
 
@@ -335,6 +333,12 @@ private struct StoryContent: View {
   }
 
   private var heroUnderBar: Bool { hasHero && heroCoversBar }
+
+  private var hasVideo: Bool { !StoryDetail.videos(item).isEmpty }
+
+  private var heroLoadKey: HeroLoadKey {
+    HeroLoadKey(sources: StoryDetail.heroSources(item), hasVideo: hasVideo, isCurrent: isCurrent)
+  }
 
   var body: some View {
     ScrollView {
@@ -407,12 +411,9 @@ private struct StoryContent: View {
     .accessibilityIdentifier("story-screen")
     // The neighbors load their picture without Low Data access; the page
     // that becomes the current one loads again with it.
-    .task(id: HeroLoadKey(imageUrl: item.imageUrl, isCurrent: isCurrent)) { await loadHero() }
+    .task(id: heroLoadKey) { await loadHero() }
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
-    }
-    .fullScreenCover(item: $playing) { link in
-      StoryVideoPlayer(url: link.url, lang: lang)
     }
     .sheet(isPresented: $composing) {
       ShareComposer(content: cardContent, lang: lang)
@@ -422,16 +423,16 @@ private struct StoryContent: View {
       let groups = StoryDetail.sources(item)
       StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
     }
-    .fullScreenCover(isPresented: $showingPictures) {
-      StoryGallery(urls: StoryDetail.pictures(item), first: heroPicture, lang: lang, transition: pictureZoom)
+    .fullScreenCover(isPresented: $showingMedia) {
+      StoryGallery(media: StoryDetail.media(item), lang: lang, transition: pictureZoom)
     }
   }
 
-  private func openPictures() {
-    guard !StoryDetail.pictures(item).isEmpty else { return }
+  private func openMedia() {
+    guard !StoryDetail.media(item).isEmpty else { return }
     var transaction = Transaction()
     transaction.disablesAnimations = !Motion.enabled
-    withTransaction(transaction) { showingPictures = true }
+    withTransaction(transaction) { showingMedia = true }
   }
 
   private func openReadNext() {
@@ -443,55 +444,50 @@ private struct StoryContent: View {
 
   @ViewBuilder private var heroBlock: some View {
     if case .absent = hero {
-      // No picture: the words start below the bars and their backdrop.
+      // Nothing to show: the words start below the bars and their backdrop.
       Color.clear.frame(height: StoryHeroBar.backdropHeight)
     } else {
+      let count = StoryDetail.media(item).count
       StoryHero(
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category), scroll: scroll,
-        openLabel: lang == .vi ? "Xem ảnh" : "Open picture", open: openPictures, transition: pictureZoom)
+        hasVideo: hasVideo, count: count,
+        countLabel: lang == .vi ? "\(count) ảnh và video" : "\(count) items",
+        openLabel: hasVideo ? (lang == .vi ? "Phát video" : "Play video") : (lang == .vi ? "Xem ảnh" : "Open picture"),
+        open: openMedia, transition: pictureZoom)
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
       .contextMenu {
-        if let picture = heroURL { reportButton([(.image, picture)]) }
+        if !reportableMedia.isEmpty { reportButton(reportableMedia) }
       }
     }
   }
 
+  /// The first of the story's picture and video posters that loads and is not blank.
   private func loadHero() async {
-    guard let url = StoryDetail.safeURL(item.imageUrl) else {
-      hero = .absent
-      return
-    }
-    if let hit = ImagePipeline.shared.cached(url, maxPixel: Self.heroPixels) {
-      hero = hit.isBlank ? .absent : .ready(hit)
-      return
-    }
-    let loaded = await ImagePipeline.shared.load(url, maxPixel: Self.heroPixels, constrainedAccess: isCurrent)
-    if Task.isCancelled { return }
-    withAnimation(Motion.spring) {
+    for url in StoryDetail.heroSources(item) {
+      if let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.hero) {
+        if hit.isBlank { continue }
+        hero = .ready(hit)
+        return
+      }
+      let loaded = await ImagePipeline.shared.load(url, maxPixel: ImagePipeline.hero, constrainedAccess: isCurrent)
+      if Task.isCancelled { return }
       if let loaded, !loaded.isBlank {
-        hero = .ready(loaded)
-      } else if case .loading = hero {
-        hero = .absent
+        withAnimation(Motion.spring) { hero = .ready(loaded) }
+        return
       }
     }
+    // A picture already on screen stays. A video keeps the placeholder as its way in.
+    if case .ready = hero { return }
+    withAnimation(Motion.spring) { hero = hasVideo ? .loading : .absent }
   }
 
   // MARK: Text
 
-  /// The reading column, after the picture: the credit and language line, a
-  /// video, the meta line, headline, summary, tags, the actions and Read next.
+  /// The reading column, after the picture: the credit and language line, the
+  /// meta line, headline, summary, tags, the actions and Read next.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
       slimLine.padding(.bottom, Spacing.md)
-      ForEach(Array(StoryDetail.videos(item).enumerated()), id: \.element.url) { index, video in
-        StoryVideoTile(
-          video: video, glyph: TopicGlyph.symbol(forCategory: item.category), lang: lang, index: index
-        ) {
-          playing = StoryLink(url: video.url)
-        }
-        .contextMenu { reportButton([(.video, video.url)]) }
-        .padding(.bottom, Spacing.md)
-      }
       StoryHeader(
         item: item, isComplete: isComplete, fetchedAt: fetchedAt, isOffline: isOffline, lang: lang, textLang: textLang)
       StorySummary(item: item, isComplete: isComplete, lang: textLang)
@@ -587,7 +583,7 @@ private struct StoryContent: View {
   }
 
   @ViewBuilder private var imageCredit: some View {
-    if hasHero, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
+    if hasHero, !StoryDetail.heroSources(item).isEmpty, let host = StoryDetail.publisherHost(StoryDetail.safeURL(item.url)) {
       Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
         .font(.inter(12, relativeTo: .caption))
         .foregroundStyle(Palette.mutedForeground)

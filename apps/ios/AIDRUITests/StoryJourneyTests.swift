@@ -110,7 +110,8 @@ final class StoryJourneyTests: XCTestCase {
   @MainActor func testTagOpensSearchWithItsStories() throws {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
-    if app.descendants(matching: .any)["story-hero"].waitForExistence(timeout: 10) {
+    // A video with no picture shows a placeholder, with nothing to credit.
+    if app.descendants(matching: .any)["story-hero"].waitForExistence(timeout: 10), !Driver.heroPlaysVideo(app) {
       XCTAssertTrue(app.staticTexts["story-image-credit"].firstMatch.waitForExistence(timeout: 5), "image credit")
     }
     let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-tag-'")).firstMatch
@@ -188,11 +189,13 @@ final class StoryJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
     let hero = app.descendants(matching: .any)["story-hero"]
-    // The first stories may have no picture: page along until one does.
-    var found = hero.waitForExistence(timeout: 10)
+    // The first stories may have no picture, or open the viewer on a video:
+    // page along until one starts on a picture.
+    var found = hero.waitForExistence(timeout: 10) && !Driver.heroPlaysVideo(app)
     for _ in 0..<5 where !found {
       app.swipeLeft()
-      found = hero.waitForExistence(timeout: 8)
+      Thread.sleep(forTimeInterval: 1)
+      found = hero.waitForExistence(timeout: 8) && !Driver.heroPlaysVideo(app)
     }
     guard found else {
       capture(app, "failure-story-no-hero")

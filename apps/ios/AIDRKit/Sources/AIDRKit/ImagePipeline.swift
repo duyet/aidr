@@ -32,6 +32,8 @@ public final class ImagePipeline: @unchecked Sendable {
   public static let row = 288
   public static let backdrop = 48
   public static let card = 1200
+  /// The story page's hero. The viewer and its strip paint from this copy first.
+  public static let hero = 1400
   public static let poster = 1280
 
   private let cache = NSCache<NSString, Entry>()

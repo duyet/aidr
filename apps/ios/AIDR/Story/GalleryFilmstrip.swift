@@ -1,14 +1,13 @@
 import AIDRKit
 import SwiftUI
 
-/// A row of small copies of the story's pictures under the gallery. The one
+/// A row of small copies of the story's videos and pictures under the gallery,
+/// a video's marked with a play sign. The one
 /// on screen is lit and ringed and kept in view; a tap on another goes
 /// straight to it, as Photos does, without sliding past the ones between.
 /// The row sits centered while it fits and scrolls once it does not.
 struct GalleryFilmstrip: View {
-  let urls: [URL]
-  /// The hero, which stands in for the first copy until it loads.
-  let first: PipelineImage?
+  let media: [StoryMedia]
   let lang: Lang
   @Binding var index: Int
 
@@ -23,7 +22,7 @@ struct GalleryFilmstrip: View {
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
           HStack(spacing: Self.gap) {
-            ForEach(urls.indices, id: \.self) { page in
+            ForEach(media.indices, id: \.self) { page in
               thumb(page)
             }
           }
@@ -39,23 +38,23 @@ struct GalleryFilmstrip: View {
     }
     .frame(height: Self.side + Spacing.md)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(lang == .vi ? "Các ảnh của tin" : "The story's pictures")
+    .accessibilityLabel(lang == .vi ? "Ảnh và video của tin" : "The story's pictures and videos")
     .accessibilityIdentifier("story-gallery-strip")
   }
 
   private func thumb(_ page: Int) -> some View {
     Button {
       guard page != index else { return }
-      // An animated page change could stop between two pictures.
+      // An animated page change could stop between two pages.
       var jump = Transaction()
       jump.disablesAnimations = true
       withTransaction(jump) { index = page }
     } label: {
-      GalleryThumb(url: urls[page], placeholder: page == 0 ? first : nil, selected: page == index)
+      GalleryThumb(url: media[page].still, video: media[page].isVideo, selected: page == index)
     }
     .buttonStyle(.plain)
     .id(page)
-    .accessibilityLabel(lang == .vi ? "Ảnh \(page + 1) trên \(urls.count)" : "Picture \(page + 1) of \(urls.count)")
+    .accessibilityLabel(media[page].label(page, of: media.count, lang: lang))
     .accessibilityAddTraits(page == index ? .isSelected : [])
     .accessibilityIdentifier("story-gallery-thumb-\(page)")
   }
@@ -64,18 +63,24 @@ struct GalleryFilmstrip: View {
 /// One small copy, square-cropped: a faint tile while it loads or when it
 /// cannot. The one on screen is full strength with a white ring.
 private struct GalleryThumb: View {
-  let url: URL
-  let placeholder: PipelineImage?
+  /// Nil for a video with no poster: the tile keeps its play sign alone.
+  let url: URL?
+  let video: Bool
   let selected: Bool
 
   @State private var picture: PipelineImage?
+
+  /// The hero's copy stands in until the small one loads.
+  private var shown: PipelineImage? {
+    picture ?? url.flatMap { ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.hero) }
+  }
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
     Color.white.opacity(0.1)
       .frame(width: GalleryFilmstrip.side, height: GalleryFilmstrip.side)
       .overlay {
-        if let shown = picture ?? placeholder {
+        if let shown {
           Image(uiImage: shown.image)
             .resizable()
             .scaledToFill()
@@ -83,6 +88,14 @@ private struct GalleryThumb: View {
         }
       }
       .clipShape(shape)
+      .overlay {
+        if video {
+          Image(systemName: "play.fill")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.6), radius: 3)
+        }
+      }
       .overlay { shape.strokeBorder(.white, lineWidth: selected ? 2 : 0) }
       .opacity(selected ? 1 : 0.55)
       .scaleEffect(selected ? 1 : 0.9)
@@ -92,6 +105,7 @@ private struct GalleryThumb: View {
   }
 
   private func load() async {
+    guard let url else { return }
     let pipeline = ImagePipeline.shared
     if let hit = pipeline.cached(url, maxPixel: GalleryFilmstrip.pixels) {
       picture = hit

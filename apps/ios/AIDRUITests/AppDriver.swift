@@ -30,6 +30,12 @@ enum Driver {
     app.descendants(matching: .any)[id]
   }
 
+  /// The shown story's hero carries the play badge: its label offers the video.
+  static func heroPlaysVideo(_ app: XCUIApplication) -> Bool {
+    let hero = element(app, "story-hero")
+    return hero.exists && ["Play video", "Phát video"].contains(hero.label)
+  }
+
   static func row(_ app: XCUIApplication, _ rank: Int) -> XCUIElement {
     element(app, "digest-row-\(rank)")
   }
