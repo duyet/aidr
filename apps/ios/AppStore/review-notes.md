@@ -10,7 +10,7 @@ Written for the integrated 0.1.x build: the tabs are Today, Feed, Archive (with 
 
 | Field | Value |
 |---|---|
-| Sign-in required | Off for reading. Signing in is optional. Suggest a story needs an account, so fill the Username and Password fields of App Review Information with a demo account the owner makes before submit (2.1(a)), in App Store Connect only, never in git. |
+| Sign-in required | Off for reading. Signing in is optional. Suggest a story needs an account, so fill the Username and Password fields of App Review Information with a demo account the owner makes before submit (2.1(a)), in App Store Connect only, never in git. Clerk asks a password sign-in from a new device for an emailed code, which a reviewer cannot receive (rejected 2.1, 2026-12-10): set `bypass_client_trust: true` on this one user with `PATCH https://api.clerk.com/v1/users/{user_id}` and the production secret key, then sign in from a clean client before submitting. |
 | Contact first name, last name | <<operator: first and last name of the person who answers App Review>> |
 | Contact phone | <<operator: international format with +, for example +84...>> |
 | Contact email | <<operator: monitored inbox>> |
