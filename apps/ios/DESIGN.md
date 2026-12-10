@@ -246,6 +246,21 @@ Four tabs: Today / Hôm nay, Feed (the same word in Vietnamese), Archive / Lưu 
 Do: draw no scroll edge effect under the tab bar on Today, Archive and Search (`aidrNoTabBarBand`; testers asked twice for no blur band, #1239 and #1242); a story hides the tab bar and has no bottom bar: its actions (Read original and aidr.today links, then like, sources, share and more in quiet capsules) sit inline under the tags, before Read next. The owner asked for this over a floating bar that covered the text.
 Don't: add a fifth tab; put a search field inside Today; ship the story hero zoom (`StoryZoom.enabled`) before a device check.
 
+### Components
+
+One system, assembled from these parts only (approved design proposal, 2026-12-11).
+
+- **Corner radii.** `Radius.mark` 4 for marks and small tiles, `Radius.picture` 12 for pictures, thumbnails and fields, `Radius.card` 20 for cards and panels, and capsules. No other value. The share composer and the share card keep their own radius, which the reader styles.
+- **Three control styles.** Glass (`aidrGlass`, `aidrGlassButton`) only for bars, sheets and buttons that float over content, grouped in one glass container. The quiet capsule (`QuietCapsule`, the page ink at 6%) for actions inside content. The signal pill (`aidrGlassButton(prominent: true)` tinted `Palette.signal`) for the one main action of a screen. Paper, never glass, for rows, cards, chips and banners.
+- **One meta line** (`MetaLine`, `RowMeta`): the topic dot and name, then the source's mark and name, then the age. When space runs out the topic name goes first.
+- **Section headers** are sentence case. Mono is for numbers only.
+- **Offline.** One `OfflineBanner` with one wording on every tab: "Offline · Saved 2 hr. ago" / "Ngoại tuyến · Đã lưu 2 giờ trước".
+
+### Source marks
+
+Do: a 16 pt mark beside the source's own name wherever a publisher is named (rows, the Feed page, Read original, the sources capsule), 20 pt in the sources sheet. Official assets, unchanged apart from scaling, bundled for the busiest hosts (`SourceMarks` in AIDRKit, `mark-<key>` in the asset catalog). A letter tile on a stable tint for every other host. The credit line in About names every bundled mark's owner. A mark is removed when its owner asks. App Store screenshots show letter tiles only. VoiceOver reads the name, never "logo"; E-ink draws the mark in grey.
+Don't: show a mark alone, recolour or redraw one, or use a mark anywhere that is not next to that source's name or link.
+
 ### Today
 
 Do: masthead with the date as the title (not the app name [H19]); one freshness line; one topic button in the toolbar that opens a sheet (below); the logo and "AI;DR" are a title, so iOS 26 draws no glass capsule behind them (`aidrHiddenSharedBackground`); system search in the Search tab, not on Today [A25], [H8], [W6]; ranked list with source, category colour and age; read stories dim to secondary; restore scroll position when returning within 30 minutes.
@@ -302,11 +317,23 @@ A reader returns because there is a short, finite, trustworthy edition at the ti
 
 - **Time.** Default 07:00 local, set by the reader. The daily notification is opt-in from a quiet card on Today after the reader has opened the app on 3 different days, or from the Settings toggle. Ask at most twice, 14 days apart. No onboarding screens [H4], no permission prompt at first launch.
 - **Content.** One headline, one image when fresh (§4 Notifications). Sentence case, complete sentence, no emoji, no urgency words, no "don't miss".
-- **Continue reading.** Keep the last opened story id and its scroll fraction. Show one dismissible "Continue: <title>" row on Today when the story was opened in the last 7 days and scrolled past about 5%. Same rule Readwise Reader uses for its "Continue reading" view: started in the past week and not archived [R4].
+- **Continue reading.** Keep the last opened story id and its scroll fraction. Show one dismissible "Continue: <title>" row on Today when the story was opened in the last 7 days and scrolled past about 5%. Same rule Readwise Reader uses for its "Continue reading" view: started in the past week and not archived [R4]. Built as `ContinueRow` over `ContinueReading`: position in steps of 5%, read to the end at 90%, a dismissed story never comes back, and the title only in the reader's language.
 - **Read state.** A local set of read story ids, pruned at 30 days. Read titles use the secondary text colour. No unread counts and no badges. Reeder drops unread counts entirely and records position instead [R3]. Optional "Mark all as read" in the menu.
 - **Finish line.** The brief ends. That is the feature. Techmeme shows the river in reverse-chronological order and stops [R5]; AI;DR stops at 8, 12 or 16 and says so.
 - **Streak.** Keep a quiet "Read 3 of the last 7 days" dot row. No flame, no "streak" word, no loss message when a day is missed, no notification about it, no streak freeze. The dark-pattern literature lists nagging and manipulative engagement; do not build near it [R7] (linked, not quoted).
 - **Avoid.** Badges, re-engagement after N idle days, "X people are reading", artificial scarcity, a second notification for the same edition, a fake "new" dot, marketing in notifications (needs explicit opt-in and is never Time Sensitive [H5], [R2]).
+- **Notification attributes.** Every kind sets a relevance score and an interruption level, so iOS stacks and Scheduled Summary rank them: daily brief 1.0, edition ready 0.8, trending 0.7, all Active; weekly 0.4, Passive. One thread per kind. One complete sentence with the fact first; no emoji in a title.
+
+### Habit rules (a rule for every lane)
+
+Approved 2026-12-11. A change that adds any of these does not ship.
+
+- No badges on the app icon, no unread counts, no fake "new" dots.
+- No streak counts, flames, freezes, or any "don't lose it" message.
+- No notifications after days away, and never a second ping for the same edition.
+- At most three alerts a day. Nothing uses the Time Sensitive level for news.
+- No endless feed as the default. No points, rewards or countdowns.
+- No marketing in notifications. No permission prompt at first launch.
 
 ## 6. Accessibility checklist
 
