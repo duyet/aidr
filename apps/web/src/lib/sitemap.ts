@@ -128,6 +128,25 @@ export const ROBOTS_DISALLOW_PATHS = [
   "/account",
 ] as const;
 
+/** True for a path robots.txt disallows for every crawler (and its children). */
+export function isRobotsDisallowedPath(pathname: string): boolean {
+  return ROBOTS_DISALLOW_PATHS.some(
+    (root) => pathname === root || pathname.startsWith(`${root}/`)
+  );
+}
+
+/**
+ * A User-Agent that names itself a crawler: search engines, AI crawlers,
+ * SEO tools. Link-preview fetchers (facebookexternalhit, Slackbot,
+ * TelegramBot) match too, which is fine for the paths this guards: they are
+ * disallowed in robots.txt and noindex, so no crawler or preview needs them.
+ */
+export function isCrawlerUserAgent(userAgent: string | null): boolean {
+  return /bot\b|bot\/|crawl|spider|slurp|externalagent|externalhit/i.test(
+    userAgent ?? ""
+  );
+}
+
 /** SEO-audit crawlers, kept off the whole site. They send no readers, and in
  *  the 24h to 2026-10-31 they rendered about 3.4K story pages for roughly
  *  510K CPU-ms. Each documents that it obeys robots.txt. */
