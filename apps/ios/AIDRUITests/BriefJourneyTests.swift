@@ -36,7 +36,7 @@ final class BriefJourneyTests: XCTestCase {
   @MainActor
   func testBriefEnglish() {
     let app = launch(language: "en", locale: "en_US")
-    XCTAssertFalse(element(app, "brief-customize").exists, "Feed tab has an Aa button")
+    XCTAssertFalse(element(app, "brief-customize").exists, "Feed tab has the old Customize button")
     XCTAssertTrue(element(app, "brief-freshness").exists, "freshness line missing")
     awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-en")

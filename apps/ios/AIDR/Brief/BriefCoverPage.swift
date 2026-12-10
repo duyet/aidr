@@ -26,7 +26,6 @@ struct BriefCoverPage: View {
         ContributeButton(lang: lang, title: lang == .vi ? "Gợi ý tin" : "Suggest a story")
           .controlSize(.small)
           .accessibilityIdentifier("brief-contribute")
-        SettingsButton(lang: lang, identifier: "feed-settings")
       }
       dateBlock
         .padding(.top, Spacing.xl)

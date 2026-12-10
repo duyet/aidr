@@ -61,8 +61,6 @@ struct ArchiveTab: View {
       .padding(3)
       .background(Palette.muted, in: Capsule())
       Spacer(minLength: 0)
-      SettingsButton(lang: lang, identifier: "archive-settings")
-        .foregroundStyle(Palette.foreground)
     }
     .padding(.horizontal, Spacing.lg)
     .padding(.vertical, Spacing.sm)

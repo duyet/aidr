@@ -22,9 +22,6 @@ struct SearchTab: View {
         .background(Palette.background)
         .navigationTitle(lang == .vi ? "Tìm kiếm" : "Search")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang, identifier: "search-settings") }
-        }
         .searchable(
           text: $model.query,
           isPresented: $searchPresented,
