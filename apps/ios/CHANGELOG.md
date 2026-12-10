@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.24](https://github.com/duyet/aidr/compare/ios-v0.1.23...ios-v0.1.24) (2026-12-10)
+
+
+### ✨ Features
+
+* **ios:** a hashtag opens Search with the tag, smart search by keyword or #tag ([642e3cc](https://github.com/duyet/aidr/commit/642e3cc4dbb72e466a07c6c309ae1c83fd58ea64))
+* **ios:** shoot App Store screenshots from the live edition with real story pictures ([fc220c7](https://github.com/duyet/aidr/commit/fc220c7ec1710640717bbbb432201d66421fb854))
+* **ios:** tint Feed pages with the picture, one color per keyword, long-press a keyword to search ([d443a57](https://github.com/duyet/aidr/commit/d443a573737d6d7d188a4826a7652336727f2458))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** ask a cold thumbnail again before the live preflight fails ([7e677ce](https://github.com/duyet/aidr/commit/7e677ce8f03bbd5d2f613458865df94fa709e528))
+* **ios:** attach search suggestions with searchSuggestions, the searchable overload with isPresented has no suggestions closure ([16c72de](https://github.com/duyet/aidr/commit/16c72def62fdff69431c8096db72a373b475ab4e))
+* **ios:** open Today's search after the first layout pass, retry the gallery page swipe ([6dc7204](https://github.com/duyet/aidr/commit/6dc72042c066f065bb37ee4ccc8fd372d559ac6c))
+* **ios:** Today opens the search when a keyword is searched before the tab was ever shown ([6f4b5a0](https://github.com/duyet/aidr/commit/6f4b5a02eb4f5574d0e8aceb1cdbd88d302b4b36))
+* **ios:** underline the live headline's first line, wait out slow calendar loads, compare composed Vietnamese text in screenshots ([11e54b2](https://github.com/duyet/aidr/commit/11e54b2c89772a04598eba4bc9a6852054060fc8))
+* **ios:** wait out slow month loads in the calendar test, widen three perf budgets to runner noise ([4856445](https://github.com/duyet/aidr/commit/48564455951a5eeea0a3e687fc63549a6d44ba80))
+
 ## [0.1.23](https://github.com/duyet/aidr/compare/ios-v0.1.22...ios-v0.1.23) (2026-12-09)
 
 
