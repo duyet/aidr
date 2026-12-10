@@ -349,7 +349,7 @@ public enum Palette {
 public enum Radius {
   /// Source marks, the logo mark and other small tiles.
   public static let mark: CGFloat = 4
-  /// Pictures and thumbnails.
+  /// Pictures, thumbnails and small tiles such as calendar cells and fields.
   public static let picture: CGFloat = 12
   /// Cards, panels and banners the app draws.
   public static let card: CGFloat = 20

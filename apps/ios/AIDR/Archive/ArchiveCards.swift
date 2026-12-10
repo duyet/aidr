@@ -137,7 +137,7 @@ struct ArchiveStoryCard: View {
   private var aspect: CGFloat { style == .hero ? 16.0 / 9.0 : 4.0 / 3.0 }
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: style == .hero ? 18 : 14, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       Color.clear
         .aspectRatio(aspect, contentMode: .fit)

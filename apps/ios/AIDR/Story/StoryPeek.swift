@@ -149,7 +149,7 @@ private struct StoryPeekPicture: View {
   private static let sizes = [ImagePipeline.card, 900, 720, 480, 420, ImagePipeline.row, 144]
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
     Color.clear
       .aspectRatio(16.0 / 9.0, contentMode: .fit)
       .overlay {

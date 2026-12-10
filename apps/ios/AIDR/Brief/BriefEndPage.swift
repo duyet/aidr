@@ -137,10 +137,10 @@ struct BriefEndPage: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       ReaderStyle.current.cardSurfaces ? Palette.card.opacity(0.7) : Color.clear,
-      in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+      in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(title)

@@ -162,7 +162,7 @@ struct BriefStoryPage: View {
   /// The picture at its own shape (1.91:1 to 4:5); a topic-tinted tile while it loads.
   private var pictureCard: some View {
     let aspect = BriefPictureKind.cardAspect(for: picture?.aspect ?? 16.0 / 9.0)
-    let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
     return Color.clear
       .aspectRatio(aspect, contentMode: .fit)
       .frame(maxWidth: .infinity)

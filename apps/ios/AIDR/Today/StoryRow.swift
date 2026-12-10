@@ -95,7 +95,7 @@ struct StoryRow: View {
       }
       text(titleSize: 16, lines: 3)
       if showsThumb {
-        StoryPicture(url: thumbURL, boxAspect: 1, glyph: glyph, maxPixel: 288, radius: 12)
+        StoryPicture(url: thumbURL, boxAspect: 1, glyph: glyph, maxPixel: 288, radius: Radius.picture)
           .frame(width: 64)
       }
     }
@@ -105,7 +105,7 @@ struct StoryRow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       if imageURL != nil {
         StoryPicture(
-          url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: 12
+          url: imageURL, boxAspect: 16.0 / 9.0, glyph: glyph, maxPixel: 900, radius: Radius.picture
         )
       }
       text(titleSize: 26, lines: 5)

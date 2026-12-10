@@ -94,7 +94,7 @@ private struct PresetCard: View {
 
   /// The page inside the ring; the ring sits 4 pt outside it.
   private static let page = CGSize(width: 124, height: 104)
-  private static let radius: CGFloat = 14
+  private static let radius: CGFloat = Radius.picture
   private static let gap: CGFloat = 4
 
   var body: some View {
