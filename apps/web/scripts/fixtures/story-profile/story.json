@@ -1,0 +1,125 @@
+{
+  "id": "0938418bfe64ec3039a683c2e0ee73b93debed5381642b7e7e0a143f9493ed81",
+  "url": "https://marketbrief.now/earnings/nvidia-files-delayed-10-q-without-restatement-warns-of-material-export-f-ad2aab4a",
+  "title": "Nvidia Files Delayed 10-Q Without Restatement, Warns of Material Export Fines",
+  "title_vi": "Nvidia nộp 10-Q chậm mà không điều chỉnh, cảnh báo về khoản phạt xuất khẩu",
+  "summary": "Nvidia disclosed SEC, DOJ, and other investigations into export controls and Megaspeed, warning of material fines.",
+  "summary_vi": "Nvidia tiết lộ các cuộc điều tra của SEC, DOJ về kiểm soát xuất khẩu và Megaspeed, cảnh báo khoản phạt lớn.",
+  "category": "Industry",
+  "published_at": 1796854028,
+  "points": 82,
+  "comments": 208,
+  "rank_score": 9.641984087345195,
+  "source_id": "marketbrief",
+  "source_lang": "en",
+  "tags": [
+    "nvidia",
+    "regulation",
+    "jensen-huang",
+    "executive-compensation",
+    "chips",
+    "export-controls",
+    "sec",
+    "doj"
+  ],
+  "sources": [
+    {
+      "kind": "source",
+      "author": null,
+      "posted_at": 1796853778,
+      "quote": null,
+      "url": "https://www.techmeme.com/261209/p47"
+    },
+    {
+      "kind": "source",
+      "author": "@wallstengine",
+      "posted_at": 1796853015,
+      "quote": "The US Attorney's Office in Northern California served Nvidia with a grand jury subpoena in December 2025 seeking information on Megaspeed.",
+      "url": "https://x.com/wallstengine/status/2130782102333661193"
+    },
+    {
+      "kind": "source",
+      "author": "@mtsmkts",
+      "posted_at": 1796853228,
+      "quote": "Huang forfeited unvested equity awards valued at approximately $189 million",
+      "url": "https://x.com/MTSmkts/status/2130782992452968806"
+    },
+    {
+      "kind": "source",
+      "author": "@specialsitsnews",
+      "posted_at": 1796853119,
+      "quote": "We continue to review certain Taiwan deliveries of controlled products involving one customer to ensure compliance with U.S. export rules and regulations.",
+      "url": "https://x.com/SpecialSitsNews/status/2130782535483375998"
+    },
+    {
+      "kind": "source",
+      "author": "@rogoswami",
+      "posted_at": 1796826974,
+      "quote": "Nvidia’s finance team has been working through the night to finish this Q.",
+      "url": "https://x.com/rogoswami/status/2130672878437765493"
+    },
+    {
+      "kind": "support",
+      "author": "@edzitron",
+      "posted_at": 1796836018,
+      "quote": "Jensen resigned five days before the last earnings. How is this document being worked on “through the night”?",
+      "url": "https://x.com/edzitron/status/2130710811559821704"
+    },
+    {
+      "kind": "support",
+      "author": "@rogoswami",
+      "posted_at": 1796853006,
+      "quote": "Nvidia believes that its fines from Taiwanese export control issues \"could be material,\" which for a company of Nvidia's size means billions... possibly tens of billions of dollars.",
+      "url": "https://x.com/rogoswami/status/2130782063460770256"
+    },
+    {
+      "kind": "support",
+      "author": "@realnickmugalli",
+      "posted_at": 1796853126,
+      "quote": "But the market is treating a governance problem like a numbers problem. The numbers are clean. And they're enormous...",
+      "url": "https://x.com/RealNickMugalli/status/2130782564541518054"
+    }
+  ],
+  "llm_tokens": 5733,
+  "vote_net": 0,
+  "image_url": "https://assets.bwbx.io/images/users/iqjWHBFdfxIU/iGfQ50Gz99Bs/v0/1200x800.jpg",
+  "media_manifest": {
+    "version": 1,
+    "assets": [
+      {
+        "type": "image",
+        "url": "https://assets.bwbx.io/images/users/iqjWHBFdfxIU/iGfQ50Gz99Bs/v0/1200x800.jpg"
+      },
+      {
+        "type": "image",
+        "url": "https://pbs.twimg.com/media/HZIOosdboAANR29?format=webp&name=large"
+      },
+      {
+        "type": "video",
+        "url": "https://video.twimg.com/tweet_video/HZITqDAXAAA4Q9F.mp4",
+        "poster_url": "https://pbs.twimg.com/tweet_video_thumb/HZITqDAXAAA4Q9F?format=jpg&name=large"
+      }
+    ]
+  },
+  "content_log": [
+    {
+      "field": "summary",
+      "lang": "vi",
+      "before_text": "Nvidia nộp Form 10-Q quá hạn cho SEC, tiết lộ các cuộc điều tra liên quan đến Megaspeed, kiểm soát xuất khẩu và cảnh báo tiền phạt có thể trọng yếu.",
+      "after_text": "Nvidia tiết lộ các cuộc điều tra của SEC, DOJ về kiểm soát xuất khẩu và Megaspeed, cảnh báo khoản phạt lớn.",
+      "reason": "backfill",
+      "created_at": 1796859885
+    },
+    {
+      "field": "title",
+      "lang": "vi",
+      "before_text": "Nvidia nộp 10-Q trễ, cảnh báo phạt xuất khẩu có thể trọng yếu",
+      "after_text": "Nvidia nộp 10-Q chậm mà không điều chỉnh, cảnh báo về khoản phạt xuất khẩu",
+      "reason": "backfill",
+      "created_at": 1796859885
+    }
+  ],
+  "lang": "en",
+  "available_langs": ["en", "vi"],
+  "permalink": "https://aidr.today/0938418b?lang=en"
+}
