@@ -14,6 +14,20 @@ export interface EarlierEntry {
 
 export const EXTENSION_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12",
+    text: {
+      en: "In the next store update, the new tab uses the website's card grid, with a lead story, picture cards and Load more for earlier days without signing in. It shows one day by default.",
+      vi: "Ở bản cập nhật tiếp theo trên cửa hàng, tab mới dùng lưới thẻ giống trang web, có tin chính, thẻ ảnh và nút Xem thêm cho các ngày trước mà không cần đăng nhập. Mặc định hiện một ngày.",
+    },
+  },
+  {
+    date: "2026-12",
+    text: {
+      en: "The same update adds a Newspaper theme to the new tab's settings.",
+      vi: "Bản này cũng thêm giao diện Báo giấy trong cài đặt của tab mới.",
+    },
+  },
+  {
     date: "2026-10",
     text: {
       en: "The new tab matches the website again: five density steps with the middle as default, story rows with votes, category and time in aligned columns, and an image/text switch that shows the day card at full width.",

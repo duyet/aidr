@@ -27,6 +27,14 @@ describe("iPhone app page", () => {
     }
   });
 
+  it("describes the four tabs, with search in its own tab and not on Today", () => {
+    const text = new Map(FEATURES.map((f) => [f.en[0], f.en[1]]));
+    for (const tab of ["Today", "Feed", "Archive", "Search"]) {
+      expect(text.has(tab)).toBe(true);
+    }
+    expect(text.get("Today")).not.toMatch(/search|filter/i);
+  });
+
   it("is listed in the sitemap", () => {
     expect(SITEMAP_STATIC_PATHS).toContain("/ios");
   });

@@ -8,6 +8,7 @@ import {
   Languages,
   Newspaper,
   PlayCircle,
+  Search,
   Share2,
   ShieldCheck,
   WifiOff,
@@ -51,17 +52,34 @@ export const FEATURES: {
     icon: Newspaper,
     en: [
       "Today",
-      "The day's stories in ranked order, with topic filters and search.",
+      "A short brief first, then the rest of the day and earlier days. Pick a topic from a compact sheet.",
     ],
     vi: [
       "Hôm nay",
-      "Tin trong ngày theo thứ tự xếp hạng, có bộ lọc chủ đề và tìm kiếm.",
+      "Bản tin ngắn ở đầu, rồi các tin còn lại trong ngày và những ngày trước. Chọn chủ đề trong một bảng gọn.",
     ],
   },
   {
     icon: GalleryHorizontal,
-    en: ["Brief", "Swipe through the day's digest one story at a time."],
-    vi: ["Tóm tắt", "Vuốt qua bản tin của ngày, từng tin một."],
+    en: [
+      "Feed",
+      "The day's edition, one story per page. Swipe up for the next.",
+    ],
+    vi: [
+      "Feed",
+      "Số báo trong ngày, mỗi trang một tin. Vuốt lên để sang tin sau.",
+    ],
+  },
+  {
+    icon: Search,
+    en: [
+      "Search",
+      "A tab of its own for headlines, summaries, tags and sources. Small typos are fine.",
+    ],
+    vi: [
+      "Tìm kiếm",
+      "Một tab riêng để tìm trong tiêu đề, tóm tắt, thẻ và nguồn. Gõ sai nhẹ vẫn ra.",
+    ],
   },
   {
     icon: CalendarDays,
@@ -88,11 +106,11 @@ export const FEATURES: {
     icon: Hash,
     en: [
       "Hashtags",
-      "Tap a hashtag to search it: every story under that tag, plus typo-tolerant full-text search for Anthropic or #anthropic. You can select and copy a headline.",
+      "Tap a hashtag or a highlighted keyword to search it. You can select and copy a headline.",
     ],
     vi: [
       "Hashtag",
-      "Chạm vào hashtag để tìm kiếm: mọi tin cùng thẻ, cùng tìm toàn văn chịu lỗi gõ cho Anthropic hoặc #anthropic. Bạn có thể chọn và sao chép tiêu đề.",
+      "Chạm hashtag hoặc từ khóa được tô để tìm. Bạn có thể chọn và sao chép tiêu đề.",
     ],
   },
   {
@@ -161,8 +179,8 @@ export const FEATURES: {
 const SHOTS: { key: string; en: string; vi: string }[] = [
   {
     key: "today",
-    en: "Today: the ranked stories",
-    vi: "Hôm nay: tin đã xếp hạng",
+    en: "Today: the day's brief",
+    vi: "Hôm nay: bản tin ngắn",
   },
   {
     key: "brief",
