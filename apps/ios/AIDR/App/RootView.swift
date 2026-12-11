@@ -73,7 +73,6 @@ struct RootView: View {
       // "Feed" in both languages: it is the word Vietnamese apps use too.
       Tab("Feed", systemImage: "text.line.first.and.arrowtriangle.forward", value: AppTab.feed) {
         BriefTab(lang: lang, isSelected: selection == .feed)
-          .aidrNoTabBarBand()
           .environment(\.storySurface, .feed)
           .environment(\.storyZoom, feedZoom)
           .toolbarColorScheme(barScheme, for: .tabBar)
