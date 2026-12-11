@@ -11,13 +11,15 @@ final class PapersJourneyTests: XCTestCase {
 
   /// `keepCard` leaves a closed card closed: without it the launch forgets the close.
   @MainActor
-  private func launch(language: String = "en", keepCard: Bool = false, settings: Bool = false) -> XCUIApplication {
+  private func launch(
+    language: String = "en", keepCard: Bool = false, settings: Bool = false, tab: String = "today"
+  ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", language == "vi" ? "vi_VN" : "en_US",
       "-AIDR_FIXTURE", "appstore",
       "-aidr.ui.prefs", #"{"language":"\#(language)"}"#,
-      "-aidr.ui.tab", "today",
+      "-aidr.ui.tab", tab,
       "-aidr.read.reset", "YES",
     ]
     if !keepCard { app.launchArguments += ["-aidr.ui.paperCardReset", "YES"] }
@@ -99,9 +101,14 @@ final class PapersJourneyTests: XCTestCase {
     attachShot(app, "papers-topic-sheet-en")
     pick.tap()
     guard waitFor(app, "models-header", "Model releases did not open") else { return }
-    XCTAssertTrue(element(app, "model-kind-open-weight").exists, "an open-weight badge")
-    Driver.reveal(app, element(app, "model-kind-api"))
-    XCTAssertTrue(element(app, "model-kind-api").exists, "an API badge")
+    // A release head is one element: its label carries the family, the organization and the kind.
+    func release(_ kind: String) -> XCUIElement {
+      app.descendants(matching: .any).matching(NSPredicate(
+        format: "identifier BEGINSWITH 'model-release-' AND NOT (identifier BEGINSWITH 'model-release-story-') AND label CONTAINS %@",
+        kind)).firstMatch
+    }
+    XCTAssertTrue(release("Open weights").waitForExistence(timeout: 10), "an open-weight release")
+    XCTAssertTrue(Driver.reveal(app, release("API")), "an API release")
     attachShot(app, "papers-models-en")
 
     let story = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-'")).firstMatch
@@ -109,9 +116,10 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "story-headline").waitForExistence(timeout: 20), "the release opened its story")
   }
 
+  /// Settings opens over Feed here, so the page has to move the reader to Today.
   @MainActor
   func testSettingsInterestsOpensThePaperOnToday() {
-    let app = launch(settings: true)
+    let app = launch(settings: true, tab: "feed")
     guard waitFor(app, "settings-done", "the Settings sheet never appeared", timeout: 45) else { return }
     Driver.tap(app, element(app, "settings-row-interests"))
     let row = element(app, "settings-daily-pick-paper")

@@ -198,7 +198,6 @@ private struct ModelReleaseCard: View {
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, 3)
         .background(Palette.foreground.opacity(0.08), in: Capsule())
-        .accessibilityIdentifier("model-kind-\(release.kind.rawValue)")
     }
   }
 
