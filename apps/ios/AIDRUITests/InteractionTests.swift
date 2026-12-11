@@ -216,15 +216,28 @@ final class InteractionTests: XCTestCase {
   /// Each tab keeps its own state while another tab is open.
   @MainActor
   func testTabsKeepTheirState() {
+    savedPrefs = true
     let app = launchToday()
-    let all = Driver.digestLabels(app)
 
     // Today: a filter. (Scroll position is covered by the back test: scrolling
-    // here would shrink the tab bar.)
-    let chip = openTopicMenu(app).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: 10), "topic item")
-    chip.tap()
-    _ = Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }
+    // here would shrink the tab bar.) Topics leave the brief whole (#1325), so
+    // the filter is a topic with Only my topics on, over All stories.
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-ranked").tap()
+    XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
+    let all = Driver.digestLabels(app)
+    let chips = openTopicMenu(app)
+    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
+    // The topic with the fewest stories today (its chip ends with the count),
+    // so the list surely narrows, and one story at least, so it keeps rows.
+    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
+    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) > 0 })
+      .min(by: { count($0.label) < count($1.label) })
+    else { return XCTFail("no topic chip with stories") }
+    Driver.tap(app, fewest)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }, "the topic narrows All stories")
     let filtered = Driver.digestLabels(app)
 
     // Calendar: one month back.
