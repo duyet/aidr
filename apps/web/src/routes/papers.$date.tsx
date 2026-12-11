@@ -1,18 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadErrorPage } from "../components/LoadErrorPage";
 import { NotFoundPage } from "../components/NotFoundPage";
-import {
-  PaperOfDayView,
-  paperTitleFor,
-} from "../components/paper/PaperOfDayView";
+import { PaperOfDayView } from "../components/paper/PaperOfDayView";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { notFoundCopy } from "../lib/not-found";
 import { NOT_FOUND_HEADER } from "../lib/not-found-status";
-import { type PaperOfDay, paperExplainerFor, paperPath } from "../lib/paper";
+import {
+  type PaperOfDay,
+  paperExplainerFor,
+  paperPath,
+  paperTitleFor,
+} from "../lib/paper";
 import { PAPERS_CACHE_CONTROL } from "../lib/paper-api";
-import { fetchPaper } from "../lib/paper-fn";
 import { localizedPageHead, notFoundHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
@@ -21,7 +22,10 @@ type LoaderResult =
   | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/papers/$date")({
+  // Imported on demand so the server fn stub stays out of the entry chunk
+  // of every page.
   loader: async ({ params, context }): Promise<LoaderResult> => {
+    const { fetchPaper } = await import("../lib/paper-fn");
     const paper = await fetchPaper({ data: { date: params.date } });
     return paper
       ? { kind: "paper", paper }

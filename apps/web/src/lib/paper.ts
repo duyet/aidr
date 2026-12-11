@@ -123,6 +123,10 @@ export function paperExplainerFor(
   return lang === "vi" ? paper.explainer_vi : paper.explainer_en;
 }
 
+export function paperTitleFor(paper: PaperOfDay, lang: Lang): string {
+  return lang === "vi" && paper.title_vi ? paper.title_vi : paper.title;
+}
+
 function flat(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const text = value.replace(/\s+/g, " ").trim();

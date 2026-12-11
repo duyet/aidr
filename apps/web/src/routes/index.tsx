@@ -7,7 +7,7 @@ import { FeedSkeleton } from "../components/FeedSkeleton";
 import { GridFeed } from "../components/grid/GridFeed";
 import { HomeRail } from "../components/HomeRail";
 import { HomeSections } from "../components/HomeSections";
-import { PaperOfDayCard } from "../components/paper/PaperOfDayCard";
+import { PaperOfDayCard } from "../components/paper/lazy";
 import {
   FEED_SHORTCUTS,
   KBD_CLASS,

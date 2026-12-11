@@ -5,6 +5,7 @@ import {
   PAPERS_INDEX_PATH,
   type PaperOfDay,
   paperExplainerFor,
+  paperTitleFor,
 } from "../../lib/paper";
 import { storyPath } from "../../lib/slug";
 import type { Lang } from "../../lib/types";
@@ -21,10 +22,6 @@ export function formatPaperDate(date: string, lang: Lang): string {
       year: "numeric",
     }
   );
-}
-
-export function paperTitleFor(paper: PaperOfDay, lang: Lang): string {
-  return lang === "vi" && paper.title_vi ? paper.title_vi : paper.title;
 }
 
 function authorLine(authors: string[], lang: Lang): string | null {

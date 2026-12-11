@@ -1,9 +1,13 @@
 import { ArrowRight, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { withLang } from "../../lib/locale-url";
-import { type PaperOfDay, paperExplainerFor, paperPath } from "../../lib/paper";
+import {
+  type PaperOfDay,
+  paperExplainerFor,
+  paperPath,
+  paperTitleFor,
+} from "../../lib/paper";
 import type { Lang } from "../../lib/types";
-import { paperTitleFor } from "./PaperOfDayView";
 
 /** The newest paper of the day, above the feed while the Papers topic is
  *  picked. Fetched on demand so the cached home page stays the same for

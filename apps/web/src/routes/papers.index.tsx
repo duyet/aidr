@@ -3,20 +3,28 @@ import { LoadErrorPage } from "../components/LoadErrorPage";
 import {
   formatPaperDate,
   PaperOfDayView,
-  paperTitleFor,
 } from "../components/paper/PaperOfDayView";
 import { headRouteInput } from "../lib/head-route";
 import { useLang } from "../lib/lang-context";
 import { loadErrorHead, loadErrorHeaders } from "../lib/load-error";
 import { withLang } from "../lib/locale-url";
 import { EYEBROW, SECTION_TITLE } from "../lib/page-style";
-import { PAPERS_INDEX_PATH, paperExplainerFor, paperPath } from "../lib/paper";
+import {
+  PAPERS_INDEX_PATH,
+  paperExplainerFor,
+  paperPath,
+  paperTitleFor,
+} from "../lib/paper";
 import { PAPERS_CACHE_CONTROL } from "../lib/paper-api";
-import { fetchPapers } from "../lib/paper-fn";
 import { localizedPageHead } from "../lib/seo";
 
 export const Route = createFileRoute("/papers/")({
-  loader: async () => ({ papers: await fetchPapers() }),
+  // Imported on demand so the server fn stub stays out of the entry chunk
+  // of every page.
+  loader: async () => {
+    const { fetchPapers } = await import("../lib/paper-fn");
+    return { papers: await fetchPapers() };
+  },
   headers: ({ loaderData, match }): Record<string, string> => {
     if (!loaderData) return loadErrorHeaders(match.context.lang);
     const explicitLocale =
