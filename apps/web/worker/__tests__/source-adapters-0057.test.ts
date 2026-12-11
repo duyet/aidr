@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HF_MODEL_EXPAND } from "../model-releases/facts.js";
 import { githubReleasesAdapter } from "../sources/githubreleases.js";
 import { hfModelsAdapter, isReleaseRepo } from "../sources/hfmodels.js";
 import { hfPapersAdapter } from "../sources/hfpapers.js";
@@ -179,7 +180,7 @@ describe("hfmodels", () => {
       sec("2026-08-01T00:00:00Z")
     );
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
-      "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=30"
+      `https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=30${HF_MODEL_EXPAND}`
     );
     const urls = items.map((item) => item.url);
     expect(urls).toContain("https://huggingface.co/Qwen/Qwen3.8-27B");
@@ -230,7 +231,7 @@ describe("hftrending", () => {
     const fetchMock = stubFetch(fixture("hf-trending.json"));
     const items = await hfTrendingAdapter.fetchItems({}, since26h);
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
-      "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30"
+      `https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30${HF_MODEL_EXPAND}`
     );
     // Left out: embeddinggemma-2 (top score, created 2026-09-14) and
     // drama-3 (2026-10-01, 15 days old) by age; the -GGUF and -LoRA repos

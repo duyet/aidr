@@ -1,3 +1,4 @@
+import { HF_MODEL_EXPAND, hfReleaseFacts } from "../model-releases/facts.js";
 import { asArray, asRecord, asString, fetchSourceJson } from "./http.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
@@ -44,7 +45,7 @@ export const hfModelsAdapter: SourceAdapter = {
       throw new Error("hfmodels: config.author must be an organization name");
     }
     const data = await fetchSourceJson(
-      `https://huggingface.co/api/models?author=${encodeURIComponent(author)}&sort=createdAt&direction=-1&limit=30`,
+      `https://huggingface.co/api/models?author=${encodeURIComponent(author)}&sort=createdAt&direction=-1&limit=30${HF_MODEL_EXPAND}`,
       "hf models"
     );
     const sinceMs = sinceEpochSec * 1000;
@@ -63,6 +64,7 @@ export const hfModelsAdapter: SourceAdapter = {
       const library = asString(model.library_name);
       const url = `https://huggingface.co/${id}`;
       const modelName = id.slice(id.indexOf("/") + 1);
+      const modelRelease = hfReleaseFacts(model, tags);
       items.push({
         externalId: id,
         url,
@@ -72,6 +74,7 @@ export const hfModelsAdapter: SourceAdapter = {
         sources: [
           { kind: "source", url, postedAt: Math.floor(publishedAt / 1000) },
         ],
+        ...(modelRelease ? { modelRelease } : {}),
       });
     }
     return items;

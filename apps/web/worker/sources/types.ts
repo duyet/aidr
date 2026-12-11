@@ -1,4 +1,5 @@
 import type { MediaCandidate, MediaManifest } from "../media.js";
+import type { ModelReleaseFacts } from "../model-releases/facts.js";
 
 export type SourceLanguage = "en" | "vi";
 
@@ -27,6 +28,10 @@ export interface FetchedItem {
   media?: MediaCandidate[];
   /** Normalized, bounded manifest used by the ingest write path. */
   mediaManifest?: MediaManifest;
+  /** The model this item announces, as its listing API states it. Only
+   *  the model-listing adapters set it; ingest stores it in
+   *  `model_releases`, not on the item. */
+  modelRelease?: ModelReleaseFacts;
 }
 
 /** Worker secrets an adapter may need. Kept out of `config`, which is

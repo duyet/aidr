@@ -1,0 +1,198 @@
+/**
+ * What one model-listing API says about one model, read straight from its
+ * fields. Nothing here is inferred or generated: a value the API does not
+ * give stays null. `hfmodels`, `hftrending` and `openrouter` attach it to
+ * the item they emit, and `ingest/model-releases.ts` upserts it into
+ * `model_releases` (ALGORITHM.md, "Model releases").
+ */
+export interface ModelReleaseFacts {
+  /** `hf:<org>/<repo>` lowercased when the weights are on Hugging Face
+   *  (OpenRouter names the repo in `hugging_face_id`), else
+   *  `openrouter:<id>`. One key per model across both APIs. */
+  key: string;
+  /** Repo name (`Qwen4-35B-A3B`) or OpenRouter name without its provider. */
+  name: string;
+  org: string;
+  /** Epoch seconds: Hugging Face `createdAt`, OpenRouter `created`. */
+  releasedAt: number;
+  weightsUrl: string | null;
+  apiUrl: string | null;
+  license: string | null;
+  /** Hugging Face `safetensors.total`: every tensor, so it can differ from
+   *  the size in the name. */
+  params: number | null;
+  contextTokens: number | null;
+  /** USD per million tokens, from OpenRouter `pricing`. */
+  priceInPerM: number | null;
+  priceOutPerM: number | null;
+  /** Hugging Face `pipeline_tag` or OpenRouter `architecture.modality`. */
+  task: string | null;
+}
+
+export type ModelKind = "open-weight" | "api";
+
+export function modelKind(weightsUrl: string | null): ModelKind {
+  return weightsUrl ? "open-weight" : "api";
+}
+
+const HF_ID_RE = /^[\w.-]+\/[\w.-]+$/;
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function rec(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function positive(value: unknown): number | null {
+  const n =
+    typeof value === "number" ? value : Number(str(value) || Number.NaN);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function perMillion(value: unknown): number | null {
+  const raw = str(value);
+  if (!raw) return null;
+  const price = Number(raw);
+  return Number.isFinite(price) && price >= 0
+    ? Number((price * 1_000_000).toFixed(4))
+    : null;
+}
+
+export function hfReleaseKey(hfId: string): string {
+  return `hf:${hfId.toLowerCase()}`;
+}
+
+/** `license:apache-2.0` tag or `cardData.license`; `other` gives way to
+ *  the card's `license_name`. */
+function hfLicense(
+  card: Record<string, unknown>,
+  tags: readonly string[]
+): string | null {
+  const fromCard = str(card.license);
+  const fromTag =
+    tags.find((tag) => tag.startsWith("license:"))?.slice(8) ?? "";
+  const license = fromCard || fromTag;
+  if (license === "other") return str(card.license_name) || license;
+  return license || null;
+}
+
+/** A fine-tune of another organization's model that keeps that model's
+ *  name (`jesdga/Qwen4-35B-A3B-Basalt` from `Qwen/Qwen4-35B-A3B`) is a
+ *  variant of that release, not a new one. A fine-tune with a name of its
+ *  own (`LumineResearch/Lumine2` from `Qwen/Qwen3.5-9B`) stays. */
+function isRenamedFinetune(id: string, tags: readonly string[]): boolean {
+  const [org, repo] = id.toLowerCase().split("/");
+  return tags.some((tag) => {
+    if (!tag.startsWith("base_model:finetune:")) return false;
+    const [baseOrg, baseRepo] = tag.slice(20).toLowerCase().split("/");
+    return baseOrg !== org && Boolean(baseRepo) && repo.includes(baseRepo);
+  });
+}
+
+/** Facts for one entry of `huggingface.co/api/models` requested with
+ *  `HF_MODEL_EXPAND`. Null when the entry has no usable id or date, or is a
+ *  renamed fine-tune of another organization's model. */
+export function hfReleaseFacts(
+  entry: Record<string, unknown>,
+  tags: readonly string[]
+): ModelReleaseFacts | null {
+  const id = str(entry.id);
+  const createdMs = Date.parse(str(entry.createdAt));
+  if (!HF_ID_RE.test(id) || !Number.isFinite(createdMs)) return null;
+  if (isRenamedFinetune(id, tags)) return null;
+  const card = rec(entry.cardData);
+  return {
+    key: hfReleaseKey(id),
+    name: id.slice(id.indexOf("/") + 1),
+    org: id.slice(0, id.indexOf("/")),
+    releasedAt: Math.floor(createdMs / 1000),
+    weightsUrl: `https://huggingface.co/${id}`,
+    apiUrl: null,
+    license: hfLicense(card, tags),
+    params: positive(rec(entry.safetensors).total),
+    contextTokens: null,
+    priceInPerM: null,
+    priceOutPerM: null,
+    task: str(entry.pipeline_tag) || null,
+  };
+}
+
+/** Fields the Hugging Face list API returns only when asked: `expand[]`
+ *  replaces the default field set, so every field an adapter reads is here. */
+export const HF_MODEL_EXPAND = [
+  "createdAt",
+  "tags",
+  "pipeline_tag",
+  "library_name",
+  "private",
+  "likes",
+  "downloads",
+  "trendingScore",
+  "safetensors",
+  "cardData",
+]
+  .map((field) => `&expand[]=${field}`)
+  .join("");
+
+/** Facts for one entry of `openrouter.ai/api/v1/models`. An open model
+ *  whose `hugging_face_id` names its repo shares the Hugging Face key. */
+export function openRouterReleaseFacts(
+  entry: Record<string, unknown>
+): ModelReleaseFacts | null {
+  const id = str(entry.id);
+  const fullName = str(entry.name);
+  const created = Number(entry.created);
+  if (!id || !fullName || id.includes(":") || id.startsWith("~")) return null;
+  if (!Number.isFinite(created) || created <= 0) return null;
+  const hfId = str(entry.hugging_face_id);
+  const onHf = HF_ID_RE.test(hfId);
+  const colon = fullName.indexOf(": ");
+  const provider = colon > 0 ? fullName.slice(0, colon) : "";
+  const pricing = rec(entry.pricing);
+  return {
+    key: onHf ? hfReleaseKey(hfId) : `openrouter:${id}`,
+    name: onHf
+      ? hfId.slice(hfId.indexOf("/") + 1)
+      : colon > 0
+        ? fullName.slice(colon + 2)
+        : fullName,
+    org: onHf
+      ? hfId.slice(0, hfId.indexOf("/"))
+      : provider || id.slice(0, id.indexOf("/")) || id,
+    releasedAt: Math.floor(created),
+    weightsUrl: onHf ? `https://huggingface.co/${hfId}` : null,
+    apiUrl: `https://openrouter.ai/${id}`,
+    license: null,
+    params: null,
+    contextTokens: positive(entry.context_length),
+    priceInPerM: perMillion(pricing.prompt),
+    priceOutPerM: perMillion(pricing.completion),
+    task: str(rec(entry.architecture).modality) || null,
+  };
+}
+
+/** A size (`35B`, `A3B`, `8x7B`, `E4B`) or a build word ends the family. */
+const FAMILY_STOP =
+  /^(?:\d+(?:\.\d+)?[bmkt]|a\d+(?:\.\d+)?b|e\d+b|\d+x\d+(?:\.\d+)?b|instruct|base|chat|it|thinking|reasoning|preview|exp|experimental)$/i;
+
+/**
+ * The family a model belongs to, read from its name: the words before the
+ * first size or build word. `Qwen4-35B-A3B` and `Qwen4 35B A3B` are both
+ * `Qwen4`, `gemma-4-27b-it` is `gemma-4`. A name with no such word is its
+ * own family.
+ */
+export function modelFamily(name: string): string {
+  const words = name.trim().split(/([-_ ]+)/);
+  let end = words.length;
+  for (let i = 2; i < words.length; i += 2) {
+    if (FAMILY_STOP.test(words[i])) {
+      end = i - 1;
+      break;
+    }
+  }
+  return words.slice(0, end).join("") || name.trim();
+}
