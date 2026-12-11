@@ -9,6 +9,7 @@ import {
   MODEL_RELEASES_SQL,
   type ModelReleaseRow,
   type ModelReleasesResponse,
+  storyNamesModel,
 } from "./model-releases";
 import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
 import { RSS_MAX_BYTES } from "./rss";
@@ -163,6 +164,39 @@ describe("getModelReleases", () => {
     });
   });
 
+  it("drops a story the model's item was wrongly merged into, with its importance", async () => {
+    // Production 2026-12-11: medgemma-2-E4B-it's trending item was merged
+    // into an unrelated trending fine-tune, so /api/models linked medgemma-2
+    // to the Qwen4 Uncensored story.
+    const { raw, db } = database();
+    const hf = "https://huggingface.co/google/medgemma-2-E4B-it";
+    release(raw, "hf:google/medgemma-2-e4b-it", {
+      name: "medgemma-2-E4B-it",
+      family: "medgemma-2",
+      org: "google",
+      weights_url: hf,
+    });
+    item(raw, "q".repeat(64), "https://huggingface.co/OpenUncensored/x", {
+      importance: 7,
+      title:
+        "Qwen4-35B-A3B-Uncensored by OpenUncensored is trending on Hugging Face",
+    });
+    item(raw, "m".repeat(64), hf, {
+      status: "merged",
+      duplicate_of: "q".repeat(64),
+      importance: 4,
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases[0]).toMatchObject({
+      family: "medgemma-2",
+      importance: 4,
+      stories: [],
+    });
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });
@@ -255,6 +289,8 @@ describe("groupModelReleases", () => {
           key: "big",
           family: "big",
           released_at: NOW_SEC - HOUR,
+          story_id: "s",
+          story_title: "Lab ships big",
           story_importance: 9,
         }),
         row({
@@ -267,6 +303,63 @@ describe("groupModelReleases", () => {
       "en"
     );
     expect(releases.map((r) => r.family)).toEqual(["big", "quiet", "old"]);
+  });
+});
+
+describe("storyNamesModel", () => {
+  const medgemma = {
+    name: "medgemma-2-E4B-it",
+    family: "medgemma-2",
+    org: "google",
+    story_title_vi: null,
+  };
+  it("rejects a headline that shares only generic words or numbers", () => {
+    for (const story_title of [
+      "Qwen4-35B-A3B-Uncensored by OpenUncensored is trending on Hugging Face",
+      "Uncensored model trending with 2 million downloads",
+      "MedGemma launches", // the family is medgemma-2, not every MedGemma
+      "Gemma 2 gets a medical mode",
+    ]) {
+      expect(storyNamesModel({ ...medgemma, story_title })).toBe(false);
+    }
+  });
+  it("accepts the family, the model name or the org as whole words", () => {
+    for (const story_title of [
+      "medgemma-2-E4B-it by google is trending on Hugging Face",
+      "MedGemma 2 reads chest X-rays",
+      "Google ships a medical model",
+    ]) {
+      expect(storyNamesModel({ ...medgemma, story_title })).toBe(true);
+    }
+    expect(
+      storyNamesModel({
+        name: "Qwen4-35B-A3B",
+        family: "Qwen4",
+        org: "Qwen",
+        story_title: "Welcome Qwen 4: on-device intelligence",
+        story_title_vi: null,
+      })
+    ).toBe(true);
+  });
+  it("does not match an org or family inside a longer word", () => {
+    expect(
+      storyNamesModel({
+        name: "Phi-5",
+        family: "Phi-5",
+        org: "Lab",
+        story_title: "Philosophy of Phi-50 and Labrador datasets",
+        story_title_vi: null,
+      })
+    ).toBe(false);
+  });
+  it("reads the Vietnamese headline too", () => {
+    expect(
+      storyNamesModel({
+        ...medgemma,
+        story_title: "Hospital AI roundup",
+        story_title_vi: "MedGemma-2 đọc phim X-quang",
+      })
+    ).toBe(true);
   });
 });
 
