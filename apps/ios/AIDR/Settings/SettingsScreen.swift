@@ -26,6 +26,10 @@ struct SettingsScreen: View {
             t("Ngôn ngữ", "Language"), "globe",
             value: LanguageSettingsScreen.name(prefsStore.prefs.language, in: shown),
             id: "settings-row-language", page: LanguageSettingsScreen(store: prefsStore))
+          pageRow(
+            t("Chủ đề quan tâm", "Interests"), "square.grid.2x2",
+            value: InterestsSettingsScreen.summary(prefsStore.prefs.interests, lang: shown),
+            id: "settings-row-interests", page: InterestsSettingsScreen(store: prefsStore))
         }
         .listRowBackground(Palette.muted)
 
@@ -123,8 +127,8 @@ struct SettingsScreen: View {
     } footer: {
       VStack(alignment: .leading, spacing: 0) {
         SettingsFootnote(text: t(
-          "Đưa ngôn ngữ, phong cách, chữ, màu và bố cục về như ban đầu. Thông báo và tài khoản không đổi.",
-          "Puts language, style, text, colors and layout back as they were. Notifications and your account are not changed."))
+          "Đưa ngôn ngữ, phong cách, chữ, màu, bố cục và chủ đề quan tâm về như ban đầu. Thông báo và tài khoản không đổi.",
+          "Puts language, style, text, colors, layout and interests back as they were. Notifications and your account are not changed."))
         SettingsBrandMark()
       }
     }

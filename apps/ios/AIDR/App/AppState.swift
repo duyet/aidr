@@ -4,6 +4,9 @@ import Observation
 @MainActor
 @Observable
 final class AppState {
+  /// The first-launch setup covers the tabs. RootHost clears it when the
+  /// reader finishes or skips.
+  var showOnboarding: Bool
   /// Set to show the Customize/Settings sheet from anywhere.
   var showSettings = false
   /// The Feed tab is showing a story or video page, which forces the dark
@@ -25,4 +28,8 @@ final class AppState {
   /// The story a tapped notification asked for, set by RootHost as it closes
   /// whatever is presented. RootView moves to Today, which pushes it, and clears it.
   var storyRequest: String?
+
+  init(showOnboarding: Bool = false) {
+    self.showOnboarding = showOnboarding
+  }
 }

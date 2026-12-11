@@ -8,11 +8,22 @@ struct RootHost: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var prefsStore = ReaderPrefsStore.shared
   @State private var inbox = NotifyInbox.shared
-  @State private var app = AppState()
+  @State private var app = AppState(showOnboarding: OnboardingLaunch.showsAtLaunch)
 
   var body: some View {
     let prefs = prefsStore.prefs
     RootView(app: app)
+      // The tabs load the edition under the setup, so it is there when it closes.
+      .accessibilityHidden(app.showOnboarding)
+      .overlay {
+        if app.showOnboarding {
+          OnboardingFlow(store: prefsStore) { state in
+            OnboardingGate.close(state)
+            withAnimation(Motion.quick) { app.showOnboarding = false }
+          }
+          .transition(.opacity)
+        }
+      }
       .preferredColorScheme(prefs.appearance.colorScheme)
       .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
       // A tap while a sheet or cover is up (Settings, Contribute, sources, the

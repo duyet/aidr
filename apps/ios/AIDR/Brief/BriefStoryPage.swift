@@ -135,6 +135,15 @@ struct BriefStoryPage: View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
       MetaLine(meta: story.metaParts(lang: lang, now: .now), size: 13, weight: .medium, ink: secondaryInk)
       Spacer(minLength: Spacing.sm)
+      // Here, ahead of its rank, because of the reader's interests.
+      if story.forYou {
+        Text(lang == .vi ? "Cho bạn" : "For you")
+          .font(.inter(12, .semibold, relativeTo: .caption))
+          .foregroundStyle(kind == .photo ? Color.white : Palette.accent)
+          .lineLimit(1)
+          .fixedSize()
+          .accessibilityIdentifier("brief-for-you")
+      }
       Text(String(format: "%02d / %02d", number.position, number.total))
         .font(.mono(12, weight: .medium))
         .foregroundStyle(secondaryInk)

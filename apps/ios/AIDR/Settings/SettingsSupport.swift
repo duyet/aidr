@@ -9,6 +9,8 @@ import SwiftUI
 /// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
 /// `-aidr.ui.notifyAuth authorized|denied|notDetermined` answers for the system's notification permission.
 /// `-aidr.ui.notifyStory <id>` with `-aidr.ui.notifyDelay <seconds>` acts as a tap on that story's notification.
+/// `-aidr.ui.onboarding YES` shows the first-launch setup. Without it, a launch
+/// with any other `-aidr.` or `-AIDR_` argument never shows it.
 enum SettingsHooks {
   @MainActor
   static func resetShareMemory() {
@@ -37,6 +39,19 @@ enum SettingsHooks {
     let saved = defaults.data(forKey: ReaderPrefsStore.defaultsKey)
     ReaderPrefsStore.shared.prefs = prefs
     if let saved { defaults.set(saved, forKey: ReaderPrefsStore.defaultsKey) } else { defaults.removeObject(forKey: ReaderPrefsStore.defaultsKey) }
+    #endif
+  }
+
+  /// Whether the first-launch setup shows, given that the reader has not been
+  /// through it (`pending`). The UI tests and the screenshot runs start on the
+  /// tabs unless they ask for it. Nothing here is saved.
+  static func showsOnboarding(pending: Bool) -> Bool {
+    #if DEBUG
+    if UserDefaults.standard.bool(forKey: "aidr.ui.onboarding") { return true }
+    let hooked = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-aidr.") || $0.hasPrefix("-AIDR_") }
+    return pending && !hooked
+    #else
+    return pending
     #endif
   }
 
