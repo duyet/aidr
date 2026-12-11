@@ -836,6 +836,15 @@ manual `DELETE` or `UPDATE`):
   `push_devices` loses registrations until each app registers again (at
   least weekly), and dropping `push_jobs` makes the next run seed again.
 
+## 0089_paper_of_day.sql
+
+- Rollback: roll back the Worker, then `DROP TABLE IF EXISTS paper_of_day;`.
+  Without the table the `paper` ingest step logs a failed read and skips (the
+  run goes on), and `/papers`, `/papers/<date>` and `/api/papers` answer
+  500. Nothing else reads it. Dropping it loses the picks and their
+  explainers; the step picks again from the stored stories of the last two
+  dates only.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

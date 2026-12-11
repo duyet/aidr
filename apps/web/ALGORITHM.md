@@ -24,6 +24,7 @@ bilingual feed.
   - [10. TL;DR (LLM)](#10-tldr-llm)
   - [10b. Weekly edition (LLM)](#10b-weekly-edition-llm)
   - [10d. Day card pre-render](#10d-day-card-pre-render)
+  - [10e. Paper of the day (LLM)](#10e-paper-of-the-day-llm)
   - [11. Email digest](#11-email-digest)
   - [12. Notify (`worker/notify/`)](#12-notify-workernotify)
   - [13. Review gates (LLM, rating ≥ 0.6)](#13-review-gates-llm-rating--06)
@@ -2776,6 +2777,73 @@ content warms ahead of the fetch); an expired object with no stamp (a
 request-path put, i.e. proven demand) still pre-renders. Validation is a
 completeness check (signature, IHDR dimensions, IEND tail), not a full
 chunk-by-chunk PNG validation.
+
+### 10e. Paper of the day (LLM)
+
+`worker/paper-of-day.ts`, step `paper` (after `weekly`), table
+`paper_of_day` (0089). Pure rules and the explainer shape:
+`src/lib/paper.ts`. Research, licensing and the API contract:
+[`docs/decisions/paper-of-the-day.md`](../../docs/decisions/paper-of-the-day.md).
+
+- **Key and window.** One row per date D, published from 00:30 UTC (07:30
+  ICT) on D (`PAPER_BUILD_DELAY_MS`). It reads the papers published in the
+  UTC day before D: one Hugging Face Daily Papers list (dated D-1, with a
+  full day of upvotes) and one arXiv announcement. The step looks at D and
+  D-1, oldest first, so a failed morning is still built. A date with no
+  paper story (most weekends: HF lists nothing and arXiv does not announce)
+  gets no row; the pages show the newest pick with its own date.
+- **Gate (cheap).** One `SELECT` of the two dates' flags. A row with both
+  explainers → skip. A row with an explainer still NULL → retry at most
+  every 6h (`PAPER_RETRY_MS`). At most one LLM call per run.
+- **Candidates.** Published stories in the window whose canonical or any
+  merged row is a paper: source `hf-papers` or `arxiv-research`, or a link
+  to `arxiv.org/abs|pdf|html/<id>` or `huggingface.co/papers/<id>`
+  (`isPaperItem`). So an HN thread on an arXiv link counts. Only stories the
+  site already stored and scored can be picked.
+- **Score (pure code).** `paperScore` is the feed's own formula at age zero
+  (`rankScoreWithoutBreaking`: importance, quality, story kind, reader
+  points and comments via `rowRankSignals`, source families, votes), with
+  the paper's Hugging Face upvotes added to reader points. No new weights.
+  Highest score wins, ties by story id. A story or arXiv id picked on any
+  date is never picked again.
+- **Upvotes and abstract.** The `hfpapers` adapter keeps upvotes out of
+  `points` (they are not engagement for the feed) and stores the abstract
+  cut at 1200 characters. So the step fetches the one list
+  (`/api/daily_papers?date=D-1`, robots.txt allows `/`) once per pick, for
+  upvotes, the full abstract and author names. If that fetch fails the
+  pick runs on stored signals and the stored abstract.
+- **Frozen.** Once written, a row's paper, abstract and signals never
+  change. A retry only fills a NULL explainer from the stored abstract.
+- **Copy.** One bilingual call on the TL;DR chain (`ANYROUTER_TLDR_MODEL`,
+  VI house style + glossary), title and abstract fenced as untrusted data,
+  two passes inside 150s. Each language is a `PaperExplainer`: `tldr`,
+  `problem`, `idea`, `steps` (2 to 4), `result`, `limits`, each with a
+  character cap (Vietnamese gets a quarter more). A language is rejected
+  when a field is missing or too long, when it holds a number whose digits
+  the title and abstract never state (`unsourcedNumbers`, digits compared
+  without separators so `3,5` matches `3.5`), or when the Vietnamese has
+  no Vietnamese diacritics. A rejected English answer is a model miss and
+  the chain moves on; a rejected Vietnamese one is stored as NULL and
+  retried. An abstract under 300 characters gets no call.
+- **Languages never fall back.** A NULL explainer means that language is not
+  written. The page says so and shows the title and links, never the
+  other language.
+- **Surfaces.** `/papers` (newest pick in full, then earlier picks),
+  `/papers/YYYY-MM-DD` (404 for a date with no pick), JSON
+  `GET /api/papers?limit=N` and `GET /api/papers/YYYY-MM-DD`, both
+  languages in separate fields. The home topic row has a **Papers** chip
+  (`PAPERS_TOPIC`) when the loaded days hold a paper story: it filters the
+  feed and the AI;DR bullets with `isPaperItem`, whatever the category, and
+  shows the newest pick above the feed. The diagram is drawn from the
+  explainer fields; no figure from the paper is reused.
+- **Cost.** Every run: one small D1 read of the two dates' flags. A date with
+  no row also costs the candidate read on every run until a paper shows up
+  (weekends): an index range over that day's published stories, a
+  `duplicate_of` probe each, then their merged rows through
+  `idx_items_merged_members` (pinned with `INDEXED BY`; unpinned, the
+  planner walked every merged row by `status`). Once a day: one HF request
+  and one LLM call of about 2K tokens in and 1K out; a failed explainer
+  retries every 6h. No email, Telegram or Facebook delivery yet.
 
 ### 11. Email digest
 

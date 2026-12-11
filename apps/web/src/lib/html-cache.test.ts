@@ -25,6 +25,7 @@ const HTML_POLICY_FILES: Record<string, string> = {
   "src/routes/week.$week.tsx": "/week/2026-W01?lang=en",
   "src/routes/calendar.tsx": "/calendar?lang=en",
   "src/routes/weeks.tsx": "/weeks?lang=en",
+  "src/lib/paper-api.ts": "/papers?lang=en",
   "src/lib/day-archive.ts": "/date/2026-01-01?lang=en",
   "src/lib/week.ts": "/week/2026-W01?lang=en",
   "src/routes/api/subscribe.preview.ts": "/api/subscribe/preview?lang=en",

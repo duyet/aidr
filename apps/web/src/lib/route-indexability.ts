@@ -274,6 +274,11 @@ function isWeekRoutePath(pathname: string): boolean {
   return /^\/week\/\d{4}-w\d{2}$/.test(pathname);
 }
 
+/** `/papers/YYYY-MM-DD`; a date with no pick 404s → error policy. */
+function isPaperRoutePath(pathname: string): boolean {
+  return /^\/papers\/\d{4}-\d{2}-\d{2}$/.test(pathname);
+}
+
 function isExplicitPublicApiPath(pathname: string): boolean {
   const lower = pathname.toLowerCase();
   return (
@@ -286,6 +291,8 @@ function isExplicitPublicApiPath(pathname: string): boolean {
     lower === "/api/system" ||
     lower.startsWith("/api/system/") ||
     /^\/api\/week\/\d{4}-w\d{2}$/.test(lower) ||
+    lower === "/api/papers" ||
+    /^\/api\/papers\/\d{4}-\d{2}-\d{2}$/.test(lower) ||
     STORY_JSON_PATH.test(pathname) ||
     STORY_MARKDOWN_PATH.test(pathname) ||
     OG_PATH.test(pathname) ||
@@ -375,7 +382,8 @@ function classifyRoute({
     PUBLIC_STATIC_PATHS.has(pathname) ||
     isStoryPath(decodedPath) ||
     isDayArchiveRoutePath(pathname) ||
-    isWeekRoutePath(pathname)
+    isWeekRoutePath(pathname) ||
+    isPaperRoutePath(pathname)
   ) {
     return applyQueryPolicy(PUBLIC_POLICY, search);
   }

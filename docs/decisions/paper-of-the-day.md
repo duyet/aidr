@@ -1,0 +1,103 @@
+# Paper of the day
+
+Status: shipped on branch `feat/paper-of-the-day` (web and API). The iOS
+screen is a later step; this file is its contract.
+
+Goal (owner): "research and adding feature AI paper of the day. make it as a
+topic user can pick, showing paper + explain or viz summary of paper".
+
+The pick, the explainer gate and the cost are in
+[`apps/web/ALGORITHM.md` §10e](../../apps/web/ALGORITHM.md#10e-paper-of-the-day-llm).
+This file keeps what that section does not: what other products do, the
+licensing reasons behind each choice, and the API contract.
+
+## How other paper-of-the-day products pick and explain
+
+Checked 2026-12-11.
+
+| Product | Picks by | Explains with |
+|---|---|---|
+| Hugging Face Daily Papers | Community submissions, ranked by upvotes per day | HF's own model summary (`ai_summary`) and the abstract |
+| PaperPeel (/trending) | Hugging Face upvotes over 7 days | A one-line takeaway: its own summary, else the abstract's first sentence |
+| vitoraraujo.tech/ai-papers | Top Hugging Face votes, daily | A plain one-liner, the abstract's first sentence quoted, a "not peer reviewed" label |
+| Emergent Mind | Trending arXiv papers by social mentions | Long summaries, questions answered from the paper |
+
+What we took: upvotes plus mentions as the pick signal, a one-line takeaway
+first, and a label that the paper is a preprint. What we added: a fixed
+structure (problem, idea, steps, result, limits) drawn as our own diagram,
+both languages, and a hard rule that no number may appear unless the
+abstract states it.
+
+## Licensing and robots
+
+- **arXiv metadata is CC0.** arXiv's license page: "A Creative Commons CC0
+  1.0 Universal Public Domain Dedication will apply to all metadata." We
+  store the abstract only to ground the explainer. Pages and the API do not
+  republish it; they link to `arxiv.org/abs/<id>`.
+- **Paper bodies and figures are not ours.** Each paper keeps the license
+  its authors chose (most use arXiv's non-exclusive license, which grants
+  reuse to no one else). So we read no full text and copy no figure. The
+  diagram is drawn by our own component from our own fields.
+- **arXiv robots.txt** allows `/abs`, `/pdf` and `/html`, disallows `/api`,
+  and sets a 15s crawl delay. The step makes no arXiv request: candidates
+  come from rows the `arxiv-research` RSS source (`rss.arxiv.org`, no
+  robots.txt) already stored.
+- **huggingface.co robots.txt** is `Allow: /`. The step makes one request a
+  day to `/api/daily_papers?date=<D-1>` for upvotes, the full abstract and
+  author names. HF's `ai_summary` is another model's text and is not used.
+
+## API contract (for iOS)
+
+Both endpoints are public, language-neutral JSON, cached 5 minutes in the
+browser and 15 at the edge (`PAPERS_CACHE_CONTROL`), with an ETag.
+
+`GET /api/papers?limit=N`: newest picks first, `N` from 1 to 60 (default 14).
+
+```json
+{ "papers": [PaperOfDay, ...] }
+```
+
+`GET /api/papers/YYYY-MM-DD`: one `PaperOfDay`, or 404
+`{"error":"paper_not_found"}`.
+
+```ts
+interface PaperOfDay {
+  date: string;              // "2026-12-11", the day it is published
+  item_id: string;           // the story; its page is /{item_id.slice(0, 8)}
+  paper_id: string | null;   // arXiv id, "2612.11463"
+  title: string;             // as the paper states it (English)
+  title_vi: string | null;   // the story's Vietnamese title, when translated
+  authors: string[];         // up to 8 names; may be empty
+  paper_url: string;         // https://arxiv.org/abs/<id>, else the paper page
+  // upvotes: HF Daily Papers at pick time; mentions: source families;
+  // importance: scorer level 0 to 10, one decimal; points: reader points.
+  signals: { upvotes: number; mentions: number; importance: number; points: number; score: number };
+  explainer_en: PaperExplainer | null; // null: not written yet
+  explainer_vi: PaperExplainer | null; // null: not written yet; never English
+}
+interface PaperExplainer {
+  tldr: string;     // one sentence
+  problem: string;
+  idea: string;
+  steps: string[];  // 2 to 4, in order
+  result: string;
+  limits: string;
+}
+```
+
+Rules the app must keep:
+
+- Show the explainer of the app language only. A null explainer means "not
+  ready": show the title and the links, never the other language.
+- A date can be missing (most weekends). Show the newest pick with its date,
+  not "today".
+- Draw the diagram from the fields (problem → idea → numbered steps →
+  result, limits below), as `apps/web/src/components/paper/PaperDiagram.tsx`
+  does. Do not fetch figures from arXiv.
+- Label it a preprint and credit the authors: "the full text and figures
+  belong to the authors".
+
+What iOS needs to build: a Papers entry in the topic picker that opens a
+screen with the newest pick (`/api/papers?limit=1`), an archive list
+(`/api/papers`), a link out to `paper_url`, and a link to the story. No new
+endpoint, no sign-in, no push.

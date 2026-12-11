@@ -94,6 +94,7 @@ vi.mock("../ingest/reviews.js", () => ({
 vi.mock("../ingest/publish.js", () => ({
   generateTldr: vi.fn(async () => ({ generated: false, tokens: 0 })),
   generateWeekly: vi.fn(async () => ({ tokens: 0 })),
+  generatePaper: vi.fn(async () => 0),
   sendEmailDigest: vi.fn(async () => 0),
   notifyChannels: vi.fn(async () => ({ sent: {}, reasons: {} })),
 }));

@@ -96,6 +96,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "published items",
   },
+  "paper-of-day.ts#generatePaperCopy": {
+    readerData: false,
+    why: "a published paper's title and abstract",
+  },
 };
 
 const LLM_CALLS = new Set([
