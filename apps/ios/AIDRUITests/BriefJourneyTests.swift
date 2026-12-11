@@ -401,7 +401,7 @@ final class BriefJourneyTests: XCTestCase {
   /// past the target; then it swipes back down to it.
   @MainActor
   private func swipe(toPage page: String, exact: Bool = false, in app: XCUIApplication, max: Int = 16) -> Bool {
-    let onTarget = { exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists }
+    let onTarget = { exact ? self.element(app, "brief-progress-\(page)").exists : self.progress(app, startingWith: page).exists }
     var seen: [String] = []
     for _ in 0..<max {
       if onTarget() { return true }
