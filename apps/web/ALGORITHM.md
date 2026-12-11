@@ -2836,9 +2836,14 @@ chunk-by-chunk PNG validation.
   feed and the AI;DR bullets with `isPaperItem`, whatever the category, and
   shows the newest pick above the feed. The diagram is drawn from the
   explainer fields; no figure from the paper is reused.
-- **Cost.** Every run: one small D1 read. Once a day: one candidate query,
-  one HF request and one LLM call of about 2K tokens in and 1K out; a
-  failed day retries every 6h. No email, Telegram or Facebook delivery yet.
+- **Cost.** Every run: one small D1 read of the two dates' flags. A date with
+  no row also costs the candidate read on every run until a paper shows up
+  (weekends): an index range over that day's published stories, a
+  `duplicate_of` probe each, then their merged rows through
+  `idx_items_merged_members` (pinned with `INDEXED BY`; unpinned, the
+  planner walked every merged row by `status`). Once a day: one HF request
+  and one LLM call of about 2K tokens in and 1K out; a failed explainer
+  retries every 6h. No email, Telegram or Facebook delivery yet.
 
 ### 11. Email digest
 

@@ -69,6 +69,8 @@ interface PaperOfDay {
   title_vi: string | null;   // the story's Vietnamese title, when translated
   authors: string[];         // up to 8 names; may be empty
   paper_url: string;         // https://arxiv.org/abs/<id>, else the paper page
+  // upvotes: HF Daily Papers at pick time; mentions: source families;
+  // importance: scorer level 0 to 10, one decimal; points: reader points.
   signals: { upvotes: number; mentions: number; importance: number; points: number; score: number };
   explainer_en: PaperExplainer | null; // null: not written yet
   explainer_vi: PaperExplainer | null; // null: not written yet; never English

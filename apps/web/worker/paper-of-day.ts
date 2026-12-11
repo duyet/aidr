@@ -120,7 +120,7 @@ export function pickPaper(
         signals: {
           upvotes: up,
           mentions: c.mentions,
-          importance: c.importance,
+          importance: Math.round(c.importance * 10) / 10,
           points: c.points,
           score: Math.round(score * 1000) / 1000,
         },
@@ -209,30 +209,57 @@ const PAPER_ROW_SQL = `(i.source_id IN ('hf-papers', 'arxiv-research')
 
 /** Published paper stories of the date's window. A story counts when the
  *  canonical or any merged row is a paper (an HN thread on an arXiv link,
- *  for one). Read-only. */
+ *  for one). Two index reads: the window's stories by
+ *  `idx_items_status_published_at` with a `duplicate_of` probe each, then
+ *  the merged rows of the candidates only. Read-only. */
 export async function loadPaperCandidates(
   env: Pick<Env, "DB">,
   date: string
 ): Promise<PaperCandidate[]> {
   const { fromSec, toSec } = paperWindow(date);
-  const { results } = await env.DB.prepare(
+  const { results: stories } = await env.DB.prepare(
     `SELECT i.id, i.source_id, i.url, i.title, i.summary, i.category,
        i.llm_importance, i.llm_quality, i.points, i.comments, i.url AS signal_url,
-       (SELECT json_group_array(json_array(m.source_id, m.points, m.comments, m.url, m.summary))
-          FROM items m WHERE m.duplicate_of = i.id AND m.status = 'merged') AS merged_members,
-       COALESCE(vote_sum.vote_net, 0) AS vote_net
+       (SELECT COALESCE(SUM(v.value), 0) FROM item_votes v WHERE v.item_id = i.id) AS vote_net
      FROM items i
-     LEFT JOIN (SELECT item_id, SUM(value) AS vote_net FROM item_votes GROUP BY item_id) AS vote_sum
-       ON vote_sum.item_id = i.id
      WHERE i.status = 'published' AND i.published_at >= ? AND i.published_at < ?
        AND (${PAPER_ROW_SQL} OR EXISTS (
          SELECT 1 FROM items i2 WHERE i2.duplicate_of = i.id AND i2.status = 'merged'
            AND ${PAPER_ROW_SQL.replaceAll("i.", "i2.")}))`
   )
     .bind(fromSec, toSec)
-    .all<CandidateRow>();
-  return (results ?? [])
-    .map(toPaperCandidate)
+    .all<Omit<CandidateRow, "merged_members">>();
+  const rows = stories ?? [];
+  if (rows.length === 0) return [];
+  // Pinned to the partial merged-rows index: left to itself the planner
+  // walks every merged row by `status` (EXPLAIN QUERY PLAN, local D1).
+  const { results: members } = await env.DB.prepare(
+    `SELECT duplicate_of, source_id, points, comments, url, summary
+     FROM items INDEXED BY idx_items_merged_members
+     WHERE duplicate_of IN (SELECT value FROM json_each(?)) AND status = 'merged'`
+  )
+    .bind(JSON.stringify(rows.map((r) => r.id)))
+    .all<{
+      duplicate_of: string;
+      source_id: string;
+      points: number | null;
+      comments: number | null;
+      url: string;
+      summary: string | null;
+    }>();
+  const byCanonical = new Map<string, unknown[][]>();
+  for (const m of members ?? []) {
+    const list = byCanonical.get(m.duplicate_of) ?? [];
+    list.push([m.source_id, m.points, m.comments, m.url, m.summary]);
+    byCanonical.set(m.duplicate_of, list);
+  }
+  return rows
+    .map((row) =>
+      toPaperCandidate({
+        ...row,
+        merged_members: JSON.stringify(byCanonical.get(row.id) ?? []),
+      })
+    )
     .filter((c): c is PaperCandidate => c !== null);
 }
 

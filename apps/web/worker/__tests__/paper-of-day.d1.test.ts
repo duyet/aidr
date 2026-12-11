@@ -49,6 +49,7 @@ const { ensurePaperOfDay, loadPaperCandidates } = await import(
 const MIGRATIONS = [
   "0001_init.sql",
   "0005_duplicate_of.sql",
+  "0048_items_read_indexes.sql",
   "0049_item_votes.sql",
   "0089_paper_of_day.sql",
 ];
@@ -176,7 +177,8 @@ beforeAll(async () => {
     url: "https://huggingface.co/papers/2612.00001",
     title: "Tiny Recursive Model",
     summary: ABSTRACT.slice(0, 380),
-    importance: 6,
+    // The scorer's level is probability-weighted, so it is fractional.
+    importance: 6.7333,
   });
   // A non-paper story that outranks every paper: never a candidate.
   await insertItem({
@@ -254,7 +256,10 @@ describe("paper of the day", () => {
     expect(row?.paper_url).toBe("https://arxiv.org/abs/2612.00001");
     // Grounded on the full abstract from the list, not the stored 380 characters.
     expect(row?.abstract).toBe(ABSTRACT);
-    expect(JSON.parse(row?.signals ?? "{}").upvotes).toBe(120);
+    expect(JSON.parse(row?.signals ?? "{}")).toMatchObject({
+      upvotes: 120,
+      importance: 6.7,
+    });
     expect(row?.explainer_en).toBeNull();
     expect(row?.explainer_vi).toBeNull();
   });
