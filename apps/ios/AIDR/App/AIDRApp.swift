@@ -17,6 +17,8 @@ struct AIDRApp: App {
     // `-AIDR_FIXTURE appstore`: the App Store screenshots read the bundled fixture, never the network.
     AppStoreFixture.installIfRequested()
     #endif
+    // Before the launch refresh and the prefs hook write anything the gate reads.
+    OnboardingLaunch.settle()
     // Set before launch finishes so a tap that cold-starts the app is delivered.
     UNUserNotificationCenter.current().delegate = notifyDelegate
     SettingsHooks.applyPrefs()

@@ -76,6 +76,9 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var summaries: Bool = false
   /// Show the other language under the leading one.
   public var bilingual: Bool = false
+  /// What the reader follows (iOS only, not on the web panel). Empty changes
+  /// nothing; see `Personalize` for what it does.
+  public var interests: Set<ReaderInterest> = []
 
   public init() {}
 
@@ -98,6 +101,9 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
     thumbnails = (try? c.decodeIfPresent(Bool.self, forKey: .thumbnails)) ?? d.thumbnails
     summaries = (try? c.decodeIfPresent(Bool.self, forKey: .summaries)) ?? d.summaries
     bilingual = (try? c.decodeIfPresent(Bool.self, forKey: .bilingual)) ?? d.bilingual
+    // One unknown name (an interest from a newer build) drops only itself.
+    let names = (try? c.decodeIfPresent([String].self, forKey: .interests)) ?? []
+    interests = Set(names.compactMap(ReaderInterest.init(rawValue:)))
   }
 }
 

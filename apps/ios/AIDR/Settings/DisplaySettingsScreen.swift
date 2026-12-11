@@ -181,7 +181,8 @@ struct DisplaySettingsScreen: View {
 
   // MARK: Accent
 
-  private static let accents: [(value: ReaderAccent, vi: String, en: String, fill: String, ink: String)] = [
+  /// Also the swatches of the first-launch setup.
+  static let accents: [(value: ReaderAccent, vi: String, en: String, fill: String, ink: String)] = [
     (.yellow, "Vàng", "Yellow", "#f5c518", "#0a0a0a"),
     (.blue, "Xanh dương", "Blue", "#4c8dff", "#ffffff"),
     (.green, "Xanh lá", "Green", "#2bb673", "#04140c"),

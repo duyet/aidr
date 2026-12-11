@@ -288,8 +288,14 @@ Don't: use an OG text card as a full-bleed background under white text (measured
 
 ### Settings
 
-Do: a sheet with Done on every page [H12]. Root: Language row, style cards, then rows that show their value and push one page each (Display & text, Layout, Notifications, Stored content, Account, Privacy, About AI;DR), then Reset. Depth is two. Each footer explains only its own section. Notifications: toggle, time, permission state with "Open Settings" when denied, background refresh hint. Stored content: last checked, stored size, Clear cache, Download images on cellular.
+Do: a sheet with Done on every page [H12]. Root: Language and Interests rows, style cards, then rows that show their value and push one page each (Display & text, Layout, Notifications, Stored content, Account, Privacy, About AI;DR), then Reset. Depth is two. Each footer explains only its own section. Notifications: toggle, time, permission state with "Open Settings" when denied, background refresh hint. Stored content: last checked, stored size, Clear cache, Download images on cellular.
 Don't: show "Send a test now" to everyone (debug build or when authorized only); put marketing copy inside a control card; ask for notification permission before the reader turns the toggle on [H4].
+
+### Onboarding
+
+Owner request, 2026-12-11: a reader can make the app theirs on first launch. Four screens, Skip on each: language, interests, look (appearance, accent, text size over a live story preview), daily brief time. Choices apply as they are made; Skip puts back what the reader had when it opened. It shows only to a new reader: `OnboardingGate` settles once per launch, before anything is saved, and a reader of an earlier build (saved prefs, a refresh time, a notification choice, or a saved edition) is marked finished and keeps every setting. Settings > Interests edits the topics and runs it again.
+Interests (`ReaderInterest`, saved in `ReaderPrefs`) change order only, on the phone. The top 3 stories keep their place for everyone. Feed moves stories on the reader's topics ahead of the rest of the brief and labels them "For you"; Today keeps the brief as it is and lists up to 5 of the day's other stories on those topics under it, as "For you", with a line that names the topics. Nothing is hidden, nothing is sent.
+Don't: ask for notification permission unless the reader taps "Remind me" (Not now is the other choice); show it again to a reader who finished or skipped it; show it in a UI test or screenshot run that did not ask for it (`-aidr.ui.onboarding YES`).
 
 ### Share card
 
@@ -315,7 +321,7 @@ Don't: mirror the tab bar as intents; add a parameter nobody will say aloud.
 
 A reader returns because there is a short, finite, trustworthy edition at the time they expect it. Nothing else.
 
-- **Time.** Default 07:00 local, set by the reader. The daily notification is opt-in from a quiet card on Today after the reader has opened the app on 3 different days, or from the Settings toggle. Ask at most twice, 14 days apart. No onboarding screens [H4], no permission prompt at first launch.
+- **Time.** Default 07:00 local, set by the reader. The daily notification is opt-in from a quiet card on Today after the reader has opened the app on 3 different days, from the Settings toggle, or from "Remind me" in the first-launch setup (§4 Onboarding). Ask at most twice, 14 days apart. The setup is short and skippable [H4], and nothing prompts at first launch unless the reader taps "Remind me".
 - **Content.** One headline, one image when fresh (§4 Notifications). Sentence case, complete sentence, no emoji, no urgency words, no "don't miss".
 - **Continue reading.** Keep the last opened story id and its scroll fraction. Show one dismissible "Continue: <title>" row on Today when the story was opened in the last 7 days and scrolled past about 5%. Same rule Readwise Reader uses for its "Continue reading" view: started in the past week and not archived [R4]. Built as `ContinueRow` over `ContinueReading`: position in steps of 5%, read to the end at 90%, a dismissed story never comes back, and the title only in the reader's language.
 - **Read state.** A local set of read story ids, pruned at 30 days. Read titles use the secondary text colour. No unread counts and no badges. Reeder drops unread counts entirely and records position instead [R3]. Optional "Mark all as read" in the menu.

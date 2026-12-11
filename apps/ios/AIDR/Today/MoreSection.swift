@@ -1,8 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// Under the brief: every other story of the day in rank order, then the
-/// earlier days the reader asks for, one at a time.
+/// Under the brief: the stories about the reader's interests (For you), every
+/// other story of the day in rank order, then the earlier days the reader asks
+/// for, one at a time. The brief above is the same for every reader.
 struct MoreSection: View {
   let store: TodayStore
   let feed: Feed
@@ -18,13 +19,23 @@ struct MoreSection: View {
     let brief = TodayDigest.shown(
       feed, lang: lang, category: filter.category, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
     let inBrief = Set(brief.compactMap(\.itemId))
-    let rest = TodayMore.rest(filter.ranked, excluding: inBrief)
+    let others = TodayMore.rest(filter.ranked, excluding: inBrief)
+    // A topic or tag the reader picked in the sheet is the filter then; For you steps aside.
+    let picks = filter.category == nil && filter.tag == nil ? Personalize.picks(others, interests: prefs.interests) : []
+    let picked = Set(picks.map(\.id))
+    let rest = others.filter { !picked.contains($0.id) }
     let earlier = TodayMore.earlier(
       store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)), lang: lang, bilingual: prefs.bilingual,
       category: filter.category, tag: filter.tag)
     // A swipe on the story screen moves along everything listed here.
-    let ids = rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
+    let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
     LazyVStack(alignment: .leading, spacing: 0) {
+      if !picks.isEmpty {
+        forYouHeader(prefs.interests)
+        ForEach(Array(picks.enumerated()), id: \.element.id) { index, story in
+          row(story, id: "for-you-row-\(index + 1)", neighbors: ids)
+        }
+      }
       if !rest.isEmpty {
         header(lang == .vi ? "Thêm hôm nay" : "More today", id: "more-header")
         ForEach(Array(rest.enumerated()), id: \.element.id) { index, story in
@@ -69,6 +80,29 @@ struct MoreSection: View {
     StoryRow(
       story: story, learned: feed.learnedKeywords, lang: lang, identifier: id, neighbors: neighbors,
       mark: marks[story.id], trending: trending.contains(story.id))
+  }
+
+  /// "For you", the interests it follows, and why it is there.
+  private func forYouHeader(_ interests: Set<ReaderInterest>) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(lang == .vi ? "Dành cho bạn" : "For you")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.foreground)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("for-you-header")
+      Text(
+        lang == .vi
+          ? "Theo chủ đề bạn theo dõi: \(ReaderInterest.list(interests, lang: lang)). Lọc ngay trên iPhone này; bản tin phía trên vẫn giống với mọi người."
+          : "From your interests: \(ReaderInterest.list(interests, lang: lang)). Picked on this iPhone; the brief above is the same for everyone."
+      )
+      .font(.inter(12.5, relativeTo: .caption))
+      .foregroundStyle(Palette.mutedForeground)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, Spacing.lg)
+    .padding(.top, Spacing.xl)
+    .padding(.bottom, Spacing.xs)
   }
 
   private func note(_ text: String) -> some View {

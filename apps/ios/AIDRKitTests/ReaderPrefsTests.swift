@@ -49,6 +49,19 @@ struct ReaderPrefsTests {
     #expect(three.digestView == .rows3)
   }
 
+  @Test func interestsSurviveARelaunchAndAnUnknownOneDropsAlone() throws {
+    let defaults = freshDefaults()
+    let store = ReaderPrefsStore(defaults: defaults)
+    store.prefs.interests = [.papers, .chips]
+    #expect(ReaderPrefsStore(defaults: defaults).prefs.interests == [.papers, .chips])
+
+    let json = #"{"interests":["papers","robots","policy"],"accent":"rose"}"#
+    let prefs = try JSONDecoder().decode(ReaderPrefs.self, from: Data(json.utf8))
+    #expect(prefs.interests == [.papers, .policy], "an interest from a newer build costs only itself")
+    #expect(prefs.accent == .rose)
+    #expect(ReaderPrefs().interests.isEmpty)
+  }
+
   @Test func languageOverrideBeatsTheSystem() {
     #expect(ReaderLanguage.system.resolve(["vi-VN"]) == .vi)
     #expect(ReaderLanguage.en.resolve(["vi-VN"]) == .en)

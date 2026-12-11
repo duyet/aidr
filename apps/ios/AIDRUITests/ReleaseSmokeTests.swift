@@ -21,6 +21,8 @@ final class ReleaseSmokeTests: XCTestCase {
     app.launchArguments = [
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
       "-aidr.ui.tab", "today", "-aidr.ui.settings", "YES", "-aidr.ui.notifyAuth", "authorized",
+      // The saved state itself, not a hook: Release reads it, so the first-launch setup stays shut.
+      "-aidr.onboarding", "finished",
     ]
     app.launch()
 
