@@ -70,6 +70,9 @@ struct TopicMenu: View {
         }
         .foregroundStyle(Palette.foreground)
       }
+      // Capped like the masthead (TimelineMenu), so Settings stays in the bar.
+      .dynamicTypeSize(...DynamicTypeSize.large)
+      .accessibilityShowsLargeContentViewer()
       .accessibilityIdentifier("topic-menu")
       .sensoryFeedback(.selection, trigger: heading)
       .sensoryFeedback(.selection, trigger: store.mode)

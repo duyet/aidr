@@ -65,6 +65,11 @@ struct TimelineMenu: View {
       .fixedSize()
       .contentShape(Rectangle())
     }
+    // Bar items keep the bar's size, as system ones do: at the largest text
+    // sizes a wider masthead pushes Settings into the bar's overflow menu.
+    // A long press shows it large instead.
+    .dynamicTypeSize(...DynamicTypeSize.large)
+    .accessibilityShowsLargeContentViewer()
     .accessibilityLabel("AI;DR, \(current.title(lang))")
     .accessibilityHint(lang.pick(
       "Chuyển giữa tin tức, paper trong ngày và model mới ra mắt.",
