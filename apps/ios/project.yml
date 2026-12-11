@@ -16,7 +16,7 @@ packages:
   # The optional account (AIDR/Account). ClerkKitUI brings the prebuilt AuthView.
   Clerk:
     url: https://github.com/clerk/clerk-ios
-    from: 1.8.0
+    from: 1.8.1
 targets:
   AIDR:
     type: application
