@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-11",
     text: {
+      en: "A model release on /models now links a story only when the story's headline names the model, its family or the company behind it. Two Hugging Face trending items with the same headline pattern had been grouped as one story, so medgemma-2 from Google showed a story about an unrelated Qwen4 fine-tune. Shared words such as trending, uncensored or a bare number no longer count. A release with no matching story shows none, and an unrelated story no longer raises its importance. Story ranking is unchanged.",
+      vi: "Một lần phát hành model trên /models giờ chỉ gắn tin khi tiêu đề tin nêu đúng tên model, dòng model hoặc công ty làm ra nó. Hai mục thịnh hành trên Hugging Face có cùng kiểu tiêu đề từng bị gộp thành một tin, nên medgemma-2 của Google hiện kèm tin về một bản tinh chỉnh Qwen4 không liên quan. Các từ chung như trending, uncensored hay một con số đứng riêng không còn được tính. Lần phát hành không có tin khớp thì không hiện tin nào, và tin không liên quan không còn nâng mức quan trọng của nó. Cách xếp hạng tin không đổi.",
+    },
+  },
+  {
+    date: "2026-12-11",
+    text: {
       en: "Story summaries that run long no longer stay stuck. With 200 characters in English and 230 in Vietnamese as the target, the model often wrote 202 to 297, every one was rejected, and the same stories kept the raw source text run after run. The model is now asked for about 150 to 180 characters in English and 170 to 210 in Vietnamese, and the limits stay 200 and 230. A summary that is still too long after its one retry keeps its first whole sentence, or its first two, within the limit. A sentence is never cut in half: when the first sentence alone is too long, or the sentence left only repeats the headline, the summary is still rejected. The number check and the rule that Vietnamese stays within a quarter of the English length are unchanged.",
       vi: "Tóm tắt viết quá dài không còn bị kẹt. Khi lấy 200 ký tự tiếng Anh và 230 ký tự tiếng Việt làm mục tiêu, model thường viết 202 đến 297 ký tự, bản nào cũng bị loại, và cùng những tin đó cứ giữ đoạn trích gốc qua nhiều lượt chạy. Giờ model được yêu cầu viết khoảng 150 đến 180 ký tự với tiếng Anh và 170 đến 210 với tiếng Việt, còn giới hạn vẫn là 200 và 230. Tóm tắt vẫn quá dài sau một lần viết lại sẽ giữ câu trọn vẹn đầu tiên, hoặc hai câu đầu, nằm trong giới hạn. Không câu nào bị cắt giữa chừng: nếu riêng câu đầu đã quá dài, hoặc câu còn lại chỉ lặp tiêu đề, tóm tắt vẫn bị loại. Phần kiểm tra con số và quy tắc bản tiếng Việt không dài hơn bản tiếng Anh quá một phần tư giữ nguyên.",
     },

@@ -127,6 +127,38 @@ function maxOrNull(a: number | null, b: number | null): number | null {
   return Math.max(a, b);
 }
 
+/** Lowercased words, letters and digits split apart: `MedGemma-2` and `medgemma 2` both read ` medgemma 2 `. */
+function words(text: string): string {
+  const spaced = text
+    .toLowerCase()
+    .replace(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  return ` ${spaced} `;
+}
+
+/**
+ * Whether a story's headline names the model: its family, its own name or
+ * its organization, as whole words. The merge step can fold a model's item
+ * into an unrelated story (two "X by Y is trending on Hugging Face" items),
+ * and a wrong link is worse than none, so the join keeps only stories that
+ * name the model. A phrase with no letter (a bare number) never counts.
+ */
+export function storyNamesModel(
+  row: Pick<
+    ModelReleaseRow,
+    "name" | "family" | "org" | "story_title" | "story_title_vi"
+  >
+): boolean {
+  const titles = [row.story_title, row.story_title_vi]
+    .filter((t): t is string => Boolean(t))
+    .map(words);
+  return [row.family, row.name, row.org]
+    .map(words)
+    .filter((phrase) => /\p{L}/u.test(phrase))
+    .some((phrase) => titles.some((title) => title.includes(phrase)));
+}
+
 function groupId(date: string, org: string, family: string): string {
   return `${date}:${org}/${family}`.toLowerCase().replace(/\s+/g, "-");
 }
@@ -180,11 +212,14 @@ export function groupModelReleases(
     }
     group.released_at = Math.min(group.released_at, row.released_at);
     if (row.weights_url) group.kind = "open-weight";
+    const linked =
+      Boolean(row.story_id && row.story_title) && storyNamesModel(row);
     group.importance = maxOrNull(
       group.importance,
-      maxOrNull(row.item_importance, row.story_importance)
+      maxOrNull(row.item_importance, linked ? row.story_importance : null)
     );
     if (
+      linked &&
       row.story_id &&
       row.story_title &&
       !group.stories.some((s) => s.id === row.story_id)

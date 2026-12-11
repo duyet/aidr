@@ -2487,7 +2487,12 @@ whose url is its `weights_url` or `api_url` (the unique url index), and that
 item's story is itself or, when merged, `duplicate_of`, if published. So
 the existing merge step (LLM + title) is what puts "Qwen4 released by Qwen on
 Hugging Face" under the official Qwen4 story, and unmerges move it with no
-release write. A rejected item adds no story and no importance.
+release write. A rejected item adds no story and no importance. The merge
+can be wrong (two "X by Y is trending on Hugging Face" items folded together),
+so a story counts, for the link and for importance, only when its headline
+(EN or VI) names the model's family, its name or its org as whole words
+(`storyNamesModel`); a shared word such as "trending" or a bare number never
+does. No link beats a wrong one.
 
 **Grouping and order.** Models of one family (`modelFamily`: the name before
 its first size or build word, `Qwen4-35B-A3B` is `Qwen4`) from one
