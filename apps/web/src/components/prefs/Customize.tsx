@@ -24,6 +24,7 @@ import {
 } from "../../lib/prefs";
 import type { Lang } from "../../lib/types";
 import { Bi } from "../Bi";
+import { TopicPicker } from "../topics/TopicPicker";
 import { Choice, EYEBROW, Toggle } from "./controls";
 import { LOOKS, type LookSpec, type Mode } from "./looks";
 
@@ -132,8 +133,18 @@ function modeOf(bg: ReaderBg, theme: string | undefined): Mode {
   return theme === "light" || theme === "dark" ? theme : "auto";
 }
 
+/** Reader choices that "Reset to defaults" (the looks) leaves alone. */
+const KEPT_ON_RESET: ReadonlySet<keyof Prefs> = new Set([
+  "interests",
+  "onlyMyTopics",
+  "topicsPromptDismissed",
+]);
+
 function isDefault(prefs: Prefs): boolean {
-  return (Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]).every(
+  const keys = (Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]).filter(
+    (key) => !KEPT_ON_RESET.has(key)
+  );
+  return keys.every(
     (key) => JSON.stringify(prefs[key]) === JSON.stringify(DEFAULT_PREFS[key])
   );
 }
@@ -258,12 +269,25 @@ export function Customize({
 
   const reset = () => {
     track("prefs_change", { pref: "reset" });
-    setPrefs({ ...DEFAULT_PREFS });
+    const { interests, onlyMyTopics, topicsPromptDismissed } = prefs;
+    setPrefs({
+      ...DEFAULT_PREFS,
+      interests,
+      onlyMyTopics,
+      topicsPromptDismissed,
+    });
     applyTheme(DEFAULT_PREFS.bg, "auto");
   };
 
   return (
     <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-2">
+        <h3 className={EYEBROW}>
+          <Bi vi="Chủ đề của tôi" en="My topics" inline />
+        </h3>
+        <TopicPicker />
+      </section>
+
       <section className="flex flex-col gap-2">
         <h3 className={EYEBROW}>
           <Bi vi="Giao diện" en="Theme" inline />

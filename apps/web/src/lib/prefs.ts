@@ -11,6 +11,7 @@ import {
   type ThemeId,
 } from "@aidr/ui/themes";
 import { createContext, useContext } from "react";
+import { cleanInterests, type InterestId } from "./interests";
 
 export type ReaderFont = "sans" | "serif";
 export type ReaderDensity =
@@ -120,6 +121,12 @@ export interface Prefs {
   feedDays: FeedDays;
   /** Load older days when the end of the feed scrolls into view. */
   infiniteDays: boolean;
+  /** Topics the reader follows; empty leaves the feed as published. */
+  interests: InterestId[];
+  /** Hide stories outside `interests` instead of only ranking them lower. */
+  onlyMyTopics: boolean;
+  /** The first-visit topic prompt was closed. */
+  topicsPromptDismissed: boolean;
 }
 
 export const DEFAULT_SECTION_ORDER: SectionKey[] = [
@@ -154,6 +161,9 @@ export const DEFAULT_PREFS: Prefs = {
   summaries: false,
   feedDays: 3,
   infiniteDays: false,
+  interests: [],
+  onlyMyTopics: false,
+  topicsPromptDismissed: false,
 };
 
 const STORAGE_KEY = "news_prefs";
@@ -261,6 +271,9 @@ export function parsePrefs(raw: string | null): Prefs {
     summaries: flag(s, "summaries"),
     feedDays: choice(s, "feedDays"),
     infiniteDays: flag(s, "infiniteDays"),
+    interests: cleanInterests(s.interests),
+    onlyMyTopics: flag(s, "onlyMyTopics"),
+    topicsPromptDismissed: flag(s, "topicsPromptDismissed"),
   };
 }
 

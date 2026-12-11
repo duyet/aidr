@@ -64,6 +64,12 @@ function PrivacyPage() {
             browsing history.
           </li>
           <li>
+            <strong className="text-foreground">Reader settings.</strong> The
+            website keeps your display settings, the topics you pick and your
+            "Only my topics" choice in <code>localStorage</code> in this
+            browser. We keep no copy of them.
+          </li>
+          <li>
             <strong className="text-foreground">Site traffic totals.</strong>{" "}
             Once a day we read back page views, daily and monthly active users,
             top pages, and traffic sources from Google Analytics 4 for the
