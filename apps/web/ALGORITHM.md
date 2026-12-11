@@ -1196,7 +1196,7 @@ that refuse Workers egress and adds the probation sources in the table below.
 | `mistral`                                                                 | `rss`                                            | n/a           | unchanged            | No code bug. The feed parses (89 items); its only post since seeding, Mistral Large 4, was already stored from `docs.mistral.ai`.                                                              |
 | `release-ollama`, `release-vllm`, `release-transformers`, `release-codex` | `githubreleases`                                 | `oss-release` | probation, 1 per run | GitHub REST API, `x.y.0` tags only.                                                                                                                                                            |
 | `hf-papers`                                                               | `hfpapers`                                       | `hf`          | probation, 2 per run | Daily papers, top by upvotes; upvotes are not engagement.                                                                                                                                      |
-| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                                                                                                         |
+| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                  |
 | `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`   | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft and conversion repos skipped.                                                                                            |
 | `hf-trending` (migration 0064)                                            | `hftrending`                                     | `hf-models`   | probation, 2 per run | Release repos on the Hugging Face trending list, created within 14 days, ranked by `trendingScore` and sent 2 per run in a rotating window; the score, likes and downloads are not engagement. |
 | `ai2`                                                                     | `rss`                                            | n/a           | probation, official  | `allenai.org/rss.xml`.                                                                                                                                                                         |
@@ -2448,14 +2448,14 @@ There is no LLM call: every spec is a field the API returned, and a spec the
 API does not give stays null. The adapters attach a `modelRelease` facts
 object to the item they already emit, so the feed costs no fetch.
 
-| field | Hugging Face | OpenRouter |
-| --- | --- | --- |
-| `released_at` | `createdAt` | `created` |
-| `license` | `cardData.license` (`license_name` when `other`), else the `license:` tag | none |
-| `params` | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B) | none |
-| `context_tokens` | none | `context_length` |
-| `price_in_per_m`, `price_out_per_m` | none | `pricing.prompt`, `pricing.completion` x 1M |
-| `task` | `pipeline_tag` | `architecture.modality` |
+| field                               | Hugging Face                                                              | OpenRouter                                  |
+| ----------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
+| `released_at`                       | `createdAt`                                                               | `created`                                   |
+| `license`                           | `cardData.license` (`license_name` when `other`), else the `license:` tag | none                                        |
+| `params`                            | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B)          | none                                        |
+| `context_tokens`                    | none                                                                      | `context_length`                            |
+| `price_in_per_m`, `price_out_per_m` | none                                                                      | `pricing.prompt`, `pricing.completion` x 1M |
+| `task`                              | `pipeline_tag`                                                            | `architecture.modality`                     |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
@@ -2495,23 +2495,45 @@ and `before` (an ICT day), as `/api/feed`; at most 300 models a request.
 public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
 
 ```ts
-{ lang: "en" | "vi"; days: number; before: string | null;
+{
+  lang: "en" | "vi";
+  days: number;
+  before: string | null;
   available_langs: ["en", "vi"];
   releases: {
-    id: string;              // "2026-12-03:qwen/qwen4", stable
-    family: string; org: string;
-    date: string;            // ICT day, YYYY-MM-DD
-    released_at: number;     // epoch seconds, earliest model
+    id: string; // "2026-12-03:qwen/qwen4", stable
+    family: string;
+    org: string;
+    date: string; // ICT day, YYYY-MM-DD
+    released_at: number; // epoch seconds, earliest model
     kind: "open-weight" | "api";
     importance: number | null;
-    models: { key: string; name: string; kind: "open-weight" | "api";
-      released_at: number; license: string | null; params: number | null;
-      context_tokens: number | null; price_in_per_m: number | null;
-      price_out_per_m: number | null; task: string | null;
-      weights_url: string | null; api_url: string | null }[];
-    stories: { id: string; title: string; title_lang: "en" | "vi";
-      path: string; published_at: number }[];
-  }[] }
+    models: {
+      key: string;
+      name: string;
+      kind: "open-weight" | "api";
+      released_at: number;
+      license: string | null;
+      params: number | null;
+      context_tokens: number | null;
+      price_in_per_m: number | null;
+      price_out_per_m: number | null;
+      task: string | null;
+      weights_url: string | null;
+      api_url: string | null;
+    }
+    [];
+    stories: {
+      id: string;
+      title: string;
+      title_lang: "en" | "vi";
+      path: string;
+      published_at: number;
+    }
+    [];
+  }
+  [];
+}
 ```
 
 Every spec may be null. A story `id` opens with `GET /api/story/<id>`.
