@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.32](https://github.com/duyet/aidr/compare/ios-v0.1.31...ios-v0.1.32) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** relax search with no exact hit, keep picture-less stories clear of the bar ([d15dcd6](https://github.com/duyet/aidr/commit/d15dcd627609101477f730c3c47fbba63d7ebb7b))
+
 ## [0.1.31](https://github.com/duyet/aidr/compare/ios-v0.1.30...ios-v0.1.31) (2026-12-11)
 
 
