@@ -25,12 +25,24 @@ public struct AppStoreFixture: Sendable {
   public static var liveRequested: Bool { UserDefaults.standard.string(forKey: argument) == "live" }
   /// `-aidr.ui.fixtureTrending YES`: the fixture feed names trending stories.
   public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
+  /// `-aidr.ui.fixtureGallery YES`: stories carry their `media` (GalleryJourneyTests).
+  /// Without it every story has only its picture, as the other journeys expect.
+  public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
+  /// The clip every fixture video plays, bundled beside `appstore.json`.
+  static let clipName = "gallery-clip"
 
   struct Source: Decodable, Sendable {
     let kind: String
     let author: String
     let url: String
     let quote: String
+  }
+
+  /// One more page of a story's viewer: a drawn picture, or a video that plays
+  /// the bundled clip with a drawn poster. `page` varies the drawing.
+  struct Media: Decodable, Sendable {
+    let type: String
+    let page: Int
   }
 
   struct Story: Decodable, Sendable {
@@ -45,6 +57,7 @@ public struct AppStoreFixture: Sendable {
     let summary: String
     let summaryVi: String
     let sources: [Source]
+    let media: [Media]?
 
     var shortId: String { String(id.prefix(8)) }
     /// The publisher the story credits: an invented host, never the app's own.
@@ -74,10 +87,13 @@ public struct AppStoreFixture: Sendable {
   let content: Content
   /// The feed also carries `trending_posts` (the first three stories, both languages).
   let trending: Bool
+  /// Stories carry `media_manifest` from their `media`.
+  let gallery: Bool
 
-  public init(data: Data, trending: Bool = false) throws {
+  public init(data: Data, trending: Bool = false, gallery: Bool = false) throws {
     content = try APIClient.decode(Content.self, from: data)
     self.trending = trending
+    self.gallery = gallery
   }
 
   /// The answer for any URL, whatever its host: the API by path, and the
@@ -102,7 +118,8 @@ public struct AppStoreFixture: Sendable {
       return story(parts[2]).map { picture($0, shape: .square) } ?? .notFound
     case 2 where parts[0] == "tiles" && parts[1].hasSuffix(".png"):
       let shape = query.first { $0.name == "shape" }?.value.flatMap(Shape.init(rawValue:)) ?? .wide
-      return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape) } ?? .notFound
+      let page = query.first { $0.name == "page" }?.value.flatMap { Int($0) } ?? 1
+      return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape, page: page) } ?? .notFound
     default:
       return .notFound
     }
@@ -131,8 +148,30 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  static func pictureURL(_ story: Story, shape: Shape = .wide) -> String {
-    "https://aidr.today/tiles/\(story.shortId).png" + (shape == .wide ? "" : "?shape=\(shape.rawValue)")
+  /// `page` above 1 is one of the story's `media` pictures, drawn apart from its hero.
+  static func pictureURL(_ story: Story, shape: Shape = .wide, page: Int = 1) -> String {
+    var query: [String] = []
+    if shape != .wide { query.append("shape=\(shape.rawValue)") }
+    if page > 1 { query.append("page=\(page)") }
+    return "https://aidr.today/tiles/\(story.shortId).png" + (query.isEmpty ? "" : "?" + query.joined(separator: "&"))
+  }
+
+  /// A video the fixture never serves: the system player opens `localVideo(for:)` instead.
+  static func videoURL(_ story: Story, page: Int) -> String {
+    "https://aidr.today/tiles/\(story.shortId)-\(page).mp4"
+  }
+
+  /// `media_manifest` from the story's `media`, in its order.
+  private func manifest(_ story: Story) -> [String: Any]? {
+    guard gallery, let media = story.media, !media.isEmpty else { return nil }
+    let assets: [[String: Any]] = media.map { asset -> [String: Any] in
+      let still = Self.pictureURL(story, page: asset.page)
+      if asset.type == "video" {
+        return ["type": "video", "url": Self.videoURL(story, page: asset.page), "poster_url": still] as [String: Any]
+      }
+      return ["type": "image", "url": still] as [String: Any]
+    }
+    return ["assets": assets]
   }
 
   private func feed(now: Date) -> [String: Any] {
@@ -178,7 +217,7 @@ public struct AppStoreFixture: Sendable {
   private func item(_ story: Story, now: Date) -> [String: Any] {
     let published = Int64(publishedAt(story, now: now).timeIntervalSince1970)
     let rank = content.stories.firstIndex { $0.id == story.id } ?? 0
-    return [
+    var object: [String: Any] = [
       "id": story.id, "url": story.url, "title": story.title, "title_vi": story.titleVi,
       "summary": story.summary, "summary_vi": story.summaryVi, "category": story.category,
       "published_at": published, "points": story.points, "comments": 0,
@@ -192,6 +231,8 @@ public struct AppStoreFixture: Sendable {
         ] as [String: Any]
       },
     ]
+    if let manifest = manifest(story) { object["media_manifest"] = manifest }
+    return object
   }
 
   /// Stories read as earlier than 9:41, the clock of the screenshots, whatever
@@ -281,8 +322,9 @@ public struct AppStoreFixture: Sendable {
     return Reply(status: 200, contentType: "application/json", body: body)
   }
 
-  private func picture(_ story: Story, shape: Shape) -> Reply {
-    let seed = content.stories.firstIndex { $0.id == story.id } ?? 0
+  private func picture(_ story: Story, shape: Shape, page: Int = 1) -> Reply {
+    // Another page of the same story moves its rings, so paging shows a change.
+    let seed = (content.stories.firstIndex { $0.id == story.id } ?? 0) + (page - 1) * 5
     let size = shape.size
     return Reply(status: 200, contentType: "image/png", body: Self.tile(category: story.category, seed: seed, size: size))
   }
@@ -335,6 +377,14 @@ extension AppStoreFixture.Reply {
 }
 
 extension AppStoreFixture {
+  /// The file the system player opens for `url`. AVFoundation loads media
+  /// itself, past `AppStoreFixtureProtocol`, so in fixture mode every video
+  /// plays the clip bundled with the app. Nil outside the fixture.
+  public static func localVideo(for url: URL, bundle: Bundle = .main) -> URL? {
+    guard isRequested, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+    return bundle.url(forResource: clipName, withExtension: "mp4")
+  }
+
   /// Called first at launch. With `-AIDR_FIXTURE appstore`, every http(s)
   /// request of the shared session is answered from `appstore.json` in
   /// `bundle`, and the caches start empty. A fixture that is missing or does
@@ -347,9 +397,12 @@ extension AppStoreFixture {
     }
     let fixture: AppStoreFixture
     do {
-      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested)
+      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
+    }
+    if galleryRequested, bundle.url(forResource: clipName, withExtension: "mp4") == nil {
+      fatalError("-AIDR_FIXTURE appstore: \(clipName).mp4 is not in the app bundle")
     }
     try? FileManager.default.removeItem(at: cacheDirectory)
     // Settings reads the saved edition when it opens, before any fetch: seed the feed, so the row is not "None yet".
