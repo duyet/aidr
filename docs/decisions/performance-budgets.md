@@ -77,6 +77,8 @@ What moved: the story dialog, the Customize drawer body and the calendar panel l
 
 Re-measured 2026-12-11 when `perf/web-slim` merged onto master `54e7fec0`, which had grown since the table above (redesigned /ios page, /changelog and other features). Preloaded JS gzip, master → merged: home 413,192 → 392,081, story 401,148 → 379,491, `/ios` 394,391 → 348,717; files 69 → 62, 65 → 61, 60 → 48; CSS 27,036 B on both. The budgets are the merged values. LCP, TBT and CPU were not re-run.
 
+Re-measured 2026-12-11 after Papers and Model releases merged (`d1ac899b`). The `/changelog` head imported the feed URL and description from modules that load every changelog entry, so the whole changelog sat in the entry chunk of every page; both constants moved to light modules, and the paper card and the papers server fn load on demand. Preloaded JS gzip, master → fixed: home 398,429 → 341,883, story 385,304 → 328,890, `/ios` 354,561 → 297,412. Files went 62 → 65 (home), 61 → 64, 48 → 51 against the old budgets: `dialog` split out of `ImageZoom` once the changelog page left the root, `display-title` split out of `tldr-fallback` because `lib/paper` imports it, and `lib/paper` is its own small chunk for the Papers chip and route heads. CSS grew 27,036 → 27,271 B from the Tailwind classes of the new pages, which a global sheet cannot defer. The file and CSS budgets were raised by those amounts; the JS budgets were not.
+
 The budgets have no headroom on purpose. A branch that adds preloaded JS (for example a change to `ios.tsx` or the root layout) fails `check:bundle-budget`; that branch raises the number in the script and says why in its commit.
 
 ## Approved exceptions
