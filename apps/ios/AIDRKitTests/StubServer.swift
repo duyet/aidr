@@ -8,6 +8,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     var status = 200
     var headers: [String: String] = [:]
     var body = Data()
+    /// Hands the body over in pieces of this many bytes, as a network does. Nil sends it whole.
+    var chunk: Int?
   }
 
   typealias Handler = @Sendable (URLRequest) -> Reply
@@ -32,7 +34,10 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     let response = HTTPURLResponse(
       url: url, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: reply.headers)!
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    client?.urlProtocol(self, didLoad: reply.body)
+    let size = max(reply.chunk ?? reply.body.count, 1)
+    for start in stride(from: 0, to: reply.body.count, by: size) {
+      client?.urlProtocol(self, didLoad: reply.body.subdata(in: start..<min(start + size, reply.body.count)))
+    }
     client?.urlProtocolDidFinishLoading(self)
   }
 
