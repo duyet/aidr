@@ -119,6 +119,24 @@ describe("/api/calendar and /api/week through the Worker response chain", () => 
   });
 });
 
+describe("/api/models through the Worker response chain", () => {
+  it("keeps the feed's public policy for an explicit lang", async () => {
+    const policy =
+      "public, max-age=300, s-maxage=600, stale-while-revalidate=1800";
+    vi.mocked(handler.fetch).mockImplementation(
+      async () =>
+        new Response("{}", {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": policy,
+          },
+        })
+    );
+    const response = await fetchPath("/api/models?lang=en");
+    expect(response.headers.get("cache-control")).toBe(policy);
+  });
+});
+
 describe("an /api path outside the public allowlist", () => {
   it("is private even when the handler answers public", async () => {
     const response = await fetchPath("/api/not-allowlisted");

@@ -1,3 +1,4 @@
+import { openRouterReleaseFacts } from "../model-releases/facts.js";
 import { asArray, asRecord, asString, fetchSourceJson } from "./http.js";
 import { clipFeedSummary } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
@@ -34,6 +35,8 @@ function modelSummary(model: Record<string, unknown>): string | undefined {
  * run has the same URL, and ingest drops it as already stored. Variants of one
  * model (`:free`, `:batch`, `:thinking`, `:extended`) share `created` with
  * their base and are not separate stories, so ids with a `:` are skipped.
+ * A `~` id (`~google/gemini-flash-latest`) is an alias that redirects to
+ * the newest model of a family, not a model, so it is skipped too.
  */
 export const openRouterAdapter: SourceAdapter = {
   type: "openrouter",
@@ -49,9 +52,10 @@ export const openRouterAdapter: SourceAdapter = {
       const id = asString(model.id);
       const name = asString(model.name);
       const created = Number(model.created);
-      if (!id || !name || id.includes(":")) continue;
+      if (!id || !name || id.includes(":") || id.startsWith("~")) continue;
       if (!Number.isFinite(created) || created < sinceEpochSec) continue;
       const url = `https://openrouter.ai/${id}`;
+      const modelRelease = openRouterReleaseFacts(model);
       items.push({
         externalId: id,
         url,
@@ -59,6 +63,7 @@ export const openRouterAdapter: SourceAdapter = {
         summary: modelSummary(model),
         publishedAt: created * 1000,
         sources: [{ kind: "source", url, postedAt: created }],
+        ...(modelRelease ? { modelRelease } : {}),
       });
     }
     return items;

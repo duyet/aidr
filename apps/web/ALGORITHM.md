@@ -1196,7 +1196,7 @@ that refuse Workers egress and adds the probation sources in the table below.
 | `mistral`                                                                 | `rss`                                            | n/a           | unchanged            | No code bug. The feed parses (89 items); its only post since seeding, Mistral Large 4, was already stored from `docs.mistral.ai`.                                                              |
 | `release-ollama`, `release-vllm`, `release-transformers`, `release-codex` | `githubreleases`                                 | `oss-release` | probation, 1 per run | GitHub REST API, `x.y.0` tags only.                                                                                                                                                            |
 | `hf-papers`                                                               | `hfpapers`                                       | `hf`          | probation, 2 per run | Daily papers, top by upvotes; upvotes are not engagement.                                                                                                                                      |
-| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids skipped.                                                                                                                         |
+| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                                                                                                         |
 | `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`   | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft and conversion repos skipped.                                                                                            |
 | `hf-trending` (migration 0064)                                            | `hftrending`                                     | `hf-models`   | probation, 2 per run | Release repos on the Hugging Face trending list, created within 14 days, ranked by `trendingScore` and sent 2 per run in a rotating window; the score, likes and downloads are not engagement. |
 | `ai2`                                                                     | `rss`                                            | n/a           | probation, official  | `allenai.org/rss.xml`.                                                                                                                                                                         |
@@ -2425,6 +2425,121 @@ broadcast surfaces with no known small audience.
 D1 upserts (`worker/d1-bind.ts` guards every bind). D1 is
 the sole primary store. Migration `0024_item_media_manifest.sql` adds the
 bounded JSON manifest; `image_url` remains the compatibility field.
+
+### 8b. Model releases (`worker/model-releases/`)
+
+The "Model releases" custom feed: `/models` (page), `GET /api/models`
+(JSON) and `/models.xml` (RSS), all from one loader
+(`src/lib/model-releases.ts`). It is not the `category=Models` filter of
+`/api/feed`, which also holds benchmarks, pricing and news about a model;
+this feed lists the models themselves.
+
+**What counts as a release.** A model a listing API names, with a date from
+that API. Three sources already in the catalog are the only inputs:
+`hfmodels` (five organizations' new repos), `hftrending` (release repos on
+the trending list, any organization) and `openrouter` (new API listings).
+The derivative filter (`isReleaseRepo`: quantized, adapter, merge, GGUF,
+draft repos) and `:variant` skip already apply. A fine-tune of another
+organization's model that keeps its name (`jesdga/Qwen4-35B-A3B-Basalt`) is
+not a release; one with its own name (`LumineResearch/Lumine2`) is. A blog post or press story
+never creates a release: it is linked as a story instead. So a closed model
+announced on a blog appears once OpenRouter lists it, usually the same day.
+There is no LLM call: every spec is a field the API returned, and a spec the
+API does not give stays null. The adapters attach a `modelRelease` facts
+object to the item they already emit, so the feed costs no fetch.
+
+| field | Hugging Face | OpenRouter |
+| --- | --- | --- |
+| `released_at` | `createdAt` | `created` |
+| `license` | `cardData.license` (`license_name` when `other`), else the `license:` tag | none |
+| `params` | `safetensors.total` (every tensor, so `Qwen4-35B-A3B` reads 57B) | none |
+| `context_tokens` | none | `context_length` |
+| `price_in_per_m`, `price_out_per_m` | none | `pricing.prompt`, `pricing.completion` x 1M |
+| `task` | `pipeline_tag` | `architecture.modality` |
+
+`expand[]` on the Hugging Face list API replaces the default field set, so
+`HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
+`downloads` and `trendingScore` included (a test holds the list). Measured
+2026-12-11 over the six HF requests of a run: 78.6 KB of JSON by default,
+122.0 KB expanded, of which `cardData` is 37.8 KB; it stays for
+`license_name` (custom licenses read only `other` in the tags).
+
+**Identity and dedupe.** `model_releases.key` is `hf:<org>/<repo>`
+lowercased when weights are on Hugging Face, else `openrouter:<id>`. An open
+model's OpenRouter listing names its repo in `hugging_face_id`, so the two
+sources upsert one row. `kind` is derived, never stored: `open-weight` when
+`weights_url` is set, else `api`. The upsert (migration 0090) keeps the
+first name, family and org, keeps the earliest date, fills links, takes this
+run's specs over stored ones and keeps a stored spec this run lacks, so a
+replayed step leaves the same row. It runs as the `model-releases` step right
+after `write-d1`, only when the `write` chain step runs, over every fetched
+item (not only new ones), one D1 batch.
+
+**Stories.** Not stored on the release. At read time a model joins the item
+whose url is its `weights_url` or `api_url` (the unique url index), and that
+item's story is itself or, when merged, `duplicate_of`, if published. So
+the existing merge step (LLM + title) is what puts "Qwen4 released by Qwen on
+Hugging Face" under the official Qwen4 story, and unmerges move it with no
+release write. A rejected item adds no story and no importance.
+
+**Grouping and order.** Models of one family (`modelFamily`: the name before
+its first size or build word, `Qwen4-35B-A3B` is `Qwen4`) from one
+organization on one audience-zone day are one release. Order: newest day,
+then highest importance (the scorer's `llm_importance` of the items and
+stories, null last), then latest, then id. Window: `days` 1-14 (default 14)
+and `before` (an ICT day), as `/api/feed`; at most 300 models a request.
+
+**API contract (`GET /api/models`, for the iOS app).** Same locale rules as
+`/api/feed`: `lang` `en` or `vi`, a bare request reads the cookie or
+`Accept-Language` and is `private, no-store`, an explicit `lang` is
+public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
+
+```ts
+{ lang: "en" | "vi"; days: number; before: string | null;
+  available_langs: ["en", "vi"];
+  releases: {
+    id: string;              // "2026-12-03:qwen/qwen4", stable
+    family: string; org: string;
+    date: string;            // ICT day, YYYY-MM-DD
+    released_at: number;     // epoch seconds, earliest model
+    kind: "open-weight" | "api";
+    importance: number | null;
+    models: { key: string; name: string; kind: "open-weight" | "api";
+      released_at: number; license: string | null; params: number | null;
+      context_tokens: number | null; price_in_per_m: number | null;
+      price_out_per_m: number | null; task: string | null;
+      weights_url: string | null; api_url: string | null }[];
+    stories: { id: string; title: string; title_lang: "en" | "vi";
+      path: string; published_at: number }[];
+  }[] }
+```
+
+Every spec may be null. A story `id` opens with `GET /api/story/<id>`.
+Paging back: pass the oldest `date` as `before`. Errors are the shared
+bilingual JSON (`database_unavailable` 503, `query_failed` 500).
+
+**Known gaps.** The probation caps (2 items a run per source, newest first)
+apply before the facts are read, so a family drop of eight repos shows its
+newest two until the sources graduate. Organizations outside the five org
+feeds appear only when they trend. Context windows of open models come only
+from OpenRouter.
+
+**Next to Papers.** The paper-of-the-day branch (`feat/paper-of-the-day`)
+is the other custom feed. Shared: plural path names (`/papers`,
+`/api/papers`; `/models`, `/api/models`), one loader per feed behind its
+page and API, a load-error subject, a sitemap entry. Different, by design or
+open:
+
+- Entry point. Papers is a homepage topic chip that filters stories. A model
+  release is not a story, and a "Models" chip would sit next to the existing
+  Models category chip, so this feed is a page in the header and tab bar.
+- API locale. `/api/papers` is language-neutral and carries both languages;
+  `/api/models` takes `lang` like `/api/feed`, because its story titles are
+  localized. The app sees both conventions until one is picked.
+- RSS. `/models.xml` exists; Papers has none (`/papers.xml` would fit).
+
+A shared custom-feed registry earns its place once both have landed and a
+third is planned; until then each feed keeps its own constants.
 
 ### 9. Backfill
 

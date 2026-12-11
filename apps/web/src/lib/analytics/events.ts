@@ -79,6 +79,7 @@ export const NAV_TARGETS = [
   "/",
   "/weeks",
   "/calendar",
+  "/models",
   "/about",
   "/brand",
   "/mcp",

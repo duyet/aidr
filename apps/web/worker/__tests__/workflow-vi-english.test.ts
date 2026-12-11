@@ -67,6 +67,9 @@ vi.mock("../ingest/source-health.js", () => ({
   carrySourceStreaks: vi.fn(async () => {}),
 }));
 vi.mock("../ingest/write.js", () => ({ writeItems: vi.fn(async () => {}) }));
+vi.mock("../ingest/model-releases.js", () => ({
+  collectModelReleases: vi.fn(async () => 0),
+}));
 vi.mock("../ingest/translate.js", () => ({
   selectPublishedRows: vi.fn(() => rows),
   translatePublishedRows: vi.fn(),

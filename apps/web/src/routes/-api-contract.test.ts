@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Route as FeedRoute } from "./api/feed";
+import { Route as ModelsRoute } from "./api/models";
 import { Route as PublicRoute } from "./api/public";
 import { Route as StoryRoute } from "./api/story.$id";
 
@@ -38,6 +39,7 @@ describe("public API locale contract", () => {
     const invalidCases = [
       [PublicRoute, "/api/public?lang=fr"],
       [FeedRoute, "/api/feed?lang=fr"],
+      [ModelsRoute, "/api/models?lang=fr"],
       [StoryRoute, "/api/story/abcdef12?lang=fr"],
     ] as const;
     for (const [route, url] of invalidCases) {

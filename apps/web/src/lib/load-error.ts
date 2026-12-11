@@ -7,7 +7,8 @@ export type LoadErrorSubject =
   | "week"
   | "weeks"
   | "calendar"
-  | "papers";
+  | "papers"
+  | "models";
 
 interface LoadErrorCopy {
   title: string;
@@ -60,6 +61,16 @@ const COPY: Record<LoadErrorSubject, Record<Lang, [string, string]>> = {
     vi: [
       "Không tải được bài báo của ngày | AI;DR",
       "Không tải được bài báo của ngày. Vui lòng thử lại.",
+    ],
+  },
+  models: {
+    en: [
+      "Model releases unavailable | AI;DR",
+      "The model releases could not load. Please try again.",
+    ],
+    vi: [
+      "Không tải được danh sách model mới | AI;DR",
+      "Không tải được danh sách model mới. Vui lòng thử lại.",
     ],
   },
   weeks: {

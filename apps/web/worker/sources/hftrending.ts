@@ -1,4 +1,5 @@
 import { INGEST_ALARM_INTERVAL_MS } from "../ingest-schedule.js";
+import { HF_MODEL_EXPAND, hfReleaseFacts } from "../model-releases/facts.js";
 import { isReleaseRepo } from "./hfmodels.js";
 import {
   asArray,
@@ -56,7 +57,7 @@ export const hfTrendingAdapter: SourceAdapter = {
 
   async fetchItems(config) {
     const data = await fetchSourceJson(
-      "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30",
+      `https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30${HF_MODEL_EXPAND}`,
       "hf trending models"
     );
     const nowMs = Date.now();
@@ -86,6 +87,7 @@ export const hfTrendingAdapter: SourceAdapter = {
           : "",
       ].filter(Boolean);
       const url = `https://huggingface.co/${id}`;
+      const modelRelease = hfReleaseFacts(model, tags);
       ranked.push({
         id,
         trendingScore:
@@ -99,6 +101,7 @@ export const hfTrendingAdapter: SourceAdapter = {
           sources: [
             { kind: "source", url, postedAt: Math.floor(publishedAt / 1000) },
           ],
+          ...(modelRelease ? { modelRelease } : {}),
         },
       });
     }

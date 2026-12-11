@@ -33,6 +33,7 @@ import {
   runChainStep,
   skipUnselectedStep,
 } from "./ingest/mode.js";
+import { collectModelReleases } from "./ingest/model-releases.js";
 import {
   generatePaper,
   generateTldr,
@@ -297,6 +298,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           canonicalTagsByItem,
           now,
         });
+        await collectModelReleases(ctx, fetched.fetchedBySource);
         result.viEnglish = tallyViEnglish(translated.values());
       }
       return result;

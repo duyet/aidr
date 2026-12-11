@@ -845,6 +845,19 @@ manual `DELETE` or `UPDATE`):
   explainers; the step picks again from the stored stories of the last two
   dates only.
 
+## 0090_model_releases.sql
+
+- Change: new table `model_releases` (one row per model a model-listing API
+  announced) and one index. Written by the ingest `model-releases` step,
+  read by `/models`, `/api/models` and `/models.xml`.
+- Order: before the Worker that writes it. A Worker that runs first logs the
+  `model-releases` step as failed each run and the three surfaces answer 500;
+  items, ranking, email and Telegram are not affected.
+- Rollback: roll the Worker back, then
+  `DROP INDEX IF EXISTS idx_model_releases_released; DROP TABLE IF EXISTS model_releases;`.
+  The rows are copies of Hugging Face and OpenRouter listings; models still
+  inside the 26h fetch window come back on the next run, older ones are lost.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
