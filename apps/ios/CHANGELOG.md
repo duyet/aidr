@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.30](https://github.com/duyet/aidr/compare/ios-v0.1.29...ios-v0.1.30) (2026-12-11)
+
+
+### ✨ Features
+
+* **ios:** keep the four tabs under a story, minimized on scroll ([f9faca7](https://github.com/duyet/aidr/commit/f9faca7f0bb2b354285558f5a789701a37720338))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** check the minimized tab bar mid-story ([807242c](https://github.com/duyet/aidr/commit/807242c82a5e3e62f24438df2f3fdfcf41fe1ad5))
+* **ios:** minimize the tab bar as a story scrolls ([6a48957](https://github.com/duyet/aidr/commit/6a48957d68433cd6b2f376fc922ea97941c8bbc9))
+* **ios:** open the notification story after the sheet closes ([658dd31](https://github.com/duyet/aidr/commit/658dd31b1e16ac0461af9aba4396a79fc3bbac64))
+
 ## [0.1.29](https://github.com/duyet/aidr/compare/ios-v0.1.28...ios-v0.1.29) (2026-12-10)
 
 
