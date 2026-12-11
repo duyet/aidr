@@ -63,6 +63,25 @@ enum Driver {
     XCTAssertTrue(sheet.waitForExistence(timeout: 10), "topic sheet")
   }
 
+  /// Puts the default prefs back through the app's own Reset button, for a
+  /// test that saved prefs a later launch would read: the look, the topics
+  /// (which narrow Today) and Today's timeline.
+  @MainActor
+  static func resetPrefs() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
+      "-aidr.ui.notifyAuth", "authorized",
+    ]
+    app.launch()
+    let reset = element(app, "settings-reset")
+    guard element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
+    for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
+    if reset.exists { reset.tap() }
+    Thread.sleep(forTimeInterval: 1)
+    app.terminate()
+  }
+
   /// Done on the topic sheet: a topic or All topics keeps it open, since
   /// the reader may pick more than one.
   @MainActor

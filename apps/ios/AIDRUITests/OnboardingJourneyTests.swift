@@ -6,11 +6,22 @@ import XCTest
 /// shows. Skip leaves things as they were, and Settings runs it again.
 /// `-aidr.ui.onboarding YES` shows it; every other launch hook keeps it shut.
 final class OnboardingJourneyTests: XCTestCase {
-  override func setUp() { continueAfterFailure = false }
+  /// Every test here saves prefs (topics, a look) that later launches read.
+  private var savedPrefs = false
+
+  override func setUp() {
+    continueAfterFailure = false
+    savedPrefs = false
+  }
+
+  override func tearDown() async throws {
+    if savedPrefs { await Driver.resetPrefs() }
+  }
 
   @MainActor
   /// `prefs` nil keeps the prefs the last launch saved: a relaunch.
   private func launch(onboarding: Bool = true, prefs: String? = "{}", settings: Bool = false) -> XCUIApplication {
+    savedPrefs = true
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
@@ -130,8 +141,6 @@ final class OnboardingJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(again, "settings-interest-models").firstMatch.isSelected, "Settings shows the first topic")
     XCTAssertTrue(Driver.element(again, "settings-interest-agents").firstMatch.isSelected, "Settings shows the second topic")
     XCTAssertFalse(Driver.element(again, "settings-interest-papers").firstMatch.isSelected)
-    tap(again, "settings-interest-models")
-    tap(again, "settings-interest-agents")
   }
 
   @MainActor
