@@ -3,7 +3,6 @@
  * mirrored in the URL (?q=&stage=&product=&topic=&model=, comma lists), so a
  * filtered view can be linked. The server always renders the full list.
  */
-import type { Lang } from "../types";
 import { TOPICS } from "./taxonomy";
 import {
   CHANGELOG_PRODUCTS,
@@ -80,27 +79,24 @@ function entryValues(entry: ChangelogEntry, group: FilterGroup): string[] {
   return entry.models;
 }
 
-/** Lower case with the Vietnamese marks removed, so "tim kiem" finds
- * "Tìm kiếm". */
+/** Lower case with accent marks removed, so a name typed without them still
+ * matches. */
 export function foldText(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toLowerCase();
 }
 
-/** What the search box reads: only the text this language's page shows. */
-export function searchText(entry: ChangelogEntry, lang: Lang): string {
-  const items = entry.items
-    .map((item) => (lang === "vi" ? item.vi : item.en))
-    .filter(Boolean);
+/** What the search box reads. */
+export function searchText(entry: ChangelogEntry): string {
   return foldText(
     [
-      entry.title[lang],
-      entry.text[lang],
-      ...items,
+      entry.title,
+      entry.text,
+      ...entry.items.map((item) => item.en),
       entry.version ?? "",
       ...entry.models,
     ].join(" ")
@@ -110,8 +106,7 @@ export function searchText(entry: ChangelogEntry, lang: Lang): string {
 /** Any ticked value in a group matches; every group with a tick must. */
 export function matchesFilters(
   entry: ChangelogEntry,
-  filters: ChangelogFilters,
-  lang: Lang
+  filters: ChangelogFilters
 ): boolean {
   for (const group of FILTER_GROUPS) {
     const wanted = filters[group];
@@ -120,7 +115,7 @@ export function matchesFilters(
     if (!wanted.some((value) => have.includes(value))) return false;
   }
   if (!filters.q) return true;
-  const text = searchText(entry, lang);
+  const text = searchText(entry);
   return foldText(filters.q)
     .split(/\s+/)
     .filter(Boolean)

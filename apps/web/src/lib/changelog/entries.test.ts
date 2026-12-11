@@ -1,7 +1,7 @@
 /**
  * /changelog is assembled, not written: these checks keep it complete (every
- * release, every ranking note), linkable (unique anchors), and honest in
- * Vietnamese (no English shown in place of a missing translation).
+ * release, every ranking note), linkable (unique anchors), and readable (every
+ * entry has an English title).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -51,13 +51,9 @@ describe("changelog entries", () => {
     expect(entry?.href).toBe("/release/v0.1.23");
   });
 
-  it("has a Vietnamese title for every entry and never an English line in its place", () => {
+  it("has a title for every entry", () => {
     for (const entry of CHANGELOG_ENTRIES) {
-      expect(entry.title.vi.trim(), entry.id).not.toBe("");
-      expect(entry.title.en.trim(), entry.id).not.toBe("");
-      for (const item of entry.items) {
-        if (item.vi !== undefined) expect(item.vi, entry.id).not.toBe(item.en);
-      }
+      expect(entry.title.trim(), entry.id).not.toBe("");
     }
   });
 
@@ -70,9 +66,7 @@ describe("changelog entries", () => {
   it("points every picture at a file that ships", () => {
     for (const entry of CHANGELOG_ENTRIES) {
       for (const image of entry.images) {
-        for (const src of [image.en, image.vi]) {
-          if (src) expect(existsSync(PUBLIC + src), src).toBe(true);
-        }
+        expect(existsSync(PUBLIC + image.src), image.src).toBe(true);
       }
     }
   });

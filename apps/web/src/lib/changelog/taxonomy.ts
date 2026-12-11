@@ -1,25 +1,24 @@
-import type { Bilingual } from "../releases/types";
 import type { ChangelogItem, ChangelogProduct, ChangelogStage } from "./types";
 
-export const PRODUCT_LABEL: Record<ChangelogProduct, Bilingual> = {
-  website: { en: "Website", vi: "Trang web" },
-  models: { en: "Models & ranking", vi: "Model và xếp hạng" },
-  api: { en: "API & MCP", vi: "API và MCP" },
-  cli: { en: "CLI", vi: "CLI" },
-  ios: { en: "iPhone app", vi: "Ứng dụng iPhone" },
-  extension: { en: "Chrome extension", vi: "Tiện ích Chrome" },
-  channels: { en: "Email & Telegram", vi: "Email và Telegram" },
+export const PRODUCT_LABEL: Record<ChangelogProduct, string> = {
+  website: "Website",
+  models: "Models & ranking",
+  api: "API & MCP",
+  cli: "CLI",
+  ios: "iPhone app",
+  extension: "Chrome extension",
+  channels: "Email & Telegram",
 };
 
-export const STAGE_LABEL: Record<ChangelogStage, Bilingual> = {
-  new: { en: "New", vi: "Mới" },
-  improved: { en: "Improved", vi: "Cải tiến" },
-  fixed: { en: "Fixed", vi: "Đã sửa" },
+export const STAGE_LABEL: Record<ChangelogStage, string> = {
+  new: "New",
+  improved: "Improved",
+  fixed: "Fixed",
 };
 
 interface Topic {
   key: string;
-  label: Bilingual;
+  label: string;
   /** Tested against the English title, text and items. */
   match: RegExp;
 }
@@ -27,77 +26,77 @@ interface Topic {
 export const TOPICS: Topic[] = [
   {
     key: "home",
-    label: { en: "Home page", vi: "Trang chủ" },
+    label: "Home page",
     match: /home ?page|card grid|ranked list/i,
   },
   {
     key: "story",
-    label: { en: "Story page", vi: "Trang tin" },
+    label: "Story page",
     match: /story page|story dialog|reader view/i,
   },
   {
     key: "search",
-    label: { en: "Search", vi: "Tìm kiếm" },
+    label: "Search",
     match: /\bsearch/i,
   },
   {
     key: "archive",
-    label: { en: "Archive", vi: "Lưu trữ" },
+    label: "Archive",
     match: /archive|calendar|week page|weekly|past edition/i,
   },
   {
     key: "summaries",
-    label: { en: "Summaries", vi: "Tóm tắt" },
+    label: "Summaries",
     match: /summar|TL;DR|digest/i,
   },
   {
     key: "vietnamese",
-    label: { en: "Vietnamese", vi: "Tiếng Việt" },
+    label: "Vietnamese",
     match: /translat|vietnamese/i,
   },
   {
     key: "ranking",
-    label: { en: "Ranking", vi: "Xếp hạng" },
+    label: "Ranking",
     match: /\brank|\bscor/i,
   },
   {
     key: "grouping",
-    label: { en: "Story grouping", vi: "Gom tin" },
+    label: "Story grouping",
     match: /grouping|cluster|duplicate|\bmerge/i,
   },
   {
     key: "cards",
-    label: { en: "Share cards", vi: "Thẻ chia sẻ" },
+    label: "Share cards",
     match: /share card|day card|sharing card|preview image|share image/i,
   },
   {
     key: "video",
-    label: { en: "Video", vi: "Video" },
+    label: "Video",
     match: /\bvideo|\bfilm/i,
   },
   {
     key: "sources",
-    label: { en: "Sources", vi: "Nguồn tin" },
+    label: "Sources",
     match: /\bsources?\b/i,
   },
   {
     key: "reading",
-    label: { en: "Reading settings", vi: "Tùy chỉnh đọc" },
+    label: "Reading settings",
     match: /\btheme|dark mode|\bfont|text size|density/i,
   },
   {
     key: "speed",
-    label: { en: "Speed", vi: "Tốc độ" },
+    label: "Speed",
     match: /faster|\bspeed|loads? in|quicker/i,
   },
   {
     key: "accounts",
-    label: { en: "Accounts", vi: "Tài khoản" },
+    label: "Accounts",
     match: /sign[ -]in|\baccount/i,
   },
 ];
 
-export const TOPIC_LABEL: Record<string, Bilingual> = Object.fromEntries(
+export const TOPIC_LABEL: Record<string, string> = Object.fromEntries(
   TOPICS.map((topic) => [topic.key, topic.label])
 );
 
@@ -122,27 +121,6 @@ export function stageOf(items: ChangelogItem[]): ChangelogStage {
   if (items.some((item) => item.stage === "new")) return "new";
   if (items.some((item) => item.stage === "improved")) return "improved";
   return "fixed";
-}
-
-const COUNT_WORD: Record<ChangelogStage, Bilingual> = {
-  new: { en: "new", vi: "mục mới" },
-  improved: { en: "improved", vi: "cải tiến" },
-  fixed: { en: "fixed", vi: "lỗi đã sửa" },
-};
-
-/** "2 new, 3 fixed." in both languages, from the item stages alone, so the
- * Vietnamese page has a true line for a release whose items are not
- * translated yet. */
-export function countSummary(items: ChangelogItem[]): Bilingual {
-  const parts = (["new", "improved", "fixed"] as const)
-    .map((stage) => ({
-      stage,
-      n: items.filter((item) => item.stage === stage).length,
-    }))
-    .filter((part) => part.n > 0);
-  const line = (lang: "en" | "vi") =>
-    parts.map((part) => `${part.n} ${COUNT_WORD[part.stage][lang]}`).join(", ");
-  return { en: `${line("en")}.`, vi: `${line("vi")}.` };
 }
 
 /** First sentence and the rest. Used for notes written as one paragraph. */

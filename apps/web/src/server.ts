@@ -331,7 +331,7 @@ const worker = {
           const { changelogFeedResponse } = await import(
             "./lib/changelog/feed"
           );
-          return changelogFeedResponse(feedLocale.locale.lang);
+          return changelogFeedResponse();
         }
       );
     }

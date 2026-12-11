@@ -3,10 +3,13 @@
  * models and ranking, the API and MCP server, the CLI, the iPhone app, the
  * Chrome extension and the email, Telegram and Facebook posts. Entries are
  * assembled in ./entries.ts from the release pages, the hand-written notes
- * and the generated release-please entries. Every reader-facing string is
- * bilingual; Vietnamese never falls back to English.
+ * and the generated release-please entries.
+ *
+ * The changelog is English only, whatever ?lang says (owner decision). This
+ * is the one exception to the rule that English and Vietnamese never fall
+ * back to each other. The sources stay bilingual for /release, and
+ * ./entries.ts takes their English.
  */
-import type { Bilingual } from "../releases/types";
 
 export const CHANGELOG_PRODUCTS = [
   "website",
@@ -22,24 +25,18 @@ export type ChangelogProduct = (typeof CHANGELOG_PRODUCTS)[number];
 export const CHANGELOG_STAGES = ["new", "improved", "fixed"] as const;
 export type ChangelogStage = (typeof CHANGELOG_STAGES)[number];
 
-/** One line under an entry. A generated line has no vi until someone
- * writes it, and the Vietnamese page leaves that line out. */
+/** One line under an entry. */
 export interface ChangelogItem {
   stage: ChangelogStage;
   en: string;
-  vi?: string;
 }
 
-/** A screenshot of the change. vi is the Vietnamese capture of the same
- * screen; a picture with no vi file is not shown on the Vietnamese page
- * unless it is language neutral (neutral: true). */
+/** A screenshot of the change. */
 export interface ChangelogImage {
-  en: string;
-  vi?: string;
-  neutral?: boolean;
+  src: string;
   width: number;
   height: number;
-  alt: Bilingual;
+  alt: string;
 }
 
 export interface ChangelogEntry {
@@ -49,8 +46,9 @@ export interface ChangelogEntry {
   date: string;
   product: ChangelogProduct;
   stage: ChangelogStage;
-  title: Bilingual;
-  text: Bilingual;
+  title: string;
+  /** Empty when the items say it all. */
+  text: string;
   items: ChangelogItem[];
   images: ChangelogImage[];
   version?: string;

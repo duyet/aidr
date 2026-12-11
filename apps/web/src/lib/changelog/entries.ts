@@ -14,15 +14,9 @@ import {
   EXTENSION_ENTRIES,
 } from "../../content/releases/earlier";
 import { RELEASES, releasePath } from "../releases/index";
-import type {
-  Bilingual,
-  ChangeKind,
-  Release,
-  ReleaseImage,
-} from "../releases/types";
+import type { ChangeKind, Release, ReleaseImage } from "../releases/types";
 import { type ScreenshotManifest, screenshotImages } from "./screenshots";
 import {
-  countSummary,
   modelsOf,
   PRODUCT_LABEL,
   splitLead,
@@ -59,21 +53,19 @@ type Draft = Omit<ChangelogEntry, "topics" | "models">;
 
 function tagged(draft: Draft): ChangelogEntry {
   const english = [
-    draft.title.en,
-    draft.text.en,
+    draft.title,
+    draft.text,
     ...draft.items.map((item) => item.en),
   ].join(" ");
   return { ...draft, topics: topicsOf(english), models: modelsOf(english) };
 }
 
-/** Release pictures are one capture shown in both languages on /release. */
 function releaseImage(image: ReleaseImage): ChangelogImage {
   return {
-    en: image.src,
-    neutral: true,
+    src: image.src,
     width: image.width,
     height: image.height,
-    alt: image.alt,
+    alt: image.alt.en,
   };
 }
 
@@ -89,12 +81,11 @@ function websiteEntry(release: Release): Draft {
     date: release.date,
     product: "website",
     stage: "new",
-    title: release.title,
-    text: release.intro,
+    title: release.title.en,
+    text: release.intro.en,
     items: release.highlights.map((h) => ({
       stage: "new" as const,
       en: h.label.en,
-      vi: h.label.vi,
     })),
     images: [
       ...images,
@@ -111,7 +102,6 @@ function channelsEntry(release: Release): Draft | null {
     .map((change) => ({
       stage: KIND_STAGE[change.kind],
       en: change.text.en,
-      vi: change.text.vi,
     }));
   if (items.length === 0) return null;
   return {
@@ -119,11 +109,8 @@ function channelsEntry(release: Release): Draft | null {
     date: release.date,
     product: "channels",
     stage: stageOf(items),
-    title: {
-      en: `Email, Telegram and Facebook in v${release.version}`,
-      vi: `Email, Telegram và Facebook trong bản v${release.version}`,
-    },
-    text: countSummary(items),
+    title: `Email, Telegram and Facebook in v${release.version}`,
+    text: "",
     items,
     images: [],
     version: release.version,
@@ -137,15 +124,14 @@ function noteEntry(
   stage: ChangelogStage,
   id: string
 ): Draft {
-  const en = splitLead(note.text.en);
-  const vi = splitLead(note.text.vi);
+  const { title, rest } = splitLead(note.text.en);
   return {
     id,
     date: note.date,
     product,
     stage,
-    title: { en: en.title, vi: vi.title },
-    text: { en: en.rest, vi: vi.rest },
+    title,
+    text: rest,
     items: [],
     images: note.image ? [releaseImage(note.image)] : [],
   };
@@ -164,25 +150,25 @@ function noteEntries(
   );
 }
 
-const GENERATED_TITLE: Record<ChangelogProduct, Bilingual> = {
+const GENERATED_TITLE: Record<ChangelogProduct, string> = {
   ...PRODUCT_LABEL,
-  api: { en: "API and MCP", vi: "API và MCP" },
-  channels: { en: "Email", vi: "Email" },
+  api: "API and MCP",
+  channels: "Email",
 };
 
 function generatedEntry(entry: GeneratedEntry): Draft {
   const name = GENERATED_TITLE[entry.product];
-  const suffix =
+  const version =
     entry.component === "web"
-      ? { en: `, website ${entry.version}`, vi: `, bản web ${entry.version}` }
-      : { en: ` ${entry.version}`, vi: ` ${entry.version}` };
+      ? `, website ${entry.version}`
+      : ` ${entry.version}`;
   return {
     id: entry.id,
     date: entry.date,
     product: entry.product,
     stage: stageOf(entry.items),
-    title: { en: name.en + suffix.en, vi: name.vi + suffix.vi },
-    text: countSummary(entry.items),
+    title: name + version,
+    text: "",
     items: entry.items,
     images: screenshotImages(MANIFEST, entry.product, entry.version),
     version: entry.version,

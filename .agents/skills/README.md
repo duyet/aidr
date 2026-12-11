@@ -20,7 +20,7 @@ Each folder here is one skill with a `SKILL.md`. `.claude/skills`, `.cursor/skil
 |---|---|
 | `aidr-release` | Ship a release end to end. |
 | `aidr-release-notes` | Publish a page at `/release/vX.Y.Z`. |
-| `changelog` | Keep `/changelog` right after a user-visible change: entries, Vietnamese lines, screenshots, the generator. |
+| `changelog` | Keep `/changelog` right after a user-visible change: entries, screenshots, the generator. |
 | `aidr-cws-release` | Release the extension and resubmit it to the Chrome Web Store. |
 | `aidr-facebook-post` | Post an announcement to the AI;DR Facebook Page. |
 | `aidr-facebook-token` | Mint a Facebook Page token into `.env.local`. |

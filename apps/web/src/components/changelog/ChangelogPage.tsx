@@ -22,51 +22,33 @@ import {
 } from "../../lib/changelog/taxonomy";
 import type {
   ChangelogEntry,
-  ChangelogImage,
   ChangelogProduct,
   ChangelogStage,
 } from "../../lib/changelog/types";
 import { EYEBROW, PAGE_TITLE } from "../../lib/page-style";
-import type { Lang } from "../../lib/types";
 import { ImageZoom } from "../story/ImageZoom";
 
-export const CHANGELOG_DESCRIPTION = {
-  en: "What changed in AI;DR, newest first: the website, the models and ranking, the API and MCP server, the iPhone app, the Chrome extension, and the email and Telegram posts.",
-  vi: "Những thay đổi của AI;DR, mới nhất lên đầu: trang web, model và cách xếp hạng, API và máy chủ MCP, ứng dụng iPhone, tiện ích Chrome, cùng email và bài đăng Telegram.",
-};
+export const CHANGELOG_DESCRIPTION =
+  "What changed in AI;DR, newest first: the website, the models and ranking, the API and MCP server, the iPhone app, the Chrome extension, and the email and Telegram posts.";
 
 const COPY = {
-  en: {
-    title: "Changelog",
-    search: "Search updates",
-    filter: "Filter",
-    clear: "Clear filters",
-    rss: "Get updates by RSS",
-    releases: "Release notes and films",
-    none: "No update matches. Try fewer filters.",
-    details: "Read the release notes",
-    more: "more",
-    shown: "updates",
-  },
-  vi: {
-    title: "Nhật ký thay đổi",
-    search: "Tìm cập nhật",
-    filter: "Bộ lọc",
-    clear: "Xóa bộ lọc",
-    rss: "Nhận cập nhật qua RSS",
-    releases: "Ghi chú phát hành và video",
-    none: "Không có cập nhật nào khớp. Hãy bỏ bớt bộ lọc.",
-    details: "Đọc ghi chú phát hành",
-    more: "mục nữa",
-    shown: "cập nhật",
-  },
+  title: "Changelog",
+  search: "Search updates",
+  filter: "Filter",
+  clear: "Clear filters",
+  rss: "Get updates by RSS",
+  releases: "Release notes and films",
+  none: "No update matches. Try fewer filters.",
+  details: "Read the release notes",
+  more: "more",
+  shown: "updates",
 };
 
-const GROUP_LABEL: Record<FilterGroup, { en: string; vi: string }> = {
-  stage: { en: "Stage", vi: "Loại thay đổi" },
-  product: { en: "Product", vi: "Sản phẩm" },
-  topic: { en: "Feature", vi: "Tính năng" },
-  model: { en: "Model", vi: "Model" },
+const GROUP_LABEL: Record<FilterGroup, string> = {
+  stage: "Stage",
+  product: "Product",
+  topic: "Feature",
+  model: "Model",
 };
 
 const FACETS: Facet[] = facets(CHANGELOG_ENTRIES);
@@ -77,63 +59,51 @@ const CHIP_PREVIEW = 4;
 const CHIP =
   "inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-[12px] leading-5 text-muted-foreground";
 
-function optionLabel(group: FilterGroup, value: string, lang: Lang): string {
-  if (group === "stage") return STAGE_LABEL[value as ChangelogStage][lang];
-  if (group === "product")
-    return PRODUCT_LABEL[value as ChangelogProduct][lang];
-  if (group === "topic") return TOPIC_LABEL[value][lang];
+function optionLabel(group: FilterGroup, value: string): string {
+  if (group === "stage") return STAGE_LABEL[value as ChangelogStage];
+  if (group === "product") return PRODUCT_LABEL[value as ChangelogProduct];
+  if (group === "topic") return TOPIC_LABEL[value];
   return value;
 }
 
 /** "Dec 10, 2026", or "December 2026" for a note that only has its month. */
-export function formatChangelogDate(date: string, lang: Lang): string {
+export function formatChangelogDate(date: string): string {
   const monthOnly = date.length === 7;
   return new Date(
     `${monthOnly ? `${date}-01` : date}T00:00:00Z`
   ).toLocaleDateString(
-    lang === "vi" ? "vi-VN" : "en-US",
+    "en-US",
     monthOnly
       ? { month: "long", year: "numeric", timeZone: "UTC" }
       : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }
   );
 }
 
-function imageSrc(image: ChangelogImage, lang: Lang): string | null {
-  if (lang === "en" || image.neutral) return image.en;
-  return image.vi ?? null;
-}
-
 function Screenshots({
   entry,
-  lang,
   onZoom,
 }: {
   entry: ChangelogEntry;
-  lang: Lang;
   onZoom: (src: string) => void;
 }): ReactElement | null {
-  const shown = entry.images.flatMap((image) => {
-    const src = imageSrc(image, lang);
-    return src ? [{ image, src }] : [];
-  });
-  if (shown.length === 0) return null;
+  if (entry.images.length === 0) return null;
   return (
     <ul className="mt-3 flex gap-2.5 overflow-x-auto pb-2">
-      {shown.map(({ image, src }) => (
-        <li key={src} className="shrink-0">
+      {entry.images.map((image) => (
+        <li key={image.src} className="shrink-0">
           <a
-            href={src}
+            href={image.src}
             onClick={(event) => {
               event.preventDefault();
-              onZoom(src);
+              onZoom(image.src);
             }}
             className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img
-              src={src}
+              src={image.src}
               width={image.width}
               height={image.height}
-              alt={image.alt[lang]}
+              alt={image.alt}
               loading="lazy"
               decoding="async"
               className="h-44 w-auto rounded-lg border border-border bg-muted"
@@ -145,17 +115,8 @@ function Screenshots({
   );
 }
 
-function Items({
-  entry,
-  lang,
-}: {
-  entry: ChangelogEntry;
-  lang: Lang;
-}): ReactElement | null {
-  const lines = entry.items.flatMap((item) => {
-    const text = lang === "vi" ? item.vi : item.en;
-    return text ? [text] : [];
-  });
+function Items({ entry }: { entry: ChangelogEntry }): ReactElement | null {
+  const lines = entry.items.map((item) => item.en);
   if (lines.length === 0) return null;
   const list = (part: string[]) => (
     <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-[1.55] text-body marker:text-muted-foreground">
@@ -171,7 +132,7 @@ function Items({
       {rest.length > 0 ? (
         <details className="mt-1">
           <summary className="cursor-pointer text-[13px] font-medium text-accent">
-            +{rest.length} {COPY[lang].more}
+            +{rest.length} {COPY.more}
           </summary>
           {list(rest)}
         </details>
@@ -180,18 +141,12 @@ function Items({
   );
 }
 
-function Chips({
-  entry,
-  lang,
-}: {
-  entry: ChangelogEntry;
-  lang: Lang;
-}): ReactElement {
+function Chips({ entry }: { entry: ChangelogEntry }): ReactElement {
   const chips = [
-    STAGE_LABEL[entry.stage][lang],
-    PRODUCT_LABEL[entry.product][lang],
+    STAGE_LABEL[entry.stage],
+    PRODUCT_LABEL[entry.product],
     ...(entry.version ? [`v${entry.version}`] : []),
-    ...entry.topics.map((topic) => TOPIC_LABEL[topic][lang]),
+    ...entry.topics.map((topic) => TOPIC_LABEL[topic]),
     ...entry.models,
   ];
   const rest = chips.slice(CHIP_PREVIEW);
@@ -225,17 +180,14 @@ function Chips({
 
 function Entry({
   entry,
-  lang,
   hidden,
   onZoom,
 }: {
   entry: ChangelogEntry;
-  lang: Lang;
   hidden: boolean;
   onZoom: (src: string) => void;
 }): ReactElement {
   const newest = entry.date === NEWEST_DATE;
-  const text = entry.text[lang];
   return (
     <li
       id={entry.id}
@@ -250,38 +202,38 @@ function Entry({
         }
       />
       <time dateTime={entry.date} className={`${EYEBROW} block tabular-nums`}>
-        {formatChangelogDate(entry.date, lang)}
+        {formatChangelogDate(entry.date)}
       </time>
       <h2 className="mt-1.5 text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-foreground">
         <a href={`#${entry.id}`} className="hover:text-accent">
-          {entry.title[lang]}
+          {entry.title}
         </a>
       </h2>
-      {text ? (
-        <p className="mt-1.5 text-[15px] leading-[1.6] text-body">{text}</p>
+      {entry.text ? (
+        <p className="mt-1.5 text-[15px] leading-[1.6] text-body">
+          {entry.text}
+        </p>
       ) : null}
-      <Items entry={entry} lang={lang} />
-      <Screenshots entry={entry} lang={lang} onZoom={onZoom} />
+      <Items entry={entry} />
+      <Screenshots entry={entry} onZoom={onZoom} />
       {entry.href ? (
         <a
-          href={`${entry.href}?lang=${lang}`}
+          href={`${entry.href}?lang=en`}
           className="mt-2.5 inline-block text-[13px] font-medium text-accent"
         >
-          {COPY[lang].details} →
+          {COPY.details} →
         </a>
       ) : null}
-      <Chips entry={entry} lang={lang} />
+      <Chips entry={entry} />
     </li>
   );
 }
 
 function FilterPanel({
   filters,
-  lang,
   onToggle,
 }: {
   filters: ChangelogFilters;
-  lang: Lang;
   onToggle: (group: FilterGroup, value: string) => void;
 }): ReactElement {
   return (
@@ -293,7 +245,7 @@ function FilterPanel({
           className="group border-t border-border"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-[14px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
-            {GROUP_LABEL[facet.group][lang]}
+            {GROUP_LABEL[facet.group]}
             <ChevronDown
               aria-hidden
               className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
@@ -310,7 +262,7 @@ function FilterPanel({
                     onChange={() => onToggle(facet.group, option.value)}
                   />
                   <span className="min-w-0 flex-1 break-words">
-                    {optionLabel(facet.group, option.value, lang)}
+                    {optionLabel(facet.group, option.value)}
                   </span>
                   <span className="text-[12px] tabular-nums text-muted-foreground">
                     {option.count}
@@ -325,8 +277,7 @@ function FilterPanel({
   );
 }
 
-export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
-  const copy = COPY[lang];
+export function ChangelogPage(): ReactElement {
   const [filters, setFilters] = useState<ChangelogFilters>(EMPTY_FILTERS);
   const [panelOpen, setPanelOpen] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
@@ -348,23 +299,27 @@ export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
   const visible = useMemo(
     () =>
       new Set(
-        CHANGELOG_ENTRIES.filter((entry) =>
-          matchesFilters(entry, filters, lang)
-        ).map((entry) => entry.id)
+        CHANGELOG_ENTRIES.filter((entry) => matchesFilters(entry, filters)).map(
+          (entry) => entry.id
+        )
       ),
-    [filters, lang]
+    [filters]
   );
   const active = hasFilters(filters);
 
   return (
-    <div className="pt-5 pb-10 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14">
+    // The page is English only; the site chrome around it may not be.
+    <div
+      lang="en"
+      className="pt-5 pb-10 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14"
+    >
       <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-        <h1 className={PAGE_TITLE}>{copy.title}</h1>
+        <h1 className={PAGE_TITLE}>{COPY.title}</h1>
         <p className="mt-2 text-[15px] leading-[1.6] text-muted-foreground">
-          {CHANGELOG_DESCRIPTION[lang]}
+          {CHANGELOG_DESCRIPTION}
         </p>
         <label className="relative mt-5 block">
-          <span className="sr-only">{copy.search}</span>
+          <span className="sr-only">{COPY.search}</span>
           <Search
             aria-hidden
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -373,7 +328,7 @@ export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
             type="search"
             value={filters.q}
             onChange={(event) => apply({ ...filters, q: event.target.value })}
-            placeholder={copy.search}
+            placeholder={COPY.search}
             className="h-10 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-[14px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
@@ -385,7 +340,7 @@ export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
             className="inline-flex items-center gap-2 text-[14px] font-semibold text-foreground lg:pointer-events-none"
           >
             <SlidersHorizontal aria-hidden className="size-4" />
-            {copy.filter}
+            {COPY.filter}
             <ChevronDown
               aria-hidden
               className={
@@ -400,14 +355,13 @@ export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
               onClick={() => apply(EMPTY_FILTERS)}
               className="text-[13px] font-medium text-accent"
             >
-              {copy.clear}
+              {COPY.clear}
             </button>
           ) : null}
         </div>
         <div className={`${panelOpen ? "" : "hidden "}mt-2 lg:block`}>
           <FilterPanel
             filters={filters}
-            lang={lang}
             onToggle={(group, value) =>
               apply(toggleFilter(filters, group, value))
             }
@@ -415,35 +369,34 @@ export function ChangelogPage({ lang }: { lang: Lang }): ReactElement {
         </div>
         <div className="mt-4 flex flex-col items-start gap-2 text-[13px]">
           <a
-            href={`${CHANGELOG_FEED_PATH}?lang=${lang}`}
+            href={`${CHANGELOG_FEED_PATH}?lang=en`}
             className="inline-flex items-center gap-1.5 font-medium text-accent"
           >
             <Rss aria-hidden className="size-3.5" />
-            {copy.rss}
+            {COPY.rss}
           </a>
           <Link
             to="/release"
-            search={{ lang }}
+            search={{ lang: "en" }}
             className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            {copy.releases}
+            {COPY.releases}
           </Link>
         </div>
       </aside>
 
       <div className="mt-8 min-w-0 lg:mt-2">
         <p className={`${EYEBROW} tabular-nums`} aria-live="polite">
-          {visible.size} {copy.shown}
+          {visible.size} {COPY.shown}
         </p>
         {visible.size === 0 ? (
-          <p className="mt-6 text-[15px] text-muted-foreground">{copy.none}</p>
+          <p className="mt-6 text-[15px] text-muted-foreground">{COPY.none}</p>
         ) : null}
         <ol className="mt-5 ml-[5px] border-l border-border">
           {CHANGELOG_ENTRIES.map((entry) => (
             <Entry
               key={entry.id}
               entry={entry}
-              lang={lang}
               hidden={!visible.has(entry.id)}
               onZoom={setZoom}
             />

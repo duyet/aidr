@@ -1,6 +1,5 @@
 /**
- * A filtered changelog link is shared as a URL, so the URL must round-trip,
- * and the Vietnamese page must search only what it shows.
+ * A filtered changelog link is shared as a URL, so the URL must round-trip.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -18,8 +17,8 @@ const entry = (over: Partial<ChangelogEntry>): ChangelogEntry => ({
   date: "2026-12-01",
   product: "ios",
   stage: "new",
-  title: { en: "iPhone app 0.1.2", vi: "Ứng dụng iPhone 0.1.2" },
-  text: { en: "1 new.", vi: "1 mục mới." },
+  title: "iPhone app 0.1.2",
+  text: "",
   items: [{ stage: "new", en: "Swipe between stories." }],
   images: [],
   topics: ["search"],
@@ -51,21 +50,15 @@ describe("matchesFilters", () => {
   it("matches any value inside a group and every group", () => {
     const e = entry({});
     const f = { ...EMPTY_FILTERS, product: ["website", "ios"] };
-    expect(matchesFilters(e, f, "en")).toBe(true);
-    expect(matchesFilters(e, { ...f, stage: ["fixed"] }, "en")).toBe(false);
-    expect(matchesFilters(e, { ...f, topic: ["search"] }, "en")).toBe(true);
+    expect(matchesFilters(e, f)).toBe(true);
+    expect(matchesFilters(e, { ...f, stage: ["fixed"] })).toBe(false);
+    expect(matchesFilters(e, { ...f, topic: ["search"] })).toBe(true);
   });
 
-  it("finds Vietnamese text typed without marks", () => {
-    const f = { ...EMPTY_FILTERS, q: "ung dung" };
-    expect(matchesFilters(entry({}), f, "vi")).toBe(true);
-    expect(matchesFilters(entry({}), f, "en")).toBe(false);
-  });
-
-  it("does not search English lines the Vietnamese page hides", () => {
-    const f = { ...EMPTY_FILTERS, q: "swipe" };
-    expect(matchesFilters(entry({}), f, "en")).toBe(true);
-    expect(matchesFilters(entry({}), f, "vi")).toBe(false);
+  it("finds every word, ignoring case and accents", () => {
+    const e = entry({ items: [{ stage: "new", en: "Swipe to a café." }] });
+    expect(matchesFilters(e, { ...EMPTY_FILTERS, q: "CAFE swipe" })).toBe(true);
+    expect(matchesFilters(e, { ...EMPTY_FILTERS, q: "cafe tap" })).toBe(false);
   });
 
   it("toggles a value on and off", () => {

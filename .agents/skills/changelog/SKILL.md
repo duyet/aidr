@@ -1,11 +1,11 @@
 ---
 name: changelog
-description: Keep aidr.today/changelog right after a user-visible change ships. Use when finishing a feature, UI change or fix readers can notice, when a release needs its Vietnamese lines or screenshots, or when asked to update or backfill the changelog from commits or release notes.
+description: Keep aidr.today/changelog right after a user-visible change ships. Use when finishing a feature, UI change or fix readers can notice, when a release needs screenshots, or when asked to update or backfill the changelog from commits or release notes.
 ---
 
 # Changelog
 
-`/changelog` is one timeline for every surface: Website, Models & ranking, API & MCP, CLI, iPhone app, Chrome extension, Email & Telegram. It has search, filters (stage, product, feature, model) that live in the URL, an anchor per entry (`/changelog#ios-0.1.28`), an Atom feed (`/changelog.xml?lang=en|vi`) and screenshots per version. `/release` and `/release/vX.Y.Z` stay as the long release notes.
+`/changelog` is one timeline for every surface: Website, Models & ranking, API & MCP, CLI, iPhone app, Chrome extension, Email & Telegram. It has search, filters (stage, product, feature, model) that live in the URL, an anchor per entry (`/changelog#ios-0.1.28`), an Atom feed (`/changelog.xml`) and screenshots per version. `/release` and `/release/vX.Y.Z` stay as the long release notes.
 
 Nothing is written on the page itself. `apps/web/src/lib/changelog/entries.ts` assembles it from the sources below, so add your change to the right source.
 
@@ -20,7 +20,7 @@ Nothing is written on the page itself. `apps/web/src/lib/changelog/entries.ts` a
 | Chrome extension notes | `EXTENSION_ENTRIES` in `earlier.ts` | you |
 | iPhone app, extension versions, API & MCP, CLI, email Worker | `apps/web/src/content/changelog/generated.json` | the generator |
 
-Hand-written shape (`earlier.ts`, `algorithm.ts`): `{ date: "YYYY-MM-DD" or "YYYY-MM", text: { en, vi } }`, newest first. The first sentence becomes the entry title, so make it say what changed.
+Hand-written shape (`earlier.ts`, `algorithm.ts`): `{ date: "YYYY-MM-DD" or "YYYY-MM", text: { en, vi } }`, newest first (`vi` is for `/release`). The first English sentence becomes the entry title, so make it say what changed.
 
 ## The generator
 
@@ -35,17 +35,13 @@ Rules (`apps/web/src/lib/changelog/generate.ts`, tested in `generate.test.ts`):
 
 So write commit subjects for readers: `feat(ios): open the original article in one tap`, not `feat(ios): add openURL to StoryActions`. To change what is kept, change the rules and their test, never the JSON by hand (the next run would undo it).
 
-## Vietnamese
+## English only
 
-English and Vietnamese never fall back to each other. A generated line has no `vi` at first, and the Vietnamese page leaves that line out and shows only the count line ("2 mục mới, 3 lỗi đã sửa."). After a release:
-
-1. Run the generator. It prints how many lines have no Vietnamese.
-2. Add `"vi": "..."` next to the `en` of each new line in `generated.json`. This is the one hand edit the file takes: the generator keeps a `vi` for as long as its `en` is unchanged.
-3. Use the `aidr-vi-translation` and `aidr-unslop` skills. Write what the reader sees, not a word-for-word copy.
+The page, its feed and its OG image are English for every reader, `?lang=vi` included (owner decision, the one exception to the no-fallback rule). Write no Vietnamese for the changelog and never hand-edit `generated.json`. The sources in `content/releases/` keep their `vi` because `/release` shows it.
 
 ## Screenshots
 
-A history, one folder per version, never replaced: `apps/web/public/media/changelog/<product>/v<version>/<screen>-<lang>.webp` (`product` is `ios`, `website` or `extension`). An iPhone or generated entry picks up the folder of its version; the Vietnamese page shows the `-vi` file and no picture when there is none. A website entry also shows its release page's cover and highlight pictures.
+A history, one folder per version, never replaced: `apps/web/public/media/changelog/<product>/v<version>/<screen>-<lang>.webp` (`product` is `ios`, `website` or `extension`). An iPhone or generated entry picks up the folder of its version and shows the `-en` file. A website entry also shows its release page's cover and highlight pictures.
 
 ```bash
 # iPhone: from the downloaded appstore-screenshots artifact of ios-screenshots.yml
@@ -75,4 +71,4 @@ pnpm exec biome check apps/web/src/content apps/web/src/lib/changelog
 pnpm --filter @aidr/web exec vitest run src/lib/changelog src/routes/-changelog.test.tsx
 ```
 
-Then load `/changelog?lang=en` and `/changelog?lang=vi` on the dev server, tick a filter, and open a screenshot.
+Then load `/changelog` on the dev server, tick a filter, and open a screenshot.

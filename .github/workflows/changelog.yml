@@ -16,8 +16,8 @@ name: Changelog
 # A screenshot step that fails does not stop the entries from landing.
 #
 # The commit is pushed with GITHUB_TOKEN, so it starts no other workflow: the
-# next push to master deploys it. Vietnamese lines for generated entries are
-# written by hand afterwards (.agents/skills/changelog).
+# next push to master deploys it. The page is English only
+# (.agents/skills/changelog).
 
 on:
   push:

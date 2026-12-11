@@ -181,30 +181,6 @@ export function generateEntries(
   return entries;
 }
 
-/**
- * Carries the Vietnamese lines of the committed file over to a fresh run. A
- * line keeps its vi only while its English is unchanged, so an edited commit
- * subject never keeps a stale translation.
- */
-export function carryTranslations(
-  previous: GeneratedEntry[],
-  next: GeneratedEntry[]
-): GeneratedEntry[] {
-  const known = new Map<string, string>();
-  for (const entry of previous) {
-    for (const item of entry.items) {
-      if (item.vi) known.set(`${entry.id}\n${item.en}`, item.vi);
-    }
-  }
-  return next.map((entry) => ({
-    ...entry,
-    items: entry.items.map((item) => {
-      const vi = known.get(`${entry.id}\n${item.en}`);
-      return vi ? { ...item, vi } : item;
-    }),
-  }));
-}
-
 /** Newest first; within a day, by id, so the order never depends on which
  * changelog was read first. */
 export function sortGenerated(entries: GeneratedEntry[]): GeneratedEntry[] {

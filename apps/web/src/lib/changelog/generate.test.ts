@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  carryTranslations,
   generateEntries,
   isReaderFacing,
   parseReleasePleaseChangelog,
@@ -125,18 +124,6 @@ describe("reader wording", () => {
     ]) {
       expect(isReaderFacing(line), line).toBe(true);
     }
-  });
-});
-
-describe("carryTranslations", () => {
-  it("keeps a Vietnamese line while its English is unchanged", () => {
-    const next = generateEntries("ios", IOS);
-    const previous = structuredClone(next);
-    previous[0].items[0].vi = "Vuốt để chuyển giữa các tin.";
-    previous[0].items[1] = { stage: "fixed", en: "Old wording.", vi: "Cũ." };
-    const merged = carryTranslations(previous, next);
-    expect(merged[0].items[0].vi).toBe("Vuốt để chuyển giữa các tin.");
-    expect(merged[0].items[1].vi).toBeUndefined();
   });
 });
 

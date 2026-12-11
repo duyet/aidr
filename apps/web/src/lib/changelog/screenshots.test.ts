@@ -81,17 +81,13 @@ describe("screenshotImages", () => {
     ],
   };
 
-  it("labels a screen in both languages and skips one with no English file", () => {
+  it("labels the English capture and skips a screen without one", () => {
     expect(screenshotImages(sample, "ios", "0.1.2")).toEqual([
       {
-        en: "/a-en.webp",
-        vi: "/a-vi.webp",
+        src: "/a-en.webp",
         width: 600,
         height: 1304,
-        alt: {
-          en: "Today, iPhone app 0.1.2",
-          vi: "Hôm nay, ứng dụng iPhone 0.1.2",
-        },
+        alt: "Today, iPhone app 0.1.2",
       },
     ]);
     expect(screenshotImages(sample, "ios", "0.1.3")).toEqual([]);

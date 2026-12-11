@@ -6,7 +6,6 @@
  * scripts/changelog-screenshots.ts, and screenshots.test.ts holds the folder
  * to a size budget.
  */
-import type { Bilingual } from "../releases/types";
 import type { ChangelogImage, ChangelogProduct } from "./types";
 
 export const SCREENSHOT_URL_ROOT = "/media/changelog";
@@ -34,29 +33,27 @@ export interface ScreenshotScreen {
 export type ScreenshotManifest = Record<string, ScreenshotScreen[]>;
 
 /** Screens in the order they are shown; an unknown screen goes last. */
-const SCREENS: { name: string; label: Bilingual }[] = [
-  { name: "today", label: { en: "Today", vi: "Hôm nay" } },
-  { name: "brief", label: { en: "Feed", vi: "Feed" } },
-  { name: "story", label: { en: "Story", vi: "Trang tin" } },
-  { name: "share", label: { en: "Share card", vi: "Thẻ chia sẻ" } },
-  { name: "customize", label: { en: "Reading settings", vi: "Tùy chỉnh đọc" } },
-  { name: "calendar", label: { en: "Archive", vi: "Lưu trữ" } },
+const SCREENS: { name: string; label: string }[] = [
+  { name: "today", label: "Today" },
+  { name: "brief", label: "Feed" },
+  { name: "story", label: "Story" },
+  { name: "share", label: "Share card" },
+  { name: "customize", label: "Reading settings" },
+  { name: "calendar", label: "Archive" },
   {
     name: "home-desktop",
-    label: { en: "Home page on a computer", vi: "Trang chủ trên máy tính" },
+    label: "Home page on a computer",
   },
   {
     name: "home-phone",
-    label: { en: "Home page on a phone", vi: "Trang chủ trên điện thoại" },
+    label: "Home page on a phone",
   },
 ];
 
-const SCREENSHOT: Bilingual = { en: "Screenshot", vi: "Ảnh chụp màn hình" };
-
-const SHOWN_IN: Record<string, Bilingual> = {
-  ios: { en: "iPhone app", vi: "ứng dụng iPhone" },
-  website: { en: "website", vi: "trang web" },
-  extension: { en: "Chrome extension", vi: "tiện ích Chrome" },
+const SHOWN_IN: Record<string, string> = {
+  ios: "iPhone app",
+  website: "website",
+  extension: "Chrome extension",
 };
 
 function screenRank(name: string): number {
@@ -105,16 +102,12 @@ export function screenshotImages(
     .map((screen) => {
       const label =
         SCREENS.find((known) => known.name === screen.name)?.label ??
-        SCREENSHOT;
+        "Screenshot";
       return {
-        en: screen.en as string,
-        vi: screen.vi,
+        src: screen.en as string,
         width: screen.width,
         height: screen.height,
-        alt: {
-          en: `${label.en}, ${where.en} ${version}`,
-          vi: `${label.vi}, ${where.vi} ${version}`,
-        },
+        alt: `${label}, ${where} ${version}`,
       };
     });
 }

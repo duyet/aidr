@@ -2,7 +2,7 @@
  * Writes src/content/changelog/generated.json from the release-please
  * changelogs (apps/{web,ios,extension,email}/CHANGELOG.md). Deterministic,
  * no network and no model call; rules in src/lib/changelog/generate.ts.
- * Vietnamese lines already in the file are kept.
+ * English only, like the page.
  *
  *   pnpm --filter @aidr/web changelog:generate            # write
  *   pnpm --filter @aidr/web changelog:generate --check    # exit 1 when stale
@@ -19,7 +19,6 @@ import {
 import { fileURLToPath } from "node:url";
 import {
   type Component,
-  carryTranslations,
   generateEntries,
   parseReleasePleaseChangelog,
   sortGenerated,
@@ -44,11 +43,8 @@ function readJson<T>(path: string, fallback: T): T {
 
 const previous = readJson<GeneratedEntry[]>(OUT, []);
 const next = sortGenerated(
-  carryTranslations(
-    previous,
-    COMPONENTS.flatMap((component) =>
-      generateEntries(component, changelog(component))
-    )
+  COMPONENTS.flatMap((component) =>
+    generateEntries(component, changelog(component))
   )
 );
 const text = `${JSON.stringify(next, null, 2)}\n`;
@@ -64,9 +60,6 @@ if (process.argv.includes("--check")) {
   writeFileSync(OUT, text);
   const before = new Set(previous.map((entry) => entry.id));
   const added = next.filter((entry) => !before.has(entry.id));
-  const untranslated = next
-    .flatMap((entry) => entry.items)
-    .filter((item) => !item.vi).length;
   console.log(
     next.length +
       " entries, " +
@@ -74,7 +67,6 @@ if (process.argv.includes("--check")) {
       " new: " +
       (added.map((entry) => entry.id).join(", ") || "none")
   );
-  console.log(`${untranslated} lines have no Vietnamese yet`);
 }
 
 const output = process.env.GITHUB_OUTPUT;

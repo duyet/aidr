@@ -49,8 +49,7 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "Put the picture credit to the right of the language switch.",
-        "vi": "Dòng ghi nguồn ảnh nằm bên phải nút chuyển ngôn ngữ."
+        "en": "Put the picture credit to the right of the language switch."
       }
     ]
   },
@@ -63,18 +62,15 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "Find stories for trending chips and show related ones.",
-        "vi": "Bấm vào thẻ xu hướng giờ tìm ra tin và hiện các tin liên quan."
+        "en": "Find stories for trending chips and show related ones."
       },
       {
         "stage": "fixed",
-        "en": "Separate the week summary from its stories.",
-        "vi": "Tách phần tóm tắt tuần khỏi danh sách tin của tuần."
+        "en": "Separate the week summary from its stories."
       },
       {
         "stage": "fixed",
-        "en": "Show the settings button on Today only.",
-        "vi": "Nút cài đặt chỉ hiện ở tab Hôm nay."
+        "en": "Show the settings button on Today only."
       }
     ]
   },
@@ -87,8 +83,7 @@
     "items": [
       {
         "stage": "fixed",
-        "en": "Show the customize icon instead of Aa on the settings button.",
-        "vi": "Nút cài đặt dùng biểu tượng tùy chỉnh thay cho chữ Aa."
+        "en": "Show the customize icon instead of Aa on the settings button."
       }
     ]
   },
@@ -101,53 +96,43 @@
     "items": [
       {
         "stage": "new",
-        "en": "List the rest of the day and earlier days under the Today brief.",
-        "vi": "Dưới bản tin ngắn của tab Hôm nay có các tin còn lại trong ngày và các ngày trước."
+        "en": "List the rest of the day and earlier days under the Today brief."
       },
       {
         "stage": "new",
-        "en": "Put the story actions back inline and add Report picture or video.",
-        "vi": "Các nút thao tác trở lại ngay trong trang tin, thêm mục Báo ảnh hoặc video."
+        "en": "Put the story actions back inline and add Report picture or video."
       },
       {
         "stage": "new",
-        "en": "Replace the long Today topic menu with a compact sheet.",
-        "vi": "Menu chủ đề dài ở tab Hôm nay được thay bằng một bảng chọn gọn."
+        "en": "Replace the long Today topic menu with a compact sheet."
       },
       {
         "stage": "new",
-        "en": "Show only the topic and age above the story headline.",
-        "vi": "Phía trên tiêu đề tin chỉ còn chủ đề và thời gian."
+        "en": "Show only the topic and age above the story headline."
       },
       {
         "stage": "fixed",
-        "en": "Do not show a picture twice on the weekly edition page.",
-        "vi": "Trang số báo tuần không còn hiện một ảnh hai lần."
+        "en": "Do not show a picture twice on the weekly edition page."
       },
       {
         "stage": "fixed",
-        "en": "No blur band behind the tab bar again, and keep the word Trending.",
-        "vi": "Bỏ dải mờ phía sau thanh tab, và giữ nguyên chữ Trending."
+        "en": "No blur band behind the tab bar again, and keep the word Trending."
       },
       {
         "stage": "fixed",
-        "en": "Pass the Inter weight to the story action links.",
-        "vi": "Các liên kết thao tác trong trang tin dùng đúng độ đậm của phông Inter."
+        "en": "Pass the Inter weight to the story action links."
       },
       {
         "stage": "fixed",
-        "en": "Show the AI;DR title in the bar without a glass capsule.",
-        "vi": "Tiêu đề AI;DR trên thanh đầu trang không còn nằm trong viên kính."
+        "en": "Show the AI;DR title in the bar without a glass capsule."
       },
       {
         "stage": "fixed",
-        "en": "Tighten the space between story tag rows.",
-        "vi": "Thu hẹp khoảng cách giữa các hàng hashtag của tin."
+        "en": "Tighten the space between story tag rows."
       },
       {
         "stage": "fixed",
-        "en": "Tighten the topic sheet chip rows.",
-        "vi": "Thu gọn các hàng thẻ trong bảng chọn chủ đề."
+        "en": "Tighten the topic sheet chip rows."
       }
     ]
   },
