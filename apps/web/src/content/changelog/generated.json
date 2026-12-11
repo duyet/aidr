@@ -1,5 +1,42 @@
 [
   {
+    "id": "ios-0.1.31",
+    "date": "2026-12-11",
+    "product": "ios",
+    "version": "0.1.31",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Add the paper of the day and model releases screens."
+      },
+      {
+        "stage": "new",
+        "en": "First-launch setup for language, interests, look and daily brief."
+      },
+      {
+        "stage": "new",
+        "en": "Open the daily picks from Today, the topic sheet and Interests."
+      },
+      {
+        "stage": "new",
+        "en": "Read paper of the day and model releases into the content cache."
+      },
+      {
+        "stage": "new",
+        "en": "Reader interests, onboarding gate and on-device ordering."
+      },
+      {
+        "stage": "fixed",
+        "en": "More earlier-use signals, Vietnamese For you label, steadier setup taps."
+      },
+      {
+        "stage": "fixed",
+        "en": "Show a spinner before the first load of the paper and releases pages."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.30",
     "date": "2026-12-11",
     "product": "ios",
