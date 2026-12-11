@@ -16,6 +16,7 @@ import {
   writeFilters,
 } from "../../lib/changelog/filter";
 import {
+  CHANGELOG_DESCRIPTION,
   PRODUCT_LABEL,
   STAGE_LABEL,
   TOPIC_LABEL,
@@ -27,9 +28,6 @@ import type {
 } from "../../lib/changelog/types";
 import { EYEBROW, PAGE_TITLE } from "../../lib/page-style";
 import { ImageZoom } from "../story/ImageZoom";
-
-export const CHANGELOG_DESCRIPTION =
-  "What changed in AI;DR, newest first: the website, the models and ranking, the API and MCP server, the iPhone app, the Chrome extension, and the email and Telegram posts.";
 
 const COPY = {
   title: "Changelog",

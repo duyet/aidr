@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  CHANGELOG_DESCRIPTION,
-  ChangelogPage,
-} from "../components/changelog/ChangelogPage";
-import { CHANGELOG_FEED_URL } from "../lib/changelog/feed";
+import { ChangelogPage } from "../components/changelog/ChangelogPage";
+import { CHANGELOG_FEED_URL } from "../lib/changelog/feed-path";
+import { CHANGELOG_DESCRIPTION } from "../lib/changelog/taxonomy";
 import { headRouteInput } from "../lib/head-route";
 import { pageHead } from "../lib/seo";
 import { SITE_URL } from "../lib/site";

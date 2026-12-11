@@ -11,6 +11,7 @@ import {
   CHANGELOG_FEED_CACHE_CONTROL,
   CHANGELOG_FEED_CONTENT_TYPE,
   CHANGELOG_FEED_PATH,
+  CHANGELOG_FEED_URL,
 } from "./feed-path";
 import { PRODUCT_LABEL } from "./taxonomy";
 import type { ChangelogEntry } from "./types";
@@ -18,8 +19,6 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG_FEED_LIMIT = 60;
 
 const TITLE = `${SITE_NAME} changelog`;
-
-export const CHANGELOG_FEED_URL = absoluteSiteUrl(CHANGELOG_FEED_PATH, "en");
 
 export function changelogEntryUrl(entry: ChangelogEntry): string {
   return `${absoluteSiteUrl("/changelog", "en")}#${entry.id}`;

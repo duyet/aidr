@@ -1,5 +1,10 @@
 import type { ChangelogItem, ChangelogProduct, ChangelogStage } from "./types";
 
+/** In the taxonomy module, not the page, so the /changelog head (which is
+ *  not code split) does not pull the page and its entries into the root. */
+export const CHANGELOG_DESCRIPTION =
+  "What changed in AI;DR, newest first: the website, the models and ranking, the API and MCP server, the iPhone app, the Chrome extension, and the email and Telegram posts.";
+
 export const PRODUCT_LABEL: Record<ChangelogProduct, string> = {
   website: "Website",
   models: "Models & ranking",
