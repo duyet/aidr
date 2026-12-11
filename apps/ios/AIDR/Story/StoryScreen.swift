@@ -110,7 +110,8 @@ struct StoryScreen: View {
     // One destination for the screen, not one per page of the pager.
     .navigationDestination(item: $pulled) { RouteDestination(route: $0, lang: lang) }
     // No bottom bar of its own: the actions sit inline under the tags. The tab
-    // bar stays; RootView lets it tuck into its minimized form as the page scrolls.
+    // bar stays; RootView lets it tuck into its minimized form as the page
+    // scrolls, and StoryTabBarScrollTarget points it at the page on screen.
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
   }
@@ -348,6 +349,8 @@ private struct StoryContent: View {
         heroBlock
         column
       }
+      // The tab bar follows this page's scroll, not the sideways pager's.
+      .background(StoryTabBarScrollTarget(isCurrent: isCurrent))
     }
     // The picture runs up under the status bar and the navigation bar, so a
     // story opens full bleed. With no picture `heroBlock` holds their room.
@@ -746,6 +749,106 @@ private struct StoryPopGate: UIViewControllerRepresentable {
       if #available(iOS 26, *) {
         nav.interactiveContentPopGestureRecognizer?.isEnabled = content
       }
+    }
+  }
+}
+
+/// The scroll view the tab bar watches (iOS 26 minimizes it as that view
+/// scrolls down). Left to itself UIKit takes the first one it finds under the
+/// screen, which is the sideways pager: it never scrolls down, so the bar
+/// stayed full over a story. The page on screen hands its own vertical scroll
+/// view to every controller between it and the tab bar controller, and takes
+/// it back when another page or screen takes over, so a list tab under it
+/// goes back to UIKit's own pick.
+private struct StoryTabBarScrollTarget: UIViewRepresentable {
+  var isCurrent: Bool
+
+  func makeUIView(context: Context) -> Marker {
+    let marker = Marker()
+    marker.isUserInteractionEnabled = false
+    marker.isAccessibilityElement = false
+    return marker
+  }
+
+  func updateUIView(_ marker: Marker, context: Context) {
+    marker.isCurrent = isCurrent
+  }
+
+  static func dismantleUIView(_ marker: Marker, coordinator: ()) {
+    marker.release()
+  }
+
+  final class Marker: UIView {
+    var isCurrent = false {
+      didSet { if isCurrent != oldValue { schedule() } }
+    }
+    private weak var claimed: UIScrollView?
+    private var owners: [Owner] = []
+
+    private struct Owner {
+      weak var controller: UIViewController?
+    }
+
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      schedule()
+    }
+
+    /// After this pass: on the first one the controllers around the page are
+    /// not in place yet.
+    private func schedule() {
+      Task { @MainActor [weak self] in self?.apply() }
+    }
+
+    private func apply() {
+      if isCurrent, window != nil { claim() } else { release() }
+    }
+
+    private func claim() {
+      guard let scroll = enclosingScrollView() else { return }
+      var controllers: [UIViewController] = []
+      var candidate = owningController()
+      while let controller = candidate, !(controller is UITabBarController) {
+        controllers.append(controller)
+        candidate = controller.parent
+      }
+      for controller in controllers where controller.contentScrollView(for: .bottom) !== scroll {
+        controller.setContentScrollView(scroll, for: .bottom)
+      }
+      claimed = scroll
+      owners = controllers.map { Owner(controller: $0) }
+    }
+
+    /// Gives the edge back, only where this page still holds it: the page or
+    /// story that took over may have claimed it first.
+    func release() {
+      let scroll = claimed
+      for owner in owners {
+        guard let controller = owner.controller, controller.contentScrollView(for: .bottom) === scroll else { continue }
+        controller.setContentScrollView(nil, for: .bottom)
+      }
+      owners = []
+      claimed = nil
+    }
+
+    /// The page's vertical scroll view: the nearest one above this view. The
+    /// pager is further up.
+    private func enclosingScrollView() -> UIScrollView? {
+      var view = superview
+      while let current = view {
+        if let scroll = current as? UIScrollView { return scroll }
+        view = current.superview
+      }
+      return nil
+    }
+
+    private func owningController() -> UIViewController? {
+      var responder = next
+      while let current = responder {
+        if let controller = current as? UIViewController { return controller }
+        responder = current.next
+      }
+      return nil
     }
   }
 }

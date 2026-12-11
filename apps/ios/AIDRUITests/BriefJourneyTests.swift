@@ -2,8 +2,8 @@ import XCTest
 
 /// The Feed tab: cover, a story page, the end page with the days read, the
 /// day video, and the older days after today, in VI and EN and in dark mode.
-/// Screenshots are kept for the CI artifact. Content is live, so these assert
-/// structure.
+/// Screenshots are kept for the CI artifact. Content is live unless a test
+/// says otherwise, so these assert structure.
 final class BriefJourneyTests: XCTestCase {
   /// The cover's page count when the deck first showed, before the day video joined it.
   private var launchTotal = 0
@@ -188,11 +188,13 @@ final class BriefJourneyTests: XCTestCase {
     capture(paper, "brief-cover-newspaper-en")
   }
 
-  /// No images: every page is the topic gradient. Dark appearance.
+  /// No images: every page is the topic gradient. Dark appearance. Read from
+  /// the bundled fixture, so the deck, its end and the day before are the same
+  /// every run and the swipes do not depend on the live edition.
   @MainActor
   func testGradientPagesInDarkMode() {
     let app = launch(
-      language: "en", locale: "en_US", env: ["AIDR_BRIEF_NO_IMAGES": "1"], dark: true)
+      language: "en", locale: "en_US", env: ["AIDR_BRIEF_NO_IMAGES": "1"], dark: true, fixture: true)
     awaitThumbnails(app, "brief-cover-thumb-1")
     capture(app, "brief-cover-dark-en")
     XCTAssertTrue(swipe(to: "story-2", in: app))
@@ -259,13 +261,16 @@ final class BriefJourneyTests: XCTestCase {
 
   /// Launches with the two days before today already read, on the Feed tab
   /// (the launch tab; tapped too, so the test does not depend on it).
+  /// `fixture` reads the bundled App Store fixture (`-AIDR_FIXTURE appstore`)
+  /// instead of the live edition. It has no day video.
   @MainActor
   private func launch(
     language: String, locale: String, env: [String: String] = [:], dark: Bool = false,
-    prefs: String? = nil
+    prefs: String? = nil, fixture: Bool = false
   ) -> XCUIApplication {
     let app = XCUIApplication()
     var args = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+    if fixture { args += ["-AIDR_FIXTURE", "appstore"] }
     args += ["-brief.finishedDays", "(\"\(day(offset: -2))\",\"\(day(offset: -1))\")"]
     args += ["-aidr.ui.tab", "feed", "-aidr.read.reset", "YES"]
     // Dark mode through the reader prefs (JSON in UserDefaults "aidr.prefs",

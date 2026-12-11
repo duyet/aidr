@@ -53,11 +53,12 @@ final class StoryJourneyTests: XCTestCase {
     wait(for: [back], timeout: 10)
   }
 
-  /// The four tabs stay under a story. The actions row comes clear above the
-  /// bar, iOS 26 tucks the bar into its minimized glass form once the page
-  /// scrolls down (screenshot; iOS 18 to 25 keeps the standard bar), the
-  /// picture viewer still covers the whole screen, and a tap on the bar
-  /// switches tab.
+  /// The four tabs stay under a story. It opens with the full bar (iOS has no
+  /// way to open it minimized), the actions row comes clear above the bar, and
+  /// once the page scrolls down iOS 26 tucks the bar into its minimized glass
+  /// form: only the selected tab is left, so Feed and Archive are gone from the
+  /// screen (iOS 18 to 25 keeps the standard bar). The picture viewer still
+  /// covers the whole screen, and a tap on the bar switches tab.
   @MainActor func testStoryKeepsTheTabsCollapsed() throws {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
@@ -65,6 +66,9 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(bar.waitForExistence(timeout: 10), "a story keeps the tab bar")
     Thread.sleep(forTimeInterval: 3)
     capture(app, "story-tabs-top-en")
+    // Today is the selected tab; these two show only while the bar is full.
+    let others = ["Feed", "Archive"].map { bar.buttons[$0] }
+    XCTAssertTrue(others.allSatisfy { $0.exists && $0.isHittable }, "the story opened without the four tabs")
 
     let share = app.buttons["story-share"]
     XCTAssertTrue(Driver.reveal(app, share), "the Share button never came clear of the bars")
@@ -73,9 +77,18 @@ final class StoryJourneyTests: XCTestCase {
       XCTAssertLessThanOrEqual(share.frame.maxY, barTop + 1, "the tab bar covers the story's actions")
     }
     app.swipeUp()
-    Thread.sleep(forTimeInterval: 1.5)
+    if #available(iOS 26, *) {
+      let minimized = Driver.poll(timeout: 5) { others.allSatisfy { !($0.exists && $0.isHittable) } }
+      capture(app, "story-tabs-collapsed-en")
+      XCTAssertTrue(minimized, "the tab bar did not minimize as the story scrolled down")
+    } else {
+      Thread.sleep(forTimeInterval: 1.5)
+      capture(app, "story-tabs-collapsed-en")
+      XCTAssertTrue(others.allSatisfy { $0.exists && $0.isHittable }, "iOS 18 to 25 keeps the full bar")
+    }
     XCTAssertTrue(bar.exists, "the tab bar stays while the story scrolls")
-    capture(app, "story-tabs-collapsed-en")
+    XCTAssertTrue(
+      bar.buttons.allElementsBoundByIndex.contains { $0.exists && $0.isHittable }, "the tab bar shows no tab")
 
     // Back at the top, the picture opens over the bar.
     let hero = app.descendants(matching: .any)["story-hero"]
