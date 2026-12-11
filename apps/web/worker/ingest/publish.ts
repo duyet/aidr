@@ -4,6 +4,7 @@ import {
   type NotifyChannelReason,
   summarizeNotifyReasons,
 } from "../notify/index.js";
+import { ensurePaperOfDay, previewPaperOfDay } from "../paper-of-day.js";
 import { recordStep } from "../run-stats.js";
 import { sendDailyTldr } from "../subscribe/send.js";
 import { sanitizeError } from "../telemetry-safe.js";
@@ -212,6 +213,57 @@ export async function generateWeekly(ctx: IngestContext): Promise<{
     stats.reason
   );
   return { generated: stats.generated, tokens: stats.tokens };
+}
+
+/** Picks and explains the paper of the day once its window has closed
+ *  (§10e). A dry run previews the pick (`paper-preview`) and writes
+ *  nothing. Never breaks the ingest run. */
+export async function generatePaper(ctx: IngestContext): Promise<number> {
+  const { step, env, runId, steps } = ctx;
+  const dry = ctx.mode.dryRun;
+  const stats = await llmStep(
+    step,
+    env,
+    runId,
+    dry ? "paper-preview" : "paper",
+    { generated: false, tokens: 0, reason: "paper step failed" },
+    async () => {
+      try {
+        if (dry) {
+          const preview = await previewPaperOfDay(env);
+          const pick = preview.preview;
+          return {
+            generated: false,
+            tokens: preview.tokens,
+            reason: pick
+              ? `${preview.reason}: ${pick.item_id.slice(0, 8)} ${pick.title}`
+              : preview.reason,
+          };
+        }
+        const result = await ensurePaperOfDay(env);
+        return {
+          generated: result.generated,
+          tokens: result.tokens,
+          reason: `${result.date}: ${result.reason}`,
+        };
+      } catch (error) {
+        console.error("paper step failed:", error);
+        return {
+          generated: false,
+          tokens: 0,
+          reason: sanitizeError(error)?.message ?? "paper failed",
+        };
+      }
+    },
+    { config: TLDR_STEP }
+  );
+  recordStep(
+    steps,
+    "paper",
+    stats.generated ? "generated" : "skipped",
+    dry ? `dry run, nothing written: ${stats.reason}` : stats.reason
+  );
+  return stats.tokens;
 }
 
 export async function sendEmailDigest(ctx: IngestContext): Promise<number> {

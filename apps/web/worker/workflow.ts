@@ -34,6 +34,7 @@ import {
   skipUnselectedStep,
 } from "./ingest/mode.js";
 import {
+  generatePaper,
   generateTldr,
   generateWeekly,
   notifyChannels,
@@ -128,6 +129,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let tldrTokens = 0;
     let weeklyTokens = 0;
     let weeklyPreview: WeeklyPreviewSummary | undefined;
+    let paperTokens = 0;
     let emailsSent = 0;
     let notified: Record<string, number> = {};
     let notifyReason: Record<string, NotifyChannelReason> = {};
@@ -395,6 +397,12 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         weeklyPreview = weeklyStats.preview;
       }
 
+      // Paper of the day, once a day from 07:30 ICT (§10e). Every other run
+      // it is one D1 read and a skip.
+      if (!skipUnselectedStep(ctx, "paper")) {
+        paperTokens = await generatePaper(ctx);
+      }
+
       // Pre-render the day card PNGs before the digest sends, so channel
       // image fetches read R2 instead of rendering on the request path.
       if (!skipUnselectedStep(ctx, "day-card")) {
@@ -461,7 +469,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           suggestionsTokens +
           submissionsTokens +
           tldrTokens +
-          weeklyTokens,
+          weeklyTokens +
+          paperTokens,
         backfilledSummaries,
         backfilledTranslations,
         viEnglish,

@@ -13,6 +13,7 @@ import { generateTldr } from "../llm/tldr.js";
 import { translateItems } from "../llm/translate.js";
 import { wrapWithAi } from "../mail/compose.js";
 import { captionSummaryFor } from "../notify/story-summary.js";
+import { paperPrompt } from "../paper-of-day.js";
 import {
   buildSubmissionReviewPrompt,
   parseSubmissionVerdict,
@@ -234,6 +235,10 @@ describe("prompt injection: input side", () => {
       },
     ]);
     expectContained(prompt);
+  });
+
+  it("paper of the day prompt fences the title and abstract", () => {
+    expectContained(paperPrompt(ATTACK, ATTACK));
   });
 
   it("submission review prompt fences and escapes title, note, url and og metadata", () => {
@@ -619,6 +624,7 @@ describe("prompt injection: every LLM call site is covered", () => {
     "translation-knowledge.ts": "translation knowledge extraction prompt",
     "translation-qa.ts": "translation QA prompts",
     "weekly.ts": "weekly edition prompt keeps hostile text inside JSON",
+    "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
   };
   const workerDir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
