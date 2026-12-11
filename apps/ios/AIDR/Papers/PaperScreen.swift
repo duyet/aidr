@@ -89,7 +89,8 @@ struct PaperScreen: View {
       }
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.load(force: true) }
-    } else if store.isRefreshing {
+    } else {
+      // Never an empty view: SwiftUI runs no `.task` on one, so the first load would never start.
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
