@@ -371,8 +371,11 @@ private struct StoryContent: View {
     ) { _, covers in
       heroCoversBar = covers
     }
-    .onChange(of: isCurrent && heroUnderBar, initial: true) { _, under in
-      if isCurrent { chrome.heroUnderBar = under }
+    // Keyed on both: a page with no picture that becomes the current one
+    // must clear the flag the page before it left set, or the bar stays clear
+    // and its backdrop off while the words scroll up under the clock.
+    .onChange(of: [isCurrent, heroUnderBar], initial: true) { _, _ in
+      if isCurrent { chrome.heroUnderBar = heroUnderBar }
     }
     // Only a pull past an edge is tracked, so scrolling inside the story costs
     // nothing. At the top the hero grows to show the whole picture (a story

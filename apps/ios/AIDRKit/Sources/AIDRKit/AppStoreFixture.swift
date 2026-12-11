@@ -28,6 +28,9 @@ public struct AppStoreFixture: Sendable {
   /// `-aidr.ui.fixtureGallery YES`: stories carry their `media` (GalleryJourneyTests).
   /// Without it every story has only its picture, as the other journeys expect.
   public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
+  /// `-aidr.ui.fixtureNoPicture <id>`: that story has no picture, for the
+  /// layout of a story page with no hero (StoryJourneyTests).
+  public static var noPictureStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureNoPicture") }
   /// The clip every fixture video plays, bundled beside `appstore.json`.
   static let clipName = "gallery-clip"
 
@@ -136,11 +139,14 @@ public struct AppStoreFixture: Sendable {
   let trending: Bool
   /// Stories carry `media_manifest` from their `media`.
   let gallery: Bool
+  /// The story served with no `image_url`.
+  let noPicture: String?
 
-  public init(data: Data, trending: Bool = false, gallery: Bool = false) throws {
+  public init(data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil) throws {
     content = try APIClient.decode(Content.self, from: data)
     self.trending = trending
     self.gallery = gallery
+    self.noPicture = noPicture
   }
 
   /// The answer for any URL, whatever its host: the API by path, and the
@@ -284,6 +290,7 @@ public struct AppStoreFixture: Sendable {
       },
     ]
     if let manifest = manifest(story) { object["media_manifest"] = manifest }
+    if story.id == noPicture { object.removeValue(forKey: "image_url") }
     return object
   }
 
@@ -503,7 +510,8 @@ extension AppStoreFixture {
     }
     let fixture: AppStoreFixture
     do {
-      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested)
+      fixture = try AppStoreFixture(
+        data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested, noPicture: noPictureStory)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
     }
