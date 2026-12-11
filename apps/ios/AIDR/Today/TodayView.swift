@@ -4,6 +4,8 @@ import SwiftUI
 struct TodayView: View {
   @Bindable var store: TodayStore
   let lang: Lang
+  /// A story a tapped notification asked for. Pushed onto Today's stack, then cleared.
+  @Binding var opening: String?
 
   @Environment(\.scenePhase) private var scenePhase
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -33,6 +35,11 @@ struct TodayView: View {
     .task { await store.refreshIfStale() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refreshIfStale() } }
+    }
+    .onChange(of: opening, initial: true) { _, id in
+      guard let id else { return }
+      opening = nil
+      push(.notifiedStory(id: id))
     }
   }
 

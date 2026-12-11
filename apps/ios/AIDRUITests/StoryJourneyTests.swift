@@ -53,6 +53,47 @@ final class StoryJourneyTests: XCTestCase {
     wait(for: [back], timeout: 10)
   }
 
+  /// The four tabs stay under a story. The actions row comes clear above the
+  /// bar, iOS 26 tucks the bar into its minimized glass form once the page
+  /// scrolls down (screenshot; iOS 18 to 25 keeps the standard bar), the
+  /// picture viewer still covers the whole screen, and a tap on the bar
+  /// switches tab.
+  @MainActor func testStoryKeepsTheTabsCollapsed() throws {
+    let app = launch(language: "en", locale: "en_US")
+    try openFirstStory(app)
+    let bar = app.tabBars.firstMatch
+    XCTAssertTrue(bar.waitForExistence(timeout: 10), "a story keeps the tab bar")
+    Thread.sleep(forTimeInterval: 3)
+    capture(app, "story-tabs-top-en")
+
+    let share = app.buttons["story-share"]
+    XCTAssertTrue(Driver.reveal(app, share), "the Share button never came clear of the bars")
+    let barTop = bar.buttons.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }.map { $0.frame.minY }.min()
+    if let barTop {
+      XCTAssertLessThanOrEqual(share.frame.maxY, barTop + 1, "the tab bar covers the story's actions")
+    }
+    app.swipeUp()
+    Thread.sleep(forTimeInterval: 1.5)
+    XCTAssertTrue(bar.exists, "the tab bar stays while the story scrolls")
+    capture(app, "story-tabs-collapsed-en")
+
+    // Back at the top, the picture opens over the bar.
+    let hero = app.descendants(matching: .any)["story-hero"]
+    scroll(app, until: hero, swipes: 6, down: true)
+    if hero.exists, !Driver.heroPlaysVideo(app) {
+      hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+      let close = app.buttons["story-gallery-close"]
+      XCTAssertTrue(close.waitForExistence(timeout: 5), "the gallery did not open")
+      XCTAssertFalse(bar.isHittable, "the tab bar shows over the picture viewer")
+      close.tap()
+      XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+    }
+
+    Driver.openTab(app, "Archive")
+    XCTAssertTrue(
+      Driver.element(app, "archive-segment-weeks").waitForExistence(timeout: 20), "a tap on the bar did not switch to Archive")
+  }
+
   /// Suggest a story, from the more menu of a story: the contribute sheet
   /// opens in the reader's language with the link field and Send.
   @MainActor func testSuggestAStoryOpensTheContributeSheet() throws {

@@ -2,7 +2,7 @@ import AIDRKit
 import SwiftUI
 
 /// The screen a story is opened from, for `story_open`. Each tab root sets it;
-/// a notification sheet and Today's search override it.
+/// a notification's story (`Route.notifiedStory`) and Today's search override it.
 private struct StorySurfaceKey: EnvironmentKey {
   static let defaultValue = AnalyticsEvent.Surface.today
 }

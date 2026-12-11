@@ -4,6 +4,9 @@ import Foundation
 /// RouteDestination maps each case to one.
 enum Route: Hashable {
   case story(id: String)
+  /// A story a tapped notification opened: the same screen, counted as the
+  /// notification surface.
+  case notifiedStory(id: String)
   /// YYYY-MM-DD
   case day(date: String)
   /// ISO week, e.g. 2026-W48

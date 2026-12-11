@@ -67,17 +67,19 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
   }
 
+  /// A notification's story is pushed on Today, not shown in a sheet, so the
+  /// four tabs stay under it and back returns to Today.
   @MainActor
   func testNotificationTapOpensItsStory() {
     let app = launch(extra: ["-aidr.ui.notifyStory", Self.fixtureStoryID, "-aidr.ui.notifyDelay", "3"])
-    let close = app.buttons["Close"].firstMatch
-    guard close.waitForExistence(timeout: 45) else {
-      return failWithScreen(app, "notify-story", "the notification tap did not open a story sheet")
+    guard notifiedStoryOpens(app, timeout: 45) else {
+      return failWithScreen(app, "notify-story", "the notification tap did not open its story on Today")
     }
-    XCTAssertTrue(Driver.element(app, "story-headline").waitForExistence(timeout: 30), "the story sheet has no headline")
+    XCTAssertTrue(app.tabBars.firstMatch.exists, "the tab bar stays under the notification's story")
+    XCTAssertFalse(app.buttons["Close"].exists, "the story is pushed, not shown in a sheet with Close")
     attachShot(app, "notification-story-en")
-    close.tap()
-    XCTAssertTrue(Driver.poll(timeout: 10) { !close.exists }, "Close did not dismiss the story")
+    Driver.back(app)
+    XCTAssertTrue(app.buttons["settings-button"].firstMatch.waitForExistence(timeout: 10), "back returns to Today")
   }
 
   /// A tap on a notification with Settings open closes the sheet, shows the story, and
@@ -86,13 +88,11 @@ final class NavigationJourneyTests: XCTestCase {
   func testNotificationTapWithSettingsOpen() {
     let app = launch(extra: ["-aidr.ui.settings", "YES", "-aidr.ui.notifyStory", Self.fixtureStoryID, "-aidr.ui.notifyDelay", "10"])
     XCTAssertTrue(Driver.element(app, "settings-done").waitForExistence(timeout: 45), "Settings did not open at launch")
-    let close = app.buttons["Close"].firstMatch
-    guard close.waitForExistence(timeout: 45) else {
+    guard notifiedStoryOpens(app, timeout: 45) else {
       return failWithScreen(app, "notify-settings", "the notification tap did not replace the open Settings sheet with the story")
     }
-    XCTAssertTrue(Driver.element(app, "story-headline").waitForExistence(timeout: 30), "the story sheet has no headline")
-    close.tap()
-    XCTAssertTrue(Driver.poll(timeout: 10) { !close.exists }, "Close did not dismiss the story")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !app.buttons["settings-done"].exists }, "Settings stayed over the story")
+    Driver.back(app)
     let gear = app.buttons["settings-button"].firstMatch
     XCTAssertTrue(gear.waitForExistence(timeout: 10), "Today's Settings button")
     gear.tap()
@@ -102,8 +102,9 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 10) { !done.exists }, "Done did not close Settings")
   }
 
-  /// A tap on a notification with Suggest a story open on Feed: the story shows, and the
-  /// Suggest a story button opens its sheet again and closes it.
+  /// A tap on a notification with Suggest a story open on Feed: the sheet closes, the
+  /// story opens on Today, and back on Feed the Suggest a story button opens its sheet
+  /// again and closes it.
   @MainActor
   func testNotificationTapWithContributeOpenOnFeed() {
     let app = launch(
@@ -114,22 +115,33 @@ final class NavigationJourneyTests: XCTestCase {
     guard button.waitForExistence(timeout: 45) else {
       return failWithScreen(app, "notify-contribute", "no Suggest a story button on the Feed cover")
     }
-    let close = app.buttons["Close"].firstMatch
-    XCTAssertFalse(close.exists, "the notification fired before Suggest a story was opened, so this proves nothing")
+    XCTAssertFalse(
+      Driver.element(app, "story-screen").exists, "the notification fired before Suggest a story was opened, so this proves nothing")
     button.tap()
     XCTAssertTrue(app.textFields["contribute-url"].waitForExistence(timeout: 10), "the contribute sheet did not open")
-    guard close.waitForExistence(timeout: 60) else {
-      return failWithScreen(app, "notify-contribute-story", "the notification tap did not show the story over Suggest a story")
+    guard notifiedStoryOpens(app, timeout: 60) else {
+      return failWithScreen(app, "notify-contribute-story", "the notification tap did not close Suggest a story and show the story")
     }
-    XCTAssertTrue(Driver.element(app, "story-headline").waitForExistence(timeout: 30), "the story sheet has no headline")
-    close.tap()
-    XCTAssertTrue(Driver.poll(timeout: 10) { !close.exists }, "Close did not dismiss the story")
+    XCTAssertTrue(Driver.poll(timeout: 10) { !app.textFields["contribute-url"].exists }, "Suggest a story stayed over the story")
+    Driver.back(app)
+    Driver.openTab(app, "Feed")
     XCTAssertTrue(button.waitForExistence(timeout: 10), "the Feed cover is back")
     button.tap()
     let field = app.textFields["contribute-url"]
     XCTAssertTrue(field.waitForExistence(timeout: 10), "Suggest a story opens again after the story")
     app.buttons["contribute-close"].tap()
     XCTAssertTrue(Driver.poll(timeout: 10) { !field.exists }, "Close did not dismiss the contribute sheet")
+  }
+
+  /// The notification's story on screen, with its headline, on the Today tab.
+  @MainActor
+  private func notifiedStoryOpens(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
+    guard Driver.element(app, "story-screen").waitForExistence(timeout: timeout),
+      Driver.element(app, "story-headline").waitForExistence(timeout: 30)
+    else { return false }
+    let today = app.tabBars.buttons["Today"]
+    // A minimized iOS 26 bar shows only the selected tab, which is Today then.
+    return !today.exists || today.isSelected
   }
 
   @MainActor

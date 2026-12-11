@@ -19,6 +19,7 @@ struct RouteDestination: View {
     switch route {
     // The story screen keeps the list it opened in; a later list does not move it.
     case .story(let id): story(id)
+    case .notifiedStory(let id): story(id).environment(\.storySurface, .notification)
     case .day(let date): DayScreen(date: date, lang: lang)
     case .week(let id): WeekScreen(week: id, lang: lang)
     }

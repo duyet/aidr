@@ -28,6 +28,7 @@ private struct BriefTabContent: View {
   /// until the reader leaves the Feed and comes back.
   @State private var hiddenIds: Set<String>
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(AppState.self) private var appState
 
   init(lang: Lang, isSelected: Bool) {
     self.lang = lang
@@ -60,6 +61,8 @@ private struct BriefTabContent: View {
       if empty { takeHidden() }
     }
     .onChange(of: ReadingMarks.shared.showRead) { _, _ in takeHidden() }
+    // The tab bar is pinned on the pager only; a pushed story tucks it on scroll.
+    .onChange(of: path.isEmpty, initial: true) { _, empty in appState.feedPageOpen = !empty }
   }
 
   private func takeHidden() {

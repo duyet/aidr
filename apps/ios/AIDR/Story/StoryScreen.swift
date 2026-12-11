@@ -109,9 +109,8 @@ struct StoryScreen: View {
     }
     // One destination for the screen, not one per page of the pager.
     .navigationDestination(item: $pulled) { RouteDestination(route: $0, lang: lang) }
-    // A story reads full height: no tab bar and no bottom bar. Its actions sit
-    // inline under the tags.
-    .toolbarVisibility(.hidden, for: .tabBar)
+    // No bottom bar of its own: the actions sit inline under the tags. The tab
+    // bar stays; RootView lets it tuck into its minimized form as the page scrolls.
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
   }
@@ -358,9 +357,8 @@ private struct StoryContent: View {
     // The bar sits clear on the picture, then takes its usual edge once the
     // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
-    // The list tabs give their scroll views a hard bottom edge to back the
-    // tab bar. A story hides that bar, so it has no bottom edge effect at all:
-    // a hard one drew a blank band and a soft one washed out the last lines.
+    // No bottom edge effect under the tab bar, as on the list tabs: a hard one
+    // drew a blank band and a soft one washed out the last lines.
     .aidrNoBottomEdge()
     .onScrollGeometryChange(
       for: Bool.self,
@@ -670,8 +668,8 @@ private struct StoryReadNext: View {
     .environment(\.storyZoom, nil)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    // Rows here use the opener of the stack that shows the story (a tab's, or the
-    // notification sheet's), so a long press can offer Open. Each opener is a plain push.
+    // Rows here use the opener of the tab stack that shows the story, so a long
+    // press can offer Open. Each opener is a plain push.
     .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
   }
 

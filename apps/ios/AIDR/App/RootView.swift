@@ -9,7 +9,7 @@ import SwiftUI
 /// positions and the open Settings sheet stay where they are.
 
 struct RootView: View {
-  /// Owned by RootHost, which also presents the notification story sheet and
+  /// Owned by RootHost, which also hands over a notification's story and
   /// must close Settings first.
   let app: AppState
   @State private var today = TodayStore()
@@ -17,6 +17,8 @@ struct RootView: View {
   @State private var selection = AppTab.launch.tab
   @State private var search = SearchModel()
   @State private var launchSegment = AppTab.launch.segment
+  /// The story a tapped notification asked for, until Today pushes it.
+  @State private var todayOpening: String?
   /// One namespace per tab for the story zoom.
   @Namespace private var todayZoom
   @Namespace private var feedZoom
@@ -50,7 +52,9 @@ struct RootView: View {
 
   private var prefs: ReaderPrefs { prefsStore.prefs }
   private var lang: Lang { prefs.language.resolve() }
-  private var onArtwork: Bool { app.onDarkArtwork && selection == .feed }
+  /// Feed shows its brief pager, with no page pushed over it.
+  private var feedFront: Bool { selection == .feed && !app.feedPageOpen }
+  private var onArtwork: Bool { app.onDarkArtwork && feedFront }
   /// The tab bar's scheme, pinned: left to itself the glass picks light or
   /// dark from the picture under it, and the selected item, tinted for the
   /// reader's appearance, can vanish into it. On artwork it is dark.
@@ -60,7 +64,7 @@ struct RootView: View {
     @Bindable var app = app
     TabView(selection: $selection) {
       Tab(lang == .vi ? "Hôm nay" : "Today", systemImage: "newspaper", value: AppTab.today) {
-        TodayView(store: today, lang: lang)
+        TodayView(store: today, lang: lang, opening: $todayOpening)
           .aidrNoTabBarBand()
           .environment(\.storySurface, .today)
           .environment(\.storyZoom, todayZoom)
@@ -86,10 +90,11 @@ struct RootView: View {
           .toolbarColorScheme(barScheme, for: .tabBar)
       }
     }
-    // The list tabs tuck the bar away while they scroll. The Feed tab pages
-    // vertically, and a bar that shrinks at every swipe is in the way there.
-    .aidrTabBarMinimize(pinned: selection == .feed)
-    .toolbar(app.briefChromeHidden && selection == .feed ? .hidden : .automatic, for: .tabBar)
+    // The list tabs and every story tuck the bar away while they scroll. The
+    // Feed pager pages vertically, and a bar that shrinks at every swipe is in
+    // the way there; a story pushed over it tucks the bar like the others.
+    .aidrTabBarMinimize(pinned: feedFront)
+    .toolbar(app.briefChromeHidden && feedFront ? .hidden : .automatic, for: .tabBar)
     .tint(onArtwork ? Color.white : Palette.foreground)
     .background(Palette.background)
     .id(systemTypeSize)
@@ -103,6 +108,13 @@ struct RootView: View {
       selection = .search
       search.open(request.query)
       app.searchRequest = nil
+    }
+    // A tapped notification: its story opens on Today, with the tabs under it.
+    .onChange(of: app.storyRequest, initial: true) { _, id in
+      guard let id else { return }
+      selection = .today
+      todayOpening = id
+      app.storyRequest = nil
     }
     // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
     .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
