@@ -8,8 +8,8 @@ struct DigestSection: View {
   let store: TodayStore
   let feed: Feed
   let lang: Lang
-  /// The topic the reader picked: only digest rows about it show.
-  let category: String?
+  /// The reader's topics: only digest rows about one of them show. Empty shows every row.
+  let interests: Set<ReaderInterest>
   let tag: String?
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -17,12 +17,12 @@ struct DigestSection: View {
 
   var body: some View {
     let prefs = prefsStore.prefs
-    let full = TodayDigest.rows(feed, lang: lang, category: nil)
+    let full = TodayDigest.rows(feed, lang: lang)
     let order = full.compactMap(\.itemId)
     // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
-    let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: category, tag: tag))
-    let rows = TodayDigest.shown(feed, lang: lang, category: category, tag: tag, limit: limit)
+    let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, interests: interests, tag: tag))
+    let rows = TodayDigest.shown(feed, lang: lang, interests: interests, tag: tag, limit: limit)
     let items = feed.itemsById
     let compact = prefs.layout == .compact
     let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)

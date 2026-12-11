@@ -119,7 +119,8 @@ final class InteractionTests: XCTestCase {
     return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
   }
 
-  /// A topic from the menu narrows the digest; All topics brings it back.
+  /// A topic from the menu narrows the digest; All topics brings it back. A
+  /// topic keeps the sheet open (topics are a multiple choice) until Done.
   @MainActor
   func testCategoryChipFiltersTheList() {
     let app = launchToday()
@@ -130,21 +131,26 @@ final class InteractionTests: XCTestCase {
       let chips = openTopicMenu(app)
       XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
       guard i < chips.count, chips.element(boundBy: i).isHittable else {
-        Driver.element(app, "chip-all").tap()
+        Driver.closeTopicSheet(app)
         break
       }
       chips.element(boundBy: i).tap()
+      XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "a topic keeps the sheet open")
+      Driver.closeTopicSheet(app)
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
         narrowed = true
         attachShot(app, "interaction-chip-filtered")
         break
       }
+      // One topic at a time: clear it before the next try.
       _ = openTopicMenu(app)
       Driver.element(app, "chip-all").tap()
+      Driver.closeTopicSheet(app)
     }
     XCTAssertTrue(narrowed, "no topic changed the digest")
     _ = openTopicMenu(app)
     Driver.element(app, "chip-all").tap()
+    Driver.closeTopicSheet(app)
     // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
     XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All topics restores the digest")
   }

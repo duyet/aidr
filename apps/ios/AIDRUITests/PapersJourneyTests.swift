@@ -10,18 +10,20 @@ final class PapersJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   /// `keepCard` leaves a closed card closed: without it the launch forgets the close.
+  /// `keepPrefs` reads the prefs the last launch saved (the timeline among them).
   @MainActor
   private func launch(
-    language: String = "en", keepCard: Bool = false, settings: Bool = false, tab: String = "today"
+    language: String = "en", keepCard: Bool = false, settings: Bool = false, tab: String = "today",
+    keepPrefs: Bool = false
   ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(\(language))", "-AppleLocale", language == "vi" ? "vi_VN" : "en_US",
       "-AIDR_FIXTURE", "appstore",
-      "-aidr.ui.prefs", #"{"language":"\#(language)"}"#,
       "-aidr.ui.tab", tab,
       "-aidr.read.reset", "YES",
     ]
+    if !keepPrefs { app.launchArguments += ["-aidr.ui.prefs", #"{"language":"\#(language)"}"#] }
     if !keepCard { app.launchArguments += ["-aidr.ui.paperCardReset", "YES"] }
     if settings { app.launchArguments += ["-aidr.ui.settings", "YES"] }
     app.launch()
@@ -89,6 +91,49 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.waitForDigest(again), "Today painted")
     Thread.sleep(forTimeInterval: 2)
     XCTAssertFalse(element(again, "paper-card").exists, "a closed card stays closed for that day's pick")
+  }
+
+  /// Picks a timeline from the logo menu in Today's bar.
+  @MainActor
+  private func chooseTimeline(_ app: XCUIApplication, _ mode: String, title: String) {
+    let menu = element(app, "timeline-menu")
+    XCTAssertTrue(menu.waitForExistence(timeout: 20), "the logo menu")
+    menu.tap()
+    // A menu row keeps its identifier on most systems; its title finds it otherwise.
+    var item = element(app, "timeline-\(mode)")
+    if !item.waitForExistence(timeout: 3) {
+      item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+    XCTAssertTrue(item.waitForExistence(timeout: 5), "\(title) in the logo menu")
+    item.tap()
+  }
+
+  /// The AI;DR logo opens a menu that turns Today into the paper of the day
+  /// with its archive, or the model releases. The choice survives a relaunch.
+  @MainActor
+  func testTheLogoMenuSwitchesTodaysTimelineAndARelaunchKeepsIt() {
+    let app = launch()
+    XCTAssertTrue(Driver.waitForDigest(app), "Today opens on the news")
+    XCTAssertEqual(element(app, "timeline-menu").label, "AI;DR, News")
+
+    chooseTimeline(app, "papers", title: "Paper of the day")
+    guard waitFor(app, "paper-title", "Papers did not show the paper of the day") else { return }
+    XCTAssertTrue(element(app, "paper-title").label.hasPrefix("One Clip Is Enough"), "the newest pick")
+    XCTAssertFalse(app.buttons["topic-menu"].exists, "the topics narrow the news only")
+    XCTAssertTrue(Driver.reveal(app, element(app, "paper-archive-1")), "the earlier picks under it")
+    attachShot(app, "today-timeline-papers-en")
+
+    chooseTimeline(app, "models", title: "Model releases")
+    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
+    XCTAssertFalse(element(app, "digest-row-1").exists, "the brief is gone")
+    attachShot(app, "today-timeline-models-en")
+    app.terminate()
+
+    let again = launch(keepPrefs: true)
+    guard waitFor(again, "models-header", "a relaunch did not keep Models", timeout: 45) else { return }
+    chooseTimeline(again, "news", title: "News")
+    XCTAssertTrue(Driver.waitForDigest(again), "News brings the brief back")
+    XCTAssertTrue(again.buttons["topic-menu"].waitForExistence(timeout: 10), "and the topic button")
   }
 
   @MainActor

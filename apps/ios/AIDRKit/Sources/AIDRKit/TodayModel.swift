@@ -187,31 +187,24 @@ public enum TodayStories {
     return out
   }
 
-  /// One chip per category in `stories`, the busiest first.
-  public static func chips(_ stories: [TodayStory]) -> [TodayChip] {
-    var counts: [String: (name: String, count: Int)] = [:]
-    for story in stories {
-      guard let name = story.item.category, let key = Topic.canonical(name) else { continue }
-      counts[key, default: (name, 0)].count += 1
-    }
-    return counts.values
-      .map { TodayChip(name: $0.name, count: $0.count) }
-      .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name < $1.name }
+  /// How many of `stories` each interest covers, for the topic sheet's chips.
+  /// Every interest is there, with 0 when none of the stories is about it.
+  public static func interestCounts(_ stories: [TodayStory]) -> [ReaderInterest: Int] {
+    Dictionary(uniqueKeysWithValues: ReaderInterest.allCases.map { interest in
+      (interest, stories.filter { interest.matches($0.item) }.count)
+    })
   }
 
-  /// True when two category names are the same category: case and spaces do not matter.
-  public static func sameCategory(_ a: String?, _ b: String?) -> Bool {
-    guard let a = Topic.canonical(a), let b = Topic.canonical(b) else { return false }
-    return a == b
+  public static func filter(
+    _ stories: [TodayStory], interests: Set<ReaderInterest> = [], tag: String? = nil
+  ) -> [TodayStory] {
+    stories.filter { matches($0.item, interests: interests, tag: tag) }
   }
 
-  public static func filter(_ stories: [TodayStory], category: String?, tag: String? = nil) -> [TodayStory] {
-    stories.filter { matches($0.item, category: category, tag: tag) }
-  }
-
-  /// Both the category and the tag, when given, must match.
-  public static func matches(_ item: Item, category: String?, tag: String?) -> Bool {
-    if let key = Topic.canonical(category), Topic.canonical(item.category) != key { return false }
+  /// The story is about one of `interests` (any, when there are none) and
+  /// carries `tag` when one is given.
+  public static func matches(_ item: Item, interests: Set<ReaderInterest>, tag: String?) -> Bool {
+    if !interests.isEmpty, !Personalize.matches(item, interests) { return false }
     if let tag, !hasTag(item, tag) { return false }
     return true
   }
@@ -244,20 +237,24 @@ public enum TodayDigest {
     }
   }
 
-  /// The rows the brief draws: each story once, in the chosen topic and tag, up to `limit`.
-  public static func shown(_ feed: Feed, lang: Lang, category: String?, tag: String?, limit: Int) -> [DigestRow] {
-    Array(unique(rows(feed, lang: lang, category: category, tag: tag)).prefix(limit))
+  /// The rows the brief draws: each story once, on the chosen topics and tag, up to `limit`.
+  public static func shown(
+    _ feed: Feed, lang: Lang, interests: Set<ReaderInterest>, tag: String?, limit: Int
+  ) -> [DigestRow] {
+    Array(unique(rows(feed, lang: lang, interests: interests, tag: tag)).prefix(limit))
   }
 
-  /// Up to 16 digest rows; with a category, only the rows whose first cited
-  /// story is in it. Rows keep the rank they have in the whole digest.
-  public static func rows(_ feed: Feed, lang: Lang, category: String?, tag: String? = nil) -> [DigestRow] {
+  /// Up to 16 digest rows; with topics, only the rows whose first cited story
+  /// is about one of them. Rows keep the rank they have in the whole digest.
+  public static func rows(
+    _ feed: Feed, lang: Lang, interests: Set<ReaderInterest> = [], tag: String? = nil
+  ) -> [DigestRow] {
     let all = Digest.rows(feed, lang: lang, limit: steps.last ?? 16)
-    if Topic.canonical(category) == nil && tag == nil { return all }
+    if interests.isEmpty && tag == nil { return all }
     let items = feed.itemsById
     return all.filter { row in
       guard let id = row.itemId, let item = items[id] else { return false }
-      return TodayStories.matches(item, category: category, tag: tag)
+      return TodayStories.matches(item, interests: interests, tag: tag)
     }
   }
 }

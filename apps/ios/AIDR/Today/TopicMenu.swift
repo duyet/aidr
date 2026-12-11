@@ -1,36 +1,39 @@
 import AIDRKit
 import SwiftUI
 
-/// What Today shows once the reader's topic choice is applied: the day's
-/// stories, the topics and trending tags they offer, and the choice itself. A
-/// choice that left the feed on refresh no longer applies.
+/// What Today shows once the reader's choice is applied: the day's stories,
+/// how many each topic covers, the trending tags they offer, and the choice
+/// itself. The topics are the reader's interests (`ReaderPrefs.interests`, also
+/// set in onboarding and Settings > Interests), saved across launches. A tag
+/// that left the feed on refresh no longer applies.
 struct TodayFilter {
   let date: String?
   let stories: [TodayStory]
-  let chips: [TodayChip]
+  let counts: [ReaderInterest: Int]
   let tags: [TodayChip]
-  let category: String?
+  let interests: Set<ReaderInterest>
   let tag: String?
-  /// `stories` after the category and the tag.
+  /// `stories` on the topics and with the tag.
   let ranked: [TodayStory]
 
-  @MainActor init(store: TodayStore, feed: Feed, lang: Lang, bilingual: Bool) {
-    let today = TodayStories.today(feed, lang: lang, bilingual: bilingual)
-    let chips = TodayStories.chips(today.stories)
+  /// A topic or a tag narrows the page.
+  var isFiltered: Bool { !interests.isEmpty || tag != nil }
+
+  @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
+    let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
-    let category = chips.first { TodayStories.sameCategory($0.name, store.category) }?.name
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
     date = today.date
     stories = today.stories
-    self.chips = chips
+    counts = TodayStories.interestCounts(today.stories)
     self.tags = tags
-    self.category = category
+    interests = prefs.interests
     self.tag = tag
-    ranked = TodayStories.filter(today.stories, category: category, tag: tag)
+    ranked = TodayStories.filter(today.stories, interests: prefs.interests, tag: tag)
   }
 }
 
-/// The one control in Today's bar. Its label is the topic; it opens
+/// The topic control in Today's bar. Its label names the topics; it opens
 /// `TopicSheet`, where the reader picks what to show.
 struct TopicMenu: View {
   let store: TodayStore
@@ -41,7 +44,7 @@ struct TopicMenu: View {
 
   var body: some View {
     if let feed = store.feed {
-      let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+      let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
       let heading = heading(filter)
       Button {
         isPresented = true
@@ -62,16 +65,17 @@ struct TopicMenu: View {
     }
   }
 
-  /// "All topics", the chosen topic, or the chosen tag.
+  /// "All topics", the one topic, how many topics, or the chosen tag.
   private func heading(_ filter: TodayFilter) -> String {
-    if let category = filter.category { return Topic.label(category, lang: lang) }
+    if !filter.interests.isEmpty { return InterestsSettingsScreen.summary(filter.interests, lang: lang) }
     if let tag = filter.tag { return "#" + tag }
     return lang == .vi ? "Tất cả chủ đề" : "All topics"
   }
 }
 
-/// What to show (the brief or every story), how many brief rows, and which
-/// topic or trending tag. A choice applies at once and closes the sheet.
+/// What to show (the brief or every story), how many brief rows, which topics
+/// and which trending tag. Each choice applies at once. Topics are a multiple
+/// choice, so a topic keeps the sheet open until Done; the other choices close it.
 struct TopicSheet: View {
   let store: TodayStore
   let feed: Feed
@@ -85,9 +89,17 @@ struct TopicSheet: View {
   private var count: Int { store.digestLimit ?? prefsStore.prefs.digestCount }
 
   var body: some View {
-    let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.lg) {
+        HStack {
+          Spacer()
+          Button(lang == .vi ? "Xong" : "Done") { dismiss() }
+            .font(.inter(16, .semibold, relativeTo: .body))
+            .foregroundStyle(Palette.accent)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityIdentifier("topic-sheet-done")
+        }
         section(lang == .vi ? "Hiển thị" : "Show") { modeControl }
         if store.mode == .brief {
           section(lang == .vi ? "Số tin" : "Count") { countControl }
@@ -99,7 +111,7 @@ struct TopicSheet: View {
         }
       }
       .padding(.horizontal, Spacing.lg)
-      .padding(.top, Spacing.xl)
+      .padding(.top, Spacing.sm)
       .padding(.bottom, Spacing.lg)
     }
     .presentationDetents([.medium, .large])
@@ -131,21 +143,20 @@ struct TopicSheet: View {
     }
   }
 
+  /// The reader's interests: pick any number. All topics clears them and the tag.
   private func topics(_ filter: TodayFilter) -> some View {
     FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
-      chip(
-        lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil, id: "chip-all"
-      ) {
-        store.category = nil
+      chip(lang == .vi ? "Tất cả chủ đề" : "All topics", on: !filter.isFiltered, id: "chip-all", closes: false) {
+        prefsStore.prefs.interests = []
         store.tag = nil
       }
-      ForEach(filter.chips) { topic in
-        let isOn = TodayStories.sameCategory(filter.category, topic.name)
+      ForEach(ReaderInterest.allCases) { interest in
+        let isOn = filter.interests.contains(interest)
         chip(
-          Topic.label(topic.name, lang: lang), count: topic.count, dot: Topic.color(forCategory: topic.name),
-          on: isOn, id: "chip-\(topic.name)"
+          interest.title(lang), count: filter.counts[interest] ?? 0, dot: interest.color, on: isOn,
+          id: "chip-\(interest.rawValue)", closes: false
         ) {
-          store.category = isOn ? nil : topic.name
+          prefsStore.prefs.interests.formSymmetricDifference([interest])
         }
       }
     }
@@ -228,13 +239,17 @@ struct TopicSheet: View {
   }
 
   /// A topic or tag capsule with its story count. The capsule is small; the
-  /// tap target around it is 44 pt.
+  /// tap target around it is 44 pt. `closes` false keeps the sheet open.
   private func chip(
     _ title: String, count: Int? = nil, dot: TopicColor? = nil, small: Bool = false, on: Bool, id: String,
-    change: @escaping () -> Void
+    closes: Bool = true, change: @escaping () -> Void
   ) -> some View {
     Button {
-      choose(change)
+      if closes {
+        choose(change)
+      } else {
+        withAnimation(Motion.spring) { change() }
+      }
     } label: {
       HStack(spacing: 6) {
         if let dot {

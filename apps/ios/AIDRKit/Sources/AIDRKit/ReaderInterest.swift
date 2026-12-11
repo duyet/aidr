@@ -89,20 +89,14 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     if host == "arxiv.org" || host.hasSuffix(".arxiv.org") { return true }
     return (host == "huggingface.co" || host == "hf.co") && parts.path().hasPrefix("/papers")
   }
-
-  /// The reader's interests in the order the tiles show, joined for a line of text.
-  public static func list(_ interests: Set<ReaderInterest>, lang: Lang) -> String {
-    allCases.filter { interests.contains($0) }.map { $0.title(lang) }.joined(separator: ", ")
-  }
 }
 
-/// What the reader's interests change, on this iPhone only. The top stories
-/// stay in the order every reader sees; nothing is ever taken out.
+/// What the reader's interests change, on this iPhone only. Today lists only
+/// stories on them (`TodayStories.filter`). Feed keeps its top stories in the
+/// order every reader sees and moves the rest about them up; nothing leaves it.
 public enum Personalize {
   /// The places at the top of a list that keep their rank for everyone.
   public static let keepTop = 3
-  /// Stories the For you list on Today shows at most.
-  public static let picksLimit = 5
 
   public static func matches(_ item: Item, _ interests: Set<ReaderInterest>) -> Bool {
     interests.contains { $0.matches(item) }
@@ -128,13 +122,5 @@ public enum Personalize {
       }
     }
     return head + picked + rest
-  }
-
-  /// The stories under the brief that Today lists under For you, in rank order.
-  public static func picks(_ stories: [TodayStory], interests: Set<ReaderInterest>, limit: Int = Personalize.picksLimit)
-    -> [TodayStory]
-  {
-    guard !interests.isEmpty else { return [] }
-    return Array(stories.filter { matches($0.item, interests) }.prefix(limit))
   }
 }

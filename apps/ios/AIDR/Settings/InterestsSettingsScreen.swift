@@ -1,8 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Interests: the topics the reader follows, and the first-launch
-/// setup again. The footer says exactly what the interests change.
+/// Settings > Interests: the topics the reader follows (the same ones as
+/// Today's topic sheet and the first-launch setup), and that setup again. The
+/// footer says exactly what the interests change.
 struct InterestsSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
   @State private var rerun = false
@@ -14,8 +15,8 @@ struct InterestsSettingsScreen: View {
   /// What the interests do, here and in the setup.
   static func explainer(_ lang: Lang) -> String {
     lang.pick(
-      "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn và lựa chọn chỉ nằm trên iPhone này.",
-      "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden, and your picks stay on this iPhone.")
+      "Hôm nay chỉ hiện tin về các chủ đề này. Trong Feed, 3 tin đầu vẫn giống với mọi người và tin về các chủ đề này được đưa lên ngay sau đó. Không chọn chủ đề nào thì xem được mọi tin. Lựa chọn chỉ nằm trên iPhone này.",
+      "Today shows only stories on these topics. In Feed the top 3 stay the same for everyone, and stories on these topics move up right after them. Pick none to see every story. Your picks stay on this iPhone.")
   }
 
   /// The Settings row's value: none, the one interest, or how many.
