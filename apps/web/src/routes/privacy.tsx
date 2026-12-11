@@ -229,9 +229,16 @@ function PrivacyPage() {
             app also tells the server it was opened, with no identifier.
           </li>
           <li>
-            The last edition, a picture cache, and your language, look, text
-            size and reminder time stay on your iPhone. Deleting the app deletes
-            them.
+            The last edition and a picture cache stay on your iPhone. Your app
+            settings (topics, timeline, language, look, text size and
+            notification choices) stay on your iPhone too while you are signed
+            out, and nothing about them is sent. Once you sign in, they are
+            stored with your account on aidr.today, linked to your account id,
+            so your other devices signed in to the same account get them.
+            Permission to notify stays on each device and is never stored with
+            your account. Signing out keeps the copy on your iPhone. Deleting
+            your account deletes the stored settings. Deleting the app deletes
+            what is on the iPhone. Syncing adds no analytics.
           </li>
           <li>
             List thumbnails come through aidr.today. Larger pictures, and the

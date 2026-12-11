@@ -23,6 +23,7 @@ import {
   upsertClerkUser,
 } from "./clerk-users.js";
 import { toEpochSeconds } from "./time.js";
+import { deleteUserPrefs } from "./user-prefs.js";
 
 export const CLERK_WEBHOOK_PATH = "/api/webhooks/clerk";
 
@@ -397,6 +398,7 @@ export async function handleClerkWebhook(
     }
     if (event.type === "user.deleted") {
       await softDeleteClerkUser(env.DB, event.id, event.receivedAt);
+      await deleteUserPrefs(env.DB, event.id);
       await recordWebhookId(env.DB, svixId, event.receivedAt);
       return json(200, { received: true, action: "deleted" });
     }

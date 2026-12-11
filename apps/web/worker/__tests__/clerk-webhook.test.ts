@@ -531,6 +531,9 @@ describe("handleClerkWebhook", () => {
     });
     expect(statements[0].sql).toContain(CLERK_USER_DELETE_SQL);
     expect(statements[0].args).toEqual([NOW_SEC, NOW_SEC, "user_2abc"]);
+    // The iPhone app's synced preferences go with the account.
+    expect(statements[1].sql).toBe("DELETE FROM user_prefs WHERE user_id = ?");
+    expect(statements[1].args).toEqual(["user_2abc"]);
   });
 
   it("rejects a bad signature with 401 and writes nothing", async () => {
@@ -673,6 +676,7 @@ describe("handleClerkWebhook", () => {
         "0040_email_contributions.sql",
         "0041_clerk_verified_emails.sql",
         "0084_clerk_webhook_ids.sql",
+        "0091_user_prefs.sql",
       ]
         .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
         .join("\n")
@@ -746,6 +750,7 @@ describe("handleClerkWebhook", () => {
           "0040_email_contributions.sql",
           "0041_clerk_verified_emails.sql",
           "0084_clerk_webhook_ids.sql",
+          "0091_user_prefs.sql",
         ]
           .map((name) => readFileSync(path.join(migrationDir, name), "utf8"))
           .join("\n")

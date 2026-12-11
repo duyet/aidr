@@ -205,9 +205,16 @@ export function PrivacyVi() {
             không kèm mã định danh.
           </li>
           <li>
-            Bản tin gần nhất, bộ nhớ đệm ảnh, cùng ngôn ngữ, giao diện, cỡ chữ
-            và giờ thông báo của bạn chỉ nằm trên iPhone. Xóa ứng dụng là xóa
-            hết các dữ liệu này.
+            Bản tin gần nhất và bộ nhớ đệm ảnh nằm trên iPhone của bạn. Khi chưa
+            đăng nhập, cài đặt của ứng dụng (chủ đề, dòng tin, ngôn ngữ, giao
+            diện, cỡ chữ và lựa chọn thông báo) cũng chỉ nằm trên iPhone và
+            không được gửi đi. Khi bạn đăng nhập, các cài đặt này được lưu cùng
+            tài khoản của bạn trên aidr.today, gắn với mã tài khoản, để các
+            thiết bị khác đăng nhập cùng tài khoản nhận được chúng. Quyền nhận
+            thông báo vẫn riêng cho từng máy và không bao giờ được lưu cùng tài
+            khoản. Đăng xuất vẫn giữ bản trên iPhone. Xóa tài khoản là xóa các
+            cài đặt đã lưu. Xóa ứng dụng là xóa dữ liệu trên iPhone. Việc đồng
+            bộ không thêm số liệu phân tích nào.
           </li>
           <li>
             Ảnh thu nhỏ trong danh sách đi qua aidr.today. Ảnh lớn hơn, và ảnh

@@ -59,6 +59,7 @@ import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshnes
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
 import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
+import { Route as ApiMePrefsRouteImport } from './routes/api/me.prefs'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
@@ -334,6 +335,11 @@ const ApiPapersDateRoute = ApiPapersDateRouteImport.update({
   path: '/$date',
   getParentRoute: () => ApiPapersRoute,
 } as any)
+const ApiMePrefsRoute = ApiMePrefsRouteImport.update({
+  id: '/api/me/prefs',
+  path: '/api/me/prefs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
   id: '/api/push/devices',
   path: '/api/push/devices',
@@ -508,6 +514,7 @@ export interface FileRoutesByFullPath {
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -584,6 +591,7 @@ export interface FileRoutesByTo {
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -661,6 +669,7 @@ export interface FileRoutesById {
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
   '/api/papers/$date': typeof ApiPapersDateRoute
+  '/api/me/prefs': typeof ApiMePrefsRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -739,6 +748,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-token'
     | '/api/og/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -815,6 +825,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-token'
     | '/api/og/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -891,6 +902,7 @@ export interface FileRouteTypes {
     | '/api/internal/youtube-token'
     | '/api/og/$id'
     | '/api/papers/$date'
+    | '/api/me/prefs'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -966,6 +978,7 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
   ApiOgIdRoute: typeof ApiOgIdRoute
+  ApiMePrefsRoute: typeof ApiMePrefsRoute
   ApiPushDevicesRoute: typeof ApiPushDevicesRoute
   ApiStoryIdRoute: typeof ApiStoryIdRoute
   ApiThumbIdRoute: typeof ApiThumbIdRoute
@@ -1328,6 +1341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPapersDateRouteImport
       parentRoute: typeof ApiPapersRoute
     }
+    '/api/me/prefs': {
+      id: '/api/me/prefs'
+      path: '/api/me/prefs'
+      fullPath: '/api/me/prefs'
+      preLoaderRoute: typeof ApiMePrefsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/push/devices': {
       id: '/api/push/devices'
       path: '/api/push/devices'
@@ -1623,6 +1643,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,
   ApiOgIdRoute: ApiOgIdRoute,
+  ApiMePrefsRoute: ApiMePrefsRoute,
   ApiPushDevicesRoute: ApiPushDevicesRoute,
   ApiStoryIdRoute: ApiStoryIdRoute,
   ApiThumbIdRoute: ApiThumbIdRoute,

@@ -858,6 +858,20 @@ manual `DELETE` or `UPDATE`):
   The rows are copies of Hugging Face and OpenRouter listings; models still
   inside the 26h fetch window come back on the next run, older ones are lost.
 
+## 0091_user_prefs.sql
+
+- Change: new table `user_prefs`, one row per signed-in iPhone reader with
+  the app's preference document. Written and read by `GET/PUT /api/me/prefs`;
+  the Clerk `user.deleted` webhook deletes the row.
+- Order: before the Worker that serves `/api/me/prefs`. A Worker that runs
+  first answers that route with 500 and the Clerk webhook's `user.deleted`
+  with 500 (Svix redelivers, so the delete lands once the table exists). The
+  app keeps its local copy and retries; nothing else reads the table.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS user_prefs;`.
+  Readers keep their preferences on each device; a device signed in later
+  uploads its own copy again. What only one device had uploaded is lost from
+  the account, not from that device.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

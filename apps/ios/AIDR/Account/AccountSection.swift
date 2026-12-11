@@ -4,8 +4,9 @@ import ClerkKitUI
 import SwiftUI
 
 /// Settings > Account. Signing in is optional: a signed-out reader keeps every
-/// feature. Signed out it offers Clerk's AuthView; signed in it shows who and
-/// Sign out. Delete account sits under Privacy.
+/// feature. Signed out it offers Clerk's AuthView; signed in it shows who, how
+/// the settings sync with the account (`PrefsSync`) and Sign out. Delete
+/// account sits under Privacy.
 struct AccountSection: View {
   let lang: Lang
 
@@ -19,6 +20,8 @@ struct AccountSection: View {
       statusRow(user)
 
       if user != nil {
+        syncRows
+
         Button(t("Đăng xuất", "Sign out")) {
           Task { await signOut() }
         }
@@ -34,9 +37,15 @@ struct AccountSection: View {
       }
     } footer: {
       if user == nil {
-        SettingsFootnote(text: t("Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập.", "Optional. Everything in the app works without an account."))
+        SettingsFootnote(text: t(
+          "Không bắt buộc. Mọi tính năng vẫn dùng được khi chưa đăng nhập. Cài đặt của bạn chỉ nằm trên iPhone này; khi đăng nhập, chúng được lưu cùng tài khoản và theo bạn sang thiết bị khác.",
+          "Optional. Everything in the app works without an account. Your settings stay on this iPhone; once you sign in, they are kept with your account and follow you to your other devices."))
+          .accessibilityIdentifier("settings-account-sync-note")
       } else {
-        SettingsFootnote(text: t("Để xóa tài khoản, quay lại và mở Quyền riêng tư.", "To delete your account, go back and open Privacy."))
+        SettingsFootnote(text: t(
+          "Chủ đề, dòng tin, ngôn ngữ, giao diện và giờ thông báo được lưu cùng tài khoản. Quyền nhận thông báo vẫn riêng cho từng máy. Để xóa tài khoản, quay lại và mở Quyền riêng tư.",
+          "Your topics, timeline, language, look and notification time are kept with your account. Permission to notify stays with each device. To delete your account, go back and open Privacy."))
+          .accessibilityIdentifier("settings-account-sync-note")
       }
     }
     .listRowBackground(Palette.muted)
@@ -81,6 +90,47 @@ struct AccountSection: View {
     }
   }
 
+  /// How the settings stand with the account, and what a merge replaced,
+  /// with the other value one tap away.
+  @ViewBuilder private var syncRows: some View {
+    let sync = PrefsSync.shared
+    if let status = syncStatus(sync.status) {
+      Text(status)
+        .font(.inter(14, relativeTo: .callout))
+        .foregroundStyle(Palette.mutedForeground)
+        .accessibilityIdentifier("settings-account-sync-status")
+    }
+    if let report = sync.report, !report.isEmpty {
+      if !report.deviceValues.isEmpty {
+        Text(t(
+          "\(report.deviceValues.count) cài đặt trên iPhone này đã được thay bằng cài đặt của tài khoản.",
+          "\(report.deviceValues.count) settings on this iPhone were replaced by your account's."))
+          .font(.inter(14, relativeTo: .callout))
+        Button(t("Giữ cài đặt của iPhone này", "Keep this iPhone's")) { sync.keep(.device) }
+          .accessibilityIdentifier("settings-account-sync-keep-device")
+      }
+      if !report.accountValues.isEmpty {
+        Text(t(
+          "\(report.accountValues.count) cài đặt trong tài khoản đã được thay bằng cài đặt của iPhone này.",
+          "\(report.accountValues.count) settings in your account were replaced by this iPhone's."))
+          .font(.inter(14, relativeTo: .callout))
+        Button(t("Dùng cài đặt của tài khoản", "Use your account's")) { sync.keep(.account) }
+          .accessibilityIdentifier("settings-account-sync-keep-account")
+      }
+      Button(t("Giữ như hiện tại", "Keep as it is")) { sync.dismissReport() }
+        .accessibilityIdentifier("settings-account-sync-dismiss")
+    }
+  }
+
+  private func syncStatus(_ status: PrefsSyncStatus) -> String? {
+    switch status {
+    case .syncing: return t("Đang đồng bộ cài đặt…", "Syncing settings…")
+    case .synced: return t("Cài đặt đã đồng bộ với tài khoản", "Settings synced with your account")
+    case .pending: return t("Sẽ đồng bộ khi có mạng", "Will sync when you're online")
+    case .signedOut: return nil
+    }
+  }
+
   private func signOut() async {
     working = true
     defer { working = false }
@@ -118,8 +168,8 @@ struct DeleteAccountSection: View {
           Button(t("Hủy", "Cancel"), role: .cancel) {}
         } message: {
           Text(t(
-            "Tài khoản và thông tin đăng nhập của bạn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
-            "Your account and its sign-in details are deleted for good. This cannot be undone."))
+            "Tài khoản, thông tin đăng nhập và cài đặt lưu cùng tài khoản sẽ bị xóa vĩnh viễn. Cài đặt trên iPhone này vẫn giữ nguyên. Không thể hoàn tác.",
+            "Your account, its sign-in details and the settings kept with it are deleted for good. The settings on this iPhone stay. This cannot be undone."))
         }
 
       if let failure {
@@ -129,7 +179,9 @@ struct DeleteAccountSection: View {
           .accessibilityIdentifier("settings-account-delete-error")
       }
     } footer: {
-      SettingsFootnote(text: t("Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn.", "Deleting your account removes your AI;DR account for good."))
+      SettingsFootnote(text: t(
+        "Xóa tài khoản sẽ xóa vĩnh viễn tài khoản AI;DR của bạn và các cài đặt lưu cùng tài khoản. Cài đặt trên iPhone này vẫn giữ nguyên.",
+        "Deleting your account removes your AI;DR account and the settings kept with it for good. The settings on this iPhone stay."))
     }
     .listRowBackground(Palette.muted)
   }
@@ -138,10 +190,13 @@ struct DeleteAccountSection: View {
     guard let user = Clerk.shared.user else { return }
     working = true
     defer { working = false }
+    // Nothing more goes to the account; the server deletes its copy with it.
+    PrefsSync.shared.accountDeleted()
     do {
       _ = try await user.delete()
       failure = nil
     } catch {
+      PrefsSync.shared.signedIn(user.id)
       // A sign-in that is too old for a sensitive change also lands here.
       failure = t(
         "Không xóa được tài khoản. Hãy đăng xuất, đăng nhập lại rồi thử lại. ",

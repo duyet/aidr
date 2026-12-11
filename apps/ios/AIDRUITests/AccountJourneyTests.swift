@@ -12,6 +12,7 @@ final class AccountJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     let signIn = revealSignIn(app)
     XCTAssertEqual(signIn.label, "Sign in")
+    assertSyncNote(app, contains: "Your settings stay on this iPhone")
     attachShot(app, "account-signed-out-en")
 
     signIn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -28,10 +29,23 @@ final class AccountJourneyTests: XCTestCase {
     let app = launch(language: "vi", locale: "vi_VN")
     let signIn = revealSignIn(app)
     XCTAssertEqual(signIn.label, "Đăng nhập")
+    assertSyncNote(app, contains: "chỉ nằm trên iPhone này")
     attachShot(app, "account-signed-out-vi")
   }
 
   // MARK: Helpers
+
+  /// Signed out, the footer says settings stay on this iPhone until sign-in
+  /// (PrefsSync sends nothing then). The signed-in sync rows need a Clerk test
+  /// account, which CI does not have.
+  @MainActor
+  private func assertSyncNote(_ app: XCUIApplication, contains text: String) {
+    let note = app.descendants(matching: .any)["settings-account-sync-note"]
+    if !note.waitForExistence(timeout: 10) {
+      failWithScreen(app, "account-sync-note", "the Account footer has no sync note")
+    }
+    XCTAssertTrue(note.label.contains(text), "sync note reads: \(note.label)")
+  }
 
   /// Settings opens at launch (`-aidr.ui.settings YES`). The tab argument
   /// keeps the screen behind it the same whichever tab the app starts on.

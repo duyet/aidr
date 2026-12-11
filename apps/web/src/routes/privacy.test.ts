@@ -60,6 +60,30 @@ describe("privacy page", () => {
     for (const vendor of VENDORS) expect(vi).toContain(vendor.name);
   });
 
+  // The iPhone app keeps settings on the device while signed out and stores
+  // them with the account once signed in (GET/PUT /api/me/prefs). Both
+  // policies must say so, and that the permission to notify never syncs.
+  it("says where the iPhone app's settings live, signed out and signed in", () => {
+    const vi = read("../components/PrivacyVi.tsx");
+    const flat = (text: string) => text.replace(/\s+/g, " ");
+    for (const fact of [
+      "while you are signed out, and nothing about them is sent",
+      "stored with your account on aidr.today, linked to your account id",
+      "Permission to notify stays on each device",
+      "Deleting your account deletes the stored settings",
+    ]) {
+      expect(flat(page)).toContain(fact);
+    }
+    for (const fact of [
+      "không được gửi đi",
+      "được lưu cùng tài khoản của bạn trên aidr.today",
+      "Quyền nhận thông báo vẫn riêng cho từng máy",
+      "Xóa tài khoản là xóa các cài đặt đã lưu",
+    ]) {
+      expect(flat(vi)).toContain(fact);
+    }
+  });
+
   it("says plainly that analytics load without a consent banner", () => {
     expect(page).toContain("no consent banner");
   });
