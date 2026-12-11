@@ -22,6 +22,9 @@ struct RouteDestination: View {
     case .notifiedStory(let id): story(id).environment(\.storySurface, .notification)
     case .day(let date): DayScreen(date: date, lang: lang)
     case .week(let id): WeekScreen(week: id, lang: lang)
+    case .paper(let date): PaperScreen(date: date, lang: lang)
+    // Story titles are per language: a language switch starts the screen over.
+    case .models: ModelReleasesScreen(lang: lang).id(lang)
     }
   }
 

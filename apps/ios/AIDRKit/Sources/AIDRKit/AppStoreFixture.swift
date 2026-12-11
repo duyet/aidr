@@ -376,7 +376,7 @@ public struct AppStoreFixture: Sendable {
         "stories": stories,
       ] as [String: Any]
     }
-    return ["lang": lang.rawValue, "days": ModelReleasesPage.days, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
+    return ["lang": lang.rawValue, "days": ModelReleasesPage.window, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
   }
 
   /// A JSON null where the value is missing.

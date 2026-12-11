@@ -10,8 +10,8 @@ public struct ModelReleasesPage: Decodable, Sendable, Equatable {
 
   enum CodingKeys: String, CodingKey { case days, releases }
 
-  /// The window the app asks for, the server's default and its most.
-  public static let days = 14
+  /// The days the app asks for: the server's default and its most.
+  public static let window = 14
 
   public init(days: Int? = nil, releases: [ModelRelease]) {
     self.days = days

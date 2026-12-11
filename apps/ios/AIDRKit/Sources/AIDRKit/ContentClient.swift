@@ -142,7 +142,7 @@ public struct ContentClient: Sendable {
     case .models(let lang):
       request = api.urlRequest(
         "api/models",
-        query: [URLQueryItem(name: "lang", value: lang.rawValue), URLQueryItem(name: "days", value: String(ModelReleasesPage.days))])
+        query: [URLQueryItem(name: "lang", value: lang.rawValue), URLQueryItem(name: "days", value: String(ModelReleasesPage.window))])
     }
     return request
   }
