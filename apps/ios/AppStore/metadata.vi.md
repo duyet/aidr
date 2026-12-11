@@ -26,7 +26,7 @@ Trong app
 • Đọc theo cách của bạn: ngôn ngữ, nền sáng, kem, xám, tối hoặc đen, cỡ chữ, và kiểu chữ sans hoặc serif (SF Pro hoặc New York).
 
 Quyền riêng tư
-Đọc tin không cần tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. App gửi số liệu sử dụng ẩn danh, như mở hay chia sẻ một tin, dưới một mã ngẫu nhiên không gắn với bạn. Tắt tại Cài đặt, mục Chia sẻ số liệu sử dụng ẩn danh. Ngôn ngữ, giao diện, cỡ chữ và lựa chọn thông báo chỉ nằm trên iPhone của bạn.
+Đọc tin không cần tài khoản. Không quảng cáo. App không theo dõi bạn qua các app và website khác. App gửi số liệu sử dụng ẩn danh, như mở hay chia sẻ một tin, dưới một mã ngẫu nhiên không gắn với bạn. Tắt tại Cài đặt, mục Chia sẻ số liệu sử dụng ẩn danh. Cài đặt chỉ nằm trên iPhone của bạn, hoặc theo tài khoản khi bạn đăng nhập.
 
 Về nội dung
 AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với việc quan trọng, hãy đọc bản gốc. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin. Mỗi tin đều dẫn về nơi đăng đầu tiên.

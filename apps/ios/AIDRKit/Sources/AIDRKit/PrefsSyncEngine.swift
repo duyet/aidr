@@ -67,6 +67,27 @@ struct PrefsSyncMeta: Codable, Equatable {
   /// A change has not reached the account yet: the offline queue.
   var dirty = false
   var report: PrefsSyncReport?
+  /// Account values this build could not read into its choices (a topic
+  /// from a newer build). Sent back as they are until the reader changes
+  /// that choice here, so an older build never strips them from the account.
+  var shadow: [String: JSONValue] = [:]
+
+  init() {}
+
+  /// A key missing from an older save keeps its default instead of resetting
+  /// everything, as ReaderPrefs decoding does.
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    stamps = (try? c.decodeIfPresent([String: Int64].self, forKey: .stamps)) ?? [:]
+    last = (try? c.decodeIfPresent([String: JSONValue].self, forKey: .last)) ?? [:]
+    extra = (try? c.decodeIfPresent([String: PrefsField].self, forKey: .extra)) ?? [:]
+    seeded = (try? c.decodeIfPresent(Bool.self, forKey: .seeded)) ?? false
+    user = try? c.decodeIfPresent(String.self, forKey: .user)
+    etag = try? c.decodeIfPresent(String.self, forKey: .etag)
+    dirty = (try? c.decodeIfPresent(Bool.self, forKey: .dirty)) ?? false
+    report = try? c.decodeIfPresent(PrefsSyncReport.self, forKey: .report)
+    shadow = (try? c.decodeIfPresent([String: JSONValue].self, forKey: .shadow)) ?? [:]
+  }
 }
 
 /// Keeps the reader's preferences in step with their account.
@@ -187,6 +208,7 @@ public final class PrefsSyncEngine {
     var changed = false
     for (name, value) in current where !(meta.last[name].map { $0.sameValue(as: value) } ?? false) {
       meta.stamps[name] = time
+      meta.shadow[name] = nil
       changed = true
     }
     guard changed else { return }
@@ -203,7 +225,7 @@ public final class PrefsSyncEngine {
   public func keep(_ side: PrefsSyncSide) {
     guard let report = meta.report else { return }
     let chosen = side == .device ? report.deviceValues : report.accountValues
-    var values = currentValues()
+    var values = localValues()
     for (name, value) in chosen where values[name] != nil {
       values[name] = value
     }
@@ -213,7 +235,7 @@ public final class PrefsSyncEngine {
       meta.stamps[name] = time
     }
     meta.report = nil
-    report = nil
+    self.report = nil
     if user != nil {
       meta.dirty = true
       status = .pending
@@ -332,9 +354,14 @@ public final class PrefsSyncEngine {
     SyncedPrefs.values(prefs: read(), notify: NotifyChoices.read(defaults))
   }
 
+  /// The choices as this iPhone holds them, with the account values it could not read put back.
+  private func localValues() -> [String: JSONValue] {
+    currentValues().merging(meta.shadow) { _, shadowed in shadowed }
+  }
+
   private func localDocument() -> PrefsDocument {
     var fields = meta.extra
-    for (name, value) in currentValues() {
+    for (name, value) in localValues() {
       fields[name] = PrefsField(v: value, t: meta.stamps[name] ?? 0)
     }
     return PrefsDocument(fields: fields)
@@ -360,7 +387,7 @@ public final class PrefsSyncEngine {
   /// Takes the merged values: stamps from the merge, unknown fields kept for
   /// the next write, the report for what lost.
   private func apply(_ result: PrefsMergeResult, cloud: PrefsDocument?) {
-    let current = currentValues()
+    let current = localValues()
     var values = current
     var extra: [String: PrefsField] = [:]
     for (name, field) in result.merged.fields {
@@ -401,7 +428,12 @@ public final class PrefsSyncEngine {
     if prefs != read() { write(prefs) }
     if notify != notifyBefore { notify.write(defaults) }
     applying = false
-    meta.last = currentValues()
+    let written = currentValues()
+    meta.last = written
+    meta.shadow = values.filter { name, value in
+      guard let kept = written[name] else { return false }
+      return !kept.sameValue(as: value)
+    }
     save()
     if notify != notifyBefore { notifyChanged() }
   }

@@ -26,7 +26,7 @@ What is in the app
 • Your way to read: language, light, cream, gray, dark or black looks, text size, and sans or serif type (SF Pro or New York).
 
 Your privacy
-Reading needs no account. No ads. The app does not track you across other apps and websites. It sends anonymous usage counts, such as a story opened or shared, under a random id that is not linked to you. Turn this off in Settings with Share anonymous usage. Your language, look, text size and notification choices stay on your iPhone.
+Reading needs no account. No ads. The app does not track you across other apps and websites. It sends anonymous usage counts, such as a story opened or shared, under a random id that is not linked to you. Turn this off in Settings with Share anonymous usage. Your settings stay on your iPhone, or follow your account once you sign in.
 
 About the content
 AI;DR picks and summarizes stories with software, so it can make mistakes. For anything that matters, read the original. Headlines and pictures belong to their publishers. Every story links to the place where it was first published.

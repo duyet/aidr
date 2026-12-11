@@ -15,8 +15,8 @@ struct InterestsSettingsScreen: View {
   /// What the interests do, here and in the setup.
   static func explainer(_ lang: Lang) -> String {
     lang.pick(
-      "Hôm nay chỉ hiện tin về các chủ đề này. Trong Feed, 3 tin đầu vẫn giống với mọi người và tin về các chủ đề này được đưa lên ngay sau đó. Không chọn chủ đề nào thì xem được mọi tin. Lựa chọn chỉ nằm trên iPhone này.",
-      "Today shows only stories on these topics. In Feed the top 3 stay the same for everyone, and stories on these topics move up right after them. Pick none to see every story. Your picks stay on this iPhone.")
+      "Hôm nay chỉ hiện tin về các chủ đề này. Trong Feed, 3 tin đầu vẫn giống với mọi người và tin về các chủ đề này được đưa lên ngay sau đó. Không chọn chủ đề nào thì xem được mọi tin. Lựa chọn chỉ nằm trên iPhone này, hoặc theo tài khoản khi bạn đăng nhập.",
+      "Today shows only stories on these topics. In Feed the top 3 stay the same for everyone, and stories on these topics move up right after them. Pick none to see every story. Your picks stay on this iPhone, or follow your account once you sign in.")
   }
 
   /// The Settings row's value: none, the one interest, or how many.

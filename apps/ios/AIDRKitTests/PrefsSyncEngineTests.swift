@@ -268,6 +268,46 @@ struct PrefsSyncEngineTests {
     #expect(await server.row()?.fields["layout"]?.v == .string("compact"))
   }
 
+  @Test func aValueThisBuildCannotReadIsSentBackUnchanged() async throws {
+    let server = FakePrefsServer()
+    let newer = JSONValue.array([.string("papers"), .string("notARealTopic")])
+    await server.seed(PrefsDocument(fields: ["interests": PrefsField(v: newer, t: 7_000)]), for: "user_a")
+    let phone = Phone(server, debounce: .milliseconds(20))
+    await phone.signIn()
+    #expect(phone.store.prefs.interests == [.papers], "a topic from a newer build drops locally")
+    #expect(phone.engine.report == nil, "that is not a choice the reader lost")
+
+    phone.change { $0.layout = .compact }
+    var waited = 0
+    while await server.row()?.fields["layout"]?.v != .string("compact"), waited < 100 {
+      try await Task.sleep(for: .milliseconds(20))
+      waited += 1
+    }
+    let row = try #require(await server.row())
+    #expect(row.fields["layout"]?.v == .string("compact"))
+    #expect(row.fields["interests"]?.v.sameValue(as: newer) == true, "the older build never strips the account")
+    await phone.engine.sync()
+    #expect(phone.engine.report == nil)
+  }
+
+  // In the app nothing calls noteLocalChange: ReaderPrefsStore and the
+  // @AppStorage rows write UserDefaults, and the engine's observer sees it.
+  @Test func aChangeSavedToUserDefaultsIsPushedWithNoExplicitCall() async throws {
+    let server = FakePrefsServer()
+    let phone = Phone(server, debounce: .milliseconds(20))
+    await phone.signIn()
+    phone.clock.ms += 1_000
+    phone.store.prefs.accent = .blue
+    phone.defaults.set(480, forKey: SettingsKey.notifyMinutes)
+    var waited = 0
+    while await server.row()?.fields[SyncedPrefs.notifyMinutes]?.v != .int(480), waited < 100 {
+      try await Task.sleep(for: .milliseconds(20))
+      waited += 1
+    }
+    #expect(await server.row()?.fields[SyncedPrefs.notifyMinutes]?.v == .int(480))
+    #expect(await server.row()?.fields["accent"]?.v == .string("blue"))
+  }
+
   @Test func signOutKeepsTheLocalCopyAndStopsSending() async {
     let server = FakePrefsServer()
     let phone = Phone(server)
