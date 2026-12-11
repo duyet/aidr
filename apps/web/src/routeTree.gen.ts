@@ -36,6 +36,7 @@ import { Route as ApiExtensionRouteImport } from './routes/api/extension'
 import { Route as ApiFeedRouteImport } from './routes/api/feed'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as ApiPapersRouteImport } from './routes/api/papers'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
@@ -44,6 +45,8 @@ import { Route as ApiSystemRouteImport } from './routes/api/system'
 import { Route as ContributeIndexRouteImport } from './routes/contribute.index'
 import { Route as ContributeNewRouteImport } from './routes/contribute.new'
 import { Route as DateDateRouteImport } from './routes/date.$date'
+import { Route as PapersIndexRouteImport } from './routes/papers.index'
+import { Route as PapersDateRouteImport } from './routes/papers.$date'
 import { Route as ReleaseIndexRouteImport } from './routes/release.index'
 import { Route as ReleaseVersionRouteImport } from './routes/release.$version'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
@@ -53,6 +56,7 @@ import { Route as ApiAdminSplatRouteImport } from './routes/api/admin.$'
 import { Route as ApiFeedFreshnessRouteImport } from './routes/api/feed.freshness'
 import { Route as ApiInternalYoutubeTokenRouteImport } from './routes/api/internal.youtube-token'
 import { Route as ApiOgIdRouteImport } from './routes/api/og.$id'
+import { Route as ApiPapersDateRouteImport } from './routes/api/papers.$date'
 import { Route as ApiPushDevicesRouteImport } from './routes/api/push.devices'
 import { Route as ApiStoryIdRouteImport } from './routes/api/story.$id'
 import { Route as ApiSubscribeConfirmRouteImport } from './routes/api/subscribe.confirm'
@@ -213,6 +217,11 @@ const ApiMcpRoute = ApiMcpRouteImport.update({
   path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPapersRoute = ApiPapersRouteImport.update({
+  id: '/api/papers',
+  path: '/api/papers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRoute = ApiPublicRouteImport.update({
   id: '/api/public',
   path: '/api/public',
@@ -251,6 +260,16 @@ const ContributeNewRoute = ContributeNewRouteImport.update({
 const DateDateRoute = DateDateRouteImport.update({
   id: '/date/$date',
   path: '/date/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PapersIndexRoute = PapersIndexRouteImport.update({
+  id: '/papers/',
+  path: '/papers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PapersDateRoute = PapersDateRouteImport.update({
+  id: '/papers/$date',
+  path: '/papers/$date',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReleaseIndexRoute = ReleaseIndexRouteImport.update({
@@ -297,6 +316,11 @@ const ApiOgIdRoute = ApiOgIdRouteImport.update({
   id: '/api/og/$id',
   path: '/api/og/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPapersDateRoute = ApiPapersDateRouteImport.update({
+  id: '/$date',
+  path: '/$date',
+  getParentRoute: () => ApiPapersRoute,
 } as any)
 const ApiPushDevicesRoute = ApiPushDevicesRouteImport.update({
   id: '/api/push/devices',
@@ -449,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -456,16 +481,19 @@ export interface FileRoutesByFullPath {
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute/': typeof ContributeIndexRoute
+  '/papers/': typeof PapersIndexRoute
   '/release/': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -519,6 +547,7 @@ export interface FileRoutesByTo {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -526,16 +555,19 @@ export interface FileRoutesByTo {
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute': typeof ContributeIndexRoute
+  '/papers': typeof PapersIndexRoute
   '/release': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -590,6 +622,7 @@ export interface FileRoutesById {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/papers': typeof ApiPapersRouteWithChildren
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -597,16 +630,19 @@ export interface FileRoutesById {
   '/api/system': typeof ApiSystemRouteWithChildren
   '/contribute/new': typeof ContributeNewRoute
   '/date/$date': typeof DateDateRoute
+  '/papers/$date': typeof PapersDateRoute
   '/release/$version': typeof ReleaseVersionRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/week/$week': typeof WeekWeekRoute
   '/contribute/': typeof ContributeIndexRoute
+  '/papers/': typeof PapersIndexRoute
   '/release/': typeof ReleaseIndexRoute
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/feed/freshness': typeof ApiFeedFreshnessRoute
   '/api/internal/youtube-token': typeof ApiInternalYoutubeTokenRoute
   '/api/og/$id': typeof ApiOgIdRoute
+  '/api/papers/$date': typeof ApiPapersDateRoute
   '/api/push/devices': typeof ApiPushDevicesRoute
   '/api/story/$id': typeof ApiStoryIdRoute
   '/api/subscribe/confirm': typeof ApiSubscribeConfirmRoute
@@ -662,6 +698,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/papers'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -669,16 +706,19 @@ export interface FileRouteTypes {
     | '/api/system'
     | '/contribute/new'
     | '/date/$date'
+    | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute/'
+    | '/papers/'
     | '/release/'
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -732,6 +772,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/papers'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -739,16 +780,19 @@ export interface FileRouteTypes {
     | '/api/system'
     | '/contribute/new'
     | '/date/$date'
+    | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute'
+    | '/papers'
     | '/release'
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -802,6 +846,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/papers'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -809,16 +854,19 @@ export interface FileRouteTypes {
     | '/api/system'
     | '/contribute/new'
     | '/date/$date'
+    | '/papers/$date'
     | '/release/$version'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/week/$week'
     | '/contribute/'
+    | '/papers/'
     | '/release/'
     | '/api/admin/$'
     | '/api/feed/freshness'
     | '/api/internal/youtube-token'
     | '/api/og/$id'
+    | '/api/papers/$date'
     | '/api/push/devices'
     | '/api/story/$id'
     | '/api/subscribe/confirm'
@@ -873,6 +921,7 @@ export interface RootRouteChildren {
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
+  ApiPapersRoute: typeof ApiPapersRouteWithChildren
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
   ApiReportRoute: typeof ApiReportRoute
@@ -880,11 +929,13 @@ export interface RootRouteChildren {
   ApiSystemRoute: typeof ApiSystemRouteWithChildren
   ContributeNewRoute: typeof ContributeNewRoute
   DateDateRoute: typeof DateDateRoute
+  PapersDateRoute: typeof PapersDateRoute
   ReleaseVersionRoute: typeof ReleaseVersionRoute
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
   WeekWeekRoute: typeof WeekWeekRoute
   ContributeIndexRoute: typeof ContributeIndexRoute
+  PapersIndexRoute: typeof PapersIndexRoute
   ReleaseIndexRoute: typeof ReleaseIndexRoute
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiInternalYoutubeTokenRoute: typeof ApiInternalYoutubeTokenRoute
@@ -1090,6 +1141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/papers': {
+      id: '/api/papers'
+      path: '/api/papers'
+      fullPath: '/api/papers'
+      preLoaderRoute: typeof ApiPapersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public': {
       id: '/api/public'
       path: '/api/public'
@@ -1144,6 +1202,20 @@ declare module '@tanstack/react-router' {
       path: '/date/$date'
       fullPath: '/date/$date'
       preLoaderRoute: typeof DateDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/papers/': {
+      id: '/papers/'
+      path: '/papers'
+      fullPath: '/papers/'
+      preLoaderRoute: typeof PapersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/papers/$date': {
+      id: '/papers/$date'
+      path: '/papers/$date'
+      fullPath: '/papers/$date'
+      preLoaderRoute: typeof PapersDateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/release/': {
@@ -1208,6 +1280,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/og/$id'
       preLoaderRoute: typeof ApiOgIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/papers/$date': {
+      id: '/api/papers/$date'
+      path: '/$date'
+      fullPath: '/api/papers/$date'
+      preLoaderRoute: typeof ApiPapersDateRouteImport
+      parentRoute: typeof ApiPapersRoute
     }
     '/api/push/devices': {
       id: '/api/push/devices'
@@ -1391,6 +1470,18 @@ const ApiFeedRouteChildren: ApiFeedRouteChildren = {
 const ApiFeedRouteWithChildren =
   ApiFeedRoute._addFileChildren(ApiFeedRouteChildren)
 
+interface ApiPapersRouteChildren {
+  ApiPapersDateRoute: typeof ApiPapersDateRoute
+}
+
+const ApiPapersRouteChildren: ApiPapersRouteChildren = {
+  ApiPapersDateRoute: ApiPapersDateRoute,
+}
+
+const ApiPapersRouteWithChildren = ApiPapersRoute._addFileChildren(
+  ApiPapersRouteChildren,
+)
+
 interface ApiSubscribeRouteChildren {
   ApiSubscribeConfirmRoute: typeof ApiSubscribeConfirmRoute
   ApiSubscribePreviewRoute: typeof ApiSubscribePreviewRoute
@@ -1471,6 +1562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFeedRoute: ApiFeedRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
+  ApiPapersRoute: ApiPapersRouteWithChildren,
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
   ApiReportRoute: ApiReportRoute,
@@ -1478,11 +1570,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSystemRoute: ApiSystemRouteWithChildren,
   ContributeNewRoute: ContributeNewRoute,
   DateDateRoute: DateDateRoute,
+  PapersDateRoute: PapersDateRoute,
   ReleaseVersionRoute: ReleaseVersionRoute,
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
   WeekWeekRoute: WeekWeekRoute,
   ContributeIndexRoute: ContributeIndexRoute,
+  PapersIndexRoute: PapersIndexRoute,
   ReleaseIndexRoute: ReleaseIndexRoute,
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiInternalYoutubeTokenRoute: ApiInternalYoutubeTokenRoute,

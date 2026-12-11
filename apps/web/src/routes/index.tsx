@@ -7,6 +7,7 @@ import { FeedSkeleton } from "../components/FeedSkeleton";
 import { GridFeed } from "../components/grid/GridFeed";
 import { HomeRail } from "../components/HomeRail";
 import { HomeSections } from "../components/HomeSections";
+import { PaperOfDayCard } from "../components/paper/PaperOfDayCard";
 import {
   FEED_SHORTCUTS,
   KBD_CLASS,
@@ -23,6 +24,7 @@ import { headRouteInput } from "../lib/head-route";
 import { homepageFeedUrl, mergeRefreshedFeed } from "../lib/homepage-feed";
 import { timeAgo } from "../lib/lang";
 import { useLang } from "../lib/lang-context";
+import { isPaperItem, PAPERS_TOPIC } from "../lib/paper";
 import { usePrefs } from "../lib/prefs";
 import { homepageHead } from "../lib/seo";
 import { storyPath } from "../lib/slug";
@@ -183,6 +185,7 @@ function IndexPage() {
   const pathByItemId = new Map<string, string>();
   const tagsByItemId = new Map<string, string[]>();
   const imageByItemId = new Map<string, string>();
+  const paperItemIds = new Set<string>();
   const linkedItems = [
     ...feed.days.flatMap((day) => day.items),
     ...(feed.tldrItems ?? []),
@@ -236,10 +239,18 @@ function IndexPage() {
     );
   }
 
+  for (const day of feed.days) {
+    for (const item of day.items) {
+      if (isPaperItem(item)) paperItemIds.add(item.id);
+    }
+  }
   const inSelectedCategory = (bullet: TldrBullet) =>
     bullet.item_ids?.some((id) => {
       const category = categoryByItemId.get(id);
-      return category !== undefined && selectedCategories.has(category);
+      return (
+        (category !== undefined && selectedCategories.has(category)) ||
+        (selectedCategories.has(PAPERS_TOPIC) && paperItemIds.has(id))
+      );
     }) ?? false;
   const chosen = (list: TldrBullet[]) =>
     selectedCategories.size === 0 ? list : list.filter(inSelectedCategory);
@@ -341,7 +352,11 @@ function IndexPage() {
               selected={selectedCategories}
               onToggle={toggleCategory}
               lang={lang}
+              paperCount={paperItemIds.size}
             />
+          )}
+          {selectedCategories.has(PAPERS_TOPIC) && (
+            <PaperOfDayCard lang={lang} />
           )}
         </div>
       )}

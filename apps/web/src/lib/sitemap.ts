@@ -34,6 +34,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/data",
   "/weeks",
   "/calendar",
+  "/papers",
 ] as const;
 
 /**

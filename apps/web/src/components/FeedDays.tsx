@@ -7,6 +7,7 @@ import {
   homepageFeedUrl,
 } from "../lib/homepage-feed";
 import { formatDayHeading } from "../lib/lang";
+import { inTopics } from "../lib/paper";
 import { usePrefs } from "../lib/prefs";
 import type { DayGroup, FeedResponse, Lang } from "../lib/types";
 import { Bi } from "./Bi";
@@ -27,9 +28,7 @@ export function filterDays(
   if (selected.size === 0) return days;
   return days
     .map((day) => {
-      const items = day.items.filter(
-        (item) => item.category && selected.has(item.category)
-      );
+      const items = day.items.filter((item) => inTopics(item, selected));
       const categoryCounts: Record<string, number> = {};
       for (const item of items) {
         if (item.category) {
