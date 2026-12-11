@@ -54,11 +54,11 @@ final class StoryJourneyTests: XCTestCase {
   }
 
   /// The four tabs stay under a story. It opens with the full bar (iOS has no
-  /// way to open it minimized), the actions row comes clear above the bar, and
-  /// once the page scrolls down iOS 26 tucks the bar into its minimized glass
-  /// form: only the selected tab is left, so Feed and Archive are gone from the
-  /// screen (iOS 18 to 25 keeps the standard bar). The picture viewer still
-  /// covers the whole screen, and a tap on the bar switches tab.
+  /// way to open it minimized). Once the page scrolls down iOS 26 tucks the bar
+  /// into its minimized glass form: only the selected tab is left, so Feed and
+  /// Archive are gone from the screen (iOS 18 to 25 keeps the standard bar).
+  /// The actions row comes clear above the bar, the picture viewer still covers
+  /// the whole screen, and a tap on the bar switches tab.
   @MainActor func testStoryKeepsTheTabsCollapsed() throws {
     let app = launch(language: "en", locale: "en_US")
     try openFirstStory(app)
@@ -70,13 +70,13 @@ final class StoryJourneyTests: XCTestCase {
     let others = ["Feed", "Archive"].map { bar.buttons[$0] }
     XCTAssertTrue(others.allSatisfy { $0.exists && $0.isHittable }, "the story opened without the four tabs")
 
-    let share = app.buttons["story-share"]
-    XCTAssertTrue(Driver.reveal(app, share), "the Share button never came clear of the bars")
-    let barTop = bar.buttons.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }.map { $0.frame.minY }.min()
-    if let barTop {
-      XCTAssertLessThanOrEqual(share.frame.maxY, barTop + 1, "the tab bar covers the story's actions")
-    }
-    app.swipeUp()
+    // One held drag down the page, short of its end: a fling can reach the end,
+    // where a pull opens the next story and the bounce back reads as scrolling up.
+    let window = app.windows.firstMatch
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+      .press(
+        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
+        withVelocity: .default, thenHoldForDuration: 0.5)
     if #available(iOS 26, *) {
       let minimized = Driver.poll(timeout: 5) { others.allSatisfy { !($0.exists && $0.isHittable) } }
       capture(app, "story-tabs-collapsed-en")
@@ -89,6 +89,13 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(bar.exists, "the tab bar stays while the story scrolls")
     XCTAssertTrue(
       bar.buttons.allElementsBoundByIndex.contains { $0.exists && $0.isHittable }, "the tab bar shows no tab")
+
+    let share = app.buttons["story-share"]
+    XCTAssertTrue(Driver.reveal(app, share), "the Share button never came clear of the bars")
+    let barTop = bar.buttons.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }.map { $0.frame.minY }.min()
+    if let barTop {
+      XCTAssertLessThanOrEqual(share.frame.maxY, barTop + 1, "the tab bar covers the story's actions")
+    }
 
     // Back at the top, the picture opens over the bar.
     let hero = app.descendants(matching: .any)["story-hero"]

@@ -775,7 +775,7 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
   }
 
   static func dismantleUIView(_ marker: Marker, coordinator: ()) {
-    marker.release()
+    marker.relinquish()
   }
 
   final class Marker: UIView {
@@ -801,7 +801,7 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
     }
 
     private func apply() {
-      if isCurrent, window != nil { claim() } else { release() }
+      if isCurrent, window != nil { claim() } else { relinquish() }
     }
 
     private func claim() {
@@ -821,7 +821,7 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
 
     /// Gives the edge back, only where this page still holds it: the page or
     /// story that took over may have claimed it first.
-    func release() {
+    func relinquish() {
       let scroll = claimed
       for owner in owners {
         guard let controller = owner.controller, controller.contentScrollView(for: .bottom) === scroll else { continue }
