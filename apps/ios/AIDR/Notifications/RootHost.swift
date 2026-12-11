@@ -19,13 +19,13 @@ struct RootHost: View {
       // gallery, a Safari view): it closes, and the story opens on Today under it.
       .onChange(of: inbox.storyID, initial: true) { _, id in
         guard let id else { return }
+        inbox.storyID = nil
         if app.showSettings {
           app.showSettings = false
+          app.storyRequest = id
         } else {
-          dismissPresented()
+          dismissPresented { app.storyRequest = id }
         }
-        inbox.storyID = nil
-        app.storyRequest = id
       }
       .task { await BackgroundRefresh.foreground() }
       // `initial` counts the launch itself, which is cold; each return is warm.
@@ -55,13 +55,17 @@ struct RootHost: View {
       }
   }
 
-  /// Closes the sheet or cover on top (Contribute, sources, Share as image, a Safari view, the gallery).
-  private func dismissPresented() {
+  /// Closes the sheet or cover on top (Contribute, sources, Share as image, a Safari view, the gallery),
+  /// then runs `then`: at once when nothing is presented.
+  private func dismissPresented(then: @escaping @MainActor () -> Void) {
     let root = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap(\.windows)
       .first(where: \.isKeyWindow)?
       .rootViewController
-    root?.presentedViewController?.dismiss(animated: true)
+    guard let presented = root?.presentedViewController else { return then() }
+    presented.dismiss(animated: true) {
+      Task { @MainActor in then() }
+    }
   }
 }

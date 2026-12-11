@@ -84,7 +84,7 @@ final class StoryJourneyTests: XCTestCase {
       hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
       let close = app.buttons["story-gallery-close"]
       XCTAssertTrue(close.waitForExistence(timeout: 5), "the gallery did not open")
-      XCTAssertFalse(bar.isHittable, "the tab bar shows over the picture viewer")
+      XCTAssertFalse(bar.exists && bar.isHittable, "the tab bar shows over the picture viewer")
       close.tap()
       XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
     }
