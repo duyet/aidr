@@ -2,8 +2,8 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// What a reader's interests change: the order after the top stories and
-/// Today's For you list. Nothing leaves a list, and no interests change nothing.
+/// What a reader's interests change in Feed: the order after the top stories.
+/// Nothing leaves the list, and no interests change nothing.
 struct PersonalizeTests {
   private func item(_ id: String, _ category: String?, url: String = "https://example.com/a") throws -> Item {
     var json: [String: String] = ["id": id, "url": url, "title": "Story \(id)"]
@@ -28,7 +28,6 @@ struct PersonalizeTests {
   @Test func noInterestsIsTheEditorialOrder() throws {
     let list = try ranked()
     #expect(Personalize.order(list, interests: []) { $0 }.map(\.id) == list.map(\.id))
-    #expect(Personalize.picks(TodayStories.visible(list, lang: .en), interests: []).isEmpty)
   }
 
   @Test func papersMatchPaperLinksAndAPapersCategory() throws {
@@ -45,13 +44,6 @@ struct PersonalizeTests {
       let owners = ReaderInterest.allCases.filter { $0.matches(story) }
       #expect(owners.count == 1, "\(name) is followed by \(owners)")
     }
-  }
-
-  @Test func forYouListsTheReadersTopicsInRankOrderUpToFive() throws {
-    var list = try ranked()
-    for n in 9...14 { list.append(try item(String(n), "Research")) }
-    let picks = Personalize.picks(TodayStories.visible(list, lang: .en), interests: [.papers])
-    #expect(picks.map(\.id) == ["2", "5", "9", "10", "11"])
   }
 
   @Test func theFeedKeepsPageIdsAndNumbersPagesInTheOrderTheyRead() throws {

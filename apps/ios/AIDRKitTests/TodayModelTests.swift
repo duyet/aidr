@@ -98,19 +98,24 @@ struct TodayModelTests {
     #expect(vi.first?.title == "Cả hai")
   }
 
-  @Test func chipsCountTodaysStoriesAndFilterTheList() throws {
+  @Test func interestChipsCountTodaysStoriesAndFilterTheList() throws {
     let feed = try Fixtures.feed()
     for lang in [Lang.en, .vi] {
       let today = TodayStories.today(feed, lang: lang)
       #expect(today.date == "2026-11-28")
-      let chips = TodayStories.chips(today.stories)
-      #expect(!chips.isEmpty)
-      #expect(chips.map(\.count) == chips.map(\.count).sorted(by: >))
-      #expect(chips.reduce(0) { $0 + $1.count } == today.stories.filter { !($0.item.category ?? "").isEmpty }.count)
-      let first = try #require(chips.first)
-      let filtered = TodayStories.filter(today.stories, category: first.name.uppercased())
-      #expect(filtered.count == first.count)
-      #expect(TodayStories.filter(today.stories, category: nil).count == today.stories.count)
+      let counts = TodayStories.interestCounts(today.stories)
+      #expect(Set(counts.keys) == Set(ReaderInterest.allCases), "every topic has a chip, also one with no story today")
+      let busy = counts.filter { $0.value > 0 }.map(\.key).sorted { $0.rawValue < $1.rawValue }
+      #expect(busy.count >= 2)
+      for interest in busy {
+        #expect(TodayStories.filter(today.stories, interests: [interest]).count == counts[interest])
+      }
+      // Two topics list the stories of either, each once, in rank order.
+      let pair = Set(busy.prefix(2))
+      let both = TodayStories.filter(today.stories, interests: pair)
+      #expect(both.map(\.id) == today.stories.filter { Personalize.matches($0.item, pair) }.map(\.id))
+      #expect(both.count >= (busy.prefix(2).compactMap { counts[$0] }.max() ?? 0))
+      #expect(TodayStories.filter(today.stories).count == today.stories.count, "no topic is every story")
     }
   }
 
@@ -120,12 +125,12 @@ struct TodayModelTests {
     #expect(TodayDigest.next(after: 12) == 16)
     #expect(TodayDigest.next(after: 16) == 16)
     let feed = try Fixtures.feed()
-    #expect(TodayDigest.rows(feed, lang: .en, category: nil).count == 16)
+    #expect(TodayDigest.rows(feed, lang: .en).count == 16)
   }
 
   @Test func aStoryShowsOnceInTheDigest() throws {
     let feed = try Fixtures.feed()
-    let rows = TodayDigest.rows(feed, lang: .en, category: nil)
+    let rows = TodayDigest.rows(feed, lang: .en)
     let first = try #require(rows.first { $0.itemId != nil })
     var uncited = first
     uncited.itemId = nil
@@ -140,17 +145,18 @@ struct TodayModelTests {
   @Test func digestFilterKeepsEachRowsOwnRank() throws {
     let feed = try Fixtures.feed()
     let items = feed.itemsById
-    let all = TodayDigest.rows(feed, lang: .en, category: nil)
-    var found: String?
+    let all = TodayDigest.rows(feed, lang: .en)
+    var found: ReaderInterest?
     for row in all where found == nil {
-      if let id = row.itemId, let category = items[id]?.category { found = category }
+      if let item = row.itemId.flatMap({ items[$0] }) { found = ReaderInterest.allCases.first { $0.matches(item) } }
     }
-    let category = try #require(found)
-    let rows = TodayDigest.rows(feed, lang: .en, category: category)
+    let interest = try #require(found)
+    let rows = TodayDigest.rows(feed, lang: .en, interests: [interest])
     #expect(!rows.isEmpty)
+    #expect(rows.count < all.count, "a topic narrows the brief")
     for row in rows {
       let item = try #require(row.itemId.flatMap { items[$0] })
-      #expect(item.category == category)
+      #expect(interest.matches(item))
       #expect(all.first { $0.rank == row.rank }?.text == row.text)
     }
   }
@@ -167,14 +173,15 @@ struct TodayModelTests {
     #expect(TodayStories.visible([same], lang: .vi, bilingual: true).first?.secondTitle == nil)
   }
 
-  @Test func tagFilterMatchesTagsAndTitlesAndCombinesWithCategory() throws {
+  @Test func tagFilterMatchesTagsAndTitlesAndCombinesWithTopics() throws {
     let a = try Self.item("a", title: "Nvidia earnings", category: "Chips", tags: ["nvidia"])
     let b = try Self.item("b", title: "Nvidia sues", titleVi: "Nvidia kiện", category: "Legal")
     let c = try Self.item("c", title: "Other", category: "Chips", tags: ["amd"])
     let stories = TodayStories.visible([a, b, c], lang: .en)
-    #expect(TodayStories.filter(stories, category: nil, tag: "NVIDIA").map(\.id) == ["a", "b"])
-    #expect(TodayStories.filter(stories, category: "chips", tag: "nvidia").map(\.id) == ["a"])
-    #expect(TodayStories.filter(stories, category: "chips").map(\.id) == ["a", "c"])
+    #expect(TodayStories.filter(stories, tag: "NVIDIA").map(\.id) == ["a", "b"])
+    #expect(TodayStories.filter(stories, interests: [.chips], tag: "nvidia").map(\.id) == ["a"])
+    #expect(TodayStories.filter(stories, interests: [.chips]).map(\.id) == ["a", "c"])
+    #expect(TodayStories.filter(stories, interests: [.chips, .policy]).map(\.id) == ["a", "b", "c"], "either topic")
     let json = #"[{"tag":"nvidia","count":40},{"tag":"Nvidia","count":3},{"tag":"zzz","count":9}]"#
     let trending = try APIClient.decode([TrendingTag].self, from: Data(json.utf8))
     #expect(TodayStories.tagChips(trending, stories: stories) == [TodayChip(name: "nvidia", count: 2)])

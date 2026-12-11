@@ -63,6 +63,17 @@ enum Driver {
     XCTAssertTrue(sheet.waitForExistence(timeout: 10), "topic sheet")
   }
 
+  /// Done on the topic sheet: a topic or All topics keeps it open, since
+  /// the reader may pick more than one.
+  @MainActor
+  static func closeTopicSheet(_ app: XCUIApplication) {
+    let done = element(app, "topic-sheet-done").firstMatch
+    XCTAssertTrue(done.waitForExistence(timeout: 5), "Done on the topic sheet")
+    done.tap()
+    let sheet = element(app, "topic-sheet").firstMatch
+    XCTAssertTrue(poll(timeout: 10) { !sheet.exists }, "Done closed the topic sheet")
+  }
+
   /// The element with `id` that lies inside the window and takes a tap, if
   /// one does. Pages off to the side carry the same identifiers.
   static func onScreen(_ app: XCUIApplication, _ id: String) -> XCUIElement? {

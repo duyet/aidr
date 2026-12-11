@@ -17,16 +17,16 @@ public enum TodayMore {
     stories.filter { !shown.contains($0.id) }
   }
 
-  /// `days` as they read under the brief: titles in `lang`, in the chosen
-  /// topic and tag, without a story already on the page.
+  /// `days` as they read under the brief: titles in `lang`, on the chosen
+  /// topics and tag, without a story already on the page.
   public static func earlier(
-    _ days: [Day], excluding shown: Set<String>, lang: Lang, bilingual: Bool = false, category: String? = nil,
-    tag: String? = nil
+    _ days: [Day], excluding shown: Set<String>, lang: Lang, bilingual: Bool = false,
+    interests: Set<ReaderInterest> = [], tag: String? = nil
   ) -> [TodayEarlierDay] {
     var seen = shown
     return days.map { day in
       let visible = TodayStories.visible(day.items, lang: lang, bilingual: bilingual)
-      let stories = TodayStories.filter(visible, category: category, tag: tag).filter { seen.insert($0.id).inserted }
+      let stories = TodayStories.filter(visible, interests: interests, tag: tag).filter { seen.insert($0.id).inserted }
       return TodayEarlierDay(date: day.date, stories: stories)
     }
   }

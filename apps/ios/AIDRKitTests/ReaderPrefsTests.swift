@@ -62,6 +62,19 @@ struct ReaderPrefsTests {
     #expect(ReaderPrefs().interests.isEmpty)
   }
 
+  @Test func theTimelineSurvivesARelaunchAndStartsOnNews() throws {
+    let defaults = freshDefaults()
+    let store = ReaderPrefsStore(defaults: defaults)
+    #expect(store.prefs.timeline == .news, "a new reader starts on the news")
+    store.prefs.timeline = .papers
+    #expect(ReaderPrefsStore(defaults: defaults).prefs.timeline == .papers)
+
+    let json = #"{"timeline":"podcasts","accent":"rose"}"#
+    let prefs = try JSONDecoder().decode(ReaderPrefs.self, from: Data(json.utf8))
+    #expect(prefs.timeline == .news, "a timeline from a newer build falls back to the news")
+    #expect(prefs.accent == .rose)
+  }
+
   @Test func languageOverrideBeatsTheSystem() {
     #expect(ReaderLanguage.system.resolve(["vi-VN"]) == .vi)
     #expect(ReaderLanguage.en.resolve(["vi-VN"]) == .en)

@@ -4,7 +4,7 @@ import SwiftUI
 /// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
-  /// A chip filters the list.
+  /// The reader's topics or a tag narrow the list.
   let filtered: Bool
   let learned: [String]
   let lang: Lang
@@ -25,7 +25,7 @@ struct RankedSection: View {
         Text(
           !filtered
             ? (lang == .vi ? "Chưa có tin nào hôm nay." : "No stories yet today.")
-            : (lang == .vi ? "Chưa có tin nào trong chủ đề này hôm nay." : "No stories in this topic today.")
+            : (lang == .vi ? "Hôm nay chưa có tin nào về chủ đề bạn chọn." : "No stories on your topics today.")
         )
         .font(.inter(14, relativeTo: .body))
         .foregroundStyle(Palette.mutedForeground)
