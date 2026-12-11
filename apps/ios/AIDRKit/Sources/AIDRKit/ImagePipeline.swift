@@ -191,24 +191,73 @@ public final class ImagePipeline: @unchecked Sendable {
     {
       return Body(data: hit.data, response: hit.response, cached: true)
     }
-    let (bytes, response) = try await session.bytes(for: request)
-    let announced = response.expectedContentLength
-    if announced > Int64(cap) { throw TooLarge() }
-    var data = Data()
-    if announced > 0 { data.reserveCapacity(Int(announced)) }
-    var chunk = [UInt8]()
-    chunk.reserveCapacity(64 * 1024)
-    for try await byte in bytes {
-      chunk.append(byte)
-      if chunk.count == 64 * 1024 {
-        data.append(contentsOf: chunk)
-        chunk.removeAll(keepingCapacity: true)
-        if data.count > cap { throw TooLarge() }
+    let (data, response) = try await CappedDownload.run(request, in: session, cap: cap)
+    return Body(data: data, response: response, cached: false)
+  }
+
+  /// One download that takes the body in the chunks the network delivers and
+  /// cancels once it passes `cap`. `session.bytes` hands a body over one byte
+  /// per await, which cost more CPU than decoding the picture.
+  private final class CappedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private struct State {
+      var data = Data()
+      var tooLarge = false
+      var continuation: CheckedContinuation<(Data, URLResponse), Error>?
+    }
+
+    private let cap: Int
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    private init(cap: Int) { self.cap = cap }
+
+    static func run(_ request: URLRequest, in session: URLSession, cap: Int) async throws -> (Data, URLResponse) {
+      let download = CappedDownload(cap: cap)
+      let task = session.dataTask(with: request)
+      task.delegate = download
+      return try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { continuation in
+          download.state.withLock { $0.continuation = continuation }
+          task.resume()
+        }
+      } onCancel: {
+        task.cancel()
       }
     }
-    data.append(contentsOf: chunk)
-    if data.count > cap { throw TooLarge() }
-    return Body(data: data, response: response, cached: false)
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+      let announced = dataTask.response?.expectedContentLength ?? -1
+      let cap = cap
+      let over = state.withLock { state -> Bool in
+        if state.tooLarge { return false }
+        if state.data.isEmpty, announced > 0 {
+          if announced > Int64(cap) {
+            state.tooLarge = true
+            return true
+          }
+          state.data.reserveCapacity(Int(announced))
+        }
+        state.data.append(data)
+        state.tooLarge = state.data.count > cap
+        return state.tooLarge
+      }
+      if over { dataTask.cancel() }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+      let (continuation, data, tooLarge) = state.withLock { state in
+        defer { state.continuation = nil }
+        return (state.continuation, state.data, state.tooLarge)
+      }
+      if tooLarge {
+        continuation?.resume(throwing: TooLarge())
+      } else if let error {
+        continuation?.resume(throwing: error)
+      } else if let response = task.response {
+        continuation?.resume(returning: (data, response))
+      } else {
+        continuation?.resume(throwing: URLError(.badServerResponse))
+      }
+    }
   }
 
   /// A response the system did not cache (no lifetime or validator to cache it by) is put in the
