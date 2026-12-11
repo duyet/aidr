@@ -5,7 +5,8 @@ name: ios-screenshots
 # the run when the edition is not today's or a top row has no real picture, then
 # AppStoreScreenshotTests on a 6.3 inch and a 6.9 inch iPhone, status bar at
 # 9:41, checked by AppStore/check-screenshots.py and uploaded as the
-# appstore-screenshots artifact (screenshots/6.3/*.png, screenshots/6.9/*.png).
+# appstore-screenshots artifact, framed with their captions by AppStore/frame
+# (screenshots/6.3, 6.5 and 6.9; the raw captures in appstore-screenshots-raw).
 # Dispatch only: it is not on the per-push path.
 #   gh workflow run ios-screenshots.yml --ref master
 
@@ -99,6 +100,7 @@ jobs:
         run: python3 scripts/check-live-feed.py --top 6 --save build/live-feed-after.json
 
       - name: Export and check
+        id: export
         if: ${{ !cancelled() }}
         run: |
           for size in 6.3 6.9; do
@@ -113,6 +115,25 @@ jobs:
           find build/appstore/screenshots -name '*.png' -print0 | xargs -0 python3 scripts/flatten-png.py
           set -o pipefail
           python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The listing gets framed shots: the caption of screenshots.md on the brand
+      # yellow over the unchanged screen (AppStore/frame). 6.9 and 6.5 inch come from
+      # the 6.9 inch capture, 6.3 inch from its own. The captures stay in
+      # appstore-screenshots-raw.
+      - name: Frame
+        if: ${{ !cancelled() && steps.export.conclusion == 'success' }}
+        run: |
+          set -o pipefail
+          mv build/appstore/screenshots build/appstore-raw
+          python3 AppStore/frame/frame.py build/appstore-raw build/appstore/screenshots
+          python3 AppStore/check-screenshots.py build/appstore/screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: appstore-screenshots-raw
+          path: apps/ios/build/appstore-raw
+          if-no-files-found: ignore
 
       # The stories behind the shots: the owner reviews them for guideline 5.2.
       - uses: actions/upload-artifact@v7
