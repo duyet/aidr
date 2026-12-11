@@ -35,7 +35,7 @@ AI;DR picks and summarizes stories with software, so it can make mistakes. For a
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
 ## What's New
-Tap a story's picture to see all its pictures and videos in one viewer. Each story now shows its publisher's name and mark. Search lists today's trending stories. Continue where you left off from Today. A cleaner, more consistent design, with a clear line when you are offline.
+The tabs now stay at the bottom while you read a story, and shrink out of the way as you scroll. Pictures load faster, scrolling the Feed uses less power, and the app is smaller.
 
 ## Primary category
 News

@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Chạm vào ảnh của tin để xem tất cả ảnh và video trong một trình xem. Mỗi tin nay hiện tên và biểu tượng của nguồn. Tìm kiếm có thêm các tin nổi bật hôm nay. Đọc tiếp tin còn dở ngay từ Hôm nay. Giao diện gọn và nhất quán hơn, có dòng báo rõ khi mất mạng.
+Các tab nay vẫn ở cuối màn hình khi bạn đọc tin và thu gọn khi cuộn. Ảnh tải nhanh hơn, lướt Feed tốn ít pin hơn và ứng dụng nhẹ hơn.
 
 ## Support URL
 https://aidr.today/support
