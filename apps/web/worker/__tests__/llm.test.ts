@@ -49,7 +49,11 @@ import {
 import { buildRoute } from "../llm/transport.js";
 import type { LlmCallLogEntry } from "../llm/types.js";
 import { VI_STYLE } from "../llm/vi-style.js";
-import { VI_SUMMARY_MAX_CHARS, VI_TITLE_MAX_CHARS } from "../summary-budget.js";
+import {
+  VI_SUMMARY_MAX_CHARS,
+  VI_SUMMARY_TARGET_CHARS,
+  VI_TITLE_MAX_CHARS,
+} from "../summary-budget.js";
 import { servedByJev } from "../systemone.js";
 import { providerErrorSnippet, sanitizeError } from "../telemetry-safe.js";
 import { tldrBulletIssues } from "../translation-draft-check.js";
@@ -910,7 +914,7 @@ describe("streaming anyrouter responses", () => {
   it("locks the translate rules overview ahead of the length rule", () => {
     expect(RULES_OVERVIEW).toBe(
       `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
-Write the summary as one or two sentences of at most 230 characters in all: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
+Write the summary as one or two sentences, about 170 to 210 characters in all and never over 230: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
@@ -921,7 +925,7 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
   it("states the budget as digits, because visub.mjs sends the overview as written", () => {
     expect(RULES_OVERVIEW).not.toContain("${");
     expect(RULES_OVERVIEW).toContain(
-      `at most ${VI_SUMMARY_MAX_CHARS} characters`
+      `about ${VI_SUMMARY_TARGET_CHARS[0]} to ${VI_SUMMARY_TARGET_CHARS[1]} characters in all and never over ${VI_SUMMARY_MAX_CHARS}`
     );
     expect(RULES_OVERVIEW).toContain(
       `at most ${VI_TITLE_MAX_CHARS} characters`

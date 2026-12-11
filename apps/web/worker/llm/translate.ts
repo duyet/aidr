@@ -2,14 +2,21 @@ import { stripTitleByline } from "../../src/lib/plain-text.js";
 import { chunk } from "../chunk.js";
 import { mapWithConcurrency } from "../concurrency.js";
 import {
+  answerRows,
   type EnSummaryBatchResult,
   type EnSummaryInput,
+  type EnSummaryResult,
   enSummaryPrompt,
   isDeclined,
   isUnanswered,
   sanitizeEnSummaryResults,
+  shortenOverBudget,
 } from "../en-summary.js";
-import { VI_SUMMARY_MAX_CHARS } from "../summary-budget.js";
+import {
+  shortenToCap,
+  VI_SUMMARY_MAX_CHARS,
+  VI_SUMMARY_TARGET_CHARS,
+} from "../summary-budget.js";
 import {
   acceptsRepair,
   translationDraftIssues,
@@ -156,7 +163,7 @@ export function sentSource(
  *  style already carries the long version; this is the short card a small
  *  model follows. Locked by test. Not appended inside viSystemPrompt. */
 export const RULES_OVERVIEW = `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
-Write the summary as one or two sentences of at most 230 characters in all: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
+Write the summary as one or two sentences, about 170 to 210 characters in all and never over 230: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
 No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Generation)". A year, a percent, or a bare label such as "(SEC)" or "(YC S22)" may stay.
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
@@ -184,7 +191,7 @@ function translatePrompt(
 
 ${RULES_OVERVIEW}
 
-The Vietnamese summary is one or two sentences, at most ${VI_SUMMARY_MAX_CHARS} characters in all and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
+The Vietnamese summary is one or two sentences, about ${VI_SUMMARY_TARGET_CHARS[0]} to ${VI_SUMMARY_TARGET_CHARS[1]} characters in all, never over ${VI_SUMMARY_MAX_CHARS}, and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
 
 Bad: "Clef ra mắt mô hình quyết định mở trọng lượng". Good: "Clef ra mắt decision model open-weight".
 Bad: "Các đại lý AI của OpenAI đã xâm nhập". Good: "Các AI agent của OpenAI đã xâm nhập".
@@ -348,6 +355,37 @@ async function repairDrafts(
   });
 }
 
+/** After the repair pass: a Vietnamese summary still over the card budget
+ * keeps its leading whole sentences within `VI_SUMMARY_MAX_CHARS`
+ * (`shortenToCap`), but only when the shorter text has fewer draft issues
+ * and none the long one lacked (a dropped keep term, a repeated headline).
+ * A first sentence over the cap stays as it is, flagged for the recheck. */
+export function shortenViDrafts(
+  batch: TranslateInput[],
+  rows: TranslateResult[],
+  titlesOnly: boolean,
+  rules: KnowledgeRule[]
+): TranslateResult[] {
+  if (titlesOnly) return rows;
+  const byIndex = new Map(batch.map((item) => [item.i, item]));
+  return rows.map((row) => {
+    const item = byIndex.get(row.i);
+    const shorter = shortenToCap(row.summary, VI_SUMMARY_MAX_CHARS);
+    if (!item || !shorter || shorter === row.summary) return row;
+    const before = translatedRowIssues(item, row, false, rules);
+    const after = translatedRowIssues(
+      item,
+      { title: row.title, summary: shorter },
+      false,
+      rules
+    );
+    const kept =
+      after.length < before.length &&
+      after.every((issue) => before.includes(issue));
+    return kept ? { ...row, summary: shorter } : row;
+  });
+}
+
 export async function translateItems(
   env: Env,
   items: TranslateInput[]
@@ -392,7 +430,7 @@ export async function translateItems(
         Math.min(TRANSLATE_BATCH_TIMEOUT_MS, remaining),
         titlesOnly
       );
-      return await repairDrafts(
+      const repaired = await repairDrafts(
         env,
         batch,
         rows,
@@ -400,6 +438,7 @@ export async function translateItems(
         await rules,
         Math.min(TRANSLATE_BATCH_TIMEOUT_MS, deadline - Date.now())
       );
+      return shortenViDrafts(batch, repaired, titlesOnly, await rules);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       logTranslateBatchFailed(reason, batch, titlesOnly);
@@ -463,7 +502,9 @@ async function summarizeEnglishBatch(
   env: Env,
   batch: EnSummaryInput[],
   timeoutMs: number
-): Promise<EnSummaryBatchResult & { tokens: number }> {
+): Promise<
+  EnSummaryBatchResult & { tokens: number; answers: EnSummaryResult[] }
+> {
   const { content, tokens } = await callAnyrouter(
     env,
     [{ role: "user", content: enSummaryPrompt(batch) }],
@@ -489,15 +530,22 @@ async function summarizeEnglishBatch(
       },
     }
   );
-  return { ...sanitizeEnSummaryResults(parseJson(content), batch), tokens };
+  const parsed = parseJson(content);
+  return {
+    ...sanitizeEnSummaryResults(parsed, batch),
+    tokens,
+    answers: answerRows(parsed, batch),
+  };
 }
 
 /** LLM English summaries for English-source stories (worker/en-summary.ts).
  * Input goes through `sentSource`, the exact text the VI translator sees, so
  * both languages carry the same facts. Rows that fail the deterministic
  * guard are asked for once more with the reasons (temperature is 0, so the
- * same prompt gives the same answer); what still fails is dropped and the
- * caller keeps the raw summary for it. */
+ * same prompt gives the same answer). An answer still over the card budget
+ * after that keeps its leading whole sentences within the cap
+ * (`shortenOverBudget`); what still fails is dropped and the caller keeps
+ * the raw summary for it. */
 export async function summarizeEnglish(
   env: Env,
   items: { i: number; title: string; summary: string }[]
@@ -518,24 +566,36 @@ export async function summarizeEnglish(
       .filter((row) => !isDeclined(row.issues) && !isUnanswered(row.issues))
       .map((row) => [row.i, row.issues])
   );
+  let results = first.results;
+  let tokens = first.tokens;
+  let answers = first.answers;
   const remaining = deadline - Date.now();
-  if (fixes.size === 0 || remaining < TRANSLATE_REPAIR_MIN_MS) return first;
-  try {
-    const repair = await summarizeEnglishBatch(
-      env,
-      batch
-        .filter((item) => fixes.has(item.i))
-        .map((item) => ({ ...item, fix: fixes.get(item.i) })),
-      remaining
-    );
-    const repaired = new Set(repair.results.map((row) => row.i));
-    return {
-      results: [...first.results, ...repair.results],
-      rejected: first.rejected.filter((row) => !repaired.has(row.i)),
-      tokens: first.tokens + repair.tokens,
-    };
-  } catch (error) {
-    console.error("summarizeEnglish repair failed:", error);
-    return first;
+  if (fixes.size > 0 && remaining >= TRANSLATE_REPAIR_MIN_MS) {
+    try {
+      const repair = await summarizeEnglishBatch(
+        env,
+        batch
+          .filter((item) => fixes.has(item.i))
+          .map((item) => ({ ...item, fix: fixes.get(item.i) })),
+        remaining
+      );
+      results = [...results, ...repair.results];
+      tokens += repair.tokens;
+      answers = [...repair.answers, ...answers];
+    } catch (error) {
+      console.error("summarizeEnglish repair failed:", error);
+    }
   }
+  const written = new Set(results.map((row) => row.i));
+  const shortened = shortenOverBudget(
+    answers.filter((row) => fixes.has(row.i) && !written.has(row.i)),
+    batch
+  );
+  results = [...results, ...shortened];
+  for (const row of shortened) written.add(row.i);
+  return {
+    results,
+    rejected: first.rejected.filter((row) => !written.has(row.i)),
+    tokens,
+  };
 }

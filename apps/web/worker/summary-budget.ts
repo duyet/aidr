@@ -2,12 +2,14 @@
  * Length and repetition budgets for the reader-facing card text, shared by
  * the English summary guard (en-summary.ts) and the Vietnamese draft check
  * (translation-draft-check.ts). A text over budget is rejected and written
- * again, never cut: a clipped sentence loses its last fact.
+ * again once. If the retry still runs long, `shortenToCap` keeps its leading
+ * whole sentences within the cap; a clipped sentence would lose its last
+ * fact, so nothing is ever cut mid-sentence.
  */
 
 import { stripTitleByline } from "../src/lib/plain-text.js";
 import { withoutRestatedHeadline } from "./notify/headline-repeat.js";
-import { splitSentences } from "./sentences.js";
+import { sentenceEnds, splitSentences } from "./sentences.js";
 
 /** One or two sentences on the card: the main fact, then the detail that
  * matters most. 140 and 160 in one sentence until 2026-12-11, which left no
@@ -15,6 +17,11 @@ import { splitSentences } from "./sentences.js";
 export const EN_SUMMARY_MAX_CHARS = 200;
 export const VI_SUMMARY_MAX_CHARS = 230;
 export const SUMMARY_MAX_SENTENCES = 2;
+/** What the prompts ask for, well under the caps: at 200 and 230 as the
+ * target the model wrote 202 to 297 characters and the gate rejected the row
+ * run after run. */
+export const EN_SUMMARY_TARGET_CHARS = [150, 180] as const;
+export const VI_SUMMARY_TARGET_CHARS = [170, 210] as const;
 /** The Vietnamese summary may run a quarter longer than its English twin. */
 export const MAX_VI_EN_LENGTH_RATIO = 1.25;
 export const EN_TITLE_MAX_CHARS = 70;
@@ -33,6 +40,25 @@ export function summarySizeIssues(summary: string, max: number): string[] {
     issues.push("the summary has more than two sentences; write one or two");
   }
   return issues;
+}
+
+/** The leading whole sentences of `summary`, at most two, that fit in `max`
+ * characters; the text as is when it already fits. Null when the first
+ * sentence alone is over `max` (or the text has no sentence end): that row
+ * stays rejected rather than show a cut sentence. */
+export function shortenToCap(summary: string, max: number): string | null {
+  const text = summary.trim();
+  if (
+    text.length <= max &&
+    splitSentences(text).length <= SUMMARY_MAX_SENTENCES
+  ) {
+    return text;
+  }
+  const end = sentenceEnds(text)
+    .slice(0, SUMMARY_MAX_SENTENCES)
+    .filter((at) => at <= max)
+    .at(-1);
+  return end === undefined ? null : text.slice(0, end).trim();
 }
 
 /** True when every clause of the summary only restates its headline. */

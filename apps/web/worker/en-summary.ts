@@ -17,7 +17,12 @@
 
 import { llmTriesGateSql } from "./backfill.js";
 import { fenceUntrusted } from "./llm/prompt-safety.js";
-import { cardSummaryIssues, EN_SUMMARY_MAX_CHARS } from "./summary-budget.js";
+import {
+  cardSummaryIssues,
+  EN_SUMMARY_MAX_CHARS,
+  EN_SUMMARY_TARGET_CHARS,
+  shortenToCap,
+} from "./summary-budget.js";
 
 /** Rows per run. The step runs every 30 minutes and covers fresh items too
  * (it runs after `write`), so 24 drains ~1,100 rows a day. */
@@ -149,7 +154,7 @@ export function enSummaryPrompt(batch: readonly EnSummaryInput[]): string {
   return `Write the English summary readers see for each AI/tech news item below.
 
 Rules:
-- Fluent, neutral English. One or two sentences, at most ${EN_SUMMARY_MAX_CHARS} characters in all: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Cut detail instead of running long.
+- Fluent, neutral English. One or two sentences, about ${EN_SUMMARY_TARGET_CHARS[0]} to ${EN_SUMMARY_TARGET_CHARS[1]} characters in all and never over ${EN_SUMMARY_MAX_CHARS}: the most important fact first, then the one detail a reader needs next (a number, who, when, or why it matters). One sentence is enough when the text has one fact; never pad. Cut detail instead of running long.
 - Do not restate the title; add the fact the title leaves out.
 - Use only facts in the item's title and text. Add nothing, guess nothing.
 - Keep names, product names, numbers, dates, and hedges ("may", "reportedly") exactly as written.
@@ -173,7 +178,7 @@ ${fenceUntrusted(
 Respond with strict JSON only: {"results":[{"i":0,"summary":"..."}]}`;
 }
 
-interface EnSummaryResult {
+export interface EnSummaryResult {
   i: number;
   summary: string;
 }
@@ -212,10 +217,39 @@ export function isUnanswered(issues: readonly string[]): boolean {
   return issues[0] === "missing";
 }
 
+/** Every answer the model gave for a requested index, in order, trimmed.
+ * Rows without `i` are matched by position only when the array lines up
+ * with the batch. A renamed summary key is no answer (a missing row, not a
+ * declined one). */
+export function answerRows(
+  raw: unknown,
+  batch: readonly EnSummaryInput[]
+): EnSummaryResult[] {
+  const rows = resultRows(raw);
+  if (!rows) return [];
+  const requested = new Set(batch.map((item) => item.i));
+  const hasIndex = rows.some(
+    (e) => e !== null && typeof e === "object" && "i" in e
+  );
+  const out: EnSummaryResult[] = [];
+  rows.forEach((entry, position) => {
+    if (!entry || typeof entry !== "object") return;
+    const e = entry as Record<string, unknown>;
+    const i = hasIndex
+      ? Number(e.i)
+      : rows.length === batch.length
+        ? batch[position].i
+        : undefined;
+    if (i === undefined || !requested.has(i)) return;
+    if (typeof e.summary !== "string") return;
+    out.push({ i, summary: e.summary.trim() });
+  });
+  return out;
+}
+
 /** Keep only requested indexes, once each, with a summary that passes
- * `enSummaryIssues` against its own source. Rows without `i` are matched by
- * position only when the array lines up with the batch. Every other batch
- * row comes back in `rejected` with the reason. */
+ * `enSummaryIssues` against its own source. Every other batch row comes
+ * back in `rejected` with the reason. */
 export function sanitizeEnSummaryResults(
   raw: unknown,
   batch: readonly EnSummaryInput[]
@@ -224,21 +258,9 @@ export function sanitizeEnSummaryResults(
   const seen = new Set<number>();
   const firstIssues = new Map<number, string[]>();
   const out: EnSummaryResult[] = [];
-  const rejected = (): EnSummaryRejection[] =>
-    batch
-      .filter((item) => !seen.has(item.i))
-      .map((item) => ({
-        i: item.i,
-        issues: firstIssues.get(item.i) ?? ["missing"],
-      }));
-  const rows = resultRows(raw);
-  if (!rows) return { results: [], rejected: rejected() };
-  const take = (i: number, e: Record<string, unknown>) => {
+  for (const { i, summary } of answerRows(raw, batch)) {
     const item = byIndex.get(i);
-    if (!item || seen.has(i)) return;
-    // A renamed key is a missing answer, not a declined one.
-    if (typeof e.summary !== "string") return;
-    const summary = e.summary.trim();
+    if (!item || seen.has(i)) continue;
     const issues = enSummaryIssues(
       `${item.title}\n${item.summary}`,
       summary,
@@ -246,19 +268,47 @@ export function sanitizeEnSummaryResults(
     );
     if (issues.length > 0) {
       if (!firstIssues.has(i)) firstIssues.set(i, issues);
-      return;
+      continue;
     }
     seen.add(i);
     out.push({ i, summary });
-  };
-  const hasIndex = rows.some(
-    (e) => e !== null && typeof e === "object" && "i" in e
-  );
-  rows.forEach((entry, position) => {
-    if (!entry || typeof entry !== "object") return;
-    const e = entry as Record<string, unknown>;
-    if (hasIndex) take(Number(e.i), e);
-    else if (rows.length === batch.length) take(batch[position].i, e);
-  });
-  return { results: out, rejected: rejected() };
+  }
+  const rejected = batch
+    .filter((item) => !seen.has(item.i))
+    .map((item) => ({
+      i: item.i,
+      issues: firstIssues.get(item.i) ?? ["missing"],
+    }));
+  return { results: out, rejected };
+}
+
+/** After the one retry: each answer still over the card budget, shortened
+ * to its leading whole sentences within `EN_SUMMARY_MAX_CHARS`
+ * (`shortenToCap`), kept when the shorter text passes every check
+ * (numbers, headline repeat, teaser). The first answer per row that passes
+ * wins, so pass the retry's answers before the first call's. A row whose
+ * first sentence is over the cap, or whose surviving sentence only repeats
+ * the headline, is not returned. */
+export function shortenOverBudget(
+  answers: readonly EnSummaryResult[],
+  batch: readonly EnSummaryInput[]
+): EnSummaryResult[] {
+  const byIndex = new Map(batch.map((item) => [item.i, item]));
+  const done = new Set<number>();
+  const out: EnSummaryResult[] = [];
+  for (const { i, summary } of answers) {
+    const item = byIndex.get(i);
+    if (!item || done.has(i) || !summary) continue;
+    const shorter = shortenToCap(summary, EN_SUMMARY_MAX_CHARS);
+    if (!shorter || shorter === summary) continue;
+    const issues = enSummaryIssues(
+      `${item.title}\n${item.summary}`,
+      shorter,
+      item.title
+    );
+    if (issues.length > 0) continue;
+    done.add(i);
+    out.push({ i, summary: shorter });
+  }
+  return out;
 }
