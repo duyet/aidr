@@ -1,5 +1,30 @@
 [
   {
+    "id": "ios-0.1.30",
+    "date": "2026-12-11",
+    "product": "ios",
+    "version": "0.1.30",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "new",
+        "en": "Keep the four tabs under a story, minimized on scroll."
+      },
+      {
+        "stage": "fixed",
+        "en": "Check the minimized tab bar mid-story."
+      },
+      {
+        "stage": "fixed",
+        "en": "Minimize the tab bar as a story scrolls."
+      },
+      {
+        "stage": "fixed",
+        "en": "Open the notification story after the sheet closes."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.29",
     "date": "2026-12-10",
     "product": "ios",
