@@ -56,6 +56,22 @@ extension ContentClient {
     try await value(.story(id), force: force)
   }
 
+  /// The saved paper picks, whatever their age. Small, so a screen paints with it at once.
+  public func cachedPapers() -> Loaded<PapersPage>? { cachedValue(.papers) }
+
+  /// The paper picks, on the same terms as `feed(force:)` (a copy is fresh for five minutes).
+  public func papers(force: Bool = false) async throws -> Loaded<PapersPage> {
+    try await value(.papers, force: force)
+  }
+
+  /// The saved model releases in `lang`, whatever their age.
+  public func cachedModelReleases(_ lang: Lang) -> Loaded<ModelReleasesPage>? { cachedValue(.models(lang)) }
+
+  /// The model releases of the last 14 days in `lang` (a copy is fresh for five minutes).
+  public func modelReleases(_ lang: Lang, force: Bool = false) async throws -> Loaded<ModelReleasesPage> {
+    try await value(.models(lang), force: force)
+  }
+
   private func memoized<Value: Sendable>(_ key: ContentKey) -> Loaded<Value>? {
     cache.fileURL(key).flatMap { DecodedMemo.shared.loaded($0, as: Value.self) }
   }

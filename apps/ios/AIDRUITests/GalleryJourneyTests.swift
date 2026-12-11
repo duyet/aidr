@@ -6,24 +6,37 @@ import XCTest
 /// swipe moves the mark in the strip with it. A single tap on the picture
 /// hides the buttons and the strip, and another brings them back. A story
 /// with one picture has no counter and no strip.
+///
+/// Both tests read the bundled fixture (`-AIDR_FIXTURE appstore` with
+/// `-aidr.ui.fixtureGallery YES`), not the live feed: the live edition does not
+/// always hold a story with several pictures or a video near the top, and its
+/// pictures can be slow to load. In the fixture digest row 1 has one picture,
+/// row 2 a picture and a video (the bundled clip), row 3 three pictures.
 final class GalleryJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor func testStripJumpsBetweenPictures() throws {
-    let app = Driver.app()
-    app.launchArguments += ["-aidr.ui.tab", "today"]
-    app.launch()
-    try openFirstStory(app)
-    guard try openGalleryWithSeveralPictures(app) else {
-      throw XCTSkip("no story with more than one picture in the first eight")
-    }
+    let app = launchFixture()
     let counter = Driver.element(app, "story-gallery-counter")
     let strip = Driver.element(app, "story-gallery-strip")
     let close = app.buttons["story-gallery-close"]
 
+    // One picture: no counter and no strip.
+    guard openStory(app, row: 1), openGallery(app, from: 1) else { return }
+    XCTAssertFalse(counter.waitForExistence(timeout: 2), "a single picture has no counter")
+    XCTAssertFalse(strip.exists, "a single picture has no strip")
+    close.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+    Driver.back(app)
+
+    guard openStory(app, row: 3), openGallery(app, from: 3) else { return }
+    guard counter.waitForExistence(timeout: 5) else {
+      return failWithScreen(app, "gallery-counter", "a story with three pictures shows no counter")
+    }
     XCTAssertTrue(strip.exists, "more than one picture shows the strip")
     XCTAssertTrue(counter.label.hasPrefix("1 / "), "counter starts at 1, got: \(counter.label)")
     let total = pictureCount(counter)
+    XCTAssertEqual(total, 3, "the fixture story has three pictures")
     let thumbs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-gallery-thumb-'"))
     XCTAssertEqual(thumbs.count, total, "one copy per picture")
     let first = app.buttons["story-gallery-thumb-0"]
@@ -77,22 +90,15 @@ final class GalleryJourneyTests: XCTestCase {
   /// A story with a video shows a play badge on its picture. A tap opens the
   /// viewer on the picture the hero shows (or on the video when the hero is its
   /// poster); paging reaches the video, which plays in its page and stops when
-  /// swiped away. Close goes back. The live feed does not always hold one near the top.
+  /// swiped away. Close goes back. In the fixture, digest row 2 is a picture and a video.
   @MainActor func testVideoPlaysInTheViewer() throws {
-    let app = Driver.app()
-    app.launch()
-    try openFirstStory(app)
+    let app = launchFixture()
+    guard openStory(app, row: 2) else { return }
     let hero = Driver.element(app, "story-hero")
-    var found = false
-    for story in 0..<9 where !found {
-      if story > 0 {
-        app.swipeLeft()
-        Thread.sleep(forTimeInterval: 1)
-      }
-      found = hero.waitForExistence(timeout: 8) && Driver.heroHasVideo(app)
+    guard hero.waitForExistence(timeout: 8), Driver.heroHasVideo(app) else {
+      return failWithScreen(app, "video-hero", "the fixture's video story shows no video on its picture")
     }
     let opensOnVideo = Driver.heroPlaysVideo(app)
-    guard found else { throw XCTSkip("no playable video in the first nine stories") }
     attachShot(app, "story-video-hero-en")
     hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
     let close = app.buttons["story-gallery-close"]
@@ -120,13 +126,19 @@ final class GalleryJourneyTests: XCTestCase {
     }
     // Without autoplay a paged-to video waits for its play button.
     if !video.exists, play.isHittable { play.tap() }
-    // A file that fails to load offers the browser instead.
-    guard video.waitForExistence(timeout: 8) else { throw XCTSkip("the video did not load") }
+    // A file that fails to load offers the browser instead: the bundled clip must play.
+    guard video.waitForExistence(timeout: 8) else {
+      return failWithScreen(app, "video-load", "the bundled clip did not load")
+    }
     attachShot(app, "story-video-player-en")
     if counter.exists {
       let back = page > 1
       if back { app.swipeRight() } else { app.swipeLeft() }
       let other = back ? page - 1 : page + 1
+      // A swipe that lands as the player's controls fade in can be taken by them: once more.
+      if !Driver.poll(timeout: 3, { counter.label.hasPrefix("\(other) / ") }) {
+        if back { app.swipeRight() } else { app.swipeLeft() }
+      }
       guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(other) / ") }) else {
         return failWithScreen(app, "video-swipe", "a swipe on the video did not page: \(counter.label)")
       }
@@ -147,34 +159,31 @@ final class GalleryJourneyTests: XCTestCase {
 
   // MARK: Helpers
 
-  /// Pages along the stories from the open one until a gallery has a
-  /// counter, so more than one picture. False when none of eight has. A
-  /// single-picture gallery on the way must show no strip. Stories with a
-  /// video are passed over: this walk is about pictures.
+  /// English, on Today, reading the bundled fixture with its pictures and video.
   @MainActor
-  private func openGalleryWithSeveralPictures(_ app: XCUIApplication) throws -> Bool {
+  private func launchFixture() -> XCUIApplication {
+    let app = Driver.app()
+    app.launchArguments += ["-AIDR_FIXTURE", "appstore", "-aidr.ui.fixtureGallery", "YES"]
+    app.launch()
+    return app
+  }
+
+  /// Taps the hero of the open story, which opens the viewer. False (after a
+  /// failure) when it does not open.
+  @MainActor
+  private func openGallery(_ app: XCUIApplication, from row: Int) -> Bool {
     let hero = Driver.element(app, "story-hero")
-    let counter = Driver.element(app, "story-gallery-counter")
-    let strip = Driver.element(app, "story-gallery-strip")
-    let close = app.buttons["story-gallery-close"]
-    for story in 0..<8 {
-      if story > 0 {
-        app.swipeLeft()
-        Thread.sleep(forTimeInterval: 1)
-      }
-      guard hero.waitForExistence(timeout: 8), !Driver.heroHasVideo(app) else { continue }
-      // The top of the picture sits under the navigation bar.
-      hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
-      guard close.waitForExistence(timeout: 5) else {
-        failWithScreen(app, "gallery-open", "the gallery did not open from story \(story + 1)")
-        return false
-      }
-      if counter.waitForExistence(timeout: 2) { return true }
-      XCTAssertFalse(strip.exists, "a single picture has no strip")
-      close.tap()
-      XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+    guard hero.waitForExistence(timeout: 8) else {
+      failWithScreen(app, "gallery-hero", "story \(row) shows no picture")
+      return false
     }
-    return false
+    // The top of the picture sits under the navigation bar.
+    hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+    guard app.buttons["story-gallery-close"].waitForExistence(timeout: 5) else {
+      failWithScreen(app, "gallery-open", "the gallery did not open from story \(row)")
+      return false
+    }
+    return true
   }
 
   /// "3" from "1 / 3".
@@ -195,18 +204,21 @@ final class GalleryJourneyTests: XCTestCase {
     return false
   }
 
-  /// Taps the first digest row on Today, which opens the story page.
+  /// Taps digest row `row` on Today, which opens the story page. False (after
+  /// a failure) when it does not.
   @MainActor
-  private func openFirstStory(_ app: XCUIApplication) throws {
-    let row = Driver.row(app, 1)
+  private func openStory(_ app: XCUIApplication, row rank: Int) -> Bool {
+    let row = Driver.row(app, rank)
     if !row.waitForExistence(timeout: 10) { Driver.openTab(app, "Today") }
-    guard row.waitForExistence(timeout: 45) else {
-      failWithScreen(app, "gallery-today", "digest row 1 never appeared")
-      return
+    guard row.waitForExistence(timeout: 30) else {
+      failWithScreen(app, "gallery-today", "digest row \(rank) never appeared")
+      return false
     }
-    row.tap()
-    if !Driver.element(app, "story-screen").waitForExistence(timeout: 15) {
-      failWithScreen(app, "gallery-story-open", "tapping digest row 1 did not open a story")
+    Driver.tap(app, row)
+    guard Driver.element(app, "story-screen").waitForExistence(timeout: 15) else {
+      failWithScreen(app, "gallery-story-open", "tapping digest row \(rank) did not open a story")
+      return false
     }
+    return true
   }
 }

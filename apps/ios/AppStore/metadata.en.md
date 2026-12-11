@@ -35,7 +35,7 @@ AI;DR picks and summarizes stories with software, so it can make mistakes. For a
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
 ## What's New
-The tabs now stay at the bottom while you read a story, and shrink out of the way as you scroll. Pictures load faster, scrolling the Feed uses less power, and the app is smaller.
+Make it yours: a short setup on first launch picks your language, topics, look and brief time, and your topics move up in Today and Feed. New: the AI paper of the day, explained with a simple diagram, and a list of new model releases. The tabs stay at the bottom while you read a story, and shrink as you scroll.
 
 ## Primary category
 News

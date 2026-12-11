@@ -25,12 +25,24 @@ public struct AppStoreFixture: Sendable {
   public static var liveRequested: Bool { UserDefaults.standard.string(forKey: argument) == "live" }
   /// `-aidr.ui.fixtureTrending YES`: the fixture feed names trending stories.
   public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
+  /// `-aidr.ui.fixtureGallery YES`: stories carry their `media` (GalleryJourneyTests).
+  /// Without it every story has only its picture, as the other journeys expect.
+  public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
+  /// The clip every fixture video plays, bundled beside `appstore.json`.
+  static let clipName = "gallery-clip"
 
   struct Source: Decodable, Sendable {
     let kind: String
     let author: String
     let url: String
     let quote: String
+  }
+
+  /// One more page of a story's viewer: a drawn picture, or a video that plays
+  /// the bundled clip with a drawn poster. `page` varies the drawing.
+  struct Media: Decodable, Sendable {
+    let type: String
+    let page: Int
   }
 
   struct Story: Decodable, Sendable {
@@ -45,6 +57,7 @@ public struct AppStoreFixture: Sendable {
     let summary: String
     let summaryVi: String
     let sources: [Source]
+    let media: [Media]?
 
     var shortId: String { String(id.prefix(8)) }
     /// The publisher the story credits: an invented host, never the app's own.
@@ -57,12 +70,59 @@ public struct AppStoreFixture: Sendable {
     let vi: String
   }
 
+  /// A paper of the day, `daysAgo` before today, about one of the stories.
+  struct Paper: Decodable, Sendable {
+    let daysAgo: Int
+    let story: String
+    let paperId: String
+    let title: String
+    let titleVi: String?
+    let authors: [String]
+    let explainerEn: Explainer
+    /// Null: the Vietnamese explainer is not written yet.
+    let explainerVi: Explainer?
+  }
+
+  struct Explainer: Decodable, Sendable {
+    let tldr: String
+    let problem: String
+    let idea: String
+    let steps: [String]
+    let result: String
+    let limits: String
+
+    var json: [String: Any] {
+      ["tldr": tldr, "problem": problem, "idea": idea, "steps": steps, "result": result, "limits": limits]
+    }
+  }
+
+  /// A model release, `daysAgo` before today, linked to one of the stories or to none.
+  struct Release: Decodable, Sendable {
+    let daysAgo: Int
+    let family: String
+    let org: String
+    let kind: String
+    let story: String?
+    let models: [Model]
+  }
+
+  struct Model: Decodable, Sendable {
+    let name: String
+    let license: String?
+    let params: Double?
+    let contextTokens: Double?
+    let priceInPerM: Double?
+    let priceOutPerM: Double?
+  }
+
   struct Content: Decodable, Sendable {
     let stories: [Story]
     let digest: [Bullet]
     let learnedKeywords: [String]
     let weekIntroEn: String
     let weekIntroVi: String
+    let papers: [Paper]
+    let models: [Release]
   }
 
   public struct Reply: Sendable, Equatable {
@@ -74,10 +134,13 @@ public struct AppStoreFixture: Sendable {
   let content: Content
   /// The feed also carries `trending_posts` (the first three stories, both languages).
   let trending: Bool
+  /// Stories carry `media_manifest` from their `media`.
+  let gallery: Bool
 
-  public init(data: Data, trending: Bool = false) throws {
+  public init(data: Data, trending: Bool = false, gallery: Bool = false) throws {
     content = try APIClient.decode(Content.self, from: data)
     self.trending = trending
+    self.gallery = gallery
   }
 
   /// The answer for any URL, whatever its host: the API by path, and the
@@ -89,6 +152,11 @@ public struct AppStoreFixture: Sendable {
     switch parts.count {
     case 2 where parts == ["api", "feed"]:
       return json(feed(now: now))
+    case 2 where parts == ["api", "papers"]:
+      let limit = query.first { $0.name == "limit" }?.value.flatMap { Int($0) } ?? 14
+      return json(papers(limit: limit, now: now))
+    case 2 where parts == ["api", "models"]:
+      return json(models(lang: query.first { $0.name == "lang" }?.value == "vi" ? .vi : .en, now: now))
     case 3 where parts[0] == "api" && parts[1] == "story":
       return story(parts[2]).map { json(item($0, now: now)) } ?? .notFound
     case 2 where parts == ["api", "calendar"]:
@@ -102,7 +170,8 @@ public struct AppStoreFixture: Sendable {
       return story(parts[2]).map { picture($0, shape: .square) } ?? .notFound
     case 2 where parts[0] == "tiles" && parts[1].hasSuffix(".png"):
       let shape = query.first { $0.name == "shape" }?.value.flatMap(Shape.init(rawValue:)) ?? .wide
-      return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape) } ?? .notFound
+      let page = query.first { $0.name == "page" }?.value.flatMap { Int($0) } ?? 1
+      return story(String(parts[1].dropLast(4))).map { picture($0, shape: shape, page: page) } ?? .notFound
     default:
       return .notFound
     }
@@ -131,8 +200,30 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  static func pictureURL(_ story: Story, shape: Shape = .wide) -> String {
-    "https://aidr.today/tiles/\(story.shortId).png" + (shape == .wide ? "" : "?shape=\(shape.rawValue)")
+  /// `page` above 1 is one of the story's `media` pictures, drawn apart from its hero.
+  static func pictureURL(_ story: Story, shape: Shape = .wide, page: Int = 1) -> String {
+    var query: [String] = []
+    if shape != .wide { query.append("shape=\(shape.rawValue)") }
+    if page > 1 { query.append("page=\(page)") }
+    return "https://aidr.today/tiles/\(story.shortId).png" + (query.isEmpty ? "" : "?" + query.joined(separator: "&"))
+  }
+
+  /// A video the fixture never serves: the system player opens `localVideo(for:)` instead.
+  static func videoURL(_ story: Story, page: Int) -> String {
+    "https://aidr.today/tiles/\(story.shortId)-\(page).mp4"
+  }
+
+  /// `media_manifest` from the story's `media`, in its order.
+  private func manifest(_ story: Story) -> [String: Any]? {
+    guard gallery, let media = story.media, !media.isEmpty else { return nil }
+    let assets: [[String: Any]] = media.map { asset -> [String: Any] in
+      let still = Self.pictureURL(story, page: asset.page)
+      if asset.type == "video" {
+        return ["type": "video", "url": Self.videoURL(story, page: asset.page), "poster_url": still] as [String: Any]
+      }
+      return ["type": "image", "url": still] as [String: Any]
+    }
+    return ["assets": assets]
   }
 
   private func feed(now: Date) -> [String: Any] {
@@ -178,7 +269,7 @@ public struct AppStoreFixture: Sendable {
   private func item(_ story: Story, now: Date) -> [String: Any] {
     let published = Int64(publishedAt(story, now: now).timeIntervalSince1970)
     let rank = content.stories.firstIndex { $0.id == story.id } ?? 0
-    return [
+    var object: [String: Any] = [
       "id": story.id, "url": story.url, "title": story.title, "title_vi": story.titleVi,
       "summary": story.summary, "summary_vi": story.summaryVi, "category": story.category,
       "published_at": published, "points": story.points, "comments": 0,
@@ -192,6 +283,8 @@ public struct AppStoreFixture: Sendable {
         ] as [String: Any]
       },
     ]
+    if let manifest = manifest(story) { object["media_manifest"] = manifest }
+    return object
   }
 
   /// Stories read as earlier than 9:41, the clock of the screenshots, whatever
@@ -276,13 +369,68 @@ public struct AppStoreFixture: Sendable {
     return Reply(status: 200, contentType: "text/markdown", body: Data((lines.joined(separator: "\n") + "\n").utf8))
   }
 
+  /// The newest picks first; the dates follow today, so one is always today's.
+  private func papers(limit: Int, now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    let rows: [[String: Any]] = content.papers.sorted { $0.daysAgo < $1.daysAgo }.prefix(limit).compactMap { paper in
+      guard let date = ArchiveCalendar.addDays(today, -paper.daysAgo), let story = self.story(paper.story) else { return nil }
+      return [
+        "date": date, "item_id": story.id, "paper_id": paper.paperId, "title": paper.title,
+        "title_vi": Self.orNull(paper.titleVi), "authors": paper.authors,
+        "paper_url": "https://labwire.news/papers/\(paper.paperId)",
+        "signals": ["upvotes": 120, "mentions": 2, "importance": 7, "points": 0, "score": 20] as [String: Any],
+        "explainer_en": paper.explainerEn.json, "explainer_vi": Self.orNull(paper.explainerVi?.json),
+      ] as [String: Any]
+    }
+    return ["papers": rows]
+  }
+
+  /// The releases of the last 14 days, newest day first, with story titles in `lang`.
+  private func models(lang: Lang, now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    let releases: [[String: Any]] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
+      guard let date = ArchiveCalendar.addDays(today, -release.daysAgo), let day = ArchiveCalendar.epochDay(date) else {
+        return nil
+      }
+      let released = Int64(day) * 86_400 + 3600
+      let open = release.kind == "open-weight"
+      let models: [[String: Any]] = release.models.map { model in
+        let slug = "\(release.org)/\(model.name.lowercased().replacingOccurrences(of: " ", with: "-"))"
+        return [
+          "key": (open ? "hf:" : "api:") + slug, "name": model.name, "kind": release.kind, "released_at": released,
+          "license": Self.orNull(model.license), "params": Self.orNull(model.params),
+          "context_tokens": Self.orNull(model.contextTokens), "price_in_per_m": Self.orNull(model.priceInPerM),
+          "price_out_per_m": Self.orNull(model.priceOutPerM), "task": NSNull(),
+          "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
+          "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
+        ] as [String: Any]
+      }
+      let stories: [[String: Any]] = release.story.flatMap { self.story($0) }.map { story in
+        [[
+          "id": story.id, "title": lang == .vi ? story.titleVi : story.title, "title_lang": lang.rawValue,
+          "path": "/\(story.shortId)?lang=\(lang.rawValue)", "published_at": released,
+        ] as [String: Any]]
+      } ?? []
+      return [
+        "id": "\(date):\(release.org)/\(release.family.lowercased())", "family": release.family, "org": release.org,
+        "date": date, "released_at": released, "kind": release.kind, "importance": NSNull(), "models": models,
+        "stories": stories,
+      ] as [String: Any]
+    }
+    return ["lang": lang.rawValue, "days": ModelReleasesPage.window, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
+  }
+
+  /// A JSON null where the value is missing.
+  private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }
+
   private func json(_ object: [String: Any]) -> Reply {
     let body = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
     return Reply(status: 200, contentType: "application/json", body: body)
   }
 
-  private func picture(_ story: Story, shape: Shape) -> Reply {
-    let seed = content.stories.firstIndex { $0.id == story.id } ?? 0
+  private func picture(_ story: Story, shape: Shape, page: Int = 1) -> Reply {
+    // Another page of the same story moves its rings, so paging shows a change.
+    let seed = (content.stories.firstIndex { $0.id == story.id } ?? 0) + (page - 1) * 5
     let size = shape.size
     return Reply(status: 200, contentType: "image/png", body: Self.tile(category: story.category, seed: seed, size: size))
   }
@@ -335,6 +483,14 @@ extension AppStoreFixture.Reply {
 }
 
 extension AppStoreFixture {
+  /// The file the system player opens for `url`. AVFoundation loads media
+  /// itself, past `AppStoreFixtureProtocol`, so in fixture mode every video
+  /// plays the clip bundled with the app. Nil outside the fixture.
+  public static func localVideo(for url: URL, bundle: Bundle = .main) -> URL? {
+    guard isRequested, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+    return bundle.url(forResource: clipName, withExtension: "mp4")
+  }
+
   /// Called first at launch. With `-AIDR_FIXTURE appstore`, every http(s)
   /// request of the shared session is answered from `appstore.json` in
   /// `bundle`, and the caches start empty. A fixture that is missing or does
@@ -347,9 +503,12 @@ extension AppStoreFixture {
     }
     let fixture: AppStoreFixture
     do {
-      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested)
+      fixture = try AppStoreFixture(data: Data(contentsOf: url), trending: trendingRequested, gallery: galleryRequested)
     } catch {
       fatalError("-AIDR_FIXTURE appstore: appstore.json does not decode: \(error)")
+    }
+    if galleryRequested, bundle.url(forResource: clipName, withExtension: "mp4") == nil {
+      fatalError("-AIDR_FIXTURE appstore: \(clipName).mp4 is not in the app bundle")
     }
     try? FileManager.default.removeItem(at: cacheDirectory)
     // Settings reads the saved edition when it opens, before any fetch: seed the feed, so the row is not "None yet".

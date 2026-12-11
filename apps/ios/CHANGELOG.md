@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.31](https://github.com/duyet/aidr/compare/ios-v0.1.30...ios-v0.1.31) (2026-12-11)
+
+
+### ✨ Features
+
+* **ios:** add the paper of the day and model releases screens ([ccb8079](https://github.com/duyet/aidr/commit/ccb8079b75e0bd0eaffcd851f68fec60c0d00eaf))
+* **ios:** first-launch setup for language, interests, look and daily brief ([f3faafc](https://github.com/duyet/aidr/commit/f3faafc043b0e655168fc649355eefce85585060))
+* **ios:** open the daily picks from Today, the topic sheet and Interests ([263f943](https://github.com/duyet/aidr/commit/263f94340fb0fc94440be819eade19f1c9e0765a))
+* **ios:** read paper of the day and model releases into the content cache ([7289a39](https://github.com/duyet/aidr/commit/7289a39a28ac5f5a3f94587c87adfd7db5d34815))
+* **ios:** reader interests, onboarding gate and on-device ordering ([f935b35](https://github.com/duyet/aidr/commit/f935b35caa4945fa7e81e603631ce6598ecde364))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** more earlier-use signals, Vietnamese For you label, steadier setup taps ([c215aee](https://github.com/duyet/aidr/commit/c215aee329824a7293b88d388cf9cc83bb4c037d))
+* **ios:** run gallery journeys on bundled fixture ([29aab34](https://github.com/duyet/aidr/commit/29aab341e46e835f8898d407e3876a75223f5868))
+* **ios:** show a spinner before the first load of the paper and releases pages ([9b4647a](https://github.com/duyet/aidr/commit/9b4647a0d83e4feb9d71add093004268868031d9))
+
 ## [0.1.30](https://github.com/duyet/aidr/compare/ios-v0.1.29...ios-v0.1.30) (2026-12-11)
 
 

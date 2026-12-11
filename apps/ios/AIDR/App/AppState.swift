@@ -28,6 +28,9 @@ final class AppState {
   /// The story a tapped notification asked for, set by RootHost as it closes
   /// whatever is presented. RootView moves to Today, which pushes it, and clears it.
   var storyRequest: String?
+  /// A screen to open on Today, set from Settings > Interests as it closes the
+  /// sheet. RootView moves to Today; TodayView pushes it and clears it.
+  var routeRequest: Route?
 
   init(showOnboarding: Bool = false) {
     self.showOnboarding = showOnboarding
