@@ -119,14 +119,25 @@ final class InteractionTests: XCTestCase {
     return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
   }
 
-  /// A topic from the menu narrows the digest; All topics brings it back. A
-  /// topic keeps the sheet open (topics are a multiple choice) until Done.
+  /// With "Only my topics" on, a topic narrows All stories and the brief stays
+  /// whole (#1325). All topics turns the switch off and keeps the topic, which
+  /// still moves stories up.
   @MainActor
-  func testCategoryChipFiltersTheList() {
+  func testOnlyMyTopicsNarrowsTheListButNotTheBrief() {
+    savedPrefs = true
     let app = launchToday()
+    let brief = Driver.digestLabels(app)
+    XCTAssertFalse(brief.isEmpty, "digest rows")
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-ranked").tap()
+    XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
     let all = Driver.digestLabels(app)
-    XCTAssertFalse(all.isEmpty, "digest rows")
-    var narrowed = false
+    _ = openTopicMenu(app)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "the switch alone hides nothing")
+    var picked: String?
     for i in 0..<4 {
       let chips = openTopicMenu(app)
       XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
@@ -134,36 +145,52 @@ final class InteractionTests: XCTestCase {
         Driver.closeTopicSheet(app)
         break
       }
+      let id = chips.element(boundBy: i).identifier
       // The sheet scrolls: a topic under the medium detent is scrolled to.
       Driver.tap(app, chips.element(boundBy: i))
       XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "a topic keeps the sheet open")
       Driver.closeTopicSheet(app)
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
-        narrowed = true
-        attachShot(app, "interaction-chip-filtered")
+        picked = id
+        attachShot(app, "interaction-only-my-topics")
         break
       }
-      // One topic at a time: clear it before the next try.
+      // One topic at a time: unpick it before the next try.
       _ = openTopicMenu(app)
-      Driver.element(app, "chip-all").tap()
+      Driver.tap(app, Driver.element(app, id).firstMatch)
       Driver.closeTopicSheet(app)
     }
-    XCTAssertTrue(narrowed, "no topic changed the digest")
+    guard let picked else { return XCTFail("no topic narrowed All stories with Only my topics on") }
+
+    // The brief is the same for everyone, topics or not.
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-brief").tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { Driver.digestLabels(app).count == brief.count }, "the brief stays whole")
+
+    // All topics turns the switch off and keeps the topic.
     _ = openTopicMenu(app)
     Driver.element(app, "chip-all").tap()
+    XCTAssertTrue(Driver.element(app, picked).firstMatch.isSelected, "All topics keeps the reader's topic")
     Driver.closeTopicSheet(app)
-    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All topics restores the digest")
+    XCTAssertTrue(Driver.poll(timeout: 5) { app.buttons["topic-menu"].label == "All topics" }, "every story shows again")
   }
 
   /// "Load earlier day" under the brief adds the day before.
   @MainActor
   func testLoadEarlierDay() {
+    savedPrefs = true
     let app = launchToday()
     let chips = openTopicMenu(app)
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
-    // The chips run busiest first: the last one has the fewest stories to scroll past.
-    chips.element(boundBy: chips.count - 1).tap()
+    // With Only my topics on, the topic with the fewest stories today (its
+    // chip ends with the count) leaves the least to scroll past.
+    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
+    guard let fewest = chips.allElementsBoundByIndex.min(by: { count($0.label) < count($1.label) }) else {
+      return XCTFail("no topic chip")
+    }
+    Driver.tap(app, fewest)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
     Driver.tap(app, Driver.element(app, "earlier-more"))
     let day = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-day-'")).firstMatch

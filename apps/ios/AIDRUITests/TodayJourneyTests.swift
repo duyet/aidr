@@ -206,11 +206,13 @@ final class TodayJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)  // thumbnails
     capture(app, "today-ranked-\(lang)")
 
-    // A topic from the menu filters the list; All topics clears it.
+    // A topic with "Only my topics" on filters the list; All topics turns the
+    // switch off and keeps the topic; the next launch's -aidr.prefs starts clean.
     let chip = openMenu(app, item: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")
     XCTAssertTrue(chip.waitForExistence(timeout: 5), "topic item")
     capture(app, "today-topic-sheet-\(lang)")
     chip.tap()
+    Driver.flip(app, "topic-sheet-only-mine")
     Driver.closeTopicSheet(app)
     Thread.sleep(forTimeInterval: 1)
     capture(app, "today-chip-\(lang)")

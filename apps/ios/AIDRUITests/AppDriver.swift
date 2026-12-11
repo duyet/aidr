@@ -64,8 +64,8 @@ enum Driver {
   }
 
   /// Puts the default prefs back through the app's own Reset button, for a
-  /// test that saved prefs a later launch would read: the look, the topics
-  /// (which narrow Today) and Today's timeline.
+  /// test that saved prefs a later launch would read: the look, the topics,
+  /// "Only my topics" and Today's timeline.
   @MainActor
   static func resetPrefs() {
     let app = XCUIApplication()
@@ -91,6 +91,19 @@ enum Driver {
     done.tap()
     let sheet = element(app, "topic-sheet").firstMatch
     XCTAssertTrue(poll(timeout: 10) { !sheet.exists }, "Done closed the topic sheet")
+  }
+
+  /// Flips the switch with `id` ("Only my topics" in the topic sheet or
+  /// Settings). A tap on a toggle's label does not flip it, so this taps the
+  /// trailing edge of the row, where the switch sits.
+  @MainActor
+  static func flip(_ app: XCUIApplication, _ id: String) {
+    let row = element(app, id).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "\(id) switch")
+    reveal(app, row)
+    let before = row.value as? String
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+    XCTAssertTrue(poll(timeout: 5) { (row.value as? String) != before }, "\(id) flipped")
   }
 
   /// The element with `id` that lies inside the window and takes a tap, if

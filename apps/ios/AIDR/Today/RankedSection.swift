@@ -4,8 +4,10 @@ import SwiftUI
 /// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
-  /// The reader's topics or a tag narrow the list.
+  /// "Only my topics" or a tag narrows the list.
   let filtered: Bool
+  /// "Only my topics" left no story of the day: the list offers every story again.
+  var noTopicMatch = false
   let learned: [String]
   let lang: Lang
   var marks: [String: RankMark] = [:]
@@ -21,11 +23,13 @@ struct RankedSection: View {
         .padding(.bottom, Spacing.xs)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("ranked-header")
-      if stories.isEmpty {
+      if stories.isEmpty, noTopicMatch {
+        NoTopicStories(lang: lang)
+      } else if stories.isEmpty {
         Text(
           !filtered
             ? (lang == .vi ? "Chưa có tin nào hôm nay." : "No stories yet today.")
-            : (lang == .vi ? "Hôm nay chưa có tin nào về chủ đề bạn chọn." : "No stories on your topics today.")
+            : (lang == .vi ? "Chưa có tin nào trong chủ đề này hôm nay." : "No stories in this topic today.")
         )
         .font(.inter(14, relativeTo: .body))
         .foregroundStyle(Palette.mutedForeground)

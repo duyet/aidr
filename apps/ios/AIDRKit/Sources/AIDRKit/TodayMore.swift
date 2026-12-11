@@ -17,8 +17,9 @@ public enum TodayMore {
     stories.filter { !shown.contains($0.id) }
   }
 
-  /// `days` as they read under the brief: titles in `lang`, on the chosen
-  /// topics and tag, without a story already on the page.
+  /// `days` as they read under the brief: titles in `lang`, on `interests`
+  /// (the reader's topics with "Only my topics" on; none is every story) and
+  /// with the tag, without a story already on the page.
   public static func earlier(
     _ days: [Day], excluding shown: Set<String>, lang: Lang, bilingual: Bool = false,
     interests: Set<ReaderInterest> = [], tag: String? = nil
