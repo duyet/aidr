@@ -62,9 +62,10 @@ public enum BriefReadFilter {
       }
     }
     guard !showRead, !read.isEmpty else {
-      // Interests moved stories out of rank order: count them as they are read.
+      // Interests moved stories out of rank order, or left some out: count them
+      // as they are read.
       let ranks = stories(deck.pages).map(\.position)
-      if ranks != ranks.sorted() { number(stories(deck.pages)) }
+      if ranks != ranks.indices.map({ $0 + 1 }) { number(stories(deck.pages)) }
       return BriefReadView(deck: deck, past: past, read: counts, numbers: numbers)
     }
 

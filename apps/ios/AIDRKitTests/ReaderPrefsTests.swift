@@ -62,6 +62,14 @@ struct ReaderPrefsTests {
     #expect(ReaderPrefs().interests.isEmpty)
   }
 
+  @Test func onlyMyTopicsIsOffForOlderSavesAndSurvivesARelaunch() throws {
+    let old = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"interests":["papers"]}"#.utf8))
+    #expect(!old.onlyMyTopics && old.interests == [.papers])
+    let defaults = freshDefaults()
+    ReaderPrefsStore(defaults: defaults).prefs.onlyMyTopics = true
+    #expect(ReaderPrefsStore(defaults: defaults).prefs.onlyMyTopics)
+  }
+
   @Test func languageOverrideBeatsTheSystem() {
     #expect(ReaderLanguage.system.resolve(["vi-VN"]) == .vi)
     #expect(ReaderLanguage.en.resolve(["vi-VN"]) == .en)

@@ -103,7 +103,7 @@ private struct TodayPage: View {
   @State private var marks: [String: RankMark] = [:]
 
   var body: some View {
-    let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
     let briefCount = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: nil)).count
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {

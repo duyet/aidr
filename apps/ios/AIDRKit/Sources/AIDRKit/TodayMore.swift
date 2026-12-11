@@ -18,15 +18,17 @@ public enum TodayMore {
   }
 
   /// `days` as they read under the brief: titles in `lang`, in the chosen
-  /// topic and tag, without a story already on the page.
+  /// topic and tag, without a story already on the page. With `only`, just the
+  /// stories about those interests.
   public static func earlier(
     _ days: [Day], excluding shown: Set<String>, lang: Lang, bilingual: Bool = false, category: String? = nil,
-    tag: String? = nil
+    tag: String? = nil, only: Set<ReaderInterest> = []
   ) -> [TodayEarlierDay] {
     var seen = shown
     return days.map { day in
       let visible = TodayStories.visible(day.items, lang: lang, bilingual: bilingual)
-      let stories = TodayStories.filter(visible, category: category, tag: tag).filter { seen.insert($0.id).inserted }
+      let mine = Personalize.only(TodayStories.filter(visible, category: category, tag: tag), interests: only)
+      let stories = mine.filter { seen.insert($0.id).inserted }
       return TodayEarlierDay(date: day.date, stories: stories)
     }
   }

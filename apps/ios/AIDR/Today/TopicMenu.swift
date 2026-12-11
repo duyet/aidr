@@ -11,11 +11,11 @@ struct TodayFilter {
   let tags: [TodayChip]
   let category: String?
   let tag: String?
-  /// `stories` after the category and the tag.
+  /// `stories` after the category, the tag and "Only my topics".
   let ranked: [TodayStory]
 
-  @MainActor init(store: TodayStore, feed: Feed, lang: Lang, bilingual: Bool) {
-    let today = TodayStories.today(feed, lang: lang, bilingual: bilingual)
+  @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
+    let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
     let chips = TodayStories.chips(today.stories)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
     let category = chips.first { TodayStories.sameCategory($0.name, store.category) }?.name
@@ -26,7 +26,8 @@ struct TodayFilter {
     self.tags = tags
     self.category = category
     self.tag = tag
-    ranked = TodayStories.filter(today.stories, category: category, tag: tag)
+    ranked = Personalize.only(
+      TodayStories.filter(today.stories, category: category, tag: tag), interests: prefs.topicFilter)
   }
 }
 
@@ -41,7 +42,7 @@ struct TopicMenu: View {
 
   var body: some View {
     if let feed = store.feed {
-      let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+      let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
       let heading = heading(filter)
       Button {
         isPresented = true
@@ -83,7 +84,7 @@ struct TopicSheet: View {
   private var count: Int { store.digestLimit ?? prefsStore.prefs.digestCount }
 
   var body: some View {
-    let filter = TodayFilter(store: store, feed: feed, lang: lang, bilingual: prefsStore.prefs.bilingual)
+    let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.lg) {
         section(lang == .vi ? "Hiển thị" : "Show") { modeControl }

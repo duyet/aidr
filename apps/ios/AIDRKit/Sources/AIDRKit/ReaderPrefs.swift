@@ -79,6 +79,11 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   /// What the reader follows (iOS only, not on the web panel). Empty changes
   /// nothing; see `Personalize` for what it does.
   public var interests: Set<ReaderInterest> = []
+  /// Show only stories about `interests`. Does nothing while none are chosen.
+  public var onlyMyTopics: Bool = false
+
+  /// The topics lists are cut down to; empty shows every story.
+  public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
 
   public init() {}
 
@@ -104,6 +109,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
     // One unknown name (an interest from a newer build) drops only itself.
     let names = (try? c.decodeIfPresent([String].self, forKey: .interests)) ?? []
     interests = Set(names.compactMap(ReaderInterest.init(rawValue:)))
+    onlyMyTopics = (try? c.decodeIfPresent(Bool.self, forKey: .onlyMyTopics)) ?? d.onlyMyTopics
   }
 }
 

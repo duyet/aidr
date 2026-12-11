@@ -1,11 +1,12 @@
 import Foundation
 
 /// A topic a reader follows, chosen in onboarding or Settings > Interests. Each
-/// one covers some of the feed's categories (`Topic.categoryNames`); together
-/// they cover all fifteen. Papers also matches arXiv and Hugging Face paper
-/// links, and a "Papers" or "Paper" category, whatever the story's category.
+/// one matches by category, tag or title pattern. The categories together cover
+/// all fifteen of `Topic.categoryNames`. Papers also matches arXiv and Hugging
+/// Face paper links. The table is a copy of apps/web/src/lib/interests.json;
+/// InterestTableTests fails when the two differ.
 public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendable {
-  case papers, models, agents, products, openSource, chips, business, policy
+  case papers, models, agents, products, openSource, chips, business, policy, engineering, finance, news, marketing
 
   public var id: String { rawValue }
 
@@ -20,8 +21,45 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: ["chips", "infra"]
     case .business: ["industry", "funding"]
     case .policy: ["regulation", "legal"]
+    case .engineering, .finance, .news, .marketing: []
     }
   }
+
+  /// Story tags this interest covers, lowercased.
+  public var tags: Set<String> {
+    switch self {
+    case .papers, .models, .agents, .products, .openSource, .chips, .business: []
+    case .policy: ["legal", "law", "copyright", "privacy", "doj"]
+    case .engineering:
+      [
+        "devtools", "coding", "inference", "data-engineering", "framework", "fine-tuning", "mcp", "rag",
+        "agent-observability", "vllm", "harness", "software-development", "embeddings",
+      ]
+    case .finance: ["finance", "banking", "stocks", "sec", "ecb", "prediction-market", "polymarket", "tax"]
+    case .news: ["journalism", "media", "news"]
+    case .marketing: ["marketing", "advertising"]
+    }
+  }
+
+  /// A case-insensitive pattern for the English title.
+  public var titlePattern: String? {
+    switch self {
+    case .papers, .models, .agents, .products, .openSource, .chips, .business: nil
+    case .policy: #"\b(lawsuits?|sues|sued|court|judge|legal|lawyers?|copyright|antitrust)\b"#
+    case .engineering: #"\b(developers?|coding|code|API|SDK|inference|benchmark|GitHub|compiler|database)\b"#
+    case .finance:
+      #"\b(banks?|bankers?|banking|finance|financial|fintech|trading|stocks?|shares|insurance|payments?|Wall Street|IPO)\b"#
+    case .news: #"\b(publishers?|journalists?|journalism|newsrooms?)\b|New York Times (sues|seeks)"#
+    case .marketing: #"\b(marketing|marketers?|advertising|advertisers?|ads|SEO|brands?|e-?commerce)\b"#
+    }
+  }
+
+  /// Compiled once: a feed asks about every story.
+  nonisolated(unsafe) private static let titleExpressions: [ReaderInterest: NSRegularExpression] = Dictionary(
+    uniqueKeysWithValues: allCases.compactMap { interest in
+      interest.titlePattern.flatMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
+        .map { (interest, $0) }
+    })
 
   public func title(_ lang: Lang) -> String {
     switch self {
@@ -33,6 +71,10 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: lang == .vi ? "Chip và hạ tầng" : "Chips & infra"
     case .business: lang == .vi ? "Kinh doanh" : "Business"
     case .policy: lang == .vi ? "Chính sách, pháp lý" : "Policy & law"
+    case .engineering: lang == .vi ? "Kỹ thuật AI" : "AI engineering"
+    case .finance: lang == .vi ? "AI trong tài chính" : "AI in finance"
+    case .news: lang == .vi ? "Báo chí và truyền thông" : "Media & news"
+    case .marketing: "Marketing"
     }
   }
 
@@ -46,6 +88,10 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: lang == .vi ? "GPU, trung tâm dữ liệu" : "GPUs, data centers"
     case .business: lang == .vi ? "Doanh nghiệp, gọi vốn" : "Industry, funding"
     case .policy: lang == .vi ? "Quản lý, tòa án" : "Regulation, courts"
+    case .engineering: lang == .vi ? "Code, API, inference" : "Code, APIs, inference"
+    case .finance: lang == .vi ? "Ngân hàng, thị trường, thanh toán" : "Banks, markets, payments"
+    case .news: lang == .vi ? "Tòa soạn, nghề báo" : "Publishers, journalism"
+    case .marketing: lang == .vi ? "Quảng cáo, SEO, thương hiệu" : "Ads, SEO, brands"
     }
   }
 
@@ -60,6 +106,10 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: TopicGlyph.symbol(forCategory: "chips")
     case .business: TopicGlyph.symbol(forCategory: "industry")
     case .policy: TopicGlyph.symbol(forCategory: "regulation")
+    case .engineering: "chevron.left.forwardslash.chevron.right"
+    case .finance: "banknote"
+    case .news: "newspaper"
+    case .marketing: "megaphone"
     }
   }
 
@@ -74,12 +124,23 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .chips: Topic.color(forCategory: "chips")
     case .business: Topic.color(forCategory: "industry")
     case .policy: Topic.color(forCategory: "regulation")
+    case .engineering: Topic.color(forTag: "coding")
+    case .finance: Topic.color(forTag: "finance")
+    case .news: Topic.color(forTag: "media")
+    case .marketing: Topic.color(forTag: "marketing")
     }
   }
 
   /// True when `item` is about this interest.
   public func matches(_ item: Item) -> Bool {
     if let category = Topic.canonical(item.category), categories.contains(category) { return true }
+    let wanted = tags
+    if !wanted.isEmpty, item.tags.contains(where: { wanted.contains($0.lowercased()) }) { return true }
+    if let expression = Self.titleExpressions[self],
+      expression.firstMatch(in: item.title, range: NSRange(item.title.startIndex..., in: item.title)) != nil
+    {
+      return true
+    }
     return self == .papers && Self.isPaperLink(item.url)
   }
 
@@ -96,8 +157,39 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
   }
 }
 
+/// A job that preselects topics in the setup. Every topic stays editable. A copy
+/// of the roles in apps/web/src/lib/interests.json.
+public enum ReaderRole: String, CaseIterable, Identifiable, Sendable {
+  case engineer, researcher, finance, legal, media, marketing
+
+  public var id: String { rawValue }
+
+  public var interests: [ReaderInterest] {
+    switch self {
+    case .engineer: [.engineering, .agents, .models, .openSource]
+    case .researcher: [.papers, .models]
+    case .finance: [.finance, .business]
+    case .legal: [.policy]
+    case .media: [.news, .policy]
+    case .marketing: [.marketing, .products]
+    }
+  }
+
+  public func title(_ lang: Lang) -> String {
+    switch self {
+    case .engineer: lang == .vi ? "Kỹ sư" : "Engineer"
+    case .researcher: lang == .vi ? "Nghiên cứu" : "Researcher"
+    case .finance: lang == .vi ? "Tài chính" : "Finance"
+    case .legal: lang == .vi ? "Pháp lý" : "Legal"
+    case .media: lang == .vi ? "Báo chí" : "Media"
+    case .marketing: "Marketing"
+    }
+  }
+}
+
 /// What the reader's interests change, on this iPhone only. The top stories
-/// stay in the order every reader sees; nothing is ever taken out.
+/// keep their place; nothing is taken out unless the reader asks for only
+/// their topics.
 public enum Personalize {
   /// The places at the top of a list that keep their rank for everyone.
   public static let keepTop = 3
@@ -106,6 +198,12 @@ public enum Personalize {
 
   public static func matches(_ item: Item, _ interests: Set<ReaderInterest>) -> Bool {
     interests.contains { $0.matches(item) }
+  }
+
+  /// Only the stories about `interests`, in their order. No interests, no change.
+  public static func only(_ stories: [TodayStory], interests: Set<ReaderInterest>) -> [TodayStory] {
+    guard !interests.isEmpty else { return stories }
+    return stories.filter { matches($0.item, interests) }
   }
 
   /// `list` with its first `keepTop` entries in place, then the ones about the

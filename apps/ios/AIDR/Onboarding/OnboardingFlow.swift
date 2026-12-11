@@ -245,6 +245,12 @@ struct OnboardingFlow: View {
       lead(t(
         "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn.",
         "Pick any, or none. Stories on these topics move up for you."))
+      label(t("Chọn nhanh theo công việc", "Start from your role"))
+      FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
+        ForEach(ReaderRole.allCases) { role in
+          roleChip(role)
+        }
+      }
       LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)], spacing: Spacing.sm) {
         ForEach(ReaderInterest.allCases) { interest in
           interestTile(interest)
@@ -253,6 +259,26 @@ struct OnboardingFlow: View {
       .padding(.top, Spacing.xs)
       footnote(InterestsSettingsScreen.explainer(lang))
     }
+  }
+
+  /// Replaces the picks with the role's topics; the tiles below still toggle.
+  private func roleChip(_ role: ReaderRole) -> some View {
+    let selected = prefs.interests == Set(role.interests)
+    return Button {
+      store.prefs.interests = Set(role.interests)
+    } label: {
+      Text(role.title(lang))
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .foregroundStyle(selected ? Palette.primaryForeground : Palette.foreground)
+        .padding(.horizontal, Spacing.lg)
+        .frame(minHeight: 44)
+        .background(selected ? Palette.primary : Palette.card, in: Capsule())
+        .overlay { Capsule().strokeBorder(Palette.border, lineWidth: 1) }
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier("onboarding-role-\(role.rawValue)")
   }
 
   private func interestTile(_ interest: ReaderInterest) -> some View {

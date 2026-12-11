@@ -12,6 +12,8 @@ struct RankedSection: View {
   /// Stories the Telegram channel posted as trending in `lang`: their rows carry a badge.
   var trending: Set<String> = []
 
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(lang == .vi ? "Tất cả tin" : "All stories")
@@ -21,7 +23,14 @@ struct RankedSection: View {
         .padding(.bottom, Spacing.xs)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("ranked-header")
-      if stories.isEmpty {
+      if stories.isEmpty, !prefsStore.prefs.topicFilter.isEmpty {
+        NoTopicMatch(
+          lang: lang,
+          text: lang == .vi ? "Hôm nay không có tin nào về chủ đề của bạn." : "No stories on your topics today.",
+          idPrefix: "ranked"
+        )
+        .padding(Spacing.lg)
+      } else if stories.isEmpty {
         Text(
           !filtered
             ? (lang == .vi ? "Chưa có tin nào hôm nay." : "No stories yet today.")
