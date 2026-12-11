@@ -127,8 +127,8 @@ struct SettingsScreen: View {
     } footer: {
       VStack(alignment: .leading, spacing: 0) {
         SettingsFootnote(text: t(
-          "Đưa ngôn ngữ, phong cách, chữ, màu, bố cục và chủ đề quan tâm về như ban đầu. Thông báo và tài khoản không đổi.",
-          "Puts language, style, text, colors, layout and interests back as they were. Notifications and your account are not changed."))
+          "Đưa ngôn ngữ, phong cách, chữ, màu, bố cục, chủ đề quan tâm và mục Hôm nay hiển thị về như ban đầu. Thông báo và tài khoản không đổi.",
+          "Puts language, style, text, colors, layout, interests and what Today shows back as they were. Notifications and your account are not changed."))
         SettingsBrandMark()
       }
     }

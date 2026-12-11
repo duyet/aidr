@@ -15,7 +15,7 @@ final class InteractionTests: XCTestCase {
   }
 
   override func tearDown() async throws {
-    if savedPrefs { await Self.resetPrefs() }
+    if savedPrefs { await Driver.resetPrefs() }
   }
 
   @MainActor
@@ -130,11 +130,12 @@ final class InteractionTests: XCTestCase {
     for i in 0..<4 {
       let chips = openTopicMenu(app)
       XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
-      guard i < chips.count, chips.element(boundBy: i).isHittable else {
+      guard i < chips.count, chips.element(boundBy: i).exists else {
         Driver.closeTopicSheet(app)
         break
       }
-      chips.element(boundBy: i).tap()
+      // The sheet scrolls: a topic under the medium detent is scrolled to.
+      Driver.tap(app, chips.element(boundBy: i))
       XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "a topic keeps the sheet open")
       Driver.closeTopicSheet(app)
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
@@ -315,20 +316,4 @@ final class InteractionTests: XCTestCase {
       "larger text must grow Today: row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
   }
 
-  /// Puts the default look back through the app's own Reset button.
-  @MainActor
-  private static func resetPrefs() {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
-      "-aidr.ui.notifyAuth", "authorized",
-    ]
-    app.launch()
-    let reset = Driver.element(app, "settings-reset")
-    guard Driver.element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
-    for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
-    if reset.exists { reset.tap() }
-    Thread.sleep(forTimeInterval: 1)
-    app.terminate()
-  }
 }

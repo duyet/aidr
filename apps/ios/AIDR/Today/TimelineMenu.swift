@@ -41,13 +41,13 @@ struct TimelineMenu: View {
     let current = prefsStore.prefs.timeline
     Menu {
       ForEach(TodayTimeline.allCases, id: \.self) { mode in
-        // A Toggle draws the system checkmark beside the row's own symbol.
-        Toggle(isOn: Binding(
-          get: { current == mode },
-          set: { isOn in if isOn { prefsStore.prefs.timeline = mode } }
-        )) {
-          Label(mode.title(lang), systemImage: mode.symbol)
+        Button {
+          prefsStore.prefs.timeline = mode
+        } label: {
+          // The chosen one carries the checkmark in place of its symbol.
+          Label(mode.title(lang), systemImage: mode == current ? "checkmark" : mode.symbol)
         }
+        .accessibilityAddTraits(mode == current ? .isSelected : [])
         .accessibilityIdentifier("timeline-\(mode.rawValue)")
       }
     } label: {

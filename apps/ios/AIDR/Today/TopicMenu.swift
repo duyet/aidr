@@ -92,14 +92,6 @@ struct TopicSheet: View {
     let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.lg) {
-        HStack {
-          Spacer()
-          Button(lang == .vi ? "Xong" : "Done") { dismiss() }
-            .font(.inter(16, .semibold, relativeTo: .body))
-            .foregroundStyle(Palette.accent)
-            .frame(minWidth: 44, minHeight: 44)
-            .accessibilityIdentifier("topic-sheet-done")
-        }
         section(lang == .vi ? "Hiển thị" : "Show") { modeControl }
         if store.mode == .brief {
           section(lang == .vi ? "Số tin" : "Count") { countControl }
@@ -110,8 +102,17 @@ struct TopicSheet: View {
           section(lang == .vi ? "Thẻ" : "Tags") { tags(filter) }
         }
       }
+      // Done sits on the first heading's line, so the sections stay where they were.
+      .overlay(alignment: .topTrailing) {
+        Button(lang == .vi ? "Xong" : "Done") { dismiss() }
+          .font(.inter(16, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.accent)
+          .frame(minWidth: 44, minHeight: 44)
+          .offset(y: -14)
+          .accessibilityIdentifier("topic-sheet-done")
+      }
       .padding(.horizontal, Spacing.lg)
-      .padding(.top, Spacing.sm)
+      .padding(.top, Spacing.xl)
       .padding(.bottom, Spacing.lg)
     }
     .presentationDetents([.medium, .large])

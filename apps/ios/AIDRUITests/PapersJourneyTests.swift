@@ -7,7 +7,17 @@ import XCTest
 /// opens its story, Settings > Interests opens a pick on Today, and a
 /// Vietnamese reader never sees an English explainer.
 final class PapersJourneyTests: XCTestCase {
-  override func setUp() { continueAfterFailure = false }
+  /// Set by a test that saves the timeline, which a later launch would read.
+  private var savedPrefs = false
+
+  override func setUp() {
+    continueAfterFailure = false
+    savedPrefs = false
+  }
+
+  override func tearDown() async throws {
+    if savedPrefs { await Driver.resetPrefs() }
+  }
 
   /// `keepCard` leaves a closed card closed: without it the launch forgets the close.
   /// `keepPrefs` reads the prefs the last launch saved (the timeline among them).
@@ -112,6 +122,7 @@ final class PapersJourneyTests: XCTestCase {
   /// with its archive, or the model releases. The choice survives a relaunch.
   @MainActor
   func testTheLogoMenuSwitchesTodaysTimelineAndARelaunchKeepsIt() {
+    savedPrefs = true
     let app = launch()
     XCTAssertTrue(Driver.waitForDigest(app), "Today opens on the news")
     XCTAssertEqual(element(app, "timeline-menu").label, "AI;DR, News")
