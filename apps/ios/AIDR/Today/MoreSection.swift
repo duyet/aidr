@@ -85,7 +85,7 @@ struct MoreSection: View {
   /// "For you", the interests it follows, and why it is there.
   private func forYouHeader(_ interests: Set<ReaderInterest>) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(lang == .vi ? "Cho bạn" : "For you")
+      Text(lang == .vi ? "Dành cho bạn" : "For you")
         .font(.inter(13, .semibold, relativeTo: .footnote))
         .foregroundStyle(Palette.foreground)
         .accessibilityAddTraits(.isHeader)

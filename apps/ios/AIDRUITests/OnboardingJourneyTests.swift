@@ -33,9 +33,11 @@ final class OnboardingJourneyTests: XCTestCase {
   @MainActor
   private func tap(_ app: XCUIApplication, _ id: String) {
     let element = Driver.element(app, id).firstMatch
-    guard element.waitForExistence(timeout: 20) else { return failWithScreen(app, id, "\(id) is missing") }
     // The setup's buttons sit in a bar under its page: tap them where they are.
-    if element.isHittable { element.tap() } else { Driver.tap(app, element) }
+    // A row the list has not drawn yet is scrolled to.
+    if element.waitForExistence(timeout: 3), element.isHittable { return element.tap() }
+    Driver.tap(app, element)
+    if !element.exists { failWithScreen(app, id, "\(id) is missing") }
   }
 
   @MainActor
@@ -80,7 +82,8 @@ final class OnboardingJourneyTests: XCTestCase {
     step(app, "onboarding-language")
     tap(app, "onboarding-language-vi")
     // The setup switches language at once.
-    XCTAssertTrue(Driver.element(app, "onboarding-skip").firstMatch.label == "Bỏ qua")
+    let skip = Driver.element(app, "onboarding-skip").firstMatch
+    XCTAssertTrue(Driver.poll(timeout: 5) { skip.label == "Bỏ qua" }, "the setup speaks Vietnamese at once")
     tap(app, "onboarding-skip")
     let tab = app.tabBars.buttons["Today"]
     XCTAssertTrue(tab.waitForExistence(timeout: 20), "Skip put English back and closed the setup")

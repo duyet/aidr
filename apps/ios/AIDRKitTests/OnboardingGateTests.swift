@@ -21,7 +21,11 @@ struct OnboardingGateTests {
   }
 
   @Test func aReaderOfAnEarlierBuildIsNeverSentThroughIt() throws {
-    for key in [ReaderPrefsStore.defaultsKey, SettingsKey.lastRefresh, SettingsKey.notifyEnabled, SettingsKey.notifyMinutes] {
+    let keys = [
+      ReaderPrefsStore.defaultsKey, SettingsKey.lastRefresh, SettingsKey.notifyEnabled, SettingsKey.notifyMinutes,
+      ReadStateStore.defaultsKey, AnalyticsClient.idKey,
+    ]
+    for key in keys {
       let defaults = fresh()
       defaults.set(true, forKey: key)
       #expect(OnboardingGate.settle(defaults, hasSavedEdition: false) == .finished, "\(key) means the app ran before")

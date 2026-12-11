@@ -19,7 +19,10 @@ public enum OnboardingGate {
   /// Keys that a build without onboarding writes once the app has run. Read
   /// before this launch writes any of them.
   static var earlierUseKeys: [String] {
-    [ReaderPrefsStore.defaultsKey, SettingsKey.lastRefresh, SettingsKey.notifyEnabled, SettingsKey.notifyMinutes]
+    [
+      ReaderPrefsStore.defaultsKey, SettingsKey.lastRefresh, SettingsKey.notifyEnabled, SettingsKey.notifyMinutes,
+      ReadStateStore.defaultsKey, AnalyticsClient.idKey,
+    ]
   }
 
   /// The saved state, or, on the first launch of this build, `finished` for a

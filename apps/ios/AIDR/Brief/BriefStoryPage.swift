@@ -137,7 +137,7 @@ struct BriefStoryPage: View {
       Spacer(minLength: Spacing.sm)
       // Here, ahead of its rank, because of the reader's interests.
       if story.forYou {
-        Text(lang == .vi ? "Cho bạn" : "For you")
+        Text(lang == .vi ? "Dành cho bạn" : "For you")
           .font(.inter(12, .semibold, relativeTo: .caption))
           .foregroundStyle(kind == .photo ? Color.white : Palette.accent)
           .lineLimit(1)
