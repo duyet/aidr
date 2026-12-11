@@ -201,13 +201,54 @@ struct AppStoreFixtureTests {
     }
   }
 
+  /// The paper screen and the Today card: today's pick, an earlier one whose
+  /// Vietnamese explainer is not written yet, and a gap day. Each opens its story.
+  @Test func papersLeadWithTodaysPickAndOneIsNotReadyInVietnamese() throws {
+    let fixture = try Self.fixture()
+    let page = try APIClient.decode(PapersPage.self, from: Self.get(fixture, "api/papers?limit=30").body)
+    let today = ArchiveCalendar.today(Self.now)
+    #expect(page.today(Self.now)?.date == today)
+    #expect(page.papers.map(\.date) == [0, 1, 3].compactMap { ArchiveCalendar.addDays(today, -$0) })
+    #expect(page.papers.allSatisfy { $0.explainer(.en) != nil })
+    #expect(page.papers.filter { $0.explainer(.vi) == nil }.count == 1, "the VI not-ready state has a paper")
+    #expect(page.papers.contains { $0.authors.isEmpty }, "a paper with no authors draws no author line")
+    for paper in page.papers {
+      #expect(try Self.get(fixture, "api/story/\(paper.itemId.prefix(8))?lang=en").status == 200, "\(paper.date) story")
+      #expect(paper.paperURL?.host() == "labwire.news")
+    }
+    let first = try APIClient.decode(PapersPage.self, from: Self.get(fixture, "api/papers?limit=1").body)
+    #expect(first.papers.count == 1)
+  }
+
+  /// The model releases screen: two days, both kinds, a release with no story,
+  /// and story titles in the asked language only.
+  @Test func modelReleasesSpanTwoDaysAndLinkStoriesInEachLanguage() throws {
+    let fixture = try Self.fixture()
+    for lang in [Lang.en, .vi] {
+      let page = try APIClient.decode(ModelReleasesPage.self, from: Self.get(fixture, "api/models?lang=\(lang.rawValue)").body)
+      #expect(page.byDay.count == 2)
+      #expect(page.byDay.first?.date == ArchiveCalendar.today(Self.now))
+      #expect(Set(page.releases.map(\.kind)) == [.openWeight, .api])
+      #expect(page.releases.contains { $0.story == nil })
+      #expect(page.releases.allSatisfy { $0.models.allSatisfy { $0.weightsURL != nil || $0.apiURL != nil } })
+      for release in page.releases {
+        guard let story = release.story else { continue }
+        #expect(story.title(in: lang) != nil, "\(release.id) \(lang) title")
+        #expect(try Self.get(fixture, "api/story/\(story.id.prefix(8))?lang=en").status == 200)
+      }
+    }
+  }
+
   /// Guideline 5.2.1: no third-party names in the listing. The highlight
   /// keyword list is the app's own list of company and product names.
   @Test func namesNoRealCompanyProductOrPerson() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
     let week = try #require(ArchiveCalendar.isoWeek(ofDate: ArchiveCalendar.today(Self.now)))
-    let bodies = try ["api/feed", "api/calendar?month=\(month)", "api/week/\(week)"].map { try Self.get(fixture, $0).body }
+    let bodies = try [
+      "api/feed", "api/calendar?month=\(month)", "api/week/\(week)", "api/papers?limit=30", "api/models?lang=en",
+      "api/models?lang=vi",
+    ].map { try Self.get(fixture, $0).body }
     let text = bodies.compactMap { String(data: $0, encoding: .utf8) }.joined(separator: "\n")
     let extra = [
       "Hugging", "Samsung", "Tesla", "Baidu", "Tencent", "IBM", "Intel", "AMD", "Qualcomm", "Adobe", "ByteDance",

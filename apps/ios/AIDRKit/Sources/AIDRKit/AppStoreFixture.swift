@@ -57,12 +57,59 @@ public struct AppStoreFixture: Sendable {
     let vi: String
   }
 
+  /// A paper of the day, `daysAgo` before today, about one of the stories.
+  struct Paper: Decodable, Sendable {
+    let daysAgo: Int
+    let story: String
+    let paperId: String
+    let title: String
+    let titleVi: String?
+    let authors: [String]
+    let explainerEn: Explainer
+    /// Null: the Vietnamese explainer is not written yet.
+    let explainerVi: Explainer?
+  }
+
+  struct Explainer: Decodable, Sendable {
+    let tldr: String
+    let problem: String
+    let idea: String
+    let steps: [String]
+    let result: String
+    let limits: String
+
+    var json: [String: Any] {
+      ["tldr": tldr, "problem": problem, "idea": idea, "steps": steps, "result": result, "limits": limits]
+    }
+  }
+
+  /// A model release, `daysAgo` before today, linked to one of the stories or to none.
+  struct Release: Decodable, Sendable {
+    let daysAgo: Int
+    let family: String
+    let org: String
+    let kind: String
+    let story: String?
+    let models: [Model]
+  }
+
+  struct Model: Decodable, Sendable {
+    let name: String
+    let license: String?
+    let params: Double?
+    let contextTokens: Double?
+    let priceInPerM: Double?
+    let priceOutPerM: Double?
+  }
+
   struct Content: Decodable, Sendable {
     let stories: [Story]
     let digest: [Bullet]
     let learnedKeywords: [String]
     let weekIntroEn: String
     let weekIntroVi: String
+    let papers: [Paper]
+    let models: [Release]
   }
 
   public struct Reply: Sendable, Equatable {
@@ -89,6 +136,11 @@ public struct AppStoreFixture: Sendable {
     switch parts.count {
     case 2 where parts == ["api", "feed"]:
       return json(feed(now: now))
+    case 2 where parts == ["api", "papers"]:
+      let limit = query.first { $0.name == "limit" }?.value.flatMap { Int($0) } ?? 14
+      return json(papers(limit: limit, now: now))
+    case 2 where parts == ["api", "models"]:
+      return json(models(lang: query.first { $0.name == "lang" }?.value == "vi" ? .vi : .en, now: now))
     case 3 where parts[0] == "api" && parts[1] == "story":
       return story(parts[2]).map { json(item($0, now: now)) } ?? .notFound
     case 2 where parts == ["api", "calendar"]:
@@ -275,6 +327,60 @@ public struct AppStoreFixture: Sendable {
     if more > 0 { lines += ["", vi ? "Còn \(more) tin khác trên trang HTML." : "\(more) more stories on the HTML page."] }
     return Reply(status: 200, contentType: "text/markdown", body: Data((lines.joined(separator: "\n") + "\n").utf8))
   }
+
+  /// The newest picks first; the dates follow today, so one is always today's.
+  private func papers(limit: Int, now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    let rows: [[String: Any]] = content.papers.sorted { $0.daysAgo < $1.daysAgo }.prefix(limit).compactMap { paper in
+      guard let date = ArchiveCalendar.addDays(today, -paper.daysAgo), let story = self.story(paper.story) else { return nil }
+      return [
+        "date": date, "item_id": story.id, "paper_id": paper.paperId, "title": paper.title,
+        "title_vi": Self.orNull(paper.titleVi), "authors": paper.authors,
+        "paper_url": "https://labwire.news/papers/\(paper.paperId)",
+        "signals": ["upvotes": 120, "mentions": 2, "importance": 7, "points": 0, "score": 20] as [String: Any],
+        "explainer_en": paper.explainerEn.json, "explainer_vi": Self.orNull(paper.explainerVi?.json),
+      ] as [String: Any]
+    }
+    return ["papers": rows]
+  }
+
+  /// The releases of the last 14 days, newest day first, with story titles in `lang`.
+  private func models(lang: Lang, now: Date) -> [String: Any] {
+    let today = ArchiveCalendar.today(now)
+    let releases: [[String: Any]] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
+      guard let date = ArchiveCalendar.addDays(today, -release.daysAgo), let day = ArchiveCalendar.epochDay(date) else {
+        return nil
+      }
+      let released = Int64(day) * 86_400 + 3600
+      let open = release.kind == "open-weight"
+      let models: [[String: Any]] = release.models.map { model in
+        let slug = "\(release.org)/\(model.name.lowercased().replacingOccurrences(of: " ", with: "-"))"
+        return [
+          "key": (open ? "hf:" : "api:") + slug, "name": model.name, "kind": release.kind, "released_at": released,
+          "license": Self.orNull(model.license), "params": Self.orNull(model.params),
+          "context_tokens": Self.orNull(model.contextTokens), "price_in_per_m": Self.orNull(model.priceInPerM),
+          "price_out_per_m": Self.orNull(model.priceOutPerM), "task": NSNull(),
+          "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
+          "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
+        ] as [String: Any]
+      }
+      let stories: [[String: Any]] = release.story.flatMap { self.story($0) }.map { story in
+        [[
+          "id": story.id, "title": lang == .vi ? story.titleVi : story.title, "title_lang": lang.rawValue,
+          "path": "/\(story.shortId)?lang=\(lang.rawValue)", "published_at": released,
+        ] as [String: Any]]
+      } ?? []
+      return [
+        "id": "\(date):\(release.org)/\(release.family.lowercased())", "family": release.family, "org": release.org,
+        "date": date, "released_at": released, "kind": release.kind, "importance": NSNull(), "models": models,
+        "stories": stories,
+      ] as [String: Any]
+    }
+    return ["lang": lang.rawValue, "days": ModelReleasesPage.days, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
+  }
+
+  /// A JSON null where the value is missing.
+  private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }
 
   private func json(_ object: [String: Any]) -> Reply {
     let body = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()

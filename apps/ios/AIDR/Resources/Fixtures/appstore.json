@@ -305,5 +305,167 @@
     "API"
   ],
   "week_intro_en": "A week of smaller, cheaper models, robots that learn from video, and new rules for labeled images.",
-  "week_intro_vi": "Một tuần của model nhỏ và rẻ hơn, robot học từ video, và quy định mới về gắn nhãn hình ảnh."
+  "week_intro_vi": "Một tuần của model nhỏ và rẻ hơn, robot học từ video, và quy định mới về gắn nhãn hình ảnh.",
+  "papers": [
+    {
+      "days_ago": 0,
+      "story": "f1a00002c0ffee02",
+      "paper_id": "2612.00042",
+      "title": "One Clip Is Enough: Imitation Learning for Robot Arms from a Single Video",
+      "title_vi": "Một video là đủ: cánh tay robot học bắt chước từ một video duy nhất",
+      "authors": [
+        "Mira Holt",
+        "Teo Vance",
+        "Lina Okafor",
+        "Arun Desai",
+        "Jo Brandt"
+      ],
+      "explainer_en": {
+        "tldr": "A robot arm learns a new household task after watching one human demonstration video.",
+        "problem": "Teaching a robot arm a new task usually needs hundreds of demonstrations collected on the robot itself.",
+        "idea": "Turn one human video into a short plan of object moves, then let a pretrained arm policy carry out each move.",
+        "steps": [
+          "Track the hands and objects in the video and cut it into a few object moves.",
+          "Match each move to a skill the arm already knows, such as grasp, lift or place.",
+          "Run the skills in order and correct each one with the arm camera."
+        ],
+        "result": "The arm folded towels and stacked cups it had never seen, with 85% success across the tested tasks.",
+        "limits": "The tests ran in two kitchens with rigid or soft objects only; tasks that need force control were not tried."
+      },
+      "explainer_vi": {
+        "tldr": "Một cánh tay robot học được việc nhà mới chỉ sau khi xem một video người làm mẫu.",
+        "problem": "Muốn dạy cánh tay robot một việc mới thường cần hàng trăm lần làm mẫu thu trực tiếp trên robot.",
+        "idea": "Biến một video của người thành một kế hoạch ngắn gồm các thao tác với đồ vật, rồi để chính sách điều khiển có sẵn của robot thực hiện từng thao tác.",
+        "steps": [
+          "Theo dõi tay và đồ vật trong video, chia video thành vài thao tác.",
+          "Ghép mỗi thao tác với một kỹ năng robot đã biết, như cầm, nhấc hay đặt.",
+          "Chạy lần lượt các kỹ năng và chỉnh từng bước bằng camera trên cánh tay."
+        ],
+        "result": "Cánh tay gấp khăn và xếp cốc chưa từng gặp, thành công 85% trên các việc được thử.",
+        "limits": "Thử nghiệm chỉ ở hai căn bếp với đồ vật cứng hoặc mềm; chưa thử các việc cần điều khiển lực."
+      }
+    },
+    {
+      "days_ago": 1,
+      "story": "f1a00011c0ffee11",
+      "paper_id": "2612.00017",
+      "title": "Synthetic Practice Problems Teach Small Models Multi-Step Math",
+      "title_vi": null,
+      "authors": [
+        "Sana Ruiz",
+        "Pell Arkwright"
+      ],
+      "explainer_en": {
+        "tldr": "Small models solve more multi-step math problems after training on generated practice sets.",
+        "problem": "Small language models often stop halfway through math problems that need several steps.",
+        "idea": "Generate practice problems with checked answers and train on the full worked solutions.",
+        "steps": [
+          "Write problem templates and fill them with new numbers.",
+          "Keep only solutions whose final answer a checker confirms."
+        ],
+        "result": "A 1B model solved 18 more problems out of 100 on a held-out math set.",
+        "limits": "The gains were measured on one test set in English only."
+      },
+      "explainer_vi": null
+    },
+    {
+      "days_ago": 3,
+      "story": "f1a00010c0ffee10",
+      "paper_id": "2612.00003",
+      "title": "Finding Made-Up Citations in Long Generated Reports",
+      "title_vi": "Tìm trích dẫn bịa trong các báo cáo dài do máy tạo",
+      "authors": [],
+      "explainer_en": {
+        "tldr": "A checker flags citations in long generated reports that point to sources that do not exist.",
+        "problem": "Long generated reports cite papers and pages, and some of those sources do not exist.",
+        "idea": "Look up every citation in open catalogs and compare the cited claim with the source text.",
+        "steps": [
+          "Pull each citation out of the report.",
+          "Search open catalogs for the cited title and authors.",
+          "Mark a citation when no source matches or the claim is not in it."
+        ],
+        "result": "The checker caught 9 of 10 made-up citations in the test reports.",
+        "limits": "Sources behind a paywall could not be checked."
+      },
+      "explainer_vi": {
+        "tldr": "Một công cụ đánh dấu những trích dẫn trỏ tới nguồn không có thật trong báo cáo dài do máy tạo.",
+        "problem": "Báo cáo dài do máy tạo hay trích dẫn bài báo và trang web, và một số nguồn đó không hề tồn tại.",
+        "idea": "Tra từng trích dẫn trong các danh mục mở rồi so nội dung được trích với văn bản gốc.",
+        "steps": [
+          "Tách từng trích dẫn ra khỏi báo cáo.",
+          "Tìm tên bài và tác giả được trích trong các danh mục mở.",
+          "Đánh dấu trích dẫn khi không có nguồn khớp hoặc nguồn không nói điều đó."
+        ],
+        "result": "Công cụ bắt được 9 trên 10 trích dẫn bịa trong các báo cáo thử.",
+        "limits": "Chưa kiểm tra được các nguồn phải trả phí."
+      }
+    }
+  ],
+  "models": [
+    {
+      "days_ago": 0,
+      "family": "Fern-3",
+      "org": "fernlab",
+      "kind": "open-weight",
+      "story": "f1a00001c0ffee01",
+      "models": [
+        {
+          "name": "Fern-3-8B",
+          "license": "open-weights-1.0",
+          "params": 8030261248,
+          "context_tokens": 131072
+        },
+        {
+          "name": "Fern-3-8B-Instruct",
+          "license": "open-weights-1.0",
+          "params": 8030261248,
+          "context_tokens": 131072
+        }
+      ]
+    },
+    {
+      "days_ago": 0,
+      "family": "Quill Swift",
+      "org": "quillworks",
+      "kind": "api",
+      "story": null,
+      "models": [
+        {
+          "name": "Quill Swift",
+          "context_tokens": 1048576,
+          "price_in_per_m": 0.15,
+          "price_out_per_m": 0.6
+        }
+      ]
+    },
+    {
+      "days_ago": 2,
+      "family": "Tidecast",
+      "org": "tidecast",
+      "kind": "api",
+      "story": "f1a00012c0ffee12",
+      "models": [
+        {
+          "name": "Tidecast Hourly",
+          "context_tokens": 32000,
+          "price_in_per_m": 0.4,
+          "price_out_per_m": 1.2
+        }
+      ]
+    },
+    {
+      "days_ago": 2,
+      "family": "Pebble-Vision",
+      "org": "pebblestack",
+      "kind": "open-weight",
+      "story": null,
+      "models": [
+        {
+          "name": "Pebble-Vision-2B",
+          "license": "research-only",
+          "params": 2210000000
+        }
+      ]
+    }
+  ]
 }
