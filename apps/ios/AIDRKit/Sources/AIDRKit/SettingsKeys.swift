@@ -13,6 +13,8 @@ public enum SettingsKey {
   public static let notifyWeekly = "aidr.notify.weekly"
   /// Seconds since the epoch of the last foreground refresh attempt.
   public static let lastRefresh = "aidr.refresh.last"
+  /// The date (YYYY-MM-DD) of the paper whose card the reader closed on Today.
+  public static let paperCardDismissed = "aidr.paperCard.dismissed"
 }
 
 extension Lang {

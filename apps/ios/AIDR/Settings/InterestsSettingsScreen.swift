@@ -6,6 +6,7 @@ import SwiftUI
 struct InterestsSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
   @State private var rerun = false
+  @Environment(AppState.self) private var app
 
   private var lang: Lang { store.prefs.language.resolve() }
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
@@ -34,6 +35,38 @@ struct InterestsSettingsScreen: View {
         }
       } footer: {
         SettingsFootnote(text: Self.explainer(lang))
+      }
+      .listRowBackground(Palette.muted)
+
+      Section {
+        ForEach(DailyPick.allCases) { pick in
+          Button {
+            app.showSettings = false
+            app.routeRequest = pick.route
+          } label: {
+            HStack(spacing: Spacing.md) {
+              Image(systemName: pick.symbol)
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 24)
+                .accessibilityHidden(true)
+              Text(pick.title(lang))
+              Spacer()
+              Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.mutedForeground)
+                .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+          }
+          .foregroundStyle(Palette.foreground)
+          .accessibilityIdentifier("settings-daily-pick-\(pick.rawValue)")
+        }
+      } header: {
+        SettingsHeader(text: t("Mục mỗi ngày", "Daily picks"), lang: lang)
+      } footer: {
+        SettingsFootnote(text: t(
+          "Mở trên tab Hôm nay. Đọc được khi ngoại tuyến sau lần tải đầu.",
+          "They open on Today, and work offline once loaded."))
       }
       .listRowBackground(Palette.muted)
 

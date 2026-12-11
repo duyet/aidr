@@ -116,6 +116,10 @@ struct RootView: View {
       todayOpening = id
       app.storyRequest = nil
     }
+    // A daily pick opened from Settings: it opens on Today, which pushes it.
+    .onChange(of: app.routeRequest) { _, route in
+      if route != nil { selection = .today }
+    }
     // `-aidr.ui.settings YES` (UI tests) opens Settings at launch.
     .onAppear { if SettingsHooks.showSettings { app.showSettings = true } }
     .sheet(isPresented: $app.showSettings) {

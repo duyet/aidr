@@ -76,6 +76,8 @@ struct TopicSheet: View {
   let store: TodayStore
   let feed: Feed
   let lang: Lang
+  /// Pushes a daily pick on Today's stack once the sheet closes.
+  let open: (Route) -> Void
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @Environment(\.dismiss) private var dismiss
@@ -90,6 +92,7 @@ struct TopicSheet: View {
         if store.mode == .brief {
           section(lang == .vi ? "Số tin" : "Count") { countControl }
         }
+        section(lang == .vi ? "Mục mỗi ngày" : "Daily picks") { dailyPicks }
         section(lang == .vi ? "Chủ đề" : "Topics") { topics(filter) }
         if !filter.tags.isEmpty {
           section(lang == .vi ? "Thẻ" : "Tags") { tags(filter) }
@@ -144,6 +147,30 @@ struct TopicSheet: View {
         ) {
           store.category = isOn ? nil : topic.name
         }
+      }
+    }
+  }
+
+  /// The paper of the day and the model releases: pages of their own, not filters.
+  private var dailyPicks: some View {
+    FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
+      ForEach(DailyPick.allCases) { pick in
+        Button {
+          dismiss()
+          open(pick.route)
+        } label: {
+          Label(pick.title(lang), systemImage: pick.symbol)
+            .font(.inter(14, .medium, relativeTo: .subheadline))
+            .foregroundStyle(Palette.foreground)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(Palette.muted, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("daily-pick-\(pick.rawValue)")
       }
     }
   }
