@@ -1,9 +1,10 @@
 import AIDRKit
 import SwiftUI
 
-/// Under the brief: every other story of the day in rank order, then the
-/// earlier days the reader asks for, one at a time, on the reader's topics and
-/// tag like the brief above.
+/// Under the brief: the stories about the reader's interests (For you), every
+/// other story of the day in rank order, then the earlier days the reader asks
+/// for, one at a time. With "Only my topics" on, these lists keep just the
+/// reader's topics. The brief above is the same for every reader.
 struct MoreSection: View {
   let store: TodayStore
   let feed: Feed
@@ -16,16 +17,30 @@ struct MoreSection: View {
 
   var body: some View {
     let prefs = prefsStore.prefs
-    let brief = TodayDigest.shown(
-      feed, lang: lang, interests: filter.interests, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
+    let brief = TodayDigest.shown(feed, lang: lang, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
     let inBrief = Set(brief.compactMap(\.itemId))
-    let rest = TodayMore.rest(filter.ranked, excluding: inBrief)
+    let others = TodayMore.rest(filter.ranked, excluding: inBrief)
+    // A tag picked in the sheet is the filter then, and with "Only my topics"
+    // every row is on the topics already: For you steps aside.
+    let picks = filter.isFiltered ? [] : Personalize.picks(others, interests: filter.interests)
+    let picked = Set(picks.map(\.id))
+    let rest = others.filter { !picked.contains($0.id) }
     let earlier = TodayMore.earlier(
       store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)), lang: lang, bilingual: prefs.bilingual,
-      interests: filter.interests, tag: filter.tag)
+      interests: filter.only, tag: filter.tag)
     // A swipe on the story screen moves along everything listed here.
-    let ids = rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
+    let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
     LazyVStack(alignment: .leading, spacing: 0) {
+      if filter.noTopicMatch {
+        NoTopicStories(lang: lang)
+          .padding(.top, Spacing.md)
+      }
+      if !picks.isEmpty {
+        forYouHeader(prefs.interests)
+        ForEach(Array(picks.enumerated()), id: \.element.id) { index, story in
+          row(story, id: "for-you-row-\(index + 1)", neighbors: ids)
+        }
+      }
       if !rest.isEmpty {
         header(lang == .vi ? "Thêm hôm nay" : "More today", id: "more-header")
         ForEach(Array(rest.enumerated()), id: \.element.id) { index, story in
@@ -46,12 +61,16 @@ struct MoreSection: View {
     }
   }
 
-  /// Why an earlier day lists nothing: the topics, else no story has a title in this language.
+  /// Why an earlier day lists nothing: "Only my topics", the tag, else no story
+  /// has a title in this language.
   private var emptyDay: String {
-    if !filter.isFiltered {
+    if !filter.only.isEmpty {
+      return lang == .vi ? "Không có tin nào về chủ đề của bạn." : "No stories on your topics."
+    }
+    if filter.tag == nil {
       return lang == .vi ? "Không có tin nào cho ngày này." : "No stories for this day."
     }
-    return lang == .vi ? "Không có tin nào về chủ đề bạn chọn." : "No stories on your topics."
+    return lang == .vi ? "Không có tin nào trong chủ đề này." : "No stories in this topic."
   }
 
   private func header(_ title: String, id: String) -> some View {
@@ -70,6 +89,29 @@ struct MoreSection: View {
     StoryRow(
       story: story, learned: feed.learnedKeywords, lang: lang, identifier: id, neighbors: neighbors,
       mark: marks[story.id], trending: trending.contains(story.id))
+  }
+
+  /// "For you", the interests it follows, and why it is there.
+  private func forYouHeader(_ interests: Set<ReaderInterest>) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(lang == .vi ? "Dành cho bạn" : "For you")
+        .font(.inter(13, .semibold, relativeTo: .footnote))
+        .foregroundStyle(Palette.foreground)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("for-you-header")
+      Text(
+        lang == .vi
+          ? "Theo chủ đề bạn theo dõi: \(ReaderInterest.list(interests, lang: lang)). Lọc ngay trên iPhone này; bản tin phía trên vẫn giống với mọi người."
+          : "From your interests: \(ReaderInterest.list(interests, lang: lang)). Picked on this iPhone; the brief above is the same for everyone."
+      )
+      .font(.inter(12.5, relativeTo: .caption))
+      .foregroundStyle(Palette.mutedForeground)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, Spacing.lg)
+    .padding(.top, Spacing.xl)
+    .padding(.bottom, Spacing.xs)
   }
 
   private func note(_ text: String) -> some View {

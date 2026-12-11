@@ -82,11 +82,17 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
   public var summaries: Bool = false
   /// Show the other language under the leading one.
   public var bilingual: Bool = false
-  /// What the reader follows (iOS only, not on the web panel): Today lists only
-  /// these topics and Feed moves them up. Empty shows everything; see `Personalize`.
+  /// What the reader follows (iOS only, not on the web panel). They move up,
+  /// after the top stories; see `Personalize` for what they change.
   public var interests: Set<ReaderInterest> = []
+  /// "Only my topics": Today's story lists keep just `interests`. Off by
+  /// default; does nothing while none are chosen. The brief is never narrowed.
+  public var onlyMyTopics: Bool = false
   /// What Today lists (iOS only). News unless the reader picked another.
   public var timeline: TodayTimeline = .news
+
+  /// The topics Today's lists are cut down to; empty shows every story.
+  public var topicFilter: Set<ReaderInterest> { onlyMyTopics ? interests : [] }
 
   public init() {}
 
@@ -112,6 +118,7 @@ public struct ReaderPrefs: Codable, Hashable, Sendable {
     // One unknown name (an interest from a newer build) drops only itself.
     let names = (try? c.decodeIfPresent([String].self, forKey: .interests)) ?? []
     interests = Set(names.compactMap(ReaderInterest.init(rawValue:)))
+    onlyMyTopics = (try? c.decodeIfPresent(Bool.self, forKey: .onlyMyTopics)) ?? d.onlyMyTopics
     timeline = (try? c.decodeIfPresent(TodayTimeline.self, forKey: .timeline)) ?? d.timeline
   }
 }

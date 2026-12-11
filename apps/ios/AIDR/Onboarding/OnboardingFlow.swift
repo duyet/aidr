@@ -243,8 +243,8 @@ struct OnboardingFlow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       title(t("Bạn theo dõi gì?", "What do you follow?"), id: "onboarding-interests")
       lead(t(
-        "Chọn bao nhiêu cũng được, hoặc không chọn để xem mọi tin. Đổi lại lúc nào cũng được ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
-        "Pick as many as you like, or none to see every story. Change them any time from Today's topic menu or Settings."))
+        "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn. Đổi lại lúc nào cũng được ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
+        "Pick any, or none. Stories on these topics move up for you. Change them any time from Today's topic menu or Settings."))
       LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)], spacing: Spacing.sm) {
         ForEach(ReaderInterest.allCases) { interest in
           interestTile(interest)

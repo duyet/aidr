@@ -1,9 +1,10 @@
 import XCTest
 
 /// The first-launch setup on the App Store fixture: a reader picks a language,
-/// their topics, a look and the daily brief, and Today shows their topics, also
-/// after a relaunch. Topics picked on Today's sheet are the same ones Settings
-/// shows. Skip leaves things as they were, and Settings runs it again.
+/// their topics, a look and the daily brief, and Today lists their topics under
+/// the brief (For you), also after a relaunch; "Only my topics" narrows the
+/// lists, never the brief. Topics picked on Today's sheet are the same ones
+/// Settings shows. Skip leaves things as they were, and Settings runs it again.
 /// `-aidr.ui.onboarding YES` shows it; every other launch hook keeps it shut.
 final class OnboardingJourneyTests: XCTestCase {
   /// Every test here saves prefs (topics, a look) that later launches read.
@@ -64,16 +65,8 @@ final class OnboardingJourneyTests: XCTestCase {
     return button.label
   }
 
-  /// Clears the topics through Today's sheet, so they do not leak into the next test.
   @MainActor
-  private func clearTopics(_ app: XCUIApplication) {
-    Driver.openTopicSheet(app)
-    tap(app, "chip-all")
-    Driver.closeTopicSheet(app)
-  }
-
-  @MainActor
-  func testANewReaderPicksTheirTopicsAndTodayShowsThemAfterARelaunch() {
+  func testANewReaderPicksTheirTopicsAndTodayListsThemUnderTheBrief() {
     let app = launch()
     step(app, "onboarding-language")
     tap(app, "onboarding-language-en")
@@ -101,24 +94,37 @@ final class OnboardingJourneyTests: XCTestCase {
     guard Driver.element(app, "day-header").firstMatch.waitForExistence(timeout: 45) else {
       return failWithScreen(app, "onboarding-today", "Today never showed after the setup")
     }
-    // Today shows the topic picked in the setup: the one store behind both.
-    XCTAssertEqual(topicLabel(app), "Papers & research", "Today is narrowed to the setup's topic")
-    let story = app.descendants(matching: .any)
-      .matching(NSPredicate(format: "identifier == 'digest-row-1' OR identifier == 'more-row-1'")).firstMatch
-    XCTAssertTrue(Driver.reveal(app, story), "Today lists stories on the topic")
-    attachShot(app, "onboarding-today-topics")
+    // Topics move up; nothing is hidden by default (#1325).
+    XCTAssertEqual(topicLabel(app), "All topics", "a topic alone narrows nothing")
+    let forYou = Driver.element(app, "for-you-header").firstMatch
+    Driver.reveal(app, forYou)
+    XCTAssertTrue(forYou.exists, "Today lists the reader's topics under the brief")
+    XCTAssertTrue(Driver.element(app, "for-you-row-1").firstMatch.exists)
+    attachShot(app, "onboarding-today-for-you")
     app.terminate()
 
-    // A relaunch keeps the topic.
+    // A relaunch keeps the topic: For you is still there.
     let again = launch(onboarding: false, prefs: nil)
-    XCTAssertEqual(topicLabel(again), "Papers & research", "the topic survived a relaunch")
-    clearTopics(again)
     XCTAssertEqual(topicLabel(again), "All topics")
+    let forYouAgain = Driver.element(again, "for-you-header").firstMatch
+    Driver.reveal(again, forYouAgain)
+    XCTAssertTrue(forYouAgain.exists, "the topic survived a relaunch")
+
+    // Only my topics: the list under the brief keeps the topic, the brief stays.
+    Driver.openTopicSheet(again)
+    Driver.flip(again, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(again)
+    XCTAssertEqual(topicLabel(again), "Papers & research", "the button names the topic the lists keep")
+    let more = Driver.element(again, "more-row-1").firstMatch
+    XCTAssertTrue(Driver.reveal(again, more), "the topic's stories are listed under the brief")
+    XCTAssertFalse(Driver.element(again, "for-you-header").firstMatch.exists, "every row is theirs: no For you")
+    XCTAssertTrue(Driver.row(again, 1).exists, "the brief is still there")
+    attachShot(again, "onboarding-today-only-my-topics")
   }
 
-  /// Two topics picked on Today's sheet: the sheet stays open between them,
-  /// the button counts them, a relaunch keeps them, and Settings > Interests
-  /// shows the same two.
+  /// Two topics picked on Today's sheet with "Only my topics": the sheet stays
+  /// open between them, the button counts them, a relaunch keeps them, and
+  /// Settings > Interests shows the same two and the switch on.
   @MainActor
   func testTwoTopicsFromTodaysSheetStayAfterARelaunchAndShowInSettings() {
     let app = launch(onboarding: false)
@@ -128,6 +134,7 @@ final class OnboardingJourneyTests: XCTestCase {
     tap(app, "chip-agents")
     XCTAssertTrue(Driver.element(app, "chip-models").firstMatch.isSelected, "the first topic stays picked")
     XCTAssertTrue(Driver.element(app, "chip-agents").firstMatch.isSelected, "the second topic is picked too")
+    Driver.flip(app, "topic-sheet-only-mine")
     attachShot(app, "today-topic-sheet-two-topics")
     Driver.closeTopicSheet(app)
     XCTAssertEqual(topicLabel(app), "2 topics")
@@ -141,6 +148,9 @@ final class OnboardingJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(again, "settings-interest-models").firstMatch.isSelected, "Settings shows the first topic")
     XCTAssertTrue(Driver.element(again, "settings-interest-agents").firstMatch.isSelected, "Settings shows the second topic")
     XCTAssertFalse(Driver.element(again, "settings-interest-papers").firstMatch.isSelected)
+    let only = Driver.element(again, "settings-only-my-topics").firstMatch
+    Driver.reveal(again, only)
+    XCTAssertEqual(only.value as? String, "1", "Settings shows Only my topics on: the same switch")
   }
 
   @MainActor

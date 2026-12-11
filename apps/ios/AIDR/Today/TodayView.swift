@@ -147,9 +147,12 @@ private struct TodayPage: View {
           TimelineView(.everyMinute) { context in
             DayHeader(
               heading: heading,
+              // Every number holds for what the page lists: the day's stories,
+              // how many are on the reader's topics when only those are listed,
+              // and the brief, which is the same for everyone.
               summary: TodayFormat.summary(
-                count: filter.stories.count, inBrief: briefCount, updatedAt: savedAt ?? feed.updatedDate,
-                offline: refreshFailed, now: context.date, lang: lang)
+                count: filter.stories.count, onTopics: filter.onTopics, inBrief: briefCount,
+                updatedAt: savedAt ?? feed.updatedDate, offline: refreshFailed, now: context.date, lang: lang)
             )
           }
           .padding(.horizontal, Spacing.lg)
@@ -165,17 +168,9 @@ private struct TodayPage: View {
           .transition(.opacity)
         }
         ContinueRow(feed: feed, lang: lang)
-        if store.mode == .brief, !filter.interests.isEmpty, filter.ranked.isEmpty, !filter.stories.isEmpty {
-          NoTopicStories(lang: lang) {
-            withAnimation(Motion.spring) {
-              prefsStore.prefs.interests = []
-              store.tag = nil
-            }
-          }
-        }
         switch store.mode {
         case .brief:
-          DigestSection(store: store, feed: feed, lang: lang, interests: filter.interests, tag: filter.tag)
+          DigestSection(store: store, feed: feed, lang: lang, tag: filter.tag)
             .id("digest")
           MoreSection(
             store: store, feed: feed, lang: lang, filter: filter, marks: marks,
@@ -183,7 +178,7 @@ private struct TodayPage: View {
         case .ranked:
           RankedSection(
             stories: filter.ranked,
-            filtered: filter.isFiltered, learned: feed.learnedKeywords, lang: lang,
+            filtered: filter.isFiltered, noTopicMatch: filter.noTopicMatch, learned: feed.learnedKeywords, lang: lang,
             marks: marks, trending: TrendingNow.ids(feed, lang: lang)
           )
           .padding(.top, Spacing.md)
@@ -207,12 +202,13 @@ private struct TodayPage: View {
   private func storyIDs(_ filter: TodayFilter) -> [String] { filter.ranked.map(\.id) }
 }
 
-/// None of today's stories is on the reader's topics: the brief would be blank.
-/// Says so once, with a way back to every story (it clears the topics, as All
-/// topics in the sheet does).
-private struct NoTopicStories: View {
+/// "Only my topics" is on and none of today's stories is on the reader's
+/// topics. Says so where the list would be, with a way back to every story: it
+/// turns the switch off, as All topics in the sheet does, and keeps the topics.
+struct NoTopicStories: View {
   let lang: Lang
-  let showAll: () -> Void
+
+  @Environment(ReaderPrefsStore.self) private var prefsStore
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -220,7 +216,9 @@ private struct NoTopicStories: View {
         .font(.inter(15, relativeTo: .body))
         .foregroundStyle(Palette.body)
         .fixedSize(horizontal: false, vertical: true)
-      Button(action: showAll) {
+      Button {
+        withAnimation(Motion.spring) { prefsStore.prefs.onlyMyTopics = false }
+      } label: {
         Text(lang.pick("Xem mọi chủ đề", "Show all topics"))
           .font(.inter(14, .medium, relativeTo: .subheadline))
           .foregroundStyle(Palette.accent)

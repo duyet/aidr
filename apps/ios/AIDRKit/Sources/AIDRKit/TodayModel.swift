@@ -52,9 +52,12 @@ public enum TodayFormat {
   /// the count alone: the offline note above it already says when the copy is from.
   /// With `inBrief`: "65 stories · 14 in the brief · updated 9m ago".
   public static func summary(
-    count: Int, inBrief: Int? = nil, updatedAt: Date?, offline: Bool = false, now: Date, lang: Lang
+    count: Int, onTopics: Int? = nil, inBrief: Int? = nil, updatedAt: Date?, offline: Bool = false, now: Date,
+    lang: Lang
   ) -> String {
     var parts = [lang == .vi ? "\(count) tin" : "\(count) \(count == 1 ? "story" : "stories")"]
+    // "Only my topics" is on: how many of them the lists under the brief keep.
+    if let onTopics { parts.append(lang == .vi ? "\(onTopics) về chủ đề của bạn" : "\(onTopics) on your topics") }
     if let inBrief, inBrief > 0 { parts.append(lang == .vi ? "\(inBrief) trong bản tin" : "\(inBrief) in the brief") }
     if let updatedAt, !offline {
       let ago = ago(updatedAt, now: now, lang: lang)
@@ -237,24 +240,21 @@ public enum TodayDigest {
     }
   }
 
-  /// The rows the brief draws: each story once, on the chosen topics and tag, up to `limit`.
-  public static func shown(
-    _ feed: Feed, lang: Lang, interests: Set<ReaderInterest>, tag: String?, limit: Int
-  ) -> [DigestRow] {
-    Array(unique(rows(feed, lang: lang, interests: interests, tag: tag)).prefix(limit))
+  /// The rows the brief draws: each story once, with the chosen tag, up to `limit`.
+  public static func shown(_ feed: Feed, lang: Lang, tag: String?, limit: Int) -> [DigestRow] {
+    Array(unique(rows(feed, lang: lang, tag: tag)).prefix(limit))
   }
 
-  /// Up to 16 digest rows; with topics, only the rows whose first cited story
-  /// is about one of them. Rows keep the rank they have in the whole digest.
-  public static func rows(
-    _ feed: Feed, lang: Lang, interests: Set<ReaderInterest> = [], tag: String? = nil
-  ) -> [DigestRow] {
+  /// Up to 16 digest rows; with a tag, only the rows whose first cited story
+  /// carries it. Rows keep the rank they have in the whole digest. The reader's
+  /// topics never narrow the brief: it is the same for everyone.
+  public static func rows(_ feed: Feed, lang: Lang, tag: String? = nil) -> [DigestRow] {
     let all = Digest.rows(feed, lang: lang, limit: steps.last ?? 16)
-    if interests.isEmpty && tag == nil { return all }
+    guard let tag else { return all }
     let items = feed.itemsById
     return all.filter { row in
       guard let id = row.itemId, let item = items[id] else { return false }
-      return TodayStories.matches(item, interests: interests, tag: tag)
+      return TodayStories.hasTag(item, tag)
     }
   }
 }

@@ -35,6 +35,19 @@ struct TodayModelTests {
     #expect(TodayFormat.summary(count: 65, inBrief: 0, updatedAt: nil, now: now, lang: .en) == "65 stories")
   }
 
+  /// With "Only my topics" on, the header says how many of the day's stories
+  /// are on the topics, beside the day's count and the brief, which is the
+  /// same for everyone, so each number matches what the page lists.
+  @Test func summaryNamesHowManyAreOnTheReadersTopics() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    #expect(
+      TodayFormat.summary(count: 65, onTopics: 9, inBrief: 14, updatedAt: nil, now: now, lang: .en)
+        == "65 stories · 9 on your topics · 14 in the brief")
+    #expect(
+      TodayFormat.summary(count: 65, onTopics: 0, inBrief: 14, updatedAt: nil, now: now, lang: .vi)
+        == "65 tin · 0 về chủ đề của bạn · 14 trong bản tin")
+  }
+
   @Test func agoPortsTheWebsTimeAgo() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     func ago(_ seconds: Double, _ lang: Lang, short: Bool = false) -> String {
@@ -142,21 +155,23 @@ struct TodayModelTests {
     #expect(unique.first?.rank == rows.first?.rank, "the first row keeps its place")
   }
 
-  @Test func digestFilterKeepsEachRowsOwnRank() throws {
+  /// A tag narrows the brief and each row keeps its rank. The reader's topics
+  /// have no say here: the brief is the same for everyone (#1325).
+  @Test func digestTagFilterKeepsEachRowsOwnRank() throws {
     let feed = try Fixtures.feed()
     let items = feed.itemsById
     let all = TodayDigest.rows(feed, lang: .en)
-    var found: ReaderInterest?
+    var found: String?
     for row in all where found == nil {
-      if let item = row.itemId.flatMap({ items[$0] }) { found = ReaderInterest.allCases.first { $0.matches(item) } }
+      found = row.itemId.flatMap { items[$0] }?.tags.first
     }
-    let interest = try #require(found)
-    let rows = TodayDigest.rows(feed, lang: .en, interests: [interest])
+    let tag = try #require(found)
+    let rows = TodayDigest.rows(feed, lang: .en, tag: tag)
     #expect(!rows.isEmpty)
-    #expect(rows.count < all.count, "a topic narrows the brief")
+    #expect(rows.count <= all.count)
     for row in rows {
       let item = try #require(row.itemId.flatMap { items[$0] })
-      #expect(interest.matches(item))
+      #expect(TodayStories.hasTag(item, tag))
       #expect(all.first { $0.rank == row.rank }?.text == row.text)
     }
   }
