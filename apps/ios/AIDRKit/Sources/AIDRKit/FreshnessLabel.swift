@@ -28,6 +28,16 @@ public enum FreshnessLabel {
     return formatter.localizedString(for: date, relativeTo: now)
   }
 
+  /// The one offline line every tab shows (DESIGN.md §2.8): "Offline · Saved
+  /// 2 hr. ago" / "Ngoại tuyến · Đã lưu 2 giờ trước", or the first word alone
+  /// when the save time is unknown.
+  public static func offlineBanner(savedAt: Date?, lang: Lang, now: Date = .now) -> String {
+    let head = lang == .vi ? "Ngoại tuyến" : "Offline"
+    guard let savedAt else { return head }
+    let ago = age(of: savedAt, lang: lang, now: now)
+    return lang == .vi ? "\(head) · Đã lưu \(ago)" : "\(head) · Saved \(ago)"
+  }
+
   /// "Ngoại tuyến · bản lưu lúc 07:12" / "Offline · saved 7:12 AM", or the
   /// first word alone when the save time is unknown.
   public static func offlineNote(

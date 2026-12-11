@@ -1,0 +1,156 @@
+/**
+ * The generator decides what readers are told about a release with no person
+ * in the loop, so its rules are pinned here: chores never show, the wording
+ * carries no commit plumbing, and a rerun changes nothing.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  carryTranslations,
+  generateEntries,
+  isReaderFacing,
+  parseReleasePleaseChangelog,
+  productOf,
+  readerWording,
+  sortGenerated,
+} from "./generate";
+
+const HOST = "https://github.com/duyet/aidr";
+const link = (sha: string) => `([${sha}](${HOST}/commit/${sha}))`;
+
+const IOS = [
+  "# Changelog",
+  "",
+  `## [0.1.2](${HOST}/compare/ios-v0.1.1...ios-v0.1.2) (2026-12-02)`,
+  "",
+  "### ✨ Features",
+  "",
+  "* **ios:** swipe between stories ([#12](" +
+    HOST +
+    "/issues/12)) " +
+    link("abc1234"),
+  `* **ios:** write the App Store listing from the repo ${link("abc1235")}`,
+  `* **web:** show thumbs on the home page ${link("abc1236")}`,
+  "",
+  "### 🐛 Bug Fixes",
+  "",
+  `* **ios:** keep the word Trending in Vietnamese ${link("abc1237")}`,
+  `* **ci:** clear the lint errors ${link("abc1238")}`,
+  `* **ios:** own AppState in RootHost ${link("abc1239")}`,
+  "",
+  "### ♻️ Refactoring",
+  "",
+  `* **ios:** split the topic sheet into smaller views ${link("abc1240")}`,
+  "",
+  `## [0.1.1](${HOST}/compare/ios-v0.1.0...ios-v0.1.1) (2026-11-30)`,
+  "",
+  "### ⚡ Performance",
+  "",
+  `* **ios:** open a story from the saved copy ${link("abc1241")}`,
+  "",
+  "## 0.1.0 (2026-11-29)",
+  "",
+  "### 🐛 Bug Fixes",
+  "",
+  `* **deps:** update all non-major dependencies ${link("abc1242")}`,
+].join("\n");
+
+describe("parseReleasePleaseChangelog", () => {
+  it("reads versions, dates, sections and scopes", () => {
+    const releases = parseReleasePleaseChangelog(IOS);
+    expect(releases.map((r) => [r.version, r.date])).toEqual([
+      ["0.1.2", "2026-12-02"],
+      ["0.1.1", "2026-11-30"],
+      ["0.1.0", "2026-11-29"],
+    ]);
+    expect(releases[0].items[0]).toMatchObject({
+      section: "✨ Features",
+      scope: "ios",
+    });
+  });
+});
+
+describe("generateEntries", () => {
+  const entries = generateEntries("ios", IOS);
+
+  it("keeps features, fixes and speed work and nothing else", () => {
+    expect(entries.map((e) => e.id)).toEqual(["ios-0.1.2", "ios-0.1.1"]);
+    expect(entries[0].items).toEqual([
+      { stage: "new", en: "Swipe between stories." },
+      { stage: "fixed", en: "Keep the word Trending in Vietnamese." },
+    ]);
+    expect(entries[1].items).toEqual([
+      { stage: "improved", en: "Open a story from the saved copy." },
+    ]);
+  });
+
+  it("gives a release with only chores no entry", () => {
+    expect(entries.some((e) => e.version === "0.1.0")).toBe(false);
+  });
+
+  it("is the same on a second run", () => {
+    expect(generateEntries("ios", IOS)).toEqual(entries);
+  });
+
+  it("files website lines under API and MCP only for those scopes", () => {
+    expect(productOf("web", "mcp")).toBe("api");
+    expect(productOf("web", "cli")).toBe("cli");
+    expect(productOf("web", "web")).toBeNull();
+    expect(productOf("web", "llm")).toBeNull();
+    expect(productOf("extension", "web")).toBeNull();
+    expect(productOf("email", null)).toBe("channels");
+  });
+});
+
+describe("reader wording", () => {
+  it("cuts the pull request and commit links", () => {
+    expect(
+      readerWording("add ~~x~~ [the docs](http://x) page ([#1](u)) ([abc](u))")
+    ).toBe("Add ~~x~~ the docs page.");
+  });
+
+  it("leaves out lines about code and tooling", () => {
+    for (const line of [
+      "Import signAppStoreJwt in testflight-notes.",
+      "Row thumbnails via /api/thumb.",
+      "Serve a bundled fixture with -AIDR_FIXTURE appstore.",
+      "Make the analytics code compile.",
+      "Send ?lang= on feed.",
+    ]) {
+      expect(isReaderFacing(line), line).toBe(false);
+    }
+    for (const line of [
+      "Open the original article in one tap.",
+      "Match iPhone text size toggle.",
+      "Open a ticket when TestFlight reports a crash.",
+    ]) {
+      expect(isReaderFacing(line), line).toBe(true);
+    }
+  });
+});
+
+describe("carryTranslations", () => {
+  it("keeps a Vietnamese line while its English is unchanged", () => {
+    const next = generateEntries("ios", IOS);
+    const previous = structuredClone(next);
+    previous[0].items[0].vi = "Vuốt để chuyển giữa các tin.";
+    previous[0].items[1] = { stage: "fixed", en: "Old wording.", vi: "Cũ." };
+    const merged = carryTranslations(previous, next);
+    expect(merged[0].items[0].vi).toBe("Vuốt để chuyển giữa các tin.");
+    expect(merged[0].items[1].vi).toBeUndefined();
+  });
+});
+
+describe("sortGenerated", () => {
+  it("orders by date, then version, whatever the input order", () => {
+    const entries = [
+      ...generateEntries("ios", IOS),
+      ...generateEntries(
+        "extension",
+        IOS.replaceAll("**ios:**", "**extension:**")
+      ),
+    ];
+    const ids = sortGenerated(entries).map((e) => e.id);
+    expect(ids).toEqual(sortGenerated([...entries].reverse()).map((e) => e.id));
+    expect(ids.indexOf("ios-0.1.2")).toBeLessThan(ids.indexOf("ios-0.1.1"));
+  });
+});

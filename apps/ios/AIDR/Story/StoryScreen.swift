@@ -275,6 +275,8 @@ private struct StoryContent: View {
   /// The ids of the Read next rows, in order.
   @State private var readNext: [String] = []
   @State private var hero: HeroState
+  /// The picture or poster the hero shows, so the viewer opens on it.
+  @State private var heroURL: URL?
   @State private var heroHeight: CGFloat = 0
   /// The picture still fills the space under the navigation bar.
   @State private var heroCoversBar = true
@@ -308,6 +310,7 @@ private struct StoryContent: View {
       let pipeline = ImagePipeline.shared
       let known = [ImagePipeline.hero, 900, 420, 288].lazy.compactMap { pipeline.cached(url, maxPixel: $0) }.first
       _hero = State(initialValue: known.map { $0.isBlank ? empty : HeroState.ready($0) } ?? HeroState.loading)
+      _heroURL = State(initialValue: known.flatMap { $0.isBlank ? nil : url })
     } else {
       _hero = State(initialValue: empty)
     }
@@ -386,6 +389,18 @@ private struct StoryContent: View {
       scroll.offset = min(0, past)
       scroll.endPull = max(0, past)
     }
+    // How far down the reader is, in twentieths, for the Continue row on
+    // Today. It changes once per 5% of the story, not on every frame.
+    .onScrollGeometryChange(
+      for: Int.self,
+      of: { geometry in
+        ContinueReading.step(
+          offsetY: geometry.contentOffset.y + geometry.contentInsets.top, contentHeight: geometry.contentSize.height,
+          containerHeight: geometry.containerSize.height)
+      }
+    ) { _, step in
+      if isCurrent { ContinueMarks.shared.record(item.id, step: step) }
+    }
     // Decided as the finger lifts. The bounce of a fling never counts.
     .onScrollPhaseChange { old, new in
       scroll.dragging = new == .interacting
@@ -424,7 +439,9 @@ private struct StoryContent: View {
       StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
     }
     .fullScreenCover(isPresented: $showingMedia) {
-      StoryGallery(media: StoryDetail.media(item), lang: lang, transition: pictureZoom)
+      let media = StoryDetail.media(item)
+      StoryGallery(
+        media: media, start: StoryDetail.startPage(media, hero: heroURL), lang: lang, transition: pictureZoom)
     }
   }
 
@@ -447,12 +464,13 @@ private struct StoryContent: View {
       // Nothing to show: the words start below the bars and their backdrop.
       Color.clear.frame(height: StoryHeroBar.backdropHeight)
     } else {
-      let count = StoryDetail.media(item).count
+      let media = StoryDetail.media(item)
+      let count = media.count
       StoryHero(
         state: hero, glyph: TopicGlyph.symbol(forCategory: item.category), scroll: scroll,
         hasVideo: hasVideo, count: count,
         countLabel: lang == .vi ? "\(count) ảnh và video" : "\(count) items",
-        openLabel: hasVideo ? (lang == .vi ? "Phát video" : "Play video") : (lang == .vi ? "Xem ảnh" : "Open picture"),
+        openLabel: openLabel(media),
         open: openMedia, transition: pictureZoom)
       .onGeometryChange(for: CGFloat.self, of: { proxy in proxy.size.height }, action: { height in heroHeight = height })
       .contextMenu {
@@ -461,17 +479,27 @@ private struct StoryContent: View {
     }
   }
 
+  /// "Play video" when the hero opens on a video; else what the viewer holds.
+  private func openLabel(_ media: [StoryMedia]) -> String {
+    let start = StoryDetail.startPage(media, hero: heroURL)
+    if media.indices.contains(start), media[start].isVideo { return lang == .vi ? "Phát video" : "Play video" }
+    if hasVideo { return lang == .vi ? "Xem ảnh và video" : "Open pictures and videos" }
+    return lang == .vi ? "Xem ảnh" : "Open picture"
+  }
+
   /// The first of the story's picture and video posters that loads and is not blank.
   private func loadHero() async {
     for url in StoryDetail.heroSources(item) {
       if let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.hero) {
         if hit.isBlank { continue }
         hero = .ready(hit)
+        heroURL = url
         return
       }
       let loaded = await ImagePipeline.shared.load(url, maxPixel: ImagePipeline.hero, constrainedAccess: isCurrent)
       if Task.isCancelled { return }
       if let loaded, !loaded.isBlank {
+        heroURL = url
         withAnimation(Motion.spring) { hero = .ready(loaded) }
         return
       }
@@ -537,11 +565,11 @@ private struct StoryContent: View {
   // MARK: Report a picture or video
 
   /// The hero picture's URL while the page shows one.
-  private var heroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
+  private var reportHeroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
 
   /// What the more menu's report covers: the picture on the page and its videos.
   private var reportableMedia: [(MediaReportKind, URL)] {
-    let picture: [(MediaReportKind, URL)] = heroURL.map { [(MediaReportKind.image, $0)] } ?? []
+    let picture: [(MediaReportKind, URL)] = reportHeroURL.map { [(MediaReportKind.image, $0)] } ?? []
     return picture + StoryDetail.videos(item).map { (MediaReportKind.video, $0.url) }
   }
 

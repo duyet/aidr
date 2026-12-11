@@ -6,6 +6,14 @@
  * a poster is never emitted as a second image asset.
  */
 
+import {
+  isRelevantMedia,
+  isSiteShareCard,
+  type MediaRatingContext,
+  rateImageUrl,
+  rateVideoUrl,
+} from "./media-rating.js";
+
 export const MEDIA_MANIFEST_VERSION = 1 as const;
 export const MAX_MEDIA_ASSETS = 6;
 export const MAX_PUBLIC_MEDIA_ASSETS = 3;
@@ -98,6 +106,8 @@ const TRACKING_QUERY_KEYS = new Set([
   "mc_cid",
   "mc_eid",
   "igshid",
+  // WordPress's player adds ?_=1, ?_=2 to one file.
+  "_",
   "ref",
   "ref_src",
   "ref_url",
@@ -430,7 +440,9 @@ function computeCanonicalMediaUrl(raw: string): string | null {
 
 export function canonicalizeMediaImageUrl(raw: unknown): string | null {
   const url = canonicalizeMediaUrl(raw);
-  return url && !isGenericImageUrl(url) ? url : null;
+  return url && !isGenericImageUrl(url) && isRelevantMedia(rateImageUrl(url))
+    ? url
+    : null;
 }
 
 export function mediaIdentityKey(
@@ -596,10 +608,23 @@ export function storyImageIssue(
  */
 export function isGeneratedOgCard(url: string): boolean {
   try {
-    const parts = new URL(url).pathname.toLowerCase().split("/");
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const pathname = parsed.pathname.toLowerCase();
+    const parts = pathname.split("/");
     return (
       parts.includes("og") ||
-      parts.some((part) => /og[-_]?(image|card)/.test(part))
+      parts.some((part) =>
+        /og[-_]?(image|card)|opengraph[-_]?image/.test(part)
+      ) ||
+      // GitHub's and Hugging Face's drawn cards: a repo or paper title on a
+      // plain ground. A repo's own picture is on another host.
+      host === "opengraph.githubassets.com" ||
+      (host === "cdn-thumbnails.huggingface.co" &&
+        pathname.startsWith("/social-thumbnails/")) ||
+      isSiteShareCard(url) ||
+      // Substack's card of a post that has no picture.
+      /(?:\/|%2f)post_preview(?:\/|%2f)/.test(pathname)
     );
   } catch {
     return false;
@@ -678,24 +703,39 @@ export function withoutFallbackImages<
     .sort((a, b) => rank(a) - rank(b));
 }
 
+/**
+ * A candidate as a canonical asset with its relevance score, or null when it
+ * is not story media (worker/media-rating.ts). A video whose poster is not a
+ * picture of the story keeps the video and loses the poster.
+ */
 function normalizeCandidate(
   candidate: MediaCandidate,
-  allowGenericImage = false
-): MediaAsset | null {
+  context: MediaRatingContext
+): { asset: MediaAsset; score: number } | null {
   const url = canonicalizeMediaUrl(candidate.url);
   if (!url) return null;
   if (candidate.type === "image") {
-    if (!allowGenericImage && isGenericImageUrl(url)) return null;
-    return { type: "image", url };
+    if (isGenericImageUrl(url)) return null;
+    const rating = rateImageUrl(url, context);
+    return isRelevantMedia(rating)
+      ? { asset: { type: "image", url }, score: rating.score }
+      : null;
   }
   if (candidate.type !== "video") return null;
+  const rating = rateVideoUrl(url);
+  if (!isRelevantMedia(rating)) return null;
 
   const poster = canonicalizeMediaUrl(candidate.poster_url);
-  return poster && isGenericImageUrl(poster)
-    ? { type: "video", url }
-    : poster
+  const keepPoster =
+    poster &&
+    !isGenericImageUrl(poster) &&
+    isRelevantMedia(rateImageUrl(poster, context));
+  return {
+    asset: keepPoster
       ? { type: "video", url, poster_url: poster }
-      : { type: "video", url };
+      : { type: "video", url },
+    score: rating.score,
+  };
 }
 
 function candidatePriority(candidate: MediaCandidate): number {
@@ -774,13 +814,18 @@ function withoutArticle(
   return asset;
 }
 
-function compareCandidates(
-  a: { asset: MediaAsset; priority: number; order: number },
-  b: { asset: MediaAsset; priority: number; order: number }
-): number {
+interface RankedCandidate {
+  asset: MediaAsset;
+  score: number;
+  priority: number;
+  order: number;
+}
+
+function compareCandidates(a: RankedCandidate, b: RankedCandidate): number {
   const urlOrder =
     a.asset.url < b.asset.url ? -1 : a.asset.url > b.asset.url ? 1 : 0;
   return (
+    b.score - a.score ||
     a.priority - b.priority ||
     a.order - b.order ||
     (a.asset.type === b.asset.type ? 0 : a.asset.type === "image" ? -1 : 1) ||
@@ -791,7 +836,8 @@ function compareCandidates(
 /**
  * Build a deterministic manifest from untrusted candidates.
  *
- * Candidates are ranked by optional source priority, then document order,
+ * Candidates below the relevance threshold are dropped. The rest are ranked
+ * by relevance score, then optional source priority, then document order,
  * then kind and canonical URL. The first surviving asset is primary. Resize
  * variants and canonical URL duplicates are removed by content identity.
  */
@@ -800,30 +846,24 @@ export function buildMediaManifest(
   options: BuildMediaOptions = {}
 ): MediaManifest {
   const articles = articleIdentities(options.articleUrls);
+  const context = { articleUrls: options.articleUrls };
   const normalized = candidates
     .map((candidate, order) => {
-      const normal = normalizeCandidate(candidate);
-      const asset = normal && withoutArticle(normal, articles);
-      return asset
-        ? { asset, priority: candidatePriority(candidate), order }
+      const normal = normalizeCandidate(candidate, context);
+      const asset = normal && withoutArticle(normal.asset, articles);
+      return normal && asset
+        ? {
+            asset,
+            score: normal.score,
+            priority: candidatePriority(candidate),
+            order,
+          }
         : null;
     })
-    .filter(
-      (
-        entry
-      ): entry is {
-        asset: MediaAsset;
-        priority: number;
-        order: number;
-      } => entry !== null
-    );
+    .filter((entry): entry is RankedCandidate => entry !== null);
   normalized.sort(compareCandidates);
 
-  const ranked: Array<{
-    asset: MediaAsset;
-    priority: number;
-    order: number;
-  }> = [];
+  const ranked: RankedCandidate[] = [];
   const byIdentity = new Map<string, number>();
   for (const entry of normalized) {
     const identity = assetIdentity(entry.asset);
@@ -1158,6 +1198,16 @@ function typeNames(value: Record<string, unknown>): string[] {
   return [];
 }
 
+const JSON_LD_PEOPLE_KEYS = new Set([
+  "author",
+  "creator",
+  "editor",
+  "contributor",
+  "publisher",
+  "sponsor",
+  "logo",
+]);
+
 function collectJsonLdMedia(
   value: unknown,
   candidates: MediaCandidate[],
@@ -1223,6 +1273,8 @@ function collectJsonLdMedia(
 
   for (const [key, child] of Object.entries(record)) {
     if (key === "url" || key === "contentUrl" || key === "embedUrl") continue;
+    // Who wrote or published the page is not what the story shows.
+    if (JSON_LD_PEOPLE_KEYS.has(key)) continue;
     collectJsonLdMedia(child, candidates, depth + 1, budget);
     if (budget.count >= MAX_JSON_LD_NODES) break;
   }

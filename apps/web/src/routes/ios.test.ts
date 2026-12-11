@@ -1,8 +1,48 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { iosSmartBannerMeta } from "../lib/ios-app";
+import { SHOTS } from "../components/ios/IosScreens";
+import {
+  iosOgImagePath,
+  iosOgImageUrl,
+  iosSmartBannerMeta,
+} from "../lib/ios-app";
+import type { HeadTags } from "../lib/seo";
 import { IOS_APP_STORE_ID, IOS_APP_STORE_URL } from "../lib/site";
 import { SITEMAP_STATIC_PATHS } from "../lib/sitemap";
-import { FEATURES } from "./ios";
+import { FEATURES, Route } from "./ios";
+
+const publicDir = join(__dirname, "../../public");
+
+/** Width and height from a baseline or progressive JPEG's frame header. */
+function jpegSize(bytes: Buffer): [number, number] | null {
+  let i = 2;
+  while (i + 9 < bytes.length) {
+    if (bytes[i] !== 0xff) return null;
+    const marker = bytes[i + 1];
+    if (marker === 0xc0 || marker === 0xc2) {
+      return [bytes.readUInt16BE(i + 7), bytes.readUInt16BE(i + 5)];
+    }
+    i += 2 + bytes.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+function headFor(lang: "en" | "vi"): HeadTags {
+  const head = Route.options.head;
+  if (!head) throw new Error("/ios has no head");
+  return head({
+    match: { context: { lang }, pathname: "/ios", status: "success" },
+  } as never) as HeadTags;
+}
+
+function metaContent(tags: HeadTags, key: string): string | undefined {
+  const hit = tags.meta.find(
+    (t) =>
+      ("name" in t && t.name === key) || ("property" in t && t.property === key)
+  );
+  return hit && "content" in hit ? hit.content : undefined;
+}
 
 describe("iPhone app page", () => {
   it("links the country-neutral App Store listing, so every storefront resolves", () => {
@@ -45,5 +85,59 @@ describe("iPhone app page", () => {
 
   it("is listed in the sitemap", () => {
     expect(SITEMAP_STATIC_PATHS).toContain("/ios");
+  });
+
+  it.each(["en", "vi"] as const)(
+    "shares the %s card made from real screenshots, not the site card",
+    (lang) => {
+      const head = headFor(lang);
+      expect(metaContent(head, "og:image")).toBe(iosOgImageUrl(lang));
+      expect(metaContent(head, "twitter:image")).toBe(iosOgImageUrl(lang));
+      expect(metaContent(head, "og:image:width")).toBe("1200");
+      expect(metaContent(head, "og:image:height")).toBe("630");
+
+      const path = join(publicDir, iosOgImagePath(lang));
+      expect(existsSync(path), `${path} missing`).toBe(true);
+      const bytes = readFileSync(path);
+      expect([...bytes.subarray(0, 2)]).toEqual([0xff, 0xd8]);
+      expect(jpegSize(bytes)).toEqual([1200, 630]);
+      expect(bytes.length).toBeLessThan(300_000);
+    }
+  );
+
+  it("gives the share cards a long cache rule, keyed by the file name", () => {
+    const headers = readFileSync(join(publicDir, "_headers"), "utf8");
+    for (const lang of ["en", "vi"] as const) {
+      expect(headers).toContain(
+        `${iosOgImagePath(lang)}\n  Cache-Control: public, max-age=2592000`
+      );
+    }
+  });
+
+  it("frames a real screenshot per screen in both languages, with notes in both", () => {
+    for (const shot of SHOTS) {
+      for (const lang of ["en", "vi"]) {
+        expect(
+          existsSync(join(publicDir, `media/ios/${shot.key}-${lang}.webp`))
+        ).toBe(true);
+      }
+      expect(shot.callouts.length).toBeGreaterThan(0);
+      for (const c of shot.callouts) {
+        expect(c.en && c.vi).toBeTruthy();
+        expect(c.top).toBeGreaterThanOrEqual(0);
+        expect(c.top).toBeLessThanOrEqual(100);
+        expect(c.left).toBeGreaterThanOrEqual(0);
+        expect(c.left).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it("names no feature the shipped app lacks", () => {
+    const copy = SHOTS.flatMap((s) => [
+      s.en,
+      ...s.callouts.map((c) => c.en),
+    ]).join(" ");
+    // Proposed for later, not in 0.1.28: AI answers, push, source logos.
+    expect(copy).not.toMatch(/\b(ask|explain|answer|push|logo)/i);
   });
 });

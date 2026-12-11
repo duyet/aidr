@@ -2,11 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
 import { cachedOgResponse } from "../../lib/og-cache";
 import { CANDIDATE_WINDOW_SEC } from "../../lib/og-cards";
-import {
-  loadOgFontAsset,
-  loadStoryOgFonts,
-  storyOgRenderOptions,
-} from "../../lib/og-fonts";
 import { SITE_OG_HOME_IMAGE_PATH } from "../../lib/site";
 import { idPrefixFromSlug } from "../../lib/slug";
 import {
@@ -109,7 +104,14 @@ export const Route = createFileRoute("/api/og/$id")({
         // Imported here, not at the top: this file is in the route tree every
         // page render loads, and satori with its wasm cost each new isolate
         // ~15 ms of CPU on its first story render (story-render-profile.ts).
-        const { cache, ImageResponse } = await import("@cf-wasm/og/workerd");
+        // og-fonts too: it shares a chunk with satori, so a static import of
+        // it loads the renderer all the same.
+        const [{ cache, ImageResponse }, fontLib] = await Promise.all([
+          import("@cf-wasm/og/workerd"),
+          import("../../lib/og-fonts"),
+        ]);
+        const { loadOgFontAsset, loadStoryOgFonts, storyOgRenderOptions } =
+          fontLib;
         const ctx = context?.cloudflare?.ctx ?? context?.ctx;
         if (ctx?.waitUntil) cache.setExecutionContext(ctx);
         const db: D1Database | undefined = env?.DB;

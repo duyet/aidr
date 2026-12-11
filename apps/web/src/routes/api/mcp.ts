@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { handleMcpRequest } from "../../../worker/admin/mcp.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
@@ -20,6 +19,10 @@ export const Route = createFileRoute("/api/mcp")({
             { status: 500 }
           );
         }
+        // Imported here: every page render evaluates this file.
+        const { handleMcpRequest } = await import(
+          "../../../worker/admin/mcp.js"
+        );
         return handleMcpRequest(request, env);
       },
       GET: async () =>

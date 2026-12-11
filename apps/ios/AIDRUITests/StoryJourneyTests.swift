@@ -95,6 +95,7 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(list.waitForExistence(timeout: 15), "the sources sheet did not open")
     Thread.sleep(forTimeInterval: 1)
     capture(app, "story-sources-sheet-en")
+    XCTAssertFalse(app.staticTexts["MORE POSTS AND DISCUSSION"].exists, "section headers are sentence case")
     let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'story-source-' AND identifier != 'story-sources-button' AND identifier != 'story-sources-done'"))
     XCTAssertEqual(rows.count, count, "the sheet lists as many sources as the button says")
     let first = rows.firstMatch
@@ -241,6 +242,38 @@ final class StoryJourneyTests: XCTestCase {
     XCTAssertTrue(close.waitForExistence(timeout: 5), "the gallery did not reopen")
     close.tap()
     XCTAssertTrue(Driver.poll(timeout: 5) { !close.exists }, "the close button did not close it")
+  }
+
+  /// A story left part-read comes back as one Continue row on Today, and its
+  /// cross removes it for good.
+  @MainActor func testAStoryLeftPartReadOffersContinueOnToday() throws {
+    // Starts with nothing read, so a retry does not inherit the row dismissed below.
+    // The bundled fixture, so the story's length does not change with the news.
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AIDR_FIXTURE", "appstore",
+      "-aidr.ui.tab", "today", "-aidr.read.reset", "YES",
+    ]
+    app.launch()
+    try openFirstStory(app)
+    XCTAssertTrue(app.descendants(matching: .any)["story-headline"].waitForExistence(timeout: 10))
+    // Part of the way down, not to the end. A short story is only about a
+    // screen and a half, so one fling reaches its end, and a story read past
+    // 90% counts as finished and offers no row. A slow drag held at its end
+    // moves the page by the drag alone, with no momentum.
+    let window = app.windows.firstMatch
+    window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+      .press(
+        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+        withVelocity: .slow, thenHoldForDuration: 0.5)
+    Thread.sleep(forTimeInterval: 1)
+    Driver.back(app)
+    let row = app.descendants(matching: .any)["continue-row"]
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "no Continue row on Today after leaving a story part-read")
+    XCTAssertTrue(row.label.hasPrefix("Continue reading: "), "the row names the story, got: \(row.label)")
+    capture(app, "today-continue-en")
+    app.descendants(matching: .any)["continue-dismiss"].firstMatch.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !row.exists }, "the cross did not remove the row")
   }
 
   @MainActor func testStoryOpensOffline() throws {

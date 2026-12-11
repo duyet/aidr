@@ -113,8 +113,16 @@ struct BriefCoverPage: View {
     }
   }
 
-  /// Refreshes every minute; offline it names when the saved copy is from.
-  private var freshness: some View {
+  /// Refreshes every minute; offline it is the shared offline line.
+  @ViewBuilder private var freshness: some View {
+    if offline {
+      OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "brief-freshness")
+    } else {
+      onlineFreshness
+    }
+  }
+
+  private var onlineFreshness: some View {
     TimelineView(.everyMinute) { context in
       if let text = FreshnessLabel.line(
         updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
@@ -143,7 +151,7 @@ struct BriefMark: View {
       .font(.inter(size * 0.72, .bold))
       .foregroundStyle(Palette.signalInk)
       .frame(width: size, height: size)
-      .background(Palette.signal, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+      .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
       .accessibilityHidden(true)
   }
 }

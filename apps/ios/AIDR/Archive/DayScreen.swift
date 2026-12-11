@@ -239,7 +239,7 @@ private struct RankedRow: View {
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(
-      [story.title, story.category.map { Topic.label($0, lang: lang) }, story.host].compactMap { $0 }.joined(separator: ", ")
+      [story.title, story.category.map { Topic.label($0, lang: lang) }, SourceMarks.mark(host: story.host)?.name].compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("day-story-\(story.rank)")
     .task(id: story.storyId) {

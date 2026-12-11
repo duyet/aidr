@@ -473,7 +473,7 @@ describe("existing canonical merge", () => {
       },
       update({
         extraTopics: ["agents"],
-        extraImageUrls: ["https://cdn.example.com/fallback.png"],
+        extraImageUrls: ["https://cdn.example.com/second-photo.png"],
       })
     );
     expect(out.topics).toEqual(["llm", "agents"]);
@@ -491,9 +491,9 @@ describe("existing canonical merge", () => {
         image_url: null,
         media_manifest: null,
       },
-      update({ extraImageUrls: ["https://cdn.example.com/fallback.png"] })
+      update({ extraImageUrls: ["https://cdn.example.com/second-photo.png"] })
     );
-    expect(out.imageUrl).toBe("https://cdn.example.com/fallback.png");
+    expect(out.imageUrl).toBe("https://cdn.example.com/second-photo.png");
   });
 });
 

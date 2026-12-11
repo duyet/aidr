@@ -138,6 +138,9 @@ struct NotifyTests {
     #expect(content.body == top.text)
     #expect(content.subtitle == "+ 7 tin nữa")
     #expect(content.threadIdentifier == "aidr.edition.2026-11-28")
+    // The brief is the one a Scheduled Summary features; active, never Time Sensitive.
+    #expect(content.relevanceScore == NotifyContent.Relevance.dailyBrief)
+    #expect(content.interruptionLevel == .active)
     #expect(content.userInfo["storyId"] as? String == top.itemIds.first)
     #expect(content.attachments.count == 1, "the banner thumbnail is missing")
     #expect(content.attachments.first?.type == "public.jpeg")

@@ -91,8 +91,17 @@ struct BriefEndPage: View {
     .accessibilityIdentifier("brief-end")
   }
 
-  /// Updated 3m ago, or when the saved copy is from.
+  /// Updated 3m ago, or the shared offline line.
   @ViewBuilder private var freshness: some View {
+    if offline {
+      OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "brief-end-offline")
+        .padding(.top, Spacing.sm)
+    } else {
+      onlineFreshness
+    }
+  }
+
+  private var onlineFreshness: some View {
     TimelineView(.everyMinute) { context in
       if let text = FreshnessLabel.line(
         updatedAt: updatedAt, offline: offline, lang: lang, now: context.date)
@@ -137,10 +146,10 @@ struct BriefEndPage: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       ReaderStyle.current.cardSurfaces ? Palette.card.opacity(0.7) : Color.clear,
-      in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+      in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     )
     .overlay {
-      RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(title)

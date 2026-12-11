@@ -119,7 +119,7 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
  * invent one. A VI row that has a title but an empty summary is still missing
  * when the source has a summary (a batch kept the title and dropped the
  * summary). A short VI summary of a long source is done: the card summary is
- * one sentence, so length against the article says nothing. `en_summary` is
+ * one or two sentences, so length against the article says nothing. `en_summary` is
  * the current LLM English card summary, when there is one, so the Vietnamese
  * summary is written from it. This query does not write a translation.
  * Evaluated fresh each run so the same-run content-backfill is picked up

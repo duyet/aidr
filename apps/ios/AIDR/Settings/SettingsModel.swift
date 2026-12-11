@@ -16,6 +16,8 @@ final class SettingsModel {
   private(set) var storedBytes: Int?
   /// When the server last confirmed the saved feed (a fetch or a 304), not when it was published.
   private(set) var lastChecked: Date?
+  /// What is saved, by kind, nil until counted.
+  private(set) var inventory: ContentInventory?
 
   private let scheduler = NotifyScheduler.shared
   private let content = ContentClient.live
@@ -37,6 +39,7 @@ final class SettingsModel {
   func refreshStorage() async {
     let content = self.content
     storedBytes = await Task.detached { content.cache.size() + ImagePipeline.shared.diskBytes }.value
+    inventory = await Task.detached { content.cache.inventory() }.value
     // The meta line alone: reading the whole 0.8 MB feed for one date would stall the main actor.
     lastChecked = content.cache.readMeta(.feed)?.validatedAt
   }

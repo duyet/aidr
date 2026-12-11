@@ -146,9 +146,9 @@ struct ContributeSheet: View {
     .padding(.leading, Spacing.md)
     .padding(.trailing, Spacing.xs)
     .frame(minHeight: 50)
-    .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: Radius.picture, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5)
     }
   }
 

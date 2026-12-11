@@ -78,6 +78,9 @@ vi.mock("../../worker/ios-store-stats.js", async (orig) => ({
   listStoreStats: echo("listStoreStats"),
   upsertStoreStats: echo("upsertStoreStats"),
 }));
+vi.mock("../../worker/admin/handlers/push.js", () => ({
+  probePush: echo("probePush"),
+}));
 vi.mock("../../worker/user-stats.js", () => ({
   userStats: echo("userStats"),
 }));
@@ -252,6 +255,16 @@ afterEach(() => {
 // Each handler mock echoes the arguments it got, so a row pins which
 // handler a request reaches and exactly what the route passes it.
 const ROWS: [Call, number, unknown][] = [
+  [
+    { method: "POST", path: "push/probe", body: { install_id: "i" } },
+    200,
+    { fn: "probePush", args: [{ install_id: "i" }, "admin-token"] },
+  ],
+  [
+    { method: "POST", path: "push/probe", rawBody: "{" },
+    400,
+    { error: "invalid JSON body" },
+  ],
   [{ method: "GET", path: "me", auth: false }, 200, { admin: false }],
   [{ method: "GET", path: "me" }, 200, { admin: true }],
   [{ method: "POST", path: "me" }, 404, { error: "not found" }],

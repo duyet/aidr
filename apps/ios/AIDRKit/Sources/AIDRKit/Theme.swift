@@ -344,6 +344,17 @@ public enum Palette {
   public static func tint(_ topic: TopicColor?) -> Color { look.tint(topic) }
 }
 
+/// Corner radii: three values and the capsule, nothing else (DESIGN.md §4,
+/// Components). Shadow and blur radii are not corner radii.
+public enum Radius {
+  /// Source marks, the logo mark and other small tiles.
+  public static let mark: CGFloat = 4
+  /// Pictures, thumbnails and small tiles such as calendar cells and fields.
+  public static let picture: CGFloat = 12
+  /// Cards, panels and banners the app draws.
+  public static let card: CGFloat = 20
+}
+
 /// Spacing on the 4pt grid (apps/web/DESIGN.md).
 public enum Spacing {
   public static let xs: CGFloat = 4

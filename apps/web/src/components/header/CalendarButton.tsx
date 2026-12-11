@@ -10,6 +10,7 @@ import { CalendarDays } from "lucide-react";
 import {
   type MouseEvent,
   type ReactNode,
+  Suspense,
   useId,
   useRef,
   useState,
@@ -17,8 +18,14 @@ import {
 import { track } from "../../lib/analytics/track";
 import { calendarPath } from "../../lib/calendar";
 import { useLang } from "../../lib/lang-context";
+import { lazyPanel } from "../../lib/lazy-panel";
 import type { Lang } from "../../lib/types";
-import { CalendarPanel } from "../calendar/CalendarPanel";
+
+/** The month grid mounts only when the popover or sheet opens. */
+const panel = lazyPanel(() =>
+  import("../calendar/CalendarPanel").then((m) => m.CalendarPanel)
+);
+const CalendarPanel = panel.Component;
 
 function isModifiedClick(event: Event | MouseEvent | undefined): boolean {
   if (!event || !("button" in event)) return false;
@@ -52,6 +59,7 @@ export function CalendarButton({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = pathname.replace(/\/+$/, "") === "/calendar";
   const [open, setOpen] = useState(false);
+  panel.usePreload();
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -116,7 +124,9 @@ export function CalendarButton({
         className="w-[300px] max-w-[calc(100vw-1.5rem)] rounded-2xl border-0 bg-popover p-3 text-popover-foreground shadow-xl outline-none"
       >
         <PopoverTitle className="sr-only">{label}</PopoverTitle>
-        <CalendarPanel lang={lang} surface="popover" />
+        <Suspense fallback={null}>
+          <CalendarPanel lang={lang} surface="popover" />
+        </Suspense>
       </PopoverContent>
     </Popover>
   );
@@ -175,7 +185,9 @@ function SheetCalendar({
           className="rounded-t-2xl border-0 px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
           <SheetTitle className="sr-only">{label}</SheetTitle>
-          <CalendarPanel lang={lang} surface="sheet" />
+          <Suspense fallback={null}>
+            <CalendarPanel lang={lang} surface="sheet" />
+          </Suspense>
         </SheetContent>
       </Sheet>
     </>

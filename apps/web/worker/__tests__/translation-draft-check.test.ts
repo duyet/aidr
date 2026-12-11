@@ -118,21 +118,36 @@ describe("translationDraftIssues", () => {
       ).toEqual([]);
     });
 
-    it("rejects a Vietnamese summary over 160 characters", () => {
-      const long = `${oneSentence.slice(0, -1)} và công ty cho biết sẽ không huấn luyện lại cho đến khi một phòng thí nghiệm bên ngoài xác nhận.`;
-      expect(long.length).toBeGreaterThan(160);
+    it("rejects a Vietnamese summary over 230 characters", () => {
+      const long = `${oneSentence.slice(0, -1)} và công ty cho biết sẽ không huấn luyện lại cho đến khi một phòng thí nghiệm bên ngoài xác nhận rằng lỗi đã được sửa hoàn toàn.`;
+      expect(long.length).toBeGreaterThan(230);
       const issues = draftIssues(source, { title, summary: long }, [], false);
-      expect(issues.some((i) => i.includes("at most 160"))).toBe(true);
+      expect(issues.some((i) => i.includes("at most 230"))).toBe(true);
     });
 
-    it("rejects a two-sentence summary even when it is short", () => {
+    it("passes two short sentences: the fact, then the detail", () => {
+      expect(
+        draftIssues(
+          source,
+          { title, summary: "OpenAI tạm dừng huấn luyện. Lỗi nằm ở sandbox." },
+          [],
+          false
+        ).some((i) => i.includes("sentences"))
+      ).toBe(false);
+    });
+
+    it("rejects a three-sentence summary even when it is short", () => {
       const issues = draftIssues(
         source,
-        { title, summary: "OpenAI tạm dừng huấn luyện. Lỗi nằm ở sandbox." },
+        {
+          title,
+          summary:
+            "OpenAI tạm dừng huấn luyện. Lỗi nằm ở sandbox. Công ty chờ harness mới.",
+        },
         [],
         false
       );
-      expect(issues.some((i) => i.includes("more than one sentence"))).toBe(
+      expect(issues.some((i) => i.includes("more than two sentences"))).toBe(
         true
       );
     });

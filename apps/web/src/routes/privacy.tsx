@@ -242,18 +242,27 @@ function PrivacyPage() {
           </li>
           <li>
             Notifications (the daily edition, a new edition, trending stories
-            and the weekly edition) are local notifications made on your iPhone
-            after it checks aidr.today. They use no push token and no server.
-            Turn each kind off in the app, or all of them in iOS Settings. The
-            Feed tab can play the day's AI;DR video in YouTube's embedded player
-            (youtube-nocookie.com), which the app loads in a web view. YouTube
-            receives your IP address and applies Google's privacy policy. Share
-            as image builds the picture on your iPhone and uploads nothing.
+            and the weekly edition) are made on your iPhone after it checks
+            aidr.today. In app versions with push alerts, trending alerts can
+            also arrive as push notifications from our server, with a silent
+            push that refreshes the app when a new edition is out. For that the
+            app sends aidr.today a push token, a random install id (we store
+            only its hash), your language, the kinds you chose, your time zone
+            and the app version. None of this is linked to an account. It is
+            deleted when you turn notifications off, and the token is no longer
+            used once Apple reports it invalid. The daily reminder stays a local
+            notification. Turn each kind off in the app, or all of them in iOS
+            Settings. The Feed tab can play the day's AI;DR video in YouTube's
+            embedded player (youtube-nocookie.com), which the app loads in a web
+            view. YouTube receives your IP address and applies Google's privacy
+            policy. Share as image builds the picture on your iPhone and uploads
+            nothing.
           </li>
           <li>
             Your choices: turn notifications off in the app or in iOS Settings,
             and delete the app to remove its data. Without an account we keep
-            nothing tied to you on our servers from the app.
+            nothing tied to you on our servers from the app. A push registration
+            holds no name, email or account.
           </li>
           <li>
             Anonymous usage: unless you turn off Settings, Privacy, Share

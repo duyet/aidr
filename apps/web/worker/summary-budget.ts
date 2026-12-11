@@ -9,25 +9,28 @@ import { stripTitleByline } from "../src/lib/plain-text.js";
 import { withoutRestatedHeadline } from "./notify/headline-repeat.js";
 import { splitSentences } from "./sentences.js";
 
-/** One sentence on the card. */
-export const EN_SUMMARY_MAX_CHARS = 140;
-export const VI_SUMMARY_MAX_CHARS = 160;
+/** One or two sentences on the card: the main fact, then the detail that
+ * matters most. 140 and 160 in one sentence until 2026-12-11, which left no
+ * room for the second fact. */
+export const EN_SUMMARY_MAX_CHARS = 200;
+export const VI_SUMMARY_MAX_CHARS = 230;
+export const SUMMARY_MAX_SENTENCES = 2;
 /** The Vietnamese summary may run a quarter longer than its English twin. */
 export const MAX_VI_EN_LENGTH_RATIO = 1.25;
 export const EN_TITLE_MAX_CHARS = 70;
 export const VI_TITLE_MAX_CHARS = 80;
 
-/** Over `max` characters, or more than one sentence. */
+/** Over `max` characters, or more than two sentences. */
 export function summarySizeIssues(summary: string, max: number): string[] {
   const text = summary.trim();
   const issues: string[] = [];
   if (text.length > max) {
     issues.push(
-      `the summary is ${text.length} characters; write one sentence of at most ${max}`
+      `the summary is ${text.length} characters; write one or two sentences of at most ${max} in all`
     );
   }
-  if (splitSentences(text).length > 1) {
-    issues.push("the summary has more than one sentence; write exactly one");
+  if (splitSentences(text).length > SUMMARY_MAX_SENTENCES) {
+    issues.push("the summary has more than two sentences; write one or two");
   }
   return issues;
 }

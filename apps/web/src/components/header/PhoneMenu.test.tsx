@@ -222,6 +222,7 @@ describe("PhoneMenu sheet", () => {
     ).toEqual([
       "About",
       "Release",
+      "Changelog",
       "Data",
       "Privacy",
       "Brand",

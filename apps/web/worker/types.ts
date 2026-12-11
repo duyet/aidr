@@ -1,3 +1,5 @@
+import type { PushMessage } from "./push/jobs.js";
+
 export interface Env {
   /** Static files from dist/client (`[assets] binding = "ASSETS"`). */
   ASSETS?: Fetcher;
@@ -22,6 +24,22 @@ export interface Env {
   /** Per-IP cap on `POST /api/e`, the iPhone app's analytics batch
    *  (`[[ratelimits]]`). Optional so node tests can omit it. */
   EVENTS_LIMITER?: RateLimit;
+  /** Per-IP cap on `PUT/DELETE /api/push/devices` (`[[ratelimits]]`). Optional
+   *  so node tests can omit it. */
+  PUSH_LIMITER?: RateLimit;
+  /** APNs fan-out queue (`worker/push/`). Unbound until the operator creates
+   *  `aidr-push` and uncomments it in wrangler.toml. */
+  PUSH_QUEUE?: Queue<PushMessage>;
+  /** "true" sends pushes. Anything else, unset included, enqueues and sends
+   *  nothing; registrations are still stored. */
+  PUSH_ENABLED?: string;
+  /** APNs token key: the .p8 file's PEM text (secret), its key id and the
+   *  team id. */
+  APNS_KEY_P8?: string;
+  APNS_KEY_ID?: string;
+  APNS_TEAM_ID?: string;
+  /** The app's bundle id (`apns-topic`). */
+  APNS_TOPIC?: string;
   /** PostHog project token and host the iOS batch is forwarded to: the same
    *  values as VITE_POSTHOG_PROJECT_TOKEN and VITE_POSTHOG_HOST. Either one
    *  unset makes `/api/e` accept and drop. */

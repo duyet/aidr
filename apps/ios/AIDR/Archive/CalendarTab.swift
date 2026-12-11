@@ -84,7 +84,7 @@ struct CalendarTab: View {
 }
 
 private let cellHeight: CGFloat = 52
-private let cellRadius: CGFloat = 12
+private let cellRadius: CGFloat = Radius.picture
 
 private struct MonthHeader: View {
   let model: ArchiveMonthModel
@@ -106,7 +106,7 @@ private struct MonthHeader: View {
       } label: {
         Text(lang == .vi ? "Hôm nay" : "Today").font(.inter(13, .semibold, relativeTo: .footnote))
       }
-      .aidrGlassButton()
+      .buttonStyle(QuietButtonStyle())
       .disabled(model.isCurrentMonth)
       .accessibilityIdentifier("calendar-today")
       Button {
@@ -114,8 +114,7 @@ private struct MonthHeader: View {
       } label: {
         Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
       }
-      .aidrGlassButton()
-      .buttonBorderShape(.circle)
+      .buttonStyle(QuietButtonStyle(circle: true))
       .disabled(!model.hasPrevious)
       .accessibilityLabel(lang == .vi ? "Tháng trước" : "Previous month")
       .accessibilityIdentifier("calendar-previous")
@@ -124,8 +123,7 @@ private struct MonthHeader: View {
       } label: {
         Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
       }
-      .aidrGlassButton()
-      .buttonBorderShape(.circle)
+      .buttonStyle(QuietButtonStyle(circle: true))
       .disabled(!model.hasNext)
       .accessibilityLabel(lang == .vi ? "Tháng sau" : "Next month")
       .accessibilityIdentifier("calendar-next")
@@ -244,9 +242,9 @@ private struct MonthLegend: View {
       HStack(spacing: 4) {
         Text(lang == .vi ? "Ít" : "Fewer")
         ForEach(0..<5, id: \.self) { level in
-          RoundedRectangle(cornerRadius: 3, style: .continuous)
+          RoundedRectangle(cornerRadius: Radius.mark, style: .continuous)
             .fill(ArchiveHeat.background(level))
-            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).strokeBorder(Palette.border, lineWidth: 0.5))
             .frame(width: 10, height: 10)
         }
         Text(lang == .vi ? "Nhiều" : "More")
@@ -442,7 +440,7 @@ private struct WeekEditionSection: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(
-              [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source]
+              [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, SourceMarks.mark(host: story.source)?.name]
                 .compactMap { $0 }.joined(separator: ", ")
             )
             .accessibilityIdentifier("calendar-edition-story-\(story.rank)")
@@ -497,7 +495,7 @@ private struct AgendaRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if let thumb, !compact {
-          ArchiveThumb(url: thumb, width: 72, height: 54, radius: 10)
+          ArchiveThumb(url: thumb, width: 72, height: 54, radius: Radius.picture)
         }
         Image(systemName: "chevron.right")
           .font(.system(size: 13, weight: .semibold))

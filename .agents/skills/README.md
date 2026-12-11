@@ -7,9 +7,10 @@ Each folder here is one skill with a `SKILL.md`. `.claude/skills`, `.cursor/skil
 | Skill | Use it to |
 |---|---|
 | `aidr-validate` | Pick the proof level for a change (code checks, deploy check, live smoke, pipeline health) before you say "done". |
-| `verify-aidr` | Drive and check the live site, the extension package, and analytics. Entry: `bin/verify-aidr doctor`, then `drive <feature>`. |
-| `verify-aidr-ios` | Build and prove the iPhone app (`apps/ios`) on GitHub macOS runners and download screenshots and the unsigned IPA. Entry: `bin/verify-aidr-ios doctor`, then `drive`. |
+| `verify-aidr` | Drive and check the live site (health, feed, HTML cache, thumbnails, link preview images), the extension package, and analytics. Entry: `bin/verify-aidr doctor`, then `drive <feature>`. |
+| `verify-aidr-ios` | Build and prove the iPhone app (`apps/ios`) on GitHub macOS runners and download screenshots and the unsigned IPA. Entry: `bin/verify-aidr-ios doctor`, then `drive`. Also `appstore`, `feedback`, and `demo-signin` for App Review, TestFlight, and the demo account. |
 | `aidr-ops` | Validate and sync secrets and Worker config, and deploy. Run it before `pnpm sync-env` or any deploy. |
+| `verify-formal-publish` | Model-check (TLA+) that the digest, highlight, trending posts and daily mail go out once across overlapping runs, retries and crashes. Entry: `bin/check`. Run it before changing notify delivery or the mail stamp. |
 | `bugsink-triage` | Triage new production errors from Bugsink and file or fix them. |
 | `aidr-issue-loop` | File deduped issues from TestFlight and red master CI, fix the `auto-fix` ones with headless Claude, ship them with `pnpm ship`, revert on red. herdr-desk job `local:issue-loop`. |
 
@@ -19,7 +20,7 @@ Each folder here is one skill with a `SKILL.md`. `.claude/skills`, `.cursor/skil
 |---|---|
 | `aidr-release` | Ship a release end to end. |
 | `aidr-release-notes` | Publish a page at `/release/vX.Y.Z`. |
-| `changelog` | Add a reader-facing entry to the `/release` pages after a user-visible change. |
+| `changelog` | Keep `/changelog` right after a user-visible change: entries, Vietnamese lines, screenshots, the generator. |
 | `aidr-cws-release` | Release the extension and resubmit it to the Chrome Web Store. |
 | `aidr-facebook-post` | Post an announcement to the AI;DR Facebook Page. |
 | `aidr-facebook-token` | Mint a Facebook Page token into `.env.local`. |

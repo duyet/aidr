@@ -83,8 +83,8 @@ export async function fetchWithTimeout(
 /**
  * Returns `(method, path, body?, { nullOn404 }?) => json`. `token` may be a
  * function so a long run can mint a fresh JWT per call. A failed call throws
- * an Error whose message is `METHOD path -> status detail` and whose `status`
- * is the HTTP status.
+ * an Error whose message is `METHOD path -> status detail`, whose `status`
+ * is the HTTP status and whose `detail` is the API's own words.
  */
 export function ascClient(token, options = {}) {
   return async function asc(method, path, body, { nullOn404 = false } = {}) {
@@ -120,6 +120,7 @@ export function ascClient(token, options = {}) {
         redact(`${method} ${path} -> ${response.status} ${detail}`)
       );
       error.status = response.status;
+      error.detail = redact(detail);
       throw error;
     }
     return json;

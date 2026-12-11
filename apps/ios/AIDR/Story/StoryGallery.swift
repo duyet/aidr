@@ -14,7 +14,15 @@ struct StoryGallery: View {
   /// The story page's namespace, shared with its hero, for the zoom in and out.
   var transition: Namespace.ID? = nil
 
-  @State private var index = 0
+  /// `start`: the page the hero showed, which the viewer opens on.
+  init(media: [StoryMedia], start: Int = 0, lang: Lang, transition: Namespace.ID? = nil) {
+    self.media = media
+    self.lang = lang
+    self.transition = transition
+    _index = State(initialValue: media.indices.contains(start) ? start : 0)
+  }
+
+  @State private var index: Int
   /// How far the reader drags the picture down to close it.
   @State private var drag: CGFloat = 0
   @State private var loaded: [URL: PipelineImage] = [:]
@@ -39,7 +47,7 @@ struct StoryGallery: View {
 
   private var hasVideo: Bool { media.contains(where: \.isVideo) }
 
-  /// The tap on the hero's play badge starts the video it opened on. After a
+  /// The tap on a hero that shows a video's poster starts that video. After a
   /// swipe, a video starts by itself only when the phone allows autoplay.
   private var autoplays: Bool { !paged || (UIAccessibility.isVideoAutoplayEnabled && !reduceMotion) }
 

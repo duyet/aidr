@@ -76,7 +76,7 @@ private struct GalleryThumb: View {
   }
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
     Color.white.opacity(0.1)
       .frame(width: GalleryFilmstrip.side, height: GalleryFilmstrip.side)
       .overlay {

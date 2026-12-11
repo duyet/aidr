@@ -113,7 +113,7 @@ struct WeekScreen: View {
     }
     .padding(Spacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.muted, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     .padding(.top, Spacing.md)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("week-header")
@@ -186,7 +186,7 @@ private struct WeekStoryCard: View {
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel(
-      [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, story.source].compactMap { $0 }.joined(separator: ", ")
+      [story.title(in: lang), story.category.map { Topic.label($0, lang: lang) }, SourceMarks.mark(host: story.source)?.name].compactMap { $0 }.joined(separator: ", ")
     )
     .accessibilityIdentifier("week-story-\(story.rank)")
   }

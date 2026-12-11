@@ -110,7 +110,7 @@ private struct WeekCard: View {
   }
 
   private func card(edition: ArchiveWeekEdition?, lead: ArchiveWeekStory?) -> some View {
-    let shape = RoundedRectangle(cornerRadius: hero ? 20 : 16, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     return VStack(alignment: .leading, spacing: 0) {
       Color.clear
         .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
@@ -169,8 +169,8 @@ private struct WeekCard: View {
         .foregroundStyle(Palette.mutedForeground)
     } else {
       VStack(alignment: .leading, spacing: 6) {
-        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.muted).frame(height: 14)
-        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.muted).frame(height: 14)
+        RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).fill(Palette.muted).frame(height: 14)
+        RoundedRectangle(cornerRadius: Radius.mark, style: .continuous).fill(Palette.muted).frame(height: 14)
           .padding(.trailing, Spacing.xl)
       }
     }
@@ -191,7 +191,7 @@ private struct WeekCard: View {
                   url: story.imageUrl.flatMap(URL.init(string:)), category: story.category, maxPixel: 480,
                   glyphSize: 18, whole: true)
               }
-              .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
             Text(story.title(in: lang) ?? "")
               .font(.inter(13, .medium, relativeTo: .footnote))
               .foregroundStyle(Palette.foreground)

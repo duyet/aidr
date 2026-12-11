@@ -18,7 +18,7 @@ struct StoryPicture: View {
   let boxAspect: CGFloat
   var glyph = TopicGlyph.fallback
   var maxPixel = 420
-  var radius: CGFloat = 10
+  var radius: CGFloat = Radius.picture
   /// The topic's tint for the placeholder; nil keeps it gray.
   var topic: TopicColor?
 

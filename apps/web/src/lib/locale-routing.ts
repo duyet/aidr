@@ -111,6 +111,7 @@ const LOCALIZED_SSR_PATHS = new Set([
   "/contribute/new",
   "/ios",
   "/release",
+  "/changelog",
   "/subscribe",
 ]);
 

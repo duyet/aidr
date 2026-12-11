@@ -83,6 +83,24 @@ public struct ContentMeta: Codable, Sendable, Equatable {
   }
 }
 
+/// What is saved on this iPhone, by kind. A day counts once per language.
+public struct ContentInventory: Sendable, Equatable {
+  /// The last three days of stories, both languages in one file.
+  public var hasFeed: Bool
+  public var stories: Int
+  public var days: Int
+  public var weeks: Int
+  public var months: Int
+
+  public init(hasFeed: Bool = false, stories: Int = 0, days: Int = 0, weeks: Int = 0, months: Int = 0) {
+    self.hasFeed = hasFeed
+    self.stories = stories
+    self.days = days
+    self.weeks = weeks
+    self.months = months
+  }
+}
+
 public struct ContentEntry: Sendable, Equatable {
   public var data: Data
   public var meta: ContentMeta
@@ -226,6 +244,16 @@ public struct ContentCache: Sendable {
   }
 
   /// Bytes on disk, for Settings.
+  /// How many entries of each kind are saved, for Settings > Stored content.
+  public func inventory() -> ContentInventory {
+    func count(_ kind: ContentKey.Kind) -> Int {
+      files(in: [kind]).filter { $0.url.pathExtension != Self.checkedExtension }.count
+    }
+    return ContentInventory(
+      hasFeed: count(.feed) > 0, stories: count(.story), days: count(.day), weeks: count(.week),
+      months: count(.month))
+  }
+
   public func size() -> Int {
     files(in: ContentKey.Kind.allCases).reduce(0) { $0 + $1.size }
   }

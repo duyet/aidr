@@ -29,7 +29,8 @@ final class StoryScroll {
 /// page; the credit sits under it, never over the picture's own text. The frame follows the picture down to a tall
 /// phone shape, so a short scroll shows the rest of it. Pulling past the top
 /// opens whatever is still cropped. A tap opens the pictures and videos full
-/// screen; a play badge says there is a video, and a count that there is more.
+/// screen; a small badge in the corner says there is a video, and a count
+/// that there is more than one page.
 struct StoryHero: View {
   let state: HeroState
   let glyph: String
@@ -72,8 +73,7 @@ struct StoryHero: View {
       }
       .overlay(alignment: .bottom) { scrim }
       .overlay(alignment: .top) { statusScrim.offset(y: -pull) }
-      .overlay { if hasVideo { playBadge } }
-      .overlay(alignment: .bottomTrailing) { if canOpen, count > 1 { countBadge } }
+      .overlay(alignment: .bottomTrailing) { if canOpen, hasVideo || count > 1 { mediaBadge } }
       .animation(Motion.spring, value: aspect)
       .contentShape(Rectangle())
       .onTapGesture { if canOpen { open() } }
@@ -87,26 +87,21 @@ struct StoryHero: View {
       .galleryZoomSource(transition)
   }
 
-  private var playBadge: some View {
-    Image(systemName: "play.circle.fill")
-      .font(.system(size: 64))
-      .symbolRenderingMode(.palette)
-      .foregroundStyle(.white, .black.opacity(0.55))
-      .shadow(color: .black.opacity(0.3), radius: 8)
-      .allowsHitTesting(false)
-  }
-
-  private var countBadge: some View {
-    Label("\(count)", systemImage: "square.on.square")
-      .font(.inter(12, .semibold, relativeTo: .caption))
-      .monospacedDigit()
-      .foregroundStyle(.white)
-      .padding(.horizontal, Spacing.sm)
-      .padding(.vertical, 4)
-      .background(.black.opacity(0.55), in: Capsule())
-      .padding(.trailing, Spacing.lg)
-      .padding(.bottom, Spacing.xl)
-      .allowsHitTesting(false)
+  /// A play sign when there is a video, and the count when there is more than one page.
+  private var mediaBadge: some View {
+    HStack(spacing: 4) {
+      Image(systemName: hasVideo ? "play.fill" : "square.on.square")
+      if count > 1 { Text("\(count)") }
+    }
+    .font(.inter(12, .semibold, relativeTo: .caption))
+    .monospacedDigit()
+    .foregroundStyle(.white)
+    .padding(.horizontal, Spacing.sm)
+    .padding(.vertical, 4)
+    .background(.black.opacity(0.55), in: Capsule())
+    .padding(.trailing, Spacing.lg)
+    .padding(.bottom, Spacing.xl)
+    .allowsHitTesting(false)
   }
 
   @ViewBuilder private func layers(aspect: CGFloat) -> some View {

@@ -153,7 +153,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -951,8 +951,8 @@ ORDER BY week DESC, hits DESC
   counts the rows the English summary step skips for having no text;
   `enSummaryOver24h`, `translateOver24h` and `unscoredOver24h` count rows
   still in each backfill queue 24h after they were first fetched, from the
-  step's own SELECT (newest 1,000 rows each). None of the three queues has
-  a per-row attempt cap, so a row the model keeps refusing shows up there.
+  step's own SELECT (newest 1,000 rows each). That SELECT is counted without
+  the attempt cap, so a row the model keeps refusing shows up there.
   `verdicts.stuckRows` sums those three; the no-text rows are settled and
   left out. `ingest.stuckRun` is the newest run
   when it is still unfinished past the 25-minute coalesce window; the
@@ -1454,11 +1454,60 @@ images rather than a broken-src fallback.
   or `profile_images` directory before the filename, and `pbs.twimg.com`
   `/profile_images/` and `/profile_banners/` paths. `pbs.twimg.com/media/…`
   tweet photos stay.
+- **Every candidate is rated, and only relevant media stays**
+  (`worker/media-rating.ts`). `buildMediaManifest` gives each image and
+  video a relevance score from 0 to 1 out of its URL and the story's page
+  URL. It drops a candidate under `MEDIA_RELEVANCE_THRESHOLD` (0.5) and
+  orders the rest by score, then by the collected order. A clean candidate
+  scores 0.8; rules only take away, so two clean candidates keep their
+  order. Nothing is fetched and no model is called, so the same rule runs at
+  ingest and on every read: stored rows are filtered when they are served
+  (feed, story page, `/api/public`, the iPhone app, share cards, email,
+  Telegram), with no migration and no D1 write. A story whose candidates all
+  fail has no media; nothing is made up in their place.
+  - Score 0: a tracker or ad host, Gravatar, a file under a `logo`,
+    `logos`, `icons` or `favicon` directory, an image named after its own
+    site (`google-1000x1000.png` on `blog.google`, `TheGuardian_AMP.png` on
+    a Guardian story), a name with no word of its own (`Home_1200x630`,
+    `default`, `monogram`) outside a post's directory.
+  - A stated size takes away: shorter side under 200 px, 0.35 (the 96 px
+    author box, a `?w=150` byline); 200 to 399 px, 0.1. A square box under
+    300 px, or under 400 px with a person word, takes 0.25 more. A person
+    word in the file name (`headshot`, `portrait`, `author`, `byline`) takes
+    0.15 and an `.svg` 0.2; neither drops a picture alone. An unknown size is
+    never a reason.
+  - A video stays when its URL is a video file (`.mp4`, `.webm`, `.m3u8`,
+    ...), a known player host (YouTube, Vimeo, Vox Volume, Mux, Cloudflare
+    Stream, X) or a publisher's `/video/` or `/embed/` page. A "video" that
+    is a `.json`, `.md`, `.txt` or `.pdf` file, a recommended-clips player
+    (`ex.co`, Connatix, Primis, ...) or any other shape is dropped. A video
+    whose poster fails the image rule keeps the video and loses the poster.
+  - JSON-LD under `author`, `creator`, `editor`, `contributor`,
+    `publisher`, `sponsor` or `logo` is no longer collected.
+  - Why no model: a text model sees the same URL the rules see, and a vision
+    model would cost a call for each of about 3,500 pictured stories a month
+    to fix what the rules already catch. Measured on 5,010 published stories
+    (2026-10-15 to 12-11, `scripts/media-rating-eval.ts`): images 5,987 to
+    5,659, videos 213 to 204, pictured stories 4,487 to 4,462. Of the 260
+    candidates the rating dropped, 255 were author pictures, logos, site
+    defaults and non-video files, checked by hand; the 5 wrong ones were
+    real pictures served at 150 px or smaller. 82 more left as fallback
+    cards or duplicates (next rule). Of 150 kept assets drawn at random, one
+    was a publisher's generic header.
+  - Not caught: a site default with a name of its own (Mistral's
+    `cover-mistral-sovereign` led 7 stories) and an author picture with no
+    size in its URL. Both need a count across stories, which a pure rule
+    cannot see.
 - **Images are ranked in three tiers, and a manifest keeps only the best
   tier it has** (`withoutFallbackImages`). Tier 0 is real media. Tier 1 is
   an imgur upload (`isImageHostUpload`). Tier 2 is a generated share card,
   an image whose path is an OG generator (`/og/…`, `/api/og`,
-  `og-image`/`og-card` file names, see `isGeneratedOgCard`). So a real image
+  `og-image`/`og-card` file names, see `isGeneratedOgCard`). Since 2026-12-11 that
+  tier also holds a Next.js `opengraph-image`, GitHub's drawn repo card
+  (`opengraph.githubassets.com`), Hugging Face's `social-thumbnails` card,
+  Substack's `post_preview` card and a site's own share card (`og.png`,
+  `social-card.jpg`, `<site>-og.png`, see `isSiteShareCard`). They show a
+  title or a brand, so they stay only when the story has no picture. So a real image
   drops both, and an imgur capture drops the card: it still shows the story,
   while the card only shows the headline. A video is never dropped. It
   ranks by its poster's tier, so a video whose poster is a share card sorts
@@ -1837,8 +1886,18 @@ EN→VI in batches, journalist style (`VI_STYLE`
 system prompt: no parenthetical glosses, no calques, keep technical
 jargon in English, few-shot anchored). `translatePrompt` sends each item
 with a `keep` list from `worker/translation-terms.ts`, the same list the QA
-guard enforces. The card summary is one sentence: at most 160 characters in
-Vietnamese (140 in English), headline at most 80 (70), no trailing
+guard enforces. The card summary is one or two sentences: at most 230
+characters in Vietnamese (200 in English) in all, headline at most 80 (70).
+Until 2026-12-11 it was one sentence of 160 (140), which left no room for the
+detail after the main fact. The prompts ask for the main fact, then the one
+detail a reader needs next, and never padding, so a story with one fact still
+gets one sentence. Only the limits moved: a stored summary is not written
+again (the queue asks for a row only when it has no summary at its current
+source revision), so the longer text arrives with new stories. List rows
+clamp the summary to two lines on the web and in the app, a Telegram caption
+allows 300 characters and a Facebook story post 600, and share cards draw no
+summary, so nothing overflows. Output grows by about 15 tokens a story and
+language, under 150,000 tokens a month at 3,500 stories. No trailing
 "(Name/Outlet)" credit, and no summary that only restates its headline
 (`worker/summary-budget.ts`). The prompt says so and the draft check
 rejects what breaks it; a rejected draft is regenerated by the repair pass
@@ -1877,8 +1936,8 @@ saw: missing keep-English jargon, active `translation_knowledge` bad phrases
 (counted per occurrence, so one kept "agent" does not excuse an "đại lý";
 each non-AI "FBI agents" licenses one "đặc vụ"), wrong magnitude words
 ("$20B" → "20 triệu"), a Title Case Vietnamese title, a summary under
-over the card budget (`length`: a summary over 160 characters or with more
-than one sentence, a headline over 80, a dropped summary when the source has
+over the card budget (`length`: a summary over 230 characters or with more
+than two sentences, a headline over 80, a dropped summary when the source has
 one, and a summary over 125% of the English card summary when the translator
 was given one), a summary that only repeats its headline or a headline that
 still ends in "(Name/Outlet)" (`repeat`), and an English echo: a
@@ -2399,24 +2458,31 @@ the VI UI hides the EN badge when the painted title is Vietnamese or
 upstream text as fetched (RSS teaser, og:description) and stays raw: dedupe,
 scoring, translation, QA and the TL;DR input read it. Readers see
 `items.summary_en` (migration 0055), one fluent, neutral English summary of
-one sentence of at most 140 characters written by `summarizeEnglish` (task `summarize`,
+one or two sentences of at most 200 characters written by `summarizeEnglish` (task `summarize`,
 `ANYROUTER_TRANSLATE_MODEL` chain, 4 stories per call) from the same
 stripped, clipped source the Vietnamese translator sees (`sentSource`), so
 both languages carry the same facts. `worker/en-summary.ts` rejects output
-over 140 characters, with more than one sentence, that only restates the
+over 200 characters, with more than two sentences, that only restates the
 title, or with `[…]`, "Read more", a trailing ellipsis, links, counters, an unfinished
-sentence, or a number the source lacks; a rejected row keeps the raw text
-and is retried next run. The step note names up to three rejected rows (id
-prefix) with their reasons, or `missing` when the model returned no row for
-one. A row whose summary strips to nothing (a bare byline such as
+sentence, or a number the source lacks. Rejected rows are asked for once
+more in the same step, each with a `fix` list of its reasons (temperature is
+0, so an unchanged prompt repeats the answer), while at least 25 s of the
+70 s budget is left; a row that still fails keeps the raw text and stays
+queued. An explicit empty summary, which the prompt asks for when the text
+has no fact beyond the title, is final: the step stores `summary_en = ''`.
+A model counts as failed (and the chain moves on) only when it answers none
+of the requested rows, so rejected rows no longer log `invalid_response` or
+raise `llm-task-failing:summarize`. The step note names up to three rejected
+rows (id prefix) with their reasons, or `missing` when the model returned no
+row for one. A row whose summary strips to nothing (a bare byline such as
 "By Jane Doe / Fortune.") never reaches the model: the step stores
 `summary_en = ''` at its current revision, which `enSummarySql` treats as
 absent and the queue skips until the source changes. Before this, one such
 techmeme row was loaded again on each of 143 runs (2026-10-13 to 10-17);
 it cost no model calls, since an empty source is dropped before the call,
 but it held a queue slot and wrote "wrote 0/1" notes.
-There is no per-row attempt cap: a row whose model output keeps failing the
-guard is retried every run. `GET /api/admin/diagnostics` counts both kinds
+After 3 tries (`item_llm_tries`) a row that keeps failing the guard waits 6
+hours between tries. `GET /api/admin/diagnostics` counts both kinds
 (`stuck.enSummaryNoText`, `stuck.enSummaryOver24h`).
 `summary_en_revision` stores the
 `items.source_revision` it was written from; the 0023 trigger bumps that on
@@ -3285,6 +3351,36 @@ deliberately non-spammy.
   The daily video Reel on the same Page is not the Worker's: it comes from
   `.github/workflows/daily-reel.yml` (`videos/daily-news/scripts/facebook-reel.mjs`),
   once a day, with the same Page token and the same engagement-bait regex.
+
+#### Push (APNs, `worker/push/`)
+
+iPhone pushes for readers who turned notifications on. **Off while
+`PUSH_ENABLED` is not `"true"`**: registrations are stored and nothing is
+enqueued or sent. The `push` step runs after `notify` and is skipped in dry
+runs.
+
+- _Trigger_: the Telegram `sent` rows in `notifications`, so a push never
+  carries a story the channel did not choose. A trending row from the last 2
+  hours is one alert job for its language (`telegram` is VI, `telegram-en`
+  is EN). A `digest:<date>` row (not `:top`) means that language's edition
+  landed: one silent `refresh` job (`content-available`, no alert, sound or
+  badge) so the app can refresh its cache.
+- The first run of each kind only seeds what is already posted.
+- _Caps_: at most 3 alerts per language in a rolling 24 hours, all alert kinds
+  together, and at most 2 of them trending. Over the cap a job is `capped`.
+  The silent refresh is not an alert and is not counted. No alert is Time
+  Sensitive (`interruption-level: active`).
+- _Copy_: the Telegram notifier's per-language selection (`channelCopy`), no
+  fallback across languages. APNs expiry is 6 hours for trending and 1 hour
+  for a refresh, with a collapse id, so old news is not delivered late.
+- _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
+  flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
+  token; a refused provider token stops the job and reports to Bugsink.
+- _Registration_: `PUT`/`DELETE /api/push/devices`, anonymous. The row is
+  keyed by the SHA-256 of the app's install id and is never linked to a Clerk
+  account; an `Authorization` header is ignored.
+- `POST /api/admin/push/probe` sends one test push
+  ([transport decision](../../docs/decisions/apns-transport.md)).
 
 ### 13. Review gates (LLM, rating ≥ 0.6)
 

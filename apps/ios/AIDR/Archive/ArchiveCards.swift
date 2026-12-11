@@ -137,7 +137,7 @@ struct ArchiveStoryCard: View {
   private var aspect: CGFloat { style == .hero ? 16.0 / 9.0 : 4.0 / 3.0 }
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: style == .hero ? 18 : 14, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
     VStack(alignment: .leading, spacing: 0) {
       Color.clear
         .aspectRatio(aspect, contentMode: .fit)
@@ -210,10 +210,10 @@ struct ArchiveCardPairs<Entry, Card: View>: View {
   }
 }
 
-/// The meta line of a card: "01 · techmeme.com".
+/// The meta line of a card: "01 · Techmeme", the publisher by its own name.
 enum ArchiveCardMeta {
   static func line(rank: Int?, host: String?) -> String? {
-    let parts = [rank.map { String(format: "%02d", $0) }, host].compactMap { $0 }
+    let parts = [rank.map { String(format: "%02d", $0) }, SourceMarks.mark(host: host)?.name].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 }

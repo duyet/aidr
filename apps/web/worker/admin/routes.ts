@@ -75,6 +75,7 @@ import {
   listPendingSuggestions,
   listTranslationKnowledge,
 } from "./handlers/moderation.js";
+import { probePush } from "./handlers/push.js";
 import { deleteSource, listSources, upsertSource } from "./handlers/sources.js";
 import {
   getDiagnostics,
@@ -907,6 +908,17 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
       return handlerResponse(await reviseStoryCaption(env, fields(read.body)));
+    },
+  },
+  // One test push to one registered phone: the APNs transport probe
+  // (docs/decisions/apns-transport.md).
+  {
+    method: "POST",
+    path: "push/probe",
+    async handle({ env, request, actor }) {
+      const read = await readJsonBody(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await probePush(env, read.body, actor));
     },
   },
   // Read-only Telegram Instant View field gate (#231): the verdict

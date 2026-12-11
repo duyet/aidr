@@ -20,9 +20,8 @@ struct StorySourcesSheet: View {
             SourceLine(row: row, lang: lang, open: open)
           }
           if !more.isEmpty {
-            Text(lang == .vi ? "BÀI LIÊN QUAN VÀ THẢO LUẬN" : "MORE POSTS AND DISCUSSION")
-              .font(.inter(12, .bold, relativeTo: .caption))
-              .tracking(0.9)
+            Text(lang == .vi ? "Bài liên quan và thảo luận" : "More posts and discussion")
+              .font(.inter(13, .semibold, relativeTo: .footnote))
               .foregroundStyle(Palette.mutedForeground)
               .padding(.top, Spacing.xl)
               .padding(.bottom, Spacing.xs)
@@ -57,8 +56,9 @@ struct StorySourcesSheet: View {
   private func open(_ url: URL) { web = StoryLink(url: url) }
 }
 
-/// One source: a small initial, the outlet with its host on the same line,
-/// and the quote under it when there is one. A hairline separates the rows.
+/// One source: the publisher's mark, the name with the publisher or host on
+/// the same line, and the quote under it when there is one. A hairline
+/// separates the rows.
 private struct SourceLine: View {
   let row: StorySourceRow
   let lang: Lang
@@ -69,12 +69,8 @@ private struct SourceLine: View {
       if let url = row.url { open(url) }
     } label: {
       HStack(alignment: .top, spacing: Spacing.sm + 2) {
-        Text(String(row.label.drop { $0 == "@" }.prefix(1)).uppercased())
-          .font(.inter(11, .semibold, relativeTo: .caption))
-          .foregroundStyle(Palette.mutedForeground)
-          .frame(width: 22, height: 22)
-          .background(Palette.muted, in: Circle())
-          .accessibilityHidden(true)
+        SourceMarkView(mark: mark, size: 20)
+          .padding(.top, 1)
         VStack(alignment: .leading, spacing: 3) {
           title
           if let quote = row.quote {
@@ -105,12 +101,25 @@ private struct SourceLine: View {
     .accessibilityIdentifier("story-source-\(row.id)")
   }
 
-  /// "hn · aws.amazon.com  DISCUSSION"
+  /// The row's publisher; a row with no link gets a letter tile from its label.
+  private var mark: SourceMark {
+    SourceMarks.mark(host: row.host) ?? SourceMark(id: row.label, name: row.label, asset: nil)
+  }
+
+  /// The name first, then who published it: "The Verge  theverge.com",
+  /// "@alibaba_qwen  X", "hn  Hacker News  Discussion".
+  private var names: (first: String, second: String?) {
+    let known = row.host != nil && mark.name != row.host
+    if row.label == row.host { return (mark.name, known ? row.host : nil) }
+    let second = known ? mark.name : row.host
+    return (row.label, second == row.label ? nil : second)
+  }
+
   private var title: some View {
-    var out = AttributedString(row.label)
+    var out = AttributedString(names.first)
     out.swiftUI.font = .inter(14.5, .semibold, relativeTo: .subheadline)
     out.swiftUI.foregroundColor = Palette.foreground
-    if let host = row.host, host != row.label {
+    if let host = names.second {
       var rest = AttributedString("  \(host)")
       rest.swiftUI.font = .inter(13, relativeTo: .footnote)
       rest.swiftUI.foregroundColor = Palette.mutedForeground
@@ -118,7 +127,7 @@ private struct SourceLine: View {
     }
     if let role {
       var tag = AttributedString("  \(role)")
-      tag.swiftUI.font = .mono(9.5, weight: .semibold)
+      tag.swiftUI.font = .inter(11.5, .semibold, relativeTo: .caption)
       tag.swiftUI.foregroundColor = Palette.mutedForeground
       out += tag
     }
@@ -127,8 +136,8 @@ private struct SourceLine: View {
 
   private var role: String? {
     switch row.kind {
-    case "support": lang == .vi ? "HỖ TRỢ" : "SUPPORT"
-    case "discussion": lang == .vi ? "THẢO LUẬN" : "DISCUSSION"
+    case "support": lang == .vi ? "Hỗ trợ" : "Support"
+    case "discussion": lang == .vi ? "Thảo luận" : "Discussion"
     default: nil
     }
   }

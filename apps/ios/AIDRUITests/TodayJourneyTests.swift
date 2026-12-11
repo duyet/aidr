@@ -43,6 +43,50 @@ final class TodayJourneyTests: XCTestCase {
     capture(app, "today-dark-ranked-en")
   }
 
+  /// The component system on every main screen: Today, a story, Feed, Search
+  /// and Settings, light and dark, at a large text size, in each language.
+  @MainActor
+  func testMainScreensAtLargeTextEnglish() {
+    mainScreensAtLargeText(language: "en", locale: "en_US", labels: ("Today", "Feed", "Search"))
+  }
+
+  @MainActor
+  func testMainScreensAtLargeTextVietnamese() {
+    mainScreensAtLargeText(language: "vi", locale: "vi_VN", labels: ("Hôm nay", "Feed", "Tìm kiếm"))
+  }
+
+  @MainActor
+  private func mainScreensAtLargeText(language: String, locale: String, labels: (today: String, feed: String, search: String)) {
+    for appearance in ["light", "dark"] {
+      let tag = "\(appearance)-xxl-\(language)"
+      let app = launch(
+        language: language, locale: locale,
+        prefs: Self.plist(#"{"appearance":"\#(appearance)","textSize":"xxLarge"}"#))
+      assertDigest(app)
+      capture(app, "today-\(tag)")
+      row(app, 1).tap()
+      if element(app, "story-screen").waitForExistence(timeout: 15) {
+        capture(app, "story-\(tag)")
+        Driver.back(app)
+      } else {
+        XCTFail("digest row 1 did not open a story (\(tag))")
+      }
+      Driver.openTab(app, labels.feed)
+      Thread.sleep(forTimeInterval: 2)
+      capture(app, "feed-\(tag)")
+      Driver.openSearch(app, label: labels.search)
+      Thread.sleep(forTimeInterval: 1.5)
+      capture(app, "search-\(tag)")
+      Driver.openTab(app, labels.today)
+      let aa = app.buttons["settings-button"]
+      XCTAssertTrue(aa.waitForExistence(timeout: 20), "settings button (\(tag))")
+      aa.tap()
+      Thread.sleep(forTimeInterval: 1.5)
+      capture(app, "settings-\(tag)")
+      app.terminate()
+    }
+  }
+
   /// Reader prefs reach the list: newspaper layout (lead card, serif headline,
   /// summaries) with both languages, and comfortable with one highlight color.
   @MainActor
@@ -121,6 +165,12 @@ final class TodayJourneyTests: XCTestCase {
       XCTAssertTrue(painted, "row \(best.0) lost its picture offline: \(colors) colors, \(best.1) online")
     }
     capture(offline, "today-offline")
+    // Search reads the same saved edition and says so with the same line.
+    Driver.openSearch(offline)
+    let searchNote = element(offline, "search-offline-note")
+    XCTAssertTrue(searchNote.waitForExistence(timeout: 10), "Search shows the offline line")
+    XCTAssertTrue(searchNote.label.hasPrefix("Offline · Saved"), "one wording on every tab, got: \(searchNote.label)")
+    capture(offline, "search-offline")
   }
 
   // MARK: Journey

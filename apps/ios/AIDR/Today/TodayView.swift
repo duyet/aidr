@@ -100,7 +100,11 @@ private struct TodayPage: View {
     let briefCount = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: nil)).count
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        if refreshFailed { OfflineNote(lang: lang, savedAt: savedAt) }
+        if refreshFailed {
+          OfflineBanner(savedAt: savedAt, lang: lang)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.bottom, Spacing.sm)
+        }
         if let date = filter.date, let heading = TodayFormat.dayTitle(date, lang: lang) {
           // "updated 9m ago" ticks every minute, counted from the last fetch
           // this phone made, not from the server's clock.
@@ -116,6 +120,7 @@ private struct TodayPage: View {
           .padding(.top, 2)
           .padding(.bottom, Spacing.sm)
         }
+        ContinueRow(feed: feed, lang: lang)
         switch store.mode {
         case .brief:
           DigestSection(store: store, feed: feed, lang: lang, category: filter.category, tag: filter.tag)
@@ -150,23 +155,6 @@ private struct TodayPage: View {
   private func storyIDs(_ filter: TodayFilter) -> [String] { filter.ranked.map(\.id) }
 }
 
-private struct OfflineNote: View {
-  let lang: Lang
-  let savedAt: Date?
-
-  var body: some View {
-    Label(
-      FreshnessLabel.offlineNote(savedAt: savedAt, lang: lang),
-      systemImage: "wifi.slash"
-    )
-    .font(.inter(12.5, .medium, relativeTo: .caption))
-    .foregroundStyle(Palette.mutedForeground)
-    .padding(.horizontal, Spacing.lg)
-    .padding(.bottom, Spacing.sm)
-    .accessibilityIdentifier("offline-note")
-  }
-}
-
 /// "Wednesday, December 9" in the headline face, then "65 stories · 14 in the
 /// brief · updated 2m ago" under it.
 private struct DayHeader: View {
@@ -198,7 +186,7 @@ struct LogoMark: View {
       .font(.inter(size * 0.72, .bold))
       .foregroundStyle(Palette.signalInk)
       .frame(width: size, height: size)
-      .background(Palette.signal, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+      .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
       .accessibilityHidden(true)
   }
 }

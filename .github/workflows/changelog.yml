@@ -1,0 +1,112 @@
+name: Changelog
+
+# Keeps https://aidr.today/changelog in step with releases, with no model
+# call. When a release-please PR is merged, an apps/*/CHANGELOG.md changes on
+# master; this run turns the new release into changelog entries
+# (apps/web/scripts/changelog-generate.ts, rules in
+# apps/web/src/lib/changelog/generate.ts), attaches screenshots for the new
+# version, and commits the result to master.
+#
+# Screenshots are a history: each version gets its own folder under
+# apps/web/public/media/changelog/ and a folder is never written twice.
+#   - iPhone: the appstore-screenshots artifact of the newest green
+#     ios-screenshots run, used only when that run built code that is in this
+#     release and not in the one before it.
+#   - Website: headless Chrome on the live home page.
+# A screenshot step that fails does not stop the entries from landing.
+#
+# The commit is pushed with GITHUB_TOKEN, so it starts no other workflow: the
+# next push to master deploys it. Vietnamese lines for generated entries are
+# written by hand afterwards (.agents/skills/changelog).
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "apps/*/CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: changelog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Tags and history: the iPhone screenshot check compares commits.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate entries
+        id: gen
+        run: pnpm --filter @aidr/web changelog:generate
+
+      - name: Attach iPhone screenshots
+        if: ${{ steps.gen.outputs.ios_version != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.gen.outputs.ios_version }}
+        run: |
+          tag="ios-v$VERSION"
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "no tag $tag yet"; exit 0; }
+          previous=$(git describe --tags --match 'ios-v*' --abbrev=0 "$tag^" 2>/dev/null || true)
+          run=$(gh run list --workflow ios-screenshots.yml --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
+          [ -n "$run" ] || { echo "no green ios-screenshots run"; exit 0; }
+          id=${run%% *}
+          sha=${run##* }
+          # The capture must show this release: built from a commit inside it.
+          git merge-base --is-ancestor "$sha" "$tag" || { echo "capture $sha is newer than $tag"; exit 0; }
+          if [ -n "$previous" ] && git merge-base --is-ancestor "$sha" "$previous"; then
+            echo "capture $sha is from $previous or earlier"; exit 0
+          fi
+          gh run download "$id" --name appstore-screenshots --dir "$RUNNER_TEMP/appstore"
+          pnpm --filter @aidr/web changelog:screenshots import-ios --version "$VERSION" --dir "$RUNNER_TEMP/appstore"
+
+      - name: Attach website screenshots
+        if: ${{ steps.gen.outputs.web_version != '' }}
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.gen.outputs.web_version }}
+          CHROME_BIN: google-chrome
+        run: pnpm --filter @aidr/web changelog:screenshots capture-web --version "$VERSION"
+
+      # Rebuilds the manifest and fails on a file over the size budget.
+      - name: Check screenshots and entries
+        run: |
+          pnpm --filter @aidr/web changelog:screenshots sync
+          pnpm exec biome check --write apps/web/src/content/changelog
+          pnpm --filter @aidr/web exec vitest run src/lib/changelog src/routes/-changelog.test.tsx
+
+      - name: Commit
+        run: |
+          git add apps/web/src/content/changelog apps/web/public/media/changelog
+          if git diff --cached --quiet; then
+            echo "changelog already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(web): sync the changelog from the release notes"
+          for _ in 1 2 3; do
+            git pull --rebase origin master && git push origin HEAD:master && exit 0
+            sleep 5
+          done
+          echo "::error::could not push the changelog commit"
+          exit 1

@@ -1,5 +1,10 @@
 import Foundation
 
+/// How a notification interrupts. Never Time Sensitive (DESIGN.md §5).
+public enum NotifyLevel: String, Sendable {
+  case active, passive
+}
+
 /// What one notification says. Pure: the scheduler turns it into a request.
 public struct NotifyContent: Equatable, Sendable {
   public var title: String
@@ -10,6 +15,20 @@ public struct NotifyContent: Equatable, Sendable {
   public var storyID: String?
   /// Tried in order for the banner thumbnail.
   public var imageURLs: [URL]
+  /// 0 to 1: how iOS orders this kind in a stack and which one a Scheduled
+  /// Summary features. The daily brief is the highest.
+  public var relevance: Double = 1.0
+  /// Active lights the screen; passive arrives quietly. No kind is Time
+  /// Sensitive, so Focus and Scheduled Summary hold every one (DESIGN.md §5).
+  public var level: NotifyLevel = .active
+
+  /// The relevance of each kind (DESIGN.md §5, Notifications).
+  public enum Relevance {
+    public static let dailyBrief = 1.0
+    public static let editionReady = 0.8
+    public static let trending = 0.7
+    public static let weekly = 0.4
+  }
 
   /// Rows the Today digest shows; "+ N tin nữa" counts the rest of them.
   static let digestShown = 8
@@ -35,12 +54,13 @@ public struct NotifyContent: Equatable, Sendable {
   }
 
   /// A story the Telegram channel posted as trending, as its post reads:
-  /// "🔥 Trending" over the headline and the summary. `more` counts the other
+  /// "Trending" over the headline and the summary. `more` counts the other
   /// new trending stories of the same refresh. Nil when the story has no title in `lang`.
   public static func trending(_ item: Item, more: Int, lang: Lang) -> NotifyContent? {
     guard let headline = item.title(in: lang) else { return nil }
     let summary = plainText(lang == .vi ? (item.summaryVi ?? "") : (item.summary ?? ""))
-    var title = lang == .vi ? "🔥 Trending" : "🔥 Trending"
+    // "Trending" is the same word in Vietnamese. No emoji in a title (DESIGN.md §5).
+    var title = "Trending"
     if more > 0 { title += lang == .vi ? " · + \(more) tin nữa" : " · + \(more) more" }
     return NotifyContent(
       title: title,
@@ -48,7 +68,8 @@ public struct NotifyContent: Equatable, Sendable {
       body: summary.isEmpty ? headline : summary,
       threadID: "aidr.trending",
       storyID: item.id,
-      imageURLs: [item.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
+      imageURLs: [item.imageUrl].compactMap { $0.flatMap(URL.init(string:)) },
+      relevance: Relevance.trending)
   }
 
   /// A closed week's edition: "AI;DR Weekly · No. 8", "Weekly edition ready", and
@@ -64,7 +85,8 @@ public struct NotifyContent: Equatable, Sendable {
       body: plainText(headline),
       threadID: "aidr.weekly",
       storyID: lead.itemId,
-      imageURLs: [lead.imageUrl].compactMap { $0.flatMap(URL.init(string:)) })
+      imageURLs: [lead.imageUrl].compactMap { $0.flatMap(URL.init(string:)) },
+      relevance: Relevance.weekly, level: .passive)
   }
 
   /// True when an edition dated `editionDate` may head the notification that

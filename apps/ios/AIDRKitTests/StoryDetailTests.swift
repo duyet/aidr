@@ -184,14 +184,17 @@ struct StoryDetailTests {
     let story = try item(
       #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/hero.png"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://v.example/poster.jpg"},{"type":"image","url":"https://img.example/second.jpg"},{"type":"image","url":"javascript:alert(1)"}]}}"#)
     #expect(story.media.count == 4)
-    #expect(StoryDetail.pictures(story).map(\.absoluteString) == ["https://img.example/hero.png", "https://img.example/second.jpg"])
+    #expect(
+      StoryDetail.media(story).compactMap { $0.still?.absoluteString }
+        == ["https://img.example/hero.png", "https://v.example/poster.jpg", "https://img.example/second.jpg"],
+      "the hero once, the video by its poster, the unsafe URL dropped")
   }
 
   @Test func aStoryWithNoManifestHasOnlyItsHero() throws {
     let story = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png"}"#)
-    #expect(StoryDetail.pictures(story).map(\.absoluteString) == ["https://img.example/hero.png"])
+    #expect(StoryDetail.media(story) == [.picture(URL(string: "https://img.example/hero.png")!)])
     let bare = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T"}"#)
-    #expect(StoryDetail.pictures(bare).isEmpty)
+    #expect(StoryDetail.media(bare).isEmpty)
   }
 
   @Test func aBrokenManifestKeepsTheStory() throws {
@@ -202,17 +205,31 @@ struct StoryDetailTests {
 
   // MARK: Viewer and hero
 
-  /// The hero's play badge promises a video, so the viewer opens on one; a
-  /// picture that only repeats a poster is not a second page.
-  @Test func theViewerHoldsVideosThenPicturesWithoutPosterCopies() throws {
+  /// The tap is on the hero's picture, so the viewer opens on it; the other
+  /// pictures and videos follow mixed, in the server's order. A picture that
+  /// only repeats a poster is not a second page.
+  @Test func theViewerStartsOnTheHeroThenMixesTheRestWithoutPosterCopies() throws {
     let story = try item(
       #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/embed"},{"type":"image","url":"https://img.example/second.jpg"}]}}"#)
     let media = StoryDetail.media(story)
-    #expect(media.map(\.isVideo) == [true, false, false])
+    #expect(media.map(\.isVideo) == [false, true, false])
     #expect(
       media.compactMap { $0.still?.absoluteString }
-        == ["https://img.example/poster.jpg", "https://img.example/hero.png", "https://img.example/second.jpg"])
+        == ["https://img.example/hero.png", "https://img.example/poster.jpg", "https://img.example/second.jpg"])
     #expect(StoryDetail.heroSources(story).first?.absoluteString == "https://img.example/hero.png")
+  }
+
+  /// The viewer opens on what the hero shows: its picture, or the video whose
+  /// poster stood in when the picture would not load.
+  @Test func theViewerOpensOnWhatTheHeroShows() throws {
+    let story = try item(
+      #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/second.jpg"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"}]}}"#)
+    let media = StoryDetail.media(story)
+    #expect(media.map(\.isVideo) == [false, false, true])
+    #expect(StoryDetail.startPage(media, hero: URL(string: "https://img.example/hero.png")) == 0)
+    #expect(StoryDetail.startPage(media, hero: URL(string: "https://img.example/poster.jpg")) == 2)
+    #expect(StoryDetail.startPage(media, hero: nil) == 0)
+    #expect(StoryDetail.startPage(media, hero: URL(string: "https://img.example/gone.jpg")) == 0)
   }
 
   @Test func aVideoWithNoPictureLendsItsPosterToTheHero() throws {

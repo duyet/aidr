@@ -19,8 +19,8 @@ describe("sanitizeImageUrl", () => {
   });
 
   it("decodes double-escaped ampersands and canonicalizes query order", () => {
-    expect(sanitizeImageUrl("https://img.example/a?w=1&amp;amp;h=2")).toBe(
-      "https://img.example/a?h=2&w=1"
+    expect(sanitizeImageUrl("https://img.example/a?w=800&amp;amp;h=600")).toBe(
+      "https://img.example/a?h=600&w=800"
     );
   });
 
@@ -203,8 +203,11 @@ describe("attachTldrBulletImages", () => {
 describe("thumbRouteUrl", () => {
   it("pairs the sanitized URL with the item that owns it", () => {
     expect(
-      thumbRouteUrl("abc123", "https://img.example/a.jpg?utm_source=x&amp;w=1")
-    ).toBe("/api/thumb/abc123?u=https%3A%2F%2Fimg.example%2Fa.jpg%3Fw%3D1");
+      thumbRouteUrl(
+        "abc123",
+        "https://img.example/a.jpg?utm_source=x&amp;w=800"
+      )
+    ).toBe("/api/thumb/abc123?u=https%3A%2F%2Fimg.example%2Fa.jpg%3Fw%3D800");
   });
 
   it("gives no route URL without an item or for a rejected URL", () => {
