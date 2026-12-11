@@ -23,6 +23,7 @@ import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as IosRouteImport } from './routes/ios'
 import { Route as MailRouteImport } from './routes/mail'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ModelsRouteImport } from './routes/models'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
@@ -36,6 +37,7 @@ import { Route as ApiExtensionRouteImport } from './routes/api/extension'
 import { Route as ApiFeedRouteImport } from './routes/api/feed'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as ApiModelsRouteImport } from './routes/api/models'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiReadRouteImport } from './routes/api/read'
 import { Route as ApiReportRouteImport } from './routes/api/report'
@@ -148,6 +150,11 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelsRoute = ModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -211,6 +218,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiModelsRoute = ApiModelsRouteImport.update({
+  id: '/api/models',
+  path: '/api/models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicRoute = ApiPublicRouteImport.update({
@@ -436,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
+  '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -449,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -506,6 +520,7 @@ export interface FileRoutesByTo {
   '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
+  '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -519,6 +534,7 @@ export interface FileRoutesByTo {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -577,6 +593,7 @@ export interface FileRoutesById {
   '/ios': typeof IosRoute
   '/mail': typeof MailRoute
   '/mcp': typeof McpRoute
+  '/models': typeof ModelsRoute
   '/privacy': typeof PrivacyRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -590,6 +607,7 @@ export interface FileRoutesById {
   '/api/feed': typeof ApiFeedRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/public': typeof ApiPublicRoute
   '/api/read': typeof ApiReadRoute
   '/api/report': typeof ApiReportRoute
@@ -649,6 +667,7 @@ export interface FileRouteTypes {
     | '/ios'
     | '/mail'
     | '/mcp'
+    | '/models'
     | '/privacy'
     | '/submit'
     | '/subscribe'
@@ -662,6 +681,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/models'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -719,6 +739,7 @@ export interface FileRouteTypes {
     | '/ios'
     | '/mail'
     | '/mcp'
+    | '/models'
     | '/privacy'
     | '/submit'
     | '/subscribe'
@@ -732,6 +753,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/models'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -789,6 +811,7 @@ export interface FileRouteTypes {
     | '/ios'
     | '/mail'
     | '/mcp'
+    | '/models'
     | '/privacy'
     | '/submit'
     | '/subscribe'
@@ -802,6 +825,7 @@ export interface FileRouteTypes {
     | '/api/feed'
     | '/api/health'
     | '/api/mcp'
+    | '/api/models'
     | '/api/public'
     | '/api/read'
     | '/api/report'
@@ -860,6 +884,7 @@ export interface RootRouteChildren {
   IosRoute: typeof IosRoute
   MailRoute: typeof MailRoute
   McpRoute: typeof McpRoute
+  ModelsRoute: typeof ModelsRoute
   PrivacyRoute: typeof PrivacyRoute
   SubmitRoute: typeof SubmitRoute
   SubscribeRoute: typeof SubscribeRoute
@@ -873,6 +898,7 @@ export interface RootRouteChildren {
   ApiFeedRoute: typeof ApiFeedRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
+  ApiModelsRoute: typeof ApiModelsRoute
   ApiPublicRoute: typeof ApiPublicRoute
   ApiReadRoute: typeof ApiReadRoute
   ApiReportRoute: typeof ApiReportRoute
@@ -999,6 +1025,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/models': {
+      id: '/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -1088,6 +1121,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mcp'
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/models': {
+      id: '/api/models'
+      path: '/api/models'
+      fullPath: '/api/models'
+      preLoaderRoute: typeof ApiModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public': {
@@ -1458,6 +1498,7 @@ const rootRouteChildren: RootRouteChildren = {
   IosRoute: IosRoute,
   MailRoute: MailRoute,
   McpRoute: McpRoute,
+  ModelsRoute: ModelsRoute,
   PrivacyRoute: PrivacyRoute,
   SubmitRoute: SubmitRoute,
   SubscribeRoute: SubscribeRoute,
@@ -1471,6 +1512,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFeedRoute: ApiFeedRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
+  ApiModelsRoute: ApiModelsRoute,
   ApiPublicRoute: ApiPublicRoute,
   ApiReadRoute: ApiReadRoute,
   ApiReportRoute: ApiReportRoute,

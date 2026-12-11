@@ -65,6 +65,8 @@ import {
   storyMarkdownAliasPath,
   withAcceptVary,
 } from "./lib/markdown-negotiation";
+import { MODEL_RELEASES_RSS_PATH } from "./lib/model-releases";
+import { handleModelsXmlRequest } from "./lib/model-releases-rss";
 import {
   loadNewsSitemapEntries,
   safeNewsSitemapResponse,
@@ -316,6 +318,18 @@ const worker = {
         feedLocale.locale.lang,
         RSS_CACHE_CONTROL,
         async () => handleFeedXmlRequest(request, await resolveDb(env))
+      );
+    }
+    // The Model releases feed, same gate and cache rules as /feed.xml.
+    if (path === MODEL_RELEASES_RSS_PATH) {
+      const feedLocale = resolveApiRequestLocale(request);
+      if (!feedLocale.ok) return feedLocale.response;
+      return cachedLocaleResponse(
+        request,
+        ctx,
+        feedLocale.locale.lang,
+        RSS_CACHE_CONTROL,
+        async () => handleModelsXmlRequest(request, await resolveDb(env))
       );
     }
     // Atom feed of /changelog. Built from the bundled entries, no database.

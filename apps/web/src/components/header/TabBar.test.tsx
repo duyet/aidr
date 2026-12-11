@@ -114,6 +114,7 @@ describe("menu bar nav and phone tab bar", () => {
       main.getByRole("link", { name: "Hôm nay" }),
       main.getByRole("link", { name: "Tuần" }),
       main.getByRole("link", { name: "Lịch" }),
+      main.getByRole("link", { name: "Model" }),
     ];
     for (const item of items) expect(item.querySelector("svg")).not.toBeNull();
     expect(items[0].getAttribute("href")).toBe("/?lang=vi");
@@ -122,7 +123,7 @@ describe("menu bar nav and phone tab bar", () => {
       tabBar("Thanh điều hướng")
         .getAllByRole("link")
         .map((a) => a.textContent)
-    ).toEqual(["Hôm nay", "Tuần", "Lịch"]);
+    ).toEqual(["Hôm nay", "Tuần", "Lịch", "Model"]);
   });
 
   it("marks the current page in both bars", () => {

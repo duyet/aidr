@@ -1,0 +1,325 @@
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+import {
+  formatContext,
+  formatParams,
+  getModelReleases,
+  groupModelReleases,
+  MODEL_RELEASES_SQL,
+  type ModelReleaseRow,
+  type ModelReleasesResponse,
+} from "./model-releases";
+import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
+import { RSS_MAX_BYTES } from "./rss";
+
+const migration = (name: string) =>
+  readFileSync(new URL(`../../migrations/${name}`, import.meta.url), "utf8");
+
+const NOW_SEC = Date.parse("2026-12-11T09:00:00Z") / 1000;
+const HOUR = 3600;
+
+function database() {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec(migration("0001_init.sql"));
+  raw.exec(migration("0005_duplicate_of.sql"));
+  raw.exec(
+    "ALTER TABLE items ADD COLUMN source_lang TEXT NOT NULL DEFAULT 'en'"
+  );
+  raw.exec(migration("0090_model_releases.sql"));
+  const statement = (sql: string, args: never[] = []) => ({
+    bind: (...next: never[]) => statement(sql, next),
+    all: async () => ({ results: raw.prepare(sql).all(...args) }),
+  });
+  const db = { prepare: (sql: string) => statement(sql) } as never;
+  return { raw, db };
+}
+
+function release(
+  raw: DatabaseSync,
+  key: string,
+  over: Partial<Record<string, unknown>> = {}
+) {
+  const row = {
+    name: key,
+    family: key,
+    org: "Lab",
+    released_at: NOW_SEC - HOUR,
+    weights_url: null,
+    api_url: `https://openrouter.ai/${key}`,
+    ...over,
+  };
+  raw
+    .prepare(
+      `INSERT INTO model_releases (key, name, family, org, released_at, weights_url, api_url, first_seen_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)`
+    )
+    .run(
+      key,
+      row.name as string,
+      row.family as string,
+      row.org as string,
+      row.released_at as number,
+      row.weights_url as string | null,
+      row.api_url as string | null
+    );
+}
+
+function item(
+  raw: DatabaseSync,
+  id: string,
+  url: string,
+  over: {
+    status?: string;
+    duplicate_of?: string;
+    importance?: number;
+    title?: string;
+  } = {}
+) {
+  raw
+    .prepare(
+      `INSERT INTO items (id, source_id, url, title, published_at, fetched_at, status, duplicate_of, llm_importance)
+       VALUES (?, 's', ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      id,
+      url,
+      over.title ?? id,
+      NOW_SEC - HOUR,
+      NOW_SEC,
+      over.status ?? "published",
+      over.duplicate_of ?? null,
+      over.importance ?? null
+    );
+}
+
+describe("getModelReleases", () => {
+  it("links a release to the story its item was merged into, not to the merged item", async () => {
+    const { raw, db } = database();
+    const hf = "https://huggingface.co/Qwen/Qwen4-35B-A3B";
+    release(raw, "hf:qwen/qwen4-35b-a3b", {
+      name: "Qwen4-35B-A3B",
+      family: "Qwen4",
+      org: "Qwen",
+      weights_url: hf,
+    });
+    item(raw, "c".repeat(64), "https://qwen.ai/blog/qwen4", {
+      importance: 8,
+      title: "Alibaba releases Qwen4",
+    });
+    item(raw, "e".repeat(64), hf, {
+      status: "merged",
+      duplicate_of: "c".repeat(64),
+      importance: 6,
+    });
+    raw
+      .prepare(
+        "INSERT INTO translations (item_id, lang, title) VALUES (?, 'vi', ?)"
+      )
+      .run("c".repeat(64), "Alibaba ra mắt Qwen4");
+
+    const en = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(en.releases).toHaveLength(1);
+    expect(en.releases[0]).toMatchObject({
+      family: "Qwen4",
+      kind: "open-weight",
+      importance: 8,
+      stories: [
+        {
+          id: "c".repeat(64),
+          title: "Alibaba releases Qwen4",
+          path: "/cccccccc?lang=en",
+        },
+      ],
+    });
+    const vi = await getModelReleases(db, {
+      lang: "vi",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(vi.releases[0].stories[0]).toMatchObject({
+      title: "Alibaba ra mắt Qwen4",
+      title_lang: "vi",
+    });
+  });
+
+  it("shows a release whose item was rejected, with no story and no importance", async () => {
+    const { raw, db } = database();
+    release(raw, "openrouter:lab/x");
+    item(raw, "d".repeat(64), "https://openrouter.ai/openrouter:lab/x", {
+      status: "rejected",
+      importance: 9,
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases[0]).toMatchObject({
+      kind: "api",
+      importance: null,
+      stories: [],
+    });
+  });
+
+  it("keeps rows outside the window out", async () => {
+    const { raw, db } = database();
+    release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });
+    release(raw, "new");
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      days: 14,
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases.map((r) => r.family)).toEqual(["new"]);
+  });
+
+  it("finds each evidence item through the url index, not a scan", () => {
+    const { raw } = database();
+    const plan = (
+      raw.prepare(`EXPLAIN QUERY PLAN ${MODEL_RELEASES_SQL}`).all(0, 1, 10) as {
+        detail: string;
+      }[]
+    ).map((r) => r.detail);
+    expect(plan.join("\n")).toMatch(
+      /SEARCH e USING INDEX sqlite_autoindex_items/
+    );
+    expect(plan.join("\n")).toMatch(
+      /model_releases USING INDEX idx_model_releases_released/
+    );
+  });
+});
+
+function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
+  return {
+    key: "k",
+    name: "k",
+    family: "k",
+    org: "Lab",
+    released_at: NOW_SEC,
+    weights_url: null,
+    api_url: "https://openrouter.ai/k",
+    license: null,
+    params: null,
+    context_tokens: null,
+    price_in_per_m: null,
+    price_out_per_m: null,
+    task: null,
+    item_importance: null,
+    story_id: null,
+    story_title: null,
+    story_title_vi: null,
+    story_source_lang: null,
+    story_published_at: null,
+    story_importance: null,
+    ...over,
+  };
+}
+
+describe("groupModelReleases", () => {
+  it("folds one family's sizes from one day into one release", () => {
+    const releases = groupModelReleases(
+      [
+        row({
+          key: "a",
+          name: "Qwen4-35B-A3B",
+          family: "Qwen4",
+          org: "Qwen",
+          weights_url: "w",
+        }),
+        row({
+          key: "b",
+          name: "Qwen4-8B",
+          family: "Qwen4",
+          org: "Qwen",
+          released_at: NOW_SEC - 60,
+        }),
+      ],
+      "en"
+    );
+    expect(releases).toHaveLength(1);
+    expect(releases[0].models.map((m) => m.name)).toEqual([
+      "Qwen4-8B",
+      "Qwen4-35B-A3B",
+    ]);
+    expect(releases[0].kind).toBe("open-weight");
+  });
+
+  it("orders newest day first, then importance, then time", () => {
+    const yesterday = NOW_SEC - 30 * HOUR;
+    const releases = groupModelReleases(
+      [
+        row({ key: "quiet", family: "quiet", released_at: NOW_SEC }),
+        row({
+          key: "big",
+          family: "big",
+          released_at: NOW_SEC - HOUR,
+          story_importance: 9,
+        }),
+        row({
+          key: "old",
+          family: "old",
+          released_at: yesterday,
+          item_importance: 10,
+        }),
+      ],
+      "en"
+    );
+    expect(releases.map((r) => r.family)).toEqual(["big", "quiet", "old"]);
+  });
+});
+
+describe("formatting", () => {
+  it.each([
+    [56823261843, "57B"],
+    [7615616512, "7.6B"],
+    [494032768, "494M"],
+  ])("params %d is %s", (n, text) => expect(formatParams(n)).toBe(text));
+  it.each([
+    [1048576, "1M"],
+    [131072, "128K"],
+    [200000, "200K"],
+  ])("context %d is %s", (n, text) => expect(formatContext(n)).toBe(text));
+});
+
+describe("buildModelsRssXml", () => {
+  const feed = (n: number, name = "M"): ModelReleasesResponse => ({
+    lang: "en",
+    days: 14,
+    before: null,
+    releases: groupModelReleases(
+      Array.from({ length: n }, (_, i) =>
+        row({
+          key: `k${i}`,
+          name: `${name}${i}`,
+          family: `${name}${i}`,
+          license: "x".repeat(400),
+        })
+      ),
+      "en"
+    ),
+  });
+
+  it("escapes names and links to the model page when no story covers it", () => {
+    const xml = buildModelsRssXml(feed(1, "A&B<"), "en", NOW_SEC * 1000);
+    expect(xml).toContain("<title>A&amp;B&lt;0 by Lab: 1 model, API</title>");
+    expect(xml).toContain("<link>https://openrouter.ai/k</link>");
+    expect(xml).toContain('<guid isPermaLink="false">aidr-model-release:');
+  });
+
+  it("stays inside the item and byte caps", () => {
+    const xml = buildModelsRssXml(
+      feed(MODELS_RSS_ITEM_LIMIT + 50),
+      "en",
+      NOW_SEC * 1000
+    );
+    expect(new TextEncoder().encode(xml).length).toBeLessThanOrEqual(
+      RSS_MAX_BYTES
+    );
+    expect(xml.match(/<item>/g)?.length ?? 0).toBeLessThanOrEqual(
+      MODELS_RSS_ITEM_LIMIT
+    );
+    expect(xml.endsWith("</channel>\n</rss>\n")).toBe(true);
+  });
+});

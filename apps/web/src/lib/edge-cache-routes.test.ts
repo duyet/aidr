@@ -36,6 +36,7 @@ const SAMPLE_PATH: Record<string, string> = {
   "terms.tsx": "/terms",
   "week.$week.tsx": "/week/2026-W41",
   "weeks.tsx": "/weeks",
+  "models.tsx": "/models",
 };
 
 const routeFiles = readdirSync(ROUTES_DIR, { withFileTypes: true })

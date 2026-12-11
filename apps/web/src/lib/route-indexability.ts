@@ -281,6 +281,7 @@ function isExplicitPublicApiPath(pathname: string): boolean {
     lower === "/api/feed" ||
     lower === "/api/feed/freshness" ||
     lower === "/api/calendar" ||
+    lower === "/api/models" ||
     lower === "/api/health" ||
     lower === "/api/public" ||
     lower === "/api/system" ||

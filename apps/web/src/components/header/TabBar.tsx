@@ -17,7 +17,11 @@ export function TabBar({ lang, menu }: { lang: Lang; menu: DrawerController }) {
   return (
     <nav
       aria-label={lang === "vi" ? "Thanh điều hướng" : "Tab bar"}
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(0_0_0/0.06)] backdrop-blur-md min-[700px]:hidden"
+      // One column per nav item plus the menu.
+      style={{
+        gridTemplateColumns: `repeat(${NAV_ITEMS.length + 1}, minmax(0, 1fr))`,
+      }}
+      className="fixed inset-x-0 bottom-0 z-40 grid bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(0_0_0/0.06)] backdrop-blur-md min-[700px]:hidden"
     >
       {NAV_ITEMS.map((item) =>
         item.id === "/calendar" ? (

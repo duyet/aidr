@@ -1,7 +1,13 @@
 import type { Lang } from "./types";
 
 /** A page whose loader read failed. Not a 404: the URL may still exist. */
-export type LoadErrorSubject = "day" | "story" | "week" | "weeks" | "calendar";
+export type LoadErrorSubject =
+  | "day"
+  | "story"
+  | "week"
+  | "weeks"
+  | "calendar"
+  | "models";
 
 interface LoadErrorCopy {
   title: string;
@@ -45,6 +51,16 @@ const COPY: Record<LoadErrorSubject, Record<Lang, [string, string]>> = {
   calendar: {
     en: ["Calendar unavailable | AI;DR", "The calendar could not be loaded."],
     vi: ["Không tải được lịch | AI;DR", "Không tải được lịch."],
+  },
+  models: {
+    en: [
+      "Model releases unavailable | AI;DR",
+      "The model releases could not load. Please try again.",
+    ],
+    vi: [
+      "Không tải được danh sách model mới | AI;DR",
+      "Không tải được danh sách model mới. Vui lòng thử lại.",
+    ],
   },
   weeks: {
     en: [
