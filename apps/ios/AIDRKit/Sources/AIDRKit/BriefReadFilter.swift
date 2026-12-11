@@ -54,13 +54,18 @@ public enum BriefReadFilter {
       let count = stories(section.pages).filter(isRead).count
       if count > 0 { counts[section.date] = count }
     }
-    guard !showRead, !read.isEmpty else { return BriefReadView(deck: deck, past: past, read: counts) }
 
     var numbers: [String: BriefStoryNumber] = [:]
     func number(_ kept: [BriefStory]) {
       for (index, story) in kept.enumerated() {
         numbers[story.pageId] = BriefStoryNumber(position: index + 1, total: kept.count)
       }
+    }
+    guard !showRead, !read.isEmpty else {
+      // Interests moved stories out of rank order: count them as they are read.
+      let ranks = stories(deck.pages).map(\.position)
+      if ranks != ranks.sorted() { number(stories(deck.pages)) }
+      return BriefReadView(deck: deck, past: past, read: counts, numbers: numbers)
     }
 
     var filtered = deck
