@@ -351,13 +351,35 @@ final class BriefJourneyTests: XCTestCase {
     return bar.exists ? bar.identifier : nil
   }
 
-  /// One swipe up, then a wait until the progress bar names another page, so the next
-  /// swipe never lands in the middle of this one.
+  /// One swipe up, then a wait until the progress bar names another page and
+  /// keeps naming it, so the next swipe never lands in the middle of this one.
   @MainActor
   private func swipeUpAndSettle(_ app: XCUIApplication, timeout: TimeInterval = 3) {
     let before = currentPage(app)
     app.swipeUp()
-    _ = Driver.poll(timeout: timeout) { currentPage(app) != before }
+    settle(app, leaving: before, timeout: timeout)
+  }
+
+  @MainActor
+  private func swipeDownAndSettle(_ app: XCUIApplication, timeout: TimeInterval = 3) {
+    let before = currentPage(app)
+    app.swipeDown()
+    settle(app, leaving: before, timeout: timeout)
+  }
+
+  /// The id changes once the next page passes the middle of the screen, while
+  /// the pager still moves. It has come to rest when the id reads the same
+  /// twice, half a second apart.
+  @MainActor
+  private func settle(_ app: XCUIApplication, leaving before: String?, timeout: TimeInterval) {
+    guard Driver.poll(timeout: timeout, { currentPage(app) != before }) else { return }
+    var last = currentPage(app)
+    for _ in 0..<6 {
+      Thread.sleep(forTimeInterval: 0.5)
+      let now = currentPage(app)
+      if now == last { return }
+      last = now
+    }
   }
 
   /// The progress bar names the page the reader is on.
@@ -375,15 +397,28 @@ final class BriefJourneyTests: XCTestCase {
   }
 
   /// Like swipe(to:), but `page` is the start of the page id (a dated page).
+  /// A swipe that lands while the last page still moves can carry the pager
+  /// past the target; then it swipes back down to it.
   @MainActor
   private func swipe(toPage page: String, exact: Bool = false, in app: XCUIApplication, max: Int = 16) -> Bool {
+    let onTarget = { exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists }
+    var seen: [String] = []
     for _ in 0..<max {
-      if exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists {
-        return true
-      }
+      if onTarget() { return true }
       swipeUpAndSettle(app)
+      seen.append(currentPage(app) ?? "none")
     }
-    return exact ? element(app, "brief-progress-\(page)").exists : progress(app, startingWith: page).exists
+    for _ in 0..<max {
+      if onTarget() { return true }
+      swipeDownAndSettle(app)
+      seen.append(currentPage(app) ?? "none")
+    }
+    if onTarget() { return true }
+    let note = XCTAttachment(string: seen.joined(separator: "\n"))
+    note.name = "pages-seen-\(page)"
+    note.lifetime = .keepAlways
+    add(note)
+    return false
   }
 
   /// The end page names the days read: the two seeded days plus today.
