@@ -127,6 +127,48 @@ struct TodaySearchTests {
     #expect(index.similar("claude violence filter", lang: .vi, to: [], now: Self.now).isEmpty)
   }
 
+  /// Tester feedback: "Not found when search. Relax to show more related."
+  /// With no exact hit, a word may match the other language's columns, and
+  /// the result is still a story the reader can read in their own language.
+  @Test func withNoHitAWordInTheOtherLanguageStillFindsARelatedStory() {
+    let index = SearchIndex(items: Self.items)
+    #expect(index.search("inference", lang: .vi, now: Self.now).isEmpty)
+    #expect(index.similar("inference", lang: .vi, to: [], now: Self.now).map(\.id) == ["1"])
+    // Story 2 has a Vietnamese headline, so its English summary can lead a Vietnamese reader to it.
+    #expect(index.similar("hardware", lang: .vi, to: [], now: Self.now).map(\.id) == ["2"])
+    // With exact hits the related list stays in the reader's language.
+    let hits = index.search("nvidia", lang: .vi, now: Self.now)
+    #expect(!index.similar("nvidia inference", lang: .vi, to: hits, now: Self.now).contains { $0.id == "2" })
+  }
+
+  @Test func withNoHitAStoryWithoutATitleInTheLanguageIsStillNeverOffered() throws {
+    let index = SearchIndex(items: [try Self.item("9", title: "Only English anthropic", tags: ["anthropic"])])
+    #expect(index.similar("anthropic banana", lang: .vi, to: [], now: Self.now).isEmpty)
+    #expect(index.similar("anthropic banana", lang: .en, to: [], now: Self.now).map(\.id) == ["9"])
+  }
+
+  /// A word in a third of the stories says little beside a rarer one, but
+  /// when it is all that matched, it still beats an empty page.
+  @Test func withNoHitACommonWordCountsWhenNothingRarerMatched() throws {
+    let launches = try (0..<11).map { try Self.item("c\($0)", title: "Launch news \($0)") }
+    let others = try (0..<20).map { try Self.item("o\($0)", title: "Other story \($0)") }
+    let index = SearchIndex(items: launches + others)
+    let loose = index.similar("launch banana", lang: .en, to: [], now: Self.now)
+    #expect(loose.count == 10)
+    #expect(loose.allSatisfy { $0.id.hasPrefix("c") })
+    // Beside an exact hit the common word still counts for nothing.
+    #expect(index.similar("launch banana", lang: .en, to: [launches[0]], now: Self.now).isEmpty)
+  }
+
+  @Test func withNoHitTheClosestStoriesLendTheirTags() throws {
+    let index = SearchIndex(items: [
+      try Self.item("word", title: "A violence filter", tags: ["safety", "policy"]),
+      try Self.item("tags", title: "Something else", tags: ["safety", "policy"]),
+      try Self.item("none", title: "Chip prices", tags: ["chips"]),
+    ])
+    #expect(index.similar("violence banana", lang: .en, to: [], now: Self.now).map(\.id) == ["word", "tags"])
+  }
+
   @Test func theStartOfAWordAndSmallTyposMatch() throws {
     let index = SearchIndex(items: [try Self.item("a", title: "Anthropic launches Claude", tags: ["anthropic"])])
     #expect(index.search("anthro", lang: .en, now: Self.now).count == 1)
