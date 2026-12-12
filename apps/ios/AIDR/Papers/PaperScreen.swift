@@ -76,7 +76,11 @@ struct PaperScreen: View {
               .foregroundStyle(Palette.mutedForeground)
               .padding(.top, Spacing.lg)
               .accessibilityIdentifier("paper-credit")
+            PaperRelated(news: paper.relatedNews, models: paper.models, lang: lang) { web = StoryLink(url: $0) }
             PaperArchive(papers: page.earlier(than: paper.date), lang: lang)
+            if let catalog = page.catalog {
+              PaperCatalogList(catalog: catalog, lang: lang)
+            }
           }
           .padding(.horizontal, Spacing.lg)
           .padding(.top, Spacing.sm)

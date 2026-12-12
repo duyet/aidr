@@ -1,3 +1,4 @@
+import AIDRKit
 import Foundation
 
 /// Every screen a NavigationStack can push. Feature folders own the views;
@@ -13,6 +14,8 @@ enum Route: Hashable {
   case week(id: String)
   /// The paper of the day of YYYY-MM-DD; nil is the newest pick.
   case paper(date: String?)
+  /// One paper of the catalog (trending or recent Daily Papers).
+  case paperListing(PaperListing)
   /// The model releases of the last 14 days.
   case models
 }
