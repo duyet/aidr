@@ -89,11 +89,9 @@ mechanical work to cheap subagents. Name each one `<model>-<level>-<task>`
 a cheap agent an exact command or a finished spec, the files it may touch,
 and what to report back.
 
-| Who                    | Does                                                                                                                                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `haiku-low-*`          | Run the render queue and report `STATUS.json`; frame contact sheets; crops and WebP screenshots; oEmbed / HTTP checks (`curl` the release page, `oembed?url=https://youtu.be/<id>` → 200, 403 = still private); `gh pr checks` polling |
-| `sonnet-medium-*`      | Release-notes content file and VI copy; `film.json` copy and voice lines; `youtube.md` metadata; Facebook copy; skill and doc edits; PR creation                                                                                       |
-| main session (or opus) | Film design and storyboard; visual framing judgment on snapshots; review gates (`aidr-video-review` 8/10); anything that touches the owner's Chrome (YouTube, Facebook, Chrome Web Store)                                              |
+- `haiku-low-*`: Run the render queue and report `STATUS.json`; frame contact sheets; crops and WebP screenshots; oEmbed / HTTP checks (`curl` the release page, `oembed?url=https://youtu.be/<id>` → 200, 403 = still private); `gh pr checks` polling
+- `sonnet-medium-*`: Release-notes content file and VI copy; `film.json` copy and voice lines; `youtube.md` metadata; Facebook copy; skill and doc edits; PR creation
+- main session (or opus): Film design and storyboard; visual framing judgment on snapshots; review gates (`aidr-video-review` 8/10); anything that touches the owner's Chrome (YouTube, Facebook, Chrome Web Store)
 
 ### Parallel and serial
 
