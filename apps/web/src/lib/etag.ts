@@ -6,14 +6,24 @@
  *
  * The tag is a weak SHA-256 of the body, so it changes exactly when the bytes
  * the client would receive change. Only 200 responses get a tag.
+ *
+ * `volatile` names text the hash skips: a render timestamp differs in every
+ * render of the same edition, so with it in the hash a client's tag stopped
+ * matching each time the edge stored a new render of unchanged content.
  */
 export async function withEtag(
   request: Request,
-  response: Response
+  response: Response,
+  volatile?: RegExp
 ): Promise<Response> {
   if (response.status !== 200 || request.method !== "GET") return response;
   const body = await response.arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
+  const hashed = volatile
+    ? new TextEncoder().encode(
+        new TextDecoder().decode(body).replace(volatile, "")
+      )
+    : body;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", hashed));
   let hex = "";
   for (const byte of digest.subarray(0, 16)) {
     hex += byte.toString(16).padStart(2, "0");
@@ -28,6 +38,9 @@ export async function withEtag(
   }
   return new Response(body, { status: 200, headers });
 }
+
+/** The `updatedAt` render time in the feed and public digest bodies. */
+export const RENDER_TIME_FIELD = /"updatedAt":\d+/g;
 
 function ifNoneMatchHits(header: string | null, etag: string): boolean {
   if (!header) return false;
