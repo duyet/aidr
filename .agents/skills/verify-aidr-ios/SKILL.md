@@ -1,6 +1,6 @@
 ---
 name: verify-aidr-ios
-description: Build and prove the AI;DR iPhone app (apps/ios, SwiftUI) on GitHub Actions macOS runners, since this machine has no Mac or Swift toolchain. Use before claiming an iOS change works, when ios.yml fails, or to fetch the CI screenshots and the unsigned IPA for Sideloadly. Also checks App Store review and TestFlight build state, pulls TestFlight feedback, and probes the App Review demo sign-in.
+description: Build and prove the AI;DR iPhone app (apps/ios, SwiftUI) on GitHub Actions macOS runners, since this machine has no Mac or Swift toolchain. Use before claiming an iOS change works, when ios.yml fails, or to fetch the CI screenshots and the unsigned IPA for Sideloadly. Also measures perf on a branch (a push skips the perf job), captures the App Store screenshots from the live edition once a day, checks App Store review and TestFlight build state, pulls TestFlight feedback, and probes the App Review demo sign-in.
 ---
 
 # Verify AI;DR for iPhone
@@ -79,6 +79,40 @@ A test that fails twice fails the run. A pass on the second try leaves a
 "passed on retry" annotation and a row in the step summary: report it as a
 flaky test with its name, do not call the run clean.
 
+## Perf on a branch
+
+The `perf` job runs on master pushes and on dispatches, never on a branch push,
+so a fix for a perf budget is unmeasured until you dispatch it:
+
+```bash
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios perf feat/ios-issue-1315   # prints the run URL, does not wait
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios perf-compare <run-id>     # after it completes
+```
+
+`perf-compare` downloads the `perf-metrics` artifact into `evidence/perf-<run-id>/`
+and runs `apps/ios/scripts/perf-history.py compare` against the master history
+and `scripts/perf-budgets.json`, exactly as CI does. It exits 1 when a metric is
+over budget. One run swings about 20 percent on shared runners: a change is
+faster only when it beats the master median it prints by more than that. See
+`features/perf.md`.
+
+## App Store screenshots
+
+```bash
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios edition                 # read-only: can today be shot?
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios shots [--watch]         # dispatch the capture once a day
+.agents/skills/verify-aidr-ios/bin/verify-aidr-ios shots-evidence <run-id> # download, check, list the images
+```
+
+`edition` runs `apps/ios/scripts/check-live-feed.py --top 6` and saves
+`live-feed.json` and the verdict under `evidence/edition-<time>/`. `shots` is
+safe to repeat: it does nothing while today's capture runs or after it is green,
+and dispatches `ios-screenshots.yml` on master only when the edition passes.
+`--watch` prints one JSON line for a green capture of today whose evidence is
+not downloaded yet (the `local:store-shots` desk job). `shots-evidence` refuses
+a run that is not green or a set `check-screenshots.py` rejects. Nothing here
+uploads to App Store Connect. See `features/appstore-screenshots.md`.
+
 ## TestFlight release
 
 `drive` never uploads. A release is the `testflight` job of a dispatched run
@@ -121,4 +155,5 @@ Proven 2026-12-10: `appstore` showed the newest version released and its build i
 ```
 
 Cancels the run the last `drive` watched if it is still going, and forgets it.
-It never deletes evidence. Never cancel runs this lever did not start.
+It never deletes evidence. Never cancel runs this lever did not start. `perf` and `shots` start runs that
+are not tracked here; leave them to finish.

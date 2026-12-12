@@ -9,6 +9,11 @@
 #   verify-aidr-ios appstore          read-only: version, review, and TestFlight build states
 #   verify-aidr-ios feedback          read-only: TestFlight feedback into the evidence folder
 #   verify-aidr-ios demo-signin       sign in once as the App Review demo user (live Clerk)
+#   verify-aidr-ios edition           read-only: can today's live edition be shot for the App Store?
+#   verify-aidr-ios shots [--watch]   capture the App Store screenshots once a day, when the edition allows
+#   verify-aidr-ios shots-evidence <run-id>  download and check one ios-screenshots run's framed sets
+#   verify-aidr-ios perf <branch>     dispatch ios.yml on a branch so the perf job runs (a push skips it)
+#   verify-aidr-ios perf-compare <run-id>  that run's perf record against master history and the budgets
 #
 # Env: VERIFY_IOS_BRANCH (default feat/ios-app), VERIFY_IOS_EVIDENCE (default
 # <skill>/evidence). Evidence survives cleanup.
@@ -106,6 +111,106 @@ cleanup() {
   say "evidence kept under $EVIDENCE"
 }
 
+# Today's edition (UTC) can be shot: the first six digest rows in EN and VI have
+# a picture that loads through /api/thumb, and no pricing word. Exit 1 when not.
+edition() {
+  local dir
+  dir="$EVIDENCE/edition-$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$dir"
+  local status=0
+  python3 "$ROOT/apps/ios/scripts/check-live-feed.py" --top 6 --save "$dir/live-feed.json" > "$dir/check.txt" 2>&1 || status=$?
+  cat "$dir/check.txt" >&2
+  echo "evidence:    $dir"
+  return $status
+}
+
+# Newest ios-screenshots run on master created today (UTC), as "id status conclusion".
+todays_shots_run() {
+  gh run list -R "$REPO" --workflow ios-screenshots.yml --branch master --limit 10 \
+    --json databaseId,status,conclusion,createdAt \
+    --jq "[.[] | select(.createdAt | startswith(\"$(date -u +%Y-%m-%d)\"))] | .[0] // empty | \"\(.databaseId) \(.status) \(.conclusion)\""
+}
+
+# One App Store capture a day. Safe to run every few minutes: it dispatches only
+# when today has no green or running capture and the edition passes. --watch
+# prints one JSON line (for herdr-desk) only for a green capture of today whose
+# evidence is not downloaded yet, and nothing otherwise.
+shots() {
+  local watch=0
+  [[ "${1:-}" == "--watch" ]] && watch=1
+  local run id state conclusion
+  run="$(todays_shots_run)"
+  read -r id state conclusion <<<"${run:-}"
+  if [[ -n "${id:-}" && "$state" != "completed" ]]; then
+    say "capture $id is $state"; return 0
+  fi
+  if [[ -n "${id:-}" && "$conclusion" == "success" ]]; then
+    if [[ -d "$EVIDENCE/shots-$id" ]]; then say "capture $id is green; its evidence is in $EVIDENCE/shots-$id"; return 0; fi
+    say "capture $id is green; review it: verify-aidr-ios shots-evidence $id"
+    if [[ $watch == 1 ]]; then
+      printf '{"kind":"store-shots","run":%s,"date":"%s","url":"https://github.com/%s/actions/runs/%s"}\n' "$id" "$(date -u +%Y-%m-%d)" "$REPO" "$id"
+    fi
+    return 0
+  fi
+  # No capture today, or today's failed (the edition changed mid-run): check, then try.
+  if ! edition >/dev/null; then
+    say "edition cannot be shot yet; the next check tries again"
+    return 0
+  fi
+  gh workflow run ios-screenshots.yml -R "$REPO" --ref master >&2
+  say "dispatched ios-screenshots.yml on master"
+}
+
+shots_evidence() {
+  local run="$1" dir="$EVIDENCE/shots-$1"
+  local conclusion
+  conclusion="$(gh run view "$run" -R "$REPO" --json conclusion --jq .conclusion)"
+  [[ "$conclusion" == "success" ]] || fail "ios-screenshots run $run is '$conclusion'; read: gh run view $run -R $REPO --log-failed"
+  rm -rf "$dir.tmp"
+  mkdir -p "$dir.tmp"
+  gh run download "$run" -R "$REPO" -n appstore-screenshots -D "$dir.tmp/appstore" >&2
+  gh run download "$run" -R "$REPO" -n appstore-screenshots-stories -D "$dir.tmp/stories" >&2
+  python3 "$ROOT/apps/ios/AppStore/check-screenshots.py" "$dir.tmp/appstore/screenshots" > "$dir.tmp/check.md" \
+    || { cat "$dir.tmp/check.md" >&2; fail "check-screenshots.py rejected run $run (kept in $dir.tmp)"; }
+  rm -rf "$dir"
+  mv "$dir.tmp" "$dir"
+  echo "run:         https://github.com/$REPO/actions/runs/$run"
+  echo "evidence:    $dir"
+  find "$dir/stories" -name '*.json' | sed 's/^/stories:     /'
+  find "$dir/appstore" -name '*.png' | sort | sed 's/^/screenshot:  /'
+}
+
+# A push to a branch skips the perf job; a dispatch runs it.
+perf() {
+  local branch="$1" before run
+  before="$(gh run list -R "$REPO" --workflow "$WORKFLOW" --branch "$branch" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+  gh workflow run "$WORKFLOW" -R "$REPO" --ref "$branch" >&2
+  for _ in $(seq 1 20); do
+    run="$(gh run list -R "$REPO" --workflow "$WORKFLOW" --branch "$branch" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+    if [[ "$run" != "$before" ]]; then
+      echo "run:         https://github.com/$REPO/actions/runs/$run"
+      echo "next:        verify-aidr-ios perf-compare $run   (after it completes)"
+      return 0
+    fi
+    sleep 6
+  done
+  fail "no dispatched $WORKFLOW run appeared on $branch"
+}
+
+# Exit 1 when a metric is over its budget in scripts/perf-budgets.json. One run
+# swings about 20 percent on shared runners: read the master median it prints
+# before calling a change faster or slower.
+perf_compare() {
+  local run="$1" dir="$EVIDENCE/perf-$1"
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  gh run download "$run" -R "$REPO" -n perf-metrics -D "$dir" >&2 || fail "run $run has no perf-metrics artifact (is it finished, and did its perf job run?)"
+  echo "evidence:    $dir"
+  GITHUB_REPOSITORY="$REPO" GH_TOKEN="$(gh auth token)" \
+    python3 "$ROOT/apps/ios/scripts/perf-history.py" compare "$dir/record.json" \
+    --summary "$dir/compare.md" --budgets "$ROOT/apps/ios/scripts/perf-budgets.json"
+}
+
 mkdir -p "$EVIDENCE"
 case "${1:-}" in
   doctor) doctor ;;
@@ -113,5 +218,10 @@ case "${1:-}" in
   evidence) [[ -n "${2:-}" ]] || fail "usage: verify-aidr-ios evidence <run-id>"; evidence "$2" ;;
   cleanup) cleanup ;;
   appstore|feedback|demo-signin) VERIFY_IOS_EVIDENCE="$EVIDENCE" exec node "$SKILL_DIR/bin/verify-aidr-ios-store.mjs" "$1" ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  edition) edition ;;
+  shots) shift; shots "$@" ;;
+  shots-evidence) [[ -n "${2:-}" ]] || fail "usage: verify-aidr-ios shots-evidence <run-id>"; shots_evidence "$2" ;;
+  perf) [[ -n "${2:-}" ]] || fail "usage: verify-aidr-ios perf <branch>"; perf "$2" ;;
+  perf-compare) [[ -n "${2:-}" ]] || fail "usage: verify-aidr-ios perf-compare <run-id>"; perf_compare "$2" ;;
+  *) sed -n '2,20p' "$0"; exit 2 ;;
 esac

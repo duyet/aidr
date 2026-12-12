@@ -60,6 +60,7 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
 5. **Check what `pnpm ship` does not.** `ship.sh` runs biome, web types and `vitest related`, and extension tests. In the fix worktree also run:
    - `node --test` for any changed `.mjs` with a sibling `.test.mjs`;
    - for `apps/ios/**`: `VERIFY_IOS_BRANCH=feat/ios-issue-<n> .agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive` (ios.yml runs on `feat/ios-*`). Delete that remote branch afterwards. A red run means blocked.
+   - for a perf issue (a `report: Perf compare and budgets` failure, or a fix that claims to be faster): `drive` runs no perf job on a branch push. Also run `verify-aidr-ios perf feat/ios-issue-<n>`, end this run, and on the next run `verify-aidr-ios perf-compare <run-id>`. Ship only when the metric is under budget and below the master median that `compare.md` prints. Over budget again, or within runner noise, means blocked: comment the numbers and swap to `needs-owner`, since the budget is then the owner's call.
 
 6. **Ship, one fix at a time, worst first.**
    1. `R=$(node $L/issue-loop.mjs ship-root)`. It refuses when another checkout holds `master` or local master has unpushed commits. Then stop shipping and report it; never borrow another checkout.
@@ -90,6 +91,7 @@ Two more desk jobs reuse this script. Both start in dry run and merge nothing un
 | Job | Playbook | Does | Dry run is set in |
 |---|---|---|---|
 | `local:lanes` (watch, 15 min) | `lanes.md` | Ships `feat/*` lanes that are green (or have no CI) and idle 30 minutes through `pnpm ship`; files `[lane-red <branch>]` for a red lane and `[lane-fail <branch>]` for one that could not ship | `"DRY_RUN=1"` in the job's `watch.command` |
+| `local:store-shots` (watch, 15 min) | `store-shots.md` | `verify-aidr-ios shots --watch` dispatches the App Store capture once a day when the live edition passes, and wakes the agent only for a green capture to review; it never uploads | `"extra": "UPLOAD=0"` on the job |
 | `local:release` (daily 02:30) | `release.md` | Merges the open `chore(ios): release` PR when ios.yml is green on master and a feat, fix or perf (ios) commit exists since the last `ios-v*` tag; reports `web-v*` tags with no release page | `"extra": "DRY_RUN=1"` on the job |
 
 **Flip to live** by editing `.herdr-desk.json`: delete the `"DRY_RUN=1",` line from the `local:lanes` `watch.command` (its events then carry `dryRun: false`), and change `local:release`'s `"extra"` to `"DRY_RUN=0"`. Run `DRY_RUN=1 node $L/issue-loop.mjs lanes` and `release` by hand first and read the output. `lanes` only considers a `feat/*` branch that is under 3 days old, shares history with origin/master and has no commit subject already in master; `scripts/lanes-hold.txt` lists branches it must never touch.

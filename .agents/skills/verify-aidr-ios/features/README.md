@@ -12,6 +12,8 @@ same four sections: `Sub-features`, `How to get to it (user POV)`,
 | App Store and TestFlight status | [appstore-status.md](appstore-status.md) | `appstore.json` |
 | TestFlight feedback | [testflight-feedback.md](testflight-feedback.md) | `feedback.json`, `comments.md`, screenshots |
 | App Review demo sign-in | [demo-signin.md](demo-signin.md) | `demo-signin.json` |
+| Perf budgets | [perf.md](perf.md) | `perf-<run>/record.json`, `compare.md` |
+| App Store screenshots | [appstore-screenshots.md](appstore-screenshots.md) | `edition-<time>/live-feed.json`, `shots-<run>/` PNGs |
 
 ## Baseline preconditions
 
