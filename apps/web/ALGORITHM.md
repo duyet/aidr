@@ -2742,6 +2742,14 @@ writes them whatever the flag says. Limits live in `src/lib/summary-length.ts`.
 - **Dry run.** `pnpm --filter @aidr/web agent run --steps summary-lengths-preview --wait`
   builds and parses the first stories and writes nothing; the step line lists
   `<id>/<lang>/<length>=<verdict>`.
+- **API.** While `SUMMARY_LENGTHS_ENABLED = "1"`, `GET /api/feed` carries
+  `summary_very_short`, `summary_very_short_vi` and `summary_lengths_v` (a
+  LEFT JOIN with `hidden_at` tested in the ON clause, so a hidden version or a
+  story with no row stays in the feed with a null) and says so in
+  `features.summaryLengths`; `GET /api/story/:id` also carries
+  `summary_medium` and `summary_medium_vi`. Medium stays out of the feed to
+  keep it under its 1 MB cap. With the flag off no key is sent. Email,
+  Telegram, Facebook, RSS and share cards keep `short`.
 - **Cost.** About 60 calls and 126K tokens a day on 120 stories, under a tenth
   of the day's tokens.
 

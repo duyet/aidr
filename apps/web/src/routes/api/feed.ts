@@ -53,6 +53,7 @@ export const Route = createFileRoute("/api/feed")({
               days,
               before,
               readOrder: wantsReadOrder(url.searchParams),
+              summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",
             }),
             getTrendingPosts(session),
           ]);
@@ -63,8 +64,12 @@ export const Route = createFileRoute("/api/feed")({
               {
                 ...feed,
                 trending_posts,
-                // The app's kill switch for Explain; off unless set to "1".
-                features: { explain: env?.EXPLAIN_ENABLED === "1" },
+                // The app's kill switches for Explain and the summary lengths;
+                // off unless set to "1".
+                features: {
+                  explain: env?.EXPLAIN_ENABLED === "1",
+                  summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",
+                },
                 lang,
                 available_langs: ["en", "vi"],
               },
