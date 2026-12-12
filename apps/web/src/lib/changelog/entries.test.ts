@@ -11,9 +11,11 @@ import {
   EARLIER_ENTRIES,
   EXTENSION_ENTRIES,
 } from "../../content/releases/earlier";
+import { IOS_NOTES } from "../../content/releases/ios";
 import { RELEASES } from "../releases/index";
 import { CHANGELOG_ENTRIES, sortKey } from "./entries";
 import { facets } from "./filter";
+import { isReaderFacing, readerWording } from "./generate";
 import { CHANGELOG_PRODUCTS } from "./types";
 
 const PUBLIC = fileURLToPath(new URL("../../../public", import.meta.url));
@@ -72,6 +74,19 @@ describe("changelog entries", () => {
       )
     );
     expect(bad).toEqual([]);
+  });
+
+  it("shows an iPhone note's lines, in reader words, for its release", () => {
+    for (const [version, items] of Object.entries(IOS_NOTES)) {
+      const entry = CHANGELOG_ENTRIES.find((e) => e.id === `ios-${version}`);
+      expect(entry, `no iPhone release ${version}`).toBeDefined();
+      // Fails when generated.json is stale: run changelog:generate.
+      expect(entry?.items).toEqual(items);
+      for (const { en } of items) {
+        expect(isReaderFacing(en), en).toBe(true);
+        expect(readerWording(en), en).toBe(en);
+      }
+    }
   });
 
   it("only names products that exist", () => {

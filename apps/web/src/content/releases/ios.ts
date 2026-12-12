@@ -1,0 +1,46 @@
+/**
+ * What /changelog says about an iPhone release, in the words of its App Store
+ * "What's New" (apps/ios/AppStore/metadata.en.md), keyed by version. A
+ * version without a note here shows the lines the generator keeps from the
+ * release-please changelog. English only, like the page.
+ */
+import type { ChangelogItem } from "../../lib/changelog/types";
+
+export const IOS_NOTES: Record<string, ChangelogItem[]> = {
+  "0.1.34": [
+    {
+      stage: "new",
+      en: "New app icon and launch screen, drawn from the semicolon in the AI;DR wordmark.",
+    },
+    {
+      stage: "new",
+      en: "A taste test in Settings > Interests. Like or hide a few of today's stories to set what the Feed shows first.",
+    },
+    {
+      stage: "new",
+      en: "The Feed keeps learning from your likes, hides and opens, and all of it stays on your iPhone.",
+    },
+    {
+      stage: "new",
+      en: "Tap the AI;DR logo on Today to switch between News, Paper of the day and Model releases.",
+    },
+    {
+      stage: "new",
+      en: "Pick several topics at once, or turn on Only my topics.",
+    },
+    {
+      stage: "new",
+      en: "A clearer display sheet that shows where every choice stands.",
+    },
+    { stage: "new", en: "Five new topics." },
+    {
+      stage: "new",
+      en: "Paper stories show the paper's figure above its diagram.",
+    },
+    { stage: "improved", en: "Swiping through the Feed is smoother." },
+    {
+      stage: "improved",
+      en: "The swipe hint pulses three times, then rests.",
+    },
+  ],
+};

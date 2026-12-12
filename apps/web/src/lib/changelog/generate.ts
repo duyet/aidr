@@ -7,7 +7,8 @@
  * Wording rules: features, fixes and speed work only; a line that is about
  * the build, the tests or another internal tool is left out; the scope,
  * commit hash and pull request number are cut; the line starts with a
- * capital and ends with a full stop.
+ * capital and ends with a full stop. A release with a note in
+ * content/releases/ios.ts takes the note's lines instead.
  */
 import type {
   ChangelogItem,
@@ -113,7 +114,7 @@ const INTERNAL_SCOPES = new Set([
 
 /** Words that mark a line as being about how the product is built. */
 const INTERNAL_SUBJECT =
-  /\b(ci|lint|linter|tests|(?:unit|ui|tabs?|snapshot|e2e|smoke|regression)\s+tests?|(?:add|adds|added|write|writes)\s+(?:a\s+|the\s+)?tests?|tests?\s+(?:matches|suite|runs?|fails?|passes|closes|covers)|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight upload|build number|artifact|script)\b/i;
+  /\b(ci|lint|linter|(?<!taste\s)tests?|kit|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight (?:upload|notes)|build number|artifact|script)\b/i;
 
 /** Product names that look like code identifiers but are not. */
 const NAMES_WITH_INNER_CAPITAL =
@@ -185,6 +186,19 @@ export function generateEntries(
     }
   }
   return entries;
+}
+
+/** An iPhone release with a hand-written note shows the note's lines, the ones
+ * written like its App Store "What's New", instead of the commit subjects. */
+export function withIosNotes(
+  entries: GeneratedEntry[],
+  notes: Record<string, ChangelogItem[]>
+): GeneratedEntry[] {
+  return entries.map((entry) =>
+    entry.component === "ios" && notes[entry.version]
+      ? { ...entry, items: notes[entry.version] }
+      : entry
+  );
 }
 
 /** Newest first; within a day, by id, so the order never depends on which

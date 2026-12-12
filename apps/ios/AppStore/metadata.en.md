@@ -41,7 +41,13 @@ aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,bri
 
 ## What's New
 
-The AI;DR logo is a menu now. On Today, tap it to switch between News, Paper of the day and Model releases. Topics are multi-select, and Only my topics trims the lists to just those. The brief stays the same for everyone. Settings also stays in Today's bar at large text sizes.
+Meet the new icon, the semicolon from the AI;DR wordmark. The launch screen wears it too.
+Try the taste test in Settings > Interests. Like or hide a few of today's stories and the Feed puts what you like first. It keeps learning from your likes, hides and opens, and all of it stays on your iPhone.
+Tap the AI;DR logo on Today to switch between News, Paper of the day and Model releases.
+Pick several topics at once, or turn on Only my topics.
+The display sheet is clearer and shows where every choice stands. There are five new topics too.
+Swiping through the Feed is smoother, and the "Swipe up to read" hint pulses three times, then rests.
+Paper stories show the paper's figure above its diagram.
 
 ## Primary category
 

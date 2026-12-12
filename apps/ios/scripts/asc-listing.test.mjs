@@ -238,7 +238,24 @@ test("What's New with a link, a ticket number or markdown fails the run", () => 
     "Fixed #1325 today.",
     "A **bold** claim.",
     "- first\n- second",
+    "Two things \u2014 one dash.",
+    "Pages 3\u20135.",
   ]) {
     assert.throws(() => plainListingText("What's New", bad), /plain text/, bad);
   }
+});
+
+test("What's New is a few short lines, in both languages, each its own", () => {
+  const { locales } = desiredListing(readRepoFiles());
+  const en = locales["en-US"].version.whatsNew;
+  const vi = locales.vi.version.whatsNew;
+  const lines = (text) => text.split("\n").filter((l) => l.trim());
+  assert.ok(lines(en).length >= 3 && lines(en).length <= 10, "3 to 10 lines");
+  assert.equal(
+    lines(vi).length,
+    lines(en).length,
+    "one Vietnamese line per English line"
+  );
+  assert.notEqual(vi, en, "Vietnamese is not the English copy");
+  assert.ok(en.length <= 1200, "short enough to read at a glance");
 });

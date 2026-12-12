@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { ascClient, redact, signAppStoreJwt } from "./asc-client.mjs";
+import { plainListingText } from "./asc-listing.mjs";
 
 const BUNDLE_ID = "oneni.aidr.app";
 const NOTE_LIMIT = 4000;
@@ -41,7 +42,7 @@ const INTERNAL_SCOPES = new Set([
 // already): this script must stay self-contained because the TestFlight job overlays only
 // apps/ios/scripts onto an older tag.
 const INTERNAL_SUBJECT =
-  /\b(ci|lint|linter|tests|(?:unit|ui|tabs?|snapshot|e2e|smoke|regression)\s+tests?|(?:add|adds|added|write|writes)\s+(?:a\s+|the\s+)?tests?|tests?\s+(?:matches|suite|runs?|fails?|passes|closes|covers)|testflight|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|screenshots?|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|build number|artifact|script)\b/i;
+  /\b(ci|lint|linter|(?<!taste\s)tests?|kit|testflight|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|screenshots?|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|build number|artifact|script)\b/i;
 
 const NAMES_WITH_INNER_CAPITAL =
   /\b(iPhone|iPad|iOS|TestFlight|YouTube|GitHub|PostHog|WebP|DeepSeek|OpenAI|ChatGPT|JavaScript|AnyRouter)\b/g;
@@ -202,6 +203,20 @@ export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
 }
 
 const NO_NEWS = "Small fixes and improvements.";
+
+/** A person's note for a build, read from NOTES_FILE and written for testers
+ * (.agents/skills/changelog). It must be plain text and fit the limit. Its
+ * "- " bullets are fine here, so the plain-text check does not see them. */
+export function handWrittenNotes(text, limit = NOTE_LIMIT) {
+  const notes = String(text).replaceAll("\r\n", "\n").trim();
+  if (!notes) throw new Error("NOTES_FILE is empty");
+  if (notes.length > limit)
+    throw new Error(
+      `NOTES_FILE has ${notes.length} chars, the limit is ${limit}`
+    );
+  plainListingText("What to Test", notes.replace(/^(\s*)- /gm, "$1"));
+  return notes;
+}
 
 export { signAppStoreJwt };
 
@@ -393,9 +408,11 @@ async function main() {
   if (!keyId || !issuer || !keyPath)
     throw new Error("ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH are required");
 
-  const notes = tag
-    ? formatReleaseNotes(releaseBody(tag), version)
-    : notesFromSubjects(gitSubjects(), version);
+  const notes = process.env.NOTES_FILE
+    ? handWrittenNotes(readFileSync(process.env.NOTES_FILE, "utf8"))
+    : tag
+      ? formatReleaseNotes(releaseBody(tag), version)
+      : notesFromSubjects(gitSubjects(), version);
   console.log(`What to Test for ${tag} build ${buildNumber}:\n${notes}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
