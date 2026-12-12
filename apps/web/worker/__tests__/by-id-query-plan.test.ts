@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { getItemsByIds } from "../../src/lib/feed-queries.js";
-import { IMAGES_SQL, STORIES_BY_ID_SQL } from "../../src/lib/public-queries.js";
+import { STORIES_BY_ID_SQL } from "../../src/lib/public-queries.js";
+import { IMAGES_SQL } from "../../src/lib/tldr-image-lookup.js";
 import { MERGED_OFFICIAL_SQL } from "../ingest/dedupe.js";
 
 const migrationsDir = path.join(
