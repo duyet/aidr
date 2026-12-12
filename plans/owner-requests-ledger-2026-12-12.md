@@ -27,9 +27,12 @@ Update 04:27 UTC: that session stopped at 22:57 UTC on 12-11, and its modes CI r
 ## Dispatched 2026-12-12
 
 - Timeline modes on web and iOS, a timeline built from what the reader likes, and notifications that follow both (Fable research): `plans/timeline-modes-2026-12.md`. Owner choices use the doc's recommendations (topics stored on the server for push, logo plus chevron menu on the web).
-  - Web units U1, U2 and U6: branch `feat/timeline-web`, in progress.
+  - Web units U1, U2 and U6: shipped in `96e12837` and deployed. The logo menu is live on /, /papers and /models. Migration 0091 adds push topics, and push stays off. At 320 px the search pill turns into an icon (`5c4e169a`, CSS budget +25 B in `dafe8f64`).
   - iPhone units U0, U3, U4 and U5: start after `feat/ios-fb-modes` lands.
-- Redesign phase 2, Explain and More on this, on-device first behind a provider interface: spec at `plans/ios-explain-phase2.md`. It ships off behind `EXPLAIN_ENABLED`. Web units W1 to W4 start after `feat/timeline-web`, since both add a migration. iPhone units I1 to I4 start after modes lands.
+- Redesign phase 2, Explain and More on this, on-device first behind a provider interface: spec at `plans/ios-explain-phase2.md`. It ships off behind `EXPLAIN_ENABLED`.
+  - W1 and W2 shipped in `aab64354` (migration 0092, the dark `explain` step).
+  - A dry run on production: 8 calls, 7 good answers, 1 rejected as a copy of the summary, 17,156 tokens.
+  - Next: W3 (related), W4 (API), then the iPhone units I1 to I4 after modes lands, then the R1 review before turning the flag on.
 
 ## Not started, and why
 
