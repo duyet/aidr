@@ -16,6 +16,7 @@ import {
   ASSET_HISTORY_PATH,
   ASSET_RETENTION_MS,
   assetBodyProblem,
+  CARRY_CONCURRENCY,
   assetRefs,
   type CarryOptions,
   carryLiveAssets,
@@ -529,14 +530,22 @@ describe("carryLiveAssets", () => {
   it("stops at the step deadline and keeps what it has not carried", {
     timeout: 5_000,
   }, async () => {
+    // One more hung file than downloads run at once, so one is never tried.
+    const HUNG = CARRY_CONCURRENCY + 1;
     const base = await liveSite({
       "/asset-history.json": history(
-        ...Array.from({ length: 9 }, (_, i) => `assets/hung-${i}.js`),
+        ...Array.from(
+          { length: HUNG },
+          (_, i) => `assets/hung-${String(i).padStart(2, "0")}.js`
+        ),
         "assets/a-old.js"
       ),
       "/assets/a-old.js": js("old()"),
       ...Object.fromEntries(
-        Array.from({ length: 9 }, (_, i) => [`/assets/hung-${i}.js`, "hang"])
+        Array.from({ length: HUNG }, (_, i) => [
+          `/assets/hung-${String(i).padStart(2, "0")}.js`,
+          "hang",
+        ])
       ),
     });
     const started = Date.now();
@@ -547,7 +556,7 @@ describe("carryLiveAssets", () => {
     });
     expect(Date.now() - started).toBeLessThan(2_000);
     expect([...result.saved.keys()]).toEqual(["assets/a-old.js"]);
-    expect(Object.keys(result.history.retired)).toHaveLength(10);
+    expect(Object.keys(result.history.retired)).toHaveLength(HUNG + 1);
     expect(result.warnings).toContainEqual(
       expect.stringMatching(/stopped carrying at the 0.3s deadline; 1 file/)
     );

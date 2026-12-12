@@ -238,7 +238,10 @@ export function timedFetch(
 type Get = (url: string, init?: RequestInit) => Promise<Response>;
 
 const ATTEMPTS = 3;
-const CONCURRENCY = 8;
+/** 9 days of retired files is about 6K files and 200 MB. Measured 2026-12-12
+ *  from one host: 24 at a time is about 39 files a second (2.6 min for 6K),
+ *  8 at a time about 16 (over the 5-minute deadline). */
+export const CARRY_CONCURRENCY = 24;
 
 async function html(get: Get, url: string): Promise<string> {
   const res = await get(url, { headers: { accept: "text/html" } });
@@ -459,7 +462,7 @@ export async function carryLiveAssets(
     warn(`not carried: /${path}: ${reason}`);
   };
   await Promise.all(
-    Array.from({ length: CONCURRENCY }, async () => {
+    Array.from({ length: CARRY_CONCURRENCY }, async () => {
       while (queue.length > 0 && msLeft() > 0) {
         const path = queue.shift() as string;
         const fetched = await download(get, sleep, msLeft, base, path);
