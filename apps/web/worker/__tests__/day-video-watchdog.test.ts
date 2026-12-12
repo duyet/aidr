@@ -258,7 +258,7 @@ describe("checkDayVideo", () => {
       `${DATE}: YouTube 16:9, YouTube Short, Facebook Reel, Telegram (en), YouTube (vi), Telegram (vi) missing`
     );
     expect(issue.evidence).toContain(
-      "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one"
+      "No daily-reel run today: neither the Worker's dispatch nor daily-reel-kick.yml started one"
     );
     expect(issue.evidence).toContain(
       `Rerun (idempotent, skips what is posted): ${rerunCommand(DATE)}`
@@ -339,7 +339,7 @@ describe("checkDayVideo", () => {
     serve(world);
     const issue = alertOf(await checkDayVideo(env(world), DATE, NOW));
     expect(issue.evidence).toContain(
-      "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one"
+      "No daily-reel run today: neither the Worker's dispatch nor daily-reel-kick.yml started one"
     );
   });
 

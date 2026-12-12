@@ -722,7 +722,7 @@ export async function runHealthCheck(
       const dispatch = await dispatchDailyReel(env, local.date, nowMs);
       if (dispatch.kind === "no-token") {
         console.warn(
-          "daily-reel dispatch: GITHUB_ALERT_TOKEN is not set, the cron backstop starts the run"
+          "daily-reel dispatch: GITHUB_ALERT_TOKEN is not set, daily-reel-kick.yml starts the run"
         );
       } else if (dispatch.kind === "failed") {
         console.warn(`daily-reel dispatch failed: ${dispatch.why}`);

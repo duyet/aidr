@@ -376,7 +376,7 @@ async function readDailyReelRuns(
       ),
       runLine: latest
         ? `Latest daily-reel run: ${latest.conclusion ?? latest.status} ${latest.html_url}`
-        : "No daily-reel run today: neither the Worker's dispatch nor the GitHub cron backstop started one",
+        : "No daily-reel run today: neither the Worker's dispatch nor daily-reel-kick.yml started one",
     };
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);

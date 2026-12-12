@@ -1048,9 +1048,13 @@ ORDER BY week DESC, hits DESC
   `daily-reel-dispatch-failed` with the manual command; any other failure
   retries on the next run. GitHub fired the workflow's own 02:30 UTC cron 5
   to 22 hours late from 10-25 to 12-03, once past local midnight, where it
-  rendered the next day before its digest. The cron (03:30 UTC) is now a
-  backstop: its `plan` job skips before 08:00 local and when a dispatched
-  live run of the date exists.
+  rendered the next day before its digest. The workflow has no cron now. The
+  Worker may have no token, so `.github/workflows/daily-reel-kick.yml` (four
+  crons an hour, like `ingest.yml`) dispatches the same run with the
+  repository's own token: from 08:00 to 20:00 local, once `/api/public`
+  carries today's date, and not when a dispatched run titled
+  `Daily Reel <date>` exists. The Worker's dispatch and the kick share that
+  title test, so the first one wins.
 - Daily video watchdog (`worker/day-video-watchdog.ts`, same step): during
   10–14h local (03:00–07:00 UTC) it confirms the day's video against each
   record: `day_videos.youtube_id`, `short_id` and `youtube_id_vi` (the
@@ -1068,7 +1072,7 @@ ORDER BY week DESC, hits DESC
   run takes 45 to 100 minutes (timeout 120), so by 10:00 every target is
   posted or its run is still going. The window ends at 14h so it stays
   inside the 12-run health history (about 6 hours) that holds its markers;
-  the cron backstop, which GitHub fires hours late, can land after it. The
+  a kick that GitHub fires hours late can land after it. The
   `daily-reel.yml` runs of the date (GitHub API, with `GITHUB_ALERT_TOKEN`
   when set, else without a token from shared Cloudflare IPs) are context
   only: the latest run's link in the alert, and a live run (not titled
