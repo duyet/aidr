@@ -18,10 +18,7 @@ import { applyFloodGate, rssAdapter } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 import { xaiAdapter } from "./xai.js";
 
-/** Techmeme ends a headline with its outlet when no reporter is named:
- *  "... Intelligence Index (Artificial Analysis)", "... director (Reuters)".
- *  The outlet already shows in the meta line. Capitalised words only, so
- *  "(again)" and "(iOS 27 beta 3)" stay, and only on Techmeme links. */
+/** Techmeme's trailing "(Reuters)" credit; capitalised words only, Techmeme links only. */
 const OUTLET_CREDIT_RE =
   /\s*\(\s*\p{Lu}[\p{L}.&'’]*(?:\s+\p{Lu}[\p{L}.&'’]*){0,3}\s*\)\s*$/u;
 

@@ -71,8 +71,7 @@ export const BULLET_BOUNDS = {
   min: BULLET_TARGET.min - BULLET_SLACK,
   max: BULLET_TARGET.max + BULLET_SLACK,
 } as const;
-/** One grounded sentence is a full bullet when the cited items hold one fact;
- * asking for 150 characters there rewards an invented second sentence. */
+/** A floor of 150 on a one-sentence bullet rewards an invented second sentence. */
 export const SINGLE_SENTENCE_MIN = 80;
 
 function boundsOf(text: string): { min: number; max: number } {

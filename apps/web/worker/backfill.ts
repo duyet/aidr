@@ -113,9 +113,7 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
-/** The English pass wrote `summary_en = ''` at the current revision: the source
- * summary holds no text beyond the headline (a byline, a page tagline). The
- * Vietnamese card then states no summary either, instead of the raw text. */
+/** `summary_en = ''` at the current revision: the source holds nothing beyond its headline. */
 const EN_NO_TEXT_SQL = `(i.summary_en = '' AND i.summary_en_revision = i.source_revision)`;
 
 /**
@@ -146,9 +144,8 @@ export function buildMissingTranslationQuery(
             SELECT 1 FROM translations t
             WHERE t.item_id = i.id AND t.lang = 'vi'
               AND t.title IS NOT NULL AND t.title != ''
-              -- A summary the source has but the VI row lacks (a batch
-              -- that kept the title and dropped the summary) also counts,
-              -- unless the English pass found no text in the source.
+              -- A summary the source has but the VI row lacks also counts,
+              -- unless the English pass found no text in it.
               AND (i.summary IS NULL OR i.summary = ''
                    OR ${EN_NO_TEXT_SQL}
                    OR (t.summary IS NOT NULL AND t.summary != ''))

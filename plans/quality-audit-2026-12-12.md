@@ -101,7 +101,20 @@ Proposal only (clustering and ranking): use `story_related` to cap one cluster a
 
 Each has a test that fails before it. None changes a prompt, ranking or the model chain, so no `algorithm.ts` entry.
 
-STATUS_PLACEHOLDER
+| Fix                                                                                                                             | Finding | Test that failed before                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripLeadingCredit` in `stripSourceBoilerplate`                                                                                | 3       | `translation-terms.test.ts` "Techmeme credits". On the 400 stored rows it changes 40 summaries, all Techmeme, none other                                                                                         |
+| "By Name / Unlisted Outlet." byline-only summary                                                                                | 2       | same file, f1a76077 and bc74ff9d                                                                                                                                                                                 |
+| Empty English pass (`summary_en = ''`) sends the headline alone to the VI translator                                            | 2       | `backfill.test.ts`, `backfill-translate-english.test.ts`                                                                                                                                                         |
+| Trailing Techmeme "(Outlet)" dropped from the stored headline                                                                   | 6       | `source-normalize.test.ts`. On the 40 stored Techmeme titles it changes 12, all real credits                                                                                                                     |
+| `groundTldrBullets`: cut an unsupported closing sentence, EN and VI twin; VI bullet over 270 characters goes to the repair call | 1, 4    | `tldr-grounding.test.ts`, `llm.test.ts`, `translation-draft-check.test.ts`. Replayed on the four stored snapshots it cuts 9 of 55 bullets; 5 are checked against their sources, the other 4 read as restatements |
+| `review/digest.ts`: `voice` fails an unsupported closer, a one-sentence bullet needs 80 characters not 150                      | 1       | `review-digest.test.ts`. Live 12-12 now loses `voice` (bullets 5 and 10) as well as `length`                                                                                                                     |
+| VI paper explainer rejects "abstract" left in English                                                                           | 9       | `paper.test.ts`                                                                                                                                                                                                  |
+| `-Comfy` repacks are not release repos                                                                                          | 10      | `source-adapters-0057.test.ts`                                                                                                                                                                                   |
+
+Stored rows do not change. Ingest and the backfill apply the strips to new and changed rows. The 12-12 digest keeps its closers until the snapshot is regenerated (`agent tldr-regenerate`, a D1 write, not run).
+
+The existing `magnitudeIssues` does not flag "20B cặp" or "1M giờ" in the stored explainers (checked with `tldrBulletIssues` over both). A paper-specific count rule is left out.
 
 ## Left as proposals
 

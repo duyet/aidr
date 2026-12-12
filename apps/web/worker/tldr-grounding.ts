@@ -1,13 +1,8 @@
 import type { TldrBullet, TldrItem } from "./llm/tldr.js";
 import { splitSentences } from "./sentences.js";
 
-/** The TL;DR prompt asks for "about 2 sentences" and "the why must come from
- * the cited items". When a cited item holds only a headline the model writes
- * the second sentence anyway ("The move targets both cyber defense and crisis
- * handling."). A closing sentence is kept only when it shares content words
- * with the cited items' title and summary. */
+/** A closing sentence stays only when it shares this share of content words with the cited items. */
 export const MIN_GROUNDED_SHARE = 0.25;
-/** Under this many content words a closing sentence says too little to judge. */
 const MIN_JUDGED_WORDS = 3;
 
 const STOP_WORDS: ReadonlySet<string> = new Set(
@@ -46,8 +41,7 @@ function dropLast(text: string): string {
   return sentences.slice(0, -1).join(" ").trim();
 }
 
-/** The closing sentence of a bullet with two or more sentences when the cited
- * items do not support it, else null. */
+/** The closing sentence of a bullet of two or more sentences when the cited items do not support it. */
 export function ungroundedClosing(
   text: string,
   cited: readonly Pick<TldrItem, "title" | "summary">[]
@@ -79,10 +73,7 @@ function ungroundedIds(
   return dropped;
 }
 
-/** Removes the closing sentence of an English bullet that its cited items do
- * not support, and the closing sentence of the Vietnamese bullet citing the
- * same items when it has the same number of sentences. A bullet with one
- * sentence is never cut. */
+/** Cuts an unsupported closing sentence from the EN bullet and from its VI twin when the sentence counts match. */
 export function groundTldrBullets(
   bullets: { en: TldrBullet[]; vi: TldrBullet[] },
   items: readonly Pick<TldrItem, "id" | "title" | "summary">[]

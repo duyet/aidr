@@ -820,9 +820,7 @@ const ATTRIBUTION_LEADS: readonly {
   },
   // "Theo" also cites a country or a ministry: "Theo Mỹ.", "Theo Trung Quốc.".
   { lead: "[Tt]heo|[Tt]hông tin từ", bare: isSourceList },
-  // "By" also opens a deadline or an adverb: "By March.", "By @sama.". A
-  // reporter before the slash vouches for the outlet after it, listed or not:
-  // "By Eric Geller / Cybersecurity Dive.".
+  // "By" also opens a deadline: a reporter before the slash vouches for any outlet after it.
   {
     lead: "[Bb]y",
     bare: (name) => KNOWN_OUTLETS.has(name),
@@ -881,12 +879,7 @@ const LEADING_CREDIT_RE = new RegExp(
   "u"
 );
 
-/** Techmeme opens a summary with its credit: "Emily Forlini / Fortune :
- * <headline> — <blurb>", or "Artificial Analysis : <headline> — <blurb>". The
- * outlet already shows in the meta line, and the reporter's name reached the
- * Vietnamese copy ("Theo Forlini từ Fortune"). A reporter then an outlet is
- * a credit by itself. A lone capitalised name before " : " is one only when
- * the headline-and-blurb dash follows, so "Nvidia : the chip ships" stays. */
+/** Techmeme's "Author / Outlet : headline — blurb". A lone name before " : " counts only with the " — " that follows. */
 function stripLeadingCredit(text: string): string {
   const match = LEADING_CREDIT_RE.exec(text);
   if (!match) return text;

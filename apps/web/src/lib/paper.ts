@@ -146,8 +146,7 @@ export function unsourcedNumbers(source: string, text: string): string[] {
   return [...new Set(digitRuns(text).filter((n) => !known.has(n)))];
 }
 
-/** English words the Vietnamese explainer has a plain word for. "Abstract" is
- * "tóm tắt"; one stayed in a stored `limits` field. */
+/** English words the Vietnamese explainer must write in Vietnamese ("tóm tắt"). */
 const ENGLISH_LEFT_RE = /\babstract\b/i;
 
 /**
