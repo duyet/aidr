@@ -10,6 +10,28 @@ AI;DR (aidr.today): a Cloudflare Worker (not Pages) ingests AI news every 30 min
 | Deploy, secrets, D1, `cf` versus `wrangler`    | the `aidr-ops` skill                                                                 |
 | Telegram message format                        | [`docs/decisions/telegram-instant-view.md`](docs/decisions/telegram-instant-view.md) |
 
+## Where things are
+
+- [`apps/web`](apps/web/README.md): site, API, ingest workflow (`@aidr/web`). Worker entry `src/server.ts`, pipeline in `worker/`.
+- [`apps/ios`](apps/ios/README.md): iPhone app (SwiftUI, XcodeGen). Builds only on CI (`ios.yml`); prove it with the `verify-aidr-ios` skill.
+- [`apps/extension`](apps/extension/README.md): Chrome new-tab extension, plain JS.
+- [`apps/email`](apps/email/README.md): Email Worker for `submit@aidr.today`.
+- [`packages/ui`](packages/ui/README.md), [`packages/libs`](packages/libs/README.md): shared UI and helpers, imported as source.
+- [`.agents/skills`](.agents/skills/README.md): repo skills; `.claude`, `.cursor` and `.devin` link to it.
+- [`plans`](plans/README.md): self-contained plans for other agents.
+
+## Commands
+
+Run the narrowest check first.
+
+```bash
+pnpm exec biome lint <path>             # lint only what you touched
+pnpm --filter @aidr/web test            # vitest over worker/ and src/
+pnpm --filter @aidr/web check-types
+pnpm run validate                       # everything, including a build
+pnpm dev                                # http://localhost:3014
+```
+
 ## Rules that bite
 
 - Ship in batches: lanes commit to a branch with no PR, then `pnpm ship <branch>...` merges them, checks the combined diff once and pushes master once. A master push deploys through CI, so a local deploy is only for a hotfix.
@@ -21,3 +43,7 @@ AI;DR (aidr.today): a Cloudflare Worker (not Pages) ingests AI news every 30 min
 - English and Vietnamese columns never fall back to each other (`worker/digest/edition.ts`). The one exception is `/changelog`, its feed and its OG image: English only for every reader (owner decision).
 - A change to ranking, scoring, clustering, prompts or a model chain (`*_MODEL` in `apps/web/wrangler.toml`, `worker/llm`) adds an EN and VI entry to `apps/web/src/content/releases/algorithm.ts` in the same PR.
 - Prove a change on the real surface with `.agents/skills/verify-aidr/bin/verify-aidr` (`doctor`, then `drive <feature>`), not only with unit tests. `pnpm --filter @aidr/web agent audit` checks production or a dry run with no email or Telegram.
+
+## ui-sdk
+
+Before using ui-sdk, read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `rendering.md` next to it.
