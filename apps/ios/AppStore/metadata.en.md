@@ -4,15 +4,19 @@ Paste each section into the matching App Store Connect field. `check-metadata.py
 Run `python3 apps/ios/AppStore/check-metadata.py` after every edit.
 
 ## Name
+
 AI;DR: Daily AI News
 
 ## Subtitle
+
 Ranked AI news, no homework
 
 ## Promotional text
+
 AI news moves fast. AI;DR reads it first and hands you one ranked edition a day, in English and Vietnamese, with sources. It has an end, so you can go outside.
 
 ## Description
+
 AI news arrives faster than anyone can read it. AI;DR reads it first, ranks the day's stories and hands you one edition, in English and Vietnamese. Think TL;DR, but for AI, and yes, we heard the joke too. When you reach the end, you are done.
 
 Each story has a short summary written by AI;DR, a Read original button and a link to the place where it was first published. Reading needs no account. Suggest a story uses an aidr.today website account, which you can delete at https://aidr.today/account.
@@ -37,25 +41,33 @@ About the content
 AI;DR picks and summarizes stories with AI, so it can make mistakes. For anything that matters, tap Read original. Headlines and pictures belong to their publishers. Every story links to the place where it was first published.
 
 ## Keywords
+
 aidr,tldr,artificial,intelligence,LLM,machine,learning,tech,headlines,digest,briefing,startups
 
 ## What's New
+
 The AI;DR logo is a menu now. On Today, tap it to switch between News, Paper of the day and Model releases. Topics are multi-select, and Only my topics trims the lists to just those. The brief stays the same for everyone. Settings also stays in Today's bar at large text sizes.
 
 ## Primary category
+
 News
 
 ## Secondary category
+
 None
 
 ## Support URL
+
 https://aidr.today/support
 
 ## Marketing URL
+
 https://aidr.today/ios
 
 ## Privacy Policy URL
+
 https://aidr.today/privacy
 
 ## Copyright
+
 2026 Duyet Le

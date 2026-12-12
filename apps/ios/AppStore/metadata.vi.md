@@ -4,15 +4,19 @@ Dán từng mục vào đúng ô trong App Store Connect (bản địa hóa Viet
 Category, Privacy Policy URL và Copyright dùng chung, nằm trong `metadata.en.md`.
 
 ## Name
+
 AI;DR: Tin AI mỗi ngày
 
 ## Subtitle
+
 Tin AI xếp hạng, đọc là xong
 
 ## Promotional text
+
 Tin AI ra nhanh hơn bạn đọc. AI;DR đọc trước, xếp hạng rồi gom thành một bản tin mỗi ngày, bằng tiếng Việt và tiếng Anh, có dẫn nguồn. Đọc hết là xong, đi chơi được rồi.
 
 ## Description
+
 Tin AI ra nhanh hơn tốc độ đọc của người thường. AI;DR đọc trước, xếp hạng các tin trong ngày rồi đưa bạn một bản tin, bằng tiếng Việt và tiếng Anh. Nghĩ đến TL;DR, nhưng dành cho tin AI. Đọc đến cuối là xong, đi pha ly cà phê được rồi.
 
 Mỗi tin có phần tóm tắt ngắn do AI;DR viết, nút Đọc bài gốc và đường dẫn tới nơi đăng đầu tiên. Đọc tin không cần tài khoản. Mục Gợi ý tin dùng tài khoản trên website aidr.today, bạn có thể xóa tại https://aidr.today/account.
@@ -37,13 +41,17 @@ Về nội dung
 AI;DR chọn và tóm tắt tin bằng AI nên có thể sai. Với việc quan trọng, hãy chạm Đọc bài gốc. Tiêu đề và hình ảnh thuộc về nhà xuất bản của từng tin. Mỗi tin đều dẫn về nơi đăng đầu tiên.
 
 ## Keywords
+
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
+
 Logo AI;DR giờ là một menu. Ở Hôm nay, chạm vào để đổi giữa Tin tức, Paper trong ngày và Model mới ra mắt. Chủ đề chọn được nhiều cái, bật Chỉ chủ đề của tôi thì các danh sách chỉ còn đúng chủ đề đó. Bản tin gọn vẫn giống với mọi người. Nút Cài đặt cũng không còn bị đẩy khỏi thanh Hôm nay khi để chữ cỡ lớn.
 
 ## Support URL
+
 https://aidr.today/support
 
 ## Marketing URL
+
 https://aidr.today/ios
