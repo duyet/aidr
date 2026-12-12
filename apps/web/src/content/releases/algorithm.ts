@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: "Vietnamese translation and the English card summary have a third model to fall back on: google/gemma-latest first, then deepseek/deepseek-v4-flash, then anthropic/claude-sonnet-5-5. Gemma answers about one call in five, and since this morning DeepSeek's route has refused about a third of its calls, so in 2 runs in 2 hours every translation model failed. In our test on 39 recent stories, Claude Sonnet 5.5 answered every call, passed every Vietnamese check, and a blind reviewer from another lab rated its Vietnamese above DeepSeek's. It only writes when the first two fail. The Vietnamese-to-English path and the pick are unchanged.",
+      vi: "Bản dịch tiếng Việt và bản tóm tắt tiếng Anh trên thẻ tin giờ có model dự phòng thứ ba: google/gemma-latest trước, rồi deepseek/deepseek-v4-flash, rồi anthropic/claude-sonnet-5-5. Gemma chỉ trả lời khoảng một trong năm lần gọi, và từ sáng nay đường gọi DeepSeek từ chối khoảng một phần ba số lần gọi, nên trong 2 lượt chạy trong 2 giờ mọi model dịch đều lỗi. Trong lần thử trên 39 tin gần đây, Claude Sonnet 5.5 trả lời mọi lần gọi, qua mọi bước kiểm tra tiếng Việt, và một người chấm ẩn danh từ phòng lab khác đánh giá bản tiếng Việt của nó cao hơn DeepSeek. Model này chỉ viết khi hai model đầu lỗi. Hướng dịch tiếng Việt sang tiếng Anh và cách chọn bài không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: 'The scorer names three more themes. Stories can now be tagged journalism, marketing and advertising, so the "Media & news" and "Marketing" topics find them. Before, the scorer had no fixed name for these themes, so a story on a newsroom or an ad campaign could carry a different tag or none. Five trade feeds on the same two subjects join the sources on probation. Ranking does not change.',
       vi: 'Bộ chấm điểm biết thêm 3 chủ đề. Tin giờ có thể mang tag journalism, marketing và advertising, nên chủ đề "Báo chí và truyền thông" và "Marketing" tìm được chúng. Trước đây bộ chấm điểm không có tên cố định cho các chủ đề này, nên tin về một tòa soạn hay một chiến dịch quảng cáo có thể mang tag khác hoặc không có tag. Năm nguồn chuyên ngành về hai mảng này vào danh sách nguồn ở chế độ thử việc. Thứ hạng tin không đổi.',
     },
