@@ -110,4 +110,35 @@ describe("explainer gate", () => {
     const out = parsePaperExplainer(EN, "vi", SOURCE);
     expect(out).toEqual({ ok: false, reason: "not Vietnamese" });
   });
+
+  // 2026-12-12 explainer_vi.limits opened "Abstract để ngỏ cách kiểm chứng...".
+  const VI = {
+    tldr: "Mô hình đệ quy nhỏ vượt các mô hình lớn hơn nhiều trên ARC-AGI-1.",
+    problem: "Mô hình lớn gặp khó với các bài đố khó.",
+    idea: "Dùng lại một mạng nhỏ nhiều lần thay vì làm nó lớn hơn.",
+    steps: [
+      "Bắt đầu từ một dự đoán.",
+      "Tinh chỉnh bằng mạng 2 lớp.",
+      "Lặp lại.",
+    ],
+    result: "Mô hình 7M tham số đạt 45% trên ARC-AGI-1.",
+    limits: "Tóm tắt không nêu chi phí huấn luyện.",
+  };
+
+  it("accepts Vietnamese copy that says tóm tắt", () => {
+    expect(parsePaperExplainer(VI, "vi", SOURCE).ok).toBe(true);
+  });
+
+  it("rejects Vietnamese copy that leaves abstract in English", () => {
+    const out = parsePaperExplainer(
+      { ...VI, limits: "Abstract không nêu chi phí huấn luyện." },
+      "vi",
+      SOURCE
+    );
+    expect(out).toEqual({ ok: false, reason: "English word left: abstract" });
+  });
+
+  it("keeps abstract in English copy", () => {
+    expect(parsePaperExplainer(EN, "en", SOURCE).ok).toBe(true);
+  });
 });
