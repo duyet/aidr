@@ -21,6 +21,7 @@ export const PIPELINE_STEPS = [
   "explain",
   "related",
   "weekly",
+  "papers",
   "paper",
   "day-card",
   "email",

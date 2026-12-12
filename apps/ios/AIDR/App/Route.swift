@@ -1,3 +1,4 @@
+import AIDRKit
 import Foundation
 
 enum Route: Hashable {
@@ -6,5 +7,6 @@ enum Route: Hashable {
   case day(date: String)
   case week(id: String)
   case paper(date: String?)
+  case paperListing(PaperListing)
   case models
 }

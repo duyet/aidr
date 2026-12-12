@@ -99,4 +99,39 @@ struct PaperOfDayTests {
     unsafe.paperUrl = "javascript:alert(1)"
     #expect(unsafe.paperURL == nil)
   }
+
+  static let related = #""related_news":[{"id":"s1","title":"Lab ships Sparse routers","title_vi":"Phòng lab ra mắt Sparse routers","published_at":1796000000},{"id":"s2","title":"Only in English","title_vi":null,"published_at":1795000000}],"models":[{"key":"hf:lab/router-7b","name":"Router-7B","org":"lab","url":"https://huggingface.co/lab/Router-7B"}]"#
+
+  /// The owner asked for each paper's news and the models that use it: the
+  /// pick carries both, and a VI reader never sees an English-only headline.
+  @Test func aPickCarriesItsRelatedNewsAndModels() throws {
+    let row = String(Self.paper(date: "2026-12-10").dropLast()) + "," + Self.related + "}"
+    let paper = try #require(try Self.page(#"{"papers":[\#(row)]}"#).papers.first)
+    #expect(paper.relatedNews.map(\.id) == ["s1", "s2"])
+    #expect(paper.relatedNews.compactMap { $0.title(.vi) } == ["Phòng lab ra mắt Sparse routers"])
+    #expect(paper.relatedNews.compactMap { $0.title(.en) }.count == 2)
+    #expect(paper.models.first?.webURL?.host() == "huggingface.co")
+  }
+
+  /// A server from before the catalog sends neither field: nothing is lost.
+  @Test func anOlderResponseHasNoRelationsAndNoCatalog() throws {
+    let page = try APIClient.decode(PapersPage.self, from: Fixtures.data("papers"))
+    #expect(page.catalog == nil)
+    #expect(page.papers.allSatisfy { $0.relatedNews.isEmpty && $0.models.isEmpty })
+  }
+
+  /// The catalog lists trending papers, then the recent ones not already shown;
+  /// a bad row is dropped, not the whole catalog.
+  @Test func theCatalogDecodesAndSkipsTrendingInRecent() throws {
+    let listing = { (id: String, upvotes: Int) in
+      #"{"paper_id":"\#(id)","title":"Paper \#(id)","authors":["Ann Lee"],"listed_on":"2026-12-11","upvotes":\#(upvotes),"sources":["hf-daily"],"paper_url":"https://arxiv.org/abs/\#(id)",\#(Self.related)}"#
+    }
+    let json = #"{"papers":[],"catalog":{"trending":[\#(listing("2612.1", 90))],"recent":[\#(listing("2612.1", 90)),\#(listing("2612.2", 40)),{"paper_id":1}]}}"#
+    let catalog = try #require(try Self.page(json).catalog)
+    #expect(catalog.trending.map(\.paperId) == ["2612.1"])
+    #expect(catalog.recent.count == 2)
+    #expect(catalog.moreRecent.map(\.paperId) == ["2612.2"])
+    #expect(catalog.recent[1].models.first?.name == "Router-7B")
+    #expect(catalog.recent[1].paperURL?.host() == "arxiv.org")
+  }
 }

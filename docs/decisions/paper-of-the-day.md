@@ -51,10 +51,11 @@ abstract states it.
 Both endpoints are public, language-neutral JSON, cached 5 minutes in the
 browser and 15 at the edge (`PAPERS_CACHE_CONTROL`), with an ETag.
 
-`GET /api/papers?limit=N`: newest picks first, `N` from 1 to 60 (default 14).
+`GET /api/papers?limit=N`: newest picks first, `N` from 1 to 60 (default 14),
+and the paper catalog (ALGORITHM.md §10e, "Paper catalog").
 
 ```json
-{ "papers": [PaperOfDay, ...] }
+{ "papers": [PaperOfDay, ...], "catalog": { "trending": [PaperListing, ...], "recent": [PaperListing, ...] } }
 ```
 
 `GET /api/papers/YYYY-MM-DD`: one `PaperOfDay`, or 404
@@ -80,6 +81,35 @@ interface PaperOfDay {
   };
   explainer_en: PaperExplainer | null; // null: not written yet
   explainer_vi: PaperExplainer | null; // null: not written yet; never English
+  related_news: PaperStory[]; // published stories that link or name the paper, newest first, at most 5; never the pick's own story
+  models: PaperModel[]; // model releases whose Hugging Face tags cite it, at most 6
+}
+interface PaperStory {
+  id: string; // the story; its page is /{id.slice(0, 8)}
+  title: string;
+  title_vi: string | null; // null: no Vietnamese title; a VI list leaves the story out
+  published_at: number; // epoch seconds
+}
+interface PaperModel {
+  key: string; // hf:<org>/<repo>
+  name: string;
+  org: string;
+  url: string; // the model page
+}
+// One catalog paper: no explainer, no story of its own. "trending" is Hugging
+// Face's newest trending list in its order; "recent" is the top Daily Papers
+// of each of the last 7 days, then arXiv papers an AI;DR story links. A paper
+// already picked as paper of the day is in neither.
+interface PaperListing {
+  paper_id: string; // arXiv id
+  title: string; // English, as the paper states it
+  authors: string[]; // up to 8
+  listed_on: string; // YYYY-MM-DD, the Daily Papers date
+  upvotes: number; // Hugging Face upvotes, last seen
+  sources: ("hf-daily" | "hf-trending" | "arxiv")[];
+  paper_url: string; // https://arxiv.org/abs/<id>
+  related_news: PaperStory[];
+  models: PaperModel[];
 }
 interface PaperExplainer {
   tldr: string; // one sentence

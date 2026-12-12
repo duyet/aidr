@@ -82,15 +82,21 @@ public enum PaperFigure: Decodable, Sendable, Equatable {
 
 public struct PapersPage: Decodable, Sendable, Equatable {
   public var papers: [PaperOfDay]
+  /// The paper catalog: trending and recent Hugging Face Daily Papers. Nil
+  /// from a server that has none, or when it does not decode.
+  public var catalog: PaperCatalog?
 
-  enum CodingKeys: String, CodingKey { case papers }
+  enum CodingKeys: String, CodingKey { case papers, catalog }
 
-  public init(papers: [PaperOfDay]) {
+  public init(papers: [PaperOfDay], catalog: PaperCatalog? = nil) {
     self.papers = papers
+    self.catalog = catalog
   }
 
   public init(from decoder: Decoder) throws {
-    papers = try decoder.container(keyedBy: CodingKeys.self).decodeLossy(PaperOfDay.self, forKey: .papers)
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    papers = try c.decodeLossy(PaperOfDay.self, forKey: .papers)
+    catalog = try? c.decodeIfPresent(PaperCatalog.self, forKey: .catalog)
   }
 
   public static let limit = 30
@@ -118,11 +124,15 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   public var paperUrl: String
   public var explainerEn: PaperExplainer?
   public var explainerVi: PaperExplainer?
+  /// Published AI;DR stories that link or name the paper; empty on older servers.
+  public var relatedNews: [PaperStory]
+  /// Model releases whose Hugging Face tags cite the paper.
+  public var models: [PaperModel]
 
   public var id: String { date }
 
   enum CodingKeys: String, CodingKey {
-    case date, itemId, paperId, title, titleVi, authors, paperUrl, explainerEn, explainerVi
+    case date, itemId, paperId, title, titleVi, authors, paperUrl, explainerEn, explainerVi, relatedNews, models
   }
 
   public init(from decoder: Decoder) throws {
@@ -136,6 +146,8 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
     paperUrl = try c.decode(String.self, forKey: .paperUrl)
     explainerEn = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerEn)
     explainerVi = try? c.decodeIfPresent(PaperExplainer.self, forKey: .explainerVi)
+    relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
+    models = (try? c.decodeLossy(PaperModel.self, forKey: .models)) ?? []
   }
 
   public func explainer(_ lang: Lang) -> PaperExplainer? {
@@ -151,6 +163,10 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
   }
 
   public func authorLine(_ lang: Lang, shown: Int = 3) -> String? {
+    Self.authorLine(authors, lang, shown: shown)
+  }
+
+  static func authorLine(_ authors: [String], _ lang: Lang, shown: Int = 3) -> String? {
     guard !authors.isEmpty else { return nil }
     let names = authors.prefix(shown).joined(separator: ", ")
     let more = authors.count - min(shown, authors.count)
@@ -178,5 +194,112 @@ public struct PaperOfDay: Decodable, Sendable, Equatable, Identifiable {
       url.host() != nil
     else { return nil }
     return url
+  }
+}
+
+/// A published AI;DR story that links or names a paper.
+public struct PaperStory: Decodable, Sendable, Hashable, Identifiable {
+  /// The story id; its screen is Route.story(id:).
+  public var id: String
+  public var title: String
+  public var titleVi: String?
+  /// Epoch seconds.
+  public var publishedAt: Int
+
+  /// The story's title in `lang`, or nil when it has none there: the
+  /// English and Vietnamese lists never borrow each other's titles.
+  public func title(_ lang: Lang) -> String? {
+    lang == .vi ? titleVi.flatMap { $0.isEmpty ? nil : $0 } : title
+  }
+}
+
+/// A model release whose Hugging Face tags cite a paper.
+public struct PaperModel: Decodable, Sendable, Hashable, Identifiable {
+  /// hf:<org>/<repo>
+  public var key: String
+  public var name: String
+  public var org: String
+  public var url: String
+
+  public var id: String { key }
+  /// The model page, for a link out. Nil unless it is http(s).
+  public var webURL: URL? { PaperOfDay.webURL(url) }
+}
+
+/// One paper of the catalog: listed by Hugging Face Daily Papers, its
+/// trending list or arXiv, with no explainer.
+public struct PaperListing: Decodable, Sendable, Hashable, Identifiable {
+  public var paperId: String
+  public var title: String
+  public var authors: [String]
+  /// YYYY-MM-DD: the Daily Papers date.
+  public var listedOn: String
+  public var upvotes: Int
+  /// "hf-daily", "hf-trending", "arxiv".
+  public var sources: [String]
+  public var paperUrl: String
+  public var relatedNews: [PaperStory]
+  public var models: [PaperModel]
+
+  public var id: String { paperId }
+
+  enum CodingKeys: String, CodingKey {
+    case paperId, title, authors, listedOn, upvotes, sources, paperUrl, relatedNews, models
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    paperId = try c.decode(String.self, forKey: .paperId)
+    title = try c.decode(String.self, forKey: .title)
+    authors = (try? c.decodeIfPresent([String].self, forKey: .authors)) ?? []
+    listedOn = try c.decode(String.self, forKey: .listedOn)
+    upvotes = (try? c.decodeIfPresent(Int.self, forKey: .upvotes)) ?? 0
+    sources = (try? c.decodeIfPresent([String].self, forKey: .sources)) ?? []
+    paperUrl = try c.decode(String.self, forKey: .paperUrl)
+    relatedNews = (try? c.decodeLossy(PaperStory.self, forKey: .relatedNews)) ?? []
+    models = (try? c.decodeLossy(PaperModel.self, forKey: .models)) ?? []
+  }
+
+  public var paperURL: URL? { PaperOfDay.webURL(paperUrl) }
+
+  public func authorLine(_ lang: Lang, shown: Int = 3) -> String? {
+    PaperOfDay.authorLine(authors, lang, shown: shown)
+  }
+
+  /// "Dec 10" / "10 thg 12".
+  public func shortDate(_ lang: Lang) -> String {
+    guard let value = EditionDate.parse(listedOn) else { return listedOn }
+    let formatter = DateFormatter()
+    formatter.locale = lang.locale
+    formatter.timeZone = .gmt
+    formatter.dateFormat = lang == .vi ? "d MMM" : "MMM d"
+    return formatter.string(from: value)
+  }
+}
+
+/// The paper catalog in /api/papers.
+public struct PaperCatalog: Decodable, Sendable, Equatable {
+  /// On the Hugging Face trending list now, most upvoted first.
+  public var trending: [PaperListing]
+  /// Daily Papers of the last days, newest day first.
+  public var recent: [PaperListing]
+
+  enum CodingKeys: String, CodingKey { case trending, recent }
+
+  public init(trending: [PaperListing], recent: [PaperListing]) {
+    self.trending = trending
+    self.recent = recent
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    trending = try c.decodeLossy(PaperListing.self, forKey: .trending)
+    recent = try c.decodeLossy(PaperListing.self, forKey: .recent)
+  }
+
+  /// Recent papers not already in the trending list.
+  public var moreRecent: [PaperListing] {
+    let shown = Set(trending.map(\.paperId))
+    return recent.filter { !shown.contains($0.paperId) }
   }
 }

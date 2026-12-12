@@ -21,6 +21,7 @@ struct RouteDestination: View {
     case .day(let date): DayScreen(date: date, lang: lang)
     case .week(let id): WeekScreen(week: id, lang: lang)
     case .paper(let date): PaperScreen(date: date, lang: lang)
+    case .paperListing(let paper): PaperListingScreen(paper: paper, lang: lang)
     case .models: ModelReleasesScreen(lang: lang).id(lang)
     }
   }

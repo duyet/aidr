@@ -48,6 +48,9 @@ export function modelReleaseBindArgs(
   ];
 }
 
+export const LINK_MODEL_SQL =
+  "INSERT OR IGNORE INTO paper_models (paper_id, model_key) VALUES (?, ?)";
+
 export async function writeModelReleases(
   db: D1Database,
   facts: readonly ModelReleaseFacts[],
@@ -55,8 +58,12 @@ export async function writeModelReleases(
 ): Promise<number> {
   if (facts.length === 0) return 0;
   const stmt = db.prepare(UPSERT_MODEL_RELEASE_SQL);
-  await db.batch(
-    facts.map((f) => stmt.bind(...modelReleaseBindArgs(f, nowSec)))
-  );
+  const link = db.prepare(LINK_MODEL_SQL);
+  await db.batch([
+    ...facts.map((f) => stmt.bind(...modelReleaseBindArgs(f, nowSec))),
+    ...facts.flatMap((f) =>
+      f.paperIds.map((paperId) => link.bind(paperId, f.key))
+    ),
+  ]);
   return facts.length;
 }

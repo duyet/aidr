@@ -951,6 +951,20 @@ manual `DELETE` or `UPDATE`):
   Worker does not read it. Dropping it under the new Worker is also safe: it
   falls back to the short lifetimes and unversioned Worker-cache keys.
 
+## 0098_papers.sql
+
+- Change: creates `papers` (the paper catalog, one row per arXiv id) and
+  the link tables `paper_stories` and `paper_models`, with partial indexes
+  on `hf_listed_on`, `trending_at` and `arxiv_listed_on`. Nothing is
+  seeded; the ingest `papers` step and `agent backfill-papers` fill them.
+- Risk: none for existing tables. A Worker without the tables fails only the
+  `papers` step (recorded on the run, the run goes on); the new Worker's
+  model-release write also inserts into `paper_models`, so apply this file
+  before that deploy, as the deploy gate does.
+- Rollback: roll the Worker back, then `DROP TABLE paper_models; DROP TABLE
+  paper_stories; DROP TABLE papers;`. The old Worker reads none of them. The
+  catalog is rebuilt from its sources by rerunning the backfill.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

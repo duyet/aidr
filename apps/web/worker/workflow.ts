@@ -28,6 +28,7 @@ import {
   skipUnselectedStep,
 } from "./ingest/mode.js";
 import { collectModelReleases } from "./ingest/model-releases.js";
+import { collectPaperCatalog } from "./ingest/papers.js";
 import {
   generateExplain,
   generatePaper,
@@ -362,6 +363,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         const weeklyStats = await generateWeekly(ctx);
         weeklyTokens = weeklyStats.tokens;
         weeklyPreview = weeklyStats.preview;
+      }
+
+      if (!skipUnselectedStep(ctx, "papers")) {
+        await collectPaperCatalog(ctx);
       }
 
       if (!skipUnselectedStep(ctx, "paper")) {
