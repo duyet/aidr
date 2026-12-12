@@ -170,6 +170,14 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     attachShot(app, "interaction-display-sheet")
 
+    for chip in chips.allElementsBoundByIndex {
+      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) has no story today, so it waits behind More topics")
+    }
+    let more = Driver.element(app, "topics-more").firstMatch
+    XCTAssertTrue(more.exists, "More topics holds the topics with no story today")
+    Driver.tap(app, more)
+    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count == 17 }, "More topics opens in place, \(chips.count) topics")
+    XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "More topics keeps the sheet open")
     let offered = chips.allElementsBoundByIndex
     XCTAssertEqual(offered.count, 17, "every topic the reader can pick is offered")
     XCTAssertEqual(Set(offered.map(\.identifier)).count, 17, "each topic once")
@@ -217,6 +225,8 @@ final class InteractionTests: XCTestCase {
         Driver.poll(timeout: 5) { !Driver.element(app, quietId).firstMatch.isSelected && !only.isEnabled },
         "unfollowing it locks the switch again")
     }
+    Driver.tap(app, more)
+    XCTAssertTrue(Driver.poll(timeout: 5) { chips.count < 17 }, "More topics folds the other topics away again")
 
     guard let first = offered.first else { return XCTFail("no topic chip") }
     let id = first.identifier

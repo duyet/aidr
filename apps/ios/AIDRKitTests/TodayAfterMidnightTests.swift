@@ -69,16 +69,85 @@ struct TodayAfterMidnightTests {
     #expect(tags == [TodayChip(name: "nvidia", count: 3), TodayChip(name: "gpt", count: 3)], "a tag on one story is still left out")
   }
 
-  @Test func everyTopicIsOfferedTheOnesWithStoriesFirst() throws {
+  @Test func everyTopicIsOfferedTodaysFirstAndTheRestBehindMoreTopics() throws {
     let feed = try Self.feed()
     let counts = TodayStories.interestCounts(TodayStories.scope(feed, lang: .en))
-    let offered = TodayStories.offeredInterests(counts)
-    #expect(Set(offered) == Set(ReaderInterest.allCases), "a topic with no story today is still a choice")
-    #expect(offered.count == ReaderInterest.allCases.count)
-    let busy = offered.prefix { (counts[$0] ?? 0) > 0 }
-    #expect(busy.count == counts.values.filter { $0 > 0 }.count, "topics with a story come before the others")
-    #expect(Array(busy) == ReaderInterest.allCases.filter { (counts[$0] ?? 0) > 0 }, "each group keeps the table's order")
-    #expect(offered.dropFirst(busy.count).allSatisfy { (counts[$0] ?? 0) == 0 })
-    #expect(TodayStories.offeredInterests([:]) == ReaderInterest.allCases)
+    let busy = ReaderInterest.allCases.filter { (counts[$0] ?? 0) > 0 }
+    let quiet = ReaderInterest.allCases.filter { (counts[$0] ?? 0) == 0 }
+    let offer = TodayStories.offeredInterests(counts, followed: [])
+    #expect(offer.shown == busy, "the topics with a story come first, in the table's order")
+    #expect(offer.more == quiet, "a topic with no story today is still a choice, one tap away")
+    #expect(Set(offer.shown + offer.more) == Set(ReaderInterest.allCases))
+
+    let followed = try #require(quiet.first)
+    let kept = TodayStories.offeredInterests(counts, followed: [followed])
+    #expect(kept.shown == busy + [followed], "a followed topic never hides behind More topics")
+    #expect(kept.more == quiet.filter { $0 != followed })
+
+    #expect(
+      TodayStories.offeredInterests([:], followed: []) == InterestOffer(shown: ReaderInterest.allCases, more: []),
+      "with no story on the page there is nothing to fold away")
+  }
+
+  private static func filter(
+    _ feed: Feed, interests: Set<ReaderInterest> = [], only: Set<ReaderInterest> = [], tag: String? = nil,
+    hidden: Set<String> = []
+  ) -> TodayFilter {
+    TodayFilter(feed: feed, lang: .en, bilingual: false, interests: interests, only: only, tag: tag, hidden: hidden)
+  }
+
+  @Test func followingATopicAndKeepingOnlyItShowsExactlyItsCount() throws {
+    let feed = try Self.feed()
+    let all = Self.filter(feed)
+    #expect(all.counts[.models] == 3, "the chip on the sheet")
+    let kept = Self.filter(feed, interests: [.models], only: [.models])
+    #expect(kept.ranked.count == 3, "Only my topics shows what the chip counted")
+    #expect(kept.onTopics == 3)
+    #expect(!kept.noTopicMatch, "the list never says there is nothing on the reader's topics")
+    #expect(kept.ranked.allSatisfy { ReaderInterest.models.matches($0.item) })
+
+    for interest in ReaderInterest.allCases {
+      let filter = Self.filter(feed, interests: [interest], only: [interest])
+      #expect(filter.ranked.count == all.counts[interest], "\(interest) chip count equals the list")
+      #expect(filter.onTopics == all.counts[interest], "\(interest) header count equals the list")
+    }
+
+    let two = Self.filter(feed, interests: [.models, .agents], only: [.models, .agents])
+    #expect(two.ranked.count == two.onTopics)
+    #expect(two.ranked.count > 3)
+  }
+
+  @Test func theHeaderCountsTheScopeTheListsAndTheChipsRead() throws {
+    let feed = try Self.feed()
+    let filter = Self.filter(feed, interests: [.models], only: [.models])
+    let scope = TodayStories.scope(feed, lang: .en)
+    #expect(filter.stories.map(\.id) == scope.map(\.id))
+    #expect(filter.stories.count == 18, "the day's 5 and the brief's 13")
+    #expect(filter.day.count == 5, "the day's own list still ranks on its own")
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let header = TodayFormat.summary(
+      count: filter.stories.count, onTopics: filter.onTopics, inBrief: 13, updatedAt: nil, now: now, lang: .en)
+    #expect(header == "18 stories · 3 on your topics · 13 in the brief")
+  }
+
+  @Test func aHiddenStoryLeavesTheChipsTheCountsAndTheListTogether() throws {
+    let feed = try Self.feed()
+    let filter = Self.filter(feed, interests: [.models], only: [.models], hidden: ["b1"])
+    #expect(filter.counts[.models] == 2)
+    #expect(filter.ranked.count == 2)
+    #expect(filter.onTopics == 2)
+    #expect(filter.stories.count == 17)
+    #expect(filter.tags == [TodayChip(name: "nvidia", count: 2), TodayChip(name: "gpt", count: 3)])
+  }
+
+  @Test func aTagKeepsTheScopeStoriesThatCarryIt() throws {
+    let feed = try Self.feed()
+    let chip = try #require(Self.filter(feed).tags.first(where: { $0.name == "nvidia" }))
+    let tagged = Self.filter(feed, tag: "nvidia")
+    #expect(tagged.tag == "nvidia")
+    #expect(tagged.ranked.count == chip.count, "the tag's count is what the tag shows")
+    let lonely = Self.filter(feed, tag: "lonely")
+    #expect(lonely.tag == nil, "a tag left off the sheet does not narrow the page")
+    #expect(lonely.ranked.count == 18)
   }
 }
