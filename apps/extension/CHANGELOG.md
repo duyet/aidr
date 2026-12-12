@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.30](https://github.com/duyet/aidr/compare/aidr-v0.1.29...aidr-v0.1.30) (2026-12-12)
+
+
+### ✨ Features
+
+* **extension:** follow the reader theme choice ([b74fe44](https://github.com/duyet/aidr/commit/b74fe4427fc0c5060aa7b7334b3e5b997974d4bd))
+* **extension:** match the website's card grid on the new tab ([bf30517](https://github.com/duyet/aidr/commit/bf30517389b84c8306b7581eab11960096f1f27f))
+
+
+### 🐛 Bug Fixes
+
+* **extension:** keep card pictures when thumbnails are off, like the site ([b0aeccd](https://github.com/duyet/aidr/commit/b0aeccdb318f68b40a3449fee7faeec45bb235d5))
+* **web:** call the source link "Read original" like the iOS app ([4c88618](https://github.com/duyet/aidr/commit/4c88618cb208274404f1ef03ea556f7f2ed351a4))
+
 ## [0.1.29](https://github.com/duyet/aidr/compare/aidr-v0.1.28...aidr-v0.1.29) (2026-11-30)
 
 
