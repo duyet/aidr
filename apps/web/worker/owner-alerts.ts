@@ -1,7 +1,6 @@
 import { reportPipelineException } from "./bugsink.js";
 import { CLUSTER_GATE_KEY_PREFIX } from "./cluster-gate.js";
 import { DAILY_REEL_DISPATCH_ALERT_KEY } from "./daily-reel-dispatch.js";
-import { DANGLING_MERGE_KEY } from "./dangling-merges.js";
 import { DAY_VIDEO_ALERT_KEY } from "./day-video-watchdog.js";
 import type { HealthIssue, PriorRun } from "./health.js";
 import { IMAGE_COVERAGE_KEY_PREFIX } from "./image-coverage.js";
@@ -20,6 +19,9 @@ import type { Env } from "./types.js";
  * here runs inside the durable `health-check` step and never throws: a
  * Telegram or GitHub error is logged and reported, the run carries on.
  */
+
+/** A merged row that points at no item (#791); raised by dangling-merges.ts. */
+export const DANGLING_MERGE_KEY = "dangling-merge";
 
 export const SITE_URL = "https://aidr.today";
 const ISSUE_LABEL = "aidr-alert";

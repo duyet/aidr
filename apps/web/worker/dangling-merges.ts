@@ -1,4 +1,5 @@
 import type { HealthIssue } from "./health.js";
+import { DANGLING_MERGE_KEY } from "./owner-alerts.js";
 import { DANGLING_WHERE } from "./unmerge/load.js";
 
 /**
@@ -11,7 +12,6 @@ import { DANGLING_WHERE } from "./unmerge/load.js";
  * holds wait on labels (#793) and would fire on every run until then. A
  * row merged by the upsert long after its first fetch is not seen here.
  */
-export const DANGLING_MERGE_KEY = "dangling-merge";
 
 export const DANGLING_MERGE_WINDOW = "-2 days";
 

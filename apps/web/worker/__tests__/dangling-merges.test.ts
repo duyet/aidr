@@ -1,11 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
-  DANGLING_MERGE_KEY,
   DANGLING_MERGES_SQL,
   danglingMergesFromRows,
   evaluateDanglingMerges,
 } from "../dangling-merges.js";
+import { DANGLING_MERGE_KEY } from "../owner-alerts.js";
 
 const found = (total: number) => ({
   total,
