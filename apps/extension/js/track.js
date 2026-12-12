@@ -14,7 +14,15 @@ function token(value) {
 }
 
 export function trackContent(name, params = {}) {
-  const bits = [name, params.channel, params.source, params.pref, params.lang, params.to, params.stale]
+  const bits = [
+    name,
+    params.channel,
+    params.source,
+    params.pref,
+    params.lang,
+    params.to,
+    params.stale,
+  ]
     .map(token)
     .filter(Boolean);
   return bits.join("_").slice(0, 64) || name;
@@ -40,8 +48,7 @@ export function track(name, params = {}, apiBase) {
       keepalive: true,
       method: "GET",
     }).catch(() => {});
-  } catch {
-  }
+  } catch {}
 }
 
 export function trackChannelClick(channel, params = {}, apiBase) {

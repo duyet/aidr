@@ -1,4 +1,3 @@
-
 import { looksVietnamese } from "./display-title";
 import { figureText, type PaperFigure, parsePaperFigure } from "./paper-figure";
 import type { Lang } from "./types";
@@ -49,7 +48,6 @@ export function arxivAbsUrl(paperId: string): string {
 }
 
 export interface PaperExplainer {
-
   tldr: string;
   problem: string;
   idea: string;
@@ -75,7 +73,6 @@ export const PAPER_FIELD_MAX = {
 const VI_ALLOWANCE = 1.25;
 
 export interface PaperSignals {
-
   upvotes: number;
 
   mentions: number;
@@ -85,7 +82,6 @@ export interface PaperSignals {
 }
 
 export interface PaperOfDay {
-
   date: string;
   item_id: string;
   paper_id: string | null;
@@ -232,9 +228,7 @@ export function readStoredExplainer(
       const figure = v.figure ? parsePaperFigure(v.figure, lang) : null;
       return figure?.ok ? { ...explainer, figure: figure.figure } : explainer;
     }
-  } catch {
-
-  }
+  } catch {}
   return null;
 }
 
