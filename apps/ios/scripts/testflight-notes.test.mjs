@@ -154,7 +154,10 @@ test("no ticket, link, hash or markup reaches a tester, whatever the entry", () 
   );
   const notes = formatReleaseNotes(changelog, "0.1.0", 1_000_000);
   assert.doesNotMatch(notes, /https?:|\]\(|#\d|\*\*|`|\b[0-9a-f]{7,40}\b/);
-  assert.doesNotMatch(notes, /App Store|screenshot|TestFlight|\btests\b|\b(?:unit|ui|tabs?) tests?\b/i);
+  assert.doesNotMatch(
+    notes,
+    /App Store|screenshot|TestFlight|\btests\b|\b(?:unit|ui|tabs?) tests?\b/i
+  );
 });
 
 test("a line about the build, tests or listing is not told to testers", () => {
