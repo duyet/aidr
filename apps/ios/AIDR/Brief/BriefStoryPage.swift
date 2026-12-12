@@ -324,9 +324,8 @@ struct BriefStoryPage: View {
         neighbors: neighbors, snapshot: Snapshot(picture: picture, backdrop: backdrop))
         .environment(appState)
         .environment(\.colorScheme, scheme)
-        .environment(\.accessibilityReduceMotion, true)
       let image = PageSnapshot.render(shot, size: pageSize, scale: displayScale)
-      shareItems = [image as Any, url].compactMap { $0 }
+      shareItems = image.map { [$0, url] as [Any] } ?? [url]
       sharing = false
     }
   }
