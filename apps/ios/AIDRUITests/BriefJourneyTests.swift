@@ -61,6 +61,21 @@ final class BriefJourneyTests: XCTestCase {
     capture(app, "brief-day-story-en")
   }
 
+  /// Share on a Feed story page draws the page and opens the system share sheet.
+  @MainActor
+  func testShareOnAStoryPageOpensTheShareSheet() {
+    let app = launch(language: "en", locale: "en_US")
+    XCTAssertTrue(swipe(to: "story-1", in: app))
+    Thread.sleep(forTimeInterval: 2)
+    let share = element(app, "brief-share-story")
+    XCTAssertTrue(share.waitForExistence(timeout: 10), "story page has no share button")
+    share.tap()
+    let sheet = app.otherElements["ActivityListView"]
+    let shown = sheet.waitForExistence(timeout: 15) || app.buttons["Copy"].waitForExistence(timeout: 5)
+    if !shown { return failWithScreen(app, "brief-share-sheet", "share did not open the share sheet") }
+    capture(app, "brief-share-sheet-en")
+  }
+
   /// Read more on a story page past the first opens that story on screen,
   /// not a blank page: the pager of stories opens on the story's own page,
   /// and the page before it is the brief's previous story.

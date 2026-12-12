@@ -44,6 +44,13 @@ struct BriefStoryPage: View {
   let lang: Lang
   let insets: EdgeInsets
   var neighbors: [String] = []
+  /// Drawing the page into the share image: no buttons, the loaded pictures handed in.
+  var snapshot: Snapshot?
+
+  struct Snapshot {
+    let picture: PipelineImage?
+    let backdrop: UIImage?
+  }
 
   @Environment(AppState.self) private var appState
   @Environment(\.storyOpener) private var opener
@@ -57,11 +64,16 @@ struct BriefStoryPage: View {
   /// The picture failed or says nothing (blank): the page is text only.
   @State private var failed = false
   @State private var showingSources = false
+  @State private var pageSize: CGSize = .zero
+  @State private var sharing = false
+  @State private var shareItems: [Any]?
+  @Environment(\.displayScale) private var displayScale
 
   init(
     story: BriefStory, number: BriefStoryNumber, learned: [String], lang: Lang, insets: EdgeInsets,
-    neighbors: [String] = []
+    neighbors: [String] = [], snapshot: Snapshot? = nil
   ) {
+    self.snapshot = snapshot
     self.story = story
     self.number = number
     self.learned = learned
@@ -75,7 +87,11 @@ struct BriefStoryPage: View {
     let small = (story.backdropURL(base: ThumbSource.base) ?? story.imageURL).flatMap {
       ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.backdrop)
     }
-    _backdrop = State(initialValue: small?.image)
+    _backdrop = State(initialValue: snapshot?.backdrop ?? small?.image)
+    if let shot = snapshot?.picture {
+      _picture = State(initialValue: shot)
+      _failed = State(initialValue: false)
+    }
   }
 
   private var kind: BriefPictureKind { BriefPictureKinds.kind(for: story) }
@@ -123,6 +139,11 @@ struct BriefStoryPage: View {
     // A full-bleed photo page is dark in every appearance, like the video page.
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
+    .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { pageSize = $0 })
+    .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
+      ActivitySheet(items: shareItems ?? [])
+        .presentationDetents([.medium, .large])
+    }
     .sheet(isPresented: $showingSources) {
       // The reader's own appearance, also over a page that is dark for its photo.
       StorySourcesSheet(main: story.sources, more: story.moreSources, lang: lang)
@@ -238,7 +259,7 @@ struct BriefStoryPage: View {
             marks: sourceMarks, count: sourceCount, lang: lang, identifier: "brief-sources-button",
             action: { showingSources = true })
         }
-        actionRow(id)
+        if snapshot == nil { actionRow(id) }
       }
       .padding(.top, Spacing.xl)
     }
@@ -274,18 +295,39 @@ struct BriefStoryPage: View {
       StoryLikeButton(id: id, lang: lang, onArtwork: kind == .photo, size: 22, identifier: "brief-like")
         .frame(width: 52, height: 52)
         .aidrGlass(.regularInteractive, in: Circle())
-      if let url = story.shareURL(lang: lang) {
-        ShareLink(item: url) {
+      if story.shareURL(lang: lang) != nil {
+        Button { sharePage() } label: {
           Image(systemName: "square.and.arrow.up")
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(BriefInk.text)
             .frame(width: 52, height: 52)
+            .opacity(sharing ? 0.4 : 1)
         }
-        .simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
+        .disabled(sharing)
         .aidrGlass(.regularInteractive, in: Circle())
         .accessibilityLabel(lang == .vi ? "Chia sẻ tin" : "Share story")
         .accessibilityIdentifier("brief-share-story")
       }
+    }
+  }
+
+  /// The page as the reader sees it, plus its link. Drawn after the tap's
+  /// next turn so the button answers first; the sheet opens once it is ready.
+  private func sharePage() {
+    guard let url = story.shareURL(lang: lang), pageSize.width > 0 else { return }
+    sharing = true
+    track(.share(.image))
+    Task { @MainActor in
+      await Task.yield()
+      let shot = BriefStoryPage(
+        story: story, number: number, learned: learned, lang: lang, insets: insets,
+        neighbors: neighbors, snapshot: Snapshot(picture: picture, backdrop: backdrop))
+        .environment(appState)
+        .environment(\.colorScheme, scheme)
+        .environment(\.accessibilityReduceMotion, true)
+      let image = PageSnapshot.render(shot, size: pageSize, scale: displayScale)
+      shareItems = [image as Any, url].compactMap { $0 }
+      sharing = false
     }
   }
 
