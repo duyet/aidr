@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Renders the App Store creative assets: the product page header (3840x1646)
 # and the search results image (3840x2560), EN and VI.
-# Usage: render.sh <out dir> [screenshot dir]  (defaults to the /ios page shots)
+# Usage: render.sh <out dir> [screenshot dir]  (defaults to shots/: today-en.webp and
+# today-vi.webp, the today-ranked-<lang> captures of the ios-screenshots artifact at
+# full width, so the screens stay sharp at 3840 px)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 chrome=${CHROME:-$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1)}
 out=$1; mkdir -p "$out"
-shots=$(cd "${2:-$here/../../../web/public/media/ios}" && pwd)
+shots=$(cd "${2:-$here/shots}" && pwd)
 for lang in en vi; do
 for spec in header:3840x1646 search:3840x2560; do
   name=${spec%:*}; size=${spec#*:}; w=${size%x*}; h=${size#*x}
