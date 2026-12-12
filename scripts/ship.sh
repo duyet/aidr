@@ -22,7 +22,16 @@ changed=$(git diff --name-only --diff-filter=d "$base" HEAD)
 [ -n "$changed" ] || { echo "ship: nothing to push"; exit 0; }
 
 lintable=$(echo "$changed" | grep -E '\.(tsx?|jsx?|mjs|json|css|md)$' || true)
-[ -z "$lintable" ] || echo "$lintable" | xargs pnpm exec biome check
+if [ -n "$lintable" ]; then
+  # Lanes often leave a doc or fixture unformatted; formatting never changes
+  # meaning, so fix it here instead of failing the batch.
+  echo "$lintable" | xargs pnpm exec biome format --write >/dev/null
+  if ! git diff --quiet -- $lintable; then
+    git add -- $lintable
+    git commit -q -m "style: format files changed in this batch"
+  fi
+  echo "$lintable" | xargs pnpm exec biome check
+fi
 
 web=$(echo "$changed" | grep -E '^apps/web/.*\.(tsx?|jsx?)$' | sed 's#^apps/web/##' || true)
 if [ -n "$web" ] || echo "$changed" | grep -qE '^packages/'; then
