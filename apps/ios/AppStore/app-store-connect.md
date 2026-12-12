@@ -19,6 +19,17 @@ gh workflow run ios-appstore-listing.yml --ref master -f mode=dry-run
 Auth: `ASC_KEY_ID`, `ASC_ISSUER_ID` and the key as `ASC_KEY_P8` (contents) or `ASC_KEY_PATH` / `ASC_KEY_P8_PATH` (file). Review notes that still hold an operator placeholder line are not written.
 Still by hand in App Store Connect: App Privacy answers (the API has no endpoint for them), Pricing and Availability (remove China mainland), the DSA trader declaration, the review attachment, and Submit for Review.
 
+### Header and search results images
+
+`apps/ios/scripts/asc-assets.mjs` replaces the product page header (3840x1646) and the search results image (3840x2560), EN and VI, from the four PNGs `AppStore/header/render.sh` writes. They are App Asset Library placements (`PRODUCT_PAGE_HEADER_ASSET`, `APP_STORE_SEARCH_RESULTS_ASSET`, group `DEFAULT_PROFILE`) on the version's localizations, and they go to review with the version, never on their own.
+
+```bash
+node apps/ios/scripts/asc-assets.mjs <dir>            # dry run: current vs desired per locale and placement
+node apps/ios/scripts/asc-assets.mjs --apply <dir>    # upload, then swap the placements
+```
+
+It checks size, spec and alpha first, skips an image whose hash is already placed (the hash is stored in the image's `referenceName`), and uploads every image before it deletes the first old placement. A placement cannot change once created, so a swap is delete then create, and a failed create puts the old placement back. It changes only an editable version (the `asc-listing.mjs` states): while 0.1.x is Waiting for Review, `--apply` writes nothing. Never deletes a library image.
+
 ## App Information (app level)
 
 | Field | English (U.S.) | Vietnamese | Notes |
