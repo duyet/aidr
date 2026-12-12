@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Two",
+    "start": 0,
+    "end": 0.302
+  },
+  {
+    "id": "w1",
+    "text": "minutes,",
+    "start": 0.395,
+    "end": 0.789
+  },
+  {
+    "id": "w2",
+    "text": "and",
+    "start": 0.824,
+    "end": 0.998
+  },
+  {
+    "id": "w3",
+    "text": "you're",
+    "start": 1.057,
+    "end": 1.277
+  },
+  {
+    "id": "w4",
+    "text": "caught",
+    "start": 1.312,
+    "end": 1.602
+  },
+  {
+    "id": "w5",
+    "text": "up.",
+    "start": 1.672,
+    "end": 2.229
+  }
+]

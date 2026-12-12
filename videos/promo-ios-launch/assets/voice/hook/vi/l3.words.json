@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "Đọc",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "hết",
+    "start": 0.24,
+    "end": 0.48
+  },
+  {
+    "id": "w2",
+    "text": "tám",
+    "start": 0.52,
+    "end": 0.64
+  },
+  {
+    "id": "w3",
+    "text": "tin",
+    "start": 0.74,
+    "end": 1.04
+  },
+  {
+    "id": "w4",
+    "text": "trong",
+    "start": 1.093,
+    "end": 1.36
+  },
+  {
+    "id": "w5",
+    "text": "hai",
+    "start": 1.42,
+    "end": 1.6
+  },
+  {
+    "id": "w6",
+    "text": "phút.",
+    "start": 1.664,
+    "end": 2
+  },
+  {
+    "id": "w7",
+    "text": "Xong.",
+    "start": 2.24,
+    "end": 2.72
+  }
+]

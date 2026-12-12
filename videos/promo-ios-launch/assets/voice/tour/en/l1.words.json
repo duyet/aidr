@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Swipe",
+    "start": 0,
+    "end": 0.395
+  },
+  {
+    "id": "w1",
+    "text": "through",
+    "start": 0.43,
+    "end": 0.65
+  },
+  {
+    "id": "w2",
+    "text": "the",
+    "start": 0.685,
+    "end": 0.755
+  },
+  {
+    "id": "w3",
+    "text": "day's",
+    "start": 0.789,
+    "end": 1.033
+  },
+  {
+    "id": "w4",
+    "text": "AI",
+    "start": 1.091,
+    "end": 1.393
+  },
+  {
+    "id": "w5",
+    "text": "news.",
+    "start": 1.463,
+    "end": 2.136
+  }
+]

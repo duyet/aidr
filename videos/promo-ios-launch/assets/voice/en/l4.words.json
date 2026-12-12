@@ -1,0 +1,26 @@
+[
+  {
+    "id": "w0",
+    "text": "In",
+    "start": 0,
+    "end": 0.104
+  },
+  {
+    "id": "w1",
+    "text": "English",
+    "start": 0.186,
+    "end": 0.499
+  },
+  {
+    "id": "w2",
+    "text": "and",
+    "start": 0.546,
+    "end": 0.627
+  },
+  {
+    "id": "w3",
+    "text": "Vietnamese.",
+    "start": 0.662,
+    "end": 1.393
+  }
+]

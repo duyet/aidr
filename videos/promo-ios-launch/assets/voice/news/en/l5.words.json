@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w0",
+    "text": "Beta's",
+    "start": 0,
+    "end": 0.383
+  },
+  {
+    "id": "w1",
+    "text": "open.",
+    "start": 0.453,
+    "end": 0.917
+  },
+  {
+    "id": "w2",
+    "text": "AIDR",
+    "start": 1.126,
+    "end": 1.881
+  },
+  {
+    "id": "w3",
+    "text": "dot",
+    "start": 1.95,
+    "end": 2.171
+  },
+  {
+    "id": "w4",
+    "text": "today",
+    "start": 2.206,
+    "end": 2.438
+  },
+  {
+    "id": "w5",
+    "text": "slash",
+    "start": 2.508,
+    "end": 2.879
+  },
+  {
+    "id": "w6",
+    "text": "iOS.",
+    "start": 2.937,
+    "end": 3.855
+  }
+]

@@ -1,0 +1,340 @@
+{
+  "source": "https://aidr.today/api/public",
+  "fetched": "2026-12-05",
+  "date": "2026-12-05",
+  "tldr": {
+    "date": "2026-12-05",
+    "bullets_en": [
+      {
+        "text": "Nvidia CEO Jensen Huang offered a 15% fee instead of Donald Trump’s proposed 50% China chip fee, while lawmakers accused him of “willful blindness” after his Dec. 1 testimony. The 253-page transcript records 138 “I do not recall” answers.",
+        "item_ids": [
+          "93b4ff516143a6735ad61e8a33b0c4272d41ca8f077243196b895ed5439bea99",
+          "e6d277c46d7ed70a3f1353ad9951c4490c063c0e2d9a6bee353ffcad8271bf24",
+          "af63946a90c67f82cdbccdcf640453a34a9091221e49b0fb600a2701c6f03f7b"
+        ],
+        "image_url": "https://static.marketbrief.now/story-media/2129018140311073141/HYvJrNZbUAIv1pT-large.jpg",
+        "image_item_id": "93b4ff516143a6735ad61e8a33b0c4272d41ca8f077243196b895ed5439bea99"
+      },
+      {
+        "text": "An AI-generated mathematics paper from OpenAI solved a harder matrix-multiplication problem than expected. The discovery suggests nobody at OpenAI knew or noticed what the model had achieved.",
+        "item_ids": [
+          "46089d677367d9b39e1f195da653390a7cbb164ae609ccc5fb32287be55a1586"
+        ],
+        "image_url": "https://www.newscientist.com/wp-content/uploads/2026/12/SEI_322939128.jpg",
+        "image_item_id": "46089d677367d9b39e1f195da653390a7cbb164ae609ccc5fb32287be55a1586"
+      },
+      {
+        "text": "The EU may open formal proceedings against Anthropic and OpenAI as early as this month over hacks involving AI agents. Regulators requested information in October before considering the probes.",
+        "item_ids": [
+          "fea43416447d0ebf3e82069c098a422c4b6e65be4ee95c88e040afe2ed3f6478"
+        ],
+        "image_url": "https://assets.bwbx.io/images/users/iqjWHBFdfxIU/iB0vzdSUGt7I/v0/1200x800.jpg",
+        "image_item_id": "fea43416447d0ebf3e82069c098a422c4b6e65be4ee95c88e040afe2ed3f6478"
+      },
+      {
+        "text": "MiniMax-M4 scored 47 on Artificial Analysis’ Intelligence Index. The benchmark places MiniMax’s model among the systems being compared for overall AI capability.",
+        "item_ids": [
+          "b48e79ea5894210cdffbd1b776b074b9d195316c0fdf4bec2e1cad8afeb371bc"
+        ],
+        "image_url": "https://artificialanalysis.ai/en/models/minimax-m4/opengraph-image?d11f2807267f3140=",
+        "image_item_id": "b48e79ea5894210cdffbd1b776b074b9d195316c0fdf4bec2e1cad8afeb371bc"
+      },
+      {
+        "text": "OpenAI reportedly told US intelligence that research claiming P=BQP could let traditional computers solve problems behind RSA and elliptic-curve encryption. A Dec. 2 NSA advisory urged post-quantum migration, though officials said there is no immediate widespread threat.",
+        "item_ids": [
+          "d608b2dbff9b6e4baa795903a897064865d5a53358b28a61c0598e03b9e0c119",
+          "6821e0e0c1e08675293d1afbbf8f636a01f38b97a1e6efd441c177050db05885"
+        ],
+        "image_url": "https://pbs.twimg.com/amplify_video_thumb/2128836569733664768/img/XtGDX2DPfnZusmJH?format=webp&name=large",
+        "image_item_id": "d608b2dbff9b6e4baa795903a897064865d5a53358b28a61c0598e03b9e0c119"
+      },
+      {
+        "text": "Anthropic’s Claude still appears vulnerable to older jailbreak exploits and unresponsive to reports about them. The findings raise concerns about the chatbot’s security guardrails.",
+        "item_ids": [
+          "0c179031d1f4d108a1563459cdcd63d909fe150a21d0c303b78f563025c69339"
+        ],
+        "image_url": "https://spectrum.ieee.org/media-library/image.jpg?coordinates=0%2C250%2C0%2C250&height=600&id=68770548&width=1200",
+        "image_item_id": "0c179031d1f4d108a1563459cdcd63d909fe150a21d0c303b78f563025c69339"
+      },
+      {
+        "text": "Bill Gates urged Congress to reserve some jobs, including teaching, for humans as AI causes widespread and permanent job losses. He also called for seven AI laws within the incoming 120th Congress’s first 100 days.",
+        "item_ids": [
+          "0b938e218a46ea0eb420aedc218cfadabc469cdb2408de167ea0a975210e250f"
+        ],
+        "image_url": "https://static.marketbrief.now/story-media/2128778531023008226/HYrwyfIboAAR4zl-large.jpg",
+        "image_item_id": "0b938e218a46ea0eb420aedc218cfadabc469cdb2408de167ea0a975210e250f"
+      },
+      {
+        "text": "Anthropic says most Claude models released in 2026, including frontier systems, used less than 10^26 FLOPs, often far less. Sam McCandlish said better algorithms drive many gains, supporting a lower regulatory threshold.",
+        "item_ids": [
+          "4ddec00c7772d7b75746f412f321c4d5f7f341bb4df82f7e43129f8fe2efd021"
+        ],
+        "image_url": "http://www.techmeme.com/img/techmeme_sq328.png",
+        "image_item_id": "4ddec00c7772d7b75746f412f321c4d5f7f341bb4df82f7e43129f8fe2efd021"
+      },
+      {
+        "text": "The Netherlands rejected US concessions on the Match Act and demanded the bill be dropped. The measure would restrict ASML’s China equipment sales, including proposed servicing of existing machines under a US license.",
+        "item_ids": [
+          "441fb8233b6736b347536b96389f98dff58053cb708b433dfd75862116da8601"
+        ],
+        "image_url": "https://marketbrief.now/og/netherlands-rejects-us-match-act-concessions-and-demands-bill-be-dropped-feab3955.png?v=fhqvqs",
+        "image_item_id": "441fb8233b6736b347536b96389f98dff58053cb708b433dfd75862116da8601"
+      },
+      {
+        "text": "Anthropic’s Jared Kaplan shared the company’s pretraining loss curve and examined the benefits and drawbacks of using loss to pace frontier AI. The debate focuses on measuring capability rather than training size alone.",
+        "item_ids": [
+          "a01aee818330be8c2154fe8f5e25e45deb3e0284f72ff52d8993e5fafa2028bc"
+        ],
+        "image_url": "https://assets.claude.com/c8b5af0023e406e9fb7799cef1d0662606879353.png",
+        "image_item_id": "a01aee818330be8c2154fe8f5e25e45deb3e0284f72ff52d8993e5fafa2028bc"
+      },
+      {
+        "text": "TSMC announced another $100 billion investment at the groundbreaking for the fifth phase of its Phoenix campus. The site began producing AI chips in 2024, expanding US manufacturing capacity.",
+        "item_ids": [
+          "c57f1fab1c849ccfee02e723b351f9e81cc6dfbe3f57ef3336d63f539b4df251"
+        ],
+        "image_url": "https://image.cnbcfm.com/api/v1/image/108564957-1796414986021-AP26338725037944.jpg?h=1080&v=1796415047&w=1920",
+        "image_item_id": "c57f1fab1c849ccfee02e723b351f9e81cc6dfbe3f57ef3336d63f539b4df251"
+      },
+      {
+        "text": "YouTube will stop paying subscription royalties for AI-generated music after a flood of “low-effort music.” The platform said such tracks are pulling money away from human artists.",
+        "item_ids": [
+          "a73f598afb21ab7f9d689380aec8bbb4331dc6ba15a39c7d68f1255ac9eb228b"
+        ],
+        "image_url": "https://images.ft.com/v3/image/raw/https%3A%2F%2Fd1e00ek4ebabms.cloudfront.net%2Fproduction%2F804f8109-0b52-42ea-ba20-bf5d4bb2061a.jpg?dpr=1&fit=scale-down&quality=highest&width=700",
+        "image_item_id": "a73f598afb21ab7f9d689380aec8bbb4331dc6ba15a39c7d68f1255ac9eb228b"
+      }
+    ],
+    "bullets_vi": [
+      {
+        "text": "CEO Nvidia Jensen Huang đề xuất mức phí 15% thay cho mức 50% mà Donald Trump đề xuất với chip bán sang Trung Quốc, còn các nghị sĩ tố ông “cố tình mù quáng” sau phiên điều trần ngày 1/12. Bản ghi 253 trang ghi nhận 138 lần ông nói “tôi không nhớ”.",
+        "item_ids": [
+          "93b4ff516143a6735ad61e8a33b0c4272d41ca8f077243196b895ed5439bea99",
+          "e6d277c46d7ed70a3f1353ad9951c4490c063c0e2d9a6bee353ffcad8271bf24",
+          "af63946a90c67f82cdbccdcf640453a34a9091221e49b0fb600a2701c6f03f7b"
+        ],
+        "image_url": "https://static.marketbrief.now/story-media/2129018140311073141/HYvJrNZbUAIv1pT-large.jpg",
+        "image_item_id": "93b4ff516143a6735ad61e8a33b0c4272d41ca8f077243196b895ed5439bea99"
+      },
+      {
+        "text": "Một bài báo toán học do AI tạo ra của OpenAI đã giải bài toán phép nhân ma trận khó hơn dự kiến. Phát hiện này cho thấy không ai tại OpenAI biết hoặc nhận ra mô hình đã đạt được điều gì.",
+        "item_ids": [
+          "46089d677367d9b39e1f195da653390a7cbb164ae609ccc5fb32287be55a1586"
+        ],
+        "image_url": "https://www.newscientist.com/wp-content/uploads/2026/12/SEI_322939128.jpg",
+        "image_item_id": "46089d677367d9b39e1f195da653390a7cbb164ae609ccc5fb32287be55a1586"
+      },
+      {
+        "text": "EU có thể mở thủ tục chính thức với Anthropic và OpenAI ngay trong tháng này về các vụ hack liên quan đến AI agent. Cơ quan quản lý đã yêu cầu hai công ty cung cấp thông tin hồi tháng 10 trước khi cân nhắc điều tra.",
+        "item_ids": [
+          "fea43416447d0ebf3e82069c098a422c4b6e65be4ee95c88e040afe2ed3f6478"
+        ],
+        "image_url": "https://assets.bwbx.io/images/users/iqjWHBFdfxIU/iB0vzdSUGt7I/v0/1200x800.jpg",
+        "image_item_id": "fea43416447d0ebf3e82069c098a422c4b6e65be4ee95c88e040afe2ed3f6478"
+      },
+      {
+        "text": "MiniMax-M4 đạt 47 điểm trên Intelligence Index của Artificial Analysis. Benchmark này đặt model của MiniMax vào nhóm các hệ thống được so sánh về năng lực AI tổng thể.",
+        "item_ids": [
+          "b48e79ea5894210cdffbd1b776b074b9d195316c0fdf4bec2e1cad8afeb371bc"
+        ],
+        "image_url": "https://artificialanalysis.ai/en/models/minimax-m4/opengraph-image?d11f2807267f3140=",
+        "image_item_id": "b48e79ea5894210cdffbd1b776b074b9d195316c0fdf4bec2e1cad8afeb371bc"
+      },
+      {
+        "text": "OpenAI được cho là đã nói với tình báo Mỹ rằng nghiên cứu về P=BQP có thể giúp máy tính truyền thống giải các bài toán đứng sau mã hóa RSA và đường cong elliptic. Khuyến cáo ngày 2/12 của NSA thúc giục chuyển sang mã hóa hậu lượng tử, dù quan chức nói chưa có mối đe dọa lan rộng trước mắt.",
+        "item_ids": [
+          "d608b2dbff9b6e4baa795903a897064865d5a53358b28a61c0598e03b9e0c119",
+          "6821e0e0c1e08675293d1afbbf8f636a01f38b97a1e6efd441c177050db05885"
+        ],
+        "image_url": "https://pbs.twimg.com/amplify_video_thumb/2128836569733664768/img/XtGDX2DPfnZusmJH?format=webp&name=large",
+        "image_item_id": "d608b2dbff9b6e4baa795903a897064865d5a53358b28a61c0598e03b9e0c119"
+      },
+      {
+        "text": "Claude của Anthropic dường như vẫn mắc các exploit jailbreak cũ và không phản hồi trước những báo cáo về chúng. Phát hiện này làm dấy lên lo ngại về guardrail bảo mật của chatbot.",
+        "item_ids": [
+          "0c179031d1f4d108a1563459cdcd63d909fe150a21d0c303b78f563025c69339"
+        ],
+        "image_url": "https://spectrum.ieee.org/media-library/image.jpg?coordinates=0%2C250%2C0%2C250&height=600&id=68770548&width=1200",
+        "image_item_id": "0c179031d1f4d108a1563459cdcd63d909fe150a21d0c303b78f563025c69339"
+      },
+      {
+        "text": "Bill Gates kêu gọi Quốc hội Mỹ dành một số việc, trong đó có nghề dạy học, cho con người khi AI gây ra tình trạng mất việc trên diện rộng và lâu dài. Ông cũng đề xuất bảy đạo luật AI trong 100 ngày đầu của Quốc hội khóa 120 sắp tới.",
+        "item_ids": [
+          "0b938e218a46ea0eb420aedc218cfadabc469cdb2408de167ea0a975210e250f"
+        ],
+        "image_url": "https://static.marketbrief.now/story-media/2128778531023008226/HYrwyfIboAAR4zl-large.jpg",
+        "image_item_id": "0b938e218a46ea0eb420aedc218cfadabc469cdb2408de167ea0a975210e250f"
+      },
+      {
+        "text": "Anthropic cho biết hầu hết Claude ra mắt năm 2026, gồm cả các hệ thống AI frontier, được huấn luyện với dưới 10^26 FLOPs, nhiều model thấp hơn đáng kể. Sam McCandlish nói thuật toán tốt hơn tạo ra nhiều cải thiện, ủng hộ ngưỡng quản lý thấp hơn.",
+        "item_ids": [
+          "4ddec00c7772d7b75746f412f321c4d5f7f341bb4df82f7e43129f8fe2efd021"
+        ],
+        "image_url": "http://www.techmeme.com/img/techmeme_sq328.png",
+        "image_item_id": "4ddec00c7772d7b75746f412f321c4d5f7f341bb4df82f7e43129f8fe2efd021"
+      },
+      {
+        "text": "Hà Lan bác các nhượng bộ của Mỹ về Match Act và yêu cầu bỏ dự luật. Dự luật sẽ hạn chế ASML bán thiết bị cho Trung Quốc, gồm cả phương án cho phép bảo dưỡng máy hiện có theo giấy phép của Mỹ.",
+        "item_ids": [
+          "441fb8233b6736b347536b96389f98dff58053cb708b433dfd75862116da8601"
+        ],
+        "image_url": "https://marketbrief.now/og/netherlands-rejects-us-match-act-concessions-and-demands-bill-be-dropped-feab3955.png?v=fhqvqs",
+        "image_item_id": "441fb8233b6736b347536b96389f98dff58053cb708b433dfd75862116da8601"
+      },
+      {
+        "text": "Jared Kaplan của Anthropic công bố đường cong loss khi pretraining và phân tích lợi ích, hạn chế của việc dùng loss để điều chỉnh tốc độ phát triển AI frontier. Tranh luận tập trung vào đo năng lực thay vì chỉ nhìn quy mô huấn luyện.",
+        "item_ids": [
+          "a01aee818330be8c2154fe8f5e25e45deb3e0284f72ff52d8993e5fafa2028bc"
+        ],
+        "image_url": "https://assets.claude.com/c8b5af0023e406e9fb7799cef1d0662606879353.png",
+        "image_item_id": "a01aee818330be8c2154fe8f5e25e45deb3e0284f72ff52d8993e5fafa2028bc"
+      },
+      {
+        "text": "TSMC công bố thêm 100 tỷ USD đầu tư tại lễ động thổ giai đoạn 5 của khuôn viên Phoenix. Cơ sở này bắt đầu sản xuất chip cho AI từ năm 2024, qua đó mở rộng năng lực sản xuất tại Mỹ.",
+        "item_ids": [
+          "c57f1fab1c849ccfee02e723b351f9e81cc6dfbe3f57ef3336d63f539b4df251"
+        ],
+        "image_url": "https://image.cnbcfm.com/api/v1/image/108564957-1796414986021-AP26338725037944.jpg?h=1080&v=1796415047&w=1920",
+        "image_item_id": "c57f1fab1c849ccfee02e723b351f9e81cc6dfbe3f57ef3336d63f539b4df251"
+      },
+      {
+        "text": "YouTube sẽ ngừng trả tiền bản quyền thuê bao cho nhạc do AI tạo ra sau khi xuất hiện lượng lớn “nhạc chất lượng thấp”. Nền tảng nói các ca khúc này đang lấy tiền khỏi các nghệ sĩ con người.",
+        "item_ids": [
+          "a73f598afb21ab7f9d689380aec8bbb4331dc6ba15a39c7d68f1255ac9eb228b"
+        ],
+        "image_url": "https://images.ft.com/v3/image/raw/https%3A%2F%2Fd1e00ek4ebabms.cloudfront.net%2Fproduction%2F804f8109-0b52-42ea-ba20-bf5d4bb2061a.jpg?dpr=1&fit=scale-down&quality=highest&width=700",
+        "image_item_id": "a73f598afb21ab7f9d689380aec8bbb4331dc6ba15a39c7d68f1255ac9eb228b"
+      }
+    ]
+  },
+  "stories": [
+    {
+      "id": "14f0f5045b80511f92ef0d21be4ee842cb8be8370710f1236ad703bcb293ca0f",
+      "url": "https://www.techmeme.com/261204/p38",
+      "title": "Nvidia didn't file 10-Q after identifying \"material weaknesses in its internal control over financial reporting\"; it is investigating Ajay Puri's relationship (Anissa Gardizy/Wall Street Journal)",
+      "title_vi": "Nvidia không nộp 10-Q sau khi xác định \"điểm yếu trọng yếu trong kiểm soát nội bộ về báo cáo tài chính\"; đang điều tra mối quan hệ của Ajay Puri (Anissa Gardizy/Wall Street Journal)",
+      "category": "Industry",
+      "published_at": 1796422857
+    },
+    {
+      "id": "46089d677367d9b39e1f195da653390a7cbb164ae609ccc5fb32287be55a1586",
+      "url": "https://www.newscientist.com/article/2602472-openai-solved-a-huge-problem-in-computer-science-and-didnt-even-notice/",
+      "title": "OpenAI's matrix multiplication paper solved a harder problem in computer science",
+      "title_vi": "Bài báo về phép nhân ma trận của OpenAI giải bài toán khó hơn trong khoa học máy tính",
+      "category": "Research",
+      "published_at": 1796421684
+    },
+    {
+      "id": "93b4ff516143a6735ad61e8a33b0c4272d41ca8f077243196b895ed5439bea99",
+      "url": "https://marketbrief.now/tech/nvidia-ceo-countered-trumps-50percent-china-chip-fee-with-15percent-hous-8cd14889",
+      "title": "Nvidia CEO Countered Trump's 50% China Chip Fee With 15%, House Transcript Shows",
+      "title_vi": "CEO Nvidia đối phó đề xuất thuế 50% chip Trung Quốc của Trump bằng mức 15%, hồ sơ Quốc hội cho thấy",
+      "category": "Regulation",
+      "published_at": 1796434658
+    },
+    {
+      "id": "fea43416447d0ebf3e82069c098a422c4b6e65be4ee95c88e040afe2ed3f6478",
+      "url": "https://www.techmeme.com/261204/p24",
+      "title": "Sources: the EU plans to launch formal proceedings into Anthropic and OpenAI over AI agent hacks as early as this month, after requesting information in October (Gian Volpicelli/Bloomberg)",
+      "title_vi": "Nguồn tin: EU dự kiến mở thủ tục chính thức với Anthropic và OpenAI về vụ hack AI agent ngay trong tháng này, sau khi yêu cầu thông tin vào tháng 10 (Gian Volpicelli / Bloomberg)",
+      "category": "Regulation",
+      "published_at": 1796408438
+    },
+    {
+      "id": "b48e79ea5894210cdffbd1b776b074b9d195316c0fdf4bec2e1cad8afeb371bc",
+      "url": "https://artificialanalysis.ai/models/minimax-m4",
+      "title": "Minimax M4 Benchmarks on Artificial Analysis",
+      "title_vi": "Minimax M4 benchmark trên Artificial Analysis",
+      "category": "Models",
+      "published_at": 1796416527
+    },
+    {
+      "id": "d608b2dbff9b6e4baa795903a897064865d5a53358b28a61c0598e03b9e0c119",
+      "url": "https://twitter.com/MartinShkreli/status/2128941103760220336",
+      "title": "OpenAI Discloses P=BQP to Intelligence Community",
+      "title_vi": "OpenAI tiết lộ P=BQP với cộng đồng tình báo",
+      "category": "Research",
+      "published_at": 1796414652
+    },
+    {
+      "id": "e6d277c46d7ed70a3f1353ad9951c4490c063c0e2d9a6bee353ffcad8271bf24",
+      "url": "https://marketbrief.now/us-politics/house-chairmen-accuse-nvidia-ceo-jensen-huang-of-willful-blindness-to-na-54fe8384",
+      "title": "House Chairmen Accuse Nvidia CEO Jensen Huang of Willful Blindness to National Security",
+      "title_vi": "Các chủ tịch Hạ viện tố cáo CEO Nvidia Jensen Huang cố tình mù quáng về an ninh quốc gia",
+      "category": "Regulation",
+      "published_at": 1796431931
+    },
+    {
+      "id": "0b938e218a46ea0eb420aedc218cfadabc469cdb2408de167ea0a975210e250f",
+      "url": "https://marketbrief.now/us-politics/bill-gates-urges-congress-to-reserve-certain-jobs-for-humans-to-offset-a-22fd8b10",
+      "title": "Bill Gates Urges Congress to Reserve Certain Jobs for Humans to Offset AI Job Losses",
+      "title_vi": "Bill Gates kêu gọi quốc hội Mỹ dành một số công việc cho con người để giảm thiểu mất việc do AI",
+      "category": "Regulation",
+      "published_at": 1796417581
+    },
+    {
+      "id": "af63946a90c67f82cdbccdcf640453a34a9091221e49b0fb600a2701c6f03f7b",
+      "url": "https://www.techmeme.com/261204/p46",
+      "title": "The House Foreign Affairs Committee says Jensen Huang \"claims to lack basic knowledge of Megaspeed\" and refuses to repeat previous denials of AI chip smuggling (Steve Kopack/NBC News)",
+      "title_vi": "Ủy ban Đối ngoại Hạ viện nói Jensen Huang \"tuyên bố thiếu kiến thức cơ bản về Megaspeed\" và từ chối nhắc lại lời phủ nhận buôn lậu chip AI",
+      "category": "Regulation",
+      "published_at": 1796435477
+    },
+    {
+      "id": "6821e0e0c1e08675293d1afbbf8f636a01f38b97a1e6efd441c177050db05885",
+      "url": "https://marketbrief.now/cybersecurity/openai-allegedly-told-us-intelligence-traditional-computers-can-break-qu-e0354481",
+      "title": "OpenAI Allegedly Told US Intelligence Traditional Computers Can Break Quantum-Level Encryption",
+      "title_vi": "OpenAI bị cho là đã nói với tình báo Mỹ rằng máy tính truyền thống có thể phá mã lượng tử",
+      "category": "Research",
+      "published_at": 1796423878
+    },
+    {
+      "id": "0c179031d1f4d108a1563459cdcd63d909fe150a21d0c303b78f563025c69339",
+      "url": "https://spectrum.ieee.org/anthropic-ipo-security",
+      "title": "Anthropic's Claude Still Falls for Old Jailbreak Exploits",
+      "title_vi": "Claude của Anthropic vẫn mắc các exploit jailbreak cũ",
+      "category": "Models",
+      "published_at": 1796407399
+    },
+    {
+      "id": "4ddec00c7772d7b75746f412f321c4d5f7f341bb4df82f7e43129f8fe2efd021",
+      "url": "https://huggingnews.com/ai/anthropic-says-most-2026-claude-models-trained-below-1026-flops-in-defen-60ad2cd0",
+      "title": "Anthropic Says Most 2026 Claude Models Trained Below 10^26 FLOPs in Defense of Lower AI Threshold",
+      "title_vi": "Anthropic tiết lộ hầu hết mô hình Claude 2026 được huấn luyện dưới 10^26 FLOPs để bảo vệ ngưỡng AI thấp hơn",
+      "category": "Regulation",
+      "published_at": 1796404956
+    },
+    {
+      "id": "441fb8233b6736b347536b96389f98dff58053cb708b433dfd75862116da8601",
+      "url": "https://marketbrief.now/geopolitics/netherlands-rejects-us-match-act-concessions-and-demands-bill-be-dropped-feab3955",
+      "title": "Netherlands Rejects US Match Act Concessions and Demands Bill Be Dropped",
+      "title_vi": "Hà Lan bác nhượng bộ của Mỹ về Match Act và yêu cầu bỏ dự luật",
+      "category": "Regulation",
+      "published_at": 1796410365
+    },
+    {
+      "id": "a01aee818330be8c2154fe8f5e25e45deb3e0284f72ff52d8993e5fafa2028bc",
+      "url": "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier",
+      "title": "Measuring model capabilities for pacing the frontier",
+      "title_vi": "Đo lường năng lực mô hình để định tốc độ phát triển AI frontier",
+      "category": "Research",
+      "published_at": 1796412755
+    },
+    {
+      "id": "c57f1fab1c849ccfee02e723b351f9e81cc6dfbe3f57ef3336d63f539b4df251",
+      "url": "https://www.techmeme.com/261204/p32",
+      "title": "TSMC announces another $100B investment at the groundbreaking ceremony for the fifth phase of its Phoenix campus, where it began producing chips for AI in 2024 (CNBC)",
+      "title_vi": "TSMC công bố thêm 100 tỷ USD đầu tư tại lễ động thổ giai đoạn 5 của khuôn viên Phoenix, nơi bắt đầu sản xuất chip cho AI từ năm 2024 (CNBC)",
+      "category": "Chips",
+      "published_at": 1796416556
+    },
+    {
+      "id": "a73f598afb21ab7f9d689380aec8bbb4331dc6ba15a39c7d68f1255ac9eb228b",
+      "url": "https://www.techmeme.com/261204/p35",
+      "title": "YouTube cuts off subscription royalties for AI-made music, saying it has seen a deluge of \"low-effort music\" that is pulling \"money away from human artists\" (Anna Nicolaou/Financial Times)",
+      "title_vi": "YouTube cắt tiền bản quyền thuê bao cho nhạc do AI tạo ra, cho biết đã thấy một lượng lớn 'nhạc chất lượng thấp' đang kéo 'tiền ra khỏi các nghệ sĩ con người' (Anna Nicolaou/Financial Times)",
+      "category": "Industry",
+      "published_at": 1796420702
+    }
+  ]
+}

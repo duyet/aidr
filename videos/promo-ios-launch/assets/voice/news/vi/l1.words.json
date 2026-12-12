@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w0",
+    "text": "Hôm",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "nay",
+    "start": 0.22,
+    "end": 0.4
+  },
+  {
+    "id": "w2",
+    "text": "có",
+    "start": 0.507,
+    "end": 0.72
+  },
+  {
+    "id": "w3",
+    "text": "bảy",
+    "start": 0.76,
+    "end": 0.88
+  },
+  {
+    "id": "w4",
+    "text": "mươi",
+    "start": 0.92,
+    "end": 1.04
+  },
+  {
+    "id": "w5",
+    "text": "tin",
+    "start": 1.1,
+    "end": 1.28
+  },
+  {
+    "id": "w6",
+    "text": "AI.",
+    "start": 1.44,
+    "end": 1.92
+  }
+]

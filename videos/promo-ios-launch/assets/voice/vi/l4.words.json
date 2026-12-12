@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Bằng",
+    "start": 0,
+    "end": 0.209
+  },
+  {
+    "id": "w1",
+    "text": "tiếng",
+    "start": 0.267,
+    "end": 0.406
+  },
+  {
+    "id": "w2",
+    "text": "Việt",
+    "start": 0.464,
+    "end": 0.685
+  },
+  {
+    "id": "w3",
+    "text": "và",
+    "start": 0.755,
+    "end": 0.848
+  },
+  {
+    "id": "w4",
+    "text": "tiếng",
+    "start": 0.882,
+    "end": 1.01
+  },
+  {
+    "id": "w5",
+    "text": "Anh.",
+    "start": 1.08,
+    "end": 1.44
+  }
+]

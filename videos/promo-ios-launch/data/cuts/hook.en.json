@@ -1,0 +1,48 @@
+{
+  "host": "Ivanna",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Still scrolling for AI news?"
+    },
+    {
+      "id": "l2",
+      "text": "Stop. Here's today's top eight.",
+      "split": 1,
+      "speed": 1.1,
+      "max": [0.7, 1.6]
+    },
+    {
+      "id": "l3",
+      "text": "Read all eight in two minutes. Done.",
+      "split": 6,
+      "groups": [3, 6],
+      "speed": 0.89,
+      "max": [2.2, 0.8],
+      "mark": [2]
+    },
+    {
+      "id": "l4",
+      "text": "Try it at aidr.today/ios",
+      "say": "Try it at AIDR dot today slash iOS.",
+      "check": "^try it at (aidr|a i d r)( dot)? today( slash)? ios$"
+    }
+  ],
+  "captions": {},
+  "end": {
+    "sub": "AI;DR for iPhone",
+    "note": "Now in TestFlight beta"
+  },
+  "cover": {
+    "head": ["Today's top 8", "in 2 minutes."],
+    "pill": "TestFlight beta · aidr.today/ios"
+  },
+  "slash": "slash"
+}

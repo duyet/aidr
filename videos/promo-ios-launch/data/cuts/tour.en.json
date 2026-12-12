@@ -1,0 +1,53 @@
+{
+  "host": "Allison",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Swipe through the day's AI news."
+    },
+    {
+      "id": "l2",
+      "text": "Top stories first. Search any topic.",
+      "split": 3,
+      "speed": 1.19
+    },
+    {
+      "id": "l3",
+      "text": "Share any story as a picture.",
+      "speed": 0.93
+    },
+    {
+      "id": "l4",
+      "text": "Go back a week, or any day.",
+      "speed": 0.8
+    },
+    {
+      "id": "l5",
+      "text": "Try the beta. aidr.today/ios",
+      "say": "Try the beta. AIDR dot today slash iOS.",
+      "check": "^try the beta (aidr|a i d r)( dot)? today( slash)? ios$"
+    }
+  ],
+  "captions": {
+    "notify": "Arrives at the time you pick.",
+    "offline": "Reads offline.",
+    "lang": "English Tiếng Việt",
+    "signin": "Sign-in is optional."
+  },
+  "slash": "slash",
+  "end": {
+    "sub": "AI;DR for iPhone",
+    "note": "Now in TestFlight beta"
+  },
+  "cover": {
+    "head": ["Every AI story", "of the day, ranked."],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}
