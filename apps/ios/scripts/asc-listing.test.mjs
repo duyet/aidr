@@ -250,7 +250,7 @@ test("What's New is a few short lines, in both languages, each its own", () => {
   const en = locales["en-US"].version.whatsNew;
   const vi = locales.vi.version.whatsNew;
   const lines = (text) => text.split("\n").filter((l) => l.trim());
-  assert.ok(lines(en).length >= 3 && lines(en).length <= 10, "3 to 10 lines");
+  assert.ok(lines(en).length >= 5 && lines(en).length <= 9, "5 to 9 lines");
   assert.equal(
     lines(vi).length,
     lines(en).length,

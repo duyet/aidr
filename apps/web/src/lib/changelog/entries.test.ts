@@ -77,15 +77,28 @@ describe("changelog entries", () => {
   });
 
   it("shows an iPhone note's lines, in reader words, for its release", () => {
+    const released = CHANGELOG_ENTRIES.filter((e) => e.id.startsWith("ios-"));
+    const newest = released
+      .map((e) => e.version ?? "0.0.0")
+      .sort((x, y) => x.localeCompare(y, undefined, { numeric: true }))
+      .at(-1) as string;
     for (const [version, items] of Object.entries(IOS_NOTES)) {
-      const entry = CHANGELOG_ENTRIES.find((e) => e.id === `ios-${version}`);
-      expect(entry, `no iPhone release ${version}`).toBeDefined();
-      // Fails when generated.json is stale: run changelog:generate.
-      expect(entry?.items).toEqual(items);
       for (const { en } of items) {
         expect(isReaderFacing(en), en).toBe(true);
         expect(readerWording(en), en).toBe(en);
       }
+      const entry = released.find((e) => e.version === version);
+      if (!entry) {
+        // A note written before the release-please PR merges waits for its
+        // release; one for an older version is a typo.
+        expect(
+          version.localeCompare(newest, undefined, { numeric: true }),
+          `no iPhone release ${version}`
+        ).toBeGreaterThan(0);
+        continue;
+      }
+      // Fails when generated.json is stale: run changelog:generate.
+      expect(entry.items).toEqual(items);
     }
   });
 

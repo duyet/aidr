@@ -177,6 +177,10 @@ describe("withIosNotes", () => {
     expect(out.find((e) => e.version === "0.1.2")).toEqual(entries[0]);
   });
 
+  it("keeps a note for a release that has not landed until it does", () => {
+    expect(withIosNotes(entries, { "0.9.9": note })).toEqual(entries);
+  });
+
   it("leaves another component alone", () => {
     const extension = generateEntries(
       "extension",

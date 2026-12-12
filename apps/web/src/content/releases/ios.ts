@@ -30,7 +30,7 @@ export const IOS_NOTES: Record<string, ChangelogItem[]> = {
     },
     {
       stage: "new",
-      en: "A clearer display sheet that shows where every choice stands.",
+      en: "A clearer View sheet on Today that shows where every choice stands.",
     },
     { stage: "new", en: "Five new topics." },
     {

@@ -42,12 +42,12 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 ## What's New
 
 Biểu tượng mới của app là dấu chấm phẩy trong logo AI;DR, và màn hình khởi động cũng dùng dấu này.
-Làm bài thử gu nhanh ở Cài đặt > Chủ đề quan tâm. Thích hoặc ẩn vài tin hôm nay, Feed sẽ đưa tin bạn thích lên đầu. Feed còn học tiếp từ những tin bạn thích, ẩn và mở, và mọi thứ chỉ nằm trên iPhone của bạn.
+Làm bài thử gu nhanh ở Cài đặt > Chủ đề quan tâm. Thích hoặc ẩn vài tin hôm nay, Feed sẽ đưa những tin hợp gu lên đầu. Feed cũng học dần từ lượt thích, ẩn và mở tin của bạn. Tất cả chỉ nằm trên iPhone.
 Chạm logo AI;DR ở Hôm nay để đổi giữa Tin tức, Paper trong ngày và Model mới ra mắt.
 Chọn nhiều chủ đề cùng lúc, hoặc bật Chỉ chủ đề của tôi.
-Bảng hiển thị rõ hơn, cho thấy trạng thái của từng lựa chọn. Có thêm năm chủ đề mới.
+Bảng Hiển thị ở Hôm nay rõ hơn, cho thấy trạng thái của từng lựa chọn. Có thêm năm chủ đề mới.
 Vuốt Feed mượt hơn, và dòng gợi ý "Vuốt lên để đọc" chỉ nhấp nháy ba lần rồi nghỉ.
-Tin paper hiện hình minh họa của bài báo phía trên sơ đồ.
+Tin paper hiện hình minh họa phía trên sơ đồ.
 
 ## Support URL
 
