@@ -1,0 +1,128 @@
+{
+  "pick": [
+    {
+      "name": "wanted version exists",
+      "versions": {
+        "very_short": "VS",
+        "short": "S",
+        "medium": "M"
+      },
+      "wanted": "very_short",
+      "expect": {
+        "text": "VS",
+        "length": "very_short"
+      }
+    },
+    {
+      "name": "medium exists",
+      "versions": {
+        "very_short": "VS",
+        "short": "S",
+        "medium": "M"
+      },
+      "wanted": "medium",
+      "expect": {
+        "text": "M",
+        "length": "medium"
+      }
+    },
+    {
+      "name": "short is the default",
+      "versions": {
+        "very_short": "VS",
+        "short": "S",
+        "medium": "M"
+      },
+      "wanted": "short",
+      "expect": {
+        "text": "S",
+        "length": "short"
+      }
+    },
+    {
+      "name": "missing medium falls back to short",
+      "versions": {
+        "very_short": "VS",
+        "short": "S",
+        "medium": null
+      },
+      "wanted": "medium",
+      "expect": {
+        "text": "S",
+        "length": "short"
+      }
+    },
+    {
+      "name": "blank very short falls back to short",
+      "versions": {
+        "very_short": "  ",
+        "short": "S",
+        "medium": "M"
+      },
+      "wanted": "very_short",
+      "expect": {
+        "text": "S",
+        "length": "short"
+      }
+    },
+    {
+      "name": "no short and no wanted version",
+      "versions": {
+        "very_short": "VS",
+        "short": null,
+        "medium": null
+      },
+      "wanted": "medium",
+      "expect": null
+    },
+    {
+      "name": "nothing at all",
+      "versions": {
+        "very_short": null,
+        "short": null,
+        "medium": null
+      },
+      "wanted": "short",
+      "expect": null
+    },
+    {
+      "name": "wanted version is used even when short is missing",
+      "versions": {
+        "very_short": null,
+        "short": null,
+        "medium": "M"
+      },
+      "wanted": "medium",
+      "expect": {
+        "text": "M",
+        "length": "medium"
+      }
+    }
+  ],
+  "parse": [
+    {
+      "input": "very_short",
+      "expect": "very_short"
+    },
+    {
+      "input": "medium",
+      "expect": "medium"
+    },
+    {
+      "input": "short",
+      "expect": "short"
+    },
+    {
+      "input": "long",
+      "expect": "short"
+    },
+    {
+      "input": null,
+      "expect": "short"
+    },
+    {
+      "input": 3,
+      "expect": "short"
+    }
+  ]
+}
