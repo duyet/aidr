@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "interests": [
     {
       "id": "papers",
@@ -177,6 +177,40 @@
       "interests": [
         "marketing",
         "products"
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "id": "news",
+      "notify": [
+        "daily",
+        "editionReady",
+        "trending",
+        "weekly"
+      ],
+      "push": [
+        "trending",
+        "edition",
+        "weekly"
+      ]
+    },
+    {
+      "id": "papers",
+      "notify": [
+        "paper"
+      ],
+      "push": [
+        "paper"
+      ]
+    },
+    {
+      "id": "models",
+      "notify": [
+        "models"
+      ],
+      "push": [
+        "models"
       ]
     }
   ]

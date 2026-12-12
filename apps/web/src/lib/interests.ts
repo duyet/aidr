@@ -16,6 +16,9 @@ export type InterestId =
   | "news"
   | "marketing";
 
+/** The three timelines. Web shows them as pages: /, /papers and /models. */
+export type TimelineId = "news" | "papers" | "models";
+
 export type RoleId =
   | "engineer"
   | "researcher"
@@ -55,6 +58,25 @@ export const ROLES = table.roles.map((r) => ({
   id: r.id as RoleId,
   interests: r.interests as InterestId[],
 }));
+
+export interface Timeline {
+  id: TimelineId;
+  /** Local notification kinds the iPhone may post in this timeline. */
+  notify: readonly string[];
+  /** Push kinds the Worker may send to a device in this timeline. */
+  push: readonly string[];
+}
+
+export const TIMELINES: readonly Timeline[] = table.timelines.map((t) => ({
+  id: t.id as TimelineId,
+  notify: t.notify,
+  push: t.push,
+}));
+
+/** The timeline a push kind belongs to, or null for an unknown kind. */
+export function timelineOfPushKind(kind: string): TimelineId | null {
+  return TIMELINES.find((t) => t.push.includes(kind))?.id ?? null;
+}
 
 const RULES = new Map(
   table.interests.map((i) => [
