@@ -12,7 +12,7 @@ cd "$(git rev-parse --show-toplevel)"
 [ "$(git branch --show-current)" = master ] || { echo "ship: run on master" >&2; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "ship: commit or drop tracked changes first" >&2; exit 1; }
 
-git pull -q --rebase origin master
+git pull -q --no-rebase --no-edit origin master
 for branch in "$@"; do
   git merge -q --no-edit "$branch" || { git merge --abort; echo "ship: conflict merging $branch" >&2; exit 1; }
 done
