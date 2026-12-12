@@ -5,15 +5,15 @@ Branch `feat/model-prompt-upgrade`. Hotfix `fix/translate-chain-tail` (deployed 
 
 ## What changed
 
-| change | where | evidence |
-|---|---|---|
-| Harness: blind two-judge panel (Claude Sonnet 5.5 = jA, GPT-5.6 Luna then GPT-6.1 Sol = jO, minus the candidate's own family), new `en-summary` and `explain` steps, `review/*.ts` deterministic checks on translate and TL;DR, `--retries`, judge coverage gate (0.9), per-attempt latency, cost per day | `apps/web/scripts/model-bench*` | this file |
-| Results in AnyRouter task-evals JSONL (`model, task, language, topic, score, samples, date, source, harness`): score is quality over answered cases, repeated runs pooled, at least 6 cases. Availability (served share, failures) is only in this file's tables, so Gemma's and the free models' failures do not show there | `scripts/model-bench.ts` `jsonl()`, `plans/model-prompt-upgrade-2026-12.evals.jsonl` (rebuilt with `model-bench.ts report <runs> --out`) | see file |
-| 403 counts as a provider error, so a BYOK refusal is not scored as a bad answer | `scripts/model-bench.ts` | DeepSeek flapped 403 all day |
-| Cluster step marks a failed chain (model null) as no answer instead of a "no duplicates" verdict | `scripts/model-bench/steps.ts` | glm and nemotron timeouts had scored as empty answers |
-| English card summary prompt says 150 to 180 characters is 25 to 30 words and asks the model to count and cut past 30 | `worker/en-summary.ts` | A/B below, 2 reps on DeepSeek |
-| `ANYROUTER_MODEL`: `deepseek/deepseek-v4-flash,anthropic/claude-haiku-5-5,openai/gpt-5.6-luna` (Haiku replaces `z-ai/glm-latest`) | `wrangler.toml` | glm 0 of 10 in prod 48h, Haiku 86 of 86 in bench, 2 reps |
-| Hotfix (other branch): `ANYROUTER_TRANSLATE_MODEL` gains `anthropic/claude-sonnet-5-5` as a third id | `fix/translate-chain-tail` | Sonnet 24 of 24 translate and summarize calls |
+| change                                                                                                                                                                                                                                                                                                                       | where                                                                                                                                    | evidence                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Harness: blind two-judge panel (Claude Sonnet 5.5 = jA, GPT-5.6 Luna then GPT-6.1 Sol = jO, minus the candidate's own family), new `en-summary` and `explain` steps, `review/*.ts` deterministic checks on translate and TL;DR, `--retries`, judge coverage gate (0.9), per-attempt latency, cost per day                    | `apps/web/scripts/model-bench*`                                                                                                          | this file                                                |
+| Results in AnyRouter task-evals JSONL (`model, task, language, topic, score, samples, date, source, harness`): score is quality over answered cases, repeated runs pooled, at least 6 cases. Availability (served share, failures) is only in this file's tables, so Gemma's and the free models' failures do not show there | `scripts/model-bench.ts` `jsonl()`, `plans/model-prompt-upgrade-2026-12.evals.jsonl` (rebuilt with `model-bench.ts report <runs> --out`) | see file                                                 |
+| 403 counts as a provider error, so a BYOK refusal is not scored as a bad answer                                                                                                                                                                                                                                              | `scripts/model-bench.ts`                                                                                                                 | DeepSeek flapped 403 all day                             |
+| Cluster step marks a failed chain (model null) as no answer instead of a "no duplicates" verdict                                                                                                                                                                                                                             | `scripts/model-bench/steps.ts`                                                                                                           | glm and nemotron timeouts had scored as empty answers    |
+| English card summary prompt says 150 to 180 characters is 25 to 30 words and asks the model to count and cut past 30                                                                                                                                                                                                         | `worker/en-summary.ts`                                                                                                                   | A/B below, 2 reps on DeepSeek                            |
+| `ANYROUTER_MODEL`: `deepseek/deepseek-v4-flash,anthropic/claude-haiku-5-5,openai/gpt-5.6-luna` (Haiku replaces `z-ai/glm-latest`)                                                                                                                                                                                            | `wrangler.toml`                                                                                                                          | glm 0 of 10 in prod 48h, Haiku 86 of 86 in bench, 2 reps |
+| Hotfix (other branch): `ANYROUTER_TRANSLATE_MODEL` gains `anthropic/claude-sonnet-5-5` as a third id                                                                                                                                                                                                                         | `fix/translate-chain-tail`                                                                                                               | Sonnet 24 of 24 translate and summarize calls            |
 
 Not changed, with reasons: the translate head (Gemma, owner choice), the TL;DR prompt and model, the explain model, `VI_STYLE`, `ANYROUTER_ENGLISH_TRANSLATE_MODEL` (2-id cap).
 
@@ -31,54 +31,54 @@ Not changed, with reasons: the translate head (Gemma, owner choice), the TL;DR p
 
 ### translate EN→VI (39 stories, 13 batches of 3)
 
-| model | served | q answered | jA | jO | checks clean | call p50 / p95 s | attempt errors | $/day if it served all |
-|---|---|---|---|---|---|---|---|---|
-| anthropic/claude-sonnet-5-5 | 1.00 | **0.859** | – | 0.833 | 1.00 | 14.1 / 21.7 | 0/14 | 6.42 |
-| anthropic/claude-haiku-5-5 | 1.00 | 0.761 | – | 0.736 | 0.97 | 11.2 / 35.0 | 7/28 | 0.50 |
-| deepseek/deepseek-v4-flash (prod 2nd) | 1.00 | 0.716 | 0.654 | 0.720 | 0.85 | 3.8 / 9.5 | 0/20 | 0.056 |
-| openai/gpt-5.6-luna | 1.00 | 0.707 | 0.622 | – | 1.00 | 12.3 / 33.3 | 0/17 | 0.27 |
-| google/gemma-latest (prod head) | 0.31 | 0.687 | 0.618 | 0.683 | – | 25.6 / 34.0 | 44/48 | 0.003 |
-| nvidia/nemotron-3-ultra (free) | 1.00 (12 cases) | 0.638 | – | – | – | 27.5 | 1/8 | 0 |
-| meta/muse-ember-1.1 (free) | 0.17 | 0.269 | – | – | – | 14.9 | 48/50 invalid JSON | 0 |
-| moonshotai/kimi-k3.1-pro (free) | 0 | – | – | – | – | – | 13/13 timeouts | 0 |
+| model                                 | served          | q answered | jA    | jO    | checks clean | call p50 / p95 s | attempt errors     | $/day if it served all |
+| ------------------------------------- | --------------- | ---------- | ----- | ----- | ------------ | ---------------- | ------------------ | ---------------------- |
+| anthropic/claude-sonnet-5-5           | 1.00            | **0.859**  | –     | 0.833 | 1.00         | 14.1 / 21.7      | 0/14               | 6.42                   |
+| anthropic/claude-haiku-5-5            | 1.00            | 0.761      | –     | 0.736 | 0.97         | 11.2 / 35.0      | 7/28               | 0.50                   |
+| deepseek/deepseek-v4-flash (prod 2nd) | 1.00            | 0.716      | 0.654 | 0.720 | 0.85         | 3.8 / 9.5        | 0/20               | 0.056                  |
+| openai/gpt-5.6-luna                   | 1.00            | 0.707      | 0.622 | –     | 1.00         | 12.3 / 33.3      | 0/17               | 0.27                   |
+| google/gemma-latest (prod head)       | 0.31            | 0.687      | 0.618 | 0.683 | –            | 25.6 / 34.0      | 44/48              | 0.003                  |
+| nvidia/nemotron-3-ultra (free)        | 1.00 (12 cases) | 0.638      | –     | –     | –            | 27.5             | 1/8                | 0                      |
+| meta/muse-ember-1.1 (free)            | 0.17            | 0.269      | –     | –     | –            | 14.9             | 48/50 invalid JSON | 0                      |
+| moonshotai/kimi-k3.1-pro (free)       | 0               | –          | –     | –     | –            | –                | 13/13 timeouts     | 0                      |
 
 Reading: Sonnet is the only clear quality step up (jO 0.833 against DeepSeek's 0.720 on the same judge). Gemma writes Vietnamese about as well as DeepSeek on the cases it answers (jA 0.618 against 0.654, jO 0.683 against 0.720, within noise), but it answered 31% of cases and failed 44 of 48 attempts. In prod over 48 h it served 32 of 179 translate attempts (18%). No free model is usable.
 
 ### English card summary (39 stories)
 
-| model | served | q answered | gate clean (first pass) | over 200 chars | call p50 s | $/day |
-|---|---|---|---|---|---|---|
-| anthropic/claude-sonnet-5-5 | 1.00 | **0.928** | 0.97 | – | 7.3 | 1.17 |
-| openai/gpt-5.6-luna | 0.31 (503s) | 0.877 | 1.00 | – | 30.6 | 0.013 |
-| anthropic/claude-haiku-5-5 | 1.00 | 0.816 | 0.62 | 0.38 | 5.1 | 0.028 |
-| deepseek/deepseek-v4-flash, old prompt (prod) | 1.00 | 0.691 | 0.56 to 0.72 | 0.23 to 0.41 | 3.7 | 0.006 |
-| deepseek/deepseek-v4-flash, new prompt | 1.00 | 0.787 to 0.808 | 0.77 to 0.85 | 0.08 to 0.15 | – | 0.006 |
-| free: nemotron-3-ultra, muse-ember-1.1, kimi-k3.1-pro | 0 | – | – | – | – | 0 |
+| model                                                 | served      | q answered     | gate clean (first pass) | over 200 chars | call p50 s | $/day |
+| ----------------------------------------------------- | ----------- | -------------- | ----------------------- | -------------- | ---------- | ----- |
+| anthropic/claude-sonnet-5-5                           | 1.00        | **0.928**      | 0.97                    | –              | 7.3        | 1.17  |
+| openai/gpt-5.6-luna                                   | 0.31 (503s) | 0.877          | 1.00                    | –              | 30.6       | 0.013 |
+| anthropic/claude-haiku-5-5                            | 1.00        | 0.816          | 0.62                    | 0.38           | 5.1        | 0.028 |
+| deepseek/deepseek-v4-flash, old prompt (prod)         | 1.00        | 0.691          | 0.56 to 0.72            | 0.23 to 0.41   | 3.7        | 0.006 |
+| deepseek/deepseek-v4-flash, new prompt                | 1.00        | 0.787 to 0.808 | 0.77 to 0.85            | 0.08 to 0.15   | –          | 0.006 |
+| free: nemotron-3-ultra, muse-ember-1.1, kimi-k3.1-pro | 0           | –              | –                       | –              | –          | 0     |
 
 ### TL;DR (6 editions) and explain
 
-| step | model | served | q answered | jA | jO | $/day |
-|---|---|---|---|---|---|---|
-| tldr | openai/gpt-5.6-luna (prod) | 1.00 | 0.823 | 0.708 | – | 0.021 |
-| tldr | deepseek/deepseek-v4-flash | 1.00 | 0.833 | 0.683 | 0.792 | 0.004 |
-| tldr | anthropic/claude-sonnet-5-5 | 1.00 | 0.831 | – | 0.875 | 0.62 |
-| tldr | anthropic/claude-haiku-5-5 | 0.33 | – | – | – | – |
-| explain | openai/gpt-5.6-luna (prod) | 1.00 | 0.699 | 0.607 | – | 0.009 |
-| explain | anthropic/claude-sonnet-5-5 | 0.96 | **0.902** | – | 0.946 | 0.19 |
-| explain | anthropic/claude-haiku-5-5 | 0.58 | 0.796 | – | 0.917 | 0.004 |
-| explain | deepseek/deepseek-v4-flash | 0.17 (403s) | – | – | – | – |
+| step    | model                       | served      | q answered | jA    | jO    | $/day |
+| ------- | --------------------------- | ----------- | ---------- | ----- | ----- | ----- |
+| tldr    | openai/gpt-5.6-luna (prod)  | 1.00        | 0.823      | 0.708 | –     | 0.021 |
+| tldr    | deepseek/deepseek-v4-flash  | 1.00        | 0.833      | 0.683 | 0.792 | 0.004 |
+| tldr    | anthropic/claude-sonnet-5-5 | 1.00        | 0.831      | –     | 0.875 | 0.62  |
+| tldr    | anthropic/claude-haiku-5-5  | 0.33        | –          | –     | –     | –     |
+| explain | openai/gpt-5.6-luna (prod)  | 1.00        | 0.699      | 0.607 | –     | 0.009 |
+| explain | anthropic/claude-sonnet-5-5 | 0.96        | **0.902**  | –     | 0.946 | 0.19  |
+| explain | anthropic/claude-haiku-5-5  | 0.58        | 0.796      | –     | 0.917 | 0.004 |
+| explain | deepseek/deepseek-v4-flash  | 0.17 (403s) | –          | –     | –     | –     |
 
 TL;DR: the three models that answered are within 0.01; no change. Explain: Sonnet beats luna, but on different judges (luna can only be judged by jA), so the gap is not proven; an owner call at about $0.19 a day.
 
 ### score (chat fallback behind Jev, 65 cases) and cluster (30 cases), two or three runs
 
-| model | score q | band hit | importance ρ | cluster F1 | attempt errors | p50 s | $/day |
-|---|---|---|---|---|---|---|---|
-| anthropic/claude-haiku-5-5 | **0.767 / 0.806** | 0.74 / 0.80 | 0.87 | 0.549 / 0.549 / 0.611 | 0/116 | 3.1 to 5.4 | 0.019 |
-| openai/gpt-5.6-luna | 0.734 | 0.66 | 0.85 | 0.471 / 0.539 | 0/73 | 3.5 to 8.0 | 0.023 |
-| deepseek/deepseek-v4-flash (prod head) | 0.678 / 0.622 | 0.60 / 0.52 | 0.76 | **0.646 / 0.593\* / 0.646** | 6/118 | 1.6 to 3.2 | 0.005 |
-| z-ai/glm-latest (prod 2nd, removed) | 0 | – | – | 0 | 8/8 timeouts | 20 | – |
-| nvidia/nemotron-3-ultra (free) | 0.072 | – | – | 0.274\* | 25/43 timeouts | 16 to 20 | 0 |
+| model                                  | score q           | band hit    | importance ρ | cluster F1                  | attempt errors | p50 s      | $/day |
+| -------------------------------------- | ----------------- | ----------- | ------------ | --------------------------- | -------------- | ---------- | ----- |
+| anthropic/claude-haiku-5-5             | **0.767 / 0.806** | 0.74 / 0.80 | 0.87         | 0.549 / 0.549 / 0.611       | 0/116          | 3.1 to 5.4 | 0.019 |
+| openai/gpt-5.6-luna                    | 0.734             | 0.66        | 0.85         | 0.471 / 0.539               | 0/73           | 3.5 to 8.0 | 0.023 |
+| deepseek/deepseek-v4-flash (prod head) | 0.678 / 0.622     | 0.60 / 0.52 | 0.76         | **0.646 / 0.593\* / 0.646** | 6/118          | 1.6 to 3.2 | 0.005 |
+| z-ai/glm-latest (prod 2nd, removed)    | 0                 | –           | –            | 0                           | 8/8 timeouts   | 20         | –     |
+| nvidia/nemotron-3-ultra (free)         | 0.072             | –           | –            | 0.274\*                     | 25/43 timeouts | 16 to 20   | 0     |
 
 \* Runs before the cluster-step fix scored a failed call as an empty "no duplicates" answer: DeepSeek's second run had 4 failed calls and nemotron 13 of 30, so those F1s are low by their failures. Haiku and luna had none. The third run (after the fix) is clean.
 
@@ -86,16 +86,16 @@ Prod `llm_calls`, 48 h: cluster DeepSeek 80 of 89, glm 0 of 9 (all timeouts), lu
 
 ## Prompt A/B (same models, same cases, A = base, B = changed)
 
-| prompt | model | metric | A | B | kept |
-|---|---|---|---|---|---|
-| en-summary 25 to 30 words | DeepSeek, rep 1 | over 200 chars / gate clean / informative | 0.359 / 0.615 / 0.638 | 0.154 / 0.769 / 0.606 | yes |
-| en-summary 25 to 30 words | DeepSeek, rep 2 | same | 0.231 / 0.718 / 0.651 | 0.077 / 0.846 / 0.619 | yes |
-| VI_STYLE last line ("one or two sentences, as long as the user message asks") | Haiku, 37 pairs | checks clean / faithful | 0.892 / 0.536 | 0.946 / 0.596 | no |
-| same | DeepSeek, 24 pairs | checks clean / faithful | 0.792 / 0.568 | 0.708 / 0.500 | no (regresses the prod model) |
-| TL;DR "lead with the news, no closing reading" (V1) | luna, 4 A reps / 3 B reps | editorial closer rate / checks clean / length issues | 0.098 to 0.146 / 0.88 to 0.91 / 0.024 to 0.084 | 0.024 to 0.062 / 0.84 to 0.88 / 0.061 to 0.092 | no |
-| TL;DR V2 (explicit 80 to 240 bounds) | luna, 2 reps | same | – | 0.024 / 0.78 / 0.14 | no |
-| TL;DR V3 (old length line kept, lead + second-fact rule) | luna, 2 reps | same | – | 0.060 / 0.79 / 0.15 | no |
-| TL;DR V4 (old text plus only the closer ban) | luna, 2 reps | same | – | 0.073 / 0.79 / 0.14 | no |
+| prompt                                                                        | model                     | metric                                               | A                                              | B                                              | kept                          |
+| ----------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- | ----------------------------- |
+| en-summary 25 to 30 words                                                     | DeepSeek, rep 1           | over 200 chars / gate clean / informative            | 0.359 / 0.615 / 0.638                          | 0.154 / 0.769 / 0.606                          | yes                           |
+| en-summary 25 to 30 words                                                     | DeepSeek, rep 2           | same                                                 | 0.231 / 0.718 / 0.651                          | 0.077 / 0.846 / 0.619                          | yes                           |
+| VI_STYLE last line ("one or two sentences, as long as the user message asks") | Haiku, 37 pairs           | checks clean / faithful                              | 0.892 / 0.536                                  | 0.946 / 0.596                                  | no                            |
+| same                                                                          | DeepSeek, 24 pairs        | checks clean / faithful                              | 0.792 / 0.568                                  | 0.708 / 0.500                                  | no (regresses the prod model) |
+| TL;DR "lead with the news, no closing reading" (V1)                           | luna, 4 A reps / 3 B reps | editorial closer rate / checks clean / length issues | 0.098 to 0.146 / 0.88 to 0.91 / 0.024 to 0.084 | 0.024 to 0.062 / 0.84 to 0.88 / 0.061 to 0.092 | no                            |
+| TL;DR V2 (explicit 80 to 240 bounds)                                          | luna, 2 reps              | same                                                 | –                                              | 0.024 / 0.78 / 0.14                            | no                            |
+| TL;DR V3 (old length line kept, lead + second-fact rule)                      | luna, 2 reps              | same                                                 | –                                              | 0.060 / 0.79 / 0.15                            | no                            |
+| TL;DR V4 (old text plus only the closer ban)                                  | luna, 2 reps              | same                                                 | –                                              | 0.073 / 0.79 / 0.14                            | no                            |
 
 The en-summary change costs about 0.03 judged informativeness in both reps, for 13 to 15 points more first answers passing the gate (fewer retries and fewer rows left raw).
 
@@ -103,12 +103,12 @@ TL;DR finding: about 1 bullet in 8 ends on the model's own reading ("signals", "
 
 ## Cost per day (list price, prod volume)
 
-| | before | after |
-|---|---|---|
-| translate + summarize | about $0.06 (DeepSeek serves about 90% of answered calls; Gemma is nearly free) | about $0.06 plus Sonnet on what Gemma and DeepSeek miss: $0.4 at the 48 h DeepSeek failure rate (6%), $2.5 at today's worst (a third refused), $7.6 if DeepSeek is gone |
-| TL;DR + explain | $0.03 | $0.03 |
-| score fallback + cluster | $0.01 (glm cost nothing, but each miss waited 20 s) | $0.01 to $0.02 |
-| **total** | **about $0.10** | **about $0.5 typical, $2.6 on a day like today** |
+|                          | before                                                                          | after                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| translate + summarize    | about $0.06 (DeepSeek serves about 90% of answered calls; Gemma is nearly free) | about $0.06 plus Sonnet on what Gemma and DeepSeek miss: $0.4 at the 48 h DeepSeek failure rate (6%), $2.5 at today's worst (a third refused), $7.6 if DeepSeek is gone |
+| TL;DR + explain          | $0.03                                                                           | $0.03                                                                                                                                                                   |
+| score fallback + cluster | $0.01 (glm cost nothing, but each miss waited 20 s)                             | $0.01 to $0.02                                                                                                                                                          |
+| **total**                | **about $0.10**                                                                 | **about $0.5 typical, $2.6 on a day like today**                                                                                                                        |
 
 By branch: almost all of the rise is the hotfix the lead chose (Sonnet as the last translate fallback). This branch adds about $0.01 a day (Haiku in place of glm on the shared chain); the en-summary prompt change costs nothing.
 
