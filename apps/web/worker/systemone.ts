@@ -91,7 +91,7 @@ interface SystemOneQuestion {
   criteria?: SystemOneCriteria;
 }
 
-type SystemOneQuestions = Record<string, SystemOneQuestion>;
+export type SystemOneQuestions = Record<string, SystemOneQuestion>;
 
 export interface SystemOneAnswer {
   type: SystemOneQuestionType;
