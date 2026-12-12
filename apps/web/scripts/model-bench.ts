@@ -306,7 +306,7 @@ async function runStepModel(
  *  (BYOK-only, no credit, rate limit, upstream down). That says nothing about
  *  the model's quality, so it is left out of the ranking. Timeouts are not
  *  included: prod cuts slow models off the same way. */
-const PROVIDER_ERROR = /\b(40[0-24]|429|50[0-4])\b|upstream|provider error/;
+const PROVIDER_ERROR = /\b(40[0-4]|429|50[0-4])\b|upstream|provider error/;
 const unavailable = (r: ModelRun) =>
   r.attempts > 0 &&
   r.attempts === r.attemptErrors &&
@@ -378,20 +378,34 @@ const LANGUAGE: Record<string, string> = {
   tldr: "en+vi",
 };
 
-/** One JSON line per (step, model) in the shared eval-results upload shape. */
+/** AnyRouter task-evals task for each step; steps not listed are not exported. */
+const EVAL_TASK: Record<string, string> = {
+  "translate-en-vi": "translation",
+  "translate-vi-en": "translation",
+  "en-summary": "summarization",
+  tldr: "summarization",
+  explain: "summarization",
+  score: "scoring-json",
+  cluster: "clustering",
+};
+
+/** One JSON line per scored (step, model) in AnyRouter's task-evals import
+ *  shape. A run with no quality (provider down, judge coverage too low) has
+ *  no score to import, so it is left out. */
 function jsonl(run: BenchRun): string {
   return run.runs
+    .filter((r) => EVAL_TASK[r.step] && !unavailable(r) && r.quality != null)
     .map((r) =>
       JSON.stringify({
         model: r.model,
-        task: r.step,
+        task: EVAL_TASK[r.step],
         language: LANGUAGE[r.step] ?? "en",
-        topic: "ai-news",
-        score: unavailable(r) ? null : r.quality,
-        n: r.cases,
+        topic: `ai-news/${r.step}`,
+        score: r.quality,
+        samples: r.cases,
         date: run.date,
-        p50_ms: r.latencyP50Ms,
-        fail_rate: round(r.unitErrors / Math.max(1, r.units)),
+        source: "aidr",
+        harness: "aidr-model-bench",
       })
     )
     .join("\n");
