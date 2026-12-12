@@ -49,6 +49,29 @@ Update 04:27 UTC: that session stopped at 22:57 UTC on 12-11, and its modes CI r
 
 Release plan: modes green, then merge, then iOS 0.1.33 to TestFlight. The plain logo follows in 0.1.34. Then cancel the 0.1.32 review and submit the newest TestFlight build (owner asked on 12-12).
 
+## Landed 12-12 06:00–06:35 UTC
+
+- iOS 0.1.33 (build 473): modes with the logo timeline menu, multi-select topics and Only my topics. It is on TestFlight, and its What to Test is plain text. Submitted for App Review: submission ba71c06a, WAITING_FOR_REVIEW. 0.1.32's submission was cancelled.
+- The logo is already plain, with no glass capsule (screenshot checked). The logo-plain lane was dropped.
+- Deployed 1462a32f:
+  - Content quality fixes.
+  - Agent docs (no-prose) with commands and layout kept.
+  - Summary lengths P1–P3, off behind SUMMARY_LENGTHS_ENABLED (0093).
+  - One reader report table and route (0094).
+  - Plain release notes generator.
+  - Edition pictures: the feed window, the arXiv figure cap and the hotlink fallback.
+  - App Store copy rewrite.
+  - ship.sh merges origin instead of rebasing.
+- Branch triage: 28 worktrees removed, 231 merged local branches deleted. Old SHAs are in the triage doc and the scratchpad.
+
+## In flight
+
+- App Store screenshots wait for an edition whose top six rows all have pictures. Row 3 today is an arXiv paper that was enriched before the fix. Re-enriching it is a D1 write (owner) or a wait. Then capture on ios-v0.1.33, read every image, cancel and resubmit (or ship with 0.1.34 if 0.1.33 is approved by then) with the new copy.
+- Fable: personalization (plans/personalization-2026-12.md). That covers topics, the like/hide interview, learning over time, and the decision on feat/ios-prefs-sync.
+- Ports: fix/vi-term-rules-2, feat/919-jev-kind-2, feat/video-ios-launch-2.
+- chore/no-comments-2026-12 needs one more rebase after this batch.
+- Next units: summary lengths W1/W2/E1/I1/I2 and reader report UI.
+
 ## Not started, and why
 
 - Redesign phase 1, push (plans 005 and 012, silent refresh, caps): waits on the timeline-modes design, so device registration carries the mode and topics from the first version. Sending needs the APNs key.
