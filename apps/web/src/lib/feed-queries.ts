@@ -18,7 +18,8 @@ import { NEWEST_PUBLISHED_FETCHED_AT_SQL } from "./feed-freshness";
 import { markStage } from "./request-timing";
 import { parseStoredBullets } from "./tldr-bullets";
 import { resolveTldrForDisplay } from "./tldr-fallback";
-import { imageUrlByItemId, withTldrImages } from "./tldr-images";
+import { tldrImageMap } from "./tldr-image-lookup";
+import { withTldrImages } from "./tldr-images";
 import type { DayGroup, FeedItem, FeedResponse, Lang } from "./types";
 
 /** Hard serialized-body budget for the public feed endpoint. */
@@ -632,10 +633,11 @@ export async function getFeed(
     )
   );
 
+  const displayTldr = resolveTldrForDisplay(tldr, items);
   return boundFeedResponse({
     tldr: withTldrImages(
-      resolveTldrForDisplay(tldr, items),
-      imageUrlByItemId(items)
+      displayTldr,
+      await tldrImageMap(db, displayTldr, items)
     ),
     days: groupByDay(items, readCounts).map((day) => ({
       ...day,
@@ -777,14 +779,12 @@ export async function getDayArchive(
     | undefined;
   if (tldrRow) {
     try {
-      tldr = withTldrImages(
-        {
-          date: tldrRow.date,
-          bullets_en: parseStoredBullets(JSON.parse(tldrRow.bullets_en)),
-          bullets_vi: parseStoredBullets(JSON.parse(tldrRow.bullets_vi)),
-        },
-        imageUrlByItemId(items)
-      );
+      const snapshot = {
+        date: tldrRow.date,
+        bullets_en: parseStoredBullets(JSON.parse(tldrRow.bullets_en)),
+        bullets_vi: parseStoredBullets(JSON.parse(tldrRow.bullets_vi)),
+      };
+      tldr = withTldrImages(snapshot, await tldrImageMap(db, snapshot, items));
     } catch {
       // malformed snapshot — the day still lists its stories
     }

@@ -18,6 +18,7 @@ import {
 } from "./public-bounds";
 import { parseStoredBullets } from "./tldr-bullets";
 import { isThinDisplayTldr, synthesizeTldrFromItems } from "./tldr-fallback";
+import { loadImagesForIds } from "./tldr-image-lookup";
 import {
   collectTldrItemIds,
   imageUrlByItemId,
@@ -103,15 +104,6 @@ LIMIT ?`;
 
 const TLDR_SQL =
   "SELECT date, bullets_en, bullets_vi FROM tldr_snapshots ORDER BY date DESC LIMIT 1";
-
-// Published only, like every other reader query: `/api/thumb` vouches only
-// for a published story's media, so a merged item's image would 404 there.
-// `+status` in the by-id lookups: otherwise SQLite scans the status index
-// (every published story) instead of seeking the ids.
-export const IMAGES_SQL = `SELECT id, url, image_url, media_manifest FROM items
-WHERE id IN ({placeholders}) AND +status = 'published'
-  AND (image_url IS NOT NULL AND image_url != ''
-       OR media_manifest IS NOT NULL AND media_manifest != '')`;
 
 function capBullets(raw: TldrBullet[]): TldrBullet[] {
   return raw.slice(0, PUBLIC_BULLET_CAP).map((b) => ({
@@ -361,41 +353,4 @@ export async function getPublicDigest(db: DbReader): Promise<PublicDigest> {
     stories: allStories,
     updatedAt: Date.now(),
   });
-}
-
-/** Look up og/thumbnails for TL;DR item ids that are not in the stories
- * payload (past PUBLIC_STORY_MAX). Best-effort: a failed read returns an
- * empty map so the digest still ships. */
-async function loadImagesForIds(
-  db: DbReader,
-  ids: string[]
-): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
-  const placeholders = ids.map(() => "?").join(",");
-  try {
-    const { results } = await db
-      .prepare(IMAGES_SQL.replace("{placeholders}", placeholders))
-      .bind(...ids)
-      .all<{
-        id: string;
-        url?: string | null;
-        image_url?: string | null;
-        media_manifest?: string | null;
-      }>();
-    return imageUrlByItemId(
-      (results ?? []).map((row) => {
-        const manifest = parseMediaManifest(
-          row.media_manifest,
-          row.image_url,
-          row.url
-        );
-        return {
-          id: row.id,
-          image_url: primaryThumbnailUrl(manifest, row.image_url, row.url),
-        };
-      })
-    );
-  } catch {
-    return new Map();
-  }
 }

@@ -18,8 +18,10 @@ const ENRICH_FETCH_TIMEOUT_MS = 8_000;
  * tags live in <head>, no need to download the whole page. */
 // Some publishers inline enough CSS and JSON that og:image sits past 100 KB.
 const MAX_HTML_BYTES = 400_000;
-// arXiv HTML renders the whole paper; the first figure can sit past 100 KB.
-const MAX_ARXIV_HTML_BYTES = 400_000;
+// arXiv HTML renders the whole paper. Figures drawn as SVG are `<object>`
+// tags that do not count, so the first raster `<img>` can sit far in:
+// 2509.24372 has it at byte 428,986 of 467,908.
+const MAX_ARXIV_HTML_BYTES = 2_000_000;
 
 export interface OgData {
   imageUrl?: string;
