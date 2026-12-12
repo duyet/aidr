@@ -8,8 +8,9 @@ Branch `feat/model-prompt-upgrade`. Hotfix `fix/translate-chain-tail` (deployed 
 | change | where | evidence |
 |---|---|---|
 | Harness: blind two-judge panel (Claude Sonnet 5.5 = jA, GPT-5.6 Luna then GPT-6.1 Sol = jO, minus the candidate's own family), new `en-summary` and `explain` steps, `review/*.ts` deterministic checks on translate and TL;DR, `--retries`, judge coverage gate (0.9), per-attempt latency, cost per day | `apps/web/scripts/model-bench*` | this file |
-| Results in AnyRouter task-evals JSONL (`model, task, language, topic, score, samples, date, source, harness`) | `scripts/model-bench.ts` `jsonl()`, `plans/model-prompt-upgrade-2026-12.evals.jsonl` | 28 rows |
+| Results in AnyRouter task-evals JSONL (`model, task, language, topic, score, samples, date, source, harness`): score is quality over answered cases, repeated runs pooled, at least 6 cases. Availability (served share, failures) is only in this file's tables, so Gemma's and the free models' failures do not show there | `scripts/model-bench.ts` `jsonl()`, `plans/model-prompt-upgrade-2026-12.evals.jsonl` (rebuilt with `model-bench.ts report <runs> --out`) | see file |
 | 403 counts as a provider error, so a BYOK refusal is not scored as a bad answer | `scripts/model-bench.ts` | DeepSeek flapped 403 all day |
+| Cluster step marks a failed chain (model null) as no answer instead of a "no duplicates" verdict | `scripts/model-bench/steps.ts` | glm and nemotron timeouts had scored as empty answers |
 | English card summary prompt says 150 to 180 characters is 25 to 30 words and asks the model to count and cut past 30 | `worker/en-summary.ts` | A/B below, 2 reps on DeepSeek |
 | `ANYROUTER_MODEL`: `deepseek/deepseek-v4-flash,anthropic/claude-haiku-5-5,openai/gpt-5.6-luna` (Haiku replaces `z-ai/glm-latest`) | `wrangler.toml` | glm 0 of 10 in prod 48h, Haiku 86 of 86 in bench, 2 reps |
 | Hotfix (other branch): `ANYROUTER_TRANSLATE_MODEL` gains `anthropic/claude-sonnet-5-5` as a third id | `fix/translate-chain-tail` | Sonnet 24 of 24 translate and summarize calls |
@@ -69,15 +70,17 @@ Reading: Sonnet is the only clear quality step up (jO 0.833 against DeepSeek's 0
 
 TL;DR: the three models that answered are within 0.01; no change. Explain: Sonnet beats luna, but on different judges (luna can only be judged by jA), so the gap is not proven; an owner call at about $0.19 a day.
 
-### score (chat fallback behind Jev, 65 cases) and cluster (30 cases), two runs
+### score (chat fallback behind Jev, 65 cases) and cluster (30 cases), two or three runs
 
 | model | score q | band hit | importance ρ | cluster F1 | attempt errors | p50 s | $/day |
 |---|---|---|---|---|---|---|---|
-| anthropic/claude-haiku-5-5 | **0.767 / 0.806** | 0.74 / 0.80 | 0.87 | 0.549 / 0.549 | 0/86 | 3.1 to 5.4 | 0.019 |
-| openai/gpt-5.6-luna | 0.734 | 0.66 | 0.85 | 0.471 | 0/43 | 3.5 to 8.0 | 0.023 |
-| deepseek/deepseek-v4-flash (prod head) | 0.678 / 0.622 | 0.60 / 0.52 | 0.76 | **0.646 / 0.593** | 4/86 | 1.6 to 3.2 | 0.005 |
+| anthropic/claude-haiku-5-5 | **0.767 / 0.806** | 0.74 / 0.80 | 0.87 | 0.549 / 0.549 / 0.611 | 0/116 | 3.1 to 5.4 | 0.019 |
+| openai/gpt-5.6-luna | 0.734 | 0.66 | 0.85 | 0.471 / 0.539 | 0/73 | 3.5 to 8.0 | 0.023 |
+| deepseek/deepseek-v4-flash (prod head) | 0.678 / 0.622 | 0.60 / 0.52 | 0.76 | **0.646 / 0.593\* / 0.646** | 6/118 | 1.6 to 3.2 | 0.005 |
 | z-ai/glm-latest (prod 2nd, removed) | 0 | – | – | 0 | 8/8 timeouts | 20 | – |
-| nvidia/nemotron-3-ultra (free) | 0.072 | – | – | 0.274 | 25/43 timeouts | 16 to 20 | 0 |
+| nvidia/nemotron-3-ultra (free) | 0.072 | – | – | 0.274\* | 25/43 timeouts | 16 to 20 | 0 |
+
+\* Runs before the cluster-step fix scored a failed call as an empty "no duplicates" answer: DeepSeek's second run had 4 failed calls and nemotron 13 of 30, so those F1s are low by their failures. Haiku and luna had none. The third run (after the fix) is clean.
 
 Prod `llm_calls`, 48 h: cluster DeepSeek 80 of 89, glm 0 of 9 (all timeouts), luna 6 of 9; score fallback DeepSeek 45 of 46, glm 0 of 1. Haiku goes second on `ANYROUTER_MODEL`. DeepSeek stays first: it is best on cluster, and the chain is shared.
 
@@ -107,7 +110,11 @@ TL;DR finding: about 1 bullet in 8 ends on the model's own reading ("signals", "
 | score fallback + cluster | $0.01 (glm cost nothing, but each miss waited 20 s) | $0.01 to $0.02 |
 | **total** | **about $0.10** | **about $0.5 typical, $2.6 on a day like today** |
 
-Billed cost today is $0 on every row (BYOK in this workspace).
+By branch: almost all of the rise is the hotfix the lead chose (Sonnet as the last translate fallback). This branch adds about $0.01 a day (Haiku in place of glm on the shared chain); the en-summary prompt change costs nothing.
+
+AnyRouter billed $0 on every row because these ids route on BYOK in this workspace. That does not make them free: the owner's own Anthropic, OpenAI and DeepSeek keys pay list price, so the list-price column is the real cost.
+
+Shared dependency: Sonnet (translate tail) and Haiku (shared chain) both run on the Anthropic BYOK key. When that key ran out of credit on 10-29, Sonnet went 404, and both would fail together again. A 404 fails in under a second, so the chain still moves on at once, unlike glm's 20 s timeouts.
 
 ## Owner decisions
 

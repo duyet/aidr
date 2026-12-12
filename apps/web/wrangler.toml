@@ -240,8 +240,8 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 # 0 of 1 score fallback, all 20s timeouts, so each DeepSeek miss waited 20s
 # before luna. Local bench, two runs each: claude-haiku-5-5 answered 86 of 86
 # score and cluster calls (p50 3-5s); score quality 0.767 and 0.806 against
-# luna 0.734 and DeepSeek 0.678 and 0.622; cluster F1 0.549 twice against luna
-# 0.471. glm answered 0 of 8. Haiku takes glm's slot.
+# luna 0.734 and DeepSeek 0.678 and 0.622; cluster F1 0.549 and 0.611 against
+# luna 0.471 and 0.539. glm answered 0 of 8. Haiku takes glm's slot.
 ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,anthropic/claude-haiku-5-5,openai/gpt-5.6-luna"
 # Translate tries Gemma first, then Laguna (2026-11-07). User directive for
 # better Vietnamese translation. Each extra id still reserves a 20s fallback

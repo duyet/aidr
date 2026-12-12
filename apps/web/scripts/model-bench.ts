@@ -389,20 +389,38 @@ const EVAL_TASK: Record<string, string> = {
   cluster: "clustering",
 };
 
-/** One JSON line per scored (step, model) in AnyRouter's task-evals import
- *  shape. A run with no quality (provider down, judge coverage too low) has
- *  no score to import, so it is left out. */
+/** Fewer answered cases than this make a score too noisy to import; 6 is
+ *  the TL;DR set, the smallest fixture. */
+const MIN_EVAL_SAMPLES = 6;
+
+/** One JSON line per (step, model) in AnyRouter's task-evals import shape.
+ *  score is quality over the cases the model answered (and the judge scored),
+ *  so a model that is often unavailable is not scored as a bad writer; its
+ *  availability stays in the .md report. Repeated runs of the same step and
+ *  model (a merged report) pool their cases into one line. */
 function jsonl(run: BenchRun): string {
-  return run.runs
-    .filter((r) => EVAL_TASK[r.step] && !unavailable(r) && r.quality != null)
-    .map((r) =>
+  const pooled = new Map<string, { step: string; model: string; results: CaseResult[] }>();
+  for (const r of run.runs) {
+    if (!EVAL_TASK[r.step]) continue;
+    const key = `${r.step}|${r.model}`;
+    const cell = pooled.get(key) ?? { step: r.step, model: r.model, results: [] };
+    cell.results.push(
+      ...r.results.filter((c) => c.valid && c.metrics.judgeOk !== 0)
+    );
+    pooled.set(key, cell);
+  }
+  return [...pooled.values()]
+    .filter((c) => c.results.length >= MIN_EVAL_SAMPLES)
+    .map((c) => ({ ...c, score: STEPS[c.step].quality(c.results) }))
+    .filter((c) => c.score != null)
+    .map((c) =>
       JSON.stringify({
-        model: r.model,
-        task: EVAL_TASK[r.step],
-        language: LANGUAGE[r.step] ?? "en",
-        topic: `ai-news/${r.step}`,
-        score: r.quality,
-        samples: r.cases,
+        model: c.model,
+        task: EVAL_TASK[c.step],
+        language: LANGUAGE[c.step] ?? "en",
+        topic: `ai-news/${c.step}`,
+        score: round(c.score as number),
+        samples: c.results.length,
         date: run.date,
         source: "aidr",
         harness: "aidr-model-bench",

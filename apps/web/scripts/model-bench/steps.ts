@@ -756,7 +756,13 @@ const clusterStep: StepDef = {
   primary: "same-story F1 vs duplicate_of (silver)",
   units: one,
   async run(env, [c]) {
-    const { clusters } = await clusterSimilar(env, c.newItems, c.existing);
+    // A failed chain returns no clusters and model null; that is no answer,
+    // not a "no duplicates" verdict, so it must not score as one.
+    const { clusters, model } = await clusterSimilar(
+      env,
+      c.newItems,
+      c.existing
+    );
     const canonical = c.existing[0].id;
     const predicted = new Set(
       clusters
@@ -768,7 +774,7 @@ const clusterStep: StepDef = {
     return [
       {
         id: c.id,
-        valid: true,
+        valid: model !== null,
         metrics: { tp, fp: predicted.size - tp, fn: gold.size - tp },
         output: clusters,
       },
