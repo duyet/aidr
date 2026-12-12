@@ -81,7 +81,7 @@ interface PaperOfDay {
   };
   explainer_en: PaperExplainer | null; // null: not written yet
   explainer_vi: PaperExplainer | null; // null: not written yet; never English
-  related_news: PaperStory[]; // published stories that link or name the paper, newest first, at most 5
+  related_news: PaperStory[]; // published stories that link or name the paper, newest first, at most 5; never the pick's own story
   models: PaperModel[]; // model releases whose Hugging Face tags cite it, at most 6
 }
 interface PaperStory {
@@ -96,7 +96,10 @@ interface PaperModel {
   org: string;
   url: string; // the model page
 }
-// One catalog paper: no explainer, no story of its own.
+// One catalog paper: no explainer, no story of its own. "trending" is Hugging
+// Face's newest trending list in its order; "recent" is the top Daily Papers
+// of each of the last 7 days, then arXiv papers an AI;DR story links. A paper
+// already picked as paper of the day is in neither.
 interface PaperListing {
   paper_id: string; // arXiv id
   title: string; // English, as the paper states it

@@ -23,18 +23,19 @@ import {
 
 /**
  * The first title wins. Dates keep the earliest, upvotes and the trending
- * hour the highest, so an old backfill page never lowers a live value. The
+ * hour the highest (with the rank of that hour's list), so an old backfill page never lowers a live value. The
  * WHERE skips the write when nothing would change.
  */
 export const UPSERT_PAPER_SQL = `INSERT INTO papers (
   paper_id, title, authors, listed_on, hf_listed_on, upvotes, trending_at,
-  arxiv_listed_on, first_seen_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  trending_rank, arxiv_listed_on, first_seen_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(paper_id) DO UPDATE SET
   authors = CASE WHEN papers.authors = '[]' THEN excluded.authors ELSE papers.authors END,
   listed_on = MIN(papers.listed_on, excluded.listed_on),
   hf_listed_on = COALESCE(MIN(papers.hf_listed_on, excluded.hf_listed_on), papers.hf_listed_on, excluded.hf_listed_on),
   upvotes = MAX(papers.upvotes, excluded.upvotes),
+  trending_rank = CASE WHEN excluded.trending_at >= COALESCE(papers.trending_at, 0) THEN excluded.trending_rank ELSE papers.trending_rank END,
   trending_at = COALESCE(MAX(papers.trending_at, excluded.trending_at), papers.trending_at, excluded.trending_at),
   arxiv_listed_on = COALESCE(MIN(papers.arxiv_listed_on, excluded.arxiv_listed_on), papers.arxiv_listed_on, excluded.arxiv_listed_on),
   updated_at = excluded.updated_at
@@ -42,6 +43,7 @@ WHERE excluded.upvotes > papers.upvotes
   OR excluded.listed_on < papers.listed_on
   OR (excluded.hf_listed_on IS NOT NULL AND (papers.hf_listed_on IS NULL OR excluded.hf_listed_on < papers.hf_listed_on))
   OR (excluded.trending_at IS NOT NULL AND (papers.trending_at IS NULL OR excluded.trending_at > papers.trending_at))
+  OR (excluded.trending_at = papers.trending_at AND excluded.trending_rank IS NOT papers.trending_rank)
   OR (excluded.arxiv_listed_on IS NOT NULL AND (papers.arxiv_listed_on IS NULL OR excluded.arxiv_listed_on < papers.arxiv_listed_on))
   OR (papers.authors = '[]' AND excluded.authors <> '[]')`;
 
@@ -81,6 +83,7 @@ export async function upsertPapers(
         f.hfListedOn,
         f.upvotes,
         f.trendingAt,
+        f.trendingRank,
         f.arxivListedOn,
         nowSec,
         nowSec

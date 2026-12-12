@@ -94,7 +94,7 @@ interface Relations {
   models: PaperModel[];
 }
 
-/** Published stories and model releases linked to each paper id. */
+/** Published stories and model releases linked to each paper id, uncapped. */
 export async function loadPaperRelations(
   db: DbReader,
   paperIds: readonly string[]
@@ -122,30 +122,31 @@ export async function loadPaperRelations(
   };
   for (const { paper_id, ...story } of news.results ?? []) {
     const rel = of(paper_id);
-    if (
-      rel.related_news.length < PAPER_RELATED_MAX &&
-      !rel.related_news.some((s) => s.id === story.id)
-    )
+    if (!rel.related_news.some((s) => s.id === story.id))
       rel.related_news.push(story);
   }
   for (const { paper_id, ...model } of models.results ?? []) {
-    const rel = of(paper_id);
-    if (rel.models.length < PAPER_MODELS_MAX) rel.models.push(model);
+    of(paper_id).models.push(model);
   }
   return out;
 }
 
-async function withRelations<T extends { paper_id: string | null } & Relations>(
-  db: DbReader,
-  papers: T[]
-): Promise<T[]> {
+/** Fills each paper's capped relations. A pick's own story is left out of
+ *  its related news: the page links it already. */
+async function withRelations<
+  T extends { paper_id: string | null; item_id?: string } & Relations,
+>(db: DbReader, papers: T[]): Promise<T[]> {
   const relations = await loadPaperRelations(
     db,
     papers.flatMap((p) => (p.paper_id ? [p.paper_id] : []))
   );
   for (const paper of papers) {
     const rel = paper.paper_id ? relations.get(paper.paper_id) : undefined;
-    if (rel) Object.assign(paper, rel);
+    if (!rel) continue;
+    paper.related_news = rel.related_news
+      .filter((story) => story.id !== paper.item_id)
+      .slice(0, PAPER_RELATED_MAX);
+    paper.models = rel.models.slice(0, PAPER_MODELS_MAX);
   }
   return papers;
 }
@@ -185,11 +186,42 @@ export async function listPapers(
 export const PAPER_CATALOG_DAYS = 7;
 export const PAPER_CATALOG_PER_DAY = 8;
 export const PAPER_TRENDING_MAX = 10;
-/** A paper counts as trending for a day after it was last seen there. */
+/** The newest trending list is shown only while it is this fresh. */
 const TRENDING_FRESH_SEC = 36 * 3600;
 
 const CATALOG_COLUMNS = `paper_id, title, authors, hf_listed_on, listed_on,
   upvotes, trending_at, arxiv_listed_on`;
+
+/** A paper picked as paper of the day is under the earlier picks already. */
+const NOT_PICKED = `paper_id NOT IN (
+  SELECT paper_id FROM paper_of_day WHERE paper_id IS NOT NULL)`;
+
+/** The newest trending list, in Hugging Face's order. */
+const TRENDING_SQL = `SELECT ${CATALOG_COLUMNS} FROM papers
+  WHERE trending_at = (SELECT MAX(trending_at) FROM papers)
+    AND trending_at >= ? AND ${NOT_PICKED}
+  ORDER BY trending_rank, paper_id LIMIT ?`;
+
+/**
+ * The most upvoted Daily Papers of each day, then the arXiv papers no Daily
+ * Papers list carried that a published AI;DR story links, dated by their
+ * announcement.
+ */
+const RECENT_SQL = `SELECT ${CATALOG_COLUMNS}, day FROM (
+    SELECT ${CATALOG_COLUMNS}, hf_listed_on AS day, ROW_NUMBER() OVER (
+      PARTITION BY hf_listed_on ORDER BY upvotes DESC, paper_id
+    ) AS rank_in_day
+    FROM papers WHERE hf_listed_on >= ? AND ${NOT_PICKED}
+  ) WHERE rank_in_day <= ?
+  UNION ALL
+  SELECT ${CATALOG_COLUMNS}, arxiv_listed_on AS day FROM papers p
+  WHERE p.hf_listed_on IS NULL AND p.arxiv_listed_on >= ? AND ${NOT_PICKED}
+    AND EXISTS (
+      SELECT 1 FROM paper_stories ps
+      JOIN items i ON i.id = ps.item_id
+      JOIN items s ON s.id = COALESCE(i.duplicate_of, i.id)
+      WHERE ps.paper_id = p.paper_id AND s.status = 'published')
+  ORDER BY day DESC, upvotes DESC, paper_id`;
 
 interface CatalogRow {
   paper_id: string;
@@ -202,14 +234,11 @@ interface CatalogRow {
   arxiv_listed_on: string | null;
 }
 
-function toListing(row: CatalogRow, nowSec: number): PaperListing {
+function toListing(row: CatalogRow, trendingAt: number | null): PaperListing {
   const authors = parseJson<unknown>(row.authors, []);
   const sources: PaperListingSource[] = [];
   if (row.hf_listed_on) sources.push("hf-daily");
-  if (
-    row.trending_at !== null &&
-    row.trending_at >= nowSec - TRENDING_FRESH_SEC
-  )
+  if (trendingAt !== null && row.trending_at === trendingAt)
     sources.push("hf-trending");
   if (row.arxiv_listed_on) sources.push("arxiv");
   return {
@@ -218,7 +247,7 @@ function toListing(row: CatalogRow, nowSec: number): PaperListing {
     authors: Array.isArray(authors)
       ? authors.filter((a): a is string => typeof a === "string")
       : [],
-    listed_on: row.hf_listed_on ?? row.listed_on,
+    listed_on: row.hf_listed_on ?? row.arxiv_listed_on ?? row.listed_on,
     upvotes: row.upvotes,
     sources,
     paper_url: arxivAbsUrl(row.paper_id),
@@ -228,9 +257,9 @@ function toListing(row: CatalogRow, nowSec: number): PaperListing {
 }
 
 /**
- * The catalog (`papers`): what is trending on Hugging Face now, and the
- * most upvoted Daily Papers of each of the last days. arXiv-only papers are
- * link targets, not listed: the listing has a thousand a day.
+ * The catalog (`papers`): Hugging Face's newest trending list in its own
+ * order, and the recent Daily Papers by day. A paper already picked as paper
+ * of the day is left out.
  */
 export async function loadPaperCatalog(
   db: DbReader,
@@ -242,32 +271,22 @@ export async function loadPaperCatalog(
     .slice(0, 10);
   const [trending, recent] = await Promise.all([
     db
-      .prepare(
-        `SELECT ${CATALOG_COLUMNS} FROM papers
-         WHERE trending_at >= ? ORDER BY upvotes DESC, paper_id LIMIT ?`
-      )
+      .prepare(TRENDING_SQL)
       .bind(nowSec - TRENDING_FRESH_SEC, PAPER_TRENDING_MAX)
       .all<CatalogRow>(),
     db
-      .prepare(
-        `SELECT ${CATALOG_COLUMNS} FROM (
-           SELECT *, ROW_NUMBER() OVER (
-             PARTITION BY hf_listed_on ORDER BY upvotes DESC, paper_id
-           ) AS rank_in_day
-           FROM papers WHERE hf_listed_on >= ?
-         ) WHERE rank_in_day <= ?
-         ORDER BY hf_listed_on DESC, upvotes DESC, paper_id`
-      )
-      .bind(since, PAPER_CATALOG_PER_DAY)
+      .prepare(RECENT_SQL)
+      .bind(since, PAPER_CATALOG_PER_DAY, since)
       .all<CatalogRow>(),
   ]);
-  const listings = [
-    ...(trending.results ?? []).map((r) => toListing(r, nowSec)),
-    ...(recent.results ?? []).map((r) => toListing(r, nowSec)),
-  ];
+  const trendingRows = trending.results ?? [];
+  const latest = trendingRows[0]?.trending_at ?? null;
+  const listings = [...trendingRows, ...(recent.results ?? [])].map((row) =>
+    toListing(row, latest)
+  );
   await withRelations(db, listings);
   return {
-    trending: listings.slice(0, trending.results?.length ?? 0),
-    recent: listings.slice(trending.results?.length ?? 0),
+    trending: listings.slice(0, trendingRows.length),
+    recent: listings.slice(trendingRows.length),
   };
 }

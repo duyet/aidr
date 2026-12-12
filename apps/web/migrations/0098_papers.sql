@@ -10,7 +10,7 @@
 -- the paper; `hf_listed_on` the Daily Papers date (NULL when Hugging Face
 -- never listed it); `arxiv_listed_on` the arXiv announcement date of a new
 -- or cross-listed paper. `upvotes` only grows. `trending_at` is the hour the
--- paper was last on the trending list. No abstract is stored: pages link to
+-- paper was last on the trending list, `trending_rank` its place on it. No abstract is stored: pages link to
 -- arxiv.org.
 CREATE TABLE IF NOT EXISTS papers (
   paper_id TEXT PRIMARY KEY,
@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS papers (
   hf_listed_on TEXT,
   upvotes INTEGER NOT NULL DEFAULT 0,
   trending_at INTEGER,
+  trending_rank INTEGER,
   arxiv_listed_on TEXT,
   first_seen_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL

@@ -40,7 +40,7 @@ const { backfillPaperDates, linkPaperStories, upsertPapers } = await import(
 );
 const { writeModelReleases } = await import("../model-releases/store.js");
 const { hfReleaseFacts } = await import("../model-releases/facts.js");
-const { loadPaperCatalog, loadPaperRelations } = await import(
+const { listPapers, loadPaperCatalog, loadPaperRelations } = await import(
   "../../src/lib/paper-queries.js"
 );
 
@@ -49,6 +49,7 @@ const MIGRATIONS = [
   "0001_init.sql",
   "0002_item_sources.sql",
   "0005_duplicate_of.sql",
+  "0089_paper_of_day.sql",
   "0090_model_releases.sql",
   "0098_papers.sql",
 ];
@@ -160,6 +161,7 @@ beforeEach(async () => {
     "model_releases",
     "item_sources",
     "items",
+    "paper_of_day",
     "translations",
     "sources",
   ])
@@ -324,38 +326,103 @@ describe("paper catalog in D1", () => {
     ]);
   });
 
-  it("shows trending papers and the most upvoted Daily Papers of each day", async () => {
+  it("shows Hugging Face's newest trending list in its own order", async () => {
+    const now = Date.parse("2026-12-12T10:00:00Z");
+    const hour = Math.floor(now / 3_600_000) * 3600;
+    // An older list: its papers are no longer trending.
+    await upsertPapers(
+      db,
+      hfPaperFacts([daily("2611.20009", "2026-11-20", 900)], hour - 7200),
+      1
+    );
+    // The newest list puts a 56-upvote paper above a 300-upvote one.
+    await upsertPapers(
+      db,
+      hfPaperFacts(
+        [
+          daily("2612.15631", "2026-12-11", 56),
+          daily("2601.23265", "2026-02-02", 300),
+        ],
+        hour
+      ),
+      1
+    );
+    const catalog = await loadPaperCatalog(db, now);
+    expect(catalog.trending.map((p) => p.paper_id)).toEqual([
+      "2612.15631",
+      "2601.23265",
+    ]);
+    expect(catalog.trending[0].sources).toEqual(["hf-daily", "hf-trending"]);
+  });
+
+  it("lists the most upvoted Daily Papers of each day and the arXiv papers AI;DR covered", async () => {
     const now = Date.parse("2026-12-12T10:00:00Z");
     const day1 = Array.from({ length: 10 }, (_, i) =>
       daily(`2612.1000${i}`, "2026-12-11", i)
     );
     await upsertPapers(db, hfPaperFacts(day1), 1);
-    // Trending now; and one trending two days ago, no longer fresh.
-    await upsertPapers(
-      db,
-      hfPaperFacts([daily("2611.20000", "2026-11-20", 300)], now / 1000 - 600),
-      1
-    );
+    // arXiv-only papers show only when a published story links them.
+    const arxiv = arxivListingFacts(fixture("arxiv-rss.xml")).map((f) => ({
+      ...f,
+      listedOn: "2026-12-10",
+      arxivListedOn: "2026-12-10",
+    }));
+    await upsertPapers(db, arxiv, 1);
+    await insertItem({
+      id: "covered",
+      url: "https://arxiv.org/abs/2611.08613",
+      fetched_at: now / 1000,
+    });
+    await linkPaperStories(db, now / 1000 - 60, now / 1000 + 60);
+
+    const catalog = await loadPaperCatalog(db, now);
+    expect(catalog.recent.map((p) => p.paper_id)).toEqual([
+      ...[9, 8, 7, 6, 5, 4, 3, 2].map((i) => `2612.1000${i}`),
+      "2611.08613",
+    ]);
+    expect(catalog.recent.at(-1)).toMatchObject({
+      listed_on: "2026-12-10",
+      sources: ["arxiv"],
+    });
+    expect(catalog.recent.at(-1)?.related_news.map((s) => s.id)).toEqual([
+      "covered",
+    ]);
+  });
+
+  it("never repeats the paper of the day: not in the catalog, not as its own related news", async () => {
+    const now = Date.parse("2026-12-12T10:00:00Z");
+    const t0 = now / 1000;
     await upsertPapers(
       db,
       hfPaperFacts(
-        [daily("2611.20001", "2026-11-20", 900)],
-        now / 1000 - 3 * 86_400
+        [daily("2612.17246", "2026-12-11", 86)],
+        Math.floor(t0 / 3600) * 3600
       ),
       1
     );
-    // arXiv-only papers are link targets, not listed.
-    await upsertPapers(db, arxivListingFacts(fixture("arxiv-rss.xml")), 1);
-
-    const catalog = await loadPaperCatalog(db, now);
-    expect(catalog.trending.map((p) => p.paper_id)).toEqual(["2611.20000"]);
-    expect(catalog.trending[0].sources).toEqual(["hf-daily", "hf-trending"]);
-    expect(catalog.recent).toHaveLength(8);
-    expect(catalog.recent[0]).toMatchObject({
-      paper_id: "2612.10009",
-      upvotes: 9,
-      listed_on: "2026-12-11",
+    await insertItem({
+      id: "pick-story",
+      url: "https://huggingface.co/papers/2612.17246",
+      fetched_at: t0,
     });
-    expect(catalog.recent.some((p) => p.sources.includes("arxiv"))).toBe(false);
+    await insertItem({
+      id: "other-story",
+      url: "https://example.com/a",
+      summary: "See arXiv:2612.17246",
+      fetched_at: t0 - 10,
+    });
+    await linkPaperStories(db, t0 - 60, t0 + 60);
+    await db
+      .prepare(
+        `INSERT INTO paper_of_day (date, item_id, paper_id, title, paper_url, abstract, created_at, updated_at)
+         VALUES ('2026-12-12', 'pick-story', '2612.17246', 'Latent Knowledge', 'https://arxiv.org/abs/2612.17246', 'x', 1, 1)`
+      )
+      .run();
+
+    const [pick] = await listPapers(db, 1);
+    expect(pick.related_news.map((s) => s.id)).toEqual(["other-story"]);
+    const catalog = await loadPaperCatalog(db, now);
+    expect(catalog.trending).toEqual([]);
+    expect(catalog.recent).toEqual([]);
   });
 });

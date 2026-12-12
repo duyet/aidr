@@ -3282,7 +3282,7 @@ is called, and `hf-papers` and `arxiv-research` keep their caps.
   `hfpapers` feed adapter's own.
 - **Row.** Keyed by arXiv id without version: title, up to 8 authors, the
   first listing date, the Daily Papers date, upvotes, the hour last seen
-  trending and the arXiv announcement date. No abstract. The upsert keeps the
+  trending with the place on that list, and the arXiv announcement date. No abstract. The upsert keeps the
   first title, the earliest dates and the highest upvotes and trending hour,
   and skips the write when nothing changes, so replays and backfills converge.
 - **Story links.** Every run links the items fetched in the last 6 hours to
@@ -3294,12 +3294,16 @@ is called, and `hf-papers` and `arxiv-research` keep their caps.
   model-release write stores them in `paper_models` with the release. Tags
   can cite foundational papers too; a link only shows on a paper the catalog
   or the pick holds.
-- **Surfaces.** `GET /api/papers` adds `catalog`: up to 10 papers seen
-  trending in the last 36 hours, most upvoted first, and the 8 most upvoted
-  Daily Papers of each of the last 7 days. arXiv-only papers are link
-  targets, not listed (about a thousand a day). Each catalog paper and each
-  pick carries `related_news` (at most 5) and `models` (at most 6). The
-  iPhone paper screen shows both under the pick and lists the catalog.
+- **Surfaces.** `GET /api/papers` adds `catalog`: the first 10 of the
+  newest trending list in Hugging Face's own order (`trending_rank`, only
+  while under 36 hours old), and the 8 most upvoted Daily Papers of each of
+  the last 7 days, followed by the arXiv papers no Daily Papers list carried
+  that a published AI;DR story links. Other arXiv-only papers are link
+  targets, not listed (about a thousand a day). A paper picked as paper of
+  the day is left out of the catalog, and a pick's own story is left out of
+  its related news. Each catalog paper and each pick carries
+  `related_news` (at most 5) and `models` (at most 6). The iPhone paper
+  screen shows both under the pick and lists the catalog.
 - **Backfill.** `pnpm --filter @aidr/web agent backfill-papers [--days 90]`
   posts `/api/admin/papers/backfill` `{from, to}` (at most 31 days a call;
   the CLI sends 10) oldest first: each date's Daily Papers page by page, then

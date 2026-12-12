@@ -34,6 +34,8 @@ export interface PaperFacts {
   upvotes: number;
   /** Epoch seconds, the start of the hour it was seen trending. */
   trendingAt: number | null;
+  /** Its place on that trending list, from 1; null off the list. */
+  trendingRank: number | null;
   arxivListedOn: string | null;
 }
 
@@ -58,7 +60,7 @@ export function hfPaperFacts(
   trendingAt: number | null = null
 ): PaperFacts[] {
   const facts: PaperFacts[] = [];
-  for (const entry of asArray(body)) {
+  for (const [index, entry] of asArray(body).entries()) {
     const paper = hfDailyPaper(entry);
     const paperId = normalizeArxivId(paper?.id);
     if (!paper || !paperId) continue;
@@ -71,6 +73,7 @@ export function hfPaperFacts(
       hfListedOn: listedOn,
       upvotes: Math.max(0, Math.trunc(paper.upvotes)),
       trendingAt,
+      trendingRank: trendingAt === null ? null : index + 1,
       arxivListedOn: null,
     });
   }
@@ -102,6 +105,7 @@ export function arxivListingFacts(xml: string): PaperFacts[] {
       hfListedOn: null,
       upvotes: 0,
       trendingAt: null,
+      trendingRank: null,
       arxivListedOn: listedOn,
     });
   }
