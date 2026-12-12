@@ -38,7 +38,7 @@ if [ -n "$web" ] || echo "$changed" | grep -qE '^packages/'; then
   pnpm --filter @aidr/web check-types
   [ -z "$web" ] || (cd apps/web && echo "$web" | xargs pnpm exec vitest related --run)
   # Whole-graph checks that no single changed file is "related" to.
-  [ -z "$web" ] || (cd apps/web && pnpm exec vitest run src/routes/-route-tree-imports.test.ts)
+  [ -z "$web" ] || (cd apps/web && pnpm exec vitest run src/routes/-route-tree-imports.test.ts src/lib/no-secret-literals.test.ts)
 fi
 # The validate gate fails a push whose client bundle grows past its budget, so
 # catch it here: anything that can change the first load gets one build.
