@@ -6,6 +6,7 @@ import {
   pickStories,
   renderMarkdown,
   type Sample,
+  staleEdition,
   summarize,
   tallyThumbs,
   type UsageRows,
@@ -151,5 +152,26 @@ describe("cf-benchmark", () => {
       )
     ).toBe("https://aidr.today/api/og/a.png?lang=en&v=2");
     expect(ogImageFrom("<html></html>")).toBeNull();
+  });
+});
+
+// The check that proves a purge reached the edge on the live site: local
+// tests cannot exercise Workers Cache at all.
+describe("staleEdition", () => {
+  const probe = { changedAt: 1000, purged: true, nowS: 1600 };
+
+  it("passes a feed stored after the last content change", () => {
+    expect(staleEdition({ ...probe, feedAgeS: 590 })).toBeNull();
+    expect(staleEdition({ ...probe, feedAgeS: 0 })).toBeNull();
+  });
+
+  it("names a feed the edge kept from before the change", () => {
+    expect(staleEdition({ ...probe, feedAgeS: 700 })).toBe(
+      "edition: the feed at the edge is 700 s old, content changed 600 s ago"
+    );
+  });
+
+  it("says nothing before the content version is deployed", () => {
+    expect(staleEdition(null)).toBeNull();
   });
 });
