@@ -1,10 +1,10 @@
 import { reportPipelineException } from "../bugsink.js";
+import { ensureExplain } from "../explain/step.js";
 import {
   dispatchStoryNotifications,
   type NotifyChannelReason,
   summarizeNotifyReasons,
 } from "../notify/index.js";
-import { ensureExplain } from "../explain/step.js";
 import { ensurePaperOfDay, previewPaperOfDay } from "../paper-of-day.js";
 import { recordStep } from "../run-stats.js";
 import { sendDailyTldr } from "../subscribe/send.js";
