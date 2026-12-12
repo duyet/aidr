@@ -39,6 +39,8 @@ export const KEEP_ENGLISH_TERMS = [
   "embedding",
   "model famil",
   "inference engine",
+  "AI lab",
+  "frontier lab",
 ] as const;
 
 type KeepTerm = (typeof KEEP_ENGLISH_TERMS)[number];
@@ -62,11 +64,17 @@ export function keepTermLabel(term: string): string {
 }
 
 /** Matched as whole words (plural allowed), not stems: the verb forms
- * "harnessing" and "exploited" are ordinary English a journalist translates. */
-const WHOLE_WORD_TERMS = new Set<string>(["harness", "exploit"]);
+ * "harnessing" and "exploited" are ordinary English a journalist translates,
+ * and an "AI laboratory" is a room, not the industry's word for a company. */
+const WHOLE_WORD_TERMS = new Set<string>([
+  "harness",
+  "exploit",
+  "AI lab",
+  "frontier lab",
+]);
 
 export const KEEP_ENGLISH_PROSE =
-  "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine";
+  "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine, AI lab, frontier lab";
 
 /** Capitalized words a Vietnamese journalist correctly translates: places,
  * demonyms, calendar words, and English function words that open a sentence
@@ -254,6 +262,12 @@ function hasWord(text: string, word: string, stem: boolean): boolean {
 
 export const NON_AI_AGENT_RE =
   /\b(?:federal|fbi|secret|special|border|customs|immigration|free|travel|real[- ]estate|sports)\s+agents?\b/gi;
+
+/** A lab that is a room or an institution, where "phòng thí nghiệm" is the
+ * right Vietnamese. "AI lab" and "frontier lab" are companies and stay
+ * English. */
+export const NON_AI_LAB_RE =
+  /\b(?:wet|research|university|national|government|federal|biology|chemistry|physics|robotics|medical|clinical|hospital|campus|school|crime|testing)\s+labs?\b/i;
 
 /** Where a keep term is the ordinary English word, which a journalist
  * translates, not the jargon. Each is cut from the source before the term is
@@ -994,7 +1008,10 @@ function keepsTerm(text: string, term: string): boolean {
     return true;
   }
   const modifier = /^(.+) model$/.exec(term)?.[1];
-  return modifier !== undefined && hasWord(text, `mô hình ${modifier}`, true);
+  if (modifier !== undefined) return hasWord(text, `mô hình ${modifier}`, true);
+  const lab = /^(AI|frontier) lab$/.exec(term)?.[1];
+  // "các lab AI Mỹ": Vietnamese order keeps both words in English.
+  return lab !== undefined && hasWord(text, `lab ${lab}`, false);
 }
 
 export function missingProtectedTerms(

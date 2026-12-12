@@ -134,6 +134,15 @@ describe("sanitizeBulletIds", () => {
     ]);
   });
 
+  it("stores a decomposed Vietnamese bullet as NFC", () => {
+    const nfd = "Giới quan sát cho rằng".normalize("NFD");
+    const [bullet] = sanitizeBulletIds(
+      [{ text: nfd, item_ids: ["aaaa1111bbbb"] }],
+      items
+    );
+    expect(bullet.text).toBe("Giới quan sát cho rằng".normalize("NFC"));
+  });
+
   it("expands a unique prefix to the full id", () => {
     expect(
       sanitizeBulletIds([{ text: "a", item_ids: ["aaaa1111"] }], items)

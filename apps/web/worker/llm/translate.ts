@@ -87,10 +87,13 @@ export function sanitizeTranslateResults(
   const take = (i: number, e: Record<string, unknown>) => {
     if (!Number.isInteger(i) || !validIndexes.has(i) || seen.has(i)) return;
     const title =
-      typeof e.title === "string" ? stripTitleByline(e.title.trim()) : "";
+      typeof e.title === "string"
+        ? stripTitleByline(e.title.trim().normalize("NFC"))
+        : "";
     if (!title) return;
     seen.add(i);
-    const summary = typeof e.summary === "string" ? e.summary.trim() : "";
+    const summary =
+      typeof e.summary === "string" ? e.summary.trim().normalize("NFC") : "";
     out.push({ i, title, summary, tokens: tokensPerItem });
   };
   for (const entry of raw) {

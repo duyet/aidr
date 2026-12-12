@@ -9,7 +9,7 @@ import {
   type KnowledgeRule,
   knowledgeViolations,
 } from "../translation-knowledge";
-import { extractProtectedTerms } from "../translation-terms";
+import { extractProtectedTerms, keepVerbatimList } from "../translation-terms";
 
 function rule(
   source_term: string,
@@ -1500,5 +1500,203 @@ describe("translationDraftIssues AI-term calques", () => {
         "Học sinh dùng AI tạo sinh, và học sinh tạo ra video."
       )
     ).toEqual([]);
+  });
+});
+
+describe("translationDraftIssues AI lab", () => {
+  // Prod 1a32b1d4, 2026-10-16. The owner: do not translate "AI lab". The
+  // summary keeps it, so the keep-term check alone passed the title.
+  const ARGON_EN = {
+    title:
+      "Google Gemini 4 Argon Hits 97.5% to Become Second Lab to Top ARC-AGI-3",
+    summary:
+      "This makes the company the second frontier AI lab to exceed 95% on the ARC-AGI-3 benchmark.",
+  };
+  const issues = (en: string, vi: string) =>
+    translationDraftIssues(
+      { title: en, summary: "" },
+      { title: vi, summary: "" },
+      [],
+      true
+    );
+
+  it("flags a title that calls the AI lab phòng thí nghiệm while the summary keeps AI lab", () => {
+    expect(
+      translationDraftIssues(
+        ARGON_EN,
+        {
+          title:
+            "Google Gemini 4 Argon đạt 97,5% trở thành phòng thí nghiệm thứ hai vượt qua ARC-AGI-3",
+          summary:
+            "Kết quả này đưa công ty thành frontier AI lab thứ hai vượt 95% trên benchmark ARC-AGI-3.",
+        },
+        [],
+        false
+      )
+    ).toEqual([
+      '"AI lab" must not be rendered as "phòng thí nghiệm"; use "AI lab"',
+    ]);
+  });
+
+  it("passes the corrected headline", () => {
+    expect(
+      translationDraftIssues(
+        ARGON_EN,
+        {
+          title:
+            "Gemini 4 Argon đạt 97,5%, đưa Google thành AI lab thứ hai vượt ARC-AGI-3",
+          summary:
+            "Kết quả này đưa công ty thành frontier AI lab thứ hai vượt 95% trên benchmark ARC-AGI-3.",
+        },
+        [],
+        false
+      )
+    ).toEqual([]);
+  });
+
+  // A room is a phòng thí nghiệm; only the industry's companies stay English.
+  it("allows phòng thí nghiệm when the source also names a wet or university lab", () => {
+    expect(
+      issues(
+        "AI labs fund a university wet lab",
+        "Các AI lab tài trợ phòng thí nghiệm ướt của một trường đại học"
+      )
+    ).toEqual([]);
+    expect(
+      issues(
+        "MIT lab builds a soft robot",
+        "Phòng thí nghiệm MIT chế tạo robot mềm"
+      )
+    ).toEqual([]);
+  });
+
+  it("asks for the keep term and names the bad rendering when an AI lab is translated", () => {
+    expect(
+      issues(
+        "Chinese AI labs are slowed by chip curbs",
+        "Các phòng thí nghiệm AI Trung Quốc bị chậm vì hạn chế chip"
+      )
+    ).toEqual([
+      "keep these terms in English: AI lab",
+      '"AI lab" must not be rendered as "phòng thí nghiệm"; use "AI lab"',
+    ]);
+  });
+
+  it("accepts Vietnamese word order", () => {
+    expect(
+      issues(
+        "US AI labs may widen their lead",
+        "Các lab AI Mỹ có thể nới rộng khoảng cách"
+      )
+    ).toEqual([]);
+  });
+
+  // A dropped term fails like any keep term. Of the 3 live rows this
+  // flagged, one dropped who was paid, one held another story's text, and
+  // one lost nothing.
+  it("asks for the term when the draft drops it", () => {
+    expect(
+      issues(
+        "Rival AI labs Anthropic and OpenAI team up",
+        "Anthropic và OpenAI hợp tác"
+      )
+    ).toEqual(["keep these terms in English: AI lab"]);
+  });
+
+  it("keeps AI lab and frontier lab in the keep list, not an AI laboratory", () => {
+    expect(
+      keepVerbatimList({
+        title: "Frontier labs and other AI labs sign a pact",
+        summary: "",
+      })
+    ).toEqual(expect.arrayContaining(["AI lab", "frontier lab"]));
+    expect(
+      extractProtectedTerms({ title: "A new AI laboratory opens", summary: "" })
+        .jargon
+    ).toEqual([]);
+  });
+});
+
+describe("translationDraftIssues active parameters and autonomy", () => {
+  const issues = (en: string, vi: string) =>
+    translationDraftIssues(
+      { title: en, summary: "" },
+      { title: vi, summary: "" },
+      [],
+      true
+    );
+
+  // Prod: "tham số hoạt động" in 8 of 1,656 live rows to 2026-12-12.
+  it("flags tham số hoạt động for active parameters", () => {
+    expect(
+      issues(
+        "A MoE model with 3B active parameters",
+        "Mô hình MoE với 3 tỷ tham số hoạt động"
+      )
+    ).toEqual([
+      '"active parameters" must not be rendered as "tham số hoạt động"; use "tham số kích hoạt"',
+    ]);
+    expect(
+      issues(
+        "A MoE model with 3B active parameters",
+        "Mô hình MoE với 3 tỷ tham số kích hoạt"
+      )
+    ).toEqual([]);
+  });
+
+  // Prod bdc26cc4: "refine autonomy" as "nâng cao khả năng tự động hoá".
+  it("flags tự động hóa for autonomy, and allows it when the source says automation", () => {
+    expect(
+      issues("Robots refine autonomy", "Robot nâng cao khả năng tự động hoá")
+    ).toEqual([
+      '"autonomy" must not be rendered as "tự động hoá"; use "quyền tự chủ"',
+    ]);
+    expect(
+      issues(
+        "Autonomy and automation at work",
+        "Quyền tự chủ và tự động hóa trong công việc"
+      )
+    ).toEqual([]);
+  });
+
+  // "Autonomous" pipelines read as "tự động hóa" in Vietnamese. Both live
+  // rows a rule for it flagged were correct, so "autonomous" has no rule.
+  it("leaves autonomous alone", () => {
+    expect(
+      issues(
+        "Autonomous drug development pipelines",
+        "Quy trình phát triển thuốc tự động hóa"
+      )
+    ).toEqual([]);
+  });
+});
+
+describe("translationDraftIssues thousands of dollars", () => {
+  const dollar = (en: string, vi: string) =>
+    translationDraftIssues(
+      { title: "", summary: en },
+      { title: "", summary: vi },
+      [],
+      false
+    );
+
+  // Prod 1a32b1d4: "$4.8K" as "4,8 nghìn USD"; dc1d42c2: "$25K" as "25K USD".
+  it("asks for the full amount when a thousand keeps nghìn or K", () => {
+    expect(
+      dollar(
+        "a harness that cost $4.8K and a fine of $25K",
+        "harness tốn 4,8 nghìn USD và mức phạt 25K USD"
+      )
+    ).toEqual([
+      '"$4.8K" must be "4.800 USD", not "4,8 nghìn USD"',
+      '"$25K" must be "25.000 USD", not "25K USD"',
+    ]);
+    expect(
+      dollar("a harness that cost $4.8K", "harness tốn 4.800 USD")
+    ).toEqual([]);
+  });
+
+  it("leaves a bare K count such as a context size alone", () => {
+    expect(dollar("a 128K context window", "context window 128K")).toEqual([]);
   });
 });

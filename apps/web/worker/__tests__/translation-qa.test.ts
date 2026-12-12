@@ -235,6 +235,17 @@ describe("translation review contracts", () => {
     ).toBeNull();
   });
 
+  // A QA repair replaces the stored row, so it must arrive as NFC too.
+  it("returns a decomposed repair as NFC", () => {
+    const nfd = "Kết quả này".normalize("NFD");
+    expect(
+      parseRepairCandidate(JSON.stringify({ title: nfd, summary: nfd }))
+    ).toEqual({
+      title: "Kết quả này".normalize("NFC"),
+      summary: "Kết quả này".normalize("NFC"),
+    });
+  });
+
   describe("VI→EN candidate with a stray closer", () => {
     const candidate = {
       title:

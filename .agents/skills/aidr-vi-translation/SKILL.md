@@ -27,6 +27,7 @@ Restate the news the way a Vietnamese tech journalist would say it out loud. Eve
 - Write news in the third person, not the source's own voice. A press release's, paper's, or blog's "we", "our", or "I" becomes the company or author the text names, else `nhóm tác giả` for a paper, `tác giả` for a blog post, `hãng` for a company announcement. Never name a speaker the text does not give. "You" the reader becomes `người dùng` or is dropped. Keep the first person only inside a direct quote. Drop a feed footer ("The post … appeared first on …").
 - Prefer everyday words (`dùng`, `hãng`) over formalese when they mean the same thing. Split a long English sentence. Drop a repeated subject Vietnamese would omit.
 - Only Vietnamese plus the kept English terms. No third-language word (`abonnement` is `gói thuê bao`) and no English word that has a plain Vietnamese one (`các senators` is `các thượng nghị sĩ`).
+- `AI lab` and `frontier lab` (a company) stay English, never `phòng thí nghiệm`; a university or wet lab is a `phòng thí nghiệm`. `active parameters` is `tham số kích hoạt`, `autonomy` is `quyền tự chủ` (`tự động hóa` is automation), and `$4.8K` is `4.800 USD`.
 - A named conjecture, theorem, or paper title you cannot render with certainty stays in English (`Unique Games Conjecture`).
 - A Vietnamese TL;DR bullet carries the same facts as its English twin: every name (co-investors, the source outlet), nothing added (`mạnh mẽ`, `vừa`, `trực tiếp`).
 

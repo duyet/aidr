@@ -29,6 +29,7 @@ import {
   keepTermLabel,
   mentionsModelFamily,
   missingProtectedTerms,
+  NON_AI_LAB_RE,
 } from "./translation-terms.js";
 import { VI_COMPOUNDS, VI_STANDALONE } from "./vi-compounds.js";
 import { garbledWords } from "./vi-syllable.js";
@@ -244,6 +245,31 @@ const CALQUES: readonly Calque[] = [
     licensedBy: /\b(?:pioneer\w*|vanguard|borders?)\b/i,
     bad: /tiên phong|biên giới/giu,
     use: "frontier",
+  },
+  // "Active parameters" are the ones a mixture-of-experts model switches on.
+  {
+    term: "active parameters",
+    inSource: (text) => /\bactive[- ]param/i.test(text),
+    bad: /tham số hoạt động/giu,
+    use: "tham số kích hoạt",
+  },
+  // "Autonomy" is self-governance, not automation.
+  {
+    term: "autonomy",
+    inSource: (text) => /\bautonomy\b/i.test(text),
+    licensedBy: /\bautomat/i,
+    bad: /tự động hóa|tự động hoá/giu,
+    use: "quyền tự chủ",
+  },
+  // An "AI lab" is a company. "AI lab" is a keep term, but a title can
+  // call it "phòng thí nghiệm" while the summary keeps "AI lab" (prod
+  // 1a32b1d4), so the keep check alone passes it.
+  {
+    term: "AI lab",
+    inSource: (text) => /\b(?:AI|frontier) labs?\b/i.test(text),
+    licensedBy: NON_AI_LAB_RE,
+    bad: /phòng thí nghiệm/giu,
+    use: "AI lab",
   },
   // A data pipeline is not a pipe.
   {
@@ -593,6 +619,33 @@ function decimalPointIssues(sourceText: string, viText: string): string[] {
   return [...issues];
 }
 
+const EN_THOUSANDS_MONEY_RE = /\$\s?(\d+(?:\.\d+)?)\s?K(?![\p{L}\p{N}])/giu;
+
+/** "1.250": Vietnamese groups thousands with a dot. */
+function viThousands(value: number): string {
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** "$4.8K" written as "4,8 nghìn USD" or "4,8K USD" (prod 1a32b1d4): the
+ * Vietnamese press writes the full amount, "4.800 USD". A bare "128K" is a
+ * context size or a count and stays as written. */
+function thousandsMoneyIssues(sourceText: string, viText: string): string[] {
+  const issues: string[] = [];
+  const vi = viText.normalize("NFC");
+  for (const [whole, digits] of sourceText.matchAll(EN_THOUSANDS_MONEY_RE)) {
+    const viDigits = digits.replace(".", ",");
+    const bad = new RegExp(
+      `(?<![\\p{N}.,])(?:${escapeRegex(digits)}|${escapeRegex(viDigits)})\\s*(?:nghìn|ngàn|K)\\s*USD`,
+      "iu"
+    ).exec(vi);
+    if (bad)
+      issues.push(
+        `"${whole.trim()}" must be "${viThousands(Number(digits) * 1000)} USD", not "${bad[0]}"`
+      );
+  }
+  return issues;
+}
+
 const VI_DOLLAR_MAGNITUDE_RE =
   /(?<![\p{L}\p{N}])\$\s?(\d+(?:[.,]\d+)?)\s*(trillion|billion|million|nghìn tỷ|ngàn tỷ|tỷ|tỉ|triệu|tn|bn|mn|[TBM])(?![\p{L}\p{N}])/giu;
 
@@ -700,7 +753,10 @@ export function draftIssuesByCheck(
     stutter: stutterIssues(viText),
     garble: garbleIssues(sourceText, viText),
     decimal: decimalPointIssues(sourceText, viText),
-    dollar: dollarIssues(viText),
+    dollar: [
+      ...dollarIssues(viText),
+      ...thousandsMoneyIssues(sourceText, viText),
+    ],
     titleCase: isTitleCaseVi(cand.title, src.title)
       ? [
           "the title is in Title Case; use Vietnamese sentence case (capitalize only the first word and proper names)",

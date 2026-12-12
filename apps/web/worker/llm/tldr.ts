@@ -89,6 +89,7 @@ const BULLET_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
  *  fetched text must not ride along; the story link is added by the sender. */
 export function cleanBulletText(text: string): string {
   return stripBracketItemIds(text)
+    .normalize("NFC")
     .replace(BULLET_URL, "")
     .replace(/[ \t]{2,}/g, " ")
     .trim();

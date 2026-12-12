@@ -2099,6 +2099,52 @@ check now matches the jargon sense only.
 - Gloss: a parenthetical the source itself writes ("SERA (Self-Evaluating
   Recursive Agents)") and a list marker ("(ii)") are not glosses.
 
+Three terms, one number rule and NFC normalization came from the owner's
+corrections and were ported from a stale branch on 2026-12-12 (`fix/vi-term-rules`, which
+also held a speller, a decimal-point check and four calques master already
+had; those were left as they were). `vi-audit` was run over the live Vietnamese
+feed with no knowledge rules: 296 rows of the last 3 days
+(`/api/feed?lang=vi&days=3`), and 1,656 rows of 2026-11-24..12-12 (the same
+endpoint with `before`). The rows come from the public feed, so the
+counts are of text readers saw.
+
+- "AI lab" and "frontier lab" are keep terms (whole words, so "AI
+  laboratory" is not one), and a `CALQUES` entry flags "phòng thí nghiệm" when
+  the source has one, unless the source also names a room ("wet lab",
+  "university lab", `NON_AI_LAB_RE`). The keep check also accepts Vietnamese
+  order ("các lab AI Mỹ"). Flagged: 2 of 296 rows and 22 of 1,656. 19 of the 22
+  render the lab as a room ("các phòng thí nghiệm AI Trung Quốc"). The other 3
+  drop the term: one loses nothing ("rival AI labs Anthropic and OpenAI" as
+  "Anthropic và OpenAI"), one drops who is paid, and one holds another
+  story's Vietnamese (item 1d566ba3). Dropped terms fail like any keep term.
+  This is a house term, not a spelling error: "phòng thí nghiệm AI" is
+  understood. The one live TL;DR bullet with it is flagged as well.
+- "Active parameters" as "tham số hoạt động" (use "tham số kích hoạt"): 1 of
+  296 rows, 8 of 1,656. Same status: a house term.
+- "Autonomy" as "tự động hóa" (use "quyền tự chủ"), unless the source also says
+  "automat…": 0 rows in either set, so there is no evidence it flags a
+  correct line. "Autonomous" has no rule: the 2 live rows it flagged
+  ("autonomous drug development pipelines" as "tự động hóa quy trình") were
+  correct Vietnamese. A rule for "observers" as "quan sát viên" had no live
+  row, and a board or election observer is "quan sát viên", so it was left out.
+- "$4.8K" kept as "4,8 nghìn USD" or "4,8K USD" (use "4.800 USD") joins the
+  `dollar` check. A bare "128K" passes. 3 of 1,656 sources have a "$…K"
+  figure: two Vietnamese rows wrote it right ("50.000 USD", "76.000 USD") and
+  one dropped it, so it flagged nothing. Only the unit test exercises it.
+- Model output is normalized to NFC where it is parsed
+  (`sanitizeTranslateResults`, `parseTextRecord` for the QA repair,
+  `cleanBulletText` for TL;DR bullets). The checks already compared NFC, so
+  a decomposed (NFD) row passed them and was stored as is. No live row of the
+  1,656 is NFD, and the old branch found 4 of 4,879.
+- "Performance" meaning a score or result as "hiệu suất" (use "kết quả" or
+  "điểm số") and a two-clause headline with the wrong subject have no
+  deterministic check: "hiệu suất" is correct for speed. Both are in
+  `VI_STYLE` as examples only.
+
+Overall the gate sent 58 of the 296 rows back before and sends 61 now (53
+of those 61 are the card-length check, unchanged). Of 1,656 rows, 956
+before and 964 now. The 8 rows newly flagged are labs and active parameters.
+
 Dry run of 2026-10-19 (`vi-audit --days 7`): 782 rows; the gate before
 these checks sends 37 back for repair, the gate after sends 132 (calque
 58, garble 26, decimal 24, keep 19, echo 18, stutter 16, dollar 7). Over
