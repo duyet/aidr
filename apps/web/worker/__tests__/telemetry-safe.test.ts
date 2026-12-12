@@ -73,9 +73,6 @@ describe("telemetry-safe", () => {
     expect(sanitizeRunStatsJson('{"prompt":"secret"')).toBe("{}");
   });
 
-  // Incident: a two-channel notify reason (JSON, >240 chars) was sliced
-  // mid-token, and the stats read-back parsed it again and got
-  // "[json redacted]", hiding why Telegram was silent for 8h.
   const longReason = JSON.stringify({
     telegram: {
       digest: "already_sent",

@@ -45,7 +45,6 @@ function validDayVideoDate(date: unknown): date is string {
   );
 }
 
-/** undefined = English (the default); anything but "en"/"vi" is rejected. */
 function dayVideoLang(value: unknown): { lang: Lang } | HandlerError {
   if (value === undefined) return { lang: "en" };
   if (value === "en" || value === "vi") return { lang: value };
@@ -66,7 +65,6 @@ function dayVideoForLang(row: DayVideoRow | null, lang: Lang) {
       };
 }
 
-/** undefined = keep the stored value, null = clear, string = new id. */
 function dayVideoIdField(
   value: unknown,
   label: string
@@ -89,12 +87,6 @@ function hasAnyDayVideoId(row: DayVideoRow): boolean {
   );
 }
 
-/**
- * Upsert the video and/or Short shown on `/date/:date` for one language
- * (`lang`, default "en"). Each field is set or cleared independently;
- * omitted fields keep their stored value. The row must keep at least one id
- * across both languages — use `deleteDayVideo` to remove it.
- */
 export async function setDayVideo(
   env: Env,
   date: unknown,
@@ -215,7 +207,6 @@ export async function setDayVideo(
     }),
     actor
   );
-  // The digest usually went out before the video was uploaded.
   const digest_button = await syncDigestVideoButton(
     env,
     date,
@@ -286,11 +277,6 @@ export async function deleteDayVideo(
 
 const DAY_VIDEO_POST_REF_MAX = 100;
 
-/**
- * Record that the day's video reached a channel the Worker cannot read back
- * (Telegram), for the day video watchdog. Idempotent: a repeat keeps the
- * first `recorded_at` and stores the latest ref.
- */
 export async function recordDayVideoPost(
   env: Env,
   date: unknown,
@@ -327,11 +313,6 @@ export async function recordDayVideoPost(
   return { ok: true, date, channel: input.channel, ref };
 }
 
-/**
- * Post a day's video (the given language's `youtube_id`) to Telegram. 404 when
- * that language has no 16:9 video — the other language's is never used.
- * `chat_id` overrides the language's configured channel (a staging chat).
- */
 export async function sendDayVideoTelegram(
   env: Env,
   date: unknown,
@@ -408,10 +389,6 @@ export async function sendDayVideoTelegram(
       message_id: sent.messageId ?? null,
     })
   );
-  // Posting to the language's own channel also records the post for the
-  // watchdog and brings that channel's digest up to date (its "▶ YouTube"
-  // button); a staging chat leaves both alone. The post is out, so a failed
-  // record is reported in the result, never as an error a caller retries.
   let recorded: boolean | undefined;
   if (!chat && sent.messageId) {
     try {

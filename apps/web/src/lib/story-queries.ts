@@ -14,20 +14,6 @@ import type { ContentLogEntry, FeedItem, ItemSource } from "./types";
 
 const STORY_URL_MAX_LENGTH = 1024;
 
-/**
- * Index-friendly id-prefix predicate. `substr(col, 1, n) = ?` alone cannot use
- * the `items` primary key or `idx_item_sources_item`, so every story lookup
- * scanned both tables (2026-10 D1 analytics: ~70% of all rows read). The
- * half-open range `[prefix, prefix || U+FFFF)` lets SQLite seek the index
- * under BINARY collation (ids are ASCII hex, so every id starting with the
- * prefix sorts inside it); the trailing `substr` keeps the match exact.
- * Binds: (prefix, prefix + U+FFFF, prefix.length, prefix).
- *
- * A `status = ?` beside it must be written `+status`: without that SQLite
- * prefers `idx_items_status_fetched_at` and walks every published row (prod
- * D1, 2026-10-26: 5,961 rows read and 22 ms per story lookup, against 33 rows
- * and 0.4 ms with the hint).
- */
 export function idPrefixPredicate(column: string): string {
   return `${column} >= ? AND ${column} < ? AND substr(${column}, 1, ?) = ?`;
 }
@@ -46,7 +32,6 @@ function parseTags(value: unknown): string[] {
       ? parsed.filter((tag): tag is string => typeof tag === "string")
       : [];
   } catch {
-    // malformed tags — untagged
     return [];
   }
 }
@@ -122,22 +107,16 @@ export function mapStoryRow(
   return item;
 }
 
-/** Extra reads that ride the story's own D1 batch. The story page loader
- *  asks for none; `/api/story/:id` asks for related stories always and
- *  prepared Explain text while EXPLAIN_ENABLED is "1". */
 export interface StoryExtras {
   explain?: boolean;
   related?: boolean;
 }
 
-/** Prepared Explain text of the story with this id prefix. Published ids
- *  only, as the content log. */
 const PREFIX_EXPLAIN_SQL = `SELECT item_id, lang, body FROM story_explain
 WHERE item_id IN (
   SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
 )`;
 
-/** The best rows of "More on this" whose story is still published. */
 const PREFIX_RELATED_SQL = `SELECT r.item_id, r.reason, r.org, o.id, o.title,
        t.title AS title_vi, o.url, o.source_id, o.published_at, o.category
 FROM story_related r
@@ -202,8 +181,6 @@ async function queryStories(
   withContentLog = false,
   extras: StoryExtras = {}
 ): Promise<FeedItem[]> {
-  // The Markdown contract needs at most two rows to detect a prefix
-  // collision. The number is clamped before interpolation, never user input.
   const limit = Math.min(Math.max(Math.trunc(requestedLimit), 1), 2);
   const itemSql = `SELECT i.id, i.url, i.title, t.title AS title_vi,
               ${enSummarySql("i")} AS summary,
@@ -216,10 +193,6 @@ async function queryStories(
        LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
        WHERE ${idPrefixPredicate("i.id")} AND +i.status = 'published' LIMIT ${limit}`;
 
-  // item_sources is keyed by the full id, so the same predicate lets both
-  // reads ride one db.batch — one D1 round-trip. Prefix matching never uses
-  // LIKE: a full 64-char LIKE pattern can exceed SQLite's pattern-complexity
-  // limit (D1_ERROR). See idPrefixPredicate for why it is a range.
   const sourcesSql = `SELECT item_id, kind, author, posted_at, quote, url
        FROM item_sources
        WHERE ${idPrefixPredicate("item_id")} ORDER BY item_id, position`;
@@ -258,8 +231,6 @@ async function queryStories(
       ? (sourcesRes.results as Record<string, unknown>[])
       : [];
   } catch {
-    // item_sources may not exist yet (pre-migration) — the item still
-    // resolves without sources via a fallback read.
     const itemResult = await db
       .prepare(itemSql)
       .bind(...idPrefixBinds(idPrefix))
@@ -273,9 +244,7 @@ async function queryStories(
       sourceRows = Array.isArray(sourceResult.results)
         ? sourceResult.results
         : [];
-    } catch {
-      // Sources are optional during a rolling migration.
-    }
+    } catch {}
   }
 
   return rows
@@ -303,19 +272,12 @@ async function queryStories(
     });
 }
 
-/** Look up a single published story by id (or id prefix). Shared by the
- * /api/story/$id route and the $slug permalink page loader. A merged item
- * resolves to the story it was merged into: an aggregator canonical that an
- * official post later replaced (`MergePlan.demoted`) keeps its shared
- * links, and the permalink loader redirects them to the new canonical. */
 const CONTENT_LOG_SQL = `SELECT field, lang, before_text, after_text, reason, created_at
 FROM item_content_log
 WHERE item_id = ?
 ORDER BY created_at DESC, id DESC
 LIMIT 12`;
 
-/** The same history, read in the story's own batch: scoped to published
- *  ids so an unpublished item sharing the prefix cannot take the 12 rows. */
 const PREFIX_CONTENT_LOG_SQL = `SELECT item_id, field, lang, before_text, after_text, reason, created_at
 FROM item_content_log
 WHERE item_id IN (
@@ -362,7 +324,6 @@ async function attachContentLog(
       .all<ContentLogRow>();
     return { ...story, content_log: toContentLog(results ?? []) };
   } catch {
-    // History is best-effort: a failed read still renders the story.
     return story;
   }
 }
@@ -373,11 +334,8 @@ export async function getStory(
   extras: StoryExtras = {}
 ): Promise<FeedItem | null> {
   const stories = await queryStories(db, idPrefix, 2, true, extras);
-  // Two published rows share the prefix: refuse rather than guess. Zero
-  // published rows still fall through to the merged lookup below.
   if (stories.length > 1) return null;
   const story = stories[0];
-  // No content_log means the batch fell back to separate reads.
   if (story) return story.content_log ? story : attachContentLog(db, story);
   const { results } = await db
     .prepare(
@@ -397,9 +355,6 @@ export async function getStory(
 const STORY_MEDIA_SQL = `SELECT id, url, image_url, media_manifest FROM items
 WHERE id = ? AND status = 'published'`;
 
-/** Images of one published story by full id: one primary-key read with no
- * joins, cheap enough for `/api/thumb` to run on every request. Null when
- * the story is gone or unpublished, or the read fails. */
 export async function getStoryMedia(
   db: DbReader,
   id: string

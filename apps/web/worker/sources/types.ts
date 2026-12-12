@@ -20,22 +20,13 @@ export interface FetchedItem {
   points?: number;
   comments?: number;
   sources?: FetchedItemSource[];
-  /** Legacy single-image field retained for existing adapters and rows. */
   imageUrl?: string;
-  /** Explicit source language metadata; never inferred by the QA path. */
   sourceLang?: SourceLanguage;
-  /** Untrusted candidates emitted by source metadata, before normalization. */
   media?: MediaCandidate[];
-  /** Normalized, bounded manifest used by the ingest write path. */
   mediaManifest?: MediaManifest;
-  /** The model this item announces, as its listing API states it. Only
-   *  the model-listing adapters set it; ingest stores it in
-   *  `model_releases`, not on the item. */
   modelRelease?: ModelReleaseFacts;
 }
 
-/** Worker secrets an adapter may need. Kept out of `config`, which is
- *  stored in D1 and served by `/api/system/sources`. */
 export interface SourceSecrets {
   githubToken?: string;
 }

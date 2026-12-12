@@ -1,8 +1,3 @@
-/**
- * The vi and en documents of one page are separate URLs in the hreflang pair.
- * /subscribe?lang=vi and /contribute?lang=vi used to ship the English title
- * and description, so both URLs carried one duplicate English snippet.
- */
 import { describe, expect, it } from "vitest";
 import type { HeadMeta } from "../lib/seo";
 import type { Lang } from "../lib/types";

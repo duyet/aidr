@@ -1,23 +1,12 @@
-/**
- * Screenshot history for the changelog. Files live under
- * public/media/changelog/<product>/v<version>/<screen>-<lang>.webp and are
- * never replaced: a new version gets a new folder. The manifest
- * (src/content/changelog/screenshots.json) is rebuilt from the folder by
- * scripts/changelog-screenshots.ts, and screenshots.test.ts holds the folder
- * to a size budget.
- */
 import type { ChangelogImage, ChangelogProduct } from "./types";
 
 export const SCREENSHOT_URL_ROOT = "/media/changelog";
 
-/** Path below the root. */
 export const SCREENSHOT_PATH =
   /^(ios|website|extension)\/v(\d+\.\d+\.\d+)\/([a-z0-9-]+)-(en|vi)\.webp$/;
 
 export const SCREENSHOT_BUDGET = {
-  /** One picture. A 600 px phone screen is about 100 KB. */
   fileBytes: 250_000,
-  /** The whole folder, which ships with every deploy. */
   totalBytes: 16_000_000,
 };
 
@@ -29,10 +18,8 @@ export interface ScreenshotScreen {
   height: number;
 }
 
-/** Keyed "<product>@<version>", e.g. "ios@0.1.28". */
 export type ScreenshotManifest = Record<string, ScreenshotScreen[]>;
 
-/** Screens in the order they are shown; an unknown screen goes last. */
 const SCREENS: { name: string; label: string }[] = [
   { name: "today", label: "Today" },
   { name: "brief", label: "Feed" },
@@ -112,7 +99,6 @@ export function screenshotImages(
     });
 }
 
-/** Pixel size from a WebP header (VP8, VP8L or VP8X), or null. */
 export function webpSize(
   bytes: Uint8Array
 ): { width: number; height: number } | null {

@@ -9,7 +9,6 @@ export interface TldrBulletLike {
   emoji?: string;
 }
 
-/** Newer snapshots store `item_ids: string[]`; older rows used `item_id`. */
 export function primaryItemId(bullet: TldrBulletLike): string | undefined {
   if (typeof bullet.item_id === "string" && bullet.item_id)
     return bullet.item_id;
@@ -31,7 +30,6 @@ export function topBullets(
   try {
     const parsed = JSON.parse(bulletsJson);
     if (!Array.isArray(parsed)) return [];
-    // Blank bullets are dropped before the cap, so they never cost a slot.
     return parsed
       .map((b: Record<string, unknown>) => {
         const itemIds = Array.isArray(b.item_ids)
@@ -75,7 +73,6 @@ export interface Edition {
   bullets: TldrBulletLike[];
 }
 
-/** One language column. An empty column is empty — the other language is not a substitute. */
 export function editionBullets(
   snapshot: Pick<EditionSnapshot, "bullets_en" | "bullets_vi">,
   lang: Lang,
@@ -85,11 +82,6 @@ export function editionBullets(
   return topBullets(column, max);
 }
 
-/**
- * The digest for `date` in one language. Returns null when that calendar
- * row is missing or has no bullets in `lang`. There is no fallback to
- * another date: a caller that sends once per date must wait for its row.
- */
 export async function loadEdition(
   env: Pick<Env, "DB">,
   date: string,

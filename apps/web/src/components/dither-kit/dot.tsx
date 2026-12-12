@@ -37,7 +37,6 @@ export function Dot({
   const paint = dotPaint(variant, seed)
 
   return (
-    // Fade in once the fill has drawn so dots don't float over the entrance.
     <g
       style={{
         opacity: ctx.entranceDone ? 1 : 0,

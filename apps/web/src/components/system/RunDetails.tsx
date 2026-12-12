@@ -29,7 +29,6 @@ interface RunDetailsProps {
   lang: "en" | "vi";
   attemptsState: RunAttemptsState;
   attempts: LlmCallRow[];
-  /** The per-run read hit its cap; more calls exist than are shown. */
   attemptsTruncated?: boolean;
   onClose: () => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -64,20 +63,10 @@ export function RunDetails({
   const breakdown = tokenBreakdown(attempts, stats, llm);
   const failedAttempts = attempts.filter((attempt) => !attempt.ok);
   const fallback = fallbackTransitions(attempts);
-  // #189: a run with no attributable attempts still explains provider
-  // failures in its own step reasons — mirror those (scrubbed) instead of
-  // reporting "No error recorded." next to a chain-exhausted tldr step.
   const stepNotes = stepFallbackNotes(steps);
   const preIdentity = isPreIdentityRun(stats, llm, attempts);
-  // The list payload carries the model inventory, but a run whose list row
-  // had none can still have models in the attempts fetched on expand. Prefer
-  // the summary (it is complete) and fall back to the fetched rows.
   const models =
     llm && llm.models.length > 0 ? llm.models : distinctModels(attempts);
-  // #189 review: the Models panel may only blame run-id tracking once a
-  // lookup has completed and returned zero rows. A failed/unsupported/
-  // in-flight lookup gets its own state so the panel never contradicts the
-  // Attempts panel directly below it.
   const modelsState = runModelsDisclosure(
     attemptsState,
     models,

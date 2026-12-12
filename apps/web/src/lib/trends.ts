@@ -1,10 +1,3 @@
-/** Topic, model, and category trends for the /data Trends tab.
- *
- * Pure and isomorphic: the loader shapes D1 rows with `buildTrends` and the
- * tab derives risers and insight cards from the same payload, so every number
- * on the page comes from one cached response. The last day in `days` is today
- * (UTC) and is still filling up; window comparisons use completed days only. */
-
 export type TrendKind = "topic" | "model" | "category";
 
 export interface TrendSeries {
@@ -14,7 +7,6 @@ export interface TrendSeries {
 }
 
 export interface SystemTrends {
-  /** Ascending ISO dates; the last one is today and partial. */
   days: string[];
   series: TrendSeries[];
 }
@@ -30,12 +22,8 @@ export const COMPARE_WINDOW_DAYS = 7;
 export const MAX_TOPICS = 48;
 export const MAX_MODELS = 24;
 export const MAX_TRACKED = 6;
-/** A riser or new entrant needs this many mentions in the current window,
- *  so a jump from 0 to 1 never headlines the page. */
 export const MIN_CURRENT_MENTIONS = 3;
 
-/** Versioned model names only: "gpt-6.1-sol" is a model, "openai" is a
- *  company topic. Families cover the slugs the scorer emits today. */
 const MODEL_FAMILIES = [
   "gpt",
   "o",
@@ -64,8 +52,6 @@ export function isModelName(name: string): boolean {
   return MODEL_PATTERN.test(name);
 }
 
-/** Folds vendor-prefixed duplicates the scorer emits for the same model,
- *  e.g. "claude-sonnet-5.5" into "sonnet-5.5". */
 export function canonicalTrendName(raw: string): string {
   const name = raw.trim().toLowerCase();
   return name.replace(/^(?:claude|anthropic)-(?=(?:opus|sonnet|haiku)-)/, "");
@@ -149,13 +135,9 @@ export interface WindowStat {
   current: number;
   prior: number;
   delta: number;
-  /** True when the name had no mentions on any completed day before the
-   *  current window. */
   isNew: boolean;
 }
 
-/** Last `window` completed days against the `window` days before them.
- *  Today is excluded: a half-filled day would read as a collapse. */
 export function windowStat(
   series: TrendSeries,
   window = COMPARE_WINDOW_DAYS
@@ -188,8 +170,6 @@ export function risers(
     .slice(0, limit);
 }
 
-/** Rank by current-window mentions, with the rank the same name held in the
- *  prior window (null when it had none). */
 export interface RankedStat extends WindowStat {
   rank: number;
   priorRank: number | null;
@@ -252,8 +232,6 @@ export function trendInsights(trends: SystemTrends): TrendInsights {
   };
 }
 
-/** `?track=` is a comma-separated string (TanStack JSON-encodes arrays).
- *  Keeps topic-slug characters only, dedupes, and caps the list. */
 export function parseTrack(raw: unknown): string[] {
   if (typeof raw !== "string") return [];
   const out: string[] = [];
@@ -277,9 +255,6 @@ function hashName(name: string): number {
   return h;
 }
 
-/** Color slot per tracked name: its hashed slot, or the next free one in pin
- *  order. A name keeps its slot when another pin comes or goes unless the two
- *  collided, so the URL alone reproduces the colors. */
 export function trackSlots(
   names: string[],
   slotCount = MAX_TRACKED

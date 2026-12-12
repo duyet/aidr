@@ -4,11 +4,6 @@ import { topicColor } from "../../lib/topic-color";
 import type { Lang } from "../../lib/types";
 import { KeywordText } from "../KeywordText";
 
-/**
- * Sample content for the new-tab preview. Shapes follow what the extension
- * renders (`apps/extension/js/newtab.js`): category pills with counts,
- * trending chips with counts, and AI;DR bullets led by a topic label.
- */
 export const NEW_TAB_SAMPLE = {
   date: "2026-09-30",
   total: 329,
@@ -84,14 +79,6 @@ function topicStyle(tag: string): CSSProperties {
   } as CSSProperties;
 }
 
-/**
- * Static miniature of the extension's new tab. It mirrors the markup order
- * and the rem values of `apps/extension/css/newtab.css`, written in `em` so
- * the whole page scales with the frame width: 1em is the new tab's 16px at a
- * 1000px-wide window (wide layout) or a 390px phone (compact layout). The
- * layout switches on the frame's width, not the viewport's. Decorative only:
- * no links, buttons or inputs, and hidden from assistive tech.
- */
 export function NewTabMock({ lang }: { lang: Lang }) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
   const { stories } = NEW_TAB_SAMPLE;

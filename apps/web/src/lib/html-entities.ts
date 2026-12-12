@@ -1,7 +1,6 @@
 const LATIN1 =
   "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml";
 
-/** U+0100..U+017E in order. `-` marks a code point HTML has no name for. */
 const LATIN_EXT_A = [
   "Amacr amacr Abreve abreve Aogon aogon Cacute cacute Ccirc ccirc Cdot cdot Ccaron ccaron Dcaron dcaron Dstrok dstrok",
   "Emacr emacr - - Edot edot Eogon eogon Ecaron ecaron Gcirc gcirc Gbreve gbreve Gdot gdot Gcedil -",
@@ -106,11 +105,6 @@ const MISC: Record<string, string> = {
   Omega: "Ω",
 };
 
-/** Named references feeds actually emit: all of Latin-1 and Latin Extended-A
- *  (accented names such as `&oacute;`), typographic punctuation, and common
- *  symbols. Not the full HTML5 list. The decoder leaves unknown names as
- *  written. `nbsp` decodes to a plain space so stored text keeps normal
- *  word breaks. */
 export const NAMED_ENTITIES: Record<string, string> = (() => {
   const table: Record<string, string> = { ...MISC };
   LATIN1.split(" ").forEach((name, i) => {

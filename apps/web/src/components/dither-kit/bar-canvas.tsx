@@ -20,10 +20,8 @@ import {
   prefersReducedMotion,
 } from "./dither-paint"
 
-type Bars = { top: number[]; base: number[] } // per data index, in backing rows
+type Bars = { top: number[]; base: number[] }
 
-// Fraction of the timeline spent staggering bar starts — the rest is each bar's
-// own grow window, so the rise sweeps across the chart as a wave.
 const STAGGER = 0.55
 
 export function BarCanvas() {
@@ -35,10 +33,6 @@ export function BarCanvas() {
   const { cols, rows } = backingSize(width, height)
   const { ready, configKeys, bands, y } = ctx
 
-  // Memoized: per-series bar tops/bases (backing rows) over the data indices.
-  // The canvas re-renders on every hover/cursor tick, so pin this map to the
-  // exact ctx fields it reads plus the backing geometry — a bar hover must not
-  // rebuild every band's geometry.
   const targets = useMemo(() => {
     const out: Record<string, Bars> = {}
     if (!ready) return out
@@ -91,9 +85,6 @@ export function BarCanvas() {
           const bp = barProgress(i, s.dataLength, prog)
           const base = t.base[i] ?? rows - 1
           const grown = base + ((t.top[i] ?? base) - base) * bp
-          // Bars grow from the zero baseline toward the value. Positive values
-          // sit above the baseline (smaller pixel), negative ones below it —
-          // paintColumn wants the higher edge first, so order the pair.
           const top = Math.min(grown, base)
           const bottom = Math.max(grown, base)
           const active = s.hoverIndex === i
@@ -136,7 +127,7 @@ export function BarCanvas() {
       }
       if (s.revision !== lastRevision) {
         lastRevision = s.revision
-        animStart = 0 // re-play the wave on data change / replay
+        animStart = 0
         lastProg = -1
       }
       if (!animStart) animStart = now

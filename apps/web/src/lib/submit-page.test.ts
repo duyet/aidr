@@ -4,8 +4,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// /contribute (history) and /contribute/new (form) share ContributeShell;
-// /submit only redirects to the form.
 const src = [
   "../components/contribute/ContributeShell.tsx",
   "../components/submit/SubmitForm.tsx",
@@ -25,8 +23,6 @@ describe("submit page keeps the form after success", () => {
     expect(src).toContain('role="status"');
   });
 
-  // History and the form are separate pages so a long history never
-  // pushes the form off screen, and /submit keeps old links working.
   it("splits history (/contribute) from the form (/contribute/new)", () => {
     const route = (p: string) => readFileSync(join(here, p), "utf8");
     expect(route("../routes/contribute.index.tsx")).toContain('mode="list"');
@@ -34,7 +30,6 @@ describe("submit page keeps the form after success", () => {
     expect(route("../routes/submit.tsx")).toMatch(
       /redirect\(\{\s*to: "\/contribute\/new"/
     );
-    // The list links to the form, and a sent story lands back on the list.
     expect(src).toMatch(/<Link[\s\S]*to="\/contribute\/new"/);
     expect(src).toMatch(/onSubmitted[\s\S]*to: "\/contribute"/);
   });

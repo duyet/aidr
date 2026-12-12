@@ -1,10 +1,4 @@
-/**
- * A lean feed row loads its story on first expand (#910). A failed read
- * (5xx or offline) must let the next expand try again. A 404 is final:
- * the row keeps its lean content and does not ask again.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem } from "../lib/types";
@@ -16,13 +10,11 @@ vi.mock("./SuggestTranslation", () => ({
 }));
 
 // The vote server fn imports cloudflare:workers. Happy-dom has no resolver
-// for that module; this test does not cast a vote.
 vi.mock("../lib/vote-fn", () => ({
   castStoryVote: () => Promise.resolve({ myVote: 0, voteNet: 0, rankScore: 0 }),
   fetchMyVotes: () => Promise.resolve({ votes: {}, nets: {} }),
 }));
 
-// A read beacon would go out through happy-dom's real network stack.
 vi.mock("../lib/analytics/reads", () => ({ recordRead: vi.fn() }));
 
 const lean: FeedItem = {

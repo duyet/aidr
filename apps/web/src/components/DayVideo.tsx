@@ -7,11 +7,6 @@ import {
 } from "../lib/day-video";
 import type { Lang } from "../lib/types";
 
-/**
- * Click-to-play YouTube facade: a thumbnail button until clicked, then the
- * privacy-enhanced (youtube-nocookie) player. Nothing from YouTube's player
- * loads before the click.
- */
 function YoutubeFacade({
   id,
   title,
@@ -47,9 +42,6 @@ function YoutubeFacade({
           aria-label={`${lang === "vi" ? "Phát video" : "Play video"}: ${title}`}
           className="group absolute inset-0 h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* Real YouTube thumbnail. maxres is missing for some uploads;
-              fall back to hq. Lazy: the facade hidden at this breakpoint
-              (display:none) never fetches it. */}
           <img
             src={youtubeThumbnailUrl(id, "maxres")}
             onError={(e) => {
@@ -117,11 +109,6 @@ function WatchOnYoutube({
   );
 }
 
-/**
- * The day's "TV": the 16:9 video on md+ (else the Short in 9:16), and the
- * Short on mobile (else the 16:9 video). Breakpoints are CSS so the SSR
- * HTML is identical for every device and stays cacheable.
- */
 export function DayVideo({
   video,
   fallbackTitle,

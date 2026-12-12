@@ -1,18 +1,3 @@
-/**
- * Aggregate AIDR signup count from the D1 `clerk_users` mirror.
- *
- * This is intentionally separate from the D1 `subscribers` count: an email
- * subscription is not an account, and a session/request/run is not a user.
- * The count is one COUNT(*) over accounts synced by a verified Clerk webhook
- * (or an explicit admin backfill) — the public /data read no longer live-calls
- * the Clerk Admin API, so it can never be flaky and never has to render
- * "Unavailable" because an upstream request timed out.
- *
- * States stay explicit: an empty mirror is `unconfigured` (an empty table
- * cannot prove that Clerk has no accounts), and a read failure is `error`.
- * Neither invents a number.
- */
-
 import { countClerkUsers } from "./clerk-users.js";
 
 export type AccountCountStatus = "available" | "unconfigured" | "error";
@@ -30,21 +15,10 @@ function accountCount(
   return { total, source: "d1", status };
 }
 
-/** Read-side handle: the raw D1 binding, a session, or nothing at all. */
 export interface AccountCountDb {
   prepare: D1Database["prepare"];
 }
 
-/**
- * Count live mirrored Clerk accounts. A missing D1 binding is `unconfigured`,
- * never zero. The deploy gate guarantees `clerk_users` (0026), so the COUNT
- * runs without a schema probe.
- *
- * An empty mirror is `unconfigured` too, not `0`: /data is public, and a
- * confident `0` is silently wrong the moment a signup exists but the webhook
- * has not delivered it. The dashboard shows "Unavailable" until the first row
- * lands.
- */
 export async function loadClerkAccountCount(
   db: AccountCountDb | undefined | null
 ): Promise<AccountCount> {

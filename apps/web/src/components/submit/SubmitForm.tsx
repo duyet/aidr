@@ -34,11 +34,6 @@ export function SubmitForm({
     return () => window.clearTimeout(id);
   }, [banner]);
 
-  // WebMCP form annotation. The attributes are inert metadata: they tell
-  // the host model this form exists and what it means, and they are
-  // derived from the shared annotation module so ai-catalog.json and the
-  // DOM cannot disagree. Filling it still needs the signed-in Clerk
-  // session this component is rendered with.
   const webmcp = formAnnotationAttributes(webmcpForm("submit-story"));
 
   return (
@@ -55,9 +50,6 @@ export function SubmitForm({
             data: { url, title, note, user_id: userId, user_name: userName },
             ...bearerHeaders(token),
           });
-          // Start hands back an unrecognized body as-is, so a response that is
-          // not a submission id (e.g. `{error}`) must not be reported to the
-          // reader as a successful submit.
           if (!isSubmittedId(result)) {
             setStatus("error");
             setError(submitErrorMessage(result, lang));

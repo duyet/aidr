@@ -1,29 +1,11 @@
-/**
- * How the cluster model's answers referenced the items the prompt sent.
- * The prompt names a new item by its index and an existing row by an alias
- * (`E0013` for the first sent), and `normalizeClusters` drops any reference
- * the request did not send. A mistyped reference is then indistinguishable
- * from "no duplicate". These counts tell the two apart; they hold numbers
- * only, never the model's text (#752). Ingest records them per served
- * model in `stats.clusterRefs`; the unmerge duplicate check returns them
- * with each request.
- */
-
 export interface ClusterRefCounts {
   calls: number;
-  /** `new` entries answered, and those kept (an index the prompt sent). */
   newAnswered: number;
   newKept: number;
-  /** `existing` entries answered, and those kept (an alias the prompt sent). */
   existingAnswered: number;
   existingKept: number;
-  /** Dropped `existing` entries that were not strings: a position, a null. */
   existingNotString: number;
-  /** Dropped `existing` strings shaped like an alias once trimmed and
-   *  uppercased: a slip (`e0013`) or one never sent (`E30014`). Before the
-   *  aliases, a 64-hex id within 2 edits or an 8+ character prefix of one. */
   existingNearMiss: number;
-  /** Clusters answered with 2+ members that kept fewer than 2. */
   emptied: number;
 }
 
@@ -73,9 +55,6 @@ function parseCounts(value: unknown): ClusterRefCounts | null {
   return out.calls > 0 ? out : null;
 }
 
-/** Reads `stats.clusterRefs` as JSON text, or the value a step returned
- *  (a memoized step from before this field reads as none). A model whose
- *  counts do not all parse is left out. */
 export function parseClusterRefs(json: unknown): ClusterRefTally {
   let value = json;
   if (typeof json === "string") {

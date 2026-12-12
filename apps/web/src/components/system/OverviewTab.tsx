@@ -12,9 +12,6 @@ import { StatTile, StatTileSkeleton } from "./StatTile";
 import { TokenBurnCard } from "./TokenBurnCard";
 import { TAB_PANEL } from "./tab-spacing";
 
-/** One row of metrics. Signups owns its own endpoint, so it is rendered
- *  outside the overview batch: a failing overview query must not take the
- *  signup total (or the rest of the row) down with it. */
 function StatRow({ overview }: { overview: SystemOverview }) {
   return (
     <>
@@ -57,9 +54,6 @@ function StatRowSkeleton() {
   );
 }
 
-/** Runs read from the same batch as the counts, so it shares their state —
- *  and its sublabel only claims "no runs" once that batch has actually
- *  answered, never while it is still in flight. */
 function LastRunTile({ lastRun }: { lastRun: SystemOverview | null }) {
   if (!lastRun)
     return <StatTile icon={Activity} label="Last run" value={null} />;

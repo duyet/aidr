@@ -1,8 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Pack apps/extension with manifest.json at zip root for Chrome Web Store
- * upload. Does not overwrite public/aidr.zip (nested Load unpacked zip).
- */
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {

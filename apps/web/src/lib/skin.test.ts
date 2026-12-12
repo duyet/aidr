@@ -25,7 +25,6 @@ describe("parseThemeId", () => {
 });
 
 describe("the skin boot script", () => {
-  /** Runs the shipped script string against a stub localStorage/document. */
   function run(read: () => string | null): Record<string, string> {
     const dataset: Record<string, string> = {};
     new Function("localStorage", "document", SKIN_BOOT_SCRIPT)(

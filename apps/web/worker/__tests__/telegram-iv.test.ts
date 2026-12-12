@@ -51,7 +51,6 @@ const item = (over: Partial<FeedItem> = {}): FeedItem => ({
   ...over,
 });
 
-/** Minimal valid PNG header for 1200x630 (the generated card's shape). */
 function pngBytes(width: number, height: number, padTo = 0): Uint8Array {
   const buf = new Uint8Array(Math.max(24, padTo));
   const view = new DataView(buf.buffer);
@@ -172,16 +171,16 @@ describe("sniffIvImageHeader", () => {
     const buf = new Uint8Array(64);
     const view = new DataView(buf.buffer);
     buf[0] = 0xff;
-    buf[1] = 0xd8; // SOI
+    buf[1] = 0xd8;
     buf[2] = 0xff;
-    buf[3] = 0xe0; // APP0
-    view.setUint16(4, 16); // segment length -> next marker at 20
+    buf[3] = 0xe0;
+    view.setUint16(4, 16);
     buf[20] = 0xff;
-    buf[21] = 0xc0; // SOF0
-    view.setUint16(22, 17); // segment length
-    buf[24] = 8; // precision
-    view.setUint16(25, 630); // height
-    view.setUint16(27, 1_200); // width
+    buf[21] = 0xc0;
+    view.setUint16(22, 17);
+    buf[24] = 8;
+    view.setUint16(25, 630);
+    view.setUint16(27, 1_200);
     expect(sniffIvImageHeader(buf)).toEqual({
       mime: "image/jpeg",
       width: 1_200,
@@ -254,7 +253,6 @@ describe("preflightIvRemoteMedia", () => {
     expect(result.mime).toBe("image/png");
     expect(result.dimensions?.width).toBe(1_200);
     expect(result.dimensions?.height).toBe(630);
-    // Bounded: at most the probe window, never the declared file size.
     expect(result.probeBytes).toBeLessThanOrEqual(IV_MEDIA_PROBE_BYTES);
     expect(result.probeBytes).toBeLessThan(bytes.length);
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
@@ -418,7 +416,6 @@ describe("evaluateIvFieldGate — field contract", () => {
       item({ title_vi: null, summary_vi: null, title: "OpenAI ships GPT-6" }),
       "vi"
     );
-    // Not a Vietnamese render, and never a machine translation.
     expect(gate.fallback_from_en).toBe(true);
     expect(gate.rendered_lang).toBe("en");
     expect(gate.fields.title.value).toBe("OpenAI ships GPT-6");
@@ -427,8 +424,6 @@ describe("evaluateIvFieldGate — field contract", () => {
   });
 
   it("keeps the EN fallback explicit when only the summary is translated", () => {
-    // A Vietnamese summary with an English headline is still an English
-    // title render; the badge must not be suppressed.
     const gate = evaluateIvFieldGate(
       item({ title_vi: null, title: "OpenAI ships GPT-6" }),
       "vi"
@@ -452,8 +447,6 @@ describe("evaluateIvFieldGate — field contract", () => {
   });
 
   it("fails closed when the rendered body has no source link", () => {
-    // An unsafe article URL is dropped by the Markdown renderer, so the body
-    // renders with no source link at all.
     const gate = evaluateIvFieldGate(
       item({ url: "javascript:alert(1)", sources: [] }),
       "en"
@@ -468,14 +461,10 @@ describe("evaluateIvFieldGate — field contract", () => {
       "en"
     );
     expect(gate.iv_eligible).toBe(false);
-    // The renderer substitutes "No summary is available."; the gate must
-    // NOT accept that placeholder as a body.
     expect(gate.reasons).toContain("body_missing_summary");
   });
 
   it("fails closed on a millisecond published_at instead of emitting 2286", () => {
-    // A millisecond value must normalize, and must never reach Telegram as
-    // a year-2286 timestamp.
     const gate = evaluateIvFieldGate(
       item({ published_at: 1_757_000_000_000 }),
       "en"
@@ -566,8 +555,6 @@ describe("ivPreflightVerdict — the record's hard rules", () => {
   });
 
   it("keeps the digest explicitly excluded from IV", () => {
-    // The digest is a changing list, not an article: no digest-shaped
-    // candidate is ever produced by the gate.
     const verdict = ivPreflightVerdict(item(), "vi");
     expect(verdict.source_url).toMatch(
       /^\/api\/og\/|aidr\.today\/[0-9a-f]{8}\?lang=/
@@ -589,12 +576,10 @@ describe("ivPreflightVerdict — the record's hard rules", () => {
       within_limits: true,
       error: null,
     });
-    // The only rhash token present is the literal placeholder.
     const rhashTokens = text.match(/rhash=\S+/g) ?? [];
     expect(rhashTokens).toEqual([`rhash=${RHASH_PLACEHOLDER}`]);
     expect(text).toContain(RHASH_PLACEHOLDER);
     expect(text).not.toMatch(/rhash=[A-Za-z0-9]{8,}/);
-    // No credential-shaped string survives into the report.
     expect(text).not.toContain("abcd1234");
     expect(text).not.toContain("zzzyyyy");
     expect(text).not.toContain("TELEGRAM_CHAT_ID");
@@ -607,7 +592,6 @@ describe("ivPreflightVerdict — the record's hard rules", () => {
     const text = renderIvChecklist(verdict);
     expect(text).toContain("editor_query_template = null");
     expect(text).not.toMatch(/editor_query_template\s*=\s*"(?!null)/);
-    // Exactly one t.me/iv mention, and it is the documentation shape.
     expect(text.match(/t\.me\/iv/g)).toHaveLength(1);
   });
 

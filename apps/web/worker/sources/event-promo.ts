@@ -18,11 +18,6 @@ function techCrunchPath(url: string): string | null {
   }
 }
 
-/** Ticket, pass and booth sales for a TechCrunch event, and its countdown
- *  posts. Scoped to techcrunch.com URLs: the same words in other outlets
- *  ("Tesla Registers 43 Cybercabs", "One Way Tickets to Saudi Arabia")
- *  are news. Speaker, agenda and recap posts pass: some announce a lab's
- *  news. */
 export function isEventPromo(
   item: Pick<FetchedItem, "title" | "url">
 ): boolean {

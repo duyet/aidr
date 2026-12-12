@@ -1,15 +1,3 @@
-/**
- * Synchronous vendor queue stubs, installed before React hydrates.
- *
- * `track()` writes to `window.gtag` and `window.posthog.capture`. Both
- * vendors ship a stub that queues calls until their script loads: gtag
- * pushes into `window.dataLayer`, and the PostHog snippet turns
- * `window.posthog` into an array of `[method, ...args]` plus `_i`, the
- * queued `init` calls, which array.js replays via `init_from_snippet`. This
- * module ports those stubs so the network scripts can stay deferred past
- * the LCP paint (`afterLcpPaint`) while hydrate-time events still land.
- */
-
 import { GA_MEASUREMENT_ID } from "./measurement-id";
 import { maskRecordedRequest, scrubPosthogEvent } from "./url-privacy";
 
@@ -55,17 +43,10 @@ function hasConfig(dataLayer: unknown[], measurementId: string): boolean {
   });
 }
 
-/**
- * The Cloudflare tag gateway defines `gtag` and configures its own id before
- * this runs (#703). Reusing its queue is fine, but the app's id still needs
- * its own `config`, or no event of ours ever reaches it.
- */
 function installGtagStub(w: AnalyticsWindow): void {
   w.dataLayer = w.dataLayer || [];
   const dataLayer = w.dataLayer;
   if (typeof w.gtag !== "function") {
-    // gtag.js only replays `arguments` objects from dataLayer; a plain array
-    // is ignored, so this cannot be an arrow with rest args.
     w.gtag = function gtag() {
       // biome-ignore lint/complexity/noArguments: see above
       dataLayer.push(arguments);
@@ -77,7 +58,6 @@ function installGtagStub(w: AnalyticsWindow): void {
   }
 }
 
-/** Port of the PostHog snippet, minus the script tag `init` would inject. */
 function installPosthogStub(w: AnalyticsWindow, cfg: PosthogStubConfig): void {
   if (w.posthog?.__SV) return;
   const stub = (w.posthog || []) as PosthogStub;
@@ -124,11 +104,6 @@ function installPosthogStub(w: AnalyticsWindow, cfg: PosthogStubConfig): void {
   });
 }
 
-/**
- * Idempotent. Safe to call at module init on the client and again from a
- * remount; a second call finds the stubs (or the loaded vendors) and leaves
- * them alone, so nothing is configured or queued twice.
- */
 export function installAnalyticsStubs(options: AnalyticsStubOptions): void {
   if (typeof window === "undefined") return;
   const w = window as AnalyticsWindow;

@@ -1,8 +1,3 @@
-/**
- * A week URL answers 404 only when the edition does not exist. A failed D1
- * read is an error: 5xx, never cached, never marked not-found, because a 404
- * tells crawlers to drop a real week (#892).
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ batch: vi.fn() }));
@@ -90,8 +85,6 @@ describe("/week/<week> page", () => {
     await expect(load()).resolves.toEqual({ kind: "missing", lang: "en" });
   });
 
-  // TanStack runs headers() and head() with no loaderData when the loader
-  // threw; the not-found marker there would mislabel the 500.
   it("keeps an errored render uncached and unmarked", () => {
     const out = headers({ loaderData: undefined, match });
     expect(out[NOT_FOUND_HEADER]).toBeUndefined();

@@ -1,10 +1,3 @@
-/**
- * The wire contract of Explain and More on this (plans/ios-explain-phase2.md):
- * `/api/story/:id` always carries `related` and carries `explain` only while
- * EXPLAIN_ENABLED is "1"; `/api/feed` carries `features.explain`, false
- * unless the flag is "1". The queries themselves are pinned in
- * src/lib/story-queries.test.ts.
- */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getStory = vi.hoisted(() => vi.fn());

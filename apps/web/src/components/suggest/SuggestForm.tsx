@@ -11,8 +11,6 @@ export function suggestionTimeoutHref(lang: Lang): string {
 }
 
 const POLL_INTERVAL_MS = 2500;
-/** Past this the review is left to the hourly step; the reader is pointed
- *  at their contributions page instead of a spinner that never ends. */
 const POLL_TIMEOUT_MS = 45_000;
 
 export function SuggestForm({
@@ -29,15 +27,11 @@ export function SuggestForm({
   userId: string;
   userName: string;
   getToken: () => Promise<string | null>;
-  /** Set by the selection-to-suggest floating button — opens the form
-   * pre-filled with the selected text as quoted context. */
   initialText?: string;
   onInitialTextConsumed?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  // A hint for the reviewer: the language the reader was looking at.
-  // Selection-to-suggest only runs over Vietnamese text, so it hints vi.
   const [hintLang, setHintLang] = useState<Lang>(lang);
   const [status, setStatus] = useState<
     "idle" | "sending" | "reviewing" | "done" | "timeout" | "error"
@@ -46,7 +40,6 @@ export function SuggestForm({
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<SuggestionStatusView | null>(null);
 
-  // Poll the owner-only status until the instant review lands a verdict.
   useEffect(() => {
     if (status !== "reviewing" || !submittedId) return;
     let cancelled = false;
@@ -65,9 +58,7 @@ export function SuggestForm({
           setStatus("done");
           return;
         }
-      } catch {
-        // A failed poll is retried until the timeout.
-      }
+      } catch {}
       if (cancelled) return;
       if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
         setStatus("timeout");
@@ -88,7 +79,6 @@ export function SuggestForm({
     setHintLang("vi");
     setText(`"${initialText}" → `);
     onInitialTextConsumed?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialText]);
 
   const vi = lang === "vi";

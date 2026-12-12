@@ -54,10 +54,6 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-/**
- * Content of one `<meta>` tag, matched by attribute order-independent lookup
- * so a renderer change cannot silently turn an assertion into a no-op.
- */
 function metaContent(
   body: string,
   attr: "property" | "name",
@@ -74,7 +70,6 @@ function metaContent(
 async function main() {
   console.log(`Smoke testing ${base}\n`);
 
-  // 1. Root shell renders (SSR default lang is "vi") with share tags + stories.
   await check("GET / -> 200 with SSR shell marker", async () => {
     const res = await fetch(`${base}/`);
     assert(res.status === 200, `expected 200, got ${res.status}`);
@@ -91,9 +86,6 @@ async function main() {
     assert(body.includes(marker), `body missing shell marker "${marker}"`);
     assert(body.includes("og:title"), "homepage missing og:title");
     assert(body.includes("og:image"), "homepage missing og:image");
-    // The homepage card is the masthead variant (/og-home.jpg), not the
-    // yellow default (/og.jpg) used by every other page. Compare the full
-    // absolute URL against the source constant so the two cannot drift.
     const ogImage = metaContent(body, "property", "og:image");
     assert(
       ogImage === SITE_OG_HOME_IMAGE_URL,
@@ -119,9 +111,6 @@ async function main() {
     );
   });
 
-  // Fetch the image the deployed homepage actually advertises. A stale or
-  // renamed asset only shows up as a blank share card in a crawler, so pull
-  // the URL out of the live HTML instead of assuming a path.
   await check("GET homepage og:image -> 200 JPEG", async () => {
     const res = await fetch(`${base}/`);
     assert(res.status === 200, `expected 200, got ${res.status}`);
@@ -198,11 +187,6 @@ async function main() {
           childBody.startsWith("<?xml"),
           `sitemap child ${child} is not an XML document`
         );
-        // Every <loc> must carry a freshness stamp. The Google News child
-        // states it as <news:publication_date>, which the news protocol
-        // defines for that purpose; the plain sitemap children use
-        // <lastmod>. Counting one kind across every child asserted a
-        // requirement /news.xml was never built to meet.
         const locs = [...childBody.matchAll(/<loc>/g)].length;
         const news = child.includes("news.xml");
         const stamps = news
@@ -304,7 +288,6 @@ async function main() {
         assert(rejected.status === 400, `${bad} returned ${rejected.status}`);
       }
 
-      // Every advertised story link must be a canonical, indexable permalink.
       for (const link of [
         ...body.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g),
       ].map((match) => match[1] ?? "")) {
@@ -629,8 +612,6 @@ async function main() {
     assert(res.status === 401, `expected 401, got ${res.status}`);
   });
 
-  // 6. Subscribe API rejects invalid input without 500ing, and answers
-  // CORS preflight from the blog (TanStack SPA must not swallow OPTIONS).
   await check(
     "POST /api/subscribe with invalid email -> 4xx, not 5xx",
     async () => {

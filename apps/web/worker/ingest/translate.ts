@@ -15,9 +15,6 @@ export type ItemTranslation = Awaited<
   ReturnType<typeof translateItems>
 >[number];
 
-/** Rows that will be published this run: not merged into another story, and
- * either unscored (score step failed — publish rather than lose the item) or
- * at/above the relevance threshold. Only these are worth translating. */
 export function selectPublishedRows(
   newRows: readonly NewRow[],
   scored: ReadonlyMap<string, ItemScore>,
@@ -30,8 +27,6 @@ export function selectPublishedRows(
   });
 }
 
-/** The `translate` run-step summary + detail. The detail names the failure
- * mode so the runs dashboard can tell "nothing to do" from "LLM failed". */
 export function translateStepSummary(
   newCount: number,
   publishedCount: number,

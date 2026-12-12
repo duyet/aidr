@@ -147,8 +147,6 @@ export function ReadToolsSection() {
   );
 }
 
-/** First sentence of a contract description, for a table cell. The full
- *  text is what an agent reads over JSON-RPC; the page shows the claim. */
 function shortDescription(description: string): string {
   const [first] = description.split(". ");
   return first ? `${first}.` : description;

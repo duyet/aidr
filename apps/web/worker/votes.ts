@@ -5,7 +5,6 @@ import {
   rowRankSignals,
 } from "./ranking.js";
 
-/** Story ids are the sha256 hex of the canonical URL. */
 export function isStoryId(id: string): boolean {
   return /^[0-9a-f]{8,64}$/.test(id);
 }
@@ -46,8 +45,6 @@ export function nextVote(
   return current === clicked ? null : clicked;
 }
 
-/** Save one signed-in reader's vote and recompute that item's rank_score.
- * `published_at` is epoch seconds, matching the items table. */
 export async function applyVote(
   db: D1Database,
   input: { itemId: string; userId: string; value: VoteValue; nowMs?: number }
@@ -74,8 +71,6 @@ export async function applyVote(
   const nowMs = input.nowMs ?? Date.now();
   const updatedAt = Math.floor(nowMs / 1000);
 
-  // The rank needs the new net, which only this user's own change moves, so
-  // it is computed from the read above and the write and score land together.
   const after: RankRow = {
     ...before,
     vote_net: (before.vote_net ?? 0) - (current ?? 0) + (next ?? 0),

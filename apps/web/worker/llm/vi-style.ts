@@ -1,8 +1,5 @@
 import { KEEP_ENGLISH_PROSE } from "../translation-terms.js";
 
-/** Vietnamese house style. Literal translation reads badly to Vietnamese tech
- * readers, who expect fluent Vietnamese prose with the English jargon left
- * alone rather than calqued. */
 export const VI_STYLE = `HARD RULES — obey every line before you write:
 1. Proofread every Vietnamese word before you answer. If a Vietnamese word is misspelled or two words are smashed together, fix that word in place. Do not translate a kept English term (harness, sandbox, prompt, open-weight, swarm) and do not rewrite the sentence. Never invent or smash spellings. Bad: "hệ điệuih thaoại". Good: "hệ điều hành".
 2. Do not translate idioms word by word. "Apparently" is "Có vẻ" or "Dường như", never "Được biết đâu có".

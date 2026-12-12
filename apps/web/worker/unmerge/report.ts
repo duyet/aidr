@@ -4,9 +4,7 @@ export interface UnmergeCounts {
   pairs: Record<string, number>;
   restoredPublished: number;
   restoredRejected: number;
-  /** Pairs merged into a story already live instead of published. */
   repointed: number;
-  /** Pairs held until the pairs file says `sameAs` or `distinctFrom`. */
   needsDecision: number;
   canonicalsChanged: number;
   columnChanges: Record<string, number>;
@@ -15,7 +13,6 @@ export interface UnmergeCounts {
   sourceRowsAmbiguous: number;
   viTranslations: number;
   lossyNotes: number;
-  /** Changed canonicals left with no tags. */
   untaggedCanonicals: string[];
 }
 
@@ -76,7 +73,6 @@ export function countUnmerge(plan: UnmergePlan): UnmergeCounts {
       }
     }
     const canonicalRow = canonical.rows.find((r) => r.role === "canonical");
-    // A dangling group (#791) has no canonical row to change.
     if (canonicalRow) counts.canonicalsChanged++;
     const manifest = canonicalRow?.changes.find(
       (c) => c.column === "media_manifest"

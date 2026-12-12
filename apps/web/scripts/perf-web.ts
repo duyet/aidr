@@ -1,26 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Web performance baseline for the three tracked pages (home, a story, /ios),
- * measured on the production build served by workerd (wrangler dev on
- * dist/server) with a seeded local D1. Nothing here touches the network
- * beyond Lighthouse's own download through npx.
- *
- *   pnpm --filter @aidr/web exec vite build
- *   pnpm --filter @aidr/web exec tsx scripts/perf-web.ts [--runs 3] [--cpu 40] [--dist DIR] [--out FILE]
- *
- * Per page it reports:
- * - client JS and CSS the page loads, gzip (level 9 over the built files,
- *   matched by URL from Lighthouse's network log), and the request count;
- * - LCP, TBT and CLS, median of --runs Lighthouse runs, mobile form factor
- *   with Lighthouse's default simulated throttling (Moto G class CPU, slow 4G),
- *   third-party analytics blocked (see THIRD_PARTY);
- * - SSR CPU per cache-missing render: V8 profiler samples inside workerd,
- *   minus the local D1 simulation. A `__client_uat=1` cookie makes each
- *   request bypass the Worker cache, so every one renders.
- *
- * Stories are seeded with image_url = null so no request leaves the machine.
- * Compare runs of this script with each other, not with production.
- */
 import {
   type ChildProcess,
   execFileSync,
@@ -55,7 +33,6 @@ const work = mkdtempSync(join(tmpdir(), "perf-web-"));
 if (!existsSync(join(serverDir, "wrangler.json")))
   throw new Error("No dist/server build: run `vite build` first");
 
-// ---------------------------------------------------------------- seed D1 --
 const story = JSON.parse(
   readFileSync(
     join(webRoot, "scripts/fixtures/story-profile/story.json"),
@@ -122,8 +99,6 @@ for (let i = 0; i < STORIES; i++) {
     );
   }
 }
-// Today's TL;DR, as production has one: without it the home page builds
-// its fallback digest on the client, a path production does not take.
 const bullets = (lang: "en" | "vi") =>
   JSON.stringify(
     Array.from({ length: 6 }, (_, i) => ({
@@ -165,7 +140,6 @@ wrangler([
   join(work, "seed.sql"),
 ]);
 
-// ------------------------------------------------------------ wrangler dev --
 const dev: ChildProcess = spawn(
   "pnpm",
   [
@@ -189,9 +163,7 @@ const dev: ChildProcess = spawn(
 const stopDev = () => {
   try {
     if (dev.pid) process.kill(-dev.pid, "SIGTERM");
-  } catch {
-    // already gone
-  }
+  } catch {}
 };
 process.on("exit", stopDev);
 process.on("SIGINT", () => process.exit(130));
@@ -224,7 +196,6 @@ for (const p of PAGES) {
   if (res.status !== 200) throw new Error(p.name + ": HTTP " + res.status);
 }
 
-// --------------------------------------------------------------- SSR CPU --
 type Node = {
   id: number;
   callFrame: { url: string; functionName: string };
@@ -270,7 +241,6 @@ const send = (method: string, params: Record<string, unknown> = {}) =>
     ws.send(JSON.stringify({ id, method, params }));
   });
 
-/** App CPU in ms: busy samples whose stack does not run the local D1 or cache simulation. */
 function appCpu(profile: Profile): number {
   const parent = new Map<number, number>();
   const byId = new Map(profile.nodes.map((n) => [n.id, n]));
@@ -301,15 +271,12 @@ const ssrCpu: Record<string, number> = {};
 await send("Profiler.enable");
 await send("Profiler.setSamplingInterval", { interval: 50 });
 for (const p of PAGES) {
-  // Warm the isolate's code for this route first: production misses are
-  // mostly early or warm renders, and a single cold sample is noise.
   for (let i = 0; i < 5; i++)
     await (
       await fetch(origin + p.path, {
         headers: { accept: "text/html", cookie: "__client_uat=1" },
       })
     ).text();
-  // Batches of 10: one large profile can stall the inspector's reply.
   let cpuMs = 0;
   for (let done = 0; done < CPU_REQUESTS; done += 10) {
     await send("Profiler.start");
@@ -329,7 +296,6 @@ for (const p of PAGES) {
 }
 ws.close();
 
-// ------------------------------------------------------------- Lighthouse --
 type Audit = {
   numericValue?: number;
   details?: { items?: Array<Record<string, unknown>> };
@@ -374,9 +340,6 @@ for (const p of PAGES) {
         "--quiet",
         "--form-factor=mobile",
         "--only-categories=performance",
-        // Third-party analytics stay out of the trace: running them from a
-        // test page would send fake page views, and their main-thread time is
-        // not first-party work. TBT here is first-party only.
         ...THIRD_PARTY.map((p) => "--blocked-url-patterns=" + p),
         "--chrome-flags=--headless=new --no-sandbox",
       ],

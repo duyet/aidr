@@ -37,7 +37,6 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
   };
 }
 
-/** In-memory stand-in for the R2 calls the cache makes. */
 function memoryBucket() {
   const objects = new Map<
     string,
@@ -70,8 +69,6 @@ function png(): Response {
 const request = new Request("https://aidr.today/api/og/abcdef12.png");
 
 describe("OG card keys", () => {
-  // Each global version bump re-rendered the whole story archive, a quarter
-  // of Worker CPU, even for day-card-only changes.
   it("keeps story card keys when the day card version changes", async () => {
     const dayUrl = new URL("https://aidr.today/api/og/date/2026-10-03.png");
     const story = await storyOgObjectKey(item(), "en");
@@ -104,8 +101,6 @@ describe("OG card keys", () => {
     );
   });
 
-  // Ingest rewrites counts every 30 minutes, and the card no longer draws
-  // them: a static card at an immutable URL must not depend on them.
   it("keeps the card whatever the counts are", async () => {
     expect(
       await storyOgObjectKey(item({ points: 500, comments: 900 }), "en")
@@ -115,8 +110,6 @@ describe("OG card keys", () => {
     );
   });
 
-  // The Worker route writes its render on an R2 miss; the static card at
-  // og.aidr.today is immutable, so the two must never share a key.
   it("keeps the Worker cache key apart from the static card key", async () => {
     const workerKey = await storyOgObjectKey(item(), "vi");
     const hash = workerKey.split("/")[1];
@@ -143,8 +136,6 @@ describe("cachedOgResponse", () => {
     expect(render).toHaveBeenCalledTimes(1);
   });
 
-  // A failed photo fetch draws the branded fallback; content addressing
-  // alone would keep that fallback forever.
   it("re-renders a card that asked for a bounded lifetime", async () => {
     const { bucket } = memoryBucket();
     const render = vi.fn(async () => ({ response: png(), maxAgeSec: 60 }));
@@ -170,8 +161,6 @@ describe("putDayCardObject", () => {
       },
     });
 
-  // The ingest pre-render step and the request path must write one object
-  // shape, or a pre-rendered card would be fresh under different rules.
   it("writes the same bytes and metadata as the request path (bounded TTL)", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-15T03:00:00Z"));
@@ -219,7 +208,6 @@ describe("putDayCardObject", () => {
 });
 
 describe("validateDayCardPng", () => {
-  /** A card-sized PNG with enough varied pixels to clear the size floor. */
   const cardPng = () =>
     pngFromPixels(DAY_OG_WIDTH, DAY_OG_HEIGHT, (x, y) => [
       (x * 7 + y * 13) & 0xff,
@@ -244,15 +232,12 @@ describe("validateDayCardPng", () => {
   });
 
   it("rejects a header-only render at the size floor", () => {
-    // Signature + the whole IHDR chunk, nothing after it: under the floor.
     const bytes = cardPng().slice(0, 33);
     expect(bytes.byteLength).toBeLessThan(2_000);
     expect(validateDayCardPng(bytes, DAY_OG_WIDTH, DAY_OG_HEIGHT)).toBe(false);
   });
 
   it("rejects a render truncated above the size floor, with a valid IHDR", () => {
-    // The case the size floor cannot see: plenty of bytes, correct
-    // dimensions, but the stream stops before IEND.
     const whole = cardPng();
     const bytes = whole.slice(0, whole.byteLength - 12);
     expect(bytes.byteLength).toBeGreaterThanOrEqual(2_000);

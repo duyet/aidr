@@ -65,9 +65,7 @@ describe("epoch normalization", () => {
   });
 
   it("renders RFC-822 pubDate from seconds, not a year-2286 date", () => {
-    // 2026-08-17T20:53:20Z
     expect(rfc822Date(1_787_000_000)).toBe("Mon, 17 Aug 2026 20:53:20 GMT");
-    // The same instant stored in milliseconds must render identically.
     expect(rfc822Date(1_787_000_000_000)).toBe("Mon, 17 Aug 2026 20:53:20 GMT");
     expect(rfc822Date(1_787_000_000_000)).not.toContain("2286");
   });
@@ -92,7 +90,6 @@ describe("buildRssXml validity", () => {
       expect(xml).toContain('<rss version="2.0"');
       expect(xml).toContain('xmlns:atom="http://www.w3.org/2005/Atom"');
       expect(xml).toContain("</channel>\n</rss>");
-      // Nothing unescaped survives into the document.
       expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;|#)/);
       expect(xml).not.toContain("& <");
       expect(xml).not.toContain("<angle>");
@@ -130,8 +127,6 @@ describe("buildRssXml item contract", () => {
       expectWellFormedXml(xml, "rss");
       const permalink = feedItemPermalink(story, lang);
       expect(permalink).toBe(`${SITE_URL}/abcdef12?lang=${lang}`);
-      // The guid is what readers dedupe on: a tag there would re-show every
-      // item once. The link carries the tag so a click lands as `rss`.
       expect(xml).toContain(`<guid isPermaLink="true">${permalink}</guid>`);
       expect(xml).toContain(
         `<link>${permalink}&amp;utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=story&amp;utm_content=item</link>`
@@ -203,7 +198,6 @@ describe("buildRssXml item contract", () => {
     const categories = [
       ...block.matchAll(/<category>([^<]*)<\/category>/g),
     ].map((match) => match[1]);
-    // Canonical enum casing, normalized topics, deduped, at most 8.
     expect(categories[0]).toBe("Research");
     expect(categories).toContain("open-source");
     expect(categories).toContain("gpt-6");
@@ -248,7 +242,6 @@ describe("buildRssXml bounds", () => {
     );
     const blocks = tagsOf(xml);
     expect(blocks.length).toBe(RSS_ITEM_LIMIT);
-    // Newest first, and the tail of the fixture is dropped, not the head.
     expect(xml).toContain("<title>Tiêu đề 0 ");
     expect(xml).not.toContain("Tiêu đề 999 ");
     for (const block of blocks) {
@@ -259,8 +252,6 @@ describe("buildRssXml bounds", () => {
   });
 
   it("enforces the total byte cap even when per-item fields are legal", () => {
-    // A long normalized topic is the one per-item field that can still be
-    // arbitrarily long, so the document budget has to hold the line.
     const items = Array.from({ length: 10 }, (_, index) =>
       item({
         id: `${index.toString(16).padStart(64, "0")}`,

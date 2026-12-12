@@ -1,11 +1,5 @@
 const MODEL_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._~-]*$/;
 
-/**
- * AnyRouter already serves provider marks at `/providers/<slug>.svg`
- * (200 image/svg+xml). `GET /api/v1/models` still has no `logo` field
- * as of 2026-10-02, so these hotlinks stand in until that JSON includes one.
- * Jev is the TypeSafe model; its mark is the TypeSafe cube.
- */
 const PROVIDER_LOGO: Record<string, string> = {
   anyrouter: "https://anyrouter.dev/providers/anyrouter-color.svg",
   typesafe: "https://anyrouter.dev/providers/typesafe-color.svg",
@@ -16,11 +10,6 @@ export const ANYROUTER_LOGO_URL = PROVIDER_LOGO.anyrouter;
 export const JEV_LOGO_URL = PROVIDER_LOGO.typesafe;
 export const POOLSIDE_LOGO_URL = PROVIDER_LOGO.poolside;
 
-/**
- * First-party logo URL, or null. Gemma, Gemini, GLM, and the other
- * families are not listed here: ModelLogo draws an original monogram
- * instead of hotlinking a trademark SVG.
- */
 export function modelLogoUrl(model: string): string | null {
   const id = model.trim().toLowerCase();
   if (!id) return null;

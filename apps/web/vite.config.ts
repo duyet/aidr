@@ -20,9 +20,6 @@ function readWranglerVar(wrangler: string, name: string): string | undefined {
   )?.[1];
 }
 
-/** Root .env files (where .env.example is documented) then app-local ones,
- *  which win. Vite itself only reads VITE_* from the app dir, so anything
- *  the browser needs from the root env is passed through `define` below. */
 function buildEnv(mode: string): Record<string, string> {
   const appEnvDir = fileURLToPath(new URL(".", import.meta.url));
   const repoEnvDir = fileURLToPath(new URL("../../", import.meta.url));
@@ -60,20 +57,12 @@ function configuredPublicProxyUrl(mode: string): string | undefined {
 function baseConfig(clerkProxyUrl: string): UserConfig {
   return {
     plugins: [
-      // src/fonts.css points at subset woff2 files generated from
-      // src/fonts/source, not committed (scripts/subset-fonts.ts). `config` runs
-      // once per dev/build start, before any CSS is transformed.
       {
         name: "subset-fonts",
         async config() {
           await writeSubsetFonts();
         },
       },
-      // src/start.ts statically imports clerkMiddleware from a server-only
-      // module; TanStack Start also bundles start.ts into the client graph
-      // (startInstance.getOptions()), which would otherwise drag the whole
-      // Clerk SDK back into the entry chunk. Request middleware never runs
-      // client-side, so resolve it to an inert stub in the client env only.
       {
         name: "clerk-server-stub",
         enforce: "pre",
@@ -93,10 +82,6 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
       // (makes `cloudflare:workers` and bindings resolvable in dev).
       cloudflare({
         viteEnvironment: { name: "ssr" },
-        // Clerk's server SDK and the /__clerk proxy read CLERK_PROXY_URL from
-        // the Worker env, so give the Worker the URL the bundles get. Builds
-        // keep wrangler.toml's value (clerkProxyUrlForMode enforces it); local
-        // dev drops the production URL.
         config: (worker) => {
           worker.vars = { ...worker.vars, CLERK_PROXY_URL: clerkProxyUrl };
         },
@@ -107,8 +92,6 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
           generatedRouteTree: "./routeTree.gen.ts",
         },
       }),
-      // Start's dev client entry imports /@react-refresh, which this plugin
-      // serves. It must come after tanstackStart().
       viteReact(),
       tailwindcss(),
       tsconfigPaths(),
@@ -123,11 +106,6 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
         build: {
           rollupOptions: {
             output: {
-              // Split stable runtimes out of the entry chunk: their hashes
-              // stay stable across app deploys, so repeat visitors only
-              // re-download the small app chunk. (Rolldown merges every name
-              // returned by one manualChunks fn into a single chunk, so use
-              // native codeSplitting groups instead.)
               codeSplitting: {
                 groups: [
                   {
@@ -135,19 +113,12 @@ function baseConfig(clerkProxyUrl: string): UserConfig {
                     test: /node_modules\/(react|react-dom|scheduler)\//,
                     priority: 20,
                   },
-                  // One icon chunk instead of a request per lucide icon: the
-                  // icons are tiny and nearly every page uses several.
                   {
                     name: "icons",
                     test: /node_modules\/lucide-react\//,
                     includeDependenciesRecursively: false,
                     priority: 10,
                   },
-                  // No clerk group on purpose: a named chunk also captures
-                  // Clerk's shared deps (react-router hooks, query-core),
-                  // which the entry imports — that creates a static edge and
-                  // the SDK is eagerly fetched again. With no group, the
-                  // dynamic import() yields a plain async chunk.
                 ],
               },
             },
@@ -192,9 +163,6 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_AIDR_VERSION": JSON.stringify(identity.version),
       "import.meta.env.VITE_AIDR_SHA": JSON.stringify(identity.sha),
       "import.meta.env.CLERK_PROXY_URL": JSON.stringify(clerkProxyUrl),
-      // A local deploy keeps the key in the repo-root .env.local, which Vite
-      // does not read for VITE_*; without this the bundle shipped no key and
-      // Clerk never mounted (2026-10-01). CI passes it as a process env var.
       "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify(
         buildEnv(mode).VITE_CLERK_PUBLISHABLE_KEY ?? ""
       ),

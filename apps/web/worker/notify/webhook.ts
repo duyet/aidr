@@ -61,9 +61,6 @@ export function digestEvent(digest: DailyDigest): AlertEvent {
 
 export function storyEvent(story: StoryPayload): AlertEvent {
   return {
-    // Every story reaching here already cleared the relative trending bar;
-    // "warning" marks the exceptional ones by importance, which (unlike an
-    // absolute rank) survives scale changes in the rank formula.
     severity:
       (story.llm_importance ?? 0) >= TRENDING_BURST_MIN_IMPORTANCE
         ? "warning"
@@ -108,8 +105,6 @@ async function postWebhook(
     kind === "slack"
       ? slackAlertAdapter.render(event)
       : jsonAlertAdapter.render(event);
-  // Keep AlertEvent fields top-level; add delivery_id for JSON receivers.
-  // Slack incoming webhooks ignore unknown top-level keys.
   const payload =
     kind === "slack"
       ? rendered
@@ -131,14 +126,9 @@ async function postWebhook(
     return { status: "sent", messageId: deliveryId };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // The Worker ran out of subrequests before the POST left: nothing was
-    // sent, so defer to the next run without spending an attempt.
     if (isSubrequestLimitError(error)) {
       return { status: "deferred", error: message };
     }
-    // Timeout after the receiver may have accepted the POST — do not
-    // retry (at-most-once), and do not report it as sent. Idempotency-Key
-    // covers receivers that support it.
     if (isTimeoutError(error)) {
       return { status: "unknown", error: `timeout: ${message}` };
     }
@@ -146,7 +136,6 @@ async function postWebhook(
   }
 }
 
-/** Persist host/origin only — Slack webhook paths carry secrets. */
 export function webhookTarget(url: string | undefined): string {
   const raw = url?.trim() ?? "";
   if (!raw) return "";

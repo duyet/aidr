@@ -15,11 +15,8 @@ import { titleParts } from "../story/story-text";
 import { nextArchiveDate } from "./lib";
 
 export const READ_NEXT_LIMIT = 3;
-/** `/api/feed` is public for 60s at the browser (max-age=60). */
 const FEED_TTL_MS = 60_000;
 
-/** The same-day feed window for `item`: one Vietnam day, the story's
- * category when it has one, an explicit `lang` so the edge may cache it. */
 export function readNextUrl(
   item: Pick<FeedItem, "published_at" | "category">,
   lang: Lang
@@ -32,7 +29,6 @@ export function readNextUrl(
   return withLang(`/api/feed?${params.toString()}`, lang);
 }
 
-/** The day's best other stories, by stored rank score. */
 export function pickReadNext(
   feed: Pick<FeedResponse, "days"> | null,
   item: Pick<FeedItem, "id" | "published_at">,
@@ -62,8 +58,6 @@ function ReadNextRow({
     bilingual: prefs.bilingual,
     first: prefs.bilingualFirst,
   });
-  // Same order as the feed thumb: the same-origin resizer, then the
-  // publisher image, then the semicolon tile.
   const candidates = [
     thumbRouteUrl(item.id, item.image_url),
     resizeCdnImageUrl(item.image_url, "thumb"),
@@ -130,12 +124,6 @@ function ReadNextRow({
   );
 }
 
-/**
- * "Read next": up to three other stories from the same day and category.
- * Fetched after hydration from the public, edge-cached `/api/feed`, so the
- * story HTML and its loader stay one D1 read. Renders nothing until there
- * is something to show, and nothing on a failed read.
- */
 export function ReadNext({
   item,
   lang,

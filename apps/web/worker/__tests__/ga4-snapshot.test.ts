@@ -29,8 +29,6 @@ describe("parseGa4Snapshot", () => {
   });
 
   it("rejects a payload without intact totals rather than defaulting to zero", () => {
-    // The whole point of the status split: an upstream failure must not
-    // become a confident audience of zero.
     expect(parseGa4Snapshot({ ...BASE, totals: undefined })).toBeNull();
     expect(parseGa4Snapshot({ ...BASE, totals: { views: 10 } })).toBeNull();
     expect(
@@ -70,8 +68,6 @@ describe("parseGa4Snapshot", () => {
   });
 
   it("parses a row stored before the acquisition tables existed", () => {
-    // Without the defaults an old row would fail validation and blank the
-    // whole tab until the next daily sync.
     const { channels, sourceMedium, landingPages, ...old } = BASE;
     const snapshot = parseGa4Snapshot({
       ...old,
@@ -113,7 +109,6 @@ describe("parseGa4Snapshot", () => {
         { name: "?SECRET", sessions: 50, users: 50 },
       ],
     });
-    // Rows that collapse to one path keep every session, and one table row.
     expect(snapshot?.landingPages).toEqual([
       { name: "/subscribe", sessions: 35, users: 20 },
       { name: "/news", sessions: 10, users: 8 },
@@ -148,9 +143,7 @@ describe("ga4Audience", () => {
       })!
     );
 
-    // Latest day, not the highest day and not an average.
     expect(audience.dau).toBe(9);
-    // Distinct users over the window, not 4 + 6 + 9.
     expect(audience.mau).toBe(90);
     expect(audience.stickiness).toBe(10);
     expect(audience.views7d).toBe(60);
@@ -169,7 +162,6 @@ describe("ga4Audience", () => {
       })!
     );
 
-    // Equal dates compare as 0, so a stable sort keeps this later input row last.
     expect(audience.dau).toBe(7);
   });
 

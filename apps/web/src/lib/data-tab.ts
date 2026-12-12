@@ -25,8 +25,6 @@ export function parseDataTab(raw: unknown): DataTab | undefined {
     : undefined;
 }
 
-/** Search for a tab switch. Pins ride along on every tab, so a visit to
- *  another tab and back keeps the tracked set. */
 export function dataTabSearch(
   tab: DataTab,
   current: { track?: string }

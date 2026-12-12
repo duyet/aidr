@@ -1,11 +1,5 @@
 import type { SVGProps } from "react";
 
-/** Chrome mark for the extension channel: outer ring, center circle, and the
- *  three segment dividers. A local stroke SVG so the site does not carry a
- *  second icon package for one glyph.
- *
- *  Decorative by default — every call site sits next to a label — so
- *  `aria-hidden` is on unless the caller overrides it. */
 export function ChromeMark({ className, ...props }: SVGProps<SVGSVGElement>) {
   return (
     <svg

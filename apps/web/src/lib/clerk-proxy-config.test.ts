@@ -21,8 +21,6 @@ describe("clerkProxyUrlForMode", () => {
     }
   });
 
-  // The production proxy forwards with the live secret, so a dev-instance
-  // handshake sent there bounces off aidr.today with a 422 (#630).
   it("never sends local dev to the production proxy", () => {
     expect(
       clerkProxyUrlForMode("development", undefined, CANONICAL)

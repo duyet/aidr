@@ -18,11 +18,6 @@ export async function authedFetch(
   return fetch(url, { ...init, headers });
 }
 
-/**
- * SSR-safe admin check. Renders nothing extra when Clerk is absent or the
- * user is signed out — /api/admin/me is only called once Clerk reports a
- * signed-in session, and always returns {isAdmin: false} in that case.
- */
 export function useAdmin(): AdminState {
   const { mod, publishableKey } = useClerkModule();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -51,7 +46,6 @@ export function useAdmin(): AdminState {
         const data = (await res.json()) as { admin: boolean };
         if (!cancelled) setIsAdmin(Boolean(data.admin));
       } catch {
-        // network/parse failure — stay non-admin
       } finally {
         if (!cancelled) setLoading(false);
       }

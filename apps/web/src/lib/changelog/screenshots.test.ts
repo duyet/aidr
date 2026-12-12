@@ -1,9 +1,3 @@
-/**
- * The screenshot history ships with every deploy and only grows, so the
- * folder has a size budget, and the manifest must match the folder exactly:
- * a picture that is not listed is dead weight, and a listed one that is
- * missing is a broken image.
- */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

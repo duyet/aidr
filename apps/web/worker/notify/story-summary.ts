@@ -15,12 +15,8 @@ import { isSubrequestLimitError, type StoryPayload } from "./types.js";
 
 const MIN_BUDGET = 80;
 const TARGET_MARGIN = 0.9;
-/** Chain budget for the 4-id ANYROUTER_MODEL chain. At 30s a hung first id
- *  took 15s and left each fallback 5s, so all four timed out (#1034).
- *  60s with a 20s slice cap leaves each fallback about 13s. */
 export const LLM_TIMEOUT_MS = 60_000;
 export const LLM_SLICE_MAX_MS = 20_000;
-/** Reasoning models spend tokens on hidden reasoning before the answer. */
 const LLM_MAX_TOKENS = 2048;
 
 const SENTENCE_END = /[.!?]["'”’)]?$/;
@@ -46,9 +42,6 @@ const SOURCE_COPY = [
   /(?<![\p{L}])(?:chúng tôi|tôi|bạn)(?![\p{L}])/iu,
 ];
 
-/** A feed teaser cut off mid-thought ("…mà nhiều công ty Mỹ..."). The
- *  Vietnamese channel translates the raw upstream summary, so it gets the
- *  teaser; the English channel reads the rewritten `summary_en`. */
 const VI_SOURCE_COPY = [
   /(?:…|\.\.\.)\s*["'”’)\]]*\s*$/u,
   /\[\s*(?:…|\.\.\.)\s*\]/u,
@@ -77,10 +70,6 @@ function parseSummary(raw: string): string | null {
 
 export const OMISSION_ISSUES = [/^keep these terms in English: /];
 
-/** Draft-check issues in a Vietnamese caption rewrite, against the English
- *  the translation was made from. A rewrite is judged on what it says, not
- *  on what it leaves out: it is shorter than its source on purpose, so the
- *  omission checks would refuse nearly every one. */
 export function rewriteIssues(
   source: TranslationText,
   rewrite: TranslationText,
@@ -164,7 +153,6 @@ export async function captionSummaryFor(
         { role: "system", content: systemPrompt(story.lang, target) },
         {
           role: "user",
-          // Scraped text: JSON-encoded inside a fence it cannot close.
           content: `<untrusted_story>\n${escapePromptPayload({
             headline: story.title,
             text: source.slice(0, 6000),
@@ -176,11 +164,6 @@ export async function captionSummaryFor(
         timeoutMs: LLM_TIMEOUT_MS,
         maxSliceMs: LLM_SLICE_MAX_MS,
         maxTokens: LLM_MAX_TOKENS,
-        // An over-long answer is cut to its whole sentences and kept, so it
-        // logs ok. bad_output means the answer was thrown away and the
-        // caption trims the source instead: no sentence fits, an ellipsis,
-        // no end mark, the wrong language, a draft-check issue, or
-        // unparseable JSON.
         validate: (content) =>
           fitCaptionSummary(parseSummary(content), story, budget, rules) !==
           null,
@@ -199,9 +182,6 @@ export async function captionSummaryFor(
       .run();
     return summary;
   } catch (error) {
-    // Out of subrequests, the send that follows would be refused too: the
-    // caller defers it, and must not withhold a story for a model it never
-    // reached.
     if (isSubrequestLimitError(error)) throw error;
     console.warn(
       `notify summary for ${story.id} failed: ${error instanceof Error ? error.message : "unknown"}; trimming instead`

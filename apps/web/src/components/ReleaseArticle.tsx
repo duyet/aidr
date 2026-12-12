@@ -61,11 +61,6 @@ export function Figure({
   );
 }
 
-/**
- * Page hero: the release film as a click-to-play youtube-nocookie facade
- * (poster = cover, else the YouTube thumbnail); nothing from YouTube loads
- * before the click. Without a film, the cover itself is the hero.
- */
 export function ReleaseHero({
   release,
   lang,

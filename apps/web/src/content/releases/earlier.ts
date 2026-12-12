@@ -1,9 +1,3 @@
-/**
- * Reader-facing notes that have no release page of their own: the Chrome
- * extension's own history, and site changes shipped before the first tagged
- * release (v0.1.0 covers 2026-09-07 onward). Listed on /release under the
- * versions. Newest first.
- */
 import type { Bilingual, ReleaseImage } from "../../lib/releases/types";
 
 export interface EarlierEntry {

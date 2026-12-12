@@ -186,7 +186,6 @@ describe("attachTldrBulletImages", () => {
         text: "Cluster",
         item_ids: ["b", "c"],
         image_url: "https://img.example/c.jpg",
-        // The resizer refuses a URL "b" does not carry, so the owner is "c".
         image_item_id: "c",
       },
       {

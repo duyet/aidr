@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-/**
- * Critical-path font budget. Issue #229.
- *
- * The 2026-09-27 Lighthouse run measured four `woff2` requests totalling
- * 143 KiB, all discovered only after the render-blocking stylesheet had been
- * parsed, with a `swap` that produced the measured 0.089 CLS. This check
- * fails if any of that comes back, without needing a browser.
- *
- *   pnpm --filter @aidr/web run check:font-budget
- *   pnpm --filter @aidr/web run build
- *   pnpm --filter @aidr/web run check:font-budget -- --built
- *
- * `--built` reads the emitted CSS and client bundle in dist/client, so it
- * measures what a visitor actually downloads and asserts that the filenames
- * in src/fonts.css still resolve to the assets the build emitted.
- */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,37 +8,10 @@ const appRoot = join(here, "..");
 const srcDir = join(appRoot, "src");
 const distAssets = join(appRoot, "dist", "client", "assets");
 
-/**
- * Bytes the first paint is allowed to need from the body font.
- *
- * Today: Inter in one file (latin, the Vietnamese alphabet and Latin
- * Extended-A, opsz pinned to 14), 54,300 B. The LCP element is a story row
- * in Inter. Source Sans 3 was 38,136 B, so the first-paint file grew by about
- * 16 KB when the site moved to Inter (the xAI-style restyle, see
- * apps/web/DESIGN.md). In exchange headings no longer need a second family:
- * the default page's whole font stack fell from 92,956 B (Source Sans 3 plus
- * EB Garamond) to the one 54,300 B file.
- */
 const CRITICAL_BODY_BUDGET_BYTES = 60_000;
 
-/**
- * Bytes the whole font stack may declare, excluding the opt-in reader serif:
- * Inter (54,300) only, for body text and headings alike.
- *
- * The 2026-09-27 baseline transferred 143,488 B over four requests. The
- * budget sits just above today's total so a stray family or subset cannot
- * come back unnoticed.
- */
 const TOTAL_BUDGET_BYTES = 60_000;
 
-/**
- * Newsreader, one file, 82,404 B (opsz pinned to 14). Opt-in: only
- * `[data-reader-font="serif"]` uses the family, so only a reader who
- * picked serif downloads it. It costs ~20 KB more than Source Serif 4 did
- * for the same coverage; the whole Vietnamese alphabet stays load-bearing
- * (apps/web/src/lib/fonts.test.ts), so the budget sits at 90 KB. Budgeted
- * on its own so the default page's total above stays honest.
- */
 const READER_SERIF_FAMILY = "Newsreader";
 const READER_SERIF_BUDGET_BYTES = 90_000;
 
@@ -133,7 +90,6 @@ if (fontPreloads.length > 0) {
   );
 }
 
-// The metric-matched fallbacks must stay local()-only: they cost zero bytes.
 for (const family of ["Inter", READER_SERIF_FAMILY]) {
   if (!stylesCss.includes(`"${family} Fallback"`)) {
     fail(`a font stack in styles.css lost "${family} Fallback"`);
@@ -149,8 +105,6 @@ if (useBuilt) {
     if (!existsSafe(join(distAssets, file))) {
       fail(`@font-face references ${face.url} but the build did not emit it`);
     }
-    // The fonts are referenced only from the stylesheet, never from JS, so
-    // the emitted asset file is the whole contract.
     const bytes = statSync(join(distAssets, file)).size;
     if (face.family.includes(READER_SERIF_FAMILY)) readerSerif += bytes;
     else total += bytes;

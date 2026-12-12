@@ -78,16 +78,6 @@ export function requireClerkProxyUrl(value: string | undefined): string {
   return url;
 }
 
-/**
- * The proxy URL Vite bakes into both bundles for `mode`. `canonicalUrl` is
- * wrangler.toml's value; every build must match it exactly.
- *
- * Development uses only an explicit loopback proxy. Any other value,
- * including the production URL that .env.example carries, means no proxy.
- * The production proxy forwards with the live secret and cannot complete a
- * development instance's handshake (#630); without a proxy, dev keys talk
- * to their own Clerk Frontend API.
- */
 export function clerkProxyUrlForMode(
   mode: string,
   configuredUrl: string | undefined,

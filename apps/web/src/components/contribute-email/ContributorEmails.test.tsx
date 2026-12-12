@@ -1,9 +1,4 @@
-/**
- * @vitest-environment happy-dom
- *
- * The Clerk calls and the server functions are mocked: this covers the form's
- * sequence (send code, verify, sync, show the new address) and its errors.
- */
+/** @vitest-environment happy-dom */
 import {
   cleanup,
   fireEvent,

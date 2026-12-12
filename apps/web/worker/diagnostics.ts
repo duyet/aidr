@@ -1,13 +1,3 @@
-/**
- * `GET /api/admin/diagnostics` (MCP `get_diagnostics`, `agent diagnose`):
- * one small report a local agent reads to tell why the site is slow or
- * quiet. Pure assembly lives here; `getDiagnostics` in
- * `worker/admin/handlers/status.ts` does the reads.
- *
- * Run errors and step notes pass through the same sanitizers as
- * `/api/admin/status`, so the report exposes no more than it does.
- */
-
 import { hasFailedStep, RUN_FRESH_SEC } from "../src/lib/run-health.js";
 import type { SourceHealthView } from "../src/lib/system-queries.js";
 import { MARKER_PREFIXES, parsePriorRun } from "./health.js";
@@ -26,31 +16,20 @@ import {
 const MINUTE_MS = 60 * 1000;
 const DIAGNOSTICS_RUNS = 10;
 export const DIAGNOSTICS_ALERT_WINDOW_MS = 48 * 3600 * 1000;
-/** Alerts count as open for this long after they fire. */
 const OPEN_ALERT_MS = 24 * 3600 * 1000;
-/** Queue rows each `stuck` count reads, newest first. A queue longer than
- * this undercounts its oldest rows; one run drains at most 45. */
 export const STUCK_SCAN_LIMIT = 1000;
-/** A row still queued this long after it was first fetched is stuck, not
- * waiting for the next run. */
 export const STUCK_AGE_SEC = 24 * 3600;
 
-/** `fresh`: a live run finished within `RUN_FRESH_SEC`. `late`: the newest
- * finished run is older. `stuck`: the newest run is still open past the
- * 25-minute coalesce window. */
 type IngestVerdict = "fresh" | "late" | "stuck" | "none";
-/** The newest finished live run. */
 type LastRunVerdict = "ok" | "degraded" | "failed" | "none";
 
 interface DiagnosticsRun {
   id: string;
   startedAt: string | null;
-  /** Null until the run records its `close-run` step. */
   finishedAt: string | null;
   itemsFetched: number | null;
   itemsNew: number | null;
   error: string | null;
-  /** `name: action (reason)` of each step that reported a failure. */
   failedSteps: string[];
 }
 
@@ -61,11 +40,7 @@ interface DiagnosticsAlert {
 }
 
 interface StuckCounts {
-  /** English rows the en-summary backfill skips: no text after boilerplate
-   * at their current revision. */
   enSummaryNoText: number;
-  /** Rows still in each backfill queue 24h after they were fetched. These
-   * retry every run with no attempt cap. */
   enSummaryOver24h: number;
   translateOver24h: number;
   unscoredOver24h: number;
@@ -74,7 +49,6 @@ interface StuckCounts {
 interface DiagnosticsSources {
   stale: string[];
   failing: string[];
-  /** Enabled sources with a silent or failing streak, longest first. */
   streaks: {
     id: string;
     emptyRuns: number;
@@ -89,10 +63,7 @@ export interface DiagnosticsReport {
     ingest: IngestVerdict;
     lastRun: LastRunVerdict;
     traffic: TrafficVerdict;
-    /** Sum of the `*Over24h` counts. `enSummaryNoText` rows are left out:
-     * they are settled, not retrying. */
     stuckRows: number;
-    /** Alert keys fired in the last 24h, markers left out. */
     openAlerts: string[];
   };
   ingest: {
@@ -116,21 +87,16 @@ export interface RunRow {
   stats: unknown;
 }
 
-/** Live runs only: a dry run says nothing about whether ingest is healthy. */
 export const DIAGNOSTICS_RUNS_SQL = `SELECT id, started_at, finished_at, items_fetched, items_new, error, stats
   FROM workflow_runs WHERE ${NOT_DRY_RUN_SQL}
   ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC LIMIT ${DIAGNOSTICS_RUNS}`;
 
-/** Only `stats.alerts` of each run, so 48h of runs stays a small read. */
 export const DIAGNOSTICS_ALERT_RUNS_SQL = `SELECT id, started_at, finished_at, NULL AS items_fetched, NULL AS items_new, NULL AS error,
     CASE WHEN json_valid(stats) THEN json_object('alerts', json_extract(stats, '$.alerts')) END AS stats
   FROM workflow_runs
   WHERE ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} >= ? AND ${NOT_DRY_RUN_SQL}
   ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC`;
 
-/** Count of a backfill queue's rows first fetched more than
- * `STUCK_AGE_SEC` ago. `queueSql` is the step's own SELECT, so the count
- * cannot drift from what the step loads. Binds the cutoff in epoch seconds. */
 export function stuckQueueCountSql(queueSql: string): string {
   return `SELECT COUNT(*) AS n FROM (${queueSql}) q
           JOIN items stuck ON stuck.id = q.id WHERE stuck.fetched_at < ?`;
@@ -140,7 +106,6 @@ function iso(ms: number | null): string | null {
   return ms === null ? null : new Date(ms).toISOString();
 }
 
-/** `workflow_runs` times are epoch seconds, with legacy millisecond rows. */
 function epochMs(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   return value > 1e12 ? value : value * 1000;
@@ -156,8 +121,6 @@ function parseRun(row: RunRow): ParsedRun {
   const stats =
     typeof row.stats === "string" ? sanitizeRunStatsJson(row.stats) : "{}";
   const run = parsePriorRun({ started_at: row.started_at, stats });
-  // `finished_at` equals `started_at` on an opened row; `close-run` is the
-  // last step every run records.
   const finishedAtMs = run.steps.some((s) => s.name === "close-run")
     ? epochMs(row.finished_at)
     : null;
@@ -203,7 +166,6 @@ function sourceSection(source: {
   return { stale: source.stale, failing: source.failing, streaks };
 }
 
-/** Pure. `runs` and `alertRuns` are live runs, newest first. */
 export function buildDiagnosticsReport(input: {
   nowMs: number;
   runs: RunRow[];

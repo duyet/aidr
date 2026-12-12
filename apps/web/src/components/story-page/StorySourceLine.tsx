@@ -9,7 +9,6 @@ import { splitSources } from "./lib";
 const CHIP =
   "inline-flex min-h-7 items-center rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground";
 
-/** The section is the `S` shortcut's target and the `#sources` anchor. */
 export function StorySourceLine({
   item,
   lang,

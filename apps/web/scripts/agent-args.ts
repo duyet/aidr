@@ -1,9 +1,3 @@
-/**
- * `aidr-agent` argument parsing, kept free of side effects so tests can
- * import it. Every command lists the flags it reads; any other flag stops the
- * command (#795: an ignored `--canonical` once widened an undo to its whole
- * batch).
- */
 import type { ItemId } from "../worker/unmerge/plan";
 import { parseBatchId, parseUndoCanonicalIds } from "../worker/unmerge/undo";
 
@@ -61,8 +55,6 @@ const VALUE_FLAGS = new Set([
   "max-calls",
 ]);
 
-/** Splits `argv` into positionals and flags. An unknown command keeps its
- * flags unchecked: it only prints the usage. */
 export function parseArgs(argv: readonly string[]): Args | { error: string } {
   const positional: string[] = [];
   const flags = new Map<string, string | true>();
@@ -99,20 +91,15 @@ export type UnmergeCommand =
       kind: "dangling";
       file: string | undefined;
       apply: boolean;
-      /** `--model-check` (#797): null for the plain dry run or apply. */
       modelCheck: { confirmLlm: boolean; maxCalls: number | null } | null;
     }
   | {
       kind: "undo";
       batchId: number;
-      /** null undoes the whole batch. */
       canonicalIds: ItemId[] | null;
       apply: boolean;
     };
 
-/** `unmerge <pairs.json> | --dangling [decisions.json] | --undo <batchId>
- * [--canonical <id,...>]`, each with `[--apply]`, or `--dangling
- * [decisions.json] --model-check [--confirm-llm] [--max-calls N]`. */
 export function parseUnmergeCommand(
   args: Args
 ): UnmergeCommand | { error: string } {
@@ -182,11 +169,9 @@ export function parseUnmergeCommand(
 export interface StoryCaptionCommand {
   itemId: string;
   channel: "telegram" | "telegram-en";
-  /** False is the dry run, the default. */
   apply: boolean;
 }
 
-/** `story-caption <item-id> --channel telegram|telegram-en [--apply]`. */
 export function parseStoryCaptionCommand(
   args: Args
 ): StoryCaptionCommand | { error: string } {
@@ -201,9 +186,6 @@ export function parseStoryCaptionCommand(
   return { itemId, channel, apply: args.flags.has("apply") };
 }
 
-/** Why a deployed endpoint's undo dry run does not cover exactly the
- * canonicals named, or null when it does. A Worker from before #795 ignores
- * `canonicalIds` and plans the whole batch. */
 export function undoScopeMismatch(
   planned: readonly string[],
   requested: readonly string[]

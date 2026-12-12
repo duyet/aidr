@@ -165,9 +165,6 @@ describe("withSsrLocaleResponse", () => {
       LOCALE_PRIVATE_CACHE_CONTROL
     );
     expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
-    // The locale layer is cache policy only. Indexability belongs to
-    // routeIndexability (X-Robots-Tag + <meta name="robots">), so this layer
-    // must not stamp a second, possibly different, verdict (#223).
     expect(response.headers.get("X-Robots-Tag")).toBeNull();
   });
 
@@ -290,13 +287,6 @@ describe("withSsrLocaleResponse", () => {
   });
 });
 
-/**
- * The two Worker response wrappers, applied in production order (src/server.ts
- * runs withRouteIndexabilityHeaders first, withSsrLocaleResponse last). Robots
- * policy is decided once, by routeIndexability: the header it stamps and the
- * `<meta name="robots">` the root route renders come from the same function, so
- * they cannot drift — and the locale layer can no longer overrule either (#223).
- */
 describe("SSR indexability contract", () => {
   async function documentResponse(
     path: string,
@@ -311,7 +301,6 @@ describe("SSR indexability contract", () => {
     return { request, response };
   }
 
-  /** The robots directive the rendered document would carry in its <head>. */
   function metaRobots(request: Request, status = 200): string | undefined {
     const url = new URL(request.url);
     const meta = routeRobotsMeta({
@@ -408,17 +397,11 @@ describe("SSR indexability contract", () => {
         LOCALE_PRIVATE_CACHE_CONTROL
       );
       expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
-      // Deliberate asymmetry, unchanged here: a failed response is noindex in
-      // both surfaces, and only the header adds nofollow. Asserting both sides
-      // keeps a future edit to one of them deliberate.
       expect(metaRobots(request, status)).toBe(NOINDEX_FOLLOW_ROBOTS);
     }
   );
 
   it("still noindexes a faceted bare localized URL", async () => {
-    // The removed verdict used to apply to every bare localized response. Only
-    // the canonical shape was wrong: a query-selected variant of the same page
-    // is a facet and keeps noindex, follow from routeIndexability.
     const { response } = await documentResponse(
       "/abcdef12?utm_source=telegram"
     );

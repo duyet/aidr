@@ -7,20 +7,11 @@ import type { FetchedItem, FetchedItemSource, SourceAdapter } from "./types.js";
 const DATA_URL = "https://huggingnews.com/__data.json";
 const SITEMAP_URL_PREFIX = "https://huggingnews.com/sitemaps/stories-";
 const MAX_SOURCES_PER_ITEM = 8;
-// Hard cap on the extra per-story detail fetches made to enrich items with
-// selectedTweets: the feed listing itself doesn't carry this data (see
-// findDayGroupsNode's stories), only each story's own detail page does.
 const MAX_DETAIL_FETCHES = 20;
 const DETAIL_BATCH_SIZE = 4;
 const DETAIL_FETCH_TIMEOUT_MS = 8_000;
 const MAX_SUMMARY_CHARS = 1200;
 
-/**
- * SvelteKit `__data.json` payloads flatten object graphs into a single
- * array, where object/array values that are plain numbers are indices
- * into that same array rather than literal numbers. This walks the graph
- * starting at `idx`, replacing every such index with the resolved value.
- */
 export function resolve(data: unknown[], idx: number, depth = 0): unknown {
   if (depth > 40) return undefined;
   if (idx < 0 || idx >= data.length) return undefined;
@@ -86,14 +77,10 @@ function deepFind(obj: unknown, key: string, depth = 0): unknown {
   return undefined;
 }
 
-/** A parsed feed story, plus the slug/topic/priority needed to fetch its
- * detail page for selectedTweets, kept separate from the public FetchedItem
- * shape. */
 interface RawStory {
   item: FetchedItem;
   slug: string;
   topicSlug: string;
-  /** Lower is more prominent; Infinity sorts unranked stories last. */
   priority: number;
 }
 
@@ -140,9 +127,6 @@ function storyToRawStory(story: Record<string, unknown>): RawStory | null {
       externalId: typeof externalId === "string" ? externalId : undefined,
       url,
       title,
-      // eventTimeApprox/publishedAt from HuggingNews are epoch milliseconds;
-      // normalize to seconds so this adapter's own output already matches
-      // the schema (the workflow's write layer also normalizes defensively).
       publishedAt: toEpochSeconds(publishedAtMs),
       points: typeof points === "number" ? Math.round(points) : 0,
       comments: typeof comments === "number" ? comments : 0,
@@ -234,19 +218,11 @@ function tweetToSource(tweet: SelectedTweet): FetchedItemSource | null {
 
 export interface StoryDetail {
   sources: FetchedItemSource[];
-  /** The story's written body, from `focusedStoryDetail.data.summary` — a
-   * plain string (paragraphs already separated by blank lines), NOT an
-   * array of paragraph objects. Capped to MAX_SUMMARY_CHARS. */
   summary?: string;
 }
 
 const EMPTY_STORY_DETAIL: StoryDetail = { sources: [] };
 
-/** Parses a fetched `__data.json` detail payload, extracting both the
- * written body (`focusedStoryDetail.data.summary`) and up to
- * MAX_SOURCES_PER_ITEM sources (`focusedStoryDetail.data.selectedTweets`)
- * from the SAME resolved object. Returns an empty result on any shape
- * mismatch; never throws. */
 function parseStoryDetailPayload(payload: { nodes?: unknown[] }): StoryDetail {
   const nodes = payload.nodes ?? [];
 
@@ -284,11 +260,6 @@ function parseStoryDetailPayload(payload: { nodes?: unknown[] }): StoryDetail {
   return EMPTY_STORY_DETAIL;
 }
 
-/** Fetches a story's `__data.json` detail page directly at `detailUrl` and
- * parses it. Any failure (network, non-2xx, shape mismatch) resolves to an
- * empty result, never throws. Shared by the feed adapter (which knows the
- * topic/slug split) and the backfill pass (which only has the item's own
- * canonical URL and appends `/__data.json` to it). */
 export async function fetchStoryDetailByUrl(
   detailUrl: string
 ): Promise<StoryDetail> {
@@ -334,8 +305,6 @@ function slugToTitle(slug: string): string {
     .join(" ");
 }
 
-/** A day's sitemap is published during the day, so right after UTC midnight
- * today's file does not exist yet. A 404 means "no stories yet", not a failure. */
 async function fetchSitemapDay(dateStr: string): Promise<string> {
   let res: Response;
   try {
@@ -403,8 +372,6 @@ export const huggingNewsAdapter: SourceAdapter = {
     }
     if (freshStories.length > 0) return enrichWithDetail(freshStories);
 
-    // Sitemap fallback carries no slug/topic split usable for the detail
-    // fetch (URL is already assembled), so these items are never enriched.
     return sitemapItemsSince();
   },
 };

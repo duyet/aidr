@@ -121,8 +121,6 @@ afterEach(() => {
 });
 
 describe("first render", () => {
-  // Crawlers read the server's HTML, so the whole day must be in it and no
-  // gate may stand in front of any story of today.
   it("renders every story of the newest day, with no gate", () => {
     const html = renderToString(
       tree(feedOf([day("2026-11-15", 118)]), noClerk)

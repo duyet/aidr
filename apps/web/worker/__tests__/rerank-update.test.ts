@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { RERANK_UPDATE_SQL } from "../ingest/write.js";
 
 describe("RERANK_UPDATE_SQL", () => {
-  // ~400 items sit in the 72h window; one JSON bind keeps the re-rank one D1
-  // query and clear of the 100-bind limit. It must touch only listed ids.
   it("writes each listed score and leaves other rows alone", () => {
     const db = new DatabaseSync(":memory:");
     db.exec("CREATE TABLE items (id TEXT PRIMARY KEY, rank_score REAL)");

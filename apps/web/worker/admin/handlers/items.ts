@@ -21,10 +21,6 @@ interface PushItemInput {
   title: string;
   summary?: string;
   source_id?: string;
-  /**
-   * Epoch seconds, the unit of `items.published_at`. Callers may pass
-   * milliseconds; `toEpochSeconds` accepts both. Defaults to now.
-   */
   published_at?: number;
   points?: number;
   comments?: number;
@@ -44,12 +40,6 @@ interface PushItemsResult {
   ids: string[];
 }
 
-/**
- * Items inserted this way are *not* picked up by the hourly
- * workflow's scoring pass — its dedupe step skips ids that already exist
- * in `items`. A 'new' status pushed item keeps rank_score 0 until scored
- * by a future push or manual update. This is an accepted limitation.
- */
 export async function pushItems(
   env: Env,
   itemsInput: PushItemInput | PushItemInput[],
@@ -291,7 +281,6 @@ export async function updateItem(
   }
 
   await writeAudit(env, "items.update", `${input.id} ${input.action}`, actor);
-  // A settled story's page sits in R2 for 36h; a rejected one must not.
   await purgeStoryHtml(env, [String(input.id)]);
   const updated = await env.DB.prepare("SELECT * FROM items WHERE id = ?")
     .bind(input.id)

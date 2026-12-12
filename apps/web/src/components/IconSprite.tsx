@@ -1,8 +1,3 @@
-/**
- * Icons a feed row repeats. Each row used to inline the full lucide <svg>
- * (three per row, ~400 bytes each); a row now points at one shared symbol.
- * Paths are lucide's (ISC), so the icons look the same.
- */
 const SYMBOLS = {
   "external-link": [
     "M15 3h6v6",

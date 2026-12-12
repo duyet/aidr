@@ -4,9 +4,6 @@ import type { FetchedItem, SourceAdapter } from "./types.js";
 
 const AUTHOR_RE = /^[\w.-]+$/;
 
-/** Repo names that are a derivative of a release, not the release: quantized
- *  builds, adapters, sparse autoencoders, draft models, benchmark repos and
- *  `-hf` format conversions. `Base` and `Instruct` are deliberately absent. */
 const DERIVATIVE_NAME =
   /(?:^|[-_.])(?:gguf|gptq|awq|bf16|fp16|fp8|fp4|nvfp4|mxfp4|int4|int8|4bit|8bit|bnb|mlx|exl2|onnx|quantized|lora|adapter|sae|eagle\d*|draft|tmp|test|bench|eval|hf)(?:$|[-_.])/i;
 
@@ -26,16 +23,6 @@ export function isReleaseRepo(id: string, tags: readonly string[]): boolean {
   );
 }
 
-/**
- * New model repos from one Hugging Face organization, newest first.
- *
- * Config: `author` (the organization, required). Derivative repos are
- * dropped by tag (`base_model:quantized:`, `adapter:`, `merge:`) and by name
- * (see `DERIVATIVE_NAME`). A `base_model:finetune:` tag is kept on purpose:
- * it is how an organization's own `-Instruct` build of its `-Base` model is
- * tagged. There is no `feed` or `homepage` key, so huggingface.co links keep
- * their existing owner (`hf-blog`).
- */
 export const hfModelsAdapter: SourceAdapter = {
   type: "hfmodels",
 

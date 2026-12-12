@@ -10,8 +10,6 @@ import {
 } from "../translation-terms";
 
 describe("protected English terms", () => {
-  // Title Case headlines capitalize verbs; the old multi-word entity regex
-  // demanded "Armadin Raises" survive and sent faithful rows to human review.
   it("does not treat Title Case verbs as names", () => {
     const { names } = extractProtectedTerms({
       title: "Armadin Raises $255.5M at $2.5B Valuation for AI Cyber Agents",
@@ -64,7 +62,6 @@ describe("protected English terms", () => {
   });
 
   it("reports names and jargon the Vietnamese dropped or calqued", () => {
-    // Production row: "AI chatbot" became "Trợ lý ảo" (virtual assistant).
     const missing = missingProtectedTerms(
       {
         title:
@@ -121,9 +118,6 @@ describe("protected English terms", () => {
     ).toBe("LLM agents act.");
   });
 
-  // 403 huggingnews rows stored "← Back to live feed · 1 stories across 1
-  // day …" as the English summary, shown verbatim on the story page. The
-  // strip must catch other aggregators' nav too, not one exact string.
   it("strips chained page chrome in any order, not one fixed string", () => {
     for (const chrome of [
       "← Back to live feed · 1 stories across 1 day ",
@@ -137,9 +131,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // #652: 156 stored summaries ended in a feed footer, and the Vietnamese
-  // translator turned it into "Bài viết … xuất hiện lần đầu trên The
-  // Decoder." Real tails from each source that sends one.
   it("strips the 'appeared first on' footer feeds append", () => {
     for (const [body, footer] of [
       [
@@ -181,7 +172,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // #662: the tail after "appeared first on" must be the outlet, not prose.
   it("keeps a footer phrase that is quoted or mentioned mid-text", () => {
     for (const text of [
       'Critics said "The post Foo appeared first on The Decoder" was misleading, and the outlet agreed.',
@@ -222,8 +212,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // Production Techmeme rows: the outlet is already in the meta line, and the
-  // digest line took "Từ The Information." as its summary clause (#669).
   it("drops a trailing attribution sentence and the Techmeme pointer", () => {
     for (const [text, kept] of [
       ["Từ The Information. Xem toàn bộ ngữ cảnh trên Techmeme.", ""],
@@ -241,26 +229,18 @@ describe("protected English terms", () => {
     }
   });
 
-  // Production rows the #671 strip missed (#673): a "Tác giả" byline joined
-  // by từ/trên, a lowercase word inside the outlet, and "Thông tin từ".
   it("drops the residual Techmeme byline shapes", () => {
     for (const text of [
-      // 281ca0f32b
       "Tác giả Sarah Hilton từ Bloomberg. Xem toàn bộ ngữ cảnh trên Techmeme.",
-      // 7eea0490cf
       "Tác giả David Pierce trên The Verge. Xem toàn bộ bối cảnh trên Techmeme.",
-      // bc1b223920, EN and VI
       "By Brian Krebs / Krebs on Security. View the full context on Techmeme.",
       "Theo Brian Krebs / Krebs on Security. Xem toàn bộ nội dung trên Techmeme.",
-      // d415b9354c
       "Thông tin từ Bloomberg. Xem bối cảnh đầy đủ trên Techmeme.",
     ]) {
       expect(stripSourceBoilerplate(text)).toBe("");
     }
   });
 
-  // "Theo" and "Bởi" also open a claim about a country or an institution.
-  // Only a source-shaped name after them is an attribution.
   it("keeps a closing Theo or Bởi sentence whose name is not a source", () => {
     for (const text of [
       "Hàn Quốc siết xuất khẩu chip AI sang Trung Quốc. Theo Mỹ.",
@@ -289,8 +269,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // "Bởi" is also "because", so "Bởi Nvidia thuộc Mỹ." ("because Nvidia is
-  // American") is a claim. Every stored Bởi credit is an author byline.
   it("drops a closing Bởi sentence only when it is a byline, handle or domain", () => {
     for (const text of [
       "Giá chip tăng 5%. Bởi CNBC thuộc NBC News.",
@@ -318,8 +296,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // "By" opens a deadline or an adverb as often as a credit. A credit is a
-  // known outlet or an author byline.
   it("keeps a closing By sentence that is a date or an adverb", () => {
     for (const fragment of [
       "By Q3 2026.",
@@ -345,9 +321,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // A lowercase word after a name is part of a source only when the whole
-  // source is a known outlet ("Krebs on Security"). Elsewhere it starts a
-  // claim.
   it("keeps a credit-led sentence that goes on after the outlet", () => {
     for (const fragment of [
       "From OpenAI / Anthropic on Monday.",
@@ -360,8 +333,6 @@ describe("protected English terms", () => {
     expect(stripSourceBoilerplate("Via theverge.com.")).toBe("");
   });
 
-  // A credit names a known outlet, an @handle or an outlet's domain. A name
-  // that only looks like an author, an outlet or a domain is a claim (#653).
   it("keeps a closing sentence whose source is not a known outlet", () => {
     for (const fragment of [
       "By Labor Day / Thanksgiving in the US.",
@@ -386,9 +357,6 @@ describe("protected English terms", () => {
     }
   });
 
-  // Who said it is content (#653, #722). Before "/" or từ/trên/thuộc, only a
-  // reporter's name makes the sentence a byline. A title, an institution, a
-  // country, a date or a number there names a speaker.
   it.each([
     "Theo CEO Jensen Huang trên CNBC.",
     "Theo Bộ Công Thương / Reuters.",
@@ -405,7 +373,6 @@ describe("protected English terms", () => {
     "Thông tin từ Nhà Trắng trên CNN.",
     "From CEO Jensen Huang / CNBC.",
     "Tin từ Bộ Công Thương / Reuters.",
-    // A month after a date word is a date, not a surname ("Tiffany May").
     "By May / Reuters.",
     "By Early May / Bloomberg.",
     "By Late June / CNBC.",
@@ -413,14 +380,9 @@ describe("protected English terms", () => {
     "By Last March / Reuters.",
     "By This May / Reuters.",
     "By End May / Reuters.",
-    // A company is a byline only before its own handle.
     "By OpenAI / Reuters.",
     "By OpenAI / @AnthropicAI.",
     "By Trump / AP.",
-    // These share a shape with real bylines that stay kept (#738): "MG
-    // Siegler", "J.D. Vance", "Robert Smith III", "Jan van der Berg",
-    // "Phương Nguyễn", "Rob Friday", "Chancellor Agard", "Ina Fried and
-    // Sam Sabin".
     "By JP Morgan / CNBC.",
     "By GM Cruise / Reuters.",
     "By J.P. Morgan / Reuters.",
@@ -442,10 +404,6 @@ describe("protected English terms", () => {
     }
   );
 
-  // A name made only of Vietnamese syllables is a place as often as a
-  // person, and none of these letters is Vietnamese-only (#759). "Theo Thái
-  // Lan / Reuters." is "according to Thailand". "Lan Anh" and "Phuong
-  // Nguyen" have the same shape as "Ba Lan" and "Na Uy".
   it.each([
     "Theo Thái Lan / Reuters.",
     "Theo Ba Lan / Reuters.",
@@ -469,8 +427,6 @@ describe("protected English terms", () => {
     expect(stripSourceBoilerplate(text)).toBe(text);
   });
 
-  // The bare from-lead takes a lone name with no outlet, so a place name
-  // closing the text is "from Thailand", not a credit (#762).
   it.each([
     "Từ Thái Lan.",
     "Từ Na Uy.",
@@ -490,8 +446,6 @@ describe("protected English terms", () => {
     expect(stripSourceBoilerplate(text)).toBe(text);
   });
 
-  // Credits measured in production on 2026-10-15 that are not on the outlet
-  // list: they must keep stripping.
   it.each([
     "Nguồn: Anthropic.",
     "(Nguồn: MarkTechPost)",
@@ -508,7 +462,6 @@ describe("protected English terms", () => {
     );
   });
 
-  // A sentence that only looks like a byline goes on, or has no outlet.
   it.each([
     "By May, the company had shipped a million units.",
     "By OpenAI's own estimate, usage doubled.",
@@ -520,7 +473,6 @@ describe("protected English terms", () => {
     expect(stripSourceBoilerplate(text)).toBe(text);
   });
 
-  // Stored Techmeme bylines (EN and their VI translations) keep stripping.
   it.each([
     "Theo Gao Yuan từ Bloomberg.",
     "Theo Janice Huang / Bloomberg.",
@@ -529,7 +481,6 @@ describe("protected English terms", () => {
     "By Lee Ying Shan / CNBC.",
     "By Camila Grigera Naón / Fortune.",
     "By Satya Nadella / @satyanadella.",
-    // A title ends a name ("Ian King"); a month starts or ends one.
     "By Ian King / Bloomberg.",
     "By April Glaser / NBC News.",
     "By Matt Day / Bloomberg.",
@@ -545,7 +496,6 @@ describe("protected English terms", () => {
     "By Duncan Riley / SiliconANGLE.",
     "By Luca Bertuzzi / Euronews.",
     "Bởi Todd Bishop / GeekWire.",
-    // #759: one word that is also a Vietnamese syllable is not enough.
     "Theo Tim Cook / Reuters.",
     "By Brenda Goh / Reuters.",
     "By Anniek Bao / Bloomberg.",
@@ -627,15 +577,12 @@ describe("protected English terms", () => {
     expect(KEEP_ENGLISH_PROSE).toContain("fine-tune");
   });
 
-  // The generator reads the prose and the guard enforces the list; a term
-  // in only one of them is either never asked for or never checked.
   it("names every keep term in the VI_STYLE prose", () => {
     for (const term of KEEP_ENGLISH_TERMS.map(keepTermLabel)) {
       expect(KEEP_ENGLISH_PROSE).toContain(term);
     }
   });
 
-  // Prod 8e8bf17f: "Forecasting Model Family" became "gia đình mô hình".
   it("keeps model family in English in every source form", () => {
     for (const title of [
       "Mistral AI Releases Timestral: A 209M Forecasting Model Family",
@@ -693,7 +640,6 @@ describe("protected English terms", () => {
     expect(
       keepVerbatimList({
         title: "Anthropic fine-tunes Claude",
-        // A headline's first word is a name only with mid-sentence evidence.
         summary: "The agent from Anthropic beat the benchmark.",
       })
     ).toEqual(

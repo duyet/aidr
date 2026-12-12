@@ -33,8 +33,6 @@ const h = (sourceId: string, url: string, title: string): GateHeadline => ({
   url,
 });
 
-// Hand-labelled in #728/#733: a published story and an item the Laguna
-// cluster call merged into it.
 const WRONG: [string, GateHeadline, GateHeadline][] = [
   [
     "6cdf64e4",
@@ -76,7 +74,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // Shares only "ai", which every headline here carries.
     "26ce368a",
     h(
       "techcrunch-ai",
@@ -90,7 +87,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // Two Vietnamese headlines that share only the "ng" left of a word.
     "84b236f2",
     h(
       "vnexpress-tech",
@@ -104,8 +100,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: "định giá" (valuation) and "đấu giá" (auction) shared "gia"
-    // once each diacritic split a syllable.
     "genk-auction",
     h(
       "genk-ai",
@@ -119,7 +113,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: shares only "that".
     "b19a7eb5",
     h(
       "theverge-ai",
@@ -133,7 +126,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: shares only "model".
     "b5bca482",
     h(
       "marketbrief",
@@ -147,7 +139,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: shares only "run".
     "eacb7fc5",
     h(
       "hn",
@@ -161,7 +152,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: shares only the year.
     "gateways-summit",
     h(
       "marktechpost",
@@ -176,7 +166,6 @@ const WRONG: [string, GateHeadline, GateHeadline][] = [
   ],
 ];
 
-// Hand-labelled correct merges whose titles share at most one word.
 const RIGHT: [string, GateHeadline, GateHeadline][] = [
   [
     "dec620cb",
@@ -218,7 +207,6 @@ const RIGHT: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // An HN link to a Cloudflare post: the org comes from the URL.
     "c0a0a5f5",
     h(
       "hn",
@@ -232,8 +220,6 @@ const RIGHT: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: "not" and "tool" are common words, but the title pass merges a
-    // near-duplicate anyway, so the gate must not count it as rejected.
     "de2c7446",
     h(
       "lobsters",
@@ -247,7 +233,6 @@ const RIGHT: [string, GateHeadline, GateHeadline][] = [
     ),
   ],
   [
-    // #745: one story in two Vietnamese headlines shares whole words.
     "eb0e0003",
     h(
       "vnexpress-tech",
@@ -282,9 +267,6 @@ describe("backsExisting", () => {
     expect(backsExisting([existing], item)).toBe(true);
   });
 
-  // The cluster prompt asks the model to fold a Vietnamese copy into the
-  // English coverage, so a wrong cluster can carry one too. It must not
-  // vouch for an English story the English members share nothing with.
   it("judges the members in the story's language, not a Vietnamese copy", () => {
     const [, shopping, gpu] = WRONG[0];
     const copy = h(
@@ -297,9 +279,6 @@ describe("backsExisting", () => {
   });
 });
 
-// #745: a link across languages is judged against the story's stored
-// translation (`translations.title`) and the names a Vietnamese headline
-// keeps in English. Production merges from 2026-09-30 to 10-14.
 describe("backsExisting across languages", () => {
   const tr = (headline: GateHeadline, translation: string): GateHeadline => ({
     ...headline,
@@ -341,8 +320,6 @@ describe("backsExisting across languages", () => {
       ),
     ],
     [
-      // "trong" carries no diacritic but is a Vietnamese word ("in"), and
-      // the year is no evidence.
       "a Vietnamese syllable or a year read as a shared name",
       h(
         "lobsters",
@@ -356,9 +333,6 @@ describe("backsExisting across languages", () => {
       ),
     ],
     [
-      // Before #749 the title rule read this headline as a near-duplicate of
-      // the translation on diacritic-split fragments. Only the story's own
-      // title may count as one.
       "a Vietnamese item that only fragment-matches an English story's translation",
       tr(
         h(
@@ -428,7 +402,6 @@ describe("backsExisting across languages", () => {
       ),
     ],
     [
-      // No translation stored: the names stay in English.
       "a Vietnamese item by the names it keeps in English",
       h(
         "techcrunch-ai",
@@ -442,11 +415,6 @@ describe("backsExisting across languages", () => {
   });
 });
 
-// A fresh story has no stored translation yet (it is translated after the
-// merge), so a cross-language link to it is judged on the headlines alone: a
-// shared Latin name, a number or a unit allows it, and nothing shared blocks
-// it. Intended: the gate never rejects on a missing translation alone, and
-// never allows on one.
 describe("backsExisting across languages without a translation", () => {
   const geminiVi = h(
     "vnexpress-tech",
@@ -691,7 +659,6 @@ describe("evaluateClusterGate", () => {
     );
     expect(issues.map((i) => i.key)).toEqual([clusterGateKey("m/bad")]);
     expect(issues[0].detail).toContain(`${over} of ${min}`);
-    // A model choice in aidr's chain, so the issue is filed on duyet/aidr.
     expect(routeRepo(issues[0])).toBe("duyet/aidr");
   });
 
@@ -719,7 +686,6 @@ describe("evaluateClusterGate", () => {
 });
 
 describe("cluster gate alert through the health check", () => {
-  /** 14:00 local, outside the daily-summary and day-video windows. */
   const NOW = Date.UTC(2026, 9, 14, 7, 0);
   const HOUR = 3600 * 1000;
 

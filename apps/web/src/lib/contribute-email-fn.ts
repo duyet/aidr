@@ -18,10 +18,6 @@ export const fetchContributorEmails = createServerFn({ method: "GET" }).handler(
   }
 );
 
-/** Re-reads the signed-in account from Clerk, then returns its verified
- *  addresses. Called after the reader verifies a new address, so the email
- *  Worker accepts it without waiting for the webhook. `synced` is false when
- *  Clerk could not be reached; the list is then whatever D1 already holds. */
 export const syncContributorEmails = createServerFn({
   method: "POST",
 }).handler(async (): Promise<{ emails: string[]; synced: boolean }> => {

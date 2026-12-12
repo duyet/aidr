@@ -21,7 +21,6 @@ import { resolveTldrForDisplay } from "./tldr-fallback";
 import { imageUrlByItemId, withTldrImages } from "./tldr-images";
 import type { DayGroup, FeedItem, FeedResponse, Lang } from "./types";
 
-/** Hard serialized-body budget for the public feed endpoint. */
 export const FEED_RESPONSE_MAX_BYTES = 1_000_000;
 const FEED_TITLE_MAX = 512;
 const FEED_SUMMARY_MAX = 4_000;
@@ -50,10 +49,7 @@ interface ItemRow {
   llm_tokens: number;
   image_url: string | null;
   media_manifest: string | null;
-  /** Read-ordered select only (`readOrder: true`). */
   read_count?: number;
-  /** Collapsed select only (`detail: false`): summary/summary_vi come back
-   * NULL and these say what the full select would have carried. */
   has_detail?: 0 | 1;
   source_count?: number;
 }
@@ -73,9 +69,6 @@ const ITEM_SELECT_BASE = `
 const SUMMARY_COLUMNS = `${enSummarySql("i")} AS summary,
          t.summary AS summary_vi`;
 
-/** Same NULL placeholders in the same positions so a collapsed row has the
- * key order of a full one. `has_detail` must agree with `stripItemDetail`
- * on the full row: a non-empty summary in either language or any source. */
 const COLLAPSED_COLUMNS = `NULL AS summary, NULL AS summary_vi`;
 const DETAIL_COLUMNS = `,
          CASE WHEN COALESCE(${enSummarySql("i")}, '') != ''
@@ -85,9 +78,7 @@ const DETAIL_COLUMNS = `,
          (SELECT COUNT(*) FROM item_sources s WHERE s.item_id = i.id) AS source_count`;
 
 interface ItemSelectFlags {
-  /** Homepage only: select today's and yesterday's opens as `read_count`. */
   reads: boolean;
-  /** false: no summary text, `has_detail` + `source_count` instead. */
   detail: boolean;
 }
 
@@ -104,9 +95,7 @@ function toFeedItem(row: ItemRow, detail = true): FeedItem {
   let tags: string[] = [];
   try {
     tags = JSON.parse(row.tags || "[]");
-  } catch {
-    // malformed tags JSON from an old pipeline run — treat as untagged
-  }
+  } catch {}
   const {
     media_manifest: rawManifest,
     read_count: _reads,
@@ -142,9 +131,6 @@ interface SourceRow {
   url: string | null;
 }
 
-/** One line per feed read for `wrangler tail`: where D1 answered from
- * (primary vs replica) and the wall time of each round trip, so a far
- * colo's miss can be read off the logs instead of inferred. */
 function logFeedBatch(
   itemsRes: D1Result | undefined,
   timing: { batchMs: number; detail: boolean }
@@ -168,9 +154,6 @@ function logFeedBatch(
   );
 }
 
-/** Statement order in the feed batch. `sources` is only present for a
- * full feed (`detail: true`); a collapsed feed never moves sources out of
- * D1. */
 const FEED_BATCH = {
   items: 0,
   categories: 1,
@@ -183,7 +166,6 @@ const FEED_BATCH = {
   sources: 8,
 } as const;
 
-/** The `day_videos` columns a day group or a day page shows. */
 const DAY_VIDEO_COLUMNS =
   "youtube_id, short_id, title, youtube_id_vi, short_id_vi, title_vi";
 
@@ -222,8 +204,6 @@ function attachSourcesAndTopics(
   return { yesterdayCounts, learnedKeywords };
 }
 
-/** `readCounts` (homepage only) multiplies each story's stored rank_score by
- * `readFactor` for the in-day sort. Nothing else sees the product. */
 function groupByDay(
   items: FeedItem[],
   readCounts?: ReadonlyMap<string, number>
@@ -232,9 +212,6 @@ function groupByDay(
     it.rank_score * readFactor(readCounts?.get(it.id));
   const map = new Map<string, FeedItem[]>();
   for (const item of items) {
-    // Audience-zone day, the same key `/date/YYYY-MM-DD` uses. A UTC date
-    // files 17:00Z–24:00Z publishes on the previous day, and the Full day
-    // link then opens an archive window that does not contain the story.
     const date = archiveDateOfSec(item.published_at);
     if (!date) continue;
     const list = map.get(date) ?? [];
@@ -285,20 +262,15 @@ function cloneFeedResponse(feed: FeedResponse): FeedResponse {
   };
 }
 
-/** Keep the external feed shape valid under hostile/stale stored text. */
 export function boundFeedResponse(feed: FeedResponse): FeedResponse {
   const bounded = cloneFeedResponse(feed);
   if (feedResponseBytes(bounded) <= FEED_RESPONSE_MAX_BYTES) return bounded;
 
-  // Media is additive, so remove it first while preserving every story's
-  // legacy thumbnail and all required fields.
   for (const day of bounded.days) {
     for (const item of day.items) delete item.media_manifest;
   }
   if (feedResponseBytes(bounded) <= FEED_RESPONSE_MAX_BYTES) return bounded;
 
-  // Then bound variable text/source fields. This keeps the normal 360KB feed
-  // untouched while guaranteeing a hard ceiling for a corrupt oversized row.
   for (const day of bounded.days) {
     for (const item of day.items) {
       item.title = item.title.slice(0, FEED_TITLE_MAX);
@@ -321,9 +293,6 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
   }
   if (feedResponseBytes(bounded) <= FEED_RESPONSE_MAX_BYTES) return bounded;
 
-  // The existing query is already capped at 500 rows. Drop the oldest tail
-  // in chunks only as a final fail-closed guard; metadata remains truthful
-  // about the fetched window and the caller can request an older page.
   let remaining = bounded.days.reduce(
     (total, day) => total + day.items.length,
     0
@@ -368,12 +337,6 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
 const FEED_MAX_DAYS = 14;
 const BEFORE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * The one place the feed window is validated, shared by `GET /api/feed` and
- * the RSS document so the two can never drift: `days` is clamped to 1–14 and
- * a malformed or absent `before` becomes `undefined` (i.e. "up to now")
- * rather than being passed to `Date.parse`.
- */
 export function feedDaysAndBefore(search: URLSearchParams): {
   days?: number;
   before?: string;
@@ -390,21 +353,9 @@ export function feedDaysAndBefore(search: URLSearchParams): {
   };
 }
 
-/** No single source family may hold more than this share of the served
- *  feed (family = catalog `family`, else the source id). */
 const FEED_MAX_SOURCE_SHARE = 0.25;
-/** Below this many distinct families a 25% cap is unsatisfiable, so skip it. */
 const FEED_SHARE_CAP_MIN_SOURCES = 4;
 
-/**
- * Enforce the per-family share cap on the selected rows. Mirrored sources
- * (huggingnews + marketbrief) share one family, so the pair cannot hold
- * twice the share. Each family keeps its highest-`rank_score` items up to
- * the largest per-family count `c` with
- * `c <= share * sum(min(count_s, c))`. Read-time on purpose: the ingest flood
- * gate only bounds new rows, so historic rows from a firehose still need
- * this. Input order is preserved.
- */
 export function capSourceShare<
   T extends { source_id: string; rank_score: number },
 >(items: T[], share = FEED_MAX_SOURCE_SHARE): T[] {
@@ -441,18 +392,12 @@ export async function getFeed(
     q?: string;
     days?: number;
     before?: string;
-    /** Homepage only: order each day by rank_score x `readFactor`. Rows,
-     * membership, the TL;DR fallback and rank_score itself stay stored. */
     readOrder?: boolean;
-    /** false (homepage SSR): rows arrive collapsed, as `stripItemDetail`
-     * would leave them, without moving summaries or sources out of D1. */
     detail?: boolean;
   } = {}
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
   const days = opts.days ?? (opts.q ? 30 : 3);
-  // `before` is the audience-zone day `groupByDay` emits. Cut at that day's
-  // ICT midnight so the next page does not bisect a Vietnam day.
   const until = opts.before
     ? dayBoundsSec(opts.before).start
     : Math.floor(Date.now() / 1000);
@@ -476,9 +421,6 @@ export async function getFeed(
   const nowMs = Date.now();
   const yesterday = learningDayKey(nowMs - 24 * 60 * 60 * 1000);
 
-  // One batch, one D1 round trip. A far colo pays roughly 300ms per trip to
-  // the primary (measured from HKG), so nothing that follows the item query
-  // may wait for its ids: sources select off the same item query instead.
   const stmts = [
     db.prepare(sql).bind(...binds),
     db
@@ -542,8 +484,6 @@ export async function getFeed(
     batched,
     items
   );
-  // Trending: prefer versioned models / products extracted from titles
-  // (GPT-6 Astra, Fable 5.1) over generic score themes (llm, agent).
   const dayAgo = Math.floor(Date.now() / 1000) - 86400;
   const {
     counts: tagCounts,
@@ -579,9 +519,7 @@ export async function getFeed(
         bullets_en: parseStoredBullets(JSON.parse(tldrRow.bullets_en)),
         bullets_vi: parseStoredBullets(JSON.parse(tldrRow.bullets_vi)),
       };
-    } catch {
-      // malformed snapshot — render feed without TL;DR
-    }
+    } catch {}
   }
 
   const videosByDate = new Map(
@@ -611,8 +549,6 @@ export async function getFeed(
   });
 }
 
-/** Published stories by exact id, in the order of `ids` (missing or
- * unpublished ids are left out). Collapsed rows, like the day archive. */
 export async function getItemsByIds(
   db: DbReader,
   ids: readonly string[]
@@ -620,7 +556,6 @@ export async function getItemsByIds(
   if (ids.length === 0) return [];
   const { results } = await db
     .prepare(
-      // `+i.status`: seek the ids, do not scan every published story.
       `${itemSelectSql({ reads: false, detail: true }).replace("WHERE i.status", "WHERE +i.status")} AND i.id IN (SELECT value FROM json_each(?))`
     )
     .bind(JSON.stringify(ids))
@@ -632,22 +567,15 @@ export async function getItemsByIds(
   });
 }
 
-/** Hard ceiling on one day archive page; a real day is well under this. */
 export const DAY_ARCHIVE_ITEM_LIMIT = 500;
 
 export interface DayArchive {
   date: string;
-  /** That day's stories ranked like the feed's day group; null when none. */
   day: DayGroup | null;
-  /** The `tldr_snapshots` row with this exact date, if any. */
   tldr: FeedResponse["tldr"];
-  /** Per language; one never stands in for the other. */
   videos: Record<Lang, DayVideo | null>;
-  /** Nearest earlier / later audience-zone day with a published story. */
   prevDate: string | null;
   nextDate: string | null;
-  /** ISO week of this day when that week has a weekly edition; set by the
-   * page loader only, so the link never points at a 404. */
   week?: string | null;
 }
 
@@ -680,13 +608,6 @@ export function parseDayVideoRow(row: unknown): Record<Lang, DayVideo | null> {
   };
 }
 
-/**
- * Read-only archive of one audience-zone (ICT) day: its published stories (bounded), the
- * snapshot stored under that date, the optional day video, and the nearest
- * neighbouring days. Like `getFeed` it never writes: an archive read must
- * not rebuild or persist a TL;DR snapshot. No source-share cap — the page
- * lists the whole day.
- */
 export async function getDayArchive(
   db: DbReader,
   date: string
@@ -743,18 +664,13 @@ export async function getDayArchive(
         },
         imageUrlByItemId(items)
       );
-    } catch {
-      // malformed snapshot — the day still lists its stories
-    }
+    } catch {}
   }
 
   const neighbour = (res: D1Result | undefined): string | null => {
     const at = (res?.results?.[0] as { at: number | null } | undefined)?.at;
     return typeof at === "number" ? archiveDateOfSec(at) : null;
   };
-  // One group for the requested audience-zone day. The query window is
-  // already that day. Stored rank_score descending, without the feed's
-  // read boost: the Telegram day card is painted from this order.
   const categoryCounts: Record<string, number> = {};
   for (const it of items) {
     if (it.category)

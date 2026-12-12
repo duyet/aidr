@@ -42,8 +42,6 @@ describe("selectEdition", () => {
   });
 
   it("never lets a lifted story push out a higher-ranked story from its own family", () => {
-    // 2026-10-15: Gemini 4 Argon (8.1, #26) must not cost Black Forest
-    // Labs' open model (7.9, #10) its slot.
     const limit = 16;
     const pool = [
       row("agg-top-1", "marketbrief", 8.5),

@@ -9,9 +9,6 @@ import { axisAtAngle, sliceAtAngle } from "./polar"
 import { PolarChartContext, usePolarController } from "./polar-context"
 import { useChartDimensions } from "./use-chart-dimensions"
 
-// `object` rather than `Record<string, unknown>`: interfaces don't get an
-// implicit index signature, so interface-typed rows failed to satisfy the
-// generic. Internal layers still index rows through their own Row type.
 type Row = object
 
 const DEFAULT_POLAR_MARGINS: Margins = {
@@ -23,7 +20,6 @@ const DEFAULT_POLAR_MARGINS: Margins = {
 
 export type PolarRootProps<TData extends Row> = {
   chartType: "pie" | "radar"
-  /** Family painter — `PieCanvas` or `RadarCanvas`; ships with each chart. */
   Canvas: ComponentType
   backDecoration?: ReactNode
   data: TData[]
@@ -31,7 +27,7 @@ export type PolarRootProps<TData extends Row> = {
   children: ReactNode
   dataKey: string
   nameKey: string
-  innerRadius?: number // 0–1 ratio (donut); pie only
+  innerRadius?: number
   margins?: Partial<Margins>
   className?: string
   animate?: boolean
@@ -68,7 +64,6 @@ export function PolarRoot<TData extends Row>({
 
   const ctx = usePolarController({
     chartType,
-    // Safe: the controller only reads row[key] for the configured keys.
     data: data as Record<string, unknown>[],
     config,
     dataKey,

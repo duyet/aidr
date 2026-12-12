@@ -17,8 +17,6 @@ const read = (file: string) => readFileSync(join(here, file), "utf8");
 const previewSrc = read("TelegramPreview.tsx");
 const channelSrc = read("TelegramChannel.tsx");
 
-/** The `en` sample the channel mock renders, imported straight from the
- *  preview module so it is compared against what the bot actually sends. */
 function sampleCopy() {
   const en = TELEGRAM_DIGEST.en;
   return { bullets: [...en.bullets], story: en.story };
@@ -27,9 +25,7 @@ function sampleCopy() {
 describe("telegram tab preview", () => {
   it("shows a channel mock instead of copy and a button only", () => {
     expect(channelSrc).toContain("<TelegramPreview");
-    // Rendered inside the shared frame, like the other two tabs.
     expect(previewSrc).toMatch(/function TelegramPreview[\s\S]*BrowserFrame/);
-    // Feature list, so the tab matches the Chrome tab's rhythm.
     expect(channelSrc).toContain("TELEGRAM_FEATURES");
   });
 
@@ -47,9 +43,6 @@ describe("telegram tab preview", () => {
     );
   });
 
-  // The preview claims to mirror what the bot sends. These assert that claim
-  // against the real builders, so it fails the moment the channel format
-  // drifts — rather than only when a comment stops mentioning it.
   it("renders bullets the digest message would actually contain", () => {
     const { bullets } = sampleCopy();
     expect(bullets.length).toBeGreaterThan(0);
@@ -68,10 +61,6 @@ describe("telegram tab preview", () => {
   it("renders a trending post the channel would actually send", () => {
     const { story } = sampleCopy();
     const caption = buildStoryCaption({
-      // `id` is required on StoryPayload and `buildStoryCaption` reads its
-      // first 8 characters to decide whether a generated card exists, so the
-      // fixture has to carry one. This test only asserts the caption copy, so
-      // the value itself is arbitrary — just a real-looking story id.
       id: "abcdef1234567890",
       title: story.title,
       summary: story.summary,
@@ -82,8 +71,6 @@ describe("telegram tab preview", () => {
 
     expect(caption).toContain(story.title);
     expect(caption).toContain(story.summary);
-    // The bot replaces every non-alphanumeric in the category, so the sample
-    // must show a slug-safe ASCII hashtag — never a raw accented category.
     expect(caption).toContain("#Infra");
     expect(story.meta).toContain("#Infra");
   });

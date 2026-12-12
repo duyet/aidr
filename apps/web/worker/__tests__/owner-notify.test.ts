@@ -47,8 +47,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// The new-subscriber ping carries the subscriber's email. The language chat
-// ids are public channels (t.me/s/aihomnay), so they must never receive it.
 describe("notifyOwnerOfNewSubscriber", () => {
   it("never posts to a channel when the owner chat is unset", async () => {
     const chatIds = mockTelegram();

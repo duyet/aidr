@@ -50,16 +50,8 @@ interface JsonRpcRequest {
   };
 }
 
-// Pure-data registry so the server card can name operator tools without importing handlers (and llm, cloudflare:workers).
 export { ADMIN_MCP_TOOLS, type AdminMcpToolName } from "../mcp/admin-tools.js";
 
-/**
- * The anonymous refusal. Deliberately IDENTICAL for "that is an operator
- * tool" and for "no such tool exists", because distinguishing them would
- * let an unauthenticated client enumerate the operator inventory one
- * guess at a time — which is the whole inventory the admin gate exists to
- * protect. It also never states a count.
- */
 const ANONYMOUS_TOOL_REFUSAL = {
   error: "unauthorized_tool",
   message:
@@ -78,12 +70,6 @@ function rpcResult(id: unknown, result: unknown, extra?: HeadersInit) {
   return Response.json({ jsonrpc: "2.0", id, result }, { headers: extra });
 }
 
-/**
- * `status` is separate from the JSON-RPC code on purpose: a rate-limited
- * read must be an HTTP 429 with a `Retry-After` header so any HTTP client
- * (and Cloudflare's edge) can act on it, while the body stays a valid
- * JSON-RPC error object for an MCP client.
- */
 function rpcError(
   id: unknown,
   code: number,
@@ -104,7 +90,6 @@ function toolErrorResult(id: unknown, error: unknown) {
   });
 }
 
-// Anonymous means no bearer token. Any presented token that fails gets checkAuth's plain 401/500, never a read-only session.
 type McpAuthState =
   | { kind: "anonymous" }
   | { kind: "admin"; actor: string }
@@ -117,7 +102,6 @@ export function resolveMcpAuth(request: Request, env: Env): McpAuthState {
   return { kind: "admin", actor: "mcp" };
 }
 
-// Disjoint registries, so tools/list never returns a write tool to an anonymous caller.
 function toolsForAuth(state: McpAuthState) {
   if (state.kind !== "admin") return [...PUBLIC_READ_TOOLS];
   return [...PUBLIC_READ_TOOLS, ...ADMIN_MCP_TOOLS];
@@ -134,13 +118,10 @@ const VALIDATORS = {
   (args: Record<string, unknown>) => Validated<unknown>
 >;
 
-// Stateless JSON-RPC 2.0 over HTTP; every request re-authenticates. Anonymous gets read tools and resources, rate limited per IP.
-// Admin gets all tools, unlimited; auth failure is checkAuth's plain HTTP response, as on the REST admin routes.
 export async function handleMcpRequest(
   request: Request,
   env: Env
 ): Promise<Response> {
-  // Bearer guesses share the REST admin routes' per-IP failure budget.
   const rateLimited = await checkAdminAuthRateLimit(request, env);
   if (rateLimited) return rateLimited;
   const auth = resolveMcpAuth(request, env);
@@ -164,9 +145,6 @@ export async function handleMcpRequest(
     return rpcResult(id, {
       protocolVersion: MCP_PROTOCOL_VERSION,
       capabilities: {
-        // `prompts` is intentionally absent: the server card used to
-        // advertise it with no implementation behind it. Claim only what
-        // this transport actually answers.
         tools: { listChanged: false },
         resources: { subscribe: false, listChanged: false },
       },
@@ -227,11 +205,6 @@ async function dispatchCall(
   method: string,
   params: JsonRpcRequest["params"]
 ): Promise<Response> {
-  // Resolve AND validate before charging the window. The limiter exists
-  // to bound database work, and a rejected argument or an unknown tool
-  // name never reaches the database — so it must not cost a caller one
-  // of their 60. This ordering is also what makes "a rejected argument
-  // touches no D1" true of the limiter itself, not just the query.
   const prepared =
     method === "tools/call"
       ? await prepareToolCall(env, auth, id, params)
@@ -271,9 +244,6 @@ async function prepareToolCall(
 ): Promise<PreparedCall> {
   const name = params?.name ?? "";
 
-  // An anonymous caller is never compared against the admin registry: that
-  // comparison IS the leak. Every name outside the public registry gets the
-  // same refusal — operator tool or not — and none of them runs a handler.
   if (auth.kind !== "admin" && !isPublicReadToolName(name)) {
     return {
       ok: false,
@@ -285,8 +255,6 @@ async function prepareToolCall(
     const args = fields(params?.arguments);
     return {
       ok: true,
-      // An operator tool is a credentialed, already-bounded action; the
-      // anonymous read limit does not apply to it.
       chargeDatabase: false,
       run: async () => {
         const result = await adminToolCall(name)(env, args, auth.actor);
@@ -365,8 +333,6 @@ async function runPublicCall(
       content: [{ type: "text", text: JSON.stringify(result.value) }],
     });
   } catch {
-    // Never forward D1 text to an unauthenticated caller. Same posture as
-    // `servePublicApi`: the failure is reported, the internals are not.
     console.error(
       JSON.stringify({ event: "mcp.public_tool_failed", tool: name })
     );

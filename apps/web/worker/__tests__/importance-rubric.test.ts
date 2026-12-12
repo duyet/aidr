@@ -16,8 +16,6 @@ function answer(probabilities: Record<string, number>): {
 }
 
 describe("importance rubric", () => {
-  // Without shared anchors the two paths drifted apart: Jev clustered at
-  // 1–2/4 and chat at 6–8, so rank depended on which path scored the item.
   it("sends every band anchor to both the Jev and the chat scoring prompt", () => {
     const jev = jevScoreQuestions(CATEGORIES).importance.instructions;
     const chat = scoreBatchPrompt([
@@ -59,8 +57,6 @@ describe("importanceFromJev", () => {
     }
   });
 
-  // Argmax put a 45/55 split between "minor" and "notable" at the minor end;
-  // the weighted level keeps a big-but-uncertain story in the middle.
   it("weighs the whole distribution instead of taking the top level", () => {
     const split = importanceFromJev(answer({ "1": 0.55, "7": 0.45 }));
     expect(split as number).toBeGreaterThan(4);

@@ -46,8 +46,6 @@ export function resetMediaHostHealth(): void {
   rejected.clear();
 }
 
-/** One alert per reason set per window: the same refused host would otherwise
- *  raise a new Bugsink issue for every story it breaks. */
 const ALERT_WINDOW_MS = 60 * 60 * 1000;
 const alerted = new Map<string, number>();
 

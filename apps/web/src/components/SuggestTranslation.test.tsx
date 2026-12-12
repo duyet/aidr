@@ -16,8 +16,6 @@ vi.mock("../lib/suggest-fn", () => ({
 
 const assign = vi.fn();
 
-// The story permalink for itemId "abcdef12deadbeef", URL-encoded as Clerk's
-// redirect_url so the reader lands back on this story after signing in.
 const SIGN_IN_HREF = "/sign-in?lang=en&redirect_url=%2Fabcdef12%3Flang%3Den";
 
 function setCookie(value: string) {
@@ -84,17 +82,13 @@ describe("SuggestTranslation signed out without the Clerk SDK", () => {
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith(SIGN_IN_HREF);
 
-    // A re-render with the same attempt is not a second click.
     rerender({ initialText: "bản dịch này sai", suggestionAttempt: 1 });
     expect(assign).toHaveBeenCalledTimes(1);
 
-    // Selecting the same text again is a new click.
     rerender({ initialText: "bản dịch này sai", suggestionAttempt: 2 });
     expect(assign).toHaveBeenCalledTimes(2);
   });
 
-  // A signed-in reader whose SDK is still downloading must not be told to
-  // sign in, nor sent to /sign-in by a click or a selection "Suggest".
   it("shows the disabled control, never 'Sign in to suggest', while a session's SDK loads", () => {
     setCookie("__client_uat=1757000000");
     renderSignedOut({ initialText: "bản dịch này sai", suggestionAttempt: 1 });
@@ -105,8 +99,6 @@ describe("SuggestTranslation signed out without the Clerk SDK", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  // The server cannot see whether the reader has a session, so it must not
-  // render a link that a signed-in reader could click before hydration.
   it("server-renders plain text, never the sign-in link", () => {
     const html = renderToString(
       <ClerkModuleContext.Provider
@@ -124,9 +116,6 @@ describe("SuggestTranslation signed out without the Clerk SDK", () => {
   });
 });
 
-// Clerk's <Show> (behind SignedIn/SignedOut) renders null until Clerk has
-// loaded. These stand-ins keep that contract, so a control built on them
-// leaves the row empty until the SDK reports who the reader is.
 function clerkMod(auth: { isLoaded: boolean; userId: string | null }) {
   const Gate = ({
     when,

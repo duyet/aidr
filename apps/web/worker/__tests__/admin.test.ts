@@ -406,7 +406,6 @@ class FakeD1 {
       return { success: true };
     }
 
-    // The TL;DR top-items read; match its shape, not its exact column list.
     if (/^SELECT i\.id,.*tr\.title AS title_vi/s.test(sql)) {
       const [since] = args as [number];
       return {
@@ -819,7 +818,6 @@ describe("pushItems", () => {
   });
 
   it("stores published_at as epoch seconds", async () => {
-    // A raw Date.now() write is milliseconds and lands outside the day archive.
     const nowMs = 1_786_847_892_625;
     const seconds = 1_786_847_892;
     vi.spyOn(Date, "now").mockReturnValue(nowMs);

@@ -1,8 +1,3 @@
-/**
- * Small rules behind the story page: which key presses are shortcuts (never
- * while typing, never with Cmd/Ctrl/Alt, never under a modal), which
- * sources make the one-line list, and which stories "Read next" offers.
- */
 import { describe, expect, it } from "vitest";
 import type { FeedItem } from "../../lib/types";
 import {
@@ -67,7 +62,6 @@ const base: FeedItem = {
   summary: null,
   summary_vi: null,
   category: "Funding",
-  // 2026-10-31 09:30 in Vietnam.
   published_at: Math.floor(Date.parse("2026-10-31T02:30:00Z") / 1000),
   points: 0,
   comments: 0,

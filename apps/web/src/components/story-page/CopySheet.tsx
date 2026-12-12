@@ -48,8 +48,6 @@ const COPY = {
   },
 } as const;
 
-/** Select a node's text so a reader can copy it by hand when the
- * clipboard API is missing or refused. */
 function selectNode(node: Node | null): void {
   if (!node) return;
   const selection = window.getSelection();
@@ -60,12 +58,6 @@ function selectNode(node: Node | null): void {
   selection.addRange(range);
 }
 
-/**
- * "Copy for social": three post formats with a live preview and the share
- * card the link unfurls to. A ui-sdk Dialog: focus moves in, Tab stays
- * inside, Esc closes and focus returns to the opener. `onClose` runs once it
- * has closed.
- */
 export function CopySheet({
   item,
   lang,
@@ -179,8 +171,6 @@ export function CopySheet({
           </Button>
           <Button
             className="btn-soft"
-            // On a refused clipboard the preview's own link is selected: the
-            // same story link, tagged with the format's slot.
             onClick={() =>
               void write(
                 storyShareLink(item, lang),

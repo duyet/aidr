@@ -1,10 +1,4 @@
-/**
- * Before Clerk's SDK loads the shell must still offer a working sign-in link
- * and show the link it was opened with, or a reader coming from the iPhone
- * app sees only a sentence and no way forward (SMOKE-2).
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

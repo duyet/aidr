@@ -26,7 +26,6 @@ export const RELEASES: Release[] = [
   v0_1_0,
 ];
 
-/** Accepts "v0.1.0" or "0.1.0". */
 export function findRelease(version: string): Release | undefined {
   const bare = version.replace(/^v/, "");
   return RELEASES.find((r) => r.version === bare);

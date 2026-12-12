@@ -1,20 +1,3 @@
-/**
- * The flood gate (#230's "a firehose would swamp the feed" requirement).
- *
- * arXiv is the motivating case and the fixture is arXiv-shaped (Atom,
- * `rel="alternate"` links, hundreds of entries in one window). The registry
- * row (`ARXIV_SOURCE`) uses the robots-clean RSS feed, not the Atom API
- * (see `ARXIV_NOT_ADDED_REASON` in `worker/sources/catalog.ts`), so the gate is
- * exercised here against the Atom shape it was built for, with the same
- * `keywordFilter` + `maxItems` pair the live Vietnamese and newsroom rows
- * use.
- *
- * The fixture is deliberately larger than the 500 items the acceptance
- * criteria name, and the assertions run through the *production* code path —
- * `rssAdapter.fetchItems` — so a regression that removed the gate, moved it
- * after the cap, or made it oldest-first fails here rather than in production.
- */
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LLM_STEP } from "../ingest/context.js";
 import { SCORE_BATCH_SIZE, SCORE_CONCURRENCY } from "../llm/score.js";
@@ -54,11 +37,6 @@ function arxivAtom(count: number, opts: { aiEvery?: number } = {}): string {
 </feed>`;
 }
 
-/** The config arXiv's registry row carries: the one allowed surface
- *  (rss.arxiv.org) is already newest-first, so the gate is the same
- *  keywordFilter + cap pair the live Vietnamese and newsroom rows use.
- *  Declared here rather than read from the registry so this suite keeps
- *  testing the gate if the registry row changes. */
 const ARXIV_CONFIG: Record<string, unknown> = {
   feed: "https://rss.arxiv.org/rss/cs.AI+cs.LG+cs.CL",
   keywordFilter: "ai",
@@ -93,20 +71,13 @@ describe("arXiv flood gate", () => {
 
     const items = await rssAdapter.fetchItems(ARXIV_CONFIG, SINCE);
 
-    // The acceptance criterion: >500 items in one window must produce a
-    // bounded, keyword-filtered set, and the bound is the row's `maxItems`,
-    // not a constant invented here.
     expect(parseRssItems(xml).length).toBeGreaterThan(500);
     const cap = ARXIV_CONFIG.maxItems as number;
     expect(items).toHaveLength(cap);
-    // 640 entries, half AI-relevant, still capped at the same number: the cap
-    // is on what reaches the scorer, not on what the feed contained.
     expect(items.length).toBeLessThan(640 / 10);
   });
 
   it("keeps only the AI-keyword subset before capping", async () => {
-    // 640 entries, every 2nd one AI-related → 320 survive the keyword filter,
-    // and the cap then takes the newest few of those.
     stubFeed(arxivAtom(640, { aiEvery: 2 }));
     const items = await rssAdapter.fetchItems(ARXIV_CONFIG, SINCE);
 
@@ -115,15 +86,10 @@ describe("arXiv flood gate", () => {
       expect(item.title).toMatch(/\b(llm|agent|reasoning)\b|AI/i);
       expect(item.title).not.toMatch(/Reticulated Polytopes/);
     }
-    // Newest-first: the cap must take the live edge, not the deep tail. The
-    // fixture's entry 0 is the newest.
     expect(items[0].url).toContain("2609.30000");
   });
 
   it("is the same regex the HN adapter uses, not a second keyword list", async () => {
-    // The gate and HN's pre-filter must stay in step; the single import in
-    // rss.ts is the mechanism and this asserts the behaviour that depends on
-    // it, without coupling the test to either module's internals.
     const { AI_KEYWORD_RE } = await import("../sources/keywords.js");
     const unfiltered = applyFloodGate(
       parseRssItems(arxivAtom(20, { aiEvery: 1 })),
@@ -146,12 +112,6 @@ describe("arXiv flood gate", () => {
   });
 
   it("caps the whole added source set inside the existing score budget", () => {
-    // The arithmetic, from ALGORITHM.md § LLM transport, asserted rather than
-    // asserted-in-a-PR-description: `scoreItems` chunks into batches of
-    // SCORE_BATCH_SIZE and runs them SCORE_CONCURRENT_BATCHES at a time, each
-    // attempt bounded by the 70s score hang-cap, all inside one 4-minute LLM
-    // step. The caps below are a per-run CEILING on a 26h window that dedupe
-    // then collapses, so the number to check is the ceiling.
     const capped = SOURCE_REGISTRY.filter(
       (s) => s.type === "rss" && typeof s.config.maxItems === "number"
     );
@@ -161,16 +121,9 @@ describe("arXiv flood gate", () => {
     );
     const batches = Math.ceil(worstCase / SCORE_BATCH_SIZE);
     const rounds = Math.ceil(batches / SCORE_CONCURRENT_BATCHES);
-    // One run scores as many rounds as fit in the 4-minute step; anything
-    // left stays unscored and is picked up by the next run (ALGORITHM.md,
-    // "re-fetched/scored/translated per run until the backlog drains").
     const roundsPerRun = Math.floor(LLM_STEP_TIMEOUT_MS / SCORE_SLICE_MAX_MS);
     const runsToDrain = Math.ceil(rounds / roundsPerRun);
-    // Every source at its ceiling at once never happens; if it did, the
-    // backlog must clear in a couple of 30-minute runs, far inside the 26h
-    // since-window, so no item ages out unscored.
     expect(runsToDrain).toBeLessThanOrEqual(3);
-    // And no single source is allowed to dominate one batch.
     for (const spec of capped) {
       expect(
         spec.config.maxItems as number,
@@ -180,21 +133,15 @@ describe("arXiv flood gate", () => {
   });
 });
 
-/** The score step's budget, parsed from `LLM_STEP.timeout` ("4 minutes"). */
 const LLM_STEP_TIMEOUT_MS = Number.parseInt(LLM_STEP.timeout, 10) * 60_000;
 const SCORE_CONCURRENT_BATCHES = SCORE_CONCURRENCY;
 
 describe("flood gate ordering", () => {
   it("filters before capping, so the cap fills with relevant items", () => {
-    // Build the shape that breaks a cap-first implementation: two off-topic
-    // entries that are NEWER than every relevant one. If `maxItems` ran before
-    // `keywordFilter` the gate would return exactly those two off-topic papers
-    // and the source would deliver nothing usable while looking busy.
     const parsed = parseRssItems(arxivAtom(6, { aiEvery: 3 }));
     const offTopicNewest = [0, 1].map((n) => ({
       ...parsed[n]!,
       title: "On the Combinatorial Topology of Reticulated Polytopes",
-      // Strictly newer than every AI entry in the fixture.
       publishedAt: Date.parse("2026-09-25T00:00:00Z") - n * 1000,
     }));
     const mixed = [...offTopicNewest, ...parsed];
@@ -210,7 +157,6 @@ describe("flood gate ordering", () => {
     for (const item of gated) {
       expect(item.title).toMatch(/Scaling LLM Agent Memory/);
     }
-    // Newest-first within the survivors, not oldest-first.
     expect(gated[0].publishedAt).toBeGreaterThan(gated[1].publishedAt);
   });
 
@@ -245,8 +191,6 @@ describe("rss fetch failures are visible", () => {
   });
 
   it("throws a typed parse_failed for a 200 that is really an HTML page", async () => {
-    // The most common silent rot: a host replaces its feed with a paywall or
-    // a challenge page that still answers 200.
     stubFeed(
       "<!doctype html><html><body>Subscribe to continue</body></html>",
       200,

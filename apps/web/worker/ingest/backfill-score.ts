@@ -18,8 +18,6 @@ interface UnscoredRow extends RankSignalRow {
   fetched_at: number;
 }
 
-/** Scores items that never got an LLM score (e.g. the score step failed on
- * their run), so they stop ranking on neutral defaults. */
 export async function backfillScores(
   ctx: IngestContext
 ): Promise<{ scoredCount: number; tokens: number }> {

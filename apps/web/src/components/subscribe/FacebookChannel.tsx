@@ -5,7 +5,6 @@ import { FACEBOOK_URL } from "../../lib/site";
 import type { Lang } from "../../lib/types";
 import { ChannelSplit } from "./ChannelSplit";
 
-/** Facebook "f" mark; lucide ships no brand icons. */
 export function FacebookMark({ className }: { className?: string }) {
   return (
     <svg

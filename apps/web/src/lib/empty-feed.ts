@@ -1,9 +1,5 @@
 import type { Lang } from "./types";
 
-/**
- * Empty-state copy for the landing feed. Search (with or without hits)
- * must not reuse the "no news on the site" / category-browse message.
- */
 export function emptyFeedCopy(opts: {
   lang: Lang;
   q?: string;
@@ -22,8 +18,6 @@ export function emptyFeedCopy(opts: {
   return opts.lang === "vi" ? "Chưa có tin nào." : "No stories yet.";
 }
 
-/** Browse chrome (global category chips, trending) is for the live feed,
- * not for a search results view. */
 export function showFeedBrowseChrome(q?: string): boolean {
   return !q;
 }

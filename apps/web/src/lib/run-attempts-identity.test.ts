@@ -32,8 +32,6 @@ interface LlmCallTableRow {
 
 const RUN_ID = "run-189-identity";
 
-/** In-memory D1 covering the `llm_calls` writes the telemetry logger makes
- * and the two shapes `/api/system` reads it back with. */
 function fakeDb(runRows: Record<string, unknown>[] = []) {
   const calls: LlmCallTableRow[] = [];
   const insertColumns = (sql: string): string[] => {
@@ -81,8 +79,6 @@ function fakeDb(runRows: Record<string, unknown>[] = []) {
                 (row) => row.run_id && ids.has(row.run_id)
               );
               if (sql.includes("MIN(ts) AS first_ts")) {
-                // Model-inventory query: one row per (run, model), ordered by
-                // first-seen ts.
                 const firstSeen = new Map<string, LlmCallTableRow>();
                 for (const row of matched) {
                   const key = `${row.run_id} ${row.model}`;
@@ -100,7 +96,6 @@ function fakeDb(runRows: Record<string, unknown>[] = []) {
                 };
               }
               if (sql.includes("COUNT(*) AS calls")) {
-                // Aggregate query: per-run counts, sums and cached presence.
                 const byRun = new Map<string, LlmCallTableRow[]>();
                 for (const row of matched) {
                   const key = String(row.run_id);
@@ -158,8 +153,6 @@ function runRow(id: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-/** Mirrors the engine hazard: the step callback runs without the sink that
- * the top of `run()` installed. */
 function stepWithoutModuleLogger() {
   return {
     do: async <T>(_name: string, ...rest: unknown[]): Promise<T> => {
@@ -284,9 +277,6 @@ describe("#189 run-attempt identity persistence", () => {
     const { db, env, calls } = fakeDb();
     setLlmCallLogger(null);
 
-    // A row written by a build that had no run identity at all: the sink
-    // carries no fallback id and no run context was active when the step
-    // logged, so the insert lands with run_id NULL.
     await createD1LlmCallLogger(env)({
       ts: 1_700_000_010_000,
       task: "score",

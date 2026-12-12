@@ -1,6 +1,4 @@
-/**
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import {
   cleanup,
   fireEvent,
@@ -329,8 +327,6 @@ describe("CalendarButton trigger without JS", () => {
     renderButton("en", "popover");
     const trigger = screen.getByRole("link", OPEN_EN);
     trigger.focus();
-    // Preventing the keydown is what stops a browser from turning Enter on a
-    // focused link into a click that would navigate.
     expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(false);
     await screen.findByRole("dialog");
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
@@ -345,7 +341,6 @@ describe("CalendarButton trigger without JS", () => {
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
     fireEvent.keyDown(trigger, { key: "Enter" });
-    // browsers turn Enter on a focused link into a click; happy-dom does not
     const navigated = fireEvent.click(trigger, { detail: 0 });
     await screen.findByRole("dialog");
     expect(navigated).toBe(false);

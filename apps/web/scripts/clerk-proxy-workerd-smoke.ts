@@ -1,10 +1,6 @@
 #!/usr/bin/env tsx
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-/**
- * Minimal workerd smoke test for the Clerk proxy's early-response body path.
- * It uses Miniflare's outbound fetcher so no real Clerk request is made.
- */
 import { build } from "esbuild";
 import { Miniflare } from "miniflare";
 

@@ -16,7 +16,6 @@ import {
 
 describe("learningDayKey", () => {
   it("returns YYYY-MM-DD in Asia/Ho_Chi_Minh", () => {
-    // 2026-09-04 17:00 UTC = 2026-09-05 00:00 ICT
     expect(learningDayKey(Date.UTC(2026, 8, 4, 17, 0, 0))).toBe("2026-09-05");
   });
 });
@@ -271,7 +270,6 @@ describe("rankTrendingWithGrowth", () => {
       floor: 3,
       cap: 8,
     });
-    // cursor is specific (codename); labs fill the rest
     expect(ranked.map((r) => r.tag)).toEqual(
       expect.arrayContaining(["cursor", "openai", "anthropic"])
     );

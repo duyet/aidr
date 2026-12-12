@@ -11,7 +11,6 @@ import {
 
 type Arg = string | number | null;
 
-/** D1 over node:sqlite, built from the real migration file. */
 function d1() {
   const db = new DatabaseSync(":memory:");
   db.exec(
@@ -22,7 +21,6 @@ function d1() {
   );
   const handle = {
     prepare(sql: string) {
-      // Like D1, bind returns a new statement and leaves this one alone.
       const make = (args: Arg[]) => ({
         sql,
         args: () => args,
@@ -115,7 +113,6 @@ describe("upsertStoreStats", () => {
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM ios_store_stats").get()
     ).toEqual({ n: 1 });
-    // Apple revises a day upward as late counts arrive: the rerun must win.
     await upsertStoreStats(handle, [{ ...first[0], value: 9 }], NOW + 5000);
     expect(
       db.prepare("SELECT value, updated_at FROM ios_store_stats").get()

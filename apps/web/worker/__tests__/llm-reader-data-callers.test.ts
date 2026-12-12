@@ -4,16 +4,6 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "vite";
 import { describe, expect, it } from "vitest";
 
-/**
- * A failed `callAnyrouter` attempt can keep a response snippet in
- * `llm_calls`, and a provider error body can echo the prompt. A prompt that
- * carries reader-written text (suggestions, submissions) must pass
- * `sensitive: true` so no snippet is stored for it.
- *
- * Every model call site in `worker/` is listed here, keyed by file and
- * nearest named function. A new call site fails the scan until someone
- * decides whether its prompt can hold reader data.
- */
 const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
   "cluster-llm.ts#requestClusters": {
     readerData: false,
@@ -130,7 +120,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** An ESTree node from Vite's oxc parser. Comments are not nodes. */
 interface AstNode {
   type: string;
   start: number;
@@ -175,7 +164,6 @@ function isLlmModule(file: string): boolean {
   return llmModules.has(file.replace(/\.ts$/, ""));
 }
 
-/** `.js`, extensionless, `.ts` and the `@/` alias all name an llm module. */
 function importsLlm(file: string, specifier: unknown): boolean {
   if (typeof specifier !== "string") return false;
   const target = specifier.startsWith("@/")
@@ -186,7 +174,6 @@ function importsLlm(file: string, specifier: unknown): boolean {
   return llmModules.has(target?.replace(/\.[jt]s$/, "") ?? "");
 }
 
-/** Local names bound to an LLM call function, and `import * as` names. */
 function llmBindings(file: string, program: AstNode) {
   const direct = new Set<string>(isLlmModule(file) ? LLM_CALLS : []);
   const namespaces = new Set<string>();
@@ -224,9 +211,6 @@ const KEYED_HOLDERS = new Set([
   "PropertyDefinition",
 ]);
 
-/** Name of the nearest named function on the ancestor path. Anonymous
- *  callbacks (`items.map(async (x) => …)`) belong to the function that
- *  holds them. */
 function enclosingFunction(ancestors: AstNode[]): string {
   for (let i = ancestors.length - 1; i >= 0; i--) {
     const fn = ancestors[i]!;
@@ -246,9 +230,6 @@ function enclosingFunction(ancestors: AstNode[]): string {
   return "<top level>";
 }
 
-/** True when an object-literal argument ends up with `sensitive: true`.
- *  The last property that could set `sensitive` decides, so a spread or
- *  computed key after it, shorthand, variables and comments do not count. */
 function passesSensitive(call: AstNode): boolean {
   return list(call, "arguments").some((arg) => {
     if (arg.type !== "ObjectExpression") return false;
@@ -269,7 +250,6 @@ function passesSensitive(call: AstNode): boolean {
   });
 }
 
-/** Places a bound name can sit without being a use of the function. */
 function isDeclarationSlot(node: AstNode, parent: AstNode | undefined) {
   switch (parent?.type) {
     case "ImportSpecifier":
@@ -297,8 +277,6 @@ interface CallSite {
 
 interface Scan {
   sites: CallSite[];
-  /** References the scan cannot follow to a call, e.g.
-   *  `const ask = callAnyrouter` or `export * from "./llm/call.js"`. */
   indirect: string[];
   parseErrors: string[];
 }
@@ -322,8 +300,6 @@ function scanSource(file: string, text: string, scan: Scan): void {
   const line = (node: AstNode) => text.slice(0, node.start).split("\n").length;
   const flag = (node: AstNode) => scan.indirect.push(`${rel}:${line(node)}`);
 
-  /** An export the scan cannot follow: importers of a renamed or
-   *  re-exported entry point call it under a name it does not track. */
   const opaqueExport = (node: AstNode): boolean => {
     if (node.type === "ExportAllDeclaration") {
       return importsLlm(file, child(node, "source")?.value);
@@ -371,7 +347,6 @@ function scanSource(file: string, text: string, scan: Scan): void {
       flag(node);
       return;
     }
-    // `const l = llm`, `const { completeJson: ask } = llm`, `llm["…"]`.
     if (isNamespace(node) && !isDeclarationSlot(node, parent)) {
       const plainMember =
         parent?.type === "MemberExpression" &&

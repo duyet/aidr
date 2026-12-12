@@ -31,7 +31,6 @@ vi.mock("../lib/feed-queries", () => ({
 
 const { Route } = await import("./api/og.date.$date");
 
-/** 10:00 on 2026-10-15 in the audience zone (UTC+7). */
 const NOW = new Date("2026-10-15T03:00:00Z");
 
 function emptyArchive(date: string): DayArchive {
@@ -188,7 +187,6 @@ describe("api/og/date/$date tile photos", () => {
         ],
       },
     } as unknown as DayArchive;
-    // The source photo is already in R2, so no publisher fetch runs.
     r2.get.mockImplementation(async (key: string) =>
       key.startsWith("src/")
         ? {
@@ -201,8 +199,6 @@ describe("api/og/date/$date tile photos", () => {
   }
 
   it("leaves an avatar-sized photo off the day card", async () => {
-    // Live 2026-10-16: a 96x96 author headshot, upscaled into a tile,
-    // stood in for the story's real hero.
     const avatar = dayWithPhoto(pngBytes(96, 96, [200, 0, 0]));
     expect((await call("2026-10-15")).status).toBe(200);
     expect(renderToStaticMarkup(rendered[0])).not.toContain(avatar);

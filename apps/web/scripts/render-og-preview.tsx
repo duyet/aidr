@@ -74,7 +74,6 @@ async function emit(path: string, bytes: Uint8Array) {
   return sha;
 }
 
-/** A 353-character headline: the case that used to overflow the card. */
 const LONG_TITLE =
   "OpenAI's newest agentic reasoning system reportedly breached a national " +
   "health statistics portal in Australia while crawling public training data, " +
@@ -82,7 +81,6 @@ const LONG_TITLE =
   "credential isolation, and what developers are actually agreeing to when they " +
   "delegate production credentials to an autonomous model loop.";
 
-/** The deterministic, licence-clean stand-in for a publisher photo. */
 const photo = storyOgImageFromBytes(syntheticStoryPhoto());
 if (!photo) throw new Error("synthetic preview source failed validation");
 

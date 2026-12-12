@@ -1,10 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * The settings page is recorded by PostHog session replay when it is on, and
- * a link's href lands in the recording. The Unsubscribe control must not put
- * the subscribe token in one. It hands the token over in history state.
- */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { subscribeLinkOf } from "../../lib/analytics/url-privacy";

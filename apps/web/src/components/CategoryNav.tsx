@@ -8,10 +8,6 @@ import { useHorizontalScroll } from "../lib/use-horizontal-scroll";
 import { Bi } from "./Bi";
 import { CategoryLabel } from "./CategoryLabel";
 
-/** One row of topic chips: dot, name and count. The selected chip inverts
- * (`.chip`, styles.css), and picking chips filters the feed. The Papers
- * chip (`PAPERS_TOPIC`) filters to research papers whatever their category,
- * and shows only when the feed holds one. */
 export function CategoryNav({
   categories,
   selected,

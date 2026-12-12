@@ -96,25 +96,21 @@ describe("isValidTimezone", () => {
 });
 
 describe("getLocalHourAndDate", () => {
-  // 2026-08-16T12:00:00Z (noon UTC), a fixed point for cross-timezone math
   const noonUtc = Date.UTC(2026, 7, 16, 12, 0, 0);
 
   it("computes the correct local hour and date for a timezone ahead of UTC", () => {
-    // Asia/Ho_Chi_Minh is UTC+7 — noon UTC is 19:00 local, same calendar day
     const { hour, date } = getLocalHourAndDate(noonUtc, "Asia/Ho_Chi_Minh");
     expect(hour).toBe(19);
     expect(date).toBe("2026-08-16");
   });
 
   it("rolls over to the next local date for a timezone far enough ahead of UTC", () => {
-    // Pacific/Auckland is UTC+12 — noon UTC is midnight the next local day
     const { hour, date } = getLocalHourAndDate(noonUtc, "Pacific/Auckland");
     expect(hour).toBe(0);
     expect(date).toBe("2026-08-17");
   });
 
   it("rolls back to the previous local date for a timezone behind UTC", () => {
-    // America/Los_Angeles is UTC-7 (DST) in August — noon UTC is early morning, same day
     const { hour, date } = getLocalHourAndDate(noonUtc, "America/Los_Angeles");
     expect(hour).toBe(5);
     expect(date).toBe("2026-08-16");
@@ -286,15 +282,12 @@ describe("buildDigestEmail", () => {
     expect(
       canonicalizeMediaImageUrl("http://127.0.0.1/private.jpg")
     ).toBeNull();
-    // The inbox shows ~60 characters: lead with the news, never a bare date.
     expect(subject.startsWith("OpenAI ships a coding model")).toBe(true);
     expect(subject.endsWith("… + 2 more")).toBe(true);
     expect(subject.length).toBeLessThanOrEqual(60);
     expect(html).toContain(`<title>${subject}</title>`);
-    // The preheader is written on purpose, not story 1's text cut mid-sentence.
     expect(html).toContain("Sunday&#39;s 3 AI stories in 1 minute.");
     expect(html).not.toContain(`opacity:0;mso-hide:all">${long}`);
-    // The lead's image is unsafe, so no lead image; story 3 keeps its photo.
     expect(html).toContain(`src="${photo}"`);
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("127.0.0.1");
@@ -525,8 +518,7 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
   }
 
   it("skips a subscriber whose local time hasn't reached the digest hour", async () => {
-    // Fixed UTC instant where Asia/Ho_Chi_Minh (UTC+7) local hour is 2am.
-    const fixedNow = Date.UTC(2026, 7, 16, 19, 0, 0); // 19:00 UTC -> 02:00 ICT next day
+    const fixedNow = Date.UTC(2026, 7, 16, 19, 0, 0);
     const { env, sentTo } = makeEnv({
       subscribers: [
         {
@@ -544,7 +536,6 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
   });
 
   it("sends once past the digest hour and stamps last_sent_date", async () => {
-    // 03:00 UTC -> 10:00 ICT (Asia/Ho_Chi_Minh, UTC+7) — past the gate.
     const fixedNow = Date.UTC(2026, 7, 16, 3, 0, 0);
     const { env, updates, sentTo } = makeEnv({
       subscribers: [
@@ -627,7 +618,7 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
   });
 
   it("does not send twice in the same local day (second run same day no-send)", async () => {
-    const fixedNow = Date.UTC(2026, 7, 16, 3, 0, 0); // 10:00 ICT
+    const fixedNow = Date.UTC(2026, 7, 16, 3, 0, 0);
     const { env, sentTo } = makeEnv({
       subscribers: [
         {
@@ -635,7 +626,7 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
           lang: "en",
           unsubscribe_token: "t1",
           timezone: "Asia/Ho_Chi_Minh",
-          last_sent_date: "2026-08-16", // already sent today, local date
+          last_sent_date: "2026-08-16",
         },
       ],
     });
@@ -645,7 +636,7 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
   });
 
   it("sends again once the subscriber's local date rolls over", async () => {
-    const fixedNow = Date.UTC(2026, 7, 17, 3, 0, 0); // next local day, 10:00 ICT
+    const fixedNow = Date.UTC(2026, 7, 17, 3, 0, 0);
     const { env, sentTo } = makeEnv({
       subscribers: [
         {
@@ -680,8 +671,6 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
   });
 
   it("waits for the subscriber's local-date edition instead of mailing the UTC-dated one, then sends it once (#532)", async () => {
-    // 2026-08-16T20:00Z is 08:00 on 2026-08-17 in Auckland (UTC+12): past
-    // the digest hour, but only the UTC-dated 2026-08-16 snapshot exists.
     const snapshots = new Map<string, unknown>([
       [
         "2026-08-16",
@@ -736,7 +725,6 @@ describe("sendDailyTldr — per-subscriber send flow", () => {
     expect(sentSubjects).toEqual([]);
     expect(subscriber.last_sent_date).toBeNull();
 
-    // The next 30-minute tick, after the local-date edition is written.
     snapshots.set("2026-08-17", {
       date: "2026-08-17",
       bullets_en: JSON.stringify([{ text: "today" }]),

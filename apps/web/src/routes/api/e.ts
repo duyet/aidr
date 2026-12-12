@@ -7,9 +7,6 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type HandlerArgs = { request: Request; context: any };
 
-/** The iPhone app's analytics batch (`worker/ios-events.ts`). A reader never
- *  sees a failure: only a malformed or oversize batch is refused. No CORS
- *  handler: the app's custom header forces a preflight no browser passes. */
 export const Route = createFileRoute("/api/e")({
   server: {
     handlers: {

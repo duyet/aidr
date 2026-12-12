@@ -1,8 +1,3 @@
-/**
- * APNs: the provider token, the two payloads and one send. The transport is a
- * parameter so tests, or a relay if a Worker's `fetch` cannot speak HTTP/2 to
- * Apple (docs/decisions/apns-transport.md), can replace `fetch`.
- */
 import { decodeHtmlEntitiesOnce } from "../../src/lib/plain-text.js";
 import type { Lang } from "../../src/lib/types.js";
 import { stripEmbeddedChrome } from "../translation-terms.js";
@@ -46,7 +41,6 @@ function encodeJson(value: unknown): string {
 }
 
 function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
-  // A secret pasted on one line keeps its newlines as a literal backslash-n.
   const body = pem
     .replace(/\\n/g, "\n")
     .replace(/-----[A-Z ]+-----/g, "")
@@ -54,8 +48,6 @@ function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
 }
 
-/** Apple refuses a token refreshed more often than every 20 minutes and one
- *  older than 60. */
 const JWT_TTL_MS = 40 * 60_000;
 let cachedJwt: { token: string; at: number; key: string } | null = null;
 
@@ -81,7 +73,6 @@ export async function apnsJwt(
   const unsigned = `${encodeJson({ alg: "ES256", kid: config.keyId })}.${encodeJson(
     { iss: config.teamId, iat: Math.floor(nowMs / 1000) }
   )}`;
-  // WebCrypto returns the raw r||s signature JWS expects.
   const signature = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     signingKey,
@@ -92,8 +83,6 @@ export async function apnsJwt(
   return token;
 }
 
-/** Whether a push can really leave: switched on, queue bound, key set. The
- *  app drops its local banner only when this is true. */
 export function pushReady(env: Env): boolean {
   return (
     pushEnabled(env) &&
@@ -105,7 +94,6 @@ export function pushReady(env: Env): boolean {
 export interface PushNotification {
   payload: Record<string, unknown>;
   type: "alert" | "background";
-  /** APNs refuses 10 for a background push. */
   priority: "10" | "5";
   ttlSec: number;
   collapseId: string;
@@ -113,7 +101,6 @@ export interface PushNotification {
 
 const TRENDING_TTL_SEC = 6 * 60 * 60;
 const REFRESH_TTL_SEC = 60 * 60;
-/** APNs refuses a larger payload. */
 export const MAX_PAYLOAD_BYTES = 4096;
 const MAX_HEADLINE_CHARS = 300;
 
@@ -143,9 +130,6 @@ function payloadBytes(payload: unknown): number {
   return new TextEncoder().encode(JSON.stringify(payload)).length;
 }
 
-/** `title` and `summary` are already the copy for `lang` (`channelCopy`); null
- *  when there is no headline, so one language never stands in for the other.
- *  The shape matches the app's local trending banner (`NotifyContent`). */
 export function trendingPush(
   story: { id: string; title: string; summary: string | null },
   lang: Lang
@@ -188,8 +172,6 @@ const PAPER_TITLE: Record<Lang, string> = {
   vi: "Paper trong ngày",
 };
 
-/** `title` and `tldr` are already the copy for `lang`; null when either is
- *  missing, so one language never stands in for the other. */
 export function paperPush(
   paper: { date: string; title: string; tldr: string },
   lang: Lang
@@ -216,8 +198,6 @@ export function paperPush(
   };
 }
 
-/** Wakes the app after an edition lands so it can refresh its cache. No alert,
- *  sound or badge; iOS may delay or drop it. */
 export function refreshPush(): PushNotification {
   return {
     payload: { aps: { "content-available": 1 }, kind: "refresh" },
@@ -278,7 +258,6 @@ export async function sendToDevice(
   transport: PushTransport = (url, init) => fetch(url, init),
   nowMs: number = Date.now()
 ): Promise<SendResult> {
-  // A bad key fails every device the same way, so it is not a per-device error.
   let jwt: string;
   try {
     jwt = await apnsJwt(config, nowMs);
@@ -323,7 +302,6 @@ export async function sendToDevice(
       apnsId: res.headers.get("apns-id"),
     };
   } catch (error) {
-    // A fetch error can quote the URL, which carries the token.
     const message = (error instanceof Error ? error.message : String(error))
       .split(device.token)
       .join("[token]");

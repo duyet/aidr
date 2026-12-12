@@ -1,35 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Verify the artifact `wrangler deploy` actually uploads.
- *
- * Three things, each of which fails silently or only on master otherwise:
- *
- * 1. `dist/server/wrangler.json` must exist. `wrangler deploy` reads this exact
- *    file, so a build that "succeeded" without it fails at the deploy step.
- *
- * 2. The story OG fonts must be present under `dist/client/fonts/`. The card
- *    route reads them through the `ASSETS` binding at the paths in
- *    `src/lib/og-fonts.ts`; if they never reach the artifact, satori gets an
- *    empty font list, fetches a fallback face over the network mid-render, and
- *    Vietnamese headlines come back in two typefaces. `og-fonts.test.ts` reads
- *    the source tree, so it stays green either way — this is the only gate that
- *    covers the copy into the artifact.
- *
- * 3. Every `dist/client/assets` entry must be a flat file name the deploy's
- *    carry step can publish (`readBuildAssets` in `src/lib/deploy-assets.ts`).
- *    The carry runs only on the master deploy, so without this a new
- *    build-output name passes the PR and then fails the deploy. An extension
- *    the carry refuses (`MEDIA_TYPES`, e.g. `.map`, `.wasm`) fails here too,
- *    since the carry would silently drop that file after deploy.
- *
- * 4. With `--require-production-build` (the deploy and the PR gate),
- *    `dist/server` must not carry the dev-only Clerk skip from `src/start.ts`.
- *    Vite fixes `import.meta.env.DEV` from NODE_ENV at build time, so a build
- *    from a shell exporting NODE_ENV=development or test would ship the skip.
- *
- * Runs in `validate:deploy-artifact`, so it is the same check locally and in
- * CI, after the same build. The deploy runs it again after its own build.
- */
 import { statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -14,11 +14,6 @@ import type { Env } from "../types.js";
 interface IvOperatorOptions {
   id: string | null;
   lang: string | null;
-  /**
-   * Optional NON-generated candidate to run the byte-bounded preflight over.
-   * A query string is never accepted, and the verdict only reports the
-   * redacted origin, so a signed CDN URL cannot leak through the API.
-   */
   image: string | null;
 }
 
@@ -52,9 +47,6 @@ export async function ivFieldGateForOperator(
   const verdict = ivPreflightVerdict(item, lang);
   const candidate = (options.image ?? "").trim();
   if (candidate) {
-    // A second verdict, never a replacement: the generated card stays the
-    // recommended image and this only reports what an upstream candidate
-    // would or would not survive.
     const media = await preflightIvRemoteMedia(candidate);
     return {
       ...verdict,

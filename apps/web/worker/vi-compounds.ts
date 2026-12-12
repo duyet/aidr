@@ -1,16 +1,3 @@
-/**
- * Two-syllable Vietnamese words that end on the syllable the next word
- * starts with, so a correct sentence writes that syllable twice: "quy mô mô
- * hình" (model scale), "bài toán toán học" (math problems), "thiết bị bị
- * lỗi" (the device broke). The stutter check (`translation-draft-check.ts`)
- * reads a doubled syllable as one word plus the next only when both copies
- * belong to a neighbour.
- *
- * Collected from every doubled syllable in 4,819 stored Vietnamese
- * translations of 2026-08-21..10-20; each listed pair was read in context.
- * A generator stutter has a copy that belongs to neither neighbour ("nguồn
- * cung hẹp hẹp cho", "các biện biện pháp", "285 triệu triệu USD").
- */
 export const VI_COMPOUNDS: ReadonlySet<string> = new Set([
   "an toàn",
   "biện pháp",
@@ -112,10 +99,6 @@ export const VI_COMPOUNDS: ReadonlySet<string> = new Set([
   "độ lớn",
 ]);
 
-/** Syllables that stand alone as a word after a compound that ends on them:
- * "thiết bị bị lỗi" (passive), "hiện tại tại các" (at), "cuối cùng cùng đầu
- * vào" (together with), "chính thức bằng bằng chứng" (by), "toàn bộ bộ dữ
- * liệu" (a set of), "biến model thành thành phần" (into). */
 export const VI_STANDALONE: ReadonlySet<string> = new Set([
   "bằng",
   "bị",

@@ -85,7 +85,6 @@ describe("buildDiagnosticsReport ingest", () => {
       startedAt: new Date(NOW - 26 * MIN).toISOString(),
       ageMin: 26,
     });
-    // Age of the newest finished run counts from when it finished.
     expect(result.ingest.newestFinishedAgeMin).toBe(51);
   });
 
@@ -241,8 +240,6 @@ describe("diagnostics SQL on SQLite", () => {
     const hoursAgo = (h: number) => sec(NOW) - h * 3600;
     insert.run("old", "Old story.", hoursAgo(30), hoursAgo(30));
     insert.run("new", "New story.", hoursAgo(1), hoursAgo(1));
-    // An upstream date a day old on a row fetched an hour ago is waiting
-    // for its first run, not stuck.
     insert.run("late", "Late story.", hoursAgo(30), hoursAgo(1));
     insert.run("byline", "By Jane Doe / Fortune.", hoursAgo(30), hoursAgo(30));
     sqlite.prepare(EN_SUMMARY_UPDATE_SQL).run("", 0, "byline", 0);

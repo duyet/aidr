@@ -1,10 +1,3 @@
-/**
- * The cluster gate reads each published story's translation from D1 (#745):
- * `planMerges` must join the other-language `translations` row, the English
- * one for a Vietnamese source and the Vietnamese one for an English source.
- * The title pass reads each published story's URL.
- */
-
 import type { WorkflowStep } from "cloudflare:workers";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -107,8 +100,6 @@ function fresh(id: string, sourceId: string, url: string, title: string) {
   } satisfies NewRow;
 }
 
-/** Answers `clusters`, whose `existing` entries name published rows by
- *  title; each becomes the alias the prompt gave that row. */
 function modelAnswers(clusters: { new: number[]; existing?: string[] }[]) {
   const frame = (o: unknown) => `data: ${JSON.stringify(o)}\n\n`;
   vi.stubGlobal(
@@ -146,8 +137,6 @@ describe("planMerges cluster gate across languages (#745)", () => {
   it("judges a link against the story's other-language translation", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const db = migratedDb();
-    // Shares no word with the English items below: only its English
-    // translation does ("super").
     publish(
       db,
       {
@@ -162,8 +151,6 @@ describe("planMerges cluster gate across languages (#745)", () => {
         en: "US President renames AI to 'super intelligence'",
       }
     );
-    // Shares no word with the Vietnamese item below: only its Vietnamese
-    // translation does ("toán học", mathematician).
     publish(
       db,
       {

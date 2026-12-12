@@ -1,12 +1,3 @@
-/**
- * One adapter per pipeline LLM step. Each runs a single model (no fallback
- * chain) through the step's real prompt builder and parser from worker/,
- * then scores the output against the dataset's reference label.
- *
- * A `Unit` is one production-shaped call (a score batch of 5, a translate
- * batch of 3, one review, one TL;DR edition, ...). Latency and error rates
- * are per unit; quality metrics are per case.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { clusterSimilar } from "../../worker/cluster-llm";
@@ -76,8 +67,6 @@ import { draftRepairStep } from "./steps-repair";
 import { REVIEW_QUEUE_STEPS, reviewQueueDataset } from "./steps-review-queue";
 import { ruleExtractionStep } from "./steps-rules";
 
-/** Per-case outcome: `valid` = schema-valid output for this case;
- *  `metrics` feed the step aggregates (null = not applicable). */
 export interface CaseResult {
   id: string;
   valid: boolean;
@@ -87,22 +76,16 @@ export interface CaseResult {
 
 export interface StepContext {
   model: string;
-  /** Fixed judge for back-translation; never the candidate model. */
   judge: string;
 }
 
 export interface StepDef {
-  /** Env var whose chain this step reads in production. */
   envVar: ModelVar;
-  /** What "quality" means for the recommendation, in report words. */
   primary: string;
-  /** Concrete chat ids only (no aliases/presets) in production. */
   concreteOnly?: boolean;
-  /** System One endpoint, not /chat/completions. */
   systemOne?: boolean;
   units: (cases: Case[]) => Case[][];
   run: (env: Env, unit: Case[], ctx: StepContext) => Promise<CaseResult[]>;
-  /** Aggregate 0..1 quality from per-case metrics. */
   quality: (results: CaseResult[]) => number | null;
 }
 
@@ -195,7 +178,6 @@ function scoreQuality(results: CaseResult[]): number | null {
   const hit = mean(results.map((r) => r.metrics.bandHit));
   const rel = mean(results.map((r) => r.metrics.relevanceAgree));
   if (hit === null) return 0;
-  // Unanswered items count against the model: skipping is not accuracy.
   const answered = results.filter((r) => r.valid).length;
   return (0.7 * hit + 0.3 * (rel ?? 0)) * (answered / results.length);
 }
@@ -244,9 +226,6 @@ const JEV_QUESTIONS = jevScoreQuestions(
   CATEGORY_RULE
 );
 
-/** One System One score call, as `scoreOneWithSystemOne` makes it. With
- *  `requireJev`, an answer not served by Jev is a miss, as prod treats any
- *  hop other than the configured Jev id (GLiNER has no score scale). */
 function systemOneStep(envVar: ModelVar, requireJev: boolean): StepDef {
   return {
     envVar,
@@ -286,7 +265,6 @@ function systemOneStep(envVar: ModelVar, requireJev: boolean): StepDef {
   };
 }
 
-/** Run id the back-translation judge logs under. */
 export const JUDGE_RUN = "model-bench:judge";
 
 async function rulesFor(env: Env) {
@@ -329,7 +307,6 @@ const translateEnVi: StepDef = {
       };
       let bt: ReturnType<typeof scoreBackTranslation> | null = null;
       try {
-        // Judge calls log under their own context, apart from the candidate.
         const back = await withLlmCallContext(JUDGE_RUN, () =>
           blindBackTranslate(env, candidate, judge)
         );
@@ -359,7 +336,6 @@ const translateEnVi: StepDef = {
     const clean = mean(r.map((x) => x.metrics.ruleClean));
     const bt = mean(r.map((x) => x.metrics.btRecall));
     if (keep === null) return 0;
-    // A judge outage must not cost the candidate: weight what was measured.
     const parts: [number, number | null][] = [
       [0.35, keep],
       [0.25, clean],
@@ -562,7 +538,6 @@ const topicsStep: StepDef = {
   async run(env, unit, { model }) {
     const names = unit.map((c) => c.name as string);
     const existing = canonicals();
-    // Silver targets must be offered, as they are in prod's table.
     for (const c of unit)
       if (
         c.silver.canonical !== c.name &&
@@ -600,8 +575,6 @@ export const STEPS: Record<string, StepDef> = {
   ...REVIEW_QUEUE_STEPS,
 };
 
-/** Env pinned to one model for one step; the knowledge stub feeds real
- *  active rules (fixtures/bench/knowledge-rules.json) to glossary reads. */
 export function stepEnv(step: string, model: string): Env {
   const rules = JSON.parse(
     readFileSync(path.join(benchDir, "knowledge-rules.json"), "utf-8")

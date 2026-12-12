@@ -4,8 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const toml = readFileSync(join(process.cwd(), "wrangler.toml"), "utf8");
 
-/** Workers Logs bill per event and the quota is shared by every Worker on
- *  the account, so an unsampled invocation log on a busy Worker is a cost. */
 const MAX_HEAD_SAMPLING_RATE = 0.05;
 
 describe("wrangler.toml observability", () => {

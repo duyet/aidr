@@ -1,16 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Gold same-story eval for the cluster call (`clusterSimilar`), built from
- * duplicates that reached the prod 24h pool (96 rows) on 2026-10-10. The `cluster`
- * step in model-bench scores against prod `duplicate_of`, so a model that
- * merges what prod missed counts as wrong there; this set counts it right.
- *
- *   pnpm tsx scripts/cluster-gold-eval.ts --models a,b [--reps 2]
- *
- * One call per rep, shaped like prod: a handful of new items against the
- * rest of the 24h top list. Pair precision/recall over pairs that involve
- * a new item. Reads ANYROUTER_LOCAL_API_KEY from .env.local; never prints it.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

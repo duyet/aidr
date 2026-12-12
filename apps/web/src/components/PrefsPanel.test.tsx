@@ -94,13 +94,11 @@ function renderPanel({
   return { prefs: () => saved, onLangChange };
 }
 
-/** Opens Aa, then More, where most settings live, as a reader does. */
 async function openPanel(trigger = "Reader preferences", { more = true } = {}) {
   const button = screen.getByRole("button", { name: trigger });
   button.focus();
   fireEvent.click(button);
   await settle();
-  // The panel body is a lazy chunk (lib/lazy-panel); wait for it to mount.
   await screen.findAllByRole("radiogroup");
   if (more) {
     fireEvent.click(screen.getByRole("button", { name: "More" }));
@@ -235,8 +233,6 @@ describe("PrefsPanel agent access", () => {
       expect(labels, `${label} is missing from the snapshot`).toContain(label);
     }
 
-    // Outside React's act(): the agent waits frames for each value to take,
-    // and act() would hold the re-render until the whole call ends.
     const result = await agent.act({
       steps: [
         { ref: "Layout", action: "setValue", args: ["newspaper"] },
@@ -411,7 +407,6 @@ describe("PrefsPanel language", () => {
       pref_value: "on",
     });
 
-    // Bilingual mode labels every control in both languages.
     await pick(/Shown first/, /EN first/);
     expect(prefs().bilingualFirst).toBe("en");
     expect(onLangChange).toHaveBeenLastCalledWith("en");

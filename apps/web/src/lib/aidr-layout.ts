@@ -3,7 +3,6 @@ export type AidrLayout = (typeof AIDR_LAYOUTS)[number];
 
 export const DEFAULT_AIDR_LAYOUT: AidrLayout = "a";
 
-/** QA-only `?aidr=a|b|c`. Anything else (including missing) is Version A. */
 export function parseAidrLayout(raw: unknown): AidrLayout {
   if (raw === "b" || raw === "c" || raw === "a") return raw;
   return DEFAULT_AIDR_LAYOUT;

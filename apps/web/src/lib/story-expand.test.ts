@@ -29,10 +29,6 @@ describe("expanded story panel chrome", () => {
 
 describe("topics column", () => {
   it("uses a large rounded card thumb above an uppercase Topics heading", () => {
-    // The card thumb is rendered by MediaGallery (#204), which the aside
-    // mounts in the same slot above Topics. Assert the guarantee at its
-    // current home: the aside owns the mount point, the gallery owns the
-    // card-variant thumb.
     expect(aside).toContain("<MediaGallery");
     expect(aside).toContain("space-y-5");
     expect(aside).toContain("Chủ đề");

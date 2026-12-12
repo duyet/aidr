@@ -5,12 +5,6 @@ import { usePrefs } from "../lib/prefs";
 const has = (text: ReactNode | null | undefined): text is ReactNode =>
   text !== null && text !== undefined && text !== "";
 
-/**
- * One language, or both when bilingual mode is on. The leading language is
- * full size and the other sits under it, smaller and muted. A missing
- * language renders nothing: Vietnamese and English text never fill in for
- * each other.
- */
 export function Bi({
   vi,
   en,
@@ -22,7 +16,6 @@ export function Bi({
   en?: ReactNode | null;
   as?: ElementType;
   className?: string;
-  /** Short labels: "Đăng ký / Subscribe" on one line instead of stacked. */
   inline?: boolean;
 }) {
   const lang = useLang();

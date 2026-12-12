@@ -1,10 +1,4 @@
-/**
- * An expanded home-feed row drops its loaded story when the reader
- * switches language. It must ask for that language, and a response for
- * a language they already left must not fill the row.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import {
   act,
   cleanup,
@@ -18,22 +12,18 @@ import { storyPath } from "../lib/slug";
 import type { FeedItem, Lang } from "../lib/types";
 import { StoryRow } from "./StoryRow";
 
-// StoryDetail's suggestion UI imports a server function, and happy-dom
 // tries to bundle that module's `cloudflare:workers` import. The row
-// language bug does not go through suggestions.
 vi.mock("./SuggestTranslation", () => ({
   SuggestTranslation: () => null,
   SuggestionBadge: () => null,
 }));
 
 // The vote server fn imports cloudflare:workers. Happy-dom has no resolver
-// for that module; this test does not cast a vote.
 vi.mock("../lib/vote-fn", () => ({
   castStoryVote: () => Promise.resolve({ myVote: 0, voteNet: 0, rankScore: 0 }),
   fetchMyVotes: () => Promise.resolve({ votes: {}, nets: {} }),
 }));
 
-// A read beacon would go out through happy-dom's real network stack.
 vi.mock("../lib/analytics/reads", () => ({ recordRead: vi.fn() }));
 
 const lean: FeedItem = {
@@ -121,7 +111,6 @@ describe("expanded row language switch", () => {
     const view = renderRow("en");
     fireEvent.click(header());
 
-    // Opening asks once. A collapsed row must not have asked on mount.
     expect(storyUrls()).toEqual([`/api/story${storyPath(lean, "en")}`]);
     await settle(pending[0], story("English body", "Thân cũ"));
     expect(screen.getByText("English body")).toBeTruthy();
@@ -129,8 +118,6 @@ describe("expanded row language switch", () => {
 
     view.rerender(<StoryRow item={lean} index={1} lang="vi" />);
 
-    // The open row cleared its English payload, so it is back on Loading
-    // until the Vietnamese story arrives. A missing refetch is the bug.
     expect(screen.getByText("Đang tải…")).toBeTruthy();
     expect(screen.queryByText("English body")).toBeNull();
     expect(storyUrls()).toEqual([
@@ -157,8 +144,6 @@ describe("expanded row language switch", () => {
     const englishAgain = pending[2];
     expect(englishAgain?.url).toBe(`/api/story${storyPath(lean, "en")}`);
 
-    // The Vietnamese response is late. It must not replace the row the
-    // reader has already pointed back at English.
     await settle(englishAgain, story("English again", "Thân mới"));
     await settle(vietnamese, story("Stale Vietnamese body", "Thân trễ"));
 
@@ -224,7 +209,6 @@ describe("StoryRow vote placement", () => {
     expect(voteLinks(aside)).toHaveLength(1);
     expect(aside.firstElementChild?.getAttribute("aria-label")).toBe("Upvote");
 
-    // A vote click must not close the row.
     fireEvent.click(voteLinks(aside)[0] as Element);
     expect(header.getAttribute("aria-expanded")).toBe("true");
   });

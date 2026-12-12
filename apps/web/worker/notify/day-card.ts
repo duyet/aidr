@@ -21,15 +21,10 @@ import type { DailyDigest, DigestBullet } from "./types.js";
 export interface DayCard {
   bullets: DigestBullet[];
   itemIds: string[];
-  /** Stable token for the card URL, so Telegram refetches when the tiles change. */
   version: string;
-  /** That language's day video (16:9, else the Short), for the digest's
-   *  YouTube button. Never the other language's. */
   youtubeId: string | null;
 }
 
-/** FNV-1a, base36. Padded so a short stamp still matches the R2 key
- *  pattern (`^[a-z0-9]{4,16}$`); otherwise those digests share one object. */
 export function dayCardVersion(ids: readonly string[]): string {
   let hash = 2166136261;
   const text = ids.join("\n");
@@ -40,9 +35,6 @@ export function dayCardVersion(ids: readonly string[]): string {
   return (hash >>> 0).toString(36).padStart(4, "0");
 }
 
-/** One extra clause after the headline: a whole sentence or nothing. The
- *  digest is a 4096-char message, so six lines can each carry a full lead
- *  sentence; the fitter drops clauses whole when the six do not all fit. */
 const HIGHLIGHT_SUMMARY_CAP = 400;
 
 type HighlightCopy = {
@@ -55,12 +47,9 @@ type HighlightCopy = {
 
 function sameLanguageSummary(item: HighlightCopy, lang: Lang): string | null {
   const text = lang === "vi" ? item.summary_vi : item.summary;
-  // Chrome ("← Back to live feed · 1 stories across 1 day") that reached a
-  // stored summary would otherwise become the digest line's clause.
   const raw = text ? stripEmbeddedChrome(text.replace(/\s+/g, " ")) : "";
   if (!raw) return null;
   if (/^no summary is available\.?$/i.test(raw)) return null;
-  // No cross-language copy: an English line never takes a Vietnamese summary.
   if (lang === "vi" ? !looksVietnamese(raw) : looksVietnamese(raw)) return null;
   return raw;
 }
@@ -110,11 +99,6 @@ function toBullets(items: FeedItem[], lang: Lang): DigestBullet[] {
   }));
 }
 
-/**
- * The stories painted on the day's card. Same archive read as the OG card,
- * including the manifest thumbnail, so the digest names those tiles.
- * Calendar day in the audience zone, not the rolling 24h TL;DR.
- */
 export async function loadDayCard(
   env: Pick<Env, "DB">,
   date: string,

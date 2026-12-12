@@ -13,7 +13,6 @@ function DayArrow({
   label,
   children,
 }: {
-  /** Null renders a disabled button. */
   href: string | null;
   label: string;
   children: ReactNode;
@@ -34,11 +33,6 @@ export function dayBefore(date: string): string {
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
-/**
- * The home page's day heading with previous and next day. The feed opens on
- * the newest day, so "next" has nowhere to go and stays disabled. In the
- * newspaper layout a masthead with a date strip takes its place.
- */
 export function DayHeader({
   date,
   prevDate,
@@ -48,7 +42,6 @@ export function DayHeader({
   lang,
 }: {
   date: string;
-  /** The older day to link to, or null when there is none. */
   prevDate: string | null;
   total: number;
   updatedAt: number;

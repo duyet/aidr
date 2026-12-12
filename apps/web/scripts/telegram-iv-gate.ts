@@ -98,9 +98,7 @@ async function readWindow(res: Response): Promise<Uint8Array> {
   }
   try {
     await reader.cancel();
-  } catch {
-    /* already closed */
-  }
+  } catch {}
   const window = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
@@ -111,10 +109,6 @@ async function readWindow(res: Response): Promise<Uint8Array> {
   return window;
 }
 
-/**
- * Range-probe the generated card and read the PNG IHDR, so "1200x630" is
- * proven from the bytes rather than asserted from a constant.
- */
 async function probeGeneratedCard(url: string): Promise<IvCardProbe> {
   const base: IvCardProbe = {
     url,
@@ -177,8 +171,6 @@ async function main(): Promise<void> {
     fail(`GET ${storyUrl} did not return a story object`);
   }
 
-  // The same verdict the Worker's GET /api/admin/notify/iv returns, from the
-  // same module, so the CLI and the API cannot drift.
   const verdict = ivPreflightVerdict(item, args.lang);
   const card = await probeGeneratedCard(verdict.fields.image_url.value ?? "");
   const media = args.image ? await preflightIvRemoteMedia(args.image) : null;

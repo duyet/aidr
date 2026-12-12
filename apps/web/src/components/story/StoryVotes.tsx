@@ -59,8 +59,6 @@ function loadMine(
 
 async function flush() {
   flushTimer = null;
-  // Snapshot first. `waiters` is the live map, and a lookup that arrives
-  // while this request is in flight has to stay queued for the next flush.
   const pending = new Map(waiters);
   waiters.clear();
   const ids = [...pending.keys()];
@@ -84,8 +82,6 @@ async function flush() {
     }
     for (const id of ids) deliver(id, votes[id] ?? 0, nets[id] ?? 0);
   } catch {
-    // Leave the cache empty so the next mount retries. Caching "no vote"
-    // would make the next click clear a vote the server still holds.
     for (const id of ids) {
       for (const waiter of pending.get(id) ?? []) {
         waiter({ mine: 0, voteNet: null });
@@ -117,7 +113,6 @@ const COPY = {
   },
 } as const;
 
-/** The feed row header is a button. A vote control inside it must not toggle the row. */
 function keepRowClosed(event: { stopPropagation(): void }) {
   event.stopPropagation();
 }
@@ -162,8 +157,6 @@ function Thumb({
   );
 }
 
-/** The reader may be signed in but Clerk has not said yet. Same box as the
- * live thumb, and nothing to click that could send them to /sign-in. */
 function PendingVotes({ voteNet, lang }: { voteNet: number; lang: Lang }) {
   return (
     <Thumb
@@ -197,7 +190,6 @@ function SignInVotes({
       />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogBackdrop className="fixed inset-0 bg-black/40" />
-        {/* React events bubble through portals; keep clicks off the row. */}
         <DialogContent
           className="fixed top-1/2 left-1/2 w-[min(calc(100%-2rem),20rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-card p-5 text-card-foreground shadow-lg"
           onClick={keepRowClosed}
@@ -269,8 +261,6 @@ function SignedInVotes({
     };
   }, [itemId]);
 
-  // Upvote only. The server toggles a repeated +1 back to no vote, so the
-  // UI never sends -1. A legacy downvote is replaced by the +1.
   async function click() {
     if (busy || mine === null) return;
     const prevMine = mine;
@@ -305,8 +295,6 @@ function SignedInVotes({
   );
 }
 
-/** Clerk's <Show> renders nothing until Clerk loads, which would drop the
- * thumb out of the row, so this reads the same `useAuth` state directly. */
 function ClerkVotes({
   itemId,
   voteNet,
@@ -333,7 +321,6 @@ function ClerkVotes({
   );
 }
 
-/** A small thumbs-up and the count (floored at 0). Signed out, the click opens a sign-in dialog and stores nothing. A session cookie without the Clerk SDK yet gets a disabled thumb. The server cannot read that cookie, so the server and the hydrating render both show the signed-out thumb. */
 export function StoryVotes({
   itemId,
   voteNet,

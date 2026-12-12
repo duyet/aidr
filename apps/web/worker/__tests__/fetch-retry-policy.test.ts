@@ -4,8 +4,6 @@ import type { IngestContext, SourceRow } from "../ingest/context.js";
 import { fetchSources } from "../ingest/fetch.js";
 import { emptySourceHealth } from "../source-health.js";
 
-/** Mirrors the engine: retry up to `retries.limit` unless the step threw a
- * NonRetryableError, then hand back a cloned `Name: message` error. */
 function retryingStep(): WorkflowStep {
   return {
     do: async (

@@ -21,8 +21,6 @@ import type { Lang } from "../../lib/types";
 import { PhoneMenu, PhoneMenuTrigger } from "./PhoneMenu";
 
 const route = vi.hoisted(() => ({ path: "/" }));
-// The real id is `null` until the owner uploads the video, so every test
-// below runs with the control hidden unless it sets an id itself.
 const introVideo = vi.hoisted(() => ({ id: null as string | null }));
 
 vi.mock("../../lib/intro-video", async (importOriginal) => ({
@@ -70,7 +68,6 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-// Links in a DOM test must not navigate: happy-dom would fetch the page.
 const stopNavigation = (event: Event) => {
   if ((event.target as Element).closest("a")) event.preventDefault();
 };
@@ -274,7 +271,6 @@ describe("PhoneMenu sheet", () => {
 });
 
 describe("intro video row", () => {
-  // The test asserts the iframe's src; it must not fetch the embed.
   (
     window as unknown as {
       happyDOM: { settings: { disableIframePageLoading: boolean } };

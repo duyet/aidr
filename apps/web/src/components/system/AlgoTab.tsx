@@ -25,16 +25,7 @@ const SKIP_REASON_TEXT: Record<string, string> = {
   disabled: "disabled",
 };
 
-/**
- * The worst outcomes across every configured source, so the Algo tab answers
- * "is anything broken right now" without a second click. Ordering is by
- * severity, not by count: a source that is *stale* matters more than one that
- * merely returned nothing this hour, because a source can legitimately be
- * quiet for a run and can never legitimately be silent for a week.
- */
 function sourceAlerts(s: SystemSources) {
-  // Narrow to *observed* rows: an unobserved source has no health verdict at
-  // all, so it must not be counted as "healthy" or as a problem.
   const rows = (s.ingestSources ?? [])
     .map((source) => ({ source, health: s.health?.[source.id] }))
     .filter(
@@ -142,10 +133,6 @@ function AnyRouterCard() {
       subtitle="One gateway behind every model in this pipeline"
       className="md:col-span-2"
     >
-      {/* Deliberately no model list here: the same four chains already render
-          in the Ranking card on this tab, and the attribution strip above the
-          tabs names each task's lead model. This card is the gateway pitch,
-          not another copy of the chains. */}
       <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
         <p>
           Every LLM call in the pipeline — scoring, translation, TL;DR, and the

@@ -1,10 +1,3 @@
-/**
- * The "Model releases" feed: `model_releases` rows (one per model, written by
- * the ingest `model-releases` step) grouped into one release per family,
- * organization and day, with the stories that cover them. One loader serves
- * the `/models` page, `GET /api/models` and `/models.xml`, so the three
- * cannot disagree. ALGORITHM.md, "Model releases".
- */
 import {
   type ModelKind,
   modelKind,
@@ -20,14 +13,12 @@ export const MODEL_RELEASES_API_PATH = "/api/models";
 export const MODEL_RELEASES_RSS_PATH = "/models.xml";
 
 export const MODEL_RELEASES_DEFAULT_DAYS = 14;
-/** Rows read per request; a busy fortnight is well under this. */
 export const MODEL_RELEASES_ROW_LIMIT = 300;
 
 export interface ModelReleaseModel {
   key: string;
   name: string;
   kind: ModelKind;
-  /** Epoch seconds. */
   released_at: number;
   license: string | null;
   params: number | null;
@@ -42,23 +33,18 @@ export interface ModelReleaseModel {
 export interface ModelReleaseStory {
   id: string;
   title: string;
-  /** `en` when a Vietnamese reader gets the English headline. */
   title_lang: Lang;
   path: string;
   published_at: number;
 }
 
 export interface ModelRelease {
-  /** `<date>:<org>/<family>`, lowercased. Stable across requests. */
   id: string;
   family: string;
   org: string;
-  /** Audience-zone (ICT) day of the earliest model, YYYY-MM-DD. */
   date: string;
   released_at: number;
-  /** `open-weight` when any model in it has weights. */
   kind: ModelKind;
-  /** Highest scorer importance (0-10) of its items and stories; null when none was scored. */
   importance: number | null;
   models: ModelReleaseModel[];
   stories: ModelReleaseStory[];
@@ -71,7 +57,6 @@ export interface ModelReleasesResponse {
   releases: ModelRelease[];
 }
 
-/** One model with one of its evidence items (or none), as the query returns it. */
 export interface ModelReleaseRow {
   key: string;
   name: string;
@@ -95,11 +80,6 @@ export interface ModelReleaseRow {
   story_importance: number | null;
 }
 
-/**
- * A model's evidence item is the stored item whose url is its Hugging Face
- * or OpenRouter page. Its story is that item, or the story it was merged
- * into, when published. Rejected items add no importance.
- */
 export const MODEL_RELEASES_SQL = `WITH r AS (
   SELECT * FROM model_releases
   WHERE released_at >= ? AND released_at < ?
@@ -127,7 +107,6 @@ function maxOrNull(a: number | null, b: number | null): number | null {
   return Math.max(a, b);
 }
 
-/** Lowercased words, letters and digits split apart: `MedGemma-2` and `medgemma 2` both read ` medgemma 2 `. */
 function words(text: string): string {
   const spaced = text
     .toLowerCase()
@@ -137,13 +116,6 @@ function words(text: string): string {
   return ` ${spaced} `;
 }
 
-/**
- * Whether a story's headline names the model: its family, its own name or
- * its organization, as whole words. The merge step can fold a model's item
- * into an unrelated story (two "X by Y is trending on Hugging Face" items),
- * and a wrong link is worse than none, so the join keeps only stories that
- * name the model. A phrase with no letter (a bare number) never counts.
- */
 export function storyNamesModel(
   row: Pick<
     ModelReleaseRow,
@@ -163,12 +135,6 @@ function groupId(date: string, org: string, family: string): string {
   return `${date}:${org}/${family}`.toLowerCase().replace(/\s+/g, "-");
 }
 
-/**
- * Rows to releases. Models of one family from one organization on one day
- * are one release (a family drop ships many sizes at once). Order: newest
- * day first, then the most important release of that day, then the latest,
- * then id, so equal rows always come back in the same order.
- */
 export function groupModelReleases(
   rows: readonly ModelReleaseRow[],
   lang: Lang
@@ -267,12 +233,10 @@ function compact(n: number, unit: number, suffix: string): string {
   return `${v >= 10 ? Math.round(v) : Number(v.toFixed(1))}${suffix}`;
 }
 
-/** 56823261843 is `57B`, 7615616512 is `7.6B`, 494032768 is `494M`. */
 export function formatParams(n: number): string {
   return n >= 1e9 ? compact(n, 1e9, "B") : compact(n, 1e6, "M");
 }
 
-/** Binary when the API gives a power of two (131072 is `128K`), else decimal (200000 is `200K`). */
 export function formatContext(n: number): string {
   const binary = n % 1024 === 0;
   const k = binary ? 1024 : 1000;
@@ -283,7 +247,6 @@ function usd(n: number): string {
   return `$${Number(n.toFixed(n < 1 ? 3 : 2))}`;
 }
 
-/** The stated specs of one model as short phrases, in the reader's language. */
 export function modelSpecs(model: ModelReleaseModel, lang: Lang): string[] {
   const vi = lang === "vi";
   const specs: string[] = [];
@@ -306,7 +269,6 @@ export function modelSpecs(model: ModelReleaseModel, lang: Lang): string[] {
   return specs;
 }
 
-/** `days` 1-14 and `before` (YYYY-MM-DD, an ICT day) as `/api/feed` takes them. */
 export async function getModelReleases(
   db: DbReader,
   opts: { lang: Lang; days?: number; before?: string; nowMs?: number }

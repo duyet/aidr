@@ -11,13 +11,7 @@ export const STORY_OG_WIDTH = 1200;
 export const STORY_OG_HEIGHT = 630;
 
 export const MAX_STORY_OG_IMAGE_BYTES = 1_000_000;
-/** Largest source download when a transcoder can shrink it under the cap
- *  above. Publisher heroes are often 1-3 MB 1920px JPEGs, and a day card
- *  holds six of these in memory at once. */
 export const MAX_STORY_OG_SOURCE_BYTES = 4_000_000;
-/** Shortest side a photo needs before a card shows it. Smaller ones are
- *  avatars and icons: a 96px author headshot, upscaled into the panel,
- *  replaced the real hero on live cards. */
 export const MIN_STORY_OG_PHOTO_SIDE = 200;
 const STORY_OG_TRANSCODE_SIDE = 1200;
 
@@ -43,10 +37,9 @@ const TITLE_LINE_CLAMP = 4;
 const TITLE_FONT_SIZE = 52;
 const TITLE_LINE_HEIGHT = 1.12;
 
-/** Card chrome, in pixels, so the title band can be proved collision-free. */
 const CARD_PADDING_TOP = 44;
 const CARD_PADDING_X = 56;
-const HEADER_BLOCK = 52 + 20 + 3; // mark + padding-bottom + rule
+const HEADER_BLOCK = 52 + 20 + 3;
 const FOOTER_MIN_HEIGHT = 76;
 const FOOTER_PADDING_BOTTOM = 22;
 const FOOTER_BLOCK = FOOTER_MIN_HEIGHT + FOOTER_PADDING_BOTTOM;
@@ -89,7 +82,6 @@ const YELLOW = "#f5c518";
 export type { StoryOgMime };
 
 export interface StoryOgImage {
-  /** A data URI, never the publisher URL or its query string. */
   dataUri: string;
   mimeType: StoryOgMime;
   byteLength: number;
@@ -139,23 +131,10 @@ function isPrivateIpv4(host: string): boolean {
   );
 }
 
-/**
- * Canonicalize a hostname for blocklist matching. A fully-qualified name may
- * carry a root label — `localhost.`, `metadata.google.internal.`, `foo..` — and
- * `URL` preserves that trailing dot verbatim. Comparing the raw hostname
- * against `localhost` / `.internal` style rules would miss every one of them,
- * so strip all trailing dots before any suffix test.
- */
 function normalizeHostname(rawHostname: string): string {
   return rawHostname.toLowerCase().replace(/\.+$/, "");
 }
 
-/**
- * Validate the URL before handing it to a Worker fetch. This is a first
- * boundary check (not DNS resolution): obvious loopback, link-local,
- * private, credential-bearing, and non-HTTP URLs are rejected before any
- * request is made. Redirects are disabled by the fetcher below.
- */
 export function isSafeStoryImageUrl(
   value: string | null | undefined
 ): value is string {
@@ -184,8 +163,6 @@ export function isSafeStoryImageUrl(
   ) {
     return false;
   }
-  // Reject IP literals that are not safely routable, and reject IPv6
-  // literals altogether rather than maintaining a subtly incomplete parser.
   if (/^\d+(?:\.\d+){3}$/.test(host)) return !isPrivateIpv4(host);
   if (host.includes(":") || host.startsWith("[")) return false;
   return host.length > 0 && host.length <= 253;
@@ -202,12 +179,6 @@ function encodeBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/**
- * Accept a payload only when its container is a supported raster, is
- * structurally complete (not truncated or garbage-tailed), and declares
- * dimensions inside the bounded pixel ceiling. The byte ceiling is unchanged:
- * a small file that claims huge dimensions is rejected, not tolerated.
- */
 export function storyOgImageFromBytes(bytes: Uint8Array): StoryOgImage | null {
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_STORY_OG_IMAGE_BYTES) {
     return null;
@@ -215,8 +186,6 @@ export function storyOgImageFromBytes(bytes: Uint8Array): StoryOgImage | null {
   const container = readRasterContainer(bytes);
   if (!container) return null;
   const mimeType = container.mimeType;
-  // resvg (the @cf-wasm/og rasterizer) draws a WebP <img> as nothing, so the
-  // card would show an empty panel. A miss lets the caller use a fallback.
   if (mimeType === "image/webp") return null;
   return {
     dataUri: `data:${mimeType};base64,${encodeBase64(bytes)}`,
@@ -266,11 +235,6 @@ export async function readBoundedBody(
 
 const MAX_STORY_IMAGE_CANDIDATES = 3;
 
-/**
- * Thumbnail first, then the manifest's other images, deduped and capped. The
- * card tries them in order so one dead upstream URL does not drop a story with
- * working images to the branded fallback.
- */
 export function storyOgImageCandidates(
   item: Pick<FeedItem, "image_url" | "media_manifest">
 ): string[] {
@@ -290,14 +254,9 @@ export function storyOgImageCandidates(
 export interface StoryImageFetchOptions {
   fetcher?: typeof fetch;
   timeoutMs?: number;
-  /** Re-encode a payload the renderer cannot take as is (WebP, which it
-   *  draws as nothing, or a file over `MAX_STORY_OG_IMAGE_BYTES`) to a
-   *  smaller JPEG, e.g. via the Cloudflare Images binding. Null means a miss. */
   transcode?: (bytes: Uint8Array) => Promise<Uint8Array | null>;
 }
 
-/** WebP or oversized raster → JPEG, at most 1200px, through the Cloudflare
- *  Images binding. */
 export function imagesBindingTranscoder(
   images: ImagesBinding | undefined
 ): StoryImageFetchOptions["transcode"] {
@@ -319,12 +278,6 @@ export function imagesBindingTranscoder(
   };
 }
 
-/**
- * Fetch a bounded raster thumbnail and inline it as data. The returned
- * object deliberately contains no source URL, query string, or headers.
- * Any timeout, redirect, non-image, oversized, or malformed response is a
- * clean miss so the renderer can use its branded fallback.
- */
 export async function fetchStoryOgImage(
   value: string | null | undefined,
   options: StoryImageFetchOptions = {}
@@ -348,26 +301,16 @@ export async function fetchStoryOgImage(
     const response = await fetcher(clean, {
       method: "GET",
       // workerd only accepts "follow" and "manual": it throws a TypeError for
-      // "error" before any request is made ("won't be implemented since it
-      // does not make sense at the edge; use 'manual' and check the response
-      // status code"). "manual" hands the 3xx back unfollowed, and the non-OK
-      // check below turns it into a clean miss.
       redirect: "manual",
       credentials: "omit",
       referrerPolicy: "no-referrer",
       headers: {
-        // No WebP: CDNs that negotiate (TechCrunch/Photon) would send it, and
-        // the rasterizer cannot draw it.
         Accept: "image/png,image/jpeg,image/gif",
-        // Without a User-Agent, TechCrunch's CDN answers WebP whatever the
-        // Accept header says (checked from a Worker, 2026-10-03).
         "User-Agent":
           "Mozilla/5.0 (compatible; AIDRBot/1.0; +https://aidr.today)",
       },
       signal: controller.signal,
     });
-    // Covers every 3xx: `redirect: "manual"` never follows, and a redirect
-    // response is never `ok`, so no Location is ever read or forwarded.
     if (!response.ok) return null;
     const contentType = response.headers
       .get("content-type")
@@ -389,7 +332,6 @@ export async function fetchStoryOgImage(
     const bytes = await readBoundedBody(response, maxBytes);
     if (!bytes) return null;
     if (options.transcode) {
-      // The pixel ceiling applies to the source too: the transcoder decodes it.
       const source = readRasterContainer(bytes);
       if (
         source &&
@@ -424,11 +366,6 @@ export function storyOgCopy(item: FeedItem, lang: Lang): StoryOgCopy {
     MAX_HOST_LENGTH
   );
   const date = storyDate(item.published_at);
-  // Categories are editorial taxonomy, not prose, so the card shows the raw
-  // value in every locale. Do not re-add a translated "Tác nhân" / "Mô hình"
-  // here on the belief that the card cannot render diacritics: the loaded
-  // fonts carry the full Vietnamese alphabet (see `og-fonts.ts`), so the real
-  // reason is taxonomy consistency, not glyph coverage.
   const category = item.category
     ? boundedText(item.category, MAX_CATEGORY_LENGTH)
     : "";
@@ -511,9 +448,6 @@ function fallbackPanel(): ReactElement {
   );
 }
 
-/** Pure story-card renderer shared by the Worker route and preview script.
- *  A story with a photo gets the photo-led card; one without keeps the
- *  branded headline card. */
 export function storyOgCard(
   item: FeedItem,
   image: StoryOgImage | null,
@@ -522,9 +456,6 @@ export function storyOgCard(
   return image ? photoCard(item, image, lang) : brandedCard(item, lang);
 }
 
-/** The photo fills the right of the card, full bleed, so it reads at
- *  thumbnail size in a Facebook, Telegram, or X preview. The headline column
- *  stays on paper for contrast, whatever the photo looks like. */
 function photoCard(
   item: FeedItem,
   image: StoryOgImage,
@@ -738,12 +669,7 @@ function brandedCard(item: FeedItem, lang: Lang): ReactElement {
             display: "-webkit-box",
             WebkitBoxOrient: "vertical",
             WebkitLineClamp: TITLE_LINE_CLAMP,
-            // Satori only applies the line clamp when `textOverflow` is
-            // explicitly "ellipsis"; without it the box grows to Infinity and
-            // the headline paints over the wordmark and the footer.
             textOverflow: "ellipsis",
-            // Structural backstop so the headline can never outgrow the band
-            // even if the clamp above is ever dropped.
             maxHeight: `${STORY_OG_TITLE_MAX_HEIGHT}px`,
             overflow: "hidden",
           }}
@@ -790,8 +716,6 @@ function brandedCard(item: FeedItem, lang: Lang): ReactElement {
               key={part.key}
               style={{
                 color: part.color,
-                // A 90-char host must degrade to an ellipsis instead of
-                // being hard-clipped at the card edge.
                 ...(index === 0
                   ? { overflow: "hidden", textOverflow: "ellipsis" }
                   : { flexShrink: 0 }),
@@ -807,24 +731,10 @@ function brandedCard(item: FeedItem, lang: Lang): ReactElement {
   );
 }
 
-/** Bump when the story card's design changes. A day card change needs no
- *  bump here: the two cards keep separate R2 keys. v2 dropped points and
- *  comments, so a card is a pure function of its key. */
 export const STORY_OG_RENDER_VERSION = "2";
 
-/** Public host of the `aidr-og` R2 bucket. A card URL on it never reaches
- *  the Worker. */
 export const STORY_OG_PUBLIC_ORIGIN = OG_PUBLIC_ORIGIN;
 
-/** R2 key the Worker route caches its on-demand render under:
- *  `og-story/<sha256>/<lang>`, a hash of
- *  everything the card draws (every `storyOgCopy` field) plus its photo
- *  candidates. A later Vietnamese title, a title edit, or a new photo URL
- *  gives a new key, so a stored card is immutable. Candidate URLs are
- *  hashed, not photo bytes: fetching a photo to look up a cached card would
- *  cost the render it saves. That is also why a card drawn without its
- *  photo must not be served as immutable: a retry may draw the photo under
- *  the same key. */
 export async function storyOgObjectKey(
   item: FeedItem,
   lang: Lang,
@@ -833,10 +743,6 @@ export async function storyOgObjectKey(
   return `og-story/${await storyOgHash(item, lang, version)}/${lang}`;
 }
 
-/** R2 key of the static card the off-Worker renderer uploads, served at
- *  og.aidr.today. It differs from the Worker route's key by the `.png`
- *  suffix on purpose: the route writes its own render on a miss, and must
- *  never overwrite bytes already served under an immutable URL. */
 export function storyOgStaticKey(hash: string, lang: Lang): string {
   return `og-story/${hash}/${lang}.png`;
 }

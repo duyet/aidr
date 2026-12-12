@@ -66,7 +66,6 @@ function Node({
   );
 }
 
-/** The arrow between two nodes: right on wide screens, down when stacked. */
 function Flow() {
   return (
     <div
@@ -79,11 +78,6 @@ function Flow() {
   );
 }
 
-/**
- * The paper as a flow: problem, key idea, the steps of how it works, the
- * result, then its limits. Drawn from the explainer's fields only; no art
- * from the paper is reused.
- */
 export function PaperDiagram({
   explainer,
   lang,

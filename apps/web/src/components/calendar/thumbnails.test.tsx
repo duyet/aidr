@@ -1,6 +1,4 @@
-/**
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -32,8 +30,6 @@ const CASES: Array<[string, ReactElement]> = [
   ["phone preview", <DayPreview key="p" day={DAY} lang="en" />],
 ];
 
-/** Blanked to a transparent pixel: the muted slot stays, so nothing
- *  around it moves, and the broken-image icon never paints. */
 function blanked(img: HTMLImageElement): boolean {
   return img.getAttribute("srcset")?.startsWith("data:image/gif") ?? false;
 }
@@ -48,7 +44,6 @@ describe("calendar thumbnails", () => {
   it.each(CASES)(
     "swaps the dead %s image for the muted placeholder",
     (_, ui) => {
-      // Still loading at mount, then the 404 arrives.
       vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
         false
       );
@@ -62,8 +57,6 @@ describe("calendar thumbnails", () => {
   it.each(CASES)(
     "swaps the %s image when it failed before hydration",
     (_, ui) => {
-      // On the local dev server the 404 landed before React attached
-      // onError, so the error event never reached the handler.
       vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
         true
       );
@@ -87,8 +80,6 @@ describe("calendar thumbnails", () => {
   });
 
   it("shows the next day's live image after a dead one", () => {
-    // The day card and phone preview re-render one instance as the reader
-    // picks days; a blank srcset left on a reused img hid every later image.
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
       false
     );

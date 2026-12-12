@@ -2,16 +2,11 @@ import { effectiveSourceSpec } from "./sources/catalog.js";
 
 const TOP_LIST_MAX_FAMILY_SHARE = 0.3;
 
-/** Family of a source id: the registry's `family`, else the id itself, so
- *  an operator-added source is its own family. A user submission with its
- *  `url` takes the family of the registry source serving that URL, so a
- *  submitted Cloudflare post and the Cloudflare feed count once. */
 export function sourceFamily(sourceId: string, url?: string): string {
   const spec = effectiveSourceSpec(sourceId, url);
   return spec?.family ?? spec?.id ?? sourceId;
 }
 
-/** Per-family cap for a list of `limit` rows (10 → 3, 16 → 5, 8 → 3). */
 export function familyCapFor(
   limit: number,
   share = TOP_LIST_MAX_FAMILY_SHARE
@@ -19,14 +14,6 @@ export function familyCapFor(
   return Math.max(1, Math.ceil(limit * share));
 }
 
-/**
- * Pick `limit` rows from rank-ordered `candidates` so no source family holds
- * more than `maxPerFamily` of them. `initialCounts` seeds families already
- * used elsewhere (e.g. today's trending posts). When the cap leaves the list
- * short, the best skipped rows backfill its tail, so a list never shrinks
- * just because one family dominates the window. Capped picks keep candidate
- * order and come first, so a caller taking the head gets a capped pick.
- */
 export function pickDiverse<T extends { source_id: string }>(
   candidates: readonly T[],
   opts: {

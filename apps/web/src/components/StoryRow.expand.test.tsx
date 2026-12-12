@@ -1,11 +1,4 @@
-/**
- * Homepage rows expand from the title: a plain click opens the row in
- * place, while modified clicks keep the permalink so readers can still
- * open it in a new tab. The ↗ link always goes to the original article
- * and never toggles the row.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,13 +70,10 @@ describe("title click expands the row", () => {
     render(<StoryRow item={item} index={1} lang="en" />);
     expect(title().getAttribute("href")).toBe("/abcdef12?lang=en");
     expect(screen.queryByTestId("story-dialog")).toBeNull();
-    // fireEvent returns false when the default (navigation) was prevented.
     expect(fireEvent.click(title())).toBe(false);
-    // The dialog is a lazy chunk (story-dialog/lazy.tsx).
     expect((await screen.findByTestId("story-dialog")).textContent).toBe(
       item.id
     );
-    // The row itself stays collapsed; the chevron still expands in place.
     expect(row().getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(row());
     expect(row().getAttribute("aria-expanded")).toBe("true");
@@ -188,9 +178,6 @@ describe("read beacons", () => {
   });
 });
 
-// Keyboard readers move with j/k and open with Enter. Esc has to close the
-// row they are on, or the only way back is Enter again on a row whose top
-// may be off screen. Esc on a closed row stays free for anything above it.
 describe("keyboard", () => {
   it("Enter opens the row and Esc closes it", () => {
     render(<StoryRow item={item} index={1} lang="en" />);

@@ -31,11 +31,6 @@ const MIGRATION_PATH = resolve(
   "0027_source_registry.sql"
 );
 
-/** The migration is generated, so the file on disk must be byte-identical to
- *  what the registry produces. Reading the file rather than regenerating in a
- *  temp dir is the point: this catches a hand-edit, a stale regeneration, and
- *  a registry change that was never regenerated, all three of which used to be
- *  silent drift. */
 const migrationSql = readFileSync(MIGRATION_PATH, "utf8");
 
 function normalize(rows: ReturnType<typeof parseSourceInsertRows>) {
@@ -94,25 +89,17 @@ describe("declarative source registry", () => {
     const arxiv = SOURCE_REGISTRY.filter((s) => s.id.startsWith("arxiv-"));
     expect(arxiv.map((s) => s.id)).toEqual(["arxiv-research"]);
     const [row] = arxiv;
-    // The sortable Atom API is disallowed on both arXiv hosts; only the
-    // rss.arxiv.org syndication feed (no robots.txt) may be used.
     expect(row?.type).toBe("rss");
     expect(row?.config.feed).toBe(
       "https://rss.arxiv.org/rss/cs.AI+cs.LG+cs.CL"
     );
     expect(ARXIV_NOT_ADDED_REASON).toContain("Disallow: /api");
-    // A firehose needs both gates: the AI keyword pre-filter and a hard cap.
     expect(row?.config.keywordFilter).toBe("ai");
     expect(row?.config.maxItems).toBe(6);
-    // No weekend announcements: ~108 silent runs must not flag it as stale.
     expect(row?.staleAfterRuns).toBe(144);
   });
 
   it("points no registry row at a robots-disallowed host", () => {
-    // Every feed host must be fetchable under its published rules.
-    // export.arxiv.org (the API) is Disallow-all; rss.arxiv.org is allowed.
-    // `vnexpress.net`'s blanket disallows are all against named AI/training
-    // crawlers; its `*` group is `Allow: /`, so a feed fetch is permitted.
     for (const spec of SOURCE_REGISTRY) {
       if (spec.type !== "rss") continue;
       const host = new URL(spec.config.feed as string).host;
@@ -129,8 +116,6 @@ describe("declarative source registry", () => {
     );
     expect(vi.length).toBeGreaterThan(0);
     for (const spec of vi) {
-      // Declared metadata only — the QA path must never infer direction from
-      // diacritics (ALGORITHM.md § Translate).
       expect(spec.type).toBe("rss");
       expect(
         (spec.config.feed as string).startsWith("https://"),
@@ -164,7 +149,6 @@ describe("source refresh 0057", () => {
         spec.family === "oss-release" ? 1 : PROBATION_MAX_ITEMS
       );
       expect(spec.engagement ?? "none", `${spec.id} engagement`).toBe("none");
-      // Official means the organization's own newsroom on its own host.
       if (spec.official?.length) {
         expect(spec.config.feed, `${spec.id} official needs a feed`).toBeTypeOf(
           "string"
@@ -213,8 +197,6 @@ describe("source refresh 0057", () => {
       expect(spec.config.homepage, spec.id).toBeUndefined();
       expect(spec.official, spec.id).toBeUndefined();
     }
-    // An HN or user link to any github.com / huggingface.co page keeps the
-    // source it came in with instead of landing in oss-release or hf-models.
     expect(
       effectiveSourceSpec("hn", "https://github.com/random/repo")?.id
     ).toBe("hn");
@@ -281,9 +263,6 @@ describe("registry / seed SQL / migration agreement", () => {
     const refreshSql = read("0058_source_refresh.sql");
     const hfTrendingSql = read("0064_hf_trending_source.sql");
     const hnPopularSql = read("0069_hn_popular_without_query.sql");
-    // A later migration replaces the earlier row with the same id; a later
-    // `UPDATE sources SET enabled = 0` is a disable, not a row, so it is
-    // applied to the merged rows by hand.
     const disabledIds = new Set(
       [socialSql, refreshSql].flatMap((sql) =>
         [
@@ -308,7 +287,6 @@ describe("registry / seed SQL / migration agreement", () => {
       disabledIds.has(row.id) ? { ...row, enabled: false } : row
     );
     expect(normalize(applied)).toEqual(expected);
-    // Never re-enables a source an operator switched off.
     for (const sql of [
       arxivSql,
       rangesSql,
@@ -347,8 +325,6 @@ describe("registry / seed SQL / migration agreement", () => {
   });
 
   it("the seed upserts identity and config but never re-enables a source", () => {
-    // `enabled` is operator-owned: an operator who switched a noisy source off
-    // must not have it flipped back on by the next hourly run.
     expect(VENDOR_BLOG_SEED_SQL).toContain("ON CONFLICT(id) DO UPDATE SET");
     const updateClause = VENDOR_BLOG_SEED_SQL.slice(
       VENDOR_BLOG_SEED_SQL.indexOf("ON CONFLICT")
@@ -358,23 +334,17 @@ describe("registry / seed SQL / migration agreement", () => {
   });
 
   it("the migration inserts only, leaving an operator's enabled flag alone", () => {
-    // Strip `--` comment lines first: the generated header discusses the
-    // upsert semantics in prose, and this assertion is about the SQL body.
     const body = migrationSql
       .split("\n")
       .filter((line) => !line.trimStart().startsWith("--"))
       .join("\n");
     expect(body).toContain("INSERT OR IGNORE INTO sources");
-    // No conflict clause at all: the migration may only create a row that does
-    // not exist yet. Reconciling an existing row is the runtime seed's job.
     expect(body).not.toContain("ON CONFLICT");
   });
 });
 
 describe("skip-reason enum", () => {
   it("is identical in the worker and the web read model", () => {
-    // The two lists are declared separately on purpose (the read model must not
-    // import a Worker module), so this is the check that keeps them in step.
     expect([...READ_MODEL_SKIP_REASONS].sort()).toEqual(
       [...SOURCE_SKIP_REASONS].sort()
     );

@@ -32,40 +32,37 @@ describe("buildItemBindArgs", () => {
       item: {
         url: "https://example.com/story",
         title: "A story with no summary or points",
-        publishedAt: 1700000000, // already epoch seconds
-        // externalId, summary, points, comments all omitted
+        publishedAt: 1700000000,
       },
-      // score omitted entirely (e.g. LLM batch failed and was skipped)
       rank: 0,
       status: "published",
-      now: 1700000100000, // Date.now()-style, epoch ms
+      now: 1700000100000,
     });
 
     expect(args).not.toContain(undefined);
-    // optional fields fall back to null / 0, never undefined
     expect(args).toEqual([
       "abc123",
       "hn",
-      null, // externalId
+      null,
       "https://example.com/story",
       "A story with no summary or points",
-      null, // summary
-      1700000000, // published_at, seconds
-      1700000100, // fetched_at, normalized from ms `now` to seconds
-      0, // points
-      0, // comments
-      null, // llm_relevance
-      null, // llm_importance
-      null, // llm_quality
-      null, // category
-      "[]", // tags
-      0, // rank
+      null,
+      1700000000,
+      1700000100,
+      0,
+      0,
+      null,
+      null,
+      null,
+      null,
+      "[]",
+      0,
       "published",
-      0, // llm_tokens, defaulted since llmTokens was omitted
-      null, // duplicate_of, defaulted since duplicateOf was omitted
-      null, // image_url, item.imageUrl was omitted
-      "en", // explicit source language
-      '{"version":1,"assets":[]}', // media_manifest
+      0,
+      null,
+      null,
+      "en",
+      '{"version":1,"assets":[]}',
     ]);
     expect(args).toHaveLength(ITEM_BIND_ARITY);
     expect(args[20]).toBe("en");
@@ -93,29 +90,27 @@ describe("buildItemBindArgs", () => {
     });
 
     expect(args).not.toContain(undefined);
-    expect(args[10]).toBe(0); // llm_relevance must stay 0, not become null
+    expect(args[10]).toBe(0);
     expect(args[13]).toBe("Models");
     expect(args[14]).toBe(JSON.stringify(["gpt"]));
   });
 
   it("normalizes a millisecond publishedAt (e.g. an unfixed adapter) down to seconds", () => {
-    // Regression: HuggingNews originally emitted epoch milliseconds for
-    // publishedAt, which stored directly produced nonsense future dates.
     const args = buildItemBindArgs({
       id: "abc123",
       sourceId: "huggingnews",
       item: {
         url: "https://huggingnews.com/ai/some-story",
         title: "Some story",
-        publishedAt: 1786847892625, // ms
+        publishedAt: 1786847892625,
       },
       rank: 1,
       status: "published",
       now: 1786847892625,
     });
 
-    expect(args[6]).toBe(1786847892); // published_at, coerced to seconds
-    expect(args[7]).toBe(1786847892); // fetched_at, coerced to seconds
+    expect(args[6]).toBe(1786847892);
+    expect(args[7]).toBe(1786847892);
   });
 
   it("includes llm_tokens with no undefined when provided", () => {
@@ -149,14 +144,13 @@ describe("buildItemBindArgs", () => {
       rank: 1,
       status: "published",
       now: 1700000100000,
-      // llmTokens omitted
     });
 
     expect(args).not.toContain(undefined);
-    expect(args[17]).toBe(0); // llm_tokens
-    expect(args[18]).toBeNull(); // duplicate_of
-    expect(args[19]).toBeNull(); // image_url
-    expect(args[20]).toBe("en"); // source_lang
+    expect(args[17]).toBe(0);
+    expect(args[18]).toBeNull();
+    expect(args[19]).toBeNull();
+    expect(args[20]).toBe("en");
     expect(args[21]).toBe('{"version":1,"assets":[]}');
   });
 
@@ -295,15 +289,7 @@ describe("buildItemSourceBindArgs", () => {
     const rows = buildItemSourceBindArgs("abc123", [{ kind: "source" }]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).not.toContain(undefined);
-    expect(rows[0]).toEqual([
-      "abc123",
-      0, // position
-      "source",
-      null, // author
-      null, // posted_at
-      null, // quote
-      null, // url
-    ]);
+    expect(rows[0]).toEqual(["abc123", 0, "source", null, null, null, null]);
   });
 
   it("assigns 0-based positions in input order", () => {

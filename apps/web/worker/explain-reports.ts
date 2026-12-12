@@ -1,15 +1,3 @@
-/**
- * `POST /api/report` with `kind: "explain"`: a reader of the iPhone app flags
- * an Explain answer as wrong (App Review 1.2 asks for a way to report AI
- * content). The body names the story, the language, which answer and who made
- * it, from fixed lists, and nothing else: no prompt, no answer text (privacy
- * rule C6). Any other key is a 400, so answer text cannot arrive by accident.
- * One row per reader (IP hash) and answer in `explain_reports` (0092).
- *
- * Shaped like `decideMediaReport`: only the iOS app is read, the raw IP is
- * never stored, each hash may file `MAX_EXPLAIN_REPORTS_PER_IP_PER_DAY`
- * reports a day, and a repeat of the same answer is a no-op.
- */
 import { EXPLAIN_KINDS, type ExplainKind } from "../src/lib/explain.js";
 import { classifyClient } from "../src/lib/usage.js";
 import { hashIp, ONE_DAY_SEC } from "./rate-limit.js";
@@ -48,14 +36,10 @@ function parseObject(body: string): Record<string, unknown> | null {
   }
 }
 
-/** True when the body says it is an Explain report. Decides which parser
- *  `/api/report` uses; the parser still validates everything. */
 export function isExplainReportBody(body: string): boolean {
   return parseObject(body)?.kind === "explain";
 }
 
-/** `{ item_id, kind: "explain", lang, explain_kind, provenance }` and no
- *  other key, or null. */
 export function parseExplainReport(body: string): ExplainReport | null {
   const raw = parseObject(body);
   if (!raw) return null;
@@ -116,8 +100,6 @@ export async function decideExplainReport(input: {
   if (!item) return 404;
   const ipHash = await hashIp(input.ip);
   const since = input.now - ONE_DAY_SEC * 1000;
-  // The cap and the insert are one statement, so parallel taps cannot all
-  // read the same count. A repeat of the same answer is ignored, not counted.
   const result = await input.db
     .prepare(
       `INSERT OR IGNORE INTO explain_reports (item_id, lang, kind, provenance, ip_hash, app_version, created_at)

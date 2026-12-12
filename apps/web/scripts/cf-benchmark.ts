@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * Latency, cache and Cloudflare usage benchmark for aidr.today, to compare one
- * run with the next. Read-only: GET requests to the live site, and with
- * `--usage` read-only analytics queries with `CLOUDFLARE_API_TOKEN`.
- *
- *   pnpm --filter @aidr/web run bench:cf
- *   pnpm --filter @aidr/web run bench:cf -- --samples 10 --json bench.json
- *   pnpm --filter @aidr/web run bench:cf -- --usage --markdown bench.md --enforce
- *
- * `--enforce` exits 2 when a budget is broken. `.github/workflows/live-budget.yml`
- * runs it daily and keeps one issue open while a budget is broken.
- * `check-live-budget.ts` stays the gate for the other public surfaces.
- */
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { CF_ACCOUNT_ID, TRAFFIC_SCRIPT_NAME } from "../worker/traffic.js";
@@ -22,14 +9,11 @@ const DEFAULT_ORIGIN = "https://aidr.today";
 const DEFAULT_SAMPLES = 5;
 const USER_AGENT = "aidr-cf-benchmark";
 const MAX_HOPS = 3;
-/** Newest pictured stories whose thumbnail the resize check asks for. */
 const THUMB_PROBES = 8;
 
 export interface Sample {
-  /** Time to the final response's headers, redirect hops included. */
   ttfbMs: number;
   totalMs: number;
-  /** Every status on the way, e.g. `302>200`. */
   status: string;
   bytes: number;
   cf: string;
@@ -47,7 +31,6 @@ export interface SurfaceSummary {
   aidr: string;
 }
 
-/** TTFB p50 and size ceilings, about 3x the 2026-12-10 baseline. */
 export const SURFACE_BUDGETS: Record<
   string,
   { ttfbP50Ms: number; maxBytes: number }
@@ -70,14 +53,11 @@ export interface UsageMetrics {
   errorsPerDay: number;
   d1RowsReadPerDay: number;
   d1RowsWrittenPerDay: number;
-  /** Requests answered by Workers Cache, of all requests. */
   cacheHitShare: number | null;
 }
 
 export interface ThumbTally {
-  /** Served as a resized WebP. */
   resized: number;
-  /** Resized, or sent to the publisher's full image. */
   probed: number;
 }
 
@@ -92,7 +72,6 @@ export const USAGE_BUDGETS = {
 
 const THUMB_MIN_RESIZED_SHARE = 0.5;
 
-/** USD per million, Workers Paid list prices (read 2026-12-10). */
 const PRICE = {
   requests: 0.3,
   cpuMs: 0.02,
@@ -106,9 +85,6 @@ export interface UsageRows {
   cache: { cacheStatus: string; requests: number }[];
 }
 
-/** What readers get now. Analytics cannot say: it only counts requests that
- * reached the Worker, and a resized image stays cached far longer than the
- * redirect for a failed one. A 404 is not a failed resize. */
 export function tallyThumbs(
   probes: { status: number; type: string }[]
 ): ThumbTally {
@@ -183,7 +159,6 @@ export function usageMetrics(rows: UsageRows, days: number): UsageMetrics {
   };
 }
 
-/** 30 days at list price, ignoring the included allowances: an upper bound. */
 export function monthlyUsd(m: UsageMetrics): number {
   return (
     (30 / 1e6) *
@@ -219,7 +194,6 @@ export function breaches(
     );
   }
   if (!usage) return out;
-  // Unreadable usage is a breach: a silent skip would read as healthy.
   if ("error" in usage) return [...out, `usage unreadable: ${usage.error}`];
   for (const [name, budget] of Object.entries(USAGE_BUDGETS)) {
     const value = usage[name as keyof typeof USAGE_BUDGETS];
@@ -267,7 +241,6 @@ export function renderMarkdown(
   return `${lines.join("\n")}\n`;
 }
 
-/** The newest feed story, and the newest ones with a picture. */
 export function pickStories(feed: {
   days?: { items?: { id: string; image_url?: string | null }[] }[];
 }): { id: string; images: { id: string; url: string }[] } {
@@ -293,7 +266,6 @@ export function ogImageFrom(html: string): string | null {
 async function sample(url: string, accept: string): Promise<Sample> {
   const start = performance.now();
   const statuses: number[] = [];
-  // Our edge's headers: after a redirect the last hop is someone else's.
   let first: Headers | undefined;
   let target = url;
   for (;;) {

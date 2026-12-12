@@ -1,9 +1,3 @@
-/**
- * The related step over a real D1 database: rows in both directions with
- * their own reason, none from the same day, the cap of 8 rows per story, a
- * story with no match read once, a dry run that writes nothing, and a replay
- * that writes the same rows.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";

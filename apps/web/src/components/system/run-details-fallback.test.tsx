@@ -85,8 +85,6 @@ const chainStats: WorkflowRunStats = {
 };
 
 afterEach(() => {
-  // Unmount before teardown so React has no scheduled work left to run
-  // after the DOM environment is gone.
   act(() => {
     for (const root of roots.splice(0)) root.unmount();
   });

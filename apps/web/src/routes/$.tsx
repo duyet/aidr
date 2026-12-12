@@ -5,10 +5,6 @@ import { NOT_FOUND_HEADER } from "../lib/not-found-status";
 import { notFoundHead } from "../lib/seo";
 import type { Lang } from "../lib/types";
 
-// Catch-all owns head() so the FIRST <title> is the localized 404 title.
-// Do not throw notFound() here: TanStack skips head() when beforeLoad throws.
-// Start's HTML stream is 200 unless notFound() is thrown; the Worker
-// rewrites status when this header is present.
 export const Route = createFileRoute("/$")({
   loader: ({ context }): { lang: Lang } => ({ lang: context.lang }),
   headers: (): Record<string, string> => ({

@@ -423,9 +423,6 @@ describe("TL;DR edition selection", () => {
       title,
       titleVi: title,
     });
-    // Five aggregator rows fill the family cap, eleven other sources fill
-    // the rest of the 16, and the importance-8.5 aggregator story ranks
-    // 17th: rank order with a flat family cap never reaches it.
     let rank = 100;
     for (let i = 0; i < 5; i++) {
       insertStory(story(i, `Aggregator story ${i}`), rank--, publishedSec, {
@@ -472,9 +469,6 @@ describe("homepage TL;DR rebuild", () => {
         FIRST_WRITE.getTime() - 60_000
       );
 
-  // The model restated EN in VI and no last-24h story is translated yet, so
-  // ingest keeps the row. One older story in the feed has title_vi, which
-  // is what made the homepage rebuild VI from untranslated titles.
   const translatedOnlyOutsideIngestWindow = () => {
     sqlite.exec("DELETE FROM translations");
     insertStory(
@@ -629,7 +623,6 @@ describe("admin TL;DR regenerate", () => {
     bullets_vi: headlines("vi"),
   };
 
-  // Today is DATE itself; "a closed date" is DATE seen two days later.
   const WHEN = [
     { label: "today", laterMs: 10 * 60_000, input: {} },
     { label: "a closed date", laterMs: 2 * DAY_MS, input: { date: DATE } },
@@ -647,7 +640,6 @@ describe("admin TL;DR regenerate", () => {
       title: "Previous-day story that belongs to 2026-10-08",
       titleVi: "Tin của ngày hôm trước",
     };
-    // 2026-10-10 00:30 ICT and 2026-10-08 23:30 ICT.
     insertStory(nextDay, 99, Date.parse("2026-10-09T17:30:00Z") / 1000);
     insertStory(dayBefore, 98, Date.parse("2026-10-08T16:30:00Z") / 1000);
     at(FIRST_WRITE.getTime() + 2 * DAY_MS);

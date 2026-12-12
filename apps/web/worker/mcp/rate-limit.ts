@@ -1,10 +1,5 @@
-// Anonymous MCP read limit (#227): POST /api/mcp runs D1 queries with caller-chosen arguments, unauthenticated.
-// Reuses worker/rate-limit.ts over subscribe_attempts (migration 0015); the "mcp-read:" key prefix keeps
-// these rows apart from subscribe and admin-fail rows.
-
 import { checkRateLimit, hashIp } from "../rate-limit.js";
 
-// Sized for a real agent (about 5 calls per session) with burst headroom.
 export const MCP_READ_LIMIT = 60;
 export const MCP_READ_WINDOW_SEC = 60;
 export const MCP_READ_RETRY_AFTER_SEC = MCP_READ_WINDOW_SEC;
@@ -38,7 +33,6 @@ export async function checkAnonymousMcpReadLimit(
       now,
     });
   } catch {
-    // Fail closed: failing open here would let anyone through (the admin limiter's fail-open only lets a credentialed operator through).
     console.error(
       JSON.stringify({
         event: "mcp.read_limit_unavailable",
@@ -55,11 +49,7 @@ export async function checkAnonymousMcpReadLimit(
       .prepare(`INSERT INTO ${TABLE} (ip_hash, created_at) VALUES (?, ?)`)
       .bind(key, now)
       .run();
-  } catch {
-    // The counter read above already succeeded, so the table exists; a
-    // failed write means we simply under-count this one request rather
-    // than failing a legitimate read.
-  }
+  } catch {}
   return { ok: true, remaining: MCP_READ_LIMIT - 1 };
 }
 

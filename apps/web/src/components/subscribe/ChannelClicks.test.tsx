@@ -9,7 +9,6 @@ import { FacebookChannel } from "./FacebookChannel";
 import { TelegramChannel } from "./TelegramChannel";
 
 vi.mock("../../lib/analytics/track", () => ({ track: vi.fn() }));
-// The previews embed third-party frames happy-dom would try to fetch.
 vi.mock("./ChannelSplit", () => ({
   ChannelSplit: ({ controls }: { controls: ReactNode }) => controls,
 }));

@@ -222,8 +222,6 @@ describe("the discovery documents describe the real MCP surface (#227)", () => {
     expect(xMcp.rateLimit.onExceeded).toContain("429");
     expect(xMcp.resources).toContain("aidr://digest?lang=en");
     expect(xMcp.resourceTemplates).toEqual(["aidr://story/{id}"]);
-    // The read tools need no credential, so `security: []` is the honest
-    // OpenAPI shape; the secured half is described under x-mcp.
     expect(mcp?.security).toEqual([]);
     expect(JSON.stringify(mcp)).toContain("NEWS_ADMIN_TOKEN");
     expect(mcp?.responses).toHaveProperty("401");
@@ -259,8 +257,6 @@ describe("the discovery documents describe the real MCP surface (#227)", () => {
     }
     expect(adminLine).toContain("REQUIRES admin");
     expect(adminLine).toContain("push_items");
-    // The ambiguous line that made a client expect anonymous write
-    // access must be gone entirely.
     expect(CONSUME_SKILL_MD).not.toContain("MCP (read + admin)");
   });
 

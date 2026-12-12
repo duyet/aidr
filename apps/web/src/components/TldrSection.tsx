@@ -36,9 +36,6 @@ export function TldrSection({
   footerHint,
 }: {
   bullets: TldrBullet[];
-  /** The other language's bullets, shown under each title in bilingual
-   * mode. Matched by the first story id; a bullet with no match shows no
-   * second line, never the leading language's text. */
   secondBullets?: TldrBullet[];
   defaultCount: TldrCount;
   lang: Lang;
@@ -46,25 +43,16 @@ export function TldrSection({
   updatedAt: number;
   lastFetchedAt: number | null;
   topicByItemId?: Map<string, string>;
-  /** Raw category per story, used when a bullet has no topic tag. */
   categoryByItemId?: Map<string, string>;
-  /** Canonical /{8-char} hrefs so Google does not crawl /{full-id}. */
   pathByItemId?: Map<string, string>;
-  /** Item tags for in-bullet entity highlight (plus TITLE_KEYWORDS). */
   tagsByItemId?: Map<string, string[]>;
-  /** Fallback when a bullet has no read-time `image_url` (cached feeds). */
   imageByItemId?: Map<string, string>;
   snapshotDate?: string;
   layout?: AidrLayout;
-  /** Show a tiny "Layout A/B/C" chip when `?aidr=` is set for QA. */
   layoutLabeled?: boolean;
-  /** Links the snapshot date (e.g. to its day archive page). */
   dateHref?: string;
-  /** One bullet column, for narrow slots such as the day page sidebar. */
   singleColumn?: boolean;
-  /** The live "Updated …" footer; off for archived days. */
   showFreshness?: boolean;
-  /** A small footer extra, such as the home feed's "? Shortcuts" hint. */
   footerHint?: ReactNode;
 }): ReactElement | null {
   const { prefs, setPrefs } = usePrefs();
@@ -72,14 +60,9 @@ export function TldrSection({
 
   if (bullets.length === 0) return null;
 
-  // The day card needs a snapshot date and its archive link; without them
-  // the text list is the only view, whatever the pref says.
   const hasCard = Boolean(snapshotDate && dateHref);
   const showImage = hasCard && prefs.tldrView === "image";
 
-  // The 8 | 12 | 16 arithmetic lives in `lib/tldr-links` so the homepage
-  // JSON-LD ItemList (#224) resolves the same "how many bullets are painted"
-  // answer this component does, instead of a second copy drifting from it.
   const options = tldrCountOptions(bullets.length);
   const selectedOption =
     options.find((o) => o.nominal === defaultCount) ??

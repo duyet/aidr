@@ -1,20 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * CPU profile of the story page render inside workerd (wrangler dev on the
- * production build), not Node. Seeds a throwaway local D1 with clones of one
- * real story, starts `wrangler dev` on dist/server, drives the inspector's
- * Profiler over N cache-missing story requests and splits the sampled CPU by
- * original source (via the build's source maps).
- *
- *   pnpm --filter @aidr/web exec vite build
- *   pnpm --filter @aidr/web exec tsx scripts/story-render-profile.ts [--requests 120] [--out DIR]
- *
- * Every request names a different story, so neither the Worker cache nor the
- * R2 HTML cache can answer it: each one is the production miss path. Local
- * workerd runs a live clock and no CPU limits, so absolute numbers run
- * higher or lower than production; compare runs of this script with each
- * other, not with `wrangler tail` cpuTime.
- */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
@@ -40,14 +24,11 @@ const PORT = Number(arg("port", "8799"));
 const INSPECTOR_PORT = Number(arg("inspector-port", "9239"));
 const outDir = arg("out", mkdtempSync(join(tmpdir(), "story-profile-")));
 mkdirSync(outDir, { recursive: true });
-/** A copy of `dist` lets two builds be profiled turn about. */
 const serverDir = join(resolve(arg("dist", join(webRoot, "dist"))), "server");
 
 if (!existsSync(join(serverDir, "wrangler.json"))) {
   throw new Error("No dist/server build: run `vite build` first");
 }
-
-// ---------------------------------------------------------------- seed D1 --
 
 type Fixture = {
   id: string;
@@ -98,7 +79,6 @@ const sql = (v: unknown): string =>
       ? String(v)
       : `'${String(v).replaceAll("'", "''")}'`;
 
-/** Clone i gets its own 8-hex prefix, so every request is a cache miss. */
 const cloneId = (i: number) =>
   `f${i.toString(16).padStart(7, "0")}${story.id.slice(8)}`;
 const COUNT = WARMUP + REQUESTS + 1;
@@ -173,8 +153,6 @@ wrangler([
   seedFile,
 ]);
 
-// ------------------------------------------------------------ wrangler dev --
-
 const dev: ChildProcess = spawn(
   "pnpm",
   [
@@ -198,9 +176,7 @@ const dev: ChildProcess = spawn(
 const stopDev = () => {
   try {
     if (dev.pid) process.kill(-dev.pid, "SIGTERM");
-  } catch {
-    // already gone
-  }
+  } catch {}
 };
 process.on("exit", stopDev);
 process.on("SIGINT", () => process.exit(130));
@@ -221,8 +197,6 @@ await new Promise<void>((ready, fail) => {
   dev.on("exit", (code) => fail(new Error(`wrangler dev exited ${code}`)));
 });
 
-// --------------------------------------------------------------- profiler --
-
 type CallFrame = {
   functionName: string;
   url: string;
@@ -238,10 +212,8 @@ type Profile = {
   endTime: number;
 };
 
-/** Retried: the inspector proxy can lag "Ready on" by a moment. */
 async function connectInspector(): Promise<WebSocket> {
   for (let attempt = 0; ; attempt++) {
-    // The proxy refuses an upgrade with no Origin header.
     const socket = new WebSocket(`ws://127.0.0.1:${INSPECTOR_PORT}/ws`, {
       headers: { Origin: "http://127.0.0.1" },
     } as unknown as string[]);
@@ -304,8 +276,6 @@ async function profiled(label: string, from: number, count: number) {
     );
   return { profile, results };
 }
-
-// ------------------------------------------------------------- source maps --
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 type Seg = [
@@ -376,7 +346,6 @@ function mapFor(url: string): SourceMap | null {
   return maps.get(file) ?? null;
 }
 
-/** Original source of a frame: "pkg" for node_modules, else the repo path. */
 function origin(frame: CallFrame): { module: string; where: string } {
   if (!frame.url)
     return {
@@ -410,17 +379,8 @@ function origin(frame: CallFrame): { module: string; where: string } {
   };
 }
 
-// ---------------------------------------------------------------- analysis --
-
 const IDLE = new Set(["(idle)", "(root)"]);
 
-/**
- * One bucket per sample, by the first rule any frame of its stack matches.
- * D1 goes first: locally the binding's fetch runs the D1 object on the same
- * thread, so its CPU lands here; in production it is an RPC and costs this
- * isolate little. The Cache API and R2 calls are simulated the same way, so a
- * native leaf called straight from the cache code is set apart too.
- */
 const SIMULATED = new Set([
   "d1 binding (local sim)",
   "cache + r2 binding (local sim)",
@@ -468,7 +428,7 @@ function analyse(label: string, profile: Profile, requests: number) {
   let app = 0;
   let idle = 0;
   profile.samples.forEach((nodeId, i) => {
-    const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000; // ms; delta before the next sample
+    const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
     const leaf = byId.get(nodeId);
     if (!leaf || IDLE.has(leaf.callFrame.functionName)) {
       idle += dt;
@@ -514,7 +474,6 @@ function analyse(label: string, profile: Profile, requests: number) {
     label,
     requests,
     cpuMsPerRequest: per(busy),
-    /** busy minus the simulated bindings: the number to compare across runs. */
     appCpuMsPerRequest: per(app),
     idleMsPerRequest: per(idle),
     phases: top(phases, PHASES.length + 2),
@@ -526,8 +485,6 @@ function analyse(label: string, profile: Profile, requests: number) {
 }
 
 try {
-  // first: the isolate's first render (lazy chunks load); early: the next
-  // ones, still mostly unoptimised code; warm: after both.
   const first = await profiled("first", 0, 1);
   const early = await profiled("early", 1, WARMUP);
   const warm = await profiled("warm", WARMUP + 1, REQUESTS);

@@ -165,9 +165,6 @@ describe("getModelReleases", () => {
   });
 
   it("drops a story the model's item was wrongly merged into, with its importance", async () => {
-    // Production 2026-12-11: medgemma-2-E4B-it's trending item was merged
-    // into an unrelated trending fine-tune, so /api/models linked medgemma-2
-    // to the Qwen4 Uncensored story.
     const { raw, db } = database();
     const hf = "https://huggingface.co/google/medgemma-2-E4B-it";
     release(raw, "hf:google/medgemma-2-e4b-it", {
@@ -317,7 +314,7 @@ describe("storyNamesModel", () => {
     for (const story_title of [
       "Qwen4-35B-A3B-Uncensored by OpenUncensored is trending on Hugging Face",
       "Uncensored model trending with 2 million downloads",
-      "MedGemma launches", // the family is medgemma-2, not every MedGemma
+      "MedGemma launches",
       "Gemma 2 gets a medical mode",
     ]) {
       expect(storyNamesModel({ ...medgemma, story_title })).toBe(false);

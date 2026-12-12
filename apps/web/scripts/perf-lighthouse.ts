@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * Repeatable Core Web Vitals measurement. Issue #229.
- *
- * A single Lighthouse run is noise, so this runs it N times (default 3) on
- * mobile with default throttling and prints the median of the numbers the
- * issue tracks: LCP, LCP element render delay, CLS, TBT.
- *
- *   pnpm --filter @aidr/web run perf:lighthouse
- *   pnpm --filter @aidr/web run perf:lighthouse -- https://aidr.today/?lang=en --runs 5
- *
- * Needs Chrome/Chromium (set CHROME_PATH if it is not on the default path).
- * Lighthouse is fetched with `npx`, not added as a dependency.
- */
 import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");

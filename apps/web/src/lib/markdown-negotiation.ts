@@ -1,12 +1,3 @@
-/**
- * `Accept: text/markdown` on a page URL gets that page's Markdown twin.
- *
- * Workers Cache keys variants on the response's `Vary`, verbatim, and serves
- * hits before this Worker runs. So both answers for a negotiable path carry
- * `Vary: Accept`: without it a cached HTML copy answers agents and a cached
- * Markdown copy answers browsers. Paths that do not negotiate never get it,
- * because every distinct Accept string becomes its own cache entry.
- */
 import { HOME_MARKDOWN_PATH } from "./home-markdown";
 import { langFromQuery } from "./lang";
 import { absoluteSiteUrl } from "./locale-url";
@@ -28,7 +19,6 @@ export function negotiableMarkdownPath(pathname: string): string | null {
   return null;
 }
 
-/** `/{id}.md` is the llms.txt-style alias of `/api/story/{id}.md`. */
 export function storyMarkdownAliasPath(pathname: string): string | null {
   const story = STORY_MARKDOWN_ALIAS_RE.exec(pathname);
   return story ? `/api/story/${story[1]}.md` : null;
@@ -57,7 +47,6 @@ function parseAccept(accept: string): MediaRange[] {
   });
 }
 
-/** q of the most specific range matching `type` (exact, `major/*`, `*\/*`). */
 function qualityOf(ranges: MediaRange[], type: string): number {
   const major = `${type.split("/")[0]}/*`;
   for (const candidate of [type, major, "*/*"]) {
@@ -67,10 +56,6 @@ function qualityOf(ranges: MediaRange[], type: string): number {
   return 0;
 }
 
-/**
- * True when the client names `text/markdown` itself and ranks it at least
- * as high as HTML. Browsers never name it; `*\/*` alone stays HTML.
- */
 export function prefersMarkdown(accept: string | null): boolean {
   if (!accept) return false;
   const ranges = parseAccept(accept);

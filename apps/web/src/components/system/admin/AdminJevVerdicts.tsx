@@ -10,9 +10,6 @@ function relevanceLabel(row: JevVerdictRow): string {
   return `${row.relevanceBefore.toFixed(2)} → ${row.relevanceAfter.toFixed(2)}`;
 }
 
-/** JEV review panel verdicts (#144) with the human override. A note is
- *  required; `overturn` on a scoring verdict restores the pre-panel
- *  relevance server side. */
 export function AdminJevVerdicts({
   verdicts,
   busy,

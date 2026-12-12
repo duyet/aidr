@@ -27,8 +27,6 @@ interface RowRejection {
 
 const NOTE_MAX_ROWS = 3;
 
-/** True when boilerplate stripping (`sentSource`, what the model would see)
- * leaves no summary text, e.g. a bare byline. */
 function hasNoText(row: MissingEnSummaryRow): boolean {
   return !sentSource(
     { i: 0, title: row.title, summary: row.summary, sourceLang: "en" },
@@ -75,14 +73,6 @@ function stepNote(input: {
   return parts.length > 0 ? parts.join("; ") : undefined;
 }
 
-/**
- * Writes the LLM English summary (`items.summary_en`) for English-source
- * stories that lack one for their current source revision, newest first.
- * Runs after `write` and `backfill-content`, so fresh stories and replaced
- * teasers get theirs before tldr/email/notify in the same run. Never touches
- * `items.summary`. Same load + one durable step per slice shape as
- * backfill-translate.
- */
 export async function backfillEnSummaries(
   ctx: IngestContext
 ): Promise<{ written: number; tokens: number }> {
@@ -213,7 +203,6 @@ export async function backfillEnSummaries(
     }
     written += part.count;
     tokens += part.tokens;
-    // A step output cached before `rejected` existed replays without it.
     rejected.push(...(part.rejected ?? []));
     declined.push(...(part.declined ?? []));
   }

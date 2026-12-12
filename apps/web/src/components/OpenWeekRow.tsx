@@ -6,13 +6,6 @@ import { weeklyTitle } from "../lib/weekly-title";
 import { ShareWeekButton } from "./ShareWeekButton";
 import { WeekThumb } from "./WeekThumb";
 
-/**
- * The in-progress week in the `/weeks` archive list: same row shape as a
- * published issue, a pulsing "In progress" marker instead of a static
- * issue pill, linked to the live, provisional `/week/<week>` edition. It
- * re-ranks on every visit; the permanent edition appears once the week
- * closes.
- */
 export function OpenWeekRow({
   open,
   lang,

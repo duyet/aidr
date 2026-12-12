@@ -1,30 +1,9 @@
 #!/usr/bin/env node
-/**
- * Client bundle budget: the JS and CSS a first visit to each tracked page
- * downloads before it can hydrate, gzip, from the production build.
- *
- *   pnpm --filter @aidr/web run build
- *   pnpm --filter @aidr/web run check:bundle-budget [-- --dist DIR]
- *
- * The file list is TanStack Start's own manifest in dist/server (root
- * preloads plus the route's preloads), which is exactly what the SSR HTML
- * modulepreloads. Code behind `import()` that the page does not preload
- * loads after hydration and is not counted.
- *
- * No browser and no server, so it runs in the validate gate. LCP, TBT, CLS,
- * request counts and SSR CPU come from scripts/perf-web.ts, which needs
- * Chrome and workerd and is run by hand.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
-/**
- * Gzip bytes and file counts allowed per page, measured 2026-12-11 (before
- * and after are in docs/decisions/performance-budgets.md). Raise a number
- * only with the reason in the commit.
- */
 const BUDGET: Record<
   string,
   { route: string; js: number; files: number; css: number }

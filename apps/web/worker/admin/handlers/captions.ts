@@ -33,16 +33,6 @@ export interface StoryCaptionResult {
   after: string;
 }
 
-/**
- * Rebuilds a sent Telegram story post's caption from current D1 text,
- * through the same gates and caption path as a send, and edits the post in
- * place. A dry run (the default: only `dryRun: false` edits) returns the
- * old and new caption and calls nothing. The message comes from the `sent`
- * `notifications` row (a trending row, or the highlight row naming the story
- * in `story_id`) and must match the `notify_posts` row, which says how the
- * post was sent. A post sent before `notify_posts` existed is refused. An
- * edit writes `admin_audit` (`telegram.edit_caption`).
- */
 export async function reviseStoryCaption(
   env: Env,
   input: { channel?: unknown; itemId?: unknown; dryRun?: unknown }

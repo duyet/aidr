@@ -29,9 +29,6 @@ export type FixedPart = {
 
 export type Part = ToolPart | FixedPart;
 
-/** Card heights in each open drawer. The count mirrors what the tool
- *  returns: one story, up to 8 digest stories, day groups, bullets, or a
- *  whole day's edition. */
 const CARDS: Record<PublicReadToolName, number[]> = {
   latest_ai_news: [9, 8.4, 7.8, 7.2, 6.6, 6, 5.4, 4.8],
   search_news: [8, 5, 5, 5, 8, 5, 5, 8, 5],

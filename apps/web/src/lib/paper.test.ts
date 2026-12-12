@@ -51,7 +51,6 @@ describe("paper links", () => {
     expect(
       isPaperItem({ source_id: "hn", url: "https://openai.com/research" })
     ).toBe(false);
-    // The chip key must never match a scorer category such as "Research".
     expect(PAPERS_TOPIC).not.toMatch(/^[A-Z]/);
   });
 });

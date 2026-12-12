@@ -14,7 +14,6 @@ async function resolveWaitUntil(): Promise<Schedule> {
   return (await import("cloudflare:workers")).waitUntil;
 }
 
-// Response.redirect() has immutable headers; the server wrapper adds headers.
 function redirect(location: string, status: 302 | 303): Response {
   return new Response(null, { status, headers: { Location: location } });
 }

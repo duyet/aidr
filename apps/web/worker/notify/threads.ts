@@ -3,22 +3,6 @@ import { absoluteSiteUrl, isSiteUrl } from "../../src/lib/locale-url.js";
 import type { Env } from "../types.js";
 import type { DailyDigest, Notifier, SendResult } from "./types.js";
 
-/**
- * English Threads account. Not registered in `notifiers`.
- *
- * Official Threads API only, when a later poster is added: one image post
- * per local day. Create a container with `media_type=IMAGE` at
- * `POST /{threads-user-id}/threads`, then publish it with
- * `POST /{threads-user-id}/threads_publish` on `graph.threads.com`. Threads
- * fetches `image_url` from a public server. That URL is this site's day
- * card. Publisher images are never sent. There is no token mint here.
- *
- * Unset `THREADS_USER_ID` or `THREADS_ACCESS_TOKEN` leaves the channel off.
- * A token without a user id is a deploy bug and must not guess an account.
- * `sendDigest` and `sendStory` do not call the API.
- */
-
-/** Threads counts a post as 500 characters. Emoji count as UTF-8 bytes. */
 const TEXT_CAP = 500;
 const BULLET_CAP = 160;
 
@@ -42,7 +26,6 @@ function threadsConfigured(env: Env): {
   if (userId && !/^\d{5,32}$/.test(userId)) {
     throw new Error("THREADS_USER_ID is not a Threads user id");
   }
-  // No committed user id. A token must not post to a guessed account.
   if (token && !userId) {
     throw new Error(
       "THREADS_ACCESS_TOKEN is set but THREADS_USER_ID is missing"
@@ -76,7 +59,6 @@ export function buildThreadsDaily(digest: DailyDigest): ThreadsDailyPayload {
     lines.push(`• ${text}`);
   }
   const imageUrl = absoluteSiteUrl(dayArchiveOgPath(digest.date), digest.lang);
-  // Threads downloads image_url. Anything off this site is a publisher file.
   if (!isSiteUrl(imageUrl)) {
     throw new Error("Threads image is not on aidr.today");
   }

@@ -44,7 +44,6 @@ export type PolarChartContextValue = {
 
   selectedDataKey: string | null
   selectDataKey: (key: string | null) => void
-  /** Legend-hover spotlight — dims every series but this one while set. */
   focusDataKey: string | null
   setFocusDataKey: (key: string | null) => void
   hoverIndex: number | null
@@ -53,8 +52,8 @@ export type PolarChartContextValue = {
   isMouseInChart: boolean
   setMouseInChart: (over: boolean) => void
 
-  pie: PieSlice[] | null // present for pie charts
-  radar: { axes: RadarAxis[]; max: number } | null // present for radar charts
+  pie: PieSlice[] | null
+  radar: { axes: RadarAxis[]; max: number } | null
 
   common: CommonChart
 }
@@ -84,6 +83,4 @@ export function usePolarPart(part: string, kind: "pie" | "radar") {
 
 export { PolarChartContext }
 
-// The controller hook lives in a sibling file; re-exported so this module
-// keeps offering the whole polar chart-state surface from one import path.
 export { usePolarController } from "./use-polar-controller"

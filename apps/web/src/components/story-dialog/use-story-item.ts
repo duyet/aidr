@@ -6,7 +6,6 @@ export function storyApiUrl(id: string, lang: Lang): string {
   return withLang(`/api/story/${encodeURIComponent(id)}`, lang);
 }
 
-/** `missing` is a 404. `failed` is a 5xx or a request that never landed. */
 export type StoryItemState =
   | { status: "loading" }
   | { status: "ready"; item: FeedItem }

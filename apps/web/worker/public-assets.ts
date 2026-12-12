@@ -1,5 +1,3 @@
-/** Unhashed files copied from apps/web/public into dist/client. */
-
 export const PUBLIC_ASSET_PATHS = new Set([
   "/logo-sm.png",
   "/logo.png",
@@ -33,8 +31,6 @@ export function publicAssetContentType(pathname: string): string | undefined {
 type AssetEnv = { ASSETS?: { fetch: (request: Request) => Promise<Response> } };
 
 function assetsGet(path: string): Request {
-  // Do not forward the browser request. SPA not_found_handling treats
-  // Accept: text/html (and some GETs) as navigation and returns index.html.
   return new Request(`https://assets.local${path}`, {
     method: "GET",
     headers: { Accept: "*/*" },
@@ -42,10 +38,6 @@ function assetsGet(path: string): Request {
 }
 
 function looksLikeSvg(bytes: Uint8Array): boolean {
-  // Skip anything legal before the root element: a UTF-8 BOM, whitespace, the
-  // XML declaration, a DOCTYPE, and comments. The shipped marks carry an
-  // explanatory comment, so a naive `startsWith("<svg")` sniff would miss them
-  // and mislabel a real SVG as a miss.
   let text = new TextDecoder("utf-8", { fatal: false })
     .decode(bytes.subarray(0, 512))
     .replace(/^\uFEFF/, "")
@@ -69,10 +61,6 @@ function looksLikeSvg(bytes: Uint8Array): boolean {
   return false;
 }
 
-/**
- * Serve a real public file from the assets binding. SPA not_found_handling
- * returns text/html for misses — reject that so mail never embeds a shell.
- */
 export async function handlePublicAsset(
   request: Request,
   env: AssetEnv

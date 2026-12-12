@@ -22,13 +22,6 @@ import {
 import { writeStatus } from "./youtube-token.js";
 import { ytDelete, ytGet, ytPut } from "./yt-state.js";
 
-/**
- * One-click YouTube sign-in: `start` (from the emailed link) sends the owner
- * to Google, `callback` swaps the code for a refresh token, checks it belongs
- * to the expected channel and stores it in D1. No token, code or Google body is
- * ever logged, echoed or put in a page.
- */
-
 const CHANNELS_URL =
   "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true";
 const DEFAULT_YOUTUBE_CHANNEL_ID = "UCGDB5uD8znydgMg2XLOj04w";
@@ -70,9 +63,6 @@ const badLink = () =>
 const usedLink = () =>
   page(410, "Link already used", "This link was used once. Ask for a new one.");
 
-/** `GET /api/internal/youtube-auth/start?t=...`: goes to Google. The link is
- *  burned only after a successful sign-in (callback), so a mail scanner that
- *  opens it first cannot use it up. */
 export async function handleYoutubeAuthStart(
   request: Request,
   env: Env,
@@ -144,7 +134,6 @@ async function postJson(
   }
 }
 
-/** `GET /api/internal/youtube-auth/callback`: stores the new refresh token. */
 export async function handleYoutubeAuthCallback(
   request: Request,
   env: Env,
@@ -167,8 +156,6 @@ export async function handleYoutubeAuthCallback(
     nowMs
   );
   if (!state) return badLink();
-  // One DELETE both checks and burns the nonce, so two callbacks racing on
-  // the same state cannot both pass.
   if (!(await ytDelete(env.DB, stateNonceKey(state.n), nowMs)))
     return usedLink();
   const code = params.get("code");

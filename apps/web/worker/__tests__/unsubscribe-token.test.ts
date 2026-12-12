@@ -4,8 +4,6 @@ import type { Env } from "../types.js";
 
 describe("deriveUnsubscribeToken", () => {
   it("issues a fresh HMAC token per signup when the secret is configured", async () => {
-    // A token that repeats for an address would let a link from an earlier,
-    // unsubscribed signup remove a later one (#723).
     const env = { NEWS_UNSUBSCRIBE_SECRET: "test-secret" } as Env;
     const a = await deriveUnsubscribeToken(env, "user@example.com");
     const b = await deriveUnsubscribeToken(env, "user@example.com");

@@ -1,11 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * A history entry that unsubscribed one token must not stop a different
- * token from sending its DELETE. Tokens are per subscription (#723), so a
- * marker that matched any token would let a reload of an entry carrying a
- * newer link show "unsubscribed" without ever removing that subscription.
- */
 import { afterEach, describe, expect, it } from "vitest";
 import {
   adoptSubscribeLink,

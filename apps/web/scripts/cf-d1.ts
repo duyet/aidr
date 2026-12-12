@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Env } from "../worker/types";
 
-/** Production D1 database `aidr`. `cf d1` takes this id, not the binding name. */
 export const D1_DATABASE_ID = "0c8f3efe-0427-4268-8d9f-bb1a4bcbe427";
 
 const webRoot = path.resolve(
@@ -17,8 +16,6 @@ export function cf(args: string[]): string {
       cwd: webRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
-      // The output is parsed as JSON; a shell with FORCE_COLOR set made cf
-      // wrap it in ANSI codes and blocked every deploy at the migration gate.
       env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
     });
   } catch (error) {
@@ -54,15 +51,8 @@ export function d1ResultRows(output: string): unknown {
   return parsed;
 }
 
-/** Queries and rows read by `wranglerSelect` in this process; each one
- * reported `changed_db: false` and `rows_written: 0`. */
 export const wranglerSelectTotals = { queries: 0, rowsRead: 0 };
 
-/**
- * One read-only query against production D1 through
- * `wrangler d1 execute --remote` (`cf d1 query` answers 403 for some tokens).
- * Refuses anything but a single SELECT, and throws if D1 reports a write.
- */
 export function wranglerSelect(sql: string): Record<string, unknown>[] {
   if (
     !/^\s*(SELECT|WITH)\s/i.test(sql) ||
@@ -122,9 +112,6 @@ export function wranglerSelect(sql: string): Record<string, unknown>[] {
   return result.results ?? [];
 }
 
-/** An `Env` whose `DB.prepare(sql).all()` answers through `wranglerSelect`,
- * so a script runs a worker loader (`loadActiveRules`) with its own query and
- * parser, read-only. */
 export function wranglerSelectEnv(): Env {
   return {
     DB: {

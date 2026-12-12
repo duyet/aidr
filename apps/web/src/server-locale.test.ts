@@ -26,8 +26,6 @@ function fetchLocale(request: Request): Promise<Response> {
 
 describe("Worker locale redirects", () => {
   it("normalizes a legacy locale alias before the permanent story hop", async () => {
-    // The alias hop is temporary (its target depends on the requester); the
-    // story permutation it unblocks is permanent.
     const first = await fetchLocale(
       new Request(
         "https://aidr.today/ai/abcdef1234567890?locale=en&utm_source=telegram"
@@ -89,11 +87,6 @@ describe("Worker locale redirects", () => {
     expect(response.headers.get("Vary")).toContain("Cookie");
   });
 
-  /**
-   * `/{category}/{slug}` and over-long id hashes are permanent permutations of
-   * the documented `/{8-hex}` canonical, so they must consolidate instead of
-   * re-testing the old address (#223).
-   */
   it.each([
     "/industry/0544ce90",
     "/research/d88dfbb9",
@@ -107,8 +100,6 @@ describe("Worker locale redirects", () => {
     expect(response.headers.get("Location")).toMatch(
       /^https:\/\/aidr\.today\/[0-9a-f]{8}\?lang=(vi|en)$/
     );
-    // Permanent for crawlers, still private for shared caches: the target
-    // depends on the requester's cookie / Accept-Language.
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("Vary")).toBe("Cookie, Accept-Language");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
@@ -416,9 +407,6 @@ describe("Worker locale redirects", () => {
     expect(bareSubmit.headers.get("Cache-Control")).toBe("private, no-store");
     expect(bareSubmit.headers.get("Vary")).toBe("Cookie, Accept-Language");
 
-    // The reported regression: a bare permalink is private and varied, but a
-    // private cache policy is not a robots policy. It must be indexable so the
-    // URL a human types or a Telegram link carries can rank (#223).
     for (const path of ["/", "/0544ce90"]) {
       const bare = await fetchLocale(
         new Request(`https://aidr.today${path}`, {
@@ -428,9 +416,6 @@ describe("Worker locale redirects", () => {
       expect(bare.status).toBe(200);
       expect(bare.headers.get("X-Robots-Tag")).toBe("index, follow");
       expect(bare.headers.get("Cache-Control")).toBe("private, no-store");
-      // Field names are case-insensitive; `/` passes through the locale layer
-      // twice (withHomepageHeaders + the Worker tail), and the merge
-      // normalizes case. Both paths also negotiate Markdown, so Accept joins.
       expect(bare.headers.get("Vary")?.toLowerCase()).toBe(
         "cookie, accept-language, accept"
       );

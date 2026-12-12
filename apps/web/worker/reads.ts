@@ -4,25 +4,15 @@ import { isStoryId } from "./votes.js";
 const READ_KINDS = ["open", "outbound"] as const;
 export type ReadKind = (typeof READ_KINDS)[number];
 
-/** "web" is a visit that arrived with no ref or utm. */
 const READ_CHANNELS = [...CHANNELS, "web"] as const;
 export type ReadChannel = (typeof READ_CHANNELS)[number];
 
-/** Per (item, day, channel, kind) ceiling, a backstop behind the per-IP
- * limiter (`READ_LIMITER`) for a row nobody should reach. */
 export const READ_ROW_CAP = 2000;
 
-/** Reads only reorder the homepage within a day (`getFeed`'s `readOrder`),
- * never the stored `rank_score`, the edition, a post, RSS or the API's
- * membership. A read is anonymous and a script on one IP can drip one open a
- * minute past `READ_LIMITER`, so the factor counts opens only, caps each
- * story's day at `READ_DAY_CAP`, and stays near-linear below that cap: the
- * most any story gets is x1.03 (200 counted opens over the two-day window). */
 export const READER_READ_MAX_BOOST = 0.15;
 export const READER_READ_HALF = 800;
 export const READ_DAY_CAP = 100;
 
-/** Multiplier on `rank_score` for the homepage's in-day order: 1 with no reads. */
 export function readFactor(readCount = 0): number {
   if (!Number.isFinite(readCount) || readCount <= 0) return 1;
   return (
@@ -30,16 +20,6 @@ export function readFactor(readCount = 0): number {
   );
 }
 
-/** Opens per published story today and yesterday UTC, each day capped at
- * `READ_DAY_CAP`, as `read_count` on `items i`. An open on an id that was
- * later merged counts for its canonical, inside that canonical's cap.
- * Outbound clicks are stored for /data but never order anything.
- * Correlated on `i.id` so each row reads its own `item_reads` primary-key
- * prefix. A grouped join scanned every row of today's reads once per feed
- * row (~175k rows read per homepage query). `+r.day` keeps the planner off
- * `idx_item_reads_day`, which would walk the whole day per row. Production
- * stats picked `idx_items_status_fetched_at (status=?)` for the merged ids,
- * every merged row per feed row (2.2M rows read), hence `INDEXED BY`. */
 export const READ_COUNT_COLUMN = `COALESCE((
     SELECT SUM(MIN(day_count, ${READ_DAY_CAP})) FROM (
       SELECT SUM(r.count) AS day_count
@@ -112,17 +92,10 @@ export async function recordRead(
   return result.meta.changes === 0 ? "capped" : "counted";
 }
 
-/** The key `READ_LIMITER` allows once a minute. aidr stores nothing;
- * Cloudflare keeps the counter at that location for the period. */
 function readLimitKey(ip: string, read: ReadBeacon): string {
   return `${ip}|${read.itemId}|${read.kind}`;
 }
 
-/** The status `POST /api/read` answers with for one beacon. A text/plain
- * POST needs no CORS preflight, so another site could fire beacons here;
- * `Sec-Fetch-Site` drops those without counting. Both that header and the
- * user agent are spoofable by a script, so the per-IP limiter is what
- * bounds one client. */
 export async function decideRead(input: {
   ua: string | null;
   fetchSite: string | null;

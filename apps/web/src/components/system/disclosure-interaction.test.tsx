@@ -164,7 +164,6 @@ describe("nested disclosure Escape behavior", () => {
     ) as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     click(trigger);
-    // Details open in a modal dialog over the list, not inline in it.
     expect(
       host.querySelector("[role='dialog'][aria-modal='true']")
     ).not.toBeNull();

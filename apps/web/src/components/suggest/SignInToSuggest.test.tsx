@@ -1,11 +1,4 @@
-/**
- * A signed-out selection must open Clerk's sign-in modal, and the same
- * selection must be able to open it again after the reader closes it.
- * Remembering the text before `openSignIn` returns makes that selection
- * a no-op — including when Clerk throws because the UI is not ready.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -68,8 +61,6 @@ describe("SignInToSuggest", () => {
     const ready = vi.fn(() => {
       showSignInModal();
     });
-    // A loaded Clerk instance is a new object. The same selection must
-    // still open once that object can mount the modal.
     clerk = { openSignIn: ready };
     view.rerender(
       <SignInToSuggest

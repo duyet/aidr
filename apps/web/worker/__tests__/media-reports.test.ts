@@ -12,7 +12,6 @@ const ITEM = "a".repeat(64);
 const PICTURE = "https://example.com/picture.jpg";
 const NOW = Date.UTC(2026, 11, 10, 5);
 
-/** Real SQLite with the real migration, behind the slice of D1 the code uses. */
 function database() {
   const raw = new DatabaseSync(":memory:");
   raw.exec(
@@ -128,7 +127,6 @@ describe("decideMediaReport", () => {
     });
     expect(over).toBe(429);
     expect(count()).toBe(MAX_REPORTS_PER_IP_PER_DAY);
-    // Another reader is not blocked by the first one's cap.
     expect(
       await decideMediaReport({
         headers: APP,

@@ -37,7 +37,6 @@ const FIXTURE_DIR = resolve(
   "__fixtures__"
 );
 
-/** A real, structurally complete 8x8 PNG. */
 const PNG_BYTES = pngBytes(8, 8);
 
 function item(overrides: Partial<FeedItem> = {}): FeedItem {
@@ -92,9 +91,6 @@ describe("story OG image URL boundary", () => {
   });
 
   it("normalizes a trailing root label before the blocklist runs", () => {
-    // `URL` keeps the trailing dot, so every one of these resolves to
-    // `localhost.` / `metadata.google.internal.` / `cdn.internal.` and would
-    // slip past a naive `host === "localhost"` comparison.
     for (const url of [
       "https://localhost./photo.png",
       "https://LOCALHOST./photo.png",
@@ -156,8 +152,6 @@ describe("story OG image payload boundary", () => {
   });
 
   it("shrinks a hero over the byte cap through the transcoder instead of dropping it", async () => {
-    // Live 2026-10-16: a 1.1 MB 1920x1080 NVIDIA hero missed the 1 MB cap,
-    // so the card fell through to a 96px author avatar.
     const noise = randomBytes(800 * 500 * 3);
     const hero = pngFromPixels(800, 500, (x, y) => {
       const i = (y * 800 + x) * 3;
@@ -195,8 +189,6 @@ describe("story OG image payload boundary", () => {
   });
 
   it("treats WebP as a miss: the rasterizer draws it as an empty panel", async () => {
-    // resvg renders a WebP <img> as nothing (seen live on TechCrunch photos,
-    // which Photon serves as WebP), so the card must use its fallback instead.
     expect(storyOgImageFromBytes(webpBytes(300, 200))).toBeNull();
     const bytes = new Uint8Array(
       await readFile(resolve(FIXTURE_DIR, "webp-lossless-1200x630.webp"))
@@ -217,8 +209,6 @@ describe("story OG image payload boundary", () => {
   });
 
   it("rejects a small file that declares an excessive canvas", () => {
-    // 33 bytes, 30000x30000: inside the byte ceiling, catastrophic for the
-    // renderer. The ceiling has to come from the container header.
     const bomb = pngHeaderOnly(30_000, 30_000);
     expect(bomb.byteLength).toBeLessThan(MAX_STORY_OG_IMAGE_BYTES);
     expect(storyOgImageFromBytes(bomb)).toBeNull();
@@ -237,7 +227,6 @@ describe("story OG image payload boundary", () => {
   });
 
   it("rejects truncated and garbage-tailed payloads so the fallback is used", () => {
-    // Header-valid, garbage tail: this used to render as an empty gray panel.
     expect(storyOgImageFromBytes(Uint8Array.from(PNG_SIGNATURE))).toBeNull();
     const truncated = PNG_BYTES.subarray(0, PNG_BYTES.byteLength - 20);
     expect(storyOgImageFromBytes(truncated)).toBeNull();
@@ -326,7 +315,6 @@ describe("fetchStoryOgImage", () => {
     expect(received).toMatchObject({
       method: "GET",
       // "manual", not "error": workerd throws a TypeError for "error" before
-      // any request is made, so "error" meant every deployed fetch missed.
       redirect: "manual",
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -366,11 +354,6 @@ describe("fetchStoryOgImage", () => {
     }
   });
 
-  /**
-   * Regression: workerd rejects `redirect: "error"`, so the boundary uses
-   * "manual" and refuses the 3xx itself. This is the Node-only test; the
-   * workerd half lives in scripts/story-og-workerd-smoke.ts.
-   */
   it("treats every 3xx as a clean miss without following it", async () => {
     const requested: string[] = [];
     for (const status of [301, 302, 303, 307, 308]) {
@@ -413,7 +396,6 @@ describe("fetchStoryOgImage", () => {
               location: "https://evil.example.net/track.png?leak=1",
             },
           });
-          // The boundary must not read Location at all.
           Object.defineProperty(response, "headers", {
             get() {
               seen = "read";
@@ -437,8 +419,6 @@ describe("fetchStoryOgImage", () => {
   });
 
   it("uses a redirect mode workerd actually accepts", async () => {
-    // Guards the production blocker directly: "error" is a TypeError at the
-    // edge, so the boundary must never send it.
     let received: RequestInit | undefined;
     await fetchStoryOgImage("https://cdn.example.com/photo.png", {
       fetcher: async (_input, init) => {
@@ -488,7 +468,6 @@ describe("fetchStoryOgImage", () => {
   it("clamps the abort timeout into the supported window", async () => {
     vi.useFakeTimers();
     try {
-      // A fetcher that only ever settles via its abort signal.
       const hanging = async (_input: unknown, init?: RequestInit) => {
         const signal = init?.signal;
         if (!signal) throw new Error("expected an abort signal");
@@ -501,7 +480,6 @@ describe("fetchStoryOgImage", () => {
         fetcher: hanging as unknown as typeof fetch,
         timeoutMs: 1,
       });
-      // 1ms is below the floor, so the abort must not fire before the floor.
       await vi.advanceTimersByTimeAsync(MIN_STORY_IMAGE_TIMEOUT_MS - 1);
       expect(await Promise.race([low, Promise.resolve("pending")])).toBe(
         "pending"
@@ -509,7 +487,6 @@ describe("fetchStoryOgImage", () => {
       await vi.advanceTimersByTimeAsync(1);
       await expect(low).resolves.toBeNull();
 
-      // 60s is above the ceiling, so the abort must fire at the ceiling.
       const high = fetchStoryOgImage("https://cdn.example.com/photo.png", {
         fetcher: hanging as unknown as typeof fetch,
         timeoutMs: 60_000,
@@ -548,9 +525,6 @@ describe("story OG copy and renderer", () => {
   });
 
   it("never translates a category in the Vietnamese card", () => {
-    // Regression: the card used to render "Research" as "Nghiên cứu" and
-    // "Agents" as "Tác nhân", inventing a Vietnamese vocabulary that matched no
-    // upstream topic slug and pulling diacritics into the card chrome.
     for (const category of [
       "Agents",
       "Chips",
@@ -570,8 +544,6 @@ describe("story OG copy and renderer", () => {
       }
     }
 
-    // The category slot stays pure ASCII, so it never depends on the renderer's
-    // font covering Vietnamese.
     for (const lang of ["en", "vi"] as const) {
       const copy = storyOgCopy(
         item({ title: "Tiêu đề tiếng Việt", title_vi: "Tiêu đề tiếng Việt" }),
@@ -603,9 +575,6 @@ describe("story OG copy and renderer", () => {
     expect(first).not.toContain("secret");
   });
 
-  // The card is served at an immutable URL keyed by storyOgObjectKey, so
-  // anything it draws must be in the key and anything outside the key must
-  // not change a pixel. Counts move every ingest run; they are not drawn.
   it("draws nothing the key leaves out", () => {
     const image = storyOgImageFromBytes(PNG_BYTES);
     for (const photo of [null, image]) {
@@ -653,8 +622,6 @@ describe("story OG copy and renderer", () => {
   });
 
   it("uses the branded fallback when a payload would have rendered blank", () => {
-    // A truncated body is a miss, so the card must fall back rather than ship
-    // an empty gray photo panel.
     const truncated = PNG_BYTES.subarray(0, PNG_BYTES.byteLength - 20);
     expect(storyOgImageFromBytes(truncated)).toBeNull();
     const html = renderToStaticMarkup(storyOgCard(item(), null, "en"));
@@ -676,8 +643,6 @@ describe("story OG copy and renderer", () => {
   it("carries the ellipsis clamp that bounds the headline", () => {
     const html = renderToStaticMarkup(storyOgCard(item(), null, "en"));
     expect(html).toContain("text-overflow:ellipsis");
-    // The clamp and the ellipsis must stay together: without the ellipsis
-    // satori ignores the line clamp entirely.
     expect(html).toContain("-webkit-line-clamp:4");
     expect(html).toContain("-webkit-box-orient:vertical");
     expect(html).toContain(`max-height:${STORY_OG_TITLE_MAX_HEIGHT}px`);

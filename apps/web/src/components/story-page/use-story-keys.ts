@@ -34,12 +34,6 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-/**
- * The story page shortcut a key press asks for, or null. Shift is allowed
- * (`?` needs it); Cmd, Ctrl and Alt are not, so browser and OS shortcuts
- * pass through. Typing in a field never triggers a shortcut, and an open
- * modal owns the keyboard (`modalOpen`).
- */
 export function storyKeyAction(
   e: KeyLike,
   modalOpen: boolean
@@ -73,7 +67,6 @@ export function storyKeyAction(
   }
 }
 
-/** Blocks j/k walks through: `[data-kb]` elements that are on screen. */
 function targets(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>("[data-kb]")).filter(
     (el) => el.getClientRects().length > 0
@@ -84,8 +77,6 @@ function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Move real focus, so the shared `:focus-visible` ring marks the block and
- * Enter and Tab continue from it. */
 export function focusBlock(el: HTMLElement | null): void {
   if (!el) return;
   el.focus({ preventScroll: true });
@@ -103,7 +94,6 @@ export interface StoryKeyHandlers {
   escape: () => void;
 }
 
-/** Page-level shortcuts for the story page; see ShortcutSheet. */
 export function useStoryKeys(
   rootRef: RefObject<HTMLElement | null>,
   handlers: StoryKeyHandlers
@@ -137,8 +127,6 @@ export function useStoryKeys(
           return;
         }
         case "enter": {
-          // Links and buttons handle Enter themselves; a block opens its
-          // own primary control.
           if (at < 0 || active?.matches("a[href], button, summary")) return;
           const primary =
             active?.querySelector<HTMLElement>("[data-kb-primary]");

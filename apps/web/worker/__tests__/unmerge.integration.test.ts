@@ -1,9 +1,3 @@
-/**
- * Unmerge (#733) on real SQLite with every migration. The wrong merge goes
- * through the real ingest write path, so "pre-merge shape" is what ingest
- * itself wrote: the canonical before the merge, and the twins as ingest
- * writes them when nothing else is in their cluster.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -91,7 +85,6 @@ class SqliteD1 {
   }
 }
 
-// 10:00 in the audience timezone: inside the trending hours.
 const NOW = new Date("2026-10-14T03:00:00Z");
 const NOW_SEC = Math.floor(NOW.getTime() / 1000);
 const OLD = NOW_SEC - 10 * 86_400;
@@ -164,7 +157,6 @@ function canonicalRow(rowId: string, publishedAt: number, slugPart: string) {
   });
 }
 
-/** The huggingnews and marketbrief copies of one unrelated story. */
 function twins(publishedAt: number): NewRow[] {
   return [
     row(HUG, "huggingnews", {
@@ -197,8 +189,6 @@ function twins(publishedAt: number): NewRow[] {
   ];
 }
 
-// The crocodile story (production c5196093): a marketbrief canonical, its
-// correct huggingnews twin, and a wrong techcrunch story with a real photo.
 const CROC = id(0xc3);
 const CROC_TWIN = id(0xa3);
 const WRONG = id(0xa4);
@@ -208,9 +198,6 @@ const TWIN_CARD = `https://huggingnews.com/og/${crocSlug}.png?v=2`;
 const WRONG_PHOTO =
   "https://techcrunch.com/wp-content/uploads/2026/09/openai-getty.jpg";
 
-// Production 7c2855a6 / ba4fcea9: the marketbrief copy went into the wrong
-// canonical, then the huggingnews copy published on its own, because ingest
-// clusters only against published rows.
 const LIVE = id(0xb2);
 const HIDDEN = id(0xa6);
 const AUS_SLUG = "anthropic-backs-australian-laws-86d58e08";
@@ -271,8 +258,6 @@ async function writeCanonical(
   });
 }
 
-/** Ingest's merge of `newRows` into `existing` (none: they only cluster
- * with each other), written by the real write step. */
 async function writeCluster(
   db: DatabaseSync,
   newRows: NewRow[],
@@ -336,7 +321,6 @@ function sources(db: DatabaseSync, rowId: string) {
     .all(rowId);
 }
 
-// The handler's own actor rows, not the per-target rows an apply writes.
 const REQUEST_AUDIT = "('unmerge.apply', 'unmerge.undo')";
 
 function dump(db: DatabaseSync) {
@@ -355,15 +339,12 @@ function dump(db: DatabaseSync) {
   );
 }
 
-/** items, item_sources and translations: everything an unmerge writes
- * besides its own audit rows. */
 function tables(db: DatabaseSync) {
   return ["items", "item_sources", "translations"].map((table) =>
     db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all()
   );
 }
 
-// A Vietnamese story the same wrong cluster call put into the canonical.
 const VI = id(0xa5);
 
 async function writeVietnameseLoser() {
@@ -403,7 +384,6 @@ beforeEach(async () => {
   db = migratedDb();
   await writeCanonical(db, canonical, OLD + 600);
   preMerge = { shape: shape(db, C), sources: sources(db, C) };
-  // The LLM cluster call put the twins into the unrelated canonical.
   await writeCluster(
     db,
     twins(OLD + 8000),
@@ -474,7 +454,6 @@ describe("unmerge", () => {
     expect(sources(db, lead).length).toBeGreaterThan(0);
     oracle.close();
 
-    // Scored like its day, not with the insert-time score of a fresh story.
     const leadRank = (
       db.prepare("SELECT rank_score FROM items WHERE id = ?").get(lead) as {
         rank_score: number;
@@ -495,7 +474,6 @@ describe("unmerge", () => {
       UNMERGE_AUDIT_SOURCES,
       UNMERGE_AUDIT_CANONICAL,
     ]);
-    // The before-state is kept, so the unmerge itself can be reversed.
     const written = audit.map((a) => JSON.parse(a.detail));
     const canonicalSources = written.find(
       (d) => d.kind === "sources" && d.target.itemId === C
@@ -680,7 +658,6 @@ describe("unmerge", () => {
         .all();
     const publishedBefore = published();
 
-    // What ingest writes when the marketbrief copy meets the live one.
     const oracle = migratedDb();
     await writeCanonical(oracle, live, OLD + 9700);
     await writeCluster(oracle, [hidden], { id: LIVE, row: live }, OLD + 9800);
@@ -704,7 +681,6 @@ describe("unmerge", () => {
       expect(shape(db, rowId)).toEqual(shape(oracle, rowId));
       expect(sources(db, rowId)).toEqual(sources(oracle, rowId));
     }
-    // The canonical gives the copy's source row and tags back.
     expect(sources(db, C).map((s) => (s as { url: string }).url)).not.toContain(
       hidden.item.url
     );
@@ -714,9 +690,6 @@ describe("unmerge", () => {
     oracle.close();
   });
 
-  // #749 and #790 put `distinct: true` on every pair to say "not the same
-  // story as its canonical". Restoring such a row next to a live copy of its
-  // own story shows that story twice.
   it("a distinct pair still joins a live copy of its story: distinct judges the canonical only", async () => {
     const { hidden, live } = australiaCopies(OLD + 7000);
     await writeCluster(db, [hidden], { id: C, row: canonical }, OLD + 9600);
@@ -845,8 +818,6 @@ describe("unmerge", () => {
     expect(tables(db)).toEqual(changed);
   });
 
-  // #795: a batch restored many stories, and only a few of them came back
-  // next to a live copy. Undoing the whole batch would hide the rest again.
   describe("undo of one canonical (#795)", () => {
     const C2 = id(0xc4);
     const second = canonicalRow(C2, OLD + 100, "second");
@@ -854,8 +825,6 @@ describe("unmerge", () => {
     const rowsOf = (rowIds: string[]) =>
       rowIds.map((rowId) => [shape(db, rowId), sources(db, rowId)]);
 
-    /** One apply batch writing two canonicals: C (the anjney pair) and C2
-     * (the Australia story, with no live copy yet). */
     async function applyTwoCanonicals() {
       await writeCanonical(db, second, OLD + 700);
       const { hidden } = australiaCopies(OLD + 7000);
@@ -962,8 +931,6 @@ describe("unmerge", () => {
     it("a scoped undo, then sameAs, merges a restored row into a live copy published since", async () => {
       const { batchId } = await applyTwoCanonicals();
       const afterApply = rowsOf([C, HUG, MB]);
-      // The story's other copy went live after the restore: shown twice.
-      // Written now, so its run re-ranks none of the batch's old rows.
       const { live } = australiaCopies(OLD + 7000);
       await writeCanonical(db, live, NOW_SEC);
       const published = () =>
@@ -1007,8 +974,6 @@ describe("unmerge", () => {
   });
 
   it("posts nothing: restored rows are outside every send window, recent ones wait", async () => {
-    // A wrong merge from two hours ago: restoring it now would make an
-    // importance-9 story trend.
     const recent = canonicalRow(RECENT_C, NOW_SEC - 3 * 3600, "recent");
     await writeCanonical(db, recent, NOW_SEC - 3 * 3600 + 60);
     const recentLoser = row(RECENT_L, "techcrunch-ai", {
@@ -1182,8 +1147,6 @@ describe("unmerge", () => {
     );
     expect(sources(db, CROC)).toEqual(sources(oracle, CROC));
     expect(shape(db, CROC_TWIN)).toEqual(shape(oracle, CROC_TWIN));
-    // The wrong merge's photo pruned the canonical's own card for good; the
-    // twin's card of the same story stands in, never the foreign photo.
     expect(shape(db, CROC)).toMatchObject({ image_url: TWIN_CARD });
     expect(result.plan.canonicals[0].lossy.join("\n")).toContain(
       "pruned the canonical's own image"
@@ -1217,9 +1180,6 @@ describe("unmerge", () => {
   });
 });
 
-// Ingest before 049e36df (#791): the cluster call answered a made-up
-// existing id, the merge wrote it as `duplicate_of`, and wrote the
-// cluster's source union under it.
 const TRIO_HUG = id(0xd1);
 const TRIO_MB = id(0xd2);
 const TRIO_VERGE = id(0xd3);
@@ -1330,10 +1290,6 @@ const unscored = () =>
     "bedrock-pipeline"
   );
 
-/** Ingest's write of one cluster: into `madeUpId` as the old cluster call
- * answered it, or with no existing id (what ingest writes without it).
- * Relevance is 0.9 unless `relevance` says otherwise; null leaves the row
- * unscored. */
 async function writeRun(
   target: DatabaseSync,
   newRows: NewRow[],
@@ -1380,16 +1336,12 @@ const LOW_RELEVANCE = new Map([
   [UNSCORED, null],
 ]);
 
-/** The September shape: one cluster call lumped the trio and an unrelated
- * story under `abc123`, a later run reused `abc123` for two more stories,
- * and another gave `22` to a copy whose twin then published on its own. */
 async function writeDangling(target: DatabaseSync) {
   await writeRun(target, [...trio(), lone()], "abc123", RUN1);
   await writeRun(target, [low(), unscored()], "abc123", RUN2, LOW_RELEVANCE);
   const { hidden, live } = australiaCopies(OLD + 60_000);
   await writeRun(target, [hidden], "22", OLD + 61_000);
   await writeCanonical(target, live, OLD + 61_500);
-  // A live story with a near-duplicate headline under another URL.
   await writeCanonical(
     target,
     story(
@@ -1415,7 +1367,6 @@ async function writeDangling(target: DatabaseSync) {
     "ghi789",
     OLD + 72_000
   );
-  // Merged two hours ago, importance 9: restored now, it would trend.
   await writeRun(
     target,
     [
@@ -1437,7 +1388,6 @@ async function writeDangling(target: DatabaseSync) {
   );
 }
 
-/** What ingest writes for the same rows when no made-up id exists. */
 async function writeOracle(target: DatabaseSync) {
   await writeRun(target, trio(), null, RUN1);
   await writeRun(target, [lone()], null, RUN1);
@@ -1448,10 +1398,6 @@ async function writeOracle(target: DatabaseSync) {
 const statusOf = (target: DatabaseSync, rowId: string) =>
   shape(target, rowId) as { status: string; duplicate_of: string | null };
 
-/** Stores a clear model verdict (#797) for every story the dangling plan
- * holds only for one, as a check whose model links nothing would, until no
- * story waits. These tests are about the deterministic rules; the check
- * itself is tested in unmerge-check.integration.test.ts. */
 async function clearChecks(decisions: unknown): Promise<void> {
   const parsed = parseDanglingDecisions(decisions);
   if ("error" in parsed) return;
@@ -1521,8 +1467,6 @@ describe("unmerge of dangling merges (#791)", () => {
         ])
       )
     );
-    // The trio is one story: a slug pair and a near-duplicate headline the
-    // same cluster call put with them. The rest are stories of their own.
     expect(outcomes).toEqual({
       [TRIO_HUG]: expect.stringMatching(/^(restore|regroup)$/),
       [TRIO_MB]: expect.stringMatching(/^(restore|regroup)$/),
@@ -1564,7 +1508,6 @@ describe("unmerge of dangling merges (#791)", () => {
     expect(statusOf(db, UNSCORED).status).toBe("published");
     oracle.close();
 
-    // A merge into a real canonical is not this mode's to touch.
     expect(shape(db, HUG)).toMatchObject({ status: "merged", duplicate_of: C });
   });
 
@@ -1581,12 +1524,10 @@ describe("unmerge of dangling merges (#791)", () => {
     });
     if ("error" in result) throw new Error(result.error);
 
-    // The copy whose twin is live joins it, as ingest would have merged it.
     expect(statusOf(db, HIDDEN)).toMatchObject({
       status: "merged",
       duplicate_of: LIVE,
     });
-    // A near-duplicate of a live story waits for a human; nothing is written.
     expect(statusOf(db, SIM)).toMatchObject({
       status: "merged",
       duplicate_of: "ghi789",
@@ -1728,8 +1669,6 @@ describe("unmerge of dangling merges (#791)", () => {
       status: "published",
       duplicate_of: null,
     });
-    // The rerun of a capped apply posts the same decisions; a spent one is
-    // not an error.
     expect(
       await checkedDangling(env, {
         dangling: true,
@@ -1775,7 +1714,6 @@ describe("unmerge of dangling merges (#791)", () => {
   it("refuses a decision it cannot apply, and writes nothing", async () => {
     const before = dump(db);
     for (const decisions of [
-      // No canonical to be distinct from: it would judge nothing.
       [{ mergedId: SIM, distinct: true }],
       [{ mergedId: SIM }],
       [{ mergedId: id(0xdead), sameAs: SIM_LIVE }],
@@ -1803,9 +1741,6 @@ describe("unmerge of dangling merges (#791)", () => {
   });
 });
 
-// The live copies the #794 dry run missed: a merged copy of a live story, a
-// URL with a trailing slash, a Vietnamese live row, and one story under two
-// made-up ids.
 const ROOT = id(0xf1);
 const ROOT_COPY = id(0xf2);
 const COPY_D = id(0xf3);
@@ -1843,8 +1778,6 @@ function translateToEnglish(
 }
 
 async function writeMissedCopies(target: DatabaseSync) {
-  // The copy joined its root 80 hours later; the dangling rows sit near the
-  // copy, and NEAR_D is 100 hours from the root.
   const root = story(
     ROOT,
     "theverge-ai",
@@ -1896,7 +1829,6 @@ async function writeMissedCopies(target: DatabaseSync) {
     T + 100 * HOUR + 100
   );
 
-  // An aggregator copy the cluster call put into an unrelated story.
   const agentCore = story(
     STRAY_ROOT,
     "aws-ml",
@@ -1921,7 +1853,6 @@ async function writeMissedCopies(target: DatabaseSync) {
     T + 1900
   );
 
-  // One launch, reported 77 hours apart: past the 72-hour merge lookback.
   await writeCanonical(
     target,
     aggregatorCopy(
@@ -2166,11 +2097,6 @@ describe("unmerge of dangling merges: live copies under another form (#794)", ()
   });
 });
 
-// #798: production 82cceca7 and 095c4690 are two dangling copies of
-// DeepSeek's DSec launch, and e21b1a15 is its live row. Only the first
-// copy's headline is close to the second's, so the second was held against
-// the first. Once a sameAs re-pointed the first to e21b1a15, nothing held
-// the second, and it published as a second copy of the story.
 const DSEC_LIVE = id(0xe4);
 const DSEC_A = id(0xe5);
 const DSEC_B = id(0xe6);
@@ -2202,8 +2128,6 @@ const dsecB = () =>
     DSEC_T + 3 * HOUR
   );
 
-/** Writes the live row, then each copy under its own made-up id. With
- * `heldFirst`, B is written first, so it is planned first. */
 async function writeDsec(target: DatabaseSync, a: NewRow, heldFirst: boolean) {
   await writeCanonical(target, dsecLive(), DSEC_T + 100);
   const runs: Array<[NewRow, string]> = [

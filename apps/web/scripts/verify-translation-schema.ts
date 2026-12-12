@@ -1,11 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Read-only migration/schema gate for translation QA.
- *
- * This command never applies a migration and never changes a deploy setting.
- * `pnpm run deploy` invokes it before the build, so a Worker cannot be built
- * against a database that has not reached the translation contract.
- */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -18,7 +11,6 @@ const migrationsDir = path.join(root, "migrations");
 export const TRANSLATION_REVIEW_MIGRATION = "0023_translation_reviews.sql";
 export const MEDIA_MANIFEST_MIGRATION = "0024_item_media_manifest.sql";
 export const RUN_IDENTITY_MIGRATION = "0025_llm_call_run_identity.sql";
-/** This name belonged to an earlier draft and must never be resurrected. */
 const OBSOLETE_TRANSLATION_HARDENING_MIGRATION =
   "0025_translation_review_hardening.sql";
 
@@ -34,12 +26,6 @@ function migrationNumber(name: string): number {
   return Number.parseInt(match[1], 10);
 }
 
-/**
- * Return the migrations this checkout must have applied.  0024 and 0025 are
- * optional here so #158 can be reviewed independently; when their files are
- * present, they become part of the same ordered gate.  This is what lets a
- * later #160/#161 integration reserve 0025 without renumbering this branch.
- */
 export function requiredMigrationsForFiles(
   files: readonly string[] = migrationFiles()
 ): string[] {
@@ -77,8 +63,6 @@ export function assertMigrationFileOrder(
   let previous = Number.NEGATIVE_INFINITY;
   for (const name of files) {
     const number = migrationNumber(name);
-    // The repository intentionally has two 0015 files; equal numeric
-    // prefixes are valid, but a decreasing prefix is not.
     if (number < previous) {
       throw new Error(`migration files are not in numeric order: ${name}`);
     }
@@ -94,13 +78,6 @@ export function assertMigrationFileOrder(
   }
 }
 
-/**
- * `cf d1 migrations list` prints unapplied migration filenames as JSON.
- * Treat every recognized required filename in that output as pending; a
- * successful gate therefore requires an output such as "No migrations to
- * apply." This deliberately does not infer application state from a ledger
- * row that may belong to a different database.
- */
 export function assertRequiredMigrationsApplied(
   output: string,
   files: readonly string[] = migrationFiles()
@@ -211,8 +188,6 @@ function main(): void {
   assertRequiredMigrationsApplied(migrationOutput, files);
 
   // D1's SQLite build has a very low compound-SELECT term limit (five in
-  // the local runtime). Keep each read-only probe below that limit instead of
-  // sending one giant UNION query.
   const schemaQueries = [
     `SELECT 'translation_reviews' AS schema_token FROM sqlite_master WHERE name = 'translation_reviews'
      UNION ALL SELECT 'translation_review_attempts' FROM sqlite_master WHERE name = 'translation_review_attempts'
@@ -282,9 +257,6 @@ if (
   }
 }
 
-// Keep the existence check close to the gate so a stale local checkout cannot
-// silently omit the migration directory.  The test suite imports the pure
-// assertions above and does not invoke Wrangler.
 if (!existsSync(migrationsDir)) {
   throw new Error(
     `translation migration directory is missing: ${migrationsDir}`

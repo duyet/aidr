@@ -8,12 +8,6 @@ import {
 import type { Lang } from "../../lib/types";
 import { BrowserFrame } from "./BrowserFrame";
 
-/** Sample digest copy. Shape mirrors `buildDigestMessage` /
- *  `buildStoryCaption` in worker/notify/telegram.ts so the preview stays
- *  honest about what actually lands in the channel: `date` is the digest's
- *  YYYY-MM-DD stamp, and `meta`'s hashtag is the sanitized category slug the
- *  bot emits (`category.replace(/[^a-z0-9_]/gi, "_")` — which is why it stays
- *  ASCII in both locales). */
 export const TELEGRAM_DIGEST = {
   en: {
     date: "2026-09-27",
@@ -81,9 +75,6 @@ export function TelegramPreview({
           </div>
         </div>
 
-        {/* Digest message: bold header + linked bullets + one CTA button.
-              A div, not an <article>: these are decorative mock bubbles, and
-              an unnamed `article` would add noise to the landmark list. */}
         <div className="max-w-full rounded-2xl rounded-tl-sm bg-muted px-3 py-2.5">
           <p className="text-[13px] font-semibold leading-snug text-foreground">
             {t("AI news today", "AI hôm nay có gì")} — {copy.date}

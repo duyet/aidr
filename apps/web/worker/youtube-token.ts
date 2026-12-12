@@ -22,17 +22,6 @@ import {
 } from "./youtube-keys.js";
 import { ytGet, ytPut } from "./yt-state.js";
 
-/**
- * The YouTube OAuth credentials live in Cloudflare. GitHub Actions asks the
- * broker route (`/api/internal/youtube-token`) for a short-lived access token
- * instead of holding the refresh token. Google can rotate a refresh token, so
- * the newest one is kept in D1 (`yt_state`, key `yt:refresh`) and read before
- * the Worker secret.
- * Nothing here logs or returns a token, a client secret or a Google body:
- * errors carry a code only.
- */
-
-/** An access token is reused until this long before it expires. */
 const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 const DAILY_REFRESH_MS = 24 * 3600 * 1000;
 const TIMEOUT_MS = 10_000;
@@ -103,9 +92,7 @@ export async function writeStatus(
       JSON.stringify({ ...prev, ...patch }),
       nowMs
     );
-  } catch {
-    // The status record is a diagnostic; losing a write must not fail a refresh.
-  }
+  } catch {}
 }
 
 function googleErrorCode(body: unknown): string | null {
@@ -113,8 +100,6 @@ function googleErrorCode(body: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
-/** The rotated token in D1, unless the owner has since put a different
- *  `YOUTUBE_REFRESH_TOKEN` on the Worker (a re-mint): then that one wins. */
 async function currentRefreshToken(
   env: Env,
   nowMs: number
@@ -132,7 +117,6 @@ async function currentRefreshToken(
 async function refresh(env: Env, nowMs: number): Promise<CachedAccess> {
   const current = await currentRefreshToken(env, nowMs);
   const refreshToken = current.token;
-  // A refresh token only works with the client that minted it.
   const client = youtubeClientFor(
     env,
     current.viaStore ? await ytGet(env.DB, YT_CLIENT_KEY, nowMs) : null
@@ -183,11 +167,6 @@ async function refresh(env: Env, nowMs: number): Promise<CachedAccess> {
   return { token: ok.access_token, expiresAtMs: nowMs + expiresInSec * 1000 };
 }
 
-/**
- * A YouTube access token: the cached one until 5 minutes before it expires,
- * else a fresh one from Google. `force` skips the cache (the daily refresh).
- * Throws `YoutubeTokenError` only.
- */
 export async function getYoutubeAccessToken(
   env: Env,
   opts: { nowMs?: number; force?: boolean } = {}
@@ -226,8 +205,6 @@ export async function getYoutubeAccessToken(
   }
 }
 
-/** Emails the owner a re-auth link once the one-click token is old enough to die
- *  (Testing-mode tokens last 7 days). No `yt:minted` record: age unknown, no warning. */
 async function warnIfExpiring(env: Env, nowMs: number): Promise<void> {
   const maxAgeMs = maxTokenAgeMs(env);
   if (maxAgeMs === 0) return;
@@ -238,11 +215,6 @@ async function warnIfExpiring(env: Env, nowMs: number): Promise<void> {
     await sendYoutubeOwnerMail(env, "expiring", nowMs);
 }
 
-/**
- * Once a day (ingest runs every 30 minutes, this is a D1 read in between) so
- * the refresh token never idles, and an `invalid_grant` becomes an alert with
- * the fix. Never throws; other failures only land in the status record.
- */
 export async function keepYoutubeTokenAlive(
   env: Env,
   nowMs: number
@@ -273,7 +245,6 @@ export async function keepYoutubeTokenAlive(
   }
 }
 
-/** `POST /api/internal/youtube-token`: 404 while the broker secret is unset. */
 export async function handleYoutubeBrokerRequest(
   request: Request,
   env: Env

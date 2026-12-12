@@ -2,18 +2,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Self-hosted @font-face (no Fontsource @import): the browser used to learn
-   about the woff2 files only after parsing the render-blocking sheet, which
-   put 143 KB of fonts at the tail of the critical path. See fonts.css. */
 @import "./fonts.css";
-/* Owned copy of shadcn/typeset — tune fonts/size/leading/flow via presets. */
 @import "./typeset.css";
-/* The one source of design tokens, shared with the extension. */
 @import "@aidr/ui/tokens.css";
-/* The Newspaper theme's overrides, after the base tokens. */
 @import "@aidr/ui/themes/newspaper.css";
 
-/* Scan shared shadcn primitives so Card/Badge/Table utilities emit. */
 @source "../../../packages/ui";
 
 @custom-variant dark (&:is(.dark *));
@@ -25,8 +18,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  /* Quiet text step — see the token comment in :root. Exists so muted text can
-     stay quieter than its label without compositing toward the background. */
   --color-quiet-foreground: var(--quiet-foreground);
   --color-primary-foreground-quiet: var(--primary-foreground-quiet);
   --color-secondary: var(--secondary);
@@ -54,13 +45,9 @@
   --color-heat-2-fg: var(--heat-2-fg);
   --color-heat-3-fg: var(--heat-3-fg);
   --color-heat-4-fg: var(--heat-4-fg);
-  /* Popover tokens for dither-kit chart tooltips. */
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --font-sans: var(--content-font-sans);
-  /* `font-serif` is the heading face too (Inter since the xAI restyle), so
-     the existing `font-serif` headings follow the token. The reader serif
-     is `--reader-font-serif`. See apps/web/DESIGN.md "Type". */
   --font-serif: var(--editorial-font-heading);
   --font-mono: var(--editorial-font-mono);
   --font-heading: var(--editorial-font-heading);
@@ -95,7 +82,6 @@
     color-scheme: dark;
   }
 
-  /* Tailwind v4 defaults border-color to currentColor; keep hairlines soft. */
   *,
   ::after,
   ::before,
@@ -119,9 +105,6 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* Keyboard focus: a solid 2px ring, yellow on dark and amber on light
-     (DESIGN.md "Focus"). Components with their own focus-visible ring
-     utilities still win, since utilities sit above this layer. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -134,12 +117,6 @@
   }
 }
 
-/* Full-screen modal sizing. The app intentionally keeps the browser's
-   default viewport behavior so normal chrome/header/footer surfaces stay
-   protected. env() remains a safe extension point for a future cover-mode
-   opt-in, while dvh tracks browser chrome/keyboard changes when
-   visualViewport is absent. All modal shells and panels inherit the same
-   inset variables. */
 .story-dialog-overlay {
   --story-dialog-inset-top: 1rem;
   --story-dialog-inset-right: 1rem;
@@ -206,7 +183,6 @@
 .story-dialog-panel,
 .story-dialog-lightbox-panel,
 .story-dialog-lightbox-image {
-  /* Reserve 10% for uncertain legacy browser chrome before dynamic dvh. */
   max-height: calc(
     90vh -
     var(--story-dialog-inset-top) -
@@ -226,20 +202,13 @@
   }
 }
 
-/* Feed content area (sub-header + day sections, TL;DR, story rows) keeps
-   the compact HuggingNews look — sans body font, distinct from the
-   duyet.net chrome. Reader-preferences panel (PrefsPanel) drives the
-   vars/attrs below. Our amber brand accent is scoped here (not at :root)
-   so it never bleeds into the shared SiteHeader's nav hover/active pills. */
 .news-content {
   font-family: var(--content-font-sans);
-  /* Base matches .typeset-reader; reader slider scales both together. */
   font-size: calc(16px * var(--reader-font-size, 1));
   --accent: var(--editorial-accent);
   --accent-foreground: #fffefb;
 }
 
-/* Reader prose (story summaries): fonts + rhythm from prefs CSS vars. */
 .typeset-reader {
   --typeset-font-body: var(--content-font-sans);
   --typeset-font-heading: var(--content-font-sans);
@@ -258,14 +227,10 @@
   --typeset-leading: var(--reader-leading-dark, 1.75);
 }
 
-/* AI;DR Weekly (/weeks and /week/$week) prints as a newspaper: serif
-   mastheads, headlines and copy. `font-serif` compiles to this token
-   (@theme inline), so overriding it here re-faces only these pages. */
 .newspaper {
   --editorial-font-heading: var(--reader-font-serif);
 }
 
-/* Long-form pages (about, privacy, changelog, extension guide). */
 .typeset-page {
   --typeset-font-body: var(--content-font-sans);
   --typeset-font-heading: var(--editorial-font-heading);
@@ -280,8 +245,6 @@
   --typeset-leading: 1.7;
 }
 
-/* DESIGN.md "Type": display 24px on phones and 34px from 820px, section
-   headings 18px then 20px. */
 .typeset-page h1 {
   font-size: 24px;
   font-weight: 500;
@@ -308,7 +271,6 @@
   }
 }
 
-/* Pipeline /data dashboard: Inter at a compact 14px base. */
 .news-content.news-data {
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -325,15 +287,6 @@
   font-family: var(--reader-font-serif);
 }
 
-/* Reader background swatches live on .app-shell (the outer page wrapper
-   around SiteHeader + .news-content + SiteFooter), not .news-content, so
-   the chosen background paints the whole page instead of just the feed
-   area. .app-shell already renders bg-background, which reads these same
-   --background/--foreground custom properties once redefined here. The text
-   steps travel with the page color: these swatches paint a light surface, so
-   they carry the light --muted-foreground/--quiet-foreground as well —
-   otherwise the next-themes dark class would leave light-theme text sitting
-   on a light page. */
 .app-shell[data-reader-bg="cream"] {
   --background: #faf6ec;
   --foreground: #2b2620;
@@ -341,8 +294,6 @@
   --quiet-foreground: #66655f;
 }
 
-/* Warm gray. The light accent #8f4300 is 5.54:1 here, so it needs no
-   darker step of its own. */
 .app-shell[data-reader-bg="gray"] {
   --background: #e4e4df;
   --foreground: #1f1e1d;
@@ -357,14 +308,6 @@
   --secondary: #151515;
 }
 
-/* Per-topic deterministic text color (see src/lib/topic-color.ts). Callers
-   set --tc-light/--tc-dark inline per element; this class just picks the
-   right one for the active theme, SSR-safe (no JS needed to avoid a flash
-   of wrong color). The palette hues are mixed with the semantic foreground
-   (same treatment as .category-colored below) so a chip label also clears AA
-   on the muted story rows and on the #dedede gray reader background, which
-   the raw palette hue did not. The base rule is a high-contrast fallback for
-   engines without color-mix. */
 .topic-colored {
   color: var(--foreground);
 }
@@ -379,12 +322,6 @@
   }
 }
 
-/* The quiet count inside a topic chip (TrendingChips): same hue family as the
-   label it sits next to, but mixed mostly into --quiet-foreground so it reads
-   as secondary instead of being a dimmed copy of the label. AA holds on every
-   reader background and both themes because --quiet-foreground does (see
-   :root). The base rule is a high-contrast fallback for engines without
-   color-mix. */
 .topic-muted {
   color: var(--quiet-foreground);
 }
@@ -399,9 +336,6 @@
   }
 }
 
-/* A topic or category color dot beside a neutral mono label (the AI;DR rows,
-   the feed's category column). The dot carries the hue so the label can stay
-   in the mute token. Decorative: the label next to it is the text. */
 .topic-dot {
   background-color: var(--muted-foreground);
 }
@@ -420,10 +354,6 @@
   }
 }
 
-/* Category text uses the palette hue as an accent, but mixes it with the
-   current semantic foreground so it stays AA on muted, reader-tinted, and
-   gray reader surfaces. The base rule is a high-contrast fallback for
-   engines without color-mix. */
 .category-colored {
   color: var(--foreground);
 }
@@ -438,9 +368,6 @@
   }
 }
 
-/* Selected category pills use a high-contrast outline plus a palette-tinted
-   fill. Mixing with primary-foreground keeps the dot at >=3:1 against the
-   selected primary surface in either theme. */
 .category-filter-dot {
   background-color: var(--primary-foreground);
   outline: 1px solid var(--primary-foreground);
@@ -480,11 +407,6 @@
   }
 }
 
-/* Subtle per-topic row tint for the selected trending-tag highlight —
-   same --tc-light/--tc-dark vars as .topic-colored, low alpha so it reads
-   as a wash over whatever page background is active (reader-bg swatches
-   included), not a solid fill. srgb color-mix (not oklch) so `transparent`
-   mixes predictably across browsers. */
 .topic-hl-row {
   background-color: transparent;
 }
@@ -499,18 +421,11 @@
   }
 }
 
-/* Dense feed table: the day's top 3 rows show their rank in the accent, the
-   one sparing use of the signal color in the list (DESIGN.md). */
 .story-row-top .story-rank {
   color: var(--accent);
   font-weight: 600;
 }
 
-/* Keyword highlights in story titles and summaries (DESIGN.md "Keyword
-   highlights"): numbers, money and percentages in .kw-num, companies,
-   products and people in .kw-entity. Color and weight only, never a
-   background, so a highlighted word keeps the line's rhythm. Both tokens
-   clear 4.5:1 on the canvas and the panel in both themes. */
 .kw-num {
   color: var(--kw-num);
   font-weight: 600;
@@ -521,9 +436,6 @@
   font-weight: 600;
 }
 
-/* Story page: the suggest-an-edit trigger (a button or a sign-in link that
-   SuggestTranslation renders) sits in the action row as an outline pill.
-   Status text and the open form keep their own look. */
 .story-suggest > :is(button, a) {
   display: inline-flex;
   align-items: center;
@@ -537,22 +449,11 @@
   text-decoration: none;
 }
 
-/* Vietnamese eyebrows ("CHỦ ĐỀ") set in Inter, not the mono. No mono ships
-   (the stack is the system one), and common system monos lack the stacked
-   capitals: DejaVu Sans Mono draws "ĐỀ" as "ĐÊ`". A self-hosted JetBrains
-   Mono cut like Inter is 28,468 B at one weight, over the 60,000 B font
-   budget (Inter alone is 54,300 B), and under font-display: optional a
-   cold first view would still miss it. Inter covers the alphabet for 0 B;
-   the caller's uppercase and letter-spacing keep it reading as an eyebrow,
-   and tabular figures keep numbers aligned. See DESIGN.md "Type". */
 :lang(vi) .font-mono.uppercase {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
-/* The vote thumb is a 14px glyph, too small to tap. On touch screens an
-   invisible 44px box centred on it takes the tap (DESIGN.md "Every touch
-   target is at least 44px on phones"); a mouse keeps the compact row. */
 @media (pointer: coarse) {
   .vote-hit::after {
     content: "";
@@ -569,8 +470,6 @@
   background: color-mix(in srgb, var(--muted) 60%, transparent);
 }
 
-/* Horizontal-scroll rows (topics chips, trending chips) that shouldn't show
-   a visible scrollbar when their content overflows on narrow screens. */
 .scrollbar-hide {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -580,12 +479,6 @@
   display: none;
 }
 
-/* Left/right fade on horizontally-scrollable rows, indicating there's more
-   content past the edge. useHorizontalScroll sets the --fade-l/--fade-r
-   custom properties to 24px only on the side(s) that still have content to
-   scroll to, so an edge with nothing left to scroll stays unfaded. Masking
-   the scroll container itself fades whatever is currently painted at its
-   edges regardless of scroll offset — no extra paint work needed. */
 .edge-fade-x {
   mask-image: linear-gradient(
     to right,
@@ -635,7 +528,6 @@
   height: 0.9rem;
 }
 
-/* Preview tiles in PrefsPanel sections grid — mini wireframe rows. */
 .preview-wire {
   display: flex;
   flex-direction: column;
@@ -675,25 +567,14 @@
   opacity: 0.4;
 }
 
-/* ------------------------------------------------------------------------
-   Redesign v2 page-wide hooks (apps/web/DESIGN.md "Layouts", "Buttons",
-   "Topic color"). __root.tsx puts the reader prefs on .app-shell as data
-   attributes (readerDataAttrs in src/lib/prefs.ts); these rules turn them
-   into custom properties and a few helper classes. Portaled UI (dialogs,
-   drawers, popovers) renders under <body>, outside .app-shell, so it does not
-   see these values. */
-
 .app-shell {
-  /* Lists outside the home feed (weeks, day pages), keyed by layout. */
   --row-pad: 7px;
   --list-title-size: 15px;
   --thumb-size: 44px;
   --lead-title-size: 21px;
   --chip-h: 30px;
-  /* Page and story headline, AI;DR summary. */
   --headline-size: 34.5px;
   --summary-size: 16.5px;
-  /* Home spacing is relaxed in every layout. */
   --home-section-gap: 32px;
   --home-col-gap: 48px;
   --home-rail-gap: 36px;
@@ -717,8 +598,6 @@
   --list-title-size: 16.5px;
   --lead-title-size: clamp(24px, calc(2.4vw + 14px), 30px);
   --chip-h: 30px;
-  /* Square corners: every rounded-sm..4xl utility reads --radius. Pills stay
-     round (rounded-full). */
   --radius: 0.125rem;
 }
 
@@ -750,10 +629,6 @@
   }
 }
 
-/* Accent: the logo mark, links and the focus ring. Yellow is the token
-   default, so it needs no block. Each light value is at least 4.5:1 on the
-   canvas, panel, sunk and gray reader surfaces; each dark value on the dark,
-   sunk and black ones. */
 .app-shell[data-accent="blue"] {
   --accent: #1d4ed8;
   --editorial-accent: #1d4ed8;
@@ -810,8 +685,6 @@
   --ring: #bba2ff;
 }
 
-/* Topic highlight "one" and "none" recolor the topic dots. Unlayered, like
-   .topic-dot above, so it wins over the theme rule. */
 .app-shell[data-highlight="one"] .topic-dot {
   background-color: var(--accent);
 }
@@ -820,10 +693,6 @@
   background-color: var(--muted-foreground);
 }
 
-/* Visibility toggles and newspaper text layout. Unlayered, and written as
-   hide-only rules, so a component's own display utility (flex, block)
-   applies whenever the element shows: utilities beat @layer components
-   whatever the specificity. */
 .app-shell[data-thumbs="off"] .row-thumb,
 .app-shell[data-layout="newspaper"] .row-thumb {
   display: none;
@@ -838,8 +707,6 @@
   display: none;
 }
 
-/* Newspaper: the ranked list in --news-cols columns with no rule between
-   them (one under 700px), and justified text. */
 .app-shell[data-layout="newspaper"] .np-columns {
   columns: var(--news-cols);
   column-gap: 26px;
@@ -861,11 +728,6 @@
 }
 
 @layer components {
-  /* Key names in a title or summary: plain colored text, no underline and no
-     background. "topic" uses the topic ink (the same 70% foreground mix as
-     .category-colored, so it holds 4.5:1), "one" the accent, "none" the
-     foreground. The element sets --tc-light/--tc-dark (topicStyle in
-     src/lib/topic.ts). */
   .topic-ink {
     color: var(--foreground);
   }
@@ -888,9 +750,6 @@
     color: var(--foreground);
   }
 
-  /* Buttons: primary is the one filled action in an area, soft is the
-     secondary fill, link is accent text. 32px high, 13px text, fully round,
-     15px icons beside the label. Focus uses the base :focus-visible ring. */
   .btn-primary,
   .btn-soft,
   .btn-link {
@@ -955,8 +814,6 @@
     opacity: 0.5;
   }
 
-  /* Chips, the search box and segmented switches share the soft fill. The
-     selected chip inverts to the primary pair. */
   .chip {
     display: inline-flex;
     flex: none;
@@ -1013,7 +870,6 @@
     font-weight: 800;
   }
 
-  /* AI;DR card columns: the pref above 760px, one column below. */
   .tldr-grid {
     display: grid;
     grid-template-columns: repeat(var(--tldr-cols), minmax(0, 1fr));
@@ -1026,8 +882,6 @@
     }
   }
 
-  /* Newspaper masthead and drop cap (the hide rules and columns sit
-     unlayered above). */
   .app-shell[data-layout="newspaper"] .np-masthead {
     text-align: center;
     font-family: var(--reader-font-serif);
@@ -1057,8 +911,6 @@
     color: var(--foreground);
   }
 
-  /* 32px buttons and chips get a 44px tap box on touch screens (DESIGN.md
-     "Every touch target is at least 44px on phones"). */
   @media (pointer: coarse) {
     :is(.btn-primary, .btn-soft, .btn-link, .chip) {
       position: relative;
@@ -1081,7 +933,6 @@
   }
 }
 
-/* Bilingual mode: the second language under the leading one. */
 .bi-second {
   margin-top: 2px;
   color: var(--muted-foreground);

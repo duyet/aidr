@@ -1,4 +1,3 @@
-/** Cut to at most `max` UTF-16 units without leaving half of a surrogate pair. */
 export function truncateUtf16(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);

@@ -8,8 +8,6 @@ import { type DigestPrefs, EmailSubscribeForm } from "../EmailSubscribeForm";
 import { ChannelSplit } from "./ChannelSplit";
 import { DigestPreview } from "./DigestPreview";
 
-/** The form owns no digest settings: they live here so the preview beside it
- *  re-renders the real mail for whatever the form currently says. */
 export function EmailChannel({
   lang,
   initialFrequency = "daily",

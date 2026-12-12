@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isSubmittedId, submitErrorMessage } from "./submit-feedback";
 
-/**
- * These fixtures mirror the response shapes the Start client produces. None of
- * them carry a real credential, cookie, or captured request header.
- */
-
 describe("submitErrorMessage", () => {
   it("passes a short plain-text server message through", () => {
     expect(submitErrorMessage(new Error("story already submitted"), "en")).toBe(
@@ -26,8 +21,6 @@ describe("submitErrorMessage", () => {
   });
 
   it("explains a router-path rejection thrown as a raw string", () => {
-    // Start rethrows `result.error` verbatim for a `{error}` JSON body, so the
-    // value is a string, not an Error.
     const thrown = "Only HTML requests are supported here";
     expect(thrown).not.toBeInstanceOf(Error);
     expect(submitErrorMessage(thrown, "en")).toBe(

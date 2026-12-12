@@ -7,8 +7,6 @@ import type { FeedItem, FeedResponse, TldrBullet } from "./types";
 const TLDR_DISPLAY_MIN = 2;
 const TLDR_FALLBACK_CAP = 16;
 
-/** Homepage / API: a snapshot is too thin to display when either language
- * has fewer than 2 bullets (a leftover line is a bug). */
 export function isThinDisplayTldr(
   tldr: { bullets_en: TldrBullet[]; bullets_vi: TldrBullet[] } | null
 ): boolean {
@@ -18,8 +16,6 @@ export function isThinDisplayTldr(
   );
 }
 
-/** Last-24h items by rank_score (then published_at), capped at 16. If the
- * rolling window has fewer than 2 stories, fall back to the full list. */
 export function pickLast24hRanked<
   T extends { rank_score?: number; published_at: number },
 >(
@@ -46,9 +42,6 @@ export function pickLast24hRanked<
     .slice(0, cap);
 }
 
-/** Title-fallback digest: EN = title; VI = title_vi || title. Never invents
- * prose. One VI bullet per ranked item so the homepage is never left with
- * a single leftover translation. */
 export function synthesizeTldrFromItems(
   items: Array<{ id: string; title: string; title_vi?: string | null }>
 ): { bullets_en: TldrBullet[]; bullets_vi: TldrBullet[] } {
@@ -66,10 +59,6 @@ export function synthesizeTldrFromItems(
   return { bullets_en, bullets_vi };
 }
 
-/** If the stored snapshot is thin — or bullets_vi is English-only while
- * title_vi exists — replace with a last-24h ranked title-fallback. A
- * useful EN digest keeps its bullets_en; only VI is rebuilt from
- * title_vi. Keeps the snapshot date so the subtitle stays the ICT day. */
 export function resolveTldrForDisplay(
   tldr: FeedResponse["tldr"],
   items: FeedItem[],
@@ -93,8 +82,6 @@ export function resolveTldrForDisplay(
   };
 }
 
-/** VI chrome never paints English. English-only or leftover-thin
- * bullets_vi hides the section; getFeed already rebuilds from title_vi. */
 export function displayTldrBullets(
   tldr: FeedResponse["tldr"],
   lang: "en" | "vi"

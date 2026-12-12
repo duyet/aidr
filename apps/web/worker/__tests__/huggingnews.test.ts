@@ -22,10 +22,6 @@ const DETAIL_SLUG =
 
 describe("resolve", () => {
   it("returns a scalar at the given index as-is (indices are not chased transitively)", () => {
-    // In SvelteKit's devalue flattening, an index only acts as a *reference*
-    // when it appears as a child of an object/array at another index; the
-    // node stored at that index is itself terminal, even if it happens to
-    // be a number (e.g. a literal count like `1`).
     const data = ["a", "b", 0, 1];
     expect(resolve(data, 0)).toBe("a");
     expect(resolve(data, 1)).toBe("b");
@@ -217,17 +213,12 @@ describe("huggingNewsAdapter", () => {
     const alibabaItem = items.find((i) => i.url.includes(DETAIL_SLUG));
     expect(alibabaItem?.summary).toContain("Alibaba Cloud");
     expect(alibabaItem?.summary).toContain("MediaTek");
-    // real fixture body has a blank-line paragraph break, not flattened away
     expect(alibabaItem?.summary).toContain("\n\n");
   });
 
   it("caps the body summary to ~1200 chars", async () => {
     const longSummary = "x".repeat(5000);
     const longFixture = JSON.parse(JSON.stringify(detailFixture));
-    // The real fixture stores `summary` as a plain string value at whatever
-    // index focusedStoryDetail.data.summary resolves to; find that index by
-    // locating the entry that currently holds the known fixture text and
-    // replacing it, rather than assuming a fixed offset.
     const data: unknown[] = longFixture.nodes[2].data;
     const summaryIndex = data.findIndex(
       (v) => typeof v === "string" && v.startsWith("These latest releases")
@@ -256,8 +247,6 @@ describe("huggingNewsAdapter", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: string | URL) => {
         const url = String(input);
-        // Any per-story detail-page request (contains a topic segment before
-        // __data.json) fails; only the top-level feed URL succeeds.
         if (url !== "https://huggingnews.com/__data.json") {
           throw new Error("detail fetch failed");
         }
@@ -287,7 +276,6 @@ describe("huggingNewsAdapter", () => {
     );
 
     await huggingNewsAdapter.fetchItems({}, 0);
-    // this fixture only has 3 stories, well under MAX_DETAIL_FETCHES=20
     expect(detailFetchCount).toBeLessThanOrEqual(1);
   });
 });

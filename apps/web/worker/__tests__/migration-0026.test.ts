@@ -30,8 +30,6 @@ describe("migration 0026_clerk_users", () => {
     expect(sql).toContain("idx_clerk_users_email");
     expect(sql).not.toMatch(/DROP\s+TABLE/i);
     expect(sql).not.toMatch(/DELETE\s+FROM/i);
-    // The table starts empty on purpose: rows only come from a verified
-    // webhook or an explicit backfill, never from a guessed backfill.
     expect(sql).not.toMatch(/INSERT\s+INTO/i);
   });
 
@@ -54,7 +52,6 @@ describe("migration 0026_clerk_users", () => {
           .get()
       ).toEqual({ c: 1 });
 
-      // Replaying the same file must stay a no-op for an applied ledger.
       expect(() => db.exec(sql)).not.toThrow();
     } finally {
       db.close();
@@ -71,12 +68,8 @@ describe("migration 0026_clerk_users", () => {
 
     const applied = files.map((name, index) => ({ id: index + 1, name }));
 
-    // A fully applied ledger passes the pre-deploy gate.
     expect(() => assertAppliedMigrations(applied, files)).not.toThrow();
 
-    // 0026 is conditionally required: once its file ships, a ledger without
-    // it must fail loudly rather than serving /api/system/accounts from a
-    // table that does not exist.
     expect(() =>
       assertAppliedMigrations(
         applied.filter((row) => row.name !== CLERK_USERS_MIGRATION),
@@ -84,8 +77,6 @@ describe("migration 0026_clerk_users", () => {
       )
     ).toThrow(CLERK_USERS_MIGRATION);
 
-    // Without the file in the checkout the gate is a no-op for 0026, so
-    // sibling branches that do not ship it keep their existing behaviour.
     expect(() =>
       assertAppliedMigrations(
         applied.filter((row) => row.name !== CLERK_USERS_MIGRATION),
@@ -95,8 +86,6 @@ describe("migration 0026_clerk_users", () => {
       )
     ).not.toThrow();
 
-    // Pre-existing requirements still win when the ledger is short: a ledger
-    // with only 0023 applied is rejected on 0024, not on 0026.
     expect(() =>
       assertAppliedMigrations(
         [{ id: 1, name: "0023_translation_reviews.sql" }],

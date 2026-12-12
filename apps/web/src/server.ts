@@ -136,9 +136,6 @@ async function resolveDb(env?: Env): Promise<D1Database | undefined> {
   return (await resolveEnv(env))?.DB;
 }
 
-/** Retired page paths and where they moved. Each is a locale-safe 301
- *  (307 when the request carries an explicit locale, see below), mirrored
- *  in-app by the matching route's `beforeLoad` for client navigations. */
 const STRINGIFIED_NULL_PATHS = new Set(["/null", "/undefined"]);
 
 const LEGACY_PAGE_REDIRECTS: Record<string, string | undefined> = {
@@ -181,8 +178,6 @@ const worker = {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     const moved = alternatePortRedirect(request);
     if (moved) return moved;
-    // Headless clients stringify a missing image URL into `/null`; no page
-    // lives there, so answer before the asset lookup and the SPA render.
     if (STRINGIFIED_NULL_PATHS.has(new URL(request.url).pathname)) {
       return new Response("Not found\n", {
         status: 404,
@@ -192,9 +187,6 @@ const worker = {
     const publicFile = await handlePublicAsset(request, env);
     if (publicFile) return publicFile;
     const path = new URL(request.url).pathname;
-    // Markdown twins are generated from sanitized D1 rows only; they never
-    // fetch external Markdown. They run ahead of the SPA catch-all, and a
-    // negotiated one also ahead of both caches (see markdown-negotiation).
     const direct = await serveMarkdown(request, path, env);
     if (direct) return direct;
     const storyAlias = storyMarkdownAliasPath(path);
@@ -211,11 +203,6 @@ const worker = {
       if (negotiated) return withAcceptVary(negotiated);
     }
     if (path === "/favicon.ico") {
-      // public/favicon.ico is a real multi-size ICO and handlePublicAsset
-      // already served it above, so this only runs when the assets binding is
-      // unavailable. Keep the root-convention request on an image rather than
-      // 404ing into the SPA shell (console noise, and crawlers read HTML as a
-      // broken icon).
       const dest = new URL(request.url);
       dest.pathname = "/favicon.svg";
       return Response.redirect(dest.toString(), 301);
@@ -261,10 +248,6 @@ const worker = {
     const discovery = await handleAgentDiscovery(request);
     if (discovery) return discovery;
 
-    // Discovery surfaces are Worker-owned and run before the SPA catch-all.
-    // `/sitemap.xml` is a <sitemapindex> now: one static child, one child per
-    // UTC month of publication, the day and week archive children, and the news sitemap. Every child keeps the
-    // fail-closed contract — 200 valid XML, static-only on a D1 error.
     if (path === "/sitemap.xml") {
       try {
         return await safeSitemapIndexResponse(async () => {
@@ -306,9 +289,6 @@ const worker = {
         return db ? loadNewsSitemapEntries(db) : [];
       });
     }
-    // RSS 2.0. One locale gate (identical to /api/feed), one loader, bounded.
-    // `/rss.xml` serves the identical document for readers that hardcode it;
-    // `<atom:link rel="self">` always advertises `/feed.xml` as canonical.
     if (path === RSS_FEED_PATH || path === RSS_ALIAS_PATH) {
       const feedLocale = resolveApiRequestLocale(request);
       if (!feedLocale.ok) return feedLocale.response;
@@ -320,7 +300,6 @@ const worker = {
         async () => handleFeedXmlRequest(request, await resolveDb(env))
       );
     }
-    // The Model releases feed, same gate and cache rules as /feed.xml.
     if (path === MODEL_RELEASES_RSS_PATH) {
       const feedLocale = resolveApiRequestLocale(request);
       if (!feedLocale.ok) return feedLocale.response;
@@ -332,7 +311,6 @@ const worker = {
         async () => handleModelsXmlRequest(request, await resolveDb(env))
       );
     }
-    // Atom feed of /changelog. Built from the bundled entries, no database.
     if (path === CHANGELOG_FEED_PATH) {
       const feedLocale = resolveApiRequestLocale(request);
       if (!feedLocale.ok) return feedLocale.response;
@@ -349,17 +327,11 @@ const worker = {
         }
       );
     }
-    // The query rides along unchanged, so the target depends on the URL alone
-    // and the 301 is safe to cache for every reader.
     if (path === RSS_PRETTY_PATH) {
       const dest = new URL(request.url);
       dest.pathname = RSS_FEED_PATH;
       return Response.redirect(dest.toString(), 301);
     }
-    // `/feed.json` is a thin alias of the existing JSON feed: same route
-    // handler, same bounds, same document. It adds no new JSON format, so it
-    // resolves here — before the document locale gate, which would answer a
-    // malformed `lang` with an HTML error page instead of the API's JSON 400.
     if (path === "/feed.json") {
       const aliasLocale = resolveApiRequestLocale(request);
       if (!aliasLocale.ok) return aliasLocale.response;
@@ -368,18 +340,8 @@ const worker = {
       return handler.fetch(new Request(target.toString(), request));
     }
 
-    // Locale aliases and malformed values are rejected before the SPA (or
-    // route middleware) can turn them into a cacheable response. Public API
-    // surfaces get the same gate at the Worker boundary; their handlers repeat
-    // it for direct calls/tests. CORS preflight remains a language-neutral
-    // transport exchange and is answered before locale selection.
     const isApi = path === "/api" || path.startsWith("/api/");
     const htmlRequest = isHtmlRequest(request);
-    // Server functions are RPC. A submit call must reach its handler on any
-    // request, so this path only gets a JSON locale rejection — never the
-    // document gate's 307 or HTML error page. A path that names no real
-    // function is answered here too: Start would throw an unhandled error
-    // whose message echoes the requested id.
     if (isServerFnPath(path) || isServerFnBasePath(path)) {
       const verdict = await classifyServerFnPath(path);
       if (verdict === "malformed" || verdict === "unknown") {
@@ -444,12 +406,6 @@ const worker = {
       if (!resolution.ok) {
         return localeErrorResponse(request, resolution, "html");
       }
-      // 308, not 307: the category prefix is a permanent permutation of the
-      // documented `/{8-hex}` canonical, so crawlers must consolidate onto it
-      // instead of re-checking the old address (issue #223). The target is
-      // still written in one hop, so no chain: `legacyStoryRedirectPath`
-      // returns the `/{8-hex}` form, and the locale gate above has already
-      // normalized `locale=` to `lang=`.
       return permanentLocaleRedirect(
         request,
         withLang(dest.toString(), resolution.lang),
@@ -457,11 +413,6 @@ const worker = {
       );
     }
 
-    // Crawlers that robots.txt bans site-wide and that fetch pages anyway get
-    // a cheap 403 before any cache lookup or render (issue #1140).
-    // Crawlers that fetch a robots.txt-disallowed path anyway (AI crawlers
-    // on /sign-in, each with its own redirect_url) get the same 403 instead
-    // of a render. Story, day and home pages are never disallowed.
     const userAgent = request.headers.get("user-agent");
     if (
       !isApi &&
@@ -493,9 +444,6 @@ const worker = {
           )
         )
       );
-    // Localized pages without `?lang=` (bare `/`, `/{8-hex}`) pick the
-    // language from Cookie/Accept-Language, so they stay private to clients;
-    // the Worker cache still keys them by the resolved language.
     const bareLocale = bareLocalizedCacheLang(request);
     const globalCache = globalHtmlCache(env);
     const html = bareLocale
@@ -508,7 +456,6 @@ const worker = {
           globalCache
         )
       : await cachedSsrResponse(request, ctx, renderSsr, globalCache);
-    // After both caches: an inner-cache hit is stored without Vary.
     if (!markdownTwin) return html;
     return withAcceptVary(
       html,
@@ -534,9 +481,7 @@ export default {
       );
       try {
         recordRequestUsage(env, request, response);
-      } catch {
-        // Telemetry must never fail a request.
-      }
+      } catch {}
       return withServerTiming(withSecurityHeaders(response));
     });
   },

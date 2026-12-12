@@ -1,14 +1,3 @@
-/**
- * `POST /api/report`: a reader of the iPhone app reports a bad story picture
- * or video (wrong, broken or offensive). One row per story, media URL and
- * reporter IP hash in `media_reports` (0087); the owner and agents read them
- * through `GET /api/admin/media-reports` and the `list_media_reports` MCP tool.
- *
- * Only the iOS app (release or dev build) is read: its custom header forces
- * a CORS preflight no browser passes. The raw IP is never stored; each hash
- * may file `MAX_REPORTS_PER_IP_PER_DAY` reports a day, and a repeat report of
- * the same media is a no-op.
- */
 import { classifyClient } from "../src/lib/usage.js";
 import { hashIp, ONE_DAY_SEC } from "./rate-limit.js";
 import type { Env } from "./types.js";
@@ -37,7 +26,6 @@ function isMediaUrl(value: string): boolean {
   }
 }
 
-/** `{ item_id, kind, url }`, or null for anything else. */
 export function parseMediaReport(body: string): MediaReport | null {
   let raw: unknown;
   try {
@@ -83,8 +71,6 @@ export async function decideMediaReport(input: {
   if (!item) return 404;
   const ipHash = await hashIp(input.ip);
   const since = input.now - ONE_DAY_SEC * 1000;
-  // The cap and the insert are one statement, so parallel taps cannot all
-  // read the same count. A repeat of the same media is ignored, not counted.
   const result = await input.db
     .prepare(
       `INSERT OR IGNORE INTO media_reports (item_id, kind, media_url, ip_hash, app_version, created_at)
@@ -113,8 +99,6 @@ export async function decideMediaReport(input: {
   return repeat ? 204 : 429;
 }
 
-/** The newest reports of the last `days` (1 to 90, default 7), with the
- *  story's title, newest first, and how many readers reported each media URL. */
 export async function listMediaReports(env: Env, daysParam?: unknown) {
   const parsed = Number(daysParam);
   const days =

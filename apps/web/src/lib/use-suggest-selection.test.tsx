@@ -1,10 +1,4 @@
-/**
- * Accepting a selection twice with the same words must still be a new
- * request. The signed-out sign-in modal keys off that attempt, or
- * dismissing it would ignore the next click.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";

@@ -23,16 +23,6 @@ import {
   webmcpToolRegistrations,
 } from "./webmcp";
 
-/**
- * The browser half of the shared read-tool contract.
- *
- * The load-bearing test here is `the catalog and the browser registration
- * are the same module`, asserted by IDENTITY (`WEBMCP_TOOLS[i] ===
- * PUBLIC_READ_TOOLS[i]`), not by comparing rendered JSON. Comparing output
- * would let a re-implementation that happens to produce the same bytes
- * pass; identity makes a second list structurally impossible.
- */
-
 function stubDocument(withContext: boolean) {
   const registered: Array<{ name: string }> = [];
   const doc = withContext
@@ -137,8 +127,6 @@ describe("module identity: one definition, four consumers", () => {
       expect(registration.name).toBe(source.name);
       expect(registration.description).toBe(source.description);
       expect(registration.inputSchema).toBe(source.inputSchema);
-      // Annotations are copied so a host mutating them cannot corrupt the
-      // catalog, but every value is the contract's.
       expect(registration.annotations).not.toBe(source.annotations);
       expect(registration.annotations).toEqual(source.annotations);
     });
@@ -173,8 +161,6 @@ describe("client-side-only registration", () => {
   });
 
   it("is a no-op with no document at all (the SSR path)", () => {
-    // `typeof document === "undefined"` in node: the whole point is that
-    // importing or calling this from a server module cannot throw.
     expect(typeof document).toBe("undefined");
     expect(() => registerWebmcpTools()).not.toThrow();
     expect(registerWebmcpTools()).toBe(0);
@@ -205,8 +191,6 @@ describe("client-side-only registration", () => {
 
   it("never references the Cloudflare bridge script", () => {
     // /.webmcp/bridge.js is Cloudflare-injected. Vendoring or awaiting it
-    // would put 14KB on our critical path and break without the zone
-    // config. Asserted against the source so it cannot creep back in.
     const source = webmcpContext.toString();
     expect(source).not.toContain("bridge.js");
   });
@@ -362,16 +346,6 @@ describe("tool execution hits the public endpoints", () => {
   });
 
   it("bounds a hostile search payload at the shared layer, newest first", () => {
-    // Deliberately a unit test of `boundSearchResult`, not of `execute`:
-    // `fetchJson` refuses an over-bound RESPONSE outright (asserted above),
-    // so a body this large never reaches the projection. The bounding step
-    // guards the case where the endpoint is within the byte cap but its
-    // projection is not.
-    //
-    // The 4,000-item shape is also a performance regression test: the
-    // original pop-and-re-measure loop cost 4,000 serializations of a
-    // ~16 MB string, which is a denial of service caused by the code that
-    // exists to prevent one.
     const hostile: PublicReadSearchResult = {
       lang: "en",
       available_langs: ["en", "vi"],
@@ -411,9 +385,6 @@ describe("tool execution hits the public endpoints", () => {
     expect(
       new TextEncoder().encode(JSON.stringify(bounded.value)).byteLength
     ).toBeLessThanOrEqual(PUBLIC_READ_RESULT_MAX_BYTES);
-    // A PREFIX survives, not an arbitrary slice: `days` is newest-first
-    // (that is the order `groupByDay` produces), so keeping the prefix
-    // keeps the newest stories and drops the oldest tail.
     const kept = bounded.value.days
       .flatMap((day) => day.items)
       .map((i) => i.id);
@@ -484,12 +455,9 @@ describe("ai-catalog.json", () => {
       const form = byId.get(id);
       expect(form).toBeTruthy();
       expect(form!.agentCallable).toBe(true);
-      // A form that publishes or subscribes is consequential, not read-only.
       expect(form!.annotations.consequentialHint).toBe(true);
       expect(form!.annotations.readOnlyHint).toBe(false);
     }
-    // The credential form is declared as NOT callable, with a reason, so
-    // a reader sees the decision rather than a silent gap.
     const signIn = byId.get("sign-in");
     expect(signIn?.agentCallable).toBe(false);
     expect(JSON.stringify(signIn)).toMatch(/credential-harvesting/);
@@ -506,8 +474,6 @@ describe("form annotations", () => {
       for (const forbidden of ["password", "token", "secret", "otp", "code"]) {
         expect(properties).not.toContain(forbidden);
       }
-      // Only the two agent-callable forms may have a real schema; the rest
-      // are declarations of a decision, not an invitation.
       if (!form.agentCallable) {
         expect(properties).toEqual([]);
         expect(form.reason).toBeTruthy();

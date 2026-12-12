@@ -5,8 +5,6 @@ import { ytStore } from "./yt-state-fake.js";
 const NOW = Date.UTC(2026, 10, 25, 12);
 
 describe("yt-state", () => {
-  // Defect: a cached access token or a nonce read after its TTL, which KV
-  // dropped on its own and a plain table does not.
   it("reads a row only until its expiry", async () => {
     const { db } = ytStore();
     await ytPut(db, "yt:access", "token", NOW, 60);
@@ -25,7 +23,6 @@ describe("yt-state", () => {
     expect(data.expiresAt("yt:refresh")).toBeNull();
   });
 
-  // Defect: expired nonces and dedupe marks piling up, as KV never did.
   it("deletes expired rows on write", async () => {
     const { db, data } = ytStore();
     await ytPut(db, "yt:link:a", "1", NOW, 10);
@@ -35,7 +32,6 @@ describe("yt-state", () => {
     expect(data.has("yt:status")).toBe(true);
   });
 
-  // Defect: one single-use nonce passing twice when two callbacks race.
   it("lets exactly one of two racing deletes win", async () => {
     const { db } = ytStore();
     await ytPut(db, "yt:state:n", "1", NOW, 900);

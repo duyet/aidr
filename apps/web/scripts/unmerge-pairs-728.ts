@@ -26,7 +26,6 @@ import { wranglerSelect, wranglerSelectTotals } from "./cf-d1";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** Labelled pairs that are correct merges, by merged id prefix. */
 const EXCLUDED: Record<string, string> = {
   "4d732c5c":
     "270d2009 is OpenAI's 'Sharing AI progress in mathematics'; 'OpenAI Releases 722 Math Proofs' is the same story. Only the Allen AI pair under it is wrong.",

@@ -1,13 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * Vendors read the page URL themselves, so whatever sits in the query string
- * reaches them unless the app hands them a clean one. Two kinds of query must
- * never leave the browser: the subscribe tokens (`/subscribe?unsubscribe=` and
- * `?settings=`), which authorize changes to a subscription, and free-text
- * search (`/?q=`). Each test builds the payload a vendor would send, using
- * that vendor's own rule for picking a URL, and searches it for the secret.
- */
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gaHits } from "../__fixtures__/gtag";
@@ -231,7 +223,6 @@ describe("the PostHog scrub rewrites only URLs of this site", () => {
     expect(nodes[2].attributes.href).toBe("https://other.example/?q=keep");
     expect(nodes[3].attributes.action).toBe("/search");
     expect(nodes[4].attributes.src).toBe("/api/subscribe/preview?freq=daily");
-    // Not links: text and other attributes replay as recorded.
     expect(nodes[1].childNodes[0].textContent).toBe("/?q=as-typed");
     expect(nodes[0].attributes.title).toBe("/ 50% off");
     expect(mut.data.texts).toEqual([{ id: 4, value: "/?q=typed" }]);
@@ -323,13 +314,6 @@ describe("Jitsu never sees subscribe tokens or search text", () => {
     vi.stubGlobal("cancelIdleCallback", () => {});
   });
 
-  /**
-   * p.js 2.15 sends one page event on load unless `data-init-only` is set,
-   * after running the `jitsuQ` callbacks. The event's url is
-   * `properties.url`, else location.href. `context.page.search` is
-   * `properties.search || location.search`, so an empty search falls back
-   * to the real one, and `properties.context` is merged over the context last.
-   */
   function jitsuPages(): object[] {
     const el = document.querySelector<HTMLScriptElement>(
       'script[src="https://j.duyet.net/p.js"]'

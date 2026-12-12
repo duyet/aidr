@@ -19,8 +19,6 @@ import { PAPERS_CACHE_CONTROL } from "../lib/paper-api";
 import { localizedPageHead } from "../lib/seo";
 
 export const Route = createFileRoute("/papers/")({
-  // Imported on demand so the server fn stub stays out of the entry chunk
-  // of every page.
   loader: async () => {
     const { fetchPapers } = await import("../lib/paper-fn");
     return { papers: await fetchPapers() };

@@ -12,7 +12,6 @@ import { releaseFactsOf, writeModelReleases } from "../model-releases/store.js";
 import { hfModelsAdapter } from "../sources/hfmodels.js";
 import { openRouterAdapter } from "../sources/openrouter.js";
 
-// Shapes copied from the live APIs on 2026-12-11.
 const HF_QWEN4 = {
   id: "Qwen/Qwen4-35B-A3B",
   cardData: { license: "apache-2.0", pipeline_tag: "image-text-to-text" },
@@ -57,7 +56,6 @@ describe("model release facts", () => {
       weightsUrl: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
       apiUrl: null,
       license: "apache-2.0",
-      // The safetensors count, not the 35B in the name.
       params: 56823261843,
       contextTokens: null,
       priceInPerM: null,
@@ -85,13 +83,11 @@ describe("model release facts", () => {
         "base_model:finetune:Qwen/Qwen4-35B-A3B",
       ])
     ).toBeNull();
-    // Its own name: a model release built on someone else's base.
     expect(
       hfReleaseFacts({ id: "LumineResearch/Lumine2", ...at }, [
         "base_model:finetune:Qwen/Qwen3.5-9B",
       ])
     ).not.toBeNull();
-    // The organization's own Instruct build of its Base model.
     expect(
       hfReleaseFacts({ id: "Qwen/Qwen4-8B-Instruct", ...at }, [
         "base_model:finetune:Qwen/Qwen4-8B",
@@ -156,8 +152,6 @@ describe("model release facts", () => {
 
 describe("model-listing adapters", () => {
   it("asks Hugging Face for every field the adapters read", () => {
-    // expand[] replaces the default field set: a field left out here comes
-    // back missing and, for trendingScore, flattens the trending order.
     for (const field of [
       "createdAt",
       "tags",
@@ -241,7 +235,6 @@ describe("writeModelReleases", () => {
         name: "Qwen4-35B-A3B",
         family: "Qwen4",
         org: "Qwen",
-        // The weights upload, which came before the API listing.
         released_at: hf.releasedAt,
         weights_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
         api_url: "https://openrouter.ai/qwen/qwen4-35b-a3b",

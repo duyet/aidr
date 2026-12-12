@@ -1,13 +1,3 @@
-/**
- * Runs the model same-story check (`check.ts`) inside the Worker, on the
- * production chain with ingest's cluster call limits, and stores one verdict
- * per story in `unmerge_checks`. Only stories the dangling plan would
- * publish and that have no current verdict are checked, so a second run
- * with nothing new calls no model. It stops at the call cap, at the time
- * budget, after any 429 (#656), and when the chain is exhausted; a rerun
- * resumes from the stored verdicts.
- */
-
 import { requestClusters } from "../cluster-llm.js";
 import { addClusterRefs, EMPTY_CLUSTER_REFS } from "../cluster-refs.js";
 import { setLlmCallLogger, withLlmCallContext } from "../llm/call-log.js";
@@ -27,7 +17,6 @@ import {
 import { d1Select, loadCheckPlan } from "./load.js";
 import type { DanglingDecision, DanglingSnapshot } from "./plan.js";
 
-/** No new batch starts after this much of the request. */
 const CHECK_TIME_BUDGET_MS = 120_000;
 
 const RATE_LIMITED = /\b429\b|rate limit cooldown/;
@@ -66,11 +55,6 @@ function upsertVerdict(
   );
 }
 
-/**
- * Checks pending stories batch by batch. A batch's verdicts are written
- * only after every call of it was served with a well-formed answer, so a
- * failure never reads as "clear".
- */
 export async function runDanglingCheck(
   env: Env,
   input: {

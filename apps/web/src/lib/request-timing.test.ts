@@ -34,9 +34,6 @@ describe("request timing", () => {
     );
   });
 
-  // Defect: one shared "current request" slot instead of a per-request store.
-  // With both requests parked, the first one's mark lands on whichever
-  // request entered last.
   it("keeps a stage mark on its own request when two overlap", async () => {
     const gateA = gate();
     const gateB = gate();
@@ -60,8 +57,6 @@ describe("request timing", () => {
     expect(header(b)).not.toContain("first");
   });
 
-  // Defect: the isolate age stamped at module load. On Workers the clock
-  // reads 0 there, so `iso;dur` came out as milliseconds since 1970.
   it("measures isolate age from the first request, not module load", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
@@ -90,8 +85,6 @@ describe("request timing", () => {
     expect(await response.text()).toBe("body");
   });
 
-  // Defect: #896, a catch-all `ssr` stage after pure CPU printed `ssr;dur=0`
-  // on every homepage miss.
   it("omits a stage that waited on no I/O and keeps one that did", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 9, 16));

@@ -68,9 +68,6 @@ describe("backfill-translate English-in-VI tally", () => {
 describe("backfill-translate source without a summary", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  // D1 returns NULL for a title-only story (HN). Passed on as null, it made
-  // the summary batch throw, and every story in that batch was retried
-  // titles-only, which stored their Vietnamese summaries as empty.
   it("sends a NULL source summary as no summary", async () => {
     const translate = vi
       .spyOn(llmTranslate, "translateItems")
@@ -91,9 +88,6 @@ describe("backfill-translate source without a summary", () => {
   });
 });
 
-// Prod be38b11f and 2935c1e5 (#1021): a row stored before its term rule
-// existed, or whose one repair at generation was skipped, stayed wrong for
-// good. Backfill re-checks stored rows and re-translates the flagged ones.
 describe("backfill-translate re-checks stored VI rows", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -122,8 +116,6 @@ describe("backfill-translate re-checks stored VI rows", () => {
     model: "a/m",
   };
 
-  /** A D1 fake that keeps `translation_rechecks` across runs, the way the
-   * stored-row query's LEFT JOIN reads it. */
   function fakeDb(
     stored: (typeof engine)[],
     missing: { id: string; title: string; summary: string }[] = []
@@ -195,8 +187,6 @@ describe("backfill-translate re-checks stored VI rows", () => {
     expect(db.written()).toEqual(["be38b11f"]);
   });
 
-  // Rollback: the replaced VI text must be recoverable, so the overwrite
-  // logs the old field values in the same batch, before the upsert.
   it("logs the replaced VI text before overwriting it", async () => {
     vi.spyOn(llmTranslate, "translateItems").mockResolvedValue([
       { i: 0, ...fixed },
@@ -232,8 +222,6 @@ describe("backfill-translate re-checks stored VI rows", () => {
     expect(db.written()).toEqual([]);
   });
 
-  // The verifier's head-of-line case: rows the model cannot fix were sent
-  // every run for 2 days and kept the other flagged rows from the slot.
   it("does not send a row the model could not fix a second time", async () => {
     const stuck = vi
       .spyOn(llmTranslate, "translateItems")
@@ -296,8 +284,6 @@ describe("backfill-translate re-checks stored VI rows", () => {
     expect(sentTitles(translate).flat()).not.toContain(engine.title);
   });
 
-  // A batch with rows missing from the answer is a 429, a spent credit or a
-  // timeout: spending more calls on a recheck in that run makes it worse.
   it("skips the recheck when a translate batch of the run failed", async () => {
     const translate = vi
       .spyOn(llmTranslate, "translateItems")

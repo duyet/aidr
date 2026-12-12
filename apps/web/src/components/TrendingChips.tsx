@@ -5,7 +5,6 @@ import { feedTag } from "../lib/analytics/schema";
 import { track } from "../lib/analytics/track";
 import { topicColor } from "../lib/topic-color";
 
-/** Rows the rail lists; the feed can carry up to 100 tags. */
 const TRENDING_LIMIT = 8;
 
 export function TrendingChips({
@@ -22,7 +21,6 @@ export function TrendingChips({
   const tags = trending.map((t) => t.tag);
   const isSelected = (tag: string) =>
     selectedTag !== null && selectedTag.toLowerCase() === tag.toLowerCase();
-  // A selected tag past the cut stays listed, so it can be cleared.
   const shown = trending.filter(
     (t, i) => i < TRENDING_LIMIT || isSelected(t.tag)
   );
@@ -65,10 +63,6 @@ export function TrendingChips({
                   {t.tag}
                 </span>
               </span>
-              {/* topic-muted, not an opacity utility: element opacity blends the
-                  count toward whatever background is behind the row, so the same
-                  class rendered a different (failing) ratio on every reader
-                  background. The token keeps the hue and the AA floor. */}
               <span className="topic-muted text-[12.5px] tabular-nums">
                 {t.count}
               </span>

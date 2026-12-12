@@ -38,8 +38,6 @@ afterEach(() => {
 
 describe("getCachedJson", () => {
   it("returns null without sessionStorage (SSR / first visit)", () => {
-    // No stub: node env has no sessionStorage — the cache must degrade
-    // to "miss" instead of throwing.
     expect(getCachedJson("/api/x/no-storage", 60_000)).toBeNull();
   });
 
@@ -125,7 +123,6 @@ describe("fetchJson", () => {
     expect(await fetchJson("/api/x/private")).toEqual({ b: 2 });
     expect(await fetchJson("/api/x/no-cc")).toEqual({ c: 3 });
 
-    // Only the public body is readable by the SWR fast path.
     expect(getCachedJson("/api/x/public", 60_000)).toEqual({ a: 1 });
     expect(getCachedJson("/api/x/private", 60_000)).toBeNull();
     expect(getCachedJson("/api/x/no-cc", 60_000)).toBeNull();
@@ -143,8 +140,6 @@ describe("fetchJson", () => {
 
     const url = "/api/x/flaky-500";
     expect(await fetchJson(url)).toBeNull();
-    // The failure was evicted from the in-flight map — a remount retries
-    // instead of pinning the error for the whole session.
     expect(await fetchJson(url)).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -178,7 +173,6 @@ describe("fetchJson", () => {
       vi.fn(async () => jsonResponse({ ok: true }, { cacheControl: "public" }))
     );
 
-    // A full sessionStorage (private mode) must not lose the response.
     expect(await fetchJson("/api/x/quota")).toEqual({ ok: true });
   });
 

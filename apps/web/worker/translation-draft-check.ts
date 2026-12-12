@@ -1,14 +1,3 @@
-/**
- * Deterministic EN→VI draft check, run right after generation (translate
- * and TL;DR) so a known-bad draft gets one repair attempt before it is
- * stored. The semantic review in `translation-qa.ts` runs later and may
- * not run at all when the reviewer chain is down.
- *
- * Every check here is high-precision on purpose: each issue costs a repair
- * call, so noisy signals (missing proper names, generic number anchors)
- * stay in the review guard instead.
- */
-
 import {
   bylineIssues,
   headlineLengthIssues,
@@ -32,18 +21,12 @@ import {
 import { VI_COMPOUNDS, VI_STANDALONE } from "./vi-compounds.js";
 import { garbledWords } from "./vi-syllable.js";
 
-/** A source summary this long is prose, not a name. In 60 days of prod
- * (4,480 EN→VI rows to 2026-10-15) every summary kept English on purpose
- * was a name of at most 4 words ("Earth AI", "Agents.md in Google Docs"),
- * and the shortest English echo was 10 words. */
 const MIN_ECHO_SOURCE_WORDS = 6;
 
 function wordCount(text: string): number {
   return text.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
 }
 
-/** English function words, a closed class. A product or release name has
- * none ("vLLM v0.32.0", "Chirp Pong"); a headline sentence has several. */
 const ENGLISH_FUNCTION_WORDS = new Set(
   (
     "a an the and or but nor so yet of to in on at by for with from into onto over under about after before " +
@@ -58,8 +41,6 @@ const MIN_ECHO_TITLE_FUNCTION_WORDS = 2;
 const normalizedTitle = (title: string) =>
   title.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** The draft kept the English headline word for word, and that headline
- * is a sentence, not a name: it has at least two English function words. */
 function isEnglishTitleEcho(sourceTitle: string, viTitle: string): boolean {
   if (
     !viTitle.trim() ||
@@ -73,12 +54,6 @@ function isEnglishTitleEcho(sourceTitle: string, viTitle: string): boolean {
   );
 }
 
-/** The draft returned the English instead of translating it: a prose
- * summary with no Vietnamese diacritics, the same test the English-in-VI
- * alert counts (translation-english.ts), or the English headline unchanged.
- * A headline that is only a name ("llm-echo 0.5") is not judged. When the
- * title is English too, the issue names it, because the repair fixes only
- * what the issue lists. */
 function englishEchoIssues(
   source: TranslationText,
   candidate: TranslationText
@@ -124,9 +99,6 @@ function avoidIssues(
   );
 }
 
-/** A wrong Vietnamese reading of an English term, from prod. Each fires
- * only when the source has the term, no source word licenses the bad
- * phrase, and no Vietnamese text carries a right rendering. */
 interface Calque {
   term: string;
   inSource: (text: string) => boolean;
@@ -137,17 +109,12 @@ interface Calque {
 }
 
 const CALQUES: readonly Calque[] = [
-  // Prod 8e8bf17f: "gia đình mô hình", "gia đình foundation model". "Họ mô
-  // hình hóa" is "they model".
   {
     term: "model family",
     inSource: mentionsModelFamily,
     bad: /(?<![\p{L}\p{M}])(?:gia đình(?:\s+[\p{L}\p{M}\p{N}-]+){0,2}?\s+(?:mô hình|model)|họ\s+(?:mô hình|model)(?!\s+(?:hóa|hoá)))(?![\p{L}\p{M}])/giu,
     use: "model family",
   },
-  // "Khung suy diễn" for "inference engine". Vietnamese readers use the
-  // English term; the rendered engine, framework, tool or machine names a
-  // different thing.
   {
     term: "inference engine",
     inSource: (text) => /\binference engines?\b/i.test(text),
@@ -155,7 +122,6 @@ const CALQUES: readonly Calque[] = [
     rightVi: /inference engine/iu,
     use: "inference engine",
   },
-  // Prod 7beb3e30: "trí tuệ nhân quả" (causal) for embodied intelligence.
   {
     term: "embodied",
     inSource: (text) => /\bembodied\b/i.test(text),
@@ -163,7 +129,6 @@ const CALQUES: readonly Calque[] = [
     bad: /nhân quả/giu,
     use: "trí tuệ hiện thân",
   },
-  // Prod 7beb3e30: "humanoids" as "con người" (people) in a list of robots.
   {
     term: "humanoid",
     inSource: (text) => /\bhumanoids?\b/i.test(text),
@@ -172,8 +137,6 @@ const CALQUES: readonly Calque[] = [
     rightVi: /hình người|humanoid/iu,
     use: "robot hình người",
   },
-  // Prod 7beb3e30: "tính chung chung chung" (vague) for "the generality".
-  // The stutter check misses it: "chung" has no diacritics.
   {
     term: "generality",
     inSource: (text) =>
@@ -182,8 +145,6 @@ const CALQUES: readonly Calque[] = [
     bad: /chung chung/giu,
     use: "tính tổng quát",
   },
-  // The rest come from 400 stored rows of 2026-10-12..19, each seen in at
-  // least three. "Đa dạng" is diverse: 9 rows used it for multimodal.
   {
     term: "multimodal",
     inSource: (text) => /\bmulti-?modal/i.test(text),
@@ -191,7 +152,6 @@ const CALQUES: readonly Calque[] = [
     bad: /đa dạng(?:\s+thức)?/giu,
     use: "đa phương thức",
   },
-  // 17 rows; "lý luận" is theory, "lập luận" is argument.
   {
     term: "reasoning",
     inSource: (text) => /\breasoning\b/i.test(text),
@@ -203,7 +163,6 @@ const CALQUES: readonly Calque[] = [
   {
     term: "generative",
     inSource: (text) => /\bgenerative\b/i.test(text),
-    // "học sinh tạo ra" is "students create".
     bad: /sinh tạo(?!\s+(?:ra|nên|thành|lập))/giu,
     use: "tạo sinh",
   },
@@ -213,7 +172,6 @@ const CALQUES: readonly Calque[] = [
     bad: /quỹ đường/giu,
     use: "quỹ đạo",
   },
-  // Model weights, not mass.
   {
     term: "weights",
     inSource: (text) => /\bweights\b/i.test(text),
@@ -222,8 +180,6 @@ const CALQUES: readonly Calque[] = [
     bad: /trọng lượng/giu,
     use: "trọng số",
   },
-  // "Cục bản" is not a word; "địa phương" is right for local roads and
-  // local news, so only AI that runs on one's own machine counts.
   {
     term: "local",
     inSource: (text) =>
@@ -235,8 +191,6 @@ const CALQUES: readonly Calque[] = [
     bad: /cục bản|địa phương/giu,
     use: "cục bộ",
   },
-  // "Frontier model" is a keep term, but "frontier AI models", "frontier
-  // LLM" and "frontier labs" became "tiên phong" (pioneer) in 8 rows.
   {
     term: "frontier",
     inSource: (text) => /\bfrontier\b/i.test(text),
@@ -244,7 +198,6 @@ const CALQUES: readonly Calque[] = [
     bad: /tiên phong|biên giới/giu,
     use: "frontier",
   },
-  // A data pipeline is not a pipe.
   {
     term: "pipeline",
     inSource: (text) => /\bpipelines?\b/i.test(text),
@@ -296,15 +249,11 @@ function viMagnitude(word: string): "trillion" | "billion" | "million" {
   return w === "tỷ" || w === "tỉ" ? "billion" : "million";
 }
 
-/** "$20B" written as "20 triệu USD". Only digits followed by a Vietnamese
- * magnitude word are compared, so "7B" or "235B" kept verbatim pass. */
 function magnitudeIssues(sourceText: string, viText: string): string[] {
   const issues: string[] = [];
   for (const match of sourceText.matchAll(EN_MAGNITUDE_RE)) {
     const [whole, digits, unit] = match;
     const at = match.index ?? 0;
-    // A bare letter is money only next to "$"/USD; "7B" and "235B" are
-    // model sizes the Vietnamese keeps verbatim.
     if (
       unit.length === 1 &&
       !/\$\s*$/.test(sourceText.slice(Math.max(0, at - 2), at)) &&
@@ -329,19 +278,14 @@ function magnitudeIssues(sourceText: string, viText: string): string[] {
   return issues;
 }
 
-/** A product name and the number written with it: "Gemini 3.8", "GPT-4o",
- * "VR72", "GLM-5.3-Flash" (GLM 5.3), "GB200s" (GB200). */
 interface VersionedName {
   text: string;
-  /** Lowercased: "gemini", "gpt". */
   name: string;
-  /** Lowercased number with its suffix letter: "3.8", "4o", "72". */
   version: string;
 }
 
 const VERSIONED_NAME_RE =
   /(?<![\p{L}\p{N}$€£.,-])([A-Z][A-Za-z]*)([ -]?)(\d+(?:\.\d+)*)([a-z]?)(?![\p{N}]|[.,]\p{N})/gu;
-/** "1.9x", "19.6%", "70B", "3.5 billion": an amount, not a version. */
 const AMOUNT_AFTER_RE =
   /^\s*-?(?:%|percent\b|(?:trillion|billion|million|thousand|tn|bn|mn|[TBMK])(?![\p{L}\p{N}]))/iu;
 
@@ -353,7 +297,6 @@ function versionedNames(text: string): VersionedName[] {
     if (suffix === "x") continue;
     const after = nfc.slice((match.index ?? 0) + whole.length);
     if (!suffix && AMOUNT_AFTER_RE.test(after)) continue;
-    // "GB200s" is the plural of GB200.
     const letter = suffix === "s" ? "" : suffix;
     names.push({
       text: `${name}${joint}${digits}${letter}`,
@@ -366,8 +309,6 @@ function versionedNames(text: string): VersionedName[] {
 
 const keyOf = (v: VersionedName) => `${v.name} ${v.version}`;
 
-/** "3.8" written in the Vietnamese text, glued to a name or not ("Qwen3.8").
- * A decimal comma counts: it is an amount the prompt asked to convert. */
 function hasVersionNumber(viText: string, version: string): boolean {
   const forms = /^\d+\.\d+$/.test(version)
     ? [version, version.replace(".", ",")]
@@ -378,13 +319,6 @@ function hasVersionNumber(viText: string, version: string): boolean {
   ).test(viText.normalize("NFC"));
 }
 
-/** A version the translation changed or lost: "Gemini 3.8 Flash" as
- * "Gemini 1.5 Flash" (prod c4c7ba8f, #781), "GPT-6" as "GPT-4o". A swap is
- * the same name with a number the source never writes. A drop counts only
- * for a dotted version in the source title that neither Vietnamese field
- * keeps: a shortened headline whose summary keeps the version reads fine
- * (prod 5a022d30), a summary drop was mostly condensed or clipped text, and
- * an integer ("Gemini 4", "Q2", "FY27") is too often rewritten to judge. */
 function versionIssues(
   source: TranslationText,
   candidate: TranslationText
@@ -434,8 +368,6 @@ function isNumberYearOrPercent(text: string): boolean {
   return /^[+-]?(?:\d+(?:[.,]\d+)*)%?$/.test(text.replace(/\s/g, ""));
 }
 
-/** First letters of a parenthetical expansion. Hyphen parts each contribute
- * one letter: "Retrieval-Augmented Generation" → RAG. */
 function glossInitials(text: string): string {
   let initials = "";
   for (const word of text.split(/\s+/)) {
@@ -447,13 +379,6 @@ function glossInitials(text: string): string {
   return initials;
 }
 
-/** "tác nhân (agent)", "bầy (swarm)", "RAG (Retrieval-Augmented Generation)".
- * An all-lowercase interior is a gloss. A Title Case interior is a gloss
- * only when the word before the parenthesis is an all-caps acronym whose
- * initials match (RAG, CCC). A bare label ("USD", "NYSE", "Anthropic"), a
- * place or product name ("New York", "Claude Code", "Sam Altman"), a number,
- * a year, a percentage, or a list marker ("và (ii)", prod c4bfc91a) is not.
- * Each hit costs a repair call. */
 function isEnglishGloss(before: string, inside: string): boolean {
   const text = inside.trim();
   if (!text || isNumberYearOrPercent(text)) return false;
@@ -462,13 +387,10 @@ function isEnglishGloss(before: string, inside: string): boolean {
   const letters = text.match(/[A-Za-z]/g)?.length ?? 0;
   const significant = text.replace(/\s/g, "");
   if (letters < 2 || letters / significant.length < 0.8) return false;
-  // Do not exempt short lowercase words: "(agent)" would slip through with "(beta)".
   if (/^[a-z]+(?:[-'’][a-z]+)*$/.test(text)) return true;
   return /^[A-Z]{2,}$/.test(before) && glossInitials(text) === before;
 }
 
-/** A gloss the source itself writes ("SERA (Self-Evaluating Recursive
- * Agents)", prod 1e7f081e) is the author's, and the translation keeps it. */
 function glossIssues(viText: string, sourceText: string): string[] {
   const issues: string[] = [];
   const source = sourceText.replace(/\s+/g, " ");
@@ -485,9 +407,6 @@ function glossIssues(viText: string, sourceText: string): string[] {
   return issues;
 }
 
-/** Vietnamese reduplications that are correct as written ("từ từ",
- * "người người", "dần dần"). Any other doubled Vietnamese syllable is a
- * generation stutter, unless two words share it (`isCompoundOverlap`). */
 const VI_REDUPLICATION = new Set([
   "từ",
   "người",
@@ -506,9 +425,6 @@ const VI_REDUPLICATION = new Set([
 
 const SYLLABLE_RE = /[\p{L}\p{M}\p{N}]+/gu;
 
-/** "quy mô mô hình": each copy of the doubled syllable belongs to a
- * neighbour, the first ending a compound and the second starting one or
- * standing alone. */
 function isCompoundOverlap(
   before: string,
   word: string,
@@ -520,12 +436,6 @@ function isCompoundOverlap(
   return (left || right) && (left || alone) && (right || alone);
 }
 
-/** A Vietnamese syllable written twice in a row: "thỏa thỏa thuận",
- * "285 triệu triệu USD" (prod 2026-10-08). Only syllables with Vietnamese
- * diacritics count, so English names and kept jargon never trip it. Two
- * words that share a syllable are not a stutter (`isCompoundOverlap`): of
- * the 45 doubled syllables it flagged in the 14 days to 2026-10-20, 35 were
- * ("quy mô mô hình", "bài toán toán học"). */
 function stutterIssues(viText: string): string[] {
   const issues: string[] = [];
   const seen = new Set<string>();
@@ -551,9 +461,6 @@ function stutterIssues(viText: string): string[] {
   return issues;
 }
 
-/** "vượ quá", "nền tảp", "t合成", "phòng nghiễn": words no Vietnamese
- * spelling or word allows. A near miss built from real syllables ("rời
- * rạp", "sụp đảo", "giả thuyền") passes. */
 function garbleIssues(sourceText: string, viText: string): string[] {
   const words = garbledWords(viText, sourceText);
   return words.length === 0
@@ -563,21 +470,14 @@ function garbleIssues(sourceText: string, viText: string): string[] {
       ];
 }
 
-/** A decimal written as an amount: before %, a currency, a magnitude, or
- * a multiplier, or after "$". */
 const VI_DECIMAL_POINT_RE =
   /(?<![\p{L}\p{N}.,-])(\$?)(\d+\.\d+)(?![\p{N}]|[.,]\p{N}|\s*(?:[TBMK]|tn|bn|mn)(?![\p{L}\p{N}]))(?=(\s*(?:%|USD|lần|x|điểm|nghìn|ngàn|tỷ|tỉ|triệu)(?![\p{L}\p{M}]))?)/gu;
 
-/** "55.4%" kept from the source where Vietnamese writes "55,4%". The same
- * "a.b" must be in the source, so a Vietnamese thousands point ("23.000"
- * for "23,000") never counts, and a version ("Opus 5.5", "iOS 27.3") has no
- * amount after it. */
 function decimalPointIssues(sourceText: string, viText: string): string[] {
   const issues = new Set<string>();
   for (const match of viText.normalize("NFC").matchAll(VI_DECIMAL_POINT_RE)) {
     const [, dollar, number, unit] = match;
     if (!dollar && !unit) continue;
-    // "$1.5 tỷ" is the dollar check's issue.
     if (dollar && unit && !/%|USD|lần|x|điểm/.test(unit)) continue;
     if (
       !new RegExp(`(?<![\\p{N}.])${escapeRegex(number)}(?!\\p{N})`, "u").test(
@@ -595,8 +495,6 @@ function decimalPointIssues(sourceText: string, viText: string): string[] {
 const VI_DOLLAR_MAGNITUDE_RE =
   /(?<![\p{L}\p{N}])\$\s?(\d+(?:[.,]\d+)?)\s*(trillion|billion|million|nghìn tỷ|ngàn tỷ|tỷ|tỉ|triệu|tn|bn|mn|[TBM])(?![\p{L}\p{N}])/giu;
 
-/** "$2T", "$50M" or "$6,6 tỷ" left in the Vietnamese: house style is
- * "2 nghìn tỷ USD". A letter before "$" is another currency ("NT$"). */
 function dollarIssues(viText: string): string[] {
   const issues = new Set<string>();
   for (const match of viText
@@ -616,11 +514,6 @@ function dollarIssues(viText: string): string[] {
 const VI_WORD_RE = /[\p{L}\p{M}][\p{L}\p{M}\p{N}'’-]*/gu;
 const NON_ASCII_RE = /\P{ASCII}/u;
 
-/** "Nscale Huy Động 3,36 Tỷ USD Trước Khi Niêm Yết". Words copied from the
- * English source (names, kept jargon) and the first word of each clause are
- * not counted. Title Case means at least three counted Vietnamese words are
- * capitalized and none of them is lowercase, so an institution inside a
- * sentence-case headline ("Bộ Tư pháp Hoa Kỳ kiện OpenAI") passes. */
 export function isTitleCaseVi(viTitle: string, sourceTitle: string): boolean {
   const sourceWords = new Set(
     (sourceTitle.match(VI_WORD_RE) ?? []).map((w) => w.toLowerCase())
@@ -631,8 +524,6 @@ export function isTitleCaseVi(viTitle: string, sourceTitle: string): boolean {
     const words = clause.match(VI_WORD_RE) ?? [];
     for (const word of words.slice(1)) {
       if (sourceWords.has(word.toLowerCase())) continue;
-      // English-looking leftovers (all ASCII, no Vietnamese diacritics) are
-      // usually names the source spelled differently; skip them.
       if (!NON_ASCII_RE.test(word) && !/^[A-Z][a-z]+$/.test(word)) continue;
       vietnamese++;
       if (/^\p{Lu}/u.test(word)) capitalized++;
@@ -642,13 +533,7 @@ export function isTitleCaseVi(viTitle: string, sourceTitle: string): boolean {
 }
 
 export interface DraftOptions {
-  /** Hold the text to the card budget (`worker/summary-budget.ts`): one
-   * short sentence, a short headline, no repeated headline, no credit. Off by
-   * default: the send gates (notify) check stored rows and must not block a
-   * post over length. Translation and its audits turn it on. */
   cardBudget?: boolean;
-  /** `source.summary` is the English card summary, so the Vietnamese one
-   * can be held to a ratio against it. */
   sourceIsCardSummary?: boolean;
 }
 
@@ -668,8 +553,6 @@ export type DraftCheck =
   | "length"
   | "repeat";
 
-/** Issues in one translated item per check, in repair-prompt order.
- * `source` must be what the generator was sent (stripped and clipped). */
 export function draftIssuesByCheck(
   source: TranslationText,
   candidate: TranslationText,
@@ -742,9 +625,6 @@ export function translationDraftIssues(
   ).flat();
 }
 
-/** Issues in one Vietnamese TL;DR bullet against the items it cites. A
- * bullet is a digest: calques, magnitudes, parenthetical glosses, doubled
- * words, and garbled words. */
 export function tldrBulletIssues(
   sourceText: string,
   bullet: string,
@@ -762,12 +642,6 @@ export function tldrBulletIssues(
   ];
 }
 
-/** A repair replaces a draft only when it fixes something without
- * cheating: an English title, or a short summary, echoed from the source
- * and a clause cut out of the draft pass every check above, so each
- * Vietnamese field must stay Vietnamese and the text must keep ≥ 80% of the
- * draft's length. A draft over the card budget is the exception: shortening
- * it is the repair, so no floor applies. */
 export function acceptsRepair(
   draft: readonly string[],
   repair: readonly string[],

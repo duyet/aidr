@@ -1,6 +1,4 @@
-/**
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import {
   cleanup,
   fireEvent,
@@ -17,7 +15,6 @@ import { LangContext } from "../../lib/lang-context";
 import { weekPath } from "../../lib/week";
 import { CalendarPage } from "./CalendarPage";
 
-/** The page reads the language prop for links and the context for Bi text. */
 const Page = (props: ComponentProps<typeof CalendarPage>) => (
   <LangContext.Provider value={props.lang}>
     <CalendarPage {...props} />
@@ -316,8 +313,6 @@ describe("CalendarPage week column", () => {
         .getByRole("link", { name: /Weekly edition: No\. 1/ })
         .getAttribute("href")
     ).toBe(weekPath("2026-W40", "en"));
-    // The week containing today (W41, Oct 5–11) links to the provisional
-    // edition, not a stored one.
     expect(
       screen
         .getByRole("link", { name: /This week, in progress/ })

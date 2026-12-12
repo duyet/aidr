@@ -14,10 +14,6 @@ const EMPTY: InboundStats = {
   comments: 0,
 };
 
-/** Mail sent to submit@aidr.today, stored by the `aidr-email` Worker, becomes
- * submissions/suggestions/comments here (no LLM; review-suggestions and
- * review-submissions judge them later in the same run). A dry run only
- * classifies the pending batch: no row is written and no ack is sent. */
 export async function processInboundEmail(
   ctx: IngestContext
 ): Promise<InboundStats> {

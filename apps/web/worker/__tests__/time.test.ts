@@ -7,7 +7,6 @@ import {
 
 describe("toEpochSeconds", () => {
   it("converts a millisecond epoch timestamp to seconds", () => {
-    // 2026-08-15T21:12:54.000Z in ms, as reported by the huggingnews bug
     expect(toEpochSeconds(1786847892625)).toBe(1786847892);
   });
 
@@ -34,10 +33,6 @@ describe("localCalendarDate", () => {
     ).toBe("2026-08-17");
   });
 
-  // The formatter is cached per timezone. A cache keyed on anything else
-  // hands the first zone's formatter to the second and files rows on the
-  // wrong day, so both zones are asked at an instant where their dates differ
-  // and in both orders.
   describe("per-timezone formatter cache", () => {
     const instant = Date.UTC(2026, 7, 17, 17, 30, 0);
     const ict = "Asia/Ho_Chi_Minh";

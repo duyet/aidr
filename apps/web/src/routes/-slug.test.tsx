@@ -1,17 +1,3 @@
-/**
- * Two permalink bugs a reader can see.
- *
- * The day heading used the UTC calendar day while the archive link used
- * the Asia/Ho_Chi_Minh day. A story published at 19:00Z is already the
- * next day in Vietnam, so the heading said 3 Oct and opened 4 Oct. The
- * words and the link have to name the same day. The page now shows the
- * day as a short date in its eyebrow; the rule is the same.
- *
- * A missing slug kept the language from the first loader run. Changing
- * ?lang= updates the request language without fetching the story again,
- * so the not-found line and the document title have to follow that
- * language.
- */
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,9 +13,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    // The back link needs a router. The day heading is a plain anchor,
-    // and the not-found sentence is a paragraph, so this stand-in does
-    // not decide either assertion.
     Link: ({
       children,
       className,
@@ -40,7 +23,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   };
 });
 
-// 19:00Z is 02:00 the next morning in Vietnam. 08:00Z is still that UTC day.
 const EVENING_UTC = "2026-10-03T19:00:00Z";
 const MORNING_UTC = "2026-10-03T08:00:00Z";
 
@@ -113,7 +95,6 @@ afterEach(() => {
 describe("story permalink day heading", () => {
   it("names the Vietnam day that the archive link opens", () => {
     const publishedAt = Math.floor(Date.parse(EVENING_UTC) / 1000);
-    // The UTC slice and the audience day disagree for this publish.
     expect(new Date(publishedAt * 1000).toISOString().slice(0, 10)).toBe(
       "2026-10-03"
     );
@@ -140,8 +121,6 @@ describe("story permalink day heading", () => {
 
 describe("missing permalink language", () => {
   it("renders the not-found copy in the current language", () => {
-    // The loader captured English. The reader then asked for Vietnamese
-    // without a second fetch, so the loader data is still English.
     const html = renderStory({ kind: "missing", lang: "en" }, "vi", "abcdef01");
     expect(html).toContain("Không tìm thấy tin.");
     expect(html).toContain("Về trang chính");
@@ -165,8 +144,6 @@ describe("missing permalink language", () => {
     );
   });
 
-  // No loaderData means the loader threw (a failed read, #904): an error
-  // title in the request language, never the not-found one.
   it("titles a failed load as an error in the request language", () => {
     expect(missingTitle(undefined, "en")).toBe("Story unavailable | AI;DR");
     expect(missingTitle(undefined, "vi")).toBe("Không tải được tin | AI;DR");

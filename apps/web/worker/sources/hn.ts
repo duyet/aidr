@@ -52,20 +52,8 @@ async function search(url: string): Promise<AlgoliaHit[]> {
   return data.hits ?? [];
 }
 
-/** Algolia's largest page. A 26h window can hold more than 100 stories at
- *  the points floor, and a shorter page drops whichever ranked last. */
 const POPULAR_HITS_PER_PAGE = 1000;
 
-/**
- * The front page, plus with `popularMinPoints` every story at or above that
- * score in the window, deduped, then kept only when the title passes
- * `AI_KEYWORD_RE`. No search sends an Algolia `query`: HN Algolia requires
- * every query word, so `AI OR LLM` required the word `OR` and matched
- * nothing (#873), and a fixed keyword list misses titles the regex accepts.
- * A `query` key in the row's config is ignored.
- * There is no newest-first search: unfloored, it returns about 250 AI posts
- * a day, most under 5 points.
- */
 export const hnAdapter: SourceAdapter = {
   type: "hn",
 

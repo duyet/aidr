@@ -8,9 +8,7 @@ import { formatTrack, parseTrack } from "../lib/trends";
 
 export interface DataSearch {
   tab?: DataTab;
-  /** Deep link from the footer: expand and scroll to this workflow run. */
   run?: string;
-  /** Trends tab: comma-separated pinned topics/models. */
   track?: string;
 }
 

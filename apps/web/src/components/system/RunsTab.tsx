@@ -85,8 +85,6 @@ export function RunsTab({
 }) {
   return (
     <TabsContent value="runs" className={TAB_PANEL}>
-      {/* One column, deliberately: every card here carries its own x-axis, so
-          a 2-up grid squeezed 30 run labels into ~300px. */}
       <div className="grid grid-cols-1 gap-3">
         <RunStatusCard />
         <RunDurationCard lang={lang} />

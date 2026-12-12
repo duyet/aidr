@@ -32,56 +32,52 @@ export type SeriesSpec = {
 export type ChartContextValue = {
   chartType: ChartType
   config: ChartConfig
-  configKeys: string[] // series order — drives stacking + legend
+  configKeys: string[]
   data: Row[]
   dataLength: number
   stackType: StackType
 
   margins: Margins
   plot: { width: number; height: number }
-  ready: boolean // true once measured (width > 0)
+  ready: boolean
 
-  xCenter: (index: number) => number // category centre px within the plot
-  bandwidth: number // category slot width (0 for point/area scales)
-  indexAtX: (px: number) => number // nearest category for a pointer x
-  // Bar geometry in plot px — one source of truth for the canvas + click rects.
+  xCenter: (index: number) => number
+  bandwidth: number
+  indexAtX: (px: number) => number
   barSlot: (
     index: number,
     seriesIndex: number,
     seriesCount: number
   ) => { x: number; width: number }
   y: ScaleLinear<number, number>
-  bands: Record<string, [number, number][]> // per-series [y0, y1] per row
+  bands: Record<string, [number, number][]>
   max: number
-  min: number // most-negative value (0 when nothing dips below the baseline)
+  min: number
 
   selectedDataKey: string | null
   selectDataKey: (key: string | null) => void
-  /** Legend-hover spotlight — dims every series but this one while set. */
   focusDataKey: string | null
   setFocusDataKey: (key: string | null) => void
   hoverIndex: number | null
   setHoverIndex: (index: number | null) => void
-  markerIndex: number | null // controlled crosshair override (e.g. committed point)
+  markerIndex: number | null
   cursorX: number
   setCursorX: (px: number) => void
   isMouseInChart: boolean
   setMouseInChart: (over: boolean) => void
-  hovered: boolean // parent-driven hover (e.g. the whole card) — lifts the fill
-  bloom: BloomInput // glow on the dither canvas
+  hovered: boolean
+  bloom: BloomInput
   bloomOnHover: boolean
 
   seriesSpecs: Record<string, SeriesSpec>
   registerSeries: (spec: SeriesSpec) => void
   unregisterSeries: (dataKey: string) => void
 
-  // Entrance animation (prop-driven). `revision` bumps when the data changes or
-  // the replay token advances, so the canvas can re-play its entrance.
   animate: boolean
   animationDuration: number
   revision: number
-  entranceDone: boolean // true once the entrance has played — gates SVG markers
-  markEntranceDone: () => void // the canvas calls this when its reveal completes
+  entranceDone: boolean
+  markEntranceDone: () => void
 
   seedOf: (key: string) => Seed
   common: CommonChart
@@ -107,11 +103,6 @@ export function useChart() {
   return ctx
 }
 
-/**
- * Boundary guard for a composable part. Throws a precise error when used outside
- * a root, or inside the wrong chart type — e.g. `<Bar />` placed in an area
- * chart. `kind` omitted means the part works under any root (grid, axes, …).
- */
 export function useChartPart(
   part: string,
   kind?: ChartType | ChartType[]
@@ -138,7 +129,5 @@ export function useChartPart(
 
 export { ChartContext }
 
-// The hooks live in sibling files; re-exported so the context module keeps
-// offering the whole chart-state surface from one import path.
 export { useChartController } from "./use-chart-controller"
 export { useRevision } from "./use-revision"

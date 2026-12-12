@@ -4,15 +4,11 @@ import type { Env } from "./types.js";
 interface SentryReport {
   message: string;
   tags?: Record<string, string>;
-  /** When set, the event is an exception issue, not only a message. */
   exception?: { type: string; value: string };
-  /** Sentry level; defaults to "error". */
   level?: "info" | "warning" | "error" | "fatal";
-  /** Sentry logger; defaults to "aidr.delivery". */
   logger?: string;
 }
 
-/** Sentry-compatible envelope for Bugsink. No SDK: one POST, then forget. */
 export function bugsinkEnvelope(
   dsn: string,
   report: SentryReport
@@ -59,7 +55,6 @@ export function bugsinkEnvelope(
 
 let bound: Pick<Env, "SENTRY_DSN"> | null = null;
 
-/** Point later pipeline errors at the Worker DSN. Does not touch D1 logs. */
 export function bindSentry(env: Pick<Env, "SENTRY_DSN">): void {
   bound = env;
 }
@@ -73,7 +68,6 @@ function exceptionReport(
   return { type: "Error", value: String(error).slice(0, 500) };
 }
 
-/** Report a delivery failure or an exception. A missing DSN never throws. */
 async function reportToSentry(
   env: Pick<Env, "SENTRY_DSN"> | null,
   report: SentryReport
@@ -123,7 +117,6 @@ const SENTRY_LEVEL = {
   NonNullable<SentryReport["level"]>
 >;
 
-/** Health-check alert (see `worker/health.ts`), grouped by the `check` tag. */
 export async function reportHealthAlert(
   env: Pick<Env, "SENTRY_DSN">,
   event: AlertEvent,
@@ -137,23 +130,6 @@ export async function reportHealthAlert(
   });
 }
 
-/** What the Workflows engine raises when it interrupts a step itself: a deploy
- * replacing the Durable Object code, a Durable Object that went away under an
- * in-flight call, a storage fault that resets the Durable Object, an internal
- * engine fault, or a step that outran its timeout. The engine retries or
- * replays the step, so none of these is an app bug and none belongs in a
- * Bugsink issue.
- *
- * The runtime's own opaque fault (`internal error; reference = <id>`, the whole
- * message, no stack) is in the same class even though nothing replays it: the
- * platform hides the cause behind the reference. On 2026-11-20 02:01Z one
- * burst gave every step of a run its own reference, 28 Bugsink issues in 4
- * seconds (#1141), 50 minutes before Cloudflare posted an R2 and Durable
- * Objects availability incident.
- *
- * The value is a short reason, not a tag, because `workflow-step.ts` writes it
- * onto the run's step line — that is where the signal has to land once the
- * Bugsink report is gone. */
 const ENGINE_INTERRUPTIONS: ReadonlyArray<readonly [RegExp, string]> = [
   [
     /durable object reset because its code was updated/i,
@@ -172,14 +148,6 @@ const ENGINE_INTERRUPTIONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/(?:execution|step) timed out after \d+\s*ms/i, "step timed out"],
 ];
 
-/** The text to match an interruption against.
- *
- * Deliberately not `String(error)` and not `instanceof Error`: the engine and
- * the Durable Object RPC boundary both hand failures back structured-cloned,
- * so the receiver sees a plain object (`String()` on one is `[object Object]`,
- * `instanceof Error` is false) and the phrase survives only on `.message`.
- * That is why #339 and #340 got through the previous `instanceof`-based
- * filter while the messages were listed in it. */
 export function interruptionText(error: unknown): string {
   if (typeof error === "string") return error;
   if (error == null) return "";
@@ -187,7 +155,6 @@ export function interruptionText(error: unknown): string {
   return typeof message === "string" ? message : String(error);
 }
 
-/** Short reason when the engine (not this code) ended the step, else null. */
 export function engineInterruptionReason(error: unknown): string | null {
   const text = interruptionText(error);
   if (!text) return null;
@@ -196,11 +163,6 @@ export function engineInterruptionReason(error: unknown): string | null {
   );
 }
 
-/** An LLM provider failure that the model chain already absorbed: every model
- * in the chain errored, timed out or failed its accept check. The step
- * returns its fallback and `health.ts` alerts on the run's LLM failure rate
- * (and on a failed TL;DR streak), so a Bugsink issue per burst only adds
- * noise. A genuine app bug (TypeError, bad SQL, schema mismatch) does not match. */
 const PROVIDER_FAILURE =
   /anyrouter (?:chain exhausted|request (?:failed|timed out)|budget exhausted|invalid response|provider error)|jev request failed/i;
 
@@ -208,7 +170,6 @@ export function isProviderFailure(error: unknown): boolean {
   return PROVIDER_FAILURE.test(interruptionText(error));
 }
 
-/** Exception path used by the ingest workflow. Database rows stay as they are. */
 export async function reportPipelineException(
   error: unknown,
   tags: Record<string, string>

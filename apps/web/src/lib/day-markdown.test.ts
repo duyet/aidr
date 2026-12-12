@@ -1,8 +1,3 @@
-/**
- * `/date/YYYY-MM-DD.md`: the agent-readable twin of a day page. It must say
- * the same thing as the HTML page in the requested language, link every story
- * to its explicit-locale permalink, and follow the page's cache rule.
- */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DayArchive } from "./feed-queries";
 import type { FeedItem } from "./types";
@@ -21,7 +16,6 @@ const {
   renderDayMarkdown,
 } = await import("./day-markdown");
 
-// 2026-10-03 10:00 in Asia/Ho_Chi_Minh.
 const NOW = Date.parse("2026-10-03T03:00:00Z");
 const DB = {} as D1Database;
 
@@ -179,8 +173,6 @@ describe("renderDayMarkdown story detail", () => {
     day: { date: "2026-08-01", items: ranked, categoryCounts: {} },
   });
 
-  // An agent answering "what happened that day" from one fetch needs the
-  // gist and the publisher, not only a title.
   it("gives each story its publisher host and the top ten their summary", () => {
     const md = renderDayMarkdown(day, "en");
     expect(md).toContain(
@@ -200,9 +192,6 @@ describe("renderDayMarkdown story detail", () => {
 });
 
 describe("renderDayMarkdown size", () => {
-  // get_day_edition refuses a day over the 50,000-byte public read bound, so
-  // a busy real day (100 stories, long titles, full summaries and digest)
-  // must render under it in either language.
   it("keeps a busy day under the public read bound", () => {
     const long = (seed: string, n: number) =>
       `${seed} Mô hình AI mới ra mắt với hiệu năng vượt trội `
@@ -232,7 +221,6 @@ describe("renderDayMarkdown size", () => {
         JSON.stringify({ date: "2026-08-01", lang, markdown })
       ).length;
       expect(bytes, lang).toBeLessThan(50_000);
-      // Stories past the ceiling are counted, never dropped silently.
       expect(markdown).toMatch(
         /\d+ (more stories on the HTML page|tin khác trên trang HTML)\./
       );
@@ -257,7 +245,6 @@ describe("handleDayMarkdownRequest", () => {
       "text/markdown; charset=utf-8"
     );
     expect(res.headers.get("content-language")).toBe("en");
-    // Settled day: same Cache-Control as the HTML page.
     expect(res.headers.get("cache-control")).toContain("s-maxage=86400");
     expect(res.headers.get("vary")).toBeNull();
     expect(getDayArchive).toHaveBeenCalledWith(DB, "2026-08-01");
@@ -309,7 +296,6 @@ describe("handleDayMarkdownRequest", () => {
     expect(empty.status).toBe(404);
   });
 
-  // A D1 blip on a real day must not tell crawlers the URL is gone (#904).
   it("500s, uncached and without D1 text, when the read fails", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     getDayArchive.mockRejectedValue(

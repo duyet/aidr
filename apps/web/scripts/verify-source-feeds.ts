@@ -27,18 +27,11 @@ import { applyFloodGate, parseRssItems } from "../worker/sources/rss.js";
 
 export type ProbeVerdict = "PASS" | "FAIL" | "SKIP";
 
-/** What this tool can fetch for one registry row. */
 export type ProbeTarget =
   | { action: "probe"; key: "feed" | "sitemap"; url: string }
   | { action: "skip"; reason: string }
   | { action: "fail"; error: string };
 
-/**
- * rssAdapter reads config.feed. xaiAdapter hardcodes SITEMAP_URL and
- * ignores config; the catalog stores that same URL at config.sitemap,
- * which is what this probe fetches. SKIP is only the adapters with no
- * single public URL. Any other type fails.
- */
 const PROBE_KEY_BY_TYPE: Record<string, "feed" | "sitemap"> = {
   rss: "feed",
   xai: "sitemap",
@@ -83,12 +76,10 @@ export function resolveProbeTarget(row: {
   return { action: "probe", key, url };
 }
 
-/** A SKIP is a verdict, not a failure. Only FAIL breaks the exit code. */
 export function runShouldFail(verdicts: readonly ProbeVerdict[]): boolean {
   return verdicts.some((verdict) => verdict === "FAIL");
 }
 
-/** Verdict main() records when it does not fetch. A probe is fetched first. */
 export function verdictForUnprobed(
   target: Exclude<ProbeTarget, { action: "probe" }>
 ): ProbeVerdict {
@@ -99,7 +90,6 @@ interface ProbeResult {
   id: string;
   name: string;
   type: string;
-  /** Registry config key the URL came from (`feed`, `sitemap`), or empty. */
   urlKey: string;
   url: string;
   status: number;
@@ -108,29 +98,19 @@ interface ProbeResult {
   finalUrl: string;
   contentType: string;
   bytes: number;
-  /** Items the production parser read out of the body. */
   rawItems: number;
-  /** Items inside the pipeline's 26h since-window, before the flood gate. */
   inWindow: number;
-  /** Items the Worker would actually return this run: window + flood gate. */
   items: number;
-  /** Newest / oldest usable item anywhere in the feed. */
   newest: string;
   oldest: string;
   usable: number;
   skipped: string[];
   gate: { keywordFilter: string | null; maxItems: number | null };
-  /** Newest items the Worker would return this run (window + flood gate). */
   first3: { title: string; url: string; publishedAt: string }[];
-  /** Newest usable items anywhere in the feed, for a quiet-source snapshot. */
   newest3: { title: string; url: string; publishedAt: string }[];
   error?: string;
 }
 
-/** The fetch boundary the adapters use (worker/enrich.ts). We import only the
- * helpers we need; `fetchWithSafeRedirects` needs a Workers runtime, so the
- * script does the same redirect walk with plain `fetch` and asserts the same
- * limits, keeping this a read-only probe with no Worker dependency. */
 const MAX_REDIRECTS = 3;
 
 function emptyResult(
@@ -241,8 +221,6 @@ async function probe(
   const xml = await res.text();
   base.bytes = xml.length;
 
-  // A sitemap is not an RSS channel. The xAI adapter parses `<loc>` itself;
-  // this probe only proves the configured URL answers.
   if (urlKey === "sitemap") {
     base.ok = xml.length > 0;
     base.verdict = base.ok ? "PASS" : "FAIL";
@@ -255,18 +233,6 @@ async function probe(
   const parsed = parseRssItems(xml);
   base.rawItems = parsed.length;
 
-  // Two different questions, kept separate because conflating them is how a
-  // healthy-but-quiet feed gets reported as broken:
-  //
-  //   1. Is the feed VALID? Needs >=1 item with a title, an absolute URL, and
-  //      a parseable date — regardless of when it was published. This is what
-  //      "verified live" means.
-  //   2. Would this run DELIVER? How many items survive the since-window and
-  //      the flood gate, i.e. exactly what the Worker would fetch right now.
-  //
-  // A source can answer (1) yes and (2) zero and still be perfectly healthy:
-  // arXiv accepts no weekend submissions, so across a weekend its newest
-  // `submittedDate` is ~54 hours old and every run legitimately returns zero.
   const usable = parsed.filter(
     (item) =>
       item.title.trim().length > 0 &&
@@ -302,16 +268,11 @@ async function probe(
     keywordFilter: (config.keywordFilter as string) ?? null,
     maxItems: (config.maxItems as number) ?? null,
   };
-  // Snapshot the NEWEST items the gate would actually return, so the evidence
-  // shows what the Worker sees rather than what the raw feed contains.
   base.first3 = kept.slice(0, 3).map((item) => ({
     title: item.title,
     url: item.url,
     publishedAt: new Date(item.publishedAt).toISOString(),
   }));
-  // And the newest usable items anywhere in the feed, so a source that is
-  // valid but legitimately quiet right now (arXiv across a weekend) still
-  // ships parseable evidence instead of an empty snapshot.
   base.newest3 = [...usable]
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .slice(0, 3)
@@ -329,9 +290,6 @@ async function probe(
   return base;
 }
 
-/** The production flood gate, verbatim: same named keyword filter, same
- *  newest-first cap, same order. Re-exported through a named helper so the
- *  probe's intent is readable at the call site. */
 function floodGate(
   items: ReturnType<typeof parseRssItems>,
   config: Record<string, unknown>
@@ -339,7 +297,6 @@ function floodGate(
   return applyFloodGate(items, config);
 }
 
-/** The pipeline's own 26h overlap window (worker/workflow.ts SINCE_WINDOW_SEC). */
 const SINCE_WINDOW_SEC = 26 * 60 * 60;
 const matchSince = (publishedAt: number) =>
   publishedAt >= (Date.now() / 1000 - SINCE_WINDOW_SEC) * 1000;
@@ -393,9 +350,6 @@ async function main() {
         : `FAIL ${result.status} ${result.error}\n`
     );
     results.push(result);
-    // arXiv asks callers to leave >=3s between API requests. The adapter
-    // enforces this in production (minRequestIntervalMs); the probe has to do
-    // the same or it would get a 406 and report a false failure.
     const interval = (
       SOURCE_REGISTRY.find((s) => s.id === id)?.config as {
         minRequestIntervalMs?: number;

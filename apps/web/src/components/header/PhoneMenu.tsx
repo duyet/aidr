@@ -22,11 +22,6 @@ import { SITE_LINKS, siteLink } from "./lib";
 const SECTION_LABEL_CLASS =
   "px-3 pt-4 pb-1.5 text-[12.5px] font-semibold uppercase tracking-[0.07em] text-muted-foreground";
 
-/**
- * The phone AI;DR menu, a bottom sheet: the follow links, the language
- * switch, the site pages and sign-in. The menu bar's AI;DR button and the
- * tab bar's AI;DR tab both open it through `controller`.
- */
 export function PhoneMenu({
   controller,
   lang,
@@ -94,8 +89,6 @@ export function PhoneMenu({
   );
 }
 
-/** The AI;DR button that opens the phone menu, in the menu bar or as the
- *  last tab of the tab bar. */
 export function PhoneMenuTrigger({
   controller,
   className,

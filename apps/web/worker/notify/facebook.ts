@@ -19,34 +19,11 @@ import {
   type StoryPayload,
 } from "./types.js";
 
-/**
- * The Facebook Page named by FACEBOOK_PAGE_ID. No Page is built in.
- *
- * Official Graph only: one link post to `/{page-id}/feed`. Facebook builds
- * the preview from our own page, so the Worker never uploads a photo,
- * a video, or a publisher image. No comments, no Messenger, no likes.
- *
- * The dispatcher already caps this channel the same way as the other
- * English channel: one digest per local day, and the same trending bar,
- * cap, and gap. The message is the full edition text or the full story
- * summary, in paragraphs, plus one link on this install's public origin.
- * Engagement-bait lines are refused before the request.
- *
- * A policy or auth error (and any answer we cannot trust) is recorded as
- * `ambiguous`, which the dispatcher does not retry. Repeating those calls
- * is how a Page gets restricted. A rate-limit answer is a normal failure:
- * the next hourly run tries once.
- */
-
 const DEFAULT_GRAPH_VERSION = "v26.0";
 export const GRAPH_ORIGIN = "https://graph.facebook.com";
-/** Graph's own limit is 63,206 characters; nobody reads that. A story post
- *  is the headline plus whole summary sentences within 600 characters, the
- *  digest post within 1,500: short enough to read, or screenshot, at once. */
 const STORY_MESSAGE_CAP = 600;
 const DIGEST_MESSAGE_CAP = 1500;
 
-/** Meta asked us to stop. Another call in the same hour makes a ban likelier. */
 const TERMINAL_CODES = new Set([10, 100, 190, 200, 368]);
 
 const ENGAGEMENT_BAIT =
@@ -61,8 +38,6 @@ export function facebookConfigured(env: Env): {
   if (pageId && !/^[A-Za-z0-9.]{3,64}$/.test(pageId)) {
     throw new Error("FACEBOOK_PAGE_ID is not a Page id");
   }
-  // The Page id is public config. The token is what turns the channel on.
-  // A token without an id is a deploy bug and must not post to a guessed Page.
   if (token && !pageId) {
     throw new Error(
       "FACEBOOK_PAGE_ACCESS_TOKEN is set but FACEBOOK_PAGE_ID is missing"
@@ -99,10 +74,6 @@ export function facebookSiteOrigin(env: Env): string {
   return parsed.origin;
 }
 
-/** Day page or story permalink, attributed to the Page.
- *  `withLang`, not `withSiteLang`: the latter only rewrites aidr.today, and
- *  the default language is Vietnamese. A fork origin would otherwise post
- *  the English digest onto the Vietnamese day page. */
 export function facebookLink(
   url: string,
   lang: Lang,
@@ -129,8 +100,6 @@ function asParagraphs(value: string): string[] {
   return blocks.flatMap((block) => splitSentences(block.replace(/\s+/g, " ")));
 }
 
-/** Whole paragraphs (the heading, then one sentence each) up to `cap`; the
- *  first is always kept, and none is ever cut. */
 function joinParagraphs(paragraphs: string[], cap: number): string {
   const kept: string[] = [];
   let length = 0;
@@ -212,13 +181,8 @@ function readGraph(raw: string): { id?: string; error?: GraphError } | null {
   }
 }
 
-/** Slack for clock skew and for the post being stamped before the request
- *  that timed out was sent. */
 const RECONCILE_WINDOW_MS = 120_000;
 
-/** The Page's recent posts, read once. The id of the one whose text is
- *  `message`, `null` when the read worked and shows none, `undefined` when
- *  the read itself failed (a token with no read permission, a timeout). */
 async function findPostedMessage(
   token: string,
   pageId: string,
@@ -259,13 +223,6 @@ async function findPostedMessage(
   }
 }
 
-/**
- * The POST got no answer, so the post may be on the Page. Read the Page feed
- * (idempotent, never a second POST) and report it as sent when it is there.
- * Otherwise the outcome stays unknown and is never retried: `quiet`, because
- * a timeout with the post missing from the feed (or a token that cannot read
- * it) is an expected, recorded outcome, not a bug to alert on.
- */
 async function reconcileUnanswered(
   token: string,
   pageId: string,

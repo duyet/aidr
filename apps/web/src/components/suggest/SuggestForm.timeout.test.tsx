@@ -1,8 +1,3 @@
-/**
- * A suggestion still under review after the poll window must link to the
- * contributions list for the language on screen. The verdict lands on that
- * list; the href is the assertion, and the test does not follow it.
- */
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/suggest-fn", () => ({

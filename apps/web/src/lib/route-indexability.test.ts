@@ -77,8 +77,6 @@ describe("routeIndexability", () => {
     }
   });
 
-  // Only the exact `/api/thumb/{64-hex item id}` shape may keep the route's
-  // public policy; anything near it is an unknown API path (issue #898).
   it.each([
     ["an extra segment", `/api/thumb/${"ab".repeat(32)}/extra`],
     ["a file extension", `/api/thumb/${"ab".repeat(32)}.png`],
@@ -270,8 +268,6 @@ describe("routeIndexability", () => {
   });
 
   it("does not force no-store on the unlisted submit document", () => {
-    // /contribute/new is a real localized page left out of the sitemap.
-    // A private stamp here wins over the explicit-lang edge TTL.
     expect(routeIndexability({ pathname: "/contribute/new" })).toMatchObject({
       kind: "public",
       robots: NOINDEX_FOLLOW_ROBOTS,
@@ -297,16 +293,7 @@ describe("routeIndexability", () => {
   });
 });
 
-/**
- * Node Vitest does not boot TanStack Start's workerd SSR runtime. These tests
- * use the production route head builders and the final Worker response
- * wrapper, which is the behavior available without a Cloudflare local worker.
- */
 describe("/api/mcp indexability (#227)", () => {
-  // #227 turned this endpoint into a public, unauthenticated READ surface.
-  // It must still be uncrawlable: a crawler that submits JSON-RPC gets a
-  // parse error, and an indexed /api/mcp would be a public invitation to
-  // treat an operator endpoint as a website.
   it("is noindex, nofollow, private for every method", () => {
     for (const method of ["GET", "HEAD", "POST"]) {
       const policy = routeIndexability({

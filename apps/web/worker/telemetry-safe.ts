@@ -1,12 +1,3 @@
-/**
- * Sanitisation shared by telemetry writes and public read models.
- *
- * LLM/workflow diagnostics are useful when they are structured and short.
- * They must never become a transport for prompts, provider response bodies,
- * credentials, or arbitrary URLs, so all error-bearing values are reduced to
- * a safe code/message before they cross a D1 or API boundary.
- */
-
 const MAX_TEXT_LENGTH = 240;
 const SAFE_ERROR_CODES = new Set([
   "timeout",
@@ -56,22 +47,14 @@ function boundedText(value: string, maxLength: number): string {
   return withoutControls.replace(/\s+/g, " ").trim();
 }
 
-/** `OPENAI_API_KEY`, `stripeSecretKey`, `session_id`, `idToken`. */
 const SECRET_KEY_NAME =
   "(?:[a-z0-9]+[-_])*(?:[a-z0-9]*(?:api[-_ ]?key|apikey|(?:secret|private|access)[-_]?key)|authorization|client[-_ ]?secret|session[-_]?id|credentials?|passphrase|[a-z]*(?:tokens?|secret|password|passwd))";
 const SECRET_KEY = new RegExp(`^${SECRET_KEY_NAME}$`, "i");
-/** A scheme word (`Basic`, `Bearer`) goes with its credential. */
 const SECRET_KEY_VALUE = new RegExp(
   String.raw`\b(${SECRET_KEY_NAME})\b(["']?)\s*(?:[:=]|%3D)\s*(?:(?:basic|bearer|digest|token)\s+)?("[^"]*"|'[^']*'|[^,;}\s&]+)`,
   "gi"
 );
 
-/** Usage and cost counters (`input_token: 512`, `cost_per_token: 0.000002`)
- *  share the `token` suffix with credentials, and a 6-7 digit one-time code
- *  looks the same as a count. Only the counter names the worker emits or
- *  providers return keep a short plain number; every other `*_token(s)` key
- *  is redacted. Names are compared with case and `-`/`_` dropped, so
- *  `promptTokens`, `prompt_tokens` and `prompt-tokens` are one counter. */
 const TOKEN_COUNTERS: ReadonlySet<string> = new Set([
   "tokens",
   "llmtokens",
@@ -109,35 +92,28 @@ function isSecretValue(key: string, value: string): boolean {
 }
 
 function redactText(value: string): string {
-  return (
-    value
-      .replace(/https?:\/\/[^\s<>"']+/gi, "[url redacted]")
-      .replace(
-        /-{5}BEGIN [A-Z ]*PRIVATE\sKEY-{5}[\s\S]*?(?:-{5}END [A-Z ]*PRIVATE\sKEY-{5}|$)/g,
-        "[redacted]"
-      )
-      // Query credentials in a host/path with no scheme. The name is a
-      // credential word or ends in one after `-`/`_`, so `monkey=` stays.
-      .replace(
-        /([?&](?:[\w-]*[-_])?(?:api[-_]?key|apikey|key|token|secret|sig|signature|password|passwd|session[-_]?id|credentials?|passphrase)=)[^&\s"'#]+/gi,
-        "$1[redacted]"
-      )
-      .replace(/\bBearer\s+[^\s,;"'}]+/gi, "Bearer [redacted]")
-      .replace(/\b(?:sk|pk|anyrouter)[-_][A-Za-z0-9._-]{8,}\b/gi, "[redacted]")
-      .replace(/\bar-v\d+-[A-Za-z0-9._-]{10,}/gi, "[redacted]")
-      .replace(
-        SECRET_KEY_VALUE,
-        (match, key: string, quote: string, value: string) =>
-          isSecretValue(key, value) ? `${key}${quote}: [redacted]` : match
-      )
-      // These values can echo the prompt, so everything after the key goes.
-      // A quoted "message" is a provider error's own text, the part worth
-      // keeping, so only the bare `message:` form matches.
-      .replace(
-        /\b(flagged_input|prompt|messages|message(?!["'])|content|input|body|response|request|payload|raw)\b(["']?)\s*[:=]\s*.+/gi,
-        "$1$2: [redacted]"
-      )
-  );
+  return value
+    .replace(/https?:\/\/[^\s<>"']+/gi, "[url redacted]")
+    .replace(
+      /-{5}BEGIN [A-Z ]*PRIVATE\sKEY-{5}[\s\S]*?(?:-{5}END [A-Z ]*PRIVATE\sKEY-{5}|$)/g,
+      "[redacted]"
+    )
+    .replace(
+      /([?&](?:[\w-]*[-_])?(?:api[-_]?key|apikey|key|token|secret|sig|signature|password|passwd|session[-_]?id|credentials?|passphrase)=)[^&\s"'#]+/gi,
+      "$1[redacted]"
+    )
+    .replace(/\bBearer\s+[^\s,;"'}]+/gi, "Bearer [redacted]")
+    .replace(/\b(?:sk|pk|anyrouter)[-_][A-Za-z0-9._-]{8,}\b/gi, "[redacted]")
+    .replace(/\bar-v\d+-[A-Za-z0-9._-]{10,}/gi, "[redacted]")
+    .replace(
+      SECRET_KEY_VALUE,
+      (match, key: string, quote: string, value: string) =>
+        isSecretValue(key, value) ? `${key}${quote}: [redacted]` : match
+    )
+    .replace(
+      /\b(flagged_input|prompt|messages|message(?!["'])|content|input|body|response|request|payload|raw)\b(["']?)\s*[:=]\s*.+/gi,
+      "$1$2: [redacted]"
+    );
 }
 
 function redactValue(value: unknown, key = ""): unknown {
@@ -176,7 +152,6 @@ function redactValue(value: unknown, key = ""): unknown {
 const MAX_JSON_INPUT = 64 * 1024;
 
 const FIT_JSON_PASSES: ReadonlyArray<{ text: number; items: number }> = [
-  // Cut long strings first, keeping every key; then drop items.
   { text: 120, items: 20 },
   { text: 60, items: 20 },
   { text: 24, items: 20 },
@@ -207,12 +182,6 @@ function shrinkJson(value: unknown, text: number, items: number): unknown {
   return value;
 }
 
-/**
- * Serialise within `maxLength` and stay valid JSON. Slicing the string
- * mid-token left text that the next sanitize pass (a stored step reason read
- * back through `sanitizeRunStatsJson`) could not parse, so it collapsed to
- * "[json redacted]". Shrink strings, arrays, and keys instead.
- */
 function fitJson(value: unknown, maxLength: number): string {
   const full = JSON.stringify(value) ?? "null";
   if (full.length <= maxLength) return full;
@@ -231,8 +200,6 @@ export function sanitizeText(
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (/^[{[]/.test(trimmed)) {
-    // Parse the whole value, not the pre-bounded prefix: a cut prefix is
-    // never valid JSON and would always collapse to "[json redacted]".
     try {
       const parsed = JSON.parse(
         trimmed.length > MAX_JSON_INPUT ? "" : trimmed
@@ -352,30 +319,11 @@ export function sanitizeRunError(value: unknown): string | null {
   return sanitizeError(value)?.message ?? null;
 }
 
-/*
- * `llm_calls.response_snippet` holds a JSON descriptor of a failed call,
- * never the provider body or the model's answer. A denylist cannot make
- * arbitrary text safe to store, so every field is allowlisted:
- *
- *   {"kind":"provider_error","status":401,"error":{"code":…,"message":…}}
- *   {"kind":"provider_error","status":502,"text":"502 Bad Gateway nginx"}
- *   {"kind":"provider_error","status":502,"body":"non-json error body (812 bytes)"}
- *   {"kind":"model_output","len":48,"startsWith":"object","jsonParse":"error at pos 48",…}
- *
- * `canonicalLlmSnippet` rebuilds a descriptor from those fields alone and
- * returns null for anything else, so a raw string never reaches D1 and a
- * second pass leaves a stored descriptor unchanged.
- */
-
 const MESSAGE_MAX = 120;
 const TEXT_MAX = 60;
 const TOP_KEYS_MAX = 10;
-/** Stands in for a top-level key no aidr prompt asks for. */
 const UNKNOWN_KEY = "*";
 
-/** `Bad`, `API`, `OpenRouter`, `rate-limit`, `max_tokens`, with light
- *  punctuation. Mixed-case runs, digits inside words and long tokens are
- *  how keys, ids and hosts look, so none of them match. */
 const WORD =
   "(?:[A-Z]?[a-z]{1,23}|[A-Z]{1,12}|(?:[A-Z][a-z]{1,11}){2,3}[A-Z]{0,3})";
 const PROSE_WORD = new RegExp(
@@ -383,8 +331,6 @@ const PROSE_WORD = new RegExp(
 );
 const PROSE_NUMBER = /^\d{1,7}(?:\.\d{1,3})?[a-z]{0,2}[).,:;!?…]*$/;
 
-/** Each token that is not a word, or a number standing alone, becomes `*`.
- *  Adjacent numbers go too: `0912 345 678` is a phone number. */
 function proseOnly(text: string): string {
   const tokens = text.split(" ");
   const kinds = tokens.map((token) =>
@@ -404,14 +350,11 @@ function proseOnly(text: string): string {
 }
 
 function safeMessage(value: unknown): string | undefined {
-  // A JSON message is an echoed payload, not the provider's own words.
   if (typeof value !== "string" || /^\s*[[{]/.test(value)) return undefined;
   const redacted = sanitizeText(value, MESSAGE_MAX);
   return redacted ? proseOnly(redacted) : undefined;
 }
 
-/** A short non-JSON body is kept only when it is words and no more:
- *  `Service Unavailable`, or nginx's 502 page without its tags. */
 function safeText(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = value
@@ -426,7 +369,6 @@ function safeText(value: unknown): string | undefined {
 }
 
 const ERROR_CODE = /^(?:[a-z][a-z_.-]{0,47}|[A-Z][A-Z_]{0,47})$/;
-/** A request field name: `messages[0].content`, `max_tokens`, `responseFormat`. */
 const PARAM_SEGMENT =
   "[a-z]{1,24}(?:_[a-z]{1,24}){0,4}(?:[A-Z][a-z]{1,11}){0,3}";
 const PARAM_NAME = new RegExp(
@@ -505,8 +447,6 @@ const STARTS_WITH = new Set([
   "empty",
 ]);
 const JSON_PARSE = /^(?:ok|not-json|error|error at pos \d{1,9})$/;
-/** Root keys of the JSON answers the prompts and validators in `worker/`
- *  ask for. Any other key name is the model's own text. */
 const SCHEMA_KEYS: ReadonlySet<string> = new Set([
   "results",
   "translations",
@@ -589,8 +529,6 @@ function canonicalModelOutput(raw: Record<string, unknown>) {
   };
 }
 
-/** The stored form of a snippet descriptor, or null when `value` is not
- *  one. Accepts the descriptor object or its JSON. */
 export function canonicalLlmSnippet(value: unknown): string | null {
   let raw = value;
   if (typeof value === "string") {
@@ -610,9 +548,6 @@ export function canonicalLlmSnippet(value: unknown): string | null {
   return null;
 }
 
-/** Snippet for a non-2xx provider answer: the HTTP status plus the
- *  allowlisted `error` fields of a JSON body, the words of a short text
- *  body, or the body's size. */
 export function providerErrorSnippet(
   status: number,
   body: string
@@ -653,9 +588,6 @@ function startsWithClass(content: string): string {
   return /\d/.test(first) ? "digit" : "other";
 }
 
-/** Snippet for an answer that failed `accept` or `validate`: its shape,
- *  read with the caller's own parser. The parse error's text quotes the
- *  input, so only its position is kept. */
 export function modelOutputSnippet(
   content: string,
   opts: { parse: (raw: string) => unknown; truncatedAtMax: boolean }

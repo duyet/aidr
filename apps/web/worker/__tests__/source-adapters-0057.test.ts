@@ -233,9 +233,6 @@ describe("hftrending", () => {
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
       `https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30${HF_MODEL_EXPAND}`
     );
-    // Left out: embeddinggemma-2 (top score, created 2026-09-14) and
-    // drama-3 (2026-10-01, 15 days old) by age; the -GGUF and -LoRA repos
-    // as derivatives. Kept although created days before the 26h window.
     expect(items.map((item) => item.url)).toEqual(RANKED);
     const liquid = items[2];
     expect(liquid.title).toBe(
@@ -248,8 +245,6 @@ describe("hftrending", () => {
   });
 
   it("rotates the capped window so repos below the top two still get sent", async () => {
-    // The cap runs before ingest drops already-stored URLs: a head-only cap
-    // would re-send the top two forever and never reach LFM2.5 or iris-3b.
     const slotMs = 30 * 60 * 1000;
     const firstSlot = 7 * Math.ceil(NOW / slotMs / 7);
     const runs: string[][] = [];

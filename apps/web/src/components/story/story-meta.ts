@@ -1,12 +1,6 @@
 import { formatTokens } from "../../lib/format";
 import type { Lang } from "../../lib/types";
 
-/**
- * The story read model currently has a story-level total only. It has no
- * workflow_run_id, so callers must not infer a run from a nearby timestamp.
- * A future server-side item/run relation can supply the richer run context.
- * Only positive finite story totals are actionable; null stays unknown.
- */
 export function storyTokenCount(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0
     ? value

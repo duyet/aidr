@@ -33,7 +33,7 @@ describe("404 splat import boundary", () => {
     const src = readFileSync(join(here, "../routes/$.tsx"), "utf8");
     expect(src).not.toMatch(/from\s+["']@tanstack\/react-start\/server["']/);
     expect(src).not.toMatch(/from\s+["'][^"']*\.server["']/);
-    expect(src).toContain("throw notFound()");
+    expect(src).not.toMatch(/\bthrow\s+notFound\(\)/);
   });
 
   it("reads news_lang inside createIsomorphicFn.server", () => {

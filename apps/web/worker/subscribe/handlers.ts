@@ -41,10 +41,6 @@ export function isValidEmail(email: unknown): email is string {
   );
 }
 
-/** True iff `tz` is a IANA timezone name `Intl` actually recognizes. Guards
- * against a subscriber-supplied string that isn't a real timezone (typo,
- * garbage, or a non-IANA offset like "UTC+7") reaching storage or, worse,
- * throwing later when it's used to format a date. */
 export function isValidTimezone(tz: unknown): tz is string {
   if (typeof tz !== "string" || tz.length === 0) return false;
   try {
@@ -74,9 +70,6 @@ export type SubscribeSource = (typeof SUBSCRIBE_SOURCES)[number];
 export const DIGEST_SIZES = [3, 5, 10] as const;
 export type DigestSize = (typeof DIGEST_SIZES)[number];
 const SUBSCRIBE_IP_LIMIT = 8;
-// Per address, whatever the caller's IP: a rotating-IP loop must not be able
-// to fill one inbox. No hourly cap: a reader whose first confirm mail never
-// arrived signs up again at once and must get it again (#723).
 const SUBSCRIBE_ADDRESS_DAILY_LIMIT = 3;
 
 function normalizeDigestSize(value: unknown): DigestSize {
@@ -112,11 +105,6 @@ async function hmacUnsubscribeToken(
     .join("");
 }
 
-/** A new token for each signup: HMAC(email and a nonce, secret) when
- * configured, UUID otherwise. Unsubscribing deletes the row, so a later
- * signup inserts a new one, and a token that repeated per address would let
- * links in the earlier signup's mail remove it (#723). Stored rows keep
- * their token. */
 export async function deriveUnsubscribeToken(
   env: Env,
   email: string
@@ -133,8 +121,6 @@ function normalizeSource(source: unknown): SubscribeSource {
     : "news";
 }
 
-/** A signup request body that passed validation; unknown values already fell
- * back to their defaults. */
 export interface SubscribeInput {
   email: string;
   lang: "en" | "vi";
@@ -147,9 +133,6 @@ export interface SubscribeInput {
   weeklyDay: WeeklyDay;
 }
 
-/** Validates a POST body at the HTTP edge. Only the email can fail; `lang`
- * defaults to 'vi' unless 'en' is given, `timezone` to DEFAULT_TIMEZONE
- * unless it is a valid IANA name. */
 export function parseSubscribeBody(
   body: unknown
 ): SubscribeInput | SubscribeError {
@@ -171,14 +154,8 @@ export function parseSubscribeBody(
   };
 }
 
-/** Hands a best-effort job to the request's `waitUntil`, so the runtime keeps
- * it alive after the response returns. */
 export type Schedule = (job: Promise<unknown>) => void;
 
-/** Inserts a pending subscriber (double opt-in): the row stays
- * `confirmed = 0` until the confirmation link is clicked, and digests only go
- * to confirmed rows. An already-confirmed row is left unchanged; it gets a
- * mail whose link applies the submitted settings. */
 export async function subscribe(
   env: Env,
   input: SubscribeInput,
@@ -222,8 +199,6 @@ export async function subscribe(
     console.warn("subscribe: no cf context; skipping rate limit");
   }
 
-  // Over the limit the answer stays the same as for any other address, so it
-  // reveals nothing, but no mail is queued and no row changes.
   const addressKey = await hashIp(`address:${email.toLowerCase()}`);
   const addressWindow = {
     table: "subscribe_attempts",
@@ -243,9 +218,6 @@ export async function subscribe(
     .bind(addressKey, now)
     .run();
 
-  // A confirmed address keeps its settings until the mailbox owner clicks
-  // the link. The response matches a new signup, so it does not reveal
-  // whether the address is subscribed.
   const existing = await env.DB.prepare(
     "SELECT confirmed, lang, unsubscribe_token FROM subscribers WHERE email = ?"
   )
@@ -319,8 +291,6 @@ export async function subscribe(
     .first<{ confirmed: number; unsubscribe_token: string }>();
   if (row?.confirmed === 1) return { ok: true, pending: true };
 
-  // Confirmation mail is best-effort — the row stays pending if EMAIL is down
-  // and the subscriber can submit the form again.
   schedule(
     sendConfirmEmail(env, {
       email,
@@ -337,8 +307,6 @@ export async function subscribe(
   return { ok: true, pending: true };
 }
 
-/** The settings carried by the settings-change mail's confirm link
- * (`settingsChangeUrl`), or undefined for a plain confirm link. */
 export function settingsChangeFromParams(
   params: URLSearchParams
 ): Parameters<typeof updatePrefsByToken>[2] | undefined {
@@ -356,8 +324,6 @@ export function settingsChangeFromParams(
 
 const CONFIRM_FORM_FIELD = /^(token|set_[a-z_]+)$/;
 
-/** The page a mailed confirm link opens. Scanners that only fetch the URL see
- * a form and confirm nothing; a browser submits it at once by script. */
 export function renderConfirmPage(params: URLSearchParams): string {
   const fields = [...params.entries()]
     .filter(([name]) => CONFIRM_FORM_FIELD.test(name))
@@ -369,9 +335,6 @@ export function renderConfirmPage(params: URLSearchParams): string {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Confirm your subscription · AI;DR</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}button{font:inherit;font-weight:600;padding:12px 24px;background:#111;color:#fff;border:0;border-radius:6px;cursor:pointer}</style></head><body><form method="post" action="/api/subscribe/confirm">${fields}<button type="submit">Confirm subscription · Xác nhận đăng ký</button></form><script>document.forms[0].submit()</script></body></html>`;
 }
 
-/** Confirms a pending subscriber by the token sent in the confirmation mail,
- * then sends the welcome mail and tells the owner. Idempotent. With `prefs`
- * (the settings-change mail's link), also applies those settings. */
 export async function confirmSubscription(
   env: Env,
   token: unknown,
@@ -413,7 +376,6 @@ export async function confirmSubscription(
   const normalizedLang = row.lang === "en" ? "en" : "vi";
   const normalizedSource = normalizeSource(row.source);
 
-  // Welcome mail is best-effort — confirmation still succeeds if EMAIL is down.
   schedule(
     sendWelcomeEmail(env, {
       email,
@@ -453,7 +415,6 @@ export async function confirmSubscription(
   return { ok: true, token };
 }
 
-/** Removes a subscriber and every row that holds their address or token, in one D1 batch. */
 export async function unsubscribe(
   env: Env,
   token: unknown
@@ -476,7 +437,6 @@ export async function unsubscribe(
   const results = await env.DB.batch(
     statements.map((sql) => env.DB.prepare(sql).bind(token))
   );
-  // Count the row that was actually removed: a repeated click deletes nothing.
   if (row && results.at(-1)?.meta?.changes) {
     await recordMailStat(env.DB, "unsubscribed", row.lang);
   }

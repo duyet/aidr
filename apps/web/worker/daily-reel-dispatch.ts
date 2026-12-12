@@ -3,36 +3,17 @@ import type { HealthIssue, PriorRun } from "./health.js";
 import { AIDR_REPO, github } from "./owner-alerts.js";
 import type { Env } from "./types.js";
 
-/**
- * Starts the day's video run (`.github/workflows/daily-reel.yml`) from the
- * ingest run right after the 08:00 digest (about 08:05 to 08:35). A run takes
- * 45 to 100 minutes, so the video is posted by about 09:00 to 10:15 local. GitHub fired that workflow's own cron 5 to 22 hours late
- * (2026-10-25 to 12-03), once past local midnight, where the run renders the
- * next day before its digest. The cron stays only as a backstop that skips a
- * date a live run already covers.
- */
-
-/** Recorded in `stats.alerts` once the date's run is started or found. */
 export const DAILY_REEL_DISPATCH_PREFIX = "daily-reel-dispatch:";
 export const DAILY_REEL_DISPATCH_ALERT_KEY = "daily-reel-dispatch-failed";
-/** Local hours [start, end). The start is notify's `DIGEST_LOCAL_HOUR`: the
- *  health check runs after notify, so the digest has gone out. Retries stop
- *  at the watchdog's `DAY_VIDEO_CHECK_HOUR_START`, which keeps the window
- *  inside the 12-run health history that holds the marker. Literals, not
- *  imports: this module and the watchdog import each other through
- *  owner-alerts. The tests pin both equalities. */
 export const DISPATCH_HOUR_START = 8;
 export const DISPATCH_HOUR_END = 10;
-/** Branch the dispatched run checks out. */
 const DISPATCH_REF = "master";
-/** GitHub answers these when the token cannot dispatch; a retry won't help. */
 const LASTING_STATUSES = [401, 403, 404, 422];
 
 export function dailyReelDispatchKey(date: string): string {
   return `${DAILY_REEL_DISPATCH_PREFIX}${date}`;
 }
 
-/** The `run-name` of a live run of `date`; a dry run ends in "(dry run)". */
 export function liveRunTitle(date: string): string {
   return `Daily Reel ${date}`;
 }
@@ -51,15 +32,9 @@ export function shouldDispatchDailyReel(
 type DispatchOutcome =
   | { kind: "started" }
   | { kind: "exists"; url: string }
-  /** Like the GitHub issue filing, nothing to do without the token. */
   | { kind: "no-token" }
-  /** `lasting`: GitHub refused the token, so later runs fail too. */
   | { kind: "failed"; why: string; lasting: boolean };
 
-/**
- * Starts a live run for `date` unless one was already dispatched: a second
- * run re-voices on a fresh runner and spends ElevenLabs quota. Never throws.
- */
 export async function dispatchDailyReel(
   env: Pick<Env, "GITHUB_ALERT_TOKEN">,
   date: string,

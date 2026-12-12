@@ -8,7 +8,6 @@ export function getRouter() {
     defaultPreload: "intent",
     scrollRestoration: true,
   });
-  // The router has set up the history entry; hydration has not started.
   if (typeof window !== "undefined") adoptSubscribeLink();
   return router;
 }

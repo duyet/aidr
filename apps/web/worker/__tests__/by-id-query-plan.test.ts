@@ -32,7 +32,6 @@ function plan(sql: string): string {
     .join("\n");
 }
 
-/** The SQL `getItemsByIds` really sends. */
 async function itemsByIdsSql(): Promise<string> {
   let seen = "";
   const recorder = {
@@ -46,9 +45,6 @@ async function itemsByIdsSql(): Promise<string> {
 }
 
 describe("lookups by story id", () => {
-  // With `status = ...` indexable, SQLite walked every published (or merged)
-  // story through a status index to find a handful of ids: about 11,000 rows
-  // read per call in D1, a third of all D1 query time.
   it.each([
     ["feed items by id", itemsByIdsSql],
     ["public digest stories", async () => STORIES_BY_ID_SQL],

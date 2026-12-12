@@ -14,11 +14,6 @@ import { EDGE_CACHE_SETTLED_FRESH_S } from "./edge-cache-window";
 
 const WEB_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/**
- * Files whose cache-control literals serve HTML, each with a page it serves.
- * The page decides whether the Worker cache (`caches.default`) sits in front
- * of the CDN, which adds a layer to the lifetime.
- */
 const HTML_POLICY_FILES: Record<string, string> = {
   "src/lib/locale-response.ts": "/?lang=en",
   "src/routes/$slug.tsx": "/74c9e10c?lang=en",
@@ -32,7 +27,6 @@ const HTML_POLICY_FILES: Record<string, string> = {
   "src/routes/api/subscribe.preview.ts": "/api/subscribe/preview?lang=en",
 };
 
-/** Files whose cache-control literals never serve a page that loads `/assets/*`. */
 const NON_HTML_FILES = new Set([
   "src/lib/agent-discovery.ts",
   "src/lib/changelog/feed-path.ts",
@@ -63,12 +57,6 @@ const NON_HTML_FILES = new Set([
   "worker/public-assets.ts",
 ]);
 
-/**
- * The zone's Browser Cache TTL. A Worker-cache hit reaches the browser with
- * `max-age=14400` in place of the Worker's `max-age=60` (seen on `/?lang=en`
- * with `x-aidr-cache: HIT`, 2026-10-14). CDN hits of pages the Worker cache
- * skips keep the Worker's value.
- */
 const ZONE_BROWSER_TTL_S = 14_400;
 
 function sourceFiles(dir: string): string[] {
@@ -102,13 +90,6 @@ function seconds(cacheControl: string, directive: string): number {
   return match ? Number(match[1]) : 0;
 }
 
-/**
- * Longest a copy of this HTML can be served after it was rendered. The Worker
- * cache holds an entry for its `s-maxage` (capped) plus the stale window it
- * serves while revalidating. The CDN restarts `age` at 0 when it stores a
- * Worker-cache hit, so the two layers add; a browser counts from the CDN's
- * `age`, so it overlaps the CDN layer.
- */
 function htmlLifetimeSeconds(cacheControl: string, samplePage: string): number {
   const workerCached =
     edgeCacheKey(
@@ -136,8 +117,6 @@ describe("HTML cache lifetime", () => {
     expect(unclassified).toEqual([]);
   });
 
-  // Cached HTML names the build's hashed chunks. A copy that outlives the
-  // carried chunks loads 404s and never hydrates (issue #702).
   it.each(
     Object.entries(HTML_POLICY_FILES).flatMap(([file, page]) =>
       (cacheLiterals.get(file) ?? []).map((cc) => [file, cc, page] as const)
@@ -155,8 +134,6 @@ describe("HTML cache lifetime", () => {
     expect(empty).toEqual([]);
   });
 
-  // A settled story opts into the longer Worker window with a header, which the
-  // literal scan above cannot see: its 300s policy still reaches the CDN.
   it("keeps a settled story inside asset retention", () => {
     const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
     const lifetime =
@@ -167,8 +144,6 @@ describe("HTML cache lifetime", () => {
     expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
   });
 
-  // A settled day carries the same hint; its own policy is the CDN and
-  // browser layer on top of the settled Worker and R2 window.
   it("keeps a settled day inside asset retention", () => {
     const cc = DAY_PAGE_SETTLED_CACHE_CONTROL;
     const page = "/date/2026-01-01?lang=en";
@@ -181,7 +156,6 @@ describe("HTML cache lifetime", () => {
     expect(lifetime * 1000).toBeLessThanOrEqual(ASSET_RETENTION_MS);
   });
 
-  // A faceted homepage (`?tag=`) is held longer than the plain one.
   it("keeps a faceted homepage inside asset retention", () => {
     const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
     const lifetime =
@@ -194,7 +168,6 @@ describe("HTML cache lifetime", () => {
 
   it("adds the Worker cache layer for pages behind it", () => {
     const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
-    // 1h stale window: a quiet colo stays about two 30-minute editions behind.
     expect(htmlLifetimeSeconds(cc, "/?lang=en")).toBe(
       300 + 3600 + 14_400 + 600
     );

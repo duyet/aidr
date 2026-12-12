@@ -2,13 +2,6 @@ import { useLayoutEffect, useRef, useState } from "react"
 
 export type Dimensions = { width: number; height: number }
 
-/**
- * Tracks an element's CSS pixel size via {@link ResizeObserver}. Uses
- * `clientWidth`/`clientHeight` (the layout size) rather than
- * `getBoundingClientRect()` so a parent `layoutId` morph — which scales the
- * element via a transform — can't trick the chart into measuring a scaled size
- * and locking its canvas to it.
- */
 export function useChartDimensions<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [size, setSize] = useState<Dimensions>({ width: 0, height: 0 })

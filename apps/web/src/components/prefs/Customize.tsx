@@ -125,15 +125,12 @@ function nearest(options: readonly Option<number>[], value: number): number {
   ).value;
 }
 
-// gray and black carry their own mode; paper and the legacy cream follow
-// next-themes.
 function modeOf(bg: ReaderBg, theme: string | undefined): Mode {
   if (bg === "black" || bg === "dark") return "dark";
   if (bg === "gray") return "light";
   return theme === "light" || theme === "dark" ? theme : "auto";
 }
 
-/** Reader choices that "Reset to defaults" (the looks) leaves alone. */
 const KEPT_ON_RESET: ReadonlySet<keyof Prefs> = new Set([
   "interests",
   "onlyMyTopics",
@@ -408,8 +405,6 @@ export function Customize({
             value={
               BACKGROUNDS.some((o) => o.value === prefs.bg) ? prefs.bg : null
             }
-            // Newspaper is already a paper tone; the gray swatch would fight
-            // it. The stored value is kept, so switching back restores it.
             options={choiceOptions(
               prefs.skin === "newspaper"
                 ? BACKGROUNDS.filter((o) => o.value !== "gray")

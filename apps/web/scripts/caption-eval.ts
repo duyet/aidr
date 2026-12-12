@@ -451,8 +451,6 @@ ${b}
   for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 15_000 * attempt));
     try {
-      // Not the Worker's chain: it sends `temperature`, which current Claude
-      // judge models reject with a 400.
       const res = await fetch("https://anyrouter.dev/api/v1/chat/completions", {
         method: "POST",
         headers: {

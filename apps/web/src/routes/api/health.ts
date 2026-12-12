@@ -4,12 +4,6 @@ import { getFeedFreshness } from "../../lib/feed-freshness";
 import { classifyRunHealth, type RunHealth } from "../../lib/run-health";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
-/**
- * Read-only pipeline health for an external uptime monitor. HTTP 200 while
- * the newest run is `ok` or `degraded`, 503 when `down` (failed, or no run
- * in 6h), so a plain status-code check is enough. Body is the same footer
- * run summary plus the newest published item time.
- */
 export const HEALTH_CACHE_CONTROL = "public, max-age=30, s-maxage=60";
 
 type HealthHandlerArgs = { context: any };

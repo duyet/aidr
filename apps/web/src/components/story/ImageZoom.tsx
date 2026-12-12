@@ -11,17 +11,9 @@ import {
   STORY_DIALOG_LIGHTBOX_IMAGE_CLASS,
 } from "../story-dialog/layout";
 
-/** styles.css sizes `.story-dialog-lightbox-*` from these two insets, which
- * only `.story-dialog-overlay` defines, so the dialog sets them itself. */
 const PANEL_CLASS =
   "story-dialog-lightbox-panel fixed top-1/2 left-1/2 w-[min(960px,calc(100%-2rem))] max-w-[min(960px,100%)] -translate-x-1/2 -translate-y-1/2 [--story-dialog-inset-top:max(1rem,env(safe-area-inset-top,0px))] [--story-dialog-inset-bottom:max(1rem,env(safe-area-inset-bottom,0px))]";
 
-/**
- * A full-size image over the page. A ui-sdk Dialog, so it nests inside the
- * StoryDialog drawer: Escape closes only the image, and focus goes back to
- * the control that opened it. `onClose` runs once the dialog has closed, so
- * unmounting it does not cut that focus return short.
- */
 export function ImageZoom({
   src,
   onClose,

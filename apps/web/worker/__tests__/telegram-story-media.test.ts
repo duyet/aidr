@@ -1,9 +1,3 @@
-/**
- * A trending post always goes out, and never with the first-party share
- * card. These replay the story shapes that #804's first round dropped (a
- * story with no usable image and a publisher URL the preview rule refused)
- * and the album that one GIF used to collapse.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { MAX_MEDIA_URL_LENGTH } from "../media.js";
@@ -88,9 +82,6 @@ describe("story image quality", () => {
   });
 });
 
-// The text of each reason is what the owner alert, the sent row's last_error
-// and the telegram_story_fallback log line carry, so log searches and
-// telegram-swap-card's `includes("sendPhoto:")` depend on it staying put.
 describe("a fallback reason reads as it is logged", () => {
   it.each([
     [
@@ -201,8 +192,6 @@ describe("an imageless story is never lost", () => {
   });
 
   it("reports a delivered imageless story with its publisher preview at info level", async () => {
-    // Guards against Bugsink alerting on a correct #804 fallback (story
-    // 76f3c65e, a Hugging Face paper with no image of its own).
     const fetchMock = stubTelegram();
     const story = hydrateStory(
       row({ url: "https://huggingface.co/papers/2610.18072" })
@@ -220,8 +209,6 @@ describe("an imageless story is never lost", () => {
   });
 
   it("posts text with the preview off when the publisher URL canonicalizes to empty", async () => {
-    // An overlong URL hydrates to "" (`canonicalizeMediaUrl` -> null). The
-    // aidr page cannot stand in: its og:image is the share card.
     const fetchMock = stubTelegram();
     const story = hydrateStory(
       row({

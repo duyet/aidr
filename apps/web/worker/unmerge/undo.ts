@@ -1,10 +1,3 @@
-/**
- * Reverses one unmerge apply from its `admin_audit` rows. Every target the
- * apply wrote has a `unmerge.row` / `.sources` / `.translation` row holding
- * its before and after (`TargetAudit`), all with `ts` = the batch id. Undo
- * writes the befores back through the same guarded batch, so it applies
- * only while each target still holds what the apply wrote.
- */
 import {
   type AuditPrefix,
   applyChangeSets,
@@ -34,9 +27,6 @@ export function parseBatchId(value: unknown): number | null {
   return typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-/** An undo's `canonicalIds`: absent undoes the whole batch; otherwise a
- * non-empty list of full ids. A short id is refused, never matched as a
- * prefix. */
 export function parseUndoCanonicalIds(
   value: unknown
 ): { canonicalIds: ItemId[] | null } | { error: string } {
@@ -50,9 +40,6 @@ export function parseUndoCanonicalIds(
   return { canonicalIds: [...new Set(ids as ItemId[])] };
 }
 
-/** The batch's records for `canonicalIds` (all of them for null). An id the
- * batch did not write is an error, so a typo cannot fall back to the whole
- * batch. */
 export function scopeUndoRecords(
   records: readonly TargetAudit[],
   canonicalIds: readonly ItemId[] | null
@@ -84,9 +71,6 @@ interface UndoState {
 
 interface UndoCanonical {
   canonicalId: ItemId;
-  /** `undo`: every target still holds what the apply wrote. `noop`: every
-   * target already holds its pre-apply value. `conflict`: anything else;
-   * nothing is written. */
   state: "undo" | "noop" | "conflict";
   conflicts: string[];
   changes: ChangeSet;
@@ -116,7 +100,6 @@ function inverseRow(row: RowTarget): RowTarget {
   };
 }
 
-/** Groups the apply's target rows by canonical and inverts each. */
 function inverseChangeSets(records: readonly TargetAudit[]): ChangeSet[] {
   const sets = new Map<string, ChangeSet>();
   for (const record of records) {
@@ -148,10 +131,6 @@ const sourcesKey = (rows: readonly StoredSource[]) =>
 const translationKey = (text: TranslationText | null | undefined) =>
   text ? JSON.stringify([text.title, text.summary]) : "none";
 
-/** Whether each target of `set` holds what the apply wrote (`set`'s
- * `before`) and whether it holds its pre-apply value (`after`). A target
- * the apply only guarded, such as a live twin that gained merged rows,
- * holds both. */
 function targetStates(
   set: ChangeSet,
   state: UndoState

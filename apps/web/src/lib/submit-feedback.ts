@@ -1,28 +1,9 @@
 import type { Lang } from "./types";
 
-/**
- * TanStack Start does not always reject a server function with an `Error`.
- * Depending on the response it rethrows the raw `error` string of a
- * `{error: "..."}` JSON body, a plain object for a `notFound()`/serialized
- * redirect, or an `Error` whose message is a whole server-rendered document.
- *
- * A single `err instanceof Error ? err.message : "..."` check therefore hides
- * the real reason behind one generic sentence. This module maps every throw
- * shape onto short, localized, non-secret copy.
- */
-
-/** Anything document- or payload-shaped must never reach the form. */
 const UNSAFE_DETAIL = /[<>]|\{\s*"|^\s*[[{]|^\s*(?:<!doctype|\{|\[)/i;
 
-/** Long messages are stack traces or serialized internals, not user copy. */
 const MAX_DETAIL_LENGTH = 160;
 
-/**
- * Details that are Start/HTTP contract wording rather than something a reader
- * can act on verbatim. Transport rejections usually mean the page is running a
- * stale client bundle against a newer Worker; auth codes mean the session
- * expired while the form was open.
- */
 const HINTS: Array<[RegExp, Record<Lang, string>]> = [
   [
     /only html requests are supported here|invariant failed|start context/i,
@@ -66,9 +47,6 @@ function detailOf(err: unknown): string | null {
   }
   if (err && typeof err === "object") {
     const record = err as Record<string, unknown>;
-    // `{error}` is what the router path and the JSON locale gate return.
-    // notFound()/serialized-redirect payloads carry no text, and their
-    // `data`/`href` fields are internal routing detail, so they are ignored.
     for (const key of ["message", "error"] as const) {
       const value = record[key];
       if (typeof value === "string" && isSafeDetail(value)) {
@@ -83,10 +61,6 @@ function localized(copy: Record<Lang, string>, lang: Lang): string {
   return copy[lang] ?? copy.en;
 }
 
-/**
- * Never echoes a request header, cookie, or token: only the thrown value's own
- * short message, and only when it is plain text.
- */
 export function submitErrorMessage(err: unknown, lang: Lang): string {
   const detail = detailOf(err);
 
@@ -97,8 +71,6 @@ export function submitErrorMessage(err: unknown, lang: Lang): string {
     return detail;
   }
 
-  // Nothing worth showing. Classify on the raw shape so a notFound/redirect
-  // payload that only carries a machine code still lands on useful copy.
   for (const [pattern, copy] of HINTS) {
     if (pattern.test(describe(err))) return localized(copy, lang);
   }
@@ -117,12 +89,6 @@ function describe(err: unknown): string {
   return String(err);
 }
 
-/**
- * The submit handler resolves `{ id }`. Start returns a deserialized body
- * as-is for unrecognized shapes, so a response that is not an id — including
- * the `{error: "..."}` the router path returns — must not be reported to the
- * reader as a successful submission.
- */
 export function isSubmittedId(value: unknown): value is { id: string } {
   return (
     typeof value === "object" &&

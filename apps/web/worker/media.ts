@@ -1,11 +1,3 @@
-/**
- * Bounded media metadata for a story.
- *
- * The manifest is intentionally a small, ordered list. The first asset is the
- * primary candidate and the rest are alternates. A video owns its poster URL;
- * a poster is never emitted as a second image asset.
- */
-
 import {
   isRelevantMedia,
   isSiteShareCard,
@@ -34,7 +26,6 @@ export interface MediaCandidate {
   type: MediaType;
   url: string;
   poster_url?: string;
-  /** Lower values sort first. Never persisted. */
   priority?: number;
 }
 
@@ -54,11 +45,6 @@ export interface MediaManifest {
   assets: MediaAsset[];
 }
 
-/**
- * These parameters are deliberately preserved: removing them can invalidate
- * a CDN signature and turn a valid image/video into a broken URL. They are
- * still bounded by the URL length and the public response budget.
- */
 const SIGNED_MEDIA_QUERY_KEYS = new Set([
   "AWSAccessKeyId",
   "Policy",
@@ -106,7 +92,6 @@ const TRACKING_QUERY_KEYS = new Set([
   "mc_cid",
   "mc_eid",
   "igshid",
-  // WordPress's player adds ?_=1, ?_=2 to one file.
   "_",
   "ref",
   "ref_src",
@@ -154,11 +139,6 @@ function isUnicodeScalarValue(codePoint: number): boolean {
   );
 }
 
-/**
- * Decode one numeric character reference without allowing malformed or
- * out-of-range input to reach String.fromCodePoint. Invalid references remain
- * literal so a later URL policy can reject or preserve them explicitly.
- */
 function decodeNumericEntity(
   whole: string,
   digits: string,
@@ -169,8 +149,6 @@ function decodeNumericEntity(
   try {
     return String.fromCodePoint(codePoint);
   } catch {
-    // Keep this boundary total even if the runtime's conversion contract
-    // changes independently of the validation above.
     return whole;
   }
 }
@@ -209,8 +187,6 @@ function parseIpv6(hostname: string): number[] | null {
   let value = hostname.toLowerCase();
   if (value.includes("%")) return null;
 
-  // URL normally expands dotted-quad IPv6 tails, but accepting the textual
-  // form here keeps the policy correct in non-browser runtimes and tests.
   if (value.includes(".")) {
     const lastColon = value.lastIndexOf(":");
     if (lastColon < 0) return null;
@@ -307,7 +283,6 @@ function isPrivateIpv6(hostname: string): boolean {
   );
 }
 
-/** Syntactic host policy shared by media storage and outbound fetches. */
 export function isPrivateHostname(rawHostname: string): boolean {
   const hostname = rawHostname
     .toLowerCase()
@@ -347,11 +322,6 @@ const STORY_MEDIA_HOSTS = new Set([
   "static.huggingnews.com",
 ]);
 
-/**
- * marketbrief serves `/story-media/<tweetId>/<hash>` only with a size suffix:
- * the bare path is a 404, `<hash>-large.jpg` is the image. Applied to every
- * canonical media URL, so rows stored with the bare path still render.
- */
 export function withStoryMediaSuffix(url: URL): void {
   if (url.hostname.toLowerCase() !== "static.marketbrief.now") return;
   if (!url.pathname.startsWith("/story-media/")) return;
@@ -359,12 +329,6 @@ export function withStoryMediaSuffix(url: URL): void {
   if (last && !last.includes(".")) url.pathname += "-large.jpg";
 }
 
-/**
- * FT's image service (also behind Nikkei Asia) answers 400 without a
- * `source` it knows, and the tracking-key pass strips `source`. Put the
- * publisher's value back; rows already stored without it get the one that
- * serves their kind of file.
- */
 function withFtImageSource(url: URL, source: string | null): void {
   if (url.hostname.toLowerCase() !== "images.ft.com") return;
   if (!url.pathname.startsWith("/v3/image/")) return;
@@ -375,16 +339,7 @@ function withFtImageSource(url: URL, source: string | null): void {
   url.searchParams.sort();
 }
 
-/**
- * Canonical forms and identity keys are pure functions of their input, and
- * the feed asks for the same few hundred URLs several times per request and
- * again on every request, so each is kept once per isolate. The maps evict
- * their oldest entry past the cap, so a scan of distinct URLs cannot grow
- * them without bound.
- */
 const MEMO_MAX_ENTRIES = 4096;
-// Real snapshot URLs peak near 350 chars; a low cap bounds what a flood of
-// long submitted URLs can pin (4096 entries x 2048 chars x 2 maps is ~30 MB).
 const MEMO_MAX_KEY_LENGTH = 512;
 const canonicalMediaUrls = new Map<string, string | null>();
 const mediaIdentityKeys = new Map<string, string | null>();
@@ -463,7 +418,6 @@ function computeMediaIdentityKey(
   const parsed = new URL(url);
   let host = parsed.hostname.toLowerCase();
   let pathname = parsed.pathname;
-  // Jetpack Photon (`i0.wp.com/example.com/path`) proxies the origin file.
   const photon = /^i[0-3]\.wp\.com$/.test(host)
     ? pathname.match(/^\/([^/]+\.[^/]+)(\/.+)$/)
     : null;
@@ -471,13 +425,10 @@ function computeMediaIdentityKey(
     host = photon[1].toLowerCase();
     pathname = photon[2];
   }
-  // marketbrief and huggingnews serve the same `<tweetId>/<hash>` story media.
   if (STORY_MEDIA_HOSTS.has(host) && pathname.startsWith("/story-media/")) {
     host = "static.huggingnews.com";
     if (type === "image")
       pathname = pathname.replace(/-large(?=\.[^/.]+$)/i, "");
-    // The hash is the tweet photo's own media key, so the mirror and the
-    // `pbs.twimg.com/media/<key>` original are one image.
     const mediaKey =
       type === "image"
         ? pathname.match(
@@ -492,7 +443,6 @@ function computeMediaIdentityKey(
   if (type === "image") {
     pathname = pathname
       .replace(/[.:@](?:orig|large|medium|small|thumb|\d+x\d+)$/i, "")
-      // WordPress derivatives: `photo-1024x576.jpg`, `photo-scaled.jpg`.
       .replace(/-(?:\d{2,5}x\d{2,5}|scaled)(?=\.[^/.]+$)/i, "")
       .replace(
         /[._-](?:width|resize|resized|size)[-_]?\d+(?:x\d+)?(?=\.[^/.]+$)/i,
@@ -501,7 +451,6 @@ function computeMediaIdentityKey(
       .replace(/\.(?:jpe?g|png|webp|gif|avif|svg)$/i, "");
   }
   removeQueryKeys(parsed, RESIZE_QUERY_KEYS);
-  // http and https variants of the same host/path are one content identity.
   const port = parsed.port && !photon ? `:${parsed.port}` : "";
   return `${host}${port}${pathname}${parsed.search}`;
 }
@@ -517,7 +466,6 @@ export function isGenericImageUrl(url: string): boolean {
   } catch {
     return true;
   }
-  // Tweet avatars and banners are people, not the story.
   if (
     hostname === "pbs.twimg.com" &&
     /^\/profile_(?:images|banners)\//.test(pathname)
@@ -525,7 +473,6 @@ export function isGenericImageUrl(url: string): boolean {
     return true;
   }
   if (/^\/(?:.+\/)?(?:avatars?|profile_images)\//.test(pathname)) return true;
-  // Techmeme's square site mark, the og:image of its own permalink pages.
   if (
     /(^|\.)techmeme\.com$/.test(hostname) &&
     /\/techmeme_sq\d+/.test(pathname)
@@ -544,13 +491,8 @@ export function isGenericImageUrl(url: string): boolean {
   );
 }
 
-/** A story picture whose shorter side is under this reads as a smudge in a
- *  feed and goes soft on a retina phone, so the post uses its fallback. */
 export const MIN_STORY_IMAGE_SIDE = 400;
 
-/** The pixel size a publisher put in the image URL, when it did:
- *  `photo-300x200.jpg` or `?w=300&h=200`. Null when the URL says nothing;
- *  an unknown size is never a reason to drop a picture. */
 export function imageSizeHint(
   url: string
 ): { width: number; height: number } | null {
@@ -573,10 +515,8 @@ export function imageSizeHint(
   };
   const width = side("w", "width");
   const height = side("h", "height");
-  // `dpr` multiplies the served pixels: `width=300&dpr=2` is 600 wide.
   const dpr = Number(parsed.searchParams.get("dpr"));
   const scale = Math.max(1, dpr || 1);
-  // One side alone bounds the shorter side from above.
   const only = width ?? height;
   if (only === null) return null;
   return {
@@ -585,9 +525,6 @@ export function imageSizeHint(
   };
 }
 
-/** Why a story picture is not worth a post, or null when it is. `size` is
- *  the real pixel size when the caller has read it; otherwise the URL's own
- *  hint is used. A logo, avatar or placeholder is the site, not the story. */
 export function storyImageIssue(
   url: string | null | undefined,
   size?: { width: number; height: number } | null
@@ -601,11 +538,6 @@ export function storyImageIssue(
   return null;
 }
 
-/**
- * A text-on-card share image rendered by a site's OG generator
- * (`/og/<slug>.png`, `/api/og?...`, `og-card-*.png`). It shows the
- * headline, not the story, so it is only a fallback picture.
- */
 export function isGeneratedOgCard(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -617,13 +549,10 @@ export function isGeneratedOgCard(url: string): boolean {
       parts.some((part) =>
         /og[-_]?(image|card)|opengraph[-_]?image/.test(part)
       ) ||
-      // GitHub's and Hugging Face's drawn cards: a repo or paper title on a
-      // plain ground. A repo's own picture is on another host.
       host === "opengraph.githubassets.com" ||
       (host === "cdn-thumbnails.huggingface.co" &&
         pathname.startsWith("/social-thumbnails/")) ||
       isSiteShareCard(url) ||
-      // Substack's card of a post that has no picture.
       /(?:\/|%2f)post_preview(?:\/|%2f)/.test(pathname)
     );
   } catch {
@@ -631,11 +560,6 @@ export function isGeneratedOgCard(url: string): boolean {
   }
 }
 
-/**
- * An image uploaded to imgur. Techmeme and HN posts carry these, and they are
- * raw screen captures with the capturing desktop's window bars, dock and
- * hover tooltips in the pixels, so they are only a fallback picture.
- */
 function isImageHostUpload(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
@@ -647,18 +571,11 @@ function isImageHostUpload(url: string): boolean {
 
 const CARD_TIER = 2;
 
-/**
- * Rank an image as a picture of the story: 0 for real media, 1 for an
- * image-host upload, 2 for a generated share card. An imgur capture still
- * shows the story; a share card shows only its headline.
- */
 function imageTier(url: string): number {
   if (isImageHostUpload(url)) return 1;
   return isGeneratedOgCard(url) ? CARD_TIER : 0;
 }
 
-/** The tier of the picture an asset gives, or null for a video without a
- * poster, which gives none. A video's picture is its poster. */
 function pictureTier(asset: {
   type: string;
   url: string;
@@ -668,16 +585,6 @@ function pictureTier(asset: {
   return asset.poster_url ? imageTier(asset.poster_url) : null;
 }
 
-/**
- * Keep only the best tier of image that the assets offer, and lead with it.
- * A cluster merges several pages, and aggregators (marketbrief,
- * huggingnews) each add their own card for the same story; those are noise
- * next to the original article's image, but still better than nothing when
- * they are all we have. A video is never dropped. It ranks by its poster, so
- * a video whose poster is a share card sorts after an imgur image, and a
- * video without a poster neither counts as a picture nor costs the story its
- * fallback image.
- */
 export function withoutFallbackImages<
   T extends { type: string; url: string; poster_url?: string | null },
 >(assets: readonly T[]): T[] {
@@ -687,8 +594,6 @@ export function withoutFallbackImages<
   if (pictured.length === 0) return [...assets];
   const best = Math.min(...pictured);
   const rank = (asset: T) => pictureTier(asset) ?? 0;
-  // Two aggregator cards for one story are near-identical, so a card-only
-  // story keeps the first one. Better images may be many.
   let cardKept = false;
   return assets
     .filter((asset) => {
@@ -703,11 +608,6 @@ export function withoutFallbackImages<
     .sort((a, b) => rank(a) - rank(b));
 }
 
-/**
- * A candidate as a canonical asset with its relevance score, or null when it
- * is not story media (worker/media-rating.ts). A video whose poster is not a
- * picture of the story keeps the video and loses the poster.
- */
 function normalizeCandidate(
   candidate: MediaCandidate,
   context: MediaRatingContext
@@ -750,13 +650,6 @@ function assetIdentity(asset: MediaAsset): string {
 }
 
 export interface BuildMediaOptions {
-  /**
-   * The story's own page URLs (the article, its source post). A page is not
-   * story media. It leaves before ranking, because the fallback rule would
-   * otherwise drop an imgur image or a share card for an asset that is then
-   * removed too. Matched by content identity, so `?w=600` and http variants
-   * of the page go as well.
-   */
   articleUrls?: readonly unknown[];
 }
 
@@ -766,12 +659,6 @@ function hasImageExtension(url: string): boolean {
   return IMAGE_EXTENSION.test(new URL(url).pathname);
 }
 
-/**
- * The image identity key ignores the extension, so a page `/story` would
- * match its own avatar `/story.png`. A page URL without an image extension
- * therefore claims only image assets without one (resize and http variants);
- * an article URL that is itself an image keeps the extension-blind match.
- */
 function articleIdentities(urls: readonly unknown[] = []): Set<string> {
   const identities = new Set<string>();
   for (const raw of urls) {
@@ -833,14 +720,6 @@ function compareCandidates(a: RankedCandidate, b: RankedCandidate): number {
   );
 }
 
-/**
- * Build a deterministic manifest from untrusted candidates.
- *
- * Candidates below the relevance threshold are dropped. The rest are ranked
- * by relevance score, then optional source priority, then document order,
- * then kind and canonical URL. The first surviving asset is primary. Resize
- * variants and canonical URL duplicates are removed by content identity.
- */
 export function buildMediaManifest(
   candidates: readonly MediaCandidate[] = [],
   options: BuildMediaOptions = {}
@@ -870,7 +749,6 @@ export function buildMediaManifest(
     const existingIndex = byIdentity.get(identity);
     if (existingIndex !== undefined) {
       const existing = ranked[existingIndex];
-      // A later duplicate may carry the first useful poster for a video.
       if (
         entry.asset.type === "video" &&
         existing.asset.type === "video" &&
@@ -925,8 +803,6 @@ function mergeLegacyImage(
   legacyImageUrl: unknown,
   options: BuildMediaOptions
 ): MediaManifest {
-  // A stored manifest is authoritative once it has a usable thumbnail. Do
-  // not let a stale/raw image_url win over a current image or video poster.
   if (
     manifest.assets.some(
       (asset) =>
@@ -959,12 +835,6 @@ function assetToCandidate(value: unknown): MediaCandidate | null {
   };
 }
 
-/**
- * Parse a stored manifest defensively. Invalid JSON, unknown versions, and
- * malformed entries are ignored. A legacy image_url is used as a fallback
- * image when the manifest is absent or has no usable image. The row's
- * `articleUrl` is removed from both (see `BuildMediaOptions`).
- */
 export function parseMediaManifest(
   raw: unknown,
   legacyImageUrl?: unknown,
@@ -1023,8 +893,6 @@ export function firstImageUrl(
   );
 }
 
-/** Shared image/video thumbnail contract: image asset, video poster, then
- * the normalized legacy image_url fallback. The article URL is never one. */
 export function primaryThumbnailUrl(
   manifest: MediaManifest | null | undefined,
   legacyImageUrl?: unknown,
@@ -1040,7 +908,6 @@ export function primaryThumbnailUrl(
   if (primary?.type === "video" && primary.poster_url) {
     return canonicalizeMediaImageUrl(primary.poster_url);
   }
-  // A manifest with a video but no poster may still have an image alternate.
   return firstImageUrl(usable) ?? legacyImageUrlFor(legacyImageUrl, options);
 }
 
@@ -1066,8 +933,6 @@ export function boundedPublicManifest(
   return { version: MEDIA_MANIFEST_VERSION, assets };
 }
 
-/** The media a public story row exposes: its thumbnail and, when it has
- * more than one picture or a video, the bounded manifest. */
 export interface PublicStoryMedia {
   image_url: string | null;
   media_manifest?: MediaManifest;
@@ -1106,14 +971,6 @@ function copyPublicStoryMedia(media: PublicStoryMedia): PublicStoryMedia {
   };
 }
 
-/**
- * Deriving a row's public media parses its manifest JSON and canonicalizes
- * every candidate URL, and the same few hundred rows are read on every feed,
- * day and story render, so each row's result is kept once per isolate. The
- * key is the stored triple, so a row edit is a new entry. Real manifests run
- * 25-1,500 characters; the cap bounds what a flood of long rows can pin
- * (2,048 entries x 8 KB). Callers get a copy, never the stored object.
- */
 const STORY_MEDIA_MEMO_MAX_ENTRIES = 2048;
 const STORY_MEDIA_MEMO_MAX_KEY_LENGTH = 8192;
 const publicStoryMediaByRow = new Map<string, PublicStoryMedia>();
@@ -1273,7 +1130,6 @@ function collectJsonLdMedia(
 
   for (const [key, child] of Object.entries(record)) {
     if (key === "url" || key === "contentUrl" || key === "embedUrl") continue;
-    // Who wrote or published the page is not what the story shows.
     if (JSON_LD_PEOPLE_KEYS.has(key)) continue;
     collectJsonLdMedia(child, candidates, depth + 1, budget);
     if (budget.count >= MAX_JSON_LD_NODES) break;
@@ -1376,9 +1232,7 @@ export function parseMediaMetadata(html: string): MediaCandidate[] {
     scriptCount++;
     try {
       collectJsonLdMedia(JSON.parse(script[1]), candidates);
-    } catch {
-      // A malformed JSON-LD block must not hide valid meta/video tags.
-    }
+    } catch {}
     script = scriptPattern.exec(html);
   }
 

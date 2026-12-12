@@ -24,12 +24,6 @@ const TELEGRAM = {
 
 type Status = "idle" | "loading" | "done" | "error";
 
-/**
- * The end of a story: the daily email field and a Telegram link. The
- * Telegram channel follows the leading language, @aihomnay for Vietnamese
- * and @aidr_today for English. A short form of /subscribe: the digest
- * settings take their defaults and can change from the confirmation mail.
- */
 export function StoryEndCard({ lang }: { lang: Lang }): ReactElement {
   const { prefs } = usePrefs();
   const lead = prefs.bilingual ? prefs.bilingualFirst : lang;

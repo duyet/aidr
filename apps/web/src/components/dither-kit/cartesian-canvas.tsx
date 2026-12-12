@@ -19,10 +19,6 @@ export function CartesianCanvas() {
   const { cols, rows } = backingSize(width, height)
   const { ready, chartType, configKeys, bands, seriesSpecs, y, dataLength } = ctx
 
-  // Memoized: the pricey bit in the render path — a `resample` per series to
-  // the backing column count. The canvas re-renders on every hover/cursor tick
-  // (it consumes ctx), so without this the whole surface is rebuilt each time.
-  // Pinned to the exact ctx fields it reads, plus the backing geometry.
   const targets = useMemo(() => {
     const out: Record<string, Surface> = {}
     if (!ready) return out
@@ -42,8 +38,6 @@ export function CartesianCanvas() {
     return out
   }, [ready, chartType, configKeys, bands, seriesSpecs, y, height, rows, cols])
 
-  // Memoized: the star field is deterministic — only its shape (series ×
-  // column count) matters, so it need not be rebuilt on unrelated re-renders.
   const stars = useMemo(() => {
     const out: Star[] = []
     const per = Math.max(4, Math.round(cols / 14))
@@ -61,8 +55,6 @@ export function CartesianCanvas() {
     return out
   }, [configKeys, dataLength, cols])
 
-  // The RAF loop reads these through refs so it always sees the latest values
-  // without re-subscribing.
   const stateRef = useLiveRef(ctx)
   const targetsRef = useLiveRef(targets)
   const starsRef = useLiveRef(stars)

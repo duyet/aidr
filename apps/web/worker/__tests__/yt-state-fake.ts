@@ -1,9 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-/** The `yt_state` table from its migration, behind the slice of D1 that
- *  `worker/yt-state.ts` uses. Real SQL, so expiry and the atomic nonce burn
- *  are the database's. `data` reads values the way a Map would. */
 export function ytStore(initial: Record<string, string> = {}) {
   const raw = new DatabaseSync(":memory:");
   raw.exec(

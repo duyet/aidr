@@ -15,12 +15,6 @@ import { describeFetchError } from "../sources/rss.js";
 import type { SourceAdapter } from "../sources/types.js";
 import { xaiAdapter } from "../sources/xai.js";
 
-/**
- * A non-2xx used to come back as `[]`. `fetchSources` only records
- * `fetchFailures` for a `SourceFetchError`, and `resolveSkipReason` then
- * says "empty". The workflow step structured-clones the throw, so the
- * catch sees `SourceFetchError: <message>` and not the class.
- */
 function cloningStep(): WorkflowStep {
   return {
     do: async (

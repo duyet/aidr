@@ -1,7 +1,3 @@
-/**
- * Media rating keeps a story's lightbox to pictures and clips of the story.
- * Every URL here is one the live feed served between 2026-10-15 and 12-11.
- */
 import { describe, expect, it } from "vitest";
 import { buildMediaManifest, parseMediaMetadata } from "../media.js";
 import {
@@ -17,15 +13,11 @@ const keepsImage = (url: string, article?: string) =>
 
 describe("rateImageUrl: not story media", () => {
   it.each([
-    // The author box under a marktechpost and an NVIDIA blog post.
     "https://www.marktechpost.com/wp-content/uploads/2019/06/Screen-Shot-2021-09-14-at-9.02.24-AM-96x96.png",
     "https://blogs.nvidia.com/wp-content/uploads/2020/04/Akhil-Docca-new-96x96.jpg",
-    // TechCrunch bylines, sized in the query.
     "https://techcrunch.com/wp-content/uploads/2026/02/TIm.jpg?w=150",
     "https://techcrunch.com/wp-content/uploads/2024/06/tim-de-chant-headshot-2022.jpg?w=123",
-    // The Decoder's author portrait, 35 stories in the sample.
     "https://the-decoder.com/wp-content/uploads/2026/08/Manuel-Uth-Portrait-375x375.png",
-    // A newsletter's square mark.
     "https://substack-post-media.s3.amazonaws.com/public/images/d6d17996-2bef-40a4-abe3-be72a0e8a227_258x258.png",
     "https://secure.gravatar.com/blavatar/bd4bda4207561b6998f10dec44b570f04ff4072b20f89162d525b186dfca3e49?s=200",
   ])("drops an author or site avatar: %s", (url) => {
@@ -59,7 +51,6 @@ describe("rateImageUrl: not story media", () => {
     expect(
       keepsImage(logo, "https://www.theguardian.com/technology/2026/dec/04/x")
     ).toBe(false);
-    // Without the page nothing says whose mark it is, so it is not guessed.
     expect(keepsImage(logo)).toBe(true);
   });
 
@@ -81,21 +72,14 @@ describe("rateImageUrl: not story media", () => {
 
 describe("rateImageUrl: story media stays", () => {
   it.each([
-    // genk.vn names every lead image avatar<timestamp>.
     "https://genk.mediacdn.vn/thumb_w/1200/139269124445442048/2026/12/10/avatar1796861626757-17968616271421945303791.jpg",
-    // A profile of a person, and a portrait as the lead image.
     "https://static01.nyt.com/images/2026/10/29/business/00biz-amodei-profile/00biz-amodei-profile-facebookJumbo.png",
     "https://blogs.nvidia.com/wp-content/uploads/2026/11/Chris-Alexiuk_portrait-842x450.png",
-    // WSJ lead images have no file name of their own.
     "https://images.wsj.net/im-36282815/social",
     "https://spectrum.ieee.org/media-library/image.jpg?id=68770548&width=1200&height=600",
-    // A story's own share art carries the story's words.
     "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini_carbon_102726_social_share.width-1300.png",
-    // A post's card under the post's directory.
     "https://metr.org/assets/images/ai-rd-acceleration-assessment/home-card.png",
-    // A 300 px square news photo of the founder on stage.
     "https://www.freightwaves.com/wp-content/uploads/2026/12/01/Harish_Augment.jpeg?crop=1&h=300&w=300",
-    // An aspect name is not a size.
     "https://example.com/wp-content/uploads/2026/12/launch-film_16x9.jpg",
     "https://pbs.twimg.com/media/HZK454nbgAAXWgv?format=webp&name=large",
     "https://arxiv.org/html/2610.26866v1/x1.png",
@@ -128,12 +112,10 @@ describe("rateVideoUrl", () => {
   });
 
   it.each([
-    // A page listed its data files and its PDF as video sources.
     "https://openrouter.ai/state-of-ai-2026.json",
     "https://openrouter.ai/state-of-ai/2026/llms.txt",
     "https://protocolis.co/paper/Solid-State_Web_Execution_Boudakian_2026.pdf?v=20261122",
     "https://hexagonmath.org/pdf/2610.00577v1",
-    // A "recommended videos" player on a news page.
     "https://large-cdn.ex.co/transformations-account/production/99589e92/9d396cd4.mp4",
   ])("drops what is not a clip of the story: %s", (url) => {
     expect(isRelevantMedia(rateVideoUrl(url))).toBe(false);

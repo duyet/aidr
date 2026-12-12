@@ -36,7 +36,6 @@ describe("POST /api/e", () => {
       request: request(),
       context: {
         env: {
-          // resolveWorkerEnv falls back to the runtime env without a DB.
           DB: {},
           POSTHOG_PROJECT_TOKEN: TOKEN,
           POSTHOG_HOST: "https://ph.example.test",

@@ -7,21 +7,11 @@ import {
 } from "./tag-fallback.js";
 import type { Env } from "./types.js";
 
-/** Cap on canonical topics stored per item — mirrors the scoring prompt's
- * "3-6 topics" guidance with headroom for a merge-time union. */
 export const MAX_TAGS_PER_ITEM = 6;
-/** Cap after a merge-similar union of two (or more) items' topics. */
 export const MAX_MERGED_TOPICS = 8;
-/** Bounds the mapping prompt's size — only the most-used existing
- * canonicals are worth showing the model as reuse candidates. */
 export const MAX_EXISTING_CANONICALS_IN_PROMPT = 150;
-/** Bounds the mapping prompt's new-candidate side, and with it the answer:
- * one mapping object per candidate. A cut-off answer does not parse and
- * loses every mapping. 100 covers 15 items x MAX_TAGS_PER_ITEM. Tags past
- * the cap are not sent and become their own canonical. */
 export const MAX_UNSEEN_TOPICS_IN_PROMPT = 100;
 
-/** "Open Source", "open_source" and "OPEN-SOURCE " all become "open-source". */
 export function normalizeTopicName(raw: string): string {
   return raw
     .toLowerCase()
@@ -77,16 +67,6 @@ ${JSON.stringify(unseen)}
 Respond with strict JSON only: {"mappings":[{"name":"llms","canonical":"llm"}]}`;
 }
 
-/**
- * Defensively parses the topic-mapping model's JSON. Every `unseen` name
- * defaults to mapping to itself (i.e. becoming its own new canonical);
- * only a well-formed `{name, canonical}` pair for a name we actually
- * asked about overrides that default, and only when `canonical` is one of
- * `existingCanonicals` (or the name itself), as the prompt requires. A
- * malformed/unparseable response
- * degrades to "every unseen name becomes its own canonical" rather than
- * failing the run.
- */
 export function parseTopicMappingResponse(
   raw: string,
   unseen: string[],
@@ -111,9 +91,7 @@ export function parseTopicMappingResponse(
       if (canonical !== name && !allowed.has(canonical)) continue;
       result.set(name, canonical);
     }
-  } catch {
-    // keep the identity-mapping defaults
-  }
+  } catch {}
   return result;
 }
 
@@ -147,22 +125,10 @@ async function mapUnseenTopics(
   }
 }
 
-/** One scored story: the scorer's raw tags, and the headline and source
- * `fallbackTags` reads when the scorer gave none. */
 export interface ScoredStoryTags extends TaggableStory {
   tags: readonly string[];
 }
 
-/**
- * Normalizes every item's raw score tags into canonical topic names,
- * persisting a per-variant row in the `topics` table (name -> canonical,
- * with a running `count`/`last_seen`) so the mapping is stable and
- * traceable across runs, and returns the rewritten canonical tags to use
- * in place of the raw ones before write-d1. New/unseen variants are
- * batched into a single LLM call per run. A story the scorer left with no
- * tags gets `fallbackTags`, which names only existing canonicals, so it
- * never adds to that call.
- */
 export async function normalizeTopics(
   env: Env,
   storiesById: ReadonlyMap<string, ScoredStoryTags>,

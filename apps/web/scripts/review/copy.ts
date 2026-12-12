@@ -1,11 +1,3 @@
-/**
- * Scores marketing copy for the `aidr-copy-review` skill. The mechanical rows
- * are decided here over plain text; the voice and claim-meaning rows are left
- * to a reviewer. Read-only: files from the repo, plus GET requests to
- * https://aidr.today for the live meta description.
- *
- *   pnpm --filter @aidr/web exec tsx scripts/review/copy.ts [file ...] [--fixture <json>] [--json <out>]
- */
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,16 +10,13 @@ import {
 } from "./rubric";
 
 export interface CopyDoc {
-  /** Name shown in reasons, as `file:line`. */
   file: string;
   text: string;
 }
 
 export interface CopyInput {
   docs: CopyDoc[];
-  /** Full text of docs/marketing/positioning.md. */
   positioning: string;
-  /** Full text, or the relevant excerpt, of apps/web/ALGORITHM.md. */
   algorithm: string;
 }
 
@@ -86,12 +75,10 @@ export const DEFAULT_FILES = [
 ];
 export const LIVE_PAGES = ["https://aidr.today", "https://aidr.today/about"];
 
-/** Words and phrases positioning.md bans, read from its text at run time. */
 export function parseBannedTerms(positioning: string): string[] {
   const terms: string[] = [];
   const list = /^Words to avoid:\s*(.+)$/m.exec(positioning);
   if (list?.[1]) {
-    // The "Do not say" sentences can follow on the same line; the list ends at the first sentence break.
     const items = list[1].split(/\.(?:\s|$)/)[0] ?? "";
     for (const part of items.split(",")) {
       const term = part.trim();
@@ -110,7 +97,6 @@ export function parseBannedTerms(positioning: string): string[] {
   return unique;
 }
 
-/** The claim and evidence table between "## Proof points" and the next heading. */
 export function proofSection(positioning: string): string {
   const m = /^## Proof points\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(
     positioning
@@ -146,11 +132,9 @@ function linesOf(docs: readonly CopyDoc[]): Line[] {
   );
 }
 
-/** Replaces inline code with filler so names in backticks are not read as prose. */
 const maskCode = (text: string) =>
   text.replace(/`[^`]*`/g, (m) => "X".repeat(m.length));
 
-/** positioning.md lists the banned words; those lines are the rule, not copy. */
 const isRuleLine = (text: string) =>
   /^Words to avoid:/.test(text) || /Do not say\s+["“]/.test(text);
 
@@ -338,7 +322,6 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const URL = /https?:\/\/\S+/g;
 const NUMBER = /(?<![\p{L}\d:])(?:\d{1,2}:\d{2}|\d+)(?![\p{L}])/gu;
 
-/** Numbers a reader could take as claims: drops URLs, code, placeholders, dates, list markers. */
 function claimNumbers(text: string): { value: string; unit: string }[] {
   const prose = text
     .replace(/^\s*\d+\.\s/, "")
@@ -361,7 +344,6 @@ const hasNumber = (corpus: string, value: string) =>
 
 const stem = (unit: string) => unit.replace(/s$/, "");
 
-/** A number is backed by Proof points, or by ALGORITHM.md using the same unit after it. */
 function numberBacked(
   value: string,
   unit: string,
@@ -449,7 +431,6 @@ const decodeEntities = (s: string) =>
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
 
-/** Pulls the meta and og descriptions out of a page. Pure so a test can feed it HTML. */
 export function metaDescriptions(html: string, url: string): CopyDoc[] {
   const found: string[] = [];
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
@@ -465,7 +446,6 @@ export function metaDescriptions(html: string, url: string): CopyDoc[] {
   }));
 }
 
-/** GETs the live pages. Throws on any non-200 so a score is never faked. */
 export async function loadLiveMeta(
   pages: readonly string[] = LIVE_PAGES,
   get: typeof fetch = fetch
@@ -504,7 +484,6 @@ async function main(argv: readonly string[]) {
     if (valueFlags.has(arg)) i++;
     else if (!arg.startsWith("--")) files.push(arg);
   }
-  // pnpm runs the script from apps/web; paths the user typed are relative to where they ran pnpm.
   const here = process.env.INIT_CWD ?? process.cwd();
   const flag = (name: string) => {
     const at = argv.indexOf(name);

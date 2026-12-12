@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeTelegramStatus, type StoryRanking } from "./story-ranking";
 
-// Search snippets and the ranking panel must name the 30-minute alarm,
-// not the old hourly wording. Email and Telegram clocks are separate gates.
 const ranking = {
   dayRank: 1,
   dayTotal: 1,

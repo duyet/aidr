@@ -239,7 +239,6 @@ describe("category accent surfaces", () => {
     expect(css).toMatch(
       /\.chip-count\s*\{[^}]*color:\s*var\(--primary-foreground-quiet\);/
     );
-    // Comments may still name the utility they replaced; className may not.
     const withoutComments = categoryNavSource
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");

@@ -33,8 +33,6 @@ export const Route = createFileRoute("/api/read")({
             { status, headers: NO_STORE }
           );
         } catch (e) {
-          // A reader never sees a counter failure, including the table
-          // missing before migration 0065 is applied.
           console.error("read:", e);
           return noContent();
         }

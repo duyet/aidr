@@ -71,8 +71,6 @@ function modelAnswers(clusters: unknown) {
   );
 }
 
-// #733: the huggingnews + marketbrief copies of one story, paired right,
-// attached by the cluster model to an unrelated published story.
 const shopping = existing(
   "6cdf64e4",
   "hn",
@@ -93,8 +91,6 @@ const gpuTwins = [
     "Anjney Midha Launches $4 B300 GPU Nodes for Gov and Edu"
   ),
 ];
-// A correct merge with no shared title word: the official post names only
-// the product, the rewrites name the lab.
 const synthId = existing(
   "c696e8b1",
   "deepmind",
@@ -142,7 +138,6 @@ describe("planMerges cluster gate (#733)", () => {
     expect([duplicateOf("gpu-hn"), duplicateOf("gpu-mb")]).not.toContain(
       "6cdf64e4"
     );
-    // The twins still fold into one story: only the link to 6cdf64e4 goes.
     expect(
       [duplicateOf("gpu-hn"), duplicateOf("gpu-mb")].filter(Boolean)
     ).toHaveLength(1);
@@ -196,10 +191,6 @@ describe("planMerges cluster gate (#733)", () => {
   });
 
   it("rejects a sent alias that names another row the twins share nothing with", async () => {
-    // The protein twins belong to the second row (synthId); the model named
-    // the first, the unrelated shopping story. The check digit stops a
-    // one-digit slip, not a wrong pick: parsing keeps it, so only the gate
-    // stands between it and a wrong merge.
     vi.spyOn(console, "warn").mockImplementation(() => {});
     modelAnswers([{ new: [0, 1], existing: [existingAlias(0)] }]);
 

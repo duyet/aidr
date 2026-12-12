@@ -17,12 +17,6 @@ import { summaryField, summaryParts } from "./story/story-text";
 
 export { fmtTime } from "./story/lib";
 
-/**
- * @param bilingual When true (and the item has a Vietnamese translation),
- * renders the summary as two side-by-side columns (EN | VI) instead of
- * a single language — used by StoryDialog's "Dual language" toggle. Wins over
- * the stacked VI+EN mode, which a reader turns on in Customize.
- */
 export function StoryDetail({
   item,
   lang,
@@ -42,9 +36,6 @@ export function StoryDetail({
     bilingual: stacked,
     first: prefs.bilingualFirst,
   });
-  // The suggest-a-correction UI (and its selection listener) targets the
-  // Vietnamese text — available whenever VI text is actually on screen,
-  // whether that's because lang="vi", the side-by-side view or stacked mode.
   const vietnameseVisible =
     lang === "vi" || showBilingual || parts.some((part) => part.lang === "vi");
 
@@ -80,8 +71,6 @@ export function StoryDetail({
           ✎ {lang === "vi" ? "Góp ý" : "Suggest"}
         </button>
       )}
-      {/* Two-section layout: story content on the left, a meta sidebar
-          (image, topics, details, sources) on the right. */}
       <div className="grid grid-cols-1 gap-6 @[640px]:grid-cols-[minmax(0,1fr)_240px] @[640px]:gap-8">
         <div className="min-w-0 space-y-4">
           {showBilingual ? (
@@ -116,8 +105,6 @@ export function StoryDetail({
 
           <ContentHistory item={item} lang={lang} />
 
-          {/* One free-form suggestion; the reviewer decides which fields
-              and languages it changes. */}
           <div className="not-typeset flex flex-wrap items-center gap-2">
             <SuggestTranslation
               itemId={item.id}

@@ -1,13 +1,4 @@
-/**
- * @vitest-environment happy-dom
- *
- * The header renders from several public routes, so the logo's destination is
- * part of the navigation contract. These tests drive a real TanStack router
- * (memory history, the root route's real `validateSearch` and search
- * middleware) and read the href that the real `Link` builds. Nothing here
- * mocks `@tanstack/react-router`, so no assertion can pass on a link that only
- * looks right because the component under test was replaced.
- */
+/** @vitest-environment happy-dom */
 
 import {
   createMemoryHistory,
@@ -30,16 +21,6 @@ import { Brand } from "./Brand";
 
 vi.mock("../../lib/analytics/track", () => ({ track: vi.fn() }));
 
-/**
- * The app's real root search contract, minus the SSR-only `beforeLoad` that
- * would need a Worker. `validateRootSearch` and `preserveRootLangFromMiddleware`
- * are the app's own, so a link that leaks a legacy `locale` or a router payload
- * is caught here rather than in a browser.
- *
- * The root component mounts `Brand` the way `HeaderBar` does — a layout above
- * `Outlet`, so it renders on every route — and the real `Link` inside it needs
- * no mocking.
- */
 function makeRouteTree(contentLang: Lang, navigationLang: Lang) {
   const rootRoute = createRootRoute({
     validateSearch: validateRootSearch,
@@ -85,11 +66,6 @@ function createTestRouter(
   });
 }
 
-/**
- * The logo link, matched by a predicate rather than a regex: `getByRole`
- * compares a RegExp with `instanceof RegExp` across the ESM/CJS boundary, so a
- * regex name silently matches nothing here.
- */
 function logoLink(): HTMLElement {
   return screen.getByRole("link", {
     name: (name) => name.startsWith("AI;DR"),
@@ -129,8 +105,6 @@ describe("Brand home navigation", () => {
   ] as const)(
     "builds a canonical ?lang=%s logo href",
     async (contentLang, navigationLang) => {
-      // Start on another route carrying a stale legacy alias, which is the
-      // state that used to leak a `locale` param into the logo link.
       const router = createTestRouter(
         "/changelog?locale=fr",
         contentLang,
@@ -163,8 +137,6 @@ describe("Brand home navigation", () => {
   });
 
   it("uses the navigation locale for a page whose copy is Vietnamese", async () => {
-    // The header copy is Vietnamese while the user is browsing in English.
-    // The link must follow the navigation locale, not the copy.
     const router = createTestRouter("/", "vi", "en");
     await renderBrandOn(router);
 
@@ -176,8 +148,6 @@ describe("Brand home navigation", () => {
     const router = createTestRouter("/changelog?locale=vi", "en", "vi");
     await renderBrandOn(router);
 
-    // Click the real link and let the real router resolve it, so this covers
-    // search validation and the search middleware on the way through.
     logoLink().click();
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 
@@ -209,9 +179,6 @@ describe("Brand home navigation", () => {
   });
 
   it("keeps the logo destination stable as the current locale flips", async () => {
-    // The header is rendered from several public routes; the link must not
-    // depend on which one is mounted or on router history left by a previous
-    // navigation.
     const router = createTestRouter("/", "vi", "vi");
     await renderBrandOn(router);
     expect(logoHref()).toBe("/?lang=vi");
@@ -220,7 +187,6 @@ describe("Brand home navigation", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/changelog")
     );
-    // The Brand link is memoized on the navigation locale, not on history.
     expect(logoHref()).toBe("/?lang=vi");
   });
 });

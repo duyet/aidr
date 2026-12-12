@@ -1,22 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Renders pending story share cards off the Worker and uploads them to the
- * `aidr-og` R2 bucket, served as is at https://og.aidr.today. The Worker
- * (Workers Free, 10 ms CPU) only hashes and lists; this script does the
- * drawing with the same renderer the `/api/og/$id` route uses.
- *
- * Flow: GET /api/admin/og-cards/candidates → hash here (off the Worker's
- * CPU budget) → for each pending story, fetch its photo
- * once, draw en/vi → PUT /api/admin/og-cards/<hash>/<lang>.png, which the
- * Worker stores at og-story/<hash>/<lang>.png through its R2 binding → POST
- * /api/admin/og-cards/ack. Re-running is safe: a card whose hash is acked
- * stops being pending, and the Worker never replaces a stored key.
- *
- * Env: NEWS_ADMIN_TOKEN. Optional: AIDR_BASE_URL, OG_CARDS_LIMIT. A missing
- * token exits 0 with a notice, so the scheduled job stays green.
- *
- * Run: pnpm --filter @aidr/web exec tsx scripts/render-og-cards.ts
- */
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,8 +33,6 @@ if (!token) {
 
 const auth = { Authorization: `Bearer ${token}` };
 
-/** WebP or oversized photo → JPEG ≤1200px, the job the Images binding does
- *  for the Worker route. */
 async function transcode(bytes: Uint8Array): Promise<Uint8Array | null> {
   try {
     return new Uint8Array(
@@ -66,8 +46,6 @@ async function transcode(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
-/** Cards are kept forever, so they are stored as 8-bit palette PNGs: the same
- *  1200x630 image at a quarter of the bytes, and still image/png. */
 async function shrinkPng(bytes: Uint8Array): Promise<Uint8Array> {
   const small = new Uint8Array(
     await sharp(bytes)
@@ -123,9 +101,6 @@ for (const { item, cards } of stories) {
     const image = await firstPhoto(item);
     const photoless = !image && storyOgImageCandidates(item).length > 0;
     for (const { lang, hash } of cards) {
-      // A photoless card is not uploaded: a later try may draw the photo
-      // under the same key, and og.aidr.today serves it as immutable. The
-      // ack records the try so it is retried after a week.
       if (!photoless) {
         const started = performance.now();
         const png = await ImageResponse.async(
@@ -133,7 +108,6 @@ for (const { item, cards } of stories) {
           storyOgRenderOptions(fonts)
         );
         const body = await shrinkPng(new Uint8Array(await png.arrayBuffer()));
-        // Left unacked, so the page keeps the Worker route for this card.
         if (body.byteLength > MAX_CARD_UPLOAD_BYTES) {
           skipped++;
           console.log(

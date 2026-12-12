@@ -302,8 +302,6 @@ describe("translation review contracts", () => {
     expect(prompt).toContain("source_lang=vi");
     expect(prompt).toContain("target_lang=en");
     expect(prompt).toContain("untrusted_translation_source");
-    // The English column is the story page text: leaked site nav in a
-    // source must not be translated into it.
     expect(prompt).toContain(ENGLISH_OUTPUT_RULE);
     expect(ENGLISH_OUTPUT_RULE).toMatch(/Never copy site navigation/);
     expect(ENGLISH_OUTPUT_RULE).toMatch(/fluent, grammatical English/);
@@ -394,9 +392,6 @@ describe("translation review contracts", () => {
     );
   });
 
-  // Real TL;DR/translation slips from production (2026-10-01): a wrong
-  // magnitude or an inverted ratio changes the claim, so it must reach the
-  // repair path; equivalent Vietnamese formatting must not.
   function viPair(source: string, candidate: string): TranslationPair {
     return {
       source: { title: source, summary: "" },
@@ -449,7 +444,6 @@ describe("translation review contracts", () => {
     ["Llama 70B runs in 15m.", "Llama 70B chạy trong 15m."],
   ])("accepts equivalent formatting: %s", (source, candidate) => {
     const pair = viPair(source, candidate);
-    // A faithful round trip, so only the candidate-side guards are tested.
     const failures = detectHardSemanticFailures(
       pair,
       review("en-vi", { back_translation: pair.source })
@@ -566,9 +560,6 @@ describe("translation QA runtime", () => {
       ).toBe(false);
   });
 
-  // #655: the reviewer chain failed 406 of 413 calls on 2026-10-13. Pausing
-  // must stop those calls without stopping the VI→EN candidates that the
-  // English Telegram and Facebook posts read.
   it("while paused, creates VI→EN candidates but makes no review call", async () => {
     const viSource = row({
       id: "vi-item",
@@ -886,14 +877,6 @@ describe("translation QA runtime", () => {
   });
 
   it("never silently substitutes a VI item when the reviewer chain is dead", async () => {
-    // The production shape of this failure, observed live in /api/system's
-    // llm_calls while building #230: the EN generator
-    // (ANYROUTER_ENGLISH_TRANSLATE_MODEL = google/gemini-3.5-flash) works, but
-    // BOTH configured reviewer ids (x-ai/grok-4.7, z-ai/glm-5.3-flash) answer
-    // 404 from the provider. A Vietnamese item therefore cannot be reviewed at
-    // all. ALGORITHM.md § Translate is unambiguous that this must become an
-    // actionable terminal `human_review` that preserves the original
-    // candidate — a silent EN fallback, or an unreviewed overwrite, are bugs.
     const sourceRow = row({
       id: "vi-item",
       source_title:
@@ -930,7 +913,6 @@ describe("translation QA runtime", () => {
             '{"title":"English title","summary":"English summary"}'
           );
         }
-        // …every reviewer attempt 404s, exactly as in production.
         return new Response("model not found", { status: 404 });
       })
     );
@@ -945,12 +927,6 @@ describe("translation QA runtime", () => {
       ),
       "a failed VI→EN review must never overwrite the candidate"
     ).toBe(false);
-    // The failed attempt is persisted as state with a scheduled retry, not
-    // swallowed. `review_failed` (not `human_review`) is correct on attempt 1:
-    // the cross-run policy allows three automatic attempts before the item goes
-    // terminal. The 3-attempts-then-terminal-and-one-human-retry transition is
-    // proven end to end in translation-qa.integration.test.ts
-    // ("caps automatic attempts and permits exactly one authenticated retry").
     expect(
       writes.some((write) => write.args.includes("review_failed")),
       "an unreviewable VI item must record a review_failed attempt"
@@ -986,14 +962,6 @@ describe("translation QA runtime", () => {
   });
 
   it("leaves a VI item's Vietnamese title intact when EN generation itself fails", async () => {
-    // The earlier stage: no English candidate can be produced at all, so there
-    // is no candidate to review or preserve. Pinned here because it is the one
-    // place the VI path can end without a `human_review` row — the item keeps
-    // its own Vietnamese title (correct, and what the UI renders with no EN
-    // badge) and is NOT substituted, but it does not enter the review queue.
-    // See the PR note: this is pre-existing behaviour in the generator stage,
-    // not something #230 introduced, and it is the follow-up this test
-    // documents.
     const sourceRow = row({
       id: "vi-item-2",
       source_title: "Mô hình mới của OpenAI ra mắt ngày 2024-05-01.",
@@ -1166,7 +1134,6 @@ describe("translation-semantic-v4: back-translation and term guards", () => {
     );
     expect(prompt).toContain('"back_translation"');
     expect(prompt).toContain('"schema_version":3');
-    // Candidate is serialized first so the reviewer reads it before the source.
     expect(prompt.indexOf("Tiêu đề")).toBeLessThan(
       prompt.indexOf("Source title")
     );
@@ -1230,8 +1197,6 @@ describe("translation-semantic-v4: back-translation and term guards", () => {
     );
   });
 
-  // Production false positives that sent faithful rows (reviewer fidelity
-  // 0.9–1.0) to human review under v3.
   it("does not read 'không gian' (space) or 'hay không' (whether) as negation", () => {
     const source = {
       title:

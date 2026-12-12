@@ -3,7 +3,6 @@ const ALLOWED_ORIGINS = new Set([
   "https://duyet.net",
   "https://www.duyet.net",
   "https://aidr.today",
-  // Legacy hostname; subscribe widgets on old bookmarks still preflight here.
   "https://news.duyet.net",
 ]);
 
@@ -29,8 +28,6 @@ function requestIsLocal(requestUrl: string | undefined): boolean {
 
 const SUBSCRIBE_PATH = "/api/subscribe";
 
-/** Local dev origins are allowed only when the request itself reached a local
- * host, so a production Worker never trusts a page on someone's localhost. */
 export function isAllowedOrigin(
   origin: string | null,
   requestUrl?: string
@@ -94,11 +91,6 @@ export function preflight(request: Request): Response {
   return withCors(request, new Response(null, { status: 204 }));
 }
 
-/**
- * TanStack Start + Pages `not_found_handling = "single-page-application"`
- * serves index.html for OPTIONS, so the file-route OPTIONS handler never
- * runs. Intercept `/api/subscribe` in the Worker fetch entry instead.
- */
 export async function handleSubscribeCors(
   request: Request,
   next: () => Response | Promise<Response>

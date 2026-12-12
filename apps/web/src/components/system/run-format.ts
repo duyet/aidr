@@ -33,14 +33,6 @@ export function formatMs(ms: number): string {
   return `${Math.round(s / 60)}m`;
 }
 
-/** Compact x-axis tick for a run series: `2:05 PM`. A run with no usable
- *  timestamp falls back to an em dash rather than "Invalid Date", so the axis
- *  never prints garbage.
- *
- *  `timeZone: "UTC"` is not cosmetic: it is what {@link formatTimestamp} in
- *  this same file does, so a run reads the same wall-clock time on the chart
- *  axis as it does in its expanded "Recent runs" detail. Leaving it implicit
- *  would also make the label depend on the viewer's machine timezone. */
 export function runAxisTime(
   epochSeconds: number | null,
   lang: "en" | "vi"
@@ -54,9 +46,6 @@ export function runAxisTime(
   });
 }
 
-/** Tooltip heading for a run — the full stamp, since the axis only carries the
- *  time and a run series can span two days. Shares `formatTimestamp`'s locale
- *  and timezone rules so the two never disagree. */
 export function runAxisHeading(
   epochSeconds: number | null,
   lang: "en" | "vi"
@@ -64,9 +53,6 @@ export function runAxisHeading(
   return formatTimestamp(epochSeconds, lang);
 }
 
-/** Whole seconds → `45s` / `4m`, for axis ticks and summary readouts. Unlike
- *  {@link formatDuration} this takes the value directly, so it is the right
- *  helper for a duration that is already measured. */
 export function formatSecondsShort(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)}s`;
   return `${Math.round(seconds / 60)}m`;
@@ -119,10 +105,6 @@ export function formatTokenValue(value: number | null | undefined): string {
     : "—";
 }
 
-/**
- * Keep operational error text readable without letting a provider response or
- * control characters turn the disclosure into an unsafe/sensitive payload dump.
- */
 export function formatSafeDetail(value: unknown, maxLength = 240): string {
   return sanitizeText(value, maxLength) ?? "—";
 }
@@ -155,9 +137,7 @@ export function tokenBurnModelName(model: string): string {
 }
 
 export function shortModel(model: string): string {
-  // A preset's name is the whole id: "@preset/aidr" → "aidr" reads as a model.
   if (model.startsWith("@")) return model;
-  // anyrouter/auto → auto; provider/org/model-name → model-name
   const parts = model.split("/");
   return parts[parts.length - 1] || model;
 }
@@ -214,7 +194,6 @@ export type RunStatus =
   | "in_progress"
   | "unknown";
 
-/** Longest a run may stay open before it counts as stalled (runs take ~10m). */
 export const RUN_STALL_SEC = 30 * 60;
 
 export type StepState = "ok" | "skipped" | "degraded" | "failed";
@@ -223,17 +202,8 @@ const STEP_FAILURE_RE = /\b(?:fail(?:ed|ure)?|error|exhausted|timed out)\b/i;
 const STEP_FALLBACK_RE =
   /\b(?:fail(?:ed|ure)?|error|exhausted|timed out|thin|partial)\b|batch_failed/i;
 const STEP_IDLE_RE = /^(?:skipped\b|0 (?:pending|candidates)\b|recording$)/i;
-/** A step the Workflow engine cut short itself — a deploy resetting its
- * Durable Object, an instance that went away, an internal engine fault, or a
- * timeout. `safeStep` records these on the step log instead of filing a
- * Bugsink issue, so this line is the only place an operator sees them; and
- * because the engine retries before `safeStep` sees the failure, the step's
- * work genuinely did not happen in that run. */
 const STEP_INTERRUPTED_RE = /^interrupted\b/i;
 
-/** One step's outcome from its recorded action and reason. A step that did
- *  only part of its work ("translated 2/3") or finished on a fallback
- *  ("generated" + "LLM thin (chain exhausted …)") is degraded, not ok. */
 export function stepState(step: {
   action: string;
   reason?: string;
@@ -248,7 +218,6 @@ export function stepState(step: {
   }
   if (STEP_INTERRUPTED_RE.test(action)) return "failed";
   if (STEP_FAILURE_RE.test(action)) return "failed";
-  // "skipped" because the step itself threw ("tldr step failed") is a failure.
   if (STEP_IDLE_RE.test(action))
     return step.reason && STEP_FAILURE_RE.test(step.reason)
       ? "failed"
@@ -268,9 +237,6 @@ export type RunAttemptsState =
 export function runStatus(run: WorkflowRunRow): RunStatus {
   if (run.error) return "error";
   if (run.started_at != null && run.finished_at == null) return "in_progress";
-  // The open-run row is written with finished_at = started_at and only the
-  // open-run step; close-run replaces it with every step. So a row that
-  // still holds just open-run is running, or stalled past RUN_STALL_SEC.
   const recorded = safeRunSteps(run.stats);
   if (
     run.started_at != null &&
@@ -282,8 +248,6 @@ export function runStatus(run: WorkflowRunRow): RunStatus {
   }
   if (run.items_fetched === 0 && !runMode(run)) return "empty";
   if (run.items_fetched == null && !runMode(run)) return "unknown";
-  // A run is only ok when every step is: one failed or partial step means
-  // readers may be missing translations or a full TL;DR.
   const states = safeRunSteps(run.stats).map(stepState);
   if (states.some((state) => state === "failed" || state === "degraded"))
     return "degraded";
@@ -296,7 +260,6 @@ export interface FallbackTransition {
   to: string;
 }
 
-/** Derive fallback only from a real failed→successful transition in one task. */
 export function fallbackTransitions(
   attempts: LlmCallRow[]
 ): FallbackTransition[] {
@@ -327,8 +290,6 @@ export function fallbackTransitions(
   return transitions;
 }
 
-/** Identical transitions with a count, most frequent first, so a chain that
- *  fell back the same way 23 times reads as one line. */
 export function groupFallbackTransitions(
   transitions: FallbackTransition[]
 ): (FallbackTransition & { count: number })[] {
@@ -342,18 +303,12 @@ export function groupFallbackTransitions(
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
-/** A run asked to skip sending (dry run) or to run only some steps. Such
- *  runs fetch nothing by design, so "0 fetched" must not read as empty. */
 export function runMode(run: WorkflowRunRow): "dry-run" | "partial" | null {
   if (run.stats?.mode === "dry-run") return "dry-run";
   if (Array.isArray(run.stats?.selectedSteps)) return "partial";
   return null;
 }
 
-/** Provider/fallback failures the workflow only reports inside a step's
- * self-reported `reason`/`action` (e.g. a tldr step that ends with
- * "anyrouter chain exhausted: …"). A run whose `llm_calls` rows are missing
- * therefore still has a real error story to show. */
 const PROVIDER_HINT =
   /\banyrouter\b|\bjev\b|provider|fallback|chain|upstream|endpoint|\bmodel\b|\brequest\b|\bapi\b/i;
 const FAILURE_HINT =
@@ -372,21 +327,15 @@ export type RunFallbackKind =
 export interface RunFallbackNote {
   step: string;
   kind: RunFallbackKind;
-  /** Scrubbed, bounded classification — never the provider's raw message. */
   detail: string;
 }
 
-/** The worker throws this without a request when every id in the chain is in
- * its 429 cooldown, so no model was actually tried. */
 export const COOLED_CHAIN = /chain exhausted.*rate limit cooldown/i;
 
 function isCooledChain(text: string): boolean {
   return COOLED_CHAIN.test(text);
 }
 
-/** Reuse the telemetry classifier so the disclosure shows the same safe
- * summary the worker would have stored, with the fallback chain kept distinct
- * from a single failed request. */
 function classifyFallback(text: string): RunFallbackKind {
   if (isCooledChain(text)) return "chain_cooldown";
   if (/chain exhausted/i.test(text)) return "chain_exhausted";
@@ -405,9 +354,6 @@ function classifyFallback(text: string): RunFallbackKind {
   }
 }
 
-/** One note per step that reported a provider/fallback failure in its own
- * explanation. Both fields are bounded + redacted, so an embedded chain
- * cannot smuggle prompts, URLs or credentials into the disclosure. */
 export function stepFallbackNotes(steps: RunStepInfo[]): RunFallbackNote[] {
   const notes: RunFallbackNote[] = [];
   for (const step of steps) {
@@ -455,10 +401,6 @@ export function runFallbackKindLabel(
   return FALLBACK_KIND_LABEL[lang][kind];
 }
 
-/** Tokens were recorded for this run but no `llm_calls` row carries its
- * run_id: a pre-identity run (logged before run_id stamping) or a run whose
- * attempt telemetry never persisted. Surfaced as an explicit label — never
- * back-filled from a timestamp window. */
 export function isPreIdentityRun(
   stats: WorkflowRunStats | null | undefined,
   llm: RunLlmSummary | undefined,
@@ -470,8 +412,6 @@ export function isPreIdentityRun(
   return typeof tokens === "number" && Number.isFinite(tokens) && tokens > 0;
 }
 
-/** Distinct model ids in first-seen order. A model inventory only — never
- * proof that a fallback actually happened. */
 export function distinctModels(attempts: LlmCallRow[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -484,18 +424,6 @@ export function distinctModels(attempts: LlmCallRow[]): string[] {
   return out;
 }
 
-/**
- * What the Models used panel may claim, given both the data we hold and the
- * state of the per-run attempts lookup.
- *
- * The pre-identity explanation is only sound once a lookup has actually
- * completed and returned zero rows for this run id. If the lookup failed
- * (`error`), is unsupported (`unavailable`), or has not resolved yet
- * (`loading` / `idle`), an empty attempt list says nothing about identity —
- * asserting "logged before run identity shipped" there would invent a cause
- * and contradict the Attempts panel directly below, which is reporting the
- * real lookup state.
- */
 export type RunModelsDisclosure =
   | "attributed"
   | "pre_identity"
@@ -510,16 +438,10 @@ export function runModelsDisclosure(
   llm: RunLlmSummary | undefined,
   attempts: LlmCallRow[] = []
 ): RunModelsDisclosure {
-  // Models we already hold (run summary, or a completed lookup) win outright,
-  // whatever the lookup is doing.
   if (models.length > 0) return "attributed";
   if (attempts.length > 0 || (llm && llm.calls > 0)) return "attributed";
-  // A failed or unsupported read is not evidence about identity.
   if (state === "unavailable" || state === "error") return "unavailable";
-  // Not resolved yet: claim nothing rather than guess.
   if (state === "loading" || state === "idle") return "pending";
-  // `ready` with rows is already "attributed" above, so this is a completed
-  // lookup that genuinely returned zero rows for this run id.
   if (state === "empty") {
     return isPreIdentityRun(stats, llm, attempts) ? "pre_identity" : "none";
   }
@@ -693,9 +615,6 @@ export interface FailedAttemptGroup {
   count: number;
 }
 
-/** Collapses identical failures (same task, model and error) into one line
- *  with a count, most frequent first, so 13 identical timeouts read as one
- *  problem instead of 13 rows. */
 export function groupFailedAttempts(
   attempts: LlmCallRow[]
 ): FailedAttemptGroup[] {
@@ -732,13 +651,9 @@ export interface ChainCall {
   ok: boolean;
   durationMs: number;
   tokens: number;
-  /** Null when AnyRouter reported no price for any hop. */
   costUsd: number | null;
 }
 
-/** One fallback-chain invocation per row: its attempts (hops) in order.
- *  Rows logged with a call id group exactly; older rows are grouped per
- *  task, closing a call at its first success. */
 export function groupChainCalls(attempts: ChainAttempt[]): ChainCall[] {
   const sorted = [...attempts].sort((a, b) => a.ts - b.ts);
   const calls: ChainCall[] = [];

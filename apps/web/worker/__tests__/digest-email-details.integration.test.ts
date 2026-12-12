@@ -1,9 +1,3 @@
-/**
- * The digest mail joins each bullet to its item against the real schema.
- * A query naming a column the migrations never created (items.title_vi)
- * passed the mocked tests and failed every send in production, so this runs
- * the real migrations and renderEditionEmail end to end.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -45,7 +39,6 @@ const DATE = "2026-10-10";
 let sqlite: DatabaseSync;
 let env: Pick<Env, "DB" | "MAIL_POSTAL_ADDRESS">;
 
-/** Inserts an item, filling every NOT NULL column without a default. */
 function insertItem(values: Record<string, string>) {
   const columns = sqlite.prepare("PRAGMA table_info(items)").all() as Array<{
     name: string;
@@ -192,8 +185,6 @@ const WEEK = {
 const TODAY_ID = "TodayVid_01";
 const YESTERDAY_ID = "YesterVid01";
 
-/** Day videos are uploaded in the afternoon, after the 08:00 send, so the
- *  morning mail reaches back one day or it would almost never show one. */
 describe("renderEditionEmail day video", () => {
   it("shows yesterday's video, labelled with its date, when today has none", async () => {
     insertDayVideo("2026-10-09", { en: YESTERDAY_ID, titleEn: "Friday brief" });

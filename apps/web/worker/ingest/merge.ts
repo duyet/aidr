@@ -61,12 +61,9 @@ export type SerializedMergePlan = {
     string,
     MergePlan["canonicalUpdates"] extends Map<string, infer V> ? V : never,
   ][];
-  /** Absent in plans serialized before demotion existed. */
   demoted?: [string, string][];
 };
 
-/** Workflow step returns are JSON-serialized, and a `Map` becomes `{}`.
- * The plan crosses the step boundary as entry arrays. */
 export function serializeMergePlan(plan: MergePlan): SerializedMergePlan {
   return {
     merged: mapEntries(plan.merged),
@@ -75,8 +72,6 @@ export function serializeMergePlan(plan: MergePlan): SerializedMergePlan {
   };
 }
 
-/** Accepts both a live plan (first run) and its serialized form (replay),
- * so `.get` / `.has` keep working after a Workflow restart. */
 export function restoreMergePlan(
   value: MergePlan | SerializedMergePlan | null | undefined
 ): MergePlan {
@@ -102,13 +97,9 @@ export interface RecentClusterRow {
   comments: number;
   image_url: string | null;
   media_manifest: string | null;
-  /** `translations.title` in the other language, for the cluster gate. */
   translation: string | null;
 }
 
-/** An item's headline facts for the official-rewrite rule
- * (`isOfficialRewrite`): the pass that clusters a post with its rewrites,
- * and the gate on an official item taking a story over. */
 export function headlineOf(
   sourceId: string,
   url: string,
@@ -123,8 +114,6 @@ export function headlineOf(
   };
 }
 
-/** New items as merge candidates. Missing scores fall back to the neutral
- * 5/5 so an unscored item can still win or lose a cluster on engagement. */
 export function buildMergeCandidates(
   newRows: readonly NewRow[],
   scored: ReadonlyMap<string, ItemScore>,
@@ -197,8 +186,6 @@ export function toExistingCandidates(
 
 const DEMOTED_READ_CHUNK = 50;
 
-/** Each demoted canonical's `item_sources` and earlier merged items, so the
- * official item replacing it inherits them (`foldDemotedCanonicals`). */
 async function readDemotedDetails(
   db: D1Database,
   demoted: ReadonlyMap<string, string>,
@@ -266,8 +253,6 @@ async function readDemotedDetails(
   return details;
 }
 
-/** The merge-similar step's result: the plan, and this run's cluster-gate
- *  and cluster-reference tallies (absent on steps recorded before them). */
 type MergeStepResult = SerializedMergePlan & {
   clusterGate?: ClusterGateTally;
   clusterRefs?: ClusterRefTally;
@@ -293,11 +278,6 @@ function logGateRejections(
   }
 }
 
-/** Clusters new items with each other and with recently published items
- * (LLM + title similarity), then plans which ones fold into a canonical. The
- * LLM's links to existing items pass the cluster gate (`cluster-gate.ts`)
- * first; `clusterGate` counts what it proposed and what the gate rejected,
- * `clusterRefs` how its answer referenced the prompt's items. */
 export async function planMerges(
   ctx: IngestContext,
   newRows: readonly NewRow[],
@@ -386,8 +366,6 @@ export async function planMerges(
         );
         logGateRejections(llm.model, gated, newHeadlines, existingHeadlines);
         clusterGate = tallyClusterGate(llm.model, gated);
-        // URLs stay out of the existing list the model sees: 300 more URLs
-        // per prompt for a rule the title pass already applies.
         const titleClusters = clusterByTitleSimilarity(
           newForCluster,
           recent.map((r) => ({ id: r.id, title: r.title, url: r.url }))
@@ -432,9 +410,6 @@ export async function planMerges(
             )
           );
         } catch (error) {
-          // The write step still re-points the merged items in SQL; only
-          // the copied sources and the corroboration in the first rank
-          // are lost until the next re-rank.
           console.error("merge-similar demoted read failed:", error);
           return withTallies(plan);
         }

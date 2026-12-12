@@ -87,8 +87,6 @@ function openStateSql(alias = "s"): string {
           AND ${alias}.decision IN ('human_review', 'review_failed')`;
 }
 
-/** Authenticated admin queue query. Candidate text is bounded for an operator's
- *  decision context; raw prompts/provider responses are never stored here. */
 export async function listTranslationReviewQueue(
   env: Env,
   limit = QUEUE_LIMIT
@@ -246,8 +244,6 @@ export async function resolveTranslationReview(
   const nextDecision =
     input.action === "accept_original" ? "human_accepted" : "retry_requested";
   const reviewerModel = `human:${actor}`;
-  // The human decision is represented by the state row and reviewer model;
-  // qa_rating remains null because an operator decision is not a model score.
   const marker =
     input.action === "accept_original"
       ? env.DB.prepare(
@@ -423,9 +419,6 @@ export async function resolveTranslationReview(
     state.candidate_summary
   );
 
-  // The state CAS is the commit gate. Marker and audit rows require the
-  // committed decision/attempt, so a concurrent queue change cannot leave a
-  // marker or resolution behind without the corresponding state transition.
   const results = await env.DB.batch([
     stateUpdate,
     marker,

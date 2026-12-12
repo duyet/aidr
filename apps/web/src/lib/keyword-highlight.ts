@@ -1,19 +1,5 @@
 import { highlightTitle, tagsForHighlight } from "./highlight";
 
-/**
- * Keyword highlights for the story page (DESIGN.md "Keyword highlights"):
- * numbers, money and percentages become `num`, companies, products and
- * people become `entity`. Pure, so the title and the AI;DR summary render
- * the same spans on the server and the client.
- *
- * Number policy: a number is highlighted only when it carries a unit or a
- * marker, so bare years, dates, counts and version digits ("GPT-5", "2026",
- * "8 sources") stay plain. Units: a currency sign ($, US$, €, £, ¥), a
- * percent, a scale word (nghìn, triệu, tỷ, nghìn tỷ, thousand, million,
- * billion, trillion, bn), an attached scale letter ($11B, 128K), a currency
- * word (USD, VND, đô la), a multiplier (10x), or a leading "~" / "≈".
- */
-
 type KeywordKind = "num" | "entity";
 
 export interface KeywordSegment {
@@ -21,7 +7,6 @@ export interface KeywordSegment {
   kind: KeywordKind | null;
 }
 
-/** DESIGN.md: "Use at most a few per title or paragraph". */
 const MAX_NUMBERS = 4;
 
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/giu;
@@ -35,12 +20,6 @@ const CUR_WORD = String.raw`(?:USD|VND|EUR|đô la(?: Mỹ)?|đô|đồng)(?![\p
 const PERCENT = String.raw`(?:\s?%|\s(?:phần trăm|percent)(?![\p{L}\p{N}]))`;
 const MULTIPLIER = String.raw`[x×](?![\p{L}\p{N}])`;
 
-/**
- * Named groups say which markers matched, so a bare number can be dropped.
- * The lookbehind keeps digits glued to a word or a path out ("GPT-5",
- * "Qwen3-235B", "/p31", "v1.2"); `\b` is ASCII-only and would break on
- * Vietnamese letters, so boundaries are explicit Unicode classes.
- */
 const NUMBER_RE = new RegExp(
   String.raw`(?<![\p{L}\p{N}_\-./:@#])` +
     `(?<approx>${APPROX})?` +
@@ -74,7 +53,6 @@ function overlaps(
   return list.some((b) => a.start < b.end && a.end > b.start);
 }
 
-/** Money, percentages and scaled or approximate numbers, in text order. */
 export function numberRanges(
   text: string
 ): Array<{ start: number; end: number }> {
@@ -93,9 +71,6 @@ export function numberRanges(
   return out;
 }
 
-/** Whole-word, case-insensitive: does `needle` appear in `text` written
- * with a capital letter? Topic tags are stored lowercase ("openai",
- * "funding"); only the ones the text spells like a name are entities. */
 function appearsAsName(text: string, needle: string): boolean {
   const lower = text.toLowerCase();
   const n = needle.toLowerCase();
@@ -113,7 +88,6 @@ function appearsAsName(text: string, needle: string): boolean {
   return false;
 }
 
-/** Entity ranges from the shared title highlighter, with URLs masked. */
 export function entityRanges(
   text: string,
   tags: string[]
@@ -141,11 +115,6 @@ export function entityRanges(
   return out;
 }
 
-/**
- * Splits `text` into plain, number and entity segments. Numbers win an
- * overlap, URLs are never highlighted, and the segments join back to
- * `text` exactly.
- */
 export function highlightKeywords(
   text: string,
   tags: string[] = []

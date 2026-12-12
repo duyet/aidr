@@ -3,7 +3,6 @@ import { isLanguageNeutralSsrPath } from "./locale-routing";
 import { absoluteSiteUrl } from "./locale-url";
 import { SITE_NAME, SITE_URL } from "./site";
 
-/** Public HTML pages that also have a Markdown twin for agents. */
 export const PAGE_MARKDOWN_PATHS = [
   "/about.md",
   "/subscribe.md",
@@ -22,10 +21,6 @@ export function ingestSourceCount(): number {
   return registrySourceIds().length;
 }
 
-/**
- * The one-line description agents should quote. The source count is the
- * live registry, not a number frozen in prose.
- */
 export function rankedEditionLine(): string {
   return `AI news ranked and summary from ${ingestSourceCount()} sources. ${SITE_NAME} is a machine that reads the day's AI news and publishes one ranked edition.`;
 }
@@ -92,7 +87,6 @@ export function pageMarkdownResponse(path: string): Response | null {
   const body = pageMarkdown(path);
   if (!body) return null;
   const htmlPath = path.slice(0, -3);
-  // The twin is English; a localized page's English URL is its `?lang=en`.
   const canonical = isLanguageNeutralSsrPath(htmlPath)
     ? `${SITE_URL}${htmlPath}`
     : absoluteSiteUrl(htmlPath, "en");

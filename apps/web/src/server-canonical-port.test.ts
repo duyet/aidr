@@ -37,7 +37,6 @@ describe("alternate-port hosts", () => {
       const res = await send(from, method);
       expect(res.status).toBe(301);
       expect(res.headers.get("Location")).toBe(to);
-      // A shared copy must never be able to answer the canonical URL.
       expect(res.headers.get("Cache-Control")).toBe("no-store");
     }
     expect(render).not.toHaveBeenCalled();

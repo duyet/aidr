@@ -180,7 +180,6 @@ describe("latest run summary cache", () => {
   };
 
   it("still asks the slim endpoint when only the full feed seeded freshness", async () => {
-    // The feed carries no run summary, so the footer dot needs one slim call.
     const fetchMock = vi.fn(async () =>
       jsonResponse({ lastFetchedAt: 1_700_000_042, latestRun })
     );
@@ -196,7 +195,6 @@ describe("latest run summary cache", () => {
     await cache.fetchFeedFreshnessOnce();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // A later feed write keeps the known summary.
     cache.setCachedFeed(feed, "vi");
     expect(cache.getCachedLatestRun()).toEqual(latestRun);
   });

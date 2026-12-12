@@ -8,9 +8,6 @@ import { type IngestContext, LLM_STEP, type NewRow } from "./context.js";
 
 export type ItemScore = Awaited<ReturnType<typeof scoreItems>>[number];
 
-/** Maps batch results (keyed by position `i`) back to item ids. A result
- * whose index has no row is dropped rather than attributed to the wrong
- * item. */
 export function keyResultsById<R extends { i: number }>(
   rows: readonly { id: string }[],
   results: readonly R[]
@@ -23,9 +20,6 @@ export function keyResultsById<R extends { i: number }>(
   return map;
 }
 
-/** Per-source `scored` counts. `newRows` is what the scorer was actually
- * handed (post-dedupe), so this is the honest denominator for "how much of
- * what this source delivered cost us an LLM call". */
 export function tallyScored(
   sourceHealth: Record<string, SourceRunHealth>,
   newRows: readonly NewRow[],
@@ -38,12 +32,6 @@ export function tallyScored(
   }
 }
 
-/** What the `score` line on the run says.
- *
- * An engine interrupt is not "scored 0 items". That line made a killed step
- * look like a successful empty score and hid a batch that had already
- * finished. A later batch's interrupt keeps the count from the batches that
- * returned. */
 export function scoreStepRecord(
   newCount: number,
   scoredCount: number,
@@ -90,10 +78,6 @@ export async function scoreNewRows(
     return new Map();
   }
 
-  // One durable step per batch. `step.do` only checkpoints a return, so an
-  // engine timeout of a single shared step used to drop every batch,
-  // including ones that had already finished, and the fallback `[]` was
-  // recorded as "scored 0 items".
   const batches = chunk(newRows, SCORE_BATCH_SIZE);
   const scored = new Map<string, ItemScore>();
   let interruption: string | undefined;
@@ -114,8 +98,6 @@ export async function scoreNewRows(
               env,
               batch.map((row, i) => ({
                 i,
-                // Decision identity: lets the optional JEV panel key its
-                // idempotency to this item inside this run.
                 id: row.id,
                 title: row.item.title,
                 summary: row.item.summary,

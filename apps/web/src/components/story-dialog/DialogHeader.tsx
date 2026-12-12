@@ -44,12 +44,10 @@ export function DialogHeader({
   title: string | undefined;
   fallbackFromEnglish: boolean;
   hasVi: boolean;
-  /** The side-by-side EN | VI view. */
   bilingual: boolean;
   lang: Lang;
   onToggleBilingual: () => void;
   onClose: () => void;
-  /** J and K as buttons: the next (1) or previous (-1) story. */
   onStep?: (direction: 1 | -1) => void;
 }) {
   const { prefs } = usePrefs();

@@ -27,7 +27,6 @@ describe("parseUtcOffset", () => {
 
 describe("parseFeedDate with a per-source offset", () => {
   it("reads a zone-less M/D/YYYY h:mm:ss PM date as that offset's wall clock", () => {
-    // 10/8 is October 8th (month first); 2:06 PM at +07:00 is 07:06 UTC.
     expect(parseFeedDate("10/8/2026 2:06:00 PM", VN)).toBe(
       Date.UTC(2026, 9, 8, 7, 6, 0)
     );

@@ -1,11 +1,3 @@
-/**
- * Pure translation-review contracts: strict JSON parsing, prompt fencing,
- * language metadata, semantic checks, and hash normalization.
- *
- * Database/runtime orchestration lives in translation-qa.ts. Keeping these
- * rules independent of D1 makes adversarial fixtures deterministic.
- */
-
 import { sha256Hex } from "./hash.js";
 import { escapePromptPayload } from "./llm/prompt-safety.js";
 import {
@@ -19,19 +11,14 @@ export const QA_RATING_THRESHOLD = 0.7;
 export const QA_CONFIDENCE_THRESHOLD = 0.6;
 export const QA_MAX_CALLS = 6;
 export const QA_MAX_REVIEW_CALLS = QA_MAX_CALLS;
-/** GLM reviewers stream a first token in 10-20s and finish in ~26s, so the
- *  old 25s budget split 12.5s/12.5s and timed out both hops (run ddb11132). */
 export const QA_REVIEW_TIMEOUT_MS = 45_000;
-/** First review hop gets up to this; the second keeps >= 20s. */
 export const QA_REVIEW_SLICE_MAX_MS = 30_000;
 export const QA_REPAIR_TIMEOUT_MS = 60_000;
 export const QA_WALL_BUDGET_MS = 210_000;
 export const QA_MAX_REPAIR_ATTEMPTS = 1;
 export const QA_MAX_RETRY_ATTEMPTS = 3;
 export const QA_MAX_MANUAL_RETRIES = 1;
-/** Keep a claim alive beyond the maximum review/repair/re-review path. */
 export const QA_LEASE_SECONDS = 300;
-/** Renewal cadence for long provider calls; the lease is still CAS-guarded. */
 export const QA_LEASE_RENEWAL_SECONDS = 60;
 const QA_MAX_TEXT_CHARS = 5_000;
 export const QA_MAX_JSON_CHARS = 20_000;
@@ -94,9 +81,6 @@ export interface TranslationReview {
   confidence: number;
   checks: Record<TranslationSemanticCheck, "pass" | "fail">;
   reason: string;
-  /** The reviewer's literal rendering of the candidate back into the source
-   * language, made before it reads the source. Compared deterministically
-   * with the source for en-vi (EN-EN is where the guards are reliable). */
   back_translation: TranslationText;
 }
 
@@ -137,13 +121,6 @@ function hasUnsafeControlCharacters(value: string): boolean {
   });
 }
 
-/**
- * Small strict JSON parser. JSON.parse silently accepts duplicate object keys
- * by keeping the last value, and the shared salvage parser intentionally accepts
- * prose/fences. Review output must not get either behavior, so this parser
- * rejects trailing text, duplicate keys, control characters, excessive depth,
- * and oversized input while still supporting every ordinary JSON value.
- */
 class StrictJsonParser {
   private index = 0;
 
@@ -326,7 +303,6 @@ function parseRecord(
   return isRecord(parsed) ? parsed : null;
 }
 
-/** Strict schema validation: no coercion, no salvage, no unknown fields. */
 export function parseTranslationReview(
   raw: string,
   expectedDirection: TranslationDirection
@@ -525,9 +501,6 @@ ${ENGLISH_OUTPUT_RULE}
 Respond with strict JSON only: {"title":"...","summary":"..."}`;
 }
 
-/** The English column is shown as the story itself. Site navigation that
- * leaked into a source ("← Back to live feed · 1 stories across 1 day") must
- * not be carried over. Locked by test. */
 export const ENGLISH_OUTPUT_RULE =
   'Write fluent, grammatical English news prose. Never copy site navigation, breadcrumbs, story counters, or other page UI text (such as "← Back to live feed · 1 stories across 1 day") into the title or summary; start with the news itself.';
 
@@ -589,9 +562,6 @@ function normalizeNumberToken(token: string): string | null {
 }
 
 function numberAnchors(text: string): string[] {
-  // Date components are checked by dateAnchors; counting them as independent
-  // numbers would reject equivalent formats such as 2024-05-01 vs May 1,
-  // 2024 even when the date is unchanged.
   const withoutDates = text
     .replace(/\b\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}\b/g, " ")
     .replace(
@@ -602,15 +572,12 @@ function numberAnchors(text: string): string[] {
       /\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?[,]?\s+\d{4}\b/gi,
       " "
     )
-    // Year-less forms: "Sept. 26" / "Oct 14" and Vietnamese "26/9",
-    // "ngày 14", "tháng 3". A year stays a number on both sides.
     .replace(
       /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?![,.]?\d)/gi,
       " "
     )
     .replace(/(?<![\d/])\d{1,2}\/\d{1,2}(?![\d/])/g, " ")
     .replace(/(?<![\p{L}])(?:ngày|tháng)\s+\d{1,2}(?!\d)/giu, " ");
-  // A hyphen inside a name ("GPT-5.6", "Llama-3") is not a minus sign.
   return (withoutDates.match(/(?:(?<![\p{L}\p{N}])[-+])?\d[\d.,]*/gu) ?? [])
     .map(normalizeNumberToken)
     .filter((value): value is string => value !== null)
@@ -674,7 +641,6 @@ function numericDateAnchors(text: string): string[] {
     const first = Number(match[1]);
     const second = Number(match[2]);
     const third = Number(match[3]);
-    // ISO-like year-first and common day-first formats are both normalized.
     if (match[1].length === 4) {
       anchors.push(canonicalDate(first, second, third));
     } else if (match[3].length === 4) {
@@ -756,20 +722,10 @@ const MAGNITUDE_SUFFIX: Record<string, string> = {
   tn: "trillion",
 };
 
-/** What may stand before a Vietnamese magnitude word for it to be a
- *  quantity: a number ("2 tỷ"), a rate ("USD/tỷ"), or "mỗi"/"một". "hàng
- *  triệu người" (millions of people) and "tỷ lệ" (rate) are not quantities. */
 const VI_QUANTITY_LEAD = String.raw`(?<=(?:\d|\/|(?<![\p{L}\p{N}])(?:mỗi|một))\s*)`;
 const VI_WORD_END = String.raw`(?![\p{L}\p{N}])`;
 const VI_NOT_RATE = String.raw`(?!\s+(?:lệ|số|giá|trọng)${VI_WORD_END})`;
 
-/**
- * Spells magnitudes as words so "$2/M", "2 triệu" and "2 million" compare
- * equal. A suffix counts only attached to a digit ("1M", "70B") or to a rate
- * slash after one ("$2/M"), and single letters only in capitals, so "15m"
- * (minutes, metres) stays out. "nghìn tỷ" is one magnitude (trillion), not
- * thousand plus billion.
- */
 function spellMagnitudes(text: string): string {
   return text
     .replace(
@@ -803,8 +759,6 @@ function spellMagnitudes(text: string): string {
 }
 
 function unitAnchors(text: string): string[] {
-  // `\b` is ASCII-only, so Vietnamese magnitude words ("tỷ" ends in a
-  // non-ASCII letter) never matched; spellMagnitudes turns them into ASCII.
   const units = spellMagnitudes(text).match(
     /(?:\b(?:usd|eur|gbp|vnd|jpy|kg|kilograms?|km|kilometers?|cm|millimeters?|mm|ms|milliseconds?|mb|megabytes?|gb|gigabytes?|tb|terabytes?|hz|khz|mhz|ghz|°c|°f|celsius|fahrenheit|million|billion|trillion|thousand|percent|percentage)\b|[$€£₫¥%])/giu
   );
@@ -866,9 +820,6 @@ const FRACTION_DENOMINATORS: Record<string, number> = {
   mười: 10,
 };
 
-/** "one-fifth" / "a third" in English, "một phần năm" / "1/5" in
- *  Vietnamese, as "1/5". Only the explicit "one-"/"a " forms count, so "the
- *  first half of 2026" is not a fraction. */
 function fractionAnchors(text: string): string[] {
   const out: string[] = [];
   const lower = text.toLowerCase();
@@ -956,13 +907,9 @@ const VI_UNCERTAINTY_TERMS = [
   "tin đồn",
 ];
 
-/** Vietnamese compounds that contain a negation syllable without negating:
- * "không gian" (space), "hàng không" (aviation), "không khí" (air),
- * "không dây" (wireless), and the yes/no question tail "… hay không". */
 const VI_NOT_NEGATION_RE =
   /(?<![\p{L}\p{N}])(?:không gian|hàng không|không khí|không quân|không dây|không người lái|hay không|hay chưa|hoặc không|thiếu niên|thiếu nhi)(?![\p{L}\p{N}])/giu;
 
-/** Word-bounded: "theo" must not match inside "theory". */
 function hasViTerm(text: string, terms: readonly string[]): boolean {
   return terms.some((term) =>
     new RegExp(`(?<![\\p{L}\\p{N}])${term}(?![\\p{L}\\p{N}])`, "iu").test(text)
@@ -985,8 +932,6 @@ function hasUncertainty(text: string): boolean {
   );
 }
 
-/** Minimum share of the source's content words an en-vi back-translation
- * must recover before the candidate counts as having dropped claims. */
 export const BACK_TRANSLATION_MIN_RECALL = 0.4;
 
 const RECALL_STOPWORDS = new Set(
@@ -1003,8 +948,6 @@ function contentWords(text: string): Set<string> {
   );
 }
 
-/** Share of the English source's content words the back-translation
- * recovers. Paraphrase costs some recall; a dropped claim costs much more. */
 export function backTranslationRecall(
   source: TranslationText,
   back: TranslationText
@@ -1018,13 +961,10 @@ export function backTranslationRecall(
 }
 
 interface SemanticEvidence {
-  /** English names/jargon from the source missing verbatim in the VI. */
   missingTerms: string[];
-  /** Checks the EN source vs EN back-translation comparison failed. */
   backTranslationFailures: TranslationSemanticCheck[];
 }
 
-/** Deterministic evidence for an en-vi pair; empty for vi-en. */
 export function semanticEvidence(
   pair: TranslationPair,
   review: TranslationReview
@@ -1040,7 +980,6 @@ export function semanticEvidence(
   if (numberAnchors(source).some((n) => !backNumbers.has(n))) {
     failures.add("numbers");
   }
-  // One-way: a negation or hedge in the source must survive the round trip.
   if (hasNegation(source) && !hasNegation(back)) failures.add("polarity");
   if (hasUncertainty(source) && !hasUncertainty(back)) {
     failures.add("uncertainty");
@@ -1057,7 +996,6 @@ export function semanticEvidence(
   };
 }
 
-/** Combines reviewer checks with conservative deterministic guards. */
 export function detectHardSemanticFailures(
   pair: TranslationPair,
   review: TranslationReview
@@ -1067,8 +1005,6 @@ export function detectHardSemanticFailures(
     if (review.checks[check] === "fail") failures.add(check);
   }
 
-  // Feed chrome ("← Back to live feed · 1 stories across 1 day", arXiv
-  // listing headers) is not article text; no guard demands it survive.
   const source = `${pair.source.title}\n${stripSourceBoilerplate(pair.source.summary)}`;
   const candidate = `${pair.candidate.title}\n${pair.candidate.summary}`;
   if (
@@ -1077,8 +1013,6 @@ export function detectHardSemanticFailures(
   ) {
     failures.add("numbers");
   }
-  // A fraction in the source ("one-fifth of the price") must survive as a
-  // fraction: "rẻ gấp năm lần" (five times cheaper) is not the same claim.
   const candidateFractions = new Set(fractionAnchors(candidate));
   if (fractionAnchors(source).some((f) => !candidateFractions.has(f))) {
     failures.add("numbers");
@@ -1094,8 +1028,6 @@ export function detectHardSemanticFailures(
     failures.add("units");
   }
   if (pair.direction === "en-vi") {
-    // Names and keep-English jargon must survive verbatim
-    // (translation-terms.ts is shared with the generator prompt).
     const missing = missingProtectedTerms(pair.source, pair.candidate);
     if (missing.names.length > 0) failures.add("entities");
     if (missing.jargon.length > 0) failures.add("terminology");
@@ -1111,14 +1043,9 @@ export function detectHardSemanticFailures(
       failures.add("entities");
     }
   }
-  // One-way: a source negation must survive. Positive-keyword matching
-  // ("launched" vs "phóng") and added negations are left to the reviewer's
-  // polarity/addition checks; keyword lists cannot judge those reliably.
   if (hasNegation(source) && !hasNegation(candidate)) {
     failures.add("polarity");
   }
-  // One-way: a source hedge must survive. A hedge the candidate adds ("can"
-  // rendered "có thể") is the reviewer's `addition` call, not a guard's.
   if (hasUncertainty(source) && !hasUncertainty(candidate)) {
     failures.add("uncertainty");
   }

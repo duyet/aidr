@@ -14,8 +14,6 @@ interface RecordedInsert {
   args: unknown[];
 }
 
-/** Minimal D1 stub: ALTERs succeed, INSERTs are recorded, SELECTs fail so the
- * test can prove which insert shape a given schema reaches. */
 function fakeEnv(opts: { failInserts?: boolean } = {}) {
   const statements: RecordedInsert[] = [];
   const db = {
@@ -42,14 +40,10 @@ function fakeEnv(opts: { failInserts?: boolean } = {}) {
   return { env: { DB: db } as unknown as Env, statements };
 }
 
-/** Stands in for the Workflow engine: runs the callback in a context that no
- * longer has the sink installed at the top of `run()`. */
 function stepThatDropsModuleLogger() {
   return {
     do: async <T>(_name: string, ...rest: unknown[]): Promise<T> => {
       const closure = rest[rest.length - 1] as () => Promise<T>;
-      // What the engine can do between installing the logger in run() and
-      // executing a step callback: hand the callback a context without it.
       setLlmCallLogger(null);
       return closure();
     },
@@ -82,7 +76,6 @@ describe("withRunLlmCallLogger", () => {
   it("re-installs the D1 sink and stamps the run id after the module logger is gone", async () => {
     resetLlmCallLogState();
     const { env, statements } = fakeEnv();
-    // A step callback can run where run()'s install never applied.
     setLlmCallLogger(null);
 
     await withRunLlmCallLogger(env, "run-189", async () => {
@@ -99,7 +92,6 @@ describe("withRunLlmCallLogger", () => {
 
     const inserts = llmInserts(statements);
     expect(inserts).toHaveLength(2);
-    // run_id is column 12 of the full insert; every row must carry it.
     for (const insert of inserts) {
       expect(insert.sql).toContain("run_id");
       expect(insert.args).toContain("run-189");
@@ -113,7 +105,6 @@ describe("withRunLlmCallLogger", () => {
     const { env, statements } = fakeEnv();
     setLlmCallLogger(null);
 
-    // No explicit flush: the step wrapper's own drain must be enough.
     await llmStep(
       stepThatDropsModuleLogger(),
       env,
@@ -166,7 +157,6 @@ describe("llmStep", () => {
     const inserts = llmInserts(statements);
     expect(inserts).toHaveLength(2);
     for (const insert of inserts) expect(insert.args).toContain("run-abc");
-    // Order is preserved so fallback transitions can be derived by ts.
     expect(inserts[0].args).toContain("openai/gpt-4o");
     expect(inserts[1].args).toContain("anthropic/claude");
   });
@@ -234,8 +224,6 @@ describe("llmStep", () => {
         async () => "done"
       )
     ).toBe("done");
-    // A bare step with no sink drops the entry (logLlmCall's early return),
-    // which is exactly why every LLM step goes through llmStep instead.
     logLlmCall(entry());
     await flushLlmCallWrites();
     expect(llmInserts(statements)).toHaveLength(0);

@@ -45,11 +45,6 @@ function metaContent(tags: HeadMeta[], key: string): string | undefined {
       : undefined;
 }
 
-// `HeadTags.jsonLd` is the graph the head builders publish; `HeadTags.scripts`
-// is the single `application/ld+json` element the router renders from it. The
-// tests assert against the *serialized* body as well, because that is what a
-// crawler actually parses.
-
 function jsonLdScripts(scripts: HeadScript[]): HeadScript[] {
   return scripts.filter((script) => script.type === "application/ld+json");
 }
@@ -236,8 +231,6 @@ describe("pageHead", () => {
       href: `${SITE_URL}/about`,
     });
     expect(metaContent(head.meta, "og:url")).toBe(`${SITE_URL}/about`);
-    // Non-homepage pages share the default OG card; the masthead variant
-    // is homepage-only.
     expect(metaContent(head.meta, "og:image")).toBe(SITE_OG_IMAGE_URL);
     expect(head.links).not.toContainEqual({
       rel: "canonical",
@@ -293,9 +286,6 @@ describe("articleHead", () => {
     expect(metaContent(head.meta, "og:url")).toBe(
       `${SITE_URL}/abcdef12?lang=vi`
     );
-    // Branded card rendered by /api/og/$id — never the upstream image_url,
-    // which can 404 after ingest. The explicit locale keeps card copy aligned
-    // with the story page.
     const ogImage = `${SITE_URL}/api/og/${item.id}.png?lang=vi`;
     expect(metaContent(head.meta, "og:image")).toBe(ogImage);
     expect(metaContent(head.meta, "twitter:image")).toBe(ogImage);
@@ -362,8 +352,6 @@ describe("articleHead", () => {
     expect(descriptions.every((d) => d === item.summary)).toBe(true);
   });
 
-  // A shared VI permalink must not preview the English headline when a
-  // translation exists: <title>, og:title and twitter:title follow the page.
   it("uses the stored Vietnamese title and summary on the VI page", () => {
     const vi = {
       ...item,
@@ -570,8 +558,6 @@ describe("articleHead JSON-LD (NewsArticle)", () => {
     >(head, "NewsArticle");
 
     expect(article.publisher["@type"]).toBe("Organization");
-    // The first `kind: "source"` row, i.e. the outlet — not the HN thread,
-    // and emphatically not SITE_NAME, because aidr only aggregates.
     expect(article.publisher.name).toBe("huggingface.co");
     expect(article.publisher.url).toBe("https://huggingface.co");
     expect(article.publisher.name).not.toBe(SITE_NAME);
@@ -645,8 +631,6 @@ describe("articleHead JSON-LD bilingual headline", () => {
       "NewsArticle"
     );
 
-    // Never an invented translation: the painted headline is the English one,
-    // and `en-US` on a ?lang=vi URL is the machine-readable record of that.
     expect(article.headline).toBe(STORY.title);
     expect(article.inLanguage).toBe("en-US");
     expect(metaContent(head.meta, "og:locale")).toBe("vi_VN");
@@ -704,9 +688,6 @@ describe("articleHead JSON-LD bilingual headline", () => {
 });
 
 describe("JSON-LD script safety", () => {
-  // Regression fixture: the exact hostile shapes a publisher title or digest
-  // bullet can carry. All of them try to close the <script> element or open an
-  // HTML comment inside it.
   const HOSTILE = `</script><script>alert(1)</script><!-- ]]> \u2028 \u2029 & <b>bold</b>`;
 
   it("keeps a hostile publisher title inside the script block", () => {
@@ -863,7 +844,6 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
 
     expect(list.numberOfItems).toBe(ids.length);
     expect(list.itemListElement.map((entry) => entry.url)).toEqual(
-      // Recomputed here from the bullet ids, not read back from the graph.
       ids.map((id) => `${SITE_URL}${storyPath({ id }, "en")}`)
     );
     expect(list.itemListElement.map((entry) => entry.position)).toEqual(
@@ -947,8 +927,6 @@ describe("homepageHead JSON-LD (WebSite / Organization / ItemList)", () => {
 });
 
 describe("static page JSON-LD (WebPage / BreadcrumbList)", () => {
-  // Every path the sitemap advertises must describe itself. The list is the
-  // sitemap constant, so a new static path cannot be added without this failing.
   const headFor = (path: string, lang?: Lang) =>
     path === "/"
       ? homepageHead(lang ?? "en", {
@@ -1013,7 +991,6 @@ describe("static page JSON-LD (WebPage / BreadcrumbList)", () => {
         "WebPage"
       ).inLanguage
     ).toBe("en-US");
-    // /about, /privacy, /terms, /brand, /data render in English only.
     expect(
       node<JsonLdNode & { inLanguage: string }>(headFor("/about"), "WebPage")
         .inLanguage
@@ -1050,9 +1027,6 @@ describe("JSON-LD agrees with routeIndexability()", () => {
   });
 
   it("emits no graph when a route validator would have dropped the query", () => {
-    // The gate reads the raw query, not the route's validated `match.search`:
-    // `?lang=vi&utm_source=telegram` is faceted, and `match.search` for the
-    // homepage would have dropped `utm_source` entirely.
     const head = homepageHead("vi", {
       feed: feedWith(["aaaaaaaa"]),
       route: {
@@ -1157,8 +1131,6 @@ describe("site_name is one constant (#224 brand resolution)", () => {
     ];
     for (const head of heads) {
       expect(metaContent(head.meta, "og:site_name")).toBe(SITE_NAME);
-      // The visible brand stays AI;DR. "AI News" is an alternate name, never
-      // the entity name.
       for (const entity of head.jsonLd.filter((n) =>
         ["WebSite", "Organization"].includes(n["@type"])
       )) {
@@ -1175,8 +1147,6 @@ describe("site_name is one constant (#224 brand resolution)", () => {
 });
 
 describe("meta description length", () => {
-  // Live defect: story pages shipped 400-600 character summaries with raw
-  // paragraph breaks as `name=description`, which search snippets cut mid-word.
   const longSummaryVi = `${"Nền tảng lập trình tự động đang được tích hợp vào các trung tâm dữ liệu. ".repeat(5)}\n\nTổng thống Jon Gray đã mô tả sự chuyển đổi này.`;
 
   it("clamps share descriptions to one line at a word boundary", () => {
@@ -1206,7 +1176,6 @@ describe("meta description length", () => {
       expect(value.endsWith("…"), key).toBe(true);
       expect(longSummaryVi.replace(/\s+/g, " ")).toContain(value.slice(0, -1));
     }
-    // Structured data keeps the full summary; only the snippet tags are cut.
     const article = parseGraph(head)["@graph"].find(
       (n) => n["@type"] === "NewsArticle"
     ) as JsonLdNode & { description: string };
@@ -1254,9 +1223,6 @@ describe("meta description length", () => {
 });
 
 describe("hreflang reciprocity", () => {
-  // Google drops a hreflang cluster whose pages do not list each other, so
-  // the vi and en documents of one page must advertise the same alternates,
-  // and each must self-canonical to the URL its own alternate names.
   const alternates = (
     links: { rel: string; hrefLang?: string; href: string }[]
   ) =>

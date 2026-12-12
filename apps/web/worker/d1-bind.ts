@@ -11,10 +11,8 @@ import type {
 import { toEpochSeconds } from "./time.js";
 
 export const MAX_SOURCES_PER_ITEM = 8;
-/** The combined 0023 translation and 0024 media item upsert arity. */
 export const ITEM_BIND_ARITY = 22;
 
-/** D1's .bind() rejects `undefined`; coerce any optional/missing value to `null`. */
 export function nn<T>(value: T | null | undefined): T | null {
   return value ?? null;
 }
@@ -58,9 +56,6 @@ export function buildItemBindArgs(args: {
     nn(item.url),
     nn(item.title),
     nn(item.summary),
-    // Defense in depth: normalize to epoch seconds here regardless of what
-    // unit the caller/adapter produced, so a bad upstream value can never
-    // reach the database as milliseconds.
     nn(toEpochSeconds(item.publishedAt)),
     nn(toEpochSeconds(now)),
     nn(item.points ?? 0),
@@ -98,9 +93,6 @@ export function buildTranslationBindArgs(args: {
   ];
 }
 
-/** Every candidate write invalidates the previous semantic-review state. The
- *  durable attempt history remains, but the current-candidate marker is
- *  cleared so the item becomes eligible for review again. */
 export const TRANSLATION_UPSERT_SQL = `INSERT INTO translations (
   item_id, lang, source_lang, target_lang, title, summary
 )
@@ -119,8 +111,6 @@ export const TRANSLATION_UPSERT_SQL = `INSERT INTO translations (
     qa_reviewer_model = NULL,
     qa_criteria_version = NULL`;
 
-/** Source edits invalidate every candidate direction, including paths that do
- *  not emit a translation row. */
 export const TRANSLATION_QA_INVALIDATION_SQL = `UPDATE translations SET
   qa_rating = NULL,
   qa_at = NULL,
@@ -164,9 +154,6 @@ export type ContentChangeReason =
   | "admin"
   | "correction";
 
-/** Insert a history row only when this translation field already exists and
- * the new text differs. Run it in the same batch, before the upsert, so the
- * first insert of a row does not log. */
 function translationFieldLogSql(field: ContentLogField): string {
   return `INSERT INTO item_content_log (
   item_id, lang, field, before_text, after_text, reason, created_at
@@ -176,8 +163,6 @@ FROM translations
 WHERE item_id = ? AND lang = ? AND IFNULL(${field}, '') != IFNULL(?, '')`;
 }
 
-/** Same guard for a title or summary stored on `items`. `lang` is the source
- * language written on the log row; `items` has no language column. */
 function itemFieldLogSql(field: ContentLogField, lang: "en" | "vi"): string {
   return `INSERT INTO item_content_log (
   item_id, lang, field, before_text, after_text, reason, created_at
@@ -227,8 +212,6 @@ export function prepareItemContentChangeLog(
     .bind(nn(args.text), args.reason, createdAt, nn(args.id), nn(args.text));
 }
 
-/** Field logs, then the translation upsert. Call sites pass title and summary
- * once so the history row and the stored row cannot drift. */
 export function prepareLoggedTranslationUpsert(
   db: D1Database,
   args: {

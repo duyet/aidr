@@ -1,8 +1,3 @@
-/**
- * Story permalink data edge cases (#139): an id that matches nothing must be
- * a clean "not found", and a row whose source link or image is unusable must
- * still resolve, with the bad field emptied and never passed through.
- */
 import { describe, expect, it } from "vitest";
 import { getStory } from "./story-queries";
 
@@ -121,10 +116,6 @@ describe("getStory edge cases", () => {
   });
 });
 
-/** An aggregator canonical that an official post replaced (worker
- * `MergePlan.demoted`) is `merged` now, but its permalink is already in
- * Telegram posts and past editions: it must resolve to the new canonical,
- * which the permalink loader then redirects to. */
 describe("getStory for a merged id", () => {
   const canonical: Row = { ...base, id: "c0a0a5f5".padEnd(64, "0") };
 
@@ -151,7 +142,6 @@ describe("getStory for a merged id", () => {
       async batch(stmts: { sql: string; args: unknown[] }[]) {
         return stmts.map((s) => {
           if (s.sql.includes("item_sources")) return { results: [] };
-          // Only the canonical's own prefix finds a published row.
           return {
             results: s.args[0] === canonical.id ? [canonical] : [],
           };
@@ -179,11 +169,6 @@ describe("getStory for a merged id", () => {
   });
 });
 
-/**
- * Edit history is a getStory read, capped so a permalink stays small. A
- * database that has not applied migration 0047 must still return the story:
- * the field is omitted, and the page renders without a history list.
- */
 describe("getStory content log", () => {
   function contentLogDb(log: Row[] | Error) {
     const prepared: string[] = [];
@@ -232,8 +217,6 @@ describe("getStory content log", () => {
     created_at: 1_700_000_002,
   };
 
-  // Each D1 round trip from a far colo costs tens to hundreds of ms of page
-  // wall time, so the history rides the story's own batch.
   it("reads the story, its sources and its history in one D1 round trip", async () => {
     const { db, calls } = contentLogDb([edit]);
     const item = await getStory(db, "abcdef12");

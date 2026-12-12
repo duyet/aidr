@@ -1,9 +1,3 @@
-/**
- * Start serializes a loader error into the page HTML. The day, story and
- * weeks server fns must reject with a generic code, never the D1 text, and
- * must not swallow the failure into a null or empty answer the route would
- * 404 or cache (#904, #905).
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({

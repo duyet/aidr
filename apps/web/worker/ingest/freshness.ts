@@ -16,9 +16,7 @@ import type { IngestContext } from "./context.js";
 
 const FRESHNESS_TOP_N = 10;
 
-/** A story checked this recently keeps its verdict. */
 export const FRESHNESS_RECHECK_S = 6 * 3600;
-/** No new check starts after this much of the step has passed. */
 const FRESHNESS_BUDGET_MS = 60_000;
 const CONCURRENCY = 3;
 const WINDOW_S = 48 * 3600;
@@ -52,8 +50,6 @@ interface FreshnessStats {
   reason?: string;
 }
 
-/** Keyless providers always; Firecrawl only with its key. Google News RSS
- * stays out of the Worker: its feed terms allow personal use only. */
 function freshnessProviders(env: Env): FreshnessProviders {
   const search: FreshnessProviders["search"] = [
     { name: "hn", run: (q) => searchHackerNews(q) },
@@ -152,8 +148,6 @@ export async function runFreshnessCheck(
   return stats;
 }
 
-/** Shadow step: stores verdicts, changes nothing downstream, never fails
- * the run. */
 export async function freshnessCheck(ctx: IngestContext): Promise<void> {
   const { step, env, runId, steps } = ctx;
   if (env.FRESHNESS_CHECK !== "shadow") {

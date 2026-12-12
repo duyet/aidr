@@ -6,16 +6,6 @@ import {
 } from "./run-stats.js";
 import { sanitizeRunError, sanitizeRunStatsJson } from "./telemetry-safe.js";
 
-/** Upsert used by ingest open-run / close-run. ON CONFLICT so a Workflow
- * replay, a JS `finally`, and the durable `close-run` step can all write
- * the same `workflow_runs.id` without failing the instance.
- * `started_at` is updated on conflict so lastRun ORDER BY cannot keep an
- * older row on top.
- *
- * No RETURNING: D1 `.first()` / `.run().results` are empty for INSERT
- * (`results` is empty for writes). #1413 used INSERT…RETURNING + `.first()`
- * as write-path proof; live force POST then HTTP 500'd (`RETURNING missed`)
- * and lastRun stayed `42d830a9-…`. Writes go through `.run()` / `batch()`. */
 export const UPSERT_WORKFLOW_RUN_SQL = `INSERT INTO workflow_runs (id, started_at, finished_at, items_fetched, items_new, error, stats)
 VALUES (?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
@@ -26,24 +16,13 @@ ON CONFLICT(id) DO UPDATE SET
   error = excluded.error,
   stats = excluded.stats`;
 
-/** Same ordering `/api/system` uses for lastRun. Epoch-ms legacy rows
- * (`started_at > 1e12`) must not sort above a newer seconds persist —
- * live `42d830a9-…` is 2026-08-26 and may still be stored in ms, so a
- * raw `ORDER BY started_at DESC` keeps it as lastRun and 500s POST.
- * `id DESC` breaks second-precision ties. This SELECT — not WHERE-id
- * and not INSERT RETURNING — is the 2xx gate. */
 export const WORKFLOW_RUN_STARTED_AT_ORDER_SQL =
   "CASE WHEN started_at > 1000000000000 THEN started_at / 1000 ELSE started_at END";
 
-/** WHERE fragment that leaves dry runs (`stats.mode = "dry-run"`) out of
- * history readers: their skipped sends and previewed TL;DR say nothing
- * about the live pipeline's health or a source's streak. */
 export const NOT_DRY_RUN_SQL = `(stats IS NULL OR stats NOT LIKE '%"mode":"dry-run"%')`;
 
 export const SELECT_LATEST_WORKFLOW_RUN_ID_SQL = `SELECT id FROM workflow_runs ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC LIMIT 1`;
 
-/** `GET /api/admin/status` run list. Same epoch normalization as lastRun so
- * a leftover millisecond `started_at` cannot hide a newer seconds row. */
 export const SELECT_RECENT_WORKFLOW_RUNS_SQL = `SELECT * FROM workflow_runs ORDER BY ${WORKFLOW_RUN_STARTED_AT_ORDER_SQL} DESC, id DESC LIMIT 10`;
 
 const PERSIST_ATTEMPTS = 3;
@@ -71,10 +50,6 @@ export interface D1PreparedStatement {
   all?: () => Promise<{ results?: unknown[] } | unknown>;
 }
 
-/** Structural subset of `D1Database` / `D1DatabaseSession` so `Env.DB` stays
- * assignable. Do not add `batch` here: real D1 `batch(D1PreparedStatement[])`
- * is not assignable to a union that includes `D1BoundStatement` (TS2345 on
- * `tickIngest(env)` / persist). Call `batch` through `d1Batch()` instead. */
 export interface D1Runner {
   prepare: (sql: string) => D1PreparedStatement;
   withSession?: (constraint: string) => D1Runner;
@@ -104,7 +79,6 @@ function d1DidNotWrite(result: unknown): boolean {
   return written !== null && written < 1;
 }
 
-/** D1 `.first()`, `.all().results[0]`, or a row-shaped object. */
 function d1RowId(result: unknown): string | undefined {
   if (!result || typeof result !== "object") return undefined;
   const rec = result as { id?: unknown; results?: unknown[] };
@@ -128,12 +102,6 @@ function d1Session(db: D1Runner): D1Runner {
   return db;
 }
 
-/** Duck-typed D1 `batch()` via **method call** (`db.batch(stmts)`).
- * Kept off `D1Runner` so `D1Database` assigns. Do not extract
- * `const batch = db.batch` and do not `batch.call(db, stmts)`: native
- * Workers D1 host methods throw `Illegal invocation` for both (#1415
- * extract, #1417 `Function.prototype.call` leftover — live force POST
- * still HTTP 500, lastRun stayed `42d830a9-…`). */
 async function d1Batch(
   db: D1Runner,
   statements: unknown[]
@@ -156,8 +124,6 @@ export async function persistWorkflowRun(
 
 type OpenedRunStepName = "create" | "open-run";
 
-/** Row written at Workflow `create()` and again at `run()` start so
- * `/api/system` lastRun.id matches the POST id before fetch/LLM. */
 export function openedWorkflowRun(
   id: string,
   startedAt: number,
@@ -180,9 +146,6 @@ export function openedWorkflowRun(
   };
 }
 
-/** Best-effort upsert. Never throws — Workflow `run()` must continue even
- * if this observability write fails. HTTP create-path uses
- * `persistOpenedWorkflowRunVerified` instead. */
 export async function persistOpenedWorkflowRun(
   db: D1Runner | undefined,
   id: string | null | undefined,
@@ -219,8 +182,6 @@ async function readLatestWorkflowRunId(
   db: D1Runner
 ): Promise<string | undefined> {
   const stmt = db.prepare(SELECT_LATEST_WORKFLOW_RUN_ID_SQL);
-  // Prefer row-returning APIs. `.run()` on a write is empty `.results`
-  // (#1413); a SELECT `.run()` that also comes back empty is not lastRun.
   if (typeof stmt.all === "function") {
     const id = d1RowId(await stmt.all());
     if (id) return id;
@@ -253,11 +214,6 @@ function assertLastRun(latestId: string | undefined, id: string): void {
   }
 }
 
-/** `.run()` / `batch()` write, then the same lastRun SELECT `/api/system`
- * uses. INSERT RETURNING + `.first()` is not a D1 write API. Native D1
- * `batch()` is a method call on the binding (never extracted, never
- * `.call()`); if that throws or the SELECT `.results` are empty, fall
- * through to `.run()` + a row read. */
 async function persistAndConfirmLastRun(
   db: D1Runner,
   row: WorkflowRunRecord
@@ -273,7 +229,6 @@ async function persistAndConfirmLastRun(
       if (batched && batched.length >= 2) {
         assertWriteOk(batched[0]);
         wrote = true;
-        // Second batch result only — INSERT `{id}` / empty `.results` is not lastRun.
         if (d1RowId(batched[1]) === row.id) return;
       }
     } catch (error) {
@@ -286,9 +241,6 @@ async function persistAndConfirmLastRun(
   assertLastRun(await readLatestWorkflowRunId(db), row.id);
 }
 
-/** Upsert that must stick before POST /api/admin/ingest returns. Throws
- * after retries if D1 does not show the id as lastRun (epoch-normalized
- * `started_at` DESC, `id` DESC LIMIT 1 — same query `/api/system` uses). */
 export async function persistOpenedWorkflowRunVerified(
   db: D1Runner,
   id: string,
@@ -330,8 +282,6 @@ export function mapEntries<K, V>(map: Map<K, V>): [K, V][] {
   return [...map.entries()];
 }
 
-/** Workflow `create()` id, so POST /api/admin/ingest `{id}` matches
- * `workflow_runs.id` / `/api/system` lastRun.id. */
 export function ingestRunId(event: { instanceId?: string }): string {
   if (typeof event.instanceId === "string" && event.instanceId.length > 0) {
     return event.instanceId;

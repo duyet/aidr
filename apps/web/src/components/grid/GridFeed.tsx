@@ -18,17 +18,8 @@ import { TopicsEmpty } from "../topics/TopicsEmpty";
 import { DayStories } from "./DayStories";
 import { LoadAccessGate, LoadMore } from "./LoadMore";
 
-/** Empty days one press steps over before it gives up and keeps its place. */
 const MAX_EMPTY_DAYS = 14;
 
-/**
- * The home feed as a card grid. The newest day is whole in the first render.
- * Earlier days are not in it: each press of Load more fetches one day and
- * shows it, and only a signed-in reader may press (a signed-out press opens
- * the sign-in prompt and fetches nothing). `feed.days` can hold days the
- * reader has not asked for (a refresh brings back a window), so only the
- * newest day and the days a press revealed are rendered.
- */
 export function GridFeed({
   feed,
   lang,
@@ -43,9 +34,7 @@ export function GridFeed({
   lang: Lang;
   selectedTag: string | null;
   selectedCategories: ReadonlySet<string>;
-  /** Between the first day's cards and its list (the AI;DR digest). */
   afterCards?: ReactNode;
-  /** After the first day, before the earlier days. */
   rail?: ReactNode;
   onMergeOlder: (older: FeedResponse) => void;
   onLoadDay: (day: DayGroup) => void;
@@ -95,7 +84,6 @@ export function GridFeed({
           onMergeOlder(page);
           return;
         }
-        // A day with no stories: step back, or the cursor never moves.
         before = dayBefore(before);
       }
       setCursor(before);
@@ -107,9 +95,6 @@ export function GridFeed({
     }
   }
 
-  // A reader who shows summaries under the titles gets the first day in
-  // full once; the first render carries summaries for the cards only.
-  // So do a reader's topics, when they move a story into a card.
   const bare = (i: FeedItem) => i.lazyDetail && !i.summary && !i.summary_vi;
   const needsSummaries =
     (prefs.summaries && Boolean(top?.items.some(bare))) ||
@@ -125,9 +110,7 @@ export function GridFeed({
         const page = (await res.json()) as FeedResponse;
         const full = page.days.find((d) => d.date === top.date);
         if (full) onLoadDay(full);
-      } catch {
-        // keep the collapsed rows
-      }
+      } catch {}
     })();
   }, [needsSummaries, top?.date]);
 
@@ -229,8 +212,6 @@ export function GridFeed({
   );
 }
 
-/** Calls `onReach` when scrolled near, for a signed-in reader who turned on
- * infinite days. Rebuilt after each load so a short feed keeps loading. */
 function EndSentinel({
   onReach,
   watching,

@@ -1,14 +1,3 @@
-/**
- * Second chance for a story photo Telegram could not fetch by URL.
- *
- * `sendPhoto` with a URL makes Telegram's own fetcher download the image, and
- * some hosts refuse it (hotlink rules, user agents, a 5 MB URL ceiling). The
- * Worker is a different client and can often read the same file, then upload
- * the bytes as multipart, where the ceiling is 10 MB. Only a definite
- * rejection about the URL or its size qualifies, so a post that may already
- * be in the channel is never sent again.
- */
-
 import { fetchWithSafeRedirects } from "../enrich.js";
 import { storyImageIssue } from "../media.js";
 import {
@@ -35,13 +24,10 @@ const IMAGE_TYPES: Record<string, string> = {
 
 type PhotoDownload =
   | { ok: true; blob: Blob; filename: string }
-  /** `reason` is a fixed code: it reaches `last_error` and Bugsink, so it
-   *  never carries a URL, a query string, or a fetch error message. */
   | {
       ok: false;
       reason: string;
       budgetExhausted?: boolean;
-      /** The file was read, but `sendPhoto` cannot take it. */
       unfit?: boolean;
     };
 
@@ -107,7 +93,6 @@ export async function downloadPhoto(url: string): Promise<PhotoDownload> {
     const bytes = await readCapped(res, cap);
     if (!bytes) return { ok: false, reason: "upload:too_large" };
     if (bytes.length === 0) return { ok: false, reason: "upload:empty" };
-    // An unreadable header is left for Telegram to judge.
     const header = sniffIvImageHeader(bytes);
     const verdict = header && checkIvDimensions(header.width, header.height);
     if (verdict && !verdict.ok) {

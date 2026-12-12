@@ -8,11 +8,8 @@ const picker = lazyPanel(() =>
   import("./TopicPicker").then((m) => m.TopicPicker)
 );
 
-/** The first-visit invitation to pick topics. Fixed over the page, so it
- * moves nothing, and never in server HTML. */
 export function TopicsPrompt() {
   const { prefs, setPrefs } = usePrefs();
-  // Read from storage: the context still holds defaults when this mounts.
   const [eligible, setEligible] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {

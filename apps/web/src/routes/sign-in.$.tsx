@@ -2,8 +2,6 @@ import { Card, CardContent } from "@aidr/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useClerkModule } from "../lib/clerk-user";
 
-/** Clerk's `<SignIn>` reads `redirect_url` from the address bar itself;
- * declaring it here only lets typed links carry it. */
 export const Route = createFileRoute("/sign-in/$")({
   validateSearch: (
     search: Record<string, unknown>
@@ -15,8 +13,6 @@ export const Route = createFileRoute("/sign-in/$")({
 });
 
 function Page() {
-  // Clerk loads after first paint via ClerkRootProvider; <SignIn> needs its
-  // provider context, so render the shared module's component once ready.
   const { mod } = useClerkModule();
   const SignIn = mod?.SignIn;
 

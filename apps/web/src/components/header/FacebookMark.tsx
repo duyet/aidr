@@ -1,17 +1,5 @@
 import type { SVGProps } from "react";
 
-/** Facebook mark for the social channel: the rounded-square tile with the
- *  "f" reversed out of it. A local fill SVG, for the same reason as
- *  `ChromeMark` — `lucide-react` dropped its brand icons, so there is no
- *  glyph to import and the site should not carry a second icon package for it.
- *
- *  Filled rather than stroked like `ChromeMark`, because the Facebook mark is
- *  a solid tile: stroking it at this size leaves a hollow, unreadable "f".
- *  `DropdownMenuItem` sizes it via `[&_svg]:size-4`, so it lands on the same
- *  box as the `lucide-react` icons beside it.
- *
- *  Decorative by default — every call site sits next to a label — so
- *  `aria-hidden` is on unless the caller overrides it. */
 export function FacebookMark({ className, ...props }: SVGProps<SVGSVGElement>) {
   return (
     <svg

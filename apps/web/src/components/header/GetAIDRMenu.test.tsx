@@ -55,7 +55,6 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-// Links in a DOM test must not navigate: happy-dom would fetch the page.
 const stopNavigation = (event: Event) => {
   if ((event.target as Element).closest("a")) event.preventDefault();
 };

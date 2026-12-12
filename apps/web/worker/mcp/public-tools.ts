@@ -1,7 +1,3 @@
-// The only place an anonymous MCP call reaches D1, through the same public read helpers as the REST API,
-// so agent answers never drift from it. worker/admin/mcp.ts validates name and arguments first, so a
-// rejected argument never reaches D1.
-
 import { dayArchivePath, parseArchiveDate } from "../../src/lib/day-archive.js";
 import { renderDayMarkdown } from "../../src/lib/day-markdown.js";
 import type { DbReader } from "../../src/lib/db.js";
@@ -36,7 +32,6 @@ type PublicReadResult =
   | { ok: true; value: unknown }
   | { ok: false; error: string };
 
-// Same object as GET /api/public; only updatedAt differs between calls.
 async function runLatestAiNews(
   reader: DbReader,
   args: LatestNewsArgs
@@ -106,8 +101,6 @@ export async function readStoryPayload(
   | { ok: true; value: { id: string; markdown: string; permalink: string } }
   | { ok: false; error: string }
 > {
-  // Two candidates is all the Markdown contract needs to detect a prefix
-  // collision — the same bounded lookup `/api/story/{id}.md` performs.
   const candidates = await getStoryCandidates(reader, args.id, 2);
   if (candidates.length > 1) {
     return {
@@ -122,9 +115,6 @@ export async function readStoryPayload(
     return { ok: false, error: "no published story matched that id." };
   }
   if (args.id.length > 8) {
-    // A longer prefix is only safe when its own 8-character canonical
-    // target is unique and identical, exactly as the 308 canonicalization
-    // in `/api/story/{id}.md` requires.
     const canonical = await getStoryCandidates(reader, args.id.slice(0, 8), 2);
     if (canonical.length > 1 || canonical[0]?.id !== item.id) {
       return {
@@ -153,7 +143,6 @@ async function runGetStory(
 ): Promise<PublicReadResult> {
   const story = await readStoryPayload(reader, args);
   if (!story.ok) return story;
-  // 413 arm of /api/story/{id}.md: refuse oversized rows, never truncate a body an agent may quote.
   if (story.value.markdown.length === 0) {
     return { ok: false, error: "story has no renderable Markdown." };
   }

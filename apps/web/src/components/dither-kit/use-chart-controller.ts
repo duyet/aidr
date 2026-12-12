@@ -23,11 +23,6 @@ import { useRevision } from "./use-revision"
 
 type Row = Record<string, unknown>
 
-/**
- * Builds the shared context value: resolves the plot rect from the measured
- * size minus margins, computes the x/y scales and the per-series stack bands,
- * and owns the selection + hover state every part reads.
- */
 export function useChartController({
   chartType,
   data,
@@ -61,13 +56,6 @@ export function useChartController({
   defaultSelectedDataKey?: string | null
   onSelectionChange?: (key: string | null) => void
 }): ChartContextValue {
-  // This object becomes the ChartContext value, so its identity — and the
-  // identity of every function/object it carries — must stay stable across
-  // renders that don't change the underlying inputs. Otherwise every consumer
-  // (axes, legend, tooltip, dots) re-renders on every parent render. So the
-  // expensive derivations, the exposed callbacks, and the returned value are
-  // memoized below; only cheap scalars (bandwidth, ready, plot sizes) are left
-  // bare, since they're just recomputed reads, not identities anyone depends on.
 
   const configKeys = useMemo(() => Object.keys(config), [config])
   const revision = useRevision(data, replayToken)
@@ -81,9 +69,6 @@ export function useChartController({
   const [isMouseInChart, setMouseInChart] = useState(false)
   const [seriesSpecs, setSeriesSpecs] = useState<Record<string, SeriesSpec>>({})
 
-  // useCallback because the series effects in area.tsx/bar.tsx list these as
-  // deps — without stable identities the unregister/register effect re-fires
-  // every render and its setState pair loops ("Maximum update depth exceeded").
   const registerSeries = useCallback((spec: SeriesSpec) => {
     setSeriesSpecs((prev) => {
       const cur = prev[spec.dataKey]
@@ -112,9 +97,6 @@ export function useChartController({
     [onSelectionChange]
   )
 
-  // The root spreads `{ ...DEFAULT_MARGINS, ...marginsProp }` fresh every
-  // render, so `margins` never keeps its identity. Pin one off the four numbers
-  // so it doesn't, on its own, invalidate the value or the plot geometry.
   const { top: mTop, right: mRight, bottom: mBottom, left: mLeft } = margins
   const stableMargins = useMemo(
     () => ({ top: mTop, right: mRight, bottom: mBottom, left: mLeft }),
@@ -125,10 +107,6 @@ export function useChartController({
   const plotHeight = Math.max(0, dimensions.height - mTop - mBottom)
   const ready = plotWidth > 0 && plotHeight > 0
 
-  // The entrance gate flips true when the canvas reveal completes (via
-  // `markEntranceDone`) so DOM markers fade in with the fill, and re-arms on
-  // each replay. Adjust-state-during-render instead of an effect, so the reset
-  // lands in the same render as the revision bump.
   const [entrance, setEntrance] = useState({ revision, done: !animate })
   if (entrance.revision !== revision) {
     setEntrance({ revision, done: !animate })
@@ -203,8 +181,6 @@ export function useChartController({
     hoverIndex,
     ready,
     tooltipLeft: Math.max(48, Math.min(plotWidth + mLeft - 48, cursorX)),
-    // Follow the highest hovered node so the card rides the data path, but
-    // keep enough headroom that the upward-lifted card never clips the top.
     tooltipTop: (() => {
       const floor = mTop + 44
       if (hoverIndex == null) return floor

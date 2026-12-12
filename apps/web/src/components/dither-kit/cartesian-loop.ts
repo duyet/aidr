@@ -27,13 +27,6 @@ type LoopArgs = {
   stars: RefObject<Star[]>
 }
 
-/**
- * The requestAnimationFrame paint loop — eases each series toward its target
- * surface, paints the dither fill (with the entrance reveal), then layers the
- * crosshair marker and winking stars on top. Lives outside the component so the
- * component stays small and this hot closure isn't re-created on every render.
- * Returns a cleanup that cancels the loop.
- */
 export function startCartesianLoop({
   canvas,
   bloomCanvas,
@@ -74,14 +67,9 @@ export function startCartesianLoop({
           (s.chartType === "line" ? "line" : "area")) === "line"
       const emphasis = s.selectedDataKey ?? s.focusDataKey
       const dim = emphasis !== null && emphasis !== key ? 0.3 : 1
-      // Overlapping (non-stacked) layers thin out front-to-back so they
-      // read as distinct layers instead of a muddy blend.
       const sparse = stacked ? 0 : si * 0.14
       for (let x = 0; x < cols; x++) {
         if (x > revealCols) break
-        // For a value that dips below the zero baseline the value line ends up
-        // *below* the floor in pixels; paintColumn needs the higher edge first,
-        // so order the pair (a no-op for the common positive case).
         const a = cur.top[x] ?? 0
         const b = cur.floor[x] ?? 0
         paintColumn(octx, x, Math.min(a, b), Math.max(a, b), seed, {
@@ -119,7 +107,7 @@ export function startCartesianLoop({
     const tgt = targets.current
     if (s.revision !== lastRevision) {
       lastRevision = s.revision
-      animStart = 0 // re-play the entrance on data change / replay
+      animStart = 0
       lastProg = -1
       entranceReported = false
     }
@@ -176,12 +164,8 @@ export function startCartesianLoop({
       needsFill = true
     }
 
-    // Live hover wins; the controlled markerIndex (e.g. a committed point)
-    // is the fallback shown when nothing is hovered.
     const marker = s.hoverIndex != null ? s.hoverIndex : s.markerIndex
     const winkDue = !reduce && now - last >= 100
-    // Repaint when a tweak-driven paint input changes (variant, stacking) so
-    // the panel updates the fill live — without resetting the entrance reveal.
     const paintSig = cartesianPaintSig(s)
     const sigChanged = paintSig !== lastPaintSig
     if (sigChanged) {
@@ -208,8 +192,6 @@ export function startCartesianLoop({
       tick += 1
     }
 
-    // Reveal front (left-to-right) — stars + crosshair stay behind it so
-    // they don't float over the not-yet-drawn area during the entrance.
     const reveal = animate ? easeInOutCubic(prog) : 1
     const revealCols = reveal * cols
 
@@ -230,8 +212,6 @@ export function startCartesianLoop({
         if (!cur) continue
         const seed = s.seedOf(key)
         const my = Math.round(cur.top[mx] ?? 0)
-        // Full-height column + a chunky marker block at the point — the
-        // series colour at higher opacity, so it reads on either theme.
         c.fillStyle = rgb(seed.fill, 1, 0.55)
         for (let y = my; y < rows; y++) c.fillRect(mx, y, 1, 1)
         c.fillStyle = rgb(seed.fill)
@@ -245,16 +225,13 @@ export function startCartesianLoop({
       const sx = Math.round(
         (star.xi / Math.max(s.dataLength - 1, 1)) * (cols - 1)
       )
-      if (sx > revealCols) continue // behind the reveal front
+      if (sx > revealCols) continue
       const top = cur.top[sx] ?? 0
       const floor = cur.floor[sx] ?? rows - 1
       const sy = Math.round(top + star.depth * (floor - top))
       const tw = reduce ? 0.85 : (Math.sin((tick + star.phase) * 0.35) + 1) / 2
       const lift = tw * (0.7 + 0.3 * intensity)
       if (lift < 0.55 || sy < 0 || sy >= rows) continue
-      // Sparkles glint in the series colour via opacity (the `lift` wink)
-      // rather than a lighter shade — so they never read as stray white
-      // pixels on a light background.
       const starColor = s.seedOf(star.key).fill
       c.fillStyle = rgb(starColor, 1, lift)
       c.fillRect(sx, sy, 1, 1)

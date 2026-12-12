@@ -15,8 +15,6 @@ function SkeletonRow({ i }: { i: number }) {
   );
 }
 
-/** The home page before its feed arrives, in the shape of the loaded page:
- * day heading, topic chips, the AI;DR card, then the lead and the rail. */
 export function FeedSkeleton() {
   return (
     <div className="flex animate-pulse flex-col gap-(--home-section-gap) pt-5 motion-reduce:animate-none">

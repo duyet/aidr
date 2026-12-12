@@ -14,7 +14,6 @@ const models = {
   decisions: [],
 };
 
-/** `ModelChains` requires all four tasks; the grid always renders all four. */
 function chains(overrides: Partial<ModelChains> = {}): ModelChains {
   return {
     scoring: [],
@@ -93,9 +92,6 @@ describe("AttributionView", () => {
 });
 
 describe("AttributionView fallback accessible names", () => {
-  // The lead-model link overrides its text content, so its accessible name is
-  // the only thing a screen reader announces. It must never contradict the
-  // visible hop pill next to it.
   it.each(CHAIN_CASES)(
     "names $label consistently with the visible hop text",
     ({ chain, visible, spoken, subline, tooltip }) => {
@@ -182,20 +178,16 @@ describe("AttributionView model and unavailable states", () => {
   it("links only configured models and claims no fallback hop when unavailable", () => {
     render(<AttributionView models={chains()} />);
 
-    // No lead model, so no model link and no fabricated model identity.
     expect(screen.queryByRole("link", { name: /Decisions/ })).toBeNull();
     expect(screen.getAllByText("unavailable")).toHaveLength(4);
     expect(screen.getAllByText("Not configured")).toHaveLength(4);
     expect(screen.getAllByText("No model source available")).toHaveLength(4);
-    // The unavailable pill has no chain tooltip to leak a fake chain.
     for (const pill of screen.getAllByText("unavailable")) {
       expect(pill.getAttribute("title")).toBeNull();
     }
   });
 
   it("treats a missing task key the same as an unconfigured one", () => {
-    // `ModelChains` declares all four tasks, but the grid defends with
-    // `models[key] ?? []`; drop one key to exercise that runtime guard.
     const { decisions: _omitted, ...withoutDecisions } = chains({
       scoring: ["anyrouter/auto"],
     });
@@ -206,21 +198,11 @@ describe("AttributionView model and unavailable states", () => {
     expect(screen.getByText("direct")).toBeTruthy();
     expect(screen.getAllByText("unavailable")).toHaveLength(3);
     expect(screen.getAllByText("No model source available")).toHaveLength(3);
-    // Only the AnyRouter link and the one configured model link exist.
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 });
 
 describe("AttributionView copy contract", () => {
-  // `/data` is localized overall: routes/data.tsx reads `useLang()` and
-  // threads the locale into ContentTab and RunsTab. This card is
-  // deliberately not wired into that yet — `AttributionView` takes only
-  // `models`, so its copy is intentionally English and locale-neutral.
-  //
-  // These assertions pin the current copy. If the card is ever localized,
-  // re-scope them per locale, and keep the visible hop pill and the spoken
-  // accessible name in the same change — the spoken/visible pairing is the
-  // invariant that matters, and it is already covered per count above.
   it("renders locale-neutral English copy for every hop state", () => {
     render(
       <AttributionView

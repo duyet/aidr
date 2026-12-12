@@ -39,14 +39,6 @@ export interface UnmergeResult {
   plan: UnmergePlan;
 }
 
-/**
- * Reverses wrong cluster merges (#733). Body `{ pairs, dryRun? }`, each pair
- * `{ canonicalId, mergedId, group? }`, or `{ dangling: true, decisions?,
- * dryRun? }` to restore every merged row whose canonical id names no item
- * (#791); each decision is `{ mergedId, sameAs | distinctFrom }`. A dry
- * run (the default) returns the plan and writes nothing. Sends nothing
- * either way. See ALGORITHM.md, "Unmerge".
- */
 export async function unmergeItems(
   env: Env,
   input: {
@@ -97,7 +89,6 @@ export async function unmergeItems(
   if (input.dryRun !== false) return { dryRun: true, counts, plan };
   const applied = await applyUnmerge(env.DB, plan);
   await writeAudit(env, "unmerge.apply", `batch=${applied.batchId}`, actor);
-  // Canonical pages lose sources and summary text; drop their R2 copies.
   await purgeStoryHtml(
     env,
     plan.canonicals.map(({ canonicalId }) => canonicalId)
@@ -105,14 +96,6 @@ export async function unmergeItems(
   return { dryRun: false, counts, applied, plan };
 }
 
-/**
- * The model same-story check for `unmerge --dangling` (#797). Body
- * `{ confirmLlm: true, decisions?, maxCalls? }`. Calls the production model
- * chain for the stories the dangling plan would publish that have no stored
- * verdict, at most `maxCalls` calls (default 3, at most 10), and writes
- * only `unmerge_checks`. Attempts are logged under an `unmerge-check-…`
- * operation id. See ALGORITHM.md, "Dangling merges".
- */
 export async function checkDanglingUnmerge(
   env: Env,
   input: { confirmLlm?: unknown; decisions?: unknown; maxCalls?: unknown }
@@ -162,14 +145,6 @@ export interface UndoUnmergeResult {
   applied?: BatchResult;
 }
 
-/**
- * Reverses one unmerge apply from its `admin_audit` rows. Body
- * `{ batchId, canonicalIds?, dryRun? }`, where `batchId` is the apply's
- * `applied.batchId`; `canonicalIds` limits the undo to those canonicals'
- * change sets. A dry run (the default) returns the plan and writes nothing.
- * A canonical is written back only while every row it touched still holds
- * what the apply wrote. See ALGORITHM.md, "Unmerge".
- */
 export async function undoUnmerge(
   env: Env,
   input: { batchId?: unknown; canonicalIds?: unknown; dryRun?: unknown },

@@ -89,14 +89,12 @@ export interface ViItem {
   id: string;
   enTitle: string;
   enSummary: string | null;
-  /** Null when the story has no Vietnamese title. */
   viTitle: string | null;
   viSummary: string | null;
 }
 
 export interface ViBullet {
   text: string;
-  /** The English bullet at the same position, when there is one. */
   enText: string | null;
   itemIds: string[];
 }
@@ -117,8 +115,6 @@ const ROW_CHECKS: Record<string, readonly DraftCheck[]> = {
   vi_keep_terms: ["keep"],
 };
 
-/** The checks that apply to a digest bullet, as in `tldrBulletIssues`, plus
- * garble. Echo, length, version, keep, and title case are about full items. */
 const BULLET_CHECKS: readonly DraftCheck[] = [
   "avoid",
   "calque",

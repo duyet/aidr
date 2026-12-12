@@ -1,14 +1,3 @@
-/**
- * `/api/thumb/$id` serves only a picture a published story carries. The
- * defects guarded here: an open proxy (any `u` fetched), a stored copy served
- * after the story drops the image, a stored thumbnail resized again (the
- * Images quota ran out that way), a remembered miss that hides a thumbnail
- * stored since, cache-busting query noise that forces a fresh publisher fetch
- * per request, a failing source fetched again on every request, a followed
- * publisher redirect, an SVG or oversized or stalled source reaching the
- * resizer, and a resize failure that hides the thumb instead of sending the
- * browser to the publisher.
- */
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -303,10 +292,6 @@ describe("api/thumb/$id", () => {
     expect(fetched).toEqual([OWNED]);
   });
 
-  // Once the Images quota is spent every new resize fails, and a 5-minute miss
-  // downloaded the whole source again in each location all month.
-  // The browser and the shared cache come back in 5 minutes, to find what the
-  // render job stored; only the Worker remembers the failed resize.
   it("sends the browser to the publisher URL when the resize fails, and does not fetch the source again for 6 hours", async () => {
     transformFails = true;
     for (let i = 0; i < 3; i++) {
@@ -330,7 +315,6 @@ describe("api/thumb/$id", () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         fetched.push(url);
         redirects.push(init?.redirect);
-        // A followed redirect lands on the private host's image.
         return init?.redirect === "manual"
           ? new Response("<html>", {
               status: 302,
@@ -460,7 +444,6 @@ describe("api/thumb/$id", () => {
       })
     );
     const pending = call(OWNED);
-    // The key digest runs off the fake clock: wait for the fetch to start.
     while (fetched.length === 0) {
       await new Promise((resolve) => setImmediate(resolve));
     }

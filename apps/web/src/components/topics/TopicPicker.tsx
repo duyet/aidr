@@ -15,8 +15,6 @@ import { Toggle } from "../prefs/controls";
 const CHIP =
   "rounded-full border border-input px-3 py-1.5 text-[12.5px] font-medium leading-tight text-muted-foreground transition-colors hover:text-foreground data-[pressed]:border-foreground data-[pressed]:bg-foreground data-[pressed]:text-background outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Role presets, topic chips and the filter switch. Choices stay in this
- * browser, so PostHog autocapture skips them (`ph-no-capture`). */
 export function TopicPicker() {
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();

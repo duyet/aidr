@@ -1,8 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Pack apps/extension (unpacked MV3 tree) into public/aidr.zip so the
- * Worker can serve https://aidr.today/aidr.zip.
- */
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {

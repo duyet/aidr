@@ -1,16 +1,3 @@
-/**
- * The model same-story check for dangling restores (#797), pure parts. The
- * title rules in `twins.ts` miss reworded headlines and late re-reports, so
- * before a dangling story publishes, ingest's cluster prompt judges it
- * against the published stories within `CHECK_WINDOW_SEC`, and ingest's
- * cluster gate (`gateLlmClusters`) keeps only links its headline backs.
- *
- * The check is its own step: `check-run.ts` calls the model and stores one
- * verdict per story in `unmerge_checks`; the planner reads the stored
- * verdicts (`planDanglingUnmerge`), so a dry run and an apply never call a
- * model and plan the same thing. A kept link holds the story for a human
- * (`needs-decision`): a model match is evidence, not identity.
- */
 import {
   backsExisting,
   CLUSTER_GATE_VERSION,
@@ -35,19 +22,13 @@ import type {
 import { MERGE_CANDIDATE_LIMIT } from "../ingest/context.js";
 import type { StoryRef } from "./twins.js";
 
-/** Live stories a restore candidate is judged against: published within
- * this many seconds of any of its rows. Re-reports reach 141h (#794). */
 export const CHECK_WINDOW_SEC = 7 * 86_400;
 
-/** Calls one request may make by default, and at most. A call takes up to
- * the cluster timeout (120s), so a small cap keeps the request short. */
 export const CHECK_DEFAULT_CALLS = 3;
 export const CHECK_MAX_CALLS = 10;
 
 export const CHECK_EXISTING_WINDOW = "within 7 days of the new items";
 
-/** FNV-1a, 32-bit: Workers' `crypto.subtle` digest is async, and a module
- * constant needs a value at load. */
 function fnv1a(text: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -57,15 +38,6 @@ function fnv1a(text: string): number {
   return hash >>> 0;
 }
 
-/** The prompt and gate a stored verdict came from: a hash of the cluster
- * prompt rendered for one sample row on each side, and the gate's version.
- * A verdict of another version reads as no verdict, so a change to either
- * means a re-check with no hand bump (#802). Verdicts stored as the
- * hand-set version 1 predate the existing-row aliases. Changing the
- * rendered prompt moves it (the alias form did, #817). Changes that leave
- * that text alone do not: the response parser, the `batchPrompt` fields,
- * `MAX_NEW_ITEMS_IN_CLUSTER_PROMPT` and the gate's structure. Bump
- * `CLUSTER_GATE_VERSION` for a gate change that should force re-checks. */
 export const CHECK_VERSION = fnv1a(
   `${CLUSTER_GATE_VERSION}\n${clusterPrompt(
     [{ i: 0, title: "new title", url: "https://new.example", source: "s" }],
@@ -74,8 +46,6 @@ export const CHECK_VERSION = fnv1a(
   )}`
 );
 
-/** One story's row ids, sorted: the key a verdict is stored under. A story
- * whose rows change between runs has no verdict until it is checked again. */
 export function storyKey(ids: readonly string[]): string {
   return [...ids].sort().join(",");
 }
@@ -86,7 +56,6 @@ export interface StoredCheck {
   story: string;
   version: number;
   verdict: CheckVerdictKind;
-  /** Published stories the gate kept a model link to. */
   matches: StoryRef[];
 }
 
@@ -105,8 +74,6 @@ function isStoryRef(value: unknown): value is StoryRef {
   );
 }
 
-/** Stored verdicts by story. A row that does not parse is left out, so its
- * story reads as unchecked and is held. */
 export function parseChecks(
   rows: readonly Record<string, unknown>[]
 ): Map<string, StoredCheck> {
@@ -132,8 +99,6 @@ export function parseChecks(
   return checks;
 }
 
-/** What a stored check says of a story about to publish. A `distinctFrom`
- * decision overrules a match with the stories it names, and only those. */
 type CheckGate =
   | { kind: "clear" }
   | { kind: "unchecked" }
@@ -151,8 +116,6 @@ export function checkGate(
   return matches.length > 0 ? { kind: "match", matches } : { kind: "clear" };
 }
 
-/** A published row a candidate can be judged against, with the title in the
- * other language that the gate also reads (as ingest's `planMerges` does). */
 export interface LiveRow extends StoryRef {
   translation: string | null;
 }
@@ -215,7 +178,6 @@ const liveHeadline = (row: LiveRow): GateHeadline => ({
   translation: row.translation,
 });
 
-/** One row per distinct title: aggregator twins carry one headline twice. */
 function distinctTitles(rows: readonly StoryRef[]): StoryRef[] {
   return [...new Map(rows.map((row) => [row.title, row])).values()];
 }
@@ -225,17 +187,10 @@ export interface CheckWork {
   live: LiveRow[];
 }
 
-/**
- * The live rows in a candidate's window that its headlines back
- * (`backsExisting`). The gate drops every other link the model could make,
- * so they are not sent. A candidate with none needs no call: no link it
- * could get would pass the gate.
- */
 export function checkWork(
   candidates: readonly CheckCandidate[],
   live: readonly LiveRow[]
 ): CheckWork[] {
-  // One headline object per row, so the gate works each one out once.
   const headlines = live.map((row) => [row, liveHeadline(row)] as const);
   return candidates.map((candidate) => {
     const members = distinctTitles(candidate.rows).map(headline);
@@ -255,8 +210,6 @@ export function checkWork(
   });
 }
 
-/** Candidates judged together: every call of the batch shows all of them,
- * and each call one chunk of the live rows they back. */
 export interface CheckBatch {
   work: CheckWork[];
   chunks: LiveRow[][];
@@ -281,12 +234,6 @@ function chunked(rows: readonly LiveRow[], size: number): LiveRow[][] {
   return out;
 }
 
-/**
- * Packs candidates, oldest window first, into batches whose new side and
- * whose live rows each fit one call. A candidate that backs more live rows
- * than one call holds gets a batch of its own over several calls. Work
- * with no live rows needs no call and is left out.
- */
 export function planCheckBatches(
   work: readonly CheckWork[],
   limits: CheckLimits = CHECK_LIMITS
@@ -330,8 +277,6 @@ export function planCheckBatches(
   return batches;
 }
 
-/** The new side every call of a batch shows, and which story each index
- * belongs to. */
 interface BatchPrompt {
   newItems: ClusterNewInput[];
   owner: Map<number, string>;
@@ -362,9 +307,6 @@ export function batchPrompt(batch: CheckBatch): BatchPrompt {
   };
 }
 
-/** A link the model made that the verdict does not keep. A `near-miss` is
- * an answer that is this live row's alias only once trimmed and
- * uppercased (`e3` for `E3`): the model likely meant it. */
 interface DroppedLink {
   id: string;
   title: string;
@@ -376,7 +318,6 @@ export interface CheckVerdict {
   verdict: CheckVerdictKind;
   matches: StoryRef[];
   dropped: DroppedLink[];
-  /** Ids of the live rows the story was judged against. */
   sent: string[];
 }
 
@@ -392,13 +333,6 @@ export function noEvidenceVerdict(work: CheckWork): CheckVerdict {
   };
 }
 
-/**
- * Turns the clusters of every call of a batch into one verdict per story.
- * Each model cluster is split per story, so a story is linked only to the
- * live rows its own headlines back (`gateLlmClusters`), and only within its
- * own window. Links between new items alone are not judged. `nearMisses`
- * change no verdict; each is recorded as a dropped link of its stories.
- */
 export function judgeBatch(
   batch: CheckBatch,
   prompt: BatchPrompt,
@@ -479,7 +413,6 @@ export function judgeBatch(
   });
 }
 
-/** Why a check request stopped before every waiting story had a verdict. */
 export type CheckStop =
   | "call-cap"
   | "time-budget"
@@ -490,22 +423,14 @@ export type CheckStop =
 export interface CheckRunResult {
   operationId: string;
   calls: number;
-  /** Verdicts written: decided without a call (no live row shares
-   * evidence), clear after a call, and held by a match. */
   stored: { noEvidence: number; clear: number; match: number };
-  /** Stories still waiting for a verdict, and the calls they need, as
-   * planned at the start of this request. */
   pending: number;
   pendingCalls: number;
   stoppedBy: CheckStop | null;
   failure?: string;
-  /** How the served answers referenced the prompts' items, summed over
-   * this request's calls. */
   refs: ClusterRefCounts;
 }
 
-/** After a request stopped on a 429, the next waits this long, doubling up
- * to the cap. It starts past the chain's 2-minute skip of a 429'd model. */
 export const CHECK_BACKOFF_MS = 150_000;
 const CHECK_BACKOFF_MAX_MS = 15 * 60_000;
 const CHECK_RATE_LIMIT_STOPS = 3;
@@ -520,12 +445,6 @@ interface DriveResult {
   failure?: string;
 }
 
-/**
- * Repeats check requests until no story waits, `budget` calls are spent, or
- * a request fails for a reason a retry does not fix. After a 429 stop it
- * backs off; after `CHECK_RATE_LIMIT_STOPS` in a row it gives up. Verdicts
- * stored so far stay, so a later run resumes.
- */
 export async function driveCheck(options: {
   budget: number;
   perRequest: number;

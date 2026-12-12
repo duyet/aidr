@@ -1,10 +1,3 @@
-/**
- * Apple App Site Association for the iOS app's shared web credentials.
- * Apple fetches `/.well-known/apple-app-site-association` with no redirect and
- * wants JSON; without this route the SPA answers with HTML. The Clerk proxy
- * serves the same document at `/__clerk/.well-known/...` for the Clerk
- * Frontend API. The team id is public (it is in the app's signing identity).
- */
 export const AASA_PATH = "/.well-known/apple-app-site-association";
 
 const APPLE_TEAM_ID = "P4A6CR6C3X";

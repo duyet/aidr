@@ -7,12 +7,6 @@ import { Bi } from "../Bi";
 
 const COPIED_MS = 1600;
 
-/**
- * "Share": the device's share sheet where there is one, else the story link
- * on the clipboard. When the clipboard is refused too, `onFallback` opens the
- * copy sheet, where the link is selected to copy by hand. Cancelling the
- * share sheet is a choice, not a failure.
- */
 export function ShareLink({
   item,
   lang,

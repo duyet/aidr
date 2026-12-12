@@ -9,7 +9,6 @@ import {
   weekSitemapUrls,
 } from "./sitemap";
 
-// Friday 2026-10-16 in Asia/Ho_Chi_Minh: W41 is closed, W42 is still open.
 const NOW = Date.parse("2026-10-16T03:00:00Z");
 const lines = (ids: string[]) =>
   JSON.stringify(ids.map((item_id) => ({ item_id, text: `line ${item_id}` })));

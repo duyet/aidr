@@ -24,12 +24,6 @@ function getPosthog(): Posthog | undefined {
   return typeof ph?.capture === "function" ? (ph as Posthog) : undefined;
 }
 
-/**
- * Sends a registry event to GA4 and PostHog (or the sinks its row names).
- * Params outside the row, and values that fail their kind, are dropped. The
- * vendor queue stubs are installed at module init, so a call before the
- * scripts load is queued, not lost. Never throws.
- */
 export function track<N extends BrowserEventName>(
   name: N,
   params: EventParams<N>
@@ -44,18 +38,11 @@ export function track<N extends BrowserEventName>(
     const sinks: readonly string[] = "sinks" in spec ? spec.sinks : SINKS;
     const gtag = sinks.includes("ga4") ? getGtag() : undefined;
     if (gtag) {
-      // gtag.js would otherwise read location.href, query string and all.
-      // The `set` also reaches the gateway's own hits (scroll, engagement)
-      // that follow, and moves with each SPA navigation.
       gtag("set", gaPageFields());
       gtag("event", name, { ...clean, send_to: GA_MEASUREMENT_ID });
     }
-    // `surface` tells browser events apart from future Worker events; GA4
-    // only ever sees browser events, so only PostHog gets it.
     if (sinks.includes("posthog")) {
       getPosthog()?.capture(name, { ...clean, surface: "web" });
     }
-  } catch {
-    // never break UI
-  }
+  } catch {}
 }

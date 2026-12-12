@@ -43,8 +43,6 @@ describe("buildMissingSummaryQuery", () => {
 });
 
 describe("buildMissingMediaQuery", () => {
-  // Executes the predicate. A string-shape assertion cannot catch a filter
-  // that still drops a legacy image_url row with an empty manifest.
   function selectedIds(rows: ReadonlyArray<Record<string, unknown>>): string[] {
     const db = new DatabaseSync(":memory:");
     try {
@@ -65,8 +63,6 @@ describe("buildMissingMediaQuery", () => {
          VALUES (?, ?, 'hn', ?, ?, ?, ?, ?)`
       );
       for (const row of rows) {
-        // `null` and `undefined` must both land as SQL NULL; String(null)
-        // would store the literal text "null" and quietly pass a gate test.
         const text = (value: unknown): string | null =>
           value === null || value === undefined ? null : String(value);
         insert.run(
@@ -203,7 +199,6 @@ describe("buildMissingMediaQuery", () => {
         id: string;
       }>;
 
-      // Bounded to the requested cap, and ordered most-recent-first.
       expect(found).toHaveLength(15);
       expect(found[0]?.id).toBe("row-39");
       expect(found.at(-1)?.id).toBe("row-25");
@@ -224,9 +219,6 @@ describe("buildMissingMediaQuery", () => {
   });
 
   it("does not require a legacy image_url, so enriched rows stay reachable", () => {
-    // Issue #207: gating on `image_url` being empty excluded every row that
-    // already had a legacy og:image, which is exactly the set that needs a
-    // media_manifest built. The column is still selected as manifest input.
     const sql = buildMissingMediaQuery();
     expect(sql).not.toMatch(/image_url IS NULL OR image_url = ''/);
     expect(sql).toContain("image_url");
@@ -241,7 +233,6 @@ describe("BACKFILL_TRANSLATE_CAP", () => {
 });
 
 describe("buildMissingTranslationQuery", () => {
-  // Run the real SQL: what matters is which items get retried, not its text.
   function pick(
     rows: {
       id: string;
@@ -297,9 +288,6 @@ describe("buildMissingTranslationQuery", () => {
   });
 
   it("treats a short VI summary of a long source as done", () => {
-    // The card summary is one sentence, so a short VI summary of a long
-    // article is the goal, not a cut. Length against the article is not a
-    // reason to translate again.
     expect(
       pick([
         {
@@ -309,8 +297,6 @@ describe("buildMissingTranslationQuery", () => {
         },
       ])
     ).toEqual([]);
-    // Selecting the row again is the whole job. The query must not write
-    // a replacement translation.
     const sql = buildMissingTranslationQuery();
     expect(sql).toMatch(/^\s*SELECT\b/);
     expect(sql).not.toMatch(/\b(INSERT|UPDATE|DELETE|REPLACE)\b/);
@@ -322,7 +308,6 @@ describe("buildUnscoredItemsQuery", () => {
     const sql = buildUnscoredItemsQuery(15);
     expect(sql).toContain("status = 'published'");
     expect(sql).toContain("llm_relevance IS NULL");
-    // Merge fills tags without a score. Empty tags would hide those rows.
     expect(sql).not.toContain("tags = '[]'");
   });
 
@@ -379,7 +364,6 @@ describe("item_llm_tries ledger", () => {
   const ids = (db: DatabaseSync, sql: string) =>
     (db.prepare(sql).all() as { id: string }[]).map((r) => r.id).sort();
 
-  // Chain down: the same 45 newest rows were sent every 30 minutes.
   it("holds a translate row at the cap out of the query until the cooldown passes", () => {
     const db = setup();
     for (const [n, id] of ["fresh", "below", "cooling", "expired"].entries())
@@ -410,8 +394,6 @@ describe("item_llm_tries ledger", () => {
     expect(ids(db, buildMissingTranslationQuery(10))).toEqual(["a"]);
   });
 
-  // The rank-signal join needs most of the schema, so the score query is
-  // checked for the shared gate, which the translate cases above execute.
   it("gates the score query on its own kind and only when given a clock", () => {
     expect(buildUnscoredItemsQuery(10, now)).toContain(
       "g.item_id = items.id AND g.kind = 'score'"
@@ -549,8 +531,6 @@ describe("planBackfillUpdate", () => {
     expect(plan?.summary).toBeNull();
   });
 
-  // #811: a techmeme permalink returns only the og:image already stored, and
-  // the same teaser was rewritten on every run.
   it("returns null when the write would store what the row already holds", () => {
     const image = "https://cdn.example/story.jpg";
     expect(

@@ -1,8 +1,3 @@
-/**
- * Every day-card layout through the real satori/resvg pipeline the route
- * uses. A mocked ImageResponse never runs the JSX, so CSS satori rejects or
- * a headline that outgrows its box only shows up here.
- */
 import { readFile } from "node:fs/promises";
 import { ImageResponse } from "@cf-wasm/og/node";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -25,7 +20,6 @@ import { loadStoryOgFonts, type StoryOgFontAsset } from "./og-fonts";
 import { storyOgImageFromBytes } from "./story-og";
 import type { Lang } from "./types";
 
-/** Real long headlines (2026-10-12 and 2026-08-15 editions). */
 const TITLES: Record<Lang, string[]> = {
   en: [
     "Character.ai's Bankruptcy Documents Show the Economics of AI Don't Work",
@@ -84,7 +78,6 @@ async function render(pattern: string, lang: Lang, today = false) {
   };
 }
 
-/** Pixels in the card's outer 30px margin that are not the yellow ground. */
 function inkInMargin(b: Bitmap): number {
   let count = 0;
   for (let y = 0; y < b.height; y++) {
@@ -110,7 +103,6 @@ describe("dayOgCard renders every layout inside the card", () => {
     ["-", "single"],
     ["PP", "split"],
     ["P--", "lead-list"],
-    // Thin days whose photos partly failed: one or two tall list rows.
     ["P-", "lead-list"],
     ["-P", "headlines"],
     ["-PP", "headlines"],
@@ -127,8 +119,6 @@ describe("dayOgCard renders every layout inside the card", () => {
           DAY_OG_WIDTH,
           DAY_OG_HEIGHT,
         ]);
-        // Nothing (a long headline, a photo, a list row) spills past the body
-        // into the margin.
         expect(inkInMargin(bitmap)).toBe(0);
       }
     },

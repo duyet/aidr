@@ -42,20 +42,12 @@ function InlineDivider() {
   );
 }
 
-/** Whether a row carries a renderable timestamp. The renderer skips falsy
- * `posted_at` values, so the filter has to agree: `0` is not a date we can
- * format, and admitting it would render a lone role label with no content.
- * Declared as a type guard so callers also get the non-null narrowing. */
 function hasTimestamp(
   source: ItemSource
 ): source is ItemSource & { posted_at: number } {
   return Boolean(source.posted_at);
 }
 
-/** A source row is only worth rendering when it carries at least one piece of
- * metadata. The API contract allows metadata-empty rows (e.g. `{ kind:
- * "source" }`); rendering those would leave a lone, meaningless `SOURCE`
- * label with no content beside it. */
 export function hasRowContent(source: ItemSource): boolean {
   if (source.author) return true;
   if (hasTimestamp(source)) return true;
@@ -110,11 +102,6 @@ export function SourceRow({
           </>
         )}
         {href && (
-          /* The divider and the external-link icon stay glued to the atomic
-           * link unit, so neither can be stranded alone at a line end. The unit
-           * is an `inline-block` capped at the row width, so a pathologically
-           * long host may still wrap *within* the unit — it degrades to a
-           * multi-line unit rather than orphaning a piece or overflowing. */
           <span
             data-source-meta-unit
             className="inline-block max-w-full whitespace-nowrap align-baseline"
@@ -161,9 +148,6 @@ export function StorySources({
   const headingId = useId();
   if (sources.length === 0) return null;
 
-  // Contract-valid rows may arrive with no metadata at all. Skipping them keeps
-  // every rendered <li> meaningful; when nothing renderable is left we show an
-  // intentional, localized empty state instead of an empty list.
   const renderable = sources.filter(hasRowContent);
 
   return (

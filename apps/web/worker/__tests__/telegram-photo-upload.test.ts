@@ -1,7 +1,3 @@
-/**
- * Telegram could not fetch a story photo by URL (AIDR-28/29): the Worker
- * downloads it and uploads the bytes before the story falls back to text.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { hydrateStory, type StoryRow } from "../notify/index.js";
@@ -61,8 +57,6 @@ interface Call {
   init: RequestInit;
 }
 
-/** Telegram answers come from `telegram` in order; any other URL is the
- *  image host and answers with `image`. */
 function stubNetwork(opts: { telegram: Response[]; image?: () => Response }) {
   const telegram = [...opts.telegram];
   const calls: Call[] = [];
@@ -304,7 +298,6 @@ describe("story photo upload after a URL fetch rejection", () => {
   });
 });
 
-/** A PNG signature and IHDR chunk, which is all the size check reads. */
 function png(width: number, height: number) {
   const bytes = new Uint8Array(32);
   const view = new DataView(bytes.buffer);
@@ -360,11 +353,7 @@ describe("a downloaded photo outside sendPhoto's dimension limits", () => {
       })
     );
     const calls = stubNetwork({
-      telegram: [
-        json(URL_REJECTED, 400), // album
-        json(URL_REJECTED, 400), // first image
-        posted(72), // second image
-      ],
+      telegram: [json(URL_REJECTED, 400), json(URL_REJECTED, 400), posted(72)],
       image: () => png(500, 12000),
     });
 

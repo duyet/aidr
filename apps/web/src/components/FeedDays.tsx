@@ -18,11 +18,8 @@ import { LeadStory } from "./LeadStory";
 import { anyVotes } from "./StoryRow";
 import { TopicsEmpty } from "./topics/TopicsEmpty";
 
-/** Days one "Older days" press, or one scroll to the end of the feed, adds. */
 const OLDER_STEP = 5;
 
-/** The days that have a story in one of `selected`. A filtered day counts
- * what it shows, not the day's full total. */
 export function filterDays(
   days: DayGroup[],
   selected: ReadonlySet<string>
@@ -58,13 +55,11 @@ export function FeedDays({
   selectedTag: string | null;
   q: string | undefined;
   selectedCategories: ReadonlySet<string>;
-  /** False hides the ranked list and the older days (the lead story stays). */
   showList?: boolean;
   onMergeOlder: (older: FeedResponse) => void;
   onLoadDay: (day: DayGroup) => void;
 }) {
   const { prefs } = usePrefs();
-  // Days pressed or scrolled in beyond the `feedDays` pref.
   const [extra, setExtra] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -72,19 +67,15 @@ export function FeedDays({
   const sentinel = useRef<HTMLDivElement | null>(null);
   const filled = useRef(new Set<string>());
 
-  // A search lists every match it has; the feed shows the pref'd days.
   const loaded = feed.days.length;
   const wanted = (q ? loaded : prefs.feedDays) + extra;
   const filtered = filterDays(feed.days.slice(0, wanted), selectedCategories);
-  // Search results keep their own order.
   const days = q ? filtered : personalizeDays(filtered, prefs);
   const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const needed = wanted - loaded;
   const canShowMore = loaded > wanted || feed.hasMore;
   const autoLoad = showList && !failed && needed > 0 && feed.hasMore;
   const watchEnd = prefs.infiniteDays && showList && !failed && feed.hasMore;
-  // The SSR payload drops summaries (`lazyDetail`). A reader who shows them
-  // under the titles opted in, so the first day is fetched in full once.
   const top = feed.days[0];
   const needsSummaries =
     !q &&
@@ -127,8 +118,6 @@ export function FeedDays({
     }
   }
 
-  // The SSR payload carries one day. Fetch the rest of the days the pref asks
-  // for once the page is up.
   useEffect(() => {
     if (autoLoad && !loading.current) void loadOlder(needed);
   }, [autoLoad, needed]);
@@ -139,9 +128,6 @@ export function FeedDays({
     void loadDay(top);
   }, [needsSummaries, top?.date]);
 
-  // Scrolling the end of the feed into view asks for more days. The observer
-  // is rebuilt after each load, so a feed still short of the viewport keeps
-  // loading.
   useEffect(() => {
     const el = sentinel.current;
     if (!watchEnd || !el || typeof IntersectionObserver === "undefined") return;
@@ -157,8 +143,6 @@ export function FeedDays({
     return () => observer.disconnect();
   }, [watchEnd, loaded]);
 
-  // The lead and its "Ranked today" list belong to the day the header
-  // names. A filter that empties that day must not promote an older one.
   const first = days[0];
   const lead =
     q || !first || first.date !== top?.date ? undefined : first.items[0];
@@ -176,9 +160,6 @@ export function FeedDays({
         ]
       : days;
   const showVotes = anyVotes(days.flatMap((day) => day.items));
-  // The newest day's video in this language leads the day, as on its day
-  // page. The 16:9 cut wins on phones too: a full-height Short here would
-  // push the day's stories below the fold.
   const video = q ? null : (top?.videos?.[lang] ?? null);
 
   return (

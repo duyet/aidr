@@ -1,8 +1,3 @@
-/**
- * `/sitemaps/days.xml`: every `/date/YYYY-MM-DD` page a crawler can reach.
- * The page exists when a day has a published story or a stored digest, so the
- * child lists exactly those days, in both explicit locales.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectWellFormedXml } from "./__fixtures__/xml";
 import type { DbReader } from "./db";
@@ -15,7 +10,6 @@ import {
   safeSitemapResponse,
 } from "./sitemap";
 
-// 2026-10-03 10:00 in Asia/Ho_Chi_Minh.
 const NOW = Date.parse("2026-10-03T03:00:00Z");
 const sec = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
@@ -42,7 +36,6 @@ describe("daySitemapUrls", () => {
       [],
       NOW
     );
-    // Ranks move for 72h, so a recent page really does change hourly.
     expect(recent?.changefreq).toBe("daily");
     expect(settled?.changefreq).toBe("monthly");
     expect(Number(recent?.priority)).toBeGreaterThan(Number(settled?.priority));
@@ -57,13 +50,11 @@ describe("daySitemapUrls", () => {
           youtube_id: "dQw4w9WgXcQ",
           short_id: "abcdefghijk",
           title: "AI;DR <Daily> & brief",
-          // day_videos writes milliseconds.
           updated_at: Date.parse("2026-08-05T00:00:00Z"),
         },
       ],
       NOW
     );
-    // The stored video is English: the en entry gets it, vi does not.
     expect(enUrl?.image).toBe(
       "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
     );

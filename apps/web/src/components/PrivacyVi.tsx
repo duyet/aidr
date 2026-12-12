@@ -4,9 +4,6 @@ import { ContentPage, PageSection } from "./ContentPage";
 
 const strong = "text-foreground";
 
-/** The Vietnamese privacy policy. It says what the English page in
- *  routes/privacy.tsx says; Vietnamese and English never fill in for each
- *  other, so a change to one is a change to both. */
 export function PrivacyVi() {
   return (
     <ContentPage

@@ -239,8 +239,6 @@ function isPrivateIpv6(hostname: string): boolean {
   return false;
 }
 
-// No DNS lookup is needed: this handler never fetches a source URL. Reject
-// literal/suffix forms that would expose internal or metadata destinations.
 function isBlockedHost(hostname: string): boolean {
   const host = normalizedHostname(hostname);
   if (!host || BLOCKED_HOSTNAMES.has(host)) return true;
@@ -381,9 +379,6 @@ function decodeJsonEscapes(value: string, maxLength: number): string | null {
     }
   }
 
-  // A second escape layer or a newly-created percent layer is ambiguous. The
-  // component is inspected and emitted in one canonical pass, never decoded
-  // again by this sanitizer.
   if (decoded.includes("\\") || decoded.includes("%")) return null;
   return decoded;
 }
@@ -528,7 +523,6 @@ function inspectStructuredText(value: string): boolean {
   try {
     return jsonValueHasUnsafeValue(JSON.parse(trimmed), 0, { nodes: 0 });
   } catch {
-    // Prefix/suffix fragments are covered by the bounded lexical scan.
     return false;
   }
 }
@@ -619,9 +613,6 @@ function safeHttpUrl(value: unknown): string | null {
   if (raw.length > STORY_MARKDOWN_MAX_URL_LENGTH || hasControlCharacters(raw)) {
     return null;
   }
-  // WHATWG URL parsing normalizes backslashes in special-scheme paths before
-  // pathname inspection (for example, a raw JSON escape can become `/`).
-  // Reject that ambiguous raw path/userinfo form before parsing it.
   const rawPath = raw.split(/[?#]/, 1)[0];
   if (rawPath.includes("\\")) return null;
 
@@ -679,10 +670,6 @@ function canonicalStoryUrl(
   );
 }
 
-/** The canonical permalink the rendered Markdown advertises in its
- *  frontmatter. Exported so the MCP/WebMCP read tools can report the same
- *  `permalink` a reader of `/api/story/{id}.md` would copy, instead of
- *  recomputing (and eventually disagreeing with) it. */
 export function storyMarkdownCanonicalUrl(
   item: Pick<FeedItem, "id">,
   requestedLang: StoryMarkdownLocale
@@ -810,11 +797,6 @@ function sourceLabel(kind: SourceLink["kind"]): string {
   return "Story source";
 }
 
-/**
- * Render a published, already-sanitized D1 story as bounded Markdown.
- * Dynamic text is emitted as plain escaped text; URLs are limited to
- * absolute http(s) links and are never fetched.
- */
 export function renderStoryMarkdown(
   item: FeedItem,
   requestedLang: StoryMarkdownLocale = DEFAULT_LANG
@@ -1138,10 +1120,6 @@ function structuredLookupError(error: unknown): void {
   );
 }
 
-/**
- * Worker-owned `/api/story/{id}.md` handler. It deliberately runs before
- * TanStack Start so a missing/invalid story cannot fall through to the SPA.
- */
 export async function handleStoryMarkdownRequest(
   request: Request,
   db: D1Database | undefined

@@ -2,8 +2,6 @@ import { localizedTitle } from "../../lib/display-title";
 import { stripTitleMarker } from "../../lib/plain-text";
 import type { FeedItem, Lang } from "../../lib/types";
 
-/** One language's copy of a field. `second` marks the smaller muted text
- * under the leading language in bilingual mode. */
 export interface StoryTextPart {
   lang: Lang;
   text: string;
@@ -18,8 +16,6 @@ export interface BilingualView {
 const present = (text: string | null | undefined): text is string =>
   Boolean(text?.trim());
 
-/** Both columns, the leading language first. A missing column is left out;
- * the other language never fills in for it. */
 function columns(text: Record<Lang, string | null | undefined>, first: Lang) {
   const order: Lang[] = first === "vi" ? ["vi", "en"] : ["en", "vi"];
   const shown = order.filter((lang) => present(text[lang]));
@@ -30,8 +26,6 @@ function columns(text: Record<Lang, string | null | undefined>, first: Lang) {
   }));
 }
 
-/** The suggest-a-correction target of a summary: the only text on screen, or
- * the Vietnamese column when both languages show. */
 export function summaryField(
   part: StoryTextPart,
   bilingual: boolean
@@ -39,8 +33,6 @@ export function summaryField(
   return bilingual && part.lang !== "vi" ? undefined : "summary";
 }
 
-/** The headline in every language the page shows. Alone, a Vietnamese page
- * without a translation shows the English title, marked `en`. */
 export function titleParts(
   item: Pick<FeedItem, "title" | "title_vi" | "source_lang">,
   lang: Lang,
@@ -59,8 +51,6 @@ export function titleParts(
   return [{ lang: fallbackFromEnglish ? "en" : lang, text, second: false }];
 }
 
-/** The AI;DR text in every language the page shows. Alone, a Vietnamese page
- * without a translation shows the English summary, marked `en`. */
 export function summaryParts(
   item: Pick<FeedItem, "summary" | "summary_vi">,
   lang: Lang,

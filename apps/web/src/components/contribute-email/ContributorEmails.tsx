@@ -24,11 +24,6 @@ function clerkMessage(error: unknown, fallback: string): string {
   return first?.longMessage || fallback;
 }
 
-/**
- * Addresses Clerk has already verified for this account, and a form to add
- * more. Mail to submit@aidr.today is accepted from those addresses only; a new
- * address is verified by Clerk's email code, never by a mail of ours.
- */
 export function ContributorEmails({
   lang,
   getToken,

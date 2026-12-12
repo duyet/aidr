@@ -9,12 +9,6 @@ export function weeklySubscribeHref(lang: Lang): string {
   return withLang(WEEKLY_SUBSCRIBE_PATH, lang);
 }
 
-/**
- * The subscribe row: one black masthead mark, plain copy and one solid
- * action. The icon lifts and the arrow nudges on hover; `motion-reduce`
- * stills both. Shared by the strip on the weekly paper and the merged
- * masthead on the archive index.
- */
 export function WeeklySubscribeBlock({ lang }: { lang: Lang }) {
   const vi = lang === "vi";
   return (
@@ -25,7 +19,6 @@ export function WeeklySubscribeBlock({ lang }: { lang: Lang }) {
           className="relative grid size-10 shrink-0 place-items-center rounded-sm bg-foreground text-background transition-transform duration-300 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none"
         >
           <MailOpen className="size-5" strokeWidth={1.75} />
-          {/* The AI;DR signal dot — one yellow spot, never decoration. */}
           <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal" />
         </span>
         <div className="min-w-0">

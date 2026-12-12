@@ -24,7 +24,6 @@ import {
 import type { Env } from "../types.js";
 
 const HOUR = 3600 * 1000;
-/** 07:05 UTC: the 06:00 hour ended 5 minutes ago and has not settled. */
 const NOW = Date.UTC(2026, 9, 17, 7, 5);
 const END = settledHourEnd(NOW);
 const token = ["cf", "analytics", "test"].join("-");
@@ -35,9 +34,6 @@ interface Hour {
   wallP99Ms?: number;
 }
 
-/** Analytics rows for every hour of the fetched range from `pick(hoursAgo)`,
- * where 1 is the newest settled hour. `undefined` leaves the hour out, as
- * the API does for an hour with no invocations. */
 function rows(pick: (hoursAgo: number) => Hour | undefined, endMs = END) {
   const out: unknown[] = [];
   for (let ago = 1; ago <= 48 + 7 * 24; ago++) {
@@ -125,20 +121,17 @@ describe("fetchTraffic", () => {
     const result = await report((ago) => ({ requests: ago <= 48 ? 500 : 900 }));
     if (result.status !== "ok") throw new Error(result.reason);
     expect(result.hours).toHaveLength(48);
-    // The 06:00 hour ended 5 minutes ago: still inside the settle lag.
     expect(result.hours.at(-1)?.hour).toBe("2026-10-17T05:00:00.000Z");
     expect(result.hours.at(-1)?.baseline).toEqual({
       requests: 900,
       responseP99Ms: 3000,
     });
-    // The oldest hour's baseline lies wholly before the 48-hour window.
     expect(result.hours[0].baseline.requests).toBe(900);
   });
 });
 
 describe("buildTrafficHours", () => {
   it("sums statuses, reads latency from success rows, and takes the same-hour median", () => {
-    // `ago` 1 is the newest hour; day k before it is `ago` 1 + 24k.
     const requests = (ago: number) => {
       const day = Math.floor((ago - 1) / 24);
       return day === 7 ? 10_000 : 100 * (day + 1) + (ago % 24);
@@ -175,7 +168,6 @@ describe("buildTrafficHours", () => {
       wallP99Ms: 3000,
       responseP99Ms: 2001,
     });
-    // Days 1-7 before: 206, 306, ..., 706 and 10,005; the median is day 4.
     expect(newest?.baseline).toEqual({ requests: 506, responseP99Ms: 2097 });
   });
 });
@@ -205,7 +197,6 @@ describe("evaluateTraffic", () => {
     expect(evaluateTraffic(result, new Set())).toEqual([]);
   });
 
-  // An outage leaves no analytics rows at all.
   it("treats settled hours with no rows as zero traffic", async () => {
     const result = await report((ago) => (ago <= 3 ? undefined : steady()));
     expect(evaluateTraffic(result, new Set()).map((i) => i.key)).toEqual([
@@ -214,8 +205,6 @@ describe("evaluateTraffic", () => {
   });
 
   it("does not read the newest hour while it is inside the settle lag", async () => {
-    // Rows end at 06:00, the hour that ended 5 minutes ago; nothing is in
-    // yet for it, and the three settled hours before it are normal.
     stubAnalytics(rows(steady, END));
     const result = await fetchTraffic({ CF_ANALYTICS_API_TOKEN: token }, NOW);
     expect(evaluateTraffic(result, new Set())).toEqual([]);
@@ -239,8 +228,6 @@ describe("evaluateTraffic", () => {
     expect(trafficVerdict(result)).toBe("slow");
   });
 
-  // Wall p99 counts the ingest Workflow's steps (minutes) and waitUntil
-  // work; in production it passed 2x its median in 24 of 273 hours.
   it("ignores a wall-time p99 spike when responses stay fast", async () => {
     const result = await report((ago) =>
       ago <= 3 ? { requests: 1000, wallP99Ms: 300_000 } : steady()

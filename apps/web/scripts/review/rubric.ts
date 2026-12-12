@@ -1,20 +1,12 @@
-/**
- * The shape every `aidr-*-review` skill scores with. A rubric is a list of
- * rows whose points sum to 10; a script decides the `auto` rows and a
- * reviewer judges the rest. Ships at 8.
- */
 import { writeFileSync } from "node:fs";
 
 export interface RubricRow {
   id: string;
   points: number;
-  /** A script decides this row. Without it the reviewer judges it. */
   auto?: boolean;
-  /** What the row asks, in one line. */
   ask: string;
 }
 
-/** Reasons each automatic row failed; an empty list is a pass. */
 export type AutoResult = Record<string, string[]>;
 
 export interface ScoredRow extends RubricRow {
@@ -25,11 +17,8 @@ export interface ScoredRow extends RubricRow {
 export interface Report {
   surface: string;
   rows: ScoredRow[];
-  /** Points earned by automatic rows that passed. */
   earned: number;
-  /** Points of automatic rows that failed. */
   lost: number;
-  /** Points left for the reviewer to judge. */
   open: number;
 }
 

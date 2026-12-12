@@ -1,8 +1,3 @@
-/**
- * HTTP providers for the freshness check. Each call has its own timeout and
- * a size cap; callers (`checkFreshness`) record failures instead of
- * throwing.
- */
 import { type SearchHit, siteOf, TRENDING_WINDOW_S } from "./check.js";
 
 const PROVIDER_TIMEOUT_MS = 8000;
@@ -43,7 +38,6 @@ const DATE_PATTERNS = [
   /<time[^>]+itemprop=["']datePublished["'][^>]*datetime=["']([^"']+)["']/i,
 ];
 
-/** The article's own published date from JSON-LD or meta tags. */
 export function parseArticleDate(html: string): number | null {
   for (const pattern of DATE_PATTERNS) {
     const raw = html.match(pattern)?.[1];
@@ -58,7 +52,6 @@ export async function fetchArticleDate(url: string): Promise<number | null> {
   return parseArticleDate(await cappedText(await get(url)));
 }
 
-/** HN Algolia, public and keyless: stories in the trending window. */
 export async function searchHackerNews(
   query: string,
   nowS = Math.floor(Date.now() / 1000)
@@ -94,7 +87,6 @@ function decodeXml(text: string): string {
     .replace(/&#39;|&apos;/g, "'");
 }
 
-/** Parses a Google News RSS search feed. */
 export function parseGoogleNewsRss(xml: string): SearchHit[] {
   const hits: SearchHit[] = [];
   for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -116,8 +108,6 @@ export function parseGoogleNewsRss(xml: string): SearchHit[] {
   return hits;
 }
 
-/** Google News RSS search. Its feed terms say personal, non-commercial use,
- * so only the eval script uses it; the Worker step does not. */
 export async function searchGoogleNews(query: string): Promise<SearchHit[]> {
   const params = new URLSearchParams({
     q: `${query} when:2d`,
@@ -129,9 +119,6 @@ export async function searchGoogleNews(query: string): Promise<SearchHit[]> {
   return parseGoogleNewsRss(await cappedText(res)).slice(0, 30);
 }
 
-/** Firecrawl `POST /v2/search` news results from the past week (the judge
- * applies the 48h window). Shape from docs.firecrawl.dev; not exercised
- * live because no key exists yet. A `date` Date.parse cannot read is null. */
 export async function searchFirecrawl(
   query: string,
   apiKey: string

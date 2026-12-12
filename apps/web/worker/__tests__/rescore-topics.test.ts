@@ -96,8 +96,6 @@ describe("backfillScores records topics", () => {
       llm_quality REAL, category TEXT, tags TEXT, rank_score REAL)`);
     const db = d1(sqlite, []) as unknown as D1Database;
 
-    // Ingest, two days ago: the score batch failed, so each row is stored
-    // with fallback tags, and those tags plus title entities are counted.
     const ingestMs = Date.now() - 2 * 24 * 60 * 60 * 1000;
     const ingestDay = learningDayKey(ingestMs);
     const ids = ["a", "b", "off-topic"];
@@ -139,9 +137,6 @@ describe("backfillScores records topics", () => {
     const out = await backfillScores(ctx as never);
 
     expect(out.scoredCount).toBe(3);
-    // Only the tag the rescore added ("claude") is new, once per story, on
-    // the day the stories were ingested. "anthropic" and the title
-    // entities were counted at ingest and are not counted again.
     const expected = new Map(
       afterIngest.map((r) => [`${r.day}|${r.topic}`, r.count])
     );

@@ -10,10 +10,6 @@ import {
   type TrendRow,
 } from "./trends";
 
-/** `topic_daily.day` is an Asia/Ho_Chi_Minh date (`learningDayKey` in
- *  worker/topic-learning.ts), a fixed UTC+7 with no DST. Every query buckets
- *  on that same day so topics and categories line up. Topics need two
- *  mentions in the window, which drops one-off tags before rows leave D1. */
 const TOPIC_SQL = `WITH win AS (
     SELECT day, topic, count FROM topic_daily
     WHERE day >= date('now', ?1, ?2)

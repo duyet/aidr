@@ -1,8 +1,3 @@
-/**
- * The model same-story check for dangling restores (#797) on real SQLite
- * with every migration, the real check endpoint and planner, and a mocked
- * model behind `fetch`. No test reaches a real model.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -76,8 +71,6 @@ const id = (n: number) => n.toString(16).padStart(64, "0");
 const DSEC = id(0xa1);
 const MERCURY = id(0xb1);
 const NVIDIA = id(0xc1);
-/** Live stories. DSEC_LIVE is DSEC's story, reworded, five days earlier:
- * outside the title rules' 96h, inside the check's seven days. */
 const DSEC_LIVE = id(0xe1);
 const MERCURY_LIVE = id(0xe2);
 
@@ -169,7 +162,6 @@ function writeFixture(target: DatabaseSync) {
   });
 }
 
-/** NVIDIA, and more live rows that share its evidence than one call holds. */
 function writeOverflow(target: DatabaseSync, liveRows: number) {
   insertItem(target, {
     id: NVIDIA,
@@ -197,7 +189,6 @@ interface PromptSides {
   existing: { id: string; title: string }[];
 }
 
-/** The two JSON lists of a cluster prompt. */
 function sidesOf(prompt: string): PromptSides {
   const newItems = /New items \(i, title, url, source\):\n(.*)\n/.exec(
     prompt
@@ -219,7 +210,6 @@ const sse = (content: string) =>
 
 type Answer = (sides: PromptSides, model: string) => Response;
 
-/** A model behind `fetch` that answers each prompt with `answer`. */
 function model(answer: Answer) {
   const prompts: PromptSides[] = [];
   const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
@@ -235,8 +225,6 @@ function model(answer: Answer) {
   return { fetchMock, prompts };
 }
 
-/** Links each new item whose title starts with a key to the existing rows
- * whose titles start with that key's value. */
 function links(pairs: Record<string, string>): Answer {
   return ({ newItems, existing }) => {
     const clusters = Object.entries(pairs).flatMap(([from, to]) => {
@@ -379,12 +367,10 @@ describe("unmerge model check (#797)", () => {
       stoppedBy: null,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    // One call shows both candidates and only the live rows they back.
     expect(prompts[0].newItems.map((item) => item.title)).toEqual([
       TITLES[DSEC],
       TITLES[MERCURY],
     ]);
-    // The prompt names them by alias; the stored verdict by id.
     expect(prompts[0].existing.map((row) => row.id)).toEqual([
       existingAlias(0),
       existingAlias(1),
@@ -447,8 +433,6 @@ describe("unmerge model check (#797)", () => {
   });
 
   it("keeps a model link the gate rejects out of the verdict", async () => {
-    // MERCURY_LIVE is in the call because it backs MERCURY; DSEC shares
-    // nothing with it.
     model(links({ "DeepSeek’s DSec": "Mercury Bank" }));
     await check();
     const dsec = stored().find((row) => row.story === DSEC);
@@ -460,8 +444,6 @@ describe("unmerge model check (#797)", () => {
   });
 
   it("records a slipped or unsent alias as a near miss and still clears the story", async () => {
-    // The model meant DSEC_LIVE and lowercased its alias, then named a
-    // third live row the call never sent.
     model(({ newItems, existing }) => {
       const member = newItems.find((item) => item.title === TITLES[DSEC]);
       const alias = existing.find((row) => row.title === TITLES[DSEC_LIVE]);
@@ -485,7 +467,6 @@ describe("unmerge model check (#797)", () => {
     });
     const dsec = stored().find((row) => row.story === DSEC);
     expect(JSON.parse(String(dsec?.matches))).toEqual([]);
-    // The stored link names the live row the model reached for, never its text.
     expect(JSON.parse(String(dsec?.dropped))).toEqual([
       { id: DSEC_LIVE, title: TITLES[DSEC_LIVE], reason: "near-miss" },
     ]);
@@ -544,7 +525,6 @@ describe("unmerge model check (#797)", () => {
       stoppedBy: null,
       stored: { clear: 1 },
     });
-    // NVIDIA backs 350 live rows: one call of 300 and one of 50.
     expect(prompts.slice(1).map((p) => p.existing.length)).toEqual([300, 50]);
     expect(prompts.slice(1).map((p) => p.newItems.length)).toEqual([1, 1]);
     expect((await check()).calls).toBe(0);
@@ -552,8 +532,6 @@ describe("unmerge model check (#797)", () => {
   });
 
   it("stores the second call's row for a link answered in the second call", async () => {
-    // Each call names its own rows from the first alias: Note 320 sits at
-    // the same position in the 50-row call as Note 20 in the 300-row call.
     writeOverflow(db, 350);
     const { prompts } = model(
       links({ "Nvidia Rubin": "Nvidia Supplier Note 320" })
@@ -643,7 +621,6 @@ describe("unmerge model check (#797)", () => {
 });
 
 describe("driving the check from the CLI (#797, #656)", () => {
-  /** The CLI's loop over the real endpoint; sleeping moves the clock. */
   function drive(budget = 10) {
     const slept: number[] = [];
     const run = driveCheck({

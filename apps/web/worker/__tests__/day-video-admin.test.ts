@@ -17,14 +17,11 @@ type Row = {
   added_by: string | null;
 };
 
-/** Just enough D1 for the day_videos upsert / delete / audit statements.
- *  `digests` are sent Telegram digest rows, keyed `channel|item_id`. */
 function makeEnv(
   extra: Record<string, unknown> = {},
   digests: Record<string, { target: string; message_id: string }> = {}
 ) {
   const rows = new Map<string, Row>();
-  /** `day_video_posts`, keyed `date|channel`. */
   const posts = new Map<string, { ref: string; recorded_at: number }>();
   const db = {
     prepare(sql: string) {
@@ -153,7 +150,6 @@ describe("setDayVideo", () => {
       youtube_id: null,
       short_id: "fStNAQhJo3M",
     });
-    // Clearing the last remaining id would leave an empty row: refuse.
     const refused = await setDayVideo(env, "2026-10-02", { short: "" }, null);
     expect(refused).toMatchObject({ status: 400 });
     expect(rows.get("2026-10-02")?.short_id).toBe("fStNAQhJo3M");
@@ -178,7 +174,6 @@ describe("setDayVideo", () => {
       title: null,
       title_vi: "Bản tin",
     });
-    // Clearing vi keeps en; null clears, omitted is kept.
     await setDayVideo(env, "2026-10-02", { lang: "vi", video: null }, null);
     expect(rows.get("2026-10-02")).toMatchObject({
       youtube_id: "B3vKYiV7rOw",
@@ -202,13 +197,10 @@ describe("setDayVideo", () => {
       short_id: null,
       short_id_vi: "fStNAQhJo3M",
     });
-    // Clearing the last id of every language is refused.
     expect(
       await setDayVideo(env, "2026-10-02", { lang: "vi", short: null }, null)
     ).toMatchObject({ status: 400 });
     expect(rows.get("2026-10-02")?.short_id_vi).toBe("fStNAQhJo3M");
-    // An English clear is fine while a Vietnamese id remains... but a
-    // title-only English write must not conjure an English id.
     expect(
       await setDayVideo(env, "2026-10-02", { title: "EN title" }, null)
     ).toMatchObject({ ok: true, video: { youtube_id: null, short_id: null } });
@@ -435,8 +427,6 @@ describe("sendDayVideoTelegram", () => {
     ]);
   });
 
-  // Telegram cannot unpost: an error here would make publish.mjs or an MCP
-  // caller send the same post again.
   it("still returns the sent post when recording it fails", async () => {
     const { env } = await seeded();
     const prepare = env.DB.prepare.bind(env.DB);
@@ -462,7 +452,6 @@ describe("sendDayVideoTelegram", () => {
     expect(result).toMatchObject({ ok: true, chat_id: "-100staging" });
     expect(calls[0].body.photo).toContain("/B3vKYiV7rOw/");
     expect(calls[0].body.caption).toContain("EN &lt;brief&gt;");
-    // A staging send is not the channel post the watchdog looks for.
     expect(posts.size).toBe(0);
   });
 
@@ -539,8 +528,6 @@ describe("day video button on the sent Telegram digest", () => {
   };
 
   it("adds ▶ YouTube to the digest's buttons when the video is set", async () => {
-    // The video goes up after the 08:00 digest, so the button is added to
-    // the message already in the channel, not to a new post.
     const { env } = makeEnv({ TELEGRAM_BOT_TOKEN: "tok" }, sentDigest);
     const calls = stubFetch();
     const result = await setDayVideo(
@@ -568,7 +555,6 @@ describe("day video button on the sent Telegram digest", () => {
   it("edits only that language's digest, and only a sent one", async () => {
     const { env } = makeEnv({ TELEGRAM_BOT_TOKEN: "tok" }, sentDigest);
     const calls = stubFetch();
-    // English has no sent digest row: nothing to edit, no Telegram call.
     const en = await setDayVideo(
       env,
       "2026-10-02",

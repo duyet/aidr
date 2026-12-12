@@ -1,22 +1,3 @@
-/**
- * Pure planning for the admin unmerge (#733): given the stored rows of a
- * wrongly merged canonical and the merged items to take back out, decide what
- * every touched row and `item_sources` list becomes. No I/O; `apply.ts`
- * turns a plan into D1 statements and `load.ts` reads the snapshot.
- *
- * A merge into an existing canonical (ingest `write-d1`) writes:
- * - the loser's own `items` row with `status = 'merged'`, `duplicate_of`,
- *   its own points, tags, media and an insert-time `rank_score`; no
- *   `item_sources` rows and no `translations` row;
- * - on the canonical: `points`/`comments` (max with reader-engagement
- *   members), `tags` (union), `image_url`/`media_manifest` (union), a new
- *   `rank_score`, and `item_sources` replaced by the union capped at 8.
- *
- * The plan reverses that. Restored stories are replayed through the ingest
- * planners (`buildMergeCandidates`, `buildMergePlan`, `planNewItemWrite`) as
- * if the wrong canonical had never existed; the canonical keeps what is not
- * attributable to a removed item.
- */
 import { MAX_SOURCES_PER_ITEM } from "../d1-bind.js";
 import {
   buildMergePlan,
@@ -84,17 +65,6 @@ export function parseItemId(value: unknown): ItemId | null {
     : null;
 }
 
-/** One wrong merge to reverse. Pairs that share `group` under one canonical
- * are one story (huggingnews/marketbrief twins) and come back as one
- * published row with the rest merged into it; `group` defaults to the
- * merged id, so a lone pair comes back on its own.
- *
- * `decision` settles a group the plan holds as `needs-decision`: `sameAs`
- * re-points it to that published row. `distinct` says it is not the story of
- * its canonical, and only that: the group still joins a live row with its
- * identity and waits on a near-duplicate one, unless `from` names that row.
- * The pairs file spells them `"sameAs": "<id>"`, `"distinct": true` and
- * `"distinctFrom": ["<id>", ...]` (which implies `distinct`). */
 export interface UnmergePair {
   canonicalId: ItemId;
   mergedId: ItemId;
@@ -137,10 +107,6 @@ function parseDecision(
   return distinct ? { kind: "distinct", from: [] } : undefined;
 }
 
-/** The request shape `parseUnmergePairs` reads, the inverse of
- * `parseDecision`. Post this, not an `UnmergePair`: the endpoint re-parses
- * and reads only `sameAs`/`distinct`/`distinctFrom`, so a parsed `decision`
- * is dropped. */
 export function toWirePair(pair: UnmergePair): Record<string, unknown> {
   const { decision, ...rest } = pair;
   if (!decision) return rest;
@@ -225,9 +191,6 @@ export function parseUnmergePairs(
   return { pairs };
 }
 
-/** A decision on a story `planDanglingUnmerge` holds, keyed by any of its
- * rows. The story has no canonical, so a bare `distinct` would judge
- * nothing: it takes `sameAs` or `distinctFrom`. */
 export interface DanglingDecision {
   mergedId: ItemId;
   decision: TwinDecision;
@@ -274,9 +237,6 @@ export function parseDanglingDecisions(
   return { decisions };
 }
 
-/** Decision ids that name no item: a typo, which must not be dropped
- * quietly. A row that is no longer dangling was restored by an earlier
- * apply, so a rerun with the same decisions passes. */
 export function unknownDecisionIds(
   decisions: readonly DanglingDecision[],
   snapshot: UnmergeSnapshot
@@ -307,13 +267,9 @@ export interface UnmergeItemRow {
   category: string | null;
   rank_score: number | null;
   source_lang: string | null;
-  /** The vi->en title (`translations`, lang `en`), if one is stored. */
   title_en: string | null;
-  /** Net reader votes on this id (`item_votes`). */
   vote_net: number;
-  /** `notifications` rows keyed by this id, any channel or status. */
   notifications: number;
-  /** A `translations` row with `lang = 'vi'` exists. */
   has_vi: number;
 }
 
@@ -326,44 +282,23 @@ export interface StoredSource {
 }
 
 export interface UnmergeSnapshot {
-  /** Canonicals, every item merged into them, and every paired id. */
   items: ReadonlyMap<string, UnmergeItemRow>;
-  /** `item_sources` in position order, for canonicals, paired ids and the
-   * published rows a restored story matches. */
   sources: ReadonlyMap<string, readonly StoredSource[]>;
-  /** Published rows within `TWIN_WINDOW_SEC` of a paired row, and the
-   * rows there merged into a published root: where a restored story's live
-   * twin would be (`twinMatches`). Each root a row matches has its full
-   * row, its merged items and its sources above. */
   live: readonly LiveRef[];
 }
 
-/** The rows `planDanglingUnmerge` reads (#791). `sources` also holds the
- * source union the merge wrote under each dangling id. */
 export interface DanglingSnapshot extends UnmergeSnapshot {
-  /** Merged rows whose `duplicate_of` names no item, oldest fetch first. */
   dangling: readonly ItemId[];
-  /** Published rows of the dangling rows' days, in `items` with their
-   * merged members: their stored scores set the restored rows' scale. */
   calibration: readonly ItemId[];
-  /** Stored model same-story verdicts by story key (`unmerge_checks`). */
   checks: ReadonlyMap<string, StoredCheck>;
 }
 
-/** A merged row whose `duplicate_of` names no item. `group` is the id of
- * the first row of its story, which also keys its batch. */
 interface DanglingPair {
   danglingOf: string;
   mergedId: ItemId;
   group: ItemId;
 }
 
-/** Restored rows and canonicals inside this window are left alone: every
- * channel that could pick a story up as news reads `published_at` inside it.
- * The rolling weekly mail on date D lists D-7..D-1 (`DIGEST_WINDOW_DAYS`),
- * one more day covers today; trending, Facebook and the posted-events check
- * read 24-48h. Outside it, a restored row reaches only its day and week
- * pages, never a send. */
 export const UNMERGE_QUIET_SEC = Math.max(
   TRENDING_ELIGIBLE_WINDOW_SEC,
   (DIGEST_WINDOW_DAYS + 1) * 24 * 60 * 60
@@ -372,8 +307,6 @@ export const UNMERGE_QUIET_SEC = Math.max(
 export type PairOutcome =
   | { action: "restore"; leadId: ItemId; status: "published" | "rejected" }
   | { action: "regroup"; leadId: ItemId }
-  /** The story is already live as `twinId`: the row stays merged, now into
-   * it, as ingest would have merged it had the wrong canonical not existed. */
   | { action: "repoint"; twinId: ItemId; rule: TwinRule | "same-as" }
   | { action: "noop"; reason: "already-unmerged" }
   | {
@@ -385,22 +318,12 @@ export type PairOutcome =
         | "merged-elsewhere"
         | "inside-quiet-window"
         | "demoted-canonical"
-        /** A published row is likely the same event under another URL; set
-         * `sameAs` or `distinctFrom` on the pair. */
         | "needs-decision"
-        /** The live twin is the wrong canonical itself: not a wrong merge. */
         | "twin-is-canonical"
-        /** The live twin is written by another batch of this request (a
-         * canonical, or another group's twin); a rerun picks it up. */
         | "twin-busy"
-        /** Another group of this request restores the same story; a rerun
-         * after that apply re-points this one to it. */
         | "twin-restores-first"
-        /** A dangling story would publish, but no stored model verdict
-         * clears it (`unmerge --dangling --model-check`, #797). */
         | "needs-model-check";
       detail: string;
-      /** For `needs-decision`: the rows a `sameAs` can name, in full. */
       candidates?: StoryRef[];
     };
 
@@ -437,11 +360,7 @@ function rowState(row: UnmergeItemRow): RowState {
 
 export interface RowTarget {
   id: ItemId;
-  /** `twin`: merged into a restored lead. `repointed`: merged into a live
-   * twin. `live-twin`: the published row that absorbs a re-pointed story. */
   role: "canonical" | "lead" | "twin" | "repointed" | "live-twin";
-  /** The row is written only while it still holds every one of these
-   * values: the plan derived its writes from all of them. */
   guard: RowState;
   changes: ColumnChange[];
 }
@@ -456,10 +375,8 @@ type SourceRule =
 interface AttributedSource {
   position: number;
   url: string | null;
-  /** Null for a row kept under an id no item has (`attributeSources`). */
   owner: ItemId | null;
   rule: SourceRule;
-  /** Kept on the canonical though a removed item may own it. */
   ambiguous: boolean;
 }
 
@@ -480,37 +397,27 @@ export interface TranslationTarget {
   after: TranslationText | null;
 }
 
-/** Every write of one canonical's batch, each with its before and after.
- * `apply.ts` guards on the befores, audits the whole set, and undo writes
- * the befores back. */
 export interface ChangeSet {
   canonicalId: ItemId;
   rows: RowTarget[];
   sources: SourcesTarget[];
-  /** VI-source restored rows get the native `translations` row ingest
-   * writes for a published VI item. */
   translations: TranslationTarget[];
 }
 
 interface CanonicalPlan extends ChangeSet {
   pairs: { pair: UnmergePair | DanglingPair; outcome: PairOutcome }[];
   attribution: AttributedSource[];
-  /** The lead image a reader sees (`displayLead`) on the canonical, each
-   * restored row and each live twin, before and after. */
   leads: {
     id: ItemId;
     role: "canonical" | "lead" | "live-twin";
     before: string | null;
     after: string | null;
   }[];
-  /** Values the merge overwrote that the plan cannot recover exactly. */
   lossy: string[];
 }
 
 export interface UnmergePlan {
   nowMs: number;
-  /** Multiplier from a fresh 72h score to stored scores for restored rows
-   * (see `storedScale`). */
   restoredScale: number;
   canonicals: CanonicalPlan[];
 }
@@ -518,9 +425,6 @@ export interface UnmergePlan {
 const asNumber = (value: number | null | undefined, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
-/** The 72h re-rank never touches older rows, so a stored score is frozen at
- * the end of that window. Restored and shrunken rows are scored at the same
- * point so they sort among their day as if the merge never happened. */
 function freezeNowMs(publishedAtSec: number, nowMs: number): number {
   return Math.min(nowMs, (publishedAtSec + RANK_RECOMPUTE_WINDOW_SEC) * 1000);
 }
@@ -545,9 +449,6 @@ function toStoredSource(source: FetchedItemSource): StoredSource {
   };
 }
 
-/** The `{ source, url, author: sourceId }` row the merge appends for each
- * merged item. A self-source with `posted_at` is the item's own fetched row
- * instead (RSS, marketbrief), which the union kept first. */
 function isMemberEntry(row: StoredSource, member: UnmergeItemRow): boolean {
   return (
     row.kind === "source" &&
@@ -558,26 +459,6 @@ function isMemberEntry(row: StoredSource, member: UnmergeItemRow): boolean {
   );
 }
 
-/**
- * Who each of the canonical's `item_sources` rows came from. The merge
- * appends, per merged item, its fetched sources and then its own URL, after
- * the canonical's own rows; official links move to the front; the list is
- * capped at 8. So:
- * - `url`: the row is the canonical's or a member's URL;
- * - `discussion`: an HN/Lobsters discussion row whose `posted_at` is one
- *   item's `published_at` (those adapters emit exactly that row);
- * - `run-before-member`: rows between two attributed rows belong to the
- *   member whose appended URL row ends the run (a tweet-sourced aggregator);
- * - `trailing-capped`: rows after the last attributed row belong to a member
- *   whose URL row the cap dropped, when those members are one restore group.
- * Anything else stays on the canonical (`kept-on-canonical`), flagged
- * ambiguous when a removed item might own it.
- *
- * A null canonical is an id no item has (#791): the merge still wrote its
- * source union under that id. It has no rows of its own, so a leading run
- * belongs to the member whose URL row ends it, and a row nobody owns is
- * kept with a null owner.
- */
 export function attributeSources(
   canonical: UnmergeItemRow | null,
   members: readonly UnmergeItemRow[],
@@ -618,8 +499,6 @@ export function attributeSources(
     return null;
   });
   const boundaries = direct.flatMap((owner, index) => (owner ? [index] : []));
-  // `unionSources` moves official links to the front, ahead of the
-  // canonical's own rows; the leading run starts after them.
   let officialPrefix = 0;
   while (officialPrefix < rows.length && isOfficialRow(rows[officialPrefix])) {
     officialPrefix++;
@@ -661,8 +540,6 @@ export function attributeSources(
       ambiguous,
     });
     const next = boundaries.find((index) => index > position);
-    // The canonical's own fetched rows come first. A leading run may be its
-    // own tweets, so it never moves.
     if (position < first) {
       return assign(
         canonical?.id ?? null,
@@ -701,10 +578,6 @@ function isOfficialRow(row: StoredSource): boolean {
   );
 }
 
-/** Identity keys of a row's stored assets as written, its `image_url`, and
- * each video's poster as an image, since a poster can become the canonical's
- * `image_url`. Read raw like the canonical's manifest: the parsed form drops
- * share cards next to a photo and avatars, which the merge still copied. */
 function assetKeys(row: UnmergeItemRow): Set<string> {
   const keys = new Set<string>();
   const assets: MediaAsset[] = [
@@ -783,7 +656,6 @@ function sameSources(
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The lead image a reader sees, derived as the feed and story queries do. */
 function displayLead(row: {
   media_manifest: string | null;
   image_url: string | null;
@@ -796,20 +668,14 @@ function displayLead(row: {
   );
 }
 
-/** A stored manifest's assets as written, without re-normalizing, so
- * dropping one asset never reorders or prunes the rest. */
 function storedAssets(raw: string | null): MediaAsset[] {
   try {
     const value = JSON.parse(raw ?? "") as { assets?: unknown };
     if (Array.isArray(value?.assets)) return value.assets as MediaAsset[];
-  } catch {
-    // malformed: fall back to the parsed form
-  }
+  } catch {}
   return parseMediaManifest(raw).assets;
 }
 
-/** Plans every canonical in `pairs`. Pairs are grouped by canonical; one
- * canonical's whole change lands in one batch. */
 export function planUnmerge(
   pairs: readonly UnmergePair[],
   snapshot: UnmergeSnapshot,
@@ -878,17 +744,6 @@ function medianScale(
   return scales.length > 0 ? scales[Math.floor(scales.length / 2)] : 1;
 }
 
-/**
- * Plans the merged rows whose `duplicate_of` names no item (#791): before
- * 049e36df the cluster call could make up a canonical id (`abc123`, `22`)
- * and the merge wrote it. With no canonical to shrink, each story restores
- * as a `planUnmerge` group does, with the same live-twin check, quiet
- * window and score scale (here the median over published rows of the same
- * days), in a batch of its own keyed by its first row. Its sources are the
- * rows the merge wrote under the made-up id that `attributeSources` gives
- * to its rows. A decision on any of a story's rows settles it as a pair's
- * decision settles its group.
- */
 export function planDanglingUnmerge(
   snapshot: DanglingSnapshot,
   nowMs: number,
@@ -1039,14 +894,6 @@ export function planDanglingUnmerge(
   return { nowMs, restoredScale, canonicals };
 }
 
-/**
- * Splits dangling rows into stories, oldest first. Rows are one story when
- * `sameStoryRule` says so. Among rows one cluster call gave the same
- * made-up id, a near-duplicate title (`isLikelySameEvent`, the title
- * pass's rule) also joins two such stories: the call put them together and
- * ingest's title pass merges those titles. It joins each story once, so
- * similarity never chains unrelated headlines in a 28-row cluster.
- */
 function danglingStories(rows: readonly UnmergeItemRow[]): UnmergeItemRow[][] {
   const parent = new Map<string, string>(rows.map((row) => [row.id, row.id]));
   const find = (id: string): string => {
@@ -1088,29 +935,18 @@ function danglingStories(rows: readonly UnmergeItemRow[]): UnmergeItemRow[][] {
   return [...stories.values()];
 }
 
-/** What the plan's canonicals share, so one request never writes a live twin
- * from two batches or restores one story twice. */
 interface PlanState {
   snapshot: UnmergeSnapshot;
   nowMs: number;
   restoredScale: number;
   canonicalIds: ReadonlySet<string>;
-  /** Live twins an earlier group of this request re-points into. */
   claimedTwins: Set<string>;
-  /** Rows of the groups this request publishes so far, each its own root. */
   restored: LiveRef[];
-  /** Rows of this request's groups that are a live story's copy, by a
-   * `sameAs` or by identity, under that story's published root
-   * (`collectCopies`). */
   copies: Map<string, LiveRef>;
-  /** What a group is compared with: the live rows and `copies`. */
   live: readonly LiveRef[];
-  /** Dangling mode: a story publishes only when its stored model verdict
-   * clears it (`check.ts`). Pairs mode has none. */
   checks?: ReadonlyMap<string, StoredCheck>;
 }
 
-/** One group of the request as routing reads it. */
 interface GroupInput {
   canonicalId: ItemId | null;
   rows: readonly UnmergeItemRow[];
@@ -1129,8 +965,6 @@ const storyRef = (row: UnmergeItemRow): StoryRef => ({
 
 const short = (id: string) => id.slice(0, 8);
 
-/** The story a live ref stands for: its published root, the row a `sameAs`
- * can name. */
 function rootRef(state: PlanState, ref: LiveRef): StoryRef {
   const row = state.snapshot.items.get(ref.root);
   if (row) return storyRef(row);
@@ -1145,9 +979,6 @@ const candidatesOf = (
   ...new Map(matches.map((m) => [m.ref.root, rootRef(state, m.ref)])).values(),
 ];
 
-/** Whether a live ref is its root, a row of this request recorded as its
- * copy, or a merged copy whose title or link still says it is the root's
- * story. */
 function resemblesRoot(state: PlanState, ref: LiveRef): boolean {
   if (ref.id === ref.root || state.copies.has(ref.id)) return true;
   const row = state.snapshot.items.get(ref.root);
@@ -1180,9 +1011,6 @@ type GroupRoute =
       candidates?: StoryRef[];
     };
 
-/** `distinct` judges the group against its canonical only (#749 and #790
- * wrote it on every pair); a live story it does not name is still checked.
- * Identity with a live story is never overruled, except by the canonical's. */
 function unjudgedBy(
   canonicalId: ItemId | null,
   decision: TwinDecision | undefined
@@ -1201,9 +1029,6 @@ type LiveIdentity =
   | Extract<GroupRoute, { kind: "skip" }>
   | { kind: "none"; likely: TwinMatch<LiveRef>[] };
 
-/** Which story of `live` a group is: its `sameAs`, or the one root it is
- * identical to. Identity with a merged copy unlike its root, or with
- * several roots, holds it. `none` carries the near-duplicate matches. */
 function liveIdentity(
   state: PlanState,
   { canonicalId, rows, decision }: GroupInput,
@@ -1216,9 +1041,6 @@ function liveIdentity(
     unjudgedBy(canonicalId, decision)
   );
   const same = matches.filter((m) => m.rule !== null);
-  // A copy unlike its root is likely a wrong merge itself (#794's
-  // Plugin4Shell under AgentCore): re-pointing there would hide this story
-  // under another one.
   const stray = same.find((m) => !resemblesRoot(state, m.ref));
   if (stray) {
     return {
@@ -1247,19 +1069,9 @@ function liveIdentity(
   return { kind: "none", likely: matches };
 }
 
-/**
- * Before any group routes, records the rows of every group that is a live
- * story's copy, by its `sameAs` or by identity with a live row or with an
- * earlier recorded copy, under that story's published root. Every group
- * then compares with them as with the live rows, so a near-duplicate of a
- * re-pointed group waits for a decision at its root whichever group routes
- * first (#798). A copy whose own route then waits (`twin-busy`, the twin's
- * quiet window) still counts: its rows are that story.
- */
 function collectCopies(state: PlanState, groups: readonly GroupInput[]): void {
   let fresh: readonly LiveRef[] = state.snapshot.live;
   let pending = groups;
-  // The first pass runs even with no live rows: a `sameAs` needs none.
   do {
     const added: LiveRef[] = [];
     pending = pending.filter((group) => {
@@ -1281,9 +1093,6 @@ function collectCopies(state: PlanState, groups: readonly GroupInput[]): void {
   state.live = [...state.snapshot.live, ...state.copies.values()];
 }
 
-/** Whether a group publishes, joins its live twin, or waits: identity with a
- * published row re-points it, likely the same event holds it for a human,
- * and the same story restored by an earlier group defers it to a rerun. */
 function routeGroup(state: PlanState, group: GroupInput): GroupRoute {
   const { canonicalId, rows, decision } = group;
   const refs = rows.map(storyRef);
@@ -1302,7 +1111,6 @@ function routeGroup(state: PlanState, group: GroupInput): GroupRoute {
       detail: `the same story (${restoredSame.rule}) as ${short(restoredSame.ref.id)}, which this request restores; rerun after the apply to re-point it`,
     };
   }
-  // A row under the relevance bar restores as rejected and is never shown.
   const publishes = rows.some(
     (row) => asNumber(row.llm_relevance, 0.5) >= RELEVANCE_THRESHOLD
   );
@@ -1342,8 +1150,6 @@ function routeGroup(state: PlanState, group: GroupInput): GroupRoute {
       candidates: checked.matches,
     };
   }
-  // An unchecked story still counts as restored here, so a later group
-  // that is its near-duplicate waits on it as it will once it is cleared.
   state.restored.push(...refs.map((ref) => ({ ...ref, root: ref.id })));
   if (checked.kind === "unchecked") {
     return {
@@ -1416,12 +1222,6 @@ function membersOf(
     .sort((a, b) => a.fetched_at - b.fetched_at || a.id.localeCompare(b.id));
 }
 
-/**
- * Stored scores of old rows were frozen by earlier ranking formulas and
- * runs, so a fresh `rankScore` at the 72h point lands on another scale than
- * the row's day. This is the canonical's stored score over its current
- * cluster's fresh score; null without a usable stored score.
- */
 function storedScale(
   snapshot: UnmergeSnapshot,
   canonicalId: string,
@@ -1441,14 +1241,9 @@ function storedScale(
 
 interface GroupContext {
   plan: CanonicalPlan;
-  /** Every item merged into the canonical, oldest first. */
   members: readonly UnmergeItemRow[];
-  /** The sources the item's adapter fetched, as far as the stored rows
-   * attribute them to it. */
   sourcesOf: (item: UnmergeItemRow) => FetchedItemSource[];
   nowMs: number;
-  /** Median `storedScale` over the plan's canonicals, for restored rows,
-   * so one canonical's odd stored score does not lift its restored rows. */
   restoredScale: number;
   outcomes: Map<string, PairOutcome>;
   snapshot: UnmergeSnapshot;
@@ -1459,9 +1254,7 @@ interface CanonicalContext extends GroupContext {
   removed: readonly UnmergeItemRow[];
   remaining: readonly UnmergeItemRow[];
   canonicalSources: readonly StoredSource[];
-  /** Restorable merged ids per pair group. */
   groups: ReadonlyMap<string, ItemId[]>;
-  /** `storedScale` of this canonical: its new score keeps its own scale. */
   canonicalScale: number;
 }
 
@@ -1573,9 +1366,6 @@ function planCanonical(
   return plan;
 }
 
-/** Sorts each pair into skip / noop outcomes or a restorable group. A group
- * restores only when the canonical and all its members are outside the
- * quiet window. */
 function restorableGroups(
   canonical: UnmergeItemRow,
   pairs: readonly UnmergePair[],
@@ -1597,8 +1387,6 @@ function restorableGroups(
       item.duplicate_of === canonical.id &&
       item.fetched_at < canonical.fetched_at
     ) {
-      // Older than its canonical: an official takeover demoted it, which
-      // also moved its notifications and votes. Not a merge to reverse here.
       outcomes.set(pair.mergedId, {
         action: "skip",
         reason: "demoted-canonical",
@@ -1691,8 +1479,6 @@ function clusterScore(
   });
 }
 
-/** The group's rows as merge candidates, as the ingest run that fetched them
- * saw them. */
 function replayRows(
   rows: readonly UnmergeItemRow[],
   sourcesOf: (row: UnmergeItemRow) => FetchedItemSource[]
@@ -1740,16 +1526,9 @@ function ingestMergeInto(
   );
 }
 
-/** A planned number that equals the stored one keeps the stored value, so
- * NULL does not become 0. */
 const settled = (before: number | null, value: number) =>
   asNumber(before) === value ? before : value;
 
-/** Merges the group into its live twin as ingest's merge into a published
- * canonical (`existingCanonicalStatements`) would have: the twin takes the
- * group's sources, topics, reader engagement and corroboration, and the
- * rows stay merged, now into it. Like a restored lead, a twin with a
- * picture of its own keeps it. */
 function planRepointGroup(
   ctx: GroupContext,
   ids: readonly ItemId[],
@@ -1844,9 +1623,6 @@ function planRepointGroup(
   }
 }
 
-/** Replays the group as the ingest run would have written it with no
- * canonical to join: the merge planner picks the lead among the group and
- * folds the rest in; `planNewItemWrite` writes the lead's row. */
 function planRestoredGroup(ctx: GroupContext, ids: readonly ItemId[]): void {
   const { plan, nowMs, outcomes } = ctx;
   const rows = ids.map(
@@ -1920,8 +1696,6 @@ function planRestoredGroup(ctx: GroupContext, ids: readonly ItemId[]): void {
   const leadSources = (write.writeSources ? (write.item.sources ?? []) : [])
     .slice(0, MAX_SOURCES_PER_ITEM)
     .map(toStoredSource);
-  // A merged row has no `item_sources` rows of its own (the merge wrote its
-  // sources onto the canonical); whatever it holds is still the before.
   const leadBefore = [...(ctx.snapshot.sources.get(lead.id) ?? [])];
   if (leadSources.length > 0 && !sameSources(leadBefore, leadSources)) {
     plan.sources.push({
@@ -1964,10 +1738,6 @@ function planRestoredGroup(ctx: GroupContext, ids: readonly ItemId[]): void {
   }
 }
 
-/** A row with a picture of its own keeps it: twins' pictures are not merged
- * in, so a twin's better-tier image (an expiring `pbs.twimg.com/card_img`)
- * cannot replace the row's working card. This is stricter than ingest, whose
- * tier rule would take the twin's photo. Videos without a poster still join. */
 function withoutTwinPictures(
   update: CanonicalUpdate | undefined,
   own: MediaManifest | null | undefined
@@ -1980,8 +1750,6 @@ function withoutTwinPictures(
   };
 }
 
-/** The stored rows attributed to `item`, minus the URL row the merge
- * appended for it: those are the sources its adapter fetched. */
 function attributedSources(
   attribution: readonly AttributedSource[],
   rows: readonly StoredSource[],
@@ -1994,8 +1762,6 @@ function attributedSources(
     .map(toFetchedSource);
 }
 
-/** The canonical keeps every source, asset, tag and point not attributable
- * to a removed item, and its score loses the removed corroboration. */
 function planShrunkCanonical(ctx: CanonicalContext): void {
   const { plan, canonical, removed, remaining, canonicalSources, nowMs } = ctx;
   const removedIds = new Set<string | null>(removed.map((m) => m.id));
@@ -2024,8 +1790,6 @@ function planShrunkCanonical(ctx: CanonicalContext): void {
     );
   }
 
-  // Media: drop assets only removed items carried. Only the columns that
-  // held such an asset change; an own lead image stays.
   const remainingKeys = new Set(remaining.flatMap((m) => [...assetKeys(m)]));
   const foreign = new Set(
     removed
@@ -2036,9 +1800,6 @@ function planShrunkCanonical(ctx: CanonicalContext): void {
   const stored = storedAssets(canonical.media_manifest);
   let kept = stored.filter((asset) => !isForeign(asset));
   const dropsAsset = kept.length < stored.length;
-  // A merge keeps only the best picture tier, so a removed item's photo can
-  // have pruned the canonical's own share card. That card is gone; the
-  // remaining members' media is what the correct merges alone would show.
   if (dropsAsset && !kept.some(hasPicture)) {
     const refill = buildMediaManifest(
       [...kept, ...remaining.flatMap((m) => mediaOf(m))],
@@ -2073,9 +1834,6 @@ function planShrunkCanonical(ctx: CanonicalContext): void {
     after: displayLead(after),
   });
 
-  // Tags: `unionTopics` appends merged tags after the canonical's own, so a
-  // tag before the last tag no member has is the canonical's own. Later
-  // tags only removed items carry are dropped.
   const memberTags = new Set(ctx.members.flatMap((m) => parseTagsJson(m.tags)));
   const remainingTags = new Set(
     remaining.flatMap((m) => parseTagsJson(m.tags))
@@ -2096,8 +1854,6 @@ function planShrunkCanonical(ctx: CanonicalContext): void {
     );
   }
 
-  // Points: the merge kept the max; only a removed reader-engagement item
-  // can have set it.
   const engagedMax = (
     rows: readonly UnmergeItemRow[],
     field: "points" | "comments"

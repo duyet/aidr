@@ -47,17 +47,6 @@ const TITLE_FALLBACK = {
   vi: "Tiêu đề gốc tiếng Anh, chưa có bản dịch",
 } as const;
 
-/**
- * The story permalink (`/<id>`): a news page whose main text is the AI;DR.
- * Three rows by two columns from 900px. Row 1 is the topic line, headline
- * and byline; row 2 the AI;DR beside the lead image; row 3 the actions,
- * sources, why it ranks and the end card beside a sticky "Read next".
- * Under 900px it is one column: headline, image, AI;DR, actions, end card,
- * read next. Nothing is pinned over the top block.
- *
- * The home feed's inline expansion and StoryDialog keep StoryDetail; this
- * layout is the permalink's own.
- */
 export function StoryPage({
   item,
   lang,
@@ -82,8 +71,6 @@ export function StoryPage({
   const clock = storyClock(item.published_at);
   const outlets = storyOutlets(item);
 
-  // The permalink is an open story: count the read once, as the expanded
-  // row did before this page had its own layout.
   useEffect(() => {
     recordRead(item.id, "open");
   }, [item.id]);

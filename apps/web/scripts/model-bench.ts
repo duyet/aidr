@@ -64,7 +64,6 @@ interface BenchRun {
 }
 
 const DEFAULT_JUDGE = "z-ai/glm-4.6";
-/** Calls in flight per model; the bench shares the prod key's rate limit. */
 const DEFAULT_CONCURRENCY = 2;
 
 function arg(name: string): string | undefined {
@@ -87,8 +86,6 @@ const pct = (xs: number[], p: number): number | null => {
 const round = (n: number | null, d = 3) =>
   n === null ? null : Math.round(n * 10 ** d) / 10 ** d;
 
-/** USD per 1M tokens from the AnyRouter catalog, for attempts that report
- *  no cost. Missing prices leave cost unknown rather than zero. */
 async function loadPricing(): Promise<
   Map<string, { prompt: number; completion: number }>
 > {
@@ -169,8 +166,6 @@ async function runStepModel(
   });
   setLlmCallLogger(null);
 
-  // Reported = what AnyRouter billed; estimate = catalog list price, so a
-  // free-tier or credit-covered model still shows what it would cost.
   let cost = 0;
   let est = 0;
   let estKnown = true;
@@ -234,17 +229,12 @@ async function runStepModel(
   };
 }
 
-/** No attempt succeeded and every error is the provider refusing or failing
- *  (BYOK-only, no credit, rate limit, upstream down). That says nothing about
- *  the model's quality, so it is left out of the ranking. Timeouts are not
- *  included: prod cuts slow models off the same way. */
 const PROVIDER_ERROR = /\b(40[0-24]|429|50[0-4])\b|upstream|provider error/;
 const unavailable = (r: ModelRun) =>
   r.attempts > 0 &&
   r.attempts === r.attemptErrors &&
   r.errors.every((e) => PROVIDER_ERROR.test(e) && !/timed out/.test(e));
 
-/** A model can lead a chain only if it answered reliably. */
 const usable = (r: ModelRun) =>
   !unavailable(r) && r.schemaValid >= 0.8 && r.unitErrors < r.units;
 
@@ -259,8 +249,6 @@ function recommend(run: BenchRun): Map<string, string[]> {
   }
   const chains = new Map<string, string[]>();
   for (const [envVar, runs] of byVar) {
-    // A var shared by several steps (ANYROUTER_MODEL: score, cluster,
-    // topics) ranks by mean quality over the steps each model ran.
     const models = [...new Set(runs.map((r) => r.model))];
     const scored = models
       .map((m) => {
@@ -283,7 +271,6 @@ function recommend(run: BenchRun): Map<string, string[]> {
         .map((x) => x.m)
     );
   }
-  // Reviewer ids must be disjoint from every generator chain (fails closed).
   const review = chains.get("ANYROUTER_REVIEW_MODEL");
   if (review) {
     const generators = new Set(
@@ -377,7 +364,6 @@ async function main() {
     return;
   }
   if (mode === "report") {
-    // Merges several run files (e.g. steps run in parallel) into one report.
     const out = arg("--out");
     const files = process.argv
       .slice(3)
@@ -387,8 +373,6 @@ async function main() {
       (f) => JSON.parse(readFileSync(f, "utf-8")) as BenchRun
     );
     const merged: BenchRun = { ...runs[0], runs: runs.flatMap((r) => r.runs) };
-    // Re-score from stored per-case results, so a quality formula change
-    // applies to earlier runs without new LLM calls.
     for (const r of merged.runs)
       r.quality = round(STEPS[r.step].quality(r.results));
     if (out) {
@@ -421,7 +405,6 @@ async function main() {
   for (const step of steps) {
     const stepModels = models.length ? models : defaultModels(step);
     for (const model of stepModels) {
-      // Jev is rejected on /chat/completions; never bench it on a chat step.
       if (!STEPS[step].systemOne && model === "typesafe/jev") continue;
       if (model === judge && step === "translate-en-vi") {
         console.warn(`skip ${model} on ${step}: same id as the judge`);

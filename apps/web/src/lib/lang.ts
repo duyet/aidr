@@ -14,7 +14,6 @@ export function isLang(value: unknown): value is Lang {
   return value === "vi" || value === "en";
 }
 
-/** Exact cookie parsing: `news_lang=enigma` must not select English. */
 export function langFromCookie(cookieHeader: string | null): Lang | null {
   for (const part of cookieHeader?.split(";") ?? []) {
     const [rawName, ...rawValue] = part.trim().split("=");
@@ -34,7 +33,6 @@ function queryParams(search: string | URLSearchParams): URLSearchParams {
   return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
 }
 
-/** Unambiguous valid locale value, or null. Use resolveLocale for request policy. */
 export function langFromQuery(search: string | URLSearchParams): Lang | null {
   const resolution = resolveLocale({ search });
   return resolution.ok && resolution.explicit ? resolution.lang : null;
@@ -92,11 +90,6 @@ export function fallbackLang({
   );
 }
 
-/**
- * Shared request policy. One exact `lang` is canonical; one exact legacy
- * `locale` is redirectable. Invalid, repeated, and conflicting values are
- * rejected instead of selecting a locale based on order or headers.
- */
 export function resolveLocale({
   search = "",
   cookie = null,
@@ -171,14 +164,11 @@ export function resolveLocale({
 
 export function setClientLang(lang: Lang) {
   if (typeof document === "undefined") return;
-  // Cookie Store API is not available on all browsers we still support.
   // biome-ignore lint/suspicious/noDocumentCookie: lang preference cookie
   document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
   try {
     localStorage.setItem(LANG_COOKIE, lang);
-  } catch {
-    // localStorage unavailable (private mode) — cookie is enough
-  }
+  } catch {}
 }
 
 export function timeAgo(
@@ -200,16 +190,6 @@ export function timeAgo(
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-/**
- * Categories are the site's own technical taxonomy — "Agent", "Infra",
- * "Research" — and stay in English on both locales, matching the house style
- * the Vietnamese translator is given. Translating them ("Tác nhân", "Hạ tầng")
- * invents a second vocabulary that matches no upstream topic slug, so the
- * Vietnamese UI, the OG card, and the RSS/MCP payloads all read "Agent" and
- * "Infra". `lang` is kept so callers stay uniform with the other label
- * helpers; add a translation here only for a genuinely editorial label, never
- * for a category.
- */
 export function categoryLabel(name: string, _lang: Lang): string {
   return name;
 }
@@ -223,9 +203,6 @@ const STATUS_LABELS_VI: Record<string, string> = {
   accepted: "Đã duyệt",
 };
 
-/** Localizes an items.status value (used by /system's "items by status"
- * chart) — unrecognized statuses fall back to the raw DB value rather than
- * guessing a translation. */
 export function statusLabel(name: string, lang: Lang): string {
   if (lang !== "vi") return name;
   return STATUS_LABELS_VI[name] ?? name;

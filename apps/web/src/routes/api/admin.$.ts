@@ -16,8 +16,6 @@ async function handle(
     );
   }
 
-  // Imported here, not at the top: every page render evaluates this file, and
-  // the admin handlers are the largest part of what it used to pull in.
   const [{ adminActor, checkAdminAuth }, { matchAdminRoute }] =
     await Promise.all([
       import("../../../worker/admin/auth.js"),
@@ -43,7 +41,6 @@ async function handle(
 
 type HandlerArgs = { request: Request; params: any; context: any };
 
-// Bearer-token-gated admin API — never cached at the edge or by browsers.
 function noStore(res: Response): Response {
   res.headers.set("Cache-Control", "no-store");
   return res;

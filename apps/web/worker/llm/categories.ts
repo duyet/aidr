@@ -1,5 +1,3 @@
-/** The general news categories. Jev picks one of these in a single choice
- * question, so this list stays within TypeSafe's ten-option limit. */
 export const CORE_CATEGORIES = [
   "Models",
   "Regulation",
@@ -13,8 +11,6 @@ export const CORE_CATEGORIES = [
   "Funding",
 ] as const;
 
-/** Categories for the AI and data engineers who build with this news. Jev
- * asks for these in a second choice question that overrides the core pick. */
 export const BUILDER_CATEGORIES = [
   "Tools",
   "Frameworks",
@@ -27,8 +23,6 @@ export const CATEGORIES = [...CORE_CATEGORIES, ...BUILDER_CATEGORIES] as const;
 export const CATEGORY_RULE =
   "Tie-breaks: a model of any license is Models. Anything sold to or used by developers (a coding assistant, its plan, features, or add-ons) is Tools, not Products; a library or SDK they build on is Frameworks; Products is for end-user apps. A company open-sourcing code, a toolkit, or a project is Open Source. Releases only when none of these fit.";
 
-/** One line per category, shared by the chat rubric and Jev's choice
- * criteria so both scorers draw the same lines. */
 export const CATEGORY_DEFINITIONS: Record<(typeof CATEGORIES)[number], string> =
   {
     Models:

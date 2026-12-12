@@ -4,7 +4,6 @@ import type { Lang } from "../lib/types";
 
 type Placement = "home_rail" | "ios_page";
 
-/** Apple's official "Download on the App Store" badge, unmodified, per language. */
 export function AppStoreBadge({
   lang,
   placement,
@@ -33,9 +32,6 @@ export function AppStoreBadge({
   );
 }
 
-/** QR code for the App Store listing. Hidden on phones and touch screens,
- *  where the reader cannot scan their own screen. The SVG carries its own
- *  white background and quiet zone, so it scans in dark mode too. */
 export function AppStoreQr({ lang, size }: { lang: Lang; size: number }) {
   return (
     <figure className="flex shrink-0 items-center gap-3 max-sm:hidden [@media(hover:none)]:hidden">

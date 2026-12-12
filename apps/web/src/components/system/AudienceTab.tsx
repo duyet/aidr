@@ -18,20 +18,6 @@ import { MailStatsCard } from "./MailStatsCard";
 import { StatTile, StatTileSkeleton } from "./StatTile";
 import { TAB_PANEL } from "./tab-spacing";
 
-/**
- * Audience metrics: who reads the site (GA4 page views, DAU/MAU) and who
- * subscribes to it (email signups by channel, language, and digest size).
- *
- * The two halves come from different places and the UI never blurs them.
- * Traffic is a Google-owned snapshot the Worker pulls on a schedule, so it can
- * be unconfigured, stale, or unreadable — each of which is *stated* rather
- * than drawn as a zero audience. Subscribers are counted live from D1 and are
- * exact whenever the endpoint answers.
- */
-
-/** Signup sources as `worker/subscribe/handlers.ts` records them, with the
- *  display wording the dashboard uses. `unknown` is the real bucket for rows
- *  that predate source capture, not a parsing failure. */
 const SOURCE_LABELS: Record<string, string> = {
   blog: "Blog",
   news: "News",
@@ -45,7 +31,6 @@ const LANG_LABELS: Record<string, string> = {
   en: "English",
 };
 
-/** GA4's `pagePath` is host-dependent; show the path, never the origin. */
 function pageLabel(path: string | null | undefined): string {
   const withoutOrigin = (path ?? "").replace(/^https?:\/\/[^/]+/i, "");
   const trimmed = withoutOrigin.split("?")[0] ?? "";
@@ -91,7 +76,6 @@ function TrafficTile({
   sublabel: string;
   lang: Lang;
 }) {
-  // An unanswered GA4 is never a zero audience.
   if (
     !ga4.audience ||
     ga4.status === "unconfigured" ||
@@ -354,8 +338,6 @@ function SubscriberCards({ subs }: { subs: SubscriberAudience }) {
   );
 }
 
-/** One endpoint for the whole tab: a failing GA4 read still leaves the
- *  subscriber cards, and vice versa. */
 export function AudienceTab({ lang }: { lang: Lang }) {
   const state = useSystemData<AudienceStats>(API.audience);
 

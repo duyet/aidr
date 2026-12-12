@@ -6,7 +6,6 @@ import {
 } from "./plain-text";
 
 describe("decodeHtmlEntitiesOnce", () => {
-  // Real titles from the-decoder, theverge-ai and techcrunch-ai (2026-10-01).
   it.each([
     ["OpenAI&#039;s new model", "OpenAI's new model"],
     ["Google&#8217;s Gemini", "Google’s Gemini"],
@@ -23,7 +22,6 @@ describe("decodeHtmlEntitiesOnce", () => {
   });
 
   it("yields plain text, never markup the decoder added", () => {
-    // Sinks escape `<b>` again; the decoder must not drop or keep it encoded.
     expect(decodeHtmlEntitiesOnce("&lt;b&gt;bold&lt;/b&gt;")).toBe(
       "<b>bold</b>"
     );
@@ -37,7 +35,6 @@ describe("decodeHtmlEntitiesOnce", () => {
 });
 
 describe("decodeHtmlEntitiesOnce accented and symbol names", () => {
-  // Stored techmeme summaries from production D1, 2026-10-08 and 2026-10-14.
   it.each([
     ["Gen&eacute; Teare / Crunchbase News", "Gené Teare / Crunchbase News"],
     [
@@ -101,10 +98,6 @@ describe("stripTitleMarker", () => {
   });
 });
 
-// Aggregators (Techmeme) append the author and outlet to the headline; the
-// card already credits the outlet, so the credit only eats the 70-80
-// character headline budget. A parenthetical that is part of the headline
-// must survive.
 describe("cleanTitle byline", () => {
   it("drops a trailing (Name/Outlet) credit", () => {
     expect(

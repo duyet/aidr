@@ -1,10 +1,3 @@
-/**
- * Writes docs/analytics-events.md from the event registry and the `track()`
- * calls in apps/web/src. src/lib/analytics/events-doc.test.ts fails when the
- * file is stale.
- *
- *   pnpm --filter @aidr/web analytics:docs
- */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,7 +19,6 @@ export const REGENERATE = "pnpm --filter @aidr/web analytics:docs";
 
 const CALL_RE = /\btrack\(\s*"([a-z0-9_]+)"/g;
 
-/** Event name -> sorted repo-relative files that call `track("<name>"`. */
 export function findCallSites(srcDir = SRC_DIR): Map<string, string[]> {
   const sites = new Map<string, Set<string>>();
   for (const entry of readdirSync(srcDir, { recursive: true })) {
@@ -54,11 +46,9 @@ export const IOS_SWIFT_FILE = join(
 
 const EXTENSION_CALL_RES = [
   /\btrack\(\s*"([a-z0-9_]+)"/g,
-  // trackChannelClick(channel, params) sends the channel_click event.
   /\b(trackChannelClick)\(/g,
 ];
 
-/** Extension event name -> sorted repo-relative files that send it. */
 export function findExtensionCallSites(
   dir = EXTENSION_DIR
 ): Map<string, string[]> {
@@ -110,7 +100,6 @@ function paramsCell(params: Record<string, Spec>): string {
 
 type Dimension = { name: string; spec: Spec; events: string[] };
 
-/** One GA4 event-scoped dimension per param name; enum values unioned. */
 function dimensions(): Dimension[] {
   const byName = new Map<string, Dimension>();
   for (const [event, row] of Object.entries(EVENTS)) {

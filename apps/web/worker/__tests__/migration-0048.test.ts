@@ -95,8 +95,6 @@ describe("migration 0048_items_read_indexes", () => {
           "SELECT MAX(published_at) AS at FROM items WHERE status = 'published' AND published_at < 1"
         )
       ).toContain("idx_items_status_published_at");
-      // The join predicate is exactly status = 'merged', grouping duplicate_of
-      // and the same four member columns the partial index stores.
       expect(plan(RANK_JOIN)).toContain("idx_items_merged_members");
     } finally {
       db.close();

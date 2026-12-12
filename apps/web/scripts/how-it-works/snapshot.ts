@@ -1,7 +1,3 @@
-// Pulls a real 30-hour window from production D1 into snapshot.json, which
-// build.mjs draws. Rank inputs come from the Worker's own rankSignals, so
-// the figure's scores use the same points, comments and source families.
-// Run: pnpm --filter @aidr/web exec tsx scripts/how-it-works/snapshot.ts
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -47,7 +43,6 @@ const rows = query(`
     AND i.fetched_at <= ${end} AND i.status IN ('published', 'merged', 'rejected')
   ORDER BY i.fetched_at`);
 
-// A published story's cluster is itself plus every item merged into it.
 const members = new Map<string, Row[]>();
 for (const r of rows) {
   const key = String(r.status === "merged" ? r.duplicate_of : r.id);
@@ -82,7 +77,6 @@ const items = rows.map((r) => {
     ...base,
     published: (Number(r.published_at) - start) / 3600,
     ...input,
-    // Score at the end of the window, to cross-check the figure's port.
     scoreAtEnd: rankScore({
       ...input,
       publishedAt: Number(r.published_at) * 1000,

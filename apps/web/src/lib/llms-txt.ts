@@ -14,16 +14,6 @@ import {
 import { SITEMAP_DAYS_CHILD_PATH } from "./sitemap";
 import { WEEKS_INDEX_PATH } from "./week";
 
-/**
- * Public guidance for coding agents — consume aidr.today, do not invent a
- * parallel feed.
- *
- * Every endpoint is a real `[label](url)` markdown link. That is not
- * cosmetic: the Lighthouse "Agentic Browsing" audit flagged this file with
- * *"llms.txt does not follow recommendations — File does not appear to
- * contain any links"*, because the endpoints were bare `GET https://…` text
- * inside `-` list items. A spec-conformant file is a machine-readable one.
- */
 export function llmsTxt(): string {
   return `# ${SITE_NAME} (aidr.today)
 
@@ -169,10 +159,6 @@ export function llmsTxtResponse(): Response {
   });
 }
 
-/**
- * `/llms-full.txt`: this file, then today's edition in English, so one fetch
- * gives an agent both the map and the news. Without D1 it is the map alone.
- */
 export async function llmsFullTxtResponse(
   db: D1Database | undefined
 ): Promise<Response> {

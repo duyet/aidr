@@ -78,7 +78,6 @@ describe("story sitemap urls", () => {
     };
     expect(storySitemapUrls(story)[0]?.lastmod).toBe("2026-08-17");
     expect(storySitemapUrls(corrected)[0]?.lastmod).toBe("2026-09-21");
-    // A stale update marker never pulls lastmod backwards.
     const older = { ...story, updated_at: 1_700_000_000 };
     expect(storySitemapUrls(older)[0]?.lastmod).toBe("2026-08-17");
   });
@@ -161,9 +160,7 @@ describe("sitemap index", () => {
     expect(locs[1]).toBe(`${SITE_URL}/sitemaps/sitemap-2026-09.xml`);
     expect(locs).toContain(`${SITE_URL}/sitemaps/sitemap-2026-08-3.xml`);
     expect(locs[locs.length - 1]).toBe(`${SITE_URL}/news.xml`);
-    // A month above the cap contributes every part, so nothing is unreachable.
     expect(locs.filter((loc) => loc.includes("2026-08")).length).toBe(3);
-    // No self-cap: the archive is covered by months, not by a LIMIT 1000.
     expect(locs).not.toContain(`${SITE_URL}/?lang=vi`);
   });
 
@@ -174,8 +171,6 @@ describe("sitemap index", () => {
     const lastmods = [...xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map(
       (m) => m[1]
     );
-    // static, the day and week archive children, and the news sitemap: none
-    // read D1.
     expect(locs).toEqual([
       `${SITE_URL}/sitemaps/static.xml`,
       `${SITE_URL}/sitemaps/days.xml`,

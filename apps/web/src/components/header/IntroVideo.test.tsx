@@ -1,10 +1,4 @@
-/**
- * The intro video control ships before the video exists, so its contract is
- * mostly about what must NOT happen: no dead button while the id is unset,
- * and no request to YouTube until a reader asks for the video.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,8 +26,6 @@ vi.mock("../../lib/intro-video", async (importOriginal) => ({
 
 vi.mock("../../lib/analytics/track", () => ({ track: vi.fn() }));
 
-// The test asserts the iframe's attributes; it must not fetch the embed.
-// happy-dom logs each skipped load to stderr; that noise is expected.
 (
   window as unknown as {
     happyDOM: { settings: { disableIframePageLoading: boolean } };
@@ -65,7 +57,6 @@ describe("IntroVideoButton", () => {
     const button = screen.getByRole("button", {
       name: "Watch the AI;DR intro video",
     });
-    // Icon only: the accessible name comes from aria-label, not visible text.
     expect(button.textContent).toBe("");
     expect(button.querySelector("svg")).not.toBeNull();
     expect(document.querySelector("iframe")).toBeNull();
@@ -97,8 +88,6 @@ describe("IntroVideoButton", () => {
       placement: "header",
     });
 
-    // The dialog is the bare player: the title names it for screen readers
-    // but no header or close button is drawn over the video.
     expect(dialog.querySelector("h2")?.className).toContain("sr-only");
     expect(dialog.querySelector("button")).toBeNull();
 
@@ -143,10 +132,6 @@ describe("intro video copy and embed", () => {
     expect(introVideoEmbedUrl(VIDEO_ID)).toBe(EMBED_URL);
   });
 
-  // A "clean embed" is a specific list of player parts. Assert every one of
-  // them: dropping `modestbranding`/`showinfo` brings the YouTube logo and
-  // title strip back over the video, and losing `playsinline` sends iOS into
-  // its own fullscreen player.
   it("suppresses every part of the player's own chrome", () => {
     const query = new URL(introVideoEmbedUrl(VIDEO_ID)).searchParams;
     expect(Object.fromEntries(query)).toEqual({
@@ -162,10 +147,6 @@ describe("intro video copy and embed", () => {
     });
   });
 
-  // The dialog must not draw a card around the player: any border, radius,
-  // shadow or padding shows as a frame around the video. The content is a
-  // popover, whose browser defaults draw a border and padding, so it has to
-  // clear both.
   it("draws no card chrome around the player", async () => {
     introVideo.id = VIDEO_ID;
     render(<IntroVideoButton lang="en" />);
@@ -182,8 +163,6 @@ describe("intro video copy and embed", () => {
       "border-0",
       "p-0",
     ]);
-    // Sized to the viewport in both axes, so a short window crops the
-    // dialog rather than pushing the player off screen.
     expect(dialog.className).toContain("100dvh-1.5rem");
   });
 

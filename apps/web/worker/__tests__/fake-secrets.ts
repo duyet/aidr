@@ -1,12 +1,5 @@
-/**
- * Secret-shaped test inputs, assembled at runtime. Gitleaks and GitGuardian
- * scan every commit, so a key, token or JWT never appears as a literal in
- * source: each one is joined here from harmless, low-entropy parts.
- */
-
 const join = (...parts: string[]): string => parts.join("");
 
-/** Mixed case and digits, the shape the opaque-token rules look for. */
 export function fakeBody(length: number): string {
   return "aB3".repeat(Math.ceil(length / 3)).slice(0, length);
 }
@@ -46,6 +39,5 @@ export function fakePem(): string {
   ].join("\n");
 }
 
-/** Base64 of plain words: padded and mixed case. */
 export const fakeBase64Blob = (): string =>
   btoa("this is a plain blob with no digits at all!");

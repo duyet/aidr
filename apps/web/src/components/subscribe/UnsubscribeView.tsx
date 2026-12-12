@@ -14,7 +14,6 @@ export function UnsubscribeView({
   lang: Lang;
 }) {
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
-  // StrictMode runs a mount effect twice. The DELETE goes out once.
   const sent = useRef<string | null>(null);
 
   useEffect(() => {

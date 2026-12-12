@@ -7,7 +7,6 @@ import {
 } from "./lang";
 import type { Lang } from "./types";
 
-/** news_lang cookie (VI default). Unit-testable without Start. */
 export function notFoundLangFromCookie(cookieHeader: string | null): Lang {
   return readLangFromCookie(cookieHeader);
 }

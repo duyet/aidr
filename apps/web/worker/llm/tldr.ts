@@ -31,12 +31,9 @@ export interface TldrItem {
 export interface TldrBullet {
   text: string;
   item_ids: string[];
-  /** One emoji the model picked for the story's topic (Telegram bullet mark). */
   emoji?: string;
 }
 
-/** A single emoji (with optional variation selector / ZWJ sequence), else
- *  undefined, so a model that returns text or several icons is ignored. */
 function sanitizeBulletEmoji(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const v = value.trim();
@@ -51,28 +48,15 @@ function sanitizeBulletEmoji(value: unknown): string | undefined {
 export interface TldrResult {
   bullets_en: TldrBullet[];
   bullets_vi: TldrBullet[];
-  /** Total tokens burned across all attempts. Not attributed to any item;
-   * logged for visibility, not currently persisted anywhere. */
   tokens: number;
-  /** Last failure, when both attempts produced no usable bullets. */
   error?: string;
 }
 
 const EMPTY_TLDR: TldrResult = { bullets_en: [], bullets_vi: [], tokens: 0 };
 
-/** One deadline shared by both generateTldr attempts. The `tldr` Workflow
- * step times out at 4 minutes (`TLDR_STEP`). Two 240s attempts could run for
- * 8, so the step threw before the retry or the title fallback ran and the
- * run wrote no snapshot; the 10s left over covers the D1 reads and write.
- * 230s: the first attempt (230-60 = 170s) must give the first hop of a
- * two-model TL;DR chain Laguna's full 102-119s, after modelAttemptTimeoutMs
- * reserves a slice for the fallback. */
 export const TLDR_TIMEOUT_MS = 230_000;
-/** Held back from the bilingual attempt so the EN-only retry still runs. */
 export const TLDR_RETRY_RESERVE_MS = 60_000;
 
-/** Chain budget for one TL;DR attempt, given what is left of the shared
- *  deadline. 0 means the budget is spent. */
 export function tldrAttemptTimeoutMs(
   remainingMs: number,
   attemptsLeft: number
@@ -84,8 +68,6 @@ export function tldrAttemptTimeoutMs(
 
 const BULLET_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
 
-/** Bullets go to email, Telegram and Facebook. A link a model copied from
- *  fetched text must not ride along; the story link is added by the sender. */
 export function cleanBulletText(text: string): string {
   return stripBracketItemIds(text)
     .replace(BULLET_URL, "")
@@ -93,8 +75,6 @@ export function cleanBulletText(text: string): string {
     .trim();
 }
 
-/** Accepts the preferred `item_ids: string[]` shape as well as the legacy
- * single `item_id` (or `id`) string, normalizing everything to an array. */
 function normalizeBullets(input: unknown): TldrBullet[] {
   if (!Array.isArray(input)) return [];
   const out: TldrBullet[] = [];
@@ -122,10 +102,6 @@ function normalizeBullets(input: unknown): TldrBullet[] {
   return out;
 }
 
-/** Accepts the documented `{bullets_en, bullets_vi}` shape as well as a
- * `{bullets: {en, vi}}` alternate the model sometimes returns, and tolerates
- * bullets that are plain strings or missing `item_id`. Token usage is
- * tracked separately in generateTldr, not part of this shape parsing. */
 export function normalizeTldrResult(
   parsed: unknown
 ): Omit<TldrResult, "tokens"> {
@@ -144,11 +120,6 @@ export function normalizeTldrResult(
   };
 }
 
-/** The model sometimes hallucinates or truncates `item_id`s, which used to
- * make TL;DR bullets open the wrong story. Keep only ids that exactly match
- * an input item (or uniquely prefix-match one, expanded to the full id);
- * anything else is dropped from the bullet's id list. Also recover ids the
- * model stuffed into `[hex]` in the bullet text. */
 export function sanitizeBulletIds(
   bullets: TldrBullet[],
   items: Pick<TldrItem, "id">[]
@@ -197,14 +168,9 @@ ${fenceUntrusted("untrusted_items", items)}
 Respond with strict JSON only: ${shape}`;
 }
 
-/** A bullet repair needs one short call; skip it rather than eat the
- * budget the EN-only retry and the snapshot write depend on. */
 const TLDR_REPAIR_MIN_MS = 30_000;
 const TLDR_REPAIR_MAX_MS = 45_000;
 
-/** One repair call for Vietnamese bullets the draft check flags (calques,
- * wrong magnitudes). A fixed bullet replaces the original only when it has
- * fewer issues; any failure keeps the originals. */
 async function repairTldrViBullets(
   env: Env,
   bullets: TldrBullet[],
@@ -295,9 +261,6 @@ export async function generateTldr(
     items.map((item) => `${item.title}\n${item.summary ?? ""}`).join("\n")
   );
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    // First attempt: bilingual journalist restatement. Second attempt
-    // drops VI so a timeout/starved-content failure still yields EN
-    // bullets the digest can send (it already falls back to EN).
     const bilingual = attempt === 1;
     const timeoutMs = tldrAttemptTimeoutMs(
       deadline - Date.now(),
@@ -323,8 +286,6 @@ export async function generateTldr(
           timeoutMs,
           maxSliceMs: TLDR_SLICE_MAX_MS,
           firstTokenMs: TLDR_FIRST_TOKEN_MS,
-          // Bilingual attempt: EN-only JSON is a miss so the next model
-          // can still produce bullets_vi. EN-only is accepted on retry.
           accept: (content) => {
             try {
               const parsed = normalizeTldrResult(parseJson<unknown>(content));

@@ -1,13 +1,3 @@
-/**
- * Official sources and aggregator rewrites. The driving case is Cloudflare's
- * Clef launch (2026-10-01): the story was first published from a
- * HuggingNews rewrite ("Cloudflare Launches First In-House AI Models With
- * clef Release"), whose headline shares two words with the original
- * ("Introducing Clef: …"). When the original arrives — from the Cloudflare
- * feed or a reader's submission — it must merge into that story and become
- * its canonical: readers should land on the vendor's post, not a rewrite.
- * Every negative pair below is a real pair of distinct stories from D1.
- */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
@@ -48,7 +38,6 @@ const REWRITE_URL =
 const REWRITE_TITLE =
   "Cloudflare Launches First In-House AI Models With clef Release";
 
-/** An item as the merge step sees it, from its source id and URL. */
 function item(
   sourceId: string,
   url: string,
@@ -74,7 +63,6 @@ describe("officialSourceFor", () => {
       "Cloudflare",
     ]);
     expect(officialSourceFor("user", CLEF_URL)?.id).toBe("cloudflare-blog");
-    // An HN link to the post is the post.
     expect(officialSourceFor("hn", CLEF_URL)?.id).toBe("cloudflare-blog");
   });
 
@@ -111,7 +99,6 @@ describe("isOfficialRewrite", () => {
     const post = item("cloudflare-blog", CLEF_URL, CLEF_TITLE, CLEF_AT);
     const hn = item("huggingnews", REWRITE_URL, REWRITE_TITLE, CLEF_AT - H);
     expect(isOfficialRewrite(post, hn)).toBe(true);
-    // A reader's submission of the post stands for the post.
     const submitted = item("user", CLEF_URL, CLEF_TITLE, CLEF_AT + 14 * H);
     expect(isOfficialRewrite(submitted, hn)).toBe(true);
   });
@@ -136,25 +123,21 @@ describe("isOfficialRewrite", () => {
 
   it("keeps distinct same-company stories apart", () => {
     const cases: [string, string, string][] = [
-      // Another Cloudflare launch the same day.
       [
         "cloudflare-blog",
         "Introducing Workers KV Instant — powered by Quicksilver",
         REWRITE_TITLE,
       ],
-      // A post that mentions a model is not that model's launch.
       [
         "openai",
         "Better prompt caching for GPT-6",
         "OpenAI Halves API Prices With Launch of GPT-6 Sol and Luna",
       ],
-      // A sibling product of one family.
       [
         "deepmind",
         "Introducing Gemini 3.8 Live with Live Avatar",
         "Google Gemini 3.8 Flash TTS Hits #1 in Pronunciation Robustness at Launch",
       ],
-      // Later developments, as the cluster prompt defines them.
       [
         "deepmind",
         "Gemini 4 Argon: our next era of frontier intelligence",
@@ -170,7 +153,6 @@ describe("isOfficialRewrite", () => {
         "Introducing GPT-6.1 Sol",
         "OpenAI Adds Capacity for GPT-6.1 Sol, Says Speed Should Nearly Double",
       ],
-      // An event recap against one announcement made there.
       [
         "openai",
         "DevDay 2026 Recap",
@@ -318,7 +300,6 @@ describe("buildMergePlan demotion (Clef)", () => {
     expect(update?.members).toEqual([
       { sourceId: "huggingnews", points: 12, comments: 3, url: REWRITE_URL },
     ]);
-    // Aggregator author/tweet counts are not reader engagement.
     expect(update?.maxPoints).toBe(0);
     expect(update?.extraTopics).toEqual(
       expect.arrayContaining(["clef", "cloudflare", "workers-ai"])
@@ -337,7 +318,6 @@ describe("buildMergePlan demotion (Clef)", () => {
   });
 
   it("an official post the LLM grouped with someone else's launch does not take it over", () => {
-    // D1: AWS's Bedrock post sits in the cluster of xAI's Grok 4.7 launch.
     const bedrock: MergeCandidate = {
       ...post,
       id: "aws-grok",
@@ -449,7 +429,6 @@ describe("buildMergePlan demotion (Clef)", () => {
     ]);
     expect(update?.maxPoints).toBe(140);
     expect(update?.maxComments).toBe(60);
-    // Cloudflare + aggregator family (HuggingNews and MarketBrief once) + HN.
     expect(
       rankSignals([
         { sourceId: "cloudflare-blog", points: 0, comments: 0, url: CLEF_URL },
@@ -504,8 +483,6 @@ describe("demotedCanonicalStatements", () => {
       ["clef-post", "932a29ca"],
       ["clef-post", "932a29ca"],
       ["clef-post", "932a29ca"],
-      // (item_id, user_id) is the primary key, so the collision delete runs
-      // before the move.
       ["932a29ca", "clef-post"],
       ["clef-post", "932a29ca"],
     ]);
@@ -515,8 +492,6 @@ describe("demotedCanonicalStatements", () => {
     expect(sent[1].sql).toMatch(
       /SET status = 'merged', duplicate_of = \? WHERE id = \? AND status = 'published'/
     );
-    // Moved, not copied: the Telegram post is not repeated and the day's
-    // sent count stays one.
     expect(sent[2].sql).toMatch(/UPDATE OR IGNORE notifications SET item_id/);
     expect(sent[3].sql).toMatch(/DELETE FROM item_votes/);
     expect(sent[4].sql).toMatch(/UPDATE item_votes SET item_id/);
@@ -557,7 +532,6 @@ describe("demotion against real SQL (Clef rows from D1)", () => {
       "merged",
       "932a29ca"
     );
-    // The official post, written earlier in the same batch.
     add.run("clef-post", "cloudflare-blog", CLEF_URL, 0, 0, "published", null);
     sqlite
       .prepare("INSERT INTO notifications VALUES (?, ?, ?, 'sent', ?)")
@@ -590,7 +564,6 @@ describe("demotion against real SQL (Clef rows from D1)", () => {
     expect(
       sqlite.prepare("SELECT channel, item_id FROM notifications").all()
     ).toEqual([{ channel: "telegram", item_id: "clef-post" }]);
-    // Cloudflare (feed + the reader's copy) and the aggregator pair.
     const signals = rowRankSignals(
       sqlite
         .prepare(
@@ -604,8 +577,6 @@ describe("demotion against real SQL (Clef rows from D1)", () => {
 
 describe("unionSources URL identity", () => {
   it("treats a shared ?utm_ link as the same source and drops the story's own URL", () => {
-    // The reader's submission (utm link) merged under the rewrite; once the
-    // post is canonical it must not list itself again as a "user" source.
     const merged = unionSources(
       [
         {
@@ -625,10 +596,6 @@ describe("unionSources URL identity", () => {
   });
 });
 
-/** Live case after the first deploy: HN linked the post first, so the
- * post's id (sha256 of its URL) is an HN row merged under the rewrite, and
- * the Cloudflare feed's copy is deduped by that id. The stored post must go
- * back through the pipeline once so it can take the story over. */
 describe("officialReadmissions", () => {
   const row: MergedOfficialRow = {
     id: "c0a0a5f5",
@@ -656,7 +623,6 @@ describe("officialReadmissions", () => {
 
   it("leaves it merged below the relevance bar, under an official canonical, or under an unrelated story", () => {
     expect(officialReadmissions([{ ...row, llm_relevance: 0.2 }])).toEqual([]);
-    // Already the canonical's own family: no loop after a takeover.
     expect(
       officialReadmissions([
         {
@@ -678,10 +644,6 @@ describe("officialReadmissions", () => {
   });
 });
 
-/** The exact prod rows after the first deploy: 932a (huggingnews) is the
- * canonical; 0274 (marketbrief), c0a0 (HN's link to the post) and 271b (the
- * reader's utm copy) are merged under it. The feed's copy of the post is
- * deduped by c0a0's id, so c0a0 itself is re-admitted and takes over. */
 describe("Clef takeover from the stored HN copy (prod rows)", () => {
   it("re-admits c0a0, plans the takeover, and the batch leaves one published story", () => {
     const c0a0 = {
@@ -778,7 +740,6 @@ describe("Clef takeover from the stored HN copy (prod rows)", () => {
     sqlite
       .prepare("INSERT INTO notifications VALUES (?, ?, ?, 'sent', ?)")
       .run("telegram", "932a29ca", "@aidr", 1);
-    // The write batch upserts the re-admitted row as published first.
     sqlite
       .prepare(
         "UPDATE items SET status = 'published', duplicate_of = NULL WHERE id = ?"
@@ -818,7 +779,6 @@ describe("Clef takeover from the stored HN copy (prod rows)", () => {
         )
         .get("c0a0a5f5") as unknown as RankSignalRow
     );
-    // HN + aggregator pair + the reader's copy counted as Cloudflare.
     expect(signals).toEqual({
       points: 140,
       comments: 60,

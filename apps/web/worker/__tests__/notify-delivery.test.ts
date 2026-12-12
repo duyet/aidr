@@ -1,10 +1,3 @@
-/**
- * Delivery idempotency, exercised against real SQLite using the shipped
- * `0014_notifications.sql` migration. The point is the PRIMARY KEY: an
- * EN/VI comparison or a retry after an ambiguous timeout must update ONE row,
- * never create a second one.
- */
-
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -111,8 +104,6 @@ describe("notifications delivery idempotency", () => {
   it("never creates a second row for the same story in two languages", async () => {
     const s = store();
     try {
-      // `lang` is not a delivery identity: the EN and VI passes write the
-      // SAME (channel, item_id) row.
       await recordDelivery(s.env, "telegram", "chat", "abcdef12", {
         status: "sent",
         messageId: "201",
@@ -167,9 +158,6 @@ describe("notifications delivery idempotency", () => {
   });
 
   it("never picks a story again after an ambiguous send", async () => {
-    // A timeout can come after Telegram accepted the post. If the next hourly
-    // run picked the story again, the channel would show it twice. A definite
-    // failure is the control: nothing was posted, so it must stay retryable.
     const s = store();
     try {
       s.sqlite.exec(`
@@ -233,9 +221,6 @@ describe("notifications delivery idempotency", () => {
     }
   });
 
-  // The row is the only record a later run reads: its status decides whether
-  // the story is picked again, attempts how many tries are left, and
-  // last_error is what an operator sees, the fallback note on a sent post too.
   it("stores each send outcome as its own row state", async () => {
     const s = store();
     try {
@@ -306,7 +291,6 @@ describe("notifications delivery idempotency", () => {
         },
       ]);
 
-      // A deferral after a real try keeps that try's count: it was not one.
       await recordDelivery(s.env, "telegram", "chat", "rejected", {
         status: "deferred",
         error: "Too Many Requests: retry after 5",

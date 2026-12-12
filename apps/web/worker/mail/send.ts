@@ -41,13 +41,10 @@ export interface SubscriberMail {
   html: string;
   text: string;
   unsubscribeToken: string;
-  /** Language for the human-facing List-Unsubscribe page. */
   lang?: MailLang;
-  /** Where replies go. Omitted: submit@aidr.today. */
   replyTo?: string;
 }
 
-/** Sends one subscriber email. Returns false when EMAIL is unbound or send throws. */
 export async function sendSubscriberEmail(
   env: Env,
   mail: SubscriberMail

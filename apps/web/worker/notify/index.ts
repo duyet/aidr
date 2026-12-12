@@ -60,38 +60,6 @@ import {
 } from "./types.js";
 import { webhookNotifier } from "./webhook.js";
 
-/**
- * Channel-agnostic dispatch, deliberately non-spammy. Two kinds of posts:
- *
- * 1. Daily TL;DR digest — ONE message per local day per channel, that
- *    channel's language edition, each bullet linked to its story. A channel
- *    with `postsDigestHighlight` (Telegram) then posts the digest's top
- *    postable story on its own, once, and only after a digest that surely
- *    posted.
- * 2. Trending stories — individual posts only when the ranking algo
- *    flags a story as exceptional (rank + importance bar), capped per day
- *    and spaced by a minimum gap.
- *
- * Delivery state lives in the `notifications` table: digest rows keyed
- * `digest:<date>`, the highlight `digest:<date>:top`, story rows keyed by
- * item id. Failed sends retry on
- * later hourly runs up to NOTIFY_MAX_ATTEMPTS. An `unknown` send (no usable
- * answer, so the message may be posted) is never retried.
- *
- * Every send is claimed before it goes out (`claimDelivery`): one atomic
- * upsert moves the row to `sending`, and only the run whose write changed a
- * row sends. A retried Workflow step or a forced run overlapping a scheduled
- * one finds the claim and posts nothing (#531).
- *
- * Notify runs last in the hourly Workflow, and the subrequest budget is per
- * Workflow instance, so fetch, LLM and D1 work earlier in the run can leave it
- * empty, and Telegram can answer 429. A send refused for either reason
- * (`deferred`) posted nothing: it stops every later send in this dispatch, costs no attempt, and
- * the next hourly run sends it.
- */
-
-/** Registered delivery channels. Threads (`threads.ts`) is not registered:
- *  the daily payload exists, and nothing here calls the Threads API. */
 export const notifiers: Notifier[] = [
   telegramNotifier,
   telegramEnNotifier,
@@ -109,29 +77,14 @@ export const DIGEST_TIMEZONE = AUDIENCE_TIMEZONE;
 export const DIGEST_LOCAL_HOUR = 8;
 export const DIGEST_MAX_BULLETS = 8;
 export const NOTIFY_MAX_ATTEMPTS = 3;
-/** The digest highlight goes out within this long of its digest, retries
- *  included (3 attempts at the 30-minute cadence). Past it, a digest sent
- *  earlier (by an older deploy, or before a run ran out of subrequests)
- *  gets no late highlight. */
 export const HIGHLIGHT_WINDOW_MS = 3 * 60 * 60 * 1000;
 
-/** Trending rank bar, relative to the window: a story must reach the
- *  TRENDING_RANK_PERCENTILE of the last TRENDING_BAR_WINDOW_SEC of published
- *  ranks, so the bar follows the rank scale instead of a fixed number. 0.98
- *  is the top ~8 of ~400 items; the daily cap and gap limit the rest. */
 export const TRENDING_RANK_PERCENTILE = 0.98;
 const TRENDING_BAR_WINDOW_SEC = 72 * 60 * 60;
-/** The bar never drops below this, so a dead window cannot post its best
- *  weak story. A fresh importance-7 story with no engagement ranks ~5.9 x
- *  qualityFactor; the floor only matters when the window is nearly empty. */
 export const TRENDING_RANK_FLOOR = 3;
-/** 7, not 8: Jev scores most big stories 7, so at 8 only one story a day
- *  qualified and the channels went silent after the morning digest
- *  (2026-10-01). The rank bar and the daily cap/gap still keep it rare. */
 export const TRENDING_MIN_IMPORTANCE = 7;
 export const TRENDING_MAX_PER_DAY = 3;
 export const TRENDING_MIN_GAP_SEC = 3 * 60 * 60;
-/** Defined in ./types.ts so webhook.ts can use it without an import cycle. */
 export { TRENDING_BURST_MIN_IMPORTANCE } from "./types.js";
 
 import { TRENDING_BURST_MIN_IMPORTANCE } from "./types.js";
@@ -145,9 +98,6 @@ export function digestKey(localDate: string): string {
   return `digest:${localDate}`;
 }
 
-/** The one read behind `classifyDigestSkip` / `shouldSendDigest`, shared by
- *  the notify loop and the ingest `day-card` step so both decide from the
- *  same row shape. Read-only: neither caller writes notifications here. */
 export const DIGEST_ROW_SQL =
   "SELECT status, attempts, posted_at FROM notifications WHERE channel = ? AND item_id = ?";
 
@@ -179,10 +129,6 @@ export async function readDigestNotificationRows(
   );
 }
 
-/** The `notifications.item_id` of the post that repeats one of the digest's
- *  top stories (`pickDigestHighlight`). It sits under `digest:` so trending's daily count, gap and
- *  posted-events window leave it out; the story itself is already in
- *  `notify_digest_items`, which keeps trending from posting it again. */
 function highlightKey(localDate: string): string {
   return `${digestKey(localDate)}:top`;
 }
@@ -215,10 +161,6 @@ export interface NotifyChannelReason {
   digestError?: string;
   highlight?: "sent" | "send_failed" | "outcome_unknown" | "skipped";
   highlightStory?: string;
-  /** Trending candidates this run dropped before sending, by reason
-   *  (`dedup:canonical`, `dedup:event`, `gate:chrome`, `gate:short`,
-   *  `gate:missing`, `gate:draft`, `gate:qa`). A candidate that stays
-   *  blocked is counted again on every run that sees it. */
   suppressed?: SuppressionCounts;
 }
 
@@ -227,10 +169,6 @@ export interface NotifyRunResult {
   reasons: Record<string, NotifyChannelReason>;
 }
 
-/** One-line plain-text summary for the run's `notify` step reason. The full
- *  structure is kept in `stats.notifyReason`. A JSON dump here goes over the
- *  240-char step-reason cap once two channels report, and the cut JSON
- *  becomes "[json redacted]" on the next sanitize pass. */
 export function summarizeNotifyReasons(
   reasons: Record<string, NotifyChannelReason>
 ): string {
@@ -282,13 +220,6 @@ export function classifyDigestSkip(
   if (existing.status === "failed" && existing.attempts < NOTIFY_MAX_ATTEMPTS) {
     return null;
   }
-  // An `ambiguous` row is final like `sent`, so it is never resent. Reporting
-  // it as `already_sent` would claim a delivery nobody confirmed: the two
-  // production timeouts behind #463 left a digest that may or may not be in
-  // the channel, and the run record said it went out.
-  // A `sending` row is a claim whose send never recorded an answer (another
-  // dispatch is mid-send, or it died mid-send): it may be posted, so it is
-  // final like `ambiguous`.
   return existing.status === "ambiguous" || existing.status === "sending"
     ? "outcome_unknown"
     : "already_sent";
@@ -304,9 +235,6 @@ export function classifyTrendingSkip(
   TrendingSkipReason,
   "outside_hours" | "below_min_rank" | "budget_zero" | "none_unposted"
 > | null {
-  // Overnight posts spent the whole daily cap before readers woke up and
-  // left the channel silent all day. A story that still ranks is posted
-  // once the window opens.
   if (!isActiveHour(localHour)) return "outside_hours";
   if (budget === 0) return "budget_zero";
   if ((maxRank ?? 0) < rankBar) return "below_min_rank";
@@ -342,19 +270,6 @@ type ChannelCopy<T extends ChannelCopyRow> = Omit<T, keyof ChannelCopyRow> & {
   translation_source?: StoryPayload["translation_source"];
 };
 
-/**
- * Copy for a channel in that channel's language only, no fallback: the
- * channel-language translation when it exists, else the source text when the
- * source is already in that language, else null (the story is skipped on
- * this channel). A Vietnamese source (VnExpress) reaches the English channel
- * through its vi→en translation, never as Vietnamese text.
- *
- * The source language is the `source_lang` column, never a diacritic guess:
- * a Vietnamese headline typed without diacritics reads as English and would
- * post on the English channel, and an English headline naming a Vietnamese
- * person reads as Vietnamese and would be skipped there. Only an explicit
- * `vi` is Vietnamese.
- */
 export function channelCopy<T extends ChannelCopyRow>(
   row: T,
   lang: Lang
@@ -397,8 +312,6 @@ function translationGateFor(row: ChannelCopyRow, lang: Lang) {
   };
 }
 
-/** Active knowledge rules when some row needs the translation gate, else
- *  none. Each D1 read spends the subrequest budget the sends need. */
 async function gateRules(
   env: Env,
   rows: readonly ChannelCopyRow[],
@@ -424,8 +337,6 @@ export function postableCopy<T extends ChannelCopyRow>(
   if (gate) {
     const verdict = translationPostability(gate, rules);
     if (!verdict.ok) return verdict;
-    // The translation is of the raw upstream summary, so a Techmeme byline
-    // comes with it. The English channel reads the cleaned `summary_en`.
     if (copy.summary) copy.summary = stripLeadingByline(copy.summary);
     copy.translation_source = gate.source;
   }
@@ -450,13 +361,6 @@ function logGateRefusal(
   );
 }
 
-/** QA sent this exact translation to human review after a reviewer scored
- *  it and did not accept it. `review_failed` is not a reject: it means the
- *  reviewer was down, and counting it would silence the channel during an
- *  outage. QA also ends in `human_review` when the reviewer failed on every
- *  attempt and never scored the text, so a scored, not accepted attempt on
- *  this candidate is required: in the 14 days to 2026-10-20, 129 of 371
- *  `gate:qa` refusals had none (`scripts/telegram-gate-replay.ts`). */
 const QA_REJECTED_SQL = `EXISTS (
                    SELECT 1 FROM translation_review_state s
                      JOIN translation_review_attempts a
@@ -519,8 +423,6 @@ export function buildTrendingQuery(
   };
 }
 
-/** Today's trending count and the last trending post. A `digest:%` row is
- *  neither: the morning digest must not open the 3-hour gap. */
 export const trendingGapSql = `SELECT
          SUM(CASE WHEN item_id NOT LIKE 'digest:%' AND posted_at >= ? THEN 1 ELSE 0 END) AS sent_today,
          MAX(CASE WHEN item_id NOT LIKE 'digest:%' THEN posted_at END) AS last_posted_at
@@ -569,8 +471,6 @@ export function trendingBudget(
   lastPostedAtMs: number | null,
   nowMs: number
 ): number {
-  // Respect the gap between our own posts within this run too: send one
-  // per run at most, the next hourly run picks up the rest.
   return trendingImportanceFloor(sentToday, lastPostedAtMs, nowMs) === null
     ? 0
     : 1;
@@ -624,16 +524,12 @@ async function loadDigest(
 ): Promise<DailyDigest | DigestUnavailable> {
   const edition = await loadEdition(env, date, lang, Number.POSITIVE_INFINITY);
   if (!edition) return "no_snapshot";
-  // A bullet that is only an outlet credit cleans to "". It is dropped before
-  // the cap, so it never costs a numbered slot.
   const bullets = edition.bullets
     .map((bullet) => ({ ...bullet, text: stripEmbeddedChrome(bullet.text) }))
     .filter((bullet) => bullet.text.length > 0)
     .slice(0, DIGEST_MAX_BULLETS);
   if (bullets.length === 0) return "empty_after_strip";
 
-  // One query for every bullet's story: each D1 call is a subrequest out of
-  // the same per-instance budget the sends need.
   const ids = [
     ...new Set(
       bullets
@@ -743,17 +639,6 @@ type HighlightOutcome =
   | { skipped: string }
   | { result: SendResult; storyId?: string };
 
-/**
- * Posts the digest's highlight through `sendStory`, once per channel and
- * local date (`highlightKey`), claimed like every send. Call it only once the
- * day's digest is `sent`: an ambiguous digest may not be in the channel, and
- * its highlight would be a stray post. Only the gate falls through to the
- * next card story; a send that fails is that story's failure, retried by
- * later runs up to NOTIFY_MAX_ATTEMPTS. When no candidate passes, the row is
- * `skipped`, which only the admin force-send reopens. Null when the
- * highlight is already claimed: sent, ambiguous, skipped, in flight or given
- * up.
- */
 async function sendDigestHighlight(
   env: Env,
   notifier: Notifier,
@@ -802,8 +687,6 @@ async function sendDigestHighlight(
   return pick ? { result, storyId: pick.story.id } : { result };
 }
 
-/** Ends a claimed send that had nothing to post. `skipped` is final for
- *  scheduled runs: `claimDelivery` re-claims only `failed` rows. */
 async function recordSkipped(
   env: Pick<Env, "DB">,
   channel: string,
@@ -868,17 +751,6 @@ export async function syncDigestVideoButton(
   }
 }
 
-/**
- * Claims one delivery before its send. Inserts a `sending` row, or moves a
- * retryable `failed` row to `sending`, in ONE statement; D1 runs it
- * atomically, so of two concurrent dispatches exactly one sees a changed
- * row. Only that one sends, then `recordDelivery` stamps the outcome.
- *
- * A `sending` row is never re-claimed, however old: it means a send started
- * and no outcome was recorded (the run died, or D1 failed after the post),
- * so nothing proves it was not posted. Like `ambiguous`, it costs at most a
- * missed post, never a second one.
- */
 export async function claimDelivery(
   env: Pick<Env, "DB">,
   channel: string,
@@ -907,21 +779,6 @@ const ROW_STATUS = {
   withheld: "failed",
 } as const satisfies Record<Exclude<SendResult["status"], "deferred">, string>;
 
-/**
- * Delivery state is keyed by (channel, item_id) only. `lang` is NOT part of
- * the key: an EN/VI comparison must never create a second row or a second
- * post for the same story. The upsert bumps `attempts` rather than inserting,
- * so a retry updates one row.
- *
- * Status is `sending` (claimed by `claimDelivery`, outcome not yet recorded),
- * `sent`, `failed` (`rejected` or `withheld`: nothing was posted,
- * retried up to NOTIFY_MAX_ATTEMPTS) or `ambiguous` (an `unknown` send: the
- * message may be posted). An `ambiguous` row is final like `sent`: the
- * trending query and the digest gate both skip it, so an unknown outcome costs
- * at most a missed post and never a second one. It is not counted as a post.
- * A highlight with no postable story is `skipped` (`recordSkipped`): final for
- * scheduled runs, and nothing was posted.
- */
 export async function recordDelivery(
   env: Pick<Env, "DB">,
   channel: string,
@@ -1015,8 +872,6 @@ export async function dispatchStoryNotifications(
 
   const digestByLang = new Map<Lang, DailyDigest | DigestUnavailable>();
   const digestIdsByLang = new Map<Lang, string[]>();
-  // Set once a send is refused for lack of subrequests: every later send in
-  // this dispatch would be refused too, and each refusal is not a real try.
   let budgetSpent = false;
 
   for (const notifier of notifiers) {
@@ -1092,8 +947,6 @@ export async function dispatchStoryNotifications(
       }
     }
 
-    // A recent `sent` digest from an earlier run counts, so a failed
-    // highlight retries; an older one gets no late highlight.
     let highlight: NotifyChannelReason["highlight"];
     let highlightStory: string | undefined;
     const recentDigest =
@@ -1170,9 +1023,6 @@ export async function dispatchStoryNotifications(
         .bind(...today.binds)
         .all<{ source_id: string; n: number }>();
 
-      // Drop what must not post before the diversity pick, so a rejected
-      // candidate frees its slot for the next one instead of leaving the
-      // run with nothing.
       const rules = await gateRules(env, results ?? [], notifier.lang);
       const postable = (results ?? []).flatMap((row) => {
         const gate = postableCopy(row, notifier.lang, rules);
@@ -1227,7 +1077,6 @@ export async function dispatchStoryNotifications(
       if (afterQuery) {
         trendingReason = afterQuery;
       } else {
-        // A withheld story posted nothing, so its slot goes to the next one.
         let slots = budget;
         for (const story of candidates) {
           if (slots === 0) break;
@@ -1318,8 +1167,6 @@ export async function previewDigest(
         ? `sent ${result.messageId}`
         : `failed: ${result.error}`;
     if (result.status !== "sent") continue;
-    // The digest is already in the staging chat: a failure here is reported,
-    // not thrown.
     let storyId = "";
     const top = await attemptSend(async () => {
       const pick = await pickDigestHighlight(env, date, lang);
@@ -1348,9 +1195,6 @@ export async function forceSendDigest(
   const emptied: string[] = [];
   let enabled = 0;
   for (const notifier of notifiers) {
-    // A channel that is off (no Facebook token, no webhook) must not abort
-    // the channels that are on, and must not be reported as the reason a
-    // digest failed to send.
     if (!notifier.enabled(env)) continue;
     enabled++;
     const digest = await loadDigest(env, date, notifier.lang);

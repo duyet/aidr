@@ -146,7 +146,7 @@ describe("hashIp", () => {
   it("never returns the raw IP", async () => {
     const hash = await hashIp("203.0.113.42");
     expect(hash).not.toContain("203.0.113.42");
-    expect(hash).toMatch(/^[0-9a-f]{64}$/); // sha256 hex
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
 

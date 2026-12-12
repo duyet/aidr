@@ -1,19 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * Analytics must not share a main-thread task with the LCP paint.
- *
- * Issue #229 measured a 2,420 ms LCP element render delay with 1,648 ms of
- * total blocking time. The five third-party bootstraps in
- * `vendors.tsx` were injected from a plain useEffect — React's commit
- * phase — and the trace attributed 247 ms to j.duyet.net/p.js and 167 ms to
- * gtag, all competing with the paint. None of
- * them affect what the visitor is looking at.
- *
- * These tests assert the observable contract, not the implementation: nothing
- * third-party is in the document until the LCP paint has happened, and all of
- * it is in the document after.
- */
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalyticWrapper from "./vendors";
@@ -84,7 +70,6 @@ describe("Analytics deferral (#229)", () => {
     render(<AnalyticWrapper />);
     await vi.advanceTimersByTimeAsync(0);
 
-    // A plain useEffect would already have appended all five bootstraps.
     expect(thirdPartyScripts()).toHaveLength(0);
     expect(document.querySelectorAll("script")).toHaveLength(0);
   });
@@ -104,9 +89,6 @@ describe("Analytics deferral (#229)", () => {
     drainIdle();
 
     const injected = thirdPartyScripts().join("\n");
-    // gtag and p.js. The gtag config lives in the dataLayer stub installed
-    // at module init, not in an inline script. pageview.duyet.net and
-    // Clarity are not loaded.
     expect(injected).toContain("googletagmanager.com/gtag/js");
     expect(injected).not.toContain("window.dataLayer");
     expect(injected).not.toContain("pageview.duyet.net");
@@ -115,8 +97,6 @@ describe("Analytics deferral (#229)", () => {
   });
 
   it("boots even when the page never produces an LCP candidate", async () => {
-    // 404s, empty feeds and text-free routes produce no LCP entry; analytics
-    // that never load are worse than analytics that load late.
     render(<AnalyticWrapper />);
     await vi.advanceTimersByTimeAsync(5000);
     drainIdle();
@@ -139,8 +119,6 @@ describe("Analytics deferral (#229)", () => {
     await vi.advanceTimersByTimeAsync(0);
     drainIdle();
 
-    // The second mount has its own observer; nothing double-boots within a
-    // single mount, which is what a remount-in-place would cause.
     expect(afterFirst).toBeGreaterThan(0);
   });
 

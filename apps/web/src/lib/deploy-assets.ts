@@ -1,33 +1,12 @@
-/**
- * Keep earlier builds' hashed `/assets/*` servable after a deploy.
- *
- * Workers static assets serve only the current version's files, but HTML from
- * an earlier build lives on in the CDN and Worker caches (`s-maxage` plus
- * `stale-while-revalidate`), in browsers (`max-age`), and in open tabs that
- * lazy-load route chunks. Each deploy re-ships the files the live site still
- * lists in its asset history, so that HTML keeps hydrating (issue #702).
- */
 import { readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Published at the site root by the assets binding, not by the Worker. */
 export const ASSET_HISTORY_PATH = "asset-history.json";
 
-/**
- * How long a file stays servable after the last build that emitted it was
- * replaced. `html-cache.test.ts` holds every HTML cache policy under it.
- */
 export const ASSET_RETENTION_MS = 48 * 60 * 60 * 1000;
 
-/**
- * Retention runs from the deploy that replaced a file's last build, not the
- * one that built it: a build that stays live for a day renders HTML naming
- * its files until the moment it is replaced.
- */
 interface AssetHistory {
-  /** The live build's own files (`assets/index-abc.js`). */
   readonly built: readonly string[];
-  /** Earlier builds' files → epoch ms of the deploy that replaced the last build emitting them. */
   readonly retired: Readonly<Record<string, number>>;
 }
 
@@ -43,15 +22,6 @@ function assertAssetPaths(paths: readonly string[], source: string): void {
   }
 }
 
-/**
- * The new build's `/assets/*` files. Both the carry step and the PR gate
- * (`assert-deploy-artifact.ts`) read the build through this, so a file the
- * carry could not publish fails a pull request rather than the deploy.
- *
- * `vite build` empties `dist/client`, so a history file there means the
- * output was carried into and not rebuilt since; its carried files would
- * otherwise be read as this build's own.
- */
 export function readBuildAssets(clientRoot: string): string[] {
   if (readdirSync(clientRoot).includes(ASSET_HISTORY_PATH)) {
     throw new Error(
@@ -69,11 +39,6 @@ function isRecord(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === "object" && raw !== null && !Array.isArray(raw);
 }
 
-/**
- * Parse the live history file. Its paths become write paths, so reject
- * anything outside `assets/`. A time after `now`, from a deploy machine with a
- * fast clock, reads as `now`; kept as is, it would outlive retention.
- */
 export function parseAssetHistory(raw: unknown, now: number): AssetHistory {
   if (!(isRecord(raw) && Array.isArray(raw.built) && isRecord(raw.retired))) {
     throw new Error("asset history must be { built: [...], retired: {...} }");
@@ -91,20 +56,10 @@ export function parseAssetHistory(raw: unknown, now: number): AssetHistory {
 }
 
 interface AssetCarryPlan {
-  /** History to publish with the new build. */
   history: { built: string[]; retired: Record<string, number> };
-  /** Live files the new build lacks and must re-ship. */
   carry: string[];
 }
 
-/**
- * The live build's files that the new build lacks retire `now`. Files that
- * retired earlier keep their time, so re-carrying never extends them.
- *
- * `carry` lists the newest retired files first, ties by path. The download
- * step can hit its deadline, and the build just replaced is the one whose
- * HTML is most likely still cached, so it goes before 47-hour-old files.
- */
 export function planAssetCarry(
   current: readonly string[],
   live: AssetHistory,
@@ -129,10 +84,6 @@ export function planAssetCarry(
   };
 }
 
-/**
- * Canonical pages whose cached HTML a deploy must keep working: the English
- * home plus the first day and story page it links.
- */
 export function deployCheckPages(homeHtml: string): string[] {
   const day = /href="(\/date\/\d{4}-\d{2}-\d{2}\?lang=en)"/.exec(homeHtml);
   const story = /href="(\/[0-9a-f]{8}\?lang=en)"/.exec(homeHtml);
@@ -141,12 +92,6 @@ export function deployCheckPages(homeHtml: string): string[] {
   return ["/?lang=en", day[1], story[1]];
 }
 
-/**
- * Every distinct `/assets/*` URL path an HTML document references on `origin`.
- * A reference starts after a quote, `=` or `(`, either root-relative or
- * absolute on `origin`, and names a single build-output file. Third-party
- * URLs that happen to contain `/assets/` (story images) are not ours to check.
- */
 export function assetRefs(html: string, origin: string): string[] {
   const ownOrigin = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(
@@ -158,14 +103,12 @@ export function assetRefs(html: string, origin: string): string[] {
   return [...refs].sort();
 }
 
-/** Largest file carried; the live site's biggest chunk is about 0.5 MB. */
 export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
 
 const JAVASCRIPT = /^(text|application)\/(x-)?javascript$/;
 const FONT = /^(font\/|application\/(x-)?font-)/;
 const IMAGE = /^image\//;
 
-/** Media types a carried file may be served as, by file extension. */
 const MEDIA_TYPES = new Map<string, RegExp>([
   ["js", JAVASCRIPT],
   ["css", /^text\/css$/],
@@ -190,20 +133,10 @@ function expectedMediaType(path: string): RegExp | undefined {
   return dot === -1 ? undefined : MEDIA_TYPES.get(path.slice(dot + 1));
 }
 
-/**
- * Build files the carry would refuse for their extension. `assetBodyProblem`
- * drops them after the deploy, so a new output type (`.map`, `.wasm`, `.json`)
- * must fail the PR gate instead.
- */
 export function uncarriableAssets(paths: readonly string[]): string[] {
   return paths.filter((path) => !expectedMediaType(path));
 }
 
-/**
- * Why a downloaded body can't be published as `path`, or null when it can.
- * A carried file is served under its hashed name to every cached page that
- * asks, so it must be the kind of file that name promises.
- */
 export function assetBodyProblem(
   path: string,
   contentType: string,
@@ -221,10 +154,8 @@ export function assetBodyProblem(
   return null;
 }
 
-/** Per-request limit, so a hung live site can't stall a deploy. */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
-/** Limit on the whole carry step; after it the deploy goes on with what it has. */
 const CARRY_DEADLINE_MS = 5 * 60 * 1000;
 
 export function timedFetch(
@@ -246,11 +177,6 @@ async function html(get: Get, url: string): Promise<string> {
   return res.text();
 }
 
-/**
- * Without a history file (the first deploy with one, or a deploy that skipped
- * the carry step) fall back to what the cached pages the post-deploy smoke
- * checks load right now, plus the Vietnamese home, as the live build's files.
- */
 async function seedFromCachedPages(
   get: Get,
   base: string
@@ -325,11 +251,6 @@ async function liveHistory(
   }
 }
 
-/**
- * `refused`: the site answered and the file can't be carried, so it leaves the
- * history. `failed`: the cause may be passing, so the file stays listed for the
- * next deploy to try until it expires.
- */
 type AssetFetch =
   | { kind: "ok"; bytes: Uint8Array }
   | { kind: "refused"; reason: string }
@@ -381,10 +302,6 @@ async function fetchAsset(
   }
 }
 
-/**
- * Write a carried file under its hashed name only once all of it is on disk:
- * a partial file under that name would be published and served as the chunk.
- */
 export function writeCarriedAsset(
   clientRoot: string,
   path: string,
@@ -403,15 +320,12 @@ export function writeCarriedAsset(
 }
 
 export interface CarryOptions {
-  /** Live site origin, e.g. `https://aidr.today`. */
   base: string;
-  /** Asset paths the new build emitted (`assets/index-abc.js`). */
   built: readonly string[];
   now: number;
   save: (path: string, bytes: Uint8Array) => void;
   warn: (message: string) => void;
   timeoutMs?: number;
-  /** Limit on the whole step, history read included. */
   deadlineMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -422,14 +336,6 @@ interface CarryResult {
   attempted: number;
 }
 
-/**
- * Re-ship the live site's still-retained files the new build lacks.
- *
- * The live site never fails the deploy this runs in, which may be the one
- * meant to fix that site: an unreadable site plans from an empty history, and
- * the step stops downloading at `deadlineMs` and publishes what it has. Only
- * this build's own output (`planAssetCarry`) can throw.
- */
 export async function carryLiveAssets(
   options: CarryOptions
 ): Promise<CarryResult> {

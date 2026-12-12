@@ -96,8 +96,6 @@ export function ChromeChannel({ lang }: { lang: Lang }) {
               {t("Get the iPhone app", "Tải ứng dụng iPhone")}
             </a>
           </p>
-          {/* One column once the preview takes the right half, so the feature
-              lines keep their full measure. */}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {FEATURES.map((f, i) => (
               <li

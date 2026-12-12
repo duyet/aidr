@@ -9,23 +9,13 @@ import {
   THUMB_SIDE,
 } from "../../lib/story-thumb";
 
-/** Bump to drop every cached miss on the next deploy. "1" also keyed the
- *  resized 200s the edge held before R2, which must not read as misses. */
 export const THUMB_RENDER_VERSION = "2";
 
-/** The URL names its source picture, so a browser keeps it for good. A shared
- *  cache sits in front of the ownership check, so it keeps it 7 days only. */
 const THUMB_CACHE_CONTROL =
   "public, max-age=31536000, s-maxage=604800, immutable";
 
-/** A miss sends the browser to the publisher URL it would have loaded before
- *  this route existed, so the thumb still shows. Short, so the thumbnail the
- *  render job stores a little later takes over. */
 const FALLBACK_CACHE_CONTROL = "public, max-age=300";
 
-/** The source loaded but would not resize. Mostly the Images plan's monthly
- *  quota, which stays spent for days, so the Worker remembers this miss for 6
- *  hours instead of downloading the source again every 5 minutes. */
 const RESIZE_FAILED_CACHE_CONTROL = "public, max-age=300, s-maxage=21600";
 
 async function renderThumb(
@@ -62,29 +52,12 @@ function publisherRedirect(location: string, cacheControl: string): Response {
   });
 }
 
-/** One remembered miss per (item, image, render version), whatever else the
- *  request URL carries, so query noise cannot force a fresh fetch. */
 function thumbMissKey(origin: string, id: string, wanted: string): Request {
   const key = new URL(`/api/thumb/v${THUMB_RENDER_VERSION}/${id}`, origin);
   key.searchParams.set("u", wanted);
   return new Request(key.toString(), { method: "GET" });
 }
 
-/**
- * Resized feed thumbnail for one of a story's own images.
- *
- * `u` must be an image the story already carries (`image_url` or a manifest
- * image asset), so this is not an open image proxy: an unknown URL is a 404
- * before any fetch. Ownership is read on every request that reaches the
- * Worker, so once a story drops an image the Worker answers 404 for it. A
- * shared cache can keep the copy up to 7 days, and a browser that already
- * loaded it keeps it, but the page stops asking for that URL.
- *
- * The thumbnail comes from R2, where `scripts/render-thumbs.ts` puts it. One
- * the job has not drawn yet is resized here through the Images binding while
- * its monthly quota lasts, and stored, so it is resized once. Otherwise the
- * answer is a 302 to the publisher.
- */
 export const Route = createFileRoute("/api/thumb/$id")({
   server: {
     handlers: {
@@ -104,9 +77,7 @@ export const Route = createFileRoute("/api/thumb/$id")({
         if (!env?.DB) {
           try {
             env = (await import("cloudflare:workers")).env;
-          } catch {
-            // not running in a workers runtime
-          }
+          } catch {}
         }
         const ctx = context?.cloudflare?.ctx ?? context?.ctx;
         const db: D1Database | undefined = env?.DB;

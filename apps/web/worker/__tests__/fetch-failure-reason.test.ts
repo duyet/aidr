@@ -5,17 +5,6 @@ import { fetchSources } from "../ingest/fetch.js";
 import { resolveSkipReasons } from "../ingest/source-health.js";
 import { emptySourceHealth } from "../source-health.js";
 
-/**
- * The Workflow engine structured-clones a thrown `SourceFetchError` across
- * `step.do`. The `.catch` in `fetchSources` receives a plain `Error` whose
- * message is `SourceFetchError: <original message>` (`instanceof` is false).
- * Run 5872dfd2 logged exactly that and then stored `skipReason: "empty"`.
- *
- * A throw that is *not* a `SourceFetchError` is still a failed fetch, not a
- * quiet feed — `other` below throws a plain `Error` and must come back
- * `fetch_failed`, otherwise a crashed step reads `empty` on the dashboard
- * (#357).
- */
 function cloningStep(): WorkflowStep {
   return {
     do: async (name: string) => {

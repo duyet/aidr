@@ -6,7 +6,7 @@ const TAU = Math.PI * 2
 export type PieSlice = {
   name: string
   value: number
-  start: number // radians
+  start: number
   end: number
   mid: number
 }
@@ -34,7 +34,6 @@ export function pieSlices(
 }
 
 export function sliceAtAngle(slices: PieSlice[], angle: number): number {
-  // Normalize so comparisons against [start, end) (which begin at TOP) work.
   let a = angle
   while (a < TOP) a += TAU
   while (a >= TOP + TAU) a -= TAU

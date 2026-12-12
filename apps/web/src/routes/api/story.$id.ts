@@ -38,9 +38,7 @@ export const Route = createFileRoute("/api/story/$id")({
         if (!env?.DB) {
           try {
             env = (await import("cloudflare:workers")).env;
-          } catch {
-            // not running in a workers runtime
-          }
+          } catch {}
         }
         const db: D1Database | undefined = env?.DB;
         if (!db) {
@@ -53,8 +51,6 @@ export const Route = createFileRoute("/api/story/$id")({
 
         try {
           const idPrefix = params.id.slice(0, 64);
-          // Related stories always; prepared Explain text only while the
-          // kill switch is on (ALGORITHM.md §10f). Both ride the story's batch.
           const item = await getStory(readSession(db), idPrefix, {
             related: true,
             explain: env?.EXPLAIN_ENABLED === "1",
@@ -66,7 +62,6 @@ export const Route = createFileRoute("/api/story/$id")({
               message_vi: "Không tìm thấy bài viết.",
             });
           }
-          // Opt-in (`?ranking=1`): the story page's "Why this ranks" panel.
           const ranking =
             url.searchParams.get("ranking") === "1"
               ? await loadStoryRanking(db, item.id)

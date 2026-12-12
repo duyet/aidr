@@ -6,7 +6,6 @@ export type ExtensionEventName = keyof typeof EXTENSION_EVENTS;
 
 export interface ExtensionEvent {
   event: ExtensionEventName;
-  /** channel for channel_click, lang for lang_change, '' otherwise. */
   key: string;
 }
 
@@ -15,10 +14,6 @@ const KEY_PARAM: Partial<Record<ExtensionEventName, string>> = {
   lang_change: "lang",
 };
 
-/** Parses `utm_content` as `trackContent` in apps/extension/js/track.js builds
- * it: the event name then each allowlisted param, joined by `_`. Enum values
- * must match the registry; a free slug (`to`) is checked for shape and never
- * stored. Anything else returns null. */
 export function parseExtensionEvent(
   content: string | null
 ): ExtensionEvent | null {
@@ -48,9 +43,6 @@ export function parseExtensionEvent(
   return rest === "" ? { event, key } : null;
 }
 
-/** Counts one extension event. Drops bots, anything that does not parse, and
- * repeats from one IP inside the limiter's period (`READ_LIMITER`, keyed
- * apart from story reads). Never throws: the route answers as before. */
 export async function recordExtensionEvent(input: {
   ua: string | null;
   ip: string | null;

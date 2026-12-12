@@ -1,13 +1,3 @@
-/**
- * Scores the day card (the Telegram and Facebook day image, also the day
- * page's og:image) and the story OG images of its tiles, EN and VI.
- *
- *   pnpm --filter @aidr/web exec tsx scripts/review/card.ts [--date YYYY-MM-DD] [--fixture <json>] [--json <out>]
- *
- * Live mode reads the day from production D1 (SELECT only) with the route's
- * own `getDayArchive`, builds the card with the route's own `dayCardModel`
- * and `dayOgCard`, and fetches the published PNGs from aidr.today.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,11 +78,8 @@ export const RUBRIC: RubricRow[] = [
   },
 ];
 
-/** Telegram's fetcher refuses a photo URL above 5 MB
- *  (worker/notify/telegram-photo-upload.ts). */
 export const PNG_BYTE_BUDGET = 5 * 1024 * 1024;
 
-/** What the card needs from a stored story. */
 export type CardItem = Pick<
   FeedItem,
   "id" | "title" | "title_vi" | "source_lang" | "image_url"
@@ -109,9 +96,7 @@ export interface FetchedImage {
 
 export interface CardLang {
   lang: Lang;
-  /** The day's stories in rank order, before the language filter. */
   items: CardItem[];
-  /** Story ids the card paints, in paint order. */
   tiles: string[];
   headlines: DrawnHeadline[];
   images: FetchedImage[];
@@ -254,7 +239,6 @@ export function scoreCard(input: CardInput): Report {
   return scoreRubric(`card ${input.date}`, RUBRIC, autoChecks(input));
 }
 
-/** Width and height from a PNG's IHDR, or 0x0 when the bytes are not a PNG. */
 export function pngSize(bytes: Uint8Array): { width: number; height: number } {
   const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   if (bytes.length < 24 || sig.some((b, i) => bytes[i] !== b)) {
@@ -298,9 +282,6 @@ const productionReader = {
   batch: async (stmts: Statement[]) => Promise.all(stmts.map((s) => s.all())),
 } as unknown as DbReader;
 
-/** A photo stand-in: live mode does not fetch publisher CDNs, so every
- *  photo URL counts as loaded. That is the photo-rich layout, where tiles
- *  are smallest. */
 const STUB_PHOTO: StoryOgImage = {
   dataUri: "data:image/png;base64,",
   mimeType: "image/png",
@@ -323,16 +304,11 @@ export async function fetchImage(url: string): Promise<FetchedImage> {
 
 const SITE = "https://aidr.today";
 
-/** The day's stories, ranked, as the day card route reads them. */
 export async function loadDayItems(date: string): Promise<FeedItem[]> {
   const archive = await getDayArchive(productionReader, date);
   return archive.day?.items ?? [];
 }
 
-/**
- * The card's tiles and drawn headlines for `items`, from the route's own
- * model and layout. `fetchImage` reads each published PNG.
- */
 export async function cardFromItems(
   date: string,
   items: readonly FeedItem[],

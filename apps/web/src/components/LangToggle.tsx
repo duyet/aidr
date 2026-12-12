@@ -12,7 +12,6 @@ const MODES: { value: Lang; label: string }[] = [
 const ITEM_CLASS =
   "inline-flex h-7 min-w-9 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:bg-card data-checked:text-foreground data-checked:shadow-sm data-disabled:cursor-not-allowed motion-reduce:transition-none";
 
-/** VI | EN. Bilingual mode is a Customize setting, not part of this switch. */
 export function LangToggle({
   lang,
   onChange,

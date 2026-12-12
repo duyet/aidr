@@ -16,9 +16,6 @@ function homeIdentity(): string[] {
   return [...block.matchAll(/"([^"]*)"/g)].map((match) => match[1]);
 }
 
-// `verify-aidr doctor` fails when any identity string is missing from the
-// live homepage. #1052 renamed the title and left the old one here, so
-// doctor reported every healthy deploy as broken.
 describe("verify-aidr homepage identity", () => {
   it("checks for the title the homepage serves", () => {
     expect(homeIdentity()).toContain(SITE_TITLE);

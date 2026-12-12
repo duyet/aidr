@@ -13,7 +13,6 @@ import { getModelReleases } from "../../lib/model-releases";
 const MODELS_CACHE_CONTROL =
   "public, max-age=300, s-maxage=600, stale-while-revalidate=1800";
 
-/** The Model releases feed as JSON. Contract: ALGORITHM.md, "Model releases". */
 export const Route = createFileRoute("/api/models")({
   server: {
     handlers: {

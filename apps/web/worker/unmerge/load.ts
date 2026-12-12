@@ -1,9 +1,3 @@
-/**
- * Reads the rows `planUnmerge` and `planDanglingUnmerge` need. The SQL is
- * plain SELECT text with the validated hex ids inlined, so the Worker
- * binding and a local `wrangler d1 execute --remote` (the CLI dry run) run
- * the same statements.
- */
 import {
   CHECKS_SQL,
   type CheckBatch,
@@ -52,8 +46,6 @@ const ITEM_COLUMNS = `id, source_id, url, title, summary, status, duplicate_of,
   (SELECT COUNT(*) FROM notifications n WHERE n.item_id = items.id) AS notifications,
   EXISTS (SELECT 1 FROM translations t WHERE t.item_id = items.id AND t.lang = 'vi') AS has_vi`;
 
-/** Canonicals, every item merged into them, and the paired ids themselves
- * (a restored or regrouped id no longer points at its old canonical). */
 function unmergeItemsSql(
   canonicalIds: readonly ItemId[],
   pairedIds: readonly ItemId[]
@@ -69,8 +61,6 @@ export function unmergeSourcesSql(itemIds: readonly ItemId[]): string {
   ORDER BY item_id, position`;
 }
 
-/** Published and merged rows in `[from, to]` (epoch seconds), as story
- * identities with the link a merged row's root is found by. */
 function liveWindowSql(from: number, to: number): string {
   return `SELECT id, source_id, url, title, published_at, source_lang, status, duplicate_of,
   CASE WHEN source_lang = 'vi' THEN (SELECT t.title FROM translations t
@@ -84,8 +74,6 @@ function itemLinksSql(ids: readonly ItemId[]): string {
   return `SELECT id, status, duplicate_of FROM items WHERE id IN (${idList(ids)})`;
 }
 
-/** Merge chains are short (a canonical later merged into another story);
- * a longer one is treated as having no published root. */
 const MAX_ROOT_HOPS = 4;
 
 function snapshotReader(select: SelectRows) {
@@ -126,12 +114,6 @@ function snapshotReader(select: SelectRows) {
     );
   };
 
-  /** Where a restored story could already be live: published rows within
-   * `TWIN_WINDOW_SEC` of a `restoring` row, and the merged rows there
-   * whose `duplicate_of` chain ends at a published row (their root).
-   * `restoring` itself is left out: those rows move. The roots of rows that
-   * match, and `twinIds`, load in full, as canonicals (their merged items
-   * and sources too). */
   const loadLive = async (
     restoring: readonly UnmergeItemRow[],
     twinIds: ReadonlySet<ItemId>
@@ -234,14 +216,12 @@ export async function loadUnmergeSnapshot(
   return { items: reader.items, sources: reader.sources, live };
 }
 
-/** Merged rows whose `duplicate_of` names no item (#791). */
 const DANGLING_WHERE = `status = 'merged' AND duplicate_of IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM items c WHERE c.id = items.duplicate_of)`;
 
 const DANGLING_IDS_SQL = `SELECT id FROM items WHERE ${DANGLING_WHERE}
   ORDER BY fetched_at, id`;
 
-/** The source union the merge wrote under each dangling id. */
 const DANGLING_SOURCES_SQL = `SELECT item_id, position, kind, author, posted_at, quote, url
   FROM item_sources
   WHERE item_id IN (SELECT duplicate_of FROM items WHERE ${DANGLING_WHERE})
@@ -256,10 +236,6 @@ function publishedIdsSql(from: number, to: number): string {
   WHERE status = 'published' AND published_at BETWEEN ${Math.floor(from)} AND ${Math.floor(to)}`;
 }
 
-/** Every dangling merged row, the sources under each dangling id, the live
- * rows a restored story could duplicate, the published rows of the same
- * days with their members, which set the score scale, the rows the
- * decisions name, and the stored model verdicts (#797). */
 export async function loadDanglingSnapshot(
   select: SelectRows,
   decisions: readonly DanglingDecision[] = []
@@ -309,7 +285,6 @@ export async function loadDanglingSnapshot(
   };
 }
 
-/** The stories the plan holds only for a verdict. */
 export function pendingCandidates(
   snapshot: DanglingSnapshot,
   decisions: readonly DanglingDecision[],
@@ -331,8 +306,6 @@ export function pendingCandidates(
   });
 }
 
-/** Pending stories, the live rows each backs, and the calls they need
- * (`check.ts`). */
 interface CheckPlan {
   work: CheckWork[];
   batches: CheckBatch[];

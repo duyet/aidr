@@ -1,11 +1,4 @@
-/**
- * The story dialog must tell a missing story apart from a failed read
- * (#910). A 404 means the story is gone. A 500 or a dropped connection
- * means the read failed, and the reader gets a way to try again instead
- * of being told the story does not exist.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PREFS, PrefsContext } from "../../lib/prefs";
@@ -18,7 +11,6 @@ vi.mock("../SuggestTranslation", () => ({
 }));
 
 // The vote server fn imports cloudflare:workers. Happy-dom has no resolver
-// for that module; the load states do not cast a vote.
 vi.mock("../../lib/vote-fn", () => ({
   castStoryVote: () => Promise.resolve({ myVote: 0, voteNet: 0, rankScore: 0 }),
   fetchMyVotes: () => Promise.resolve({ votes: {}, nets: {} }),

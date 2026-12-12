@@ -1,10 +1,3 @@
-/**
- * Feed thumbnails: a story's picture as a `THUMB_SIDE` square WebP, resized
- * once and kept in the `aidr-og` R2 bucket. `scripts/render-thumbs.ts`
- * (GitHub Actions) draws them with sharp, so they cost no Cloudflare Images
- * transformation. `/api/thumb/$id` serves them, and the render job, the
- * upload route and that route share the key and the source rules here.
- */
 import { sha256Hex } from "../../worker/hash.js";
 import type { DbReader } from "./db";
 import { OG_PUBLIC_ORIGIN } from "./og-cache";
@@ -17,31 +10,19 @@ import { getStoryMedia, mapStoryRow } from "./story-queries";
 import { resizeCdnImageUrl, sanitizeImageUrl } from "./tldr-images";
 import type { FeedItem } from "./types";
 
-/** Pixels on each side. The feed thumb is 48 CSS px (`2lh`), so one square
- *  covers a 3x display without a srcset. */
 export const THUMB_SIDE = 144;
 export const THUMB_QUALITY = 75;
 
-/** Larger sources are a miss. The whole body is held in memory, and the
- *  largest homepage thumb source on 2026-12-10 was 1.5 MB. */
 export const MAX_THUMB_SOURCE_BYTES = 8_000_000;
 
-/** Covers the headers and the whole body, so a publisher that trickles
- *  bytes cannot hold the caller past it. */
 export const SOURCE_TIMEOUT_MS = 5000;
 
-/** Largest upload stored. Over 40 homepage pictures on 2026-12-10 the 144 px
- *  WebP averaged 3.3 KB and the largest was 7.9 KB. */
 export const MAX_THUMB_BYTES = 64 * 1024;
 
-/** The object and the URL that serves it both name their source picture, so
- *  neither is ever revalidated by a browser. */
 export const THUMB_OBJECT_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 const ITEM_ID = /^[0-9a-f]{64}$/;
 
-/** R2 key of the thumbnail of one source picture. Bump `v1` when the size or
- *  encoder changes: old objects are never replaced. */
 export async function storyThumbKey(source: string): Promise<string> {
   return `thumb/v1/${await sha256Hex(source)}.webp`;
 }
@@ -50,8 +31,6 @@ export function storyThumbPublicUrl(key: string): string {
   return `${OG_PUBLIC_ORIGIN}/${key}`;
 }
 
-/** The requested picture when it is safe to fetch and the story carries it,
- *  else null. Anything else would make the routes an open image proxy. */
 export async function ownedThumbSource(
   db: DbReader,
   id: string,
@@ -68,8 +47,6 @@ export async function ownedThumbSource(
     : null;
 }
 
-/** The picture each client asks `/api/thumb` for: the story's public
- *  `image_url`, mapped from a raw row the same way the feed maps it. */
 export function thumbSourcesFromRows(
   rows: Record<string, unknown>[]
 ): { id: string; source: string }[] {
@@ -84,23 +61,17 @@ export function thumbSourcesFromRows(
   return out;
 }
 
-/** The publisher's bytes, or null for anything that is not a bounded raster
- *  answered directly. */
 export async function fetchThumbSource(
   source: string,
   timeoutMs: number = SOURCE_TIMEOUT_MS
 ): Promise<Uint8Array | null> {
   if (!isSafeStoryImageUrl(source)) return null;
-  // A CDN that already serves a small variant (twimg `name=small`) saves the
-  // egress before the resize.
   const url = resizeCdnImageUrl(source, "thumb") ?? source;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       method: "GET",
-      // "manual" hands a 3xx back unfollowed, so a publisher can never bounce
-      // the caller to a private host. A redirect is a miss.
       redirect: "manual",
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -134,8 +105,6 @@ export async function fetchThumbSource(
   }
 }
 
-/** Write once: the key names the source, and its public URL is immutable.
- *  False when the key was already there. */
 export async function putStoryThumb(
   bucket: R2Bucket,
   key: string,
@@ -161,12 +130,6 @@ function uploadError(status: number, error: string): Response {
   return Response.json({ error }, { status });
 }
 
-/**
- * `PUT /api/admin/thumbs/<item id>?u=<source>`: the off-Worker renderer
- * stores one thumbnail through the Worker's R2 binding, so it needs no R2 API
- * keys. The Worker derives the key, from a picture the story carries only.
- * The caller is already an admin.
- */
 export async function storeStoryThumb(
   db: DbReader,
   bucket: R2Bucket | undefined,

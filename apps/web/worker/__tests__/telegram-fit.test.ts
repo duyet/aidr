@@ -19,7 +19,6 @@ const EN_SENTENCE =
 const VI_SENTENCE =
   'OpenAI và các đối tác cho biết chương trình <beta> kéo dài đến "tháng Ba" gồm 372 kết quả. ';
 
-/** Visible text of a Telegram HTML caption: tags removed, entities decoded. */
 function visible(html: string): string {
   return html
     .replace(/<[^>]+>/g, "")
@@ -30,8 +29,6 @@ function visible(html: string): string {
     .replaceAll("&amp;", "&");
 }
 
-/** Telegram HTML is valid when every `&` starts a known entity and the tags
- *  that the adapter emits are balanced. */
 function expectValidHtml(html: string) {
   expect(html).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/);
   const open = (html.match(/<b>/g) ?? []).length;
@@ -82,7 +79,6 @@ describe("fit-text", () => {
       if (!out) continue;
       expect(out.endsWith("…")).toBe(true);
       const kept = out.slice(0, -1);
-      // Every kept word is a whole word of the source.
       expect(text.startsWith(kept)).toBe(true);
       expect(text[kept.length]).toBe(" ");
     }
@@ -109,7 +105,6 @@ describe("story caption fits without mid-word cuts", () => {
       const body = visible(caption).split("\n\n")[1] ?? "";
       expect(body.endsWith(".")).toBe(true);
       expect(body).not.toContain("…");
-      // Whole sentences only: the body is a repeat count of one sentence.
       const count = Math.round((body.length + 1) / sentence.length);
       expect(count).toBeGreaterThan(1);
       expect(body).toBe(Array(count).fill(sentence.trim()).join(" "));
@@ -142,7 +137,6 @@ describe("story caption fits without mid-word cuts", () => {
         buildStoryCaption(story({ lang, summary: sentence.repeat(30) }))
       );
       const body = caption.split("\n\n")[1] ?? "";
-      // Short enough to read and to screenshot; never cut inside a sentence.
       expect(body.length).toBeLessThanOrEqual(300);
       expect(body.endsWith(".")).toBe(true);
       expect(body).not.toContain("…");
@@ -218,11 +212,9 @@ describe("digest message fits without cutting a line", () => {
     const message = buildDigestMessage(fitted, 1024);
     expect(visible(message).length).toBeLessThanOrEqual(1024);
     expectValidHtml(message);
-    // All eight stories named; headlines are whole, nothing is cut.
     expect(fitted.bullets).toHaveLength(8);
     for (const title of titles) expect(message).toContain(escapeText(title));
     expect(message).not.toContain("…");
-    // No half clause survives: a bullet is a headline, or headline + whole clause.
     for (const bullet of fitted.bullets) {
       const tail = bullet.text.split(" — ")[1];
       if (tail) expect(tail.endsWith(`${clause} ${tail.at(-1)}`)).toBe(true);
@@ -230,9 +222,6 @@ describe("digest message fits without cutting a line", () => {
   });
 
   it("shortens six overflowing lines to fit 4000, none cut mid-sentence", () => {
-    // Six long clauses (well past what a real summary sentence is) overflow
-    // the message. The fitter drops whole clauses first, so every line is a
-    // headline or a headline with its whole clause, and all six stay.
     const sentence = `${"An unusually long but complete summary sentence. ".repeat(14).trim()}`;
     const six: DailyDigest = {
       lang: "en",
@@ -251,7 +240,6 @@ describe("digest message fits without cutting a line", () => {
     for (const [i, bullet] of fitted.bullets.entries()) {
       expect([titles[i], `${titles[i]} — ${sentence}`]).toContain(bullet.text);
     }
-    // Something was kept whole: the fitter stops once the lines fit.
     expect(fitted.bullets.some((bullet) => bullet.text.includes(" — "))).toBe(
       true
     );
@@ -471,8 +459,6 @@ describe("story caption never restates its headline", () => {
   });
 
   it("keeps the summary when the title is cut to its first clause", () => {
-    // 164 characters: the caption shows the clause before ", as its market
-    // share slid", so the summary is the only place the 34% share appears.
     const caption = visible(buildStoryCaption(nvidia));
     expect(caption.split("\n\n")).toEqual([
       "IDC: Nvidia's AI chip shipments in China fell 44% YoY to 678K in H1 2026",
@@ -489,8 +475,6 @@ describe("story caption never restates its headline", () => {
         "Nvidia đang đàm phán để mua lại startup mô hình 'mở' Reflection AI tại Mỹ. Thương vụ có thể trị giá 25 tỷ USD.",
       lang: "vi",
     });
-    // "đang" is aspect, so it is content: the lead stays. A repeat costs a
-    // line; a dropped tense could drop a fact.
     const caption = visible(buildStoryCaption(s));
     expect(caption).toContain("Nvidia đang đàm phán");
     expect(caption).toContain("Thương vụ có thể trị giá 25 tỷ USD.");
@@ -509,8 +493,6 @@ describe("story caption never restates its headline", () => {
       "Meta đã ra mắt Muse Wonder.",
       true,
     ],
-    // Were "dropped" while "has" and "đang" were stopwords. Tense is content
-    // now, so these stay: a repeat costs a line, a lost tense a fact.
     [
       "EN present headline, perfect clause",
       "Anthropic launches Claude for Chrome to all paid users",
@@ -596,16 +578,11 @@ describe("story caption never restates its headline", () => {
     expect(visible(buildStoryCaption(s))).toContain("built for summarization");
   });
 
-  /** The summary paragraph of a caption, or null when only the title and
-   *  meta line are left. */
   function summaryOf(s: StoryPayload): string | null {
     const parts = visible(buildStoryCaption(s)).split("\n\n");
     return parts.length === 3 ? (parts[1] ?? null) : null;
   }
 
-  // Production copies shaped "Author / Outlet : <headline> — <dek>". The dek
-  // states a fact the headline lacks, so it stays and the byline goes with
-  // the headline clause.
   it.each<[string, string, string, string, "en" | "vi"]>([
     [
       "eb89e091 en",
@@ -698,8 +675,6 @@ describe("story caption never restates its headline", () => {
     }
   );
 
-  // The headline clause rewords the headline ("cho biết", "thấy",
-  // "physical"), so it stays in front of the dek.
   it.each<[string, string, string, "en" | "vi"]>([
     [
       "626a46c9 vi",
@@ -722,15 +697,11 @@ describe("story caption never restates its headline", () => {
   ])(
     "keeps a reworded headline clause with its dek (%s)",
     (_id, title, summary, lang) => {
-      // The reworded clause is kept; only the 300-character budget trims.
       const s = story({ title, summary, lang });
       expect(summaryOf(s)).toBe(fitText(summary, storySummaryBudget(s)));
     }
   );
 
-  // Each summary repeats the headline and adds one thing: a hedge, a denial,
-  // a negation, a swap of who did what to whom, a number or a name. Dropping
-  // it would lose that fact.
   it.each<[string, string, string, "en" | "vi"]>([
     [
       "denial",
@@ -790,8 +761,6 @@ describe("story caption never restates its headline", () => {
     expect(summaryOf(story({ title, summary, lang }))).toBe(summary);
   });
 
-  // A restatement that adds no word goes: the probe restatements and real
-  // copies from the 2165-copy production scan.
   it.each<[string, string, string, "en" | "vi"]>([
     [
       "past tense",
@@ -809,8 +778,6 @@ describe("story caption never restates its headline", () => {
     expect(summaryOf(story({ title, summary, lang }))).toBe(null);
   });
 
-  // Over 140 characters the headline is cut to its leading clauses, so a
-  // summary that restates all of it is the only place the rest still shows.
   it.each<[string, string, string, string]>([
     [
       "98a28302 en",
@@ -837,9 +804,6 @@ describe("story caption never restates its headline", () => {
   const decart =
     "Sources: Amazon is in talks to buy AI startup Decart in a deal that could value it at ~$7B; Anthropic had decided against acquiring Decart in September (Wall Street Journal)";
 
-  // Each summary repeats its headline and changes or adds one word. A share
-  // of new words lets one word through under a long headline, so any new
-  // word keeps the summary.
   it.each<[string, string, string, "en" | "vi"]>([
     [
       "denies report",
@@ -1120,7 +1084,6 @@ describe("story caption never restates its headline", () => {
   ])(
     "keeps a repeat with one changed word: %s",
     (_probe, title, summary, lang) => {
-      // The reworded clause is kept; only the 300-character budget trims.
       const s = story({ title, summary, lang });
       expect(summaryOf(s)).toBe(fitText(summary, storySummaryBudget(s)));
     }

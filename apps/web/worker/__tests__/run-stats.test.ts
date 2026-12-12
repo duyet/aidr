@@ -121,9 +121,6 @@ describe("recordStep", () => {
 });
 
 describe("notify step reason survives the stats write path", () => {
-  // Prod 2026-09-29: once telegram-en reported, the notify step reason (a
-  // JSON dump) passed 240 chars, got cut, and the second sanitize pass in
-  // upsertWorkflowRun stored "[json redacted]".
   const channel = {
     digest: "already_sent" as const,
     trending: "below_min_rank" as const,

@@ -38,8 +38,6 @@ const fieldName = (field: "title" | "summary", vi: boolean) =>
 function kindLabel(c: Contribution, vi: boolean): string {
   if (c.kind === "submission") return vi ? "Bài gửi" : "Submission";
   const edit = vi ? "Góp ý" : "Edit";
-  // Unified suggestions ("auto") let the reviewer pick the fields, so the
-  // label names the fields it actually changed, if any.
   if (c.field === "auto" || c.field === null) {
     const fields = [
       ...new Set(

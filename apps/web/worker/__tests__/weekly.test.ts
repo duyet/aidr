@@ -1,15 +1,6 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The weekly edition picks the week's best stories once the week closes and
- * writes one bilingual row. These tests fail if ranking favours late-week
- * stories just because stored rank_score decays, if English ever lands in
- * the Vietnamese column, if the step does LLM work outside its Monday
- * window, or if a dry run writes the live table.
- */
-
-/** `value` answers every call; `queue` (when set) answers calls in order. */
 const llmContent = vi.hoisted(() => ({
   value: "" as string | Error,
   queue: [] as (string | Error)[],
@@ -49,7 +40,6 @@ import type { IngestContext } from "../ingest/context.js";
 import type { Env } from "../types.js";
 import type { WeeklyCandidate } from "../weekly.js";
 
-// Monday 10:00 in Ho Chi Minh City: W41 (Oct 5–11) has just closed.
 const MONDAY = Date.parse("2026-10-12T03:00:00Z");
 
 function candidate(over: Partial<WeeklyCandidate>): WeeklyCandidate {
@@ -73,9 +63,6 @@ function candidate(over: Partial<WeeklyCandidate>): WeeklyCandidate {
 
 describe("weekly ranking", () => {
   it("ranks a strong Monday story above a weaker Sunday one (no age decay)", () => {
-    // Stored rank_score would favour Sunday: it decays 36h and freezes at
-    // 72h, so a Monday-built edition would be all weekend news. The weekly
-    // score ignores age and uses importance, quality and engagement.
     const monday = candidate({ id: "mon", importance: 9, quality: 8 });
     const sunday = candidate({
       id: "sun",
@@ -104,8 +91,6 @@ describe("weekly ranking", () => {
       importance: 7,
       vote_net: 4,
     });
-    // Four votes are x1.8 (READER_VOTE_GAIN 0.2 each), more than two edition
-    // days with a top slot (1.5 x 1.15): the owner wants votes to lead.
     expect(
       rankWeeklyCandidates([quiet, voted, featured]).map((c) => c.id)
     ).toEqual(["voted", "featured", "quiet"]);
@@ -166,7 +151,6 @@ describe("weekly copy keeps languages apart", () => {
       { item_id: "a", text: "Alpha tiếng Việt" },
     ]);
     expect(edition?.intro_vi).toBeNull();
-    // No model copy: marked so a later run upgrades it.
     expect(edition?.fallback).toBe(true);
     expect(edition?.issue).toBe(2);
     expect(edition?.start_date).toBe("2026-10-05");
@@ -215,7 +199,6 @@ describe("weekly gate", () => {
   });
 });
 
-/** Answers the weekly step's SELECTs and records every `.run()` write. */
 class WeeklyD1 {
   writes: { sql: string; args: unknown[] }[] = [];
   reads: string[] = [];
@@ -289,7 +272,6 @@ const GOOD_COPY = JSON.stringify({
   ],
 });
 
-/** A complete row: LLM copy in both languages. */
 function completeRow(week: string) {
   return {
     week,
@@ -337,7 +319,6 @@ describe("weekly step", () => {
     const stats = await ensureWeeklyEdition(env(db), MONDAY);
     expect(stats).toMatchObject({ generated: true, week: "2026-W40" });
     expect(db.writes[0].args.slice(0, 2)).toEqual(["2026-W40", 1]);
-    // One edition (one LLM call) per run; the next run writes W41.
     expect(db.writes).toHaveLength(1);
   });
 
@@ -362,13 +343,11 @@ describe("weekly step", () => {
     ]);
     const stats = await ensureWeeklyEdition(env(db), MONDAY);
     expect(stats.reason).toMatch(/^kept existing edition/);
-    // Only the retry clock moves; the edition itself is untouched.
     expect(db.writes).toHaveLength(1);
     expect(db.writes[0].sql).toMatch(/^UPDATE weekly_snapshots SET updated_at/);
     expect(db.writes[0].args).toEqual([MONDAY, "2026-W41"]);
   });
 
-  /** Health issues for a run whose only step is the recorded weekly one. */
   function healthKeys(ctx: IngestContext) {
     return evaluateHealth({
       nowMs: MONDAY,
@@ -390,9 +369,6 @@ describe("weekly step", () => {
     };
   }
 
-  // 2026-W40 (#567): the first hop streamed no token, the other id was down.
-  // The step must store title lines (fallback = 1, retried by the gate),
-  // warn instead of error, and not raise a "step-failed" health alert.
   it("stores the title fallback and stays quiet when the model chain is exhausted", async () => {
     llmContent.value = new Error(
       "anyrouter chain exhausted: openai/gpt-5.6-luna: anyrouter request timed out"
@@ -401,7 +377,6 @@ describe("weekly step", () => {
     const ctx = liveCtx(db);
     const result = await generateWeekly(ctx);
     expect(result.generated).toBe(true);
-    // The failed call reports 0 tokens; the rolling digest must still wait.
     expect(result.tokens).toBe(0);
     expect(ctx.steps[0].reason).not.toMatch(/digest/);
     expect(db.writes).toHaveLength(1);
@@ -412,7 +387,6 @@ describe("weekly step", () => {
       { item_id: "a", text: "Alpha" },
     ]);
     expect(args[9]).toBe(1);
-    // Two passes over the chain before giving up.
     expect(llmContent.calls).toBe(2);
     expect(ctx.steps[0].reason).toMatch(/title fallback/);
     expect(healthKeys(ctx)).toEqual([]);
@@ -432,8 +406,6 @@ describe("weekly step", () => {
     expect(db.writes[0].args[9]).toBe(0);
   });
 
-  // A bug is not a provider outage: one pass, logged as an error, and the
-  // step still trips the health alert.
   it("still flags the step when the copy fails for a non-provider reason", async () => {
     llmContent.value = new TypeError("cannot read properties of undefined");
     const db = new WeeklyD1([completeRow("2026-W40")]);
@@ -530,14 +502,11 @@ describe("loadWeeklyCandidates engagement", () => {
       { DB: d as unknown as D1Database },
       "2026-W41"
     );
-    // The HN copy merged into it supplies the reader signal.
     expect(c?.points).toBe(120);
     expect(c?.comments).toBe(30);
   });
 
   it("carries the stored category into the weekly score's kind weight", async () => {
-    // Dropping category on load or in weeklyScore would score every weekly
-    // story flat while the daily ranking weighs it.
     const d = db([
       {
         ...base,

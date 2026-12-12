@@ -6,19 +6,11 @@ import {
   VENDOR_BLOG_SEED_SQL,
 } from "../sources/seed.js";
 
-/**
- * The seed's *content* is asserted in `source-catalog.test.ts` (registry vs
- * seed SQL vs migration must agree byte for byte). This file covers the
- * runtime behaviour of the seed: it runs once per isolate, and the SQL it
- * executes is the shape D1 will actually see.
- */
 describe("ensureVendorBlogSources", () => {
   it("carries every registry row, including the ones this issue added", () => {
     for (const spec of SOURCE_REGISTRY) {
       expect(VENDOR_BLOG_SEED_SQL).toContain(`'${spec.id}'`);
     }
-    // The rows that made this issue worth filing, spelled out so a rename
-    // cannot quietly drop the coverage win the change exists for.
     expect(VENDOR_BLOG_SEED_SQL).toContain("'vnexpress-tech'");
     expect(VENDOR_BLOG_SEED_SQL).toContain("'techcrunch-ai'");
     expect(VENDOR_BLOG_SEED_SQL).toContain("'arstechnica-ai'");
@@ -43,10 +35,6 @@ describe("ensureVendorBlogSources", () => {
   });
 
   it("is safe to run against a database that already has the rows", () => {
-    // The upsert, not INSERT OR IGNORE: a corrected feed URL has to reach an
-    // existing row or the registry is not actually authoritative. `enabled`
-    // must stay out of the conflict clause or a disabled source would be
-    // switched back on by the next hourly run.
     expect(VENDOR_BLOG_SEED_SQL).toContain("ON CONFLICT(id) DO UPDATE SET");
     const conflict = VENDOR_BLOG_SEED_SQL.slice(
       VENDOR_BLOG_SEED_SQL.indexOf("ON CONFLICT")
@@ -58,11 +46,6 @@ describe("ensureVendorBlogSources", () => {
   });
 
   it("seeds each registry row with its own enabled flag", () => {
-    // The INSERT writes the registry's flag so a row the catalog disables
-    // (e.g. vnexpress-tech, off since 0051) also seeds disabled — the seed
-    // runs before migrations apply, so an `enabled = 1` here would fetch a
-    // dead source in that gap. The flag is still operator-owned afterwards:
-    // the upsert never touches it.
     const seeded = parseSourceInsertRows(VENDOR_BLOG_SEED_SQL);
     expect(seeded).toHaveLength(SOURCE_REGISTRY.length);
     for (const row of seeded) {

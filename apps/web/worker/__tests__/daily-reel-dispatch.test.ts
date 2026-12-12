@@ -20,7 +20,6 @@ import { DIGEST_LOCAL_HOUR } from "../notify/index.js";
 import type { Env } from "../types.js";
 
 const DATE = "2026-10-14";
-/** 08:30 in Asia/Ho_Chi_Minh on DATE: the first run after the digest. */
 const NOW = Date.UTC(2026, 9, 14, 1, 30);
 const TOKEN = ["gh", "test"].join("-");
 const RUNS_PATH = "/repos/duyet/aidr/actions/workflows/daily-reel.yml/runs";
@@ -29,7 +28,6 @@ const DISPATCH_PATH =
 
 const requests: { url: string; init?: RequestInit }[] = [];
 
-/** GitHub with these dispatched runs; the dispatch answers `dispatchStatus`. */
 function serve(titles: string[], dispatchStatus = 204) {
   vi.stubGlobal(
     "fetch",
@@ -74,8 +72,6 @@ describe("shouldDispatchDailyReel", () => {
     expect(at(DISPATCH_HOUR_END)).toBe(false);
   });
 
-  // The video follows the morning digest, and the watchdog's first check
-  // must see the run it would otherwise report as never started.
   it("follows notify's digest hour and hands over to the watchdog", () => {
     expect(DISPATCH_HOUR_START).toBe(DIGEST_LOCAL_HOUR);
     expect(DISPATCH_HOUR_END).toBe(DAY_VIDEO_CHECK_HOUR_START);
@@ -118,7 +114,6 @@ describe("dispatchDailyReel", () => {
     );
   });
 
-  // A second run re-voices the whole cut on a fresh runner.
   it("never starts a second live run of the date", async () => {
     serve([liveRunTitle(DATE)]);
     expect(
@@ -197,8 +192,6 @@ describe("runHealthCheck", () => {
   });
 });
 
-// The backstop cron and the Worker must agree on what a live run of the date
-// is, or each starts its own and the day is voiced twice.
 describe("daily-reel backstop contract", () => {
   const workflow = readFileSync(
     new URL("../../../../.github/workflows/daily-reel.yml", import.meta.url),

@@ -54,7 +54,6 @@ function inlineBinds(sql: string, binds: unknown[]): string {
   return sql.replace(/\?/g, () => sqlLiteral(binds[i++]));
 }
 
-/** The account wrangler.toml deploys to, unless the shell names one. */
 function accountId(): string {
   if (process.env.CLOUDFLARE_ACCOUNT_ID)
     return process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -64,8 +63,6 @@ function accountId(): string {
   return id;
 }
 
-/** Runs read statements on production D1 through wrangler. Anything that is
- *  not a SELECT throws before it leaves the machine. */
 function wranglerSelect(statements: string[]): Array<{ results: unknown[] }> {
   for (const sql of statements) {
     if (!/^\s*SELECT\b/i.test(sql)) throw new Error(`not a SELECT: ${sql}`);
@@ -138,7 +135,6 @@ async function pull(dir: string, dates: string[]) {
       resolve(dir, `${date}.json`),
       JSON.stringify({ date, items } satisfies Fixture)
     );
-    // The day's top candidates, plus its first stories for "@N" cuts.
     const earliest = [...items]
       .sort((a, b) => a.published_at - b.published_at)
       .slice(0, 8);
@@ -192,7 +188,6 @@ interface Case {
   date: string;
   items: FeedItem[];
   today: boolean;
-  /** "-" at position i: the i-th photo fetch fails. */
   failures: string;
 }
 
@@ -223,7 +218,6 @@ async function loadCase(dir: string, spec: string): Promise<Case> {
     );
     items = items.filter((it) => firstIds.has(it.id));
   }
-  // A cut stands for the same day early on, while it is still today.
   const name = cut ? `${date}-first${cut}` : date;
   return {
     name: failures ? `${name}-${failures.replace(/-/g, "x")}` : name,

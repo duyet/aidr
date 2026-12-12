@@ -80,8 +80,6 @@ describe("routing and fingerprint", () => {
     expect(routeRepo(quietIssue)).toBe(AIDR_REPO);
   });
 
-  // The fingerprint must name the broken model+status so one outage maps to
-  // one issue across runs, instead of a new issue every hour.
   it("fingerprints LLM issues by the worst model and its status", () => {
     expect(fingerprint(llmIssue, ctx)).toBe("llm:model=gpt-x:status=404");
     expect(fingerprint(quietIssue, ctx)).toBe("aidr:telegram-quiet:telegram");
@@ -181,9 +179,6 @@ describe("side effects", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  // AIDR-10: a bare "owner DM HTTP 400" hid why Telegram refused the DM.
-  // After TELEGRAM_BOT_TOKEN moves to another bot, the owner has not started
-  // it, and the fix is a human action, so the error must say so.
   it("names the Telegram reason and the fix when the owner chat is unreachable", async () => {
     vi.stubGlobal(
       "fetch",
@@ -210,9 +205,7 @@ describe("side effects", () => {
       "owner DM HTTP 400: Bad Request: chat not found"
     );
     expect(warns[0]).toContain("press Start");
-    // A config error is a warning, never an exception report.
     expect(errors).not.toHaveBeenCalled();
-    // Permanent: the same chat id is not sent to Telegram again.
     expect(await sendOwnerDm(env, "again")).toBe("rejected");
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
     expect(warns).toHaveLength(1);
@@ -229,8 +222,6 @@ describe("side effects", () => {
     expect(await ownerDmError(res)).toContain("is a bot account");
   });
 
-  // Owner DMs carry subscriber emails. A channel or group id (@name, -100…)
-  // would post them where other people read, so only a user id is accepted.
   it.each(["@aihomnay", "-1001234567890", "-12345"])(
     "rejects the channel or group id %s without calling Telegram",
     async (chatId) => {

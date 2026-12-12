@@ -1,10 +1,3 @@
-/**
- * Param kinds for the event registry (`events.ts`). No kind accepts free
- * text: a value is an item id, an enum member, a number, a pathname, a
- * code-supplied slug, or a label from our own data vocabulary. That is the
- * PII rule, and `normalizeParams` is the one place it runs.
- */
-
 /** https://support.google.com/analytics/answer/9267744 */
 export const GA4_LIMITS = {
   eventName: 40,
@@ -16,21 +9,12 @@ export const GA4_LIMITS = {
 declare const brand: unique symbol;
 type Brand<B extends string> = string & { readonly [brand]: B };
 
-/**
- * A trending-tag or category name that appears in the feed's own tag list.
- * Only `feedTag` makes one, so a reader's search text cannot reach `track()`
- * as a label: it is a plain `string`, which does not type-check.
- */
 export type FeedTag = Brand<"FeedTag">;
 
 export type UiLabel = "all";
 
 export type AnalyticsLabel = FeedTag | UiLabel;
 
-/**
- * A campaign or library id that matched `SLUG_RE`. Only `parseSlug` makes
- * one. Static link targets are not slugs: they are the `NAV_TARGETS` enum.
- */
 export type Slug = Brand<"Slug">;
 
 export function feedTag(
@@ -45,22 +29,16 @@ export function parseSlug(value: string): Slug | undefined {
 }
 
 export type ParamSpec =
-  /** sha256 hex of the source URL, or its 8+ char prefix. */
   | { kind: "item_id" }
   | { kind: "enum"; values: readonly string[] }
   | { kind: "count" }
   | { kind: "number" }
-  /** Pathname only; query and hash are cut off before sending. */
   | { kind: "path" }
-  /** utm tokens and library ids that passed `SLUG_RE` (`parseSlug`). */
   | { kind: "slug" }
-  /** A `FeedTag` from the feed's own tag list, or a fixed `UiLabel`. */
   | { kind: "label" };
 
 export type Spec = ParamSpec & { optional: boolean; dimension: boolean };
 
-// Each builder returns a literal type, not the widened `Spec`. A widened
-// spec would type every param as string | number and let bad calls compile.
 export const itemId = () =>
   ({ kind: "item_id", optional: false, dimension: false }) as const;
 export const oneOf = <const V extends readonly string[]>(values: V) =>
@@ -77,7 +55,6 @@ export const label = () =>
   ({ kind: "label", optional: false, dimension: false }) as const;
 export const opt = <S extends Spec>(s: S) =>
   ({ ...s, optional: true }) as Omit<S, "optional"> & { optional: true };
-/** A GA4 custom dimension: the owner registers it in GA4 Admin. */
 export const dim = <S extends Spec>(s: S) =>
   ({ ...s, dimension: true }) as Omit<S, "dimension"> & { dimension: true };
 
@@ -138,10 +115,6 @@ function parseValue(spec: Spec, value: unknown): ParamValue | undefined {
   }
 }
 
-/**
- * Iterates the spec's keys, not the caller's, so keys outside the spec never
- * leave the browser. A value that fails its kind is dropped.
- */
 export function normalizeParams(
   specs: Record<string, Spec>,
   params: Record<string, unknown> | undefined

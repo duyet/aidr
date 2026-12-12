@@ -28,7 +28,6 @@ const MIGRATION = readFileSync(
   "utf8"
 );
 
-/** Minimal D1 over node:sqlite; same shape as backfill-content.test.ts. */
 function sqliteD1(sqlite: DatabaseSync) {
   type Input = null | number | bigint | string | NodeJS.ArrayBufferView;
   type Prepared = { run: () => Promise<unknown> };
@@ -58,7 +57,6 @@ function sqliteD1(sqlite: DatabaseSync) {
   } as unknown as D1Database;
 }
 
-// 2026-10-16 09:00 UTC is 07:00+ locally for the default timezone.
 const NOW = Date.UTC(2026, 9, 16, 9, 0, 0);
 const DAY = "2026-10-16";
 

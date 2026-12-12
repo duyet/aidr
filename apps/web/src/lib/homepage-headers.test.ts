@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 import { HOMEPAGE_CACHE_CONTROL, withHomepageHeaders } from "./agent-discovery";
 import { SITE_URL } from "./site";
 
-/**
- * The homepage Cache-Control stamp exists so the SSR feed is edge-cached
- * deterministically. The dangerous failure mode is stamping a public
- * max-age onto something that must not be cached — an error page, or a
- * response that already declared its own policy.
- */
 describe("withHomepageHeaders cache safety", () => {
   it("marks homepage errors private and no-store", () => {
     const res = withHomepageHeaders(
@@ -17,7 +11,6 @@ describe("withHomepageHeaders cache safety", () => {
     expect(res.status).toBe(500);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Vary")).toBe("Cookie, Accept-Language");
-    // Discovery links are still safe to advertise on an error page.
     expect(res.headers.get("Link")).toContain("api-catalog");
   });
 
@@ -47,7 +40,6 @@ describe("withHomepageHeaders cache safety", () => {
       new Request(`${SITE_URL}/api/feed`),
       upstream
     );
-    // Same object — no header copying, no accidental stamping.
     expect(res).toBe(upstream);
   });
 

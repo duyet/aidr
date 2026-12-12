@@ -1,10 +1,3 @@
-/**
- * StoryDetail shows one language, both stacked (VI+EN in Customize) or both
- * side by side (the dialog's toggle). Side by side wins over stacked, which
- * wins over one language, and each language reads from its own column.
- *
- * Server-rendered, like the other story markup tests.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFS, type Prefs, PrefsContext } from "../lib/prefs";

@@ -12,25 +12,12 @@ import {
 } from "./translation-english.js";
 import type { Env } from "./types.js";
 
-/**
- * Owner-facing side of the health check: a Telegram DM to the owner and
- * GitHub issues for alerts that need a human. Both are optional and off
- * unless `TELEGRAM_OWNER_CHAT_ID` / `GITHUB_ALERT_TOKEN` are set. Every call
- * here runs inside the durable `health-check` step and never throws: a
- * Telegram or GitHub error is logged and reported, the run carries on.
- */
-
 export const SITE_URL = "https://aidr.today";
 const ISSUE_LABEL = "aidr-alert";
 export const AIDR_REPO = "duyet/aidr";
 export const ANYROUTER_REPO = "duyet/anyrouter";
-/** Issues created plus comments added, per run. */
 export const MAX_GITHUB_WRITES_PER_RUN = 3;
-/** An open issue gets at most one comment in this window. */
 const ISSUE_COMMENT_COOLDOWN_MS = 24 * 3600 * 1000;
-/** Local hours [start, end) in which the daily summary may go out. The
- *  end stays inside the health history window (12 runs) so a later run
- *  still sees the day's `daily-summary:<date>` key. */
 const SUMMARY_HOUR_START = 9;
 const SUMMARY_HOUR_END = 12;
 
@@ -41,7 +28,6 @@ export interface ModelStat {
   model: string;
   total: number;
   failed: number;
-  /** HTTP status, else error code, of failed attempts -> count. */
   statuses: Record<string, number>;
 }
 
@@ -49,7 +35,6 @@ export interface AlertContext {
   runId: string;
   nowMs: number;
   models: ModelStat[];
-  /** Hours since the newest post, per Telegram channel. */
   telegramQuietHours: Record<string, number>;
 }
 
@@ -60,9 +45,7 @@ export interface DailySummary {
   itemsNew: number;
   telegramPosts: Record<string, number>;
   models: ModelStat[];
-  /** Alert key -> runs that raised it. */
   warnings: Record<string, number>;
-  /** EN→VI rows per model and how many kept English. */
   viEnglish: ViEnglishTally;
 }
 
@@ -70,7 +53,6 @@ export function runUrl(runId: string): string {
   return `${SITE_URL}/data?tab=runs&run=${encodeURIComponent(runId)}`;
 }
 
-/** LLM/provider failures belong to the router repo; the rest to aidr. */
 function isLlmIssue(issue: HealthIssue): boolean {
   return issue.key.startsWith("llm");
 }
@@ -79,7 +61,6 @@ export function routeRepo(issue: HealthIssue): string {
   return isLlmIssue(issue) ? ANYROUTER_REPO : AIDR_REPO;
 }
 
-/** The model with the most failures (ties: first seen). */
 function worstModel(models: ModelStat[]): ModelStat | null {
   let worst: ModelStat | null = null;
   for (const m of models) {
@@ -100,7 +81,6 @@ function topStatus(m: ModelStat): string {
   return best;
 }
 
-/** Stable per-problem id used to find an existing open issue. */
 export function fingerprint(issue: HealthIssue, ctx: AlertContext): string {
   if (isLlmIssue(issue)) {
     const worst = worstModel(issue.models ?? ctx.models);
@@ -127,7 +107,6 @@ function modelLines(models: ModelStat[]): string[] {
   );
 }
 
-/** Evidence lines for one issue, shared by the DM and the issue body. */
 export function issueEvidence(issue: HealthIssue, ctx: AlertContext): string[] {
   if (issue.evidence) return issue.evidence;
   if (isLlmIssue(issue)) return modelLines(issue.models ?? ctx.models);
@@ -226,7 +205,6 @@ function marker(fp: string): string {
   return `<!-- ${ISSUE_LABEL}:${fp} -->`;
 }
 
-/** Markdown issue/comment body. Holds only counts, names and links. */
 export function buildIssueBody(
   issue: HealthIssue,
   ctx: AlertContext,
@@ -273,26 +251,15 @@ async function reportSideEffectError(what: string, error: unknown) {
   console.error(`${what} failed:`, error);
   try {
     await reportPipelineException(error, { step: "health-check", kind: what });
-  } catch {
-    // reporting is best-effort
-  }
+  } catch {}
 }
 
-/**
- * Error text for a rejected owner DM. Telegram's `description` says why (a
- * bare status does not). A 400 "chat not found" or a 403 means the current
- * bot cannot reach TELEGRAM_OWNER_CHAT_ID: the owner never pressed Start in
- * this bot (common right after TELEGRAM_BOT_TOKEN changes bots), blocked it,
- * or the id is wrong. Resending the same request cannot fix that.
- */
 export async function ownerDmError(res: Response): Promise<string> {
   let description = "";
   try {
     const body = (await res.json()) as { description?: unknown } | null;
     if (typeof body?.description === "string") description = body.description;
-  } catch {
-    // Not JSON: the status alone is all there is.
-  }
+  } catch {}
   const head = `owner DM HTTP ${res.status}${description ? `: ${description}` : ""}`;
   if (/USER_BOT_TO_BOT_DISABLED/i.test(description)) {
     return `${head} (TELEGRAM_OWNER_CHAT_ID is a bot account: set it to your own user id, from @userinfobot)`;
@@ -303,40 +270,18 @@ export async function ownerDmError(res: Response): Promise<string> {
     : head;
 }
 
-/**
- * A Telegram user id: positive digits. Owner DMs carry subscriber emails, and
- * the other shapes Telegram takes (`@name`, negative group and channel ids)
- * post where other people read, so they are refused, never sent.
- */
 function isValidOwnerChatId(chatId: string): boolean {
   return /^\d+$/.test(chatId);
 }
 
-/**
- * Chat ids Telegram refused permanently in this isolate. A bad
- * TELEGRAM_OWNER_CHAT_ID stays bad until a human changes the secret, so
- * later DMs in the same isolate skip the call instead of failing again.
- */
 const rejectedChatIds = new Set<string>();
 
-/** Test hook: forget remembered rejections. */
 export function resetOwnerDmRejections(): void {
   rejectedChatIds.clear();
 }
 
-/**
- * `sent`: delivered. `rejected`: Telegram refused it with a 4xx (not 429),
- * so the same DM will be refused again until a human fixes the bot or chat.
- * `failed`: not configured, or a transient error (timeout, 429, 5xx).
- */
 type OwnerDmOutcome = "sent" | "rejected" | "failed";
 
-/**
- * The only path to the owner's private chat, for health alerts and
- * new-subscriber pings (which carry the subscriber's email). `env` is narrowed
- * so this cannot read the public channel ids, and with no owner chat set
- * nothing is sent.
- */
 export async function sendOwnerDm(
   env: Pick<Env, "TELEGRAM_BOT_TOKEN" | "TELEGRAM_OWNER_CHAT_ID">,
   text: string
@@ -371,8 +316,6 @@ export async function sendOwnerDm(
     if (!res.ok) {
       const message = await ownerDmError(res);
       if (res.status >= 400 && res.status < 500 && res.status !== 429) {
-        // Config error (bot id, chat not found, blocked): a human must fix the
-        // secret, so warn once and stop retrying instead of raising an issue.
         rejectedChatIds.add(chatId);
         console.warn(message);
         return "rejected";
@@ -386,7 +329,6 @@ export async function sendOwnerDm(
   }
 }
 
-/** GitHub REST call. Without a token it reads public data, rate-limited. */
 export async function github<T>(
   token: string | undefined,
   method: string,
@@ -406,7 +348,6 @@ export async function github<T>(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`GitHub ${method} ${path} HTTP ${res.status}`);
-  // A workflow dispatch answers 204 with no body.
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
@@ -423,12 +364,6 @@ interface GhComment {
   body?: string | null;
 }
 
-/**
- * Create or update one GitHub issue per alert. Returns alert key -> issue
- * URL for the ones that were filed or already open. Without
- * `GITHUB_ALERT_TOKEN` it files nothing and the Telegram DM is the only
- * report; it says so once per call (one call per run), not once per alert.
- */
 export async function fileGithubIssues(
   env: Pick<Env, "GITHUB_ALERT_TOKEN">,
   issues: HealthIssue[],
@@ -505,7 +440,6 @@ export async function fileGithubIssues(
   return urls;
 }
 
-/** Alert DM + issues for freshly fired (post-cooldown) alerts. Never throws. */
 export async function notifyOwner(
   env: Pick<
     Env,

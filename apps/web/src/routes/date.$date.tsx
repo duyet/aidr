@@ -50,7 +50,6 @@ export const Route = createFileRoute("/date/$date")({
     return { kind: "day", archive };
   },
   headers: ({ loaderData, match }): Record<string, string> => {
-    // No loaderData: the loader threw and Start answers 500. Not a 404.
     if (!loaderData) return loadErrorHeaders(match.context.lang);
     if (loaderData.kind === "missing") {
       return {
@@ -60,12 +59,8 @@ export const Route = createFileRoute("/date/$date")({
         Vary: "Cookie, Accept-Language",
       };
     }
-    // Same rule as the story permalink: only an explicit `?lang=` response
-    // is shareable; a cookie/Accept-Language pick stays private.
     const explicitLocale =
       match.search.lang !== undefined && match.search.locale === undefined;
-    // A past day no longer changes, so the Worker cache and its R2 copy keep
-    // it past a deploy (edge-cache-window.ts).
     const settled = isSettledArchiveDate(loaderData.archive.date, Date.now());
     return {
       ...(settled ? { [EDGE_FRESH_HINT_HEADER]: "settled" } : {}),
@@ -189,9 +184,6 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
     if (item.image_url) imageByItemId.set(item.id, item.image_url);
   }
 
-  // The day's video leads; without one, the day card (the page's og:image)
-  // takes its place so the hero still shows the day at a glance.
-  // Only this language's video: the other language's is never shown.
   const video = archive.videos[lang];
   const hero = video ? (
     <DayVideo video={video} fallbackTitle={`AI;DR — ${heading}`} lang={lang} />
@@ -256,7 +248,6 @@ function DayContent({ archive, lang }: { archive: DayArchive; lang: Lang }) {
         <div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {hero}
           {bullets.length > 0 && (
-            // md+: the list takes the video's height and scrolls inside.
             <div className="relative min-h-[18rem]">
               <div className="md:absolute md:inset-0">
                 <DayBriefing

@@ -14,8 +14,6 @@ vi.mock("cloudflare:workers", () => ({
 import { NewsIngestScheduler } from "../ingest-scheduler.js";
 import type { D1Runner } from "../workflow-run.js";
 
-/** One-table fake: INSERT upserts the row, UPDATE sets `error`, the
- * open-run SELECT returns the latest row. */
 function fakeRunsDb() {
   let row: Record<string, unknown> | null = null;
   const db: D1Runner = {
@@ -91,8 +89,6 @@ describe("NewsIngestScheduler gate", () => {
     });
   });
 
-  // The GitHub watchdog posts every 15 minutes. If a skipped tick moved the
-  // alarm, the alarm (and the GA4 and Facebook syncs on it) would never fire.
   it("leaves the alarm alone on a skipped tick", async () => {
     const { db } = fakeRunsDb();
     const storage = memoryStorage();
@@ -139,8 +135,6 @@ describe("NewsIngestScheduler gate", () => {
 });
 
 describe("NewsIngestScheduler.startInstance", () => {
-  // A failed create() must give the window back, or one transient error
-  // blocks ingest for 25 minutes.
   it("releases the claimed window when create() fails", async () => {
     const { db } = fakeRunsDb();
     const create = vi.fn().mockRejectedValue(new Error("create down"));
@@ -195,8 +189,6 @@ describe("NewsIngestScheduler with INGEST_SCHEDULER_PAUSED", () => {
     return { scheduler, create, storage };
   }
 
-  // A paused old account must not publish a second edition next to the
-  // new one, so neither its own alarm nor a forced trigger may start a run.
   it("starts nothing and drops the alarm, even when forced", async () => {
     const { scheduler, create, storage } = pausedScheduler("true");
 

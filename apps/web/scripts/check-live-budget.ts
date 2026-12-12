@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * Live latency budget check for #147. Fetches each public surface N times in
- * sequence against a deployed origin, twice: once on the normal edge-cache
- * path and once "cold" with a unique query string, which is a new cache key
- * and so reaches the Worker and D1. It compares p50 and p95 of total time
- * (headers plus full body) and body size with the budgets below.
- *
- *   pnpm --filter @aidr/web run check:live-budget
- *   pnpm --filter @aidr/web run check:live-budget -- --origin https://aidr.today --samples 20
- *   pnpm --filter @aidr/web run check:live-budget -- --report   # print only, never fail
- *
- * Not part of the PR checks: it needs the network and a deployed Worker. It
- * runs from `.github/workflows/live-budget.yml` (schedule or manual). Budgets
- * are documented in docs/decisions/performance-budgets.md; change both together.
- */
 
 const DEFAULT_ORIGIN = "https://aidr.today";
 const DEFAULT_SAMPLES = 20;
@@ -21,20 +6,14 @@ const DEFAULT_SAMPLES = 20;
 interface Surface {
   name: string;
   path: string;
-  /** Edge-cache path: median and 95th percentile, in ms. */
   p50Ms: number;
   p95Ms: number;
-  /** Cache bypassed (unique query string): median and 95th percentile, in ms. */
   coldP50Ms: number;
   coldP95Ms: number;
-  /** Largest body allowed, in bytes. */
   maxBytes: number;
-  /** Substring the body must contain, so an error page cannot pass. */
   mustContain: string;
 }
 
-// Story used for the media page and the .md alternate. Any published story with
-// a media manifest works; override with --story <id8> if it ages out.
 const DEFAULT_STORY = "15523a41";
 
 export function surfaces(story: string): Surface[] {
@@ -148,7 +127,6 @@ async function measure(
   let bytes = 0;
   const cache: Record<string, number> = {};
   for (let i = 0; i < samples; i++) {
-    // A unique query string is a new cache key, so it reaches the Worker.
     const bust = cold
       ? `${surface.path.includes("?") ? "&" : "?"}_budget=${Date.now()}${i}`
       : "";

@@ -1,11 +1,4 @@
-/**
- * /account is where the iPhone app sends a reader to delete their aidr.today
- * account (App Store guideline 5.1.1(v)). Signed in, it must mount Clerk's
- * <UserProfile>, which holds the Delete account control; signed out, it must
- * only offer sign-in.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

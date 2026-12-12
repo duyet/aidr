@@ -67,14 +67,9 @@ const TITLE_STOPWORDS = new Set([
   "vs",
 ]);
 
-/** "triệu" -> "trieu", whole. Turning the marks into spaces split it into
- *  "trie u", and fragments like "gia" or "nha" then matched in a quarter
- *  of unrelated Vietnamese headlines (#749). */
 export const foldDiacritics = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 
-/** Lowercase, fold diacritics, strip UPDATE:, fold $8 billion → 8b / 5x → 5,
- *  drop punctuation. */
 export function normalizeTitleForDedupe(title: string): string {
   return foldDiacritics(title.normalize("NFKD").toLowerCase())
     .replace(/^update:\s*/i, "")
@@ -102,14 +97,6 @@ export function significantTitleTokens(title: string): Set<string> {
 
 const wordSet = (list: string) => new Set(list.trim().split(/\s+/));
 
-/** Function words, plus headline verbs and AI nouns common enough to tie
- *  unrelated stories. The headline verbs and AI nouns, with their
- *  inflections, are each in 0.5% or more of the English titles published
- *  2026-09-30 to 10-14 ("agent", "model" over 5%); the function words are
- *  listed whatever their rate.
- *  Company names stay evidence although "openai" is in 9%: without them the
- *  gate blocked two correct #728 merges, follow-ups that share only
- *  "OpenAI" with the first story (#745). */
 const COMMON_WORDS = wordSet(`
 a an the for to of in on at its it and or over more than since by with from
 as is are times time into after before about vs
@@ -127,17 +114,12 @@ debut debuts introduce introduces introducing
 build builds building plan plans usd
 `);
 
-/** Vietnamese function syllables, diacritics folded ("của", "cho", "trong",
- *  "mới"). A Vietnamese word is mostly two syllables, so `evidenceTokens`
- *  compares adjacent pairs; a pair with one of these is not a word. */
 const VIETNAMESE_FUNCTION_SYLLABLES = wordSet(`
 cua cac cho va voi la duoc co trong nhung mot nay do da se khi khong tu tai ve
 theo de bang sau ai nhu thi ma vi den len vao hon nhieu dang cung van chi lai
 rat moi ra usd ty trieu nam ngay thang
 `);
 
-/** Vietnamese words as common in headlines as COMMON_WORDS ("mô hình" model,
- *  "dữ liệu" data, "Việt Nam" in a Vietnamese outlet). */
 const VIETNAMESE_COMMON_PAIRS = new Set(
   `mo hinh, du lieu, xay dung, dau tien, trung tam, tam du, phat trien,
   nghien cuu, nha nghien, huy dong, cong cu, nguoi dung, tinh nang, cong nghe,
@@ -148,18 +130,11 @@ const VIETNAMESE_COMMON_PAIRS = new Set(
     .map((pair) => pair.trim().replace(/\s+/g, " "))
 );
 
-/** A word with no diacritics that is still a Vietnamese syllable ("trong",
- *  "cho", "tin", "gia"): initial consonant, one to three vowels, final.
- *  "Google", "Gemini", "robot" or "Trump" in a Vietnamese headline fail it
- *  and stand alone as names. */
 const VIETNAMESE_SYLLABLE =
   /^(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnprstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?$/;
 const NUMBER = /^\d+$/;
 const YEAR = /^(19|20)\d\d$/;
 
-/** A word that counts alone: a number of 100+ that is not a year ("722",
- *  "250"), a number with a unit ("13b", "b300", "128gb"), or a word of 3+
- *  letters not in COMMON_WORDS, with a plural "s" dropped. */
 function standalone(word: string): string | undefined {
   if (NUMBER.test(word)) {
     return Number(word) >= 100 && !YEAR.test(word) ? word : undefined;
@@ -170,11 +145,8 @@ function standalone(word: string): string | undefined {
   return COMMON_WORDS.has(stem) ? undefined : stem;
 }
 
-/** A headline's evidence: its standalone words, and in Vietnamese also its
- *  adjacent syllable pairs. */
 export function evidenceTokens(title: string): Set<string> {
   const out = new Set<string>();
-  // A decomposed mark is not a letter, so it would split the word around it.
   const composed = title.normalize("NFC");
   const vietnamese = looksVietnamese(composed);
   const text = composed
@@ -226,11 +198,6 @@ export function titleSimilarity(a: string, b: string): number {
   return inter / (ta.size + tb.size - inter);
 }
 
-/** Same underlying headline: exact normalized match, or high token overlap
- *  that includes a shared `evidenceTokens` token. Overlap on common words
- *  alone ("Show HN", "AI", "agent", "system one model") merged unrelated
- *  stories (#749), except when every word of one headline is in the other
- *  ("'AI' is Not a Tool" in "'AI' Is Not a Tool by Rich Hickey"). */
 export function isTitleNearDuplicate(a: string, b: string): boolean {
   const na = normalizeTitleForDedupe(a);
   const nb = normalizeTitleForDedupe(b);
@@ -248,7 +215,6 @@ export function isTitleNearDuplicate(a: string, b: string): boolean {
   const similar =
     (inter >= TITLE_DUP_MIN_SHARED &&
       (jaccard >= TITLE_DUP_JACCARD || overlap >= TITLE_DUP_JACCARD)) ||
-    // HN vs original: shorter headline is almost entirely inside the longer one.
     (inter >= TITLE_DUP_STRONG_MIN_SHARED &&
       overlap >= TITLE_DUP_STRONG_OVERLAP);
   if (!similar) return false;
@@ -308,14 +274,10 @@ function emitClusters(
   );
 }
 
-/** Sites whose URL ends in the article's numeric id, so one article under
- *  two slugs (an edited headline) is still one id. A vnexpress live page
- *  carries its article's id ("-5128002-tong-thuat.html"). */
 const ARTICLE_ID_PATTERNS: readonly { host: RegExp; id: RegExp }[] = [
   { host: /(?:^|\.)vnexpress\.net$/i, id: /-(\d{6,})(?:-tong-thuat)?\.html$/i },
 ];
 
-/** The publisher's own article id ("vnexpress.net:5125902"), or null. */
 export function articleId(url: string): string | null {
   let parsed: URL;
   try {
@@ -335,12 +297,6 @@ interface TitlePassHeadline {
   url: string;
 }
 
-/**
- * Deterministic fallback for the LLM clusterer: same story, different URL
- * (HuggingNews slug churn, HN vs original, a vnexpress article whose
- * headline was edited). Does not invent merges — only one publisher article
- * id, or high-overlap / normalized-equal titles.
- */
 export function clusterByTitleSimilarity(
   newItems: (TitlePassHeadline & { i: number })[],
   recentItems: (TitlePassHeadline & { id: string })[]
@@ -375,37 +331,21 @@ export function clusterByTitleSimilarity(
   return emitClusters(uf, newItems, recentItems);
 }
 
-/** How far apart an official post and a rewrite of it may be published. */
 const OFFICIAL_REWRITE_WINDOW_SEC = 36 * 60 * 60;
 
-/** Headline words of a follow-up story (market reaction, rollout, review,
- * legal or security fallout, an event recap), which the cluster prompt keeps
- * apart from the launch it follows. Either title carrying one blocks the
- * official-rewrite match. */
 const LATER_DEVELOPMENT_RE =
   /\b(?:stocks?|shares|investors?|markets?|rollouts?|rolls? out|expands?|expansion|capacity|reviews?|reviewed|hands-on|tested|benchmarks?|analysis|lawsuits?|sues?|sued|bans?|banned|outages?|breach(?:es)?|hack(?:ed|s)?|leak(?:s|ed)?|backlash|criticism|criticized|delays?|delayed|paus(?:es|ed)|halts?|halted|cancels?|cancell?ed|recap|roundup|live blog)\b/i;
 
-/** An aggregator rewrite reports the launch itself ("Cloudflare Launches
- * …", "OpenAI Releases …"), not a ranking or a reaction. */
 const LAUNCH_VERB_RE =
   /\b(?:launch(?:es|ed)|releas(?:es|ed)|unveil(?:s|ed)|introduc(?:es|ed)|debut(?:s|ed)|announc(?:es|ed)|open[- ]sourc(?:es|ed)|ships|shipped|rolls? out|unveiling|launching)\b/i;
 
 export interface OfficialRewriteInput {
   title: string;
   publishedAt: number;
-  /** `official` orgs of the item's source (`officialSourceFor`), if any. */
   officialOrgs?: readonly string[];
-  /** True for an aggregator's rewrite (source family `aggregator`). */
   aggregator?: boolean;
 }
 
-/** True when the aggregator item `other` reads as a rewrite of the official
- * post `official`: published within 36h, its headline is a launch headline
- * naming one of the official source's organizations AND the product the
- * official headline leads with ("Clef" in "Introducing Clef: …" and
- * "Cloudflare Launches … With clef Release"), and neither headline is a
- * follow-up story. Aggregator rewrites share too few words with the
- * original for the title pass; press coverage is left to the LLM. */
 export function isOfficialRewrite(
   official: OfficialRewriteInput,
   other: OfficialRewriteInput
@@ -444,12 +384,6 @@ export function isOfficialRewrite(
 const LAUNCH_LEAD_RE =
   /^(?:introducing|announcing|meet|say hello to|welcome|launching)\s+/i;
 
-/** The product an official headline is about, normalized: the whole name
- * it leads with ("Introducing Clef: …" → "clef", "Gemini 4 Argon: our next
- * era…" → "gemini 4 argon"). Null when the headline leads with anything
- * else ("Better prompt caching for GPT-6", a customer story) or the name
- * runs on past the entity ("Gemini 3.8 Live …" is not "Gemini 3.8"), so a
- * post that merely mentions a model never matches that model's launch. */
 export function officialHeadlineName(title: string): string | null {
   const lead = title.trim().replace(LAUNCH_LEAD_RE, "");
   const words = lead.split(/\s+/);
@@ -468,11 +402,6 @@ export function officialHeadlineName(title: string): string | null {
   return null;
 }
 
-/**
- * Deterministic pass for an official post and the aggregator rewrites of
- * it (see `isOfficialRewrite`). Only pairs with exactly one official side
- * are compared, so two posts from one newsroom never merge here.
- */
 export function clusterOfficialRewrites(
   newItems: readonly (OfficialRewriteInput & { i: number })[],
   recentItems: readonly (OfficialRewriteInput & { id: string })[]
@@ -545,28 +474,14 @@ type CanonicalSelection =
   | {
       type: "new";
       index: number;
-      /** A published, non-official canonical this official new item
-       * replaces: it becomes `merged` into the new item. */
       demotes?: string;
     };
 
 interface CanonicalPreference {
-  /** New items from an official source that clear the relevance bar. */
   officialNew?: ReadonlySet<number>;
-  /** Existing items from an official source. */
   officialExisting?: ReadonlySet<string>;
 }
 
-/** Picks a cluster's canonical, official sources first:
- * - an official existing item stays canonical;
- * - else an official new item wins, demoting a non-official existing
- *   canonical (an aggregator rewrite published before the original);
- * - else the existing item stays canonical;
- * - else the new item with the highest rank in `ranks` (index -> rank).
- * Among several official new items, the highest rank wins. Returns null
- * when the cluster has no existing id and none of its "new" indices has a
- * rank; `buildMergePlan` leaves items under the relevance bar out of
- * `ranks`, so such a cluster merges nothing. */
 export function selectCanonical(
   cluster: Cluster,
   ranks: Map<number, number>,
@@ -605,14 +520,6 @@ export function selectCanonical(
   return best === null ? null : { type: "new", index: best };
 }
 
-/** Merges `incoming` sources onto `base`, deduping by URL (base wins on
- * conflict, order preserved), capped at `cap` total. URLs compare without
- * tracking parameters, so a shared `?utm_…` link and the feed's copy are one
- * source, and a source that is the story's own `ownUrl` is dropped. Sources
- * without a URL are kept as-is (can't be deduped by URL) but still count
- * toward the cap. An official source's link (`officialSourceFor`) moves to
- * the front before the cap, so a story lists the vendor's own post first
- * and never drops it. */
 export function unionSources(
   base: FetchedItemSource[],
   incoming: FetchedItemSource[],
@@ -642,28 +549,19 @@ export function unionSources(
 }
 
 export interface MergeCandidate {
-  /** Index into the clustering request, matching ClusterNewInput.i. */
   i: number;
   id: string;
   url: string;
   sourceId: string;
   sources?: FetchedItemSource[];
-  /** Canonical topic tags (already normalized/mapped by topics.ts), used
-   * to union topics across a cluster so counts don't fragment across
-   * near-duplicate stories. */
   topics?: string[];
   points: number;
   comments: number;
   rank: number;
-  /** Scored under the relevance bar, so it is written `rejected` and can
-   * never be its cluster's canonical. */
   belowBar?: boolean;
   imageUrl?: string | null;
   mediaManifest?: MediaManifest | null;
-  /** From an official source (`officialSourceFor`) and above the relevance
-   * bar, so it may become its cluster's canonical over an aggregator. */
   official?: boolean;
-  /** Headline facts for `isOfficialRewrite`, which gates that takeover. */
   headline?: OfficialRewriteInput;
 }
 
@@ -672,7 +570,6 @@ export interface ExistingCandidate {
   comments: number;
   imageUrl?: string | null;
   mediaManifest?: MediaManifest | null;
-  /** Read when an official new item demotes this canonical. */
   sourceId?: string;
   url?: string;
   topics?: string[];
@@ -681,7 +578,6 @@ export interface ExistingCandidate {
 }
 
 export interface MergePlanEntry {
-  /** Canonical item id: either an existing item's id, or a new item's id. */
   duplicateOf: string;
 }
 
@@ -689,38 +585,19 @@ export interface CanonicalUpdate {
   isExisting: boolean;
   extraSources: FetchedItemSource[];
   extraTopics: string[];
-  /** Highest reader engagement in the cluster (the canonical's own counts
-   * whatever its source); aggregator author/tweet counts are not folded. */
   maxPoints: number;
   maxComments: number;
-  /** The new items merged into the canonical this run, for `rankSignals`.
-   * Optional: a plan replayed from before this field existed has none. */
   members?: RankMember[];
   extraMedia?: MediaAsset[];
-  /** Legacy image fallbacks from non-canonical candidates. */
   extraImageUrls?: string[];
 }
 
 export interface MergePlan {
-  /** New item id -> merge target, for every new item that is NOT the
-   * canonical of its cluster. */
   merged: Map<string, MergePlanEntry>;
-  /** Canonical item id -> accumulated updates from the rest of its
-   * cluster. Present for every cluster that produced a merge, including
-   * ones whose canonical is itself a new item. */
   canonicalUpdates: Map<string, CanonicalUpdate>;
-  /** Existing canonical id -> the official new item replacing it. The
-   * existing item becomes `merged` into it, and so do the items already
-   * merged into the existing one (`foldDemotedCanonicals`). */
   demoted: Map<string, string>;
 }
 
-/**
- * Pure planning step: given the clusters an LLM proposed and enough data
- * about each candidate item, decides who's canonical, who gets marked
- * merged, and what points/comments/sources the canonical should absorb.
- * Does no I/O — ingest/write.ts applies this plan against D1.
- */
 export function buildMergePlan(
   clusters: Cluster[],
   candidates: MergeCandidate[],
@@ -782,8 +659,6 @@ export function buildMergePlan(
       }
     }
     if (canonical.type === "new" && canonical.demotes !== undefined) {
-      // The demoted canonical folds in like any merged member: its URL
-      // becomes a source, its topics and reader engagement carry over.
       const existing = existingById.get(canonical.demotes);
       const sourceId = existing?.sourceId ?? "unknown";
       demoted.set(canonical.demotes, canonicalId);
@@ -818,7 +693,6 @@ export function buildMergePlan(
         maxComments = Math.max(maxComments, candidate.comments);
       }
       if (isCanonicalItself) {
-        // The canonical's own topics still count toward the union.
         extraTopics.push(...(candidate.topics ?? []));
         continue;
       }
@@ -849,9 +723,6 @@ export function buildMergePlan(
       extraImageUrls.length === 0 &&
       canonical.type === "existing"
     ) {
-      // Cluster only referenced an existing item plus... nothing merged
-      // into it (shouldn't happen given normalizeClusters' size>=2 guard,
-      // but stay defensive).
       continue;
     }
 
@@ -895,14 +766,6 @@ export function buildMergePlan(
   return { merged, canonicalUpdates, demoted };
 }
 
-/**
- * The official new items allowed to become `cluster`'s canonical: those
- * that clear the relevance bar (`official`) AND are provably the original of
- * the item they would replace — the existing canonical, else the best-ranked
- * new item — by `isOfficialRewrite`. A cluster only says "same story"; the
- * LLM also groups an AWS or GitHub post about someone else's launch with
- * that launch, and those must not take the story over.
- */
 function officialTakeovers(
   cluster: Cluster,
   byIndex: ReadonlyMap<number, MergeCandidate>,
@@ -918,7 +781,6 @@ function officialTakeovers(
     target = existingById.get(existingId)?.headline;
   } else {
     const best = selectCanonical({ new: others, existing: [] }, ranks);
-    // Only official items in the cluster: rank decides among them.
     if (best?.type !== "new") return new Set(officialNew);
     target = byIndex.get(best.index)?.headline;
   }
@@ -934,22 +796,12 @@ function officialTakeovers(
   );
 }
 
-/** What a demoted canonical brings besides its own row: its `item_sources`
- * and the items merged into it on earlier runs. Read by the merge step. */
 export interface DemotedCanonicalDetail {
-  /** The demoted item's own URL, already a source of the official item. */
   url: string;
   sources: FetchedItemSource[];
   members: (RankMember & { id: string })[];
 }
 
-/**
- * Folds each demoted canonical's sources and earlier merged items into the
- * official item replacing it: its sources follow the demoted item's own URL
- * (already first in `extraSources`), its merged items join `members` (rank
- * corroboration) and their reader engagement. Pure; `details` comes from
- * D1. A missing detail leaves the update as `buildMergePlan` made it.
- */
 export function foldDemotedCanonicals(
   plan: MergePlan,
   details: ReadonlyMap<string, DemotedCanonicalDetail>,
@@ -963,7 +815,6 @@ export function foldDemotedCanonicals(
     const own = update.extraSources.filter((src) => src.url === detail.url);
     const rest = update.extraSources.filter((src) => src.url !== detail.url);
     let { maxPoints, maxComments } = update;
-    // The official item itself, when it was merged under the rewrite before.
     const members = detail.members.filter((m) => m.id !== canonicalId);
     for (const m of members) {
       if (!hasReaderEngagement(m.sourceId)) continue;

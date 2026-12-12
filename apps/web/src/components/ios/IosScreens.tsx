@@ -1,9 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Lang } from "../../lib/types";
 
-/** A numbered note on a screenshot. `top` and `left` are percentages of the
- *  600 x 1304 capture and point at chrome that sits at the same place in the
- *  English and Vietnamese captures. */
 interface Callout {
   top: number;
   left: number;
@@ -18,16 +15,6 @@ interface Shot {
   callouts: Callout[];
 }
 
-/**
- * In-app screens from the live-edition App Store capture of 0.1.28 (real
- * story pictures), one set per language, resized to 600 x 1304. Read from
- * `public/media/ios/<key>-<lang>.webp`: today = 02-today, brief = 01-feed,
- * story = 03-story, share = 04-share, customize = 07-customize, calendar =
- * 06-calendar in the ios-screenshots artifact. Refresh them from the next
- * capture the same way, and move a callout when its control moves.
- *
- * Every note names something the shipped app does and the capture shows.
- */
 export const SHOTS: Shot[] = [
   {
     key: "today",
@@ -190,7 +177,6 @@ export const SHOTS: Shot[] = [
 const SHOT_W = 600;
 const SHOT_H = 1304;
 
-/** A number badge, the same on the phone and in the note list. */
 function Num({
   n,
   className = "",
@@ -211,11 +197,6 @@ function Num({
   );
 }
 
-/**
- * An iPhone drawn in CSS around a real screenshot. The radii are percentages,
- * so the frame scales with its width. The screenshot already holds the status
- * bar; the island sits in its gap. The bezel stays dark in both themes.
- */
 function PhoneFrame({
   shot,
   lang,
@@ -262,7 +243,6 @@ function PhoneFrame({
   );
 }
 
-/** Two phones for the top of the page, wide screens only. */
 export function IosHeroPhones({ lang }: { lang: Lang }) {
   const [today, brief] = SHOTS;
   return (
@@ -285,10 +265,6 @@ export function IosHeroPhones({ lang }: { lang: Lang }) {
   );
 }
 
-/**
- * The screens band: each real screen in a frame, with its title and short
- * numbered notes. A swipeable row on phones, a grid from 768px.
- */
 export function IosScreens({ lang }: { lang: Lang }) {
   const vi = lang === "vi";
   return (
@@ -305,8 +281,6 @@ export function IosScreens({ lang }: { lang: Lang }) {
             <PhoneFrame
               shot={shot}
               lang={lang}
-              // On narrow screens the hero phones are hidden and this is
-              // the first picture in view.
               eager={index === 0}
               numbered
               className="mx-auto w-full md:max-w-[270px]"

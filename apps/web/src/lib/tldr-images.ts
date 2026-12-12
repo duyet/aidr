@@ -4,8 +4,6 @@ import {
 } from "../../worker/media.js";
 import type { TldrBullet } from "./types";
 
-/** Normalize every read-time image through the same URL policy as persistence.
- * This also decodes HTML entities, removes tracking, and rejects private hosts. */
 export function sanitizeImageUrl(
   url: string | null | undefined
 ): string | null {
@@ -14,10 +12,6 @@ export function sanitizeImageUrl(
 
 export type CdnImageSize = "thumb" | "card" | "full";
 
-/**
- * Rewrite known CDN og:image URLs down to a size that matches how we
- * render them (48px thumbs / ~320px cards). Leaves unknown hosts alone.
- */
 export function resizeCdnImageUrl(
   url: string | null | undefined,
   size: CdnImageSize = "thumb"
@@ -34,9 +28,6 @@ export function resizeCdnImageUrl(
   if (host === "pbs.twimg.com" || host.endsWith(".twimg.com")) {
     return rewriteTwimg(parsed, size);
   }
-  // Google blog filenames like `.width-1300.png` are not independently
-  // addressable at smaller widths (403). Skip them as 48px thumbs so
-  // Lighthouse does not download ~800KB for a round badge.
   if (size === "thumb") {
     const widthHint = parsed.pathname.match(/\.width-(\d+)\./i);
     if (widthHint && Number(widthHint[1]) > 400) return null;
@@ -74,11 +65,6 @@ function rewriteTwimg(parsed: URL, size: CdnImageSize): string {
   return parsed.toString();
 }
 
-/**
- * Same-origin resized copy of a story's own image (`/api/thumb/$id`). The
- * route refuses a URL the story does not carry, so the pair must come from
- * the same item. Null when there is no item to vouch for the URL.
- */
 export function thumbRouteUrl(
   itemId: string | null | undefined,
   url: string | null | undefined
@@ -88,7 +74,6 @@ export function thumbRouteUrl(
   return `/api/thumb/${encodeURIComponent(itemId)}?u=${encodeURIComponent(clean)}`;
 }
 
-/** Build id → story image for attaching to AI;DR bullets at read time. */
 export function imageUrlByItemId(
   items: Array<{
     id: string;
@@ -118,16 +103,11 @@ export function collectTldrItemIds(
   return [...ids];
 }
 
-/** Additive `image_url` from the first linked story that has one.
- * Omits the field when none of the cited stories have an image so the
- * stored snapshot shape (`text` + `item_ids`) stays unchanged. */
 export function attachTldrBulletImages(
   bullets: TldrBullet[],
   imageByItemId: Map<string, string>
 ): TldrBullet[] {
   return bullets.map((bullet) => {
-    // A linked story is the authoritative, normalized media source. Prefer
-    // it over a possibly stale image embedded in an older snapshot.
     for (const id of bullet.item_ids ?? []) {
       const url = imageByItemId.get(id);
       if (url) return { ...bullet, image_url: url, image_item_id: id };

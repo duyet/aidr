@@ -22,7 +22,6 @@ vi.mock("../lib/feed-cache", () => ({
   setCachedFeed: vi.fn(),
   setFeedMeta: vi.fn(),
 }));
-// The AI;DR card is its own unit; the page only decides which bullets it gets.
 vi.mock("../components/TldrSection", () => ({
   TldrSection: ({
     bullets,
@@ -105,7 +104,6 @@ const feed: FeedResponse = {
   hasMore: false,
 };
 
-/** The first day with enough stories for a lead, the six cards and a list. */
 function withManyStories(base: FeedResponse): FeedResponse {
   const many = Array.from({ length: 12 }, (_, i) =>
     item(`s${i}`, i === 0 ? "Lead model story" : `Story ${i + 1}`, "Models")

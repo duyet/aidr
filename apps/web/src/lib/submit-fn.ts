@@ -10,18 +10,12 @@ export interface SubmissionInput {
   note: string;
   user_id?: string;
   user_name?: string;
-  /** Local coding agents set `agent`; humans omit or send `web`. */
   via?: SubmitVia;
 }
 
 const TITLE_MIN = 5;
 const TITLE_MAX = 300;
 
-/**
- * Shared validation for a story submission. Kept in sync with the
- * worker/D1 constraints the backend enforces. Exported separately so it's
- * unit-testable without touching D1/Cloudflare bindings.
- */
 export function validateSubmission(input: {
   url: string;
   title: string;

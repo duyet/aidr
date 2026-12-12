@@ -4,12 +4,8 @@ import { logLlmCall, newLlmCallId } from "./llm/call-log.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import type { Env } from "./types.js";
 
-/** Canonical AnyRouter catalog id. Upstream TypeSafe names (jev-latest,
- * jev-1.13.0, jev-preview) are wire aliases, not the listing id. */
 export const JEV_DEFAULT_MODEL = "typesafe/jev";
 
-/** Ordered 0–9 levels for the quality score question.
- * Index is the numeric score (0 thin, 9 primary). */
 export const JEV_SCORE_LEVELS = [
   "0",
   "1",
@@ -23,8 +19,6 @@ export const JEV_SCORE_LEVELS = [
   "9",
 ] as const;
 
-/** Ordered 1–10 levels for the importance question, matching the
- * IMPORTANCE_BANDS scale the chat rubric uses. */
 export const JEV_IMPORTANCE_LEVELS = [
   "1",
   "2",
@@ -38,8 +32,6 @@ export const JEV_IMPORTANCE_LEVELS = [
   "10",
 ] as const;
 
-/** One entity tag from a score judgment. `none` means the story has no
- * specific company or model family worth a chip. */
 const JEV_ENTITY_TAGS = [
   "none",
   "openai",
@@ -53,7 +45,6 @@ const JEV_ENTITY_TAGS = [
   "deepseek",
 ] as const;
 
-/** One theme tag from a score judgment. `none` means no theme fits. */
 const JEV_THEME_TAGS = [
   "none",
   "llm",
@@ -67,8 +58,6 @@ const JEV_THEME_TAGS = [
   "coding",
 ] as const;
 
-/** Tag each builder category adds, so a Jev-scored story still carries the
- * theme chip the chat rubric would give it. */
 const BUILDER_CATEGORY_TAGS: Record<string, string> = {
   Tools: "devtools",
   Frameworks: "framework",
@@ -78,16 +67,11 @@ const BUILDER_CATEGORY_TAGS: Record<string, string> = {
 
 type SystemOneQuestionType = "noul" | "choice" | "score";
 
-/** Choice criteria are an object map on the wire, not an array: AnyRouter's
- * validate-body rejects `string[]` choice criteria with `invalid_questions`
- * ("choice criteria must be a non-empty object map"). Score questions keep
- * the ordered `string[]` levels form. */
 type SystemOneCriteria = string[] | Record<string, string | null>;
 
 interface SystemOneQuestion {
   type: SystemOneQuestionType;
   instructions: string;
-  /** Required for choice (options) and score (ordered levels). */
   criteria?: SystemOneCriteria;
 }
 
@@ -97,7 +81,6 @@ export interface SystemOneAnswer {
   type: SystemOneQuestionType;
   noul?: number;
   choice?: string;
-  /** Level label, or (as Jev sends it) the expected level index. */
   score?: string | number;
   legend?: string[];
   probabilities?: Record<string, number> | number[];
@@ -108,8 +91,6 @@ interface SystemOneResponse {
   model: string;
   answers: Record<string, SystemOneAnswer>;
   usage: { input_tokens: number; output_tokens: number; cost: number };
-  /** `model` above is the served upstream (`jev-1.13.0`); this block names
-   * the router id that was requested and the provider (`typesafe-byok`). */
   anyrouter_metadata?: {
     model?: string;
     requestId?: string;
@@ -120,15 +101,10 @@ interface SystemOneResponse {
 interface SystemOneResult {
   answers: Record<string, SystemOneAnswer>;
   inputTokens: number;
-  /** Upstream model that answered (`jev-1.13.0`, `fastino/gliner2.5-…`);
-   * a router id such as `anyrouter/decision` resolves to one of these. */
   upstreamModel: string;
-  /** Upstream provider (`typesafe-byok`, `fastino-byok`), "" when absent. */
   upstreamProvider: string;
 }
 
-/** True when a System One answer was served by TypeSafe Jev — the only
- * decider whose score levels match the importance bands. */
 export function servedByJev(result: SystemOneResult): boolean {
   if (!/^(?:jev\b|typesafe\/jev\b)/i.test(result.upstreamModel)) return false;
   return !result.upstreamProvider || /typesafe/i.test(result.upstreamProvider);
@@ -144,26 +120,15 @@ export function jevModelId(env: Env): string {
   return first || JEV_DEFAULT_MODEL;
 }
 
-/** System One router tried before Jev on score (`anyrouter/decision`), or
- * null when unset so score goes straight to Jev. */
 export function decisionModelId(env: Env): string | null {
   const first = (env.ANYROUTER_DECISION_MODEL ?? "").split(",")[0]?.trim();
   return first || null;
 }
 
-/** False when no AnyRouter key is present — caller must use chat fallback. */
 export function isSystemOneConfigured(env: Env): boolean {
   return Boolean(env.ANYROUTER_API_KEY);
 }
 
-/**
- * POST /api/v1/systemone — TypeSafe System One decisions. Jev is BYOK-only:
- * the TypeSafe key lives in AnyRouter Dashboard → BYOK, not in env, so this
- * hop never spends AnyRouter credits (0/0).
- * Returns null on any failure (unconfigured, non-2xx, bad shape) so the
- * caller can fall back to the existing chat-completions review path.
- * Never throws for transport-level Jev outages.
- */
 export async function callSystemOne(
   env: Env,
   state: string | object | unknown[],
@@ -224,8 +189,6 @@ export async function callSystemOne(
     });
   } catch (error) {
     // AbortSignal.timeout rejects with a TimeoutError whose workerd message
-    // does not always say "timeout", so classify by name. Otherwise every
-    // slow Jev/decision call is logged as a generic provider error.
     const name = error instanceof Error ? error.name : "";
     if (name === "TimeoutError" || name === "AbortError") {
       recordRunOutcome(task, model, true);
@@ -238,8 +201,6 @@ export async function callSystemOne(
     return fail(`jev systemone request failed: ${message}`);
   }
   recordRunOutcome(task, model, false);
-  // Clone before reading so the original body stays readable if the same
-  // Response object is observed again (chat fallback after this hop).
   let bodyRes: Response;
   try {
     bodyRes = res.clone();
@@ -250,9 +211,6 @@ export async function callSystemOne(
     return fail(`jev systemone response unreadable: ${message}`);
   }
   if (!res.ok) {
-    // Do not await cancellation: some runtimes keep a cloned body pending
-    // until the original response is consumed.  The status is sufficient
-    // telemetry, and the provider body is deliberately never read or logged.
     void bodyRes.body?.cancel().catch(() => {});
     console.error("jev systemone request failed:", res.status);
     return fail(`jev systemone request failed: ${res.status}`);
@@ -302,7 +260,6 @@ export async function callSystemOne(
   };
 }
 
-/** Extracts a noul probability in [0,1]; null when absent/unusable. */
 export function noulProb(
   answers: Record<string, SystemOneAnswer>,
   id: string
@@ -312,11 +269,6 @@ export function noulProb(
   return clamp01(a.noul);
 }
 
-/**
- * Normalizes a score answer to [0,1] by criteria index:
- * first level → 0, last level → 1. Falls back to probabilities max when
- * score string is missing but a distribution is present.
- */
 export function scoreNorm(
   answers: Record<string, SystemOneAnswer>,
   id: string,
@@ -356,7 +308,6 @@ export function scoreNorm(
   return null;
 }
 
-/** Submission intent gate: relevance from P(ai_tech) discounted by P(spam). */
 export function submissionRelevanceFromJev(
   answers: Record<string, SystemOneAnswer>
 ): { relevance: number; note: string } | null {
@@ -377,7 +328,6 @@ export const SUGGESTION_QUALITY_LEVELS = [
   "excellent",
 ] as const;
 
-/** Suggestion intent gate: valid when P(improvement) clears 0.6. */
 export function suggestionVerdictFromJev(
   answers: Record<string, SystemOneAnswer>
 ): { valid: boolean; rating: number; note: string } | null {
@@ -394,9 +344,6 @@ export function suggestionVerdictFromJev(
   };
 }
 
-/** Choice questions must send criteria as a non-empty object map
- * (option -> description|null), never as an array. Descriptions are the
- * question text plus option context; `null` means "no extra description". */
 function choiceCriteriaMap(
   options: readonly string[],
   definitions: Readonly<Record<string, string>> = {}
@@ -406,9 +353,6 @@ function choiceCriteriaMap(
   );
 }
 
-/** Questions for one story's ranking inputs. Jev returns typed answers,
- * not the free-form tag list the chat rubric writes — one entity and one
- * theme, each allowed to be `none`. */
 export function jevScoreQuestions(
   categories: readonly string[],
   builderCategories: readonly string[] = [],
@@ -513,8 +457,6 @@ function choiceOf(
   return "";
 }
 
-/** Index on an ordered score scale, or null when the answer is unusable.
- * Prefer the level string so 0–9 stays an integer (scoreNorm is a 0–1 ratio). */
 function scoreLevelIndex(
   answers: Record<string, SystemOneAnswer>,
   id: string,
@@ -530,12 +472,6 @@ function scoreLevelIndex(
   return Math.round(norm * (levels.length - 1));
 }
 
-/** Importance on the 1–10 scale as the probability-weighted level, not the
- * single most likely one: argmax over bare levels piled stories onto 1–2 and
- * 4 and almost never reached 9. Monotonic in the distribution and spans the
- * full range (all mass on the first level → 1, on the last → 10). Jev also
- * sends `score` as that expected index (a number), used when probabilities
- * are absent. Probability keys are level indices, not labels. */
 export function importanceFromJev(
   answers: Record<string, SystemOneAnswer>
 ): number | null {
@@ -572,9 +508,6 @@ export function importanceFromJev(
   return null;
 }
 
-/** Map one System One score response onto the ranking inputs.
- * Returns null when relevance, importance, or quality is missing so the
- * caller can fall back to the chat rubric for that item. */
 export function scoreJudgmentFromJev(
   answers: Record<string, SystemOneAnswer>,
   categories: readonly string[],
@@ -586,7 +519,6 @@ export function scoreJudgmentFromJev(
   if (relevance === null || importance === null || quality === null) {
     return null;
   }
-  // A builder pick is the more specific category, so it wins over the core one.
   const builderPick = builderCategories.length
     ? choiceOf(answers, "builder", ["none", ...builderCategories])
     : "";

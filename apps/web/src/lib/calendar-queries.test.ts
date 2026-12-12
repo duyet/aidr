@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getCalendarMonth } from "./calendar-queries";
 import type { DbReader } from "./db";
 
-/** UTC+7 audience day: 17:00 UTC the day before is already the next day. */
 const at = (iso: string) => Date.parse(iso) / 1000;
 
 let sqlite: DatabaseSync;

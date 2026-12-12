@@ -8,7 +8,6 @@ import { classifyInbound, cleanSubject } from "./classify.js";
 import { contributorName } from "./identity.js";
 
 const INBOUND_BATCH = 25;
-/** A `processing` claim older than this was cut off; hand it back. */
 const STALE_CLAIM_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IGNORED_RETENTION_MS = 30 * DAY_MS;
@@ -187,8 +186,6 @@ const PENDING_SQL = `SELECT id, user_id, sender_email, message_id, subject, own_
        FROM inbound_emails WHERE status = 'pending' AND user_id IS NOT NULL
        ORDER BY received_at ASC LIMIT ?`;
 
-/** Dry run: what the next batch would become, with no write and no mail.
- *  A story reference counts as a suggestion even if the item is gone. */
 async function previewPending(db: D1Database): Promise<InboundStats> {
   const stats: InboundStats = {
     processed: 0,
@@ -210,14 +207,6 @@ async function previewPending(db: D1Database): Promise<InboundStats> {
   return stats;
 }
 
-/**
- * The hourly `inbound-email` step: turns pending rows written by the
- * `aidr-email` Worker into submissions, suggestions or comments through
- * the same functions as the web forms (which never accept on their own),
- * marks each row processed with its outcome and acknowledges the sender.
- * Runs before review-suggestions/review-submissions so new rows are reviewed
- * in the same run. The address is cleared once the ack is sent.
- */
 export async function processPendingInboundEmails(
   env: Env,
   siteUrl: string,

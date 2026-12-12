@@ -44,7 +44,6 @@ describe("translation review rubric", () => {
       "Fail when a patch, a city, a cause, or a number appears that the source does not state."
     );
     expect(prompt).toContain("Fail when the actor is reversed");
-    // The trust fence stays a trust fence. The fails live in the rubric.
     expect(REVIEW_SYSTEM_PROMPT).not.toContain("Fail when");
     expect(REVIEW_SYSTEM_PROMPT).not.toContain("decision model");
     expect(ENGLISH_TRANSLATION_SYSTEM_PROMPT).not.toContain("đại lý");

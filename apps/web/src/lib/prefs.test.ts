@@ -23,9 +23,6 @@ function createLocalStorageStub() {
   };
 }
 
-// vitest's "node" environment has no window/localStorage — stub the bare
-// minimum prefs.ts needs so its SSR guards (`typeof window`) exercise the
-// browser branch instead of always short-circuiting to defaults.
 beforeEach(() => {
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", createLocalStorageStub());

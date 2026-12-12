@@ -14,12 +14,6 @@ export type BarProps = {
   children?: ReactNode
 }
 
-/**
- * One bar series. The dithered bars are painted on the canvas; this registers
- * the series and (when `isClickable`) lays transparent hit rects over each bar
- * — using the shared `barSlot` geometry so clicks line up with the pixels — to
- * select the series. The Legend offers the same toggle accessibly.
- */
 export function Bar({
   dataKey,
   variant = "gradient",

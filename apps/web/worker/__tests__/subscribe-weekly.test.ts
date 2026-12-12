@@ -20,14 +20,12 @@ const LINES = {
   intro_vi: null as string | null,
   fallback: 0,
 };
-/** ISO week 2026-W41 (Mon 5 – Sun 11 Oct): Monday senders. */
 const WEEK_ROW = {
   ...LINES,
   start_date: "2026-10-05",
   end_date: "2026-10-11",
   intro_en: "A big week for open models.",
 };
-/** Rolling window Wed 7 – Tue 13 Oct: Wednesday senders. */
 const DIGEST_ROW = {
   ...LINES,
   start_date: "2026-10-07",
@@ -67,11 +65,10 @@ describe("shouldSendWeeklyForSubscriber", () => {
         9,
         monday
       );
-    expect(sent("2026-10-11")).toBe(false); // this window
-    expect(sent("2026-10-09")).toBe(false); // moved from Saturday: 5-day overlap
-    expect(sent("2026-10-06")).toBe(true); // moved from Wednesday: 2-day overlap
-    expect(sent("2026-10-04")).toBe(true); // last Monday's window
-    // A legacy ISO week key maps to that week's Sunday.
+    expect(sent("2026-10-11")).toBe(false);
+    expect(sent("2026-10-09")).toBe(false);
+    expect(sent("2026-10-06")).toBe(true);
+    expect(sent("2026-10-04")).toBe(true);
     expect(sent("2026-W41")).toBe(false);
     expect(sent("2026-W40")).toBe(true);
   });
@@ -105,7 +102,7 @@ function makeEnv(opts: {
           reads.push({ sql, args });
           if (sql.includes("FROM weekly_snapshots")) return opts.week ?? null;
           if (sql.includes("FROM weekly_digests")) return opts.digest ?? null;
-          return null; // no daily snapshot: only the weekly lane can send
+          return null;
         },
         all: async () => {
           if (sql.includes("FROM day_videos")) {
@@ -166,7 +163,7 @@ describe("sendDailyTldr — weekly lane", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-  const mondayMorning = Date.UTC(2026, 9, 12, 3, 0, 0); // 10:00 ICT
+  const mondayMorning = Date.UTC(2026, 9, 12, 3, 0, 0);
   const wednesdayMorning = Date.UTC(2026, 9, 14, 3, 0, 0);
 
   it("Monday: mails the ISO-week edition and stamps its end date", async () => {
@@ -217,7 +214,6 @@ describe("sendDailyTldr — weekly lane", () => {
     expect(sent.map((m) => m.to)).toEqual(["w@aidr.today", "x@aidr.today"]);
     expect(sent[0]?.subject).toBe("AI;DR Weekly — Lab A open model");
     expect(sent[0]?.html).not.toContain("/week/");
-    // One read of the shared digest for both subscribers.
     expect(
       reads
         .filter((r) => r.sql.includes("FROM weekly_digests"))

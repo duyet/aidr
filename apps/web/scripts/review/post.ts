@@ -122,12 +122,8 @@ export const RUBRIC: RubricRow[] = [
 export type PostChannel = "telegram" | "telegram-en" | "facebook-en";
 
 export interface PostMedia {
-  /** gallery: story photos; card: the digest day card; preview: a link
-   *  preview standing in for a photo; og: the linked page's own image;
-   *  none: no image and no fallback. */
   kind: "gallery" | "card" | "preview" | "og" | "none";
   urls: string[];
-  /** Images the media guard left out, with its reasons. */
   dropped: string[];
 }
 
@@ -135,33 +131,23 @@ export interface PostItem {
   channel: PostChannel;
   lang: Lang;
   kind: "story" | "digest";
-  /** The story id, or `digest:<date>`. */
   id: string;
-  /** `stored`: the text as sent (`notify_posts`). `rebuilt`: built now from
-   *  stored items with the worker's builders. */
   source: "stored" | "rebuilt";
   form: "photo" | "album" | "text" | "digest" | "link";
-  /** Telegram HTML, or the Facebook message. Empty when nothing could be built. */
   text: string;
-  /** Links outside the text: Telegram buttons, the Facebook link attachment. */
   links: string[];
-  /** The channel-language headline and summary of the story. */
   title: string | null;
   summary: string | null;
   category: string | null;
-  /** Result of the send-time gate (`postableCopy`). */
   gate: { ok: true } | { ok: false; reason: string };
-  /** Set when the real send would withhold the post. */
   withheld?: string;
   media: PostMedia;
-  /** Digest only: the bullet lines as sent. */
   bullets?: { text: string; lead?: string }[];
 }
 
 export interface PostInput {
   date: string;
   posts: PostItem[];
-  /** What the loader could not find or had to substitute. */
   notes?: string[];
 }
 
@@ -179,8 +165,6 @@ const HASHTAG_LINE = /^#[A-Za-z0-9_]+((?: {2}· {2}(?:▲ \d+|💬 \d+|📎 .+))
 const label = (post: PostItem) =>
   `${post.channel} ${post.kind === "digest" ? post.id : post.id.slice(0, 8)}`;
 
-/** Telegram counts a caption after entity parsing: tags are gone and
- *  `&lt;` is one character. */
 export function visibleText(html: string): string {
   return html
     .replace(/<[^>]+>/g, "")
@@ -204,14 +188,10 @@ function bareUrls(text: string): string[] {
 interface Caption {
   title: string;
   summary: string;
-  /** The summary's paragraphs, one per line of the post. */
   lines: string[];
   meta: string | null;
 }
 
-/** Title, summary and meta line of a story post. Telegram: bold headline
- *  with a leading mark, summary, meta, and for an album a Read link line.
- *  Facebook: headline, then summary paragraphs. */
 function splitCaption(post: PostItem): Caption {
   const paragraphs = visibleText(post.text)
     .split(/\n{2,}/)
@@ -602,8 +582,6 @@ function statement(sql: string, values: unknown[] = []): Statement {
   };
 }
 
-/** An `Env` whose D1 answers `prepare().bind().all()/first()` and `batch()`
- *  through `wranglerSelect`, so the worker's own loaders run read-only. */
 function readOnlyEnv() {
   const env = wranglerSelectEnv();
   const DB = {
@@ -708,8 +686,6 @@ export async function loadLive(date: string): Promise<PostInput> {
     }
   }
 
-  // Stories: those sent in the window; with none on a channel, the highlight
-  // the digest would post.
   const storyIds = new Map<PostChannel, string[]>();
   for (const channel of channels) {
     const own = sent

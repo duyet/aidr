@@ -1,11 +1,3 @@
-/**
- * Every surface that posts a link back to aidr.today, rendered, with each
- * aidr.today link checked: it must carry utm_source, utm_medium and
- * utm_campaign, and `channel_landing` must attribute it to the surface's
- * channel. A new surface, or a builder that drops the tag, lands as
- * Direct in GA4 and as no `channel_landing` at all, which is the defect
- * this guards. Token links stay untagged on purpose (`carriesToken`).
- */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,14 +35,12 @@ type Surface = {
   render: () => string | Promise<string>;
 };
 
-/** aidr.today links in a rendered post, HTML-unescaped, sentence punctuation dropped. */
 function siteLinks(text: string): string[] {
   return [...text.replaceAll("&amp;", "&").matchAll(SITE_LINK)].map((m) =>
     m[0].replace(/[.,;:!?]+$/, "")
   );
 }
 
-/** Untyped .mjs/.js modules outside apps/web (videos/, apps/extension). */
 async function load<T>(path: string): Promise<T> {
   return (await import(/* @vite-ignore */ join(REPO, path))) as T;
 }
@@ -203,8 +193,6 @@ const SURFACES: Surface[] = [
   {
     name: "RSS feed",
     source: "rss",
-    // The guid is the untagged permalink on purpose (readers dedupe on it),
-    // and atom:link is the feed's own address, not a click.
     render: () =>
       buildRssXml(
         {

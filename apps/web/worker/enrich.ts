@@ -14,27 +14,17 @@ import { stripSourceBoilerplate } from "./translation-terms.js";
 const MAX_ENRICH_FETCHES = 20;
 const ENRICH_BATCH_SIZE = 4;
 const ENRICH_FETCH_TIMEOUT_MS = 8_000;
-/** Read at most this many bytes of the article HTML — og/description meta
- * tags live in <head>, no need to download the whole page. */
-// Some publishers inline enough CSS and JSON that og:image sits past 100 KB.
 const MAX_HTML_BYTES = 400_000;
-// arXiv HTML renders the whole paper; the first figure can sit past 100 KB.
 const MAX_ARXIV_HTML_BYTES = 400_000;
 
 export interface OgData {
   imageUrl?: string;
   description?: string;
-  /** og:title, for a user submission whose submitter left the title blank. */
   title?: string;
-  /** article:published_time in epoch seconds, when the page states one. */
   publishedAt?: number;
-  /** Present when the page exposes more than one image or any video. */
   mediaManifest?: MediaManifest;
 }
 
-/** Decodes numeric (decimal/hex) and the common named HTML entities found
- * in meta content. Repeats so double-escaped `&amp;amp;` query strings
- * become a real `&`. Unknown named entities are left as-is. */
 export function decodeHtmlEntities(text: string): string {
   let out = text;
   for (let i = 0; i < 3; i++) {
@@ -47,13 +37,6 @@ export function decodeHtmlEntities(text: string): string {
 
 const MAX_ENRICH_REDIRECTS = 3;
 
-/**
- * Fetch-boundary URL policy. This rejects obvious reserved/private literals,
- * credentials, and non-default ports. Workers cannot resolve a hostname to
- * an IP, so this is deliberately documented as a syntactic SSRF guard—not a
- * complete defense against DNS rebinding. Callers must keep the URL set
- * constrained to trusted source/article inputs.
- */
 export function isFetchableUrl(raw: string): boolean {
   let u: URL;
   try {
@@ -64,8 +47,6 @@ export function isFetchableUrl(raw: string): boolean {
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
   if (u.username || u.password) return false;
   if (u.protocol === "http:") {
-    // Plain HTTP is retained only for explicitly public, well-known source
-    // hosts. Arbitrary clear-text article URLs are not fetched.
     const hostname = u.hostname.toLowerCase().replace(/\.$/, "");
     const publicHosts = new Set([
       "news.ycombinator.com",
@@ -101,8 +82,6 @@ export function isFetchableUrl(raw: string): boolean {
 export function redactUrlForLog(raw: string): string {
   try {
     const url = new URL(raw);
-    // Never log query strings or path segments: signed CDNs can put bearer
-    // credentials in either location. Keep only the origin for diagnostics.
     return url.pathname && url.pathname !== "/"
       ? `${url.origin}/[path-redacted]`
       : url.origin;
@@ -120,7 +99,6 @@ function logSafeError(error: unknown): string {
   return message.replace(/https?:\/\/[^\s"'<>]+/gi, (url) => logSafeUrl(url));
 }
 
-/** Follow redirects manually so every hop and the final URL cross the policy. */
 export async function fetchWithSafeRedirects(
   raw: string,
   init: RequestInit = {}
@@ -128,8 +106,6 @@ export async function fetchWithSafeRedirects(
   return (await fetchWithSafeRedirectsResolved(raw, init)).response;
 }
 
-/** Drop `Authorization` once a redirect leaves the starting origin, so a
- *  source token never reaches a host it was not issued for. */
 function credentialsFor(
   headers: HeadersInit | undefined,
   url: string,
@@ -141,7 +117,6 @@ function credentialsFor(
   return out;
 }
 
-/** Like `fetchWithSafeRedirects`, plus the URL that finally answered. */
 export async function fetchWithSafeRedirectsResolved(
   raw: string,
   init: RequestInit = {}
@@ -174,8 +149,6 @@ export async function fetchWithSafeRedirectsResolved(
   throw new Error("too many fetch redirects");
 }
 
-/** Matches a <meta> tag's `content` regardless of whether `content` comes
- * before or after the property/name attribute, single- or double-quoted. */
 function extractMetaContent(
   html: string,
   attr: "property" | "name",
@@ -195,17 +168,12 @@ function extractMetaContent(
   );
 }
 
-/** A publisher blurb cut off with an ellipsis, not a finished sentence.
- * WordPress-style RSS excerpts end in "[…]" or a "Read more" link; they are
- * teasers too, and must make enrich/backfill fetch the article body. */
 export function summaryLooksCutOff(text: string): boolean {
   return /(?:\.{3}|…|\[(?:…|\.{3})\]|\b(?:Read more|Continue reading)\b[^.!?]{0,80})\s*$/i.test(
     text.trim()
   );
 }
 
-/** Keep whichever summary is a finished sentence. A cut-off blurb never
- * replaces a complete one, and a complete fetch replaces a cut-off one. */
 export function preferCompleteSummary(
   existing: string | null | undefined,
   fetched: string | null | undefined
@@ -247,13 +215,6 @@ function clipAtSentence(text: string, max: number): string {
   return (space > 200 ? slice.slice(0, space) : slice).trim();
 }
 
-/**
- * Pure HTML parsing: extracts og:image (absolute http(s) URLs only — a
- * relative or non-http(s) value is dropped rather than resolved, since we
- * don't reliably know the page's base URL) and a description from
- * og:description, falling back to <meta name="description">. HTML
- * entities in the description and og:image URL are decoded.
- */
 export function parseOgTags(html: string, pageUrl?: string): OgData {
   const manifest = buildMediaManifest(parseMediaMetadata(html), {
     articleUrls: [pageUrl],
@@ -268,7 +229,6 @@ export function parseOgTags(html: string, pageUrl?: string): OgData {
     : undefined;
   const article = articleSummary(html);
   const picked = preferCompleteSummary(description, article);
-  // Page chrome ("← Back to live feed · …") is not article text.
   const summary = picked
     ? stripSourceBoilerplate(picked).trim() || undefined
     : undefined;
@@ -312,9 +272,7 @@ async function readCappedText(
   }
   try {
     await reader.cancel();
-  } catch {
-    // best-effort; nothing to do if the stream is already closed
-  }
+  } catch {}
 
   const buf = new Uint8Array(Math.min(total, capBytes));
   let offset = 0;
@@ -327,9 +285,6 @@ async function readCappedText(
   return new TextDecoder().decode(buf);
 }
 
-/** Fetches `url` and extracts og:image/description. Only text/html
- * responses are read. Any failure (network, non-2xx, wrong content type)
- * resolves to `{}`, never throws. */
 export async function fetchOgData(url: string): Promise<OgData> {
   if (!isFetchableUrl(url)) {
     console.warn("enrich: blocked url", logSafeUrl(url));
@@ -359,11 +314,6 @@ export async function fetchOgData(url: string): Promise<OgData> {
 const ARXIV_ABS_RE =
   /^https?:\/\/(?:www\.)?arxiv\.org\/abs\/([a-z-]+(?:\.[a-z]{2})?\/\d{7}|\d{4}\.\d{4,5})(?:v\d+)?\/?$/i;
 
-/**
- * arXiv abstract pages carry no og:image. The HTML rendition
- * (`/html/<id>`) links the paper's figures as `<id>v<n>/<file>`; the first
- * one is the story picture. Papers without an HTML version resolve to null.
- */
 export async function fetchArxivFigure(
   url: string
 ): Promise<MediaCandidate | null> {
@@ -419,7 +369,6 @@ function mediaCandidatesFromOg(
   return data.imageUrl ? [{ type: "image", url: data.imageUrl, priority }] : [];
 }
 
-/** The source-kind page an aggregator item points at, if any. */
 function originalSourceUrl(item: FetchedItem): string | undefined {
   return item.sources?.find((source) => source.kind === "source" && source.url)
     ?.url;
@@ -453,22 +402,10 @@ function normalizeExistingMedia(item: FetchedItem): void {
     primaryThumbnailUrl(existing, legacyImageUrl, item.url) ?? undefined;
 }
 
-/**
- * Mutates `items` in place, filling in summary/media fields from the article
- * and its original source page. Legacy `imageUrl` is retained as the primary
- * image URL while `mediaManifest` stores the bounded, ordered candidates.
- * Only the first MAX_ENRICH_FETCHES items needing content are fetched, in
- * batches of ENRICH_BATCH_SIZE.
- */
 export async function enrichMissingContent(
   items: FetchedItem[]
 ): Promise<void> {
   for (const item of items) normalizeExistingMedia(item);
-  // A finished summary with a picture needs nothing. `imageUrl` is the
-  // thumbnail normalizeExistingMedia derived (an image, else the first
-  // video's poster), so posterless videos alone still fetch the page. A blurb
-  // ending in … or ... still needs the article, or it is scored and
-  // translated as-is.
   const candidates = items.filter(
     (item) =>
       !item.summary || summaryLooksCutOff(item.summary) || !item.imageUrl
@@ -488,8 +425,6 @@ export async function enrichMissingContent(
 
         const og = await fetchOgData(item.url);
         fetched.push(...mediaCandidatesFromOg(og, 20));
-        // A cut-off blurb must not block the finished description
-        // parseOgTags already chose.
         const summary = preferCompleteSummary(item.summary, og.description);
         if (summary) item.summary = summary;
 

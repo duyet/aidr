@@ -1,6 +1,3 @@
-/**
- * Crawlers that robots.txt bans site-wide must not cost a render (#1140).
- */
 import handler from "@tanstack/react-start/server-entry";
 import { describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -60,8 +57,6 @@ const PREVIEW = "facebookexternalhit/1.1";
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
-// AI crawlers fetched /sign-in?redirect_url=... from every story despite
-// robots.txt, each URL its own render (about 5% of CPU, 2026-12 report).
 describe("crawlers on robots-disallowed paths", () => {
   it.each([GPTBOT, GOOGLEBOT, "meta-externalagent/1.1"])(
     "get 403 on /sign-in without a render: %s",
@@ -74,8 +69,6 @@ describe("crawlers on robots-disallowed paths", () => {
     }
   );
 
-  // SEO and link previews: a crawler or preview bot must still get story,
-  // day and home pages rendered.
   it.each([GOOGLEBOT, GPTBOT, PREVIEW])(
     "still renders story, day and home pages for %s",
     async (ua) => {
@@ -102,7 +95,6 @@ describe("crawlers on robots-disallowed paths", () => {
   });
 });
 
-// Headless clients request `/null` as an image; it must not render the app.
 describe("stringified null paths", () => {
   it.each(["/null", "/undefined"])(
     "%s is a 404 without a render",

@@ -12,9 +12,7 @@ export async function writeAudit(
     )
       .bind(Date.now(), action, detail ?? null, actor ?? null)
       .run();
-  } catch {
-    // table not migrated yet
-  }
+  } catch {}
 }
 
 export interface HandlerError {
@@ -31,8 +29,6 @@ export function isHandlerError(value: unknown): value is HandlerError {
   );
 }
 
-/** Admin operations get an explicit telemetry id but never masquerade as an
- * ingest `workflow_runs.id`; run-history queries therefore cannot mix them in. */
 export function operationRunId(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`;
 }

@@ -1,19 +1,3 @@
-/**
- * R2 copy of the Worker cache's entry (`edge-cache.ts`), so a colo with an
- * empty or stale cache serves another colo's render instead of rendering.
- * The object body is the stored entry itself, gzipped: one line of JSON
- * headers, then the HTML. There is one object per cache key under `html/`,
- * overwritten in place. Its custom metadata carries the deployed version id,
- * an expiry, and whether the render was settled.
- *
- * A copy is read while its expiry holds and either the version matches or
- * the copy is settled. A settled page (a story past its rank window, a past
- * day) does not change between builds, and its HTML names chunks the deploy
- * carries for `ASSET_RETENTION_MS` after the build that rendered it was
- * replaced; the settled lifetime stays under that (html-cache.test.ts).
- * Without that exception every deploy (several a day) would orphan the
- * archive's copies, and crawlers revisit a settled story about once a day.
- */
 import {
   ARCHIVE_SSR_PATH,
   HOME_FACET_PARAMS,
@@ -39,12 +23,6 @@ interface GlobalHtmlCacheEnv {
 
 const LOCALE_KEY_PARAMS = new Set(["lang", "__l"]);
 
-/**
- * Keys whose entries are shared across colos, each in exactly one language:
- * the homepage, unfiltered or with its `tag`/`category` facet blanked by
- * `normalizedCacheUrl`; story pages; day and week archives. `?q=` and any
- * other param would make the key count, and so the R2 writes, unbounded.
- */
 export function isGloballyCachedKey(key: Request): boolean {
   const url = new URL(key.url);
   const names = [...url.searchParams.keys()];
@@ -67,20 +45,10 @@ export function isGloballyCachedKey(key: Request): boolean {
   );
 }
 
-/**
- * A story is written to R2 only once settled: a story still in its rank
- * window is fresh for minutes, and crawlers spread over colos rarely ask for
- * it twice in that time (about 5% would hit), so its writes would cost a
- * quarter of the account's free class A operations for almost no CPU.
- */
 export function isGlobalWriteAllowed(key: Request, settled: boolean): boolean {
   return settled || !STORY_SSR_PATH.test(new URL(key.url).pathname);
 }
 
-/**
- * Every cache key a story's page is stored under: its canonical path in each
- * language, keyed by `?lang=` or, bare, by the resolved `__l`.
- */
 export function storyHtmlCacheKeys(itemId: string): Request[] {
   const path = `${SITE_URL}/${itemId.slice(0, 8)}`;
   return ["lang", "__l"].flatMap((param) =>
@@ -91,11 +59,6 @@ export function storyHtmlCacheKeys(itemId: string): Request[] {
   );
 }
 
-/**
- * Drop the R2 copies of these stories' pages after an editorial change
- * (reject, restore, re-rate, unmerge). Colos notice within
- * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Never throws.
- */
 export async function purgeStoryHtml(
   env: GlobalHtmlCacheEnv,
   itemIds: readonly string[]
@@ -111,7 +74,6 @@ export async function purgeStoryHtml(
   }
 }
 
-/** Prefix of every object this tier writes to the shared bucket. */
 const KEY_PREFIX = "html/";
 
 function objectKeyFor(key: Request): string {

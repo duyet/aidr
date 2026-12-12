@@ -79,10 +79,6 @@ export function parseXaiNews(html: string): Map<string, string> {
   return titles;
 }
 
-/**
- * xAI News has no official RSS. Sitemap `/news/<slug>` locs plus the
- * `/news` listing for human titles.
- */
 export const xaiAdapter: SourceAdapter = {
   type: "xai",
 

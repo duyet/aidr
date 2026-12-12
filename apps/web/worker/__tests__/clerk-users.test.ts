@@ -128,7 +128,6 @@ describe("clerk_users mirror", () => {
       await softDeleteClerkUser(store.db, "user_b", 30);
 
       expect(await countClerkUsers(store.db)).toBe(1);
-      // The row is kept for audit, not deleted.
       expect(store.read()).toEqual([
         {
           id: "user_a",
@@ -171,7 +170,6 @@ describe("clerk_users mirror", () => {
         {
           id: "user_a",
           email: "new@example.com",
-          // A later event must never rewrite when the account was created.
           created_at: 10,
           updated_at: 40,
           deleted_at: null,
@@ -203,7 +201,6 @@ describe("clerk_users mirror", () => {
         emailVerified: true,
         verifiedEmails: ["back@example.com"],
         createdAt: 10,
-        // Older than the tombstone: a redelivered user.updated.
         updatedAt: 50,
       });
 
@@ -363,11 +360,8 @@ describe("parseClerkUserList", () => {
       {
         id: "user_a",
         email: "duyet@example.com",
-        // Only Clerk's own verification status lets this address send
-        // contributions by email.
         emailVerified: true,
         verifiedEmails: ["duyet@example.com"],
-        // Clerk timestamps are milliseconds; D1 stores epoch seconds.
         createdAt: 1_700_000_000,
         updatedAt: 500,
       },
@@ -472,8 +466,6 @@ describe("backfillClerkUsers", () => {
 
   it("pages the Backend API into D1 and reports Clerk's own total", async () => {
     const store = row();
-    // A full first page is what makes the backfill ask for the next offset; a
-    // short page ends the walk.
     const firstPage = Array.from({ length: 100 }, (_, index) =>
       user(`user_${index}`)
     );
@@ -509,7 +501,6 @@ describe("backfillClerkUsers", () => {
       expect(String(firstCall)).toContain("limit=100");
       expect(String(firstCall)).toContain("offset=0");
       expect(String(fetcher.mock.calls[1][0])).toContain("offset=100");
-      // A short page ends the walk instead of asking Clerk for an empty page.
       expect(fetcher).toHaveBeenCalledTimes(2);
       expect(fetcher.mock.calls[0][1]).toMatchObject({
         headers: { Authorization: "Bearer sk_test" },

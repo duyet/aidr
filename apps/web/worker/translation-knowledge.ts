@@ -6,14 +6,6 @@ import type { TranslationPair } from "./translation-review.js";
 import { NON_AI_AGENT_RE } from "./translation-terms.js";
 import type { Env } from "./types.js";
 
-/**
- * Translation knowledge: reusable EN→VI terminology rules learned from
- * accepted reader suggestions. Prompt text alone is not enough (VI_STYLE
- * already said to keep "agent" in English and models still wrote "đại lý"),
- * so an active rule is used twice: as a glossary line in the VI prompts, and
- * as a deterministic translation-QA failure that sends the text to repair.
- */
-
 type KnowledgeKind = "keep_english" | "preferred_term" | "avoid";
 type KnowledgeStatus = "active" | "pending" | "disabled";
 
@@ -28,11 +20,6 @@ export interface KnowledgeRule {
   hits: number;
 }
 
-/** A single reader's rule goes live without an admin only when the review
- *  was near-certain AND the rule is backed by the edit itself (see
- *  `ruleIsEvidenced`). 0.9 sits well above the 0.6 accept bar: an accept at
- *  0.6–0.9 can fix one sentence, but should not change every future
- *  translation until an admin agrees. */
 export const AUTO_ACTIVATE_RATING = 0.9;
 const GLOSSARY_MAX_RULES = 8;
 const GLOSSARY_MAX_CHARS = 800;
@@ -46,14 +33,10 @@ const KINDS: readonly KnowledgeKind[] = [
   "avoid",
 ];
 
-/** Terms are short words or phrases: letters (any script), digits, spaces,
- *  hyphens, apostrophes, dots. No newlines, quotes, brackets, colons or
- *  links, so a stored term cannot carry instructions into a prompt. */
 const TERM_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .'’-]*$/u;
 
 function cleanTerm(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  // A term is a word or short phrase, never a line or a sentence.
   if (/[\p{Cc}]/u.test(value)) return null;
   const term = value.trim().replace(/ +/g, " ");
   if (!term || term.length > MAX_TERM_LENGTH) return null;
@@ -77,8 +60,6 @@ interface ProposedRule {
   note: string | null;
 }
 
-/** Validates a model-proposed rule. Returns null for anything malformed,
- *  oversized, or that would not constrain a translation. */
 export function validateRule(raw: unknown): ProposedRule | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -108,8 +89,6 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Whole-word, case-insensitive; an English term also matches its plural
- *  ("agent" → "Agents"), but not a longer word ("agentic"). */
 function mentionsSourceTerm(text: string, term: string): boolean {
   return new RegExp(
     `(?<![\\p{L}\\p{N}])${escapeRegex(term)}(?:s|es)?(?![\\p{L}\\p{N}])`,
@@ -117,7 +96,6 @@ function mentionsSourceTerm(text: string, term: string): boolean {
   ).test(text);
 }
 
-/** Whole-phrase, case-insensitive, Unicode-aware (JS `\b` ignores "đ"). */
 export function containsViPhrase(text: string, phrase: string): boolean {
   return new RegExp(
     `(?<![\\p{L}\\p{M}\\p{N}])${escapeRegex(phrase)}(?![\\p{L}\\p{M}\\p{N}])`,
@@ -125,7 +103,6 @@ export function containsViPhrase(text: string, phrase: string): boolean {
   ).test(text.normalize("NFC"));
 }
 
-/** Rules whose source term occurs in `text`, capped so prompts stay small. */
 function relevantRules(
   rules: KnowledgeRule[],
   text: string,
@@ -151,8 +128,6 @@ function glossaryLine(rule: KnowledgeRule): string {
   }
 }
 
-/** The glossary block appended to VI_STYLE for the given input text, or ""
- *  when no active rule applies. */
 export function buildGlossaryBlock(
   rules: KnowledgeRule[],
   text: string
@@ -204,9 +179,6 @@ function toRule(row: KnowledgeRow): KnowledgeRule {
   };
 }
 
-/** Active rules. A missing table (migration 0038 not applied) or any read
- *  error yields no rules: knowledge sharpens translations, it must never
- *  block one. */
 export async function loadActiveRules(env: Env): Promise<KnowledgeRule[]> {
   try {
     const { results } = await env.DB.prepare(
@@ -220,9 +192,6 @@ export async function loadActiveRules(env: Env): Promise<KnowledgeRule[]> {
   }
 }
 
-/** `VI_STYLE` plus the glossary for `text`. Never throws. QA repair does not
- *  call this; it builds the glossary itself. Do not append a rules block
- *  here — it would hit TL;DR and suggestions and still miss that repair. */
 export async function viSystemPrompt(
   env: Env,
   base: string,
@@ -231,8 +200,6 @@ export async function viSystemPrompt(
   return base + buildGlossaryBlock(await loadActiveRules(env), text);
 }
 
-/** Active rules an EN→VI candidate breaks: the source mentions the term and
- *  the Vietnamese uses a phrase the rule forbids. */
 export function knowledgeViolations(
   pair: TranslationPair,
   rules: KnowledgeRule[]
@@ -249,7 +216,6 @@ export function knowledgeViolations(
   );
 }
 
-/** Occurrences of a whole Vietnamese phrase, case-insensitive. */
 function countViPhrase(text: string, phrase: string): number {
   return (
     text
@@ -263,16 +229,11 @@ function countViPhrase(text: string, phrase: string): number {
   );
 }
 
-/** Forbidden renderings the source itself licenses. Counted per occurrence,
- *  so one AI "agent" kept in English does not excuse an "đại lý" elsewhere,
- *  while "FBI agents" → "đặc vụ FBI" stays correct. */
 function allowedBadHits(source: string, rule: KnowledgeRule): number {
   if (rule.source_term !== "agent") return 0;
   return source.match(NON_AI_AGENT_RE)?.length ?? 0;
 }
 
-/** Counts a QA catch per rule, so admins can see which rules earn their
- *  place. Best-effort. */
 export async function recordRuleHits(env: Env, ids: string[]): Promise<void> {
   for (const id of new Set(ids)) {
     try {
@@ -315,10 +276,6 @@ Respond with strict JSON only. One-off: {"reusable":false}
 Reusable: {"reusable":true,"kind":"keep_english"|"preferred_term"|"avoid","source_term":"english term, singular","vi_term":null or "vietnamese term","bad_vi":["wrong vietnamese term"],"note":"one short sentence"}`;
 }
 
-/** A rule only auto-activates when the correction itself proves it: the
- *  English term is in the source, a forbidden phrase was in the old text and
- *  is gone from the corrected text (and the preferred term, if any, is in
- *  it). A model talked into an unrelated "rule" fails this check. */
 export function ruleIsEvidenced(
   rule: ProposedRule,
   input: LearnInput
@@ -345,12 +302,6 @@ type LearnOutcome =
   | { created: false; reason: string }
   | { created: true; id: string; status: KnowledgeStatus };
 
-/**
- * After an accepted VI suggestion, asks the model whether it teaches a
- * reusable rule and stores it. New rules start `pending`; they go `active`
- * only at rating ≥ AUTO_ACTIVATE_RATING with evidence from the edit itself.
- * An existing rule for the same kind + term is left alone. Never throws.
- */
 export async function learnFromAcceptedSuggestion(
   env: Env,
   input: LearnInput,
@@ -437,8 +388,6 @@ export async function setKnowledgeStatus(
   return (result.meta?.changes ?? 0) > 0;
 }
 
-/** Adds `terminology` to the hard failures when an active rule is broken,
- *  keeping the canonical check order. Pure: the caller records hits. */
 export function withKnowledgeFailures<T extends string>(
   failures: T[],
   pair: TranslationPair,

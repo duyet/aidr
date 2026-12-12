@@ -1,8 +1,3 @@
-/**
- * Read side of the weekly edition (`weekly_snapshots`, migration 0056).
- * Never writes. The page, the Markdown twin and `/api/week/<week>` all read
- * through here so they show the same stories in the same order.
- */
 import type { DbReader } from "./db";
 import { getItemsByIds } from "./feed-queries";
 import { publisherHost } from "./publisher-host";
@@ -33,8 +28,6 @@ const WEEK_ROW_SQL = `SELECT week, issue, start_date, end_date, item_ids,
   intro_en, intro_vi, stories_en, stories_vi, updated_at
   FROM weekly_snapshots WHERE week = ? LIMIT 1`;
 
-/** One week's edition, or null when there is no row. A failed read throws,
- * so callers answer 5xx instead of telling crawlers the week is gone. */
 export async function getWeekEdition(
   db: DbReader,
   week: string
@@ -83,10 +76,6 @@ export async function getWeekEdition(
   };
 }
 
-/** Newest first, for `/weeks`. A failed read throws, so the edge-cached
- * index never stores an empty list it did not read. Each row also carries
- * the lead story's photo + tags for the index thumbnail and the teaser
- * keyword highlights. */
 export async function listWeekEditions(db: DbReader): Promise<WeekSummary[]> {
   const { results } = await db
     .prepare(
@@ -126,9 +115,6 @@ export async function listWeekEditions(db: DbReader): Promise<WeekSummary[]> {
   });
 }
 
-/** Whether the week has an edition. A cheap probe for the day page's
- * "this week" link so it never points at a 404. A failed read logs and
- * answers false: the link is optional, so it must not fail the day page. */
 export async function weekEditionExists(
   db: DbReader,
   week: string
@@ -145,10 +131,6 @@ export async function weekEditionExists(
   }
 }
 
-/** The JSON contract of `GET /api/week/<week>`, read by the weekly video
- * (`videos/daily-news/scripts/fetch-week.mjs`). Both languages, each in its
- * own field; `text_vi` / `intro_vi` are null (or empty) when Vietnamese is
- * not ready, never English. */
 export interface WeekApiResponse {
   week: string;
   issue: number;
@@ -173,8 +155,6 @@ export interface WeekApiResponse {
     votes: number;
   }[];
   created_at: number;
-  /** True while the week is still open: provisional data, re-ranked on
-   * every view; final when the closed edition is stored. */
   provisional?: boolean;
 }
 

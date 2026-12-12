@@ -119,10 +119,8 @@ interface ItemResult {
     contentRecall: number;
   } | null;
   calls: number;
-  /** Generator wall time and billed USD for the candidate (with --generate). */
   genMs: number | null;
   genCostUsd: number | null;
-  /** VI summary chars / EN summary chars of the candidate. */
   lengthRatio: number | null;
 }
 
@@ -133,7 +131,6 @@ function readEnv(): Env {
   return benchEnv(model ? { ANYROUTER_TRANSLATE_MODEL: model } : {}, stubDb());
 }
 
-/** Billed USD per LLM call context (one context per generated item). */
 const costByContext = new Map<string, number>();
 function logCost(entry: LlmCallLogEntry): void {
   if (!entry.runId || entry.costUsd == null) return;
@@ -182,7 +179,6 @@ function allPassReview(item: FixtureItem): TranslationReview {
     confidence: 1,
     checks: Object.fromEntries(SEMANTIC_CHECKS.map((c) => [c, "pass"])),
     reason: "all pass",
-    // A perfect round trip, so only the candidate-side guards can fail.
     back_translation: { title: item.title, summary: item.summary },
   } as unknown as TranslationReview;
 }
@@ -510,8 +506,6 @@ function compareMode(): void {
 
 const ARM_DIR = path.join(here, "fixtures/vi-natural");
 
-/** `batch` freezes which three stories share one translateItems call: a
- *  co-batched story changes the output. */
 interface ArmItem extends FixtureItem {
   kind: string;
   batch: number;
@@ -533,14 +527,10 @@ interface ArmBatch {
 interface ArmFile {
   arm: string;
   model: string;
-  /** Hash of the translate prompt and draft gate sources that wrote these
-   *  rows, and the commit they were first run at. */
   card: string;
   commit: string;
   rows: (TranslationText & { id: string; batch: number })[];
   batches: ArmBatch[];
-  /** Batches whose first call failed (titles-only fallback), kept for the
-   *  failure rate after `--retry-failed` reran them. */
   failedFirst: ArmBatch[];
 }
 
@@ -565,8 +555,6 @@ function loadArmItems(): ArmItem[] {
     .items;
 }
 
-/** The text the generator saw (stripped, clipped): judges and metrics read
- *  this, so a clipped tail never counts as a lost fact. */
 function sentText(item: FixtureItem): TranslationText {
   const sent = sentSource(
     { i: 0, title: item.title, summary: item.summary, sourceLang: "en" },
@@ -575,8 +563,6 @@ function sentText(item: FixtureItem): TranslationText {
   return { title: sent.title, summary: sent.summary ?? "" };
 }
 
-/** Production's active translation_knowledge rows, so the system prompt
- *  glossary and the draft gate match the Worker's. */
 function knowledgeDb() {
   const rows = JSON.parse(
     readFileSync(path.join(ARM_DIR, "knowledge.json"), "utf-8")
@@ -584,9 +570,6 @@ function knowledgeDb() {
   return stubDb((sql) => (sql.includes("translation_knowledge") ? rows : []));
 }
 
-/** Counts every request across runs and refuses past the cap or after the
- *  first 429. These arms run on the production key, whose quota the
- *  Worker's ingest shares (#656). */
 function meterFetch(step: string): Ledger {
   const file = arg("--ledger") ?? path.join(ARM_DIR, "calls.json");
   const ledger: Ledger = existsSync(file)
@@ -719,7 +702,6 @@ async function genMode(): Promise<void> {
     }
     writeFileSync(out, `${JSON.stringify(file, null, 2)}\n`);
     if (rows.length === 0) {
-      // translateItems retries a dead model up to five times per batch.
       console.error(
         `batch ${batch}: no rows; ${model} looks unavailable, stopping`
       );
@@ -733,7 +715,6 @@ async function genMode(): Promise<void> {
   setLlmCallLogger(null);
 }
 
-/** Arm texts by item id: `P=fixture` is the stored production VI. */
 function loadArm(spec: string, items: ArmItem[]) {
   const [name, file] = spec.split("=") as [string, string];
   if (file === "fixture")
@@ -754,9 +735,6 @@ function loadArm(spec: string, items: ArmItem[]) {
   };
 }
 
-/** Numbers as written, thousands separators dropped and the decimal mark
- *  read as a point: "$2.5B" and "2,5 tỷ USD" both give "2.5". A Vietnamese
- *  "0.042" may be an English decimal the model kept, so it counts both ways. */
 function numberSet(text: string, lang: "en" | "vi"): Set<string> {
   const [thousands, decimal] = lang === "en" ? [",", "."] : [".", ","];
   const grouped = new RegExp(`^\\d{1,3}(?:\\${thousands}\\d{3})+$`);
@@ -771,13 +749,9 @@ function numberSet(text: string, lang: "en" | "vi"): Set<string> {
 }
 
 const QUOTED_RE = /“[^”]*”|"[^"]*"|«[^»]*»/g;
-/** The source's own voice outside a direct quote (#652). */
 const FIRST_PERSON_RE =
   /(?<![\p{L}\p{M}])(?:chúng tôi|chúng ta|tôi|bạn)(?![\p{L}\p{M}])/giu;
 
-/** English structure carried into Vietnamese, each seen in the stored
- *  production VI or the master card's output on this fixture (listed
- *  before any candidate card ran). */
 const CALQUES: readonly [string, RegExp][] = [
   ["của nó/của chúng (its/their)", /của (?:nó|chúng)(?![\p{L}\p{M}])/giu],
   [
@@ -919,7 +893,6 @@ async function metricsMode(): Promise<void> {
 
 interface JudgeCall {
   id: string;
-  /** Arm shown as "a". */
   a: string;
   natural: string;
   faithful: string;
@@ -956,8 +929,6 @@ ${JSON.stringify(stories)}
 Respond with strict JSON only: {"stories":[{"id":"...","natural":"a|b|tie","faithful":"a|b|tie","a_lost":["..."],"b_lost":["..."]}]}`;
 }
 
-/** Not the Worker's streaming chain, which sends `temperature`: Claude ids
- *  answer it with a 400 (caption-eval.ts makes the same call). */
 async function judgeCall(model: string, user: string): Promise<string> {
   const res = await fetch("https://anyrouter.dev/api/v1/chat/completions", {
     method: "POST",
@@ -981,7 +952,6 @@ async function judgeCall(model: string, user: string): Promise<string> {
   };
   if (!res.ok)
     throw new Error(`${res.status} ${JSON.stringify(body).slice(0, 400)}`);
-  // DeepSeek writes raw newlines inside JSON strings.
   return (body.choices?.[0]?.message?.content ?? "").replace(/[\n\r\t]+/g, " ");
 }
 
@@ -1052,7 +1022,6 @@ async function judgeMode(): Promise<void> {
         await judgeCall(judge, judgePrompt(chunk.map((c) => c.story)))
       );
     } catch (error) {
-      // Each retry spends production quota; one failure ends the run.
       console.error(`chunk ${at / perCall}: ${String(error).slice(0, 400)}`);
       process.exitCode = 3;
       break;
@@ -1078,8 +1047,6 @@ async function judgeMode(): Promise<void> {
   }
 }
 
-/** Two judges on one pair. A story counts as a win only when both judges
- *  pick the same arm; ties, disagreements and unjudged stories are not. */
 function verdictMode(): void {
   const files = process.argv
     .slice(3)
@@ -1124,8 +1091,6 @@ function verdictMode(): void {
     };
   });
   const [j1, j2] = files.map((f) => new Map(f.rows.map((r) => [r.id, r])));
-  // A batch whose call failed fell back to titles only (translateItems):
-  // an availability loss, reported apart from the card's quality.
   const degraded = new Set(
     first.files.flatMap((spec) => {
       const arm = loadArm(spec, []).file;

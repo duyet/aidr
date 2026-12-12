@@ -7,8 +7,6 @@ export const Route = createFileRoute("/sign-up/$")({
 });
 
 function Page() {
-  // Clerk loads after first paint via ClerkRootProvider; <SignUp> needs its
-  // provider context, so render the shared module's component once ready.
   const { mod } = useClerkModule();
   const SignUp = mod?.SignUp;
 

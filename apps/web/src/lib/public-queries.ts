@@ -25,12 +25,6 @@ import {
 } from "./tldr-images";
 import type { TldrBullet } from "./types";
 
-// The bounds themselves now live in the dependency-free `./public-bounds`
-// leaf so the agent read-tool contract (MCP in the Worker, WebMCP in the
-// browser) can share the exact same numbers without importing the D1 query
-// layer. Re-exported here because every existing caller — and the public
-// byte cap is part of the documented `/api/public` contract — imports them
-// from this module.
 export {
   PUBLIC_BULLET_CAP,
   PUBLIC_RESPONSE_MAX_BYTES,
@@ -38,7 +32,6 @@ export {
   PUBLIC_STORY_MAX,
 } from "./public-bounds";
 
-/** Above the ~180–240 digest target so `/api/public` can return longer bullets. */
 const PUBLIC_BULLET_TEXT_MAX = 400;
 const PUBLIC_ITEM_IDS_MAX = 8;
 const PUBLIC_STORY_TEXT_MAX = 400;
@@ -49,7 +42,6 @@ function clip(value: unknown, max: number): string {
   return value.length <= max ? value : value.slice(0, max);
 }
 
-/** Never turn an overlong URL into a broken, truncated link. */
 function boundedPublicUrl(value: unknown, max: number): string | null {
   const canonical = canonicalizeMediaUrl(value);
   return canonical && canonical.length <= max ? canonical : null;
@@ -104,10 +96,6 @@ LIMIT ?`;
 const TLDR_SQL =
   "SELECT date, bullets_en, bullets_vi FROM tldr_snapshots ORDER BY date DESC LIMIT 1";
 
-// Published only, like every other reader query: `/api/thumb` vouches only
-// for a published story's media, so a merged item's image would 404 there.
-// `+status` in the by-id lookups: otherwise SQLite scans the status index
-// (every published story) instead of seeking the ids.
 export const IMAGES_SQL = `SELECT id, url, image_url, media_manifest FROM items
 WHERE id IN ({placeholders}) AND +status = 'published'
   AND (image_url IS NOT NULL AND image_url != ''
@@ -128,8 +116,6 @@ function capBullets(raw: TldrBullet[]): TldrBullet[] {
   }));
 }
 
-/** Older `tldr_snapshots` rows used a single `item_id` string per bullet.
- * Recovers ids the LLM stuffed into `[hex]` in the text before clipping. */
 export function normalizeStoredBullets(raw: unknown): TldrBullet[] {
   return capBullets(parseStoredBullets(raw));
 }
@@ -162,8 +148,6 @@ function toPublicStory(row: StoryRow): PublicStory {
   const exposedManifest = boundedPublicManifest(manifest);
   return {
     id: clip(row.id, 128),
-    // A URL is an atomic value: omit it rather than returning a prefix that
-    // points somewhere else. The existing string field stays backward-safe.
     url: boundedPublicUrl(row.url, PUBLIC_STORY_URL_MAX_LENGTH) ?? "",
     title: clip(row.title, PUBLIC_STORY_TEXT_MAX),
     title_vi: row.title_vi ? clip(row.title_vi, PUBLIC_STORY_TEXT_MAX) : null,
@@ -177,15 +161,8 @@ function toPublicStory(row: StoryRow): PublicStory {
   };
 }
 
-/** Only the last 72h are re-ranked; an older item keeps the rank_score it
- *  had when it left that window, so an all-time ORDER BY rank_score let a
- *  3-week-old story outrank today's news. Top stories come from this window
- *  only. */
 export const PUBLIC_STORY_WINDOW_SEC = 48 * 60 * 60;
 
-/** Ranked rows read before the source-family cap picks PUBLIC_STORY_LIMIT.
- *  Mirrored aggregators held 47 of the 48h top 50 (D1, 2026-10-01); 64 rows
- *  was the first pool that let the cap fill all 8, so this keeps margin. */
 const PUBLIC_STORY_CANDIDATE_LIMIT = 120;
 
 function topStories(rows: StoryRow[] | undefined): PublicStory[] {
@@ -206,8 +183,6 @@ async function loadTopStories(
   return topStories(results);
 }
 
-/** The top-stories query keyed by id instead of rank/window: a cited item
- *  may be older than the 48h window. */
 export const STORIES_BY_ID_SQL = STORIES_SQL.replace(
   "i.status = 'published' AND i.published_at >= ?",
   "+i.status = 'published' AND i.id IN ({placeholders})"
@@ -263,8 +238,6 @@ function clonePublicDigest(digest: PublicDigest): PublicDigest {
   };
 }
 
-/** Strip optional media first, then tail stories, while preserving a valid
- * JSON body even if every stored field is adversarially large. */
 export function boundPublicDigest(digest: PublicDigest): PublicDigest {
   const bounded = clonePublicDigest(digest);
   for (const story of bounded.stories) {
@@ -314,8 +287,6 @@ export function boundPublicDigest(digest: PublicDigest): PublicDigest {
     if (responseBytes(bounded) <= PUBLIC_RESPONSE_MAX_BYTES) return bounded;
   }
 
-  // Text and ids are already capped, so this is only a final fail-closed
-  // guard for a future field added without a bound.
   return {
     tldr: null,
     stories: [],
@@ -336,9 +307,6 @@ export async function getPublicDigest(db: DbReader): Promise<PublicDigest> {
     stories
   );
 
-  // Every item a bullet cites (either language) must resolve in `stories`,
-  // not only the top PUBLIC_STORY_LIMIT: append the cited rows the top list
-  // missed, deduped, up to PUBLIC_STORY_MAX in total.
   const topIds = new Set(stories.map((s) => s.id));
   const citedMissing = collectTldrItemIds(tldr)
     .filter((id) => !topIds.has(id))
@@ -363,9 +331,6 @@ export async function getPublicDigest(db: DbReader): Promise<PublicDigest> {
   });
 }
 
-/** Look up og/thumbnails for TL;DR item ids that are not in the stories
- * payload (past PUBLIC_STORY_MAX). Best-effort: a failed read returns an
- * empty map so the digest still ships. */
 async function loadImagesForIds(
   db: DbReader,
   ids: string[]

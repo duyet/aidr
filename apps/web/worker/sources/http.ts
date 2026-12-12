@@ -4,12 +4,6 @@ import { SourceFetchError } from "./rss.js";
 
 const SOURCE_USER_AGENT = "Mozilla/5.0 (compatible; duyet-news-bot/1.0)";
 
-/**
- * GET a JSON API for a source adapter. A transport error or non-2xx is a
- * `fetch_failed`, a body that is not JSON is a `parse_failed`, so the run
- * records why it delivered nothing instead of a bare empty list. The
- * User-Agent is not optional: api.github.com rejects requests without one.
- */
 export async function fetchSourceJson(
   url: string,
   label: string,

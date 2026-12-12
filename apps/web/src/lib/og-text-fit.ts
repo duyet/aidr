@@ -1,14 +1,3 @@
-/**
- * Headline fitting for the OG cards. Satori clamps with an ellipsis wherever
- * the last line runs out, which cut words in half ("Economi…"). The card
- * sizes each headline here instead: the largest size whose wrapped text fits
- * the box, else the smallest size cut at a word boundary.
- *
- * Widths are Be Vietnam Pro advances (em) measured from
- * `public/fonts/be-vietnam-pro-{500,700}.ttf`, rounded up per class and
- * padded, so the estimate wraps no later than the renderer does.
- */
-
 const NARROW = new Set("iljI.,:;'’‘!|·");
 const SLIM = new Set('frt()[]1-/"“”');
 const WIDE = new Set("mwMW%@");
@@ -32,8 +21,6 @@ export function textWidthEm(text: string): number {
   return em * SAFETY;
 }
 
-/** Greedy word wrap, as the renderer does; a word wider than the line
- *  takes a line of its own (and is broken there by `wordBreak`). */
 export function wrapLines(words: readonly string[], maxEm: number): string[][] {
   const lines: string[][] = [];
   let line: string[] = [];
@@ -94,13 +81,6 @@ function clipWord(word: string, maxEm: number): string {
   return `${chars.join("")}…`;
 }
 
-/**
- * The largest size from `box.sizes` at which `text` wraps inside the box.
- * When none fits, the smallest size with the text cut after the last whole
- * word that fits, plus an ellipsis. A word wider than one row never fits:
- * the renderer would break it inside the row and nothing would mark the cut,
- * so it is clipped to the row with an ellipsis and nothing follows it.
- */
 export function fitText(text: string, box: FitBox): FittedText {
   const clean = text.replace(/\s+/g, " ").trim();
   const words = clean.split(" ");

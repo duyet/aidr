@@ -96,8 +96,6 @@ describe("parseClientHeader", () => {
     expect(parseClientHeader(value)).toEqual({ client, appVersion });
   });
 
-  // The version becomes a dataset blob: only a short semver-like value may
-  // reach it, and an app name outside the closed set counts as nothing.
   it.each([
     null,
     "",
@@ -221,7 +219,6 @@ describe("parseSeenHeader", () => {
     expect(parseSeenHeader(value)).toBe(value);
   });
 
-  // The marker becomes a dataset blob: only the three exact values may reach it.
   it.each([
     null,
     "",
@@ -335,7 +332,6 @@ describe("recordRequestUsage", () => {
       expect(record({ "X-AIDR-Client": "ios/0.1.0+12" })[5]).toBe("");
     });
 
-    // An Android build, the extension or a script must not inflate iOS active users.
     it.each([
       { "X-AIDR-Client": "android/1.0.0" },
       { "X-AIDR-Client": "extension/1.2.3" },
@@ -358,8 +354,6 @@ describe("recordRequestUsage", () => {
     });
   });
 
-  // Production answers text/markdown on a 404 for any `.md` path, so the
-  // negotiated fallback used to write the raw path into the dataset.
   it("writes nothing for an unknown path that answers text/markdown", () => {
     const USAGE = { writeDataPoint: vi.fn() };
     const markdown404 = () =>

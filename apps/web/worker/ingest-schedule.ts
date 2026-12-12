@@ -12,31 +12,14 @@ import {
   persistOpenedWorkflowRunVerified,
 } from "./workflow-run.js";
 
-/** Coalescing rules for news ingest triggers (GitHub Actions, admin POST,
- * Durable Object alarm). Kept free of `cloudflare:workers` so node tests
- * can import them. */
-
-/** Minimum gap between `NEWS_INGEST.create()` calls. GitHub's 15-minute
- * watchdog and the 30-minute Durable Object alarm both hit the same
- * endpoint; without this, overlapping Workflow instances stack up and
- * starve. 25 minutes lets the 30-minute alarm through and still drops the
- * watchdog tick that lands 15 minutes after a start. */
 export const INGEST_MIN_INTERVAL_MS = 25 * 60 * 1000;
 
-/** Recurring Durable Object alarm interval. Not a Worker cron trigger —
- * DO alarms do not count against the Free-plan 5-cron cap. */
 export const INGEST_ALARM_INTERVAL_MS = 30 * 60 * 1000;
 
-/** First alarm after a cold arm (deploy / first public hit) so the
- * loop starts without waiting a full interval. */
 export const INGEST_ALARM_ARM_DELAY_MS = 15_000;
 
 export const INGEST_SCHEDULER_NAME = "default";
 
-/** True when `INGEST_SCHEDULER_PAUSED` is "true", "1" or "on". A paused
- * scheduler deletes its alarm and refuses every start, forced ones too, so
- * a Worker that must stop publishing (an old account during a cutover) can
- * be stopped with a var or secret instead of a code change. */
 export function isSchedulerPaused(env: {
   INGEST_SCHEDULER_PAUSED?: string;
 }): boolean {
@@ -54,9 +37,6 @@ export interface IngestTickResult {
 
 export interface IngestTickOpts {
   force?: boolean;
-  /** False for a dry or partial run: it is gated by the coalesce window
-   *  like any trigger, but never counts as the last started run and never
-   *  pushes the 30-minute alarm back. Defaults to true. */
   scheduled?: boolean;
 }
 
@@ -65,14 +45,6 @@ interface IngestTriggerOpts {
   mode?: IngestMode;
 }
 
-/** RPC surface of `NewsIngestScheduler`. Declared here so admin handlers
- * can call it without importing `cloudflare:workers`.
- *
- * HTTP ingest persists `workflow_runs` on the Worker D1 binding (the one
- * `/api/system` reads) **before** `NEWS_INGEST.create({ id })` in this
- * isolate. The Durable Object only gates the 25-minute coalesce and
- * records last-started — it must not be the create() path, because a
- * Workflow id is not a `workflow_runs` row. */
 interface IngestSchedulerRpc {
   tick(opts?: IngestTickOpts): Promise<IngestTickResult>;
   canStart(opts?: IngestTickOpts): Promise<IngestTickResult>;
@@ -100,8 +72,6 @@ export async function tickIngest(
   const scheduled = isScheduledRun(mode);
   if (env.NEWS_INGEST_SCHEDULER) {
     const stub = schedulerStub(env.NEWS_INGEST_SCHEDULER);
-    // Fail closed on gate errors — do not swallow into skipped:false
-    // (that would bypass the 25-minute coalesce during a DO outage).
     const gate = await stub.canStart(
       scheduled ? { force: opts.force } : { force: opts.force, scheduled }
     );
@@ -111,11 +81,6 @@ export async function tickIngest(
   return startCreatedIngest(env, mode);
 }
 
-/** Choose the instance id, persist+verify `workflow_runs` as lastRun,
- * then `create({ id })` from this Worker. POST `{id}` is this uuid.
- * create() / markStarted failures throw so the admin route is non-2xx —
- * never return a persisted id as HTTP 200 when the Workflow did not
- * start or the coalesce clock was not updated. */
 async function startCreatedIngest(
   env: {
     DB?: D1Runner;
@@ -129,7 +94,6 @@ async function startCreatedIngest(
   await persistCreatedIngestRunVerified(env.DB, result);
   const params = ingestModePayload(mode);
   try {
-    // A normal run keeps the bare `create({ id })` shape.
     await env.NEWS_INGEST.create(params ? { id, params } : { id });
   } catch (error) {
     await closeFailedCreate(env.DB, id, error);
@@ -166,9 +130,6 @@ async function markStartedOrThrow(
     : new Error("ingest scheduler markStarted failed");
 }
 
-/** A run row whose `create()` rejected never gets a Workflow to close it,
- * so close it here. Otherwise `previousRunStillOpen` blocks every tick
- * until `INGEST_OPEN_RUN_MAX_MS`. */
 export async function closeFailedCreate(
   db: D1Runner | undefined,
   id: string,
@@ -177,8 +138,6 @@ export async function closeFailedCreate(
   if (!db) return;
   const message = error instanceof Error ? error.message : String(error);
   try {
-    // Only set `error`: the row keeps its started_at and stats (mode), which
-    // is what `blockedByOpenRun` and the run history read.
     await db
       .prepare("UPDATE workflow_runs SET error = ? WHERE id = ?")
       .bind(sanitizeRunError(`create failed: ${message}`), id)
@@ -188,8 +147,6 @@ export async function closeFailedCreate(
   }
 }
 
-/** Best-effort upsert after the Durable Object alarm `create()`. HTTP
- * ingest uses `persistCreatedIngestRunVerified` instead. */
 export async function persistCreatedIngestRun(
   db: D1Runner | undefined,
   result: IngestTickResult
@@ -203,9 +160,6 @@ export async function persistCreatedIngestRun(
   );
 }
 
-/** Must succeed before `create()` / POST 2xx. Throws if D1 is unbound or
- * lastRun (`ORDER BY` epoch-normalized `started_at` DESC, `id` DESC
- * LIMIT 1) is not this id. */
 export async function persistCreatedIngestRunVerified(
   db: D1Runner | undefined,
   result: IngestTickResult
@@ -229,12 +183,8 @@ export async function ensureIngestAlarm(env: {
   await schedulerStub(env.NEWS_INGEST_SCHEDULER).ensureArmed();
 }
 
-/** How long an unclosed run (finished_at still equal to started_at) blocks
- * the next start. Longer than the alarm so a slow run is not overlapped,
- * and short enough that a crashed row cannot stall collection all day. */
 export const INGEST_OPEN_RUN_MAX_MS = 90 * 60 * 1000;
 
-/** True when the latest real run is still open and young enough to wait for. */
 export function blockedByOpenRun(
   startedAt: number | null,
   finishedAt: number | null,

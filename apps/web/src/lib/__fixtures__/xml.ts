@@ -1,16 +1,3 @@
-/**
- * Test-only strict XML well-formedness checks for the generated syndication
- * documents (`/feed.xml`, `/sitemap.xml` and its children, `/news.xml`).
- *
- * These documents are read by third parties with a real XML parser, and a
- * single unescaped `&` in a publisher headline makes the whole file — and
- * every URL in it — unparseable. `DOMParser` is deliberately not used as the
- * only gate: happy-dom's XML mode accepts a raw `&` in character data, which
- * is exactly the bug class these documents must not have.
- *
- * `xmllint --noout` is run as well whenever the binary is available, so the
- * local/CI run agrees with what a feed validator would say.
- */
 import { execFileSync } from "node:child_process";
 
 const NAME_RE = /^[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?$/;
@@ -26,7 +13,6 @@ export function findXmlProblems(xml: string): XmlProblem[] {
   const stack: string[] = [];
   let index = 0;
 
-  // The rule under test, so matching these characters is the whole point.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: rule under test
   const illegal = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
   while (index < xml.length) {
@@ -187,11 +173,6 @@ function xmllintAvailable(): boolean {
   }
 }
 
-/**
- * Throws with a readable message when the document is not well-formed. Runs
- * `xmllint --noout` too when the binary exists, so the strongest available
- * parser is always the final word.
- */
 export function expectWellFormedXml(xml: string, label = "document"): void {
   const problems = findXmlProblems(xml);
   if (problems.length > 0) {

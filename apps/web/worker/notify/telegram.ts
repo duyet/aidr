@@ -57,29 +57,6 @@ import { buildVideoAlbumMedia, planVideoDelivery } from "./video.js";
 
 export { escapeHtml };
 
-/**
- * Telegram channel adapter.
- *
- * - Daily digest: ONE text message (`sendMessage`, 4096 chars) naming the six
- *   stories on the day card, each with its summary clause when the six fit.
- *   The card itself is the link preview, large and above the text. There is
- *   no second message for the stories that did not make the card. The
- *   rolling TL;DR is not the digest: it still leads with yesterday after
- *   midnight.
- *   Buttons: the day page, and "▶ YouTube" once the day video exists; the
- *   video usually comes later, so setting it edits the sent digest's
- *   buttons (`editDigestReplyMarkup`).
- * - Digest highlight: right after the digest, the top story on the card goes
- *   out once through `sendStory` (`postsDigestHighlight`; the dispatcher
- *   loads the story and records the send).
- * - Trending story: the generated branded card, plus any other story images
- *   Telegram will take in one album (`sendMediaGroup`, 2–10). One image stays
- *   `sendPhoto` so the Read / AI;DR buttons remain. Text is the fallback.
- *
- * All links carry utm_source=telegram so clicks are measurable in
- * analytics (Telegram's Bot API exposes no read receipts).
- */
-
 /** Telegram message hard limit is 4096 chars after entity parsing; keep
  *  headroom. */
 const MESSAGE_CAP = 4000;
@@ -134,15 +111,6 @@ export function digestDayUrl(
   );
 }
 
-/**
- * The digest's preview, large and above the text: the versioned day card PNG
- * (`digestCardUrl`). The Bot API takes any URL here ("If empty, then the first
- * URL found in the message text will be used"), so it need not be in the text,
- * and a bullet link can never take its place. Pointing at the image, not the
- * day page, keeps Telegram's cached page preview (yesterday's card) out, and a
- * new `v` per grid is a new URL. Without a `version` (the day has no card
- * stories, so the card would 404) the preview is the day page.
- */
 export function digestLinkPreview(
   digest: Pick<DailyDigest, "date" | "lang">,
   version?: string,
@@ -167,16 +135,12 @@ async function staticDigestCardUrl(
   return found ? dayOgPublicUrl(digest.date, digest.lang, version) : undefined;
 }
 
-/** Why a story post fell back from richer media. `host` is the media host,
- *  or an album's hosts joined as they are logged. */
 export interface FallbackReason {
   code: string;
   host?: string;
   detail?: string;
 }
 
-/** The video sends name the host ahead of Telegram's reason, so a cut alert
- *  still shows it (#1143). The logged text keeps that order. */
 const HOST_FIRST = new Set(["sendVideo", "sendMediaGroup(video)"]);
 
 export function fallbackReasonText({
@@ -195,10 +159,6 @@ function isMediaDefect(reason: FallbackReason): boolean {
   );
 }
 
-/** A story with no usable image goes out as text whose preview is the
- *  publisher page: Telegram fetches that page's own og:image. A publisher URL
- *  the guard refuses turns the preview off rather than losing the post; the
- *  aidr permalink is no substitute, since its og:image is the share card. */
 export function storyTextLinkPreview(
   story: Pick<StoryPayload, "url">
 ): LinkPreviewOptions {
@@ -236,9 +196,6 @@ export function storyUrl(
   return new URL(storyPath(story, lang), SITE_URL).toString();
 }
 
-/** Day card image for the digest date, e.g. `/api/og/date/2026-10-03.png?lang=vi`.
- *  `version` is the tile-id token. Telegram caches an image by URL, so a
- *  new grid needs a new URL. */
 export function digestCardUrl(
   digest: Pick<DailyDigest, "date" | "lang">,
   version?: string
@@ -336,9 +293,6 @@ function digestHeadline(digest: Pick<DailyDigest, "date" | "lang">): string {
     : `AI hôm nay có gì — ${digest.date}`;
 }
 
-/** Header + linked story lines. Telegram counts the 4096 limit on visible
- *  text (after entity parsing), so hrefs and tags do not count; a line that
- *  would pass `visibleCap` is dropped with everything after it. */
 export function buildDigestMessage(
   digest: DailyDigest,
   visibleCap = MESSAGE_CAP
@@ -390,12 +344,6 @@ export function buildDigestReplyMarkup(
   };
 }
 
-/**
- * Sets the sent digest's buttons for the day video as it is now (`youtubeId`,
- * or none): the video is usually uploaded after the 08:00 digest. Telegram's
- * "message is not modified" means the buttons already match, so it is a
- * success.
- */
 export async function editDigestReplyMarkup(
   env: Env,
   chatId: string,
@@ -427,8 +375,6 @@ export async function prepareStoryPost(
   env: Env,
   payload: StoryPayload
 ): Promise<PreparedStoryPost | { withheld: string }> {
-  // The album caption has the least room (it carries the Read link), so
-  // one summary written to that budget fits the photo and text posts too.
   const caption_summary = await captionSummaryFor(
     env,
     payload,
@@ -459,14 +405,6 @@ export function storyPostCaption(
   return kind === "album" ? buildAlbumCaption(post.story) : post.caption;
 }
 
-/**
- * Rewrites a sent story post's caption in place with the call its kind
- * needs: `editMessageText` for a text post (its preview pinned again, as
- * the send pinned it), `editMessageCaption` otherwise. The Read button is
- * sent again, because an edit without `reply_markup` removes it; an album
- * has none. Telegram's "message is not modified" means the caption already
- * matches, so it is a success.
- */
 export async function editStoryCaption(
   env: Env,
   chatId: string,
@@ -500,8 +438,6 @@ export async function editStoryCaption(
   return sendFailure(res);
 }
 
-/** A headline reads as one line or two in the feed. Longer ones were wire
- *  headlines with a dek run in, and pushed the summary out of the caption. */
 const CAPTION_TITLE_CAP = 140;
 const GALLERY_PHOTO_ATTEMPTS = 3;
 
@@ -515,10 +451,6 @@ function captionTitle(title: string): { text: string; cut: boolean } {
   return { text, cut: text !== clean };
 }
 
-/** Characters left for the summary: the 1024 caption cap minus the title,
- *  meta line, separators and `reservedVisible`, never above the readable
- *  `CAPTION_SUMMARY_CAP`. Telegram counts the caption AFTER entity parsing,
- *  so the raw escaped title is an upper bound. */
 export function storySummaryBudget(
   story: StoryPayload,
   reservedVisible = 0
@@ -586,8 +518,6 @@ function storyMetaLine(story: StoryPayload): string {
 export const TELEGRAM_ALBUM_CAP = 10;
 
 export function storyImageCount(story: StoryPayload): number {
-  // Uncapped: this is how many images the story has, not how many the album
-  // can carry. The caption needs the difference to say "+N more".
   const gallery = galleryImageUrls(story, Infinity);
   if (gallery.length > 0) return gallery.length;
   return story.image_url ? 1 : 0;
@@ -600,24 +530,6 @@ function extraImageLine(story: StoryPayload): string {
   return story.lang === "en" ? `📎 +${extra} more` : `📎 +${extra} ảnh nữa`;
 }
 
-/**
- * One button, and it opens the aidr story page.
- *
- * It used to be two: "Read →" to the publisher, "AI;DR" to the aidr permalink.
- * Splitting them sent the reader to the source for the *link*, while the *image*
- * above it was already the first-party generated card — so the post advertised
- * one story and the button opened another. Pointing "Read →" at the aidr
- * permalink makes the button, the card, and the link preview all agree on one
- * canonical, locale-stable URL, and gives the reader the ranked summary before
- * the publisher's page.
- *
- * Not a `t.me/iv` wrapper. Instant View needs a template approved in the
- * Telegram IV Editor and an editor-generated `rhash`, which only exists inside
- * the operator's editor session. See docs/decisions/telegram-instant-view.md —
- * an `rhash` is never fabricated or guessed here. Until a template is approved,
- * the direct source link is the documented fallback: Telegram builds a plain
- * link preview from the page's own Open Graph tags, which aidr serves.
- */
 export function buildStoryReplyMarkup(story: StoryPayload): object {
   return {
     inline_keyboard: [
@@ -652,8 +564,6 @@ function galleryImageUrls(story: StoryPayload, cap = TELEGRAM_ALBUM_CAP) {
     if (asset.type === "image") push(asset.url);
     else push(asset.poster_url);
   }
-  // A lone legacy `image_url` only counts when the manifest has nothing, so a
-  // story with a gallery does not repeat its own cover twice.
   if (urls.length === 0) {
     push(primaryThumbnailUrl(story.media_manifest, story.image_url, story.url));
   }
@@ -671,8 +581,6 @@ function hostOf(url: string): string {
 export function resolveStoryMedia(story: StoryPayload): StoryMedia {
   const media: StoryMedia = { gallery: [], dropped: [] };
   for (const found of galleryImageUrls(story, Number.POSITIVE_INFINITY)) {
-    // Sources still publish plain-http images; Telegram takes https only, and
-    // most such hosts serve the same file over https.
     const url = found.replace(/^http:/i, "https:");
     const verdict = imageVerdict("story", url);
     const quality = storyImageIssue(url);
@@ -773,9 +681,6 @@ async function sendVideoStory(
   });
   if (res.ambiguous || res.budgetExhausted) return sendFailure(res);
   if (!res.ok) {
-    // Hosts in album order, ahead of Telegram's description: the reason is
-    // cut at the alert's length limit, and the host is what tells a fetch
-    // refusal by one CDN from a bad file (#1143).
     const hosts = plan.items.map((item) =>
       hostOf(item.type === "video" ? item.video.url : item.url)
     );
@@ -800,14 +705,6 @@ async function sendVideoStory(
 }
 
 export const TELEGRAM_TEXT_TIMEOUT_MS = 15_000;
-/**
- * Media sent by URL is downloaded by Telegram before it answers. The digest
- * card is rendered on demand at its URL (`/api/og/date/…png`, a new `v` per
- * edition, so cold on first fetch): tile photos in batches of 6, up to 5s per
- * batch, until the grid fills, then the PNG render. That can pass 15s, and an abort
- * then is an unknown outcome (AIDR-8/9), so media calls wait longer. The
- * digest is a `sendMessage` whose preview is that card, so it waits as long.
- */
 export const TELEGRAM_MEDIA_TIMEOUT_MS = 45_000;
 
 const MEDIA_METHODS = new Set(["sendPhoto", "sendMediaGroup", "sendVideo"]);
@@ -839,15 +736,6 @@ function sendFailure(res: TelegramResponse): SendResult {
   return { status: "rejected", error };
 }
 
-/**
- * Never throws. Only a JSON answer from Telegram is a definite outcome:
- * `ok: true` posted, `ok: false` posted nothing. Everything else is
- * `ambiguous`: Telegram fetches media URLs itself, so a timeout or a dropped
- * connection can come after it accepted the message, and a non-JSON body is a
- * proxy error page (the Bot API always answers in JSON) that says nothing
- * about what Telegram did. Callers must not send again after an ambiguous
- * result.
- */
 async function callTelegram(
   kind: TelegramPostKind,
   token: string,
@@ -855,8 +743,6 @@ async function callTelegram(
   body: Record<string, unknown>,
   timeoutMs = telegramTimeoutMs(method)
 ): Promise<TelegramResponse> {
-  // Checked before the network: a rejection posts nothing and answers like a
-  // definite `ok: false`, so the sender's fallback chain records the reason.
   const verdict = checkTelegramMedia(kind, method, body);
   if (!verdict.ok) {
     console.warn(
@@ -909,8 +795,6 @@ async function postToTelegram(
     status = res.status;
     raw = await res.text();
   } catch (error) {
-    // Out of subrequests: the runtime refused before anything was sent, so
-    // this is a clean retry, not an unknown outcome.
     if (isSubrequestLimitError(error)) {
       return {
         ok: false,
@@ -926,8 +810,6 @@ async function postToTelegram(
   }
   try {
     const parsed = JSON.parse(raw) as TelegramResponse | null;
-    // A 429 posted nothing and ends the fallback chain, the same as an empty
-    // subrequest budget: the row stays retryable and no attempt is spent.
     if (parsed?.ok === false && parsed.error_code === 429) {
       return {
         ok: false,
@@ -944,8 +826,6 @@ async function postToTelegram(
   };
 }
 
-/** Chat id for a language channel. Vietnamese still accepts the old
- *  `TELEGRAM_CHAT_ID` until `.env.local` is migrated. */
 export function telegramChatId(
   env: Env,
   lang: Lang
@@ -990,8 +870,6 @@ function telegramChannel(options: {
         ...page.digest,
         bullets: page.digest.bullets.slice(0, DIGEST_STORIES),
       };
-      // Media timeout: Telegram may fetch the cold card for the preview
-      // before it answers, and an abort is an unknown outcome.
       const res = await callTelegram(
         "digest",
         token,
@@ -1039,12 +917,6 @@ function telegramChannel(options: {
       const result = await sendPhotoOrText();
       if (fallback.length === 0) return result;
       const reasons = fallback.map(fallbackReasonText);
-      // A story without its own picture, or one a guard rule refused, is a
-      // defect to look at (a bad manifest, a host Telegram cannot fetch), not
-      // a silent downgrade: it reaches the owner whatever the send's outcome.
-      // The one exception is an imageless story that still went out with its
-      // publisher preview (a Hugging Face paper whose only image is a
-      // generic card): that is #804's intended fallback, so it is info.
       if (
         fallback.some(
           (reason) =>
@@ -1058,11 +930,6 @@ function telegramChannel(options: {
             : result.status === "unknown"
               ? "outcome unknown"
               : "not posted";
-        // A story that still went out (as text with the publisher preview)
-        // only lost its picture to a host Telegram cannot fetch: expected,
-        // so info. Not posted, unknown, or a data defect (a missing
-        // publisher URL, a failed video plan) stays an error. An expected
-        // downgrade alerts once an hour per channel, not once per story.
         const expected =
           result.status === "sent" && !fallback.some(isMediaDefect);
         const alertKey = `${options.id}:${outcome}`;
@@ -1075,8 +942,6 @@ function telegramChannel(options: {
           );
         }
       }
-      // A downgrade (video -> photo -> text) is silent unless the reason lands
-      // somewhere: `last_error` keeps it on the sent row, the log on the Worker.
       if (result.status === "unknown" || result.status === "deferred") {
         return result;
       }
@@ -1106,16 +971,10 @@ function telegramChannel(options: {
             link_preview_options: STORY_PHOTO_LINK_PREVIEW,
           });
 
-        // Telegram's fetcher was refused, the Worker may not be: download the
-        // image and upload the bytes. Called only after a definite rejection,
-        // so the story is not in the channel yet. An upload with no clean
-        // answer ends the send like any other ambiguous call.
         async function uploadOne(
           photoUrl: string,
           rejection: string | undefined
         ): Promise<SendResult | null> {
-          // Telegram and the Worker were both refused: skip this host for the
-          // next stories instead of asking again.
           const rememberHost = () => {
             if (isHostFetchRejection(rejection)) {
               markMediaHostRejected(hostOf(photoUrl));
@@ -1127,7 +986,6 @@ function telegramChannel(options: {
             if (image.budgetExhausted) {
               return { status: "deferred", error: image.reason };
             }
-            // An unfit file says nothing about the host's other images.
             if (!image.unfit) rememberHost();
             return null;
           }
@@ -1156,9 +1014,6 @@ function telegramChannel(options: {
           return null;
         }
 
-        // One dead or hotlink-hostile lead must not cost the post its real
-        // photos: try the first few in order. Returns null when every
-        // definite rejection was absorbed; the text post follows.
         async function sendGallery(): Promise<SendResult | null> {
           for (const photoUrl of gallery.slice(0, GALLERY_PHOTO_ATTEMPTS)) {
             const photo = await sendOne(photoUrl);
@@ -1210,9 +1065,6 @@ function telegramChannel(options: {
               post: { kind: "album", caption: albumCaption },
             };
           }
-          // Each fallback below runs only after a definite rejection. An
-          // ambiguous result may already be in the channel, so it ends the send.
-          // Out of subrequests, every fallback would be refused too.
           if (album.ambiguous || album.budgetExhausted)
             return sendFailure(album);
           fallback.push({
@@ -1302,9 +1154,6 @@ function dayVideoWatchUrl(youtubeId: string): string {
   return `https://youtu.be/${youtubeId}`;
 }
 
-/** The watch link on a button, tagged like the email's video link: the day's
- *  campaign and the video id as the post, so YouTube-side traffic can be told
- *  from the site button. */
 function dayVideoButtonUrl(youtubeId: string, date: string): string {
   return withUtm(
     dayVideoWatchUrl(youtubeId),
@@ -1342,13 +1191,6 @@ export function buildDayVideoReplyMarkup(post: DayVideoPost): object {
   };
 }
 
-/**
- * Post a day's YouTube video to Telegram: the video thumbnail as a photo with
- * the title, the watch link and the YouTube / day page buttons. YouTube has no
- * `maxresdefault.jpg` for some uploads, so a definite `sendPhoto` rejection
- * falls back to a text message (the link preview shows the video). An
- * ambiguous outcome is never retried: Telegram may already have posted it.
- */
 export async function sendDayVideoToTelegram(
   env: Env,
   chatId: string,

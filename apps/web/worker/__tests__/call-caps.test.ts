@@ -64,12 +64,6 @@ function asStream(body: {
   });
 }
 
-/**
- * Hard caps on paid or externally visible calls per run (#147). Each test
- * fails if a change makes one run fan out further: LLM spend and Telegram
- * posts are the two places a bug turns into money or channel spam.
- */
-
 const env: Env = {
   DB: {} as D1Database,
   NEWS_INGEST: {} as Workflow,
@@ -129,7 +123,6 @@ describe("LLM call caps per run", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await scoreItems(env, scoreItemsList);
     const urls = fetchMock.mock.calls.map((c) => String(c[0]));
-    // System One is tried once per item, then chat once per batch of 5.
     expect(urls.filter((u) => u.includes("/systemone"))).toHaveLength(12);
     expect(urls.filter((u) => !u.includes("/systemone"))).toHaveLength(3);
   });
@@ -148,7 +141,6 @@ describe("LLM call caps per run", () => {
     const chatCalls = fetchMock.mock.calls.filter(
       (c) => !String(c[0]).includes("/systemone")
     );
-    // 3 batches x at most 5 attempts each; never a per-item chat fan-out.
     expect(chatCalls.length).toBeLessThanOrEqual(3 * 5);
   });
 
@@ -328,9 +320,7 @@ describe("review LLM caps per run", () => {
       ...env,
       DB: reviewQueueDb("submissions", pending),
     });
-    // The queue is 4x the cap; the run must reach the cap, not pass empty.
     expect(stats.reviewed).toBe(SUBMISSION_REVIEW_CAP);
-    // Per submission: one System One try, then one chat call.
     expect(modelCalls(fetchMock).length).toBeLessThanOrEqual(
       SUBMISSION_REVIEW_CAP * 2
     );
@@ -354,7 +344,6 @@ describe("review LLM caps per run", () => {
         messages: { content: string }[];
       };
       const prompt = body.messages.map((m) => m.content).join("\n");
-      // Review prompt: accept every suggestion, so each one is also rewritten.
       if (prompt.includes("READER-SUBMITTED, UNTRUSTED DATA")) {
         const ids = [...prompt.matchAll(/"id":"(s\d+)"/g)].map((m) => m[1]);
         return chat(
@@ -384,8 +373,6 @@ describe("review LLM caps per run", () => {
             : null
     );
     await reviewPendingSuggestions({ ...env, DB: db });
-    // Per suggestion: System One try, chat review, chat rewrite, and one
-    // rule-extraction call after an accept.
     expect(modelCalls(fetchMock).length).toBeGreaterThan(SUGGESTION_REVIEW_CAP);
     expect(modelCalls(fetchMock).length).toBeLessThanOrEqual(
       SUGGESTION_REVIEW_CAP * 4
@@ -491,8 +478,6 @@ describe("JEV panel caps per run", () => {
 
   it("spends at most judges x (1 + debate rounds) calls per item, however many items", async () => {
     resetJevScoreReviewMemo();
-    // Three seats, one model each, and the judges always disagree so the
-    // debate round runs for every item: the worst case for call count.
     const fetchMock = vi.fn(async (_url: unknown, init: unknown) => {
       const body = JSON.parse((init as { body: string }).body) as {
         model: string;
@@ -534,10 +519,6 @@ describe("JEV panel caps per run", () => {
   });
 
   it("sends at most JEV_PANEL_MAX_ITEMS_PER_STEP items to the panel; the rest keep the primary score", async () => {
-    // Why: every panel item costs up to seats x 2 paid judge calls, and
-    // nothing upstream bounds how many new items one run scores (a source
-    // without maxItems, or a backlog of status='new' rows). The step timeout
-    // bounds time, not calls: judges that answer fast are never stopped by it.
     resetJevScoreReviewMemo();
     const fetchMock = vi.fn(async (_url: unknown, init: unknown) => {
       const body = JSON.parse((init as { body: string }).body) as {
@@ -558,9 +539,6 @@ describe("JEV panel caps per run", () => {
         source: "vendor",
       })
     );
-    // A scoring panel seats at most three judges: relevance, source quality
-    // and the optional safety judge. One model per seat, so one fetch per
-    // judge call; a longer fallback chain would multiply fetches, not calls.
     const seats = 3;
     const { outcomes } = await reviewScoredItemsWithJevPanel(
       {
@@ -577,9 +555,6 @@ describe("JEV panel caps per run", () => {
         categoryOptions: ["Models"],
       }
     );
-    // The first N in input order are reviewed. Items past the cap have no
-    // outcome, which scoreItems reads as "keep the primary row": they are
-    // neither dropped nor demoted.
     expect([...outcomes.keys()]).toEqual(
       items.slice(0, JEV_PANEL_MAX_ITEMS_PER_STEP).map((it) => it.id)
     );
@@ -589,10 +564,6 @@ describe("JEV panel caps per run", () => {
     expect(fetchMock.mock.calls.length).toBeGreaterThan(
       JEV_PANEL_MAX_ITEMS_PER_STEP * seats
     );
-    // An hourly run scores in two steps (score, backfill-score), so the
-    // scoring panel's worst case per run is 2 x 10 items x 3 seats x 2
-    // rounds = 120 calls. The submission and suggestion gates are bounded
-    // by their own review caps, tested above.
     expect(JEV_PANEL_MAX_ITEMS_PER_STEP).toBe(10);
     expect(2 * worstCasePerStep).toBe(120);
     resetJevScoreReviewMemo();
@@ -620,11 +591,6 @@ describe("dedupe and topics caps per run", () => {
   });
 
   it("shows the clustering model at most MAX_NEW_ITEMS_IN_CLUSTER_PROMPT new items; the rest are not clustered", async () => {
-    // Why: nothing upstream bounds new items per run, and every one adds a
-    // title and URL to a single prompt. Past the model's context the call
-    // fails and the run loses all LLM clustering, so the prompt must stop
-    // growing. An item that was not shown must also not be merged on the
-    // model's say-so.
     const cap = MAX_NEW_ITEMS_IN_CLUSTER_PROMPT;
     const bodies: string[] = [];
     const fetchMock = vi.fn(async (_url: unknown, init: unknown) => {
@@ -635,9 +601,9 @@ describe("dedupe and topics caps per run", () => {
             message: {
               content: JSON.stringify({
                 clusters: [
-                  { new: [cap - 2, cap - 1] }, // last two shown items
-                  { new: [cap, cap + 1] }, // both past the cap
-                  { new: [cap + 2], existing: [existingAlias(0)] }, // one past the cap
+                  { new: [cap - 2, cap - 1] },
+                  { new: [cap, cap + 1] },
+                  { new: [cap + 2], existing: [existingAlias(0)] },
                 ],
               }),
             },
@@ -659,7 +625,6 @@ describe("dedupe and topics caps per run", () => {
     const shown = JSON.parse(
       /New items[^\n]*\n(\[.*\])/.exec(prompt)?.[1] ?? "[]"
     ) as { i: number }[];
-    // Input order, first N: no ordering by duplicate likelihood exists.
     expect(shown.map((item) => item.i)).toEqual(
       Array.from({ length: cap }, (_, i) => i)
     );
@@ -704,11 +669,7 @@ describe("dedupe and topics caps per run", () => {
   });
 
   it("asks about at most MAX_UNSEEN_TOPICS_IN_PROMPT unseen tags; the rest become their own canonical", async () => {
-    // Why: unseen tags grow with items x MAX_TAGS_PER_ITEM and the answer has
-    // one mapping object per tag. An answer cut off at max_tokens does not
-    // parse, and then every tag of the run loses its mapping.
     const cap = MAX_UNSEEN_TOPICS_IN_PROMPT;
-    // The cap still covers a full scoring step of 15 items.
     expect(cap).toBeGreaterThanOrEqual(15 * MAX_TAGS_PER_ITEM);
     const prompts: string[] = [];
     const fetchMock = vi.fn(async (_url: unknown, init: unknown) => {
@@ -719,8 +680,8 @@ describe("dedupe and topics caps per run", () => {
       return chat(
         JSON.stringify({
           mappings: [
-            { name: "fresh-0", canonical: "llm" }, // asked: mapping applies
-            { name: `fresh-${cap}`, canonical: "llm" }, // not asked: ignored
+            { name: "fresh-0", canonical: "llm" },
+            { name: `fresh-${cap}`, canonical: "llm" },
           ],
         })
       );
@@ -748,7 +709,6 @@ describe("dedupe and topics caps per run", () => {
     expect(asked).toEqual(Array.from({ length: cap }, (_, i) => `fresh-${i}`));
     expect(canonical.get("item-0")).toEqual(["llm"]);
     expect(canonical.get(`item-${cap - 1}`)).toEqual([`fresh-${cap - 1}`]);
-    // Past the cap: identity, even when the model names the tag anyway.
     expect(canonical.get(`item-${cap}`)).toEqual([`fresh-${cap}`]);
     expect(canonical.get(`item-${cap + 39}`)).toEqual([`fresh-${cap + 39}`]);
     expect(cap).toBe(100);

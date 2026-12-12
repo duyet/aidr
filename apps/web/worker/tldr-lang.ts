@@ -17,8 +17,6 @@ function bulletTexts(bullets: unknown[]): string[] {
   return out;
 }
 
-/** True when the VI column is empty or has no Vietnamese diacritics
- * (LLM copied EN, or title-fallback ran before title_vi existed). */
 export function isEnglishOnlyViTldr(bullets_vi: unknown[]): boolean {
   const texts = bulletTexts(bullets_vi);
   if (texts.length === 0) return true;
@@ -31,8 +29,6 @@ export function itemsHaveTitleVi(
   return items.some((item) => Boolean(item.title_vi?.trim()));
 }
 
-/** Rebuild VI from title_vi when the snapshot is English-only and
- * translations now exist. Does not invent prose. */
 export function needsViTitleFallback(
   bullets_vi: unknown[],
   items: Array<{ title_vi?: string | null }>

@@ -1,15 +1,3 @@
-/**
- * Writes src/content/changelog/generated.json from the release-please
- * changelogs (apps/{web,ios,extension,email}/CHANGELOG.md). Deterministic,
- * no network and no model call; rules in src/lib/changelog/generate.ts.
- * English only, like the page.
- *
- *   pnpm --filter @aidr/web changelog:generate            # write
- *   pnpm --filter @aidr/web changelog:generate --check    # exit 1 when stale
- *
- * In GitHub Actions it also sets ios_version / web_version to the newest
- * released version that has no screenshot folder yet (empty when it has).
- */
 import {
   appendFileSync,
   existsSync,

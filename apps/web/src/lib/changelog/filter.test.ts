@@ -1,6 +1,3 @@
-/**
- * A filtered changelog link is shared as a URL, so the URL must round-trip.
- */
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_FILTERS,

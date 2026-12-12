@@ -49,9 +49,6 @@ function dbWith(rows: Record<string, unknown>[] | Error): DbReader {
 }
 
 describe("story card URL on the page", () => {
-  // og.aidr.today serves R2 with a one-year immutable header and never asks
-  // the Worker, so the page may only name it for a card that exists and is
-  // drawn from the story as it is now.
   it("points at og.aidr.today when the current card is rendered", async () => {
     const story = item();
     const hash = await storyOgHash(story, "vi");
@@ -63,14 +60,12 @@ describe("story card URL on the page", () => {
       vi: `https://og.aidr.today/og-story/${hash}/vi.png`,
     });
     expect(storyCardUrl({ ...story, og_card_urls: urls }, "vi")).toBe(urls.vi);
-    // The English card is not rendered yet: Worker route.
     expect(storyCardUrl({ ...story, og_card_urls: urls }, "en")).toContain(
       `/api/og/${story.id}.png`
     );
   });
 
   it("falls back when the story changed after the render", async () => {
-    // A late VI title or an admin edit: the stored card shows old text.
     const old = await storyOgHash(item({ title_vi: null }), "vi");
     const urls = await renderedStoryCardUrls(
       dbWith([{ lang: "vi", hash: old, photoless: 0, rendered_at: 1 }]),
@@ -83,8 +78,6 @@ describe("story card URL on the page", () => {
   });
 
   it("falls back for a card drawn without its photo", async () => {
-    // A retry may draw the photo under the same key; an immutable URL would
-    // pin the photoless card in every crawler cache.
     const hash = await storyOgHash(item(), "en");
     const urls = await renderedStoryCardUrls(
       dbWith([{ lang: "en", hash, photoless: 1, rendered_at: 1 }]),
@@ -103,8 +96,6 @@ describe("story card URL on the page", () => {
 });
 
 describe("pending cards", () => {
-  // The renderer hashes raw D1 rows; the page hashes the row getStory maps.
-  // Both go through mapStoryRow, so an acked hash is the one the page asks.
   it("hashes a raw candidate row as the page hashes the story", async () => {
     const row = {
       id: "a".repeat(64),

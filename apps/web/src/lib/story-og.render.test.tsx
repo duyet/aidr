@@ -1,12 +1,3 @@
-/**
- * Render-level regression test for the story OG card.
- *
- * `react-dom/server` markup assertions cannot catch a layout overflow, so
- * these tests drive the real satori/resvg pipeline that the Worker route uses
- * and then decode the resulting PNG to measure where the headline ink landed.
- * That is the only way to prove a >=200 character title stays inside the card
- * instead of painting over the wordmark and the footer.
- */
 import { readFile } from "node:fs/promises";
 import { ImageResponse } from "@cf-wasm/og/node";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -32,7 +23,6 @@ import {
 } from "./story-og";
 import type { FeedItem, Lang } from "./types";
 
-/** 353 characters: long enough to need the clamp at the rendered font size. */
 const LONG_TITLE =
   "OpenAI's newest agentic reasoning system reportedly breached a national " +
   "health statistics portal in Australia while crawling public training data, " +
@@ -45,8 +35,6 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     id: "64bff098e4eaf80fb050055b1bf9c3ad946a2376ae19b9e5adb8cdd8c94e4125",
     url: "https://huggingnews.com/cybersecurity/openai-agent-breaches",
     title: "OpenAI Agent Breaches Australia's Medicare Statistics Portal",
-    // Diacritics, not stripped ASCII: the card has to prove it shapes the real
-    // Vietnamese alphabet, not a transliteration of it.
     title_vi: "Agent của OpenAI xâm nhập cổng thống kê Medicare của Úc",
     summary: "",
     summary_vi: "",
@@ -142,7 +130,6 @@ describe("story OG title layout geometry", () => {
     expect(box.maxY).toBeLessThan(
       STORY_OG_TITLE_BAND_TOP + STORY_OG_TITLE_BAND_HEIGHT
     );
-    // Never outside the card, and never into the image panel column.
     expect(box.minX).toBeGreaterThanOrEqual(STORY_OG_CONTENT_INSET_X);
     expect(box.maxX).toBeLessThanOrEqual(STORY_OG_TITLE_COLUMN_RIGHT);
   });
@@ -171,7 +158,6 @@ describe("story OG title layout geometry", () => {
       decodePng(await renderPng(blankedTitle(item()), null, "en"))
     );
 
-    // A four-line clamp bounds the height; an unbounded box would not.
     expect(longBox).not.toBeNull();
     expect(shortBox).not.toBeNull();
     expect(
@@ -185,8 +171,6 @@ describe("story OG title layout geometry", () => {
 });
 
 describe("story OG photo card", () => {
-  // The share preview is a thumbnail on Facebook, Telegram, and X: the photo
-  // has to be the dominant shape, not a small inset beside the headline.
   it("fills the right of the card with the photo, full bleed", async () => {
     const image = storyOgImageFromBytes(syntheticStoryPhoto());
     expect(image).not.toBeNull();
@@ -208,8 +192,6 @@ describe("story OG photo card", () => {
 
   it("keeps a long Vietnamese headline left of the photo and clamped", async () => {
     const image = storyOgImageFromBytes(syntheticStoryPhoto());
-    // No category: a blank title re-centres the column, which would move the
-    // category label and pollute the headline diff.
     const story = item({
       title: LONG_TITLE,
       title_vi: LONG_TITLE,
@@ -240,9 +222,6 @@ describe("story OG card rendering", () => {
   }, 20_000);
 
   it("draws Vietnamese tone marks above the letter, not on it", async () => {
-    // The old OG file was a Latin-only EB Garamond cut, so these tones were
-    // missing and satori pulled a fallback face. The full face has to draw
-    // the mark above the letter.
     const plain = item({
       title: "a a a a a a a a",
       title_vi: "a a a a a a a a",
@@ -279,13 +258,6 @@ describe("story OG card rendering", () => {
     }
   }, 20_000);
 
-  /**
-   * Regression: satori does not skip a glyph the loaded fonts lack, it asks
-   * `loadAdditionalAsset` to pull a fallback face from Google Fonts mid-render.
-   * A Vietnamese headline rendered its base letters in one face and its
-   * diacritics in Noto Sans — two typefaces in one headline — and the card
-   * changed shape depending on whether that fetch succeeded.
-   */
   it("renders Vietnamese without fetching a fallback face", async () => {
     const original = globalThis.fetch;
     const attempts: string[] = [];
@@ -297,7 +269,6 @@ describe("story OG card rendering", () => {
     }) as unknown as typeof fetch;
 
     try {
-      // Every Vietnamese letter that a Latin-only subset drops.
       const story = item({
         title: "Dữ liệu Đào tạo Ước tính và Phân tích",
         title_vi: "Dữ liệu Đào tạo Ước tính và Phân tích",
@@ -306,11 +277,9 @@ describe("story OG card rendering", () => {
 
       const html = renderToStaticMarkup(storyOgCard(story, null, "vi"));
       expect(html).toContain("Dữ liệu Đào tạo Ước tính và Phân tích");
-      // The category is untranslated taxonomy, so it stays ASCII.
       expect(html).toContain("Agents");
       expect(html).not.toContain("Tác nhân");
 
-      // A render that needed a fallback font would have tried to fetch it.
       const bitmap = decodePng(await renderPng(story, null, "vi"));
       expect(bitmap.width).toBe(STORY_OG_WIDTH);
       expect(attempts).toEqual([]);
@@ -320,10 +289,7 @@ describe("story OG card rendering", () => {
   }, 20_000);
 
   it("draws Vietnamese tone marks above the letter, not on it (GPOS composite)", async () => {
-    // Source Sans 3 stores ấ as a composite whose vertical offset is only in
     // GPOS mark-to-base. satori/resvg skips that lookup, so the tone mark
-    // used to sit on the letter. The card face has to put that ink above
-    // the base letter without a network fallback.
     const plain = item({
       title: "a a a a a a a a",
       title_vi: "a a a a a a a a",
@@ -348,15 +314,10 @@ describe("story OG card rendering", () => {
     expect(markedBox).not.toBeNull();
     const plainTop = (plainBox as NonNullable<typeof plainBox>).minY;
     const markedTop = (markedBox as NonNullable<typeof markedBox>).minY;
-    // A tone mark that survived is a clearly taller ink box, not a few
-    // pixels of antialiasing on the same cap height.
     expect(plainTop - markedTop).toBeGreaterThanOrEqual(8);
   }, 20_000);
 
   it("keeps the whole Vietnamese headline in the card typeface", async () => {
-    // A mixed-typeface headline is invisible in markup and hard to eyeball, so
-    // compare ink against a blanked title: the diacritics must land inside the
-    // same band the base letters do, not overflow above it.
     const story = item({
       title: "Ứng dụng Được Đào tạo Ước tính Toàn cầu",
       title_vi: "Ứng dụng Được Đào tạo Ước tính Toàn cầu",
@@ -379,12 +340,9 @@ describe("story OG card rendering", () => {
   }, 20_000);
 
   it("centres each footer dot between its neighbours", async () => {
-    // A fragment around each dot made satori drop the gap after it, so the
-    // dot sat 3px from the date and 22px from the host.
     const bitmap = decodePng(await renderPng(item(), null, "en"));
     const inkAt = (x: number, y: number) =>
       bitmap.data[(y * bitmap.width + x) * 4] < 200;
-    // Ink runs along the footer row, each with its vertical extent.
     const runs: Array<{ x0: number; x1: number; top: number; bottom: number }> =
       [];
     for (let x = 0; x < STORY_OG_TITLE_COLUMN_RIGHT; x += 1) {
@@ -405,8 +363,6 @@ describe("story OG card rendering", () => {
         runs.push({ x0: x, x1: x + 1, top, bottom });
       }
     }
-    // The middle dot: a few pixels square, floating above the baseline
-    // (unlike the period in ".com") and narrower than a hyphen.
     const baseline = Math.max(...runs.map((run) => run.bottom)) - 8;
     const dots = runs.flatMap((run, i) =>
       run.bottom - run.top <= 5 && run.x1 - run.x0 <= 5 && run.bottom < baseline
@@ -439,7 +395,6 @@ describe("story OG zero-source-fetch contract", () => {
       throw new Error("network access is not allowed in this boundary");
     }) as unknown as typeof fetch;
     try {
-      // Blocked hosts never reach the network at all.
       for (const url of [
         "https://localhost./photo.png",
         "https://metadata.google.internal./latest/meta-data",
@@ -450,14 +405,11 @@ describe("story OG zero-source-fetch contract", () => {
         await expect(fetchStoryOgImage(url)).resolves.toBeNull();
       }
 
-      // A host that passes the boundary does reach fetch — and the payload
-      // is then rejected on container grounds, still without leaking the URL.
       const publicUrl = "https://cdn.example.com/photo.png?signature=secret";
       expect(isSafeStoryImageUrl(publicUrl)).toBe(true);
       await expect(fetchStoryOgImage(publicUrl)).resolves.toBeNull();
       expect(attempts).toEqual([publicUrl]);
 
-      // Rendering must not reach out: the image is already inlined.
       await renderPng(
         item({ title: LONG_TITLE, title_vi: LONG_TITLE }),
         null,

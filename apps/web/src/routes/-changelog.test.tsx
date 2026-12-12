@@ -1,9 +1,3 @@
-/**
- * /changelog used to redirect to /release. It is the unified timeline now:
- * the server renders every entry with its anchor (search and filters only
- * hide entries in the browser), pictures are lazy and sized, and the page
- * is English in full whatever the reader's language is.
- */
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";

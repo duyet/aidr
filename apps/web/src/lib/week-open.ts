@@ -1,13 +1,3 @@
-/**
- * Provisional edition for the in-progress ISO week (`/week/YYYY-Www`
- * before Sunday midnight ICT). The closed weekly build (`worker/weekly.ts`)
- * runs once the week ends, so until then there is nothing stored. This
- * ranks the live window with the same rules — `loadRangeCandidates` and
- * `rankWeeklyCandidates` over `start_date..today`, newest data every
- * request — and writes no LLM copy, no intro, only the title fallback lines
- * the closed edition itself falls back to. It never touches
- * `weekly_snapshots`; the §10b build replaces it when the week closes.
- */
 import { AUDIENCE_TIMEZONE, localCalendarDate } from "../../worker/time.js";
 import {
   composeWeeklyLines,
@@ -21,8 +11,6 @@ import { isOpenWeek, lastClosedWeek, weekBounds, weekIssue } from "./week";
 import type { WeekEdition, WeekStory } from "./week-model";
 import { getWeekEdition } from "./week-queries";
 
-/** How many stories the provisional edition carries. Same cap as the closed
- * edition (`WEEKLY_MAX_STORIES`). */
 export const OPEN_WEEK_MAX_STORIES = WEEKLY_MAX_STORIES;
 
 export interface OpenWeekEdition extends WeekEdition {
@@ -34,12 +22,6 @@ export interface WeekEditionLoad {
   stored: boolean;
 }
 
-/**
- * The edition to render for a week, or null. Closed weeks serve the stored
- * snapshot; the in-progress week ranks live under the same closed-week
- * rules. A malformed, pre-launch or empty open week is null. A failed read
- * propagates (pages answer 5xx, never an empty story list).
- */
 export async function loadWeekEdition(
   db: D1Database,
   week: string,
@@ -51,11 +33,6 @@ export async function loadWeekEdition(
   return open ? { edition: open, stored: false } : null;
 }
 
-/**
- * The ranked view of the week so far, or null when there is nothing to
- * show (a Monday before the first story lands, a pre-launch week, a bad
- * window). Reads `tldr_snapshots` and `items`; writes nothing.
- */
 export async function buildOpenWeekEdition(
   db: D1Database,
   week: string,
@@ -66,8 +43,6 @@ export async function buildOpenWeekEdition(
   const issue = weekIssue(week);
   if (!bounds || issue === null) return null;
   const today = localCalendarDate(nowMs, AUDIENCE_TIMEZONE);
-  // The week can be empty for a few hours after midnight Monday ICT; stop
-  // at today so the window is the days that have data.
   const window = { start: bounds.start, end: today };
   const candidates = await loadRangeCandidates({ DB: db }, window);
   const picked = rankWeeklyCandidates(candidates, OPEN_WEEK_MAX_STORIES);
@@ -76,7 +51,6 @@ export async function buildOpenWeekEdition(
   const items = await getItemsByIds(db, lines.item_ids);
   if (items.length === 0) return null;
   const byId = new Map(items.map((item) => [item.id, item]));
-  // Ranked pick order survives `getItemsByIds`, which returns input order.
   const stories: WeekStory[] = lines.item_ids.flatMap((id, index) => {
     const item = byId.get(id);
     if (!item) return [];

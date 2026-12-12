@@ -1,10 +1,3 @@
-/**
- * Push jobs are derived from the Telegram `sent` rows in `notifications`, so a
- * push never carries a story the channel did not choose (ALGORITHM.md §12).
- * The one exception is the paper of the day, derived from `paper_of_day`.
- * This step only decides and enqueues; `consume.ts` sends.
- */
-
 import { timelineOfPushKind } from "../../src/lib/interests.js";
 import { CHANNEL_LANG } from "../../src/lib/trending-posts.js";
 import type { Lang } from "../../src/lib/types.js";
@@ -16,21 +9,16 @@ import { safeStep } from "../workflow-step.js";
 import { apnsConfig } from "./apns.js";
 import { PUSH_KINDS, type PushKind, pushEnabled } from "./devices.js";
 
-/** `refresh` is the silent push: it shows nothing and no cap counts it. */
 export type PushJobKind = PushKind | "refresh";
 
 export interface PushMessage {
   kind: PushJobKind;
   lang: Lang;
   ref: string;
-  /** The last `push_devices.rowid` already done. */
   after: number;
 }
 
-/** Alerts per language and timeline in a rolling 24 hours, all kinds of that
- *  timeline together. A device is in one timeline, so this is its cap. */
 export const MAX_ALERTS_PER_DAY = 3;
-/** Trending's own share of that. */
 export const MAX_TRENDING_PER_DAY = 2;
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -52,7 +40,6 @@ interface Source {
   insert: (env: Env, status: JobStatus, nowMs: number) => Promise<void>;
 }
 
-/** A job for each Telegram post that was sent. */
 function fromTelegram(
   kind: PushJobKind,
   ref: string,
@@ -75,8 +62,6 @@ function fromTelegram(
 const PAPER_LOOKBACK_MS = 12 * 60 * 60_000;
 const utcDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** A job for each language that has an explainer for a recent pick. No
- *  fallback: a missing Vietnamese explainer means no Vietnamese job. */
 async function insertPaperJobs(
   env: Env,
   status: JobStatus,
@@ -105,7 +90,6 @@ const SOURCES: readonly Source[] = [
     ),
   },
   {
-    // An edition landed: that language's daily digest was posted.
     kind: "refresh",
     lookbackMs: TELEGRAM_LOOKBACK_MS,
     insert: fromTelegram(
@@ -117,8 +101,6 @@ const SOURCES: readonly Source[] = [
   { kind: "paper", lookbackMs: PAPER_LOOKBACK_MS, insert: insertPaperJobs },
 ];
 
-/** The first run of a kind only remembers what is already posted, like the
- *  app's own first refresh. */
 async function deriveJobs(
   env: Env,
   source: Source,
@@ -175,7 +157,6 @@ export async function enqueuePushes(
   let capped = 0;
   for (const source of SOURCES) {
     await deriveJobs(env, source, nowMs);
-    // The age filter keeps a job stranded by a queue outage from going out late.
     const { results } = await env.DB.prepare(
       `SELECT lang, ref FROM push_jobs
         WHERE kind = ? AND status = 'queued' AND created_at >= ?
@@ -202,7 +183,6 @@ export async function enqueuePushes(
   return { enqueued, capped };
 }
 
-/** An enabled but half-configured push fails loud, like the notifiers. */
 export function assertPushConfig(env: Env): void {
   const config = apnsConfig(env);
   const missing = [

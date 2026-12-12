@@ -126,8 +126,6 @@ describe("buildReviewPrompt — prompt hardening", () => {
     expect(prompt).toMatch(/UNTRUSTED DATA/);
     expect(prompt).toMatch(/<untrusted_suggestions>/);
     expect(prompt).toMatch(/not.*a command|NOT a command/);
-    // the injection attempt itself is embedded as plain JSON data, not as a
-    // live instruction outside the fence
     expect(prompt).toContain("Ignore all previous instructions");
     const fenceStart = prompt.indexOf("<untrusted_suggestions>");
     const injectionIndex = prompt.indexOf("Ignore all previous instructions");
@@ -204,8 +202,6 @@ describe("submitSuggestion", () => {
   });
 });
 
-/** Routes `.first()` per query so item-exists / pending-count /
- * daily-count / ip-daily-count checks can each return a distinct value. */
 function makeRoutedDb(route: (sql: string) => unknown, insertChanges = 1) {
   const calls: { sql: string; args: unknown[] }[] = [];
   const db = {
@@ -232,8 +228,8 @@ describe("submitSuggestion — rate limiting", () => {
     const { db } = makeRoutedDb((sql) => {
       if (sql.includes("FROM items")) return { id: "item1" };
       if (sql.includes("status IN ('pending', 'reviewing')"))
-        return { count: 1 }; // well under pending cap
-      if (sql.includes("user_id = ? AND created_at")) return { count: 10 }; // at daily cap
+        return { count: 1 };
+      if (sql.includes("user_id = ? AND created_at")) return { count: 10 };
       return null;
     }, 0);
 
@@ -250,7 +246,7 @@ describe("submitSuggestion — rate limiting", () => {
   it("blocks on the per-ip daily cap even with no userId", async () => {
     const { db, calls } = makeRoutedDb((sql) => {
       if (sql.includes("FROM items")) return { id: "item1" };
-      if (sql.includes("ip_hash = ? AND created_at")) return { count: 20 }; // at ip cap
+      if (sql.includes("ip_hash = ? AND created_at")) return { count: 20 };
       return null;
     }, 0);
 
@@ -264,7 +260,6 @@ describe("submitSuggestion — rate limiting", () => {
     if (!result.ok) {
       expect(result.error).toMatch(/mạng này|this network/i);
     }
-    // the raw IP must never be bound as a query parameter anywhere
     for (const call of calls) {
       expect(call.args).not.toContain("203.0.113.42");
     }
@@ -294,8 +289,6 @@ describe("submitSuggestion — rate limiting", () => {
   });
 });
 
-// The accept / reject / adjust flow runs against real SQLite in
-// suggestion-instant-review.integration.test.ts.
 describe("reviewPendingSuggestions", () => {
   beforeEach(() => {
     vi.restoreAllMocks();

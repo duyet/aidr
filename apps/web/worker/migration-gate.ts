@@ -5,14 +5,10 @@ import {
   TRANSLATION_REVIEW_MIGRATION,
 } from "./media-schema.js";
 
-/** Filenames that must never reappear. Treating the missing draft name as
- * "0025 was checked" is how the gate understated its own coverage. */
 const OBSOLETE_MIGRATIONS: readonly string[] = [
   TRANSLATION_REVIEW_HARDENING_MIGRATION,
 ];
 
-/** 0023 and 0024 stay required even on a checkout that has not listed them.
- * Later files join only when they are actually in the directory. */
 const ALWAYS_REQUIRED: readonly string[] = [
   TRANSLATION_REVIEW_MIGRATION,
   MEDIA_MANIFEST_MIGRATION,
@@ -28,7 +24,6 @@ function compareMigrationNames(a: string, b: string): number {
   return migrationNumber(a) - migrationNumber(b) || a.localeCompare(b);
 }
 
-/** Fail closed if a superseded migration filename is back in the tree. */
 export function assertNoObsoleteMigrations(
   files: readonly string[] = []
 ): void {
@@ -41,15 +36,6 @@ export function assertNoObsoleteMigrations(
   }
 }
 
-/**
- * Migrations this checkout must have applied.
- *
- * 0023 and 0024 are unconditional. Every other migration file at or after
- * 0023 is taken from `files` (the `apps/web/migrations/` listing the gate
- * just read). A filename that is not in that listing is not required and is
- * not invented. The obsolete 0025 draft name is a hard failure, never a
- * stand-in for `0025_llm_call_run_identity.sql`.
- */
 export function requiredMigrationsForFiles(
   files: readonly string[] = []
 ): string[] {
@@ -67,9 +53,6 @@ export function requiredMigrationsForFiles(
   return required;
 }
 
-/** The same range an operator reads from a passing gate, e.g. `0023 -> 0024 ->
- * 0025 -> 0026`. Derived from the filenames so the message cannot claim a step
- * the gate did not check. Keeps the zero-padded prefix operators recognise. */
 export function formatMigrationRange(files: readonly string[] = []): string {
   return requiredMigrationsForFiles(files)
     .map((name) => /^\d+/.exec(name)?.[0] ?? name)
@@ -94,7 +77,6 @@ function assertOrder(
   }
 }
 
-/** Validate the migration filenames before Wrangler is allowed to apply them. */
 export function assertMigrationFileOrder(files: readonly string[]): void {
   const available = new Set(files);
   if (available.size !== files.length) {
@@ -115,7 +97,6 @@ export function assertMigrationFileOrder(files: readonly string[]): void {
   }
 
   // The filesystem's readdir order is not an ordering contract. Wrangler
-  // orders filenames lexically, so validate that canonical sequence instead.
   const orderedFiles = [...files].sort(compareMigrationNames);
   assertOrder(orderedFiles, "migration file order", true);
   const positions = new Map(orderedFiles.map((name, index) => [name, index]));
@@ -185,7 +166,6 @@ function assertLedgerOrder(entries: LedgerEntry[]): void {
   }
 }
 
-/** Validate the actual D1 ledger, not just a set of names. */
 export function assertAppliedMigrations(
   rows: unknown,
   files: readonly string[] = []
@@ -211,7 +191,6 @@ export function assertAppliedMigrations(
   assertLedgerOrder(entries);
 }
 
-/** Validate ordering for a ledger before a new migration is applied. */
 export function assertMigrationLedgerOrder(
   rows: unknown,
   files: readonly string[] = []

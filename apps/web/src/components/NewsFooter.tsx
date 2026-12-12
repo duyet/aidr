@@ -97,8 +97,6 @@ function External({
 export function NewsFooter() {
   const lang = useLang();
   const year = new Date().getFullYear();
-  // Cached freshness is only read after mount — reading it in the initializer
-  // would make the first client render differ from the SSR markup (#418).
   const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
   const [latestRun, setLatestRun] = useState<LatestRunSummary | null>(null);
 
@@ -124,8 +122,6 @@ export function NewsFooter() {
     : null;
 
   return (
-    // The phone tab bar is fixed over the bottom of the page, so the footer
-    // ends with room for it.
     <footer className="mt-16 pt-12 pb-[calc(6rem+env(safe-area-inset-bottom))] text-[12.5px] text-muted-foreground min-[700px]:pb-14">
       <div className="mx-auto flex w-full max-w-[1080px] flex-wrap gap-x-[72px] gap-y-10 px-4 sm:px-6 lg:px-8">
         <div className="min-w-[200px] flex-1 space-y-2">
@@ -364,9 +360,6 @@ export function NewsFooter() {
               <Globe aria-hidden />
               duyet.net
             </External>
-            {/* The gateway behind every LLM call in the pipeline. Same
-                credited URL as the /data strip and /about, so the referral
-                cannot differ per surface. */}
             <External
               href={ANYROUTER_URL}
               onClick={() =>

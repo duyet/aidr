@@ -9,7 +9,6 @@ import {
   withRouteIndexabilityHeaders,
 } from "./route-indexability";
 
-/** The Worker's order in src/server.ts: indexability first, then locale. */
 async function serve(url: string, routeHeaders: Record<string, string>) {
   const request = new Request(url, { headers: { Accept: "text/html" } });
   const rendered = new Response("<html></html>", {
@@ -24,8 +23,6 @@ async function serve(url: string, routeHeaders: Record<string, string>) {
 
 describe("day archive response headers", () => {
   it("keeps the long edge cache for a settled day with an explicit ?lang=", async () => {
-    // The day route is not a "localized SSR path", so the 60s localized
-    // policy must not overwrite the route's own Cache-Control.
     const cache = dayArchiveCacheControl(
       "2026-09-01",
       Date.parse("2026-10-02T03:00:00Z")

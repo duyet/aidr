@@ -1,9 +1,3 @@
-/**
- * RunDetails is composed from the pieces below. Each is rendered on its own
- * so a regression points at the piece that broke: a model that stops
- * linking, a failed step shown as ok, or a fallback that never reaches the
- * errors panel an operator reads when a run goes wrong.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { POOLSIDE_LOGO_URL } from "../../lib/anyrouter";

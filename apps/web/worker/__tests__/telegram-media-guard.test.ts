@@ -1,10 +1,3 @@
-/**
- * Every Telegram send passes `checkTelegramMedia` before the Bot API call.
- * The rules are the contract the channel readers see: a trending post shows
- * the story's own picture or the publisher's preview, never the first-party
- * share card; a post is never bare text; only image types Telegram accepts by
- * URL go out.
- */
 import { describe, expect, it } from "vitest";
 import { checkTelegramMedia } from "../notify/telegram-media-guard.js";
 
@@ -52,8 +45,6 @@ describe("checkTelegramMedia", () => {
   });
 
   it("rejects a text post that lets Telegram pick its preview", () => {
-    // With no options Telegram previews the first link in the text, which on
-    // a story is the aidr Read link, whose og:image is the share card.
     for (const kind of ["story", "digest", "day_video"] as const) {
       expect(checkTelegramMedia(kind, "sendMessage", { text: "x" })).toEqual({
         ok: false,
@@ -103,7 +94,6 @@ describe("checkTelegramMedia", () => {
         })
       ).toEqual({ ok: false, reason: `image:unsupported_type:${ext}` });
     }
-    // No extension: Telegram sniffs the bytes, so the URL is allowed.
     expect(
       checkTelegramMedia("story", "sendPhoto", {
         photo: "https://static.example/story-media/123/abc",

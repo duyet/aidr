@@ -1,10 +1,4 @@
-/**
- * A panel opened after its chunk was preloaded must mount in the same commit
- * as its parent, as a static import did. If it suspended for a tick instead,
- * a popover would open empty and take focus before its content existed.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";

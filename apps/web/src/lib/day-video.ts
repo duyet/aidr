@@ -1,10 +1,3 @@
-/**
- * The optional YouTube video on a day archive page (`/date/YYYY-MM-DD`).
- * Dependency-free so the admin handler, the D1 query and the page all
- * validate an id with the same rule.
- */
-
-/** At least one of `youtube_id` (16:9, desktop) or `short_id` (9:16, mobile). */
 export interface DayVideo {
   youtube_id: string | null;
   short_id: string | null;
@@ -24,7 +17,6 @@ const YOUTUBE_HOSTS = new Set([
 
 export const DAY_VIDEO_TITLE_MAX = 200;
 
-/** Channels whose day video post is recorded in `day_video_posts`. */
 export const DAY_VIDEO_POST_CHANNELS = ["telegram-en", "telegram-vi"] as const;
 export type DayVideoPostChannel = (typeof DAY_VIDEO_POST_CHANNELS)[number];
 
@@ -38,11 +30,6 @@ export function isYoutubeId(value: unknown): value is string {
   return typeof value === "string" && YOUTUBE_ID_RE.test(value);
 }
 
-/**
- * Accepts a bare id, `youtu.be/ID`, `youtube.com/watch?v=ID`,
- * `youtube.com/shorts/ID`, `youtube.com/embed/ID` (also `/live/ID`, `/v/ID`
- * and the nocookie host). Returns the id, or null for anything else.
- */
 export function parseYoutubeId(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const raw = input.trim();
@@ -74,7 +61,6 @@ export function parseYoutubeId(input: unknown): string | null {
   return isYoutubeId(candidate) ? candidate : null;
 }
 
-/** Privacy-enhanced embed URL; autoplay because it loads on click. */
 export function youtubeEmbedUrl(id: string): string {
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
 }

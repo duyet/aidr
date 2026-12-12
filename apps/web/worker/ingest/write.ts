@@ -85,11 +85,6 @@ function replaceItemSources(
   return statements;
 }
 
-/** Canonicals that are pre-existing (already-published) items absorb the
- * merged new items' points/comments/sources too, but need their own
- * read-update-write since they're not part of `newRows`. Their rank_score is
- * recomputed here from the merged values: the window re-rank reads D1 before
- * this batch lands, so it would only see the pre-merge engagement. */
 async function existingCanonicalStatements(
   env: Env,
   canonicalId: string,
@@ -140,8 +135,6 @@ async function existingCanonicalStatements(
     existingRow?.url
   );
 
-  // Items merged into it on earlier runs; this run's are in `update.members`
-  // (their rows land in the same batch).
   const { results: mergedRows } = await env.DB.prepare(
     "SELECT source_id, points, comments, url FROM items WHERE status = 'merged' AND duplicate_of = ?"
   )
@@ -159,7 +152,6 @@ async function existingCanonicalStatements(
         quality: existingRow.llm_quality ?? 5,
         publishedAt: existingRow.published_at * 1000,
         now,
-        // Same members RANK_SIGNAL_COLUMNS reads once this batch lands.
         ...rankSignals([
           {
             sourceId: existingRow.source_id,
@@ -175,8 +167,6 @@ async function existingCanonicalStatements(
           })),
           ...(update.members ?? []),
         ]),
-        // The window re-rank reads vote_net itself. This write skips that
-        // row, so the merge score has to carry the votes or they vanish.
         voteNet: existingRow.vote_net ?? 0,
         category: storyCategory(existingRow.category),
       })
@@ -201,14 +191,6 @@ async function existingCanonicalStatements(
   ];
 }
 
-/** Statements that hand a demoted canonical's story to the official item
- * replacing it (`MergePlan.demoted`): the old canonical and everything
- * merged into it point at the new one, so the cluster stays one level deep
- * and its permalink resolves to the new canonical (`getStory`). Sent
- * notifications move with the story, so the official item is not posted
- * again and the day's sent count does not double. Reader votes move too.
- * Its `item_sources` rows stay; merged items' sources are never shown.
- * Runs after the new canonical's upsert in the same batch. */
 export function demotedCanonicalStatements(
   db: D1Database,
   demotedId: string,
@@ -230,9 +212,6 @@ export function demotedCanonicalStatements(
         "UPDATE OR IGNORE notifications SET item_id = ? WHERE item_id = ?"
       )
       .bind(nn(canonicalId), nn(demotedId)),
-    // Colliding votes go first. `UPDATE OR IGNORE` would leave the demoted
-    // row behind for a reader who voted on both ids, and nothing shows that
-    // item's votes once it is merged.
     demotedVoteConflictDelete(db, demotedId, canonicalId),
     db
       .prepare("UPDATE item_votes SET item_id = ? WHERE item_id = ?")
@@ -240,8 +219,6 @@ export function demotedCanonicalStatements(
   ];
 }
 
-/** Drop demoted votes for readers who already have a canonical row.
- * The canonical value stays. Must run before the `item_id` update. */
 export function demotedVoteConflictDelete(
   db: D1Database,
   demotedId: string,
@@ -257,28 +234,14 @@ export function demotedVoteConflictDelete(
     .bind(nn(demotedId), nn(canonicalId));
 }
 
-/** A recomputed score equals the stored one to the last bit when no input
- *  moved; anything real (decay, votes, points) is far above this. Skipping
- *  the equal rows keeps a re-rank from writing ~400 rows on every run. */
 const RERANK_EPSILON = 1e-9;
 
-/** One statement for the whole re-rank: the scores travel as a single JSON
- *  bind, so ~400 rows stay one D1 query instead of ~400 (per-invocation
- *  query limit) and never hit the 100-bind-per-statement limit. UPDATE FROM
- *  walks the JSON once and finds each item by primary key. A correlated
- *  `SET = (SELECT … FROM json_each)` rescanned the JSON per row (n², ~74k
- *  rows read per re-rank). */
 export const RERANK_UPDATE_SQL = `UPDATE items SET rank_score = j.r
   FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.r') AS r
         FROM json_each(?1)) AS j
   WHERE items.id = j.id
     AND (items.rank_score IS NULL OR abs(items.rank_score - j.r) > ${RERANK_EPSILON})`;
 
-/** Re-rank every published item from the last RANK_RECOMPUTE_WINDOW_SEC so
- * freshness decay and absorbed engagement show up. Rolling, not the UTC day:
- * a story fetched just after midnight used to keep its first score. A day's
- * archive order can shift for up to 72h, then freezes. Ids written by this
- * run are skipped: they already carry a rank computed from this run's data. */
 async function rerankRecentStatements(
   env: Env,
   now: number,
@@ -306,20 +269,11 @@ async function rerankRecentStatements(
   return [env.DB.prepare(RERANK_UPDATE_SQL).bind(JSON.stringify(scores))];
 }
 
-/** D1 counts every batch statement toward its 1,000 queries per
- * invocation. This leaves room for the run's other reads and writes. */
 export const WRITE_D1_MAX_STATEMENTS = 800;
 
-/** Worst case for one published row: content log and item upsert (2), vi
- * translation logs and upsert (3), source delete and inserts, and the
- * demoted canonical it replaces (5 writes, 1 vote read). A merged row
- * costs less: 2 writes plus its canonical update. */
 export const WRITE_D1_MAX_STATEMENTS_PER_ROW =
   2 + 3 + 1 + MAX_SOURCES_PER_ITEM + 6;
 
-/** Writes every new row, applies merges to existing canonicals, and
- * re-ranks the last 72h, all in one D1 batch. Rethrows so a failed write surfaces
- * as the run's error instead of a silently empty edition. */
 export async function writeItems(
   ctx: IngestContext,
   input: {
@@ -342,9 +296,6 @@ export async function writeItems(
     undefined,
     async () => {
       const statements: D1PreparedStatement[] = [];
-      // Vote rows move in this batch, after the upsert. The re-rank reads
-      // D1 before that and skips written ids, so the new rank needs the
-      // demoted net now. Sum it before the batch.
       const voteNetByCanonical = new Map<string, number>();
       for (const [demotedId, canonicalId] of mergePlan.demoted) {
         if (!newRowIds.has(canonicalId)) continue;
@@ -420,8 +371,6 @@ export async function writeItems(
 
       const writtenIds = new Set(newRowIds);
       for (const [demotedId, canonicalId] of mergePlan.demoted) {
-        // Only when the official item is written as this cluster's
-        // published canonical in this batch.
         if (!newRowIds.has(canonicalId)) continue;
         writtenIds.add(demotedId);
         statements.push(

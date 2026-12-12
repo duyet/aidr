@@ -7,8 +7,6 @@ import type { FetchedItem, SourceAdapter } from "./types.js";
 const ORIGIN = "https://marketbrief.now";
 const DEFAULT_TOPICS = ["ai"];
 const MAX_SUMMARY_CHARS = 1200;
-/** Listing pages have no body. Detail `__data.json` does, and og:description
- * is often cut mid-word ("tea..."). Cap the extra fetches. */
 const MAX_DETAIL_FETCHES = 12;
 const DETAIL_BATCH_SIZE = 4;
 

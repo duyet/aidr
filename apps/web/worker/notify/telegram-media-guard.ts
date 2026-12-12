@@ -1,33 +1,3 @@
-/**
- * The media rules every Telegram send obeys, checked once, before the Bot API
- * call, in `callTelegram`. A rejected call never reaches Telegram; it answers
- * like a definite `ok: false`, so the sender's own fallback chain runs and the
- * reason lands in `notifications.last_error`.
- *
- * Rules, by post kind:
- * - A story (trending post, digest highlight) shows the story's own picture.
- *   The first-party share card (`/api/og/<id>`, any host spelling of this
- *   site) is a text graphic and is rejected everywhere on a story: photo,
- *   album item, video thumbnail, text preview, and the same through
- *   `editMessageMedia` / `editMessageText`. A story preview may not point at
- *   any first-party page either: the story page's og:image is the card.
- * - Telegram never picks a preview: `sendMessage` / `editMessageText` pin
- *   `link_preview_options.url` (the publisher page for a story, the day card
- *   for the digest, the watch link for a day video) on a public http(s)
- *   host. Only a story may turn the preview off, for a publisher URL that
- *   cannot be previewed; the post still goes out, as text.
- * - A media call carries media, and an image URL is one Telegram fetches by
- *   URL: https, a public host, and a JPEG/PNG/WebP (or no extension, which
- *   Telegram sniffs). GIF, SVG, AVIF and the like are not photos to Telegram,
- *   whether the type shows as the extension or as a `format=` query.
- *
- * Reachability and size are not checked here: Telegram fetches the URL
- * itself and answers with a definite rejection (`WEBPAGE_CURL_FAILED`,
- * `failed to get HTTP URL content`) that the sender already handles. A HEAD
- * from the Worker would spend a subrequest per image and still not predict
- * what Telegram's fetcher is allowed to reach.
- */
-
 import { SITE_URL } from "../../src/lib/site.js";
 import { isPrivateHostname } from "../media.js";
 
@@ -79,10 +49,6 @@ function isFirstPartyHost(url: URL): boolean {
   return hostname === SITE_HOSTNAME || hostname === `www.${SITE_HOSTNAME}`;
 }
 
-/** The generated share card: `/api/og/<id>` on this site, with or without
- *  `.png`, the id8 the IV caption uses or the full id `og:image` uses. One
- *  path segment only: the day card (`/api/og/date/<day>`) is a different
- *  image and the digest's by design. */
 function isFirstPartyStoryCard(raw: unknown): boolean {
   const url = parsePublicUrl(raw);
   return (

@@ -2,14 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const TOKEN = "subscribe-test-token";
 
-// A production-instance key pair that only exists in this test. `pk_live_`
-// selects Clerk's production code path; the host never resolves.
 const PUBLISHABLE_KEY = `pk_live_${Buffer.from("clerk.example.invalid$").toString("base64")}`;
 const SECRET_KEY = "sk_live_test_only_not_a_real_key";
 
-// A reader who signed in before: Clerk's `__client_uat` cookie is set and the
-// short-lived `__session` cookie is gone. Clerk answers a document request
-// with that pair by redirecting to its handshake endpoint.
 function documentRequest(path: string): Request {
   return new Request(`https://aidr.test${path}`, {
     headers: {
@@ -89,9 +84,6 @@ describe("Clerk request middleware", () => {
     }
   );
 
-  // A returning reader on a public page used to be sent to the handshake, and
-  // a browser that dropped the cookies on those 307s looped until Safari gave
-  // up with "too many redirects". Reader pages never read auth.
   it.each([
     "/7f181e7a?lang=en&utm_source=telegram&utm_medium=social&utm_campaign=story&utm_content=button-7f181e7a",
     "/?tab=week",
@@ -105,8 +97,6 @@ describe("Clerk request middleware", () => {
     expect(outcome.reachedApp).toBe(true);
   });
 
-  // Every GET link a subscriber receives by mail, plus case and slash
-  // variants the router still matches.
   it.each([
     "/subscribe?settings=",
     "/subscribe?unsubscribe=",

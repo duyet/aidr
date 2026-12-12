@@ -81,10 +81,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-/** Stories the gate judges: published, not Vietnamese-source, with a
- *  Vietnamese translation. The trending query adds the rank bar on top.
- *  `--ids` re-reads the stories of an earlier dump, so a change to the
- *  notifier's own SQL is measured on the same stories. */
 async function loadReplay(args: Args): Promise<Replay> {
   if (args.file) return JSON.parse(readFileSync(args.file, "utf8"));
   const copy = storyCopySql("vi");
@@ -218,8 +214,6 @@ async function main(): Promise<void> {
       .map(([reason, n]) => `${reason} ${n}`)
       .join(", ")}`
   );
-  // A story labeled a defect in an earlier run that no check refuses now:
-  // either the defect was fixed upstream or a change let it through.
   const refused = new Set(refusals.map((r) => r.id));
   const escaped = new Map<string, string>();
   for (const [key, mark] of Object.entries(labels)) {

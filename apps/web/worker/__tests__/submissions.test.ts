@@ -170,8 +170,6 @@ describe("submitStory", () => {
   });
 });
 
-/** Routes `.first()` per query so item-exists / url-dedupe / pending-count /
- * daily-count / ip-daily-count checks can each return a distinct value. */
 function makeRoutedDb(route: (sql: string) => unknown, insertChanges = 1) {
   const calls: { sql: string; args: unknown[] }[] = [];
   const db = {
@@ -196,10 +194,10 @@ function makeRoutedDb(route: (sql: string) => unknown, insertChanges = 1) {
 describe("submitStory — rate limiting", () => {
   it("blocks on the per-user daily cap even when under the pending cap", async () => {
     const { db } = makeRoutedDb((sql) => {
-      if (sql.includes("FROM items")) return null; // no existing item
-      if (sql.includes("FROM submissions WHERE url")) return null; // not yet submitted
-      if (sql.includes("status = 'pending'")) return { count: 1 }; // well under pending cap
-      if (sql.includes("user_id = ? AND created_at")) return { count: 10 }; // at daily cap
+      if (sql.includes("FROM items")) return null;
+      if (sql.includes("FROM submissions WHERE url")) return null;
+      if (sql.includes("status = 'pending'")) return { count: 1 };
+      if (sql.includes("user_id = ? AND created_at")) return { count: 10 };
       return null;
     }, 0);
 
@@ -216,7 +214,7 @@ describe("submitStory — rate limiting", () => {
     const { db, calls } = makeRoutedDb((sql) => {
       if (sql.includes("FROM items")) return null;
       if (sql.includes("FROM submissions WHERE url")) return null;
-      if (sql.includes("ip_hash = ? AND created_at")) return { count: 20 }; // at ip cap
+      if (sql.includes("ip_hash = ? AND created_at")) return { count: 20 };
       return null;
     }, 0);
 
@@ -265,9 +263,6 @@ const env: Env = {
   NEWS_ADMIN_TOKEN: "test-token",
 };
 
-/** Anyrouter only answers large prompts inline when the request sets
- * `stream: true`, so every mocked response is an SSE body (matches
- * llm/transport.ts's streamCompletion, which this module's calls go through). */
 function chatResponse(content: string): Response {
   return new Response(
     `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`,
@@ -438,12 +433,6 @@ describe("reviewPendingSubmissions", () => {
   });
 });
 
-/** The Clef case (2026-10-01): a reader submitted Cloudflare's own post with
- * blank title and the share link's utm_* parameters. The feed's copy of the
- * post is the bare URL, so the submission must hash to that same item id,
- * and it must carry the post's real headline and date — a placeholder title
- * ("blog.cloudflare.com: clef decision models") and the review time would
- * keep it from matching the aggregator rewrites already published. */
 describe("accepted submission of an official post (Clef)", () => {
   const SHARED =
     "https://blog.cloudflare.com/clef-decision-models/?utm_campaign=cf_blog&utm_content=20261001&utm_medium=organic_social&utm_source=twitter";

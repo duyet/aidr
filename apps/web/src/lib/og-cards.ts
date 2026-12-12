@@ -3,22 +3,10 @@ import { storyOgHash, storyOgPublicUrl, storyOgStaticKey } from "./story-og";
 import { mapStoryRow } from "./story-queries";
 import type { FeedItem, Lang } from "./types";
 
-/**
- * Story share cards are rendered off-Worker (GitHub Actions,
- * `scripts/render-og-cards.ts`) and served from R2 at og.aidr.today, so a
- * card fetch never runs the Worker. The Worker only hashes (cheap) and keeps
- * `story_og_cards`, the hash last rendered per story and language.
- */
-
 export const OG_CARD_LANGS: readonly Lang[] = ["en", "vi"];
 
-/** A card drawn without the photo its story names is retried after a week,
- *  the same rule the Worker route keeps for its R2 copy. */
 export const PHOTOLESS_RETRY_MS = 7 * 86_400_000;
 
-/** How far back the candidate list looks, and how many raw rows it returns.
- *  Older stories are not rendered on demand either: the Worker route
- *  redirects them to the home card unless one is already stored. */
 export const CANDIDATE_WINDOW_SEC = 14 * 86_400;
 export const MAX_CANDIDATE_ROWS = 200;
 const MAX_ACKS = 100;
@@ -26,9 +14,6 @@ const MAX_ACKS = 100;
 const HASH_RE = /^[0-9a-f]{64}$/;
 const ITEM_ID_RE = /^[0-9a-f]{8,64}$/;
 
-/** The columns `storyOgCopy` and `storyOgImageCandidates` read, mapped by
- *  the same `mapStoryRow` the story page uses, so both sides hash the same
- *  item. */
 const CARD_ITEM_COLUMNS = `i.id, i.url, i.title, t.title AS title_vi,
   i.category, i.published_at, i.source_lang, i.image_url, i.media_manifest`;
 
@@ -38,9 +23,6 @@ export interface RenderedCard {
   renderedAt: number;
 }
 
-/** True when the page may link og.aidr.today for this card: the stored
- *  render is of the current hash and is final (a photoless card may be
- *  redrawn under the same key, so it never gets an immutable URL). */
 export function isCardServable(
   rendered: RenderedCard | undefined,
   currentHash: string
@@ -70,9 +52,6 @@ function renderedFromRow(
   };
 }
 
-/** og.aidr.today URL per language whose card is rendered and current. A
- *  language left out falls back to the Worker route. Best effort: a failed
- *  read (table not migrated yet) means no URLs, never a failed page. */
 export async function renderedStoryCardUrls(
   db: DbReader,
   item: FeedItem
@@ -118,10 +97,6 @@ export interface PendingStory {
   cards: PendingCard[];
 }
 
-/** Raw rows of recent published stories with their rendered card state,
- *  newest first. The Worker does no mapping or hashing here (Workers Free
- *  caps CPU at 10 ms; 200 rows mapped and hashed cost about 7 ms in Node).
- *  The off-Worker renderer runs `pendingFromRows` on them. */
 export async function listOgCardCandidates(
   db: DbReader,
   options: { limit: number; now: number; before?: number }
@@ -150,8 +125,6 @@ export async function listOgCardCandidates(
   return results ?? [];
 }
 
-/** Stories with at least one card to draw. Maps each row with the same
- *  `mapStoryRow` the story page uses, so both sides hash the same item. */
 export async function pendingFromRows(
   rows: Record<string, unknown>[],
   now: number
@@ -229,13 +202,8 @@ export async function ackOgCards(
   return acks.length;
 }
 
-/** Largest card the upload route stores. Of 6,867 cards in R2 on
- *  2026-10-31 the largest was 1.25 MB and 84 were over 1 MiB, all photo
- *  cards: a photo does not deflate, and re-encoding it losslessly saves
- *  nothing. */
 export const MAX_CARD_UPLOAD_BYTES = 2 * 1024 * 1024;
 
-/** og.aidr.today serves a card key as immutable: the hash names its inputs. */
 export const STATIC_CARD_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -245,14 +213,6 @@ function uploadError(status: number, error: string): Response {
   return Response.json({ error }, { status });
 }
 
-/**
- * `PUT /api/admin/og-cards/<hash>/<lang>.png`: the off-Worker renderer
- * stores one card through the Worker's R2 binding, so it needs no R2 API
- * keys. The caller is already an admin. The body must be a PNG of at most
- * `MAX_CARD_UPLOAD_BYTES` with a matching Content-Length. A key is written
- * once and never replaced, since its public URL is immutable; a repeat
- * upload answers 200 with `stored: false`.
- */
 export async function storeOgCard(
   bucket: R2Bucket | undefined,
   hash: string,

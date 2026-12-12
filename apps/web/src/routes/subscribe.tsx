@@ -66,9 +66,6 @@ function SubscribePage() {
   const { tab, freq, unsubscribe, settings } = Route.useSearch();
   const historyState = useLocation({ select: (location) => location.state });
   const hydrated = useHydrated();
-  // The server sees the emailed token in the URL. In the browser the head
-  // boot script has already moved it out, before any analytics vendor reads
-  // the URL, onto the history entry it arrived on.
   const link: SubscribeLink | undefined = unsubscribe
     ? { kind: "unsubscribe", token: unsubscribe }
     : settings

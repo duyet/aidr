@@ -1,16 +1,3 @@
-/**
- * Builds the model-bench datasets from production D1 with read-only SELECTs
- * (`wrangler d1 execute aidr --remote`). One file per step under
- * `scripts/fixtures/bench/<step>.json`.
- *
- * Every case says where its reference label came from:
- *   gold:<source>    a human decision (hand-labelled importance band,
- *                    accepted reader suggestion, active knowledge rule)
- *   silver:<column>  a stored pipeline output; agreement with it measures
- *                    "how close to the current prod model", not quality.
- *
- * No user ids, names, ip hashes or emails are selected.
- */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -55,7 +42,6 @@ const parseTags = (raw: string | null): string[] => {
   }
 };
 
-/** Round-robin merge, so `--limit N` still samples every stratum. */
 export function interleave<T>(...groups: T[][]): T[] {
   const out: T[] = [];
   for (let i = 0; out.length < groups.flat().length; i++)
@@ -104,8 +90,6 @@ interface ItemRow {
 const ITEM_COLS =
   "id, source_id, title, substr(coalesce(summary,''),1,1200) AS summary, status, llm_relevance, llm_importance, llm_quality, category, tags";
 
-/** score + jev share inputs: the 50 hand-banded importance items (gold
- * band) plus rejected and low-relevance published rows (silver relevance). */
 function buildScore() {
   const evalItems = JSON.parse(
     readFileSync(path.join(here, "../fixtures/importance-eval.json"), "utf-8")
@@ -117,7 +101,6 @@ function buildScore() {
   const rejected = d1<ItemRow>(
     `SELECT ${ITEM_COLS} FROM items WHERE status = 'rejected' AND llm_relevance IS NOT NULL ORDER BY fetched_at DESC LIMIT 15`
   );
-  // Alternating keeps relevance labels mixed under --limit.
   const cases = interleave(banded, rejected).map((r) => ({
     id: r.id,
     source: r.source_id,
@@ -158,8 +141,6 @@ interface KnowledgeRow {
   status: string;
 }
 
-/** EN→VI: accepted reader suggestions and items the active knowledge rules
- * cover are gold checks; the rest compare with the stored VI (silver). */
 function buildTranslateEnVi() {
   const rules = d1<KnowledgeRow>(
     "SELECT id, kind, source_term, vi_term, bad_vi, note, status FROM translation_knowledge WHERE status = 'active'"
@@ -241,7 +222,6 @@ function buildTranslateEnVi() {
   );
 }
 
-/** VI→EN: Vietnamese-source items and the stored English candidate. */
 function buildTranslateViEn() {
   const rows = d1<{
     id: string;
@@ -271,7 +251,6 @@ function buildTranslateViEn() {
   );
 }
 
-/** Review: stored EN→VI pairs the prod reviewer rated high or low. */
 function buildReview() {
   const q = (where: string) =>
     d1<{
@@ -299,7 +278,6 @@ function buildReview() {
   write("review", ["silver:translations.qa_rating"], cases);
 }
 
-/** TL;DR: the items each recent edition cited, and the stored bullets. */
 function buildTldr() {
   const snaps = d1<{ date: string; bullets_en: string; bullets_vi: string }>(
     "SELECT date, bullets_en, bullets_vi FROM tldr_snapshots WHERE bullets_en IS NOT NULL ORDER BY date DESC LIMIT 20"
@@ -339,9 +317,6 @@ function buildTldr() {
   write("tldr", ["silver:tldr_snapshots"], cases);
 }
 
-/** Cluster: a canonical with its merged members (distinct titles, so the
- * merge came from the LLM, not URL dedupe) plus same-window published
- * stories that were kept separate. */
 function buildCluster() {
   const canon = d1<{ id: string; title: string; published_at: number }>(
     `SELECT c.id, c.title, c.published_at FROM items c
@@ -372,7 +347,6 @@ function buildCluster() {
   write("cluster", ["silver:items.duplicate_of"], cases);
 }
 
-/** Topics: variant → canonical rows (silver) plus identity rows. */
 function buildTopics() {
   const mapped = d1<{ name: string; canonical: string }>(
     "SELECT name, canonical FROM topics WHERE name != canonical ORDER BY count DESC LIMIT 30"
@@ -383,8 +357,6 @@ function buildTopics() {
   const canonicals = d1<{ canonical: string }>(
     "SELECT canonical FROM topics GROUP BY canonical ORDER BY sum(count) DESC LIMIT 150"
   ).map((r) => r.canonical);
-  // Identity rows must not appear as existing canonicals, or the prompt
-  // already contains the answer; the pipeline only asks about unseen names.
   const asked = new Set([...mapped, ...identity].map((r) => r.name));
   const cases = [...mapped, ...identity].map((r) => ({
     id: r.name,

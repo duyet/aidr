@@ -9,14 +9,6 @@ import { digestCardUrl } from "../notify/telegram.js";
 import type { RunStepInfo } from "../run-stats.js";
 import type { Env } from "../types.js";
 
-/**
- * The `day-card` step pre-renders the day card into R2 ahead of the digest
- * sends. These tests fail if it writes on a dry run, stores an unvalidated
- * render, overwrites a fresh object, throws into the Workflow (which would
- * skip email/notify and the close-run row), or drifts from the URL notify
- * constructs for the same edition.
- */
-
 vi.mock("../../src/lib/day-og-render.js", () => ({
   renderDayCard: vi.fn(),
 }));
@@ -26,8 +18,6 @@ vi.mock("../../src/lib/feed-queries.js", () => ({
   getDayArchive: vi.fn(async () => currentArchive),
 }));
 
-// Spy on the card read so one test can fail it without losing the real
-// implementation (and the v-stamp parity assertions) for the others.
 vi.mock("../notify/day-card.js", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../notify/day-card.js")>();
   return { ...orig, loadDayCard: vi.fn(orig.loadDayCard) };
@@ -44,7 +34,6 @@ const { DRY_RUN_SKIP_REASON, PIPELINE_STEPS, skipUnselectedStep } =
 import type { IngestContext } from "../ingest/context.js";
 import type { IngestMode } from "../ingest/mode.js";
 
-/** 10:00 on 2026-10-15 in the audience zone (UTC+7). */
 const NOW = new Date("2026-10-15T03:00:00Z");
 const DATE = "2026-10-15";
 
@@ -82,7 +71,6 @@ function archive(items: unknown[]) {
   };
 }
 
-/** A whole card-sized PNG, built at runtime like the render fixtures. */
 const cardPng = () =>
   pngFromPixels(DAY_OG_WIDTH, DAY_OG_HEIGHT, (x, y) => [
     (x * 7 + y * 13) & 0xff,
@@ -152,7 +140,6 @@ function makeCtx(
     OG_CACHE: bucket,
   } as unknown as Env;
   return {
-    // Runs step.do callbacks inline, like a first (non-replay) execution.
     step: {
       do: async (_name: string, a: unknown, b?: unknown) =>
         (typeof a === "function" ? a : (b as () => unknown))(),
@@ -252,14 +239,11 @@ describe("prerenderDayCards", () => {
       failed: 0,
     });
     expect(stats.vi).toEqual(stats.en);
-    // The v stamp is exactly the one notify's card read produces.
     for (const lang of ["en", "vi"] as const) {
       const card = await loadDayCard(ctx.env, DATE, lang);
       expect(card?.version).toBe(dayCardVersion(ids));
       expect(objects.has(versionKey(lang, ids))).toBe(true);
     }
-    // Metadata matches the request path's put (parity is asserted in
-    // og-cache.test.ts); the TTL is the recent-day hour.
     const meta = objects.get(baseKey("en"))?.customMetadata;
     expect(meta?.expiresAt).toBe(String(NOW.getTime() + 3600 * 1000));
     expect(meta?.cacheControl).toBe(CACHE_CONTROL);
@@ -287,12 +271,10 @@ describe("prerenderDayCards", () => {
   it("is idempotent: a second invocation with fresh objects renders and puts nothing", async () => {
     const { bucket, put } = memoryBucket();
     await prerenderDayCards(makeCtx(LIVE, bucket));
-    // One render per language, put under both stale keys.
     expect(renderDayCard).toHaveBeenCalledTimes(2);
     expect(put).toHaveBeenCalledTimes(6);
     const ctx = makeCtx(LIVE, bucket);
     const stats = await prerenderDayCards(ctx);
-    // No new renders on the second invocation: the count stays at 2.
     expect(renderDayCard).toHaveBeenCalledTimes(2);
     expect(put).toHaveBeenCalledTimes(6);
     expect(stats.en).toEqual({
@@ -337,14 +319,12 @@ describe("prerenderDayCards", () => {
     expect(failed.en.failed).toBe(3);
     expect(failed.vi.failed).toBe(3);
     expect(warn).toHaveBeenCalled();
-    // R2 answers again; the objects are absent, so the step re-renders.
     put.mockResolvedValue(undefined);
     const keysBefore = put.mock.calls.map((call) => call[0]);
     const second = makeCtx(LIVE, bucket);
     const retried = await prerenderDayCards(second);
     expect(retried.en.rendered).toBe(3);
     expect(retried.vi.rendered).toBe(3);
-    // One render per language per run, put under both stale keys.
     expect(renderDayCard).toHaveBeenCalledTimes(4);
     const keysAfter = put.mock.calls.slice(6).map((call) => call[0]);
     expect(keysAfter.sort()).toEqual(keysBefore.sort());
@@ -364,7 +344,6 @@ describe("prerenderDayCards", () => {
     const stats = await prerenderDayCards(makeCtx(LIVE, bucket));
     expect(stats.en.failed).toBe(3);
     expect(stats.vi.rendered).toBe(3);
-    // No put for either English key; the Vietnamese keys are stored.
     expect(objects.has(baseKey("en"))).toBe(false);
     expect(
       objects.has(
@@ -379,8 +358,6 @@ describe("prerenderDayCards", () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining(`${DATE} en ${baseKey("en")}`)
     );
-    // The digest still names the same URL it always did; only the storage
-    // behind it changed, and a miss renders on demand in the route.
     const version = dayCardVersion(ITEMS.map((i) => i.id));
     expect(digestCardUrl({ date: DATE, lang: "en" }, version)).toBe(
       `https://aidr.today/api/og/date/${DATE}.png?lang=en&v=${version}`
@@ -435,8 +412,6 @@ describe("prerenderDayCards", () => {
     expect(line?.action).toContain("vi: 3 rendered");
   });
 
-  // /api/health and the step-failed alert read the step line with
-  // `hasFailedStep`; a clean run must not look failed, a real failure must.
   it("names failures on the step line only when there are some", async () => {
     const { hasFailedStep } = await import("../../src/lib/run-health.js");
     const { bucket } = memoryBucket();
@@ -479,7 +454,6 @@ describe("digest eligibility gate", () => {
       },
     });
     const stats = await prerenderDayCards(ctx);
-    // Base keys render for both languages; versioned keys are never drawn.
     expect(put).toHaveBeenCalledTimes(2);
     expect([...objects.keys()].sort()).toEqual(
       [baseKey("en"), baseKey("vi")].sort()
@@ -503,7 +477,6 @@ describe("digest eligibility gate", () => {
         },
       })
     );
-    // VI still has a pending send; EN does not.
     expect(objects.has(versionKey("vi", ids))).toBe(true);
     expect(objects.has(versionKey("en", ids))).toBe(false);
     expect(stats.vi.skippedNoSend).toBe(0);
@@ -511,14 +484,13 @@ describe("digest eligibility gate", () => {
   });
 
   it("skips the versioned card before the local send hour, base card unaffected", async () => {
-    vi.setSystemTime(new Date("2026-10-15T00:00:00Z")); // 07:00 audience time
+    vi.setSystemTime(new Date("2026-10-15T00:00:00Z"));
     const { bucket, objects } = memoryBucket();
     const ctx = makeCtx(LIVE, bucket);
     const stats = await prerenderDayCards(ctx);
     expect(objects.has(baseKey("en"))).toBe(true);
     expect(objects.has(versionKey("en", ids))).toBe(false);
     expect(stats.en.skippedNoSend).toBe(1);
-    // The decision is false for every channel before the hour: no batch.
     expect(db(ctx).batch).not.toHaveBeenCalled();
   });
 
@@ -532,10 +504,8 @@ describe("digest eligibility gate", () => {
         },
       })
     );
-    // Facebook crawls the base key, never the versioned one.
     expect(objects.has(versionKey("en", ids))).toBe(false);
     expect(stats.en.skippedNoSend).toBe(1);
-    // VI's Telegram row is absent: a send is still pending there.
     expect(objects.has(versionKey("vi", ids))).toBe(true);
   });
 
@@ -567,7 +537,6 @@ describe("digest eligibility gate", () => {
     expect(stats.vi.failed).toBe(1);
     expect(stats.en.rendered).toBe(1);
     expect(put).toHaveBeenCalledTimes(2);
-    // Provenance survives: the next expiry still sees an unchanged stamp.
     expect(objects.get(baseKey("en"))?.customMetadata.contentVersion).toBe(
       "old0"
     );
@@ -596,7 +565,7 @@ describe("digest eligibility gate", () => {
     await prerenderDayCards(ctx);
     const { prepare, batch, run } = db(ctx);
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(batch.mock.calls[0][0]).toHaveLength(4); // four notifier channels
+    expect(batch.mock.calls[0][0]).toHaveLength(4);
     for (const call of prepare.mock.calls) {
       expect(String(call[0]).startsWith("SELECT")).toBe(true);
     }
@@ -616,8 +585,6 @@ describe("digest eligibility gate", () => {
       });
     }
     const stats = await prerenderDayCards(makeCtx(LIVE, bucket));
-    // No background base refresh without a content change; the versioned
-    // keys are absent, so they still render (a digest send is pending).
     expect(stats.en.skippedUnchanged).toBe(1);
     expect(stats.vi.skippedUnchanged).toBe(1);
     expect(stats.en.rendered).toBe(2);

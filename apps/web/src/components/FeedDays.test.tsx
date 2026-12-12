@@ -287,8 +287,6 @@ describe("the day video", () => {
   const players = () =>
     screen.queryAllByRole("button", { name: /^Play video: / });
 
-  // The facade renders once per breakpoint. On the homepage both are the
-  // 16:9 cut, so a phone never gets a full-height Short above the stories.
   it("leads today with its 16:9 video at every breakpoint", () => {
     render(<Harness initial={feedOf([withVideo], false)} />);
     expect(players().map((b) => b.getAttribute("aria-label"))).toEqual([
@@ -540,7 +538,6 @@ describe("infinite days", () => {
     );
     act(() => FakeObserver.instances[0].fire());
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    // The alert is in the DOM before the effect cleanup that disconnects runs.
     expect(FakeObserver.instances).toHaveLength(1);
     await waitFor(() =>
       expect(FakeObserver.instances[0].disconnected).toBe(true)

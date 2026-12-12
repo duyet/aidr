@@ -27,19 +27,11 @@ async function firstStoryOgImage(
   return null;
 }
 
-/** Story OG cards are deterministic per item id; rendered PNGs are
- * edge-cacheable for a week. */
 const OG_CACHE_CONTROL =
   "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
 
-/** A card drawn without the photo its story names: one fetch failed, and a
- *  later one may not, so this card is re-rendered after a week. */
 const PHOTOLESS_MAX_AGE_SEC = 7 * 86_400;
 
-/** A story older than the off-Worker renderer's window (`CANDIDATE_WINDOW_SEC`)
- *  that has no stored card is not rendered on demand: crawlers walking the
- *  archive asked for ~200 such renders an hour, about 490 ms CPU each. They get
- *  the home card instead. A card already in R2 is still served as is. */
 const ARCHIVE_FALLBACK_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 
@@ -47,14 +39,6 @@ function isArchiveStory(publishedAtSec: number): boolean {
   return Date.now() / 1000 - publishedAtSec > CANDIDATE_WINDOW_SEC;
 }
 
-/** Bulk crawlers that walk story cards no reader asked for. On 2026-10-31
- *  they were ~97% of /api/og calls (KakaoBot alone ~3.3K a day, each a
- *  distinct card at ~400 ms CPU, ~1.5M CPU-ms a day). On a miss they get the
- *  home card; a card already rendered is still served. Link-preview bots for
- *  shares (Telegram, X, Slack, Discord, Facebook) are not listed. Kakao's
- *  search robot is matched by its help page, not "KakaoBot": KakaoTalk
- *  previews come as `kakaotalk-scrap`, and the
- *  `KakaoBot/1.0; +https://developers.kakao.com/bot` variant may be one. */
 const BULK_CRAWLER =
   /cs\.kakao\.com\/helps_html|Amazonbot|PerplexityBot|GPTBot|ClaudeBot|Bytespider|meta-externalagent|ExaSearchBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|YandexBot/i;
 
@@ -62,7 +46,6 @@ function isBulkCrawler(userAgent: string | null): boolean {
   return userAgent !== null && BULK_CRAWLER.test(userAgent);
 }
 
-/** A crawler's home-card redirect must not be reused for a reader. */
 const CRAWLER_FALLBACK_CACHE_CONTROL = "private, max-age=3600";
 
 function homeCardRedirect(request: Request, cacheControl: string) {
@@ -97,15 +80,8 @@ export const Route = createFileRoute("/api/og/$id")({
         if (!env?.DB) {
           try {
             env = (await import("cloudflare:workers")).env;
-          } catch {
-            // not running in a workers runtime
-          }
+          } catch {}
         }
-        // Imported here, not at the top: this file is in the route tree every
-        // page render loads, and satori with its wasm cost each new isolate
-        // ~15 ms of CPU on its first story render (story-render-profile.ts).
-        // og-fonts too: it shares a chunk with satori, so a static import of
-        // it loads the renderer all the same.
         const [{ cache, ImageResponse }, fontLib] = await Promise.all([
           import("@cf-wasm/og/workerd"),
           import("../../lib/og-fonts"),
@@ -121,8 +97,6 @@ export const Route = createFileRoute("/api/og/$id")({
             { status: 500 }
           );
         }
-        // substr-prefix match treats "" as a wildcard — require a real
-        // hex prefix like the permalink route does.
         const idPrefix = idPrefixFromSlug(
           params.id.replace(/\.png$/i, "").slice(0, 64)
         );

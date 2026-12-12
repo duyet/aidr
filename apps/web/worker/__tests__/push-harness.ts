@@ -1,4 +1,3 @@
-/** Real SQLite with the real migrations, behind the D1 calls push uses. */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -40,13 +39,11 @@ export function pushDb(): { sqlite: DatabaseSync; DB: D1Database } {
   return { sqlite, DB };
 }
 
-/** A device token and install id, assembled at runtime. */
 export const deviceToken = (n: number): string =>
   n.toString(16).padStart(8, "0").repeat(8);
 export const installId = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
-/** A throwaway P-256 key wrapped as the .p8 Apple hands out. */
 export async function apnsTestKey() {
   const pair = (await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },

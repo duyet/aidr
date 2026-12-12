@@ -17,7 +17,6 @@ vi.mock("@tanstack/react-router", async () => {
 afterEach(cleanup);
 
 describe("MCP subscribe tab", () => {
-  // The owner wants MCP listed as a way to use AI;DR, right before RSS.
   it("sits right before RSS and opens with ?tab=mcp", () => {
     render(
       <LangContext.Provider value="en">

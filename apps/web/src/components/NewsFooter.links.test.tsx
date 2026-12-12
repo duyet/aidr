@@ -8,8 +8,6 @@ import { ANYROUTER_URL } from "../lib/site";
 import type { Lang } from "../lib/types";
 import { NewsFooter } from "./NewsFooter";
 
-// The footer only renders inside the app shell; stub the router to plain
-// anchors so the test can assert real hrefs.
 vi.mock("@tanstack/react-router", async () => {
   const React = await import("react");
   return {
@@ -25,8 +23,6 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-// Freshness is about the "Updated …" label, not the link column, and the real
-// fetcher would reach the network from a DOM test.
 vi.mock("../lib/feed-cache", () => ({
   getCachedFeedFreshness: () => null,
   getCachedLatestRun: () => undefined,
@@ -56,7 +52,6 @@ describe("footer More column", () => {
 
     const link = column("More").getByRole("link", { name: "anyrouter.dev" });
     expect(link.getAttribute("href")).toBe(ANYROUTER_URL);
-    // Partner link: must not leak the referrer or lose the referral.
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link.getAttribute("target")).toBe("_blank");
   });
@@ -74,8 +69,6 @@ describe("footer More column", () => {
   });
 
   it("sends every surface to the same credited AnyRouter URL", () => {
-    // The referral is a partner link: if one surface drops `?ref=aidr.today`
-    // the attribution silently stops crediting. Pin the one definition.
     expect(ANYROUTER_URL).toBe("https://anyrouter.dev/?ref=aidr.today");
   });
 });

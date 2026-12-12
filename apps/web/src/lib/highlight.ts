@@ -6,16 +6,8 @@ export interface TitleSegment {
 
 const MAX_HIGHLIGHTS = 3;
 
-/** Unicode letters count as "inside a word"; digits and punctuation are
- * boundaries, so "GPT" still matches in "GPT-5" but not in "OpenAI". */
 const isLetter = (ch: string): boolean => /\p{L}/u.test(ch);
 
-/**
- * Entity / product names that almost always deserve a highlight even
- * when the scoring step left `items.tags` empty (today's ingest often
- * lands before score/tags catch up). Longest-first matching is handled
- * by `highlightTitle`.
- */
 export const TITLE_KEYWORDS = [
   "Hugging Face",
   "OpenRouter",
@@ -61,15 +53,12 @@ export const TITLE_KEYWORDS = [
   "RAG",
 ];
 
-/** Runtime-learned keywords from topic frequency (set when feed loads). */
 let learnedKeywordsCache: string[] = [];
 
 export function setLearnedKeywords(keywords: string[]): void {
   learnedKeywordsCache = keywords.filter((k) => k.trim().length > 0);
 }
 
-/** Merges the item's own tags with title-keyword fallbacks, de-duped
- * case-insensitively, tags first so scored topics win attribution. */
 export function tagsForHighlight(itemTags: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -82,29 +71,9 @@ export function tagsForHighlight(itemTags: string[]): string[] {
   return out;
 }
 
-/**
- * Splits a title into plain/highlighted segments wherever one of the
- * item's own topics/tags appears as a substring, case-insensitively.
- * Multi-word tags like "open-source" also match the hyphen-free spelling
- * ("open source") since headlines rarely keep the dash. Matching is
- * capped at MAX_HIGHLIGHTS distinct tags found (first occurrence order)
- * to avoid a "rainbow title" when a story carries many tags.
- *
- * Each highlighted segment carries the original input `tag` string that
- * matched it (never the spaced/hyphen variant), so callers can color it
- * per-topic.
- *
- * Pure and React-safe: callers render each segment as plain text (no
- * dangerouslySetInnerHTML).
- */
 export function highlightTitle(title: string, tags: string[]): TitleSegment[] {
   if (!title || tags.length === 0) return [{ text: title, highlighted: false }];
 
-  // Build the set of literal needles to search for (original + space-joined
-  // variant for hyphenated/underscored multi-word tags), longest first so a
-  // longer tag ("open source") wins over a shorter one it contains ("open").
-  // Each needle remembers the original input tag string it was derived
-  // from, so a matched range can be attributed back to its source tag.
   const needleTag = new Map<string, string>();
   for (const tag of tags) {
     const trimmed = tag.trim();
@@ -130,10 +99,6 @@ export function highlightTitle(title: string, tags: string[]): TitleSegment[] {
       const idx = lowerTitle.indexOf(lowerNeedle, searchFrom);
       if (idx === -1) break;
       const end = idx + lowerNeedle.length;
-      // Whole-word match only: a needle bordered by letters is a fragment
-      // of a larger word ("SpaceX" inside "SpaceXAI") and must not color
-      // half a brand name. Digits/punctuation borders are fine ("GPT-5").
-      // Checked against lowerTitle so the offsets match the indexOf above.
       const borderedByLetter =
         (idx > 0 && isLetter(lowerTitle[idx - 1])) ||
         (end < lowerTitle.length && isLetter(lowerTitle[end]));
@@ -142,7 +107,7 @@ export function highlightTitle(title: string, tags: string[]): TitleSegment[] {
         const originalTag = needleTag.get(needle) ?? needle;
         ranges.push({ start: idx, end, tag: originalTag });
         matchedTags.add(lowerNeedle);
-        break; // one highlighted occurrence per distinct tag is enough
+        break;
       }
       searchFrom = idx + 1;
     }

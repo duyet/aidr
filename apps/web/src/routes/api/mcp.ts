@@ -19,7 +19,6 @@ export const Route = createFileRoute("/api/mcp")({
             { status: 500 }
           );
         }
-        // Imported here: every page render evaluates this file.
         const { handleMcpRequest } = await import(
           "../../../worker/admin/mcp.js"
         );

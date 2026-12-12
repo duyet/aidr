@@ -5,13 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { DbReader } from "./db";
 import { getStory, idPrefixBinds, idPrefixPredicate } from "./story-queries";
 
-/**
- * Story lookups run on every permalink, `.md` and `/api/story` hit. With a
- * bare `substr(id, 1, n) = ?` SQLite cannot use an index, so each lookup
- * scanned all of `items` and `item_sources`: about 70% of the D1 rows read
- * in production (2026-10). These tests pin the index seek and the exact
- * prefix semantics the permalink contract depends on.
- */
 function seed() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT);
@@ -65,13 +58,6 @@ describe("idPrefixPredicate", () => {
   });
 });
 
-/**
- * Beside `status = ?`, SQLite picks `idx_items_status_fetched_at` over the id
- * range and walks every published row: 5,961 rows and 22 ms of D1 time per
- * story lookup in production (2026-10-26), against 33 rows with the range.
- * This runs the real getStory SQL on the full migrated schema and reads the
- * plan of every statement.
- */
 describe("getStory query plans", () => {
   function migratedDb() {
     const sqlite = new DatabaseSync(":memory:");

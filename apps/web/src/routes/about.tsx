@@ -40,8 +40,6 @@ const STEPS: [string, string[]][] = [
   ["Distribute", ["site", "email", "Telegram"]],
 ];
 
-/** One step per line, then a short arrow. Every line stays under 80 columns
- *  so the box fits a phone without a horizontal scrollbar. */
 function flowLines(): string[] {
   const lines: string[] = [];
   STEPS.forEach(([title, detail], index) => {
@@ -61,10 +59,6 @@ function PipelineDiagram() {
   );
 }
 
-/** The interactive bench-machine figure (public/how-it-works.html, served
- *  at /how-it-works). It picks up the site theme from this document and
- *  posts its height back so the frame never scrolls. The ASCII flow below
- *  stays as the text version. */
 function HowItWorksFigure() {
   const [height, setHeight] = useState(900);
   useEffect(() => {

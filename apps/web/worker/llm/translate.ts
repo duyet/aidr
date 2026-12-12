@@ -41,18 +41,12 @@ import {
 } from "./timeouts.js";
 import { VI_STYLE } from "./vi-style.js";
 
-/** 15-item translate JSON + VI_STYLE routinely times out native Gemma 4
- *  at the 90s attempt cap; 3 titles still fill a homepage row and finish. */
 export const TRANSLATE_BATCH_SIZE = 3;
 export interface TranslateInput {
   i: number;
   title: string;
   summary?: string;
-  /** The current English card summary (`items.summary_en`). When present the
-   * Vietnamese summary is written from it, not from the article, so both
-   * languages state the same single fact. */
   enSummary?: string;
-  /** Explicit source metadata; absent means English for legacy callers. */
   sourceLang?: "en" | "vi";
 }
 
@@ -60,21 +54,13 @@ export interface TranslatedRow {
   i: number;
   title: string;
   summary: string;
-  /** This batch's total token usage, attributed evenly across the batch's
-   * requested items (not just the ones the model actually returned). */
   tokens: number;
 }
 
 export interface TranslateResult extends TranslatedRow {
-  /** The model that wrote this text (the repair's, when a repair replaced
-   *  the draft). Null for a Vietnamese source passed through as is. */
   model: string | null;
 }
 
-/** Same defense as sanitizeScoreResults, for translations: keep only entries
- * whose `i` was actually requested (once), with non-empty string title —
- * small models sometimes echo the input array, invent indexes, or return
- * nulls for fields they failed to translate. */
 export function sanitizeTranslateResults(
   raw: unknown,
   batch: TranslateInput[],
@@ -98,9 +84,6 @@ export function sanitizeTranslateResults(
     const e = entry as Record<string, unknown>;
     take(Number(e.i ?? e.index), e);
   }
-  // Gemini sometimes returns one object per story and omits `i`. Trust the
-  // order only when it lines up with the batch, so a short or long array
-  // cannot be assigned to the wrong story.
   if (out.length === 0 && raw.length === batch.length) {
     raw.forEach((entry, position) => {
       if (!entry || typeof entry !== "object") return;
@@ -112,17 +95,11 @@ export function sanitizeTranslateResults(
   return out;
 }
 
-/** Whole translateItems call. Several 3-item batches share this so a
- *  15-item backfill cannot stack 5 × 300s. */
 export const TRANSLATE_TIMEOUT_MS = 240_000;
-/** 25s hang-cap + two 20s floors so leftover actually reaches fallbacks. */
 const TRANSLATE_BATCH_TIMEOUT_MS = 70_000;
 export const TRANSLATE_MAX_TOKENS = 4096;
-/** Keep a whole story body in the translate prompt. A hard 800-char cut
- * landed mid-sentence in the Vietnamese column. */
 const TRANSLATE_SUMMARY_MAX_CHARS = 2000;
 
-/** Gemini has returned `translations` or `items` instead of `results`. */
 export function parseTranslateRows(raw: string): unknown {
   const parsed = parseJson<Record<string, unknown> | unknown[]>(raw);
   if (Array.isArray(parsed)) return parsed;
@@ -144,8 +121,6 @@ function clipSummary(summary: string | undefined): string | undefined {
   return (space > 400 ? slice.slice(0, space) : slice).trim();
 }
 
-/** The text the generator actually sees, so the draft check measures the
- * translation against the same (stripped, clipped) source. */
 export function sentSource(
   item: TranslateInput,
   titlesOnly: boolean
@@ -159,9 +134,6 @@ export function sentSource(
   return { title: stripTitleByline(item.title), summary };
 }
 
-/** Lines the translate user message states before the length rule. The house
- *  style already carries the long version; this is the short card a small
- *  model follows. Locked by test. Not appended inside viSystemPrompt. */
 export const RULES_OVERVIEW = `Keep every fact: names, numbers, dates, who did what, and hedges such as "may" or "reportedly". Add nothing.
 Write the summary as one or two sentences, about 170 to 210 characters in all and never over 230: the main fact first, then the detail that matters most, in fewer words than the source if needed. Never pad. Keep the headline at most 80 characters, without a trailing "(Name/Outlet)" credit. Never repeat the headline in the summary.
 Write a Vietnamese headline in sentence case: the first word and proper names only. Returning the English title unchanged is a failed translation, unless that title is already Vietnamese.
@@ -177,7 +149,6 @@ function translatePrompt(
   const items = batch.map((item) => {
     const { i } = item;
     const { title, summary: body } = sentSource(item, titlesOnly);
-    // The QA guard demands these back verbatim (translation-terms.ts).
     const keep = keepVerbatimList({ title, summary: body ?? "" });
     const fields = titlesOnly ? { i, title } : { i, title, summary: body };
     const fix = fixes?.get(i);
@@ -273,8 +244,6 @@ export async function translateBatch(
   ).map((row) => ({ ...row, model }));
 }
 
-/** The deterministic draft check (translation-draft-check.ts) of one VI
- * row against the source the translator is sent. */
 export function translatedRowIssues(
   item: TranslateInput,
   row: TranslationText,
@@ -291,12 +260,8 @@ export function translatedRowIssues(
   );
 }
 
-/** Under this much budget a repair call would only starve later batches. */
 const TRANSLATE_REPAIR_MIN_MS = 25_000;
 
-/** One repair pass over the drafts the deterministic check flags
- * (translation-draft-check.ts). A repaired row replaces its draft only when
- * it has fewer issues, so a worse retry never overwrites a usable draft. */
 async function repairDrafts(
   env: Env,
   batch: TranslateInput[],
@@ -355,11 +320,6 @@ async function repairDrafts(
   });
 }
 
-/** After the repair pass: a Vietnamese summary still over the card budget
- * keeps its leading whole sentences within `VI_SUMMARY_MAX_CHARS`
- * (`shortenToCap`), but only when the shorter text has fewer draft issues
- * and none the long one lacked (a dropped keep term, a repeated headline).
- * A first sentence over the cap stays as it is, flagged for the recheck. */
 export function shortenViDrafts(
   batch: TranslateInput[],
   rows: TranslateResult[],
@@ -393,7 +353,6 @@ export async function translateItems(
   const results: TranslateResult[] = [];
   const deadline = Date.now() + TRANSLATE_TIMEOUT_MS;
   const needLlm: TranslateInput[] = [];
-  // Loaded once for every batch's draft check; never throws.
   const rules = loadActiveRules(env);
 
   for (const item of items) {
@@ -490,14 +449,9 @@ export async function translateItems(
   return results;
 }
 
-/** Same model chain as the Vietnamese translation: it reads the same source
- * and writes about as much. */
 const EN_SUMMARY_TIMEOUT_MS = 70_000;
 const EN_SUMMARY_MAX_TOKENS = 2048;
 
-/** One chain call. `accept` fails only when no requested row was answered:
- * a row the guard rejects is not a model outage, and failing the whole chain
- * on it raised `llm-task-failing:summarize` for a batch of hard rows. */
 async function summarizeEnglishBatch(
   env: Env,
   batch: EnSummaryInput[],
@@ -538,14 +492,6 @@ async function summarizeEnglishBatch(
   };
 }
 
-/** LLM English summaries for English-source stories (worker/en-summary.ts).
- * Input goes through `sentSource`, the exact text the VI translator sees, so
- * both languages carry the same facts. Rows that fail the deterministic
- * guard are asked for once more with the reasons (temperature is 0, so the
- * same prompt gives the same answer). An answer still over the card budget
- * after that keeps its leading whole sentences within the cap
- * (`shortenOverBudget`); what still fails is dropped and the caller keeps
- * the raw summary for it. */
 export async function summarizeEnglish(
   env: Env,
   items: { i: number; title: string; summary: string }[]

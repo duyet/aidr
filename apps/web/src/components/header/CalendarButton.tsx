@@ -21,7 +21,6 @@ import { useLang } from "../../lib/lang-context";
 import { lazyPanel } from "../../lib/lazy-panel";
 import type { Lang } from "../../lib/types";
 
-/** The month grid mounts only when the popover or sheet opens. */
 const panel = lazyPanel(() =>
   import("../calendar/CalendarPanel").then((m) => m.CalendarPanel)
 );
@@ -38,12 +37,6 @@ function isModifiedClick(event: Event | MouseEvent | undefined): boolean {
   );
 }
 
-/**
- * Lịch / Calendar: a link to `/calendar` that works before hydration and
- * without JS, and a modified click still opens it in a new tab. A plain click
- * opens the month heat grid instead: a popover in the menu bar, a bottom
- * sheet from the phone tab bar.
- */
 export function CalendarButton({
   lang,
   surface,
@@ -132,8 +125,6 @@ export function CalendarButton({
   );
 }
 
-// CalendarPanel's sheet close button is a Radix SheetClose, so the phone
-// surface stays on the Radix Sheet until the panel moves to ui-sdk.
 function SheetCalendar({
   lang,
   label,

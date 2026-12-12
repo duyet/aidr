@@ -1,10 +1,3 @@
-/**
- * Small key-value store for the YouTube credential state, on the `yt_state`
- * D1 table (migration 0079); the keys are in `youtube-keys.ts`. `expires_at`
- * is epoch milliseconds, NULL for no expiry.
- */
-
-/** The value at `key`, or null when it is absent or past its expiry. */
 export async function ytGet(
   db: D1Database,
   key: string,
@@ -19,7 +12,6 @@ export async function ytGet(
   return row?.value ?? null;
 }
 
-/** Stores `value`, replacing any row, and deletes every expired row. */
 export async function ytPut(
   db: D1Database,
   key: string,
@@ -38,7 +30,6 @@ export async function ytPut(
   ]);
 }
 
-/** Deletes `key`. True when an unexpired row was there to delete. */
 export async function ytDelete(
   db: D1Database,
   key: string,

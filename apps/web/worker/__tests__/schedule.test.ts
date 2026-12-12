@@ -7,10 +7,6 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(dirname, "../..");
 const wrangler = readFileSync(path.join(webRoot, "wrangler.toml"), "utf-8");
 const algorithm = readFileSync(path.join(webRoot, "ALGORITHM.md"), "utf-8");
-/** The ingest Workflow is a thin orchestrator (`worker/workflow.ts`) over
- * one module per step (`worker/ingest/*.ts`). Contract checks below read
- * them as one source, orchestrator first, so ordering checks still see the
- * run lifecycle before any step. */
 function ingestWorkflowSource(): string {
   const ingestDir = path.join(webRoot, "worker/ingest");
   const modules = readdirSync(ingestDir)
@@ -49,9 +45,6 @@ describe("free-plan hourly ingest", () => {
   });
 
   it("keeps run_worker_first for homepage, favicons, public logos, sitemap, robots, llms, RSS, news sitemap, APIs, Clerk proxy, the server-function transport, and aidr.zip", () => {
-    // Every icon surface is Worker-first too: crawlers request them directly,
-    // and any that fell through would answer with the SPA HTML shell, which
-    // reads to a search engine as a broken favicon.
     expect(wrangler).toContain(
       'run_worker_first = ["/", "/favicon.ico", "/logo-sm.png", "/logo.png", "/logo-icon.png", "/logo.svg", "/og.jpg", "/favicon.svg", "/favicon-120x120.png", "/apple-touch-icon.png", "/sitemap.xml", "/sitemaps/*", "/news.xml", "/feed.xml", "/rss.xml", "/feed.json", "/changelog.xml", "/robots.txt", "/llms.txt", "/auth.md", "/about.md", "/subscribe.md", "/data.md", "/brand.md", "/release.md", "/privacy.md", "/terms.md", "/mcp.md", "/contribute.md", "/openapi.json", "/.well-known/*", "/api/*", "/__clerk/*", "/_serverFn", "/_serverFn/*", "/aidr.zip"]'
     );
@@ -87,10 +80,6 @@ describe("live AnyRouter model chains", () => {
     return match![1].split(",").map((s) => s.trim());
   }
 
-  // Sonnet 5.5 went 404 (BYOK-only, upstream credit out) on 2026-10-29 after
-  // serving 17 of 23 cluster calls the day before. Its slot cost a call per
-  // cluster run and rescued none. The last cluster fallback is luna, which
-  // already heads TL;DR with 8 of 8 served.
   it("keeps the dead Claude Sonnet id off every chain", () => {
     for (const name of [
       "ANYROUTER_MODEL",
@@ -115,10 +104,6 @@ describe("live AnyRouter model chains", () => {
     "ANYROUTER_REVIEW_MODEL",
   ];
 
-  // Chains are picked by a streaming probe (production always streams with
-  // json_object; a non-streaming probe put 42s hangs at the head, run
-  // ddb11132). An id without a probe row in wrangler.toml was never
-  // measured, and ids listed only as removed/BYOK-only have no row.
   it("backs every chain id with a streaming probe row", () => {
     for (const name of chains) {
       for (const id of idsOf(name)) {
@@ -137,14 +122,6 @@ describe("live AnyRouter model chains", () => {
     }
   });
 
-  // Production llm_calls, 7 days to 2026-10-14: space-bunny-alpha reviewed
-  // 0 of 484 (98 404s in the last 24h alone). Every review attempt in a
-  // run failed while it held the fallback slot (#655). gemma-4-31b served
-  // 16 of 542 translate and summarize calls, none after 2026-10-12 03:16
-  // UTC (#663). anyrouter/auto served 0 of 97 calls over 7 days to
-  // 2026-10-16 (cluster 0/48, score 0/41) and 0 of 26 tldr calls before
-  // that; its slot only shrank the next id's slice (#672). @preset/aidr served
-  // 0 of 22 cluster calls in the 24h to 2026-10-30.
   const KNOWN_DEAD = [
     "stealth/space-bunny-alpha",
     "google/gemma-4-31b",
@@ -172,39 +149,16 @@ describe("live AnyRouter model chains", () => {
       expect(generators.has(model), model).toBe(false);
   });
 
-  // The per-run timeout breaker and the 429 skip map are keyed by model,
-  // not task, and qa-translations runs before tldr. A reviewer that also
-  // heads TL;DR lets review hangs push the digest onto its fallback (#663).
   it("keeps the translation reviewer off the TL;DR chain", () => {
     const tldr = new Set(idsOf("ANYROUTER_TLDR_MODEL"));
     for (const model of idsOf("ANYROUTER_REVIEW_MODEL"))
       expect(tldr.has(model), model).toBe(false);
   });
 
-  // #655: 406 of 413 review calls failed on 2026-10-13, on the quota every
-  // other task shares. Review stays off until a measured probe picks a
-  // reviewer (#656); that change removes this check.
   it("keeps translation review paused until a reviewer is probed", () => {
     expect(wrangler).toMatch(/^TRANSLATION_REVIEW_ENABLED = "false"$/m);
   });
 
-  // Prod llm_calls since 2026-10-14 00:00 UTC, 429s excluded (#663):
-  // gemini-3-flash served 0 of 21 translate and summarize calls (404, 502).
-  // Laguna served 19 of 22 and gemma-latest 22 of 44. Summarize runs on
-  // this chain too, and Laguna served it 772 of 987 over 7 days. Gemini is
-  // off the tail as well: a 502 is never skipped, so a third id cuts the
-  // head's slice from 50s to 30s, under Laguna's 32.5s translate p95.
-  // 2026-10-25 (#1056): gemma-latest translated 0 of 22. Nemotron 3.5 Bolt
-  // E4B replaced it on EN→VI only. It served 7 of 12 eval batches, so it
-  // stayed behind Laguna. The VI→EN chain was not evaluated and is unchanged.
-  // 2026-11-07 (user directive for better Vietnamese): Gemma first on both
-  // translate chains, Laguna second as the proven fallback. Nemotron drops off.
-  // 2026-11-17 (local model bench): Laguna is dead — 404 on every translate
-  // attempt, 0 valid. Gemma scored 0.918 with 3/3 valid, so it runs alone.
-  // 2026-12-03 (#1207): Gemma's pool ran out of quota and it served 189 of
-  // 2464 translate calls in 24h, so a single-id chain left most stories
-  // untranslated. Gemma stays first per the directive, with a fallback on
-  // another upstream.
   it("keeps Gemma first on both translate chains, with a fallback behind it", () => {
     for (const name of [
       "ANYROUTER_TRANSLATE_MODEL",
@@ -217,11 +171,6 @@ describe("live AnyRouter model chains", () => {
     }
   });
 
-  // Over 7 days to 2026-10-14, gemini-3-flash served 1 of 6 TL;DR fallback
-  // attempts after a luna hang, and none since. Laguna served 21 of 32
-  // TL;DR attempts (p95 105s), which fits the 135s slice left after a 20s
-  // luna first-token hang (#663). 2026-11-17: Laguna failed 404/502 on every
-  // tldr attempt in the local bench; luna scored 1.0 on 2/2, so it runs alone.
   it("runs TL;DR on luna alone after Laguna went dead", () => {
     expect(idsOf("ANYROUTER_TLDR_MODEL")).toEqual(["openai/gpt-5.6-luna"]);
   });
@@ -229,7 +178,6 @@ describe("live AnyRouter model chains", () => {
   it("configures a separate explicit VI→EN generator", () => {
     const ids = idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL");
     expect(ids.length).toBeGreaterThan(0);
-    // Router aliases and presets are filtered out of this chain.
     for (const id of ids) {
       expect(id.startsWith("anyrouter/"), id).toBe(false);
       expect(id.startsWith("@"), id).toBe(false);
@@ -324,10 +272,6 @@ describe("backfill-translate checkpoints", () => {
     expect(openIdx).toBeLessThan(fetchIdx);
   });
 
-  // Workflow replay keys memoized results by step name in call order, and
-  // each step reads what earlier ones wrote (backfill-translate picks up the
-  // summaries backfill-content filled; notify sends the edition tldr wrote).
-  // The orchestrator is the one place that order lives.
   it("runs the pipeline steps in their dependency order", () => {
     const order = [
       "loadSources(",
@@ -396,13 +340,9 @@ describe("LLM step telemetry identity (#189)", () => {
         )
       );
     }
-    // Each backfill-translate slice, the recheck batch too, goes through
-    // translateSlice, the one llmStep call that names it.
     expect(workflow).toMatch(/llmStep\(\s*step,\s*env,\s*runId,\s*name,/);
     expect(workflow).toMatch(/run\(\s*`backfill-translate-\$\{offset\}`/);
     expect(workflow).toContain('run("backfill-translate-recheck"');
-    // A finished score batch is its own step, so a later interrupt cannot
-    // drop it or record the whole step as zero items scored.
     expect(workflow).toMatch(
       /llmStep\(\s*step,\s*env,\s*runId,\s*`score-\$\{index\}`/
     );

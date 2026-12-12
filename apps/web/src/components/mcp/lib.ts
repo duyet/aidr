@@ -11,17 +11,6 @@ import {
 } from "../../lib/public-read-tools";
 import { SITE_URL } from "../../lib/site";
 
-/**
- * The public docs page is human-facing bilingual prose, but the FACTS it
- * states — tool names, order, operator tool list, rate-limit numbers — are
- * read straight off the contract modules rather than typed here. A docs
- * page that restates the tool list is a docs page that will be wrong
- * within one release; this one cannot be.
- *
- * Only the Vietnamese one-liners live here, because the contract module's
- * descriptions are English by design: they are protocol text read by a
- * model, not UI copy.
- */
 export const READ_TOOLS = PUBLIC_READ_TOOLS;
 
 export const READ_TOOL_VI: Record<string, string> = {

@@ -1,29 +1,11 @@
-/** Hang-cap for translate (3-item JSON). Score/TL;DR use a longer slice. */
 export const MODEL_SLICE_MAX_MS = 25_000;
-/** 15-item score / 16-bullet TL;DR JSON cannot finish in 25s; every
- *  model then logs 0 tokens and the chain looks 100% dead. */
 export const SCORE_SLICE_MAX_MS = 70_000;
-/** The ~26K-char bilingual TL;DR takes Laguna S 2.1 102-119s to finish
- *  (probe 2026-10-01), so a 90s cap killed it every time. Stays inside the
- *  first attempt's window (TLDR_TIMEOUT_MS - TLDR_RETRY_RESERVE_MS). */
 export const TLDR_SLICE_MAX_MS = 135_000;
-/** Translate used the 25s leftover cap; anyrouter/auto often needs longer
- *  to finish a 3-item JSON batch when it is the only hop. */
 export const TRANSLATE_SLICE_MAX_MS = 60_000;
-/** gemini-3-flash often answers in 4–7s, but on 2026-10-04 16 of 98
- *  translate calls died at the 20s first-token cap with zero tokens.
- *  The attempt slice is still the hang cap; this only stops the early abort. */
 export const TRANSLATE_FIRST_TOKEN_MS = 35_000;
-/** TL;DR hangs on luna died at the 20s first-token cap (#679); with one id
- *  there is no fallback slice to protect, so wait as long as translate. */
 export const TLDR_FIRST_TOKEN_MS = 35_000;
 const FALLBACK_FLOOR_MS = 20_000;
 
-/**
- * Per-attempt budget: keep an even slice for up to two fallbacks, give the
- * rest (capped) to the current id. Fast failures therefore leave later
- * models far more than `budget / n`; a hang still cannot eat the deadline.
- */
 export function modelAttemptTimeoutMs(
   remainingMs: number,
   remainingModels: number,
@@ -36,9 +18,6 @@ export function modelAttemptTimeoutMs(
   return Math.max(1, Math.min(maxSliceMs, remainingMs - reserved));
 }
 
-/** A model that has not streamed a single token by now is treated as hung,
- *  so the rest of the chain keeps a real slice. Streaming models that work
- *  on AnyRouter reach a first token in 10-20s (probe 2026-10-01). */
 export const FIRST_TOKEN_MAX_MS = 20_000;
 
 /**

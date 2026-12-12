@@ -1,9 +1,3 @@
-/**
- * The explain step over a real D1 database with a fake model: one call per
- * missing (story, language), no call for a language with no own text, a
- * rejected row retried after 6 hours up to 3 attempts, a changed summary
- * written again, and a replay that writes the same rows.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -183,7 +177,6 @@ beforeAll(async () => {
   ])
     for (const sql of statements(readFileSync(path.join(dir, name), "utf8")))
       await db.prepare(sql).run();
-  // Columns that arrive with migration 0023 (its triggers are not needed).
   await db
     .prepare(
       "ALTER TABLE items ADD COLUMN source_lang TEXT NOT NULL DEFAULT 'en'"
@@ -227,7 +220,6 @@ describe("ensureExplain", () => {
     expect(llm.calls).toHaveLength(2);
     const en = llm.calls.find((c) => c.user.includes("Write in English"));
     const vi = llm.calls.find((c) => c.user.includes("Write in Vietnamese"));
-    // English never reads the Vietnamese text; Vietnamese reads English only as reference.
     expect(en?.user).not.toContain("mô hình");
     expect(vi?.user).toContain(VI_SUMMARY.slice(0, 20));
     expect(vi?.user).toContain("english");
@@ -310,7 +302,6 @@ describe("ensureExplain", () => {
     expect(row.reject_reason).toBe("numbers");
     expect(row.attempts).toBe(1);
 
-    // Too soon: no call.
     llm.calls = [];
     await ensureExplain(env(), { nowMs: NOW + EXPLAIN_RETRY_MS - 1 });
     expect(llm.calls).toHaveLength(0);

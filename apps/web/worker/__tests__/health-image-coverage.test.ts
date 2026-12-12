@@ -9,7 +9,6 @@ import { runHealthCheck } from "../health.js";
 import { resetOwnerDmRejections } from "../owner-alerts.js";
 import type { Env } from "../types.js";
 
-/** 14:00 local, outside the daily-summary and day-video windows. */
 const NOW = Date.UTC(2026, 9, 14, 7, 0);
 const HOUR = 3600 * 1000;
 const KEY = "image-coverage:marketbrief";
@@ -83,7 +82,6 @@ describe("image coverage through the health check", () => {
     expect(dm[0]).not.toContain("hf-papers");
     expect(dm[0]).not.toContain("arxiv-research");
 
-    // 30 min later: inside the 6h cooldown.
     const soon = setup([
       {
         started_at: Math.floor((NOW - 30 * 60_000) / 1000),
@@ -95,8 +93,6 @@ describe("image coverage through the health check", () => {
     );
     expect(soon.dms).toEqual([]);
 
-    // 8h later: past the 6h cooldown, still inside the 24h window the
-    // collapse is measured over, so the same collapse stays quiet.
     const later = setup([
       {
         started_at: Math.floor((NOW - 8 * HOUR) / 1000),

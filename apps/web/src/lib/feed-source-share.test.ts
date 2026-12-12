@@ -42,8 +42,6 @@ describe("capSourceShare (#230: no source over 25% of the feed)", () => {
   });
 
   it("caps mirrored aggregators as one family, not 25% each", () => {
-    // huggingnews and marketbrief carry the same stories; two separate 25%
-    // caps would let the pair fill half the feed.
     const items = [
       ...mk("marketbrief", 60),
       ...mk("huggingnews", 60),

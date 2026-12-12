@@ -8,31 +8,15 @@ import {
 } from "./media.js";
 import { RANK_SIGNAL_COLUMNS, RANK_SIGNAL_JOIN } from "./ranking.js";
 
-/**
- * Pure helpers for the "backfill" workflow steps that fill in
- * summary/media for items that predate the enrichment pipeline (or
- * were enriched from a source that had nothing usable at the time), and
- * then translate whatever summaries exist but lack a Vietnamese one.
- */
-
 export const BACKFILL_CONTENT_CAP = 15;
-/** Per-run drain for missing title_vi. 15 left today's EN badges up for
- * many hours after a failed ingest translate; 45 is 15 workflow slices
- * of TRANSLATE_BATCH_SIZE and still well under the step budget. */
 export const BACKFILL_TRANSLATE_CAP = 45;
 export const BACKFILL_SCORE_CAP = 15;
 export const BACKFILL_BATCH_SIZE = 4;
 
 export type LlmTryKind = "translate" | "en-summary" | "score";
-/** Attempts a row gets before it waits out the cooldown. After the
- * cooldown it gets one more attempt per cooldown, so a long outage never
- * strands a story for good. */
 export const LLM_TRIES_CAP = 3;
 export const LLM_TRIES_COOLDOWN_SEC = 6 * 3600;
 
-/** Drops rows at the cap whose last attempt is inside the cooldown. The
- * backfill steps pass `nowSec`; diagnostics leave it out and see every row
- * the backfill would eventually take. */
 export function llmTriesGateSql(
   kind: LlmTryKind,
   idColumn: string,
@@ -46,7 +30,6 @@ export function llmTriesGateSql(
               AND g.last_try_at > ${Math.floor(nowSec) - LLM_TRIES_COOLDOWN_SEC})`;
 }
 
-/** Counted before the call, so a call that times out still is an attempt. */
 export const LLM_TRIES_RECORD_SQL = `INSERT INTO item_llm_tries (item_id, kind, tries, last_try_at)
 VALUES (?, ?, 1, ?)
 ON CONFLICT(item_id, kind) DO UPDATE SET
@@ -78,10 +61,6 @@ export function clearLlmTries(
   );
 }
 
-/** Published items still missing a summary, oldest-content-first isn't the
- * point — most-recently-published first, so the backlog drains starting
- * from what readers are most likely to open. A row the leg already
- * fetched (`summary_checked_at`, migration 0066) is not selected again. */
 export function buildMissingSummaryQuery(limit = BACKFILL_CONTENT_CAP): string {
   return `SELECT id, url, source_id, summary, image_url, media_manifest FROM items
           WHERE status = 'published' AND (
@@ -94,18 +73,10 @@ export function buildMissingSummaryQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
-/** The 0024 column default: no enrich or backfill has stored this row's
- * media yet. Any written manifest, even an empty one, ends the state. */
 export const UNCHECKED_MEDIA_SQL =
   "(media_manifest IS NULL OR media_manifest = '' OR media_manifest = '[]')";
 
 export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
-  // A row is a candidate when it has no media_manifest yet. The legacy
-  // `image_url` column must NOT gate this query: requiring it to be empty
-  // excluded every row that already carried a legacy og:image, so exactly the
-  // rows that most need a manifest (existing image, no manifest) could never be
-  // enriched. `image_url` is still selected so the manifest can be built from
-  // it. See issue #207.
   return `SELECT id, url, source_id, summary, image_url, media_manifest FROM items
           WHERE status = 'published' AND summary IS NOT NULL AND summary != ''
             AND ${UNCHECKED_MEDIA_SQL}
@@ -113,18 +84,6 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
-/**
- * Published English-source items with no usable Vietnamese title yet. Title-only
- * rows (no English summary) still get a title translation — the UI must not
- * invent one. A VI row that has a title but an empty summary is still missing
- * when the source has a summary (a batch kept the title and dropped the
- * summary). A short VI summary of a long source is done: the card summary is
- * one or two sentences, so length against the article says nothing. `en_summary` is
- * the current LLM English card summary, when there is one, so the Vietnamese
- * summary is written from it. This query does not write a translation.
- * Evaluated fresh each run so the same-run content-backfill is picked up
- * without unioning result sets in application code.
- */
 export function buildMissingTranslationQuery(
   limit = BACKFILL_TRANSLATE_CAP,
   nowSec?: number
@@ -149,16 +108,9 @@ export function buildMissingTranslationQuery(
           LIMIT ${limit}`;
 }
 
-/** How far back backfill re-checks stored VI rows, and how many flagged
- * rows it re-translates per run: one batch. Each item is re-translated at
- * most once (`translation_rechecks`), so a row the model cannot fix gives
- * its slot to the next flagged row. */
 export const RECHECK_TRANSLATE_WINDOW_SEC = 2 * 86_400;
 export const RECHECK_TRANSLATE_CAP = 3;
 
-/** Stored EN→VI rows of recent published items not re-checked before, to
- * run the draft check again: a skipped repair or a newer rule leaves a
- * stored row unchecked. */
 export function buildStoredTranslationQuery(): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang,
                  CASE WHEN i.summary_en != '' AND i.summary_en_revision = i.source_revision
@@ -175,15 +127,10 @@ export function buildStoredTranslationQuery(): string {
           ORDER BY i.published_at DESC`;
 }
 
-/** Marks an item re-checked before its retry is sent, so a retry that times
- * out still counts as its one attempt. */
 export const MARK_TRANSLATION_RECHECKED_SQL = `INSERT INTO translation_rechecks (item_id, attempted_at)
 VALUES (?, ?)
 ON CONFLICT(item_id) DO UPDATE SET attempted_at = excluded.attempted_at`;
 
-/** Published items that never got an LLM score (`llm_relevance` still null).
- * Merge writes tags onto a canonical and does not set the score columns, so
- * an empty-tags check never sees those rows again. Most-recent first. */
 export function buildUnscoredItemsQuery(
   limit = BACKFILL_SCORE_CAP,
   nowSec?: number
@@ -198,9 +145,6 @@ export function buildUnscoredItemsQuery(
           LIMIT ${limit}`;
 }
 
-/** HuggingNews items don't have their slug/topic stored separately — but
- * the item's own canonical url IS `https://huggingnews.com/<topic>/<slug>`,
- * so the detail page is just that url with `/__data.json` appended. */
 export function huggingNewsDetailUrl(itemUrl: string): string {
   return `${itemUrl}/__data.json`;
 }
@@ -217,14 +161,6 @@ interface BackfillPlan {
   mediaManifest: MediaManifest;
 }
 
-/**
- * Decides what to persist for a backfill candidate. Returns null when
- * nothing usable was fetched, or when the write would store exactly what the
- * row holds (a page whose only og:image is the one already stored); the
- * caller then only records the row as checked. Existing non-empty
- * image/media values win over freshly-fetched ones; this is the "never
- * overwrite an existing value" rule, expressed here without a database.
- */
 export function planBackfillUpdate(
   existing: {
     summary?: string | null;

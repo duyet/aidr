@@ -1,17 +1,3 @@
-/**
- * How the cluster prompt names an existing row: `E`, its 1-based position
- * in the call padded to `ALIAS_POSITION_DIGITS`, and a Damm check digit
- * (row 17 → `E0174`). Without the check digit, a slip that spelled another
- * sent position (`E71` for `E17`) linked the wrong row (#817). With it,
- * every one-digit slip and every swap of two adjacent digits spells no
- * alias. The fixed width makes a dropped or added digit change the length,
- * so it spells no alias either (unpadded, `E174` minus its last digit is
- * `E17`, row 1's alias). The parser's exact lookup drops all of these and
- * counts them as near-misses. The lookup is the only decoder.
- */
-
-/** Damm's quasigroup of order 10: weakly totally anti-symmetric, so it
- *  catches all single-digit errors and all adjacent transpositions. */
 const DAMM: readonly (readonly number[])[] = [
   [0, 3, 1, 7, 5, 9, 8, 6, 4, 2],
   [7, 0, 9, 2, 1, 5, 4, 8, 6, 3],
@@ -31,7 +17,6 @@ function dammCheckDigit(digits: string): number {
   return interim;
 }
 
-/** Covers MERGE_CANDIDATE_LIMIT and every unmerge chunk (300 rows each). */
 const ALIAS_POSITION_DIGITS = 3;
 
 export function existingAlias(k: number): string {

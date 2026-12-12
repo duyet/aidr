@@ -33,9 +33,6 @@ export const NEWS_FROM = {
   name: "AI;DR",
 } as const;
 
-/** Square 128px PNG at site root (Worker ASSETS). The mail header now uses
- *  the text wordmark on a yellow marker (readable on light and dark), but
- *  the PNG stays the public brand asset other surfaces link to. */
 export const MAIL_LOGO_URL = `${SITE_URL}/logo-icon.png`;
 
 export const TELEGRAM_URL: Record<MailLang, string> = {
@@ -46,14 +43,11 @@ const YOUTUBE_URL = "https://youtube.com/@_duyet";
 const CHROME_EXTENSION_URL =
   "https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg";
 
-/** Column width and side padding. 600 is the email standard. */
 const WIDTH = 600;
 const PAD = "24px";
 const INNER_PX = WIDTH - 2 * 24;
 const THUMB_PX = 64;
 
-/** Editorial tokens (the redesign canvas). Six-digit hex only: Outlook and
- *  older clients ignore 8-digit alpha colours. */
 const BG = "#ffffff";
 const CARD = "#ffffff";
 const FG = "#111111";
@@ -66,18 +60,9 @@ const HAIRLINE = "#eeeeee";
 const SOFT = "#ffffff";
 const PILL = "#d6d2c6";
 const INK = "#141413";
-/** Site families first, then system fallbacks.
- *  No double quotes — these are interpolated into style="font-family:…" and
- *  a " inside the value would terminate the HTML attribute (Gmail then
- *  paints blue underlined leftovers). Multi-word names take single quotes:
- *  an unquoted `Source Sans 3` is invalid CSS (3 is not an identifier) and
- *  makes the client drop the whole declaration. */
 const SANS =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
-/** Headline face per `MailFont`; running text always stays on SANS. The serif
- *  loads from Google Fonts where the client allows it and falls back to
- *  Georgia where it does not. */
 const DISPLAY: Record<
   MailFont,
   {
@@ -127,30 +112,21 @@ interface NoteEmailInput {
   settingsUrl: string;
   wordmark?: string;
   lang?: MailLang;
-  /** UTM medium/campaign for aidr.today CTAs. Default welcome. */
   mailKind?: MailUtmKind;
-  /** CAN-SPAM mailing address (env MAIL_POSTAL_ADDRESS). Line omitted when empty. */
   postalAddress?: string;
 }
 
 export interface DigestStory {
-  /** The TL;DR bullet in the edition's language. */
   text: string;
-  /** Link target (the story page on aidr.today). */
   url?: string;
   imageUrl?: string;
-  /** `items.title` / `items.title_vi` for the edition's language. Never the
-   *  other language's title: without it the bullet's first sentence is used. */
   headline?: string;
-  /** Publisher host of the original article, e.g. `techcrunch.com`. */
   source?: string;
   category?: string;
 }
 
 export interface DigestVideo {
-  /** The archive day (YYYY-MM-DD) the video covers. */
   date: string;
-  /** YouTube video (or Short) id for this date and language. */
   youtubeId: string;
   title?: string | null;
 }
@@ -161,37 +137,23 @@ interface DigestEmailInput {
   lang: MailLang;
   unsubscribeUrl: string;
   settingsUrl: string;
-  /** Overrides the computed subject (the `<title>`). */
   subject?: string;
-  /** Overrides the computed preheader. */
   preheader?: string;
-  /** See src/lib/mail-format.ts. Default `design`. */
   format?: MailFormat;
-  /** See src/lib/mail-font.ts. Default `sans`. */
   font?: MailFont;
-  /** The newest video in this language, for `date` or the day before;
-   *  null/absent or an older date omits the block. */
   video?: DigestVideo | null;
-  /** Weekly only: the window's videos in this language, oldest first. */
   weekVideos?: DigestVideo[];
-  /** Stories on the day page, for "See all N stories". Absent: no number. */
   totalStories?: number;
   postalAddress?: string;
-  /** Subscriber token for the Yes / Not really links. Absent: no feedback row. */
   feedbackToken?: string;
-  /** Set for the weekly edition: links, header and copy follow the week
-   *  instead of `date`, and the feedback row (keyed by day) is left out. */
   weekly?: WeeklyMailMeta;
 }
 
 export interface WeeklyMailMeta {
-  /** `YYYY-Www` when the window is a whole ISO week (it then has an edition
-   *  page and an issue number); null for a rolling 7-day digest. */
   week: string | null;
   issue: number | null;
   start_date: string;
   end_date: string;
-  /** The edition's intro in this language only; null leaves it out. */
   intro: string | null;
 }
 
@@ -200,12 +162,10 @@ function weeklyTag(meta: WeeklyMailMeta, lang: MailLang): string {
   return meta.issue ? `${label} #${meta.issue}` : label;
 }
 
-/** `AI;DR Weekly #3 · Oct 5 – 11, 2026` (no number for a rolling digest). */
 function weeklyHeading(meta: WeeklyMailMeta, lang: MailLang): string {
   return `${weeklyTag(meta, lang)} · ${formatWeekRange(meta.start_date, meta.end_date, lang)}`;
 }
 
-/** Lead headline after the issue tag, trimmed to the inbox width. */
 function weeklySubjectLine(
   meta: WeeklyMailMeta,
   lang: MailLang,
@@ -230,7 +190,6 @@ const WEEKDAYS: Record<MailLang, string[]> = {
     "Friday",
     "Saturday",
   ],
-  // Hard-coded: ICU output for `vi` differs between Node and Workers.
   vi: [
     "Chủ Nhật",
     "Thứ Hai",
@@ -268,7 +227,6 @@ function parseIsoDate(
   return { y, m, d, wd: at.getUTCDay() };
 }
 
-/** "Saturday, October 10, 2026" / "Thứ Bảy, 10 tháng 10, 2026". */
 export function formatMailDate(date: string, lang: MailLang): string {
   const p = parseIsoDate(date);
   if (!p) return date;
@@ -283,11 +241,8 @@ function weekdayOf(date: string, lang: MailLang): string | null {
   return p ? WEEKDAYS[lang][p.wd] : null;
 }
 
-/** How a daily mail labels its video. Day videos go up in the afternoon,
- *  after the morning send, so the mail usually carries yesterday's. */
 type VideoRecency = "today" | "yesterday";
 
-/** Null for any other day, so an older video is never called yesterday's. */
 function videoRecency(
   videoDate: string,
   editionDate: string
@@ -354,9 +309,6 @@ function storyHeadline(story: DigestStory): string {
   return h || splitSentences(story.text)[0] || story.text.trim();
 }
 
-/** One sentence under a headline. With a stored headline the bullet's first
- *  sentence carries the facts; without one the first sentence already is
- *  the headline, so the next sentence is used. */
 function tokens(text: string): string[] {
   return text
     .toLowerCase()
@@ -375,12 +327,8 @@ export function headlineOverlap(text: string, other: string): number {
   return hit / head.size;
 }
 
-/** Above this the sentence only restates the headline. */
 export const SUMMARY_OVERLAP_MAX = 0.7;
 
-/** One sentence under a headline: the first sentence of the bullet that does
- *  not restate the headline, or nothing. Both directions count: a long
- *  headline can contain a whole sentence while sharing few of its words. */
 export function storySummary(story: DigestStory): string {
   const headline = storyHeadline(story);
   const parts = splitSentences(story.text);
@@ -403,7 +351,6 @@ function cutAtWord(text: string, max: number): string {
   return `${(space > max * 0.5 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/u, "")}…`;
 }
 
-/** Visible subject length the inbox shows before it truncates. */
 export const SUBJECT_TARGET = 60;
 
 function moreSuffix(n: number, lang: MailLang): string {
@@ -411,12 +358,6 @@ function moreSuffix(n: number, lang: MailLang): string {
   return lang === "vi" ? ` + ${n} tin` : ` + ${n} more`;
 }
 
-/**
- * Subject that leads with the news: the top one or two headlines plus
- * "+N more", about 60 visible characters. Two headlines only when both fit
- * whole; otherwise the first, cut at a word. With no headlines (no stories)
- * it falls back to a fixed dated title.
- */
 export function digestSubjectLine(
   date: string,
   lang: MailLang,
@@ -436,7 +377,6 @@ export function digestSubjectLine(
   return `${cutAtWord(heads[0], SUBJECT_TARGET - suffix.length)}${suffix}`;
 }
 
-/** Inbox preview line, written on purpose rather than story 1's text. */
 function digestPreheader(
   date: string,
   lang: MailLang,
@@ -456,8 +396,6 @@ function digestPreheader(
   return `${day} ${count} AI ${count === 1 ? "story" : "stories"} in ${minutes} ${minutes === 1 ? "minute" : "minutes"}${plus}. Headline, source and one line each.`;
 }
 
-/** Hidden filler after the preheader so body text does not leak into the
- *  inbox preview. Raw markup — never pass it through escapeHtml. */
 const PREHEADER_PAD = "&zwnj;&nbsp;".repeat(90);
 
 const HEAD_STYLE = `
@@ -541,7 +479,6 @@ function wordmark(font: MailFont): string {
 
 interface HeaderMeta {
   date: string;
-  /** Replaces the formatted `date` (the weekly edition shows its range). */
   dateLabel?: string;
   count: number;
   minutes: number;
@@ -589,9 +526,6 @@ function youtubeHref(
   );
 }
 
-/** Dark card with the 16:9 YouTube thumbnail (mqdefault always exists;
- *  hqdefault is 4:3 with black bars), the recency kicker, the title and
- *  the day the video covers. */
 function videoBlock(
   video: DigestVideo,
   recency: VideoRecency,
@@ -646,10 +580,6 @@ function weekVideosBlock(videos: WeekVideoLink[], lang: MailLang): string {
     </tr>`;
 }
 
-/** Vietnamese labels for the category taxonomy (worker/llm/categories.ts CATEGORIES)
- *  in the mail. The site keeps categories in English (src/lib/lang.ts
- *  categoryLabel); the Vietnamese mail reads them as words. Unknown names
- *  pass through unchanged. */
 const CATEGORY_VI: Record<string, string> = {
   Models: "Mô hình",
   Regulation: "Chính sách",
@@ -689,11 +619,6 @@ function metaLine(story: DigestStory, accent: boolean, lang: MailLang): string {
   return `<div style="font-family:${SANS};line-height:1.4">${parts.join(`<span style="color:${FAINT};padding:0 6px">·</span>`)}</div>`;
 }
 
-/** Escaped text with the website's key names (numbers with a unit, company
- *  and product names) in the story category's light ink: plain colored text,
- *  no underline, no background. The mail is light-only, so the light shade
- *  (4.5:1 on white) is the only one used. `<font>` repeats the color for
- *  Gmail links. Same matcher as the site (`highlightKeywords`). */
 function keywordHtml(text: string, category?: string): string {
   const { light } = categoryColor(category);
   return highlightKeywords(text)
@@ -705,14 +630,11 @@ function keywordHtml(text: string, category?: string): string {
     .join("");
 }
 
-/** A real image for full-width use: http(s), not a generated OG card. */
 function largeImageSrc(imageUrl: string | undefined): string | null {
   const safe = imageUrl ? safeHref(imageUrl) : null;
   return safe && !isGeneratedOgCard(safe) ? safe : null;
 }
 
-/** When an image fails, its alt text reads as a quiet grey caption, not a
- *  big blue serif link. */
 const ALT_STYLE = `font-family:${SANS};font-size:11px;line-height:1.35;color:#6b6a64`;
 
 function largeImage(src: string, alt: string, className: string): string {
@@ -794,15 +716,12 @@ export function storyRow(
     </tr>`;
 }
 
-/** Weekly masthead: a dark band under the header with the issue number and
- *  the week range, so the weekly reads as its own edition. */
 function weeklyMasthead(
   meta: WeeklyMailMeta,
   lang: MailLang,
   font: MailFont = "sans"
 ): string {
   const kicker = lang === "vi" ? "Bản tin tuần" : "Weekly edition";
-  // A rolling 7-day digest (any send day but Monday) has no issue number.
   const issue = meta.issue
     ? lang === "vi"
       ? `Số ${meta.issue}`
@@ -819,7 +738,6 @@ function weeklyMasthead(
     </tr>`;
 }
 
-/** The weekly edition's intro, set as a pull-quote under the masthead. */
 function introBlock(intro: string): string {
   return `<tr>
       <td class="m-pad" style="padding:12px ${PAD} 6px">
@@ -828,8 +746,6 @@ function introBlock(intro: string): string {
     </tr>`;
 }
 
-/** "In this issue": every headline as a link (anchors are unreliable in
- *  email, so each goes to the story). Weekly only, three or more stories. */
 function issueIndexBlock(
   items: { headline: string; href: string }[],
   lang: MailLang
@@ -853,10 +769,6 @@ function issueIndexBlock(
     </tr>`;
 }
 
-/** Bulletproof button: VML roundrect for Outlook desktop, a padded <td> for
- *  everyone else. Padding lives on the <td>, not the <a> — Gmail otherwise
- *  shrinks the pill to the text box and paints a blue underline through the
- *  label. <font color> is the last colour Gmail still honours on links. */
 function ctaButton(label: string, url: string, fullWidth = false): string {
   const safe = safeHref(url);
   if (!safe) return "";
@@ -952,12 +864,9 @@ interface FooterOpts {
   unsubscribeUrl: string;
   settingsUrl: string;
   kind: MailUtmKind;
-  /** `utm_campaign` for the footer links. Defaults to `kind`. */
   campaign?: string;
-  /** Digest only: the day page. */
   viewInBrowserUrl?: string;
   postalAddress?: string;
-  /** The weekly digest: "one email a week". */
   weekly?: boolean;
 }
 
@@ -1081,7 +990,6 @@ function storyHref(
   );
 }
 
-/** One campaign per edition, so GA4 can tell Monday's mail from Tuesday's. */
 function digestMailCampaign(
   date: string,
   weekly: WeeklyMailMeta | null
@@ -1197,8 +1105,6 @@ export function renderDigestEmail(input: DigestEmailInput): {
   const heading = weekly
     ? weeklyHeading(weekly, lang)
     : `AI;DR — ${formatMailDate(input.date, lang)}`;
-  /** Plain text at a wrap width; the text-only layout shows it unwrapped
-   *  so a phone reflows it instead of breaking each line twice. */
   const buildText = (width: number): string => {
     const numWidth = String(count).length;
     const indent = " ".repeat(numWidth + 2);

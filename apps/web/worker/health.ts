@@ -55,55 +55,30 @@ import {
 } from "./workflow-run.js";
 import { keepYoutubeTokenAlive } from "./youtube-token.js";
 
-/**
- * In-pipeline health check, run once at close-run. Each hourly run looks at
- * its own steps and LLM calls plus recent history, and raises an alert
- * through the Sentry/Bugsink path when the pipeline is quietly broken
- * (e.g. Telegram silent for hours while every run "succeeds").
- *
- * Alert keys are written to the run's `stats.alerts`; later runs read them
- * back as the cooldown, so no extra table or KV is needed.
- */
-
-/** No Telegram post on a channel for this long is an alert. The daily
- *  digest is the only post every day is sure to have (trending needs an
- *  exceptional story), so a fault is "more than a day", with slack for a
- *  late digest. A shorter window fired on normal days. */
 export const TELEGRAM_QUIET_MS = 26 * 3600 * 1000;
 const LLM_FAILURE_RATE = 0.5;
-/** Provider 429s in one run at which the owner is told the quota is spent. */
 export const LLM_RATE_LIMIT_BURST = 5;
-/** Alert key for a 429 burst. Starts with `llm`, so it routes to the router repo. */
 export const LLM_RATE_LIMITED_KEY = "llm-rate-limited";
-/** Non-429 attempts of one task, all failed, at which its chain is down. */
 export const LLM_TASK_FAILING_MIN_ATTEMPTS = 3;
-/** Per-task key, so each task keeps its own cooldown. Starts with `llm`. */
 export function llmTaskFailingKey(task: string): string {
   return `llm-task-failing:${task}`;
 }
-/** Below this many chain calls the rate is noise. */
 const LLM_MIN_CALLS = 4;
 const TLDR_FAIL_STREAK = 3;
 export const SOURCE_FAILING_RUNS = 3;
-/** Per-source key, so each source keeps its own cooldown. */
 export function sourceFailingKey(id: string): string {
   return `source-failing:${id}`;
 }
-/** A source whose latest failure is the host refusing the Worker. */
 export function sourceBlockedKey(id: string): string {
   return `source-blocked:${id}`;
 }
-/** A `sending` row this old has no recorded outcome: the run died after the claim. */
 export const STUCK_SEND_MS = 15 * 60 * 1000;
-/** Rows older than this stop alerting, so one dead row does not page forever. */
 export const STUCK_SEND_GIVE_UP_MS = 24 * 3600 * 1000;
-/** Per-row key, so each stuck send keeps its own cooldown. */
 export function stuckSendKey(channel: string, itemId: string): string {
   return `send-stuck:${channel}:${itemId}`;
 }
 export const ALERT_COOLDOWN_MS = 6 * 3600 * 1000;
 const HISTORY_RUNS = 12;
-/** `stats.alerts` keys that record a finished check, not a problem. */
 export const MARKER_PREFIXES = [
   "daily-summary:",
   DAY_VIDEO_CONFIRMED_PREFIX,
@@ -111,7 +86,6 @@ export const MARKER_PREFIXES = [
 ];
 
 const FAILURE_RE = /\b(fail(ed|ure|s)?|errors?)\b/i;
-/** Steps with their own rule, or bookkeeping, excluded from "step failed". */
 const STEP_CHECK_SKIP = new Set(["tldr", "close-run"]);
 
 export interface HealthIssue {
@@ -119,10 +93,7 @@ export interface HealthIssue {
   severity: AlertSeverity;
   title: string;
   detail: string;
-  /** Lines for the owner DM and the issue body, when the check has them. */
   evidence?: string[];
-  /** The models an LLM issue is about. Its GitHub fingerprint and evidence
-   * use these instead of every model the run called. */
   models?: ModelStat[];
 }
 
@@ -150,29 +121,20 @@ export interface HealthInput {
   nowMs: number;
   localHour: number;
   steps: RunStepInfo[];
-  /** Newest successful post per Telegram channel, epoch ms. */
   telegramLastPostMs: Record<string, number>;
   llm: {
-    /** Chain calls (one `call_id`, all fallback attempts), not attempts. */
     total: number;
-    /** Chain calls that produced no output: every attempt failed. */
     failed: number;
-    /** Attempts, not calls. */
     rateLimited: number;
     tasks: LlmTaskCount[];
   };
-  /** Previous runs, newest first, excluding this one. */
   history: PriorRun[];
-  /** This run's per-source health, streaks carried in. Absent when the run
-   *  ended before the fetch outcome was settled. */
   sourceHealth?: Record<string, SourceRunHealth>;
-  /** Notification rows still `sending`. The dispatcher never reclaims them. */
   sendingRows?: StuckSend[];
 }
 
 function tldrFailed(steps: RunStepInfo[]): boolean | null {
   const tldr = steps.find((s) => s.name === "tldr");
-  // A partial rerun that left tldr out says nothing about the streak.
   if (!tldr || tldr.reason === NOT_SELECTED_REASON) return null;
   return FAILURE_RE.test(tldr.action) || FAILURE_RE.test(tldr.reason ?? "");
 }
@@ -182,12 +144,9 @@ function failureSummary(m: ModelStat): string {
   return `${m.model}: ${counts.join(" ")}`;
 }
 
-/** Pure threshold evaluation. Order is stable so tests can assert keys. */
 export function evaluateHealth(input: HealthInput): HealthIssue[] {
   const issues: HealthIssue[] = [];
 
-  // A thrown run is already reported by `reportPipelineException`; only
-  // the steps that fail quietly (the run still "succeeds") are checked here.
   const failedSteps = input.steps.filter(
     (s) => !STEP_CHECK_SKIP.has(s.name) && hasFailedStep({ steps: [s] })
   );
@@ -252,8 +211,6 @@ export function evaluateHealth(input: HealthInput): HealthIssue[] {
   }
 
   for (const t of input.llm.tasks) {
-    // 429s belong to the quota alert above; counting them here would page
-    // once per task for the same spent quota.
     const attempts = t.total - t.rateLimited;
     if (t.ok > 0 || attempts < LLM_TASK_FAILING_MIN_ATTEMPTS) continue;
     issues.push({
@@ -335,9 +292,7 @@ export function parsePriorRun(row: {
     try {
       const parsed = JSON.parse(row.stats) as unknown;
       if (parsed && typeof parsed === "object") stats = parsed as typeof stats;
-    } catch {
-      // unreadable stats: treat as empty
-    }
+    } catch {}
   }
   const steps = Array.isArray(stats.steps)
     ? (stats.steps as unknown[]).filter(
@@ -426,7 +381,6 @@ function foldModelStats(rows: ModelStatRow[]): ModelStat[] {
   return [...byModel.values()].sort((a, b) => b.total - a.total);
 }
 
-/** Per-task counts for this run; the run totals are their sums. */
 export async function readLlmCounts(
   env: Env,
   runId: string
@@ -439,9 +393,6 @@ export async function readLlmCounts(
   )
     .bind(runId)
     .all<ModelStatRow & { task: string }>();
-  // Final outcome per chain call: a call whose later fallback produced output
-  // is a success, so a flaky chain head does not page as an outage. Rows with
-  // no call_id (older writers) count as one call each.
   const calls = await env.DB.prepare(
     `SELECT COUNT(*) AS total, COALESCE(SUM(1 - ok), 0) AS failed FROM (
        SELECT MAX(ok) AS ok FROM llm_calls WHERE run_id = ?
@@ -476,8 +427,6 @@ export async function readLlmCounts(
   };
 }
 
-/** One top-level `stats` field as JSON text; NULL for unreadable stats, so
- *  one bad row cannot fail the whole query. */
 const STATS_FIELD_SQL = (field: string) =>
   `CASE WHEN json_valid(stats) THEN json_extract(stats, '$.${field}') END`;
 
@@ -493,9 +442,6 @@ function alertKeys(json: unknown): string[] {
   }
 }
 
-/** `stats.viEnglish`, `stats.clusterGate` and `stats.alerts` of every live
- *  run in the last 24h (`VI_ENGLISH_WINDOW_MS`, the window of both rate
- *  checks), this one excluded. A failed read only skips those checks. */
 async function readRateWindow(
   env: Env,
   runId: string,
@@ -533,7 +479,6 @@ async function readRateWindow(
   };
 }
 
-/** Per-source image coverage. A failed read only skips that check. */
 async function readImageCoverage(env: Env): Promise<ImageCoverageRow[]> {
   try {
     const { results } =
@@ -568,8 +513,6 @@ async function readModelStats(
   return foldModelStats(results ?? []);
 }
 
-/** Live runs only: a dry run still translates and writes D1, so its tally
- *  and item count would inflate the day. */
 export async function readDailySummary(
   env: Env,
   nowMs: number,
@@ -626,7 +569,6 @@ export async function readDailySummary(
   return summary;
 }
 
-/** Once-per-day owner DM. Returns the key to record, or null. */
 async function maybeSendDailySummary(
   env: Env,
   nowMs: number,
@@ -637,8 +579,6 @@ async function maybeSendDailySummary(
   if (!shouldSendDailySummary(hour, date, history)) return null;
   try {
     const summary = await readDailySummary(env, nowMs, date);
-    // A rejected DM (bot not started, wrong chat id) would be rejected and
-    // reported again on every run of the window, so it also uses up the day.
     const outcome = await sendOwnerDm(env, formatDailySummary(summary));
     return outcome === "failed" ? null : dailySummaryKey(date);
   } catch (error) {
@@ -647,26 +587,17 @@ async function maybeSendDailySummary(
   }
 }
 
-/**
- * Gather inputs, evaluate, report new issues, and return every issue key
- * that fired this run (to persist as `stats.alerts`). Never throws.
- */
 export async function runHealthCheck(
   env: Env,
   input: {
     runId: string;
     steps: RunStepInfo[];
-    /** This run's EN→VI rows per model; absent when it translated none. */
     viEnglish?: ViEnglishTally;
-    /** This run's LLM cluster links per model; absent when it made none. */
     clusterGate?: ClusterGateTally;
-    /** This run's per-source health; absent when the run ended early. */
     sourceHealth?: Record<string, SourceRunHealth>;
     dryRun?: boolean;
   }
 ): Promise<string[]> {
-  // A dry run skips email/notify on purpose and must never page the owner
-  // (Bugsink, Telegram DM, GitHub issue, daily summary) about it.
   if (input.dryRun) return [];
   try {
     const nowMs = Date.now();

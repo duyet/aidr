@@ -71,7 +71,6 @@ function normalizedLocaleSearch(
   return `?${params.toString()}`;
 }
 
-/** One valid legacy `locale` redirects; invalid/repeated values are rejected. */
 export function canonicalLocaleRedirect(
   pathname: string,
   search: string,
@@ -104,11 +103,6 @@ export function neutralLocaleRedirect(
   return `${pathname}${query ? `?${query}` : ""}${hash}`;
 }
 
-/**
- * `/`, or `/` followed by a character other than `/` or `\`.
- * `//host` is scheme-relative. The WHATWG parser folds `\` into `/` before
- * it resolves the host, so `/\host` is the same open redirect.
- */
 function isSingleSlashPath(pathname: string): boolean {
   return (
     pathname.startsWith("/") &&
@@ -123,10 +117,6 @@ function pathBeforeQuery(value: string): string {
   return query === -1 ? noHash : noHash.slice(0, query);
 }
 
-/**
- * Path of a redirect target before the URL parser can fold `\` into `/`.
- * A `URL` pathname is already folded, so only a string can still contain `\`.
- */
 function redirectTargetPathname(target: string | URL): string {
   if (target instanceof URL) return target.pathname;
   const path = pathBeforeQuery(target);
@@ -147,11 +137,6 @@ function redirectTargetPathname(target: string | URL): string {
   return start === -1 ? "/" : hostAndPath.slice(start);
 }
 
-/**
- * Resolve `target` against the request. Null when the path is not a single
- * slash or the result origin is not the request origin — callers must not
- * send a Location in that case.
- */
 export function sameOriginRedirectUrl(
   target: string | URL,
   requestUrl: string | URL
@@ -168,7 +153,6 @@ export function sameOriginRedirectUrl(
   }
 }
 
-/** Public response caching is safe only with one explicit canonical locale. */
 export function localeCacheControl(
   search: string | URLSearchParams,
   publicControl: string

@@ -23,7 +23,6 @@ const fixture = (name: string): PostInput =>
 const good = fixture("post-good.json");
 const bad = fixture("post-bad.json");
 
-/** The bad fixture's post whose id starts with `prefix`, scored alone. */
 const only = (prefix: string): PostInput => ({
   date: bad.date,
   posts: bad.posts.filter((p) => p.id.startsWith(prefix)),

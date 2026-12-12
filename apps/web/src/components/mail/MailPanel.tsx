@@ -78,8 +78,6 @@ export function MailPanel({ admin }: { admin: AdminState }) {
 
   useEffect(() => {
     void loadLists();
-    // admin identity is stable for the page lifetime
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function applyTemplate(next: Template) {
@@ -219,9 +217,7 @@ export function MailPanel({ admin }: { admin: AdminState }) {
         );
         await loadLists();
       });
-    } catch {
-      // save() already recorded the error message
-    }
+    } catch {}
   }
 
   return (

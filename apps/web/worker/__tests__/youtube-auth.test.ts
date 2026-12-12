@@ -313,7 +313,6 @@ describe("callback", () => {
       NOW + 1000
     );
     expect(res.status).toBe(200);
-    // The link is used up by a completed sign-in, not by opening it.
     expect(
       (await handleYoutubeAuthStart(new Request(linkFrom(send)), env, NOW))
         .status

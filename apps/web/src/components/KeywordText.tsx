@@ -13,14 +13,6 @@ function keywordStyle(word: string): CSSProperties {
   } as CSSProperties;
 }
 
-/** Titles, AI;DR bullets and summaries with the key words picked out
- * (DESIGN.md "Keyword highlights"), the same on the feed, the digest, the
- * calendar and the story page. Plain text only, never HTML, so a summary
- * cannot inject markup.
- *
- * Default: `.kw-num` / `.kw-entity` spans. With `ink`, every key word is a
- * `.topic-ink` span in `category`'s color, so the reader's highlight pref
- * (topic, one color, off) applies. */
 export function KeywordText({
   text,
   tags,
@@ -32,8 +24,6 @@ export function KeywordText({
   tags: string[];
   ink?: boolean;
   category?: string | null;
-  /** Each key word takes its own hue, so keywords differ from each other and
-   * from the topic color. Implies `ink`. */
   varied?: boolean;
 }): ReactElement {
   const style = ink ? topicStyle(category) : undefined;

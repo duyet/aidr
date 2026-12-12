@@ -1,46 +1,14 @@
-/**
- * Clerk account mirror in D1 (`clerk_users`, migration 0026).
- *
- * This table is the only source the /data signup metric reads. Rows enter it
- * from exactly two places, both explicit:
- *
- * 1. a signature-verified Clerk webhook (see worker/clerk-webhook.ts), and
- * 2. the admin-gated Clerk Backend API backfill below, so historical accounts
- *    are present before the first webhook lands.
- *
- * Nothing is inferred: a request-scoped page of Clerk users is never counted,
- * a subscriber is never an account, and a failed read is never reported as a
- * smaller (or zero) total.
- */
-
 import { toEpochSeconds } from "./time.js";
 
 export const CLERK_USERS_MIGRATION = "0026_clerk_users.sql";
 const CLERK_USERS_TABLE = "clerk_users";
 
-/** Read-side handle: the raw binding or a `withSession()` handle. */
 type DbLike = Pick<D1Database, "prepare" | "batch">;
 
-/** Non-deleted Clerk accounts. A soft-deleted row is excluded, not dropped. */
 export const CLERK_USERS_COUNT_SQL = `SELECT COUNT(*) AS c
   FROM ${CLERK_USERS_TABLE}
   WHERE deleted_at IS NULL`;
 
-/**
- * Replay-safe upsert: the primary key means a redelivered `user.created` /
- * `user.updated` webhook updates one row instead of counting twice.
- * `created_at` is only written on insert — a later event must never rewrite
- * when the account was created, and the webhook's own timestamp is used when
- * Clerk omits the field.
- *
- * A delivery carrying `source_updated_at` (Clerk's own `updated_at`) older
- * than the stored one changes nothing; equal or absent applies.
- *
- * On conflict, keep `deleted_at` when it is newer than this delivery's
- * `updated_at`. For a webhook that value is the verified `svix-timestamp`
- * (`receivedAt`). A newer `user.updated` may clear the tombstone.
- * `user.deleted` still soft-deletes through `CLERK_USER_DELETE_SQL`.
- */
 export const CLERK_USER_UPSERT_SQL = `INSERT INTO ${CLERK_USERS_TABLE} (
   id, email, email_verified, created_at, updated_at, deleted_at,
   source_updated_at
@@ -64,28 +32,17 @@ WHERE excluded.source_updated_at IS NULL
    OR ${CLERK_USERS_TABLE}.source_updated_at IS NULL
    OR excluded.source_updated_at >= ${CLERK_USERS_TABLE}.source_updated_at`;
 
-/** Soft delete. Keeps the account row for audit; the count reads it out. */
 export const CLERK_USER_DELETE_SQL = `UPDATE ${CLERK_USERS_TABLE}
    SET deleted_at = ?, updated_at = ?
  WHERE id = ?`;
 
-/** One Clerk account as D1 stores it. Timestamps are epoch seconds. */
 export interface ClerkUserSyncRow {
   id: string;
   email: string | null;
-  /** Clerk marks `email` verified (0040). Only a verified address may send
-   *  contributions to submit@aidr.today. */
   emailVerified?: boolean;
-  /** Every address Clerk marks verified, lowercased. When set, replaces
-   *  `clerk_verified_emails` for this account (0041) unless this delivery
-   *  is older than the stored `deleted_at`. */
   verifiedEmails?: readonly string[];
-  /** Clerk's `created_at`; the verified receipt time when Clerk omits it. */
   createdAt: number;
-  /** When D1 last saw this account (webhook receipt / backfill run). */
   updatedAt: number;
-  /** Clerk's own `updated_at` for this snapshot. An older value never
-   *  overwrites a newer stored one. */
   sourceUpdatedAt?: number | null;
 }
 
@@ -107,12 +64,6 @@ function prepareClerkUserUpsert(
   return db.prepare(CLERK_USER_UPSERT_SQL).bind(...bindArgs(row));
 }
 
-/**
- * A delivery older than the stored tombstone, or than the stored Clerk
- * `updated_at`, must not replace addresses. `receivedAt` is the verified
- * `svix-timestamp` (`row.updatedAt`). Runs after the upsert, so a stored
- * `source_updated_at` above this delivery's means the upsert was refused.
- */
 const STALE_TOMBSTONE_SQL = `EXISTS (
     SELECT 1 FROM ${CLERK_USERS_TABLE}
      WHERE id = ?
@@ -163,7 +114,6 @@ function clerkVerifiedEmailStatements(
   ];
 }
 
-/** The account row and its verified addresses commit together or not at all. */
 export async function upsertClerkUser(
   db: DbLike,
   row: ClerkUserSyncRow
@@ -182,7 +132,6 @@ export async function upsertClerkUser(
   ]);
 }
 
-/** One page of accounts in a single D1 round-trip. */
 export async function upsertClerkUsers(
   db: DbLike,
   rows: readonly ClerkUserSyncRow[]
@@ -212,7 +161,6 @@ export async function softDeleteClerkUser(
   await db.prepare(CLERK_USER_DELETE_SQL).bind(at, at, id).run();
 }
 
-/** Addresses Clerk has verified for this live account, primary included. */
 export async function listVerifiedEmails(
   db: Pick<D1Database, "prepare">,
   userId: string
@@ -226,7 +174,6 @@ export async function listVerifiedEmails(
   return (results ?? []).map((row) => row.email);
 }
 
-/** COUNT of live (non-deleted) mirrored accounts. Never infers from a page. */
 export async function countClerkUsers(
   db: Pick<D1Database, "prepare">
 ): Promise<number> {
@@ -237,7 +184,6 @@ export async function countClerkUsers(
 
 const CLERK_USERS_API = "https://api.clerk.com/v1/users";
 const BACKFILL_PAGE_LIMIT = 100;
-/** Bounded work per request: 20 pages x 100 users = 2000 accounts. */
 const BACKFILL_MAX_PAGES = 20;
 const CLERK_TIMEOUT_MS = 10_000;
 const MAX_EMAIL_LENGTH = 320;
@@ -249,17 +195,12 @@ interface ClerkBackfillEnv {
 
 interface ClerkBackfillResult {
   status: "ok" | "unconfigured" | "error";
-  /** Accounts written to D1 by this run. */
   synced: number;
-  /** Clerk list pages read. */
   pages: number;
-  /** Clerk's own aggregate total, when the API reported one. */
   total: number | null;
-  /** Short, non-sensitive reason; absent on success. */
   error?: string;
 }
 
-/** Parse only Clerk's aggregate field; never fall back to data.length. */
 export function parseClerkUserTotal(payload: unknown): number | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
@@ -280,7 +221,6 @@ function isClerkUserId(value: unknown): value is string {
   return typeof value === "string" && /^user_[A-Za-z0-9_-]{1,64}$/.test(value);
 }
 
-/** Primary email address, else the first plausible address. Never invented. */
 export function clerkUserEmail(data: Record<string, unknown>): string | null {
   const addresses = Array.isArray(data.email_addresses)
     ? data.email_addresses
@@ -313,7 +253,6 @@ export function clerkUserEmail(data: Record<string, unknown>): string | null {
   return null;
 }
 
-/** Lowercased addresses Clerk marks verified. Duplicates are dropped. */
 export function clerkVerifiedEmails(data: Record<string, unknown>): string[] {
   if (!Array.isArray(data.email_addresses)) return [];
   const emails: string[] = [];
@@ -333,7 +272,6 @@ export function clerkVerifiedEmails(data: Record<string, unknown>): string[] {
   return [...new Set(emails)];
 }
 
-/** True when Clerk's `email_addresses` entry for `email` says verified. */
 export function clerkEmailVerified(
   data: Record<string, unknown>,
   email: string | null
@@ -366,17 +304,10 @@ function epochSecondsOrNull(value: unknown): number | null {
     : null;
 }
 
-/**
- * One Clerk list page → sync rows. `nowSec` (the verified webhook receipt or
- * the backfill run) is the only fallback for an omitted `created_at`: it
- * records when D1 first saw the account, never a guessed creation date.
- */
 export function parseClerkUserList(
   payload: unknown,
   nowSec: number
 ): ClerkUserSyncRow[] {
-  // GET /v1/users returns a bare array; the {data} envelope is the webhook and
-  // paginated-list shape. Accept both so a live backfill is never read as empty.
   const data = Array.isArray(payload)
     ? payload
     : payload &&
@@ -412,13 +343,8 @@ type ClerkUserSyncStatus =
   | "throttled"
   | "error";
 
-/** Minimum gap between on-demand Clerk reads for one account. */
 const CLERK_SYNC_MIN_INTERVAL_SEC = 10;
 
-/**
- * Atomically claims this user's sync slot. False when a sync was claimed
- * within the last CLERK_SYNC_MIN_INTERVAL_SEC seconds.
- */
 async function claimClerkSync(
   db: Pick<D1Database, "prepare">,
   userId: string,
@@ -435,13 +361,6 @@ async function claimClerkSync(
   return (result.meta?.changes ?? 0) > 0;
 }
 
-/**
- * Re-reads one account from Clerk and rewrites its mirrored row and verified
- * addresses, so an address a signed-in user just verified is accepted by the
- * email Worker without waiting for the webhook. The row carries Clerk's own
- * `updated_at`, so a `user.deleted` tombstone newer than the read survives.
- * Calls are throttled per user.
- */
 export async function syncClerkUserById(
   env: ClerkBackfillEnv,
   userId: string,
@@ -486,10 +405,6 @@ export async function syncClerkUserById(
   }
 }
 
-/**
- * One-shot backfill so the signup total is real before the first webhook.
- * Admin-gated at the route; read-only against Clerk, write-only into D1.
- */
 export async function backfillClerkUsers(
   env: ClerkBackfillEnv,
   fetcher: typeof fetch = fetch

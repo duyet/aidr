@@ -6,8 +6,6 @@ import { loadPaper } from "../../lib/paper-queries";
 
 type HandlerArgs = { request: Request; params: { date: string } };
 
-/** `GET /api/papers/YYYY-MM-DD`: one date's pick (same object as in
- *  `/api/papers`), or 404 `paper_not_found`. */
 export const Route = createFileRoute("/api/papers/$date")({
   server: {
     handlers: {
@@ -16,9 +14,7 @@ export const Route = createFileRoute("/api/papers/$date")({
         try {
           db = ((await import("cloudflare:workers")).env as { DB?: D1Database })
             .DB;
-        } catch {
-          // not running in a workers runtime
-        }
+        } catch {}
         if (!db)
           return paperJson({ error: "unavailable" }, 503, "private, no-store");
         try {

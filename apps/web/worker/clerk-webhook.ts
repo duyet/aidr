@@ -1,19 +1,3 @@
-/**
- * Clerk webhook endpoint logic (POST /api/webhooks/clerk).
- *
- * Clerk delivers `user.created` / `user.updated` / `user.deleted` through
- * Svix, which signs each delivery with the instance's webhook signing secret
- * (`CLERK_WEBHOOK_SECRET`, "whsec_…" from Clerk Dashboard → Webhooks). The
- * signature is verified before the body is parsed, and a delivery we cannot
- * verify is rejected with 401 — an unsigned or tampered event must never be
- * able to write to the account mirror or move the signup total.
- *
- * Verification is HMAC-SHA256 over `${svix-id}.${svix-timestamp}.${body}`
- * (WebCrypto, no SDK dependency) with a timestamp tolerance so a captured
- * delivery cannot be replayed later. Everything else — other event types,
- * unknown user shapes — is acknowledged and ignored rather than retried.
- */
-
 import {
   type ClerkUserSyncRow,
   clerkEmailVerified,
@@ -33,11 +17,8 @@ const SVIX_TYPE_HEADER = "svix-type";
 const SECRET_PREFIX = "whsec_";
 const SIGNATURE_VERSION = "v1";
 
-/** Replay window. Svix's documented default is 5 minutes. */
 export const CLERK_WEBHOOK_TOLERANCE_SECONDS = 300;
-/** A signed Clerk user event is a few KB; anything larger is not one. */
 export const CLERK_WEBHOOK_MAX_BODY_BYTES = 65_536;
-/** Shortest signing secret we accept (16 bytes) — rejects obvious garbage. */
 const MIN_SECRET_BYTES = 16;
 
 export const CLERK_USER_ID_PATTERN = /^user_[A-Za-z0-9_-]{1,64}$/;
@@ -46,7 +27,6 @@ type ClerkWebhookEventType = "user.created" | "user.updated" | "user.deleted";
 
 export interface ClerkWebhookEnv {
   DB?: D1Database;
-  /** Svix signing secret for the Clerk webhook endpoint. */
   CLERK_WEBHOOK_SECRET?: string;
 }
 
@@ -61,7 +41,6 @@ type ClerkWebhookVerifyReason =
 interface ClerkWebhookVerification {
   verified: boolean;
   reason: ClerkWebhookVerifyReason;
-  /** Verified delivery timestamp in epoch seconds. */
   timestamp: number | null;
 }
 
@@ -105,7 +84,6 @@ async function hmacSha256(
   return new Uint8Array(signature);
 }
 
-/** Constant-time comparison: never leak a prefix match through timing. */
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -113,10 +91,6 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
-/**
- * Every `v1,<base64>` entry in a space-separated signature header.
- * Base64 padding is `=`, so splitting on `=` drops a real signature.
- */
 function parseSignatureHeader(header: string): Uint8Array[] {
   const candidates: Uint8Array[] = [];
   for (const part of header.split(" ")) {
@@ -131,10 +105,6 @@ function parseSignatureHeader(header: string): Uint8Array[] {
   return candidates;
 }
 
-/**
- * Verify a delivery's Svix signature. The reason is for logs and tests only —
- * every rejection is reported to the caller as a plain 401.
- */
 export async function verifyClerkWebhookSignature(args: {
   headers: Headers;
   body: string;
@@ -183,13 +153,11 @@ export async function verifyClerkWebhookSignature(args: {
 
 interface ParsedClerkUserEvent {
   type: ClerkWebhookEventType;
-  /** Verified delivery time in epoch seconds — when D1 saw this account. */
   receivedAt: number;
   row: ClerkUserSyncRow | null;
   id: string;
 }
 
-/** svix-ids are kept this long: Svix retries span about a day. */
 const WEBHOOK_ID_RETENTION_SECONDS = 3 * 86_400;
 
 async function webhookIdSeen(db: D1Database, svixId: string): Promise<boolean> {
@@ -231,10 +199,6 @@ const HANDLED_EVENT_TYPES: ClerkWebhookEventType[] = [
   "user.deleted",
 ];
 
-/** The signed in-body `type` wins. The `svix-type` header is outside the
- *  Svix signature, so it is only a fallback for a body without `type`, and
- *  a header that disagrees with the body rejects the delivery: otherwise a
- *  replayed `user.created` could be relabelled `user.deleted`. */
 export function clerkEventType(
   headers: Headers,
   payload: unknown
@@ -261,11 +225,6 @@ function epochSecondsOrNull(value: unknown): number | null {
     : null;
 }
 
-/**
- * Classify a verified delivery. Events outside the three user lifecycle types
- * (sessions, orgs, subscriptions, …) are ignored on purpose: the signup count
- * counts accounts, and an org membership is not an account.
- */
 export function parseClerkUserEvent(
   payload: unknown,
   type: string | null,
@@ -301,8 +260,6 @@ export function parseClerkUserEvent(
     };
   }
 
-  // Fall back to the verified delivery time when Clerk omits created_at: that
-  // records when D1 first saw the account, never a guessed creation date.
   const createdAt = epochSecondsOrNull(user.created_at) ?? receivedAt;
   const email = clerkUserEmail(user);
   return {
@@ -334,12 +291,6 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-/**
- * POST /api/webhooks/clerk. Statuses:
- * 200 acknowledged (upserted / deleted / duplicate svix-id / ignored), 400 a signed but unusable
- * payload, 401 an unverifiable signature, 413 an oversized body, 500 a D1
- * write failure (Clerk retries), 503 the signing secret is not configured.
- */
 export async function handleClerkWebhook(
   request: Request,
   env: ClerkWebhookEnv
@@ -360,7 +311,6 @@ export async function handleClerkWebhook(
     secret,
   });
   if (!verification.verified || verification.timestamp === null) {
-    // Never echo the signature, the secret, or the parsed body.
     console.warn("clerk webhook rejected:", verification.reason);
     return json(401, { error: "invalid signature" });
   }
@@ -407,7 +357,6 @@ export async function handleClerkWebhook(
     return json(200, { received: true, action: "upserted" });
   } catch (error) {
     console.error("clerk webhook sync failed:", error);
-    // 5xx so Svix redelivers: losing a signup silently is worse than a retry.
     return json(500, { error: "sync failed" });
   }
 }

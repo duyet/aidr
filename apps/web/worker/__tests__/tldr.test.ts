@@ -19,8 +19,6 @@ import {
 } from "../tldr-lang.js";
 
 describe("cleanTldrRows", () => {
-  // Rows stored before ingest stripped feed chrome still carry it, and the
-  // model copied it into a digest bullet (story a60e74fc).
   it("strips feed chrome from stored summaries and wire markers from titles", () => {
     const [row] = cleanTldrRows([
       {
@@ -48,8 +46,6 @@ describe("buildTopItemsQuery", () => {
     expect(sql).toContain("translations");
     expect(sql).toContain("title_vi");
     expect(sql).toMatch(/ORDER BY i.rank_score DESC/);
-    // The pool is wider than the edition: `selectEdition` picks from it by
-    // source family and importance.
     expect(sql).toContain("i.source_id");
     expect(sql).toContain("i.llm_importance");
     expect(sql).not.toMatch(/LIMIT 16\b/);
@@ -64,18 +60,15 @@ describe("buildTopItemsQuery", () => {
   });
 
   it("uses a rolling 24h window, not ICT calendar-day-so-far", () => {
-    // 00:30 ICT on 2026-08-19 = 2026-08-18T17:30:00Z
     const afterIctMidnight = Date.UTC(2026, 7, 18, 17, 30, 0);
     const { since } = buildTopItemsQuery(afterIctMidnight);
     const ictMidnightSec = Math.floor(Date.UTC(2026, 7, 18, 17, 0, 0) / 1000);
     expect(since).toBe(Math.floor(afterIctMidnight / 1000) - 24 * 60 * 60);
-    // calendar-day-so-far would bind ICT midnight (~30 minutes back)
     expect(since).toBeLessThan(ictMidnightSec);
     expect(tldrSnapshotDate(afterIctMidnight)).toBe("2026-08-19");
   });
 
   it("caps today's window at the end of the ICT day", () => {
-    // 12:00 ICT on 2026-10-14; today ends at 2026-10-14T17:00:00Z.
     const now = Date.UTC(2026, 9, 14, 5, 0, 0);
     const { sql, since, until } = buildTopItemsQuery(now);
     const endOfTodaySec = Date.UTC(2026, 9, 14, 17, 0, 0) / 1000;
@@ -173,10 +166,8 @@ describe("sanitizeBulletIds", () => {
 
 describe("tldrSnapshotDate", () => {
   it("keys the snapshot by Asia/Ho_Chi_Minh date, not UTC", () => {
-    // 2026-08-17T17:30:00Z = 00:30 ICT on 2026-08-18
     const afterIctMidnight = Date.UTC(2026, 7, 17, 17, 30, 0);
     expect(tldrSnapshotDate(afterIctMidnight)).toBe("2026-08-18");
-    // 2026-08-17T16:30:00Z = 23:30 ICT on 2026-08-17
     const beforeIctMidnight = Date.UTC(2026, 7, 17, 16, 30, 0);
     expect(tldrSnapshotDate(beforeIctMidnight)).toBe("2026-08-17");
   });

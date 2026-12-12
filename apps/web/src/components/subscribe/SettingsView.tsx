@@ -220,8 +220,6 @@ export function SettingsView({ token, lang }: { token: string; lang: Lang }) {
         <button
           type="button"
           onClick={() =>
-            // The token rides in history state, not the href: a recorded
-            // link would put it in front of analytics vendors.
             void navigate({
               href: withLang("/subscribe", lang),
               state: subscribeLinkState({ kind: "unsubscribe", token }),

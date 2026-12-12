@@ -1,14 +1,3 @@
-/**
- * Who pulls AI;DR news, read from the `aidr_usage` Analytics Engine dataset
- * (written by `src/lib/usage.ts`): requests per client bucket per UTC day,
- * and the app versions of the iOS app and the Chrome extension. Served by
- * `GET /api/admin/clients` and `agent clients`.
- *
- * Uses the same optional `CF_ANALYTICS_API_TOKEN` secret as `traffic.ts`
- * (Account Analytics: Read). Without it, or when the API refuses, the result
- * is a status with a reason, never zeros.
- */
-
 import type { ClientBucket } from "../src/lib/usage.js";
 import { sanitizeText } from "./telemetry-safe.js";
 import { CF_ACCOUNT_ID } from "./traffic.js";
@@ -18,9 +7,6 @@ const CLIENT_USAGE_DAYS = 14;
 const SQL_URL = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/analytics_engine/sql`;
 const SQL_TIMEOUT_MS = 10_000;
 
-/** `_sample_interval` scales a sampled row back to the requests it stands for. */
-/** Rows written before `ios-dev` existed read as `ios-app` with a CI or smoke-test
- *  version, so the same rule as `isDevBuild` (src/lib/usage.ts) runs here. */
 const CLIENT_BUCKET =
   "if(blob4 = 'ios-app' AND (blob5 LIKE '%+1' OR blob5 LIKE '%-verify'), 'ios-dev', blob4)";
 
@@ -31,7 +17,6 @@ WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY
 GROUP BY day, client
 ORDER BY day DESC, hits DESC`;
 
-/** Rows from before the version blob existed read it as empty. */
 export const CLIENT_VERSIONS_SQL = `SELECT ${CLIENT_BUCKET} AS client, blob5 AS version,
        SUM(_sample_interval * double1) AS hits, MAX(timestamp) AS last_seen
 FROM aidr_usage
@@ -39,12 +24,6 @@ WHERE timestamp > NOW() - INTERVAL '${CLIENT_USAGE_DAYS}' DAY AND blob5 != ''
 GROUP BY client, version
 ORDER BY hits DESC`;
 
-/** Active iOS readers per UTC day, from the `X-AIDR-Seen` marker (blob6),
- *  which carries no identifier: the app says once a day that it was opened.
- *  `d` = first open today, `dm` = also first this month, `n` = first ever.
- *  DAU = d + dm + n. MAU-proxy = dm + n (sum a calendar month's days for MAU).
- *  New installs = n. Workers Cache can answer an API route before the Worker
- *  runs, so a day's marker can be lost: every count is a floor. */
 export const CLIENT_ACTIVE_SQL = `SELECT toDate(timestamp) AS day,
        SUM(_sample_interval * if(blob6 IN ('d', 'dm', 'n'), 1, 0)) AS dau,
        SUM(_sample_interval * if(blob6 IN ('dm', 'n'), 1, 0)) AS mau,
@@ -57,18 +36,13 @@ GROUP BY day
 ORDER BY day DESC`;
 
 export interface ClientActiveRow {
-  /** UTC day, `YYYY-MM-DD`. */
   day: string;
-  /** Daily active iOS readers (a floor). */
   dau: number;
-  /** First opens of a month that day; sum a month for MAU (a floor). */
   mau: number;
-  /** New installs that day (a floor). */
   installs: number;
 }
 
 export interface ClientDailyRow {
-  /** UTC day, `YYYY-MM-DD`. */
   day: string;
   client: ClientBucket;
   hits: number;
@@ -78,7 +52,6 @@ export interface ClientVersionRow {
   client: ClientBucket;
   version: string;
   hits: number;
-  /** Newest data point, ISO UTC. */
   lastSeen: string;
 }
 
@@ -86,11 +59,8 @@ export type ClientUsageReport =
   | {
       status: "ok";
       windowDays: number;
-      /** Newest day first. Hits are a floor: Workers Cache answers some
-       * API routes before the Worker runs (ALGORITHM.md, "Usage counters"). */
       daily: ClientDailyRow[];
       versions: ClientVersionRow[];
-      /** iOS DAU, MAU-proxy and new installs per day, newest first. */
       active: ClientActiveRow[];
     }
   | { status: "unconfigured" | "error"; reason: string };
@@ -115,7 +85,6 @@ async function runSql(token: string, sql: string): Promise<SqlRow[]> {
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-/** A bad row fails the whole read: a dropped row would read as no traffic. */
 function hitsOf(row: SqlRow): number {
   const hits = Number(row.hits);
   if (!Number.isFinite(hits)) throw new Error("unexpected shape");
@@ -128,14 +97,12 @@ function countOf(row: SqlRow, key: string): number {
   return value;
 }
 
-/** The dataset stores `YYYY-MM-DD HH:MM:SS` in UTC. */
 function isoUtc(value: unknown): string {
   const raw = text(value);
   const ms = Date.parse(raw.includes("T") ? raw : `${raw.replace(" ", "T")}Z`);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : "";
 }
 
-/** Never throws: a missing token, a refusal or a timeout is a status. */
 export async function fetchClientUsage(
   env: Pick<Env, "CF_ANALYTICS_API_TOKEN">
 ): Promise<ClientUsageReport> {

@@ -1,13 +1,3 @@
-/**
- * One-off cleanup for rows ingested before titles were normalized at fetch
- * time (`worker/sources/registry.ts`): decodes leftover HTML entities in
- * items/translations title and summary, and strips a leading wire marker
- * ("UPDATE:", "Cập nhật:") from titles. Ids, URLs and dedupe keys are not
- * touched. Idempotent: a second run finds nothing to change.
- *
- *   tsx scripts/clean-stored-titles.ts           # dry run: counts + samples
- *   tsx scripts/clean-stored-titles.ts --apply   # write via wrangler --remote
- */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,8 +14,6 @@ const webRoot = path.resolve(
 );
 const apply = process.argv.includes("--apply");
 
-// Any `&name;` or `&#n;` shape: the decoder table grew past &amp; and friends
-// (&oacute;, &eacute;, &mdash;), so the candidate filter must not name them.
 const ENTITY_LIKE = ["%&%;%"];
 
 interface Target {
@@ -33,7 +21,6 @@ interface Target {
   key: string[];
   column: "title" | "summary";
   clean: (value: string) => string;
-  /** Extra prefixes that make a row a candidate (title markers). */
   prefixes: string[];
 }
 
@@ -117,7 +104,6 @@ for (const target of TARGETS) {
     const where = target.key
       .map((k) => `${k} = ${sqlString(String(row[k]))}`)
       .join(" AND ");
-    // The value guard keeps a concurrent ingest write from being overwritten.
     statements.push(
       `UPDATE ${target.table} SET ${target.column} = ${sqlString(next)} WHERE ${where} AND ${target.column} = ${sqlString(row.value)};`
     );

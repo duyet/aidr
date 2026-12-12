@@ -22,12 +22,8 @@ export const Route = createFileRoute("/api/og/date/$date")({
         if (!env?.DB) {
           try {
             env = (await import("cloudflare:workers")).env;
-          } catch {
-            // not running in a workers runtime
-          }
+          } catch {}
         }
-        // Imported here, not at the top, for the reason in og.$id.tsx: the
-        // renderer would otherwise load with every page render.
         const [{ cache }, { renderDayCard }] = await Promise.all([
           import("@cf-wasm/og/workerd"),
           import("../../lib/day-og-render"),
@@ -63,7 +59,6 @@ export const Route = createFileRoute("/api/og/date/$date")({
           {
             bucket: env?.OG_CACHE,
             key: dayOgObjectKey(new URL(request.url)),
-            // A settled day never changes; a recent one re-renders hourly.
             maxAgeSec: isSettledArchiveDate(date, Date.now())
               ? 30 * 86_400
               : 3600,

@@ -97,8 +97,6 @@ describe("PUT /api/admin/og-cards/<hash>/<lang>.png", () => {
       cacheControl: "public, max-age=31536000, immutable",
     });
 
-    // og.aidr.today serves the key as immutable, so a second upload must
-    // never replace the bytes already handed out.
     const again = await upload(`og-cards/${HASH}/vi.png`, { r2 });
     expect(again.status).toBe(200);
     expect(await again.json()).toMatchObject({ stored: false });

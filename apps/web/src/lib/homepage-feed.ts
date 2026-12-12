@@ -23,22 +23,10 @@ function cutTldrItems(
   return [...out.values()];
 }
 
-/** Stories the list layout renders before its "Load more" button. */
 export const DAY_STORY_LIMIT = 30;
 
-/** The card grid: one lead story, then this many picture cards, then the
- * text list. The lead and the cards are the stories that show a summary. */
 export const GRID_CARD_COUNT = 6;
 
-/**
- * Trim the homepage SSR payload to its first view: the newest day that has
- * stories (today, or yesterday before today's first edition) with its first
- * `limit` stories, every story by default. Older days load on demand, one
- * day per press, so the HTML and the dehydrated loader state hold one day.
- *
- * The digest may link stories that were cut. Their topic fields ride along
- * in `tldrItems` so the AI;DR rows render the same as before.
- */
 export function shapeHomepageFeed(
   feed: FeedResponse,
   limit = Number.POSITIVE_INFINITY
@@ -68,17 +56,12 @@ export function shapeHomepageFeed(
   };
 }
 
-/** Ids of the stories the grid shows with a summary: the lead and the cards
- * of the first day. */
 export function gridDetailIds(feed: FeedResponse): string[] {
   return (feed.days[0]?.items ?? [])
     .slice(0, 1 + GRID_CARD_COUNT)
     .map((item) => item.id);
 }
 
-/** Copies the summaries of `detailed` onto the matching first-day stories.
- * Sources stay out of the payload; the row still fetches them on expand
- * (`lazyDetail`). Each language keeps its own column. */
 export function withGridSummaries(
   feed: FeedResponse,
   detailed: readonly FeedItem[]
@@ -104,8 +87,6 @@ export function mergeRefreshedFeed(
   const freshDates = new Set(fresh.map((d) => d.date));
   const kept = prev.days.filter((d) => !freshDates.has(d.date));
   const days = [...fresh, ...kept].sort((a, b) => b.date.localeCompare(a.date));
-  // /api/feed has no tldrItems: rebuild them from the refreshed window so
-  // digest rows keep their topic fields after a refresh.
   const tldrItems = cutTldrItems(next.tldr, days, [
     ...next.days.flatMap((d) => d.items),
     ...(prev.tldrItems ?? []),
@@ -118,16 +99,12 @@ export function mergeRefreshedFeed(
   };
 }
 
-/** `/api/feed` params that return exactly one audience-zone day. */
 export function dayFeedParams(date: string): Record<string, string> {
   const [y, m, d] = date.split("-").map(Number);
   const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
   return { days: "1", before: next };
 }
 
-/** `/api/feed` as the homepage asks for it. `order=reads` returns the in-day
- * order the SSR loader renders, so a refresh, "Load more" or an older page
- * keeps it. Every other caller gets stored rank_score order. */
 export function homepageFeedUrl(
   params: Record<string, string>,
   lang: Lang

@@ -37,7 +37,6 @@ afterEach(() => {
 });
 
 describe("RunAttemptRows", () => {
-  // A preset or router alias hides which model ran; the row must name it.
   it("marks a Gemma hop with a monogram instead of a hotlinked logo", () => {
     const el = render([{ ...base, model: "google/gemma-4-31b" }]);
     expect(el.textContent).toContain("Ge");
@@ -66,8 +65,6 @@ describe("RunAttemptRows", () => {
     expect(el.textContent).toContain("via AtlasCloud");
   });
 
-  // A 429 on the preset followed by a fallback success is one call that
-  // worked, not a failure plus an unrelated success.
   it("puts a call's retries on one row and counts calls, not attempts", () => {
     const el = render([
       {

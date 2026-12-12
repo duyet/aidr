@@ -21,18 +21,13 @@ export function TldrBulletRow({
   layout: AidrLayout;
   n: number;
   thumbSrc: string | null;
-  /** The story `thumbSrc` belongs to; defaults to `itemId`. */
   thumbItemId?: string;
   itemId?: string;
   lang?: Lang;
   fullText: string;
-  /** The other language's title, under the clamped one in bilingual mode. */
   second?: { text: string; lang: Lang };
   linked?: boolean;
-  /** Draw the mono rank before the text (layout A); the list is still an
-   * <ol>, so the number is decorative for screen readers. */
   numbered?: boolean;
-  /** Lines the title may take before it is clipped. */
   rows?: 2 | 3;
   priority?: boolean;
   children: ReactNode;
@@ -54,7 +49,6 @@ export function TldrBulletRow({
       )}
     </span>
   );
-  // Row padding follows the reader Density pref (--reader-pad).
   const row =
     "flex min-h-[2lh] items-start gap-3 py-[var(--reader-pad,0.5rem)]";
   switch (layout) {
@@ -63,8 +57,6 @@ export function TldrBulletRow({
       return (
         <span className={row}>
           {numbered && (
-            // The outer span shares the text's size and line height, so the
-            // small mono rank sits on the first line's baseline.
             <span aria-hidden="true" className="w-5 shrink-0 text-[15px]">
               <span
                 className={`font-mono text-[11px] tabular-nums ${

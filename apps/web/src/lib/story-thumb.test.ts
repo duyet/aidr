@@ -1,10 +1,3 @@
-/**
- * The render job and `/api/thumb` meet in R2. The defects guarded here: the
- * job drawing a different URL than clients ask for (a thumbnail nobody gets),
- * an upload stored for a picture the story does not carry, a body served as
- * `image/webp` that is not one, a stored key replaced under its immutable
- * URL, and an SVG or garbage reaching R2.
- */
 import { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";

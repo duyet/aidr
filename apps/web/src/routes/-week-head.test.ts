@@ -1,7 +1,3 @@
-/**
- * Week page hreflang. The page 404s in a language with no story lines, so a
- * one-language week must not advertise the other language as its alternate.
- */
 import { describe, expect, it } from "vitest";
 import type { HeadLink } from "../lib/seo";
 import type { FeedItem, Lang } from "../lib/types";
@@ -119,7 +115,6 @@ describe("week page og:image", () => {
       },
     ];
     expect(ogImage(data, "en")).toBe("https://og.aidr.today/abc/en.png");
-    // No VI card stored: the on-demand route serves the unfurl instead.
     expect(ogImage(data, "vi")).toBe(
       "https://aidr.today/api/og/aaaaaaaa11111111.png?lang=vi"
     );

@@ -43,7 +43,6 @@ const TIMELINE_LINKS = [
   short: Record<Lang, string>;
 }[];
 
-/** The web timeline is the page: /papers and /models are their own timelines. */
 export function timelineOfPath(pathname: string): TimelineId {
   if (pathname === "/papers" || pathname.startsWith("/papers/")) {
     return "papers";
@@ -54,11 +53,6 @@ export function timelineOfPath(pathname: string): TimelineId {
   return "news";
 }
 
-/**
- * Sits beside the brand link. The logo still goes home. The chevron opens a
- * small panel of links to the three timelines, so the menu works as a plain
- * disclosure: no menu role, Tab walks the links, Escape closes it.
- */
 export function TimelineMenu({ showMode }: { showMode?: boolean }) {
   const lang = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });

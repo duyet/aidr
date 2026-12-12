@@ -10,84 +10,40 @@ import {
 import { type JevPanelResult, runJevPanel } from "./core.js";
 import { createJevJudgeExecutor } from "./executor.js";
 
-/**
- * Scoring-call-site integration for the JEV panel core (#167).
- *
- * The panel is a bounded, advisory second opinion on one already-produced
- * score. Three properties keep it from changing what the pipeline means:
- *
- * 1. It can only ever *lower* relevance. There is no configuration under which
- *    the panel raises a score or promotes an item, so a wrong or adversarial
- *    verdict cannot manufacture publication.
- * 2. Its effect rides on the existing `llm_relevance` and `category` columns,
- *    and the existing relevance gate in `ingest/write-plan.ts` still owns the
- *    publish/reject decision. The only new write is the audit row in
- *    `jev_panel_verdicts` (migration 0031), which nothing reads back.
- * 3. It cannot lose a primary result. Every path — disabled, unresolvable
- *    config, transport failure, no quorum, throw — returns the primary row
- *    unchanged with a reason attached.
- */
-
-/** Wall-clock budget for one item's whole panel, all rounds included. */
 const JEV_PANEL_DEFAULT_ITEM_BUDGET_MS = 40_000;
 
-/** Ceiling on a single judge invocation, also clamped by the item budget. */
 const JEV_PANEL_MAX_JUDGE_TIMEOUT_MS = 25_000;
 
-/** Judges reviewed at once. Kept small: the panel is a second opinion, not the
- *  main path, and it must not starve the primary scoring calls. */
 const JEV_PANEL_CONCURRENCY = 2;
 
-/** Items one scoring step sends to the panel. Nothing upstream bounds how many
- *  new items a run scores, and the step timeout bounds time, not calls. Ten
- *  items at concurrency 2 and the default 40s item budget is 200s, which
- *  leaves room for primary scoring inside the 4-minute step. An hourly run has
- *  two scoring steps (score, backfill-score), so at most twice this per run.
- *  Items past the cap get no outcome and keep their primary score. */
 export const JEV_PANEL_MAX_ITEMS_PER_STEP = 10;
 
-/** Memo capacity. A long ingest run must not grow the isolate without bound. */
 const JEV_PANEL_MEMO_LIMIT = 512;
 
 export type JevReviewOutcomeKind =
-  /** `JEV_PANEL_ENABLED` is not set. The pre-existing path, unchanged. */
   | "disabled"
-  /** Enabled, but the config cannot supply a usable diverse panel. */
   | "misconfigured"
-  /** Reused a memoized panel result for this run/decision identity. */
   | "replayed"
-  /** Panel reached quorum and did not lower the score. */
   | "unchanged"
-  /** Panel reached quorum and lowered the relevance ceiling. */
   | "demoted"
-  /** Panel reached quorum and voted against publication. */
   | "opposed"
-  /** No decision; the primary score was kept (`JEV_PANEL_FAIL_MODE=open`). */
   | "degraded_open"
-  /** No decision; relevance forced to 0 (`JEV_PANEL_FAIL_MODE=closed`). */
   | "degraded_closed"
-  /** The panel itself threw. The primary score was kept. */
   | "error";
 
 export interface JevScoreReviewOutcome {
   readonly kind: JevReviewOutcomeKind;
-  /** Short, non-sensitive, log-safe explanation. Never contains item text. */
   readonly reason: string;
   readonly recommendation: string | null;
   readonly quorumReached: boolean;
-  /** The core's content+policy key, when a panel actually ran. */
   readonly idempotencyKey: string | null;
   readonly relevanceBefore: number;
   readonly relevanceAfter: number;
-  /** Panel category to adopt, or null to keep the primary category. Only ever
-   *  set when the mode was unambiguous and the value is one the pipeline
-   *  already accepts. */
   readonly category: string | null;
   readonly categoryApplied: boolean;
 }
 
 export interface JevScoreItem {
-  /** Persisted `items.id` — the decision identity. */
   readonly id: string;
   readonly title: string;
   readonly summary?: string;
@@ -100,8 +56,6 @@ interface MemoEntry {
   readonly category: string | null;
 }
 
-/** A review row is either served from the memo or freshly decided. The two
- *  shapes are kept apart so a replay can never be mistaken for a new verdict. */
 type ReviewedRow =
   | { readonly id: string; readonly from: "memo"; readonly entry: MemoEntry }
   | {
@@ -112,11 +66,8 @@ type ReviewedRow =
       readonly outcome: JevScoreReviewOutcome;
     };
 
-/** Memoized per run/decision identity so a replayed step reuses the panel
- *  result instead of spending a second set of judge calls or counting twice. */
 const panelMemo = new Map<string, MemoEntry>();
 
-/** Test helper — a Worker isolate is long-lived and tests share the module. */
 export function resetJevScoreReviewMemo(): void {
   panelMemo.clear();
 }
@@ -131,9 +82,6 @@ function memoize(key: string, entry: MemoEntry): void {
   }
 }
 
-/** Cheap non-crypto digest. A memo key only, never a security boundary: it
- *  keeps a changed title from hitting a stale entry without an async hash on
- *  the scoring hot path. */
 function contentTag(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -181,21 +129,6 @@ function baseOutcome(
   };
 }
 
-/**
- * Translate a panel result into a relevance ceiling.
- *
- * The panel's own contract is that `recommendation` is a vote and `score` is
- * the mean of the valid directional ratings, and that the vote is independent
- * of any score threshold. The mapping below keeps that separation:
- *
- * - `support` -> the panel's mean score becomes the ceiling. It can lower the
- *   primary relevance but never raise it.
- * - `oppose`  -> a panel that voted against publication cannot be an
- *   enabler, so the ceiling is 0. This is the fail-safe direction.
- * - `human_review` -> no decision was reached (no quorum, tie, unresolved
- *   debate). Nothing is applied; `failMode` decides whether the item keeps its
- *   primary relevance or is forced below the gate.
- */
 function applyPanel(
   panel: JevPanelResult,
   failMode: JevPanelFailMode,
@@ -245,8 +178,6 @@ function applyPanel(
     };
   }
 
-  // A resolved panel category is only adopted when the mode was unambiguous
-  // and the value is one the pipeline already accepts.
   const categoryTied = aggregate.unresolvedReasons.includes("category_tie");
   const category =
     allowCategory && !categoryTied && aggregate.category !== null
@@ -304,7 +235,6 @@ function applyPanel(
 
 export interface JevScoreReviewRequest {
   readonly items: readonly JevScoreItem[];
-  /** Primary relevance per `items[].id`, absent when the item was not scored. */
   readonly relevanceById: ReadonlyMap<string, number>;
   readonly categoryOptions: readonly string[];
 }
@@ -318,10 +248,6 @@ export interface JevScoreReviewSummary {
   readonly failMode: JevPanelFailMode;
 }
 
-/**
- * Run the panel over already-scored items. Never throws: a panel problem is
- * reported through the returned outcome, and the caller keeps its primary rows.
- */
 export async function reviewScoredItemsWithJevPanel(
   env: Env,
   request: JevScoreReviewRequest
@@ -339,8 +265,6 @@ export async function reviewScoredItemsWithJevPanel(
   }
 
   if (!config.panel) {
-    // A config that cannot be resolved is a misconfiguration, not a panel
-    // verdict. It always degrades open: a typo must never reject a run.
     const kind: JevReviewOutcomeKind = "misconfigured";
     for (const item of request.items) {
       const relevance = request.relevanceById.get(item.id);
@@ -418,7 +342,6 @@ export async function reviewScoredItemsWithJevPanel(
           category: applied.category,
         };
         memoize(key, entry);
-        // Best effort; a failed audit write never changes the outcome.
         await recordJevPanelVerdict(
           env,
           buildJevVerdictRow(result, {
@@ -439,8 +362,6 @@ export async function reviewScoredItemsWithJevPanel(
           outcome: applied.outcome,
         };
       } catch (error) {
-        // The core is written not to throw, but an adapter bug must still not
-        // be able to take the scoring step down with it.
         console.error("jev panel review failed:", error);
         return fallback();
       }
@@ -450,9 +371,6 @@ export async function reviewScoredItemsWithJevPanel(
   for (const row of reviewed) {
     if (!row) continue;
     if (row.from === "memo") {
-      // A replay reuses the stored decision instead of spending judge calls
-      // again, and re-applies the same monotonic ceiling, so a replay can
-      // never move the item further than the first pass already did.
       const memo = row.entry;
       outcomes.set(row.id, {
         kind: "replayed",
@@ -483,23 +401,12 @@ export function jevPanelRelevance(
 }
 
 export interface JevPanelGateRequest {
-  /** `score` for a relevance decision (submissions), `translation` for a
-   *  proposed translation (reader suggestions). */
   readonly purpose: JevPanelPurpose;
-  /** Stable id of the decision subject (submission or suggestion id). */
   readonly subjectId: string;
-  /** Untrusted fields the judges grade. Never instructions. */
   readonly content: Readonly<Record<string, string>>;
-  /** The primary path's 0-1 value. The panel can only keep or lower it. */
   readonly primary: number;
 }
 
-/**
- * One-subject panel for the submission and translation-suggestion paths.
- * Returns null when `JEV_PANEL_ENABLED` is off, so callers keep their
- * pre-existing behavior exactly. Never throws, and never raises `primary`:
- * callers apply `jevPanelRelevance(primary, outcome)`.
- */
 export async function runJevPanelGate(
   env: Env,
   request: JevPanelGateRequest

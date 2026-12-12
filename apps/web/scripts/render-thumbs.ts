@@ -1,21 +1,4 @@
 #!/usr/bin/env tsx
-/**
- * Resizes feed thumbnails off the Worker and uploads them to the `aidr-og` R2
- * bucket, so `/api/thumb/$id` serves them without a Cloudflare Images
- * transformation.
- *
- * Flow: GET /api/admin/og-cards/candidates, newest first → HEAD
- * og.aidr.today/<key> → for each picture not stored: fetch, resize with
- * sharp, PUT /api/admin/thumbs/<id>?u=<source>. R2 is the only state, so
- * re-running is safe. A publisher that fails is tried again while its story is
- * among the newest checked.
- *
- * Env: NEWS_ADMIN_TOKEN. Optional: AIDR_BASE_URL, THUMBS_SCAN (newest stories
- * to check, default 200; 2000 backfills the 14-day candidate window). A
- * missing token exits 0 with a notice, so the scheduled job stays green.
- *
- * Run: pnpm --filter @aidr/web exec tsx scripts/render-thumbs.ts
- */
 import { MAX_CANDIDATE_ROWS } from "../src/lib/og-cards";
 import {
   fetchThumbSource,
@@ -28,8 +11,6 @@ import { resizeStoryThumb } from "../src/lib/story-thumb-resize";
 
 const MAX_SCAN = 2000;
 const CONCURRENCY = 6;
-/** No reader is waiting: on 2026-12-10, 6 of 8 pictures that missed the
- *  route's 5 s answered within 20 s. */
 const FETCH_TIMEOUT_MS = 20_000;
 
 const base = (process.env.AIDR_BASE_URL ?? "https://aidr.today").replace(
@@ -74,14 +55,12 @@ async function render({ id, source }: (typeof stories)[number]) {
     count.present++;
     return;
   }
-  // Not a miss, but the upload is write-once, so drawing again is safe.
   if (head.status !== 404) {
     console.log(`::warning::thumbs: HEAD ${url} answered ${head.status}`);
   }
   const bytes = await fetchThumbSource(source, FETCH_TIMEOUT_MS);
   const thumb = bytes && (await resizeStoryThumb(bytes));
   if (!thumb || thumb.byteLength > MAX_THUMB_BYTES) {
-    // The publisher's side: the page keeps loading its own URL.
     count.unreadable++;
     return;
   }

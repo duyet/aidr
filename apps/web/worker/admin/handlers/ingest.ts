@@ -33,9 +33,6 @@ interface TriggerIngestInput {
   steps?: unknown;
 }
 
-/** Starts an ingest run. `dryRun` sends no email/Telegram/owner alert and
- * only previews the TL;DR; `steps` runs just those steps (see
- * `worker/ingest/mode.ts`). Bad input is a 400, never a silent full run. */
 export async function triggerIngest(
   env: Env,
   input: TriggerIngestInput = {}
@@ -83,13 +80,6 @@ interface RankingPreviewRow extends RankSignalRow {
   rank_score: number | null;
 }
 
-/**
- * Read-only view of the ranking the TL;DR and homepage consume: the same
- * published window `ensureDailyTldr` reads (`buildTopItemsQuery`: the last
- * 24h, capped at the end of today ICT), ordered by stored
- * `rank_score`, with every `rankScore` input and the score it would get if
- * re-ranked now (the hourly write step re-ranks today only). No writes.
- */
 export async function previewRanking(env: Env, limitParam?: unknown) {
   const parsed = Number(limitParam);
   const limit =
@@ -112,7 +102,6 @@ export async function previewRanking(env: Env, limitParam?: unknown) {
     since,
     limit,
     items: (results ?? []).map((row, index) => {
-      // Reader engagement and source families: what the score counts.
       const signals = rowRankSignals(row);
       return {
         rank: index + 1,
@@ -143,13 +132,6 @@ export interface BackfillTagsResult {
   applied?: BatchResult;
 }
 
-/**
- * Re-tags published stories stored with no tags (#770) with `fallbackTags`.
- * Body `{ dryRun? }`. A dry run (the default) returns the plan and writes
- * nothing. Neither calls a model. The apply writes only `items.tags`, as one
- * undoable unmerge batch (`undoUnmerge` with `applied.batchId`). See
- * ALGORITHM.md, "Tag backfill (admin)".
- */
 export async function backfillTags(
   env: Env,
   input: { dryRun?: unknown },
@@ -201,7 +183,6 @@ function splitUtcDate(d: Date): [number, number, number] {
   return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
 }
 
-// Isolate-scope guard, not a distributed lock: fine for one admin action.
 let reprocessInFlight = false;
 
 export async function reprocessToday(
@@ -219,8 +200,6 @@ export async function reprocessToday(
     const doTranslate = steps.includes("translate");
     const operationId = operationRunId("reprocess");
 
-    // The operation id is supplied by the explicit async context below, not
-    // as a global fallback that could tag an unrelated concurrent call.
     setLlmCallLogger(createD1LlmCallLogger(env));
 
     const since = startOfTodayUtcSec();
@@ -293,8 +272,6 @@ export async function reprocessToday(
       tokens,
     };
   } finally {
-    // Fire-and-forget `llm_calls` inserts must land before the request
-    // context ends, otherwise the reprocess telemetry is lost.
     await flushLlmCallWrites();
     reprocessInFlight = false;
   }

@@ -37,9 +37,6 @@ describe("tallyViEnglish", () => {
     });
   });
 
-  // The prompt keeps a paper title it cannot render, and product names with
-  // versions, in English on purpose. Prod 2026-10: 12 of the 20 hits in 7 days
-  // were an English title over a Vietnamese summary.
   it("does not count an English title over a Vietnamese summary", () => {
     const rows = [
       "Byte Language Models: Scaling, Emergent Abstractions",
@@ -97,7 +94,6 @@ describe("evaluateViEnglish", () => {
   });
 
   it("stays quiet at the measured baselines and at the threshold itself", () => {
-    // 7 days to 2026-10-14 incl. titles: gemini 1.3%, Laguna 6.4%, gemma-latest 8.3%.
     expect(fired(at(120, 8))).toEqual([]);
     expect(fired({ [GEMMA]: { translated: 120, english: 10 } })).toEqual([]);
     expect(fired(at(40, 4))).toEqual([]);
@@ -138,7 +134,6 @@ describe("evaluateViEnglish", () => {
 });
 
 describe("English-in-VI alert through the health check", () => {
-  /** 14:00 local, outside the daily-summary and day-video windows. */
   const NOW = Date.UTC(2026, 9, 14, 7, 0);
 
   afterEach(() => {
@@ -147,7 +142,6 @@ describe("English-in-VI alert through the health check", () => {
     resetOwnerDmRejections();
   });
 
-  /** One `workflow_runs` row as the 24h window query returns it. */
   type WindowRow = { vi_english: string | null; alerts: string | null };
 
   function setup(windowRows: WindowRow[]) {
@@ -199,7 +193,6 @@ describe("English-in-VI alert through the health check", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const { env, dms, issues, binds } = setup([
       row({ [LAGUNA]: { translated: 30, english: 6 } }),
-      // A run with unreadable stats reads as NULL and must not break the sum.
       { vi_english: null, alerts: null },
     ]);
     const fired = await runHealthCheck(env, {

@@ -223,7 +223,6 @@ function digest(
   });
 }
 
-/** Same day as the `digest()` edition (2026-10-10). */
 const VIDEO = { date: "2026-10-10", youtubeId: "R3j93-pO9ac", title: null };
 
 function weekly10() {
@@ -262,7 +261,6 @@ describe("renderNoteEmail", () => {
     expect(text).toContain(
       "Unsubscribe: https://aidr.today/subscribe?unsubscribe=tok&lang=en"
     );
-    // A note has no day page: no date line, no "View in browser".
     expect(html).not.toContain("View in browser");
     expect(html).not.toContain("min read");
     expect(html).not.toContain("Đọc bằng Tiếng Việt");
@@ -559,14 +557,12 @@ describe("renderDigestEmail", () => {
     expect(storySummary(restated)).toBe(
       "The company found out two months later."
     );
-    // Nothing new to say: no summary rather than the headline twice.
     expect(
       storySummary({
         text: "Microsoft launches Decision-1 to beat LLM latency.",
         headline: "Microsoft Launches Decision-1 Model to Beat LLM Latency",
       })
     ).toBe("");
-    // A first sentence with new facts stays.
     expect(
       storySummary({
         text: "a16z led the round with Sequoia in. Investors bet on non-text models.",
@@ -579,7 +575,6 @@ describe("renderDigestEmail", () => {
   });
 
   it("skips a sentence that a long headline already contains", () => {
-    // 2026-10-14 EN edition: the row repeated its own headline as the summary.
     expect(
       storySummary({
         text: "Character.AI filed for Chapter 11 bankruptcy in the US and agreed to sell some assets to Walt Disney for $20 million.",
@@ -740,7 +735,6 @@ describe("renderDigestEmail", () => {
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(html).toContain('class="m-fg m-quote"');
       expect(html).toContain("AI;DR Weekly #7");
-      // The index links to every story, not to in-page anchors.
       expect(html).not.toContain('href="#');
       expect(html.match(/utm_content=s10/g)?.length).toBeGreaterThanOrEqual(2);
     });
@@ -961,8 +955,6 @@ describe("cors origins", () => {
   it("allows blog, home, news, and local dev", () => {
     expect(isAllowedOrigin("https://blog.duyet.net")).toBe(true);
     expect(isAllowedOrigin("https://duyet.net")).toBe(true);
-    // Localhost is trusted only when the request itself reached a local host,
-    // so a production Worker never accepts a page on someone's localhost (A27).
     expect(
       isAllowedOrigin(
         "http://localhost:3000",
@@ -1004,7 +996,6 @@ describe("parseRssItems", () => {
 
 type SqliteArg = null | number | bigint | string | NodeJS.ArrayBufferView;
 
-/** In-memory D1. Applies the UPDATE `sendCampaign` runs so tests can read it. */
 function mailD1(db: DatabaseSync): D1Database {
   return {
     prepare(sql: string) {
@@ -1272,7 +1263,6 @@ describe("sendCampaign", () => {
   it("adds to a legacy campaign's sent_count when retrying it", async () => {
     resetMailSchemaCache();
     const db = seedMailDb();
-    // A row the pre-accumulate code left marked sent: 100 delivered, 1 owed.
     seedCampaign(db, "sent", 1, 100);
     seedSubscriber(db, "ok@example.com");
     seedSubscriber(db, "bad@example.com");

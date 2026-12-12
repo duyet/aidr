@@ -55,8 +55,6 @@ describe("RunWorkflowGraph", () => {
     );
   });
 
-  // The point of the diagram: the failing step is explained without hunting,
-  // and each step's LLM calls sit on that step, not in one flat list.
   it("opens on the failing step with its cause, and shows a node's own calls on click", () => {
     const el = document.createElement("div");
     document.body.appendChild(el);
@@ -87,7 +85,6 @@ describe("RunWorkflowGraph", () => {
     expect(el.textContent).not.toContain("x/hang");
   });
 
-  // The Telegram caption summary is the notify step's only LLM call.
   it("shows caption calls on the notify step", () => {
     const el = document.createElement("div");
     document.body.appendChild(el);

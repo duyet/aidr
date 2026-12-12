@@ -1,12 +1,3 @@
-/**
- * Markdown twin of a day archive page: `/date/YYYY-MM-DD.md`.
- *
- * Generated from the same `getDayArchive` read as the HTML page, in the
- * requested language, with the same cache rule (explicit `?lang=` is public;
- * a cookie/Accept-Language pick stays private). Story text is publisher data,
- * so it is flattened to one line and Markdown-escaped before it is written.
- */
-
 import {
   dayArchiveCacheControl,
   dayArchiveMarkdownPath,
@@ -30,13 +21,9 @@ import { displayTldrBullets } from "./tldr-fallback";
 import type { Lang } from "./types";
 
 const DAY_MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
-/** Stories listed in the Markdown; the HTML page shows up to 500. */
 export const DAY_MARKDOWN_MAX_STORIES = 100;
 const DAY_MARKDOWN_MAX_BULLETS = 20;
 const DAY_MARKDOWN_MAX_TEXT_CHARS = 400;
-/** Ceiling for the ranked list, so the day fits get_day_edition's 50,000-byte
- * read bound with room for its JSON envelope. Lower-ranked stories past it
- * are counted, not listed. */
 const DAY_MARKDOWN_MAX_BYTES = 44_000;
 const DAY_MARKDOWN_SUMMARIZED_STORIES = 10;
 
@@ -146,7 +133,6 @@ export function renderDayMarkdown(archive: DayArchive, lang: Lang): string {
       const entry = [
         `${shown + 1}. [${inlineText(title)}](${urlById.get(item.id)})${meta ? ` — ${meta}` : ""}`,
       ];
-      // A language's summary column never stands in for the other's.
       const summary = vi ? item.summary_vi : item.summary;
       if (shown < DAY_MARKDOWN_SUMMARIZED_STORIES && summary) {
         entry.push(`   ${inlineText(summary)}`);
@@ -203,11 +189,6 @@ export function markdownErrorResponse(
   });
 }
 
-/**
- * The method and locale gate every Markdown twin shares: GET/HEAD only,
- * `?lang=` (else cookie, Accept-Language, Vietnamese), and a 307 from the
- * legacy `locale=` alias. A Response means the request is already answered.
- */
 export function markdownRequestLang(request: Request): Lang | Response {
   const method = request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") {

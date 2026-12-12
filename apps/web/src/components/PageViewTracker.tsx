@@ -9,8 +9,6 @@ export function PageViewTracker() {
   const landed = useRef(false);
 
   useEffect(() => {
-    // The language switch re-navigates with the same search, so only the
-    // first run may count as a landing.
     if (!landed.current) {
       landed.current = true;
       const landing = landingFromUrl(search, pathname);

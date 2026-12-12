@@ -18,7 +18,6 @@ export function DeliverPage({
 }: {
   tab: DeliverTab;
   onTabChange: (tab: DeliverTab) => void;
-  /** Preselected email cadence, from `?freq=weekly`. */
   frequency?: MailFrequency;
 }) {
   const lang = useLang();
@@ -26,8 +25,6 @@ export function DeliverPage({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 pt-5 pb-10 max-sm:pt-4">
-      {/* The heading keeps a readable measure; the channel rows below it need
-          the full width for the controls/preview pair. */}
       <div className="max-w-3xl space-y-3">
         <p className={EYEBROW}>{t("How you get AI;DR", "Cách nhận AI;DR")}</p>
         <div className="space-y-2">

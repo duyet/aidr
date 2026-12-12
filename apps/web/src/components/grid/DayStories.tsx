@@ -9,12 +9,6 @@ import { StoryCard } from "./StoryCard";
 export const LIST_LABEL =
   "text-[12.5px] font-bold uppercase leading-tight tracking-[0.07em] text-foreground";
 
-/**
- * One day as the card grid: an optional lead story, `GRID_CARD_COUNT`
- * picture cards, then every other story of the day as a compact text list in
- * two columns. All of it is server-rendered; nothing here waits for a click.
- * `between` sits after the cards and before the list.
- */
 export function DayStories({
   day,
   lang,

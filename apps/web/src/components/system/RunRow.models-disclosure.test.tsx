@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { LlmCallRow, WorkflowRunRow } from "../../lib/system-queries";
 import { RunRow } from "./RunRow";
 
-/** A run that reported tokens but has no run-id-attributed calls. */
 const preIdentityRun: WorkflowRunRow = {
   id: "288329e9-2c0b-4abc-9d76-f9fdcc633d84",
   started_at: 1_790_349_075,
@@ -22,8 +21,6 @@ const preIdentityRun: WorkflowRunRow = {
   },
 };
 
-/** Default is the state the runs tab renders: a completed lookup that
- * returned zero rows for this run id. */
 function render(
   run: WorkflowRunRow,
   lang: "en" | "vi",
@@ -63,8 +60,6 @@ function attempt(overrides: Partial<LlmCallRow> = {}): LlmCallRow {
   };
 }
 
-/** The Models used panel only, so an assertion cannot pass on copy that
- * belongs to a different panel. */
 function modelsPanel(html: string, lang: "en" | "vi") {
   const start = html.indexOf(lang === "vi" ? "Mô hình" : "Models used");
   const end = html.indexOf(
@@ -73,7 +68,6 @@ function modelsPanel(html: string, lang: "en" | "vi") {
   return html.slice(start, end);
 }
 
-/** The LLM attempts panel only. */
 function attemptsPanel(html: string, lang: "en" | "vi") {
   const start = html.indexOf(
     lang === "vi" ? "Các lần gọi LLM" : "LLM attempts"
@@ -90,8 +84,6 @@ describe("models disclosure follows the lookup state (#189 review)", () => {
   it("claims pre-identity only after a completed lookup returns zero rows", () => {
     const en = render(preIdentityRun, "en");
     expect(modelsPanel(en, "en")).toContain("No per-run model data.");
-    // The Attempts panel may explain the same thing, because both are gated
-    // on the same completed-lookup state.
     expect(attemptsPanel(en, "en")).toContain("no per-attempt rows");
   });
 

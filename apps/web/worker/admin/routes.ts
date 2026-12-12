@@ -104,7 +104,6 @@ export interface AdminRequest {
   request: Request;
   url: URL;
   params: Record<string, string>;
-  /** Who the gate admitted; null only on a `public` route. */
   actor: string | null;
 }
 
@@ -116,12 +115,9 @@ type ToolCall = (
 
 export interface AdminRoute {
   method: AdminMethod;
-  /** `/`-separated: a literal, `:name` for one segment, or a last `*` for any rest. */
   path: string;
-  /** Runs before the auth gate. */
   public?: true;
   handle(req: AdminRequest): Promise<Response>;
-  /** The MCP operator tool that runs the same operation. */
   tool?: { name: AdminMcpToolName; call: ToolCall };
 }
 
@@ -161,7 +157,6 @@ function decodeSegment(segment: string): string | null {
   }
 }
 
-// pushItems still types fields it never checks; see plans/architect-admin.md.
 function pushRawItems(env: Env, items: unknown, actor: string | null) {
   return pushItems(env, items as Parameters<typeof pushItems>[1], actor);
 }
@@ -179,18 +174,14 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     method: "GET",
     path: "me",
     public: true,
-    // Always 200, so a signed-out page can ask without an error.
     async handle({ env, request }) {
       const rateLimited = await checkAdminAuthRateLimit(request, env);
       if (rateLimited) return rateLimited;
       const kind = await classifyBearer(request, env);
-      // Without counting a bad bearer, `/me` is an unthrottled token oracle.
       if (kind === "invalid") await recordAdminAuthFailure(request, env);
       return Response.json({ admin: kind === "admin" });
     },
   },
-  // The off-Worker card renderer (scripts/render-og-cards.ts) hashes the raw
-  // rows itself, off the Worker's CPU budget, then uploads and acks here.
   {
     method: "GET",
     path: "og-cards/candidates",
@@ -206,8 +197,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       });
     },
   },
-  // The off-Worker thumbnail renderer (scripts/render-thumbs.ts) reads the
-  // same candidates and uploads here.
   {
     method: "PUT",
     path: "thumbs/:id",
@@ -278,8 +267,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     async handle({ env, request, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
-      // Moderation updates ({ id, action }) share this route with item
-      // pushes, which have no `action` field.
       if (isRecord(read.body) && "action" in read.body) {
         return handlerResponse(await updateItem(env, read.body, actor));
       }
@@ -396,7 +383,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
   {
     method: "POST",
     path: "ingest",
-    // The GitHub watchdog posts no body and may send `?force=1`.
     async handle({ env, request, url }) {
       const read = await readOptionalJsonObject(request);
       if ("error" in read) return badRequest(read.error);
@@ -409,8 +395,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
           })
         );
       } catch (error) {
-        // A failed persist or create must not read as an Actions success
-        // with a phantom Workflow id.
         console.error("ingest trigger failed:", error);
         return Response.json(
           { error: error instanceof Error ? error.message : String(error) },
@@ -445,7 +429,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     path: "clients",
     handle: async ({ env }) => Response.json(await fetchClientUsage(env)),
   },
-  // App Store Connect numbers, posted daily by the ios-analytics workflow.
   {
     method: "POST",
     path: "ios/store-stats",
@@ -470,8 +453,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
         )
       ),
   },
-  // Backfills Clerk accounts into D1 so the /data signup total is real before
-  // the first webhook lands.
   {
     method: "POST",
     path: "clerk-sync",
@@ -482,7 +463,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       });
     },
   },
-  // The ingest alarm syncs GA4 at most once a day; this forces it now.
   {
     method: "POST",
     path: "ga4-sync",
@@ -499,8 +479,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
     async handle({ env, request, actor }) {
       const read = await readJsonBody(request);
       if ("error" in read) return badRequest(read.error);
-      // reprocessToday still types `steps`, which nothing checks; see
-      // plans/architect-admin.md.
       return handlerResponse(
         await reprocessToday(
           env,
@@ -562,8 +540,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       return handlerResponse(await backfillTags(env, read.body, actor));
     },
   },
-  // The dated path 404s on a server without it, so an early CLI call cannot
-  // rewrite today by mistake.
   {
     method: "POST",
     path: "tldr/regenerate",
@@ -630,7 +606,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       try {
         return Response.json({ feedback: await feedbackCounts(env, days) });
       } catch (error) {
-        // email_feedback not migrated yet (0054): report it, do not 500.
         return Response.json({ feedback: null, error: String(error) });
       }
     },
@@ -644,7 +619,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
           await listMediaReports(env, url.searchParams.get("days"))
         );
       } catch (error) {
-        // media_reports not migrated yet (0087): report it, do not 500.
         return Response.json({ reports: null, error: String(error) });
       }
     },
@@ -910,8 +884,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       return handlerResponse(await reviseStoryCaption(env, fields(read.body)));
     },
   },
-  // One test push to one registered phone: the APNs transport probe
-  // (docs/decisions/apns-transport.md).
   {
     method: "POST",
     path: "push/probe",
@@ -921,9 +893,6 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       return handlerResponse(await probePush(env, read.body, actor));
     },
   },
-  // Read-only Telegram Instant View field gate (#231): the verdict
-  // `verify-aidr doctor iv` prints. It enables and sends nothing; see
-  // docs/decisions/telegram-instant-view.md.
   {
     method: "GET",
     path: "notify/iv",

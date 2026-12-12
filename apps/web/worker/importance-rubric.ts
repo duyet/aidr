@@ -1,6 +1,3 @@
-/** Importance bands shared by every scoring path (Jev and the chat rubric),
- * so both put the same story on the same 1–10 scale. Without anchors Jev
- * clustered at 1–2 and 4 and the chat model at 6–8. */
 export const IMPORTANCE_BANDS = [
   {
     range: "9-10",

@@ -34,7 +34,6 @@ describe("health handler", () => {
     });
   });
 
-  // Uptime monitors key off the status code, so "down" must not be 200.
   it("returns 503 when the newest run failed", async () => {
     vi.useFakeTimers({ now: NOW_SEC * 1000 });
     const db = makeDb({

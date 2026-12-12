@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 const webRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Runtime imports and re-exports. `import type` and `import()` do not match. */
 const STATIC_IMPORT =
   /^(?:import|export)\s+(?!type\s)(?:[\w*{}\s,$]+?\s+from\s+)?["']([^"']+)["']/gm;
 
@@ -17,8 +16,6 @@ function sourceFile(from: string, spec: string): string | undefined {
   );
 }
 
-/** Everything a page render evaluates through the route tree: local files as
- *  repo paths, packages by specifier. */
 function staticGraph(entries: string[]): Set<string> {
   const files = entries.map((entry) => resolve(webRoot, entry));
   const seen = new Set<string>(files.map((f) => relative(webRoot, f)));
@@ -39,13 +36,9 @@ function staticGraph(entries: string[]): Set<string> {
   return seen;
 }
 
-/** Used only inside API handlers, which load them with `import()`. Each one is
- *  CPU a new isolate would otherwise spend on its first page render
- *  (plans/story-render-profile-2026-12.md). */
 const HANDLER_ONLY = [
   "@cf-wasm/og/workerd",
   "src/lib/day-og-render.ts",
-  // Shares a chunk with satori, so importing it loads the renderer.
   "src/lib/og-fonts.ts",
   "worker/admin/auth.ts",
   "worker/admin/mcp.ts",

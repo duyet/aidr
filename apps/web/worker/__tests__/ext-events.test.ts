@@ -121,8 +121,6 @@ describe("recordExtensionEvent", () => {
     ]);
   });
 
-  // Keyed on the raw content, a different `to` slug or a trailing "_" got its
-  // own allowance, so one IP could inflate channel_click without limit.
   it("keys the limiter on the parsed event, not the raw query", async () => {
     const { db } = makeDb();
     const limit = vi.fn().mockResolvedValue({ success: true });

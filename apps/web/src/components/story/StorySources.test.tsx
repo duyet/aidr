@@ -39,12 +39,8 @@ function renderSources(sources: ItemSource[], lang: "en" | "vi" = "vi") {
   );
 }
 
-/** The wire format permits metadata-empty rows (e.g. `{ kind: "source" }`),
- * which the TypeScript type does not model, so build them explicitly. */
 const emptyRow = (kind = "source") => ({ kind }) as unknown as ItemSource;
 
-/** The divider is the `·` separator. The external-link icon is also
- * aria-hidden, so match on the separator character rather than the attribute. */
 function dividerIn(root: HTMLElement | null): HTMLElement | null {
   const candidates = Array.from(
     root?.querySelectorAll<HTMLElement>("[aria-hidden='true']") ?? []
@@ -151,16 +147,11 @@ describe("StorySources", () => {
   it("keeps the divider, external-link icon, and host in one non-breaking unit", () => {
     const { container } = renderSources([source], "en");
 
-    // happy-dom performs no layout, so wrapping cannot be observed directly.
-    // Assert the DOM contract that produces it: the separator and the link
-    // share a single nowrap unit instead of being independent siblings.
     const unit = container.querySelector<HTMLElement>(
       "[data-source-meta-unit]"
     );
     expect(unit).toBeTruthy();
     expect(unit?.className).toContain("whitespace-nowrap");
-    // Atomic unit capped at the row width, so a long host wraps inside the
-    // unit rather than overflowing the row.
     expect(unit?.className).toContain("inline-block");
     expect(unit?.className).toContain("max-w-full");
 
@@ -255,8 +246,6 @@ describe("StorySources", () => {
   });
 
   it("treats a zero timestamp as absent rather than content", () => {
-    // `posted_at: 0` is falsy, so the renderer prints no <time> for it. The
-    // filter must agree, or the row survives as a lone role label.
     const { container } = renderSources(
       [{ kind: "source", author: null, posted_at: 0, quote: null, url: null }],
       "en"
@@ -282,8 +271,6 @@ describe("StorySources", () => {
     const section = screen.getByRole("region", { name: "Key sources" });
     const rows = within(section).getAllByRole("listitem");
 
-    // Only the genuinely populated row survives; the two zero-timestamp rows
-    // are gone, so no label is left stranded without content.
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain("Anthropic");
     const labels = within(section)
@@ -293,8 +280,6 @@ describe("StorySources", () => {
   });
 
   it("keeps a real timestamp rendered next to its author", () => {
-    // Guards the other direction: the shared predicate must not start
-    // swallowing genuine timestamps.
     renderSources([{ ...source, posted_at: 1 }], "en");
 
     const time = document.querySelector("time");

@@ -1,8 +1,3 @@
-/**
- * Story page fallbacks (#139): a story with no source link, no image or no
- * timestamp must render a usable page. Rendered with React's server renderer
- * so a pass means the markup is in the SSR HTML.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { FeedItem } from "../lib/types";
@@ -43,7 +38,6 @@ describe("story source link", () => {
 
   it("renders no external link at all when the URL failed validation", () => {
     const html = row({ ...item, url: "" });
-    // An empty href would reload the current page.
     expect(html).not.toContain('href=""');
     expect(html).not.toContain("Open original");
     expect(html).toContain('href="/abcdef12?lang=en"');
@@ -123,8 +117,6 @@ describe("content history", () => {
 
 describe("story image", () => {
   it("gives an image-less feed row the brand tile, not a cropped story card", () => {
-    // The 1200x630 card shrunk into the 2lh square showed only fragments
-    // of its headline, and cost a card render per row.
     const html = renderToStaticMarkup(
       <StoryThumb src={null} itemId={item.id} lang="en" />
     );

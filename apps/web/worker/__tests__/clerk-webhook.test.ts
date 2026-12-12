@@ -20,25 +20,15 @@ import {
   verifyClerkWebhookSignature,
 } from "../clerk-webhook.js";
 
-/**
- * A `whsec_`-prefixed signing secret assembled at runtime from obvious filler
- * material. The prefix is joined from parts and the key bytes are derived from
- * `repeat()`, so no source line ever holds a contiguous `whsec_` + base64
- * blob — that shape is what secret scanners (GitGuardian among them) read as a
- * live Clerk/Svix signing secret, and a fixture must never be one.
- */
 function fixtureSecret(material: string): string {
   return ["wh", "sec", "_"].join("") + Buffer.from(material).toString("base64");
 }
 
-/** 32-byte key, as Clerk's Dashboard → Webhooks → Signing Secret. */
 const SECRET = fixtureSecret("0".repeat(32));
-/** Same shape, but under the 16-byte minimum the decoder rejects. */
 const TOO_SHORT_SECRET = fixtureSecret("too-short");
 const NOW_SEC = 1_800_000_000;
 const NOW_MS = NOW_SEC * 1000;
 
-/** The `svix-signature` header Clerk would send for this delivery. */
 function svixSignatureHeader(
   secret: string,
   id: string,
@@ -57,7 +47,6 @@ interface Recorded {
   args: unknown[];
 }
 
-/** D1 stand-in that records writes so a rejection can be proven inert. */
 function fakeDb(options: { failOn?: Error } = {}) {
   const statements: Recorded[] = [];
   const db = {
@@ -131,7 +120,6 @@ function toSqliteInput(value: unknown): SqliteInput {
   throw new TypeError("Unsupported SQLite bind value");
 }
 
-/** Executes the webhook's D1 statements. The recording fake does not. */
 class SqliteMirror {
   constructor(readonly db: DatabaseSync) {}
 
@@ -204,8 +192,6 @@ async function signedRequest(
 }
 
 beforeEach(() => {
-  // The handler verifies against Date.now(); pin the clock so a fixed
-  // delivery timestamp is inside the replay tolerance.
   vi.useFakeTimers();
   vi.setSystemTime(NOW_MS);
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -344,8 +330,6 @@ describe("verifyClerkWebhookSignature", () => {
     const id = "msg_pad";
     const timestamp = String(NOW_SEC);
     const header = await svixSignatureHeader(SECRET, id, timestamp, body);
-    // Svix joins the version and the signature with a comma. HMAC-SHA256
-    // base64 carries a trailing `=`, which a split on `=` would drop.
     expect(header).toMatch(/^v1,[A-Za-z0-9+/]+={1,2}$/);
 
     await expect(
@@ -409,7 +393,6 @@ describe("parseClerkUserEvent", () => {
           row: {
             id: "user_2abc",
             email: "duyet@example.com",
-            // Clerk's ms timestamp normalized to seconds.
             createdAt: 1_700_000_000,
             updatedAt: 500,
           },
@@ -503,7 +486,7 @@ describe("handleClerkWebhook", () => {
     expect(statements[0].args).toEqual([
       "user_2abc",
       "duyet@example.com",
-      0, // the fixture's address carries no Clerk verification
+      0,
       1_700_000_000,
       NOW_SEC,
       1_700_000_500,
@@ -726,7 +709,6 @@ describe("handleClerkWebhook", () => {
           "SELECT email FROM clerk_verified_emails WHERE user_id = ? ORDER BY email"
         )
         .all("user_2abc") as { email: string }[];
-      // The stale delivery must not put the deleted account's address back.
       expect(emails.map((entry) => entry.email)).toEqual(["keep@example.com"]);
     } finally {
       sqlite.close();

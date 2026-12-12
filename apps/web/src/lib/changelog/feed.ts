@@ -1,8 +1,3 @@
-/**
- * Atom feed of the changelog at /changelog.xml. Built from the same entries
- * as the page, with no database read. English only: ?lang=vi gets the same
- * English feed.
- */
 import { absoluteSiteUrl } from "../locale-url";
 import { SITE_NAME, SITE_URL } from "../site";
 import { escapeXml } from "../sitemap";
@@ -56,8 +51,6 @@ export function buildChangelogAtom(
     lines.push(
       "  <entry>",
       `    <title>${escapeXml(entry.title)}</title>`,
-      // Stable when the page moves. "en" was the English feed's id before
-      // the feed went English only, so its readers see nothing as new.
       `    <id>${escapeXml(`${SITE_URL}/changelog/en/${entry.id}`)}</id>`,
       '    <link rel="alternate" type="text/html" href="' +
         escapeXml(url) +

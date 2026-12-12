@@ -1,11 +1,4 @@
-/**
- * j/k on the home feed move focus between the AI;DR items and the story
- * rows. The keys are plain letters, so the handler must stay out of the way
- * whenever a letter means something else: typing in the search box, a
- * modifier shortcut, or a story dialog that owns the keyboard.
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FeedKeyHandlers, useFeedKeyNav } from "./use-feed-keynav";
@@ -37,8 +30,6 @@ function Feed({ modal = false }: { modal?: boolean }) {
 const focused = () => document.activeElement?.textContent;
 
 beforeEach(() => {
-  // happy-dom has no layout: give every element one box at the top of the
-  // viewport, and a no-op scrollIntoView.
   vi.spyOn(Element.prototype, "getClientRects").mockImplementation(
     () => [new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList
   );
@@ -92,10 +83,6 @@ describe("feed j/k navigation", () => {
   });
 });
 
-// `?` is how a reader finds j/k at all (DESIGN.md: "Shortcuts are listed
-// behind `?`"). It is typed with Shift, so the shift guard that keeps J and
-// K plain must not swallow it, while typing "?" in the search box must not
-// open the list.
 describe("feed shortcut list", () => {
   function Help({ onHelp, onEscape }: FeedKeyHandlers) {
     useFeedKeyNav({ onHelp, onEscape });

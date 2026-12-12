@@ -1,13 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * The Cloudflare Google tag gateway inlines `gtag('config', …)` at the top
- * of <head>, and gtag.js sends that config's page_view with whatever the URL
- * was. The Worker puts the boot script ahead of the gateway (ssr-head.ts),
- * so the boot script moves a subscribe token out of the URL and queues a
- * sanitized page_location before that config. If the gateway still comes
- * first, the boot script patches the config already queued.
- */
 import {
   createBrowserHistory,
   createRootRoute,
@@ -31,11 +23,6 @@ function runBootScript(): void {
 
 const histories: { destroy: () => void }[] = [];
 
-/**
- * A page load on the client: a fresh module (its per-load state) and a
- * router on the current history entry, handed the boot script's link the
- * way `getRouter` does.
- */
 async function startRouter() {
   vi.resetModules();
   const privacy = await import("./url-privacy");
@@ -45,7 +32,6 @@ async function startRouter() {
     createRoute({ getParentRoute: () => root, path: "/subscribe" }),
   ]);
   const browserHistory = createBrowserHistory();
-  // It wraps window.history's methods; unwrap after the test.
   histories.push(browserHistory);
   const router = createRouter({ routeTree, history: browserHistory });
   privacy.adoptSubscribeLink();
@@ -161,7 +147,6 @@ describe("the subscribe link stays with the history entry it arrived on", () => 
 
   it("after a reload it shows once hydrated, as the server rendered the plain page", async () => {
     await arrive();
-    // A reload keeps the entry's state; the URL no longer has the token.
     const { router, privacy } = await startRouter();
     const state = router.state.location.state;
     expect(privacy.subscribeLinkToRender(state, false)).toBeUndefined();

@@ -36,10 +36,6 @@ function redirectParam(href: string): string | null {
 const fakeToken = () => ["fake", "settings", "value"].join("-");
 
 describe("HeaderAuth sign-in link", () => {
-  // The mailed settings link puts a token that can change the subscription
-  // in the request URL. The server renders before the head boot script
-  // strips it, and React does not patch a mismatched href on hydration, so
-  // anything rendered here is what a middle-click sends to Clerk.
   it("never renders a /subscribe token into the server HTML", async () => {
     const token = fakeToken();
     const url = `/subscribe?settings=${token}&lang=en`;
@@ -59,7 +55,6 @@ describe("HeaderAuth sign-in link", () => {
   ])(
     "renders the same href on server and client for %s",
     async (_, server, client) => {
-      // Browsers never send the fragment, so only the client sees it.
       expect(await serverSignInHref(client)).toBe(
         await serverSignInHref(server)
       );

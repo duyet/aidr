@@ -10,8 +10,6 @@ export function chartDayLabel(date: string | null | undefined): string {
   return typeof date === "string" && date.length >= 5 ? date.slice(5) : "—";
 }
 
-/** Stack By Model rows under the short display name, summing a shared name
- * on the same day (anyrouter/auto and @preset/aidr are both AnyRouter). */
 export function modelSeries(rows: LlmDayModelCount[]): LlmDayTaskCount[] {
   const merged = new Map<string, LlmDayTaskCount>();
   for (const row of rows) {

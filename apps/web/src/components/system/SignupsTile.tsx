@@ -4,13 +4,6 @@ import { useSystemData } from "../../lib/use-system-stats";
 import { API } from "./endpoints";
 import { StatTile } from "./StatTile";
 
-/**
- * AIDR user signups as a first-class Overview metric: the number of Clerk
- * accounts mirrored into D1 by the verified Clerk webhook (plus the admin
- * backfill), not the D1 `subscribers` email-subscription count shown next to
- * it. It has its own endpoint, so a slow or failing overview batch never
- * hides it.
- */
 export function SignupsTile() {
   const state = useSystemData<AccountCount>(API.accounts);
 
@@ -43,7 +36,6 @@ export function SignupsTile() {
   return <StatTile icon={UserPlus} label="Signups" value={null} />;
 }
 
-/** Never a fake 0: an unreadable source is stated, not guessed. */
 function UnavailableTile({ detail }: { detail: string }) {
   return (
     <div role="status" aria-live="polite" className="h-full">

@@ -1,15 +1,5 @@
-/**
- * English technical terms and names that must survive EN→VI verbatim.
- *
- * One list feeds both the generator (VI_STYLE + the per-item keep list in
- * the translate prompt) and the deterministic QA guard, so the guard never
- * demands a term the style tells the generator to translate.
- */
-
 import { sentenceEnds } from "./sentences.js";
 
-/** Jargon Vietnamese tech readers already use in English. Each entry is a
- * stem matched on word boundaries; plural/inflected forms pass. */
 export const KEEP_ENGLISH_TERMS = [
   "fine-tun",
   "agent",
@@ -43,9 +33,6 @@ export const KEEP_ENGLISH_TERMS = [
 
 type KeepTerm = (typeof KEEP_ENGLISH_TERMS)[number];
 
-/** "Model Family", "model families", "a family of time-series foundation
- * models". The Vietnamese keeps "model family" for each (prod 8e8bf17f
- * shipped "gia đình mô hình"). */
 const MODEL_FAMILY_RE =
   /(?<![\p{L}\p{N}])(?:model[- ]?famil(?:y|ies)|famil(?:y|ies) of (?:[\p{L}\p{N}-]+ ){0,4}models?)(?![\p{L}\p{N}])/iu;
 
@@ -53,7 +40,6 @@ export function mentionsModelFamily(text: string): boolean {
   return MODEL_FAMILY_RE.test(text);
 }
 
-/** The form a stem is written in a prompt or an issue. */
 export function keepTermLabel(term: string): string {
   if (term === "fine-tun") return "fine-tune";
   if (term === "red-team") return "red-teaming";
@@ -61,16 +47,11 @@ export function keepTermLabel(term: string): string {
   return term;
 }
 
-/** Matched as whole words (plural allowed), not stems: the verb forms
- * "harnessing" and "exploited" are ordinary English a journalist translates. */
 const WHOLE_WORD_TERMS = new Set<string>(["harness", "exploit"]);
 
 export const KEEP_ENGLISH_PROSE =
   "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine";
 
-/** Capitalized words a Vietnamese journalist correctly translates: places,
- * demonyms, calendar words, and English function words that open a sentence
- * or a title-case headline. */
 const TRANSLATABLE_NAMES = new Set(
   [
     "us",
@@ -238,9 +219,6 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Word-bounded, case-insensitive. A stem may be followed by more letters
- * (agent → agents/agentic, fine-tun → fine-tuning). Spaces and hyphens in a
- * stem are interchangeable ("open weights" ⇔ "open-weight"). */
 function hasWord(text: string, word: string, stem: boolean): boolean {
   const tail = stem ? "[\\p{L}-]*" : "(?:s|es|'s|’s)?";
   const body = stem
@@ -255,15 +233,6 @@ function hasWord(text: string, word: string, stem: boolean): boolean {
 export const NON_AI_AGENT_RE =
   /\b(?:federal|fbi|secret|special|border|customs|immigration|free|travel|real[- ]estate|sports)\s+agents?\b/gi;
 
-/** Where a keep term is the ordinary English word, which a journalist
- * translates, not the jargon. Each is cut from the source before the term is
- * looked for. The verbs come from the Vietnamese Telegram gate's refusals of
- * 2026-10-06..20 (`scripts/telegram-gate-replay.ts`): "we exploit the
- * backbone's causal structure", "Yelp is embedding numerous new AI
- * features", "the rout prompted the nation's president". The jargon stays:
- * "a zero-day exploit", "text embeddings", "few-shot prompting". The object
- * after a verb is a lowercase word on the same line, so a headline noun
- * before the summary ("Agent Exploit\nThe flaw …") stays jargon. */
 const ORDINARY_SENSE: Partial<Record<KeepTerm, RegExp>> = {
   agent: NON_AI_AGENT_RE,
   exploit:
@@ -276,8 +245,6 @@ const ORDINARY_SENSE: Partial<Record<KeepTerm, RegExp>> = {
 
 const WORD_RE = /[A-Za-z][A-Za-z0-9]*(?:[.'’-][A-Za-z0-9]+)*/g;
 
-/** Words that are names regardless of position: acronyms (MCP, AI5),
- * camelCase (OpenAI, xAI), or letters with digits (GPT-5, H100). */
 function isStrongName(word: string): boolean {
   return (
     /^[A-Z][A-Z0-9]+(?:[.-][A-Z0-9]+)*s?$/.test(word) ||
@@ -286,13 +253,8 @@ function isStrongName(word: string): boolean {
   );
 }
 
-/** A headline in Title Case capitalizes ordinary words ("Raises", "Cuts"),
- * so a plain capitalized title word is only a name if the sentence-case
- * summary also capitalizes it mid-sentence. */
 function isTitleCase(title: string): boolean {
   const words = title.match(/[A-Za-z][A-Za-z'’-]{3,}/g) ?? [];
-  // "Anthropic fine-tunes Claude" is too short to tell; treat it as
-  // sentence case so its mid-sentence capitals still count.
   if (words.length < 4) return false;
   const caps = words.filter((w) => /^[A-Z]/.test(w)).length;
   return caps / words.length >= 0.6;
@@ -311,8 +273,6 @@ function midSentenceCapitals(text: string): Set<string> {
 
 const RUN_CONNECTORS = new Set(["of", "on", "and", "for", "the", "de"]);
 
-/** A run naming an institution is translated ("Catholic Church" → "Giáo
- * hội Công giáo", "Homeland Security" → "An ninh Nội địa"). */
 const INSTITUTION_WORDS = new Set([
   "church",
   "catholic",
@@ -340,11 +300,6 @@ const INSTITUTION_WORDS = new Set([
   "treasury",
 ]);
 
-/** Mid-sentence capitalized words that stand alone or in a pair:
- * "Claude", "Decagon", "David Sacks". Longer runs are usually institution
- * or feature titles ("Council of Advisers on Science and Technology",
- * "Responsive Video Interfaces") that a Vietnamese journalist translates,
- * so they are left to the reviewer. */
 function shortCapitalRuns(text: string): string[] {
   const out: string[] = [];
   for (const sentence of text.split(/(?<=[.!?:;·•—–])\s+|\n+/)) {
@@ -363,8 +318,6 @@ function shortCapitalRuns(text: string): string[] {
     };
     words.forEach((w, i) => {
       if (i > 0 && /^[A-Z]/.test(w)) run.push(w);
-      // "Council of Advisers on Science": a connector between capitals
-      // keeps the run going, so the whole title counts as one long run.
       else if (
         run.length > 0 &&
         RUN_CONNECTORS.has(w) &&
@@ -378,24 +331,17 @@ function shortCapitalRuns(text: string): string[] {
   return out;
 }
 
-/** Names the guard can demand with high precision: every acronym,
- * camelCase, or digit-bearing word, the headline's capitalized names, and
- * short capitalized runs in the summary. */
 function nameCandidates(title: string, summary: string): string[] {
   const names = new Set<string>();
   for (const w of `${title}\n${summary}`.match(WORD_RE) ?? []) {
     if (isStrongName(w)) names.add(w);
   }
-  // A one-letter model suffix ("Model X") is only a name with its head.
   for (const m of `${title}\n${summary}`.matchAll(
     /\b[A-Z][A-Za-z0-9]+ [A-Z]\b(?![.'’-]?\w|\.)/g
   )) {
     names.add(m[0]);
   }
   for (const w of shortCapitalRuns(summary)) names.add(w);
-  // Sentence-case title: mid-sentence capitals are names, and so is the
-  // first word when the summary capitalizes it mid-sentence too. Title Case
-  // capitalizes ordinary words, so only the summary's evidence counts.
   const summaryCaps = new Set(
     [...midSentenceCapitals(summary)].map((w) => w.toLowerCase())
   );
@@ -410,7 +356,6 @@ function nameCandidates(title: string, summary: string): string[] {
       names.add(w);
     }
   }
-  // "OpenAI's" → "OpenAI"; "GPUs" collapses into "GPU" when both occur.
   const base = new Set([...names].map((w) => w.replace(/['’]s$/, "")));
   for (const w of base) {
     if (/[A-Z]s$/.test(w) && base.has(w.slice(0, -1))) base.delete(w);
@@ -425,33 +370,21 @@ function nameCandidates(title: string, summary: string): string[] {
   });
 }
 
-/** Chrome specific enough to strip wherever it sits. The bare "Back to top"
- * leading form is not here: it reads as article text mid-sentence. */
 const CHROME_ANYWHERE = [
-  // "← Back to live feed", the aggregator's own label, or an arrowed link
   "[←‹«]?\\s*Back to (?:the )?live feed",
   "[←‹«]\\s*Back to (?:the |all )?(?:stories|news|articles|home|homepage)",
-  // "1 stories across 1 day" (a bare "3 stories" can be article text)
   "\\d+\\s+stor(?:y|ies)\\s+across\\s+\\d+\\s+days?",
   "Skip to (?:main )?content",
-  // "From Bloomberg. View the full context on Techmeme."
   "View the full context on [A-Z][\\w.]*(?: [A-Z][\\w.]*){0,2}\\.?",
-  // The Vietnamese rendering: "Xem toàn bộ ngữ cảnh trên Techmeme."
   "Xem [^.]{0,40}? trên Techmeme\\.?",
 ];
 
 const CHROME_SEPARATOR = "\\s*[·•|:—–-]?\\s*";
 
-/** One leading page-chrome segment: a back/breadcrumb link, a story or
- * reading-time counter, or a skip link. Aggregator pages (huggingnews,
- * marketbrief) put these before the story body, and og/<p> extraction picks
- * them up. Matched only at the start, so article text is never touched. */
 const LEADING_CHROME_RE = new RegExp(
   `^\\s*(?:${[
-    // "← Back to live feed", "Back to all stories", "‹ Back to news"
     "[←‹«<]?\\s*Back to (?:the )?(?:[\\w-]+ ){0,2}(?:feed|news|stories|articles|home|homepage|list|index|top)\\b",
     ...CHROME_ANYWHERE,
-    // "5 min read", "3 minute read"
     "\\d+\\s*min(?:ute)?s?\\s+read",
   ].join("|")})${CHROME_SEPARATOR}`,
   "i"
@@ -469,9 +402,6 @@ export function hasSourceChrome(text: string): boolean {
   );
 }
 
-/** Removes page chrome wherever it sits. A digest line is a headline plus a
- * summary clause, so chrome lands mid-line, not at the start where
- * `stripSourceBoilerplate` looks. */
 export function stripEmbeddedChrome(text: string): string {
   return stripTrailingAttribution(
     stripSourceBoilerplate(text)
@@ -490,23 +420,13 @@ function stripLeadingChrome(text: string): string {
   return out;
 }
 
-/** Footers a feed appends after the excerpt. A footer begins a word (so not
- * inside a quote or bracket) and runs to the end of the text: the outlet name
- * with no quote marks or sentence break, then an optional period. Quoted
- * mentions and mentions followed by more prose are kept. Feeds truncate the
- * excerpt mid-sentence, so the footer need not follow sentence punctuation.
- * The title between the opening words and "appeared first on" may not
- * contain the opening words again, so article text that starts "The
- * article …" earlier is kept. */
 const FOOTER_START = String.raw`(?<!\S)`;
 const FOOTER_OUTLET = String.raw`(?:(?!\.\s)[^\n"“”]){1,60}?\s*\.?$`;
 const FEED_FOOTERS: readonly RegExp[] = [
-  // WordPress default: MarkTechPost, The GitHub Blog, Microsoft Research.
   new RegExp(
     String.raw`\s*${FOOTER_START}The post (?:(?!\bThe post ).)+? appeared first on ${FOOTER_OUTLET}`,
     "s"
   ),
-  // The Decoder.
   new RegExp(
     String.raw`\s*${FOOTER_START}The article (?:(?!\bThe article ).)+? appeared first on ${FOOTER_OUTLET}`,
     "s"
@@ -522,11 +442,6 @@ function stripFeedFooter(text: string): string {
   return text;
 }
 
-/** A capitalised name or handle: "Bloomberg", "The Information",
- * "@openainewsroom", "Goldman Sachs and Reuters". Capitalised words only, so a
- * sentence that goes on ("Theo dự báo từ …", "From Nvidia to Obvious Ventures
- * …") is not a name. A name with "/", "từ", "trên" or "thuộc" in it is a
- * byline, judged by `isByline`. */
 const ATTRIBUTION_WORD = String.raw`[@\p{Lu}\p{N}][\p{L}\p{N}_.'’&@-]*`;
 const ATTRIBUTION_NAME_RE = new RegExp(
   String.raw`^${ATTRIBUTION_WORD}(?:\s+(?:${ATTRIBUTION_WORD}|and|of|the|và|&)){0,6}$`,
@@ -538,28 +453,14 @@ const AUTHOR_RE = new RegExp(
 );
 const HANDLE_RE = /^@[\p{L}\p{N}_.@-]+$/u;
 
-/** "Ina Fried", "Jeff John Roberts", "Camila Grigera Naón", "Donald J.
- * Trump", "Robert Smith Jr.": two to four words, each a capital then
- * lowercase letters, or an initial. "CEO", "AI" and "2027" are not name
- * words. */
 const NAME_WORD = String.raw`(?:\p{Lu}(?:[\p{Ll}'’][\p{L}'’-]*|\.)|[JS]r\.)`;
 const REPORTER_NAME_RE = new RegExp(
   String.raw`^${NAME_WORD}(?:\s+${NAME_WORD}){1,3}$`,
   "u"
 );
-/** Letters only Vietnamese writes. Stored bylines spell the reporter the way
- * the English credit does, so a word with one of these is a translated noun:
- * "Trung Quốc", "Bộ Công Thương", "Nhà Trắng", "Thủ Tướng". */
 const VIETNAMESE_LETTER_RE = /[ăĂđĐĩĨũŨơƠưƯẠ-ỹ]/u;
-/** One Vietnamese syllable with its marks dropped: an optional initial, a
- * vowel group, and a final consonant when the group takes one. "Thái" →
- * "thai", "Uy", "Nguyên" → "nguyen". "Ian", "Cook" and "Yuan" are not. */
 const VIETNAMESE_SYLLABLE_RE =
   /^(?:ngh|ch|gh|gi|kh|ng|nh|ph|qu|th|tr|[bcdghklmnprstvx])?(?:ieu|oai|oay|oeo|uay|uoi|uou|uya|uyu|yeu|ai|ao|au|ay|eo|eu|ia|iu|oi|ui|uu|y|(?:uye|ie|oa|oe|ua|ue|uo|uy|ye|[aeiou])(?:ch|ng|nh|[cmnpt])?)$/;
-/** "Thái Lan", "Na Uy", "Tây Ban Nha", "Lan Anh": every word a Vietnamese
- * syllable. A place and a person share this shape, so neither counts as a
- * reporter (#759). VIETNAMESE_LETTER_RE misses them: á, à, â and ô are
- * Latin-1, and "Ba Lan" has no mark at all. */
 function isVietnameseName(name: string): boolean {
   return name
     .normalize("NFD")
@@ -570,10 +471,6 @@ function isVietnameseName(name: string): boolean {
 }
 const words = (...lines: string[]): ReadonlySet<string> =>
   new Set(lines.join(" ").split(" "));
-/** A title stands before a name ("President Trump", "Mr. Musk", "Ông
- * Trump") and is a surname at the end of one ("Ian King"). Vietnamese titles
- * with a Vietnamese-only letter ("Thủ Tướng", "Giám Đốc") fail
- * VIETNAMESE_LETTER_RE. */
 const TITLE_WORDS = words(
   "Mr. Mrs. Ms. Dr. Prof. Mr Mrs Ms Dr Prof Sir Dame Lord Lady Ông Bà Ngài",
   "President Chairman Chairwoman Chair Chief Founder Cofounder Co-founder",
@@ -582,11 +479,6 @@ const TITLE_WORDS = words(
   "Spokesperson Spokesman Spokeswoman Commissioner Chancellor Ambassador",
   "Deputy"
 );
-/** Institutions and dates anywhere: "Commerce Department", "Black Friday",
- * "Lunar New Year", "Mid March". A month is a name word ("April Glaser",
- * "Tiffany May"); the date word before it marks a date. "Day", "Court",
- * "House" and "Bank" are left out: they end a reporter's name ("Matt Day",
- * "Emma Court") as often as a holiday or an institution. */
 const NON_NAME_WORDS = words(
   "Ministry Department Bureau Agency Commission Council Congress Senate",
   "Parliament Government Committee University Institute Federal National",
@@ -596,7 +488,6 @@ const NON_NAME_WORDS = words(
   "Mid Early Late Next Last This End"
 );
 
-/** A reporter's name, not a speaker's or a date: see `REPORTER_NAME_RE`. */
 function isReporterName(name: string): boolean {
   if (
     !REPORTER_NAME_RE.test(name) ||
@@ -613,9 +504,6 @@ function isReporterName(name: string): boolean {
   );
 }
 
-/** "OpenAI / @OpenAI", "Anthropic / @AnthropicAI": one name crediting its
- * own handle. "Trump / AP", "OpenAI / @AnthropicAI" and "Monday /
- * @monday" are not. */
 function isOwnHandle(author: string, sources: string): boolean {
   return (
     /^\p{Lu}[\p{L}\p{N}]*$/u.test(author) &&
@@ -625,10 +513,6 @@ function isOwnHandle(author: string, sources: string): boolean {
   );
 }
 
-/** Outlets that Techmeme and the stored "Theo X." rows credit, taken from
- * production rows. A credit to an outlet missing here keeps its sentence,
- * which loses nothing. A publisher that is also the subject of claims (Apple,
- * OpenAI) does not belong here: "Tác giả Mỹ thuộc Apple." is a claim. */
 const KNOWN_OUTLETS: ReadonlySet<string> = new Set([
   "AP",
   "Axios",
@@ -678,9 +562,6 @@ const KNOWN_OUTLETS: ReadonlySet<string> = new Set([
   "ZDNET",
 ]);
 
-/** The domains a known outlet publishes on. A domain counts only when it is
- * listed here: "axios.js", "time.ly" and "commandline.dev" share a label with
- * an outlet but are not its site, and "x.com" or "me.com" name a product. */
 const OUTLET_DOMAINS: ReadonlySet<string> = new Set([
   "apnews.com",
   "asia.nikkei.com",
@@ -726,7 +607,6 @@ const OUTLET_DOMAINS: ReadonlySet<string> = new Set([
   "zdnet.com",
 ]);
 
-/** "techcrunch.com", "www.theverge.com": a known outlet's own domain. */
 function isOutletDomain(name: string): boolean {
   return OUTLET_DOMAINS.has(name.toLowerCase().replace(/^www\./, ""));
 }
@@ -737,16 +617,10 @@ function isSource(name: string): boolean {
   );
 }
 
-/** "Reuters và Bloomberg", "Bloomberg / Politico / New York Times": every
- * part is a source. */
 function isSourceList(name: string): boolean {
   return name.split(/\s*\/\s*|\s+(?:và|and|&)\s+/u).every(isSource);
 }
 
-/** "Ina Fried / Axios", "Sarah Hilton từ Bloomberg", "Brian Krebs / Krebs on
- * Security", "Reuters / Bloomberg": an author or a source, then sources.
- * "Elon Musk / Tesla on Monday" and "Mỹ thuộc Nvidia" are claims, and "CEO
- * Jensen Huang trên CNBC" names a speaker (#722). */
 function isByline(
   name: string,
   joiners = true,
@@ -765,8 +639,6 @@ function isByline(
   );
 }
 
-/** English country names. Production credits on the bare from-lead are
- * outlets and companies; none is a country (#762). */
 const ENGLISH_PLACES: ReadonlySet<string> = new Set([
   "Australia",
   "Brazil",
@@ -792,8 +664,6 @@ const ENGLISH_PLACES: ReadonlySet<string> = new Set([
   "Vietnam",
 ]);
 
-/** A bare name after "From" or "Nguồn:" that is a country, not a credit:
- * "Từ Thái Lan.", "Nguồn: Trung Quốc.", "From Thailand." */
 function isPlaceName(name: string): boolean {
   return (
     ENGLISH_PLACES.has(name) ||
@@ -802,8 +672,6 @@ function isPlaceName(name: string): boolean {
   );
 }
 
-/** Each way a sentence opens a credit, the bare name it accepts besides a
- * byline, and who may write the byline (a reporter unless given). */
 const ATTRIBUTION_LEADS: readonly {
   lead: string;
   bare: (name: string) => boolean;
@@ -816,18 +684,13 @@ const ATTRIBUTION_LEADS: readonly {
       isSourceList(name) ||
       (ATTRIBUTION_NAME_RE.test(name) && !isPlaceName(name)),
   },
-  // "Theo" also cites a country or a ministry: "Theo Mỹ.", "Theo Trung Quốc.".
   { lead: "[Tt]heo|[Tt]hông tin từ", bare: isSourceList },
-  // "By" also opens a deadline or an adverb: "By March.", "By @sama.".
   { lead: "[Bb]y", bare: (name) => KNOWN_OUTLETS.has(name) },
-  // "Bởi" is also "because": "Bởi Time.", "Bởi CNBC thuộc NBC News." and
-  // "Bởi Mỹ trên CNN." are claims. Only "author / outlet" counts as a byline.
   {
     lead: "[Bb]ởi",
     bare: (name) => HANDLE_RE.test(name) || isOutletDomain(name),
     joiners: false,
   },
-  // "Tác giả" is "author": the lead itself says the name wrote the story.
   {
     lead: "[Tt]ác giả",
     bare: () => false,
@@ -835,11 +698,6 @@ const ATTRIBUTION_LEADS: readonly {
   },
 ];
 
-/** A whole sentence that only names where the story came from: "Từ The
- * Information.", "Tin từ @openainewsroom.", "Theo Reuters.", "Nguồn: Axios.",
- * "From Bloomberg.", "Via @x.", "Source: X.", Techmeme's "By Ina Fried / Axios."
- * byline, or the same in parentheses. A sentence that carries a claim ("Theo
- * Reuters, Nvidia …") has more after the name, so it does not match. */
 const ATTRIBUTION_SENTENCES = ATTRIBUTION_LEADS.map(
   ({ lead, bare, joiners, author }) => ({
     pattern: new RegExp(
@@ -864,12 +722,6 @@ function isAttributionSentence(sentence: string): boolean {
 const CONTEXT_LINK_SENTENCE_RE =
   /^(?:View the full context on|Xem [^.]{0,40}? trên) Techmeme\.?$/;
 
-/** Drops trailing sentences that are only an attribution or a Techmeme
- * context pointer. Summaries from aggregators end "From Bloomberg. View the
- * full context on Techmeme."; the source already shows in the meta line. Only
- * the last sentence is judged, and only when nothing but the attribution is in
- * it, so "Theo Reuters, Nvidia …" and a mid-text "từ" stay. A summary that is
- * only attribution becomes "" and callers fall back to the headline. */
 export function stripTrailingAttribution(text: string): string {
   const original = text.trimEnd();
   let out = original;
@@ -883,11 +735,6 @@ export function stripTrailingAttribution(text: string): string {
   }
 }
 
-/** Feed chrome that ingest leaves in some summaries: arXiv listing headers
- * and aggregator navigation ("← Back to live feed · 1 stories across 1
- * day") at the start, an "appeared first on" footer at the end. It is not
- * article text: it must not reach the stored English summary, the
- * translator, or any guard. */
 export function stripSourceBoilerplate(text: string): string {
   return stripTrailingAttribution(
     stripFeedFooter(stripLeadingChrome(text))
@@ -897,9 +744,7 @@ export function stripSourceBoilerplate(text: string): string {
 }
 
 interface ProtectedTerms {
-  /** Product, model, company, and person names; acronyms. */
   names: string[];
-  /** Keep-English jargon stems found in the source. */
   jargon: string[];
 }
 
@@ -924,31 +769,22 @@ export function extractProtectedTerms(source: {
   };
 }
 
-/** Name present: folded match on word boundaries ("OpenAI" ⇔ "Open AI" is
- * not accepted, but "Việt Nam"-style diacritic folding is). */
 function hasName(candidate: string, name: string): boolean {
   const folded = foldTerm(name).replace(/(?<=..)s$/, "");
   if (!folded) return true;
-  // Inner dots/hyphens belong to the word ("GPT-5.6"); a trailing one
-  // ends the sentence ("10 triệu USD.").
   const words = (
     candidate.match(/[\p{L}\p{N}]+(?:[.'’-][\p{L}\p{N}]+)*/gu) ?? []
   ).map((w) => foldTerm(w));
   const joined = ` ${words.join(" ")} `;
-  // Short names ("Pi", "AI") must be a whole word; longer ones may carry a
-  // suffix ("Claude's", "GPUs").
   if (
     words.some(
       (w) => w === folded || (folded.length >= 4 && w.startsWith(folded))
     )
   )
     return true;
-  // Multi-token forms such as "GPT 5" for "GPT-5".
   return joined.replace(/\s+/g, "").includes(folded) && folded.length >= 4;
 }
 
-/** "AI-generated" → demand "AI"; "multi-agent" → demand "agent". The
- * lowercase English half is the part a Vietnamese sentence restates. */
 function coreOfCompound(term: string): string {
   if (!term.includes("-")) return term;
   const parts = term.split("-");
@@ -957,8 +793,6 @@ function coreOfCompound(term: string): string {
   return term === "multi-agent" ? "agent" : term;
 }
 
-/** The English term in the Vietnamese, also in Vietnamese word order: "các
- * mô hình frontier" keeps "frontier models" (prod 4be1348a, de25b1e6). */
 function keepsTerm(text: string, term: string): boolean {
   if (hasWord(text, coreOfCompound(term), !WHOLE_WORD_TERMS.has(term))) {
     return true;

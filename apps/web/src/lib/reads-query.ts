@@ -11,10 +11,6 @@ export interface CategoryReads extends ReadTotal {
   items: number;
 }
 
-/** A story row is listed only from this many opens, so a count of one or two
- * readers can't single anyone out. `count` is hits, not readers, so a channel
- * with a handful of readers (email, telegram, extension) needs a higher floor
- * or a few opens could be one reader. Broadcast channels use the default. */
 export const TOP_STORIES_MIN_OPENS = 3;
 export const TOP_STORIES_MIN_OPENS_BY_CHANNEL: Readonly<
   Record<string, number>
@@ -54,7 +50,6 @@ const CHANNEL_SQL = `SELECT r.channel AS name, SUM(r.count) AS reads
 const KIND_SQL = `SELECT r.kind AS name, SUM(r.count) AS reads
   ${WINDOW} GROUP BY name ORDER BY reads DESC, name`;
 
-// Reads on a merged id count for its canonical, as in READ_COUNT_COLUMN.
 const MIN_OPENS_CASE = `CASE f.channel ${Object.entries(
   TOP_STORIES_MIN_OPENS_BY_CHANNEL
 )

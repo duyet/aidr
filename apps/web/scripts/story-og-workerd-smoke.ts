@@ -20,10 +20,6 @@ import { Miniflare } from "miniflare";
 
 const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-/**
- * A complete 8x8 PNG, inlined as base64 so the worker bundle needs no
- * imports for the fixture itself.
- */
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGPg4uL6jw8zjAwFAGRER0FVuVycAAAAAElFTkSuQmCC";
 
@@ -163,8 +159,6 @@ const UPSTREAM: Record<string, () => Response> = {
         "content-length": String(PNG_BYTES.byteLength),
       },
     }),
-  // A 3xx whose Location is the good URL: if the boundary followed it, the
-  // request log would show photo.png twice.
   "https://cdn.example.com/redirect.png": () =>
     new Response(null, {
       status: 302,
@@ -247,29 +241,23 @@ try {
     result.modes
   );
 
-  // The real blocker: a valid image resolves inside workerd.
   check(
     "valid image resolves in workerd",
     result.good.ok === true,
     result.good
   );
 
-  // A 3xx is a clean miss, and it is not followed.
   check(
     "3xx resolves to the branded fallback",
     result.redirect.ok === false,
     result.redirect
   );
 
-  // Unsafe hosts never reach the network.
   check(
     "blocked hosts never reach the network",
     result.blocked.every((entry) => entry.ok === false),
     result.blocked
   );
-  // Exactly the two boundary URLs, each once: a followed redirect would fetch
-  // photo.png a second time. The a.png entries are the deliberate redirect-mode
-  // probes above, so they are excluded here.
   const PROBE_URL = "https://cdn.example.com/a.png";
   const boundarySeen = seen.filter((url) => url !== PROBE_URL);
   check(
@@ -282,7 +270,6 @@ try {
       ).length === 1,
     { seen, boundarySeen }
   );
-  // The probes for "manual"/"follow" do reach upstream; "error" must not.
   check(
     "redirect:error issued no outbound request at all",
     seen.filter((url) => url === PROBE_URL).length === 2,

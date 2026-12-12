@@ -8,16 +8,6 @@ import {
 import { clipFeedSummary } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
-/**
- * Hugging Face Daily Papers (`/api/daily_papers`).
- *
- * Upvotes only order the cap: the best-upvoted papers of the window are kept
- * and nothing is emitted as `points`, so `rank_score` does not count them as
- * reader engagement. The date is `submittedOnDailyAt` (midnight UTC of the
- * day the paper was listed), not the arXiv `publishedAt`, which is often
- * older than the since-window by the time a paper is listed. The list does
- * not change on weekends. Config: `maxItems`.
- */
 export const hfPapersAdapter: SourceAdapter = {
   type: "hfpapers",
 

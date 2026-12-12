@@ -1,18 +1,5 @@
 import { sha256Hex } from "../hash.js";
 
-/**
- * Worker-neutral JEV review-panel primitives.
- *
- * This module deliberately has no Env, fetch, D1, or LLM imports. A transport
- * adapter invokes one configured slot and returns one structured result. The
- * adapter may retry or walk a transport fallback chain, but those attempts are
- * audit metadata only: they never become extra votes in this core.
- *
- * The returned recommendation is advisory: it never applies a publication or
- * moderation action. `score-review.ts` maps it onto a relevance ceiling (see
- * README.md); the core stays unaware of any call site.
- */
-
 const JEV_PANEL_SCHEMA_VERSION = 1 as const;
 export const JEV_PANEL_MAX_JUDGES = 8;
 export const JEV_PANEL_MIN_QUORUM = 2;
@@ -81,33 +68,26 @@ export type JevPanelConfigIssueCode =
   | "invalid_debate_policy";
 
 export interface JevModelIdentity {
-  /** Stable, caller-supplied family label. The core never infers this. */
   readonly family: string;
   readonly id: string;
   readonly version: string;
 }
 
 export interface JevJudgeSlot {
-  /** Stable slot id, unique within a panel. */
   readonly id: string;
   readonly role: JevRole;
-  /** Prompt/template identity, not prompt text and not a model identity. */
   readonly promptKey: string;
-  /** Configured identity for audit and diversity checks. */
   readonly model: JevModelIdentity;
 }
 
 export interface JevDebatePolicy {
-  /** Zero disables debate; one is the only bounded cross-examination round. */
   readonly maxRounds?: 0 | 1;
-  /** Disagreement at or above this value requests a round. */
   readonly disagreementThreshold?: number;
 }
 
 export interface JevPanelConfig {
   readonly panelId: string;
   readonly judges: readonly JevJudgeSlot[];
-  /** Number of non-abstain, valid votes required for a recommendation. */
   readonly quorum: number;
   readonly categoryOptions?: readonly string[];
   readonly minDistinctModelFamilies?: number;
@@ -117,32 +97,25 @@ export interface JevPanelConfig {
 
 export interface JevSubject {
   readonly id: string;
-  /** Untrusted data, never an instruction. Adapters must fence it. */
   readonly untrustedContent: string;
-  /** Optional source/version marker included in the idempotency key. */
   readonly version?: string;
 }
 
 export interface JevEvidence {
-  /** Opaque source id supplied by the caller; no URL is fabricated here. */
   readonly sourceId: string;
   readonly locator?: string;
 }
 
 export interface JevClaim {
   readonly id: string;
-  /** Untrusted model output. It is carried as data and never executed. */
   readonly text: string;
   readonly evidence: readonly JevEvidence[];
 }
 
 export interface JevJudgment {
   readonly vote: JevVote;
-  /** Normalized confidence in [0, 1]. */
   readonly confidence: number;
-  /** Normalized rating in [0, 1]; null is required for abstain. */
   readonly score: number | null;
-  /** Category is required for directional votes and null for abstain. */
   readonly category: string | null;
   readonly claims: readonly JevClaim[];
   readonly rationale?: string;
@@ -155,14 +128,9 @@ export interface JevExecutionUsage {
 }
 
 export interface JevExecutionResult {
-  /**
-   * The transport adapter classifies timeout itself. An `ok` result must carry
-   * the actual model identity reported by the adapter.
-   */
   readonly status: JevExecutionStatus;
   readonly judgment?: unknown;
   readonly modelIdentity?: JevModelIdentity;
-  /** Number of transport attempts, not number of votes. */
   readonly transportAttempts?: number;
   readonly latencyMs?: number;
   readonly usage?: {
@@ -191,14 +159,11 @@ export interface JevRoundRecord {
   readonly slotId: string;
   readonly role: JevRole;
   readonly promptKey: string;
-  /** Configured identity; never relabelled as an observed model. */
   readonly configuredModel: JevModelIdentity;
-  /** Identity reported by the adapter, or null when it was not reported. */
   readonly reportedModel: JevModelIdentity | null;
   readonly status: JevExecutionStatus;
   readonly failureReason: JevRoundFailureReason | null;
   readonly judgment: JevJudgment | null;
-  /** Transport attempts are retained for audit and never counted as votes. */
   readonly transportAttempts: number;
   readonly latencyMs: number | null;
   readonly usage: JevExecutionUsage;
@@ -214,12 +179,10 @@ export interface JevAggregate {
   readonly timeouts: number;
   readonly errors: number;
   readonly quorumRequired: number;
-  /** Quorum counts valid directional votes; abstentions do not count. */
   readonly quorumReached: boolean;
   readonly score: number | null;
   readonly category: string | null;
   readonly categoryCounts: Readonly<Record<string, number>>;
-  /** 0 is unanimous, 1 is a tie or no directional vote. */
   readonly disagreement: number;
   readonly recommendation: JevRecommendation;
   readonly unresolvedReasons: readonly JevPanelReasonCode[];
@@ -317,8 +280,6 @@ export interface JevPanelAudit {
   };
 }
 
-/** Queue boundary only; persistence and the human override record live in
- *  `audit.ts` (`jev_panel_verdicts`). */
 export interface JevHumanReview {
   readonly required: true;
   readonly idempotencyKey: string;
@@ -334,7 +295,6 @@ export interface JevPanelResult {
   readonly status: JevPanelStatus;
   readonly recommendation: JevRecommendation;
   readonly requiresHumanReview: boolean;
-  /** The core never applies a publication or moderation action. */
   readonly safeAction: "none";
   readonly humanReview: JevHumanReview | null;
   readonly initialAggregate: JevAggregate;
@@ -408,8 +368,6 @@ function cleanText(
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > maxLength) return null;
-  // Keep audit records single-line and prevent control characters from being
-  // mistaken for executable prompt content by a downstream adapter.
   if (hasUnsafeControlCharacter(trimmed)) return null;
   return trimmed;
 }
@@ -536,7 +494,6 @@ function validateSlot(slot: JevJudgeSlot): boolean {
   );
 }
 
-/** Validate without executing any adapter. Invalid panels are safe to fall back. */
 export function validateJevPanel(config: JevPanelConfig): JevPanelValidation {
   const panel = normalizePanelConfig(config);
   const issues: JevPanelConfigIssue[] = [];
@@ -778,11 +735,6 @@ function keyPanel(panel: NormalizedJevPanelConfig) {
   };
 }
 
-/**
- * Build a stable key from panel policy, subject content, and configured model
- * identities. Judge/vote order is normalized, while subject content changes
- * the key. The raw subject is hashed and is never returned or audited.
- */
 export async function createJevPanelIdempotencyKey(
   config: JevPanelConfig,
   subject: JevSubject
@@ -1284,8 +1236,6 @@ async function executeRound(
   execute: JevJudgeExecutor,
   crossExam?: JevCrossExamPacket
 ): Promise<readonly JevRoundRecord[]> {
-  // Judges run concurrently so a slow judge cannot consume the time budget of
-  // the ones after it. Records are sorted below, so order stays deterministic.
   const records = await Promise.all(
     panel.judges.map(async (slot): Promise<JevRoundRecord> => {
       const invocation: JevInvocation = {
@@ -1475,12 +1425,6 @@ function notTriggeredDebate(): JevDebateSummary {
   };
 }
 
-/**
- * Run one deterministic panel round and, when configured, one replacement
- * cross-examination round. Invalid/timeout/error results remain auditable but
- * never count as directional votes. A debate round replaces the initial round;
- * it is never appended as extra votes.
- */
 export async function runJevPanel(
   input: RunJevPanelInput
 ): Promise<JevPanelResult> {

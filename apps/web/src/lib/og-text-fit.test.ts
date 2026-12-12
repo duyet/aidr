@@ -63,9 +63,6 @@ describe("textWidthEm", () => {
   });
 
   it("never underestimates the widest glyphs of each class at weight 700", () => {
-    // Advances (em) read from be-vietnam-pro-700.ttf's hmtx table. An
-    // estimate below the renderer's width wraps a line late, and the clamp
-    // then cuts the last word.
     const measured: Array<[string, number]> = [
       ["m", 0.896],
       ["W", 1.057],
@@ -83,9 +80,6 @@ describe("textWidthEm", () => {
 });
 
 describe("headlineRows", () => {
-  // Satori draws an ordinary space after some words ("YouTube", "CoreWeave",
-  // "Tencent") twice as wide. A no-break space between the words of a row
-  // draws at the normal width, so each row is built whole here.
   const TITLES = [
     "YouTube Music launches new labels as AI-generated music floods streaming platforms",
     "Cổ phiếu CoreWeave giảm hơn 15% và lãi suất trái phiếu gần 15%",
@@ -116,7 +110,6 @@ describe("headlineRows", () => {
 
 describe("a word wider than its box", () => {
   const WORDS = ["DeepSeek-v4-flash-vision-exp", "A".repeat(43)];
-  // Box sizes the day card variants use: lead, grid block, list row, tile.
   const BOXES = [
     { width: 1100, height: 450, sizes: [56, 52, 48, 44, 40, 36, 32, 30] },
     { width: 500, height: 300, sizes: [36, 34, 32, 30, 28], maxLines: 3 },

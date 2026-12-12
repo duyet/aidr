@@ -55,10 +55,6 @@ import { cf, D1_DATABASE_ID, d1ResultRows, wranglerSelect } from "./cf-d1";
 
 const ACCOUNT_ID = "7df185a18b98382c3240fa7ac4a37075";
 
-/** Points a story needed before its source fetched it at all (HN's
- *  `popularMinPoints`, 20 since migration 0069); 0 without a floor. The
- *  `E1` lever counts engagement above it. Rejected 2026-10-16: it moved
- *  no rise/fall share and raised duplicate slots in the top 30. */
 function admissionFloor(sourceId: string): number {
   const floor = findSourceSpec(sourceId)?.config.popularMinPoints;
   return typeof floor === "number" && Number.isFinite(floor) && floor > 0
@@ -66,12 +62,6 @@ function admissionFloor(sourceId: string): number {
     : 0;
 }
 
-/** Headline words for the `R` drama lever: legal action, regulators,
- *  departures, leaks, breaches, backlash. Rejected 2026-10-16: 57 of the
- *  102 headlines it matched in 14 days were drama (gold set), under the
- *  85% bar. A narrower list (lawsuit, sues, subpoena, antitrust, fired,
- *  ousted, resigns, steps down, quits, leak, feud, whistleblower, accuses,
- *  boycott, scandal) was 21 of 24, too few to ship on. */
 const DRAMA_RE =
   /\b(lawsuit|sues?|sued|suing|subpoena\w*|antitrust|probes?|investigat(?:es|ed|ion)|fires?d?|fired|ousts?|ousted|resigns?|resignation|steps? down|quits?|leak(?:s|ed)?|feud|backlash|boycott|scandal|whistleblower|fraud|breach(?:es|ed)?|hack(?:s|ed|ers?)?|ban(?:s|ned)?|revok\w+|accus\w+|alleg\w+|rogue|deleted? (?:the |its |a )?(?:production )?database|wiped)\b/i;
 
@@ -97,14 +87,10 @@ interface ReplayItem {
   voteNet: number;
   sourceCount: number;
   readerSourced: boolean;
-  /** Points the cluster's reader source needed to be fetched at all. */
   engagementFloor: number;
-  /** Scorer story kind from `--overrides`; "" when none was given. */
   kind: string;
 }
 
-/** What a formula sees: `rankScore` inputs plus whether a reader source
- *  (HN, Lobsters) is in the cluster. `now` and `publishedAt` are ms. */
 export interface FormulaInput {
   importance: number;
   quality: number;
@@ -123,8 +109,6 @@ export interface FormulaInput {
 }
 
 type Formula = (input: FormulaInput) => number;
-
-// ---- pre-2026-10-11 knob formulas (kept for the record) -----------------
 
 interface Knobs {
   voteWeight: number;
@@ -204,52 +188,21 @@ const PATCHES: Record<string, Partial<Knobs>> = {
   Q: { readerQualityFloor: 4 },
 };
 
-// ---- 2026-10-16 production formula and story-kind levers ---------------
-
-/** How reader engagement enters the crowd factor.
- *  `raw`: 1 + log10(1 + points + 0.5·comments), the 2026-10-16 formula.
- *  `floor`: the same with points counted above the source's admission
- *  floor, so 20 HN points (the floor) read as none.
- *  `damped`: raw with the log weighted by `engagementWeight`. */
 type EngagementMode = "raw" | "floor" | "damped";
 
 interface Levers {
   engagement: EngagementMode;
   engagementWeight: number;
-  /** `product`: min(engagement × sourceBoost, cap). `max`: the larger of
-   *  the two, both already ≥ 1, so one loud thread and many outlets land
-   *  on one scale instead of multiplying. */
   crowd: "product" | "max";
-  /** Multiplier per category; a category not listed gets 1. */
   kindWeights: Readonly<Record<string, number>>;
-  /** Multiplier for a headline `storyKind` reads as drama; 1 disables. */
   drama: number;
   breakingImportance: number;
-  /** A story whose category weighs above 1 earns the breaking boost from
-   *  this importance instead. `null` disables. */
   breakingRiseImportance: number | null;
-  /** Quality floor for a story a reader site (HN, Lobsters) brought in;
-   *  0 disables. Jev scores 69% of HN stories quality 0 (#918). Rejected
-   *  2026-10-21 over 14 days on `base+K4`: floor 4 moved rise@10 from
-   *  0.404 to 0.411, but fall@10 rose from 0.076 to 0.080, 5v->top5
-   *  fell from 0.95 to 0.91, and stories over 36 hours old took 0.18 of
-   *  the top 30 instead of 0.16. Floor 5 was worse on fall@10 (0.084).
-   *  Rejected again 2026-12-03 on the gold window (14 days to 2026-10-16,
-   *  `--end`): rise@10 0.542 to 0.539, fall@10 0.097 to 0.101 on stored
-   *  scores, and rise@10 0.544 to 0.536 on fresh Jev answers. */
   readerQualityFloor: number;
-  /** Multipliers for a story the scorer's `kind` (`--overrides`) calls
-   *  drama or breaking (#919); 1 disables. Rejected 2026-12-03 on the gold
-   *  window with fresh Jev answers (docs/evals/score-signals-2026-12-03.md):
-   *  Jev's drama kind was right on 77 of 101 (76%), breaking on 20 of 31
-   *  (65%), both under the 85% bar. `JD` lifted rise@10 from 0.544 to
-   *  0.572 but raised duplicate slots in the top 30 from 0.22 to 0.27. */
   kindDrama: number;
   kindBreaking: number;
 }
 
-/** The constants `worker/ranking.ts` carried on 2026-10-16, inline so the
- *  baseline survives edits to that file. */
 const FROZEN = {
   importanceExponent: 1.5,
   decayHours: 36,
@@ -279,11 +232,6 @@ const BASE_LEVERS: Levers = {
   kindBreaking: 1,
 };
 
-/** The first table (PR #917 head 8155e75c): Models, Open Source,
- *  Research, Chips, Tools, Agents and Frameworks carry the "new model /
- *  more tech" ask; Industry and Funding carry the markets, HR, ads and
- *  analyst pieces the owner wants lower. Literal, like every table here,
- *  so a retune of `STORY_KIND_WEIGHTS` cannot move a measured row. */
 const KIND_MILD: Record<string, number> = {
   Models: 1.2,
   "Open Source": 1.15,
@@ -301,9 +249,6 @@ const KIND_MILD: Record<string, number> = {
   Funding: 0.85,
 };
 
-/** `KIND_MILD` with government action (Regulation) and agent incidents
- *  (Agents) lifted, so breaking and drama stories keep their top-10 share
- *  while the model and tech stories rise. What `STORY_KIND_WEIGHTS` ships. */
 const KIND_BREAKING: Record<string, number> = {
   ...KIND_MILD,
   Regulation: 1.2,
@@ -344,8 +289,6 @@ const LEVER_PATCHES: Record<string, Partial<Levers>> = {
   JDB: { kindDrama: 1.2, kindBreaking: 1.2 },
 };
 
-/** The lever set `worker/ranking.ts` implements today. Update it in the
- *  same commit as the formula, or the startup check fails. */
 export const PRODUCTION_LEVERS = "base+K4";
 
 function clamp10(value: number): number {
@@ -419,10 +362,6 @@ function buildLevers(levers: Levers): Formula {
   };
 }
 
-/** `production` (live `rankScore`), `current` (pre-2026-10-11 knobs), `base`
- *  (2026-10-16 formula), or a base joined with patches by `+` (`V3+D+B`,
- *  `base+E1+K1`). A lever patch on `base` and a knob patch on `current`
- *  never mix. */
 export function formulaFromName(name: string): Formula | undefined {
   if (name === "production") return productionFormula;
   if (name === "current") return build(BASE);
@@ -532,7 +471,6 @@ function loadRaw(args: Args): RawData {
   return raw;
 }
 
-/** `admissionFloor` of the reader source whose points `rankSignals` took. */
 function engagementFloorOf(
   cluster: ReadonlyArray<{ sourceId: string; points: number }>
 ): number {
@@ -553,7 +491,6 @@ function parseTags(raw: unknown): string[] {
   }
 }
 
-/** Scorer outputs that replace the stored ones, by item id. */
 type Overrides = Record<
   string,
   { quality?: number; importance?: number; kind?: string }
@@ -715,14 +652,10 @@ export interface Metrics {
   maxMoveOneVote: number;
   p99MoveOneVote: number;
   fiveVotesReachTop5: number;
-  /** Gold-set shares; NaN when no gold item was live. */
   riseTop10: number;
   riseTop30: number;
   fallTop10: number;
-  /** Mean over gold `rise` items of the best 1-based position they reach. */
   meanBestRise: number;
-  /** `riseTop10` split by the gold row's `kind`, and the story-hours behind
-   *  each share (slots summed over replay hours). */
   riseTop10ByKind: Record<string, { share: number; slots: number }>;
 }
 
@@ -935,9 +868,6 @@ export function evaluate(
   };
 }
 
-/** `base` plus `PRODUCTION_LEVERS` must be `rankScore`, item for item, and
- *  its kind table must be `STORY_KIND_WEIGHTS` key for key (the item check
- *  misses a category no cached item carries). */
 function checkProductionMatches(prepared: Prepared[], hours: number[]): void {
   const levers = leversFromName(PRODUCTION_LEVERS);
   if (!levers)
@@ -974,7 +904,6 @@ function checkProductionMatches(prepared: Prepared[], hours: number[]): void {
 
 interface Args {
   days: number;
-  /** Epoch ms the replay window ends at; now when unset. */
   end?: number;
   overrides?: string;
   cache?: string;
@@ -1014,11 +943,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-/** The stories a gold set must cover: each replay day's top 40 under `base`
- *  at 12:00 UTC, every story with importance ≥ 8, and every headline
- *  `storyKind` reads as drama (so its precision can be measured). One JSON line each,
- *  unlabelled. Each line carries the scorer's category and importance
- *  beside the title, so a labeller sees all three. */
 function printGoldCandidates(prepared: Prepared[], hours: number[]): void {
   const base = buildLevers(BASE_LEVERS);
   const picked = new Map<string, ReplayItem>();

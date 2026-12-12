@@ -24,11 +24,6 @@ const { _setServerFnResolverForTests } = await import(
 const FN_ID = "src_lib_submit-fn_ts--submitStory";
 const FN_PATH = `/_serverFn/${FN_ID}`;
 
-/**
- * Synthetic 64-char hex shaped like a server-fn id: the same length and
- * alphabet the transport uses, invented here so no live identifier is
- * committed to the test suite.
- */
 const HEX_FN_ID = "deadbeef".repeat(8);
 
 type Resolver = (id: string, access: { origin: "client" }) => Promise<unknown>;
@@ -71,9 +66,6 @@ function serialized(body: string, status = 200): Response {
 
 beforeEach(() => {
   vi.mocked(handler.fetch).mockReset();
-  // No Start build here, so the resolver declines by default and every
-  // transport request reaches the handler. Tests that assert the bounded 404
-  // pin a manifest explicitly.
   _setServerFnResolverForTests(null);
 });
 
@@ -91,7 +83,6 @@ describe("server-function transport path", () => {
       const response = await call(serverFnRequest(search));
       expect(response.status).toBe(200);
       expect(response.headers.get("x-tss-serialized")).toBe("true");
-      // The RPC body and its own headers must pass through as Start made them.
       expect(response.headers.get("Content-Language")).toBeNull();
       expect(response.headers.get("X-Robots-Tag")).toBeNull();
     }
@@ -127,9 +118,6 @@ describe("server-function transport path", () => {
   });
 
   it("rejects a well-formed but unregistered function id as JSON 404", async () => {
-    // The manifest no longer has this id, e.g. a renamed function still
-    // referenced by an already-served client bundle. Start's own lookup throws
-    // an unhandled error that embeds the id, so the Worker bounds it first.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID, FN_ID]));
 
     const staleId = "b".repeat(64);
@@ -150,7 +138,6 @@ describe("server-function transport path", () => {
       message: "Unknown server function.",
       message_vi: "Không tìm thấy hàm máy chủ.",
     });
-    // The response must not confirm, echo, or describe what was asked for.
     expect(body).not.toContain(staleId);
     expect(body).not.toMatch(/server function info not found/i);
     expect(body).not.toMatch(/<html/i);
@@ -158,9 +145,6 @@ describe("server-function transport path", () => {
   });
 
   it("rejects an Object.prototype key as a bounded 404, never a resolver throw", async () => {
-    // `constructor` and friends pass the id charset and pass the generated
-    // resolver's own "not found" guard, because it reads `manifest[id]`. They
-    // must still leave as a bounded, id-free 404.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID, FN_ID]));
 
     for (const id of ["constructor", "toString", "__proto__", "valueOf"]) {
@@ -184,9 +168,6 @@ describe("server-function transport path", () => {
   });
 
   it("rejects the bare transport base with and without its slash", async () => {
-    // Neither carries a function id. `/_serverFn` is the one Start would
-    // otherwise answer as an ordinary unknown route, handing a document back
-    // to a request that claimed to be RPC.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID, FN_ID]));
 
     for (const path of [
@@ -217,8 +198,6 @@ describe("server-function transport path", () => {
   });
 
   it("does not overmatch a path that merely starts with the base", async () => {
-    // `/_serverFnx` is a page path, not the transport. The reserved prefixes
-    // must not swallow it.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID]));
     vi.mocked(handler.fetch).mockImplementation(
       async () =>
@@ -241,9 +220,6 @@ describe("server-function transport path", () => {
   });
 
   it("leaves a registered id on the RPC path untouched", async () => {
-    // The resolver resolves the real production id to its module, exactly as
-    // the generated manifest does. The request must still reach the handler
-    // with Start's own serialized response.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID, FN_ID]));
     vi.mocked(handler.fetch).mockImplementation(async () =>
       serialized('{"t":10,"i":0,"p":{}}')
@@ -263,8 +239,6 @@ describe("server-function transport path", () => {
   });
 
   it("never turns a working RPC call into a 404 when the registry is down", async () => {
-    // A resolver that cannot answer must defer, so an infrastructure failure
-    // cannot retire every real function.
     _setServerFnResolverForTests(null);
     vi.mocked(handler.fetch).mockImplementation(async () =>
       serialized('{"t":10,"i":0,"p":{}}')
@@ -285,8 +259,6 @@ describe("server-function transport path", () => {
   });
 
   it("keeps the locale gate ahead of the registry for a bad locale", async () => {
-    // A malformed path with a bad locale still answers the bounded 404, and a
-    // registered path with a bad locale still answers the JSON locale error.
     _setServerFnResolverForTests(resolverOver([HEX_FN_ID]));
 
     const bad = await call(
@@ -306,8 +278,6 @@ describe("server-function transport path", () => {
       serialized('{"t":10,"i":0,"p":{}}')
     );
 
-    // A legacy alias is document-level vocabulary. Redirecting an RPC call
-    // hands the client a 307 instead of a deserializable result.
     const response = await call(serverFnRequest("?locale=vi"));
     expect(response.status).toBe(200);
     expect(response.headers.get("Location")).toBeNull();
@@ -339,9 +309,6 @@ describe("server-function transport path", () => {
   });
 
   it("preserves the unauthenticated server-function rejection", async () => {
-    // Start answers an unauthenticated submit with a serialized Error and a
-    // 200 status; the client deserializes the Error and throws it. The Worker
-    // must not rewrite that status or body.
     const body =
       '{"t":10,"i":0,"p":{"k":["result","error","context"],"v":[{"t":2,"s":1},{"t":25,"i":1,"s":{"message":{"t":1,"s":"Sign in required"}},"c":"$TSR/Error"},{"t":10,"i":2,"p":{"k":[],"v":[]},"o":0}]},"o":0}';
     vi.mocked(handler.fetch).mockImplementation(async () => serialized(body));
@@ -398,11 +365,6 @@ describe("server-function transport path", () => {
       serialized('{"t":10,"i":0,"p":{}}')
     );
 
-    // The regression: the legacy /{cat}/{hash} story compat rule matched
-    // /_serverFn/<sha256-id> and answered the submit call with a 307 to
-    // /deadbeef?lang=vi. The client then followed it to a page route, where
-    // Start's HTML-only guard returned 406 and the form reported
-    // "Failed to submit".
     const response = await call(
       new Request(`https://aidr.today/_serverFn/${HEX_FN_ID}`, {
         method: "POST",
@@ -468,9 +430,6 @@ describe("server-function transport path", () => {
   });
 
   it("leaves a non-HTML request to a page route to Start's own guard", async () => {
-    // A page URL carrying server-function headers is the request a manual
-    // curl makes. It must still be rejected, and the Worker must not turn
-    // the rejection into a document or a locale error.
     vi.mocked(handler.fetch).mockImplementation(
       async () =>
         new Response(

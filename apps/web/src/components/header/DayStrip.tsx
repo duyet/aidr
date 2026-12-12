@@ -15,7 +15,6 @@ function Arrow({
   label,
   children,
 }: {
-  /** Null renders a disabled button. */
   href: string | null;
   label: string;
   children: ReactNode;
@@ -31,14 +30,6 @@ function Arrow({
   );
 }
 
-/**
- * The day the home page shows, as a second row of the sticky header: previous
- * day, the date with its story count, next day. It reads the home route's
- * loader data from the router matches, so the server renders it with the page
- * and it never moves after hydration. It shows on the card grid only: not on
- * other routes, not on a search, not in the newspaper layout (which has its
- * own masthead).
- */
 export function DayStrip({ lang }: { lang: Lang }) {
   const { prefs } = usePrefs();
   const feed = useMatches({

@@ -1,7 +1,3 @@
-/**
- * Test-only PNG reader for render tests that measure where ink landed.
- * Nothing here ships: imported only by `*.test.ts(x)` files.
- */
 import { inflateSync } from "node:zlib";
 
 export interface Bitmap {
@@ -12,10 +8,6 @@ export interface Bitmap {
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/**
- * Minimal 8-bit non-interlaced PNG reader covering the colour types resvg
- * emits. Deliberately dependency-free: this is a test, not a decoder.
- */
 export function decodePng(bytes: Uint8Array): Bitmap {
   for (let i = 0; i < PNG_SIGNATURE.length; i += 1) {
     if (bytes[i] !== PNG_SIGNATURE[i]) throw new Error("not a PNG");

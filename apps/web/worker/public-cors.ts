@@ -1,14 +1,3 @@
-/**
- * CORS for the public read API (`GET /api/public`).
- *
- * TanStack Start + Pages `not_found_handling = "single-page-application"`
- * serves index.html for OPTIONS, so the file-route OPTIONS handler never
- * runs. Intercept this path in the Worker fetch entry — same pattern as
- * `/api/subscribe` — so Chrome extension new-tab pages can preflight.
- *
- * Public GET surfaces are not rate-limited (neither is `/api/feed`).
- */
-
 export const PUBLIC_API_PATH = "/api/public";
 const EXTENSION_API_PATH = "/api/extension";
 
@@ -18,7 +7,6 @@ export function isPublicApiPath(request: Request): boolean {
   try {
     const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
     if (PUBLIC_CORS_PATHS.has(path)) return true;
-    // Extension new-tab dialog fetches a single story by id / prefix.
     return /^\/api\/story\/[^/]+$/.test(path);
   } catch {
     return false;

@@ -22,7 +22,6 @@ import {
 } from "../owner-alerts.js";
 import type { Env } from "../types.js";
 
-/** 14:00 local, outside the daily-summary and day-video windows. */
 const NOW = Date.UTC(2026, 9, 14, 7, 0);
 const HOUR = 3600 * 1000;
 const REVIEW_CHAIN = ["z-ai/glm-4.6", "z-ai/glm-5.2"];
@@ -37,7 +36,6 @@ const ok = (task: string, n: number): LlmTaskCount => ({
   ],
 });
 
-/** Attempts alternate across the review chain; the 429s land on the head. */
 function review(total: number, okCount = 0, rateLimited = 0): LlmTaskCount {
   const models: ModelStat[] = REVIEW_CHAIN.map((model) => ({
     model,
@@ -78,8 +76,6 @@ const keys = (tasks: LlmTaskCount[]) =>
   evaluateHealth(input(tasks)).map((i) => i.key);
 
 describe("whole-chain task failure alert", () => {
-  // Run a3816eaf (#655): 8 of 31 attempts failed, all of them review. The
-  // run-wide rate alert stayed quiet while no translation got reviewed.
   it("fires when every attempt of one task failed, under the run-wide rate bar", () => {
     const issues = evaluateHealth(
       input([ok("score", 12), ok("translate", 8), ok("tldr", 3), review(8)])
@@ -102,8 +98,6 @@ describe("whole-chain task failure alert", () => {
     expect(keys([ok("score", 20), review(6, 1)])).toEqual([]);
   });
 
-  // A 429 burst already has its own alert; counting those attempts here
-  // would page once per task for the same spent quota.
   it("leaves rate-limited attempts to the 429 alert", () => {
     expect(keys([ok("score", 40), review(4, 0, 4)])).toEqual([]);
     expect(keys([ok("score", 40), review(5, 0, 2)])).toEqual([
@@ -117,9 +111,6 @@ describe("whole-chain task failure alert", () => {
     ).toEqual([llmTaskFailingKey("summarize"), llmTaskFailingKey("review")]);
   });
 
-  // The GitHub fingerprint picks the issue an alert comments on. Built from
-  // the run's worst model, a review outage would land on whichever model
-  // failed most for some other task in the same run.
   it("fingerprints and evidences the failing task's own models", () => {
     const [issue] = evaluateHealth(input([ok("score", 20), review(4)]));
     const runWide: ModelStat[] = [
@@ -145,8 +136,6 @@ describe("whole-chain task failure alert", () => {
     expect(evidence).not.toContain("gemma-latest");
   });
 
-  // The issue table must list the same models the fingerprint and DM use,
-  // not every model the run touched for other tasks.
   it("lists only the failing task's models in the issue body", () => {
     const [issue] = evaluateHealth(
       input([ok("score", 20), ok("translate", 8), review(4)])

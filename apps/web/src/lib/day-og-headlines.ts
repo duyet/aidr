@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 export interface DrawnHeadline {
   id: string;
   text: string;
-  /** Size at the card's own 1200 px width. */
   fontSize: number;
 }
 
@@ -20,8 +19,6 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
-/** Every element that sets a font size, with the text it draws. The card
- *  calls its parts as functions, so `dayOgCard` returns host elements only. */
 function sizedTexts(node: ReactNode, out: { text: string; size: number }[]) {
   if (Array.isArray(node)) {
     for (const child of node) sizedTexts(child, out);
@@ -39,8 +36,6 @@ function sizedTexts(node: ReactNode, out: { text: string; size: number }[]) {
   sizedTexts(props?.children, out);
 }
 
-/** The headline the card draws for each tile: the sized text that is the
- *  title, or a cut of it ending in "…". */
 export function drawnHeadlines(
   tree: ReactNode,
   tiles: readonly { id: string; title: string }[]

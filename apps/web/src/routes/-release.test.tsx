@@ -1,10 +1,3 @@
-/**
- * /release/$version renders one release from the content registry. The page
- * must paint the highlights, every change with its GitHub links, and the
- * compare link; an unknown version is the localized 404, never a blank page.
- * Head tags follow the "AI;DR vX.Y.Z — title" contract with the intro as
- * the description.
- */
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -139,7 +132,6 @@ describe("release page", () => {
     expect(html).toContain(
       "https://github.com/duyet/aidr/compare/v9.9.8...v9.9.9"
     );
-    // No film: the cover is the hero, nothing from YouTube is referenced.
     expect(html).toContain('src="/releases/v9.9.9/cover.png"');
     expect(html).not.toContain("youtube");
     expect(html).toContain("Film coming soon");
@@ -170,7 +162,6 @@ describe("release page", () => {
       "en"
     );
     expect(html).toContain('aria-label="Play film: Fixture release"');
-    // Poster is the cover; the player loads only after the click.
     expect(html).not.toContain("youtube-nocookie");
     expect(html.indexOf("Play film")).toBeLessThan(html.indexOf("<h1"));
   });

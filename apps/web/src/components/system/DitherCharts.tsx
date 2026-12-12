@@ -24,8 +24,6 @@ import {
   dateAtHover,
 } from "./token-burn";
 
-/** Room above the tallest bar and beside the y labels, so no chart clips at
- *  the card edge. Shared by every cartesian chart on /data. */
 const CHART_MARGINS = { top: 16, right: 8, bottom: 24, left: 40 };
 
 function EmptyNote({ label }: { label: string }) {
@@ -40,8 +38,6 @@ export function ItemsAreaChart({
   emptyLabel: string;
 }) {
   if (data.length === 0) return <EmptyNote label={emptyLabel} />;
-  // Stacked, so a bar's height is everything fetched that day and its
-  // orange part is what became a published story.
   const rows = data.map((d) => ({
     day: chartDayLabel(d.date),
     date: d.date,
@@ -70,10 +66,6 @@ export function ItemsAreaChart({
   );
 }
 
-/** One daily series with the axis label that series actually has. The
- *  pipeline charts above are hardcoded to their own metrics, so audience
- *  charts (page views, active users, signups) get a generic version instead
- *  of inheriting an "Items" legend that would be wrong. */
 export function DailyMetricChart({
   data,
   seriesKey,

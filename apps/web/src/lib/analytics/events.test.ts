@@ -6,8 +6,6 @@ import { GA4_LIMITS, type Spec } from "./schema";
 const NAME_RE = /^[a-z][a-z0-9_]*$/;
 
 // https://support.google.com/analytics/answer/13316687 (web, 2026-10-14).
-// page_view is on the list because gtag sends it; a manual page_view with
-// send_page_view:false is the documented way to send it ourselves.
 const GA4_RESERVED_EVENTS = new Set([
   "ad_impression",
   "app_remove",
@@ -55,7 +53,6 @@ const GA4_RESERVED_PARAM_PREFIXES = [
   "gtag.",
 ];
 
-/** Names that would invite free text or identity into a param. */
 const PII_PARAM_NAMES = new Set([
   "email",
   "name",
@@ -108,7 +105,6 @@ describe("event registry", () => {
         expect(param.startsWith(prefix)).toBe(false);
       }
       expect(PII_PARAM_NAMES.has(param)).toBe(false);
-      // track() stamps `surface` on PostHog events itself.
       expect(param).not.toBe("surface");
       if (spec.kind === "enum") {
         expect(spec.values.length).toBeGreaterThan(0);

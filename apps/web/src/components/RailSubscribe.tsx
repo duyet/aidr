@@ -3,8 +3,6 @@ import { postSubscribe } from "../lib/subscribe-post";
 import type { Lang } from "../lib/types";
 import { Bi } from "./Bi";
 
-/** The rail's one-field signup for the daily email. Digest size, format, font
- * and frequency take the server defaults; /subscribe has the full form. */
 export function RailSubscribe({ lang }: { lang: Lang }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">(

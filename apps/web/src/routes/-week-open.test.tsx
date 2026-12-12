@@ -1,14 +1,9 @@
-/**
- * The provisional edition for the in-progress week. `parseWeek` refuses the
- * open week, so `fetchWeekEdition` falls back to a live ranking here:
- * stored rule, no LLM copy, rebuilt on every request.
- */
 import { describe, expect, it } from "vitest";
 import type { FeedItem, Lang } from "../lib/types";
 import { buildOpenWeekEdition } from "../lib/week-open";
 import { Route } from "./week.$week";
 
-const NOW = Date.parse("2026-11-11T05:00:00Z"); // Wed, W46, ICT = 11:00
+const NOW = Date.parse("2026-11-11T05:00:00Z");
 
 const item = (
   id: string,
@@ -55,7 +50,7 @@ function fakeDb(
           if (sql.includes("llm_importance DESC"))
             return { results: candidates };
           if (sql.includes("json_each")) return { results: items };
-          if (sql.includes("tldr_snapshots")) return { results: [] }; // nothing cited yet in the young week
+          if (sql.includes("tldr_snapshots")) return { results: [] };
           return { results: [] };
         },
         first: async () => null,
@@ -103,7 +98,6 @@ describe("buildOpenWeekEdition", () => {
       "bbbbbbbb22222222",
       "cccccccc33333333",
     ]);
-    // No model copy: the English line is the title, Vietnamese the title_vi.
     expect(edition?.stories[0].text_en).toBe("Story aaaaaaaa11111111");
     expect(edition?.stories[0].text_vi).toBe("Tin mới aaaaaaaa11111111");
     expect(edition?.stories[1].rank).toBe(2);

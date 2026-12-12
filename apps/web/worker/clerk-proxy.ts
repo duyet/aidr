@@ -11,14 +11,12 @@ import {
   resolveClerkProxyUrl,
 } from "../src/lib/clerk-proxy-config.js";
 
-/** Upstream Frontend API (Clerk's shared edge — not the broken custom CNAME). */
 export const CLERK_FAPI_ORIGIN = "https://frontend-api.clerk.dev";
 const APPROVED_CLERK_FAPI_ORIGIN = new URL(CLERK_FAPI_ORIGIN).origin;
 const IOS_BUNDLE_ID = "oneni.aidr.app";
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_TIMEOUT_MS = 30_000;
 const MAX_CANONICALIZATION_LAYERS = 8;
-/** 1 MiB cap on request and response bodies (see worker/README.md). */
 export const CLERK_PROXY_MAX_BODY_BYTES = 1_048_576;
 export const CLERK_PROXY_MAX_RESPONSE_BODY_BYTES = CLERK_PROXY_MAX_BODY_BYTES;
 const TIMEOUT = Symbol("clerk proxy timeout");
@@ -180,10 +178,6 @@ function isUnsafeCanonicalPath(path: string): boolean {
   );
 }
 
-/**
- * Decode only a bounded number of layers. This catches split/nested encodings
- * before any downstream URL parser can reinterpret them as separators.
- */
 function assertCanonicalClerkProxyPath(path: string): void {
   let current = path;
 
@@ -201,7 +195,6 @@ function assertCanonicalClerkProxyPath(path: string): void {
     current = decoded;
   }
 
-  // More encoding layers than the bounded canonicalizer are ambiguous.
   invalidClerkProxyPath();
 }
 
@@ -221,10 +214,6 @@ export function isClerkProxyPath(pathname: string): boolean {
   );
 }
 
-/**
- * Build a target from an absolute, fixed-origin URL. Resolving a path such as
- * `//host` against an origin would let the path replace the origin.
- */
 export function buildClerkProxyTarget(request: Request): URL {
   const incoming = new URL(request.url);
   if (!isClerkProxyPath(incoming.pathname)) {
@@ -251,8 +240,6 @@ function publicProxyUrl(env: ClerkProxyEnv): URL {
 
 function requestUsesPublicOrigin(request: Request, publicProxy: URL): boolean {
   try {
-    // The request URL is only a consistency check; all outbound origin and
-    // metadata values still come from validated configuration.
     return new URL(request.url).origin === publicProxy.origin;
   } catch {
     return false;
@@ -337,7 +324,6 @@ function buildClerkProxyHeaders(
     }
   }
 
-  // Prevent transparent compression from changing the body/header contract.
   headers.set("Accept-Encoding", "identity");
   headers.set("Clerk-Proxy-Url", publicProxy.toString());
   headers.set("Clerk-Secret-Key", env.CLERK_SECRET_KEY ?? "");
@@ -346,7 +332,6 @@ function buildClerkProxyHeaders(
 
   const clientIp = source.get("CF-Connecting-IP");
   if (isValidIpAddress(clientIp)) {
-    // Cloudflare's ingress header is the only accepted client-IP source.
     headers.set("X-Forwarded-For", clientIp);
   }
 
@@ -384,18 +369,14 @@ async function cancelReader(
     } else {
       await cancellation;
     }
-  } catch {
-    // The request is being rejected or aborted; cancellation is best effort.
-  }
+  } catch {}
 }
 
 async function cancelRequestBody(request: Request): Promise<void> {
   if (!request.body) return;
   try {
     await request.body.cancel();
-  } catch {
-    // The request body may already be locked or closed by the runtime.
-  }
+  } catch {}
 }
 
 async function readBoundedRequestBody(
@@ -433,9 +414,7 @@ async function readBoundedRequestBody(
   } finally {
     try {
       reader.releaseLock();
-    } catch {
-      // The body is already closed or the operation was aborted.
-    }
+    } catch {}
   }
 }
 
@@ -447,7 +426,6 @@ function buildProxyRequest(
   body: ArrayBuffer | null
 ): Request {
   if (!body) {
-    // Constructing from the incoming Request preserves non-body metadata.
     const routed = new Request(target.toString(), request);
     return new Request(routed, {
       headers,
@@ -479,8 +457,6 @@ function sanitizeResponseHeaders(source: Headers): Headers {
     if (
       HOP_BY_HOP_HEADERS.has(name) ||
       connectionNames.has(name) ||
-      // Workers may transparently decompress an upstream response. Because
-      // outbound Accept-Encoding is identity, never pass a stale encoding.
       name === "content-encoding" ||
       RESPONSE_SENSITIVE_HEADERS.has(name) ||
       name.includes("secret")
@@ -516,27 +492,10 @@ function rewriteSameOriginRedirect(
     return undefined;
   }
 
-  // GitHub and X sign-in in the iPhone app ends on /v1/oauth_callback, which
-  // redirects to the app's callback URL (clerk-ios RedirectConfig default).
-  // Only that scheme and host pass, so no other app or site can be targeted.
   if (isNativeAppCallback(upstream)) {
     return location;
   }
 
-  // The handshake flow legitimately finishes with a redirect back to the
-  // application's own origin: Clerk's FAPI answers /v1/client/handshake with a
-  // 3xx whose Location is the `redirect_url` (HandshakeService.resolveHandshake
-  // builds it from `authenticateContext.clerkUrl`, and the endpoint is
-  // documented as "redirect back to after the handshake"). Rejecting that as
-  // cross-origin turned every session refresh into a 502
-  // "Clerk upstream redirect rejected", which is a login outage, not a
-  // hardening win.
-  //
-  // Only the exact first-party origin is allowed, and it is passed through
-  // unchanged — the browser is already on it, so this cannot become an open
-  // redirect. The caller-supplied `redirect_url` query parameter is never
-  // consulted: comparing against `publicProxy.origin` is what keeps an
-  // attacker-chosen redirect target from widening this into a redirector.
   if (upstream.origin === publicProxy.origin) {
     return upstream.toString();
   }
@@ -587,9 +546,7 @@ async function cancelResponseBody(
   if (!response.body) return;
   try {
     await Promise.race([response.body.cancel(), operation.stop]);
-  } catch {
-    // The upstream is being discarded; no error detail is exposed.
-  }
+  } catch {}
 }
 
 function declaredResponseSize(
@@ -607,9 +564,7 @@ function declaredResponseSize(
 function releaseReader(reader: ReadableStreamDefaultReader<Uint8Array>): void {
   try {
     reader.releaseLock();
-  } catch {
-    // The response is being discarded or the operation was aborted.
-  }
+  } catch {}
 }
 
 function responseStreamError(reason: StopReason): Error {
@@ -658,9 +613,7 @@ function createCountedResponseBody(
     releaseReader(reader);
     try {
       streamController?.error(error);
-    } catch {
-      // The downstream consumer may already have cancelled the stream.
-    }
+    } catch {}
     operation.complete();
   };
 
@@ -673,10 +626,7 @@ function createCountedResponseBody(
           if (finished || reason === COMPLETED) return;
           return fail(responseStreamError(reason));
         })
-        .catch(() => {
-          // fail() owns the generic stream error; this only consumes a
-          // rejected stop promise defensively.
-        });
+        .catch(() => {});
     },
     async pull(controller) {
       if (finished) return;
@@ -716,9 +666,7 @@ function createCountedResponseBody(
               ? error
               : new Error("Clerk upstream response failed")
           );
-        } catch {
-          // The downstream consumer may already have cancelled the stream.
-        }
+        } catch {}
         await cancelReader(reader, error, operation.stop);
         releaseReader(reader);
         operation.complete();
@@ -794,9 +742,6 @@ export async function handleClerkProxy(
   try {
     if (operation.requestAborted) throwForStop(REQUEST_ABORTED);
 
-    // Read and bound the body before dispatch. This makes the 1 MiB limit
-    // independent of whether the upstream consumes the request or answers
-    // early, while the linked signal still propagates client cancellation.
     const requestBody = await readBoundedRequestBody(request, operation);
     if (operation.requestAborted) throwForStop(REQUEST_ABORTED);
     if (operation.timedOut) throwForStop(TIMEOUT);
@@ -813,9 +758,7 @@ export async function handleClerkProxy(
     if (isStopReason(fetched)) {
       void observedUpstream
         .then((lateResponse) => cancelResponseBody(lateResponse, operation))
-        .catch(() => {
-          // The timeout/abort won; a late upstream rejection is irrelevant.
-        });
+        .catch(() => {});
       throwForStop(fetched);
     }
     const response = fetched;

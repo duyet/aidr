@@ -1,14 +1,3 @@
-/**
- * `POST /api/e`: the iPhone app's analytics batch. The app has no analytics
- * SDK and talks to no third party. It posts here, and the Worker forwards the
- * events that pass `IOS_EVENTS` to PostHog's capture API.
- *
- * Privacy rules this file enforces: only the iOS client bucket is read; the id
- * must be a UUID; an unknown event or a required param outside its enum drops
- * the event; keys outside the row never leave; the client IP is not forwarded
- * and GeoIP is off; the time is the Worker's. With no token or host set the
- * batch is accepted and dropped.
- */
 import { IOS_EVENTS } from "../src/lib/analytics/events";
 import {
   normalizeParams,
@@ -33,8 +22,6 @@ export interface CaptureEvent {
 const isIosEvent = (name: string): name is keyof typeof IOS_EVENTS =>
   Object.hasOwn(IOS_EVENTS, name);
 
-/** The events of one batch that pass the allowlist, or null for a body that is
- *  not `{ id, events: [{ name, params? }] }` with a UUID id. */
 export function parseIosBatch(
   body: string,
   appVersion: string,
@@ -63,7 +50,6 @@ export function parseIosBatch(
         ? (params as Record<string, unknown>)
         : undefined
     );
-    // A required param that failed its kind would forward a half-empty event.
     if (
       Object.entries(specs).some(([key, s]) => !s.optional && !(key in kept))
     ) {
@@ -85,7 +71,6 @@ export function parseIosBatch(
   return out;
 }
 
-/** The PostHog batch endpoint for `host`, or null unless it is an https URL. */
 export function captureUrl(host: string | undefined): string | null {
   try {
     const url = new URL(host ?? "");
@@ -108,7 +93,6 @@ export interface IosEventsInput {
 
 export interface IosEventsResult {
   status: 204 | 400 | 413;
-  /** Hand to `waitUntil`; absent when nothing is forwarded. */
   forward?: Promise<void>;
 }
 

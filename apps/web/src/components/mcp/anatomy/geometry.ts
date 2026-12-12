@@ -400,8 +400,6 @@ function client(): Item[] {
   return out;
 }
 
-/** Rule lines on the client screen (the +x face of SCREEN). They stand for
- *  text that arrives over the cable, so the figure lights them. */
 export const SCREEN_LINES = [26, 20, 30, 16].map((w, i) => {
   const x = SCREEN.x + SCREEN.w + 0.01;
   const z = CLIENT_H + SCREEN_H - 6 - i * 5;

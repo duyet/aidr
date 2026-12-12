@@ -11,7 +11,6 @@ import type { Lang } from "./types";
 
 export interface RootSearch {
   lang?: Lang;
-  /** Parsed only long enough to redirect compatibility URLs to `lang`. */
   locale?: string;
 }
 
@@ -44,15 +43,6 @@ function explicitLocale(value: unknown): Lang | null {
   return null;
 }
 
-/**
- * Keep an explicit locale on internal navigations that replace child search.
- *
- * Neutral public routes strip locale parameters in their child middleware. The
- * strip metadata is the signal not to put the locale back in the root search;
- * otherwise a neutral route would immediately redirect back to itself forever.
- * Persisting the current explicit choice before stripping keeps the selected
- * language available to links rendered by the neutral page.
- */
 export function preserveRootLang<T extends object>(
   current: RootSearch,
   next: T,
@@ -132,7 +122,6 @@ export function isLanguageNeutralSsrPath(pathname: string): boolean {
   );
 }
 
-/** User-specific/authenticated surfaces must never become edge-cacheable. */
 export function isPrivateSsrPath(pathname: string, search = ""): boolean {
   const path = normalizedPath(pathname);
   if (

@@ -252,8 +252,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Each handler mock echoes the arguments it got, so a row pins which
-// handler a request reaches and exactly what the route passes it.
 const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "push/probe", body: { install_id: "i" } },

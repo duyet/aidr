@@ -55,9 +55,6 @@ function whyPicked(paper: PaperOfDay, lang: Lang): string {
   return parts.length > 0 ? `${lead} ${parts.join(" · ")}.` : "";
 }
 
-/** One day's paper: title, links, the one-line takeaway and the diagram. A
- *  language whose explainer is not written yet says so; it never shows the
- *  other language. */
 export function PaperOfDayView({
   paper,
   lang,

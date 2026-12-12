@@ -40,10 +40,6 @@ function d1(db: DatabaseSync) {
 }
 
 describe("writeItems: merge into an existing canonical", () => {
-  // A mirror merged into an older story brings its engagement and sources.
-  // The canonical must rank on those merged values this run; the 72h re-rank
-  // reads D1 before the batch lands, so letting it write the canonical would
-  // put the stale pre-merge score back.
   it("re-ranks the canonical from its whole cluster and keeps that score", async () => {
     const now = Date.UTC(2026, 9, 1, 12);
     const nowSec = now / 1000;
@@ -62,7 +58,6 @@ describe("writeItems: merge into an existing canonical", () => {
       `INSERT INTO items VALUES (?, ?, ?, ?, 0, 8, 8, NULL, ?, '[]',
          'https://example.com/' || ?, NULL, NULL, ?, ?)`
     );
-    // Stored score frozen from when it had 2 points and one source.
     add.run(
       "canon",
       "published",
@@ -83,7 +78,6 @@ describe("writeItems: merge into an existing canonical", () => {
       "hn",
       null
     );
-    // Merged into it on an earlier run.
     add.run(
       "verge",
       "merged",
@@ -97,8 +91,6 @@ describe("writeItems: merge into an existing canonical", () => {
     db.prepare(
       "INSERT INTO item_sources VALUES ('canon', 0, 'source', NULL, NULL, NULL, 'https://a.test')"
     ).run();
-    // Non-flat kinds on both write paths: the merge re-score and the 72h
-    // re-rank each read category from D1, and either could drop it.
     db.exec(
       "UPDATE items SET category = 'Models' WHERE id = 'canon'; UPDATE items SET category = 'Funding' WHERE id = 'other'"
     );
@@ -119,8 +111,6 @@ describe("writeItems: merge into an existing canonical", () => {
             extraTopics: [],
             maxPoints: 135,
             maxComments: 20,
-            // This run's merges: author counts from the aggregator must not
-            // count as engagement; each outlet counts once.
             members: [
               { sourceId: "huggingnews", points: 400, comments: 900 },
               { sourceId: "marketbrief", points: 380, comments: 850 },
@@ -160,7 +150,6 @@ describe("writeItems: merge into an existing canonical", () => {
       publishedAt: (nowSec - 30 * 3600) * 1000,
       now,
       category: "Models",
-      // hn, theverge-ai, aggregator, techcrunch-ai
       sourceCount: 4,
     });
     expect(
@@ -171,11 +160,9 @@ describe("writeItems: merge into an existing canonical", () => {
         { sourceId: "techcrunch-ai", points: 0, comments: 0 },
       ])
     ).toEqual({ points: 135, comments: 20, sourceCount: 4 });
-    // item_sources rows stay for display; they are not the corroboration count.
     expect(sources.n).toBe(1 + extraSources.length);
     expect(row("canon").rank_score).toBeCloseTo(expected, 6);
     expect(row("canon").rank_score).toBeGreaterThan(6.7);
-    // The window re-rank still ran for the untouched item, with its kind.
     expect(row("other").rank_score).toBeCloseTo(
       rankScore({
         importance: 8,
@@ -269,9 +256,6 @@ describe("writeItems: an official post takes the canonical", () => {
   const OFFICIAL_URL = "https://blog.example.com/official";
   const REWRITE_URL = "https://news.example.com/rewrite";
 
-  /** The demoted aggregator canonical, its readers, and the `item_votes`
-   * rows they left on it: two voted only there (must move), one voted on
-   * both ids (collides on the `(item_id, user_id)` primary key). */
   function seeded(): DatabaseSync {
     const db = new DatabaseSync(":memory:");
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT, duplicate_of TEXT);
@@ -282,7 +266,6 @@ describe("writeItems: an official post takes the canonical", () => {
         target TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'sent',
         posted_at INTEGER NOT NULL, PRIMARY KEY (channel, item_id));`);
     db.prepare("INSERT INTO items VALUES (?, 'published', NULL)").run("canon");
-    // The official item's row lands earlier in the same batch.
     db.prepare("INSERT INTO items VALUES (?, 'published', NULL)").run("post");
     const vote = db.prepare("INSERT INTO item_votes VALUES (?, ?, ?, 1)");
     vote.run("canon", "only-demoted", 1);
@@ -312,7 +295,6 @@ describe("writeItems: an official post takes the canonical", () => {
         .all()
     ).toEqual([
       { item_id: "post", user_id: "also-only-demoted", value: 1 },
-      // The canonical's own vote survives; the demoted duplicate is gone.
       { item_id: "post", user_id: "both", value: 1 },
       { item_id: "post", user_id: "only-demoted", value: 1 },
     ]);
@@ -342,8 +324,6 @@ describe("writeItems: an official post takes the canonical", () => {
     const moveAt = sent.findIndex((s) =>
       s.sql.includes("UPDATE item_votes SET")
     );
-    // Order matters: moving first would either collide or, under
-    // UPDATE OR IGNORE, strand the demoted row on an item nothing shows.
     expect(deleteAt).toBeGreaterThanOrEqual(0);
     expect(moveAt).toBeGreaterThan(deleteAt);
     expect(sent[deleteAt]?.args).toEqual(["canon", "post"]);
@@ -389,7 +369,6 @@ describe("writeItems: an official post takes the canonical", () => {
          'published', NULL)`
     ).run(REWRITE_URL, nowSec - 3 * 3600);
     const vote = db.prepare("INSERT INTO item_votes VALUES (?, ?, ?, 1)");
-    // Net on the demoted id: +1 + 1 - 1 = 1.
     vote.run("canon", "only-demoted", 1);
     vote.run("canon", "also-only-demoted", 1);
     vote.run("canon", "both", -1);
@@ -452,8 +431,6 @@ describe("writeItems: an official post takes the canonical", () => {
         { sourceId: "official", points: 0, comments: 0, url: OFFICIAL_URL },
       ]),
     };
-    // The batch moves +1 of net votes onto this row after the re-rank read
-    // D1 and skipped the new id, so the stored score has to carry it.
     expect(stored).toBeCloseTo(rankScore({ ...rankInput, voteNet: 1 }), 6);
     expect(stored).not.toBeCloseTo(rankScore(rankInput), 6);
     expect(
@@ -465,8 +442,6 @@ describe("writeItems: an official post takes the canonical", () => {
 });
 
 describe("RERANK_UPDATE_SQL writes only moved scores", () => {
-  // D1 bills every row an UPDATE touches; ~400 rows every 30 minutes would
-  // burn the free write quota on rows whose rank did not change.
   function changes(db: DatabaseSync, rows: { id: string; r: number }[]) {
     return Number(
       db.prepare(RERANK_UPDATE_SQL).run(JSON.stringify(rows)).changes

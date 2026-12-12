@@ -21,8 +21,6 @@ describe("formatTokens", () => {
   });
 
   it("keeps the k suffix just below a million", () => {
-    // Boundary quirk: 999_999 is still < 1e6, so it renders as
-    // "1000.0k" rather than flipping to "1.0M".
     expect(formatTokens(999_999)).toBe("1000.0k");
   });
 });

@@ -20,7 +20,6 @@ const migration = readFileSync(
   "utf8"
 );
 
-/** Minimal D1 over node:sqlite with the real 0054 schema. */
 function d1() {
   const db = new DatabaseSync(":memory:");
   db.exec(
@@ -104,7 +103,6 @@ describe("GET /feedback", () => {
     expect((await click(env, `${base}&v=1`)).status).toBe(200);
     let rows = db.prepare("SELECT vote FROM email_feedback").all();
     expect(rows).toEqual([{ vote: 1 }]);
-    // Link scanners may pre-click; the reader's own later click wins.
     await click(env, `${base}&v=0`);
     rows = db.prepare("SELECT vote FROM email_feedback").all();
     expect(rows).toEqual([{ vote: 0 }]);

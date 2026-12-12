@@ -12,9 +12,6 @@ import { cn, partitionLayers } from "./lib"
 import type { StackType } from "./scales"
 import { useChartDimensions } from "./use-chart-dimensions"
 
-// `object` rather than `Record<string, unknown>`: interfaces don't get an
-// implicit index signature, so interface-typed rows failed to satisfy the
-// generic. Internal layers still index rows through their own Row type.
 type Row = object
 
 const DEFAULT_MARGINS: Margins = {
@@ -33,34 +30,17 @@ export type CartesianChartProps<TData extends Row> = {
   className?: string
   animate?: boolean
   animationDuration?: number
-  replayToken?: number // change to re-play the entrance without remounting
-  /** Set false for a decorative sparkline: keeps the hover lift but no scrub
-   * crosshair / tooltip. */
+  replayToken?: number
   interactive?: boolean
-  /** Controlled crosshair position (e.g. a committed point) — overrides the
-   * internal hover when set. */
   markerIndex?: number | null
-  /** Parent-driven hover (e.g. the whole card/row) — lifts the fill. */
   hovered?: boolean
-  /** Glow on the dither fill. */
   bloom?: BloomInput
-  /** Only bloom while the chart is hovered. */
   bloomOnHover?: boolean
-  /** Fires with the scrubbed index as the pointer moves (null on leave). */
   onHoverChange?: (index: number | null) => void
   defaultSelectedDataKey?: string | null
   onSelectionChange?: (key: string | null) => void
 }
 
-/**
- * Shared root for the cartesian dither charts (area, line, bar). Owns the
- * measured size, the shared context, and pointer interaction; every visual is
- * composed as children. Back chrome (grid) sits behind the dither canvas; the
- * canvas paints the fill/line/bars + stars; front chrome (axes, dots) and DOM
- * legend/tooltip layer on top. `chartType` drives the scales/interaction and the
- * `Canvas` prop supplies the family's painter (continuous for area/line, bars for
- * bar) — so each chart ships only its own canvas.
- */
 export function CartesianRoot<TData extends Row>({
   chartType,
   Canvas,
@@ -90,7 +70,6 @@ export function CartesianRoot<TData extends Row>({
 
   const ctx = useChartController({
     chartType,
-    // Safe: the controller only reads row[key] for the configured series keys.
     data: data as Record<string, unknown>[],
     config,
     stackType,

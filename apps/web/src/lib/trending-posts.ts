@@ -1,26 +1,16 @@
 import type { DbReader } from "./db";
 
-/** A story the Telegram notifier posted as a trending post (not a digest). */
 export interface TrendingPost {
   id: string;
   lang: "en" | "vi";
-  /** Unix seconds. */
   posted_at: number;
 }
 
 export const TRENDING_POSTS_WINDOW_SEC = 48 * 60 * 60;
 export const TRENDING_POSTS_PER_LANG = 20;
 
-/** Notifier channel to the language of its posts: `telegram` is Vietnamese,
- *  `telegram-en` is English. Languages never mix. */
 export const CHANNEL_LANG = { telegram: "vi", "telegram-en": "en" } as const;
 
-/**
- * Stories posted as trending posts in the last 48 hours, newest first, at most
- * 20 per language. A `digest:%` row is a digest post, not a trending post.
- * `notifications.posted_at` is in milliseconds. A failed read is logged and
- * answers [] so it never fails the feed.
- */
 export async function getTrendingPosts(
   db: DbReader,
   nowMs: number = Date.now()

@@ -1,8 +1,5 @@
 import { escapeHtml } from "../../src/lib/escape-html.js";
 
-/** Minimal markdown → email HTML. Escape first, then restore a small
- *  allowlist of inline/block marks. Links must be http(s). */
-
 export { escapeHtml };
 
 export function safeHref(raw: string): string | null {
@@ -19,10 +16,6 @@ export function safeHref(raw: string): string | null {
 
 type HrefTagger = (href: string) => string;
 
-/** A line that is only an image, `![alt](src)`, or a linked one,
- *  `[![alt](src)](href)`. It becomes a centered block with its own width in
- *  pixels from a trailing `{w=NNN}`. Gmail and Outlook ignore SVG and WebP,
- *  so the source is a PNG or JPEG over https. */
 const IMAGE_LINE =
   /^(?:\[)?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?(?:\{w=(\d{2,3})\})?$/;
 

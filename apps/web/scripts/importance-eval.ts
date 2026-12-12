@@ -74,7 +74,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 function readEnv(): Env {
   const key = requireLlmKey();
-  // Same chat chain as production (`wrangler.toml` [vars]).
   const toml = readFileSync(path.join(here, "../wrangler.toml"), "utf-8");
   const model = /^ANYROUTER_MODEL\s*=\s*"([^"]+)"/m.exec(toml)?.[1];
   return { ANYROUTER_API_KEY: key, ANYROUTER_MODEL: model } as Env;
@@ -126,7 +125,6 @@ async function scoreSystemOne(
     };
   }
   return mapLimit(items, Number(arg("--concurrency") ?? 5), async (item) => {
-    // A miss (mostly 429 on the eval key) waits and retries.
     let res = null;
     for (let attempt = 0; attempt < 4 && !res; attempt++) {
       if (attempt > 0) {
@@ -141,7 +139,6 @@ async function scoreSystemOne(
       );
     }
     if (!res) return { score: null, raw: null };
-    // Same guard as production: a router answer from a non-Jev decider is a miss.
     if (model !== "typesafe/jev" && !servedByJev(res)) {
       return { score: null, raw: null };
     }
@@ -186,17 +183,13 @@ function inBand(
   band: [number, number] | undefined
 ): boolean {
   if (score === null || !band) return false;
-  // Round so an expected value of 6.6 counts as a 7.
   return Math.round(score) >= band[0] && Math.round(score) <= band[1];
 }
 
-/** Distance from the expected band (0 inside it). */
 function bandError(score: number, [lo, hi]: [number, number]): number {
   return score < lo ? lo - score : score > hi ? score - hi : 0;
 }
 
-/** A labelled row whose whole band sits below 7: a story the scorer must
- *  not lift to the trending threshold (the #813 negatives). */
 function isNegative(row: EvalRow): boolean {
   return row.expectedBand !== undefined && row.expectedBand[1] < 7;
 }
@@ -223,7 +216,6 @@ function summarize(label: string, scores: (number | null)[], rows: EvalRow[]) {
     avg: Number(avg.toFixed(2)),
     low: vals.filter((v) => Math.round(v) <= 3).length,
     high: vals.filter((v) => Math.round(v) >= 7).length,
-    // Unrounded, as the rollout trigger reads llm_importance >= 7.
     p7: Number(
       (
         (100 * vals.filter((v) => v >= 7).length) /
@@ -282,8 +274,6 @@ async function run() {
   const out = arg("--out");
   if (!out) throw new Error("--out <file.json> is required");
   const env = readEnv();
-  // A timed-out Jev call can reject the response body nobody reads; under
-  // Node that is an unhandled rejection that would end the whole run.
   process.on("unhandledRejection", (error) => {
     console.error("ignored unhandled rejection:", String(error).slice(0, 120));
   });

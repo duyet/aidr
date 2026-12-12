@@ -15,8 +15,6 @@ describe("IOS_EVENTS", () => {
     }
   });
 
-  // The iOS app shares the website's PostHog project, so a reused name would
-  // mix both platforms in one website funnel.
   it("never reuses a website or extension event name", () => {
     const taken = new Set([
       ...Object.keys(EVENTS),
@@ -27,8 +25,6 @@ describe("IOS_EVENTS", () => {
     ).toEqual([]);
   });
 
-  // Free text is the privacy risk the allowlist exists for: the app may only
-  // send values from a fixed list.
   it("holds only enum params", () => {
     for (const [name, row] of rows) {
       for (const [param, spec] of Object.entries(
@@ -40,7 +36,6 @@ describe("IOS_EVENTS", () => {
   });
 });
 
-/** `AnalyticsVocabulary` as the Swift file writes it, one event per line. */
 function swiftVocabulary(): Record<string, Record<string, string[]>> {
   const text = readFileSync(IOS_SWIFT_FILE, "utf8");
   const out: Record<string, Record<string, string[]>> = {};
@@ -57,8 +52,6 @@ function swiftVocabulary(): Record<string, Record<string, string[]>> {
 }
 
 describe("the app's list (AnalyticsEvent.swift)", () => {
-  // A Swift value the Worker does not list is dropped without a sound, and a
-  // Worker value the app cannot build is dead surface on the privacy label.
   it("equals IOS_EVENTS, event by event and value by value", () => {
     const expected = Object.fromEntries(
       rows.map(([name, row]) => [

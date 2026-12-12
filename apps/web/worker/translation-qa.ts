@@ -1,10 +1,3 @@
-/**
- * Runtime orchestration for the independent translation semantic review.
- *
- * Pure validation/prompt/semantic rules live in translation-review.ts. This
- * module owns D1 schema gating, explicit source/target pair creation, leases,
- * compare-and-set writes, bounded retries, and immutable provenance.
- */
 import { nn, prepareContentChangeLogs } from "./d1-bind.js";
 import { sha256Hex } from "./hash.js";
 import { FALSY } from "./jev-panel/config.js";
@@ -96,8 +89,6 @@ export class TranslationReviewSchemaError extends Error {
   }
 }
 
-/** A missing 0023 schema must fail before any pending-row query. This
- *  prevents a pre-migration database from looking like an empty QA queue. */
 export async function assertTranslationReviewSchema(
   db: D1Database
 ): Promise<void> {
@@ -182,7 +173,6 @@ interface ReviewerChainResolution {
   reason: string;
 }
 
-/** Explicit reviewer config is disjoint from every configured generator id. */
 export function resolveIndependentReviewerChain(
   env: Pick<
     Env,
@@ -224,7 +214,6 @@ export function resolveIndependentReviewerChain(
   return { chain, spec: chain.join(","), reason: "" };
 }
 
-/** Unset keeps review on; only an explicit falsy value pauses it. */
 export function translationReviewEnabled(
   env: Pick<Env, "TRANSLATION_REVIEW_ENABLED">
 ): boolean {
@@ -337,10 +326,6 @@ async function claimState(
   terminalOnFailure: boolean;
 }> {
   const leaseUntil = now + QA_LEASE_SECONDS;
-  // A crashed final attempt must not leave a permanently unclaimable row.
-  // An explicit human retry is a single bounded claim: once it has been
-  // consumed, an expired lease goes straight to the human queue instead of
-  // silently granting more automatic attempts.
   await db
     .prepare(
       `UPDATE translation_review_state
@@ -401,7 +386,6 @@ async function claimState(
   };
 }
 
-/** Renew a live claim without extending a stolen or superseded lease. */
 async function renewTranslationReviewLease(
   db: D1Database,
   candidate: Pick<
@@ -737,9 +721,6 @@ async function finishWithMarker(
     stateDecision: input.decision,
     stateTerminal: input.terminal,
   });
-  // A replacement writes title and summary. Log those fields before that
-  // UPDATE. An unchanged field inserts nothing, and a log row is not the
-  // compare-and-swap: the marker stays the statement that must change 1 row.
   const contentLogs = input.replacement
     ? prepareContentChangeLogs(db, {
         id: input.candidate.row.id,
@@ -749,10 +730,6 @@ async function finishWithMarker(
         reason: "correction",
       })
     : [];
-  // Commit the lease-guarded state first.  The marker update then requires
-  // that exact committed state, so a lost CAS cannot leave a new marker
-  // attached to the old state (or vice versa). D1 batches are transactional;
-  // these shared predicates make zero-row results fail closed as well.
   const results = await db.batch([
     state,
     ...contentLogs,
@@ -824,8 +801,6 @@ export async function requestReview(
       task: "review",
       timeoutMs,
       maxSliceMs: QA_REVIEW_SLICE_MAX_MS,
-      // v4 verdicts carry a back-translation of a summary of up to 2000
-      // chars; 1024 tokens truncated those into invalid JSON.
       maxTokens: 2_048,
       accept: (content) =>
         parseTranslationReview(content, pair.direction) !== null,
@@ -887,9 +862,6 @@ export async function requestRepair(
   return { candidate, model: result.model, tokens: result.tokens };
 }
 
-/** Deterministic evidence an operator needs to fix the row by hand, then
- * the reviewer's reason. Evidence leads so the 500-char attempt-row cut
- * trims the reviewer prose, not the term list. */
 function auditReason(pair: TranslationPair, review: TranslationReview): string {
   const evidence = semanticEvidence(pair, review);
   const parts: string[] = [];
@@ -1117,7 +1089,6 @@ export async function ratePendingTranslations(
   cap = QA_CAP
 ): Promise<TranslationQaStats> {
   await assertTranslationReviewSchema(env.DB);
-  // Null while paused: the reviewer config is then neither needed nor checked.
   const reviewer = translationReviewEnabled(env)
     ? resolveIndependentReviewerChain(env)
     : null;
@@ -1131,8 +1102,6 @@ export async function ratePendingTranslations(
     return { ...NO_QA_WORK, error: reviewer.reason };
   }
   const englishGenerator = resolveEnglishGeneratorChain(env);
-  // Active translation-knowledge rules: a broken one is a hard terminology
-  // failure (→ repair, with the rule in the repair prompt's glossary).
   const knowledge = await loadActiveRules(env);
   const safeCap = boundedLimit(cap, QA_CAP, QA_CAP);
   const scanCap = boundedLimit(safeCap * 4, safeCap, QA_SCAN_CAP);
@@ -1154,8 +1123,6 @@ export async function ratePendingTranslations(
     stats,
     deadline
   );
-  // VI→EN candidates above are generation the English surfaces read, so
-  // they run while review is paused; only review and repair calls stop.
   if (!reviewer?.spec) {
     console.log(
       JSON.stringify({

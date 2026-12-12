@@ -1,9 +1,3 @@
-/**
- * An API route's own Cache-Control must survive the Worker's response
- * wrappers. `withRouteIndexabilityHeaders` stamps `private, no-store` on every
- * `/api/*` path it does not allowlist, which silently turned the day-long
- * public thumb policy into an uncacheable response (issue #891).
- */
 import handler from "@tanstack/react-start/server-entry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -69,11 +63,6 @@ describe("/api/thumb through the Worker response chain", () => {
   });
 });
 
-/**
- * The iPhone app reads a month in one request and a closed week once; both
- * routes declare public policies that the wrapper used to replace with
- * private, no-store because neither path was allowlisted (R1-PERF-3, -10).
- */
 describe("/api/calendar and /api/week through the Worker response chain", () => {
   const PAST_MONTH =
     "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
@@ -144,11 +133,6 @@ describe("an /api path outside the public allowlist", () => {
   });
 });
 
-/**
- * Clerk's token refresh can add Set-Cookie to a GET on any route. A shared
- * cache outside Cloudflare could store one reader's session cookie under a
- * public `s-maxage` and replay it to others (issue #898).
- */
 describe("a response carrying Set-Cookie", () => {
   const PUBLIC_IMAGE_CACHE_CONTROL = "public, max-age=300, s-maxage=3600";
   const refreshCookie = [["__session", "refreshed"].join("="), "Path=/"].join(

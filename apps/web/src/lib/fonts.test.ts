@@ -1,21 +1,3 @@
-/**
- * Guards for the self-hosted font stack added in issue #229.
- *
- * Four failure modes this file exists to prevent, all of which are silent:
- *
- *  1. Dropping the `vietnamese` unicode-range. The product is bilingual, and
- *     the whole Latin Extended Additional block (U+1EA0-1EF9) is missing from
- *     the `latin` subset. A latin-only stack renders Vietnamese with a
- *     system font and nobody notices in an English screenshot.
- *  2. A preload href that no longer matches the emitted `@font-face` src
- *     (Vite renames the asset on any content change). The browser then
- *     downloads the font twice and the preload is pure waste.
- *  3. A regression of `font-display` back to `swap`, which is what the
- *     measured 0.089 CLS was.
- *  4. Splitting a family back into per-subset faces. `optional` decides per
- *     face, so a late vietnamese file painted đ and ầ in Arial inside words
- *     whose other letters were the webfont.
- */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -31,10 +13,8 @@ import {
   SANS_FALLBACK_WIDTH_RATIO,
 } from "./fonts";
 
-// The font CSS lives in src/, this test in src/lib/.
 const srcDir = fileURLToPath(new URL("../", import.meta.url));
 const stylesCss = readFileSync(`${srcDir}styles.css`, "utf8");
-// Design tokens live in the shared package now (plans/034 phase 1).
 const tokensCss = readFileSync(
   fileURLToPath(new URL("../../../../packages/ui/tokens.css", import.meta.url)),
   "utf8"
@@ -45,9 +25,7 @@ interface Face {
   family: string;
   display: string;
   weight: string;
-  /** The whole `src:` descriptor, including any `local(...)` entries. */
   src: string;
-  /** The single `url(...)` target, empty for a local()-only face. */
   url: string;
   unicodeRange: string;
 }
@@ -72,10 +50,8 @@ function parseFaces(css: string): Face[] {
 }
 
 const faces = parseFaces(fontsCss);
-/** The faces that actually download a file (the local()-only ones do not). */
 const webfaces = faces.filter((f) => f.url);
 
-/** Codepoint ranges a @font-face claims, as inclusive [lo, hi] pairs. */
 function ranges(face: Face): [number, number][] {
   return face.unicodeRange
     .split(",")
@@ -98,11 +74,6 @@ function coveredBy(face: Face, codePoint: number): boolean {
   return ranges(face).some(([lo, hi]) => codePoint >= lo && codePoint <= hi);
 }
 
-/**
- * The letters of the Vietnamese alphabet (lower case plus Đ), with the five
- * tone marks and the unmarked form on each of the 12 vowels: 90 characters.
- * Built programmatically so a typo cannot quietly shrink the set.
- */
 const VI_BASE_LETTERS = [
   "a",
   "ă",
@@ -138,14 +109,13 @@ const VI_BASE_LETTERS = [
 
 const TONE_MARKS = [
   "",
-  "\u0300", // grave
-  "\u0301", // acute
-  "\u0303", // tilde
-  "\u0309", // hook above
-  "\u0323", // dot below
+  "\u0300",
+  "\u0301",
+  "\u0303",
+  "\u0309",
+  "\u0323",
 ] as const;
 
-/** Tone marks only ever sit on vowels in Vietnamese. */
 const VI_VOWELS = new Set([
   "a",
   "ă",
@@ -161,13 +131,9 @@ const VI_VOWELS = new Set([
   "y",
 ]);
 
-/** Every Vietnamese letter this site can render, as a flat string. */
 function vietnameseAlphabet(): string {
   const out: string[] = [];
   for (const base of VI_BASE_LETTERS) {
-    // A consonant with a tone mark (ḅ, ḍ, ṭ ...) is not Vietnamese. It was
-    // only "covered" before because Fontsource's latin-ext claimed the whole
-    // Latin Extended Additional block, which the build-time subset drops.
     for (const tone of VI_VOWELS.has(base) ? TONE_MARKS : [""]) {
       out.push((base + tone).normalize("NFC"));
     }
@@ -177,10 +143,6 @@ function vietnameseAlphabet(): string {
 
 describe("self-hosted font stack (#229)", () => {
   it("styles.css does not @import a Fontsource stylesheet", () => {
-    // Vite inlines @import at build time, so an @import is not an extra
-    // request — but it does mean the browser cannot learn about the woff2
-    // files until the render-blocking sheet is parsed. Issue #229 measured
-    // that as fonts starting at 1.9 s instead of at HTML-parse time.
     const fontImports = stylesCss
       .split("\n")
       .filter((line) => /@import[^;]*fontsource/i.test(line));
@@ -192,11 +154,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("declares font-display: optional on every webfont face", () => {
-    // `swap` is the measured 0.089 CLS. `block` extends the invisible-text
-    // window. `optional` never swaps, so a late font cannot reflow the page.
-    // The Newspaper theme faces are the one exception: they are on-demand
-    // (only [data-skin="newspaper"] uses them) and the reader chose the
-    // theme, so they ship `swap` on purpose (plans/034).
     expect(webfaces.length).toBeGreaterThan(0);
     for (const face of webfaces.filter(
       (f) => f.family !== "Playfair Display"
@@ -227,9 +184,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("covers the whole Vietnamese alphabet in the reader serif", () => {
-    // The "Có chân" pref swaps story bodies to this face. A missing subset
-    // would render tone marks in Georgia mid-word, which is the "looks
-    // broken" bug a Vietnamese reader sees first.
     const serif = webfaces.filter((f) => f.family === "Newsreader Variable");
     expect(serif.length).toBe(1);
     const uncovered = [...new Set([...vietnameseAlphabet()])].filter(
@@ -241,8 +195,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("keeps the reader serif off the first-paint stacks", () => {
-    // 64 KB is affordable only because the default page never asks for it:
-    // the family must be reachable solely through the serif reader pref.
     const stack = (name: string) =>
       new RegExp(`${name}:([^;]*);`).exec(tokensCss)?.[1] ?? "";
     for (const name of ["--content-font-sans", "--editorial-font-heading"]) {
@@ -257,10 +209,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("covers the latin-ext macrons that appear in the live feed", () => {
-    // Story titles carry polynesian loanwords ("Māori", "Ōtaki"). The trace
-    // of the live homepage showed U+0101 and U+014D on both /?lang=en and
-    // /?lang=vi, and neither is in the latin or vietnamese subsets — so the
-    // latin-ext range is load-bearing and must not be dropped as "unused".
     const loanwords = ["ā", "ē", "ī", "ō", "ū", "Ā", "Ē", "Ī", "Ō", "Ū"];
     const sans = webfaces.filter((f) => f.family.includes("Inter"));
     const uncovered = loanwords.filter(
@@ -275,7 +223,6 @@ describe("self-hosted font stack (#229)", () => {
         (f) => f.family === `${family.split(" Variable")[0]} Fallback`
       );
       expect(fallback, `no fallback face for ${family}`).toBeDefined();
-      // local() only: the fallback must cost zero network bytes.
       expect(fallback?.src).toMatch(/local\(/);
       expect(fallback?.url).toBe("");
     }
@@ -297,12 +244,6 @@ describe("self-hosted font stack (#229)", () => {
   }
 
   it("gives the fallback faces the webfont's own vertical metrics", () => {
-    // Read by scripts/font-metrics.py out of the shipped woff2/ttf files:
-    //   Inter 4.001    unitsPerEm=2048 ascent=1984 descent=494  lineGap=0
-    //   Newsreader unitsPerEm=2000 ascent=1470 descent=530  lineGap=0
-    // size-adjust scales the overrides as well, so the line box is the
-    // product. An override left unscaled after a size-adjust change makes
-    // every fallback row shorter than the webfont row.
     const expected: Record<string, [number, number]> = {
       "Inter Fallback": [(1984 / 2048) * 100, (494 / 2048) * 100],
       "Newsreader Fallback": [73.5, 26.5],
@@ -323,25 +264,17 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("scales the sans fallback to Inter's measured width", () => {
-    // At 100% Arial set feed rows 6-8% narrower than Inter, so a first visit
-    // wrapped rows later and looked a size smaller than every later one.
     const scale = percent(fallbackBlock("Inter Fallback"), "size-adjust") / 100;
     expect(scale).toBeGreaterThanOrEqual(SANS_FALLBACK_WIDTH_RATIO.min);
     expect(scale).toBeLessThanOrEqual(SANS_FALLBACK_WIDTH_RATIO.max);
   });
 
   it("puts the metric-matched fallback in each font stack", () => {
-    // Declaring the face is not enough: it has to be reachable from the
-    // family that renders the LCP row, or the overrides never apply.
     expect(tokensCss).toMatch(/--content-font-sans:[^;]*"Inter Fallback"/);
     expect(tokensCss).toMatch(/--editorial-font-heading:[^;]*"Inter Fallback"/);
   });
 
   it("sets headings in the first-paint face, not a second family", () => {
-    // Headings use `font-heading`, `font-serif` (the older name for the same
-    // role) and `.typeset-page` headings. Pointing any of them at another
-    // family adds a second font download to every page with a heading,
-    // which is what EB Garamond cost before Inter (55 KB).
     for (const token of ["--font-heading", "--font-serif"]) {
       expect(stylesCss).toMatch(
         new RegExp(`${token}: var\\(--editorial-font-heading\\);`)
@@ -354,11 +287,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("serves each webfont family from exactly one face", () => {
-    // font-display: optional picks per face. With latin and vietnamese as
-    // two faces, a reader whose cache held only latin saw "đầu" with d and u
-    // in the webfont and đ, ầ in Arial. One face makes it all or nothing.
-    // Playfair Display (Newspaper theme) is exempt: it ships `swap`, where a
-    // per-character subset pick is the normal behavior (plans/034).
     const perFamily = new Map<string, number>();
     for (const face of webfaces.filter(
       (f) => f.family !== "Playfair Display"
@@ -371,13 +299,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("does not preload the fonts", () => {
-    // Measured, not assumed. Under `font-display: optional` a face is only
-    // used if it arrives inside a ~100 ms block period, which 28 KB cannot
-    // do on a 1.6 Mbps link. The preload competes with the render-blocking
-    // stylesheet and its bytes are then thrown away: 1,016 ms of LCP element
-    // render delay without it, 1,332 ms with it, median of 3, cold.
-    // If a preload is ever added back, this test is where the decision gets
-    // re-litigated with the numbers in hand.
     const root = readFileSync(`${srcDir}routes/__root.tsx`, "utf8");
     const fontPreloads = [...root.matchAll(/rel: "preload"[^}]*}/g)].filter(
       (m) => m[0].includes('as: "font"')
@@ -387,8 +308,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 
   it("still declares every non-preloaded subset as a face", () => {
-    // They are not on the critical path, but the text still has to render in
-    // the right face once they arrive.
     for (const subset of NON_CRITICAL_FONT_SUBSETS) {
       const face = faces.find((f) => f.url.includes(subset));
       expect(face, `no @font-face for ${subset}`).toBeDefined();
@@ -405,7 +324,6 @@ describe("self-hosted font stack (#229)", () => {
   });
 });
 
-/** Code points in a TrueType font's cmap (formats 4 and 12). */
 function cmapCodePoints(sfnt: Buffer): Set<number> {
   const tables = sfnt.readUInt16BE(4);
   let cmap = -1;
@@ -451,7 +369,6 @@ function cmapCodePoints(sfnt: Buffer): Set<number> {
 }
 
 describe("build-time font subsets", () => {
-  /** Characters a story title can contain that must never fall back. */
   const required = [
     ...new Set([
       ...vietnameseAlphabet(),
@@ -470,17 +387,12 @@ describe("build-time font subsets", () => {
     });
 
     it(`declares exactly the range the subsetter keeps for ${font.family}`, () => {
-      // A code point in the CSS range but not in the file renders as
-      // .notdef instead of falling back to the next font in the stack.
       expect(face?.unicodeRange.replace(/\s+/g, " ")).toBe(
         fontUnicodeRange(rangesOf(font))
       );
     });
 
     it(`keeps every letter a title needs in ${font.family}`, async () => {
-      // A title character the face does not claim (or claim and lack) can
-      // only come from the next stack family, so hold each face to its
-      // own declared range.
       const keep = rangesOf(font);
       const requiredHere = required.filter((ch) => {
         const cp = ch.codePointAt(0) ?? 0;
@@ -495,16 +407,10 @@ describe("build-time font subsets", () => {
 
     it(`keeps ${font.family} a small variable woff2`, async () => {
       const woff2 = await subsetWebFont(font);
-      // "wOF2" signature.
       expect([...woff2.subarray(0, 4)]).toEqual([0x77, 0x4f, 0x46, 0x32]);
-      // The full upstream fonts are 170-450 KB. Hinting and stylistic
-      // features stay out. Newsreader carries the same latin + Vietnamese
-      // + Latin Extended-A coverage as Inter's 54,300 B, plus more glyphs,
-      // and measures 82 KB; Inter itself must stay under 70 KB.
       expect(woff2.length).toBeLessThan(
         font.family === "Inter Variable" ? 70_000 : 90_000
       );
-      // The wght axis must survive, or every weight renders as one.
       const sfnt = await subsetWebFont(font, "truetype");
       expect(sfnt.includes(Buffer.from("fvar"))).toBe(true);
       expect(sfnt.includes(Buffer.from("gvar"))).toBe(true);

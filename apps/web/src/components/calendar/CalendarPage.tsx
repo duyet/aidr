@@ -18,18 +18,6 @@ const ROUND =
 const ROUND_LINK = `${ROUND} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 const ROUND_OFF = `${ROUND} pointer-events-none opacity-40`;
 
-/**
- * The `/calendar` page body. Every link is a real href, so the grid, the
- * month arrows and the agenda all work without JS. On wide screens hovering
- * or focusing a tile previews that day in the sticky card, defaulting to the
- * latest edition; on phones the card is hidden and the agenda lists the
- * month under the grid. Both are always rendered and swapped by CSS, so the
- * server markup does not depend on the viewport.
- *
- * Embeds (`/weeks`) pass `headingAs="h2"`, their own `monthHref`, `className`
- * and `showWeeklyNav={false}`; the defaults keep the `/calendar` page
- * self-sufficient.
- */
 export function CalendarPage({
   cal,
   lang,
@@ -42,14 +30,9 @@ export function CalendarPage({
   cal: CalendarMonth;
   lang: Lang;
   today: string;
-  /** Outer wrapper; embeds pass tighter spacing than the page default. */
   className?: string;
-  /** h1 on the standalone page; h2 under another page's h1. */
   headingAs?: "h1" | "h2";
-  /** Where Today and the month arrows go; defaults to `/calendar?month=`. */
   monthHref?: (month: string) => string;
-  /** Closed weeks of the month link to weekly editions; the /weeks archive
-   * lists them already, so embeds hide the strip. */
   showWeeklyNav?: boolean;
 }) {
   const vi = lang === "vi";

@@ -9,12 +9,6 @@ import {
 } from "../subscribe/send.js";
 import type { Env } from "../types.js";
 
-/**
- * `GET /api/admin/mail/preview?date=&lang=&format=&n=`: the digest mail for
- * one stored edition, rendered exactly as the lane sends it, as an HTML page.
- * `date` defaults to today in the audience zone; `lang` to `vi`; `format` to
- * `design`; `n` to the default digest size. Nothing is sent or stamped.
- */
 export async function renderDigestPreview(
   env: Pick<Env, "DB" | "MAIL_POSTAL_ADDRESS">,
   params: URLSearchParams

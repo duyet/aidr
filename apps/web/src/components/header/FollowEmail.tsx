@@ -9,8 +9,6 @@ import type { LinkPlacement } from "./lib";
 
 type Status = "idle" | "loading" | "done" | "error";
 
-/** The daily email in one step: the worker fills every other digest setting
- *  with its defaults, and /subscribe keeps the full form. */
 export function FollowEmail({
   placement,
   onSelect,

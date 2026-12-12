@@ -42,12 +42,6 @@ export type StoryOgFontLoader = (
   path: string
 ) => Promise<ArrayBuffer | null> | ArrayBuffer | null;
 
-/**
- * Resolve the card fonts, dropping any weight the asset lookup could not
- * serve. satori then falls back to its default face for that weight instead of
- * failing the whole render, so a missing asset degrades the card rather than
- * breaking the route.
- */
 export async function loadStoryOgFonts(
   load: StoryOgFontLoader
 ): Promise<StoryOgFontAsset[]> {
@@ -76,7 +70,6 @@ export async function loadStoryOgFonts(
 export interface StoryOgRenderOptions {
   width: number;
   height: number;
-  /** Omitted entirely when no weight loaded, so satori keeps its own default. */
   fonts?: StoryOgFontAsset[];
 }
 
@@ -95,7 +88,6 @@ export type OgAssetEnv = {
 };
 
 function assetsGet(path: string): Request {
-  // Same trick as worker/public-assets.ts — bypass SPA not_found handling.
   return new Request(`https://assets.local${path}`, {
     method: "GET",
     headers: { Accept: "*/*" },
@@ -109,9 +101,6 @@ export async function loadOgFontAsset(
   try {
     const res = await env?.ASSETS?.fetch(assetsGet(path));
     if (!res?.ok) return null;
-    // A miss answered with the SPA shell would be a >1000 byte HTML buffer,
-    // and satori throws on that instead of degrading. Same guard as
-    // worker/public-assets.ts, because it is the same binding.
     const ctype = (res.headers.get("content-type") ?? "").toLowerCase();
     if (ctype.includes("text/html")) return null;
     const buf = await res.arrayBuffer();

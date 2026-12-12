@@ -4,13 +4,6 @@ import { notesFrom } from "./mail/send.js";
 import type { Env } from "./types.js";
 import { ytGet, ytPut } from "./yt-state.js";
 
-/**
- * The one-click YouTube re-auth link: an HMAC-signed, single-use token emailed
- * to the owner. Testing-mode refresh tokens die after 7 days and no API mints
- * one, so the owner signs in with Google once and the Worker stores the result
- * (`worker/youtube-auth.ts`). Nothing here logs or returns a token.
- */
-
 export const YOUTUBE_AUTH_PATH = "/api/internal/youtube-auth";
 const LINK_TTL_MS = 24 * 3600 * 1000;
 export const STATE_TTL_MS = 15 * 60 * 1000;
@@ -40,7 +33,6 @@ async function macKey(secret: string): Promise<CryptoKey> {
     false,
     ["sign"]
   );
-  // A key derived for this purpose only, so the broker bearer is never the MAC key itself.
   const derived = await crypto.subtle.sign(
     "HMAC",
     root,
@@ -77,7 +69,6 @@ export async function signPayload(
   return `${body}.${await mac(secret, body)}`;
 }
 
-/** The payload of a token that is genuine, of this purpose and not expired. */
 export async function verifyPayload(
   secret: string,
   token: string | null,
@@ -101,7 +92,6 @@ export async function verifyPayload(
 export const linkNonceKey = (n: string) => `yt:link:${n}`;
 export const stateNonceKey = (n: string) => `yt:state:${n}`;
 
-/** The client whose id minted the token; with no match, Desktop, else web. */
 export function youtubeClientFor(
   env: Env,
   mintedBy: string | null
@@ -114,13 +104,11 @@ export function youtubeClientFor(
     env.YOUTUBE_CLIENT_ID && env.YOUTUBE_CLIENT_SECRET
       ? { id: env.YOUTUBE_CLIENT_ID, secret: env.YOUTUBE_CLIENT_SECRET }
       : null;
-  // A token minted by the web client must be refreshed by it, not by the desktop one.
   if (mintedBy && web && mintedBy === web.id) return web;
   if (mintedBy && desktop && mintedBy === desktop.id) return desktop;
   return desktop ?? web;
 }
 
-/** Link-minting client: the web one first (a hosted redirect needs it). */
 export function youtubeAuthClient(
   env: Env
 ): { id: string; secret: string } | null {
@@ -130,7 +118,6 @@ export function youtubeAuthClient(
   );
 }
 
-/** Age in ms at which the owner is warned. 0: warnings off (app in production). */
 export function maxTokenAgeMs(env: Env): number {
   const raw = env.YOUTUBE_TOKEN_MAX_AGE_DAYS?.trim();
   const days = raw ? Number(raw) : DEFAULT_MAX_AGE_DAYS;
@@ -167,11 +154,6 @@ const COPY: Record<OwnerMailReason, { subject: string; lead: string }> = {
   },
 };
 
-/**
- * Emails the owner the one-click link, at most once per 24 hours per reason.
- * Needs the mail binding, `OWNER_NOTIFY_EMAIL`, the broker secret and a client.
- * Never throws.
- */
 export async function sendYoutubeOwnerMail(
   env: Env,
   reason: OwnerMailReason,

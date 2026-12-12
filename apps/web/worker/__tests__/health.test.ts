@@ -100,9 +100,6 @@ describe("evaluateHealth", () => {
     expect(keys({ sourceHealth: undefined })).toEqual([]);
   });
 
-  // A silent channel went unnoticed: every run "succeeded". The bar is a
-  // missed daily digest, because on a usual day the digest is the only post
-  // (2026-09-30: an 8h bar fired while the pipeline was healthy).
   it("flags a Telegram channel that missed its daily digest", () => {
     expect(TELEGRAM_QUIET_MS).toBeGreaterThan(24 * HOUR);
     const quiet = { telegram: NOW - TELEGRAM_QUIET_MS - 1 };
@@ -126,7 +123,6 @@ describe("evaluateHealth", () => {
     expect(
       keys({ llm: { total: 10, failed: 5, rateLimited: 0, tasks: [] } })
     ).toEqual([]);
-    // Too few calls to judge.
     expect(
       keys({ llm: { total: 2, failed: 2, rateLimited: 0, tasks: [] } })
     ).toEqual([]);

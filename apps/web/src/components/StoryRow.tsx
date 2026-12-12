@@ -28,8 +28,6 @@ function shortTimeAgo(epochSec: number, lang: Lang): string {
   return timeAgo(epochSec, Date.now(), lang).replace(/ (trước|ago)$/, "");
 }
 
-/** True when any story carries a vote. While every count is zero the vote
- * column stays out of the list: a column of "0" says nothing. */
 export function anyVotes(
   items: readonly Pick<FeedItem, "vote_net">[]
 ): boolean {
@@ -47,9 +45,7 @@ function StoryRowHeader({
 }: {
   hasDetails: boolean;
   expanded: boolean;
-  /** Feed rows close on Esc; a row the story page renders open does not. */
   closeOnEscape: boolean;
-  /** Top 3 of the day: the rank number takes the accent color. */
   top: boolean;
   matchColor: TopicColor | null;
   onToggle: () => void;
@@ -62,8 +58,6 @@ function StoryRowHeader({
       : hasDetails
         ? "hover:bg-muted/60"
         : "";
-  // The focus ring sits inside the row (negative offset): the day section
-  // uses content-visibility, which clips anything painted outside it.
   const className = `story-row group flex items-center gap-x-3.5 py-(--row-pad) scroll-my-16 -mx-3 rounded-lg px-3 focus-visible:-outline-offset-2 ${
     hasDetails ? "cursor-pointer" : ""
   } ${top ? "story-row-top" : ""} ${band}`;
@@ -76,7 +70,6 @@ function StoryRowHeader({
 
   if (hasDetails) {
     return (
-      // Native <button> cannot wrap the title/source links inside the row.
       // biome-ignore lint/a11y/useSemanticElements: nested links; div+role=button
       <div
         className={className}
@@ -126,11 +119,8 @@ export function StoryRow({
   hot?: boolean;
   defaultExpanded?: boolean;
   selectedTag?: string | null;
-  /** Article route only — homepage feed keeps a non-heading title. */
   titleAs?: StoryTitleTag;
-  /** False while no story on the page has a vote (see `anyVotes`). */
   showVotes?: boolean;
-  /** Set when this refresh added the story, or moved it up the day. */
   mark?: RankMark;
 }) {
   const TitleTag = titleAs;
@@ -138,17 +128,10 @@ export function StoryRow({
   const [expanded, setExpanded] = useState(defaultExpanded ?? false);
   const [dialogOpen, setDialogOpen] = useState(false);
   usePreloadStoryDialog();
-  // First expand loads /api/story when the row is a lean SSR item
-  // (`lazyDetail`) or the feed omitted `content_log`. A permalink item
-  // already came from getStory and keeps the log it arrived with.
   const [detail, setDetail] = useState<FeedItem | null>(null);
   const detailRequested = useRef(false);
-  // A response can land after the reader has switched language.
   const langRef = useRef(lang);
   langRef.current = lang;
-  // Drop the previous language's story during render so the effect
-  // below sees an open lazy row with no detail. An effect-only reset
-  // would still close over the old detail and skip the refetch.
   const [seenLang, setSeenLang] = useState(lang);
   if (seenLang !== lang) {
     setSeenLang(lang);
@@ -167,14 +150,10 @@ export function StoryRow({
       })
       .then((full) => {
         if (stale || langRef.current !== requestedLang) return;
-        // Fall back to the lean row so the loading line clears even
-        // when the story lookup misses.
         setDetail(full ?? item);
       })
       .catch(() => {
         if (stale || langRef.current !== requestedLang) return;
-        // A 5xx or offline read: show the lean row (meta/topics) and
-        // allow a retry on the next expand.
         detailRequested.current = false;
         setDetail(item);
       });
@@ -197,7 +176,6 @@ export function StoryRow({
     item.tags.length > 0 ||
     item.sources.length > 0;
   useEffect(() => {
-    // A row rendered open (the story page) never toggles, so count it here.
     if (defaultExpanded && hasDetails) recordRead(item.id, "open");
   }, []);
   const isMatch = Boolean(
@@ -209,9 +187,6 @@ export function StoryRow({
         (item.title_vi?.toLowerCase().includes(selectedTag.toLowerCase()) ??
           false))
   );
-  // Selected-topic rows tint with THAT topic's own deterministic color
-  // (same palette as the in-title keyword highlights) instead of a
-  // generic accent, so the highlight visually matches the clicked chip.
   const matchColor = isMatch && selectedTag ? topicColor(selectedTag) : null;
 
   const toggleExpanded = () => {
@@ -234,11 +209,6 @@ export function StoryRow({
     }
   };
 
-  // Plain primary click on a feed title opens the story drawer, the same
-  // panel a TL;DR bullet opens; on the story page itself (rendered open) it
-  // toggles the row. Modified or non-primary clicks keep the permalink (new
-  // tab, etc.). Either way the row's own onClick must not run a second
-  // toggle. The chevron and the row still expand in place.
   const onTitleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     e.stopPropagation();
     if (
@@ -428,8 +398,6 @@ export function StoryRow({
             />
           </span>
         )}
-        {/* An open row moves its votes to the top of the details' media
-            column; the empty cell keeps the columns aligned. */}
         {showVotes && prefs.votes && (
           <span className="story-score flex w-11 shrink-0 items-center justify-end">
             {!detailsOpen && (

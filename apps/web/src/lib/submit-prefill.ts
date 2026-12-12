@@ -1,4 +1,3 @@
-/** The `?url=` a link into the submit form pre-fills: http(s) only, else none. */
 export function submitPrefillUrl(value: unknown): string | undefined {
   const raw = Array.isArray(value) ? value[0] : value;
   if (typeof raw !== "string") return undefined;

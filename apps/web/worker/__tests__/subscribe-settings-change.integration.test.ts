@@ -1,11 +1,3 @@
-/**
- * #534: POST /api/subscribe with a confirmed subscriber's address used to
- * overwrite their settings, so anyone who knew the address could change
- * them. Now the settings wait for the mailbox owner to click a link, and the
- * response is the same as for a new address. Real SQLite and migrations;
- * only the EMAIL binding is stubbed.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -72,7 +64,6 @@ function settings() {
     .get(EMAIL);
 }
 
-/** The CTA link in the last mail: `/api/subscribe/confirm?token=…&…`. */
 function lastConfirmLink(): URL {
   const html = sent.at(-1)?.html ?? "";
   const match = html.match(/href="([^"]*\/api\/subscribe\/confirm\?[^"]*)"/);

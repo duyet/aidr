@@ -1,21 +1,5 @@
-/**
- * Media rating: how likely a collected image or video shows the story.
- *
- * A manifest is built from whatever a feed or an article page names: the
- * lead image, but also author headshots, publisher logos, the site's default
- * share image, ad players and files that are not media at all. Each candidate
- * gets a score from 0 to 1 out of its URL alone. Nothing is fetched and no
- * model is called, so the same rule runs at ingest and on every read of a
- * stored row. Below MEDIA_RELEVANCE_THRESHOLD a candidate is not story media.
- *
- * Measured on 5,010 published stories (2026-10-15 to 12-11): see
- * ALGORITHM.md "Media rating".
- */
-
 export const MEDIA_RELEVANCE_THRESHOLD = 0.5;
 
-/** A clean candidate. Every rule below only takes away from it, so two
- * candidates without a finding keep their collected order. */
 const BASE_SCORE = 0.8;
 
 export type MediaRatingReason =
@@ -35,18 +19,14 @@ export type MediaRatingReason =
   | "unknown_video_shape";
 
 export interface MediaRating {
-  /** 0 to 1, in steps of 0.05. */
   score: number;
   reasons: MediaRatingReason[];
 }
 
 export interface MediaRatingContext {
-  /** The story's own page URLs. An image named after the site is its mark. */
   articleUrls?: readonly unknown[];
 }
 
-/** Hosts that serve counters, ads and open-tracking pixels, never a picture
- * of a story. Matched on the host or any parent domain. */
 const TRACKER_HOSTS = [
   "doubleclick.net",
   "googlesyndication.com",
@@ -64,10 +44,8 @@ const TRACKER_HOSTS = [
   "list-manage.com",
 ];
 
-/** Gravatar serves the author's or the blog's avatar. */
 const AVATAR_HOSTS = ["gravatar.com"];
 
-/** Players that fill an article with sponsored or "recommended" clips. */
 const AD_PLAYER_HOSTS = [
   "ex.co",
   "connatix.com",
@@ -77,7 +55,6 @@ const AD_PLAYER_HOSTS = [
   "aniview.com",
 ];
 
-/** Hosts whose URL is a player or a stream without a file extension. */
 const VIDEO_PLAYER_HOSTS = [
   "youtube.com",
   "youtube-nocookie.com",
@@ -99,11 +76,9 @@ const VIDEO_PLAYER_HOSTS = [
 ];
 
 const VIDEO_FILE = /\.(?:mp4|m4v|webm|mov|m3u8|mpd|ogv)$/i;
-/** A file extension that is not a video: a document, data or an image. */
 const OTHER_FILE =
   /\.(?:json|md|txt|pdf|html?|xml|zip|gz|tar|csv|js|css|jpe?g|png|webp|gif|avif|svg)$/i;
 
-/** Words a file name is made of when it is the site's fallback image. */
 const DEFAULT_NAME_TOKENS = new Set([
   "home",
   "homepage",
@@ -114,10 +89,8 @@ const DEFAULT_NAME_TOKENS = new Set([
   "monogram",
 ]);
 
-/** A file named only for where it is shown is the site's share image. */
 const SHARE_NAME_TOKENS = new Set(["og", "social", "share", "meta"]);
 
-/** Words that say nothing about which site or story an image belongs to. */
 const NEUTRAL_NAME_TOKENS = new Set([
   "the",
   "amp",
@@ -175,10 +148,7 @@ function tokens(value: string): string[] {
     .filter(Boolean);
 }
 
-/** Both sides only when the URL states both: `photo-96x96.png` or
- * `?w=300&h=200`. One side alone bounds the shorter side from above. */
 function statedSize(url: URL): { short: number; square: boolean } | null {
-  // Two digits a side, so an aspect name such as `16x9` is not a size.
   const suffix = url.pathname.match(/[-_.@](\d{2,5})x(\d{2,5})(?=\.[^/.]+$|$)/);
   if (suffix) {
     const width = Number(suffix[1]);
@@ -194,7 +164,6 @@ function statedSize(url: URL): { short: number; square: boolean } | null {
   };
   const width = side("w", "width");
   const height = side("h", "height");
-  // Gravatar and friends: one `s` for a square.
   const only = width ?? height;
   if (only === null) return null;
   const scale = Math.max(1, Number(url.searchParams.get("dpr")) || 1);
@@ -204,9 +173,6 @@ function statedSize(url: URL): { short: number; square: boolean } | null {
   };
 }
 
-/** The names a site goes by in its own host: `blog.google` gives
- * `google` and `bloggoogle`, `deepsense.ai` gives `deepsense` and
- * `deepsenseai`. Labels under four letters say too little. */
 function siteNames(hostname: string, into: Set<string>): void {
   const labels = hostname.toLowerCase().split(".").filter(Boolean);
   for (const label of labels.slice(0, -1)) {
@@ -222,14 +188,11 @@ function round(score: number): number {
 }
 
 interface FileName {
-  /** The words of the name that are its own. */
   words: string[];
-  /** The name says it is a share image: `og`, `social`, `share`. */
   share: boolean;
 }
 
 function nameOf(fileName: string): FileName {
-  // A size, a counter or a content hash is not part of the name.
   const all = tokens(fileName).filter(
     (token) => !/^(?:\d+|\d+x\d+|[0-9a-f]{8,})$/.test(token)
   );
@@ -255,12 +218,6 @@ function isSiteName(
   return names.has(joined) || names.has(joined.replace(/^the/, ""));
 }
 
-/**
- * The site's own share image: `og.png`, `social-card.jpg`,
- * `<site>-og.png`. It shows the brand, not the story, so it is a fallback
- * picture like a generated card. A name with words of its own
- * (`gemini-carbon-social-share.png`) is that story's art and is not one.
- */
 export function isSiteShareCard(rawUrl: unknown): boolean {
   const url = parse(rawUrl);
   if (!url) return false;
@@ -275,7 +232,6 @@ export function isSiteShareCard(rawUrl: unknown): boolean {
   );
 }
 
-/** Rate one image URL as a picture of the story. */
 export function rateImageUrl(
   rawUrl: unknown,
   context: MediaRatingContext = {}
@@ -303,8 +259,6 @@ export function rateImageUrl(
   }
 
   const name = nameOf(fileName);
-  // `home.png`, `default.jpg`: no word of its own. Under a directory named
-  // like a post it is that post's.
   if (
     name.words.length > 0 &&
     name.words.every((token) => DEFAULT_NAME_TOKENS.has(token)) &&
@@ -312,7 +266,6 @@ export function rateImageUrl(
   ) {
     return { score: 0, reasons: ["site_default_name"] };
   }
-  // A share card named after the site is rated as a card, in media.ts.
   if (!name.share && isSiteName(name.words, hostname, context)) {
     return { score: 0, reasons: ["site_mark"] };
   }
@@ -321,7 +274,6 @@ export function rateImageUrl(
   let score = BASE_SCORE;
   const reasons: MediaRatingReason[] = [];
   if (size && size.short < 200) {
-    // 96 px author boxes and `?w=150` bylines.
     score -= 0.35;
     reasons.push("tiny");
   } else if (size && size.short < 400) {
@@ -333,9 +285,6 @@ export function rateImageUrl(
     score -= 0.15;
     reasons.push("person_marker");
   }
-  // A square box is how a site crops a face or its own mark: under 300 px
-  // on its own word, under 400 px when the name also says it is a person.
-  // A 300 px square news photo stays.
   if (size?.square && (size.short < 300 || (person && size.short < 400))) {
     score -= 0.25;
     reasons.push("small_square");
@@ -347,8 +296,6 @@ export function rateImageUrl(
   return { score: round(score), reasons };
 }
 
-/** Rate one video URL as a clip of the story. The poster is rated on its
- * own with `rateImageUrl`. */
 export function rateVideoUrl(rawUrl: unknown): MediaRating {
   const url = parse(rawUrl);
   if (!url) return { score: 0, reasons: ["unparseable"] };
@@ -367,7 +314,6 @@ export function rateVideoUrl(rawUrl: unknown): MediaRating {
   if (hostMatches(hostname, VIDEO_PLAYER_HOSTS)) {
     return { score: BASE_SCORE, reasons: [] };
   }
-  // A publisher's own player page: `/video/<slug>/?embed=1`.
   if (/(?:^|\/)(?:videos?|embed|player)(?:\/|$)/i.test(pathname)) {
     return { score: BASE_SCORE - 0.1, reasons: [] };
   }

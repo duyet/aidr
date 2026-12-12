@@ -11,10 +11,6 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type HandlerArgs = { request: Request; context: any };
 
-/** A bad story picture or video (`worker/media-reports.ts`) or a wrong
- *  Explain answer (`kind: "explain"`, `worker/explain-reports.ts`), reported
- *  from the iPhone app. No CORS handler: the app's custom header forces a
- *  preflight no browser passes. */
 export const Route = createFileRoute("/api/report")({
   server: {
     handlers: {

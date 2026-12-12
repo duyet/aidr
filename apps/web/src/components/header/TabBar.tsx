@@ -17,7 +17,6 @@ export function TabBar({ lang, menu }: { lang: Lang; menu: DrawerController }) {
   return (
     <nav
       aria-label={lang === "vi" ? "Thanh điều hướng" : "Tab bar"}
-      // One column per nav item plus the menu.
       style={{
         gridTemplateColumns: `repeat(${NAV_ITEMS.length + 1}, minmax(0, 1fr))`,
       }}

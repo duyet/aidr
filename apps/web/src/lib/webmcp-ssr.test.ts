@@ -4,19 +4,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { WEBMCP_TOOLS, webmcpToolRegistrations } from "./webmcp";
 
-/**
- * #226 guards three things a unit test cannot see, so they are asserted
- * against the source that ships:
- *
- *  1. Nothing WebMCP-related is server-rendered. Registration is in an
- *     effect, so `modelContext` cannot appear in the SSR HTML — a claim
- *     that is easy to make and easy to break by moving one import.
- *  2. The Cloudflare bridge is never vendored or bundled. The whole point
- *     of the injected script is that it is not our dependency; an import
- *     or a `<script src>` would put 14 KiB on our critical path.
- *  3. Registration is client-side only — it is called from an effect, not
- *     during render and not at module scope.
- */
 const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 const routesDir = path.resolve(srcDir, "../routes");
 
@@ -24,7 +11,6 @@ describe("WebMCP is client-side only", () => {
   it("the root route registers inside an effect, not during render", () => {
     const root = readFileSync(path.join(routesDir, "__root.tsx"), "utf8");
     expect(root).toContain("<WebMcpTools />");
-    // The component itself owns the effect; the root route only mounts it.
     const component = readFileSync(
       path.resolve(srcDir, "../components/WebMcpTools.tsx"),
       "utf8"
@@ -32,7 +18,6 @@ describe("WebMCP is client-side only", () => {
     expect(component).toMatch(
       /useEffect\(\(\) => \{[\s\S]*registerWebmcpTools\(\)/
     );
-    // No module-scope registration: a top-level call would run during SSR.
     expect(component).not.toMatch(/^registerWebmcpTools\(\)/m);
   });
 
@@ -63,8 +48,6 @@ describe("WebMCP is client-side only", () => {
         if (entry.name.endsWith(".test.ts") || entry.name.endsWith(".test.tsx"))
           continue;
         const source = readFileSync(full, "utf8");
-        // The catalog may NAME the URL so an agent knows where the bridge
-        // comes from; it may never load it.
         if (/\.webmcp\/bridge\.js["']?\s*\)/.test(source)) offenders.push(full);
         if (/import\s[^;]*\.webmcp\/bridge/.test(source)) offenders.push(full);
         if (/<script[^>]+src=[^>]*\.webmcp\/bridge/.test(source))

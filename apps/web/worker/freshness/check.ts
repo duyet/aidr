@@ -1,9 +1,3 @@
-/**
- * Freshness + trending check for top stories (shadow mode, see ALGORITHM.md
- * "Freshness check"). Pure: the HTTP providers live in `providers.ts` and are
- * injected, so the eval script and the Worker step share one judge.
- */
-
 type FreshnessVerdict =
   | "fresh"
   | "stale"
@@ -11,28 +5,23 @@ type FreshnessVerdict =
   | "old_resurfaced"
   | "unknown";
 
-/** One story as the checker sees it. Times are epoch seconds. */
 export interface FreshnessStory {
   id: string;
   title: string;
   url: string;
   publishedAt: number;
-  /** Other URLs the pipeline already holds for this story (merged sources). */
   sourceUrls: { url: string; postedAt: number | null }[];
 }
 
-/** One search result from any provider. */
 export interface SearchHit {
   url: string;
   title: string;
-  /** Outlet domain as the provider names it (Google News `<source url>`). */
   domain: string;
   publishedAt: number | null;
   provider: string;
 }
 
 export interface FreshnessProviders {
-  /** Returns the article's own published date (epoch seconds) or null. */
   articleDate: (url: string) => Promise<number | null>;
   search: { name: string; run: (query: string) => Promise<SearchHit[]> }[];
 }
@@ -40,11 +29,9 @@ export interface FreshnessProviders {
 export interface FreshnessResult {
   id: string;
   verdict: FreshnessVerdict;
-  /** Distinct outlets (syndication collapsed) covering it in the window. */
   trendingSources: number;
   domains: string[];
   articlePublishedAt: number | null;
-  /** Newer related hits that carry a follow-up cue (correction, delay...). */
   newerUrls: string[];
   evidenceUrls: string[];
   latencyMs: number;
@@ -54,10 +41,7 @@ export interface FreshnessResult {
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 export const TRENDING_WINDOW_S = 2 * DAY;
-/** An article whose own date is this much older than our publish time is a
- * resurfaced old story. */
 const RESURFACED_GAP_S = 7 * DAY;
-/** With no coverage in the window, a story this old is stale. */
 const STALE_AGE_S = 3 * DAY;
 
 const FOLLOW_UP_CUE =
@@ -69,7 +53,6 @@ const STOP = new Set(
   )
 );
 
-/** Outlets that only aggregate or repost; never counted as coverage. */
 const AGGREGATORS = new Set([
   "techmeme.com",
   "x.com",
@@ -80,7 +63,6 @@ const AGGREGATORS = new Set([
   "aidr.today",
 ]);
 
-/** Drops a trailing "(Author/Outlet)" credit and the " - Outlet" suffix. */
 export function cleanTitle(title: string): string {
   return title
     .replace(/\s*\([^)]*\/[^)]*\)\s*$/, "")
@@ -100,12 +82,10 @@ function keyTerms(title: string): string[] {
   return [...seen];
 }
 
-/** Search query: the first salient terms, capped so engines stay precise. */
 export function searchQuery(title: string, max = 6): string {
   return keyTerms(title).slice(0, max).join(" ");
 }
 
-/** Share of the story's first six key terms present in a hit title. */
 export function overlap(storyTerms: string[], hitTitle: string): number {
   const terms = storyTerms.slice(0, 6);
   if (terms.length === 0) return 0;
@@ -113,14 +93,11 @@ export function overlap(storyTerms: string[], hitTitle: string): number {
   return terms.filter((t) => hit.has(t)).length / terms.length;
 }
 
-/** Registrable-ish domain: last two labels, three for `co.uk`-style. */
 export function siteOf(urlOrHost: string): string {
   let host = urlOrHost;
   try {
     host = new URL(urlOrHost).hostname;
-  } catch {
-    // already a host
-  }
+  } catch {}
   const labels = host
     .toLowerCase()
     .replace(/^www\./, "")
@@ -129,15 +106,11 @@ export function siteOf(urlOrHost: string): string {
   return labels.slice(-n).join(".");
 }
 
-/** Syndication networks post one article on many sites with the same path
- * slug; key those by slug so they count once. */
 function outletKey(url: string, domain: string): string {
   try {
     const slug = new URL(url).pathname.match(/-([0-9a-f]{8})\/?$/);
     if (slug) return `slug:${slug[1]}`;
-  } catch {
-    // not a URL
-  }
+  } catch {}
   return domain;
 }
 
@@ -204,8 +177,6 @@ export function judgeFreshness(
   };
 }
 
-/** URLs worth reading for the article's own date: the story URL unless it
- * is an aggregator page, then merged sources that are not aggregators. */
 function dateCandidates(story: FreshnessStory, max = 2): string[] {
   const urls = [story.url, ...story.sourceUrls.map((s) => s.url)];
   return [...new Set(urls)]
@@ -213,7 +184,6 @@ function dateCandidates(story: FreshnessStory, max = 2): string[] {
     .slice(0, max);
 }
 
-/** Runs every provider; a provider error is recorded, never thrown. */
 export async function checkFreshness(
   story: FreshnessStory,
   providers: FreshnessProviders,

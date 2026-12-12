@@ -1,12 +1,3 @@
-/**
- * Right after the daily digest, each Telegram channel posts the digest's top
- * postable story on its own, once. Real SQLite, real migrations, the real
- * dispatcher; only `fetch` is stubbed. The rules under test: a retry never
- * posts the highlight twice, an ambiguous digest never triggers it, it does
- * not count as a trending post, a gated top story falls back to the next
- * card story, and a highlight with no postable story is skipped once.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -62,8 +53,6 @@ const SUMMARY =
 const SUMMARY_VI =
   "Báo cáo cho biết hai công ty đang đàm phán ở giai đoạn đầu và thỏa thuận có thể đạt được trong vài tuần nếu cơ quan quản lý không phản đối.";
 
-/** Importance 5 keeps every story under the trending floor, so the only
- *  story post a run can make is the highlight. */
 const STORIES = Array.from({ length: 8 }, (_, i) => ({
   id: `${(0xa0 + i).toString(16)}00000011111111`,
   title: `Muse Wonder story number ${i} puts Meta back in the AI lead`,
@@ -289,8 +278,6 @@ describe("digest highlight", () => {
   });
 
   it("posts the next card story when the top one fails the channel's gate", async () => {
-    // 2026-10-14: the top story's VI summary was source chrome, so the VI
-    // channel got no highlight at all.
     gateVietnamese(TOP.id);
     const next = STORIES[1];
 
@@ -318,7 +305,6 @@ describe("digest highlight", () => {
   });
 
   it("posts the next card story when the top one's Vietnamese draft breaks a knowledge rule", async () => {
-    // 2026-10 audit: "trung tây dữ liệu" (for "data center") went out as is.
     sqlite
       .prepare("UPDATE items SET summary = ? WHERE id = ?")
       .run(

@@ -54,7 +54,6 @@ function HeroImage({
   );
 }
 
-/** Falls back to the legacy `image_url`; with no media at all it renders nothing. */
 export function StoryMedia({
   item,
   lang,
@@ -70,7 +69,6 @@ export function StoryMedia({
   const fallback = resizeCdnImageUrl(sanitizeImageUrl(item.image_url), "card");
   const [first, ...rest] = assets;
   const total = assets.length || 1;
-  // A dead lead image leaves no empty box or orphan credit behind.
   const [heroFailed, setHeroFailed] = useState(false);
   if (!first && !fallback) return null;
   if (heroFailed && rest.length === 0) return null;

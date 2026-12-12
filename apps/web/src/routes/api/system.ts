@@ -16,10 +16,6 @@ export const Route = createFileRoute("/api/system")({
         }
 
         try {
-          // first-primary: the GitHub Actions watchdog polls this endpoint
-          // for lastRun right after ingest, so it must see fresh primary
-          // state even once read replication is on. The granular
-          // /api/system/* endpoints serve the /data UI without the pin.
           const session =
             typeof db.withSession === "function"
               ? db.withSession("first-primary")

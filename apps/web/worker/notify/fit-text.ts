@@ -1,16 +1,3 @@
-/**
- * Fit raw text into a character budget without cutting mid-word.
- *
- * Callers clip the RAW text and escape afterwards (never the reverse), so a
- * cut can never split an HTML entity such as `&amp;`. Lengths are UTF-16
- * units (`String.length`), which is what Telegram counts.
- *
- * Order of preference, best first:
- *   1. the whole text, when it fits;
- *   2. whole leading sentences (no ellipsis: the text is complete);
- *   3. whole leading words plus "…" (last resort, never mid-word).
- */
-
 import { sentenceEnds } from "../sentences.js";
 
 const DANGLING = /[\s,;:\-–—([“"']+$/;

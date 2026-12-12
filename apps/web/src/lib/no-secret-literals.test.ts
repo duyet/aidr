@@ -3,11 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Secret-shaped literals in tracked files trip Gitleaks, GitGuardian and
-// GitHub secret scanning after a push. Build fixtures at runtime instead, e.g.
-// "AI" + "za" + "x".repeat(35). Every pattern below is assembled from parts so
-// this file does not match the scanners it emulates.
-
 const B64URL = "[A-Za-z0-9_-]";
 
 const SECRET_PATTERNS: ReadonlyArray<{ name: string; re: RegExp }> = [
@@ -75,7 +70,6 @@ function findSecretShapes(line: string): string[] {
   return hits;
 }
 
-// Path -> reason. Keep tiny; prefer rewriting a fixture to build it at runtime.
 const ALLOWLIST: Record<string, string> = {};
 
 const ROOTS = ["apps/", "packages/", "videos/", "scripts/", ".github/"];

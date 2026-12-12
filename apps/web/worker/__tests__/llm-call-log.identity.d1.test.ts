@@ -1,10 +1,3 @@
-/**
- * #189 — the write path, over a real D1 database.
- *
- * The read-side tests cover attribution; these cover the other half of the
- * contract: that the D1 sink persists `run_id` and the rest of the call
- * identity into the schema the numbered migrations build.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -50,9 +43,6 @@ const T0 = 1_790_349_075_000;
 const RUN_A = "aaaaaaaa-1111-4111-8111-aaaaaaaa1111";
 const RUN_B = "bbbbbbbb-2222-4222-8222-bbbbbbbb2222";
 
-// Vitest runs test files in parallel threads inside one process. Without an
-// isolated persistence path both D1 fixtures would share the same on-disk
-// database and rebuild each other's schema mid-run.
 const ISOLATION = { isolatedResourcePersistencePath: "llm-call-log-identity" };
 
 const LLM_CALLS_MIGRATIONS = [
@@ -89,8 +79,6 @@ function entry(overrides: Partial<LlmCallLogEntry> = {}): LlmCallLogEntry {
   };
 }
 
-/** `logLlmCall` is fire-and-forget by design, so poll for the expected
- * result rather than sleeping a fixed amount. */
 async function waitFor<T>(
   read: () => Promise<T>,
   ok: (value: T) => boolean,
@@ -107,7 +95,6 @@ async function waitFor<T>(
     if (value !== undefined && ok(value)) return value;
     if (Date.now() >= deadline) {
       if (value === undefined) {
-        // Surface the last read failure rather than a bare undefined.
         return read();
       }
       return value;
@@ -160,9 +147,6 @@ afterAll(async () => {
 });
 
 afterEach(async () => {
-  // `logLlmCall` is fire-and-forget, so an insert from the test that just
-  // finished can still be in flight. Let it land *before* the next test
-  // rebuilds the table, otherwise it pollutes the next test's rows.
   setLlmCallLogger(null);
   resetLlmCallLogState();
   await new Promise((r) => setTimeout(r, 150));
@@ -218,7 +202,6 @@ describe("llm_calls run identity over a real D1 (#189)", () => {
       logLlmCall(entry({ model: "minimax/m3" }));
     });
 
-    // Each operation's calls carry only its own identity — never a mix.
     expect(
       await waitFor(
         () => rows(RUN_A),
@@ -250,8 +233,6 @@ describe("llm_calls run identity over a real D1 (#189)", () => {
   it("logs NULL run_id when there is genuinely no identity", async () => {
     setLlmCallLogger(createD1LlmCallLogger(env(), null));
     logLlmCall(entry());
-    // The row is still recorded — observability must not depend on identity
-    // — it is simply unattributable, which is what the read side reports.
     expect(
       await waitFor(
         () => rows(),
@@ -290,7 +271,6 @@ describe("llm_calls run identity over a real D1 (#189)", () => {
     expect(row).toBeDefined();
     expect(row.error_code).toBe("provider_error");
     expect(row.error_status).toBe(502);
-    // Secrets and the raw provider body never reach the column.
     expect(String(row.error)).not.toContain("sk-live-secret");
     expect(String(row.error)).not.toContain("provider.test");
     expect(JSON.parse(String(row.response_snippet))).toEqual({

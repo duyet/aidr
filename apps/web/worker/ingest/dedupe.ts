@@ -19,18 +19,12 @@ import {
   WRITE_D1_MAX_STATEMENTS_PER_ROW,
 } from "./write.js";
 
-/** Max ids per `SELECT ... WHERE id IN (...)` (D1 bound-parameter limit). */
 const DEDUPE_IN_CHUNK = 50;
 
-/** New rows one run carries into scoring and `write-d1`. Sized so the
- * worst case per row stays under `WRITE_D1_MAX_STATEMENTS`. The rest are
- * still absent from `items`, so the next run picks them up. */
 export const MAX_NEW_ROWS_PER_RUN = Math.floor(
   WRITE_D1_MAX_STATEMENTS / WRITE_D1_MAX_STATEMENTS_PER_ROW
 );
 
-/** Up to `limit` rows, newest first within each source, taken one source at
- * a time so a flooded source cannot starve the others during a backlog. */
 function shareAcrossSources(rows: readonly NewRow[], limit: number): NewRow[] {
   const bySource = new Map<string, NewRow[]>();
   for (const row of rows) {
@@ -68,9 +62,6 @@ interface PendingNewRow {
   media_manifest: string | null;
 }
 
-/** Turns a `status = 'new'` row back into a pipeline candidate. Its source
- * may have been deleted since the row was inserted; a stand-in keeps the row
- * flowing through scoring instead of dropping a user submission. */
 export function pendingRowToNewRow(
   row: PendingNewRow,
   sources: readonly SourceRow[]
@@ -103,10 +94,6 @@ export function pendingRowToNewRow(
   };
 }
 
-/** Hashes every fetched URL into its item id and normalizes `publishedAt`
- * to epoch seconds, which the rest of the pipeline assumes. A date in the
- * future (a feed that omits its zone) is clamped to now: otherwise the item
- * ranks as brand new, with the full breaking boost, until that time comes. */
 export async function toCandidates(
   fetchedBySource: readonly FetchedSource[],
   nowMs: number = Date.now()
@@ -143,10 +130,6 @@ function preferLaterRow(row: NewRow, earlier: NewRow): boolean {
   return (row.item.comments ?? 0) > (earlier.item.comments ?? 0);
 }
 
-/** One row per item id. Two feeds can emit the same URL in one run, and
- * both would upsert one primary key. An official source wins. When neither
- * or both are official, the higher `points` wins, then `comments`, then
- * the earlier row. */
 export function collapseSameUrl(rows: readonly NewRow[]): NewRow[] {
   const kept = new Map<string, NewRow>();
   const order: string[] = [];
@@ -175,15 +158,6 @@ export interface MergedOfficialRow extends PendingNewRow {
   canonical_published_at: number;
 }
 
-/**
- * Which already-stored official posts to run through the pipeline again: a
- * post that was merged under an aggregator rewrite (it arrived first through
- * HN or a submission, before official sources could take a story over) and
- * is provably the original of that rewrite (`isOfficialRewrite`). Re-run as
- * a new row, the merge step makes it the canonical and demotes the rewrite.
- * A post below the relevance bar stays merged, and once it is canonical it
- * no longer matches, so this never loops.
- */
 export function officialReadmissions(
   rows: readonly MergedOfficialRow[]
 ): MergedOfficialRow[] {
@@ -204,7 +178,6 @@ export function officialReadmissions(
   );
 }
 
-/** `+status`: seek the ids, do not scan every merged story. */
 export const MERGED_OFFICIAL_SQL = `SELECT i.id, i.source_id, i.external_id, i.url, i.title, i.summary,
        i.published_at, i.points, i.comments, i.image_url,
        i.source_lang, i.media_manifest, i.llm_relevance,
@@ -215,8 +188,6 @@ FROM items i JOIN items c ON c.id = i.duplicate_of
 WHERE i.id IN ({placeholders}) AND +i.status = 'merged'
   AND +c.status = 'published'`;
 
-/** Fetched official URLs whose stored row is merged under a rewrite, as
- * new rows (their stored copy, so the plan matches what D1 holds). */
 async function readmitOfficialRows(
   db: D1Database,
   known: readonly NewRow[],
@@ -271,16 +242,10 @@ export async function dedupeNewRows(
         candidates.filter((c) => existingIds.has(c.id)),
         sources
       )) {
-        // The fetched row for this id is the one that just arrived.
         if (rows.some((existing) => existing.id === row.id)) continue;
         rows.push(row);
       }
 
-      // Rows inserted directly with status='new' (e.g. an accepted user
-      // submission, or an admin push) never came through a source's
-      // fetchItems() this run, so the loop above never sees them. Pull
-      // them in here so they go through the same score/merge/translate
-      // pipeline as anything freshly fetched.
       const { results: pendingNew } = await env.DB.prepare(
         `SELECT id, source_id, external_id, url, title, summary,
                   published_at, points, comments, image_url, source_lang, media_manifest

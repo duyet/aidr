@@ -145,8 +145,6 @@ describe("webhookDeliveryId", () => {
       { NOTIFY_WEBHOOK_URL: "https://example.com/hook" } as Env,
       { lang: "vi", date: "2026-08-19", bullets: [] }
     );
-    // Not `sent`: the receiver may or may not have it, so the dispatcher
-    // records `ambiguous` (final, never resent) instead of `sent`.
     expect(result.status).toBe("unknown");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://example.com/hook",

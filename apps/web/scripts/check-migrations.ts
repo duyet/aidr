@@ -35,9 +35,6 @@ export function main(args: readonly string[] = process.argv.slice(2)): void {
   const migrations = readdirSync(path.join(webRoot, "migrations"))
     .filter((name) => name.endsWith(".sql"))
     .sort((a, b) => a.localeCompare(b));
-  // Derive the expected set from the repository instead of hardcoding a
-  // filename, so this gate can never again assert a migration that does not
-  // exist and understate what it checked.
   assertNoObsoleteMigrations(migrations);
   const expected = requiredMigrationsForFiles(migrations);
   assertMigrationFileOrder(migrations);

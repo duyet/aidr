@@ -1,8 +1,3 @@
-/**
- * A Vietnamese caption rewrite gets the draft check its translation got:
- * before this, only `looksVietnamese` judged it, so a rewrite could bring
- * back the calque the translation gate had just refused.
- */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   captionSummaryFor,
@@ -35,8 +30,6 @@ const SOURCE = {
     "Google said the Gemini 3 model family is in its API today, in three sizes for coding, search and phones. The largest model leads two coding benchmarks, and the smallest runs on Pixel phones without a network connection. Prices drop by half for the middle size.",
 };
 
-/** A Vietnamese summary that reads as source copy ("chúng tôi"), so the
- *  caption asks the model for a rewrite. */
 const STORY: StoryPayload = {
   id: "family",
   url: "https://example.test/family",
@@ -109,7 +102,6 @@ describe("Vietnamese caption rewrite", () => {
   });
 
   it("defers, not withholds, a post when the run is out of subrequests", async () => {
-    // The chain error carries each model's failure, the runtime's included.
     completeJson.mockRejectedValue(
       new Error("anyrouter chain exhausted: m1: Too many subrequests.")
     );
@@ -120,15 +112,11 @@ describe("Vietnamese caption rewrite", () => {
     } as Env;
     const send = telegramNotifier.sendStory(telegramEnv, STORY);
 
-    // Thrown, so the dispatcher records `budgetExhausted`: no attempt spent.
     await expect(send).rejects.toThrow(/too many subrequests/i);
   });
 
   it("does not judge a rewrite by what it leaves out", () => {
     const rewrite = { title: STORY.title, summary: CLEAN };
-    // The draft check alone refuses this rewrite for the sentence and the
-    // "benchmark" it dropped. If its wording changes, this fails and
-    // OMISSION_ISSUES needs updating.
     const issues = translationDraftIssues(SOURCE, rewrite, [], false);
     expect(issues).toHaveLength(OMISSION_ISSUES.length);
     for (const pattern of OMISSION_ISSUES) {

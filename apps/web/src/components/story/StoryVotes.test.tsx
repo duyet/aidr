@@ -39,7 +39,6 @@ function setCookie(value: string) {
   document.cookie = value;
 }
 
-// Clerk's signed-in marker, built at runtime: a non-zero `__client_uat`.
 const SESSION_COOKIE = ["__client_uat", String(Date.now())].join("=");
 
 function withClerk(ui: ReactNode, mod: ClerkModule | null = null) {
@@ -61,8 +60,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Owner feedback: the vote control is one small thumbs-up and a count.
-// The labelled pill, the down thumb and inline sign-in text read as noise.
 describe("StoryVotes markup", () => {
   it("renders one thumbs-up button and the count, nothing else", () => {
     const html = renderToStaticMarkup(
@@ -75,14 +72,11 @@ describe("StoryVotes markup", () => {
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html.match(/lucide-thumbs-up/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Thích tin này"');
-    // Count stays for screen readers, but not as visible text.
     expect(html).toContain('<span class="sr-only">Tổng phiếu </span>4');
-    // No inline sign-in text or link; the button opens a dialog instead.
     expect(html).not.toContain("<a");
     expect(html).not.toContain("Đăng nhập");
   });
 
-  // A negative net next to a lone up thumb reads as broken; floor it at 0.
   it("never shows a negative count", () => {
     const html = renderToStaticMarkup(
       <StoryVotes itemId={ITEM} voteNet={-2} lang="en" />
@@ -106,21 +100,16 @@ describe("StoryVotes signed out", () => {
     fireEvent.click(screen.getByRole("button", { name: "Upvote" }));
     const dialog = screen.getByRole("dialog", { name: "Sign in to vote" });
     const link = dialog.querySelector("a");
-    // Back to this story after sign-in, not the provider's homepage fallback.
     expect(link?.getAttribute("href")).toBe(
       "/sign-in?lang=en&redirect_url=%2Fabcdef12%3Flang%3Den"
     );
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     expect(vote.cast).not.toHaveBeenCalled();
-    // Clicks on the control or inside the portal never reach the row.
     fireEvent.click(link as Element);
     expect(outer).not.toHaveBeenCalled();
   });
 });
 
-// Since #861 a reader with a session cookie gets the Clerk SDK only after
-// hydration. Until it reports who they are, the thumb must not send a
-// signed-in reader to /sign-in, and it must keep its box so nothing shifts.
 describe("StoryVotes while a session's Clerk SDK loads", () => {
   function expectPending(outer: ReturnType<typeof vi.fn>) {
     const thumb = screen.getByRole("button", { name: "Loading your vote" });
@@ -148,8 +137,6 @@ describe("StoryVotes while a session's Clerk SDK loads", () => {
     expectPending(outer);
   });
 
-  // Clerk's <Show> renders nothing until it has loaded, which would drop
-  // the thumb out of the row between the SDK arriving and Clerk loading.
   it("keeps the disabled thumb while the mounted SDK is still loading", () => {
     setCookie(SESSION_COOKIE);
     const outer = vi.fn();
@@ -173,8 +160,6 @@ describe("StoryVotes while a session's Clerk SDK loads", () => {
     ).toBeTruthy();
   });
 
-  // The server cannot read the reader's cookie, so it renders the signed-out
-  // thumb. The client's hydrating render must match it, then switch.
   it("hydrates the server markup without a mismatch, then shows the pending thumb", async () => {
     const ui = withClerk(<StoryVotes itemId={ITEM} voteNet={4} lang="en" />);
     const container = document.createElement("div");
@@ -202,9 +187,6 @@ describe("StoryVotes while a session's Clerk SDK loads", () => {
   });
 });
 
-// Once Clerk has loaded and found no user (a stale cookie, or a signed-out
-// reader on a Clerk route), the thumb is the signed-out one again. It must
-// not read or cast votes without a session.
 describe("StoryVotes with Clerk loaded and no user", () => {
   it("opens the sign-in dialog and never fetches or casts a vote", () => {
     render(
@@ -281,7 +263,6 @@ describe("StoryVotes signed in", () => {
   });
 });
 
-// The mine/net caches are module state, so each case votes on its own item.
 describe("StoryVotes signed-in error rollback", () => {
   const cases = [
     { status: 429, held: 0 as const, net: 4, label: "Upvote" },

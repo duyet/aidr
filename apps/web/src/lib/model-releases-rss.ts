@@ -1,8 +1,3 @@
-/**
- * `/models.xml`: the Model releases feed as RSS 2.0, one `<item>` per
- * release. Same locale gate, window and cache rules as `/feed.xml`, and the
- * same loader as `/api/models` and the `/models` page.
- */
 import { readSession } from "./db";
 import { feedDaysAndBefore } from "./feed-queries";
 import { apiErrorResponse, resolveApiRequestLocale } from "./locale-response";
@@ -38,7 +33,6 @@ export function modelReleaseTitle(release: ModelRelease, lang: Lang): string {
   return `${release.family} by ${release.org}: ${n} model${n === 1 ? "" : "s"}, ${open ? "open weights" : "API"}`;
 }
 
-/** The story about it on aidr when there is one, else the model's own page. */
 export function modelReleaseLink(release: ModelRelease): string {
   const story = release.stories[0];
   if (story) return `${SITE_URL}${story.path}`;
@@ -76,7 +70,6 @@ function itemXml(release: ModelRelease, lang: Lang): string {
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
-/** Releases in feed order while the document stays under `RSS_MAX_BYTES`. */
 export function buildModelsRssXml(
   feed: ModelReleasesResponse,
   lang: Lang,

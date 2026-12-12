@@ -1,11 +1,3 @@
-/**
- * Re-tags published stories stored with `tags = '[]'` before ingest applied
- * `fallbackTags` (#770, and the canonicals an unmerge left untagged, #758).
- * The plan reads with SELECTs only and calls no model. The apply writes
- * only `tags`, through the unmerge's guarded batch: one `unmerge.row`
- * audit row per story under one batch id, so `unmerge --undo <batchId>`
- * puts `[]` back. A rerun finds only the stories still untagged.
- */
 import { RANK_RECOMPUTE_WINDOW_SEC } from "./ingest/context.js";
 import {
   fallbackTags,
@@ -39,16 +31,9 @@ interface UntaggedStory {
 }
 
 export interface TagBackfillPlan {
-  /** Also the apply's batch id (`admin_audit.ts`). */
   nowMs: number;
-  /** Stories the fallback tags, with the tags written and the state the
-   * write is guarded on. */
   tag: (UntaggedStory & { tags: string[]; guard: RowState })[];
-  /** Stories the fallback names nothing for. They stay `[]`. */
   noMatch: UntaggedStory[];
-  /** Stories inside the re-rank window. Every ingest rewrites their
-   * `rank_score`, which would turn an undo into a conflict, so they wait
-   * for a rerun once they are older than `RANK_RECOMPUTE_WINDOW_SEC`. */
   recent: UntaggedStory[];
 }
 
@@ -116,8 +101,6 @@ function tagChangeSet(story: TagBackfillPlan["tag"][number]): ChangeSet {
   };
 }
 
-/** One guarded batch per story, all under batch id `plan.nowMs`. A story
- * whose row changed since the plan read it is listed in `stale`. */
 export function applyTagBackfill(
   db: D1Database,
   plan: TagBackfillPlan

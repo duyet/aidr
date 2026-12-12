@@ -8,9 +8,6 @@ import {
 } from "../enrich.js";
 import type { FetchedItem } from "../sources/types.js";
 
-// An RSS teaser ("… failing to keep users' data safe. […]") was stored as
-// the English summary while the Vietnamese one was a full summary of the
-// article. A teaser must count as cut off so enrich/backfill replace it.
 describe("summaryLooksCutOff teaser endings", () => {
   it("flags WordPress [Ellipsis] and read-more teasers", () => {
     for (const text of [
@@ -65,7 +62,6 @@ describe("decodeHtmlEntities", () => {
 });
 
 describe("parseOgTags", () => {
-  // Story a60e74fc: page chrome became the start of a digest bullet.
   it("drops page chrome before the article text", () => {
     const html = `<html><head><meta property="og:description" content="← Back to live feed · 2 stories across 1 day Consumer card issuers saw fraud fall." /></head></html>`;
     expect(parseOgTags(html).description).toBe(
@@ -136,7 +132,6 @@ describe("parseOgTags", () => {
 
   it("decodes HTML entities in the description", () => {
     const html = `<meta property="og:description" content="Tom &amp; Jerry&#39;s &ldquo;show&rdquo;">`;
-    // &#39; isn't in NAMED_ENTITIES but IS a numeric entity, decoded regardless
     expect(parseOgTags(html).description).toBe("Tom & Jerry's “show”");
   });
 
@@ -219,7 +214,6 @@ describe("enrichMissingContent", () => {
     expect(item.summary).toBe("Fetched description");
   });
 
-  // Real pages put og:image past 100 KB of inline CSS and JSON.
   it("finds og:image behind a large inline head", async () => {
     vi.stubGlobal(
       "fetch",
@@ -288,9 +282,6 @@ describe("enrichMissingContent", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    // The blurb is truthy and the row already has media, so today's enrich
-    // never fetches and never replaces it. The cut-off text would be scored
-    // and translated.
     const item = makeItem({
       summary: "An IPO prospectus seen by Reu…",
       imageUrl: "https://example.com/already.png",
@@ -334,8 +325,6 @@ describe("enrichMissingContent", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  // the-decoder 7b847b25 (#805): the feed gave four posterless .mp4 videos
-  // and no image, the page was never fetched, and Telegram had no photo.
   it("fetches the page for a picture when the item has only posterless videos", async () => {
     const fetchMock = vi
       .fn()

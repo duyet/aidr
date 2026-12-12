@@ -1,10 +1,3 @@
-/**
- * Shared plumbing for the offline LLM benches (translation-eval, model-bench):
- * the local AnyRouter key (ANYROUTER_LOCAL_API_KEY), wrangler.toml model chains, a D1
- * stand-in, and the blind back-translation fidelity instrument.
- *
- * Never prints the key.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +10,6 @@ import type { Env } from "../worker/types";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, "../../..");
 
-/** Every model env var the pipeline reads, in wrangler.toml order. */
 export const MODEL_VARS = [
   "ANYROUTER_MODEL",
   "ANYROUTER_TRANSLATE_MODEL",
@@ -26,7 +18,6 @@ export const MODEL_VARS = [
   "ANYROUTER_REVIEW_MODEL",
   "ANYROUTER_JEV_MODEL",
   "ANYROUTER_DECISION_MODEL",
-  // JEV panel judges: unset in wrangler.toml while the panel is off.
   "JEV_PANEL_RELEVANCE_MODEL",
   "JEV_PANEL_SOURCE_QUALITY_MODEL",
   "JEV_PANEL_SAFETY_MODEL",
@@ -38,7 +29,6 @@ export function tomlVar(toml: string, name: string): string | undefined {
   return new RegExp(`^${name}\\s*=\\s*"([^"]+)"`, "m").exec(toml)?.[1];
 }
 
-/** Model chains as configured in wrangler.toml. */
 export function tomlModels(): Record<ModelVar, string | undefined> {
   const toml = readFileSync(path.join(here, "../wrangler.toml"), "utf-8");
   return Object.fromEntries(
@@ -46,8 +36,6 @@ export function tomlModels(): Record<ModelVar, string | undefined> {
   ) as Record<ModelVar, string | undefined>;
 }
 
-/** D1 stand-in: every read returns `rowsFor(sql)` (default empty), every
- *  write is a no-op, so telemetry and knowledge reads never touch prod. */
 export function stubDb(rowsFor: (sql: string) => unknown[] = () => []) {
   return {
     prepare: (sql: string) => {
@@ -64,12 +52,10 @@ export function stubDb(rowsFor: (sql: string) => unknown[] = () => []) {
   };
 }
 
-/** The local key (exits when only the production key exists); see videos/daily-news/scripts/local-llm-key.mjs. */
 export function readApiKey(): string {
   return requireLlmKey();
 }
 
-/** Env with the wrangler.toml chains, `overrides` on top, and a stub DB. */
 export function benchEnv(
   overrides: Partial<Record<ModelVar, string>> = {},
   db = stubDb()
@@ -106,8 +92,6 @@ export function numbers(text: string): string[] {
   ].sort();
 }
 
-/** Literal VI→EN translation by `modelSpec` (default: the reviewer chain),
- *  from the Vietnamese alone. A bench instrument, not a pipeline step. */
 export async function blindBackTranslate(
   env: Env,
   vi: TranslationText,
@@ -140,7 +124,6 @@ export async function blindBackTranslate(
   return { title: String(parsed.title), summary: String(parsed.summary) };
 }
 
-/** Round-trip fidelity of `bt` against the English `source`. */
 export function scoreBackTranslation(
   source: TranslationText,
   bt: TranslationText

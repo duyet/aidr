@@ -22,8 +22,6 @@ describe("parseYoutubeId", () => {
   });
 
   it("rejects anything that is not exactly one 11-char id on a YouTube host", () => {
-    // The id lands in an iframe src, so a lookalike host, a path trick or a
-    // wrong-length id must never pass.
     for (const input of [
       "",
       "B3vKYiV7rO",

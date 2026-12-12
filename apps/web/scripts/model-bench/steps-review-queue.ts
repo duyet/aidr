@@ -1,11 +1,3 @@
-/**
- * Bench steps for the reader review queue (suggestion, submission) and the
- * JEV panel judges. Each runs the production prompt builder and parser with
- * one model and scores agreement with the production verdict (silver).
- *
- * Nothing from steps.ts is read at module load: steps.ts imports this file.
- */
-
 import {
   JEV_PANEL_ROLE_ENV_KEY,
   jevPanelModelIdentity,
@@ -40,14 +32,12 @@ const avg = (xs: (number | null | undefined)[]): number | null => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
-/** Agreement, with unanswered cases counted against the model. */
 const agreeQuality = (r: CaseResult[]) =>
   (avg(r.map((x) => x.metrics.agree)) ?? 0) *
   (r.filter((x) => x.valid).length / Math.max(1, r.length));
 
 type Status = "accepted" | "needs_review" | "rejected";
 
-/** Per-field path (rateSuggestion's chat fallback in prod). */
 async function reviewField(
   env: Parameters<StepDef["run"]>[0],
   c: Case,
@@ -73,8 +63,6 @@ async function reviewField(
   return { status, rating: v.rating, note: v.note, edits: 0 };
 }
 
-/** Free-form (`field = 'auto'`) path: planUnifiedEdits + the status rules of
- *  reviewUnifiedSuggestion (output guard and panel left out). */
 async function reviewUnified(
   env: Parameters<StepDef["run"]>[0],
   c: Case,
@@ -169,7 +157,6 @@ const submissionStep: StepDef = {
       { json: true, modelSpec: model, task: "review", sensitive: true }
     );
     const v = parseSubmissionVerdict(content);
-    // parseSubmissionVerdict maps garbage to relevance 0; count it invalid.
     const valid = v.note !== "unparseable review response";
     const accepted = v.relevance >= SUBMISSION_ACCEPT;
     return [
@@ -186,9 +173,6 @@ const submissionStep: StepDef = {
 
 const JUDGE_TIMEOUT_MS = 25_000;
 
-/** One judge seat through the production executor and prompt. Transport
- *  failures (429/402/timeouts) come back as a status, not an exception, so
- *  they show up as invalid cases with `status` in the output. */
 function judgeStep(role: JevRole, label: "publish" | "accept"): StepDef {
   return {
     envVar: JEV_PANEL_ROLE_ENV_KEY[role],
@@ -221,7 +205,6 @@ function judgeStep(role: JevRole, label: "publish" | "accept"): StepDef {
         score?: number | null;
       } | null;
       const vote = j?.vote;
-      // Abstain and malformed votes are non-answers, not disagreement.
       const valid = vote === "support" || vote === "oppose";
       return [
         {

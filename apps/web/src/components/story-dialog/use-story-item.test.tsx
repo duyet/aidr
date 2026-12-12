@@ -1,9 +1,4 @@
-/**
- * A late response for story A must never render under story B after the
- * reader switches (the `cancelled` guard in useStoryItem).
- *
- * @vitest-environment happy-dom
- */
+/** @vitest-environment happy-dom */
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem, Lang } from "../../lib/types";

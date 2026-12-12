@@ -1,17 +1,5 @@
 import { useEffect, useRef } from "react";
 
-/**
- * Attach to any horizontally-scrollable element (chip rows, the /about
- * pipeline diagram, the runs table) so mouse WHEEL scrolling moves it
- * sideways instead of doing nothing. React's onWheel is passive, so
- * preventDefault() inside it is silently ignored — the listener has to be
- * attached manually with { passive: false }.
- *
- * Also drives the `.edge-fade-x` class (styles.css): sets the `--fade-l`
- * and `--fade-r` CSS custom properties to 24px only on the side(s) that
- * still have content to scroll to, so the mask never fades an edge that's
- * already fully visible.
- */
 export function useHorizontalScroll<
   T extends HTMLElement = HTMLDivElement,
 >(): React.RefObject<T | null> {
@@ -25,8 +13,6 @@ export function useHorizontalScroll<
     let lastRight: string | null = null;
     let frame = 0;
 
-    // Read all geometry first, then write. No interleaved read-after-write,
-    // so this can never force a synchronous layout on its own.
     const update = () => {
       frame = 0;
       const canScrollLeft = el.scrollLeft > 0;
@@ -60,8 +46,6 @@ export function useHorizontalScroll<
     update();
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("scroll", schedule, { passive: true });
-    // ResizeObserver already runs after layout, so its callback can read
-    // geometry without a forced reflow.
     const resizeObserver = new ResizeObserver(update);
     resizeObserver.observe(el);
 

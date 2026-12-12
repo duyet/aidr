@@ -3,8 +3,6 @@ import { currentMonth, parseMonth } from "../../lib/calendar";
 import { getCalendarMonth } from "../../lib/calendar-queries";
 import { readSession } from "../../lib/db";
 
-// type alias (not interface): TanStack routeTree.gen must re-export handler
-// shapes; a non-exported interface triggers TS4023.
 type HandlerArgs = { request: Request };
 
 const CURRENT_MONTH_CACHE =
@@ -23,14 +21,6 @@ function json(body: unknown, status: number, cacheControl: string): Response {
   });
 }
 
-/**
- * `GET /api/calendar?month=YYYY-MM`: one month of the edition calendar, the
- * same data as `/calendar`. Per day: story count, the lead story's id,
- * title, `title_vi` (null when not translated, never English), picture and
- * tags, two runner-up titles and the top categories. No `month` means the
- * current month; a malformed or future month is a 400. Read by the iPhone
- * app's Calendar tab in one request instead of one per day.
- */
 export const Route = createFileRoute("/api/calendar")({
   server: {
     handlers: {
@@ -46,9 +36,7 @@ export const Route = createFileRoute("/api/calendar")({
         try {
           db = ((await import("cloudflare:workers")).env as { DB?: D1Database })
             .DB;
-        } catch {
-          // not running in a workers runtime
-        }
+        } catch {}
         if (!db) {
           return json({ error: "unavailable" }, 503, "private, no-store");
         }

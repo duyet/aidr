@@ -39,7 +39,6 @@ describe("storyToItem images", () => {
   };
 
   it("appends -large.jpg to a bare story-media image URL", () => {
-    // The bare `<tweetId>/<hash>` path is a 404 upstream; only the sized file exists.
     const item = storyToItem({
       ...base,
       image: { url: "https://static.marketbrief.now/story-media/123/abcdef" },

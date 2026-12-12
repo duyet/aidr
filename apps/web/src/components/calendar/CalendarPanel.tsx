@@ -13,11 +13,6 @@ import { useCalendarMonth } from "./useCalendarMonth";
 const NAV =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
 
-/**
- * Month navigator, grid and "all editions" link. Mounted only while the
- * popover or sheet is open, so the first fetch happens on first open. The
- * popover opens days directly; the sheet selects on tap and previews the day.
- */
 export function CalendarPanel({
   lang,
   surface,
@@ -31,7 +26,6 @@ export function CalendarPanel({
   const [selected, setSelected] = useState<string | undefined>(undefined);
   const { state, retry } = useCalendarMonth(month);
   const cal = state.status === "ready" ? state.cal : null;
-  // Month bounds outlive a loading or failed month, so the arrows keep working.
   const bounds = useRef<{ first: string | null; last: string } | null>(null);
   if (cal) bounds.current = { first: cal.firstMonth, last: cal.lastMonth };
   const today = latestArchiveDate(Date.now());

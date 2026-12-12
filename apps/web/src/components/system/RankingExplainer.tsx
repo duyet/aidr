@@ -32,8 +32,6 @@ function Term({ children }: { children: string }) {
   return <span className="font-medium text-foreground">{children}</span>;
 }
 
-/** "Models, Regulation 1.2; Open Source, Agents 1.15; ...; the rest 1", read
- *  from the weight table so a new weight reaches the card. */
 export function kindWeightsText(): string {
   const byWeight = new Map<number, string[]>();
   for (const [category, weight] of Object.entries(STORY_KIND_WEIGHTS)) {
@@ -50,9 +48,6 @@ interface RankingExplainerProps {
   models: ModelChains;
 }
 
-/** Surfaces the live ranking formula and model chains for operators. This is
- *  the single place the chains render on this tab — the AnyRouter card beside
- *  it deliberately repeats nothing. */
 export function RankingExplainer({ models }: RankingExplainerProps) {
   return (
     <div className="space-y-2.5 text-sm">

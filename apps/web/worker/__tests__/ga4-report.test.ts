@@ -10,13 +10,9 @@ import {
   parseGa4ServiceAccount,
 } from "../ga4/service-account.js";
 
-// Built at runtime so the file holds no secret-shaped literal.
 const PEM_BEGIN = "-----" + "BEGIN PRIVATE KEY-----";
 const PEM_END = "-----" + "END PRIVATE KEY-----";
 
-/** A structurally valid key file with a real (throwaway) RSA key, generated
- *  once per test file so the signing path is exercised for real rather than
- *  asserted against a stub. */
 let cachedKey: Promise<{
   privateKey: string;
   clientEmail: string;
@@ -79,8 +75,6 @@ describe("parseGa4ServiceAccount", () => {
   });
 
   it("rejects a credential file that is not a service account", () => {
-    // A pasted authorized_user / external_account file parses fine but cannot
-    // sign an assertion, so it must read as "not configured", not crash later.
     expect(
       parseGa4ServiceAccount(serviceAccountJson({ type: "authorized_user" }))
     ).toBeNull();
@@ -126,7 +120,6 @@ describe("buildGa4Assertion", () => {
     expect(claims.scope).toBe(GA4_SCOPE);
     expect(claims.aud).toBe("https://oauth2.googleapis.com/token");
     expect(claims.exp).toBeGreaterThan(claims.iat);
-    // Clock skew is subtracted so a Worker a few seconds fast still passes.
     expect(claims.iat).toBe(now - 60);
   });
 

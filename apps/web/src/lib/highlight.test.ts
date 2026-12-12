@@ -51,7 +51,6 @@ describe("highlightTitle", () => {
   });
 
   it("does not double-highlight overlapping tag matches", () => {
-    // "open source" contains "open" — only the longer match should win.
     const segments = highlightTitle("An open source release", [
       "open",
       "open source",
@@ -62,8 +61,6 @@ describe("highlightTitle", () => {
   });
 
   it("does not highlight a needle embedded in a larger word", () => {
-    // "SpaceXAI" is a single brand: neither "SpaceX" nor "xAI" may color
-    // a fragment of it — only the standalone "Grok" gets highlighted.
     const segments = highlightTitle("SpaceXAI Opens Grok Build to All", [
       "SpaceX",
       "xAI",
@@ -132,8 +129,6 @@ describe("highlightTitle", () => {
       ]);
       const highlighted = segments.filter((s) => s.highlighted);
       expect(highlighted).toHaveLength(1);
-      // The matched text is the spaced spelling found in the title, but the
-      // attributed tag is the original hyphenated input, not "open source".
       expect(highlighted[0].text).toBe("open source");
       expect(highlighted[0].tag).toBe("open-source");
     });

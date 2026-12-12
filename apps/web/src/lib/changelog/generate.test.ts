@@ -1,8 +1,3 @@
-/**
- * The generator decides what readers are told about a release with no person
- * in the loop, so its rules are pinned here: chores never show, the wording
- * carries no commit plumbing, and a rerun changes nothing.
- */
 import { describe, expect, it } from "vitest";
 import {
   generateEntries,

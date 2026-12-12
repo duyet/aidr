@@ -1,31 +1,15 @@
-/**
- * What one model-listing API says about one model, read straight from its
- * fields. Nothing here is inferred or generated: a value the API does not
- * give stays null. `hfmodels`, `hftrending` and `openrouter` attach it to
- * the item they emit, and `ingest/model-releases.ts` upserts it into
- * `model_releases` (ALGORITHM.md, "Model releases").
- */
 export interface ModelReleaseFacts {
-  /** `hf:<org>/<repo>` lowercased when the weights are on Hugging Face
-   *  (OpenRouter names the repo in `hugging_face_id`), else
-   *  `openrouter:<id>`. One key per model across both APIs. */
   key: string;
-  /** Repo name (`Qwen4-35B-A3B`) or OpenRouter name without its provider. */
   name: string;
   org: string;
-  /** Epoch seconds: Hugging Face `createdAt`, OpenRouter `created`. */
   releasedAt: number;
   weightsUrl: string | null;
   apiUrl: string | null;
   license: string | null;
-  /** Hugging Face `safetensors.total`: every tensor, so it can differ from
-   *  the size in the name. */
   params: number | null;
   contextTokens: number | null;
-  /** USD per million tokens, from OpenRouter `pricing`. */
   priceInPerM: number | null;
   priceOutPerM: number | null;
-  /** Hugging Face `pipeline_tag` or OpenRouter `architecture.modality`. */
   task: string | null;
 }
 
@@ -66,8 +50,6 @@ export function hfReleaseKey(hfId: string): string {
   return `hf:${hfId.toLowerCase()}`;
 }
 
-/** `license:apache-2.0` tag or `cardData.license`; `other` gives way to
- *  the card's `license_name`. */
 function hfLicense(
   card: Record<string, unknown>,
   tags: readonly string[]
@@ -80,10 +62,6 @@ function hfLicense(
   return license || null;
 }
 
-/** A fine-tune of another organization's model that keeps that model's
- *  name (`jesdga/Qwen4-35B-A3B-Basalt` from `Qwen/Qwen4-35B-A3B`) is a
- *  variant of that release, not a new one. A fine-tune with a name of its
- *  own (`LumineResearch/Lumine2` from `Qwen/Qwen3.5-9B`) stays. */
 function isRenamedFinetune(id: string, tags: readonly string[]): boolean {
   const [org, repo] = id.toLowerCase().split("/");
   return tags.some((tag) => {
@@ -93,9 +71,6 @@ function isRenamedFinetune(id: string, tags: readonly string[]): boolean {
   });
 }
 
-/** Facts for one entry of `huggingface.co/api/models` requested with
- *  `HF_MODEL_EXPAND`. Null when the entry has no usable id or date, or is a
- *  renamed fine-tune of another organization's model. */
 export function hfReleaseFacts(
   entry: Record<string, unknown>,
   tags: readonly string[]
@@ -121,8 +96,6 @@ export function hfReleaseFacts(
   };
 }
 
-/** Fields the Hugging Face list API returns only when asked: `expand[]`
- *  replaces the default field set, so every field an adapter reads is here. */
 export const HF_MODEL_EXPAND = [
   "createdAt",
   "tags",
@@ -138,8 +111,6 @@ export const HF_MODEL_EXPAND = [
   .map((field) => `&expand[]=${field}`)
   .join("");
 
-/** Facts for one entry of `openrouter.ai/api/v1/models`. An open model
- *  whose `hugging_face_id` names its repo shares the Hugging Face key. */
 export function openRouterReleaseFacts(
   entry: Record<string, unknown>
 ): ModelReleaseFacts | null {
@@ -175,16 +146,9 @@ export function openRouterReleaseFacts(
   };
 }
 
-/** A size (`35B`, `A3B`, `8x7B`, `E4B`) or a build word ends the family. */
 const FAMILY_STOP =
   /^(?:\d+(?:\.\d+)?[bmkt]|a\d+(?:\.\d+)?b|e\d+b|\d+x\d+(?:\.\d+)?b|instruct|base|chat|it|thinking|reasoning|preview|exp|experimental)$/i;
 
-/**
- * The family a model belongs to, read from its name: the words before the
- * first size or build word. `Qwen4-35B-A3B` and `Qwen4 35B A3B` are both
- * `Qwen4`, `gemma-4-27b-it` is `gemma-4`. A name with no such word is its
- * own family.
- */
 export function modelFamily(name: string): string {
   const words = name.trim().split(/([-_ ]+)/);
   let end = words.length;

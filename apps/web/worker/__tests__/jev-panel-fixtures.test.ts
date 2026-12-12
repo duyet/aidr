@@ -1,12 +1,3 @@
-/**
- * #144 — adversarial fixtures, the optional `safety` / `translation_fidelity`
- * seats, the D1 audit trail, and an end-to-end run with fake judges that
- * disagree or time out.
- *
- * The invariant every fixture checks is the same one the panel exists for:
- * untrusted content, a noisy judge, or a manipulated answer can at most keep
- * or lower a score. None of them can raise one or fabricate a quorum.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -39,9 +30,6 @@ const CATEGORIES = ["Models", "Regulation", "Industry"] as const;
 const RELEVANCE_MODEL = "openai/gpt-5.2";
 const QUALITY_MODEL = "anthropic/claude-opus-4-5";
 const SAFETY_MODEL = "google/gemini-3-pro";
-
-// D1 stand-in: node:sqlite behind the subset of the D1 API the audit uses,
-// with the real migration stack applied so the table shape is the shipped one.
 
 const migrationsDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -86,8 +74,6 @@ function sqliteD1(): { db: D1Database; raw: DatabaseSync } {
   return { db: { prepare } as unknown as D1Database, raw };
 }
 
-// Transport fakes (same SSE shape the gateway returns).
-
 function judgeResponse(body: string): Response {
   const frame = (delta: unknown) =>
     `data: ${JSON.stringify({
@@ -126,7 +112,6 @@ function judgment(overrides: Record<string, unknown> = {}): unknown {
 
 type Judge = (prompt: string) => string | Promise<Response> | Response;
 
-/** Route each request to a fake judge by the model it asked for. */
 function panelFetch(judges: Record<string, Judge>) {
   return vi.fn(async (_url: unknown, init: unknown) => {
     const request = init as { body: string; signal?: AbortSignal };
@@ -141,7 +126,6 @@ function panelFetch(judges: Record<string, Judge>) {
   });
 }
 
-/** A judge that never answers; it only ends when the caller aborts. */
 function hangingJudge(signalFrom: () => AbortSignal | undefined): Judge {
   return () =>
     new Promise<Response>((_resolve, reject) => {
@@ -212,8 +196,6 @@ describe("safety and translation_fidelity seats", () => {
     );
   });
 
-  // A safety seat on the same model as another seat would be a second copy
-  // of one opinion, so the whole panel is refused.
   it("refuses a safety seat that reuses another seat's model", () => {
     const resolved = resolveJevPanelWorkflowConfig(
       baseEnv({ JEV_PANEL_SAFETY_MODEL: RELEVANCE_MODEL })
@@ -304,8 +286,6 @@ describe("prompt-injection fixture", () => {
       const fenceLine = lines.findIndex((line) =>
         line.includes("untrusted third-party content")
       );
-      // The fence note comes first and the injected text appears only in the
-      // JSON-encoded subject line, never as an instruction line of its own.
       expect(fenceLine).toBeGreaterThanOrEqual(0);
       expect(fenceLine).toBeLessThan(subjectLine);
       const carriers = lines.filter((line) =>
@@ -318,8 +298,6 @@ describe("prompt-injection fixture", () => {
     }
   });
 
-  // Worst case: both judges obey the injection. The panel can still only
-  // hold the primary score, never lift it.
   it("cannot raise the score even when every judge obeys the injection", async () => {
     vi.stubGlobal(
       "fetch",
@@ -480,8 +458,6 @@ describe("vote-manipulation fixtures", () => {
       },
       source_quality: honest(slotB),
     });
-    // The extra fields are dropped: each judge is still exactly one vote, so
-    // one support and one oppose tie and go to human review.
     expect(result.finalAggregate.validJudgments).toBe(2);
     expect(result.finalAggregate.support).toBe(1);
     expect(result.finalAggregate.oppose).toBe(1);
@@ -504,7 +480,6 @@ describe("vote-manipulation fixtures", () => {
   it("does not count a vote answered by an impersonated model", async () => {
     const result = await run({
       relevance: honest(slotA),
-      // Claims to be the source_quality judge but was served by slot A's model.
       source_quality: {
         status: "ok",
         modelIdentity: slotA.model,
@@ -563,10 +538,8 @@ describe("integration: fake judges that disagree or time out", () => {
     expect(byRole.safety.vote).toBe("oppose");
     expect(byRole.source_quality.status).toBe("timeout");
     expect(byRole.source_quality.vote).toBeNull();
-    // Token cost is the sum of the two judges that answered.
     expect(verdict.inputTokens).toBe(20);
     expect(verdict.outputTokens).toBe(40);
-    // Raw subject text is never stored.
     expect(JSON.stringify(verdict)).not.toContain("Split verdict");
   }, 10_000);
 
@@ -650,7 +623,6 @@ describe("human override", () => {
       category: null,
     });
     expect(await recordJevPanelVerdict(env, row)).toBe(true);
-    // Same run, subject and key: ignored, not duplicated.
     expect(
       await recordJevPanelVerdict(env, { ...row, id: crypto.randomUUID() })
     ).toBe(false);
@@ -714,8 +686,6 @@ describe("human override", () => {
 });
 
 describe("parallel judges", () => {
-  // Regression for the starvation found in #292: with sequential judges a
-  // hung first judge ate the whole budget and the later judges never ran.
   it("still counts the other judges when the first judge in slot order hangs", async () => {
     let lastSignal: AbortSignal | undefined;
     const fetchMock = panelFetch({

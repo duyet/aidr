@@ -1,11 +1,5 @@
 import { EXTENSION_VERSION } from "../src/lib/extension-release";
 
-/**
- * Resolve the latest Chrome-extension GitHub release (tags `aidr-v*`) and
- * its Load-unpacked zip asset. Used so https://aidr.today/aidr.zip always
- * tracks the newest extension release, not whatever was last Worker-deployed.
- */
-
 const AIDR_GITHUB_REPO = "duyet/aidr";
 const AIDR_RELEASE_TAG_PREFIX = "aidr-v";
 const AIDR_ZIP_ASSET_NAME = "aidr.zip";
@@ -85,11 +79,9 @@ export async function fetchLatestAidrRelease(
       "User-Agent": "aidr.today-extension-zip",
       "X-GitHub-Api-Version": "2022-11-28",
     },
-    // Avoid Workers Cache retaining a rate-limited/error body.
     cf: { cacheTtl: 0, cacheEverything: false },
   } as RequestInit);
   if (!res.ok) {
-    // Do not cache failures — a brief GitHub blip must not 502 /aidr.zip.
     return null;
   }
   const body = (await res.json()) as GhRelease[];
@@ -100,7 +92,6 @@ export async function fetchLatestAidrRelease(
   return latest;
 }
 
-/** Test helper — clear the in-isolate memo. */
 export function clearLatestAidrReleaseCache(): void {
   memoryCache = null;
 }
@@ -115,11 +106,6 @@ function zipRedirect(url: string): Response {
   });
 }
 
-/**
- * Prefer the newest GitHub release that ships `aidr.zip`. If the API is
- * unreachable (rate limit), fall back to the shipped EXTENSION_VERSION asset
- * URL — never call env.ASSETS for this path (run_worker_first would loop).
- */
 export async function handleAidrZipRequest(
   request: Request,
   fetchImpl: typeof fetch = fetch

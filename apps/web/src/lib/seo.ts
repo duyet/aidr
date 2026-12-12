@@ -51,12 +51,6 @@ export interface JsonLdRef {
   "@type"?: string;
 }
 
-/**
- * The document-level JSON-LD object. One `@graph` per page rather than several
- * top-level nodes in separate scripts: `@id` references resolve inside a
- * single graph, and the extracted block stays one `JSON.parse`-able object
- * (the acceptance check for #224 greps a `ld+json` block and parses it).
- */
 export interface JsonLdGraph {
   "@context": typeof SCHEMA_ORG_CONTEXT;
   "@graph": JsonLdNode[];
@@ -73,42 +67,13 @@ export interface HeadLink {
 export interface HeadTags {
   meta: HeadMeta[];
   links: HeadLink[];
-  /**
-   * The JSON-LD nodes this document publishes, in `@graph` order. Every
-   * head-tag builder in this file fills it, so the test harness can assert on
-   * the graph itself and not only on the rendered markup.
-   *
-   * Empty on a response that `routeIndexability()` refuses to index, and
-   * empty for a 404. Structured data on a `noindex` page would tell a crawler
-   * the opposite of what `X-Robots-Tag` and the robots meta say.
-   */
   jsonLd: JsonLdNode[];
-  /**
-   * The single `<script type="application/ld+json">` emitter for `jsonLd`;
-   * empty whenever `jsonLd` is. `HeadContent` renders it server-side, so the
-   * block is in the initial HTML the crawler already fetches — not injected by
-   * client JS — and a data-MIME `<script>` is never executed by the browser
-   * nor re-appended on hydration.
-   */
   scripts: HeadScript[];
 }
 
 const SCHEMA_ORG_CONTEXT = "https://schema.org";
 const JSON_LD_MIME = "application/ld+json";
 
-/**
- * JSON-escape a serialized graph for embedding in a `<script>` element.
- *
- * Every JSON-LD string is either aidr-authored or untrusted publisher text (a
- * story title, a digest bullet), and the router renders a head script with
- * `dangerouslySetInnerHTML`, so this is the boundary that keeps a title
- * containing `</script>`, `<!--` or `]]>` from terminating the element. The
- * replacements are JSON `\uXXXX` escapes rather than HTML entities, so the
- * block stays valid JSON and `JSON.parse` returns the original text. `>` and
- * `&` are escaped alongside `<` even though only `<` can open a tag: the cost
- * is nil and the "which character does an attacker need" question goes away.
- * U+2028/U+2029 are legal in JSON but are line terminators to a JS parser.
- */
 const JSON_SCRIPT_ESCAPES: Record<string, string> = {
   "&": "\\u0026",
   "<": "\\u003c",
@@ -124,12 +89,6 @@ export function jsonLdScriptBody(graph: JsonLdGraph): string {
   );
 }
 
-/**
- * The one head script for a graph set. One `<script>` per document: the
- * acceptance check extracts "the" `ld+json` block and `JSON.parse`s it, and a
- * single `@graph` is what lets the `WebSite` / `Organization` ids be resolved
- * by reference from the same document.
- */
 function jsonLdScript(jsonLd: JsonLdNode[]): HeadScript[] {
   if (jsonLd.length === 0) return [];
   return [
@@ -146,11 +105,6 @@ function jsonLdScript(jsonLd: JsonLdNode[]): HeadScript[] {
 export const SITE_WEBSITE_ID = `${SITE_URL}/#website`;
 export const SITE_ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
-/**
- * `inLanguage` is the BCP-47 form of the same locale `og:locale` publishes
- * (`vi_VN` / `en_US`), so the two tags can never disagree about which
- * language a page is in.
- */
 export function schemaLang(lang: Lang): string {
   return lang === "vi" ? "vi-VN" : "en-US";
 }
@@ -159,13 +113,6 @@ function isIndexable(route: RouteIndexabilityInput): boolean {
   return routeIndexability(route).robots === "index, follow";
 }
 
-/**
- * The indexability gate, in one place: structured data is built only for a
- * route `routeIndexability()` marks `index, follow`, and is empty otherwise
- * (or when a caller declares no route at all). That is the same policy that
- * produces the robots meta tag and the Worker's `X-Robots-Tag`, so a `noindex`
- * response can never ship a graph inviting the opposite.
- */
 function indexableGraph(
   route: RouteIndexabilityInput | undefined,
   build: () => JsonLdNode[]
@@ -174,14 +121,10 @@ function indexableGraph(
   return build();
 }
 
-/** Absolute canonical story URL — the same string `og:url` and the canonical
- * link carry, so JSON-LD and Open Graph cannot diverge on it. */
 export function storyUrl(item: { id: string }, lang: Lang): string {
   return absoluteSiteUrl(storyPath(item), lang);
 }
 
-/** The static og.aidr.today card when it is rendered and current, else the
- *  Worker route, which renders (and stores) the card on demand. */
 export function storyCardUrl(
   item: { id: string; og_card_urls?: Partial<Record<Lang, string>> },
   lang: Lang
@@ -191,11 +134,6 @@ export function storyCardUrl(
   );
 }
 
-/**
- * Bounded story Markdown. Telegram looks for a `text/markdown` alternate (and
- * a link to a `.md` URL) when it offers a quick view of a shared page. The
- * 8-character prefix matches the canonical Markdown route.
- */
 export function storyMarkdownUrl(item: { id: string }, lang: Lang): string {
   return absoluteSiteUrl(`/api/story/${item.id.slice(0, 8)}.md`, lang);
 }
@@ -213,11 +151,6 @@ const SITEMAP_LINK: HeadLink = {
   href: `${SITE_URL}/sitemap.xml`,
 };
 
-/**
- * Feed autodiscovery. `type` is what readers and browsers match on, and the
- * href is always the canonical `/feed.xml` with an explicit locale so a
- * subscriber never lands on the cookie-selected (private, no-store) variant.
- */
 export function feedDiscoveryLink(lang: Lang): HeadLink {
   return {
     rel: "alternate",
@@ -235,17 +168,8 @@ export function feedDiscoveryLinks(lang: Lang): HeadLink[] {
   ];
 }
 
-/**
- * Same bound as the week page's intro clamp. Snippets show about 160
- * characters; the extra room keeps the hand-written site blurb (170) whole.
- */
 export const META_DESCRIPTION_MAX = 200;
 
-/**
- * One line, at most `META_DESCRIPTION_MAX` characters, cut at a word boundary.
- * Story summaries run to several hundred characters with paragraph breaks;
- * JSON-LD keeps the full text.
- */
 export function metaDescription(text: string): string {
   const line = text.replace(/\s+/g, " ").trim();
   if (line.length <= META_DESCRIPTION_MAX) return line;
@@ -347,30 +271,6 @@ function localizedHeadLinks(path: string, lang: Lang): HeadLink[] {
   ];
 }
 
-// JSON-LD graphs (#224)
-//
-// Trust boundary: every string below is either aidr-authored (site name,
-// titles we typed, our own og card URL) or untrusted publisher text (a story
-// title, a digest bullet). `jsonLdScriptBody` rewrites `<`, `>` and `&` into
-// JSON `\uXXXX` escapes before the block can reach the HTML, so hostile
-// publisher text cannot terminate the script element. The same stance as
-// `llms.txt` § "Story-text trust boundary": quoted, escaped, never executed and
-// never treated as instructions.
-//
-// Deliberately absent, because aidr is an aggregator that summarizes and
-// links out rather than an outlet that files its own reporting:
-//   - `author`            — a story is not ours; we have no human author.
-//   - `aggregateRating`   — never. No user rating exists in the data model.
-//   - `review`            — no review content exists.
-//   - `NewsMediaOrganization` / any Google News publisher claim — not
-//     eligible original reporting, so never claimed anywhere in the markup.
-//   - `WebSite.potentialAction` / `SearchAction` — there is no site-search
-//     results page to point at.
-
-/**
- * Spoken and typed forms of the brand. JSON-LD only — not titles or copy.
- * `name` stays `SITE_NAME` ("AI;DR").
- */
 const BRAND_ALTERNATE_NAMES = [
   "AI News",
   "AIDR",
@@ -409,12 +309,6 @@ function breadcrumbNode(
   };
 }
 
-/**
- * `WebPage` + `BreadcrumbList` for one static page, each self-canonical.
- * The page's own canonical is the last crumb, per Google's breadcrumb
- * guidance; the root crumb is the language-matched homepage so a Vietnamese
- * page never links a Vietnamese reader to the English homepage.
- */
 function staticPageGraph(opts: {
   url: string;
   title: string;
@@ -444,19 +338,6 @@ function siteBreadcrumbItem(lang: Lang): { name: string; item: string } {
   return { name: SITE_NAME, item: absoluteSiteUrl("/", lang) };
 }
 
-/**
- * Homepage graph: `WebSite` + `Organization` + `WebPage` + `BreadcrumbList`
- * (+ `ItemList`).
- *
- * The `ItemList` holds exactly the story permalinks the AI;DR section paints
- * as `<a href>` in this same SSR response. `tldrAnchorStoryPaths` drops a
- * bullet with no primary item id for the same reason `TldrBulletList` does not
- * wrap that row in an anchor, so the list cannot contain a URL, position, or
- * count the HTML does not have. The count comes from the same default
- * preference the server render paints with (a browser that has raised its
- * stored count past 8 sees a longer list than the one the crawler read — the
- * JSON-LD describes the SSR HTML, which is the contract).
- */
 function homepageGraph(opts: {
   lang: Lang;
   url: string;
@@ -479,9 +360,6 @@ function homepageGraph(opts: {
               "@type": "ListItem" as const,
               position: index + 1,
               url: `${SITE_URL}${path}`,
-              // The anchor wraps the whole digest row, so the bullet text is
-              // what the reader sees on that link. Reusing it keeps `name`
-              // honest instead of inventing a headline the HTML never shows.
               name: shown[index]?.text?.trim() ?? "",
             })),
           },
@@ -514,17 +392,6 @@ function homepageGraph(opts: {
   ];
 }
 
-/**
- * The outlet that actually published the story, from `item_sources`.
- *
- * aidr is the *aggregator*: it summarizes and links out. Claiming `SITE_NAME`
- * as the `NewsArticle` publisher would be a false attribution for syndicated
- * vendor-blog content, and naming a person as `author` would be invented, so
- * neither happens. When a story has no usable source URL the `publisher`
- * property is omitted entirely — an absent, honest field beats a fabricated
- * one. Support links count; a discussion thread does not, because a comment
- * thread is not the outlet.
- */
 function storyPublisher(
   sources: ItemSource[] | null | undefined,
   articleUrl: string | null | undefined
@@ -576,31 +443,6 @@ function isoFromEpochSeconds(
   return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
 
-/**
- * ISO-8601 `datePublished` / `dateModified`.
- *
- * `datePublished` is `published_at` — the epoch-seconds column the story permalink
- * already renders as its `<time>`.
- *
- * `dateModified` is the newest timestamp *this story carries*: the max of
- * `published_at` and every `item_sources.posted_at`. A source row is rendered
- * on the story page itself ("Key sources"), so a later source genuinely is a
- * later version of this page; and because a source's own post time is always
- * <= the moment we attached it, the value is a lower bound on the last write
- * rather than an overstatement of freshness.
- *
- * What the brief also lists is *not* used, deliberately:
- *  - `items.source_revision` (migration 0023) is a monotonic counter bumped by
- *    a trigger, not a clock, and `story-queries.ts` does not even select it.
- *    There is no time value in it to read.
- *  - a summary or media-manifest refresh writes no timestamp column at all.
- *  Inventing either would put a made-up modification date on a news article,
- *  which is the one field that must never be guessed. A real `items.updated_at`
- *  would be the follow-up; until it exists this is the truthful value.
- *
- * With no usable timestamp at all (a non-numeric `published_at` and no source
- * times) both fields are omitted rather than defaulted to "now".
- */
 function storyDates(item: {
   published_at?: number | null;
   sources?: ItemSource[] | null;
@@ -616,8 +458,6 @@ function storyDates(item: {
     null
   );
   if (publishedAt === null && latestSource === null) return {};
-  // No `published_at` at all: the story is not really published yet, so the
-  // source time is only ever a `dateModified`, never a `datePublished`.
   if (publishedAt === null) {
     return { dateModified: new Date(latestSource!).toISOString() };
   }
@@ -638,11 +478,6 @@ export function pageHead(opts: {
   description?: string;
   imageUrl?: string;
   lang?: Lang;
-  /**
-   * Route identity for the indexability gate. Omit it (or pass a route that
-   * `routeIndexability()` refuses to index) and no JSON-LD is emitted, so
-   * structured data can never contradict the robots meta or `X-Robots-Tag`.
-   */
   route?: RouteIndexabilityInput;
 }): HeadTags {
   const url = canonicalUrl(opts.path);
@@ -690,7 +525,6 @@ export function localizedPageHead(
 export function homepageHead(
   lang: Lang = "vi",
   opts: {
-    /** SSR feed payload; its digest bullets are the only link source. */
     feed?: FeedResponse | null;
     route?: RouteIndexabilityInput;
   } = {}
@@ -719,20 +553,6 @@ export function homepageHead(
   };
 }
 
-/**
- * Article share tags. `name=description` and OG/Twitter descriptions use
- * the item's own English summary/dek when present; otherwise the
- * site-wide blurb. Never invents a Vietnamese description.
- *
- * The `NewsArticle` headline is the title the page actually renders for the
- * requested language (`localizedTitle`, the same call `StoryRow` paints into
- * the single `<h1>`), so the graph and the visible headline cannot drift. A
- * Vietnamese request with no `title_vi` emits the real English headline and
- * declares `inLanguage: en-US` rather than an invented translation — the
- * `en-US` on a `?lang=vi` URL is the machine-readable record of that
- * fallback, and it is a deliberate divergence from `og:locale` (which
- * describes the page chrome, not the article text).
- */
 export function articleHead(
   item: {
     id: string;
@@ -761,7 +581,6 @@ export function articleHead(
     lang
   );
   const title = `${headline.text} | ${SITE_NAME}`;
-  // A stored Vietnamese summary wins on the VI page; never invent one.
   const summaryVi = lang === "vi" ? (item.summary_vi?.trim() ?? "") : "";
   const summary = summaryVi || (item.summary?.trim() ?? "");
   const description = summary || SITE_DESCRIPTION;
@@ -801,9 +620,6 @@ export function articleHead(
       description,
       url,
       type: "article",
-      // Always the generated branded card — upstream image_urls can 404.
-      // Keep the locale in the image URL so the card title/labels match the
-      // story page that the crawler is sharing.
       imageUrl: storyCardUrl(item, lang),
       lang,
       siteOgDimensions: true,
@@ -830,7 +646,6 @@ export function articleHead(
   };
 }
 
-/** A 404 publishes no structured data: it would invite indexing a dead URL. */
 export function notFoundHead(documentTitle: string): HeadTags {
   return {
     meta: [

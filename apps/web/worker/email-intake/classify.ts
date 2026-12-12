@@ -1,17 +1,7 @@
-/**
- * What a stored inbound email becomes. The `aidr-email` Worker (apps/email)
- * already split the user's own text from quoted mail, extracted links and
- * found the story reference; this decides the outcome by fixed rules (see
- * docs/decisions/email-contributions.md, "Message types"). No model reads
- * the text here.
- */
-
 export interface InboundFields {
   subject: string;
   ownText: string;
-  /** Story links in the user's own text. */
   links: string[];
-  /** Story links in a forwarded message's quoted part. */
   forwardedLinks: string[];
   isForward: boolean;
   isReply: boolean;
@@ -28,10 +18,8 @@ type EmailIntent =
     }
   | { kind: "comment"; text: string };
 
-/** Notes and one-link messages: at most this much text besides the link. */
 const MAX_LINK_NOTE_CHARS = 280;
 
-/** Subject without reply/forward prefixes and our marker. */
 export function cleanSubject(subject: string): string {
   let out = subject.replace(/\[aidr:[^\]]*\]/gi, "");
   for (let i = 0; i < 5; i++) {
@@ -45,7 +33,6 @@ export function cleanSubject(subject: string): string {
   return out.trim();
 }
 
-/** `title: …` / `summary: …` (or the Vietnamese labels) on the first line. */
 function parseFieldEdit(
   text: string
 ): { field: "title" | "summary"; text: string } | null {
@@ -89,8 +76,6 @@ export function classifyInbound(fields: InboundFields): EmailIntent {
     }
   }
 
-  // A new message (not a reply) whose only content is one link. A reply
-  // with a link is an opinion about our mail, so it stays a comment.
   if (!fields.storyRef && !fields.isForward && !fields.isReply) {
     const note = withoutLinks(own);
     if (fields.links.length === 1 && note.length <= MAX_LINK_NOTE_CHARS) {
@@ -103,7 +88,6 @@ export function classifyInbound(fields: InboundFields): EmailIntent {
     }
   }
 
-  // Only the user's own words are kept; for an ambiguous forward, its links.
   return {
     kind: "comment",
     text: own || fields.forwardedLinks.join("\n"),

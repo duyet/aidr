@@ -11,7 +11,6 @@ import {
 const ITEM = "a".repeat(64);
 const NOW = Date.UTC(2026, 11, 12, 5);
 
-/** Real SQLite with the real migration, behind the slice of D1 the code uses. */
 function database() {
   const raw = new DatabaseSync(":memory:");
   raw.exec("CREATE TABLE items (id TEXT PRIMARY KEY, status TEXT)");
@@ -170,7 +169,6 @@ describe("decideExplainReport", () => {
 
   it("answers 429 over the cap for a new answer, 204 for a repeat", async () => {
     const { db } = database();
-    // Fill the cap with other stories so only the (lang, kind) varies below.
     const raw = db as unknown as {
       prepare: (s: string) => {
         bind: (...a: never[]) => { run: () => Promise<unknown> };

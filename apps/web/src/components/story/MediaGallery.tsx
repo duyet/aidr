@@ -12,27 +12,12 @@ import type { Lang } from "../../lib/types";
 import { STORY_THUMB_PLACEHOLDER } from "../StoryThumb";
 import { ImageZoom } from "./ImageZoom";
 
-/** Bounded story media for the reader.
- *
- * Invariants this component must not break:
- * - No URL is re-derived, re-sanitized, or CDN-rewritten. The manifest string
- *   is what lands in `src` / `poster`. The reader adds no network call and no
- *   D1 read beyond the payload that already carried these URLs.
- * - `mediaIdentityKey` doubles as the render gate and the dedupe identity. A
- *   null identity means `worker/media` canonicalization already rejected that
- *   URL (non-HTTP(S) scheme, credentials, non-default port, private or
- *   reserved host), so it never reaches the DOM.
- * - Nothing autoplays, nothing moves, and every frame reserves its box before
- *   the bytes arrive.
- */
-
 export type VisibleMediaAsset =
   | { kind: "image"; key: string; url: string; index: number }
   | {
       kind: "video";
       key: string;
       url: string;
-      /** The manifest's own poster, already gated. Never a second asset. */
       poster: string | null;
       index: number;
     };
@@ -42,22 +27,11 @@ function gatedPoster(poster: unknown): string | null {
   return mediaIdentityKey("image", poster) ? poster : null;
 }
 
-/**
- * Manifest assets in persisted order, deduplicated by the manifest's own
- * stable identity and capped at `MAX_MEDIA_ASSETS`.
- *
- * The cap is checked before the next asset is even inspected, so an asset
- * past the cap is never rendered and therefore never fetched. The identity
- * matches `buildMediaManifest`'s own `assetIdentity` (`type` + content key),
- * so resize variants of one image collapse while a signed-CDN query that is
- * not a resize key does not.
- */
 export function visibleMediaAssets(
   manifest: MediaManifest | null | undefined
 ): VisibleMediaAsset[] {
   const visible: VisibleMediaAsset[] = [];
   const seen = new Set<string>();
-  // Stored manifests predate the build-time fallback filter, so apply it here too.
   const assets = Array.isArray(manifest?.assets)
     ? withoutFallbackImages(
         manifest.assets.filter(
@@ -65,8 +39,6 @@ export function visibleMediaAssets(
         )
       )
     : [];
-  // A video's poster is shown by the video itself; a stored manifest that
-  // predates the build-time rule may still list it again as an image.
   const posterKeys = new Set<string>();
   for (const asset of assets) {
     if (asset?.type !== "video") continue;
@@ -141,14 +113,11 @@ export function MediaImage({
   alt: string;
   label: string;
   itemId?: string;
-  /** Only asset in the gallery: a failure falls back to the site mark. */
   solo: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
 
-  // A dead CDN image must not leave a broken frame behind. With other media
-  // beside it, drop the frame; alone, the local site mark holds the slot.
   if (failed && !solo) return null;
   if (failed) {
     return (
@@ -223,9 +192,6 @@ export function MediaVideo({
       ...(itemId ? { item_id: itemId } : {}),
     });
 
-  // A video that will not load degrades to its poster, then to a localized
-  // note. Either way the reader keeps a reserved, non-broken frame and a way
-  // to reach the source — the fallback link survives the failure.
   if (failed) {
     return (
       <div
@@ -264,8 +230,6 @@ export function MediaVideo({
       src={asset.url}
       {...(asset.poster ? { poster: asset.poster } : {})}
       controls
-      // No autoplay anywhere: nothing here plays with sound or without a
-      // deliberate press of the browser's own play control.
       preload="none"
       muted
       playsInline
@@ -275,7 +239,6 @@ export function MediaVideo({
       onError={() => setFailed(true)}
       className={`${FRAME_CLASS} motion-reduce:transition-none`}
     >
-      {/* Spec-defined fallback: rendered when the source cannot be played. */}
       <p className="p-2 text-[calc(10px*var(--reader-font-size,1))] text-muted-foreground">
         {copy.videoFallback}{" "}
         <a
@@ -293,13 +256,6 @@ export function MediaVideo({
   );
 }
 
-/**
- * Ordered story media for the reader's meta column.
- *
- * Falls back to the legacy single `image_url` thumbnail when the manifest
- * yields nothing renderable, so stories without a manifest render exactly as
- * they did before this existed.
- */
 export function MediaGallery({
   manifest,
   fallbackImageUrl,
@@ -308,9 +264,7 @@ export function MediaGallery({
   itemId,
 }: {
   manifest?: MediaManifest;
-  /** Legacy single thumbnail, used only when the manifest has nothing. */
   fallbackImageUrl?: string | null;
-  /** Story URL; only its publisher host is used, to name the media. */
   articleUrl?: string | null;
   lang: Lang;
   itemId?: string;
@@ -321,8 +275,6 @@ export function MediaGallery({
   const host = publisherHost(articleUrl);
 
   if (assets.length === 0) {
-    // The zoom is a ui-sdk Dialog (ImageZoom), the only layer that opens
-    // above the StoryDialog drawer, so the legacy image uses it too.
     const url = resizeCdnImageUrl(fallbackImageUrl, "card");
     return url ? (
       <MediaImage

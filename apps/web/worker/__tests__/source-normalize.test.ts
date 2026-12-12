@@ -3,9 +3,6 @@ import { adapters, normalizeFetchedItem } from "../sources/registry.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
-// the-decoder ships CDATA titles with numeric entities and marketbrief-style
-// wires prefix "UPDATE:". Stored titles must be plain text either way, and
-// the URL (which the item id hashes) must not change.
 const FEED = `<?xml version="1.0"?><rss><channel>
 <item>
   <title><![CDATA[UPDATE: OpenAI&#039;s agents &amp; tools]]></title>
@@ -32,9 +29,6 @@ describe("source adapter normalization", () => {
   });
 });
 
-// Issue #714: Techmeme descriptions arrive with named accent entities that
-// the decoder skipped, so the stored summary read "Na&oacute;n" and the
-// byline never matched the attribution strip.
 describe("accented entities in Techmeme summaries", () => {
   const TECHMEME = `<?xml version="1.0"?><rss><channel>
 <item>
@@ -54,8 +48,6 @@ describe("accented entities in Techmeme summaries", () => {
       { feed: "https://www.techmeme.com/feed.xml" },
       0
     );
-    // The "(Camila Grigera Naón/Fortune)" credit is dropped from the headline,
-    // so the accent is checked in the summary below.
     expect(item?.title).toBe("Causa Prima raised a $20M seed");
     expect(item?.summary).toContain("Naón");
     expect(item?.summary).toContain("Gené Teare");
@@ -77,10 +69,6 @@ describe("accented entities in Techmeme summaries", () => {
   });
 });
 
-// Story a60e74fc: a digest bullet opened with "← Back to live feed · 1
-// stories across 1 day", page chrome stored as the summary's first words.
-// Ingest must store the article text only, or every later prompt (score,
-// TL;DR, translate) reads the chrome as news.
 describe("feed chrome in summaries", () => {
   it("strips the aggregator back-to-feed line before storage", () => {
     const item = normalizeFetchedItem({
@@ -95,8 +83,6 @@ describe("feed chrome in summaries", () => {
     );
   });
 
-  // #652, item 7b847b25: The Decoder's footer was stored, summarized and
-  // translated as if it were the story's last sentence.
   it("strips the feed footer before storage", () => {
     const item = normalizeFetchedItem({
       title:

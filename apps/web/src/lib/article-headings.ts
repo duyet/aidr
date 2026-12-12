@@ -1,10 +1,3 @@
-/** Article page heading contract.
-
-The /{cat}/{slug} document must expose exactly one visible H1 — the story
-title. Date / rank / source stay non-heading chrome. Homepage feed rows
-keep a non-heading title so the index is not a wall of H1s.
-*/
-
 export const ARTICLE_DATE_TAG = "p" as const;
 export const ARTICLE_TITLE_TAG = "h1" as const;
 export const FEED_TITLE_TAG = "span" as const;

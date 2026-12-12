@@ -43,20 +43,12 @@ if (!unihan || corpora.length === 0)
   throw new Error("usage: gen-vi-lexicon.ts <Unihan_Readings.txt> <text>...");
 
 const MIN_CORPUS_COUNT = 200;
-/** Attested only as a typo or an archaic reading, and a garble drafts keep
- * producing ("chưa đư ra", for "đưa"). */
 const EXCLUDED = new Set(["đư"]);
-/** Standard spellings the corpora hold too rarely: "nơron" (prod a583c383,
- * 64 hits in C4). */
 const INCLUDED = ["nơron"];
 const WORD_RE = /\p{L}+/gu;
-/** Huyền, sắc, ngã, hỏi, nặng, by code point (the formatter would turn
- * escapes into invisible marks). */
 const TONES = [0x300, 0x301, 0x303, 0x309, 0x323].map((c) =>
   String.fromCharCode(c)
 );
-/** Tones plus breve, circumflex, horn. Any other mark ("š", "č") is not
- * Vietnamese. */
 const VI_MARKS = new Set([
   ...TONES,
   ...[0x306, 0x302, 0x31b].map((c) => String.fromCharCode(c)),
@@ -92,8 +84,6 @@ for (const file of corpora)
 for (const [w, n] of counts) if (n >= MIN_CORPUS_COUNT) attested.add(w);
 for (const w of INCLUDED) attested.add(w);
 
-/** "hòa" ⇄ "hoà", "khỏe" ⇄ "khoẻ", "thụy" ⇄ "thuỵ"; not after "q", whose
- * "u" belongs to the onset. */
 function moveTone(word: string): string | undefined {
   const nfd = word.normalize("NFD");
   const tone = [...nfd].find((ch) => TONES.includes(ch));
@@ -107,7 +97,6 @@ function moveTone(word: string): string | undefined {
   return word === onFirst ? onSecond : onFirst;
 }
 
-/** "lí" ⇄ "lý", "kĩ" ⇄ "kỹ": a single-letter onset with a bare i/y rime. */
 function swapIY(word: string): string | undefined {
   const nfd = word.normalize("NFD");
   const m = nfd.match(/^([hklmstv])([iy])(\p{M}?)$/u);

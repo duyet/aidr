@@ -1,8 +1,3 @@
-/**
- * Readers learn which models write their news from /release. A model added to
- * a wrangler.toml chain without an entry there would go unannounced, so every
- * id in every `*_MODEL` var must be named in some entry, in both languages.
- */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";

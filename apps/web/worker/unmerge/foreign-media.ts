@@ -16,15 +16,12 @@ export interface MediaCheckRow {
   media_manifest: string | null;
 }
 
-/** How much a merged member's headline has in common with its canonical's.
- * Same buckets as the #733 measurement. */
 type OverlapBucket = "near-duplicate" | "shared-2+" | "shared-0-1";
 
 interface CarriedMedia {
   canonicalId: string;
   mergedId: string;
   bucket: OverlapBucket;
-  /** How the member's picture sits in the canonical's manifest. */
   via: "image" | "share-card";
   leads: boolean;
 }
@@ -32,11 +29,7 @@ interface CarriedMedia {
 interface ForeignMediaReport {
   pairs: Record<OverlapBucket, number>;
   canonicals: Record<OverlapBucket, number>;
-  /** Published stories whose lead picture is a low-overlap member's. These
-   * are the #728 symptom: another story's share card on the story. */
   leadingCanonicals: string[];
-  /** Stories leading with a member that shares two or more words. Mostly
-   * correct merges (#733 hand check: 6 wrong in a 27-story sample). */
   leadingShared2Plus: number;
 }
 
@@ -71,12 +64,6 @@ function identity(asset: MediaAsset): string | null {
   return canonical ? mediaIdentityKey("image", canonical) : null;
 }
 
-/**
- * The members of a published canonical whose own picture is in the
- * canonical's manifest: their `image_url`, or the share card their page
- * generates (`/og/<slug>`, the slug of the member's URL). A card that
- * also matches the canonical's own page is the canonical's, not carried.
- */
 export function carriedMedia(
   canonical: MediaCheckRow,
   members: readonly MediaCheckRow[]

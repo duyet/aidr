@@ -13,17 +13,12 @@ export function browserTimezone(): string {
   }
 }
 
-/** Maps the /api/subscribe POST statuses (worker/subscribe/handlers.ts). */
 function errorReason(status: number): EventParams<"subscribe_error">["reason"] {
   if (status === 400) return "invalid";
   if (status === 429) return "rate_limited";
   return "server";
 }
 
-/** POST one signup to /api/subscribe and record submit, success and error
- *  events. Resolves true when the worker accepted it. `fields` carries the
- *  email, lang and any digest settings; source and the default timezone are
- *  added here. */
 export async function postSubscribe(
   source: SubscribeSource,
   fields: { email: string; lang: string } & Record<string, unknown>

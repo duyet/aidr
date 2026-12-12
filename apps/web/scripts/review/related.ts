@@ -1,13 +1,3 @@
-/**
- * Prints the "More on this" rows of recent stored stories so a person can judge
- * them (ALGORITHM.md §10g). SELECT only (`wranglerSelect`), no writes, no LLM.
- * Two things are checked by machine and marked: a row from the same audience
- * day as its story, and a row whose story is no longer published. "Would a
- * reader call this unrelated" is the judged part.
- *
- * Run (cwd: repo root):
- *   pnpm --filter @aidr/web exec tsx scripts/review/related.ts [--stories 30]
- */
 import { fileURLToPath } from "node:url";
 import { audienceDay } from "../../worker/related/match";
 import { wranglerSelect } from "../cf-d1";
