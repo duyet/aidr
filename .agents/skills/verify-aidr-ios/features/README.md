@@ -4,16 +4,16 @@ The maintained list of what to prove for `apps/ios`. Each feature file has the
 same four sections: `Sub-features`, `How to get to it (user POV)`,
 `Driving it with verify-aidr-ios`, `Gotchas`.
 
-| Feature | File | Proof |
-|---|---|---|
-| Today | [today.md](today.md) | `today-vi.png`, `today-en.png` |
-| Offline cache | [offline-cache.md](offline-cache.md) | `today-offline.png`, `SnapshotStoreTests` |
-| IPA install with Sideloadly | [ipa-sideload.md](ipa-sideload.md) | `ipa-listing.txt`, then a manual install |
-| App Store and TestFlight status | [appstore-status.md](appstore-status.md) | `appstore.json` |
-| TestFlight feedback | [testflight-feedback.md](testflight-feedback.md) | `feedback.json`, `comments.md`, screenshots |
-| App Review demo sign-in | [demo-signin.md](demo-signin.md) | `demo-signin.json` |
-| Perf budgets | [perf.md](perf.md) | `perf-<run>/record.json`, `compare.md` |
-| App Store screenshots | [appstore-screenshots.md](appstore-screenshots.md) | `edition-<time>/live-feed.json`, `shots-<run>/` PNGs |
+| Feature                         | File                                               | Proof                                                |
+| ------------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| Today                           | [today.md](today.md)                               | `today-vi.png`, `today-en.png`                       |
+| Offline cache                   | [offline-cache.md](offline-cache.md)               | `today-offline.png`, `SnapshotStoreTests`            |
+| IPA install with Sideloadly     | [ipa-sideload.md](ipa-sideload.md)                 | `ipa-listing.txt`, then a manual install             |
+| App Store and TestFlight status | [appstore-status.md](appstore-status.md)           | `appstore.json`                                      |
+| TestFlight feedback             | [testflight-feedback.md](testflight-feedback.md)   | `feedback.json`, `comments.md`, screenshots          |
+| App Review demo sign-in         | [demo-signin.md](demo-signin.md)                   | `demo-signin.json`                                   |
+| Perf budgets                    | [perf.md](perf.md)                                 | `perf-<run>/record.json`, `compare.md`               |
+| App Store screenshots           | [appstore-screenshots.md](appstore-screenshots.md) | `edition-<time>/live-feed.json`, `shots-<run>/` PNGs |
 
 ## Baseline preconditions
 

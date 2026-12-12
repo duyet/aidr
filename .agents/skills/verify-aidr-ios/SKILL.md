@@ -1,4 +1,5 @@
 ---
+
 name: verify-aidr-ios
 description: Build and prove the AI;DR iPhone app (apps/ios, SwiftUI) on GitHub Actions macOS runners, since this machine has no Mac or Swift toolchain. Use before claiming an iOS change works, when ios.yml fails, or to fetch the CI screenshots and the unsigned IPA for Sideloadly. Also measures perf on a branch (a push skips the perf job), captures the App Store screenshots from the live edition once a day, checks App Store review and TestFlight build state, pulls TestFlight feedback, and probes the App Review demo sign-in.
 ---
