@@ -1,7 +1,10 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BACKFILL_TRANSLATE_CAP, RECHECK_TRANSLATE_CAP } from "../backfill.js";
-import { backfillTranslations } from "../ingest/backfill-translate.js";
+import {
+  backfillTranslations,
+  translateInput,
+} from "../ingest/backfill-translate.js";
 import type { IngestContext } from "../ingest/context.js";
 import { LIVE_FULL_RUN } from "../ingest/mode.js";
 import * as llmTranslate from "../llm/translate.js";
@@ -324,5 +327,31 @@ describe("backfill-translate re-checks stored VI rows", () => {
     await backfillTranslations(db.ctx());
 
     expect(sentTitles(translate)).toEqual([["Story"]]);
+  });
+});
+
+describe("translateInput", () => {
+  const row = {
+    id: "a",
+    title: "Google raises Gemini 4 prices by 25%",
+    summary: "The fastest path from prompt to production with Gemini",
+    source_lang: "en",
+  };
+
+  it("sends the raw summary when no English summary exists yet", () => {
+    expect(translateInput(row, 0).summary).toBe(row.summary);
+  });
+
+  it("sends the English card summary beside the raw one", () => {
+    expect(
+      translateInput({ ...row, en_summary: "Google raised prices." }, 0)
+        .enSummary
+    ).toBe("Google raised prices.");
+  });
+
+  it("sends no summary when the English pass found no text in the source", () => {
+    expect(
+      translateInput({ ...row, en_no_text: 1 }, 0).summary
+    ).toBeUndefined();
   });
 });

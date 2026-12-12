@@ -38,6 +38,8 @@ interface MissingTranslationRow {
   source_lang: string;
   /** The current English card summary, when `backfill-en-summary` wrote one. */
   en_summary?: string | null;
+  /** 1 when the English pass found no text in the source summary. */
+  en_no_text?: number | null;
   /** Set on a stored row the draft check flagged: its issue count, which a
    * retry must beat before it replaces the row. */
   storedIssues?: number;
@@ -48,11 +50,14 @@ interface StoredTranslationRow extends MissingTranslationRow {
   vi_summary: string | null;
 }
 
-function translateInput(row: MissingTranslationRow, i: number): TranslateInput {
+export function translateInput(
+  row: MissingTranslationRow,
+  i: number
+): TranslateInput {
   return {
     i,
     title: row.title,
-    summary: row.summary ?? undefined,
+    summary: row.en_no_text ? undefined : (row.summary ?? undefined),
     ...(row.en_summary ? { enSummary: row.en_summary } : {}),
     sourceLang: backfillSourceLang(row.source_lang),
   };
