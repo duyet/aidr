@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: "English card summaries come out the right length more often. The prompt now says the 150 to 180 characters it wants are 25 to 30 words, and asks the model to count and cut the least important detail past 30, because a list of specs is not a summary. On 39 recent stories, deepseek/deepseek-v4-flash wrote a first answer over 200 characters for 15% of them instead of 36% in one run, and 8% instead of 23% in another, and 77 to 85% passed every check on the first try instead of 62 to 72%. The models are unchanged.",
+      vi: "Tóm tắt tiếng Anh trên thẻ tin giờ đúng độ dài thường xuyên hơn. Prompt nay nói rõ 150 đến 180 ký tự là khoảng 25 đến 30 từ, và yêu cầu model tự đếm, quá 30 từ thì bỏ chi tiết ít quan trọng nhất, vì liệt kê thông số không phải là tóm tắt. Trên 39 tin gần đây, deepseek/deepseek-v4-flash viết bản đầu dài quá 200 ký tự ở 15% số tin thay vì 36% trong một lần chạy, và 8% thay vì 23% ở lần khác; 77 đến 85% qua mọi bước kiểm tra ngay lần đầu thay vì 62 đến 72%. Các model không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: "Vietnamese translation and the English card summary have a third model to fall back on: google/gemma-latest first, then deepseek/deepseek-v4-flash, then anthropic/claude-sonnet-5-5. Gemma answers about one call in five, and since this morning DeepSeek's route has refused about a third of its calls, so in 2 runs in 2 hours every translation model failed. In our test on 39 recent stories, Claude Sonnet 5.5 answered every call, passed every Vietnamese check, and a blind reviewer from another lab rated its Vietnamese above DeepSeek's. It only writes when the first two fail. The Vietnamese-to-English path and the pick are unchanged.",
       vi: "Bản dịch tiếng Việt và bản tóm tắt tiếng Anh trên thẻ tin giờ có model dự phòng thứ ba: google/gemma-latest trước, rồi deepseek/deepseek-v4-flash, rồi anthropic/claude-sonnet-5-5. Gemma chỉ trả lời khoảng một trong năm lần gọi, và từ sáng nay đường gọi DeepSeek từ chối khoảng một phần ba số lần gọi, nên trong 2 lượt chạy trong 2 giờ mọi model dịch đều lỗi. Trong lần thử trên 39 tin gần đây, Claude Sonnet 5.5 trả lời mọi lần gọi, qua mọi bước kiểm tra tiếng Việt, và một người chấm ẩn danh từ phòng lab khác đánh giá bản tiếng Việt của nó cao hơn DeepSeek. Model này chỉ viết khi hai model đầu lỗi. Hướng dịch tiếng Việt sang tiếng Anh và cách chọn bài không đổi.",
     },
