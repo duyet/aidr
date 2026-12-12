@@ -17,6 +17,8 @@ Checked against origin/master `6c8f665c`.
 
 ## In flight in another session (do not touch)
 
+Update 04:27 UTC: that session stopped at 22:57 UTC on 12-11, and its modes CI run 48892277402 failed in `ui (3)`. This session now owns the modes branch: fix, CI, merge, then iOS 0.1.33.
+
 - Logo timeline menu, multi-select persistent topics, "Only my topics" (#1328, #1329): `feat/ios-fb-modes` and `fix-fbmodes`, then iOS 0.1.33 (PR #1331).
 - iOS 0.1.32 (build 461) is in App Review.
 - Account sync of reader prefs: `feat/ios-prefs-sync` waits for migration 0091 and the privacy label change.
