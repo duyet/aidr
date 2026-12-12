@@ -44,7 +44,7 @@ function dropLast(text: string): string {
 /** The closing sentence of a bullet of two or more sentences when the cited items do not support it. */
 export function ungroundedClosing(
   text: string,
-  cited: readonly Pick<TldrItem, "title" | "summary">[]
+  cited: readonly { title: string; summary?: string | null }[]
 ): string | null {
   const sentences = splitSentences(text);
   if (cited.length === 0 || sentences.length < 2) return null;
