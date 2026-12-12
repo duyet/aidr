@@ -26,6 +26,7 @@ bilingual feed.
   - [10d. Day card pre-render](#10d-day-card-pre-render)
   - [10e. Paper of the day (LLM)](#10e-paper-of-the-day-llm)
   - [10f. Explain (LLM)](#10f-explain-llm)
+  - [10g. Related stories (no LLM)](#10g-related-stories-no-llm)
   - [11. Email digest](#11-email-digest)
   - [12. Notify (`worker/notify/`)](#12-notify-workernotify)
   - [13. Review gates (LLM, rating ≥ 0.6)](#13-review-gates-llm-rating--06)
@@ -155,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, weekly, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3048,6 +3049,60 @@ types and limits: `src/lib/explain.ts`. Spec:
   (`agent run --steps tldr,explain --wait`).
 - **Cost.** Every run: two small D1 reads. About 26 calls a day of about 1K
   tokens in and 400 out. Estimates, not measured.
+
+### 10g. Related stories (no LLM)
+
+`worker/related/` (`match.ts`, `step.ts`), step `related` (right after
+`explain`, before `weekly`), tables `story_related` and
+`story_related_checked` (0092). "More on this" on the story page. Spec:
+[`plans/ios-explain-phase2.md`](../../plans/ios-explain-phase2.md). No model
+call, so no model var.
+
+- **Targets.** Published stories with no `story_related_checked` row,
+  published in the last 48 hours, newest first, at most 200 a run. A run with
+  none is one D1 read.
+- **Candidates.** One read per run: every published story of the last 14
+  days (about 1,700 rows). No query per target.
+- **Match (`matchRelated`, pure).** For a story and a candidate, never when
+  they are the same story, on the same audience (ICT) day, or
+  `isTitleNearDuplicate` (a missed merge, not related news). Otherwise one
+  reason, first that holds:
+  - `follow_up`: the candidate is newer and shares at least 2
+    `evidenceTokens` when both name the same company (its name is one
+    token), else at least 3;
+  - `same_company`: both headlines name the same organization. The names are
+    the `official` names of the source registry (`officialSourceFor`, as
+    `cluster-gate.ts` reads them), found in a headline or implied by the
+    story's own official source. `org` is that name;
+  - `same_field`: same category and at least 2 shared tags.
+  The score adds 0.4 for a shared company, 0.1 per shared evidence token (up
+  to 4), 0.1 per shared tag (up to 3), 0.05 for the same category and half the
+  `titleSimilarity`. Below `RELATED_MIN_SCORE` (0.3), no row: two shared tags
+  and nothing else score 0.25 and never keep a pair.
+- **Both directions.** A new story T matched with an older C writes C on T,
+  and T on C as `follow_up` when T shares enough evidence. An old story gains
+  its follow-ups without being read again. At most 8 rows per story (the
+  lowest score goes first).
+- **Store.** Upsert rows (replay-safe), prune each touched story to 8, then
+  insert the targets into `story_related_checked`, last, so a story with no
+  match is read once and a story marked checked has all its rows.
+- **Read.** The story route (§ iOS API) reads the best 4 rows whose
+  `related_id` is still published, best score first.
+- **Thresholds.** `match.test.ts` pins 30 hand-labelled pairs
+  (`fixtures/gold-pairs.json`: 10 related, 10 same-topic, 10 unrelated). No
+  unrelated pair passes, a same-topic pair passes only as `same_field`, and at
+  least 8 of 10 related pairs are kept. The 30 pairs are written by hand, not
+  sampled from stored stories: re-judge them with
+  `scripts/review/related.ts` on real rows.
+- **Review.** `pnpm --filter @aidr/web exec tsx scripts/review/related.ts
+  --stories 30` prints the rows of the last 30 matched stories (SELECT only)
+  and marks a same-day or unpublished row. Judging "unrelated to a reader" is
+  by hand.
+- **Dry run.** Step `related-preview`: builds the rows, writes nothing
+  (no checked marks either); the step line says how many.
+- **Cost.** Every run: one D1 read, plus a read of about 1,700 rows when a
+  story is unchecked and a few hundred row writes a day. Estimates, not
+  measured.
 
 ### 11. Email digest
 

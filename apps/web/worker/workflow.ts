@@ -37,6 +37,7 @@ import { collectModelReleases } from "./ingest/model-releases.js";
 import {
   generateExplain,
   generatePaper,
+  generateRelated,
   generateTldr,
   generateWeekly,
   notifyChannels,
@@ -397,6 +398,12 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       // Every run it is two D1 reads and a skip until a story needs text.
       if (!skipUnselectedStep(ctx, "explain")) {
         explainTokens = await generateExplain(ctx);
+      }
+
+      // "More on this" rows for stories of the last 48 hours (§10g). No LLM;
+      // every run it is one D1 read and a skip until a story is unchecked.
+      if (!skipUnselectedStep(ctx, "related")) {
+        await generateRelated(ctx);
       }
 
       // Last week's edition, once the week has closed (the first run on a
