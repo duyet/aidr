@@ -2711,6 +2711,58 @@ stories). Trending with HN only tops out at 3 outlets; Google News reached 20.
 Enforcement (demoting or
 boosting) is not built; it waits for shadow data and the owner's thresholds.
 
+### 9c. Summary lengths (LLM, `worker/summary-lengths/`)
+
+Runs right after `backfill-en-summary`, as the `summary-lengths` step. It writes
+two more versions of each published story's card summary, `very_short` and
+`medium`, one row per story, language and length in `story_summaries`
+(migration 0093). The card summary itself (`short`) stays in
+`items.summary_en` and `translations.summary` and is never changed by this step.
+The API serves the rows only while `SUMMARY_LENGTHS_ENABLED = "1"`; the step
+writes them whatever the flag says. Limits live in `src/lib/summary-length.ts`.
+
+| Length                 | English                                             | Vietnamese                     |
+| ---------------------- | --------------------------------------------------- | ------------------------------ |
+| `very_short`           | 1 sentence, target 60 to 90, at most 100 characters | target 70 to 105, at most 120  |
+| `short` (today's card) | at most 200                                         | at most 230                    |
+| `medium`               | 2 to 4 sentences, target 280 to 380, at most 420    | target 320 to 440, at most 480 |
+
+- **Targets.** Published English-source stories of the last 7 days that have a
+  current English card summary. Stories of the last 48 hours first, then at
+  most 8 older ones a run. A story is due when a version has no row, its
+  `input_hash` changed (prompt version, title, card summary, source revision;
+  Vietnamese adds the English version it translates), or its row was rejected,
+  is 6 hours old and has under 3 attempts.
+- **Calls.** Batches of 4 stories, at most 6 calls and 120 s a run. One English
+  call (the title, the stripped source clipped at 1,200 characters and the card
+  summary, on `ANYROUTER_TRANSLATE_MODEL`), then one Vietnamese call that
+  translates the English versions with the house style and glossary. A story
+  with no Vietnamese card summary gets no Vietnamese call. The model's text is
+  fenced as untrusted data. A retry sends the stored reject reason as a `fix`.
+- **Checks, one length at a time** (`parse.ts`): length and sentence limits, a
+  finished sentence, Vietnamese at most 125% of the English of the same length,
+  every number in the source (Vietnamese: in the English version), `very_short`
+  shorter than the card summary, `medium` at least 1.4 times as long (else
+  `no_more_facts`: the reader then sees `short`), not the headline again, no
+  teaser or page chrome, the right language and the Vietnamese draft checks.
+  One bad length never rejects the other. A rejected length is stored with
+  `body = NULL` and its reason.
+- **Fallback.** A reader whose chosen length has no row sees `short` in the
+  same language, never the other language.
+- **Dry run.** `pnpm --filter @aidr/web agent run --steps summary-lengths-preview --wait`
+  builds and parses the first stories and writes nothing; the step line lists
+  `<id>/<lang>/<length>=<verdict>`.
+- **API.** While `SUMMARY_LENGTHS_ENABLED = "1"`, `GET /api/feed` carries
+  `summary_very_short`, `summary_very_short_vi` and `summary_lengths_v` (a
+  LEFT JOIN with `hidden_at` tested in the ON clause, so a hidden version or a
+  story with no row stays in the feed with a null) and says so in
+  `features.summaryLengths`; `GET /api/story/:id` also carries
+  `summary_medium` and `summary_medium_vi`. Medium stays out of the feed to
+  keep it under its 1 MB cap. With the flag off no key is sent. Email,
+  Telegram, Facebook, RSS and share cards keep `short`.
+- **Cost.** About 60 calls and 126K tokens a day on 120 stories, under a tenth
+  of the day's tokens.
+
 ### 10. TL;DR (LLM)
 
 Every run (30 minutes).

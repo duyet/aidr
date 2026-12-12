@@ -50,6 +50,10 @@ interface ItemRow {
   llm_tokens: number;
   image_url: string | null;
   media_manifest: string | null;
+  /** Present only when the select asked for summary lengths. */
+  summary_very_short?: string | null;
+  summary_very_short_vi?: string | null;
+  summary_lengths_v?: number | null;
   /** Read-ordered select only (`readOrder: true`). */
   read_count?: number;
   /** Collapsed select only (`detail: false`): summary/summary_vi come back
@@ -63,10 +67,10 @@ const ITEM_SELECT_BASE = `
          {summary}, i.category,
          i.published_at, i.points, i.comments, i.rank_score, i.source_id, i.source_lang, i.tags,
          COALESCE(i.llm_tokens, 0) AS llm_tokens, i.image_url, i.media_manifest,
-         ${VOTE_NET_COLUMN}{reads}{detail}
+         ${VOTE_NET_COLUMN}{reads}{detail}{lengths}
   FROM items i
   ${VOTE_NET_JOIN_I}
-  LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'
+  LEFT JOIN translations t ON t.item_id = i.id AND t.lang = 'vi'{lengthJoins}
   WHERE i.status = 'published'
 `;
 
@@ -84,20 +88,46 @@ const DETAIL_COLUMNS = `,
               THEN 1 ELSE 0 END AS has_detail,
          (SELECT COUNT(*) FROM item_sources s WHERE s.item_id = i.id) AS source_count`;
 
+/** The very short versions (`story_summaries`, ALGORITHM.md §9c). A hidden row
+ * is dropped in the ON clause, never in WHERE, or every story without a row
+ * would leave the feed. */
+const LENGTH_JOINS = `
+  LEFT JOIN story_summaries vs ON vs.item_id = i.id AND vs.lang = 'en'
+    AND vs.length = 'very_short' AND vs.hidden_at IS NULL
+  LEFT JOIN story_summaries vsv ON vsv.item_id = i.id AND vsv.lang = 'vi'
+    AND vsv.length = 'very_short' AND vsv.hidden_at IS NULL`;
+const LENGTH_COLUMNS = `,
+         vs.body AS summary_very_short, vsv.body AS summary_very_short_vi,
+         COALESCE(vs.prompt_version, vsv.prompt_version) AS summary_lengths_v`;
+const LENGTH_COLLAPSED = `,
+         NULL AS summary_very_short, NULL AS summary_very_short_vi,
+         NULL AS summary_lengths_v`;
+
 interface ItemSelectFlags {
   /** Homepage only: select today's and yesterday's opens as `read_count`. */
   reads: boolean;
   /** false: no summary text, `has_detail` + `source_count` instead. */
   detail: boolean;
+  /** Add the very short versions. Off sends no new key at all. */
+  lengths?: boolean;
 }
 
-function itemSelectSql({ reads, detail }: ItemSelectFlags): string {
+export function itemSelectSql({
+  reads,
+  detail,
+  lengths = false,
+}: ItemSelectFlags): string {
   return ITEM_SELECT_BASE.replace(
     "{summary}",
     detail ? SUMMARY_COLUMNS : COLLAPSED_COLUMNS
   )
     .replace("{detail}", detail ? "" : DETAIL_COLUMNS)
-    .replace("{reads}", reads ? `, ${READ_COUNT_COLUMN}` : "");
+    .replace("{reads}", reads ? `, ${READ_COUNT_COLUMN}` : "")
+    .replace(
+      "{lengths}",
+      lengths ? (detail ? LENGTH_COLUMNS : LENGTH_COLLAPSED) : ""
+    )
+    .replace("{lengthJoins}", lengths ? LENGTH_JOINS : "");
 }
 
 function toFeedItem(row: ItemRow, detail = true): FeedItem {
@@ -305,6 +335,12 @@ export function boundFeedResponse(feed: FeedResponse): FeedResponse {
       item.title_vi = item.title_vi?.slice(0, FEED_TITLE_MAX) ?? null;
       item.summary = item.summary?.slice(0, FEED_SUMMARY_MAX) ?? null;
       item.summary_vi = item.summary_vi?.slice(0, FEED_SUMMARY_MAX) ?? null;
+      if (item.summary_very_short !== undefined) {
+        item.summary_very_short =
+          item.summary_very_short?.slice(0, FEED_SUMMARY_MAX) ?? null;
+        item.summary_very_short_vi =
+          item.summary_very_short_vi?.slice(0, FEED_SUMMARY_MAX) ?? null;
+      }
       item.category = item.category?.slice(0, 64) ?? null;
       item.tags = item.tags.slice(0, FEED_TAG_MAX);
       item.sources = item.sources.slice(0, FEED_SOURCE_MAX).map((source) => ({
@@ -447,6 +483,8 @@ export async function getFeed(
     /** false (homepage SSR): rows arrive collapsed, as `stripItemDetail`
      * would leave them, without moving summaries or sources out of D1. */
     detail?: boolean;
+    /** SUMMARY_LENGTHS_ENABLED: carry the very short versions. */
+    summaryLengths?: boolean;
   } = {}
 ): Promise<FeedResponse> {
   const detail = opts.detail ?? true;
@@ -459,7 +497,11 @@ export async function getFeed(
   const since = until - days * 86400;
 
   const hasReads = opts.readOrder === true;
-  const itemSelect = itemSelectSql({ reads: hasReads, detail });
+  const itemSelect = itemSelectSql({
+    reads: hasReads,
+    detail,
+    lengths: opts.summaryLengths === true,
+  });
 
   let sql = `${itemSelect} AND i.published_at >= ? AND i.published_at < ?`;
   const binds: unknown[] = [since, until];

@@ -127,6 +127,8 @@ export function mapStoryRow(
  *  prepared Explain text while EXPLAIN_ENABLED is "1". */
 export interface StoryExtras {
   explain?: boolean;
+  /** SUMMARY_LENGTHS_ENABLED: carry the very short and medium versions. */
+  summaryLengths?: boolean;
   related?: boolean;
 }
 
@@ -134,6 +136,13 @@ export interface StoryExtras {
  *  only, as the content log. */
 const PREFIX_EXPLAIN_SQL = `SELECT item_id, lang, body FROM story_explain
 WHERE item_id IN (
+  SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
+)`;
+
+/** Visible very short and medium versions of the story with this id prefix. */
+const PREFIX_SUMMARIES_SQL = `SELECT item_id, lang, length, body, prompt_version
+FROM story_summaries
+WHERE body IS NOT NULL AND hidden_at IS NULL AND item_id IN (
   SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
 )`;
 
@@ -162,6 +171,42 @@ function toExplain(
     }
   }
   return pair;
+}
+
+function toSummaryVersions(
+  rows: Record<string, unknown>[],
+  itemId: string
+): Pick<
+  FeedItem,
+  | "summary_very_short"
+  | "summary_very_short_vi"
+  | "summary_medium"
+  | "summary_medium_vi"
+  | "summary_lengths_v"
+> {
+  const pick = (lang: string, length: string) =>
+    rows.find(
+      (row) =>
+        row.item_id === itemId && row.lang === lang && row.length === length
+    );
+  const parts = {
+    summary_very_short: pick("en", "very_short"),
+    summary_very_short_vi: pick("vi", "very_short"),
+    summary_medium: pick("en", "medium"),
+    summary_medium_vi: pick("vi", "medium"),
+  };
+  const versions = Object.values(parts).flatMap((row) =>
+    row ? [asNumber(row.prompt_version, Number.NaN)] : []
+  );
+  return {
+    summary_very_short: asNullableString(parts.summary_very_short?.body),
+    summary_very_short_vi: asNullableString(parts.summary_very_short_vi?.body),
+    summary_medium: asNullableString(parts.summary_medium?.body),
+    summary_medium_vi: asNullableString(parts.summary_medium_vi?.body),
+    summary_lengths_v: versions.some(Number.isFinite)
+      ? Math.max(...versions.filter(Number.isFinite))
+      : null,
+  };
 }
 
 function toRelated(
@@ -228,19 +273,21 @@ async function queryStories(
   let sourceRows: Record<string, unknown>[] = [];
   let logRows: ContentLogRow[] | null = null;
   let explainRows: Record<string, unknown>[] | null = null;
+  let summaryRows: Record<string, unknown>[] | null = null;
   let relatedRows: Record<string, unknown>[] | null = null;
   try {
     const statements = [
       db.prepare(itemSql).bind(...idPrefixBinds(idPrefix)),
       db.prepare(sourcesSql).bind(...idPrefixBinds(idPrefix)),
     ];
-    const optional: ("log" | "explain" | "related")[] = [];
+    const optional: ("log" | "explain" | "related" | "summaries")[] = [];
     const add = (kind: (typeof optional)[number], sql: string) => {
       statements.push(db.prepare(sql).bind(...idPrefixBinds(idPrefix)));
       optional.push(kind);
     };
     if (withContentLog) add("log", PREFIX_CONTENT_LOG_SQL);
     if (extras.explain) add("explain", PREFIX_EXPLAIN_SQL);
+    if (extras.summaryLengths) add("summaries", PREFIX_SUMMARIES_SQL);
     if (extras.related) add("related", PREFIX_RELATED_SQL);
     const [itemRes, sourcesRes, ...rest] = await db.batch(statements);
     const rowsOf = (res: { results?: unknown } | undefined) =>
@@ -251,6 +298,7 @@ async function queryStories(
       if (kind === "log")
         logRows = rowsOf(rest[i]) as unknown as ContentLogRow[];
       else if (kind === "explain") explainRows = rowsOf(rest[i]);
+      else if (kind === "summaries") summaryRows = rowsOf(rest[i]);
       else relatedRows = rowsOf(rest[i]);
     }
     rows = Array.isArray(itemRes.results) ? itemRes.results : [];
@@ -298,6 +346,7 @@ async function queryStories(
             }
           : {}),
         ...(explain ? { explain } : {}),
+        ...(summaryRows ? toSummaryVersions(summaryRows, item.id) : {}),
         ...(relatedRows ? { related: toRelated(relatedRows, item.id) } : {}),
       };
     });

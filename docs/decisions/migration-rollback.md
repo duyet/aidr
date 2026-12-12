@@ -881,6 +881,19 @@ manual `DELETE` or `UPDATE`):
   The prepared text is written again from the stored stories (at most 8 calls
   a run); the reports are lost.
 
+## 0093_story_summaries.sql
+
+- Change: one new table, `story_summaries` (the very short and medium versions
+  of a story's summary, per story and language). Written by the ingest
+  `summary-lengths` step; read by the API only while
+  `SUMMARY_LENGTHS_ENABLED = "1"`, which ships off.
+- Order: before the Worker that writes it. A Worker that runs first logs the
+  `summary-lengths` step as failed each run (the run goes on); nothing else
+  reads the table.
+- Rollback: set `SUMMARY_LENGTHS_ENABLED` off and roll the Worker back, then
+  `DROP TABLE IF EXISTS story_summaries;`. The versions are written again from
+  the stored stories (at most 12 stories a run).
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
