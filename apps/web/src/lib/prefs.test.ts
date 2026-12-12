@@ -194,6 +194,9 @@ describe("prefs", () => {
       summaries: false,
       feedDays: 3,
       infiniteDays: false,
+      interests: [],
+      onlyMyTopics: false,
+      topicsPromptDismissed: false,
     });
   });
 

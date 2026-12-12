@@ -14,6 +14,7 @@ import {
   ShortcutSheet,
 } from "../components/story-page/ShortcutSheet";
 import { TldrSection } from "../components/TldrSection";
+import { TopicsPrompt } from "../components/topics/TopicsPrompt";
 import { parseAidrLayout } from "../lib/aidr-layout";
 import { AIDR_END_ID, AIDR_PAINT_GATE_LINK } from "../lib/aidr-paint-gate";
 import { dayArchivePath } from "../lib/day-archive";
@@ -421,6 +422,7 @@ function IndexPage() {
         </div>
       )}
       {q ? null : <HomeSections />}
+      {q ? null : <TopicsPrompt />}
       {keysOpen && (
         <ShortcutSheet
           lang={lang}
