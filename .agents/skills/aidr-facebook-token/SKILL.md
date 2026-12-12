@@ -29,7 +29,7 @@ Unset, the Worker posts with Graph `v26.0` and the origin in `apps/web/src/lib/s
 
 ## Mint
 
-1. In Graph API Explorer, on this install's Meta app, grant `pages_show_list`, `pages_read_engagement`, and `pages_manage_posts`. Generate a user token. If `pages_manage_posts` is missing, add the use case **Manage everything on your Page** first.
+1. In Graph API Explorer, on this install's Meta app, grant `pages_show_list`, `pages_read_engagement`, `pages_manage_posts` and `read_insights`. The daily post stats (`worker/notify/facebook-insights.ts`, #837) read the Page's post insights and are all NULL without `read_insights`. Generate a user token. If `pages_manage_posts` is missing, add the use case **Manage everything on your Page** first.
 2. Run, with the user token only in the shell, not in git:
 
 ```bash

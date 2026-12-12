@@ -212,6 +212,11 @@ async function mint(
   if (!scopes.has("pages_manage_posts")) {
     throw new Error("Page token is missing pages_manage_posts");
   }
+  if (!scopes.has("read_insights")) {
+    console.warn(
+      "Page token has no read_insights: posting works, but post_stats stays NULL (#837). Grant read_insights and mint again."
+    );
+  }
 
   const current = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
   writeFileSync(

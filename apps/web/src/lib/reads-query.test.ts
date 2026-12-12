@@ -30,11 +30,22 @@ function d1(sqlite: DatabaseSync): DbReader {
   } as unknown as DbReader;
 }
 
+const POST_STATS_MIGRATION = readFileSync(
+  new URL("../../migrations/0073_post_stats.sql", import.meta.url),
+  "utf8"
+);
+
 function itemsOnly() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(`CREATE TABLE items (
     id TEXT PRIMARY KEY, category TEXT, title TEXT,
-    status TEXT NOT NULL DEFAULT 'published', duplicate_of TEXT)`);
+    status TEXT NOT NULL DEFAULT 'published', duplicate_of TEXT);
+    CREATE TABLE notifications (
+      channel TEXT, item_id TEXT, message_id TEXT, posted_at INTEGER);
+    CREATE TABLE day_videos (
+      date TEXT PRIMARY KEY, youtube_id TEXT, short_id TEXT, title TEXT,
+      youtube_id_vi TEXT, short_id_vi TEXT, title_vi TEXT);`);
+  sqlite.exec(POST_STATS_MIGRATION);
   return sqlite;
 }
 
@@ -72,6 +83,7 @@ describe("loadSystemReads", () => {
           stories: [{ id: "a", title: null, opens: 5, outbound: 0 }],
         },
       ],
+      post_stats: [],
     });
   });
 
@@ -197,6 +209,88 @@ describe("top stories by channel", () => {
         channel: "web",
         stories: [{ id: "pub", title: "Published", opens: 3, outbound: 0 }],
       },
+    ]);
+  });
+});
+
+describe("post stats by channel", () => {
+  function posts(setup: string) {
+    const sqlite = itemsOnly();
+    sqlite.exec(MIGRATION);
+    sqlite.exec(setup);
+    return loadSystemReads(d1(sqlite)).then((r) => r.post_stats);
+  }
+
+  it("shows each post's latest day with its story title and the opens from its own channel (defect: an older day wins, or opens from another channel are summed)", async () => {
+    const stats = await posts(`
+      INSERT INTO items (id, title) VALUES ('a', 'Big story');
+      INSERT INTO notifications VALUES ('facebook-en', 'a', '1_a', 1);
+      INSERT INTO post_stats VALUES
+        ('facebook-en', '1_a', date('now', '-1 day'), 50, 2),
+        ('facebook-en', '1_a', date('now'), 120, 7);
+      INSERT INTO item_reads VALUES
+        ('a', date('now'), 'facebook', 'open', 6),
+        ('a', date('now'), 'facebook', 'outbound', 3),
+        ('a', date('now'), 'telegram', 'open', 40)`);
+    expect(stats).toEqual([
+      {
+        channel: "facebook-en",
+        posts: [
+          {
+            ref: "1_a",
+            day: new Date().toISOString().slice(0, 10),
+            title: "Big story",
+            impressions: 120,
+            clicks: 7,
+            opens: 6,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("titles a YouTube video from the day video whichever column holds its id, and keeps NULL as NULL (defect: a Short or the VI cut shows its bare id, or NULL becomes 0)", async () => {
+    const stats = await posts(`
+      INSERT INTO day_videos VALUES
+        ('2026-12-11', 'long1', 'short1', 'Daily brief', 'longvi', NULL, 'Bản tin');
+      INSERT INTO post_stats VALUES
+        ('youtube', 'short1', date('now'), 30, NULL),
+        ('youtube', 'longvi', date('now'), NULL, NULL)`);
+    expect(stats).toEqual([
+      {
+        channel: "youtube",
+        posts: [
+          expect.objectContaining({
+            ref: "short1",
+            title: "Daily brief",
+            impressions: 30,
+            clicks: null,
+            opens: null,
+          }),
+          expect.objectContaining({
+            ref: "longvi",
+            title: "Bản tin",
+            impressions: null,
+          }),
+        ],
+      },
+    ]);
+  });
+
+  it("keeps the best five per channel and drops rows older than 28 days", async () => {
+    const rows = Array.from(
+      { length: 7 },
+      (_, i) => `('youtube', 'v${i}', date('now'), ${i * 10}, NULL)`
+    ).join(",");
+    const stats = await posts(`
+      INSERT INTO post_stats VALUES ${rows},
+        ('youtube', 'old', date('now', '-28 days'), 9999, NULL)`);
+    expect(stats[0]?.posts.map((p) => p.ref)).toEqual([
+      "v6",
+      "v5",
+      "v4",
+      "v3",
+      "v2",
     ]);
   });
 });
