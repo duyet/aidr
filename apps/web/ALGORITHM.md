@@ -3044,6 +3044,17 @@ types and limits: `src/lib/explain.ts`. Spec:
 - **Dark.** The step writes rows whatever `EXPLAIN_ENABLED` says. The API
   serves them only when it is `"1"` (not set in `wrangler.toml` until the
   review passes), so the review runs on rows the step really wrote.
+- **API.** `GET /api/story/:id` sends `explain` (`{ en, vi }`, a language
+  with no usable text is `null`) only while `EXPLAIN_ENABLED` is `"1"` and the
+  story has a `story_explain` row. `GET /api/feed` sends
+  `features: { explain }`, true only for `"1"`: the app's kill switch, which an
+  older server or a saved feed without it reads as off. The prepared text rides
+  the story JSON only, not the feed.
+- **Reports.** `POST /api/report` with `{ item_id, kind: "explain", lang,
+  explain_kind, provenance }` (`worker/explain-reports.ts`) stores one
+  `explain_reports` row per reader (IP hash) and answer. iOS app only, 30 a day
+  per IP, 1 KB body. Any other key, answer text included, is a 400 (privacy
+  rule C6).
 - **Dry run.** Step `explain-preview`: ignores the gate, builds and parses the
   first 8 pairs, writes nothing; the step line lists `<id>/<lang>=<verdict>`
   (`agent run --steps tldr,explain --wait`).
@@ -3086,8 +3097,12 @@ call, so no model var.
 - **Store.** Upsert rows (replay-safe), prune each touched story to 8, then
   insert the targets into `story_related_checked`, last, so a story with no
   match is read once and a story marked checked has all its rows.
-- **Read.** The story route (§ iOS API) reads the best 4 rows whose
-  `related_id` is still published, best score first.
+- **Read.** `GET /api/story/:id` sends `related`: the best 4 rows whose
+  `related_id` is still published, best score first, each with the story's
+  `title`, `title_vi`, `url`, `source_id`, `published_at`, `category`, `reason`
+  and `org` (set only for `same_company`). It is always present, `[]` when
+  none. The read joins the story's own D1 batch (`getStory` with
+  `{ related: true }`), so the story stays one round trip.
 - **Thresholds.** `match.test.ts` pins 30 hand-labelled pairs
   (`fixtures/gold-pairs.json`: 10 related, 10 same-topic, 10 unrelated). No
   unrelated pair passes, a same-topic pair passes only as `same_field`, and at

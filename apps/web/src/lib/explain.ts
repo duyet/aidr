@@ -77,7 +77,21 @@ export function readStoredExplain(raw: string | null): StoryExplain | null {
   return null;
 }
 
-export type RelatedReason = "follow_up" | "same_field" | "same_company";
+/** The `explain` key of the story JSON: one entry per language. */
+export interface StoryExplainPair {
+  en: StoryExplain | null;
+  vi: StoryExplain | null;
+}
+
+export const RELATED_REASONS = [
+  "follow_up",
+  "same_field",
+  "same_company",
+] as const;
+export type RelatedReason = (typeof RELATED_REASONS)[number];
+
+/** Rows of "More on this" the story JSON carries. */
+export const RELATED_SERVED = 4;
 
 /** One row of More on this, as the story JSON sends it. */
 export interface RelatedStory {

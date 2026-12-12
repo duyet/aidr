@@ -53,7 +53,12 @@ export const Route = createFileRoute("/api/story/$id")({
 
         try {
           const idPrefix = params.id.slice(0, 64);
-          const item = await getStory(readSession(db), idPrefix);
+          // Related stories always; prepared Explain text only while the
+          // kill switch is on (ALGORITHM.md §10f). Both ride the story's batch.
+          const item = await getStory(readSession(db), idPrefix, {
+            related: true,
+            explain: env?.EXPLAIN_ENABLED === "1",
+          });
           if (!item) {
             return apiErrorResponse(404, {
               error: "not_found",
@@ -72,6 +77,7 @@ export const Route = createFileRoute("/api/story/$id")({
             Response.json(
               {
                 ...item,
+                related: item.related ?? [],
                 ...(ranking ? { ranking } : {}),
                 lang,
                 available_langs: ["en", "vi"],
