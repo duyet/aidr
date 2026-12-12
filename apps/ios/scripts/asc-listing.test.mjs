@@ -12,6 +12,7 @@ import {
   displayType,
   marketingVersion,
   NOTES_BYTES,
+  plainListingText,
   readRepoFiles,
   redact,
   reviewNotes,
@@ -224,4 +225,20 @@ test("old screenshots are deleted after the upload unless the set would overflow
   assert.deepEqual(full.early, old(4));
   assert.equal(full.late.length, 6);
   assert.equal(full.late.length + 4 <= 10, true);
+});
+
+test("What's New with a link, a ticket number or markdown fails the run", () => {
+  assert.equal(
+    plainListingText("What's New", "Make it yours."),
+    "Make it yours."
+  );
+  for (const bad of [
+    "Fixed ([#1325](https://github.com/duyet/aidr/issues/1325)).",
+    "See https://aidr.today/release.",
+    "Fixed #1325 today.",
+    "A **bold** claim.",
+    "- first\n- second",
+  ]) {
+    assert.throws(() => plainListingText("What's New", bad), /plain text/, bad);
+  }
 });

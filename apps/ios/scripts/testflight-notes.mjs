@@ -15,6 +15,79 @@ const SECTION = {
   fix: "Bug Fixes",
   perf: "Performance",
 };
+// Only these sections tell a tester something to try. Refactoring, dependency
+// and chore sections never reach "What to Test".
+const TESTER_SECTION = /^(features?|bug fixes|performance|changes)$/i;
+
+// Scopes that are never the app: build, tests, tooling, the website.
+const INTERNAL_SCOPES = new Set([
+  "ci",
+  "deps",
+  "loop",
+  "skills",
+  "qa",
+  "verify-aidr",
+  "test",
+  "lint",
+  "health",
+  "usage",
+  "release",
+  "web",
+]);
+
+// A line about how the app is built, tested or listed. A tester cannot see it.
+// Same rule as apps/web/src/lib/changelog/generate.ts (the /changelog page):
+// this script must stay self-contained because the TestFlight job overlays only
+// apps/ios/scripts onto an older tag.
+const INTERNAL_SUBJECT =
+  /\b(ci|lint|linter|tests?|unit tests?|ui tests?|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|snapshot test|app store|listing|store-assets|screenshots?|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight upload|build number|artifact|script)\b/i;
+
+const NAMES_WITH_INNER_CAPITAL =
+  /\b(iPhone|iPad|iOS|TestFlight|YouTube|GitHub|PostHog|WebP|DeepSeek|OpenAI|ChatGPT|JavaScript|AnyRouter)\b/g;
+
+// An identifier (hydrateDigest, RootHost), a URL path or query, or a flag.
+const CODE_TOKEN =
+  /[a-z][A-Z]|[A-Z]{2,}[a-z]{2,}|\/[a-z]+\/[a-z]|\?[a-z]+=|(?:^|\s)-[A-Za-z_]{2,}/;
+
+export function isTesterFacing(text) {
+  if (INTERNAL_SUBJECT.test(text)) return false;
+  return !CODE_TOKEN.test(text.replace(NAMES_WITH_INNER_CAPITAL, ""));
+}
+
+/** One changelog bullet as plain words: no links, ticket or commit numbers,
+ * URLs, code ticks or emphasis marks. */
+export function plainText(text) {
+  return String(text)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, (_, label) =>
+      /^#?\d+$|^[0-9a-f]{7,40}$/i.test(label) ? "" : label
+    )
+    .replace(/\(\s*\)/g, "")
+    .replace(/\(#\d+\)/g, "")
+    .replace(/\(\s*(?=[0-9a-f]*\d)[0-9a-f]{7,40}\s*\)/gi, "")
+    .replace(/\bhttps?:\/\/\S+/g, "")
+    .replace(/(^|\s)#\d+\b/g, "$1")
+    .replace(/`+/g, "")
+    .replace(/\*\*|__/g, "")
+    .replace(/(^|\s)[*_]([^*_\s][^*_]*?)[*_](?=\s|$|[.,;:!?])/g, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "keep Settings in the bar; tabs test closes the sheet" says two things.
+ * Each part stands alone, so each is judged alone. */
+export function testerNotes(subject) {
+  const seen = new Set();
+  const notes = [];
+  for (const part of plainText(subject).split(/;\s+/)) {
+    const text = part.replace(/[.\s]+$/, "");
+    if (!text || !isTesterFacing(text)) continue;
+    const note = text.charAt(0).toUpperCase() + text.slice(1);
+    if (seen.has(note.toLowerCase())) continue;
+    seen.add(note.toLowerCase());
+    notes.push(note);
+  }
+  return notes;
+}
 const SKIPPED_TYPES = new Set([
   "chore",
   "ci",
@@ -31,14 +104,15 @@ export function notesFromSubjects(subjects, version) {
   for (const raw of subjects) {
     const line = String(raw).trim();
     if (!line || line.startsWith("Merge ")) continue;
-    const match = line.match(/^([a-z]+)(?:\([^)]+\))?!?:\s+(.+)$/i);
+    const match = line.match(/^([a-z]+)(?:\(([^)]+)\))?!?:\s+(.+)$/i);
     if (!match) {
       pushNote(buckets, "Changes", line);
       continue;
     }
     const type = match[1].toLowerCase();
     if (SKIPPED_TYPES.has(type)) continue;
-    pushNote(buckets, SECTION[type] || "Changes", match[2]);
+    const scope = match[2] ? `**${match[2]}:** ` : "";
+    pushNote(buckets, SECTION[type] || "Changes", `${scope}${match[3]}`);
   }
   const body = [];
   for (const [title, items] of buckets) {
@@ -67,10 +141,12 @@ export function versionFromTag(tag) {
   return match[1];
 }
 
-/** Plain "What to Test" text. Drops commit links and the ios scope. */
+/** Plain "What to Test" text from a release-please changelog: no links, no
+ * ticket or commit numbers, no markup, and only what a tester can notice. */
 export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
   const sections = [];
   let current = null;
+  let skipping = false;
   for (const line of String(body || "")
     .replaceAll("\r\n", "\n")
     .split("\n")) {
@@ -81,22 +157,26 @@ export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
     if (heading) {
       const title =
         heading[1].replace(/^[^\p{L}\p{N}]+/u, "").trim() || "Changes";
-      current = { title, items: [] };
-      sections.push(current);
+      skipping = !TESTER_SECTION.test(title);
+      current = skipping ? null : { title, items: [] };
+      if (current) sections.push(current);
       continue;
     }
     if (!trimmed.startsWith("* ") && !trimmed.startsWith("- ")) continue;
+    if (skipping) continue;
     let text = trimmed.replace(/^[*-]\s+/, "");
-    text = text.replace(/^\*\*[^*]+?\*\*:?\s*/, "");
-    text = text.replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]*\)\)\s*$/i, "");
-    text = text.trim();
-    if (!text) continue;
-    text = text.charAt(0).toUpperCase() + text.slice(1);
+    const scope = text.match(/^\*\*([^*]+?):?\*\*:?\s*/);
+    if (scope) {
+      if (INTERNAL_SCOPES.has(scope[1].replace(/:$/, "").trim())) continue;
+      text = text.slice(scope[0].length);
+    }
     if (!current) {
       current = { title: "Changes", items: [] };
       sections.push(current);
     }
-    current.items.push(text);
+    for (const note of testerNotes(text)) {
+      if (!current.items.includes(note)) current.items.push(note);
+    }
   }
 
   const header = `AI;DR ${version}`;
@@ -105,14 +185,16 @@ export function formatReleaseNotes(body, version, limit = NOTE_LIMIT) {
     if (section.items.length === 0) continue;
     blocks.push(section.title, ...section.items.map((item) => `- ${item}`), "");
   }
-  let notes = `${blocks.join("\n").trim()}\n`;
-  if (notes.trim() === header) notes = `${header}\n`;
+  if (blocks.length === 2) blocks.push(NO_NEWS, "");
+  const notes = `${blocks.join("\n").trim()}\n`;
   if (notes.length <= limit) return notes.trimEnd();
   const cut = notes.lastIndexOf("\n", limit);
   return (
     cut > header.length ? notes.slice(0, cut) : notes.slice(0, limit)
   ).trimEnd();
 }
+
+const NO_NEWS = "Small fixes and improvements.";
 
 export { signAppStoreJwt };
 

@@ -197,6 +197,21 @@ export function ageRating(text) {
   return out;
 }
 
+/** What's New is read by people on the App Store, so it is plain text: no
+ * links, ticket numbers or markdown. A hand-written line that slips in fails
+ * the run instead of reaching a reader. */
+export function plainListingText(label, text) {
+  if (text === undefined) return text;
+  const leak = text.match(
+    /\]\([^)]*\)|https?:\/\/|(^|\s)#\d+|\*\*|`|^\s*#{1,6}\s|^\s*[*-]\s/m
+  );
+  if (leak)
+    throw new Error(
+      `${label} must be plain text; found ${JSON.stringify(leak[0].trim())}`
+    );
+  return text;
+}
+
 /** Everything the listing should hold, read from the repo. */
 export function desiredListing(files) {
   const meta = {};
@@ -222,7 +237,7 @@ export function desiredListing(files) {
         promotionalText: sec["Promotional text"],
         supportUrl: sec["Support URL"],
         marketingUrl: sec["Marketing URL"],
-        whatsNew: sec["What's New"],
+        whatsNew: plainListingText("What's New", sec["What's New"]),
       },
     };
   }
