@@ -5,11 +5,11 @@ history, so a slow-down shows up as a step in the numbers.
 
 ## Where the numbers live
 
-| What | Where |
-|---|---|
-| History, one JSON record per master build | `history.jsonl` on the orphan branch `ios-metrics`: <https://raw.githubusercontent.com/duyet/aidr/ios-metrics/history.jsonl> |
-| One run's record and the raw XCTest metrics | the `perf-metrics` artifact of any run (`record.json`, `perf-raw.json`) |
-| This run against the last one | the run's step summary, a table with the previous master record and the median of the last 10 |
+| What                                        | Where                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| History, one JSON record per master build   | `history.jsonl` on the orphan branch `ios-metrics`: <https://raw.githubusercontent.com/duyet/aidr/ios-metrics/history.jsonl> |
+| One run's record and the raw XCTest metrics | the `perf-metrics` artifact of any run (`record.json`, `perf-raw.json`)                                                      |
+| This run against the last one               | the run's step summary, a table with the previous master record and the median of the last 10                                |
 
 A record is `{sha, run_id, run_number, ref, date, xcode, simulator, metrics: {name: {value, unit, n}}}`.
 `value` is the median of the `n` measured iterations. The `ios-metrics` branch
@@ -24,22 +24,22 @@ it, checks the budgets and appends it (it retries when two master runs push at o
 Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 `tests.*` for the facts of the build. Lower is better, except `tests.*_passed`.
 
-| Test in `AIDRUITests/PerformanceTests.swift` | Metric | What it measures |
-|---|---|---|
-| `testColdLaunch` | `XCTApplicationLaunchMetric(waitUntilResponsive:)` | process launch until the first frame is presented and responsive, 5 launches |
-| `testTimeToFirstContentWarm` | `XCTClockMetric` | launch until digest row 1 exists, snapshot on disk, API reachable |
-| `testTimeToFirstContentWarmOffline` | `XCTClockMetric` | the same with the API unreachable, so only the snapshot paints |
-| `testTimeToFirstContentFeed` | `XCTClockMetric` | launch with no tab argument, so on Feed where a reader starts, until the brief cover exists |
-| `testStoryPagerSwipe` | `XCTClockMetric`, `XCTCPUMetric` | open a story, then two swipes left and two right along the list that opened it, 5 iterations |
-| `testFeedPaging` | `XCTClockMetric`, `XCTCPUMetric` | on the Feed brief, three swipes up and three down, 5 iterations |
-| `testFeedIdle` | `XCTClockMetric`, `XCTCPUMetric` | on the Feed brief, 16 s with no input, 3 iterations: the app's own CPU, to read against Feed paging. No budget |
-| `testScroll` | `XCTOSSignpostMetric` scroll dragging | two fast swipes up and two down on Today, 5 iterations |
-| `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story, 5 iterations |
-| `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |
-| `AIDRKitTests/FeedDecodeBenchmarkTests.testFeedDecode` | `XCTClockMetric` | decoding `Fixtures/feed-large.json` (831 KB, 385 stories, the live feed of 2026-12-03), 10 iterations. A unit test, so every run measures it |
-| `AIDRKitTests/PictureLoadBenchmarkTests.testPictureLoad` | `XCTClockMetric` | one 1.4 MB picture through `ImagePipeline` from a stub server (download, cap check, ImageIO shrink), 10 iterations. A unit test, so every run measures it |
-| (build) | `build.ipa_bytes`, `build.app_binary_bytes` | size of the unsigned IPA and of the `AIDR` binary in the Release archive |
-| (build) | `tests.unit_*`, `tests.ui_*`, `tests.perf_*` | passed and failed counts and wall time of each test step. `tests.ui_seconds` is wall time across the 3 UI shards (the first start to the last finish, from `scripts/merge-test-results.py`), not the sum of their run times |
+| Test in `AIDRUITests/PerformanceTests.swift`             | Metric                                              | What it measures                                                                                                                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testColdLaunch`                                         | `XCTApplicationLaunchMetric(waitUntilResponsive:)`  | process launch until the first frame is presented and responsive, 5 launches                                                                                                                                                |
+| `testTimeToFirstContentWarm`                             | `XCTClockMetric`                                    | launch until digest row 1 exists, snapshot on disk, API reachable                                                                                                                                                           |
+| `testTimeToFirstContentWarmOffline`                      | `XCTClockMetric`                                    | the same with the API unreachable, so only the snapshot paints                                                                                                                                                              |
+| `testTimeToFirstContentFeed`                             | `XCTClockMetric`                                    | launch with no tab argument, so on Feed where a reader starts, until the brief cover exists                                                                                                                                 |
+| `testStoryPagerSwipe`                                    | `XCTClockMetric`, `XCTCPUMetric`                    | open a story, then two swipes left and two right along the list that opened it, 5 iterations                                                                                                                                |
+| `testFeedPaging`                                         | `XCTClockMetric`, `XCTCPUMetric`                    | on the Feed brief, three swipes up and three down, 5 iterations                                                                                                                                                             |
+| `testFeedIdle`                                           | `XCTClockMetric`, `XCTCPUMetric`                    | on the Feed brief, 16 s with no input, 3 iterations: the app's own CPU, to read against Feed paging. No budget                                                                                                              |
+| `testScroll`                                             | `XCTOSSignpostMetric` scroll dragging               | two fast swipes up and two down on Today, 5 iterations                                                                                                                                                                      |
+| `testStoryOpenTransition`                                | `XCTOSSignpostMetric.navigationTransitionMetric`    | the push of a digest row into its story, 5 iterations                                                                                                                                                                       |
+| `testJourney`                                            | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations                                                                                                                                                            |
+| `AIDRKitTests/FeedDecodeBenchmarkTests.testFeedDecode`   | `XCTClockMetric`                                    | decoding `Fixtures/feed-large.json` (831 KB, 385 stories, the live feed of 2026-12-03), 10 iterations. A unit test, so every run measures it                                                                                |
+| `AIDRKitTests/PictureLoadBenchmarkTests.testPictureLoad` | `XCTClockMetric`                                    | one 1.4 MB picture through `ImagePipeline` from a stub server (download, cap check, ImageIO shrink), 10 iterations. A unit test, so every run measures it                                                                   |
+| (build)                                                  | `build.ipa_bytes`, `build.app_binary_bytes`         | size of the unsigned IPA and of the `AIDR` binary in the Release archive                                                                                                                                                    |
+| (build)                                                  | `tests.unit_*`, `tests.ui_*`, `tests.perf_*`        | passed and failed counts and wall time of each test step. `tests.ui_seconds` is wall time across the 3 UI shards (the first start to the last finish, from `scripts/merge-test-results.py`), not the sum of their run times |
 
 There is no cold-install time to first content: the app has no launch argument
 that clears its snapshot, and a UI test cannot reach the app's container.
@@ -53,22 +53,22 @@ read 2.43 s on every build and could not show a regression.
 `scripts/perf-budgets.json` caps fourteen metrics. The compare step fails the build
 when one is over its `max`; the 20 percent comparison above still only warns.
 
-| Metric | Budget | Measured when set (run 47125240757, 2026-12-03) |
-|---|---|---|
-| `build.ipa_bytes` | 7,600,000 bytes | 6,510,731 with the Clerk sign-in SDK (run 47350050192) |
-| `build.app_binary_bytes` | 15,500,000 bytes | 13,274,608 with the Clerk sign-in SDK (run 47350050192) |
-| `perf.journey.memory_physical_peak` | 165,000 kB | 140,843 kB |
-| `perf.feeddecode.clock_time_monotonic` | 0.06 s | 0.013 to 0.032 s |
-| `perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration` | 7 s | 4.7 to 5.7 s (last 8 master runs) |
-| `perf.timetofirstcontentfeed.clock_time_monotonic` | 10 s | 6.0 to 9.1 s (master reads 8.53 s and 9.09 s) |
-| `perf.timetofirstcontentwarm.clock_time_monotonic` | 12 s | 6.5 to 8.6 s, then 4.9 to 11.4 s (last 10 master runs, 2026-12-10) |
-| `perf.timetofirstcontentwarmoffline.clock_time_monotonic` | 12 s | 6.3 to 9.6 s, then 4.7 to 10.3 s (last 10 master runs, 2026-12-10) |
-| `perf.feedpaging.cpu_time` | 5.5 s | 3.85 to 4.44 s (5 green runs, 2026-12-04); 3.5 to 5.86 s in the last 10 master runs, 2026-12-10, so it is over budget on some |
-| `perf.storypagerswipe.cpu_time` | 3 s | 1.24 to 1.97 s (5 green runs, 2026-12-04); 0.91 to 2.77 s (last 10, 2026-12-10) |
-| `perf.pictureload.clock_time_monotonic` | 0.12 s | new on 2026-12-10 with the chunked picture download (perf/ios-slim); set before its first CI run, so confirm it against the first few records |
-| `perf.journey.cpu_time` | 8.5 s | 3.1 to 6.8 s (last 10 master runs, 2026-12-10) |
-| `perf.scroll.ossignpost_scroll_dragging_duration` | 0.2 s | 0.134 to 0.153 s (last 10 master runs, 2026-12-10) |
-| `perf.storyopentransition.ossignpost_navigationtransition_duration` | 0.9 s | 0.53 to 0.72 s (last 10 master runs, 2026-12-10) |
+| Metric                                                                                   | Budget           | Measured when set (run 47125240757, 2026-12-03)                                                                                               |
+| ---------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build.ipa_bytes`                                                                        | 7,600,000 bytes  | 6,510,731 with the Clerk sign-in SDK (run 47350050192)                                                                                        |
+| `build.app_binary_bytes`                                                                 | 15,500,000 bytes | 13,274,608 with the Clerk sign-in SDK (run 47350050192)                                                                                       |
+| `perf.journey.memory_physical_peak`                                                      | 165,000 kB       | 140,843 kB                                                                                                                                    |
+| `perf.feeddecode.clock_time_monotonic`                                                   | 0.06 s           | 0.013 to 0.032 s                                                                                                                              |
+| `perf.coldlaunch.applicationlaunch_applicationfirstframepresentationresponsive_duration` | 7 s              | 4.7 to 5.7 s (last 8 master runs)                                                                                                             |
+| `perf.timetofirstcontentfeed.clock_time_monotonic`                                       | 10 s             | 6.0 to 9.1 s (master reads 8.53 s and 9.09 s)                                                                                                 |
+| `perf.timetofirstcontentwarm.clock_time_monotonic`                                       | 12 s             | 6.5 to 8.6 s, then 4.9 to 11.4 s (last 10 master runs, 2026-12-10)                                                                            |
+| `perf.timetofirstcontentwarmoffline.clock_time_monotonic`                                | 12 s             | 6.3 to 9.6 s, then 4.7 to 10.3 s (last 10 master runs, 2026-12-10)                                                                            |
+| `perf.feedpaging.cpu_time`                                                               | 5.5 s            | 3.85 to 4.44 s (5 green runs, 2026-12-04); 3.5 to 5.86 s in the last 10 master runs, 2026-12-10, so it is over budget on some                 |
+| `perf.storypagerswipe.cpu_time`                                                          | 3 s              | 1.24 to 1.97 s (5 green runs, 2026-12-04); 0.91 to 2.77 s (last 10, 2026-12-10)                                                               |
+| `perf.pictureload.clock_time_monotonic`                                                  | 0.12 s           | new on 2026-12-10 with the chunked picture download (perf/ios-slim); set before its first CI run, so confirm it against the first few records |
+| `perf.journey.cpu_time`                                                                  | 8.5 s            | 3.1 to 6.8 s (last 10 master runs, 2026-12-10)                                                                                                |
+| `perf.scroll.ossignpost_scroll_dragging_duration`                                        | 0.2 s            | 0.134 to 0.153 s (last 10 master runs, 2026-12-10)                                                                                            |
+| `perf.storyopentransition.ossignpost_navigationtransition_duration`                      | 0.9 s            | 0.53 to 0.72 s (last 10 master runs, 2026-12-10)                                                                                              |
 
 Each budget sits 15 to 20 percent above the measured value for the sizes and
 memory, and about twice it for the decode, whose runner noise is larger. The
