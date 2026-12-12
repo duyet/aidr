@@ -23,12 +23,12 @@ changed=$(git diff --name-only --diff-filter=d "$base" HEAD)
 
 lintable=$(echo "$changed" | grep -E '\.(tsx?|jsx?|mjs|json|css|md)$' || true)
 if [ -n "$lintable" ]; then
-  # Lanes often leave a doc or fixture unformatted; formatting never changes
-  # meaning, so fix it here instead of failing the batch.
-  echo "$lintable" | xargs pnpm exec biome format --write >/dev/null
+  # Lanes often leave a file unformatted or its imports unsorted; Biome's safe
+  # fixes never change meaning, so apply them here instead of failing the batch.
+  echo "$lintable" | xargs pnpm exec biome check --write >/dev/null 2>&1 || true
   if ! git diff --quiet -- $lintable; then
     git add -- $lintable
-    git commit -q -m "style: format files changed in this batch"
+    git commit -q -m "style: apply Biome's safe fixes to this batch"
   fi
   echo "$lintable" | xargs pnpm exec biome check
 fi
