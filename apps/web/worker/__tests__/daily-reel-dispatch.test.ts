@@ -197,29 +197,36 @@ describe("runHealthCheck", () => {
   });
 });
 
-// The backstop cron and the Worker must agree on what a live run of the date
+// The kick workflow and the Worker must agree on what a live run of the date
 // is, or each starts its own and the day is voiced twice.
-describe("daily-reel backstop contract", () => {
+describe("daily-reel kick contract", () => {
   const workflow = readFileSync(
-    new URL("../../../../.github/workflows/daily-reel.yml", import.meta.url),
+    new URL(
+      "../../../../.github/workflows/daily-reel-kick.yml",
+      import.meta.url
+    ),
     "utf8"
   );
 
-  it("skips a scheduled run when a dispatched live run of the date exists", () => {
+  it("starts no run when a dispatched live run of the date exists", () => {
     expect(workflow).toContain("-e workflow_dispatch");
     expect(workflow).toContain(
-      `select(.displayTitle == \\"${liveRunTitle("$DATE")}\\")`
+      `select(.displayTitle == \\"${liveRunTitle("$date")}\\")`
     );
-    expect(workflow).toContain("if: needs.plan.outputs.run == 'true'");
   });
 
-  it("skips before the digest hour and fires after the dispatch window", () => {
-    expect(workflow).toContain(`if [ "$hour" -lt ${DISPATCH_HOUR_START} ]`);
-    const [minute, hourUtc] = (
-      workflow.match(/- cron: "([^"]+)"/)?.[1] ?? ""
-    ).split(" ");
-    expect(Number(hourUtc) + 7 + Number(minute) / 60).toBeGreaterThanOrEqual(
-      DISPATCH_HOUR_END
+  it("dispatches what the Worker dispatches, only from the digest hour", () => {
+    expect(workflow).toContain(
+      'gh workflow run daily-reel.yml -R "$GITHUB_REPOSITORY" --ref master -f dry_run=false -f date="$date"'
     );
+    expect(workflow).toContain(`[ "$hour" -lt ${DISPATCH_HOUR_START} ]`);
+  });
+
+  it("has no cron of its own in daily-reel.yml, whose skipped runs read as green", () => {
+    const reel = readFileSync(
+      new URL("../../../../.github/workflows/daily-reel.yml", import.meta.url),
+      "utf8"
+    );
+    expect(reel).not.toMatch(/^\s*schedule:/m);
   });
 });
