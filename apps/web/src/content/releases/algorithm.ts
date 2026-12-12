@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-13",
+    text: {
+      en: 'Model releases now list every story about a model, not only the one its listing led to. A story joins a release when its headline writes out the model\'s name, such as "Qwen4" or "GPT-6.3 Astra". A plain word like "Flash" or a company name is not enough, and another version does not count: a "Qwen 4.5" story stays off Qwen4. A release shows at most eight stories. Releases also carry the benchmark results a model\'s own Hugging Face card states. We do not read scores from leaderboards or news stories, so a model with none shows "not published". The order of releases does not change.',
+      vi: 'Mục Model mới giờ liệt kê mọi tin về một model, không chỉ tin mà trang niêm yết dẫn tới. Một tin được gắn vào bản phát hành khi tiêu đề viết rõ tên model, như "Qwen4" hay "GPT-6.3 Astra". Một từ chung như "Flash" hay tên công ty thì chưa đủ, và phiên bản khác không được tính: tin về "Qwen 4.5" không nằm dưới Qwen4. Mỗi bản phát hành hiện tối đa tám tin. Bản phát hành cũng kèm kết quả benchmark mà chính trang Hugging Face của model công bố. Chúng tôi không lấy điểm từ bảng xếp hạng hay từ bài báo, nên model chưa có kết quả sẽ hiện "chưa công bố". Thứ tự các bản phát hành không đổi.',
+    },
+  },
+  {
     date: "2026-12-12",
     text: {
       en: 'Trending chips name real things more often. A name written with a non-breaking hyphen, like "GPT‑6.3 Astra", now counts as the same name as "GPT-6.3 Astra", so today\'s two chips (10 and 4 stories) become one with 14. The headline reader no longer runs a name across little words such as "across", "under" or "all", so fragments like "App Across All 27" and "Weights Under Apache 2.0" stop showing up, and "Source:" at the start of a headline is no longer read as a name. On today\'s stories the chip row goes from 12 entries to 8. Learned names read as written: "Claude-opus-5.5" shows as "Claude Opus 5.5". Story scores do not change.',

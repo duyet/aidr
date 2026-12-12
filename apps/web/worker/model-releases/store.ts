@@ -10,8 +10,8 @@ import { type ModelReleaseFacts, modelFamily } from "./facts.js";
  */
 export const UPSERT_MODEL_RELEASE_SQL = `INSERT INTO model_releases (
   key, name, family, org, released_at, weights_url, api_url, license, params,
-  context_tokens, price_in_per_m, price_out_per_m, task, first_seen_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  context_tokens, price_in_per_m, price_out_per_m, task, benchmarks, first_seen_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET
   released_at = MIN(model_releases.released_at, excluded.released_at),
   weights_url = COALESCE(model_releases.weights_url, excluded.weights_url),
@@ -22,6 +22,7 @@ ON CONFLICT(key) DO UPDATE SET
   price_in_per_m = COALESCE(excluded.price_in_per_m, model_releases.price_in_per_m),
   price_out_per_m = COALESCE(excluded.price_out_per_m, model_releases.price_out_per_m),
   task = COALESCE(model_releases.task, excluded.task),
+  benchmarks = COALESCE(excluded.benchmarks, model_releases.benchmarks),
   updated_at = excluded.updated_at`;
 
 /** Every model fact this run's fetched items carry, one per item. */
@@ -51,6 +52,7 @@ export function modelReleaseBindArgs(
     facts.priceInPerM,
     facts.priceOutPerM,
     facts.task,
+    facts.benchmarks.length ? JSON.stringify(facts.benchmarks) : null,
     nowSec,
     nowSec,
   ];

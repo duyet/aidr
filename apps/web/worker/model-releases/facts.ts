@@ -27,7 +27,21 @@ export interface ModelReleaseFacts {
   priceOutPerM: number | null;
   /** Hugging Face `pipeline_tag` or OpenRouter `architecture.modality`. */
   task: string | null;
+  /** Evaluation results the Hugging Face card states in `model-index`.
+   *  Empty when the card states none; OpenRouter gives none. */
+  benchmarks: ModelBenchmark[];
 }
+
+/** One result a model card states: `{ "SWE-bench Verified", "resolved", 71.2 }`. */
+export interface ModelBenchmark {
+  dataset: string;
+  metric: string;
+  value: number;
+}
+
+/** A card can list hundreds of results (MTEB); a phone screen compares a dozen. */
+export const MODEL_BENCHMARK_LIMIT = 12;
+const BENCHMARK_LABEL_MAX = 60;
 
 export type ModelKind = "open-weight" | "api";
 
@@ -60,6 +74,68 @@ function perMillion(value: unknown): number | null {
   return Number.isFinite(price) && price >= 0
     ? Number((price * 1_000_000).toFixed(4))
     : null;
+}
+
+function list(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map(rec) : [];
+}
+
+function finite(value: unknown): number | null {
+  const n =
+    typeof value === "number" ? value : Number(str(value) || Number.NaN);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The results in a card's `model-index` (`results[].dataset` and
+ * `results[].metrics[]`), in the card's order, the first of each dataset
+ * and metric. A result with no dataset name, no metric name or no number is
+ * left out.
+ */
+export function hfBenchmarks(card: Record<string, unknown>): ModelBenchmark[] {
+  const out: ModelBenchmark[] = [];
+  const seen = new Set<string>();
+  for (const entry of list(card["model-index"])) {
+    for (const result of list(entry.results)) {
+      const set = rec(result.dataset);
+      const dataset = (str(set.name) || str(set.type)).slice(
+        0,
+        BENCHMARK_LABEL_MAX
+      );
+      if (!dataset) continue;
+      for (const m of list(result.metrics)) {
+        const metric = (str(m.name) || str(m.type)).slice(
+          0,
+          BENCHMARK_LABEL_MAX
+        );
+        const value = finite(m.value);
+        const id = `${dataset}\n${metric}`.toLowerCase();
+        if (!metric || value === null || seen.has(id)) continue;
+        seen.add(id);
+        out.push({ dataset, metric, value });
+        if (out.length === MODEL_BENCHMARK_LIMIT) return out;
+      }
+    }
+  }
+  return out;
+}
+
+/** A stored `model_releases.benchmarks` value back to results; anything else is none. */
+export function parseBenchmarks(raw: string | null): ModelBenchmark[] {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  return list(parsed).flatMap((b) => {
+    const dataset = str(b.dataset);
+    const metric = str(b.metric);
+    return dataset && metric && typeof b.value === "number"
+      ? [{ dataset, metric, value: b.value }]
+      : [];
+  });
 }
 
 export function hfReleaseKey(hfId: string): string {
@@ -118,6 +194,7 @@ export function hfReleaseFacts(
     priceInPerM: null,
     priceOutPerM: null,
     task: str(entry.pipeline_tag) || null,
+    benchmarks: hfBenchmarks(card),
   };
 }
 
@@ -172,6 +249,7 @@ export function openRouterReleaseFacts(
     priceInPerM: perMillion(pricing.prompt),
     priceOutPerM: perMillion(pricing.completion),
     task: str(rec(entry.architecture).modality) || null,
+    benchmarks: [],
   };
 }
 

@@ -2625,6 +2625,7 @@ object to the item they already emit, so the feed costs no fetch.
 | `context_tokens`                    | none                                                                      | `context_length`                            |
 | `price_in_per_m`, `price_out_per_m` | none                                                                      | `pricing.prompt`, `pricing.completion` x 1M |
 | `task`                              | `pipeline_tag`                                                            | `architecture.modality`                     |
+| `benchmarks`                        | `cardData["model-index"]` results (dataset, metric, number), first 12     | none                                        |
 
 `expand[]` on the Hugging Face list API replaces the default field set, so
 `HF_MODEL_EXPAND` names every field the two HF adapters read, `likes`,
@@ -2655,6 +2656,21 @@ so a story counts, for the link and for importance, only when its headline
 (EN or VI) names the model's family, its name or its org as whole words
 (`storyNamesModel`); a shared word such as "trending" or a bare number never
 does. No link beats a wrong one.
+
+After those, a release lists every other published story whose headline (EN
+or VI) writes out its family or a model name (`modelNamePattern`), oldest
+first, eight stories at most. The name must hold a letter and a digit
+(`Qwen4`, `GPT-6.3 Astra`; never `Flash` or an org), its parts may be joined
+any way (`Qwen 4`, `qwen-4`), and another version is not a match (`Qwen4` is
+not in "Qwen 4.5"). Candidates are the published stories from a day before
+the window to seven days after it, one indexed read of at most 2000 titles.
+These stories add no importance, so the order of releases does not move.
+
+**Benchmarks.** Only what a model's own Hugging Face card states in
+`model-index` (migration 0098, JSON on the row). No leaderboard is fetched
+and no number is read out of a story, so most models have none and the app
+says "not published". A later run with results replaces the stored ones; a
+run without keeps them.
 
 **Grouping and order.** Models of one family (`modelFamily`: the name before
 its first size or build word, `Qwen4-35B-A3B` is `Qwen4`) from one
@@ -2695,6 +2711,7 @@ public (`max-age=300`), an invalid one is a 400. ETag supported. Body:
       task: string | null;
       weights_url: string | null;
       api_url: string | null;
+      benchmarks: { dataset: string; metric: string; value: number }[]; // [] when the card states none
     }
     [];
     stories: {
