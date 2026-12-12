@@ -13,6 +13,7 @@ import {
   type StaticPageEntry,
   staticOffKey,
   staticStoryFile,
+  sha256Hex,
   staticStoryForRequest,
   stripEdgeInsertions,
 } from "./static-pages";
@@ -200,6 +201,48 @@ describe("stripEdgeInsertions", () => {
   it("keeps the page's own scripts", () => {
     const html = '<script type="module" src="/assets/index-a.js"></script>';
     expect(stripEdgeInsertions(html)).toBe(html);
+  });
+});
+
+/**
+ * What the zone adds to HTML, byte for byte as served on aidr.today
+ * (2026-12-12), for a Worker response and for a Workers Static Assets file
+ * alike (checked on /en/0030f2fc, whose file already held its own copy):
+ * the WebMCP bridge right after `<html>`, the Google tag gateway (three
+ * scripts and their tabs) right after `<head>`, and the Web Analytics
+ * beacon plus a newline before `</body>`.
+ */
+const EDGE_BRIDGE =
+  '<script type="module" async fetchpriority="low" src="https://aidr.today/.webmcp/bridge.js" data-packs="c2pa,mcp-server-client"></script>';
+const EDGE_GATEWAY =
+  "<script>(function(w,i,g){w[g]=w[g]||[];if(typeof w[g].push=='function')w[g].push(i)})\n(window,'G-22PGCY4GEG','google_tags_first_party');</script>" +
+  '<script async src="/hello/"></script>\n\t\t\t' +
+  "<script>\n\t\t\t\twindow.dataLayer = window.dataLayer || [];\n\t\t\t\tfunction gtag(){dataLayer.push(arguments);}\n\t\t\t\tgtag('js', new Date());\n\t\t\t\tgtag('set', 'developer_id.dYzg1YT', true);\n\t\t\t\tgtag('config', 'G-22PGCY4GEG');\n\t\t\t</script>\n\t\t\t";
+const EDGE_BEACON =
+  '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon=\'{"version":"2024.11.0","token":"d714390b9b5c47898b74d98c4f1aca0a","r":1,"spa":2}\' crossorigin="anonymous"></script>\n';
+
+function throughEdge(html: string): string {
+  return html
+    .replace(/(<html\b[^>]*>)/, `$1${EDGE_BRIDGE}`)
+    .replace("<head>", `<head>${EDGE_GATEWAY}`)
+    .replace("</body>", `${EDGE_BEACON}</body>`);
+}
+
+describe("a static page is carried unchanged", () => {
+  // The Worker's own output, as the app renders it.
+  const app =
+    '<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/></head><body><main>hi</main><script>boot()</script></body></html>';
+
+  it("strips every edge insertion, whatever whitespace the zone adds", () => {
+    expect(stripEdgeInsertions(throughEdge(app))).toBe(app);
+  });
+
+  it("hashes the same when the zone inserts into the stored file again", async () => {
+    // capture: the Worker response passes through the zone, then is stripped.
+    const file = stripEdgeInsertions(throughEdge(app));
+    // carry: the deploy fetches the file, which the zone inserts into again.
+    const carried = stripEdgeInsertions(throughEdge(file));
+    expect(await sha256Hex(carried)).toBe(await sha256Hex(file));
   });
 });
 

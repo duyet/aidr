@@ -114,14 +114,30 @@ export async function fetchStaticStory(
 }
 
 /**
- * The zone injects these loaders into HTML at the edge (all three seen on a
- * live story page, none in the app): the WebMCP bridge, the Google tag
- * gateway (`/hello/`) and the Web Analytics beacon. A captured page drops
- * them, so a static serve, which the edge injects into again, never carries
- * them twice, and a carried page's bytes stay equal to its manifest sha256.
+ * The zone inserts three things into HTML at the edge, into a Worker response
+ * and again into a Workers Static Assets file (none are in the app):
+ *
+ * - the WebMCP bridge script, right after `<html>`;
+ * - the Google tag gateway, right after `<head>`: an inline script that names
+ *   the tag, `<script async src="/hello/">`, an inline `gtag` script, and the
+ *   newline and tabs after each;
+ * - the Web Analytics beacon, followed by a newline, before `</body>`.
+ *
+ * A captured page drops all of it, byte for byte. A script tag stripped alone
+ * would leave its inline siblings and its newline in the file, and the zone
+ * would insert a whole set again on every serve, so a carried page's bytes
+ * would never equal its manifest sha256.
  */
-const EDGE_INSERTION =
-  /<script\b[^>]*\bsrc="(?:(?:https:\/\/aidr\.today)?\/\.webmcp\/|\/hello\/|https:\/\/static\.cloudflareinsights\.com\/)[^"]*"[^>]*><\/script>/g;
+const EDGE_INSERTION = new RegExp(
+  [
+    // The gateway as the zone writes it, then a bare `/hello/` script.
+    String.raw`<script>\(function\(w,i,g\)\{[^<]*\}\)\s*\(window,'[^']*','google_tags_first_party'\);<\/script><script async src="\/hello\/"><\/script>\n\t\t\t<script>[^<]*<\/script>\n\t\t\t`,
+    String.raw`<script async src="\/hello\/"><\/script>`,
+    String.raw`<script\b[^>]*\bsrc="(?:https:\/\/aidr\.today)?\/\.webmcp\/[^"]*"[^>]*><\/script>`,
+    String.raw`<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/[^"]*"[^>]*><\/script>\n?`,
+  ].join("|"),
+  "g"
+);
 
 export function stripEdgeInsertions(html: string): string {
   return html.replace(EDGE_INSERTION, "");
