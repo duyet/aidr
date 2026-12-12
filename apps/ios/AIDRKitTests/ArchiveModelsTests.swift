@@ -4,8 +4,6 @@ import Testing
 
 @testable import AIDR
 
-/// The archive screens' models, which took the language once in `State(initialValue:)`
-/// and so kept the old language after a switch in Settings.
 @MainActor
 struct ArchiveModelsTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "models-" + UUID().uuidString)
@@ -51,8 +49,6 @@ struct ArchiveModelsTests {
   }
 
   @Test func aDayFetchedBeforeItSettledIsAskedForAgain() async throws {
-    // 2026-11-20 is long settled by the clock, but the saved copy is from the day after it was
-    // published, so the ranks still moved afterwards.
     let server = StubServer { _ in Reply(body: Data(ArchiveDayTests.vi.utf8)) }
     let cache = ContentCache(directory: dir)
     let early = Date(timeIntervalSince1970: TimeInterval(ArchiveCalendar.epochDay("2026-11-21")! * 86_400))
@@ -63,7 +59,6 @@ struct ArchiveModelsTests {
     let saved = try #require(cache.read(.day("2026-11-20", .vi)))
     #expect(ContentKey.day("2026-11-20", .vi).freshness(saved.meta, now: Date()) == .final, "refetched after it settled")
 
-    // And a copy fetched after the settle point is not asked for again.
     await model.load(lang: .vi)
     #expect(dayRequests(server) == 1)
   }

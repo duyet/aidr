@@ -1,9 +1,3 @@
-/**
- * The summary-lengths step over a real D1 database with a fake model: one
- * English and one Vietnamese call for a story, no Vietnamese call for a story
- * with no Vietnamese summary, a length judged alone, a rejected row retried
- * after 6 hours with its reason, and a replay that makes no call.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";

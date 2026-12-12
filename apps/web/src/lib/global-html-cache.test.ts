@@ -54,8 +54,6 @@ describe("globalHtmlCache", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  // Defect: the tier switching on in tests, dev, or a deploy without the
-  // version binding, where a copy could not name the build.
   it("is off without the R2 binding or the version id", () => {
     const { binding } = fakeR2();
     expect(globalHtmlCache({})).toBeNull();
@@ -65,8 +63,6 @@ describe("globalHtmlCache", () => {
     ).toBeNull();
   });
 
-  // Defect: a copy rendered by another build served after a deploy, naming
-  // /assets/* chunks this build does not carry.
   it("never returns a copy written by another build", async () => {
     const { binding } = fakeR2();
     const a = globalHtmlCache({
@@ -84,8 +80,6 @@ describe("globalHtmlCache", () => {
     );
   });
 
-  // Defect: every deploy (several a day) orphaning the archive's copies, so a
-  // crawler's daily revisit of a settled story always renders.
   it("serves a settled copy to a later build until its expiry", async () => {
     const { binding } = fakeR2();
     const a = globalHtmlCache({
@@ -103,8 +97,6 @@ describe("globalHtmlCache", () => {
     expect(await b?.get(story)).toBeNull();
   });
 
-  // Defect: a settled story copy kept for days served the old title after a
-  // reader suggestion or admin edit rewrote it.
   it("drops a settled story copy once the story's text changes, and only then", async () => {
     const { binding } = fakeR2();
     const edits: { itemId: string; createdAt: number }[] = [];
@@ -137,8 +129,6 @@ describe("globalHtmlCache", () => {
     expect(await (await cache?.get(day))?.text()).toBe("<html>day</html>");
   });
 
-  // Defect: R2 storage growing with every story and language at ~60 KB of
-  // HTML each; the object is gzipped, and an older plain object still reads.
   it("stores the entry gzipped and still reads a plain one", async () => {
     const { binding, objects } = fakeR2();
     const cache = globalHtmlCache({
@@ -167,8 +157,6 @@ describe("globalHtmlCache", () => {
     );
   });
 
-  // Defect: objects accumulating per deploy, or leaving the html/ prefix
-  // the bucket's other users (og-story/, og-day/) stay clear of.
   it("keeps one object per key under html/, overwritten by the next build", async () => {
     const { binding, objects } = fakeR2();
     const a = globalHtmlCache({
@@ -187,7 +175,6 @@ describe("globalHtmlCache", () => {
     );
   });
 
-  // Defect: a dormant copy served past the Worker's stale window.
   it("stamps version and expiry, and reads a copy past its expiry as absent", async () => {
     const { binding, objects } = fakeR2();
     const cache = globalHtmlCache({
@@ -209,8 +196,6 @@ describe("globalHtmlCache", () => {
     expect(await cache?.get(new Request(HOME))).toBeNull();
   });
 
-  // Defect: a round trip that drops a header the Worker cache reads
-  // (stored-at, fresh, client Cache-Control) or the content type.
   it("round-trips the stored entry's headers and body", async () => {
     const { binding } = fakeR2();
     const cache = globalHtmlCache({
@@ -226,8 +211,6 @@ describe("globalHtmlCache", () => {
     expect(await copy?.text()).toBe(body);
   });
 
-  // Defect: an R2 outage or a corrupt object failing the page instead of
-  // falling through to a render.
   it("reads a failure or a malformed object as absent and never throws on put", async () => {
     const { binding, r2, objects } = fakeR2();
     const cache = globalHtmlCache({
@@ -256,8 +239,6 @@ describe("globalHtmlCache", () => {
 });
 
 describe("isGloballyCachedKey", () => {
-  // Defect: unbounded keys (`?q=` searches, junk params, a tag value per key)
-  // each writing R2, so nothing could bound the objects or the writes.
   it("admits the homepage, its blanked facets, stories and archives in one language", () => {
     for (const url of [
       HOME,
@@ -287,8 +268,6 @@ describe("isGloballyCachedKey", () => {
     }
   });
 
-  // Defect guarded: one R2 object per content version. About 96 versions a
-  // day times every homepage key would grow the bucket without bound.
   it("keeps one object per edition page and serves it only for its content version", async () => {
     const { binding, objects } = fakeR2();
     const cache = globalHtmlCache({
@@ -300,7 +279,6 @@ describe("isGloballyCachedKey", () => {
 
     await cache?.put(at(7), entry("<html>seven</html>"), 300);
     expect(await (await cache?.get(at(7)))?.text()).toBe("<html>seven</html>");
-    // Another colo that already knows version 8 must render, not serve 7.
     expect(await cache?.get(at(8))).toBeNull();
 
     await cache?.put(at(8), entry("<html>eight</html>"), 300);

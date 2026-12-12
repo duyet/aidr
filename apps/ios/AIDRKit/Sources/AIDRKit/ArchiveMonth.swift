@@ -1,17 +1,12 @@
 import Foundation
 
-/// GET /api/calendar?month=YYYY-MM: one month of the edition calendar, the
-/// data behind aidr.today/calendar, in one request. Decode with `JSONDecoder()`
-/// (the keys are named below), not `APIClient.decode`.
 public struct ArchiveMonth: Decodable, Sendable, Equatable {
   public struct Day: Decodable, Sendable, Equatable {
     public let date: String
     public let count: Int
     public let leadId: String?
     public let title: String
-    /// nil when the lead is not translated. Never stands in for English.
     public let titleVi: String?
-    /// The lead's picture, one of its own images (what /api/thumb accepts).
     public let imageUrl: String?
     public let tags: [String]
 
@@ -39,15 +34,12 @@ public struct ArchiveMonth: Decodable, Sendable, Equatable {
 
   enum CodingKeys: String, CodingKey { case month, days }
 
-  /// A day that fails to decode is dropped, not the month.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     month = try c.decode(String.self, forKey: .month)
     days = try c.decodeLossy(Day.self, forKey: .days)
   }
 
-  /// One summary per edition day. A Vietnamese reader of an untranslated
-  /// lead gets the count without a headline, never the English title.
   public func summaries(lang: Lang) -> [ArchiveDaySummary] {
     days.map {
       ArchiveDaySummary(

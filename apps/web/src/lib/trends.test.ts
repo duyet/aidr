@@ -16,7 +16,6 @@ import {
 
 const TODAY = "2026-10-12";
 
-/** 16 days: index 0 is the oldest, index 15 is today (partial). */
 function series(
   name: string,
   counts: number[],

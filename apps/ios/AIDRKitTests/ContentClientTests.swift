@@ -7,7 +7,6 @@ import os
 struct ContentClientTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "client-" + UUID().uuidString)
 
-  /// A feed origin with an ETag: answers 304 to a matching If-None-Match.
   private func origin(slow: TimeInterval = 0) throws -> StubServer {
     let body = try Fixtures.data("feed")
     return StubServer { request in
@@ -122,7 +121,6 @@ struct ContentClientTests {
     _ = try await content.load(.feed)
     _ = try await content.load(.feed)
     #expect(server.requests.count == 1, "the second read is inside the two-minute window")
-    // Three minutes later the copy is stale: the server is asked, conditionally.
     let later = Date().addingTimeInterval(180)
     let again = try #require(try await content.load(.feed, now: later))
     #expect(server.requests.count == 2)

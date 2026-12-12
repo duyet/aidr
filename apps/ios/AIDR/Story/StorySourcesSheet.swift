@@ -1,9 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The story's sources in a sheet: the article and the `source` rows, then
-/// the supporting posts and discussion threads under their own heading. A tap
-/// opens the link in Safari over the sheet, so closing it comes back here.
 struct StorySourcesSheet: View {
   let main: [StorySourceRow]
   let more: [StorySourceRow]
@@ -56,9 +53,6 @@ struct StorySourcesSheet: View {
   private func open(_ url: URL) { web = StoryLink(url: url) }
 }
 
-/// One source: the publisher's mark, the name with the publisher or host on
-/// the same line, and the quote under it when there is one. A hairline
-/// separates the rows.
 private struct SourceLine: View {
   let row: StorySourceRow
   let lang: Lang
@@ -101,13 +95,10 @@ private struct SourceLine: View {
     .accessibilityIdentifier("story-source-\(row.id)")
   }
 
-  /// The row's publisher; a row with no link gets a letter tile from its label.
   private var mark: SourceMark {
     SourceMarks.mark(host: row.host) ?? SourceMark(id: row.label, name: row.label, asset: nil)
   }
 
-  /// The name first, then who published it: "The Verge  theverge.com",
-  /// "@alibaba_qwen  X", "hn  Hacker News  Discussion".
   private var names: (first: String, second: String?) {
     let known = row.host != nil && mark.name != row.host
     if row.label == row.host { return (mark.name, known ? row.host : nil) }

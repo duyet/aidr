@@ -2,13 +2,11 @@ import AIDRKit
 import Foundation
 import os
 
-/// URLProtocol that answers from a closure, so request code runs with no network.
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
   struct Reply: Sendable {
     var status = 200
     var headers: [String: String] = [:]
     var body = Data()
-    /// Hands the body over in pieces of this many bytes, as a network does. Nil sends it whole.
     var chunk: Int?
   }
 
@@ -46,7 +44,6 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 
 typealias Reply = StubURLProtocol.Reply
 
-/// One fake origin per test (a unique host), recording every request it gets.
 final class StubServer: @unchecked Sendable {
   let base: URL
   let session: URLSession
@@ -68,7 +65,6 @@ final class StubServer: @unchecked Sendable {
 
   var requests: [URLRequest] { log.withLock { $0 } }
 
-  /// `seen` is nil unless a test asks for a marker, so no test touches the real UserDefaults.
   func client(seen: SeenMarker? = nil) -> APIClient {
     APIClient(
       base: base, session: session, identity: ClientIdentity(version: "0.1.0", build: "1", osVersion: "26.5"),

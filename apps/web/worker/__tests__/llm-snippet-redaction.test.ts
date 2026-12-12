@@ -49,11 +49,6 @@ const pem = fakePem();
 const pemBody = pem.split("\n")[1]!;
 const basicCredential = btoa(`reader:${"pw".repeat(6)}`);
 
-/**
- * Bodies a provider or model has returned, or could. `leaks` must never
- * reach `llm_calls.response_snippet`, whichever way the text arrives.
- * Cases from the #748 and #752 verifier rounds.
- */
 const LEAK_CASES: Record<string, { input: string; leaks: string[] }> = {
   bearerAr: { input: `Authorization: ${BEARER} ${arKey}`, leaks: [arKey] },
   bearerHeaderJson: {
@@ -179,7 +174,6 @@ const LEAK_CASES: Record<string, { input: string; leaks: string[] }> = {
     input: `GET generativelanguage.example.com/v1/models?key=${shortValue}&alt=json`,
     leaks: [shortValue],
   },
-  // Third verifier round: prefixed key names and credential words.
   envKey: {
     input: `OPENAI_${API_KEY.toUpperCase()}=${shortValue}`,
     leaks: [shortValue],
@@ -224,7 +218,6 @@ function stored(snippet: string | null): string | null {
     promptChars: 1,
     responseSnippet: snippet,
   };
-  // logLlmCall redacts, then the D1 sink redacts the same entry again.
   return redactLlmCallEntry(redactLlmCallEntry(entry)).responseSnippet;
 }
 

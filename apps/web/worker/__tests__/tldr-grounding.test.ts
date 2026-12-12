@@ -7,7 +7,6 @@ const bullet = (text: string, ...item_ids: string[]): TldrBullet => ({
   item_ids,
 });
 
-// Stored 2026-12-11 and 2026-12-12 bullets whose cited items hold one fact.
 const TRUMP: TldrItem = {
   id: "f1a76077",
   title:

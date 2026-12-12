@@ -1,13 +1,3 @@
-/**
- * Markdown twin of a weekly edition: `/week/YYYY-Www.md`.
- *
- * Same read as the HTML page (the stored edition, or the provisional one
- * for the in-progress week), one language per response, same cache rule as
- * the day Markdown (explicit `?lang=` is public; a cookie/Accept-Language
- * pick stays private). A language with no stories is a 404: the other
- * language is never printed in its place. Story text is publisher/model
- * data, so it goes through the day Markdown's `inlineText`.
- */
 import { dayArchivePath } from "./day-archive";
 import {
   inlineText,

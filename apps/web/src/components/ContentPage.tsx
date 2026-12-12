@@ -12,7 +12,6 @@ export function ContentPage({
 }: {
   title: string;
   lede: ReactNode;
-  /** Language of the text, for screen readers and hyphenation. */
   lang?: Lang;
   children: ReactNode;
 }) {

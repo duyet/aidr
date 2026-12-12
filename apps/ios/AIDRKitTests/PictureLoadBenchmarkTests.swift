@@ -3,14 +3,7 @@ import UIKit
 import XCTest
 import os
 
-/// A picture the size of a publisher's hero (about 1.4 MB, a PNG of noise, so
-/// it does not compress) loaded through ImagePipeline from a stub server:
-/// download, cap check and ImageIO shrink, the work behind every card, hero
-/// and poster. The median goes to the perf history as
-/// `perf.pictureload.clock_time_monotonic` and has a budget in
-/// scripts/perf-budgets.json (apps/ios/perf/README.md).
 final class PictureLoadBenchmarkTests: XCTestCase {
-  /// 600 by 600 RGBA noise from a fixed seed: the same bytes on every run.
   private static func noisePNG(side: Int = 600) -> Data {
     var seed: UInt32 = 0x9E37_79B9
     var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -26,8 +19,6 @@ final class PictureLoadBenchmarkTests: XCTestCase {
     return UIImage(cgImage: image).pngData()!
   }
 
-  /// One load through a new pipeline, so its memory cache never answers.
-  /// The width of what decoded, or nil.
   private static func load(_ session: URLSession, _ url: URL) -> Int? {
     let done = DispatchSemaphore(value: 0)
     let width = OSAllocatedUnfairLock<Int?>(initialState: nil)

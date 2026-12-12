@@ -1,11 +1,5 @@
-/*
- * Pure date and relative-time helpers for the new tab. They read no DOM and no
- * settings, so tests can import them without booting newtab.js.
- */
-
 export const SNAPSHOT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The calendar day before `date` (YYYY-MM-DD). */
 export function dayBefore(date) {
   if (!SNAPSHOT_DATE.test(date)) return "";
   const [y, m, d] = date.split("-").map(Number);
@@ -25,7 +19,6 @@ export function timeAgo(epoch, lang) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-/** The feed's "7 giờ" / "7h": the relative time without its "ago". */
 export function shortTimeAgo(epoch, lang) {
   return timeAgo(epoch, lang).replace(/ (trước|ago)$/, "");
 }

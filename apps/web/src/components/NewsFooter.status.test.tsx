@@ -51,7 +51,6 @@ describe("footer run status", () => {
     render(<NewsFooter />);
     const link = await screen.findByRole("link", { name: /Updated/ });
     expect(link.getAttribute("href")).toBe("/data?tab=runs&run=run-42");
-    // A failed run is red and says so to screen readers, not only by color.
     const dot = screen.getByRole("img", { name: /Pipeline down/ });
     expect(dot.className).toContain("bg-red-500");
   });

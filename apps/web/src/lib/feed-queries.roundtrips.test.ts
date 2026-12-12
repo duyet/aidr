@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { DbReader } from "./db";
 import { getDayArchive, getFeed } from "./feed-queries";
 
-/** Counts D1 round trips the way the Worker pays for them from a far colo:
- * every `all()`/`first()`/`run()`/`batch()` is one network round trip, and
- * trips that overlap in flight cost one latency, so `waves` is the number
- * of sequential latencies a request waits on. */
 function tracingDb() {
   let inFlight = 0;
   let waves = 0;
@@ -52,9 +48,6 @@ function tracingDb() {
 
 describe("homepage feed D1 round trips", () => {
   it("a cold isolate sends one batch, waits on one latency and writes nothing", async () => {
-    // The first call in this file is the cold isolate. The deploy gate
-    // guarantees the schema, so no per-isolate probe may run before the
-    // batch: each one costs a full primary round trip from a far colo.
     const { db, stats } = tracingDb();
     await getFeed(db, { days: 3, readOrder: true, detail: false });
     expect(stats()).toEqual({ waves: 1, trips: 1, writes: [] });

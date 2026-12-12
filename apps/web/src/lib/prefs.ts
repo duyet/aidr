@@ -23,7 +23,6 @@ export type ReaderDensity =
   | "spacious"
   | "airy";
 
-/** Slider order, tightest → loosest. */
 export const READER_DENSITIES: ReaderDensity[] = [
   "dense",
   "compact",
@@ -49,34 +48,26 @@ export const READER_BGS = [
 ] as const satisfies readonly ReaderBg[];
 export const TLDR_COUNTS = [8, 12, 16] as const satisfies readonly TldrCount[];
 
-/** Page layout: the default dense list, a roomier list, or the print look. */
 export const LAYOUTS = ["compact", "comfortable", "newspaper"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
-/** Recolors the logo mark, links and focus ring only. */
 export const ACCENTS = ["yellow", "blue", "green", "rose", "violet"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-/** Key-name color: each topic's own ink, the accent for all, or plain text. */
 export const HIGHLIGHTS = ["topic", "one", "none"] as const;
 export type Highlight = (typeof HIGHLIGHTS)[number];
 
-/** Which language leads when the page shows VI and EN together. */
 export const BILINGUAL_FIRSTS = ["vi", "en"] as const;
 export type BilingualFirst = (typeof BILINGUAL_FIRSTS)[number];
 
 export const TLDR_COLS = [1, 2, 3] as const;
 export type TldrCols = (typeof TLDR_COLS)[number];
 
-/** The AI;DR card views live in @aidr/libs/reader-view, shared with the
- *  Chrome extension. */
 export { TLDR_VIEWS, type TldrView };
 
-/** Columns of the ranked list in the newspaper layout. */
 export const NEWS_COLS = [2, 3] as const;
 export type NewsCols = (typeof NEWS_COLS)[number];
 
-/** Days the home feed shows before "Older days". */
 export const FEED_DAYS = [1, 3, 7] as const;
 export type FeedDays = (typeof FEED_DAYS)[number];
 
@@ -95,14 +86,10 @@ export interface Prefs {
   fontSize: number;
   density: ReaderDensity;
   bg: ReaderBg;
-  /** The reader theme. Stored in its own bare key (THEME_STORAGE_KEY) so the
-   *  head boot script can read it before paint; this field is the React copy. */
   skin: ThemeId;
   sections: ReaderSections;
-  /** Ordered list of section keys; drives on-page section ordering. */
   sectionOrder: SectionKey[];
   tldrCount: TldrCount;
-  /** Remembers the StoryDialog's EN|VI side-by-side toggle across stories. */
   bilingualDialog: boolean;
   layout: Layout;
   accent: Accent;
@@ -113,19 +100,13 @@ export interface Prefs {
   tldrView: TldrView;
   newsCols: NewsCols;
   thumbs: boolean;
-  /** Vote counts in ranked-list rows (an open story always shows them). */
   votes: boolean;
-  /** The home page's right column: trending, newsletter, Telegram, this week. */
   sidebar: boolean;
   summaries: boolean;
   feedDays: FeedDays;
-  /** Load older days when the end of the feed scrolls into view. */
   infiniteDays: boolean;
-  /** Topics the reader follows; empty leaves the feed as published. */
   interests: InterestId[];
-  /** Hide stories outside `interests` instead of only ranking them lower. */
   onlyMyTopics: boolean;
-  /** The first-visit topic prompt was closed. */
   topicsPromptDismissed: boolean;
 }
 
@@ -170,7 +151,6 @@ const STORAGE_KEY = "news_prefs";
 const FONT_SIZE_MIN = 0.85;
 const FONT_SIZE_MAX = 1.25;
 
-/** The values each enumerated pref may take; anything else loads as default. */
 const PREF_CHOICES = {
   font: READER_FONTS,
   headFont: READER_FONTS,
@@ -216,8 +196,6 @@ function clampFontSize(value: unknown): number {
   return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, n));
 }
 
-/** Parses a stored `news_prefs` value. Keys saved by older builds keep their
- * values, missing keys take defaults, and unknown keys are dropped. */
 export function parsePrefs(raw: string | null): Prefs {
   if (!raw) return DEFAULT_PREFS;
   let saved: unknown;
@@ -234,8 +212,6 @@ export function parsePrefs(raw: string | null): Prefs {
           typeof k === "string" && k in DEFAULT_PREFS.sections
       )
     : null;
-  // Merge persisted order with any new default keys — keep existing order,
-  // append any keys that weren't in the saved value.
   const sectionOrder: SectionKey[] = order
     ? [
         ...order.filter((k) => DEFAULT_SECTION_ORDER.includes(k)),
@@ -280,20 +256,15 @@ export function parsePrefs(raw: string | null): Prefs {
 export function loadPrefs(): Prefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
-    // The skin lives in its own bare key (readable before paint by the head
-    // script), so it wins over any copy inside news_prefs.
     return {
       ...parsePrefs(localStorage.getItem(STORAGE_KEY)),
       skin: parseThemeId(localStorage.getItem(THEME_STORAGE_KEY)),
     };
   } catch {
-    // storage unavailable (private mode, blocked) — fall back to defaults
     return DEFAULT_PREFS;
   }
 }
 
-/** Paints the skin on <html>. AI;DR is the absence of the attribute, which
- *  the head boot script (skin.ts) assumes too. */
 export function applySkin(id: ThemeId): void {
   if (typeof document === "undefined") return;
   if (id === DEFAULT_THEME) delete document.documentElement.dataset.skin;
@@ -305,9 +276,7 @@ export function savePrefs(prefs: Prefs): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     localStorage.setItem(THEME_STORAGE_KEY, prefs.skin);
-  } catch {
-    // localStorage unavailable (private mode) — prefs just won't persist
-  }
+  } catch {}
   applySkin(prefs.skin);
 }
 
@@ -321,7 +290,6 @@ const DENSITY_PAD: Record<ReaderDensity, string> = {
   airy: "1.375rem",
 };
 
-/** Maps density → shadcn/typeset rhythm (leading + block flow). */
 const DENSITY_TYPESET: Record<
   ReaderDensity,
   { leading: string; leadingDark: string; flow: string }
@@ -348,8 +316,6 @@ export function readerCssVars(prefs: Prefs): Record<string, string> {
 
 const onOff = (value: boolean) => (value ? "on" : "off");
 
-/** The `data-*` hooks on `.app-shell` that styles.css keys page-wide rules
- * off (layout, accent, topic highlight, columns, row details, fonts). */
 export function readerDataAttrs(
   prefs: Prefs
 ): Record<`data-${string}`, string> {
@@ -367,12 +333,6 @@ export function readerDataAttrs(
   };
 }
 
-/**
- * Sync next-themes' dark/light class + localStorage for the "dark"/"black"
- * swatches. next-themes only reacts to `storage` events fired from OTHER
- * tabs, so a synthetic one is dispatched to keep its own toggle in sync
- * within this tab too.
- */
 export function applyReaderTheme(bg: ReaderBg): void {
   if (typeof document === "undefined") return;
   const wantsDark = bg === "dark" || bg === "black";
@@ -383,9 +343,7 @@ export function applyReaderTheme(bg: ReaderBg): void {
     window.dispatchEvent(
       new StorageEvent("storage", { key: "theme", newValue: next })
     );
-  } catch {
-    // ignore
-  }
+  } catch {}
 }
 
 export interface PrefsContextValue {

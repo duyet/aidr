@@ -43,14 +43,12 @@ function parseBase(argv: string[]): string {
 
 const manifestPath = join(clientRoot, STATIC_MANIFEST_PATH);
 
-/** Pages `static-pages.ts` wrote before this step. */
 function staticPages(): StaticPageEntry[] {
   if (!existsSync(manifestPath)) return [];
   return parseStaticManifest(JSON.parse(readFileSync(manifestPath, "utf8")))
     .pages;
 }
 
-/** Ship only static pages whose every chunk this deploy now holds. */
 function dropPagesMissingAssets(pages: StaticPageEntry[]): number {
   const { ship, missing } = pagesWithAssets(pages, (asset) =>
     existsSync(join(clientRoot, asset))

@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 export interface ChoiceOption {
   value: string;
   label: ReactNode;
-  // Draws the option as a round swatch; the label is then read, not shown.
   color?: string;
 }
 

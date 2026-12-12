@@ -1,15 +1,3 @@
-/**
- * Who uses AI;DR with an account, read from D1: signed-in accounts (the
- * `clerk_users` mirror), likes and dislikes (`item_votes`, one row per
- * signed-in reader per story), and email subscribers with their settings.
- * Served by `GET /api/admin/users/summary`.
- *
- * Anonymous readers have no row anywhere, on purpose: the iOS app and the site
- * send no identifier, so "anonymous" is only the request counters in
- * `client-usage.ts`. Every count here is a floor of people who chose to sign
- * in or subscribe.
- */
-
 type Db = Pick<D1Database, "prepare">;
 
 export interface UserStats {

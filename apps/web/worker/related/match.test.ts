@@ -40,7 +40,6 @@ describe("matchRelated gold pairs", () => {
   });
 
   it("keeps at least 8 of 10 related pairs, as the row on the older story", () => {
-    // a is the older story, so (a, b) is the row stored on a.
     const kept = of("related").filter((p) => matchRelated(p.a, p.b));
     expect(kept.length).toBeGreaterThanOrEqual(8);
   });
@@ -70,8 +69,6 @@ describe("matchRelated gold pairs", () => {
   });
 
   it("keeps the threshold at the lowest value that rejects every unrelated pair", () => {
-    // Every kept pair scores at or over the threshold; raising it loses a
-    // related pair or none, lowering it would be the change to re-check here.
     for (const p of pairs) {
       const m = matchRelated(p.a, p.b);
       if (m) expect(m.score).toBeGreaterThanOrEqual(RELATED_MIN_SCORE);

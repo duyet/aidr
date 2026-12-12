@@ -1,8 +1,3 @@
-/**
- * /api/story/:id and /api/week/:week send an ETag and answer a matching
- * If-None-Match with an empty 304, so the iOS client revalidates for the
- * price of a header instead of the whole body.
- */
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({ env: { DB: {} } }));

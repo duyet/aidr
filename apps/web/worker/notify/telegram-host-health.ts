@@ -1,15 +1,3 @@
-/**
- * Hosts Telegram could not fetch media from, remembered for the life of this
- * isolate. After Telegram's fetcher is refused (`failed to get HTTP URL
- * content`) and the Worker's own download of the same file fails too, the
- * host is not worth another Bot API call or download for a while: later
- * stories skip straight to the next fallback (another image, then text with
- * the publisher preview) and save the subrequests (#1143, #1144).
- *
- * In memory only. A fresh isolate asks Telegram once more, which is the
- * cheap way to notice a host that recovered.
- */
-
 const REJECTED_TTL_MS = 60 * 60 * 1000;
 const MAX_HOSTS = 200;
 
@@ -46,8 +34,6 @@ export function resetMediaHostHealth(): void {
   rejected.clear();
 }
 
-/** One alert per reason set per window: the same refused host would otherwise
- *  raise a new Bugsink issue for every story it breaks. */
 const ALERT_WINDOW_MS = 60 * 60 * 1000;
 const alerted = new Map<string, number>();
 

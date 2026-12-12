@@ -68,8 +68,6 @@ describe("highlightBulletText", () => {
       },
       "en"
     );
-    // The sentence is longer than the clause cap: the headline stands alone,
-    // with no half sentence and no ellipsis.
     expect(text).toBe("Short title");
     expect(text).not.toContain("word");
     expect(text).not.toContain("…");
@@ -79,8 +77,6 @@ describe("highlightBulletText", () => {
   });
 
   it("keeps a typical long lead sentence, so digest lines carry a summary", () => {
-    // 2026-10-14's dropped VI leads ran 173–206 chars; a lead that long must
-    // still reach the 4096-char digest instead of leaving a bare headline.
     const lead = `IMF ${"cảnh báo rằng chi tiêu cho AI ".repeat(6)}đang tăng nhanh.`;
     expect(lead.length).toBeGreaterThan(180);
     const text = highlightBulletText(
@@ -112,9 +108,6 @@ describe("highlightBulletText", () => {
   });
 
   it("drops a summary that repeats a headline ending in its source", () => {
-    // 2026-10-14 EN digest, bullet 1: the summary is the headline without
-    // "(@openainewsroom)", so a prefix check missed it and the line said the
-    // same news twice.
     const title =
       "OpenAI says the FBI arrested one of its staffers after the company found a hidden recording device in its offices and used its models to identify who placed it (@openainewsroom)";
     expect(
@@ -167,9 +160,6 @@ describe("highlightBulletText", () => {
   });
 
   describe("a first sentence that extends the headline", () => {
-    // The six production lines of 2026-10-08..14 whose summary opens with the
-    // headline word for word and keeps going. Each line is that sentence alone:
-    // no "headline — headline ..." and no leading fragment ("— ,").
     const cases: {
       id: string;
       lang: "en" | "vi";
@@ -290,7 +280,6 @@ describe("highlightBulletText", () => {
 
 describe("dayCardVersion", () => {
   it("pads a short stamp so the digest URL is its own R2 key", () => {
-    // Unpadded, s3i9q hashes to 4ws, which dayOgObjectKey drops.
     const stamp = dayCardVersion(["s3i9q"]);
     const key = dayOgObjectKey(
       new URL(

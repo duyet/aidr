@@ -16,20 +16,11 @@ import { type FitBox, fitText, headlineRows } from "./og-text-fit";
 import type { StoryOgImage } from "./story-og";
 import type { FeedItem, Lang } from "./types";
 
-/**
- * Day card for `/date/YYYY-MM-DD`: the day's top stories, laid out for that
- * day's content (`day-card-layout.ts`). Used as the day page's `og:image`
- * and as the Telegram daily digest image.
- */
 export const DAY_OG_WIDTH = 1200;
 export const DAY_OG_HEIGHT = 630;
 
-/** Telegram and social feeds show the card about this wide on a phone. */
 export const PREVIEW_WIDTH = 320;
-/** Smallest headline, in preview pixels, that still reads there. */
 export const MIN_PREVIEW_PX = 6;
-/** No headline on the card is set smaller: 6 px at 320 wide is 22.5 px on
- *  the 1200 px card, rounded up to a whole size. */
 export const MIN_HEADLINE_PX = Math.ceil(
   (MIN_PREVIEW_PX * DAY_OG_WIDTH) / PREVIEW_WIDTH
 );
@@ -71,11 +62,6 @@ function dayCardStory(
   };
 }
 
-/**
- * The card for one day and language. The stories are the digest's
- * (`pickDayCardItems`, at most six, so one fetch batch); `fetchPhoto`
- * resolves each story's photo, and the layout follows from which loaded.
- */
 export async function dayCardModel(input: {
   date: string;
   lang: Lang;
@@ -237,8 +223,6 @@ function header(date: string, lang: Lang, count: number) {
 
 const LINE_HEIGHT = 1.22;
 
-/** A fitted headline, one div per row (see `headlineRows`). The max-height is
- *  a backstop; `fitText` already sized the text to the box. */
 function headline(
   text: string,
   box: Omit<FitBox, "lineHeight">,
@@ -323,8 +307,6 @@ function rankFlag(rank: number, size = 44) {
   );
 }
 
-/** One size for every headline in a group, so a list or a row of tiles
- *  reads as one set: the size that fits the hardest headline. */
 function sharedSize(
   items: ReadonlyArray<{ text: string; box: Omit<FitBox, "lineHeight"> }>
 ): number {
@@ -340,7 +322,6 @@ interface BlockText {
   sizes: number[];
   maxLines: number;
   kickerSize?: number;
-  /** Text band height in lines, shared by a group so photo bottoms align. */
   bandLines?: number;
 }
 
@@ -348,8 +329,6 @@ function bandPadding(w: number) {
   return w >= 400 ? { padX: 22, padY: 18 } : { padX: 14, padY: 12 };
 }
 
-/** `text.sizes` narrowed to the one size that fits every block's headline,
- *  with the band as tall as the longest of them. */
 function sharedBlockText(
   stories: readonly DayCardStory[],
   w: number,
@@ -372,8 +351,6 @@ function sharedBlockText(
   return { ...text, sizes: [size], bandLines };
 }
 
-/** A photo with its headline on an ink band below: screenshots of other
- *  sites carry their own headlines, so nothing is drawn over the image. */
 function photoBlock(
   story: DayCardStory,
   w: number,
@@ -433,14 +410,10 @@ function photoBlock(
   );
 }
 
-/** A short list (a thin day) gets fewer, taller rows: the headline grows
- *  with the row instead of floating in it. */
 const ROW_SIZES = [44, 40, 36, 32, 30, 28, 26, 25, 24, 23];
 
 function rowBox(story: DayCardStory, w: number, h: number) {
   const numW = 48;
-  // 3:2, never taller than a thumbnail: a tall row would otherwise get a
-  // portrait strip of a landscape photo.
   const thumbH = Math.min(h - 18, 100);
   const thumbW = story.image ? Math.round(thumbH * 1.5) : 0;
   return {
@@ -456,8 +429,6 @@ function rowBox(story: DayCardStory, w: number, h: number) {
   };
 }
 
-/** Numbered list row on the yellow ground, thumbnail when it has a photo.
- *  No kicker: at preview size it is noise, and the headline needs the room. */
 function listRow(
   story: DayCardStory,
   w: number,
@@ -593,8 +564,6 @@ const BLOCK_TILE_TEXT: BlockText = {
   maxLines: 3,
 };
 
-/** The 2×2 block only when each of its headlines fits a tile whole at the
- *  floor size; otherwise those stories read better as list rows. */
 export function fourTilesFit(tiles: readonly DayCardStory[]): boolean {
   const width = TILE_W - bandPadding(TILE_W).padX * 2;
   return tiles.every(

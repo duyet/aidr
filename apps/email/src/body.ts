@@ -1,9 +1,3 @@
-/**
- * Plain-text handling: what the user wrote versus what they quoted or
- * forwarded, the links in each, and which story the message is about.
- * Fixed rules only.
- */
-
 export const MAX_BODY_CHARS = 20_000;
 export const MAX_OWN_TEXT_CHARS = 2000;
 const MAX_LINKS = 10;
@@ -17,17 +11,13 @@ const QUOTE_HEADER =
 const SIGNATURE = /^-- ?$/;
 
 interface SplitBody {
-  /** Lines the user wrote above any quote, signature or forward marker. */
   own: string;
-  /** The quoted or forwarded part (empty for a plain message). */
   rest: string;
   isForward: boolean;
   isReply: boolean;
 }
 
 export function htmlToText(html: string): string {
-  // Cap first: the anchor pattern rescans on every unclosed `<a`, so cost
-  // grows with input size.
   return html
     .slice(0, MAX_BODY_CHARS)
     .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
@@ -71,8 +61,6 @@ export function splitBody(text: string, subject: string): SplitBody {
     own.push(line);
   }
   const restLines = lines.slice(cut);
-  // A signature cut is not a quote: keep looking for a forward marker below
-  // it so a signed forward still counts as a forward.
   if (!isForward && restLines.some((line) => FORWARD_MARKER.test(line))) {
     isForward = true;
   }
@@ -91,8 +79,6 @@ const SKIP_PATH =
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|ico|bmp)(\?|$)/i;
 const TRACKING_PARAM = /^(utm_.+|fbclid|gclid|mc_cid|mc_eid|ref_src|igshid)$/i;
 
-/** Drops tracking params and the fragment so the exact-URL dedupe in
- *  `submitStory` sees one story as one URL. */
 function canonicalizeUrl(raw: string): string | null {
   let url: URL;
   try {
@@ -108,7 +94,6 @@ function canonicalizeUrl(raw: string): string | null {
   return url.toString();
 }
 
-/** Links worth submitting as a story, in order, without duplicates. */
 export function storyLinks(text: string): string[] {
   const out: string[] = [];
   for (const match of text.match(URL_RE) ?? []) {
@@ -135,7 +120,6 @@ function refFromToken(token: string): StoryRef | null {
   return { idPrefix: id, lang: lang === "en" || lang === "vi" ? lang : null };
 }
 
-/** aidr.today story links (`/{id8}`, optional `?lang=en`) in `text`. */
 function refsFromLinks(text: string): StoryRef[] {
   const refs: StoryRef[] = [];
   for (const match of text.match(URL_RE) ?? []) {
@@ -158,12 +142,6 @@ function refsFromLinks(text: string): StoryRef[] {
   return refs;
 }
 
-/**
- * The story a message is about: the `submit+<id>` subaddress, then a
- * `[aidr:<id>]` subject marker (kept by "Re:" replies), then exactly one
- * story link in the user's own text. Quoted text is never used: a reply to
- * a digest quotes every story in it.
- */
 export function findStoryRef(args: {
   to: string;
   subject: string;

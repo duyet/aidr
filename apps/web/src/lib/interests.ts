@@ -21,7 +21,6 @@ export type InterestId =
   | "energy"
   | "science";
 
-/** The three timelines. Web shows them as pages: /, /papers and /models. */
 export type TimelineId = "news" | "papers" | "models";
 
 export type RoleId =
@@ -34,7 +33,6 @@ export type RoleId =
 
 export const INTEREST_IDS = table.interests.map((i) => i.id as InterestId);
 
-/** The iOS app shows the same titles (ReaderInterest.swift). */
 export const INTEREST_TITLES: Record<InterestId, Record<Lang, string>> = {
   papers: { en: "Papers & research", vi: "Nghiên cứu, paper" },
   models: { en: "Models & releases", vi: "Model và bản phát hành" },
@@ -71,9 +69,7 @@ export const ROLES = table.roles.map((r) => ({
 
 export interface Timeline {
   id: TimelineId;
-  /** Local notification kinds the iPhone may post in this timeline. */
   notify: readonly string[];
-  /** Push kinds the Worker may send to a device in this timeline. */
   push: readonly string[];
 }
 
@@ -83,7 +79,6 @@ export const TIMELINES: readonly Timeline[] = table.timelines.map((t) => ({
   push: t.push,
 }));
 
-/** The timeline a push kind belongs to, or null for an unknown kind. */
 export function timelineOfPushKind(kind: string): TimelineId | null {
   return TIMELINES.find((t) => t.push.includes(kind))?.id ?? null;
 }
@@ -99,7 +94,6 @@ const RULES = new Map(
   ])
 );
 
-/** Known ids only, once each, in the table's order. */
 export function cleanInterests(value: unknown): InterestId[] {
   if (!Array.isArray(value)) return [];
   return INTEREST_IDS.filter((id) => value.includes(id));
@@ -121,7 +115,6 @@ export function matchesInterest(item: Matchable, id: InterestId): boolean {
   );
 }
 
-/** Places at the top of a day that keep their rank for every reader. */
 export const KEEP_TOP = 3;
 
 export interface TopicChoice {

@@ -2,28 +2,19 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Where list thumbnails come from: the site's /api/thumb, on the same origin the feed uses.
 enum ThumbSource {
   static let base = ContentClient.live.api.base
 }
 
-/// A story picture in a fixed box: rounded corners, a hairline border and a
-/// soft shadow. A picture whose shape differs from the box is never cropped:
-/// it sits whole over a small, darkened copy of itself scaled up, so a link
-/// card keeps its text. A square-ish picture fills the box. While it loads, when it
-/// fails, and when it is blank, a gray tile with the topic glyph stands in.
 struct StoryPicture: View {
   let url: URL?
-  /// Width over height of the box.
   let boxAspect: CGFloat
   var glyph = TopicGlyph.fallback
   var maxPixel = 420
   var radius: CGFloat = Radius.picture
-  /// The topic's tint for the placeholder; nil keeps it gray.
   var topic: TopicColor?
 
   @State private var picture: PipelineImage?
-  /// The ImagePipeline.backdrop copy, for a picture shown whole.
   @State private var backdrop: UIImage?
   @Environment(\.colorScheme) private var scheme
 
@@ -85,22 +76,14 @@ struct StoryPicture: View {
   }
 }
 
-/// The picture whole over a blurred copy, or filling the box when the shapes
-/// agree. Both fill layers are clipped to the box, so a tall picture never
-/// spills over what sits below it.
 struct PictureLayers: View {
   static let defaultFillsUpTo: CGFloat = 1.35
 
   let picture: PipelineImage
   let boxAspect: CGFloat
-  /// Blur for the copy behind a whole picture when there is no `backdrop`.
   var blur: CGFloat = 16
-  /// How far the shapes may differ before the picture shows whole.
   var fillsUpTo: CGFloat = PictureLayers.defaultFillsUpTo
-  /// A small copy (ImagePipeline.backdrop) scaled up behind a whole picture.
-  /// It needs no blur filter, which a scrolling list would pay every frame.
   var backdrop: UIImage? = nil
-  /// Fades a whole picture's edges into the copy behind it, so no hard seam shows.
   var feather = false
 
   static func showsWhole(pictureAspect: CGFloat, boxAspect: CGFloat, fillsUpTo: CGFloat) -> Bool {
@@ -111,7 +94,6 @@ struct PictureLayers: View {
     let image = Image(uiImage: picture.image).resizable()
     if Self.showsWhole(pictureAspect: picture.aspect, boxAspect: boxAspect, fillsUpTo: fillsUpTo) {
       ZStack {
-        // A feathered picture (the Feed's card) sits on the page, not on black bands.
         if feather { Palette.muted } else { Color.black }
         Color.clear
           .overlay {
@@ -136,8 +118,6 @@ struct PictureLayers: View {
     }
   }
 
-  /// Opaque in the middle, clear at the two edges that meet the copy behind:
-  /// top and bottom for a picture wider than its box, else left and right.
   private func edgeFade(wide: Bool) -> LinearGradient {
     LinearGradient(
       stops: [
@@ -148,8 +128,6 @@ struct PictureLayers: View {
   }
 }
 
-/// A tile with the topic glyph: gray, or washed with the topic's tint and
-/// glyph color when `topic` is given.
 struct TopicPlaceholder: View {
   let glyph: String
   var glyphSize: CGFloat = 22

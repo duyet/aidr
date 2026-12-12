@@ -1,17 +1,5 @@
 import { cn } from "@aidr/libs/utils";
 
-/**
- * Official AnyRouter monogram, inlined from their own brand mark
- * (`https://anyrouter.dev/brand/anyrouter-logo-black.svg`).
- *
- * Inlined rather than hot-linked so the mark cannot be broken by a third-party
- * outage, and painted with `currentColor` so one copy works in both themes
- * instead of shipping a black and a white copy.
- *
- * Decorative by default: every call site sits next to the word "AnyRouter", so
- * the mark is `aria-hidden` and the name is already in the text. Size with
- * `className` — the mark is a square, so pair the height with `w-auto`.
- */
 export function AnyRouterMark({ className }: { className?: string }) {
   return (
     <svg

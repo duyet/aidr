@@ -93,10 +93,6 @@ describe("locale parsing", () => {
 
 describe("categoryLabel", () => {
   it("keeps the site's own taxonomy untranslated in both locales", () => {
-    // Regression: "Research" rendered as "Nghiên cứu" and "Infra" as "Hạ tầng"
-    // on the Vietnamese UI. Categories name upstream topic slugs, so a
-    // Vietnamese label matched nothing the reader could search for or click
-    // through to, and read as a different category than the one it was.
     for (const name of [
       "Agents",
       "Chips",
@@ -124,8 +120,6 @@ describe("categoryLabel", () => {
 
 describe("statusLabel", () => {
   it("names a merged item in Vietnamese and leaves English and unknown statuses raw", () => {
-    // /data charts items.status. Ingest writes "merged", so the Vietnamese
-    // bar must name it. An unrecognized status stays the raw DB value.
     expect(statusLabel("merged", "vi")).toBe("Đã gộp");
     expect(statusLabel("merged", "en")).toBe("merged");
     expect(statusLabel("not-a-status", "vi")).toBe("not-a-status");

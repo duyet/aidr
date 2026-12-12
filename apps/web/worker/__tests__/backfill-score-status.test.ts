@@ -48,8 +48,6 @@ vi.mock("../workflow-step.js", () => ({
 
 const { backfillScores } = await import("../ingest/backfill-score.js");
 
-/** SELECTs return the unscored rows; UPDATEs execute against real SQLite so
- *  the status CASE is what SQLite actually does with the binds. */
 function harness(statuses: Record<string, string>) {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(`CREATE TABLE items (

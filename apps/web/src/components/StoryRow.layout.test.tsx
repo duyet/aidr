@@ -49,8 +49,6 @@ describe("row content", () => {
   it("clamps the title to two lines and matches the AI;DR card's title type", () => {
     const html = row();
     expect(html).toContain("line-clamp-2");
-    // Same family (inherited Inter), size, weight and leading as the
-    // numbered item titles in TldrBulletRow / TldrBulletList.
     expect(html).toContain("story-title block min-w-0 text-[15px]");
     expect(html).toContain(
       "leading-[calc(var(--reader-leading,1.55)_-_0.175)]"

@@ -18,14 +18,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSourceMigrationSql } from "../worker/sources/catalog.js";
 
-/** Next migration number. Bump this when the generated body actually changes
- *  and a new migration file is wanted; a *correction* to an unreleased
- *  migration should be made by bumping the number too, never by editing the
- *  generated file in place (D1 records applied migrations by name).
- *
- *  The header prose lives in `SOURCE_MIGRATION_COMMENTS` in the catalog, not
- *  here, so the catalog stays the single owner of everything the generated file
- *  contains and the byte-equality test has one thing to compare against. */
 const FILE_NAME = "0027_source_registry.sql";
 
 const outPath = resolve(

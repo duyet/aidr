@@ -6,7 +6,6 @@ import { type Reason, tasteDay, tierOf } from "../../lib/taste";
 import { noteSignal, TasteReasons, useTaste } from "../../lib/taste-store";
 import type { FeedItem, Lang } from "../../lib/types";
 
-/** "t:chips" as the topic's title, a tag or a source as it is written. */
 function keyName(key: string, lang: Lang): string {
   const name = key.slice(2);
   return key.startsWith("t:")
@@ -14,7 +13,6 @@ function keyName(key: string, lang: Lang): string {
     : name;
 }
 
-/** One sentence on why a story is where it is, in the reader's language. */
 export function reasonText(reason: Reason, lang: Lang): string {
   const vi = lang === "vi";
   switch (reason.kind) {
@@ -48,8 +46,6 @@ export function reasonText(reason: Reason, lang: Lang): string {
 
 type Said = "less" | "hidden" | null;
 
-/** Under a story: why it is here, "show less like this" and "hide". What the
- * reader answers stays in this browser (`ph-no-capture`). */
 export function TasteBar({ item, lang }: { item: FeedItem; lang: Lang }) {
   const taste = useTaste();
   const { prefs } = usePrefs();
@@ -57,7 +53,6 @@ export function TasteBar({ item, lang }: { item: FeedItem; lang: Lang }) {
   const [said, setSaid] = useState<Said>(null);
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
 
-  // Outside a feed list there is no place to explain, only what was learned.
   const learned = tierOf(item, prefs, taste, tasteDay(Date.now())).reason;
   const reason = placed ?? (learned.kind === "rank" ? null : learned);
 

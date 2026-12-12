@@ -9,9 +9,7 @@ export type CalendarMonthState =
 
 const CURRENT = "current";
 
-/** Successful months only, kept for the page session; failures retry. */
 const cache = new Map<string, CalendarMonth>();
-/** In-flight requests by key, so a reopen during a fetch joins it. */
 const pending = new Map<string, Promise<CalendarMonth | null>>();
 
 export function clearCalendarMonthCache(): void {
@@ -37,10 +35,6 @@ function load(key: string, month: string | undefined) {
   return request;
 }
 
-/**
- * One month for the header calendar; `undefined` asks for the current one.
- * `retry` clears a failure and fetches again.
- */
 export function useCalendarMonth(month: string | undefined): {
   state: CalendarMonthState;
   retry: () => void;

@@ -80,7 +80,6 @@ describe("rankScore", () => {
     expect(
       rankScore({ ...base, points: 0, comments: 0, voteNet: -100 })
     ).toBeGreaterThan(0);
-    // Without votes the engagement term is the plain source log.
     expect(readerEngagement(40, 10)).toBeCloseTo(
       1 + Math.log10(1 + 40 + 0.5 * 10),
       10
@@ -131,7 +130,6 @@ describe("rankScore", () => {
 
 describe("rank reachability", () => {
   it("can exceed 25 for an exceptional fresh, well-engaged story", () => {
-    // importance 10 × quality 1.0 × decay 1.0 × (1+log10(1+200+20))
     const score = rankScore({
       importance: 10,
       quality: 10,
@@ -174,7 +172,6 @@ describe("rank reachability", () => {
     const twenty = rankScore({ ...base, sourceCount: 20 });
     expect(twenty).toBe(eight);
     expect(sourceBoost(0)).toBe(1);
-    // One outlet is not corroboration.
     expect(sourceBoost(1)).toBe(1);
   });
 
@@ -193,9 +190,6 @@ describe("rank reachability", () => {
 });
 
 describe("hourly re-rank keeps the source boost", () => {
-  // Prod 2026-09-29, item 98b45e32: 8 item_sources, cleared rank 20 at
-  // insert, then the hourly re-rank rewrote it without sourceCount and it
-  // fell under the trending bar (8.66 stored at ~8h old).
   const item = {
     importance: 7,
     quality: 1,
@@ -207,9 +201,6 @@ describe("hourly re-rank keeps the source boost", () => {
   };
 
   it("prices the dropped sourceCount at the full boost", () => {
-    // The 8.66 stored in prod came from the formula before 2026-10-11, so it
-    // is no longer a fixture. The regression it caught was a re-rank that
-    // dropped sourceCount, which must still cost the whole boost.
     const rebuilt = rankScore(item);
     const corroborated = rankScore({ ...item, sourceCount: 8 });
     expect(corroborated).toBeGreaterThan(rebuilt);
@@ -229,8 +220,6 @@ describe("corroboration counts independent outlets, not tweets", () => {
     comments,
   });
 
-  // An aggregator story carries up to 8 tweets as item_sources; they are one
-  // outlet's view, so the story ranks as uncorroborated.
   it("gives an aggregator item with 8 tweets and no merges no boost", () => {
     const signals = rankSignals([member("huggingnews", 8, 8)]);
     expect(signals.sourceCount).toBe(1);
@@ -247,7 +236,6 @@ describe("corroboration counts independent outlets, not tweets", () => {
     expect(sourceBoost(signals.sourceCount)).toBeCloseTo(1.24, 6);
   });
 
-  // HuggingNews and MarketBrief publish the same stories under the same slugs.
   it("counts the aggregator mirror pair as one family", () => {
     expect(
       rankSignals([member("huggingnews"), member("marketbrief")]).sourceCount
@@ -281,7 +269,6 @@ describe("corroboration counts independent outlets, not tweets", () => {
     );
   });
 
-  // The SQL re-rank must see the same cluster the insert scored.
   it("reads the merged members back through the real SQL", () => {
     const db = new DatabaseSync(":memory:");
     db.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, source_id TEXT,
@@ -297,7 +284,6 @@ describe("corroboration counts independent outlets, not tweets", () => {
     add.run("m2", "hn", 250, 90, "merged", "canon", at("m2"));
     add.run("m3", "theverge-ai", 0, 0, "rejected", "canon", at("m3"));
     add.run("alone", "hn", 30, 5, "published", null, at("alone"));
-    // Cloudflare's post from its feed, plus a reader's submission of it.
     const clef = "https://blog.cloudflare.com/clef-decision-models/";
     add.run("post", "cloudflare-blog", 0, 0, "published", null, clef);
     add.run("sub", "user", 0, 0, "merged", "post", `${clef}?ref=x`);
@@ -325,7 +311,6 @@ describe("corroboration counts independent outlets, not tweets", () => {
       sourceCount: 1,
       voteNet: 0,
     });
-    // The submission is the Cloudflare outlet again, not a third source.
     expect(read("post").sourceCount).toBe(2);
   });
 });
@@ -362,8 +347,6 @@ describe("reader votes", () => {
       category: "" as const,
       comments: 0,
     };
-    // Yandex outage 2026-10-11: with the old weight-10-in-the-log term, one
-    // vote on a zero-point story doubled its engagement and put it at #2.
     for (const points of [0, 40, 400]) {
       const ratio =
         rankScore({ ...base, points, voteNet: 1 }) /
@@ -589,8 +572,6 @@ describe("story kind weights (2026-10-16 replay, base+K4)", () => {
   const sixHoursAgo = NOW - 6 * 3_600_000;
 
   it("lets a 9.0 model release from a quiet outlet outrank an importance-5 HN story with 40 points", () => {
-    // Without the table the HN story wins at 6h (9.0 vs 9.4): its crowd
-    // factor 2.66 beats the release's fading breaking boost.
     const release = rankScore({
       importance: 9,
       quality: 7,
@@ -632,9 +613,6 @@ describe("story kind weights (2026-10-16 replay, base+K4)", () => {
   });
 
   it("keeps breaking and drama kinds level with the tech lift", () => {
-    // The first table (Regulation 1.05, Agents 1.1) let model and tool
-    // stories push government action out of the top 10: breaking stories
-    // lost a tenth of their slots in the replay.
     const input = {
       importance: 8,
       quality: 6,
@@ -701,7 +679,6 @@ describe("story kind weights (2026-10-16 replay, base+K4)", () => {
     const flat = rankScoreWithoutBreaking({ ...input, category: "" });
     expect(models).toBeGreaterThan(flat);
     expect(models / flat).toBeCloseTo(STORY_KIND_WEIGHTS.Models, 10);
-    // At age zero rankScore carries the x1.4 breaking boost; the weekly path must not.
     expect(rankScore({ ...input, category: "Models" }) / models).toBeCloseTo(
       1 + BREAKING_BOOST,
       10

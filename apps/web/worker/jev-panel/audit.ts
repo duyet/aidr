@@ -2,15 +2,6 @@ import type { Env } from "../types.js";
 import type { JevPanelPurpose } from "./config.js";
 import type { JevPanelResult, JevRoundRecord } from "./core.js";
 
-/**
- * D1 audit trail for JEV panel runs (#144), table `jev_panel_verdicts`
- * (migration 0031).
- *
- * Writing is best effort: a failed insert is logged and swallowed, so the
- * audit can never take the scoring step down. The human override only records
- * an operator decision; it never re-scores or re-publishes an item.
- */
-
 const JEV_VERDICTS_DEFAULT_LIMIT = 50;
 const JEV_VERDICTS_MAX_LIMIT = 200;
 const JEV_OVERRIDE_NOTE_MAX = 1_000;
@@ -85,8 +76,6 @@ function sumOrNull(values: readonly (number | null)[]): number | null {
   return known.length === 0 ? null : known.reduce((a, b) => a + b, 0);
 }
 
-/** Flatten the core audit into a row. Pure, so it is unit-testable and the
- *  stored shape is decided in one place. */
 export function buildJevVerdictRow(
   result: JevPanelResult,
   context: JevVerdictContext,
@@ -149,7 +138,6 @@ export function buildJevVerdictRow(
   };
 }
 
-/** Insert one verdict. Never throws. Returns whether a row was written. */
 export async function recordJevPanelVerdict(
   env: Pick<Env, "DB">,
   row: JevVerdictRow
@@ -250,7 +238,6 @@ function rowFromDb(row: Record<string, unknown>): JevVerdictRow {
   };
 }
 
-/** Newest first. `subjectId` narrows to one item. */
 export async function listJevPanelVerdicts(
   env: Pick<Env, "DB">,
   options: { limit?: string | null; subjectId?: string | null } = {}
@@ -277,22 +264,10 @@ export type JevOverrideResult =
   | {
       readonly ok: true;
       readonly verdict: JevVerdictRow;
-      /** True when an `overturn` put `items.llm_relevance` back to the
-       *  pre-panel value. */
       readonly restored: boolean;
     }
   | { readonly ok: false; readonly status: 400 | 404; readonly error: string };
 
-/**
- * Record a human decision on a verdict. Re-overriding replaces the previous
- * decision; the latest actor and note win.
- *
- * `overturn` on a scoring verdict that lowered relevance also restores
- * `items.llm_relevance` to the pre-panel value, but only while the item
- * still holds the exact value the panel wrote. A later re-score is newer
- * evidence and is left alone. Status and rank are not touched here; the next
- * ingest/rank pass reads the restored relevance. `uphold` changes no item.
- */
 export async function overrideJevPanelVerdict(
   env: Pick<Env, "DB">,
   input: {

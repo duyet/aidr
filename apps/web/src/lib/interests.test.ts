@@ -85,7 +85,6 @@ describe("matching", () => {
   });
 
   it("leaves loose words to other topics", () => {
-    // "security" and "energy" alone name too many unrelated stories.
     expect(
       matches({ title: "Social Security plans a chatbot" }, "security")
     ).toBe(false);

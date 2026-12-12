@@ -35,7 +35,7 @@ test("normalizeSettings clamps size, count, and unknown enums", () => {
   assert.equal(settings.tldrCount, 8);
   assert.equal(settings.apiBase, DEFAULT_API_BASE);
   assert.equal(settings.sections.tldr, false);
-  assert.equal(settings.sections.days, true); // matches the website default
+  assert.equal(settings.sections.days, true);
   assert.equal(settings.showFooter, false);
 });
 
@@ -123,13 +123,10 @@ test("DEFAULT_SETTINGS matches website PrefsPanel shape", () => {
   assert.equal(DEFAULT_SETTINGS.summaries, false);
   assert.equal(DEFAULT_SETTINGS.votes, false);
   assert.equal(DEFAULT_SETTINGS.rail, true);
-  // The site opens on one whole day and loads earlier days on request.
   assert.equal(DEFAULT_SETTINGS.feedDays, 1);
 });
 
 test("normalizeSettings keeps every density step, including pre-0.1.21 values", () => {
-  // Old installs saved compact/comfortable/spacious; they must survive the
-  // move to five steps instead of resetting to the new default.
   for (const density of DENSITIES) {
     assert.equal(normalizeSettings({ density }).density, density);
   }

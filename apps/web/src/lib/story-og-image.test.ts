@@ -26,11 +26,6 @@ const FIXTURE_DIR = resolve(
   "__fixtures__"
 );
 
-/**
- * Real lossless WebP files produced by libwebp (via sharp, `lossless: true`).
- * These carry a simple VP8L chunk, which is the only WebP variant whose
- * dimensions live in the 28-bit little-endian header run.
- */
 const REAL_VP8L_FIXTURES = [
   { name: "webp-lossless-1x1.webp", width: 1, height: 1, alpha: false },
   { name: "webp-lossless-16x16.webp", width: 16, height: 16, alpha: false },
@@ -50,7 +45,6 @@ const REAL_VP8L_FIXTURES = [
     height: 200,
     alpha: true,
   },
-  // One real file past the side ceiling: must be rejected, not mis-decoded.
   {
     name: "webp-lossless-4097x1.webp",
     width: 4097,
@@ -125,8 +119,6 @@ describe("readRasterContainer dimensions", () => {
 
 describe("readRasterContainer pixel ceiling", () => {
   it("rejects a small file that declares an enormous canvas", () => {
-    // 33 bytes on disk, 30000x30000 declared: a decompression bomb for the
-    // card renderer that no byte ceiling can catch.
     const bomb = pngHeaderOnly(30_000, 30_000);
     expect(bomb.byteLength).toBeLessThan(64);
     expect(detectRasterFormat(bomb)).toBe("png");
@@ -163,7 +155,6 @@ describe("readRasterContainer pixel ceiling", () => {
   it("rejects zero and non-integer dimensions", () => {
     expect(readRasterContainer(pngHeaderOnly(0, 10))).toBeNull();
     expect(readRasterContainer(pngHeaderOnly(10, 0))).toBeNull();
-    // 0xFFFFFFFF has the high bit set, so it is negative as a signed int32.
     expect(readRasterContainer(pngHeaderOnly(-1, -1))).toBeNull();
   });
 });
@@ -230,7 +221,6 @@ describe("readRasterContainer structural completeness", () => {
   });
 
   it("rejects a lossless WebP whose chunk is too small to hold a header", () => {
-    // Declares a 4-byte VP8L payload: no room for the 5-byte header.
     const webp = webpLosslessBytes(64, 64);
     const view = new DataView(webp.buffer, webp.byteOffset, webp.byteLength);
     view.setUint32(16, 4, true);
@@ -244,7 +234,6 @@ describe("readRasterContainer structural completeness", () => {
   });
 
   it("rejects a JPEG with no SOF segment", () => {
-    // SOI immediately followed by EOI: a valid-looking but frame-less file.
     const noSof = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
     expect(detectRasterFormat(noSof)).toBe("jpeg");
     expect(readRasterContainer(noSof)).toBeNull();
@@ -252,18 +241,11 @@ describe("readRasterContainer structural completeness", () => {
 });
 
 describe("WebP VP8L (lossless) dimensions", () => {
-  /**
-   * Regression: VP8L stores `width - 1` and `height - 1` as two 14-bit fields
-   * inside one 28-bit little-endian run. Reading width as a 24-bit value folds
-   * the top six bits of height into it, which pushed every real lossless file
-   * past the pixel ceiling and rejected it.
-   */
   it("accepts real libwebp lossless files and reads their exact size", async () => {
     for (const fixture of REAL_VP8L_FIXTURES) {
       const bytes = new Uint8Array(
         await readFile(resolve(FIXTURE_DIR, fixture.name))
       );
-      // Guard the fixture itself: it must be a real simple VP8L chunk.
       expect(String.fromCharCode(...bytes.subarray(0, 4)), fixture.name).toBe(
         "RIFF"
       );
@@ -290,12 +272,9 @@ describe("WebP VP8L (lossless) dimensions", () => {
   });
 
   it("decodes the 28-bit little-endian header across the byte boundary", () => {
-    // width-1 in bits 0..13, height-1 in bits 14..27, then alpha + version.
-    // 1200x630 exercises both fields spanning bytes 22 and 23.
     expect(vp8lHeaderBytes(1200, 630)).toEqual([0xaf, 0x44, 0x9d, 0x00]);
     expect(vp8lHeaderBytes(16, 16)).toEqual([0x0f, 0xc0, 0x03, 0x00]);
     expect(vp8lHeaderBytes(1, 1)).toEqual([0x00, 0x00, 0x00, 0x00]);
-    // alpha_is_used is bit 28, i.e. bit 4 of the fourth byte.
     expect(vp8lHeaderBytes(300, 200, true)).toEqual([0x2b, 0xc1, 0x31, 0x10]);
     expect(vp8lHeaderBytes(300, 200, false)).toEqual([0x2b, 0xc1, 0x31, 0x00]);
   });
@@ -330,7 +309,6 @@ describe("WebP VP8L (lossless) dimensions", () => {
   });
 
   it("reproduces the committed libwebp files byte for byte", async () => {
-    // Keeps the encoder honest: if the 28-bit layout drifts, the bytes drift.
     for (const fixture of REAL_VP8L_FIXTURES) {
       const real = new Uint8Array(
         await readFile(resolve(FIXTURE_DIR, fixture.name))
@@ -347,7 +325,6 @@ describe("WebP VP8L (lossless) dimensions", () => {
   });
 
   it("applies the bounded ceiling to lossless files too", () => {
-    // 14-bit fields top out at 16384 per side; both of these must be rejected.
     expect(readRasterContainer(webpLosslessBytes(16_384, 1))).toBeNull();
     expect(readRasterContainer(webpLosslessBytes(1, 16_384))).toBeNull();
     expect(readRasterContainer(webpLosslessBytes(4097, 1))).toBeNull();

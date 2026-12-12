@@ -47,7 +47,6 @@ describe("StoryThumb image errors", () => {
     fail();
     expect(record()).toBe(STORY_THUMB_PLACEHOLDER);
 
-    // Another error must not walk back to a URL that already failed.
     fail();
     expect(record()).toBe(STORY_THUMB_PLACEHOLDER);
     expect(seen.filter((src) => src === PUBLISHER)).toEqual([PUBLISHER]);
@@ -80,8 +79,6 @@ describe("StoryThumb image errors", () => {
     expect(container.textContent).toBe(";");
   });
 
-  // The tile replaced a cropped story card that zoomed into the full card;
-  // the zoom stays so the tile does not remove a reader action.
   it("still zooms the brand tile into the full story card", () => {
     const { getByRole } = render(
       <StoryThumb src={null} itemId={ITEM_ID} lang="en" />
@@ -92,11 +89,6 @@ describe("StoryThumb image errors", () => {
   });
 });
 
-/**
- * A feed thumb is 48 px, so it loads the same-origin resized copy. The route
- * 404s for a URL the item does not own, so a hard error must step to the
- * publisher URL the row showed before, never straight to the brand tile.
- */
 describe("StoryThumb feed resizing", () => {
   const RESIZED = `/api/thumb/${ITEM_ID}?u=${encodeURIComponent(PUBLISHER)}`;
 

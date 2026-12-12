@@ -9,12 +9,6 @@ import {
 import { isWeekEmptyIn, type WeekEdition } from "./week-model";
 import { weekApiBody } from "./week-queries";
 
-/**
- * The weekly Markdown and page are generated from model and publisher text,
- * in one language each. These tests fail if that text can break out of the
- * Markdown, or if a Vietnamese reader is shown the English edition.
- */
-
 function item(over: Partial<FeedItem>): FeedItem {
   return {
     id: "abcdef0123456789",
@@ -125,7 +119,6 @@ describe("week Markdown", () => {
     expect(res.status).toBe(404);
   });
 
-  // A D1 blip on a real week must not tell crawlers the URL is gone (#892).
   it("500s, uncached, when the D1 read fails", async () => {
     const db = {
       batch: async () => {

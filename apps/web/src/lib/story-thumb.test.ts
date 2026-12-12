@@ -1,10 +1,3 @@
-/**
- * The render job and `/api/thumb` meet in R2. The defects guarded here: the
- * job drawing a different URL than clients ask for (a thumbnail nobody gets),
- * an upload stored for a picture the story does not carry, a body served as
- * `image/webp` that is not one, a stored key replaced under its immutable
- * URL, and an SVG or garbage reaching R2.
- */
 import { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -245,7 +238,7 @@ describe("fetchThumbSource size cap", () => {
   };
 
   it("keeps the route's cap by default and lets the render job take a larger original", async () => {
-    const wire = MAX_THUMB_SOURCE_BYTES + 800_000; // an 8.8 MB wire photo
+    const wire = MAX_THUMB_SOURCE_BYTES + 800_000;
     big(wire);
     expect(await fetchThumbSource(SOURCE)).toBeNull();
     expect(

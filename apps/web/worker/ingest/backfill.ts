@@ -27,8 +27,6 @@ import { safeStep } from "../workflow-step.js";
 import { type IngestContext, RANK_RECOMPUTE_WINDOW_SEC } from "./context.js";
 import { INSERT_ITEM_SOURCE_SQL } from "./write.js";
 
-/** First occurrence wins; an item missing both summary and media is
- * backfilled once, not twice in the same run. */
 export function uniqueById<T extends { id: string }>(rows: readonly T[]): T[] {
   return rows.filter(
     (row, index, list) =>
@@ -36,14 +34,10 @@ export function uniqueById<T extends { id: string }>(rows: readonly T[]): T[] {
   );
 }
 
-/** `sourceLang` for the translator: only an explicit `vi` flips direction. */
 export function backfillSourceLang(value: string): "vi" | "en" {
   return value === "vi" ? "vi" : "en";
 }
 
-/** Start offsets of each `size`-item slice. Each offset names its own
- * durable step (`backfill-translate-<offset>`), so they must be stable for a
- * given candidate list across replays. */
 export function sliceOffsets(length: number, size: number): number[] {
   const offsets: number[] = [];
   for (let offset = 0; offset < length; offset += size) offsets.push(offset);
@@ -80,10 +74,6 @@ interface ContentBackfillRow {
   media_manifest: string | null;
 }
 
-/** Fetch + apply one row's backfill. `onPlanned` fires once an update is
- * planned, before any write, so the count matches rows we attempted.
- * `checkSummary` marks a summary-leg row as fetched, so it is not selected
- * again whatever the fetch returned. */
 async function backfillContentRow(
   env: Env,
   row: ContentBackfillRow,
@@ -129,10 +119,6 @@ async function backfillContentRow(
     fetched
   );
   if (!plan) {
-    // Nothing usable or nothing new came back (a 401/403, a logo-only page,
-    // the og:image already stored). Store the row's own manifest so it leaves
-    // the media queue instead of being fetched again every run ahead of the
-    // rows behind it.
     await env.DB.prepare(
       `UPDATE items SET media_manifest = ? WHERE id = ? AND ${UNCHECKED_MEDIA_SQL}`
     )
@@ -147,9 +133,6 @@ async function backfillContentRow(
   }
   onPlanned();
 
-  // One batch: a failure after the first source insert used to leave a
-  // partial list that the old "already has sources" guard then skipped forever.
-  // The log row reads the stored summary, so it goes before the update.
   const statements: D1PreparedStatement[] = [];
   if (plan.summary !== null) {
     statements.push(
@@ -191,11 +174,6 @@ async function backfillContentRow(
   await env.DB.batch(statements);
 }
 
-/** One recent imageless story through the finder enrich uses. The version is
- * stored whatever came back, so the story is not fetched again until
- * `IMAGE_FINDER_VERSION` is raised. Both writes are guarded on the story
- * still having no picture: one another writer stored during the fetch wins.
- * Returns whether a picture was stored. */
 async function retryImageRow(
   env: Env,
   row: ContentBackfillRow,
@@ -240,11 +218,6 @@ async function retryImageRow(
   return found;
 }
 
-/** Published stories of the last 3 days with no picture get the current
- * finder once per `IMAGE_FINDER_VERSION`, top of the edition first, up to
- * `IMAGE_RETRY_CAP` a run. Enrich runs the finder only on a fresh item, so a
- * story whose fetch failed then, or that the finder could not serve until a
- * later release, had no second try. A failure here never fails the step. */
 async function retryMissingImages(
   env: Env
 ): Promise<{ tried: number; found: number }> {
@@ -290,9 +263,6 @@ async function retryMissingImages(
   return { tried, found };
 }
 
-/** Backfills existing (pre-enrichment) published items still missing a
- * summary or media. Drains the backlog a few items per run rather
- * than trying to catch up all at once. */
 export async function backfillContent(ctx: IngestContext): Promise<number> {
   const { step, env, steps } = ctx;
   const backfilled = await safeStep(

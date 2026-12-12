@@ -1,4 +1,3 @@
-/** Query parameters that carry a subscriber's token, by the GET path a mail links to. */
 const SUBSCRIBER_TOKEN_PARAMS: ReadonlyMap<string, readonly string[]> = new Map(
   [
     ["/subscribe", ["settings", "unsubscribe"]],
@@ -8,10 +7,6 @@ const SUBSCRIBER_TOKEN_PARAMS: ReadonlyMap<string, readonly string[]> = new Map(
   ]
 );
 
-/**
- * A request whose URL carries a subscriber token. The path matches without
- * regard to case or a trailing slash, as the router's own matching does.
- */
 export function isSubscriberTokenRequest(
   pathname: string,
   search = ""

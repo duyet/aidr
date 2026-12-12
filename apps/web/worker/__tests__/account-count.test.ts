@@ -51,9 +51,6 @@ describe("loadClerkAccountCount", () => {
   });
 
   it("reports an empty mirror as unconfigured, never a zero", async () => {
-    // An empty table cannot tell "Clerk has no accounts" from "the webhook
-    // never delivered". /data is public, so a confident 0 would be
-    // indistinguishable from a true count — report unknown instead.
     await expect(
       loadClerkAccountCount(fakeDb({ rows: [{ c: 0 }] }))
     ).resolves.toEqual({ total: null, source: "d1", status: "unconfigured" });

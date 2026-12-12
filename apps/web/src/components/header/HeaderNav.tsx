@@ -5,7 +5,6 @@ import type { Lang } from "../../lib/types";
 import { CalendarButton } from "./CalendarButton";
 import { NAV_ITEMS } from "./lib";
 
-// Below 1024px the bar is full, so the labels move to screen readers only.
 const ITEM_CLASS =
   "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground motion-reduce:transition-none [&_svg]:size-[15px] [&_svg]:shrink-0 max-lg:[&>span]:sr-only";
 

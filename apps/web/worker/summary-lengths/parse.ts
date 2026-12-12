@@ -18,7 +18,6 @@ export const GENERATED_LENGTHS: readonly GeneratedLength[] = [
   "medium",
 ];
 
-/** The medium version must carry at least this many times the card summary's text. */
 export const MEDIUM_MIN_RATIO = 1.4;
 
 export type LengthRejectReason =
@@ -43,12 +42,8 @@ export interface LengthCheckInput {
   length: GeneratedLength;
   text: string;
   title: string;
-  /** The card summary of the same language. */
   short: string;
-  /** English: the numbers' source (title and clipped text). Vietnamese: the
-   * English text of the same length. */
   source: string;
-  /** Vietnamese only: the English version of the same length. */
   english?: string;
   rules?: KnowledgeRule[];
 }
@@ -60,7 +55,6 @@ const NUMBER_CHECKS: readonly DraftCheck[] = [
   "dollar",
 ];
 
-/** The first reason a version is rejected, or null when it passes. */
 export function lengthRejection(
   input: LengthCheckInput
 ): LengthRejectReason | null {
@@ -127,8 +121,6 @@ function resultRows(raw: unknown): unknown[] {
   return [];
 }
 
-/** Every answer the model gave for a requested index, once each. A length
- * that is not a string is no answer. */
 export function parseLengthAnswers(
   raw: unknown,
   requested: ReadonlySet<number>
@@ -149,8 +141,6 @@ export function parseLengthAnswers(
   return out;
 }
 
-/** One verdict per wanted length, each judged alone, so one bad length never
- * rejects the other. */
 export function lengthVerdicts(
   answer: Partial<Record<GeneratedLength, string>> | undefined,
   want: readonly GeneratedLength[],

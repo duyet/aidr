@@ -114,8 +114,6 @@ const live: LiveRow[] = windowRows
       published_at: Number(row.published_at),
       source_lang: sourceLang,
       title_en: sourceLang === "vi" ? titleEn : null,
-      // The dump has only the English title of a Vietnamese row; the Worker
-      // also reads the Vietnamese title of an English row.
       translation: sourceLang === "vi" ? titleEn : null,
     };
   });
@@ -163,8 +161,6 @@ function withChecks(
   return { ...snapshot, checks };
 }
 
-/** Checks pending stories with `stub` until none waits, as repeated
- * `--model-check` requests would. */
 function replay(stub: Stub): Replay {
   const checks = new Map<string, StoredCheck>();
   const out = {
@@ -211,7 +207,6 @@ function replay(stub: Stub): Replay {
 }
 
 function replayStored(file: string): Replay {
-  // `cf d1 query` prints a bare array or one wrapped in `[{ results }]`.
   const checks = parseChecks(
     d1ResultRows(readFileSync(file, "utf8")) as Record<string, unknown>[]
   );

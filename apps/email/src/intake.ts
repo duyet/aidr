@@ -10,10 +10,8 @@ import {
 import { normalizeEmail, resolveSender } from "./identity.js";
 import { isAutomatedMail } from "./loop.js";
 
-/** Rejected at SMTP time, before the stream is read. */
 export const MAX_RAW_BYTES = 1024 * 1024;
 export const MAX_PER_USER_PER_DAY = 20;
-/** Ignored rows are content-free, but a flood must still not fill D1. */
 const MAX_IGNORED_ROWS_PER_HOUR = 200;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -33,9 +31,7 @@ type IntakeOutcome =
   | { status: "ignored"; reason: IgnoreReason };
 
 interface InboundEmail {
-  /** SMTP envelope sender (MAIL FROM). */
   from: string;
-  /** SMTP envelope recipient (RCPT TO), e.g. submit@aidr.today. */
   to: string;
   raw: ArrayBuffer | Uint8Array | string;
 }
@@ -62,7 +58,6 @@ async function count(
   return row?.c ?? 0;
 }
 
-/** Records why a message was dropped: no content, no address, no reply. */
 async function ignore(
   db: D1Database,
   senderHash: string,
@@ -85,12 +80,6 @@ async function ignore(
   return { status: "ignored", reason };
 }
 
-/**
- * Validates one inbound message and stores its parsed fields as a `pending`
- * row for the hourly `inbound-email` step in the `aidr` Worker. Every check
- * fails closed. No LLM call, no review and no outgoing mail happen here, so
- * nothing the sender wrote can do more than become a pending row.
- */
 export async function receiveEmail(
   db: D1Database,
   inbound: InboundEmail,
@@ -157,8 +146,6 @@ export async function receiveEmail(
   const body = splitBody(text, subject);
   const own = body.own.slice(0, MAX_OWN_TEXT_CHARS).trim();
   const links = storyLinks(body.own);
-  // Only a forward's quoted part is content; a reply's quoted part is our
-  // own mail and is never kept.
   const forwardedLinks = body.isForward ? storyLinks(body.rest) : [];
   const ref = findStoryRef({ to: inbound.to, subject, own: body.own });
   if (!own && links.length === 0 && forwardedLinks.length === 0) {

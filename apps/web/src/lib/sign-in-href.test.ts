@@ -20,8 +20,6 @@ describe("signInHref", () => {
     expect(redirectParam(href)).toBe("/abcdef12?lang=vi");
   });
 
-  // Clerk is a third party. A mailed /subscribe token in the return path
-  // would hand it the power to change that subscription.
   it("drops params outside SAFE_PARAMS and the hash", () => {
     const token = ["fake", "settings", "value"].join("-");
     const back = sameOriginReturnPath(
@@ -59,8 +57,6 @@ describe("signInHref", () => {
     expect(SAFE_PARAMS).not.toContain("url");
   });
 
-  // The header renders this link into HTML the edge cache shares, so one
-  // newsletter click's tags would otherwise follow every reader to Clerk.
   it("drops campaign tags so a cached page does not share one visit's", () => {
     const back = sameOriginReturnPath(
       "/?lang=en&utm_source=email&utm_medium=digest&utm_campaign=weekly&utm_content=header&utm_term=x&ref=extension&tab=rss"
@@ -103,8 +99,6 @@ describe("signInHref", () => {
     );
   });
 
-  // The behavior this module exists for: Clerk sends the reader to the
-  // story, not to the provider's homepage fallback.
   it("outranks the provider's homepage fallback in Clerk's redirect order", () => {
     const href = signInHref("en", "/abcdef12?lang=en");
     const options = {

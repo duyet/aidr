@@ -8,7 +8,6 @@ import {
 } from "../ga4/insights.js";
 import { parseGa4Snapshot } from "../ga4/snapshot.js";
 
-// Built at runtime so the file holds no secret-shaped literal.
 const PEM_BEGIN = "-----" + "BEGIN PRIVATE KEY-----";
 const PEM_END = "-----" + "END PRIVATE KEY-----";
 
@@ -65,11 +64,6 @@ const VALID_ACCOUNT = {
   private_key: `${PEM_BEGIN}\nAAAA\n${PEM_END}\n`,
 };
 
-/**
- * A real (throwaway) RSA key: the sync genuinely signs an assertion before it
- * talks to GA4, so a syntactically-plausible fake key would fail in
- * `importKey` and every report assertion below would be untested.
- */
 let serviceAccountJson = "";
 
 beforeAll(async () => {
@@ -94,8 +88,6 @@ beforeAll(async () => {
   });
 });
 
-/** A fetcher that answers the token exchange and then the six reports,
- *  routed by the report's dimension names. */
 function ga4Fetcher(
   options: {
     totalsRows?: unknown[];
@@ -238,17 +230,14 @@ describe("syncGa4Insights", () => {
       sessions: 150,
       newUsers: 12,
     });
-    // Rows are stored date-ascending regardless of the order GA4 answered in.
     expect(snapshot?.daily.map((d) => d.date)).toEqual([
       "2026-09-01",
       "2026-09-02",
     ]);
-    // Top pages keep GA4's pagePath verbatim; the label strips the origin.
     expect(snapshot?.topPages.map((p) => p.name)).toEqual([
       "https://aidr.today/",
       "/news",
     ]);
-    // Acquisition tables are ranked by sessions, whatever order GA4 used.
     expect(snapshot?.channels).toEqual([
       { name: "Organic Social", sessions: 120, users: 70 },
       { name: "Direct", sessions: 80, users: 50 },
@@ -261,7 +250,6 @@ describe("syncGa4Insights", () => {
       { name: "/", sessions: 150, users: 90 },
       { name: "/subscribe", sessions: 30, users: 20 },
     ]);
-    // A token in a pre-scrub landing URL must never reach the public row.
     expect(String(row?.args[3])).not.toContain("SECRET");
     expect(result.rows).toEqual({
       daily: 2,
@@ -283,8 +271,6 @@ describe("syncGa4Insights", () => {
   });
 
   it("never writes a zero audience when GA4 returns no totals row", async () => {
-    // An empty report is an unanswered question (new property, bad filter,
-    // upstream hiccup) — storing zeros would paint "nobody visited" over it.
     const { db, written } = fakeDb({});
     const { fetcher } = ga4Fetcher({ totalsRows: [] });
 
@@ -363,8 +349,6 @@ describe("syncGa4Insights", () => {
       "sessions",
       "newUsers",
     ]);
-    // MAU has to come from totalUsers over the window, never a sum of daily
-    // activeUsers, so the dimension-less totals report is not optional.
     expect(requests.map((r) => r.dimensions[0]?.name ?? "(none)")).toEqual(
       expect.arrayContaining(["date", "pagePath"])
     );
@@ -391,7 +375,6 @@ describe("syncGa4Insights", () => {
       ])
     );
     expect(acquisition).toHaveLength(3);
-    // The query-string variant would pull tokens into a public endpoint.
     expect(JSON.stringify(requests)).not.toContain(
       "landingPagePlusQueryString"
     );

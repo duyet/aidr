@@ -99,7 +99,6 @@ afterEach(() => {
 
 type HandlerName = keyof typeof handlers;
 
-// [tool, arguments, handler it reaches, the exact arguments after env].
 const ROWS: [string, unknown, HandlerName, unknown[]][] = [
   [
     "push_items",

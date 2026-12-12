@@ -4,7 +4,6 @@ import { notesFrom } from "../mail/send.js";
 import type { Env } from "../types.js";
 
 interface AckMail {
-  /** The validated sender address; never a Reply-To the sender chose. */
   to: string;
   subject: string;
   inReplyTo: string | null;
@@ -12,8 +11,6 @@ interface AckMail {
   siteUrl: string;
 }
 
-/** Threading and loop headers: replies thread under the user's message, and
- *  `Auto-Submitted` keeps their auto-responders from answering us. */
 function ackHeaders(inReplyTo: string | null): Record<string, string> {
   const headers: Record<string, string> = { "Auto-Submitted": "auto-replied" };
   if (inReplyTo && /^<[^<>\s]{1,900}>$/.test(inReplyTo)) {
@@ -35,9 +32,6 @@ export async function sendAck(env: Env, mail: AckMail): Promise<boolean> {
       to: mail.to,
       from: notesFrom(env),
       subject: mail.subject.slice(0, 200),
-      // Replies to an ack or verdict come back to the intake, threaded by
-      // the subject marker. A responder that ignores Auto-Submitted is
-      // bounded by the daily per-user cap.
       replyTo: SUBMIT_EMAIL,
       text,
       html,
@@ -53,7 +47,6 @@ export async function sendAck(env: Env, mail: AckMail): Promise<boolean> {
   }
 }
 
-/** User text echoed into an ack: one line, short. */
 export function quote(text: string): string {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > 300 ? `${flat.slice(0, 297)}...` : flat;

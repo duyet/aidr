@@ -1,7 +1,6 @@
 import AIDRKit
 import Foundation
 
-/// Production JSON saved on 2026-11-28 (scripts/make-golden.ts reads the same feed).
 enum Fixtures {
   final class Token {}
 

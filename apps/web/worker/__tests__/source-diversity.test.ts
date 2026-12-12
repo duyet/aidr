@@ -18,8 +18,6 @@ const familyOf = (rows: { source_id: string }[]) => {
 
 describe("sourceFamily", () => {
   it("groups the two mirrored aggregators so they share one cap", () => {
-    // huggingnews and marketbrief publish the same stories under the same
-    // slugs; capping them separately would let the pair hold twice the share.
     expect(sourceFamily("huggingnews")).toBe(sourceFamily("marketbrief"));
     expect(sourceFamily("hn")).not.toBe(sourceFamily("huggingnews"));
   });
@@ -30,7 +28,6 @@ describe("sourceFamily", () => {
 });
 
 describe("pickDiverse", () => {
-  // Ranked like production on 2026-10-01: a wall of aggregator rows on top.
   const ranked = [
     ...Array.from({ length: 12 }, (_, i) =>
       row(`agg${i}`, i % 2 ? "huggingnews" : "marketbrief")
@@ -70,7 +67,6 @@ describe("pickDiverse", () => {
     const onlyAgg = ranked.slice(0, 12);
     const out = pickDiverse(onlyAgg, { limit: 8 });
     expect(out).toHaveLength(8);
-    // Capped picks come first so a caller taking the head gets one of them.
     expect(new Set(out.map((r) => r.id))).toEqual(
       new Set(onlyAgg.slice(0, 8).map((r) => r.id))
     );
@@ -82,7 +78,6 @@ describe("pickDiverse", () => {
       maxPerFamily: 1,
       initialCounts: familyCounts([{ source_id: "huggingnews", n: 1 }]),
     });
-    // The aggregator already posted today, so the head is another family.
     expect(sourceFamily(out[0].source_id)).not.toBe(
       sourceFamily("marketbrief")
     );

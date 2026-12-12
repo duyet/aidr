@@ -38,11 +38,6 @@ export const SITEMAP_STATIC_PATHS = [
   "/models",
 ] as const;
 
-/**
- * Every static HTML page the sitemap lists, release notes included. The route
- * indexability gate reads this same list, so a listed page cannot render
- * `noindex`.
- */
 export const SITEMAP_STATIC_PAGE_PATHS: readonly string[] = [
   ...SITEMAP_STATIC_PATHS,
   ...RELEASE_VERSIONS.map(releasePathForVersion),
@@ -57,22 +52,10 @@ export interface SitemapUrl {
   imageTitle?: string;
 }
 
-/**
- * Characters XML 1.0 forbids outright in a document (C0 controls other than
- * tab/LF/CR, plus U+FFFE/U+FFFF). Publisher text reaches this module from the
- * open web, so one stray control byte would make the whole document
- * unparseable and every URL in it undiscoverable. Dropped rather than
- * escaped: there is no legal escape for them.
- */
 const XML_ILLEGAL_CHARS =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 
-/**
- * Escape the five markup-sensitive characters and drop XML-illegal control
- * characters. Shared by the sitemap, the sitemap index, the news sitemap, and
- * the RSS document so none of them can fork the convention.
- */
 export function escapeXml(value: string): string {
   return value
     .replace(XML_ILLEGAL_CHARS, "")
@@ -87,8 +70,6 @@ export const SITEMAP_IMAGE_NAMESPACE =
   "http://www.google.com/schemas/sitemap-image/1.1";
 
 export function buildSitemapXml(urls: SitemapUrl[]): string {
-  // The image extension namespace is declared only when an entry uses it, so
-  // the plain static urlset stays byte-identical to what it always emitted.
   const withImages = urls.some((url) => url.image);
   const entries = urls
     .map((url) => {
@@ -115,44 +96,24 @@ export function buildSitemapXml(urls: SitemapUrl[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${imageNs}>\n${entries}\n</urlset>\n`;
 }
 
-/**
- * robots.txt is parsed by strict readers: one unknown directive fails the whole
- * file (Lighthouse: "robots.txt is not valid — 1 error found, Line 5, Unknown
- * directive"). `LLMs-txt` is not a standard directive, so it is kept as a
- * comment. `/llms.txt` stays discoverable through the agent-discovery headers
- * in `lib/agent-discovery.ts`; do not add any other non-standard directive.
- */
-/** Crawlers follow the header's sign-in link from every story, each with its
- *  own `redirect_url`, so no cache can serve them: about 9% of fetch CPU in
- *  the week to 2026-10-26. The pages are already noindex. */
 export const ROBOTS_DISALLOW_PATHS = [
   "/sign-in",
   "/sign-up",
   "/account",
 ] as const;
 
-/** True for a path robots.txt disallows for every crawler (and its children). */
 export function isRobotsDisallowedPath(pathname: string): boolean {
   return ROBOTS_DISALLOW_PATHS.some(
     (root) => pathname === root || pathname.startsWith(`${root}/`)
   );
 }
 
-/**
- * A User-Agent that names itself a crawler: search engines, AI crawlers,
- * SEO tools. Link-preview fetchers (facebookexternalhit, Slackbot,
- * TelegramBot) match too, which is fine for the paths this guards: they are
- * disallowed in robots.txt and noindex, so no crawler or preview needs them.
- */
 export function isCrawlerUserAgent(userAgent: string | null): boolean {
   return /bot\b|bot\/|crawl|spider|slurp|externalagent|externalhit/i.test(
     userAgent ?? ""
   );
 }
 
-/** SEO-audit crawlers, kept off the whole site. They send no readers, and in
- *  the 24h to 2026-10-31 they rendered about 3.4K story pages for roughly
- *  510K CPU-ms. Each documents that it obeys robots.txt. */
 export const ROBOTS_BLOCKED_CRAWLERS = [
   "SemrushBot",
   "AhrefsBot",
@@ -160,8 +121,6 @@ export const ROBOTS_BLOCKED_CRAWLERS = [
   "DotBot",
 ] as const;
 
-/** True when the User-Agent names a crawler robots.txt bans site-wide. Some
- *  keep fetching anyway, so the Worker answers them before any render. */
 export function isRobotsBlockedCrawler(userAgent: string | null): boolean {
   if (!userAgent) return false;
   const ua = userAgent.toLowerCase();
@@ -177,12 +136,6 @@ export function robotsTxt(): string {
   return `User-agent: *\nAllow: /\n${ROBOTS_DISALLOW_PATHS.map((path) => `Disallow: ${path}\n`).join("")}\n${blocked}Sitemap: ${SITE_URL}/sitemap.xml\n# LLMs-txt: ${SITE_URL}/llms.txt\n`;
 }
 
-/**
- * `YYYY-MM-DD` (UTC) for a sitemap `<lastmod>`. Epoch values above 1e12 are
- * milliseconds: the pipeline documents `published_at` as seconds and has
- * already shipped a seconds/ms bug once, so every timestamp written into a
- * sitemap or feed document goes through this one normalizer.
- */
 export function sitemapLastmod(
   epoch: number | null | undefined
 ): string | undefined {
@@ -192,18 +145,9 @@ export function sitemapLastmod(
   return new Date(seconds * 1000).toISOString().slice(0, 10);
 }
 
-/**
- * The static pages. `now` is the generation time of the document, used as a
- * single honest `lastmod` for every marketing/static URL — the alternative
- * (no `lastmod` at all) told crawlers these pages never change, and a
- * fabricated per-page date would be worse than both. Nothing here reads D1,
- * which is what makes the fail-closed fallback possible.
- */
 export function staticSitemapUrls(now: number = Date.now()): SitemapUrl[] {
   const lastmod = sitemapLastmod(now);
   return SITEMAP_STATIC_PAGE_PATHS.flatMap((path) => {
-    // A page that is not language-neutral canonicalizes to `?lang=`, so the
-    // bare path would be a non-canonical URL.
     if (!isLanguageNeutralSsrPath(path)) {
       return (["vi", "en"] as const).map((lang) => ({
         loc: absoluteSiteUrl(path, lang),
@@ -232,14 +176,10 @@ export function storySitemapUrl(
     id: string;
     category: string | null;
     published_at: number;
-    /** Latest stored content/media/translation update, epoch seconds. */
     updated_at?: number | null;
   },
   lang: Lang = "vi"
 ): SitemapUrl {
-  // `lastmod` is the newest of publication and any later stored edit, so a
-  // corrected summary, a repaired translation, or a backfilled thumbnail all
-  // signal an update instead of silently looking frozen at publish time.
   const published = sitemapLastmod(item.published_at);
   const updated = sitemapLastmod(item.updated_at);
   const lastmod =
@@ -264,9 +204,6 @@ export function storySitemapUrls(item: {
   updated_at?: number | null;
 }): SitemapUrl[] {
   const [vi, en] = [storySitemapUrl(item, "vi"), storySitemapUrl(item, "en")];
-  // One image per story: the default-locale variant carries the generated
-  // card (always 200, 1200×630). The English variant is the same story in
-  // another language, not a second image.
   if (vi.loc) {
     return [{ ...vi, image: storySitemapImage(item.id) }, en];
   }
@@ -305,7 +242,6 @@ export async function safeSitemapResponse(
   }
 }
 
-/** Items per shard; each item contributes exactly two explicit-locale URLs. */
 export const SITEMAP_SHARD_ITEM_LIMIT = 1000;
 export const SITEMAP_CHILD_DIR = "/sitemaps";
 export const SITEMAP_STATIC_CHILD_PATH = `${SITEMAP_CHILD_DIR}/static.xml`;
@@ -319,9 +255,7 @@ export interface SitemapIndexEntry {
 }
 
 export interface SitemapShard {
-  /** `YYYY-MM` in UTC, matching the `strftime` key in the loader query. */
   month: string;
-  /** 1-based part index; part 1 omits the suffix. */
   part: number;
 }
 
@@ -361,15 +295,9 @@ interface SitemapMonthRow {
   month: string | null;
   count: number;
   newest: number | null;
-  /** Newest stored content/translation update in the month. */
   updated?: number | null;
 }
 
-/**
- * The children of the index, newest month first. `monthCounts` is the grouped
- * count query result; when it is empty the index still lists the static child
- * and the news sitemap, so a crawler always has something valid to fetch.
- */
 export function sitemapIndexEntries(
   monthCounts: SitemapMonthRow[],
   now: number = Date.now()
@@ -383,8 +311,6 @@ export function sitemapIndexEntries(
   ];
   for (const row of monthCounts) {
     if (!row.month || !SHARD_MONTH_RE.test(row.month)) continue;
-    // A child's own `lastmod` is when its content last changed, so a later
-    // translation/summary correction inside the month moves it too.
     const lastmod = sitemapLastmod(
       Math.max(row.newest ?? 0, row.updated ?? 0) || null
     );
@@ -416,13 +342,6 @@ const MONTH_COUNTS_SQL = `SELECT strftime('%Y-%m', published_at, 'unixepoch') AS
 FROM items WHERE status = 'published'
 GROUP BY month ORDER BY month DESC`;
 
-/**
- * `updated_at` is the newest of publication, the item's own `fetched_at`
- * (when the enriched summary/thumbnail were first persisted), and the latest
- * translation review timestamp. `source_revision` is deliberately not used:
- * it is a monotonic counter with no timestamp column, and adding one is a
- * schema change, which this slice does not make.
- */
 const SHARD_ROWS_SQL = `SELECT i.id AS id, i.category AS category,
        i.published_at AS published_at,
        max(i.published_at, COALESCE(i.fetched_at, 0),
@@ -479,19 +398,8 @@ export async function safeSitemapIndexResponse(
   }
 }
 
-// One `/date/YYYY-MM-DD` page per audience-zone day (Asia/Ho_Chi_Minh, the
-// key `tldr_snapshots.date` is written under) that has a published story or a
-// stored digest. A day is two URLs, so `SITEMAP_DAY_LIMIT` keeps the child
-// far under the 50,000-URL ceiling for decades before it needs sharding.
-
 export const SITEMAP_DAY_LIMIT = 5000;
 
-/**
- * Days with a published story or a digest, newest first. `updated` is the
- * newest publish/fetch/digest write that day in epoch seconds
- * (`tldr_snapshots.created_at` is written in milliseconds). The `+7 hours`
- * shift is the fixed Asia/Ho_Chi_Minh offset `dayBoundsSec` uses.
- */
 const DAY_ROWS_SQL = `SELECT date, MAX(updated) AS updated FROM (
   SELECT date(published_at, 'unixepoch', '+7 hours') AS date,
          MAX(max(published_at, COALESCE(fetched_at, 0))) AS updated
@@ -527,12 +435,6 @@ export interface SitemapDayVideoRow {
   updated_at: number | null;
 }
 
-/**
- * Both explicit-locale URLs for each day. Days still inside the rank-settle
- * window change hourly; settled days are frozen archive pages. Each locale's
- * entry carries that language's day video thumbnail, like a story's single
- * image; a locale without its own video gets none (no cross-language use).
- */
 export function daySitemapUrls(
   days: SitemapDayRow[],
   videos: SitemapDayVideoRow[] = [],
@@ -599,10 +501,6 @@ export async function loadDaySitemapUrls(
   return daySitemapUrls(days.results ?? [], videos.results ?? [], now);
 }
 
-// One `/week/YYYY-Www` URL per language that has stories. The week page 404s
-// in a language with no story lines (`isWeekEmptyIn`), so that language is not
-// listed.
-
 const WEEK_ROWS_SQL =
   "SELECT week, item_ids, stories_en, stories_vi, updated_at FROM weekly_snapshots ORDER BY week DESC";
 
@@ -611,7 +509,6 @@ export interface SitemapWeekRow {
   item_ids: string | null;
   stories_en: string | null;
   stories_vi: string | null;
-  /** Epoch milliseconds. */
   updated_at: number | null;
 }
 

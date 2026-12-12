@@ -138,7 +138,6 @@ function fakeDb(opts: { demand: boolean; existing?: unknown }) {
 }
 
 describe("ensureWeeklyDigest", () => {
-  // Wednesday 2026-10-14, 10:00 ICT: window 7–13 Oct.
   const wed = Date.UTC(2026, 9, 14, 3, 0, 0);
 
   it("builds and writes one shared row when someone is due today", async () => {

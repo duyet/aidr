@@ -5,7 +5,6 @@ import { edgeSearchParams } from "./edge-cache-routes";
 
 const ROUTES_DIR = join(__dirname, "..", "routes");
 
-/** One sample URL path per route file. A new route file fails until it is listed. */
 const SAMPLE_PATH: Record<string, string> = {
   "$.tsx": "/nope/nope",
   "$cat.$slug.tsx": "/cat/slug",

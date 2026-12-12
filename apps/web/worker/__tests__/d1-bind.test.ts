@@ -33,16 +33,13 @@ describe("buildItemBindArgs", () => {
         url: "https://example.com/story",
         title: "A story with no summary or points",
         publishedAt: 1700000000, // already epoch seconds
-        // externalId, summary, points, comments all omitted
       },
-      // score omitted entirely (e.g. LLM batch failed and was skipped)
       rank: 0,
       status: "published",
       now: 1700000100000, // Date.now()-style, epoch ms
     });
 
     expect(args).not.toContain(undefined);
-    // optional fields fall back to null / 0, never undefined
     expect(args).toEqual([
       "abc123",
       "hn",
@@ -93,14 +90,12 @@ describe("buildItemBindArgs", () => {
     });
 
     expect(args).not.toContain(undefined);
-    expect(args[10]).toBe(0); // llm_relevance must stay 0, not become null
+    expect(args[10]).toBe(0);
     expect(args[13]).toBe("Models");
     expect(args[14]).toBe(JSON.stringify(["gpt"]));
   });
 
   it("normalizes a millisecond publishedAt (e.g. an unfixed adapter) down to seconds", () => {
-    // Regression: HuggingNews originally emitted epoch milliseconds for
-    // publishedAt, which stored directly produced nonsense future dates.
     const args = buildItemBindArgs({
       id: "abc123",
       sourceId: "huggingnews",
@@ -114,8 +109,8 @@ describe("buildItemBindArgs", () => {
       now: 1786847892625,
     });
 
-    expect(args[6]).toBe(1786847892); // published_at, coerced to seconds
-    expect(args[7]).toBe(1786847892); // fetched_at, coerced to seconds
+    expect(args[6]).toBe(1786847892);
+    expect(args[7]).toBe(1786847892);
   });
 
   it("includes llm_tokens with no undefined when provided", () => {
@@ -149,14 +144,13 @@ describe("buildItemBindArgs", () => {
       rank: 1,
       status: "published",
       now: 1700000100000,
-      // llmTokens omitted
     });
 
     expect(args).not.toContain(undefined);
-    expect(args[17]).toBe(0); // llm_tokens
-    expect(args[18]).toBeNull(); // duplicate_of
-    expect(args[19]).toBeNull(); // image_url
-    expect(args[20]).toBe("en"); // source_lang
+    expect(args[17]).toBe(0);
+    expect(args[18]).toBeNull();
+    expect(args[19]).toBeNull();
+    expect(args[20]).toBe("en");
     expect(args[21]).toBe('{"version":1,"assets":[]}');
   });
 

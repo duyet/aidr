@@ -36,8 +36,6 @@ export function qaStepSummary(stats: QaStats): string {
     : `rated ${stats.rated} translations, adjusted ${stats.adjusted}`;
 }
 
-/** LLM QA of pending VI translations. A missing review table is reported
- * by name so the operator knows which migration to apply. */
 export async function qaTranslations(ctx: IngestContext): Promise<QaStats> {
   const { step, env, runId, steps } = ctx;
   const from = steps.length;

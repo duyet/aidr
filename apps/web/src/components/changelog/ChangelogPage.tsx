@@ -64,7 +64,6 @@ function optionLabel(group: FilterGroup, value: string): string {
   return value;
 }
 
-/** "Dec 10, 2026", or "December 2026" for a note that only has its month. */
 export function formatChangelogDate(date: string): string {
   const monthOnly = date.length === 7;
   return new Date(
@@ -280,8 +279,6 @@ export function ChangelogPage(): ReactElement {
   const [panelOpen, setPanelOpen] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
 
-  // The server renders every entry. The URL's filters apply after hydration,
-  // so the cached page is the same for every filtered link.
   useEffect(() => {
     const fromUrl = parseFilters(window.location.search);
     if (hasFilters(fromUrl)) setFilters(fromUrl);
@@ -306,7 +303,6 @@ export function ChangelogPage(): ReactElement {
   const active = hasFilters(filters);
 
   return (
-    // The page is English only; the site chrome around it may not be.
     <div
       lang="en"
       className="pt-5 pb-10 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-14"

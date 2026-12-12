@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The phone learns taste by the same rules as the web. apps/web/src/lib/fixtures/taste-cases.json
-/// holds the cases both run; its "note" says what an item names and how a reason is spelled.
 struct TasteTests {
   private typealias Case = [String: Any]
 
@@ -40,7 +38,6 @@ struct TasteTests {
     (raw as? [String: NSNumber] ?? [:]).mapValues(\.doubleValue)
   }
 
-  /// Weights as they stand on `day`, to three places.
   private func standing(_ profile: TasteProfile, _ day: Int) -> [String: Double] {
     profile.weights.mapValues { ((Taste.weight($0, on: day) * 1000) + 0.5).rounded(.down) / 1000 }
   }

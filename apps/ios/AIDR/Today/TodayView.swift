@@ -4,7 +4,6 @@ import SwiftUI
 struct TodayView: View {
   @Bindable var store: TodayStore
   let lang: Lang
-  /// A story a tapped notification asked for. Pushed onto Today's stack, then cleared.
   @Binding var opening: String?
 
   @Environment(\.scenePhase) private var scenePhase
@@ -12,14 +11,12 @@ struct TodayView: View {
   @Environment(AppState.self) private var appState
   @State private var path: [Route] = []
   @State private var choosingTopic = false
-  /// The paper picks, for the card over the brief on a day with one.
   @State private var papers = SavedContentStore<PapersPage>.papers()
   @AppStorage(SettingsKey.paperCardDismissed) private var dismissedPaper = ""
 
   var body: some View {
     NavigationStack(path: $path) {
       content
-        // The first edition fades in over the loading mark.
         .animation(Motion.fade, value: store.feed == nil)
         .background(Palette.background)
         .navigationBarTitleDisplayMode(.inline)
@@ -45,7 +42,6 @@ struct TodayView: View {
         Task { await papers.load() }
       }
     }
-    // Settings > Interests opens a daily pick here, with the tabs under it.
     .onChange(of: appState.routeRequest, initial: true) { _, route in
       guard let route else { return }
       appState.routeRequest = nil
@@ -58,7 +54,6 @@ struct TodayView: View {
     }
   }
 
-  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
   private func push(_ route: Route) {
     if Motion.enabled {
       path.append(route)
@@ -75,9 +70,7 @@ struct TodayView: View {
     ToolbarItem(placement: .topBarLeading) {
       TimelineMenu(lang: lang)
     }
-    // A title that opens a menu: without this iOS 26 wraps it in a glass capsule that clips it.
     .aidrHiddenSharedBackground()
-    // The topics narrow the news only.
     if store.feed != nil, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) {
         TopicMenu(store: store, lang: lang, isPresented: $choosingTopic)
@@ -86,7 +79,6 @@ struct TodayView: View {
     ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
   }
 
-  /// Today's pick, unless the reader closed its card.
   private var todaysPaper: PaperOfDay? {
     guard let paper = papers.value?.today(), paper.date != dismissedPaper else { return nil }
     return paper
@@ -95,8 +87,6 @@ struct TodayView: View {
   @ViewBuilder private var content: some View {
     switch timeline {
     case .news: news
-    // The pages a daily pick pushes, here as Today's own list. A paper in the
-    // archive and a release's story push on Today's stack as before.
     case .papers: PaperScreen(date: nil, lang: lang, asTimeline: true)
     case .models: ModelReleasesScreen(lang: lang, asTimeline: true).id(lang)
     }
@@ -116,16 +106,13 @@ struct TodayView: View {
   }
 }
 
-/// The edition: day header, then the AI;DR digest with the rest of the day under it, or the ranked list.
 private struct TodayPage: View {
   @Bindable var store: TodayStore
   let feed: Feed
   let lang: Lang
   let refreshFailed: Bool
   let savedAt: Date?
-  /// Today's paper of the day, when there is one and its card is not closed.
   let paper: PaperOfDay?
-  /// Closes the card for the pick of that date.
   let dismissPaper: (String) -> Void
   let refresh: @MainActor () async -> Void
 
@@ -144,14 +131,9 @@ private struct TodayPage: View {
             .padding(.bottom, Spacing.sm)
         }
         if let date = filter.date, let heading = TodayFormat.dayTitle(date, lang: lang) {
-          // "updated 9m ago" ticks every minute, counted from the last fetch
-          // this phone made, not from the server's clock.
           TimelineView(.everyMinute) { context in
             DayHeader(
               heading: heading,
-              // Every number holds for what the page lists: the day's stories,
-              // how many are on the reader's topics when only those are listed,
-              // and the brief, which is the same for everyone.
               summary: TodayFormat.summary(
                 count: filter.stories.count, onTopics: filter.onTopics, inBrief: briefCount,
                 updatedAt: savedAt ?? feed.updatedDate, offline: refreshFailed, now: context.date, lang: lang)
@@ -199,14 +181,9 @@ private struct TodayPage: View {
     }
   }
 
-  /// The stories a swipe on the story screen moves along: the ranked list. The
-  /// brief sets its own digest order when a row opens.
   private func storyIDs(_ filter: TodayFilter) -> [String] { filter.ranked.map(\.id) }
 }
 
-/// "Only my topics" is on and none of today's stories is on the reader's
-/// topics. Says so where the list would be, with a way back to every story: it
-/// turns the switch off, as All topics in the sheet does, and keeps the topics.
 struct NoTopicStories: View {
   let lang: Lang
 
@@ -240,8 +217,6 @@ struct NoTopicStories: View {
   }
 }
 
-/// "Wednesday, December 9" in the headline face, then "65 stories · 14 in the
-/// brief · updated 2m ago" under it.
 private struct DayHeader: View {
   let heading: String
   let summary: String

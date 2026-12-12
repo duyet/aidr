@@ -16,11 +16,6 @@ interface RunOutcomeChartProps {
   lang: Lang;
 }
 
-/** The stacked outcome series. Typing CONFIG against this union is what keeps
- *  the two in step: a series added to one and not the other is a compile
- *  error, not a bar that silently fails to render (`Bar` returns null for a
- *  dataKey missing from the config, and stack order follows
- *  `Object.keys(CONFIG)`, not JSX order). */
 type SeriesKey = "new" | "merged" | "rejected";
 
 const CONFIG: Record<SeriesKey, { label: string; color: DitherColor }> = {
@@ -40,11 +35,6 @@ export interface OutcomeRow {
   rejected: number;
 }
 
-/** Per-run outcome series, oldest first.
- *
- * `items_new` is the fallback for pre-migration-0012 rows that have no `stats`
- * JSON; `merged`/`rejected` have no such column and stay 0 there — an honest
- * zero rather than an invented number. */
 export function outcomeRows(runs: WorkflowRunRow[], lang: Lang): OutcomeRow[] {
   return [...runs].reverse().map((run) => ({
     id: run.id,
@@ -91,8 +81,6 @@ export function RunOutcomeChart({
         ))}
         <Tooltip labelKey="at" showTotal />
       </BarChart>
-      {/* In-flow, with window totals: the overlay <Legend> would sit on top of
-          the plot, and the totals are the number operators actually want. */}
       <BlockLegend config={CONFIG} values={totals} />
     </div>
   );

@@ -15,7 +15,6 @@ import { execFileSync } from "node:child_process";
 
 const READER_TYPES = new Set(["feat", "fix", "perf"]);
 const BOT_AUTHOR = /\[bot\]$/;
-// Fields are split on a unit separator so subjects with "|" survive.
 const SEP = "\u001f";
 
 interface Commit {

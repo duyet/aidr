@@ -1,7 +1,6 @@
 import type { TldrBullet, TldrItem } from "./llm/tldr.js";
 import { splitSentences } from "./sentences.js";
 
-/** A closing sentence stays only when it shares this share of content words with the cited items. */
 export const MIN_GROUNDED_SHARE = 0.25;
 const MIN_JUDGED_WORDS = 3;
 
@@ -41,7 +40,6 @@ function dropLast(text: string): string {
   return sentences.slice(0, -1).join(" ").trim();
 }
 
-/** The closing sentence of a bullet of two or more sentences when the cited items do not support it. */
 export function ungroundedClosing(
   text: string,
   cited: readonly { title: string; summary?: string | null }[]
@@ -73,7 +71,6 @@ function ungroundedIds(
   return dropped;
 }
 
-/** Cuts an unsupported closing sentence from the EN bullet and from its VI twin when the sentence counts match. */
 export function groundTldrBullets(
   bullets: { en: TldrBullet[]; vi: TldrBullet[] },
   items: readonly Pick<TldrItem, "id" | "title" | "summary">[]

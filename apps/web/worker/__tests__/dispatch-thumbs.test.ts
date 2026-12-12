@@ -1,8 +1,3 @@
-/**
- * Ingest starts the thumbnail render because GitHub's cron fires it
- * only a few times a day. The defects guarded: a dry run or an empty run
- * starting a job, and a token without Actions: write failing the ingest run.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IngestContext } from "../ingest/context";
 import { dispatchThumbRender } from "../ingest/dispatch-thumbs";

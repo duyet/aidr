@@ -1,8 +1,6 @@
 import AIDRKit
 import Testing
 
-/// Cases from apps/web/src/lib/topic-color.test.ts and highlight tests that
-/// state intent, on top of the golden comparison.
 struct TopicColorTests {
   @Test func tagColorIgnoresCaseAndSpace() {
     #expect(Topic.color(forTag: " GPT-5 ") == Topic.color(forTag: "gpt-5"))

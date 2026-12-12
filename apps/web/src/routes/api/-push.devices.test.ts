@@ -59,7 +59,6 @@ describe("/api/push/devices", () => {
     const on = { DB, PUSH_ENABLED: "true", ...(await apnsVars()).vars };
     const ready = await call("PUT", body, { ...on, PUSH_QUEUE: {} });
     expect(await ready.json()).toEqual({ sending: ["trending"] });
-    // Else the app would drop its own banner and nothing would replace it.
     const noQueue = await call("PUT", body, on);
     expect(await noQueue.json()).toEqual({ sending: [] });
   });

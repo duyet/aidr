@@ -5,7 +5,6 @@ import type { FeedItem, Lang } from "../lib/types";
 export interface RowText {
   lang: Lang;
   text: string;
-  /** The Vietnamese view has no translation yet and shows the English title. */
   fallbackFromEnglish?: boolean;
 }
 
@@ -16,12 +15,6 @@ function languages(lang: Lang, view: View): Lang[] {
   return view.bilingualFirst === "vi" ? ["vi", "en"] : ["en", "vi"];
 }
 
-/**
- * The headline in the reader's language, or both languages in bilingual mode
- * (leading one first). A language with no text of its own is left out, so one
- * never stands in for the other. The single-language Vietnamese view keeps its
- * labelled English fallback (localizedTitle).
- */
 export function storyTitles(
   item: Pick<FeedItem, "title" | "title_vi" | "source_lang">,
   lang: Lang,
@@ -35,7 +28,6 @@ export function storyTitles(
   const en = localizedTitle(item, "en").text;
   const own: Record<Lang, string | null> = {
     vi: vi.fallbackFromEnglish ? null : vi.text,
-    // A title already written in Vietnamese sits in `title`: show it once.
     en: !vi.fallbackFromEnglish && en === vi.text ? null : en,
   };
   return languages(lang, view).flatMap((l) =>
@@ -43,7 +35,6 @@ export function storyTitles(
   );
 }
 
-/** The summary from each language's own column. No fallback between them. */
 export function storySummaries(
   item: Pick<FeedItem, "summary" | "summary_vi">,
   lang: Lang,

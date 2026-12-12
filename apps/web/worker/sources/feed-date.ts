@@ -1,14 +1,3 @@
-/**
- * Feed date parsing with an optional per-source UTC offset.
- *
- * `Date.parse` reads a string with no zone in the *host's* timezone, so the
- * same feed would parse 7 hours differently on a laptop in Ho Chi Minh City
- * and on a Worker running in UTC. A source whose dates carry no zone declares
- * `timezone` in its config (`"+07:00"`); this module then parses the wall
- * clock itself and applies that offset. A string that already carries a zone
- * is never shifted.
- */
-
 const ZONE_SUFFIX =
   /:\d{2}(?:\.\d+)?\s*(?:[AP]M)?\s*(?:Z|[+-]\d{2}(?::?\d{2})?|GMT|UTC|UT|[ECMP][SD]T)$/i;
 
@@ -27,8 +16,6 @@ const MONTHS: Record<string, number> = {
   dec: 11,
 };
 
-/** `"+07:00"`, `"+0700"` or `"-03:30"` as minutes east of UTC; null for
- *  anything else, so a typo in a config is ignored rather than trusted. */
 export function parseUtcOffset(value: unknown): number | null {
   if (typeof value !== "string") return null;
   const match = value.trim().match(/^([+-])(\d{2}):?(\d{2})$/);
@@ -87,10 +74,6 @@ function wallClockMs(raw: string): number {
   return Number.NaN;
 }
 
-/** Epoch milliseconds, or NaN. With `utcOffsetMinutes` set, a date string
- *  that has no zone is read as that offset's wall clock; a string with a zone
- *  is parsed as written. A zone-less string in a shape this module does not
- *  know is NaN: guessing the host timezone is the bug being avoided. */
 export function parseFeedDate(
   raw: string,
   utcOffsetMinutes?: number | null

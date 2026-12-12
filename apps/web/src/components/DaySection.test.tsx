@@ -63,8 +63,6 @@ describe("day category overflow", () => {
   });
 });
 
-// The homepage renders at most `limit` rows per day so a busy day does not
-// put ~100 rows of markup in the first HTML. The rest stays one click away.
 describe("day story limit", () => {
   const many = (n: number): DayGroup => ({
     ...day,

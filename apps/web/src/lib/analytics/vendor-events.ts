@@ -1,9 +1,3 @@
-/**
- * Events a vendor script sends by itself. They are not registry rows because
- * app code does not call them and cannot change their params, but they reach
- * the same vendors, so docs/analytics-events.md lists them next to the
- * registry. `url-privacy.ts` scrubs the URLs they carry.
- */
 export type VendorName = "ga4" | "posthog" | "jitsu";
 
 export interface VendorEvent {

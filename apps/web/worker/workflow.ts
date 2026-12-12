@@ -1,10 +1,3 @@
-/**
- * Hourly ingest Workflow: a thin orchestrator. Each pipeline step lives in
- * `worker/ingest/` and records its own run-step line; this file owns the run
- * lifecycle (open-run, run-level error capture, close-run) and the order in
- * which steps run. Step names and order are the Workflow's replay keys —
- * keep them stable.
- */
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
@@ -117,11 +110,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let backfilledSummaries = 0;
     let backfilledTranslations = 0;
     let backfillTranslateTokens = 0;
-    /** EN→VI rows written this run, per model, with English left in. */
     let viEnglish: ViEnglishTally = {};
-    /** LLM cluster links to existing items, per model, and the rejected. */
     let clusterGate: ClusterGateTally = {};
-    /** How the LLM cluster answer referenced the prompt's items, per model. */
     let clusterRefs: ClusterRefTally = {};
     let liveTranslateDown = false;
     let qaRated = 0;
@@ -141,22 +131,12 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let notified: Record<string, number> = {};
     let notifyReason: Record<string, NotifyChannelReason> = {};
     const steps: RunStepInfo[] = [];
-    /** Per-source outcome for this run, seeded for every source by
-     *  `seedSourceHealth` and filled in by the fetch/score/partition steps. */
     const sourceHealth: Record<string, SourceRunHealth> = {};
     const mode = ingestModeFromPayload(event.payload);
     const ctx: IngestContext = { step, env: this.env, runId, steps, mode };
-    /** Only a run whose fresh-item chain reached translate has a whole
-     *  per-source record; a partial or empty map would reset every source's
-     *  streak and blank /api/system source health. */
     let sourceHealthComplete = false;
     let tldrPreview: TldrPreviewSummary | undefined;
 
-    // POST /api/admin/ingest `{id}` is the Workflow instance id. Persist
-    // that row before prune/fetch/LLM and before any step.do: create() can
-    // return while run() is still queued, pruneLlmCalls can run for minutes
-    // on a large llm_calls table, and wrapping the first step.do in
-    // safeStep can return a fallback without executing the upsert.
     const startedAt = toEpochSeconds(
       event.timestamp instanceof Date ? event.timestamp.getTime() : Date.now()
     );
@@ -168,25 +148,8 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       ingestModeStats(mode)
     );
 
-    // Installs the D1-backed llm_calls logger so every scoreItems/
-    // translateItems/generateTldr call below (and everything else that
-    // routes through callAnyrouter) gets an observability row. Plain code,
-    // not step.do: re-running it on workflow replay is harmless (it just
-    // reinstalls the same closure and re-runs an idempotent DELETE), and
-    // it must never affect run-error tracking below.
-    //
-    // This is only a default for LLM work that happens outside a step
-    // callback: the Workflow engine can run a `step.do` callback in a
-    // context where this module-level sink (and the run-id context above) is
-    // gone, which silently no-ops `logLlmCall` and leaves the run with
-    // tokens but zero attributable attempts. Every LLM-calling step
-    // therefore goes through `llmStep`, which re-installs the sink *inside*
-    // the callback and drains the fire-and-forget inserts before the step
-    // resolves. See workflow-step.ts.
     setLlmCallLogger(createD1LlmCallLogger(this.env, runId));
 
-    // Durable duplicate of the open-run upsert. Do not wrap in safeStep:
-    // a caught engine yield would skip the callback and look like success.
     await step.do("open-run", async () => {
       await persistOpenedWorkflowRun(
         this.env.DB,
@@ -202,10 +165,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     await pruneSubscribeAttempts(this.env.DB);
     await pruneReaderReports(this.env.DB);
 
-    /** Fresh items from sources through the D1 write. Each chain step runs only
-     * when the run selected it and every step before it (see `runChainStep`);
-     * the caller has already checked `fetch`. Kept inline so this method stays
-     * the one place pipeline order lives. */
     const ingestFreshItems = async (): Promise<{
       itemsFetched: number;
       itemsNew: number;
@@ -213,13 +172,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       published: number;
       rejected: number;
       tokens: number;
-      /** Per-source health is only whole (outcomes, skip reasons, carried
-       *  streaks) once the chain reached translate. */
       sourceHealthComplete: boolean;
       viEnglish: ViEnglishTally;
       clusterGate: ClusterGateTally;
       clusterRefs: ClusterRefTally;
-      /** The live translate step had rows to send and got none back. */
       translateDown: boolean;
     }> => {
       const result = {
@@ -279,9 +235,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         publishedRows
       );
 
-      // Plain deterministic derivation from already-memoized step outputs
-      // (newRows/scored/mergePlan/translated) — replay-safe the same way
-      // publishedRows is, no need for its own step.do.
       result.translateDown = publishedRows.length > 0 && translated.size === 0;
       result.merged = mergePlan.merged.size;
       result.published = publishedRows.length;
@@ -351,15 +304,11 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         }
       }
 
-      // After backfill-content (a replaced teaser re-queues) and before
-      // tldr/email/notify, so fresh stories ship with their English summary.
       if (!skipUnselectedStep(ctx, "backfill-en-summary")) {
         const enSummary = await backfillEnSummaries(ctx);
         backfillTranslateTokens += enSummary.tokens;
       }
 
-      // The very short and medium versions of each story's summary (§9c),
-      // after the English card summary they build on.
       backfillTranslateTokens += await generateSummaryLengths(ctx);
 
       if (!skipUnselectedStep(ctx, "backfill-score")) {
@@ -390,14 +339,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         submissionsTokens = submissionsStats.tokens;
       }
 
-      // Shadow mode: stores verdicts in story_freshness, changes nothing
-      // the TL;DR or notify reads.
       if (!skipUnselectedStep(ctx, "freshness")) {
         await freshnessCheck(ctx);
       }
 
-      // Build the edition and publish it. A dry run previews the TL;DR
-      // and records email/notify as skipped without calling either sender.
       if (!skipUnselectedStep(ctx, "tldr")) {
         const tldrStats = await generateTldr(ctx);
         tldrGenerated = tldrStats.generated;
@@ -405,40 +350,28 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         tldrPreview = tldrStats.preview;
       }
 
-      // Prepared Explain text for the stories the TL;DR just cited (§10f).
-      // Every run it is two D1 reads and a skip until a story needs text.
       if (!skipUnselectedStep(ctx, "explain")) {
         explainTokens = await generateExplain(ctx);
       }
 
-      // "More on this" rows for stories of the last 48 hours (§10g). No LLM;
-      // every run it is one D1 read and a skip until a story is unchecked.
       if (!skipUnselectedStep(ctx, "related")) {
         await generateRelated(ctx);
       }
 
-      // Last week's edition, once the week has closed (the first run on a
-      // Monday, ICT). Every other run it is one D1 read and a skip.
       if (!skipUnselectedStep(ctx, "weekly")) {
         const weeklyStats = await generateWeekly(ctx);
         weeklyTokens = weeklyStats.tokens;
         weeklyPreview = weeklyStats.preview;
       }
 
-      // Paper of the day, once a day from 07:30 ICT (§10e). Every other run
-      // it is one D1 read and a skip.
       if (!skipUnselectedStep(ctx, "paper")) {
         paperTokens = await generatePaper(ctx);
       }
 
-      // Pre-render the day card PNGs before the digest sends, so channel
-      // image fetches read R2 instead of rendering on the request path.
       if (!skipUnselectedStep(ctx, "day-card")) {
         await prerenderDayCards(ctx);
       }
 
-      // Email, Telegram and push send readers to the site, so the edition
-      // the steps above finished must be what the site serves by then.
       await announceContentChange(ctx, "edge-purge-content", true);
 
       if (!skipUnselectedStep(ctx, "email")) {
@@ -451,15 +384,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         notifyReason = notifyResult.reasons;
       }
 
-      // After notify: pushes are derived from the Telegram rows it wrote.
       if (!skipUnselectedStep(ctx, "push")) {
         await pushStep(ctx);
       }
     } catch (error) {
-      // Do not rethrow. Cloudflare Workflows retry a thrown `run()` (and
-      // skip later steps, including `record-run` in this finally). A
-      // finished ingest must always insert a workflow_runs row so
-      // /api/system lastRun/runsToday move.
       runError = sanitizeError(error)?.message ?? "ingest run failed";
       console.error("ingest run failed:", error);
       await reportPipelineException(error, {
@@ -467,8 +395,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         kind: "exception",
       });
     } finally {
-      // Before close-run so its steps are the ones evaluated; a durable step
-      // so a replay does not raise the same alerts twice.
       const alerts = await safeStep(
         step,
         "health-check",
@@ -532,8 +458,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         statsJson: serializeRunStats(stats),
       };
 
-      // Durable close so a replay still writes. Direct D1 in finally is a
-      // fallback when the engine will not schedule another step.do.
       try {
         await safeStep(
           step,
@@ -542,8 +466,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           async () => {
             await persistWorkflowRun(this.env.DB, row);
           },
-          // No `steps` here: `statsJson` is serialized above, so anything
-          // this step records would never reach the run row.
           { config: LLM_STEP }
         );
       } catch (error) {
@@ -554,8 +476,6 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       } catch (error) {
         console.error("close-run d1 failed:", error);
       }
-      // A render that began before the last bump can be stored after its
-      // purge; this one, minutes later, removes it.
       await announceContentChange(ctx, "edge-purge-final", false);
     }
   }

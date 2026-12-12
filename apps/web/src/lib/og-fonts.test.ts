@@ -13,10 +13,6 @@ const FONT_PATHS = [
   STORY_OG_FONT_SOURCES.bold,
 ] as const;
 
-/**
- * Minimal TrueType `cmap` format-4/12 reader. Deliberately dependency-free:
- * this asserts a property of a committed binary, it is not a font library.
- */
 async function coveredCodepoints(path: string): Promise<Set<number>> {
   const bytes = new Uint8Array(await readFile(`public${path}`));
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -64,11 +60,6 @@ async function coveredCodepoints(path: string): Promise<Set<number>> {
 
 describe("story OG font coverage", () => {
   it("ships the full Vietnamese alphabet in both weights", async () => {
-    // Regression: the committed fonts covered latin + latin-ext only. Satori
-    // does not skip an uncovered glyph, it fetches a fallback face mid-render,
-    // so a Vietnamese headline came out half serif and half Noto Sans.
-    // `Ơ` and `Ư` are the trap — they live in Latin Extended-B (U+0180-024F),
-    // so a subset that stops at U+017F keeps the tone block and loses them.
     const expected = Array.from(VIETNAMESE_ALPHABET);
     expect(expected).toHaveLength(130);
 
@@ -90,7 +81,6 @@ describe("story OG font coverage", () => {
           true
         );
       }
-      // Spot-check the ranges that are easy to get wrong, by codepoint.
       for (const cp of [0x0110, 0x01af, 0x01b0, 0x1ea0, 0x1ef9]) {
         expect(covered.has(cp), `${path} missing U+${cp.toString(16)}`).toBe(
           true
@@ -122,9 +112,6 @@ describe("loadStoryOgFonts", () => {
   });
 
   it("degrades to the weights it can load instead of failing the render", async () => {
-    // A missing asset must not 500 the route: satori falls back to its own
-    // default face for the absent weight, which is a worse card but a served
-    // one.
     const missing = await loadStoryOgFonts(async (path) =>
       path === STORY_OG_FONT_SOURCES.medium
         ? null
@@ -134,8 +121,6 @@ describe("loadStoryOgFonts", () => {
 
     const none = await loadStoryOgFonts(() => null);
     expect(none).toEqual([]);
-    // `fonts` is omitted rather than passed as an empty array: satori reads the
-    // two differently, and an absent list is what lets it use its own default.
     const options = storyOgRenderOptions(none);
     expect(options).toEqual({ width: 1200, height: 630 });
     expect("fonts" in options).toBe(false);
@@ -153,8 +138,6 @@ describe("loadStoryOgFonts", () => {
   });
 
   it("rejects a zero-byte asset rather than passing it to satori", async () => {
-    // satori throws on an empty buffer, which would take the route down instead
-    // of degrading the card.
     const fonts = await loadStoryOgFonts(() => new ArrayBuffer(0));
     expect(fonts).toEqual([]);
   });

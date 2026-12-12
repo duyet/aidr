@@ -17,10 +17,6 @@ export function splatOwnsDocumentTitle(
   );
 }
 
-/**
- * Document-order first title from stacked route head() meta lists.
- * Catch-all owns the 404 title; root omits SITE_TITLE when the splat matched.
- */
 export function firstTitleFromHeadMetas(
   heads: Array<Array<{ title?: string }>>
 ): string | undefined {

@@ -14,7 +14,6 @@ import { FEATURES, Route } from "./ios";
 
 const publicDir = join(__dirname, "../../public");
 
-/** Width and height from a baseline or progressive JPEG's frame header. */
 function jpegSize(bytes: Buffer): [number, number] | null {
   let i = 2;
   while (i + 9 < bytes.length) {
@@ -137,7 +136,6 @@ describe("iPhone app page", () => {
       s.en,
       ...s.callouts.map((c) => c.en),
     ]).join(" ");
-    // Proposed for later, not in 0.1.28: AI answers, push, source logos.
     expect(copy).not.toMatch(/\b(ask|explain|answer|push|logo)/i);
   });
 });

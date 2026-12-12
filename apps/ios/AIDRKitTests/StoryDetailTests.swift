@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The story page reads the way the web's story page does. Fixture: a real
-/// story with a Vietnamese title and summary, 7 source rows (one a discussion).
 struct StoryDetailTests {
   func story() throws -> Item { try APIClient.decode(Item.self, from: Fixtures.data("story")) }
 
@@ -11,11 +9,8 @@ struct StoryDetailTests {
 
   // MARK: Meta line
 
-  /// 1795797467 is 2026-11-27 16:37 UTC; a reader 23 hours later sees "23h".
   private var later: Date { Date(timeIntervalSince1970: 1_795_797_467 + 23 * 3600) }
 
-  /// The owner asked for a simple line: the topic and the age, no publisher
-  /// and no source count (the credit and the sources button carry those).
   @Test func metaLineReadsTopicAndAgeOnly() throws {
     let story = try story()
     let vi = StoryDetail.meta(story, lang: .vi, now: later)
@@ -27,7 +22,6 @@ struct StoryDetailTests {
     #expect(vi.topicColor == Topic.color(forCategory: "Agents"))
   }
 
-  /// No clock and no upper case anywhere on the line: the story's age is all the time it says.
   @Test func metaLineHasNoClockAndNoCapitals() throws {
     let story = try story()
     for lang in [Lang.en, .vi] {
@@ -38,7 +32,6 @@ struct StoryDetailTests {
     }
   }
 
-  /// The sources button names the rows the sheet lists, the article link included.
   @Test func theSourceCountIsTheRowsOfTheSheet() throws {
     let story = try story()
     let groups = StoryDetail.sources(story)
@@ -167,11 +160,9 @@ struct StoryDetailTests {
     let story = try story()
     #expect(StoryDetail.hasText(story, lang: .vi))
     #expect(StoryDetail.hasText(story, lang: .en))
-    // English only: the Vietnamese column is missing, even though a VI reader would see the marked original.
     let english = try item(#"{"id":"abcdef123","url":"https://a.b","title":"Only English","summary":"Text."}"#)
     #expect(!StoryDetail.hasText(english, lang: .vi))
     #expect(StoryDetail.hasText(english, lang: .en))
-    // A Vietnamese summary with no Vietnamese title still makes a Vietnamese column.
     let summaryOnly = try item(#"{"id":"abcdef123","url":"https://a.b","title":"T","summary_vi":"Tóm tắt."}"#)
     #expect(StoryDetail.hasText(summaryOnly, lang: .vi))
     let blank = try item(#"{"id":"abcdef123","url":"https://a.b","title":"","title_vi":"Chỉ tiếng Việt","summary":"  "}"#)
@@ -205,9 +196,6 @@ struct StoryDetailTests {
 
   // MARK: Viewer and hero
 
-  /// The tap is on the hero's picture, so the viewer opens on it; the other
-  /// pictures and videos follow mixed, in the server's order. A picture that
-  /// only repeats a poster is not a second page.
   @Test func theViewerStartsOnTheHeroThenMixesTheRestWithoutPosterCopies() throws {
     let story = try item(
       #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"},{"type":"video","url":"https://v.example/embed"},{"type":"image","url":"https://img.example/second.jpg"}]}}"#)
@@ -219,8 +207,6 @@ struct StoryDetailTests {
     #expect(StoryDetail.heroSources(story).first?.absoluteString == "https://img.example/hero.png")
   }
 
-  /// The viewer opens on what the hero shows: its picture, or the video whose
-  /// poster stood in when the picture would not load.
   @Test func theViewerOpensOnWhatTheHeroShows() throws {
     let story = try item(
       #"{"id":"abcdef123","url":"https://a.b","title":"T","image_url":"https://img.example/hero.png","media_manifest":{"version":1,"assets":[{"type":"image","url":"https://img.example/second.jpg"},{"type":"video","url":"https://v.example/clip.mp4","poster_url":"https://img.example/poster.jpg"}]}}"#)

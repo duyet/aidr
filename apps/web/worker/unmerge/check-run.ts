@@ -27,7 +27,6 @@ import {
 import { d1Select, loadCheckPlan } from "./load.js";
 import type { DanglingDecision, DanglingSnapshot } from "./plan.js";
 
-/** No new batch starts after this much of the request. */
 const CHECK_TIME_BUDGET_MS = 120_000;
 
 const RATE_LIMITED = /\b429\b|rate limit cooldown/;
@@ -66,11 +65,6 @@ function upsertVerdict(
   );
 }
 
-/**
- * Checks pending stories batch by batch. A batch's verdicts are written
- * only after every call of it was served with a well-formed answer, so a
- * failure never reads as "clear".
- */
 export async function runDanglingCheck(
   env: Env,
   input: {

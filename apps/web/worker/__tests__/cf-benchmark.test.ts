@@ -155,8 +155,6 @@ describe("cf-benchmark", () => {
   });
 });
 
-// The check that proves a purge reached the edge on the live site: local
-// tests cannot exercise Workers Cache at all.
 describe("staleEdition", () => {
   const probe = { changedAt: 1000, purged: true, nowS: 1600 };
 

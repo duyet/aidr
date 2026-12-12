@@ -5,7 +5,6 @@ import {
   isSpecificTrendingTopic,
 } from "../topic-learning.js";
 
-/** A slice of production `topics` (name → canonical), aliases included. */
 const KNOWN = new Map<string, string>([
   ...[
     "amd",
@@ -39,7 +38,6 @@ const KNOWN = new Map<string, string>([
   ].map((name) => [name, name] as const),
   ["aws", "amazon"],
   ["vit", "vit"],
-  // Alias rows the mapping model wrote. A headline word is not this topic.
   ["model", "gpt"],
   ["autonomous-vehicles", "waymo"],
   ["waymo", "waymo"],
@@ -58,7 +56,6 @@ describe("fallbackTags", () => {
   });
 
   it("names a country or lab Jev's lists lack", () => {
-    // Each published untagged in the week to 2026-10-16 (#770).
     expect(
       tags("Baroness Campbell Uses AI Voice for first UK Parliament Speech")
     ).toEqual(["uk"]);
@@ -67,7 +64,6 @@ describe("fallbackTags", () => {
     ).toEqual(["ukraine"]);
   });
 
-  // A wrong tag is worse than none: these words sit inside other names.
   it("does not tag a country or lab from a lookalike word", () => {
     expect(tags("Duke researchers publish a new benchmark")).toEqual([]);
     expect(tags("Real World Labs opens a new campus")).toEqual([]);
@@ -110,8 +106,6 @@ describe("fallbackTags", () => {
         "vnexpress-tech"
       )
     ).toEqual(["innovation", "vietnam"]);
-    // "Việt" loses its diacritics to "vit" under topic normalization. It is
-    // never read as a name.
     expect(tags("Việt hóa phần mềm", "vnexpress-tech")).toEqual([]);
     expect(tags("Một số iPhone 18 Pro gặp lỗi âm thanh")).toEqual(["apple"]);
     expect(tags("Tên lửa Starship lần đầu bay lên quỹ đạo")).toEqual([
@@ -141,7 +135,6 @@ describe("fallbackTags", () => {
   });
 
   it("returns only names topics holds as their own canonical", () => {
-    // An unseen name would make normalizeTopics call the mapping model.
     const withoutSamsung = new Map(
       [...KNOWN].filter(([name]) => name !== "samsung")
     );
@@ -173,8 +166,6 @@ describe("fallbackTags", () => {
   });
 
   it("names no theme that could become a highlight keyword or a chip", () => {
-    // A week of innovation-festival stories must not put an "innovation"
-    // chip on the homepage or highlight the word in every headline.
     for (const theme of FALLBACK_THEMES) {
       expect([theme, isLearnableEntityTopic(theme)]).toEqual([
         theme,

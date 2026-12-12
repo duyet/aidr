@@ -20,8 +20,6 @@ export const Route = createFileRoute("/calendar")({
       ? { month: search.month }
       : {},
   loaderDeps: ({ search }) => ({ month: search.month }),
-  // `today` is computed once here so the cached HTML and hydration agree
-  // across the UTC+7 midnight boundary.
   loader: async ({ deps }) => ({
     cal: await fetchCalendarMonth({ data: { month: deps.month } }),
     today: latestArchiveDate(Date.now()),

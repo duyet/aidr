@@ -1,9 +1,3 @@
-/**
- * What the API reads for the summary versions (ALGORITHM.md §9c): the feed's
- * LEFT JOIN against a real D1 (a hidden row never costs a story its place),
- * the story's own batch statement, and the feed's byte budget with every
- * story carrying both very short versions.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";

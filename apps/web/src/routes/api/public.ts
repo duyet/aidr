@@ -7,8 +7,6 @@ import {
 import { localeCacheControl } from "../../lib/locale-url";
 import { PUBLIC_CACHE_CONTROL, servePublicApi } from "../../lib/public-api";
 
-// type alias (not interface): TanStack routeTree.gen must re-export handler
-// shapes; a non-exported interface triggers TS4023 on ApiPublicRoute.
 type HandlerArgs = { request: Request; context: any };
 
 export const Route = createFileRoute("/api/public")({
@@ -26,9 +24,7 @@ export const Route = createFileRoute("/api/public")({
         if (!env?.DB) {
           try {
             env = (await import("cloudflare:workers")).env;
-          } catch {
-            // not running in a workers runtime
-          }
+          } catch {}
         }
         const url = new URL(request.url);
         const response = await servePublicApi(env?.DB, lang);

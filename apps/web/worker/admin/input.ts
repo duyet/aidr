@@ -2,7 +2,6 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** A property read on a primitive or an array finds nothing either way. */
 export function fields(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
@@ -17,7 +16,6 @@ export async function readJsonBody(
   }
 }
 
-/** An empty body reads as `{}`. */
 export async function readOptionalJsonObject(
   request: Request
 ): Promise<{ body: Record<string, unknown> } | { error: string }> {

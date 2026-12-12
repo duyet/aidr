@@ -9,9 +9,6 @@ import {
 } from "../../lib/paper";
 import type { Lang } from "../../lib/types";
 
-/** The newest paper of the day, above the feed while the Papers topic is
- *  picked. Fetched on demand so the cached home page stays the same for
- *  every reader. Renders nothing until a pick exists. */
 export function PaperOfDayCard({ lang }: { lang: Lang }) {
   const [paper, setPaper] = useState<PaperOfDay | null>(null);
   useEffect(() => {
@@ -23,9 +20,7 @@ export function PaperOfDayCard({ lang }: { lang: Lang }) {
       .then((body) => {
         if (!cancelled) setPaper(body?.papers[0] ?? null);
       })
-      .catch(() => {
-        // the feed below still filters to papers
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

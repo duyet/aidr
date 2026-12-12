@@ -19,7 +19,6 @@ describe("isVietnameseSpelling", () => {
     }
   });
 
-  // Prod garbles from the 2026-10-19 ratings.
   it("rejects a missing final, two tones, and a hỏi on a stop final", () => {
     for (const word of ["vượ", "đặặt", "tảp", "dựers", "ngă", "mọười"]) {
       expect([word, isVietnameseSpelling(word)]).toEqual([word, false]);
@@ -36,7 +35,6 @@ describe("isVietnameseSpelling", () => {
 });
 
 describe("garbledWords", () => {
-  // #927: well-formed syllables that no Vietnamese word uses, from stored rows.
   it("returns a well-formed syllable that is not in the lexicon", () => {
     expect(
       garbledWords(
@@ -64,8 +62,6 @@ describe("garbledWords", () => {
     ).toEqual(["t合成", "vượ"]);
   });
 
-  // Stored VI of 2026-10: two words smashed together, and a tone mark left
-  // as a combining character after the vowel.
   it("flags smashed words and a stray combining mark", () => {
     expect(
       garbledWords("mạng nơờn, quá trình lượận, trựtiếp, t\u0301i", "")

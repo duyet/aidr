@@ -24,21 +24,16 @@ type OkUsage = Extract<ClientUsageReport, { status: "ok" }>;
 
 export interface IphoneRow {
   day: string;
-  /** App Store Connect, a floor; null when Apple has not reported it. */
   installs: number | null;
   deletions: number | null;
   net: number | null;
   sessions: number | null;
   devices: number | null;
-  /** Requests from released builds (`ios-app`). */
   requests: number;
-  /** Daily active readers of released builds. */
   dau: number;
-  /** CI and smoke-test requests (`ios-dev`): never users, never in dau. */
   devRequests: number;
 }
 
-/** Newest day first, over the union of days either source knows. */
 export function iphoneRows(
   usage: OkUsage,
   store: StoreStatsReport | null,

@@ -76,9 +76,6 @@ describe("postability", () => {
 });
 
 describe("translationPostability", () => {
-  // Prod 657a40d5: a Techmeme headline with no source summary. The
-  // Vietnamese title is a short form and the summary carries the rest,
-  // "agent-to-agent" included; the post shows both.
   const source = {
     title:
       "Delaware-based Causa Prima, which develops an agent-to-agent AI platform for managing B2B payments, raised a $20M seed (Camila Grigera Naón/Fortune)",
@@ -202,8 +199,6 @@ describe("sameEvent", () => {
     ).toBe(false);
   });
 
-  // #756: the English name extractor read "Việt Nam" as "vi" and "nam" and
-  // "Quốc" as "qu", so any two headlines naming Việt Nam shared two names.
   it.each([
     [
       "Chuyên gia bày cách để Việt Nam nâng cao năng lực công nghệ",
@@ -221,8 +216,6 @@ describe("sameEvent", () => {
     expect(sameEvent(viKey(a), viKey(b))).toBe(false);
   });
 
-  // #756: counted in syllables, two headlines on one prize shared too small
-  // a share of their tokens, so a channel could post both.
   it.each([
     [
       "Nhà khoa học đầu tiên 'độc chiếm' giải Nobel Vật lý sau 34 năm",
@@ -240,8 +233,6 @@ describe("sameEvent", () => {
     expect(sameEvent(viKey(a), viKey(b))).toBe(true);
   });
 
-  // #765: one vnexpress article (5128002) and its live page, both published.
-  // The headlines share only the topic phrase, so only the id ties them.
   const opening = "Khai mạc Ngày hội Đổi mới sáng tạo Quốc gia 2026";
   const speech =
     "Phó thủ tướng Hồ Quốc Dũng: Chuyển từ 'có hoạt động' sang 'có kết quả' đổi mới sáng tạo";
@@ -277,9 +268,6 @@ describe("sameEvent", () => {
     ).toBe(false);
   });
 
-  // #766: "Société Générale" carries Vietnamese-range accents, so the
-  // diacritic test read these English headlines as Vietnamese words, where
-  // the rewrite scored 0.16 and a channel could post both.
   it("compares an English headline with accented names as English", () => {
     expect(
       sameEvent(
@@ -312,7 +300,6 @@ describe("sameEvent", () => {
     expect(sameEvent(viKey(a.normalize("NFD")), viKey(b))).toBe(true);
   });
 
-  // #766: one RegExp per name, each scanning the whole title, is quadratic.
   it("compares two titles of 10,000 names well inside a second", () => {
     const title = `Tin ${Array.from({ length: 10_000 }, (_, i) => `Tên${i}`).join(" ")}`;
     const started = performance.now();
@@ -320,10 +307,6 @@ describe("sameEvent", () => {
     expect(performance.now() - started).toBeLessThan(1000);
   });
 
-  // #786: a Vietnamese title and an English one share only Latin names, so
-  // "Meta", "Muse" and "AI" made these different stories one event and held
-  // a post back. Each Vietnamese story carries its vi→en translation, the
-  // English copy the channels post.
   const muse = {
     vi: "Cách Meta biến Muse thành 'hiện tượng AI'",
     en: "How Meta Turned Muse Into an 'AI Phenomenon'",
@@ -391,9 +374,6 @@ describe("sameEvent", () => {
     }
   );
 
-  // The vi→en translation can land after the story is published. Until it
-  // does, the source titles are compared, and "AI" alone still does not tie
-  // them.
   it("compares source titles while a Vietnamese story has no English copy", () => {
     expect(
       sameEvent(

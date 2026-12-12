@@ -90,8 +90,6 @@ function expected(published: number, voteNet: number) {
     sourceCount: 1,
     publishedAt: published * 1000,
     now: NOW,
-    // Seeded as Models: a vote that re-scores without the row's category
-    // would silently drop the story's kind weight.
     category: "Models",
   });
 }

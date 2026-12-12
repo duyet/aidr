@@ -11,7 +11,6 @@ import { dirname, join, relative, sep } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { AIDR_UNPACKED_DIR, AIDR_ZIP_FILENAME } from "./aidr-public";
 
-/** Operator upload for Chrome Web Store. Not served at /aidr.zip. */
 export const AIDR_CWS_ZIP_FILENAME = "aidr-cws.zip";
 
 const SKIP_DIRS = new Set([
@@ -115,7 +114,6 @@ interface ZipEntry {
   date: number;
 }
 
-/** CWS package: no optional loopback hosts, connect-src aidr.today only. */
 function storeFlavorManifest(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const next: Record<string, unknown> = { ...raw };
@@ -260,8 +258,6 @@ function writeZipBuffer(
   return { bytes: zip.length, files, dest };
 }
 
-/** PKZIP of the unpacked MV3 tree (manifest.json at `aidr/manifest.json`).
- * Chrome Load unpacked cannot open the zip file; unzip and pick that folder. */
 export function buildAidrZip(root: string): Buffer {
   return buildZip(root, { nested: true, storeFlavor: false });
 }

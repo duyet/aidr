@@ -7,8 +7,6 @@ enum ArchiveSegment: String {
   static let storageKey = "aidr.archive.segment"
 }
 
-/// Counts the stories and days pushed inside the Archive tab, so the segment
-/// bar steps aside while one is open (the bar sits above the NavigationStack).
 @MainActor
 @Observable
 final class RoutePresence {
@@ -19,14 +17,11 @@ extension EnvironmentValues {
   @Entry var routePresence: RoutePresence? = nil
 }
 
-/// Weeks and Calendar under one tab, switched by a two-button capsule. Each
-/// keeps its own NavigationStack.
 struct ArchiveTab: View {
   let lang: Lang
   @State private var segment: ArchiveSegment
   @State private var presence = RoutePresence()
 
-  /// `initial` (a launch argument) wins over the segment the reader left last.
   init(lang: Lang, initial: ArchiveSegment? = nil) {
     self.lang = lang
     let saved = UserDefaults.standard.string(forKey: ArchiveSegment.storageKey).flatMap(ArchiveSegment.init(rawValue:))
@@ -34,8 +29,6 @@ struct ArchiveTab: View {
   }
 
   var body: some View {
-    // A stack, not a safeAreaInset: the NavigationStack below does not pass an
-    // inset on to its scroll view, so the month header sat under the bar.
     VStack(spacing: 0) {
       if presence.count == 0 { header }
       Group {

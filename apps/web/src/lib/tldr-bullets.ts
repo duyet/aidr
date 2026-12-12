@@ -1,8 +1,5 @@
 import type { TldrBullet } from "./types";
 
-/** Hex ids the model sometimes pastes into bullet prose as `[sha256]`
- * instead of (or in addition to) the `item_ids` JSON field. 8–64 chars
- * covers a unique prefix and a full item id. */
 const BRACKET_ID_RE = /\[([0-9a-f]{8,64})\]/gi;
 const BRACKET_ID_TOKEN = /\s*\[[0-9a-f]{8,64}\]\s*/gi;
 const HEX_ID_RE = /^[0-9a-f]{8,64}$/i;
@@ -20,8 +17,6 @@ export function extractBracketItemIds(text: string): string[] {
   return ids;
 }
 
-/** Drop trailing/inline `[hex]` citations so the digest does not paint
- * raw item ids. Empty result falls back to the original string. */
 export function stripBracketItemIds(text: string): string {
   const stripped = text
     .replace(BRACKET_ID_TOKEN, " ")

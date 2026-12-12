@@ -37,7 +37,6 @@ describe("withSsrHead inlines the homepage stylesheet", () => {
   it("inlines the built sheet on the homepage so first paint needs no CSS request", async () => {
     const out = await render("/?lang=vi", assets(CSS));
     expect(out).toContain(`<style>${CSS}</style>`);
-    // The style comes before the rest of the head and the body is intact.
     expect(out.indexOf("<style>")).toBeLessThan(out.indexOf("<title>"));
     expect(out).toContain("<body><main>hi</main></body>");
   });
@@ -61,7 +60,6 @@ describe("withSsrHead inlines the homepage stylesheet", () => {
     expect(await render("/", assets("nope", "text/css", 404))).toBe(
       withBootScriptFirst(PAGE)
     );
-    // SPA fallback: index.html for a missing asset must never be inlined.
     expect(await render("/", assets("<html></html>", "text/html"))).toBe(
       withBootScriptFirst(PAGE)
     );
@@ -104,10 +102,6 @@ describe("withSsrHead inlines the homepage stylesheet", () => {
     expect(await res.text()).toContain(`<style>${CSS}</style>`);
   });
 
-  // Bytes after </head> are forwarded as they arrive. A decode/re-encode
-  // of a chunk that ends mid-character would ship U+FFFD; a head cut at
-  // a character index rather than a byte offset would drop or repeat
-  // bytes around a multibyte title.
   it("forwards body bytes untouched when chunks split multibyte characters", async () => {
     const enc = new TextEncoder();
     const page = `<!DOCTYPE html><html><head><title>Tin tức</title></head><body><p>Đọc tiếp — ngày mới</p></body></html>`;
@@ -157,8 +151,6 @@ describe("withSsrHead cuts the head at the raw `</head>` bytes", () => {
   const HEAD = "<html><head><title>t</title></head>";
   const BODY = new Uint8Array([0xff, ...enc.encode("<body>x</body></html>")]);
 
-  // A search of the newest chunk alone misses a tag split between chunks
-  // and ships the page without the boot script.
   it("rewrites the head when `</head>` is split at any byte", async () => {
     const page = `<!DOCTYPE html><html><head><title>Tin tức</title></head><body><p>Đọc</p></body></html>`;
     const bytes = enc.encode(page);
@@ -175,8 +167,6 @@ describe("withSsrHead cuts the head at the raw `</head>` bytes", () => {
     }
   });
 
-  // 0xff is not UTF-8, so a decode and re-encode of the body turns it into
-  // U+FFFD.
   it("forwards a non-UTF-8 byte after `</head>` raw", async () => {
     const head = "<!DOCTYPE html><html><head><title>t</title></head>";
     const bytes = new Uint8Array([
@@ -197,11 +187,6 @@ describe("withSsrHead cuts the head at the raw `</head>` bytes", () => {
     );
   });
 
-  // Head bytes whose decoded text re-encodes to a different length: a BOM
-  // (3 bytes, dropped by a default decoder) and a byte that is not UTF-8
-  // (1 byte, re-encoded as the 3-byte U+FFFD). A cut measured by
-  // re-encoding the head repeats, drops, or re-encodes body bytes; the
-  // 0xff that opens the body catches the last.
   it.each([
     ["a BOM", [0xef, 0xbb, 0xbf], "\uFEFF"],
     ["a non-UTF-8 byte in the head", [0xff], "\uFFFD"],
@@ -222,8 +207,6 @@ describe("withSsrHead cuts the head at the raw `</head>` bytes", () => {
     );
   });
 
-  // With no `</head>` every byte is held until the stream ends, so a flush
-  // that drops or reorders the held chunks loses the page.
   it("flushes every held byte in order when `</head>` never arrives", async () => {
     const bytes = new Uint8Array([
       ...enc.encode("<html><body><p>Đọc</p>"),
@@ -241,7 +224,6 @@ describe("withSsrHead cuts the head at the raw `</head>` bytes", () => {
 
 describe("withSsrHead leaves API responses alone", () => {
   it("passes /api/* HTML through byte for byte, with no boot script", async () => {
-    // 0xff is not valid UTF-8: a decode/encode pass would turn it into U+FFFD.
     const enc = new TextEncoder();
     const bytes = new Uint8Array([
       ...enc.encode("<html><head></head><body>"),

@@ -1,13 +1,3 @@
-/**
- * `draft-repair`: the one repair pass `translateItems` runs over EN→VI
- * drafts the deterministic check flags (worker/translation-draft-check.ts).
- * The bench calls `translateBatch` with the `fix` lists directly, not
- * `repairDrafts`, because that wrapper swallows provider errors and would
- * score a 429 as "no improvement".
- *
- * Dataset: stored prod VI translations that the current draft check flags,
- * stratified by issue type. Quality is prod's own gate (`acceptsRepair`).
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -24,10 +14,8 @@ import type { KnowledgeRule } from "../../worker/translation-knowledge";
 import { benchDir, d1, interleave, write } from "./build";
 import type { Case, CaseResult, StepDef } from "./steps";
 
-/** Prod's per-batch translate timeout (llm/translate.ts TRANSLATE_BATCH_TIMEOUT_MS). */
 const REPAIR_TIMEOUT_MS = 70_000;
 
-/** Active rules as `loadActiveRules` returns them (bad_vi parsed). */
 function benchRules(): KnowledgeRule[] {
   const rows = JSON.parse(
     readFileSync(path.join(benchDir, "knowledge-rules.json"), "utf-8")
@@ -86,7 +74,6 @@ export const draftRepairStep: StepDef = {
       : [];
     return unit.map((c, i): CaseResult => {
       const draftIssues = fixes.get(i);
-      // Rules changed since the build and the draft is clean now.
       if (!draftIssues) return { id: c.id, valid: true, metrics: {} };
       const row = rows.find((r) => r.i === i);
       if (!row?.title) return { id: c.id, valid: false, metrics: {} };
@@ -122,8 +109,6 @@ export const draftRepairStep: StepDef = {
   },
 };
 
-/** Stored EN→VI rows the current draft check flags; the stored VI is the
- * draft, the issue list is what prod would send as `fix`. */
 export function buildDraftRepair() {
   const rows = d1<{
     id: string;

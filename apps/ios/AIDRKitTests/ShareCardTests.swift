@@ -3,8 +3,6 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The share image: 3x pixels for every aspect, a real PNG, and a background
-/// that changes what is drawn.
 @MainActor
 struct ShareCardTests {
   func content(image: UIImage? = nil, summary: String = "A short AI;DR summary of $11B in funding.") -> ShareCardContent {
@@ -115,8 +113,6 @@ struct ShareCardTests {
     #expect(style.aspect == .portrait)
   }
 
-  /// The card is drawn light in every appearance, so a dark-mode share looks
-  /// the same as a light-mode one.
   @Test func aDarkAppearanceDrawsTheSameCard() throws {
     let style = ShareCardStyle()
     func render(_ scheme: ColorScheme) -> Data? {

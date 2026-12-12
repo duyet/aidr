@@ -1,5 +1,3 @@
-/** Preview chrome.* when this folder is opened as files, not as an extension. */
-
 const memoryStores = new Map();
 
 function readStore(prefix) {
@@ -7,9 +5,7 @@ function readStore(prefix) {
     if (typeof localStorage !== "undefined") {
       return JSON.parse(localStorage.getItem(prefix) || "{}");
     }
-  } catch {
-    // fall through to process memory
-  }
+  } catch {}
   return { ...(memoryStores.get(prefix) || {}) };
 }
 
@@ -19,9 +15,7 @@ function writeStore(prefix, value) {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(prefix, JSON.stringify(value));
     }
-  } catch {
-    // Node / private mode
-  }
+  } catch {}
 }
 
 function memoryArea(prefix) {

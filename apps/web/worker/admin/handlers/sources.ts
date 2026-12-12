@@ -8,10 +8,6 @@ export async function listSources(env: Env) {
   return results ?? [];
 }
 
-/**
- * `type` must be a key in worker/sources/registry.ts's `adapters` export,
- * or 'push' (items arrive via the push API; the fetch step skips it).
- */
 export async function upsertSource(
   env: Env,
   id: unknown,

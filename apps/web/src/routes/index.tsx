@@ -38,7 +38,6 @@ export interface IndexSearch {
   q?: string;
   tag?: string;
   category?: string;
-  /** QA-only AI;DR layout: a (default) | b | c. */
   aidr?: "a" | "b" | "c";
 }
 
@@ -65,16 +64,9 @@ export const Route = createFileRoute("/")({
     }),
   head: ({ match, loaderData }) => {
     const head = homepageHead(match.context.lang, {
-      // The digest bullets are the only source of story permalinks, and they
-      // come from the same SSR payload the AI;DR section paints, so the
-      // JSON-LD ItemList can only list links that are in this response.
       feed: loaderData,
       route: headRouteInput(match),
     });
-    // Gate the first paint only when the AI;DR section is in this response.
-    // A search page has no section, and without loader data the page SSRs
-    // FeedSkeleton; either way the marker never comes and the gate would
-    // hold paint until the whole document is parsed.
     if (match.search.q || !loaderData) return head;
     return { ...head, links: [...(head.links ?? []), AIDR_PAINT_GATE_LINK] };
   },
@@ -95,18 +87,11 @@ function IndexPage() {
     () => loaderFeed ?? null
   );
   const [error, setError] = useState(false);
-  // The server renders every `?tag=`/`?category=` view unfiltered, so all
-  // of them share one cached copy per language (edge-cache-routes.ts). The
-  // filter starts empty to hydrate that markup, then the effects below apply
-  // it.
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
     () => new Set()
   );
 
-  // Applies ?tag=/?category= after the first render, and again when a
-  // header SearchBox "filter" suggestion navigates here while this component
-  // is already mounted (SPA nav doesn't remount).
   useEffect(() => {
     if (tag) setSelectedTag(tag);
   }, [tag]);
@@ -118,21 +103,15 @@ function IndexPage() {
     if (loaderFeed) {
       setFeed(loaderFeed);
       setError(false);
-      // Rows are not cached for the header typeahead: the loader carries one
-      // trimmed day (shapeHomepageFeed), and the typeahead fetches /api/feed
-      // itself when the cache is empty.
       if (!q) setFeedMeta(loaderFeed);
     }
   }, [loaderFeed, q]);
 
-  // Client refresh (and first paint when the loader had no D1, e.g. prerender).
   useEffect(() => {
     let cancelled = false;
     if (!loaderFeed) {
       setFeed(null);
       setError(false);
-      // One day: the card grid shows the newest day, and earlier days load
-      // one at a time behind Load more.
       fetch(homepageFeedUrl(q ? { q } : { days: "1" }, lang))
         .then((res) => (res.ok ? (res.json() as Promise<FeedResponse>) : null))
         .then((res) => {
@@ -158,9 +137,7 @@ function IndexPage() {
             setCachedFeed(res, lang);
           }
         })
-        .catch(() => {
-          // keep the last good feed
-        });
+        .catch(() => {});
     }, 120_000);
     return () => {
       cancelled = true;
@@ -215,7 +192,6 @@ function IndexPage() {
   function mergeOlderDays(older: FeedResponse) {
     setFeed((prev) => {
       if (!prev) return older;
-      // A day the reader asked for replaces a copy a refresh window cut short.
       const incoming = new Set(older.days.map((d) => d.date));
       const merged = [
         ...prev.days.filter((d) => !incoming.has(d.date)),
@@ -260,8 +236,6 @@ function IndexPage() {
   const firstDay = feed.days[0];
   const date = firstDay?.date ?? feed.tldr?.date;
   const showList = Boolean(q) || prefs.sections.days;
-  // The card grid is the home page; search results and the newspaper layout
-  // keep the ranked list.
   const grid = browseChrome && showList && prefs.layout !== "newspaper";
 
   const digest =

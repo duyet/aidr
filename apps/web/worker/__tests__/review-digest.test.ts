@@ -39,9 +39,6 @@ describe("digest review rubric", () => {
     }
   });
 
-  // The prompt asks for two sentences, so a headline-only source got an
-  // invented second one (2026-12-12 bullet 5, "The move targets both cyber
-  // defense and crisis handling."). One grounded sentence is a full bullet.
   it("fails voice on a closing sentence its source items do not support", () => {
     const good = fixture("good");
     const padded = {

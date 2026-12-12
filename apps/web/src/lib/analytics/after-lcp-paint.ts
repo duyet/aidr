@@ -16,8 +16,6 @@
  * guarantees the bootstraps always land.
  */
 
-/** Wall-clock cap. Long enough to be well past LCP, short enough that a page
- * with no LCP candidate still reports. */
 const LCP_WAIT_CAP_MS = 4000;
 
 const IDLE_TIMEOUT_MS = 2000;
@@ -34,11 +32,6 @@ type IdleWindow = Window &
     cancelIdleCallback?: (handle: number) => void;
   };
 
-/**
- * `largest-contentful-paint` is not in TypeScript's PerformanceEntry union,
- * but that is the only entry type whose `renderTime` is the moment the
- * element actually painted.
- */
 interface LargestContentfulPaintEntry extends PerformanceEntry {
   renderTime: number;
   loadTime: number;
@@ -65,12 +58,8 @@ function firstLcpPaintSettled(capMs: number): Promise<"lcp" | "cap"> {
 
     try {
       observer = new PerformanceObserver((list) => {
-        // buffered:true replays the entry that already fired, so this
-        // resolves immediately when LCP happened before we subscribed.
         for (const raw of list.getEntries()) {
           const entry = raw as LargestContentfulPaintEntry;
-          // A finalised candidate (user input, or the browser closing the
-          // window) still counts as "the page has painted".
           if (entry.renderTime || entry.loadTime || entry.startTime) {
             finish("lcp");
             return;
@@ -78,9 +67,7 @@ function firstLcpPaintSettled(capMs: number): Promise<"lcp" | "cap"> {
         }
       });
       observer.observe({ type: "largest-contentful-paint", buffered: true });
-    } catch {
-      // PerformanceObserver without LCP support (older Safari): the cap runs.
-    }
+    } catch {}
   });
 }
 
@@ -88,11 +75,6 @@ export interface AfterLcpPaintOptions {
   capMs?: number;
 }
 
-/**
- * Schedules `cb` after the LCP paint, on idle time. Returns a cancel
- * function; use it from an effect cleanup so a remount cannot double-boot the
- * analytics.
- */
 export function afterLcpPaint(
   cb: () => void,
   options: AfterLcpPaintOptions = {}
@@ -115,8 +97,6 @@ export function afterLcpPaint(
       );
       return;
     }
-    // No requestIdleCallback: a rAF runs after the current frame's rendering
-    // steps, which is the same "not before the paint" guarantee.
     frameHandle = requestAnimationFrame(() => {
       if (!cancelled) cb();
     });

@@ -34,7 +34,6 @@ struct ArchivePicksTests {
     let picks = ArchiveHighlights.pick(Self.day, limit: 5)
     #expect(picks.map(\.id) == ["aaaa1111", "digest-2", "bbbb2222", "cccc3333", "dddd4444"])
     #expect(picks.map(\.text).prefix(2) == ["Bullet one", "Bullet two, no link"])
-    // A bullet borrows its topic and publisher from its ranked line.
     #expect(picks[0].category == "Models")
     #expect(picks[0].host == "a.com")
     #expect(picks[1].storyId == nil)
@@ -66,7 +65,6 @@ struct ArchivePicksTests {
   @Test func aRepeatedPictureStaysOnTheFirstCardOfItsLanguage() throws {
     let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.edition.utf8))
     #expect(ArchiveCardPictures.repeated(edition, lang: .en) == ["c3"])
-    // The first card is not in Vietnamese, so the third one keeps the picture.
     #expect(ArchiveCardPictures.repeated(edition, lang: .vi).isEmpty)
   }
 }

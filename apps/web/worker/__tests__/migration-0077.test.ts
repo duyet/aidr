@@ -35,8 +35,6 @@ function plan(raw: DatabaseSync, sql: string): string {
 }
 
 describe("migration 0077_workflow_runs_started_order", () => {
-  // ~500 latest-run reads a day each scanned and sorted all ~4.8k runs
-  // because nothing indexed the epoch-normalizing ORDER BY expression.
   it.each([
     ["lastRun", LATEST_RUN_SQL],
     ["admin run list", SELECT_RECENT_WORKFLOW_RUNS_SQL],

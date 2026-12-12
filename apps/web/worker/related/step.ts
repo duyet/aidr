@@ -1,10 +1,3 @@
-/**
- * The `related` ingest step (ALGORITHM.md §10g, tables `story_related` and
- * `story_related_checked`, migration 0092). Writes the "More on this" rows
- * of a story: other days' stories that follow up on it, share its field or
- * come from the same company. No LLM. The API reads the best 4 rows whose
- * story is still published.
- */
 import { chunk } from "../chunk.js";
 import type { Env } from "../types.js";
 import {
@@ -14,9 +7,7 @@ import {
   type RelatedReason,
 } from "./match.js";
 
-/** A story is matched once, within this long of being published. */
 export const RELATED_TARGET_WINDOW_SEC = 48 * 3600;
-/** The stories a target is compared with. */
 export const RELATED_CANDIDATE_WINDOW_SEC = 14 * 86_400;
 export const RELATED_MAX_TARGETS = 200;
 const BATCH_SIZE = 50;
@@ -40,12 +31,9 @@ export interface RelatedRow {
 }
 
 export interface RelatedRunStats {
-  /** Stories matched this run. */
   checked: number;
-  /** Rows written (both directions). */
   rows: number;
   reason: string;
-  /** Dry run only: each target and how many rows it got. */
   preview?: { item_id: string; rows: number }[];
 }
 
@@ -73,8 +61,6 @@ function toCandidate(row: StoryRow): RelatedCandidate {
   };
 }
 
-/** Rows for `targets` against `candidates`, both directions, at most
- *  `RELATED_MAX_ROWS` per story, best first. Pure. */
 export function buildRelatedRows(
   targets: readonly RelatedCandidate[],
   candidates: readonly RelatedCandidate[]
@@ -142,10 +128,6 @@ async function loadCandidates(
   return (results ?? []).map(toCandidate);
 }
 
-/** The `related` step. A run with no unchecked story is one D1 read. A
- *  dry run builds the rows and writes nothing. Converges on replay: rows
- *  are upserted by (story, related story), the cap is re-applied per
- *  story, and a story is marked checked only after its rows are in. */
 export async function ensureRelated(
   env: Env,
   opts: { dryRun?: boolean; nowMs?: number } = {}
@@ -196,7 +178,6 @@ export async function ensureRelated(
       upsert.bind(r.itemId, r.relatedId, r.reason, r.org, r.score, nowMs)
     ),
     ...touched.map((id) => prune.bind(id, RELATED_MAX_ROWS)),
-    // Last: a story marked checked has all its rows.
     ...targets.map((t) => mark.bind(t.id, nowMs)),
   ];
   for (const batch of chunk(statements, BATCH_SIZE)) {

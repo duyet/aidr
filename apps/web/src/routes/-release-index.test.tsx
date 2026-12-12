@@ -1,8 +1,3 @@
-/**
- * /release is the changelog now. The index must list every release newest
- * first with a link to its page, keep the Chrome extension notes and the
- * pre-v0.1.0 notes, and render their figures lazily with dimensions.
- */
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";

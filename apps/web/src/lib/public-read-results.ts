@@ -1,24 +1,5 @@
-/**
- * Shared result shaping for the public read tools.
- *
- * Split from `public-read-tools.ts` (the contract) because this half has
- * to know the feed/digest *shapes*, while the contract half must stay
- * importable in a browser bundle with no D1 code. Both MCP
- * (`worker/mcp/public-tools.ts`) and WebMCP (`src/lib/webmcp.ts`) import
- * this, so a search result cannot be shaped one way over MCP and another
- * way in the page.
- *
- * Every function here is pure. The single hard rule: a tool result may
- * never exceed `PUBLIC_RESPONSE_MAX_BYTES` — the same ceiling as
- * `GET /api/public`. A read tool is a delivery mechanism for text a
- * caller will paste into a model context window, so an unbounded result
- * is a denial-of-service against the *client*, not just against us.
- */
-
 import { absoluteSiteUrl } from "./locale-url";
 import { PUBLIC_RESPONSE_MAX_BYTES } from "./public-bounds";
-// Type-only: `public-queries` carries the D1 query helpers, which must stay
-// out of a browser bundle. `import type` is erased at build time.
 import type { PublicDigest } from "./public-queries";
 import type { PublicReadLang } from "./public-read-tools";
 import { storyPath } from "./slug";
@@ -67,10 +48,6 @@ export interface PublicReadSearchResult {
   truncated: boolean;
 }
 
-/** Sources, media manifests, and thumbnails are deliberately dropped: they
- *  are the bulk of the feed payload and `get_story` returns them already
- *  sanitized. An agent that needs a citation URL gets it from `url` and
- *  `permalink`. */
 function projectFeedItem(
   item: FeedItem,
   lang: PublicReadLang
@@ -116,25 +93,9 @@ export function projectSearchResult(
   };
 }
 
-/**
- * Keep the newest items that fit, and drop the rest.
- *
- * Binary search over a newest-first prefix, not a pop-one-and-re-measure
- * loop: each measurement serializes the whole payload, so a hostile
- * 4,000-item feed would cost 4,000 serializations of a ~16 MB string — the
- * bounding step would become the denial of service it exists to prevent.
- * This is O(log n) measurements and lands on exactly the answer a linear
- * scan would: the largest newest-first prefix that fits.
- *
- * Mirrors the order `boundPublicDigest` sheds fields: least useful first,
- * oldest first. If even an empty window is over the bound, the caller
- * fails closed with `result_too_large` — a result that silently lost the
- * whole window is worse than an explicit error.
- */
 export function boundSearchResult(
   result: PublicReadSearchResult
 ): { ok: true; value: PublicReadSearchResult } | { ok: false; error: string } {
-  // Newest first, re-grouped by date on the way out.
   const flattened = result.days.flatMap((day) =>
     day.items.map((item) => ({ date: day.date, item }))
   );
@@ -167,8 +128,6 @@ export function boundSearchResult(
   const full = build(total, result.categories, result.trending);
   if (fits(full)) return { ok: true, value: full };
 
-  // Largest k in [0, total) whose payload fits. `full` does not fit, so
-  // the upper bound is exclusive.
   let low = 0;
   let high = total;
   let best: PublicReadSearchResult | null = null;
@@ -184,7 +143,6 @@ export function boundSearchResult(
   }
   if (best) return { ok: true, value: best };
 
-  // Even zero items is over the bound: the metadata alone is too large.
   const metadataOnly = build(0, [], []);
   if (fits(metadataOnly)) return { ok: true, value: metadataOnly };
 
@@ -199,8 +157,6 @@ export function boundSearchResult(
 export interface PublicReadDigestBullets {
   lang: PublicReadLang;
   available_langs: readonly ["en", "vi"];
-  /** Empty when no snapshot and fewer than two ranked stories exist. Never
-   *  invented prose — the fallback is the real story title. */
   date: string;
   bullets: Array<{
     text: string;
@@ -210,12 +166,6 @@ export interface PublicReadDigestBullets {
   story_count: number;
 }
 
-/**
- * TL;DR-only projection. Reuses `displayTldrBullets`, the same helper the
- * homepage uses, so an agent can never receive a Vietnamese digest the
- * product itself would refuse to paint (an English-only `bullets_vi` while
- * `title_vi` exists).
- */
 export function projectDigestBullets(
   digest: PublicDigest,
   lang: PublicReadLang

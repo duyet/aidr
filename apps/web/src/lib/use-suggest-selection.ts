@@ -11,17 +11,11 @@ export interface SelectionButtonState {
 export interface SuggestSelection {
   selectionButton: SelectionButtonState | null;
   pendingSuggestion: { field: SuggestField; text: string } | null;
-  /** Increments on every accepted selection, even when the text repeats. */
   suggestionAttempt: number;
   acceptSelection: () => void;
   clearPending: () => void;
 }
 
-/**
- * Medium-style "select text → suggest a correction" for the Vietnamese
- * translation. Scoped to the given container, listeners attached
- * client-side only (SSR-safe).
- */
 export function useSuggestSelection(
   containerRef: RefObject<HTMLDivElement | null>,
   enabled: boolean
@@ -43,12 +37,6 @@ export function useSuggestSelection(
     const GAP = 6;
 
     const onMouseUp = (e: MouseEvent) => {
-      // The floating "suggest" button lives inside `container`, so a
-      // mouseup on it bubbles here too — and since this listener is a
-      // native addEventListener on `container`, it fires *before* React's
-      // root-delegated click handler ever runs. Recomputing/clearing
-      // selectionButton here would re-render (and can unmount) the button
-      // before the click event reaches it, silently swallowing the click.
       if (
         e.target instanceof Node &&
         (e.target as HTMLElement).closest?.("[data-selection-button]")
@@ -117,8 +105,6 @@ export function useSuggestSelection(
         field: selectionButton.field,
         text: selectionButton.text,
       });
-      // A repeated string must still count as a new request, or the
-      // signed-out sign-in modal stays dismissed.
       setSuggestionAttempt((attempt) => attempt + 1);
       setSelectionButton(null);
     },

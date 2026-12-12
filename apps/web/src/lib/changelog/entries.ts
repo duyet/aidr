@@ -1,10 +1,3 @@
-/**
- * Every changelog entry, newest first. Nothing is written here: the website
- * entries come from the release pages, the model and ranking entries from
- * content/releases/algorithm.ts, the notes from content/releases/earlier.ts,
- * and the iPhone, extension, API and email entries from the generated
- * release-please file. Screenshots are joined in from the manifest.
- */
 import generated from "../../content/changelog/generated.json";
 import screenshots from "../../content/changelog/screenshots.json";
 import { ALGORITHM_ENTRIES } from "../../content/releases/algorithm";
@@ -40,7 +33,6 @@ const KIND_STAGE: Record<ChangeKind, ChangelogStage> = {
   perf: "improved",
 };
 
-/** Release-page change scopes that are about the posts, not the site. */
 const CHANNEL_SCOPES = new Set([
   "telegram",
   "mail",
@@ -137,8 +129,6 @@ function noteEntry(
   };
 }
 
-/** Notes have no id of their own. Numbering from the oldest keeps an id
- * stable when a newer note is added on top. */
 function noteEntries(
   notes: EarlierEntry[],
   product: ChangelogProduct,
@@ -175,7 +165,6 @@ function generatedEntry(entry: GeneratedEntry): Draft {
   };
 }
 
-/** A month-only date sorts after the days of its month. */
 export function sortKey(date: string): string {
   return date.length === 7 ? `${date}-00` : date;
 }

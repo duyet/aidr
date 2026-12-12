@@ -1,11 +1,3 @@
-/**
- * A summary's `lang` is the language of the text on screen. A Vietnamese
- * summary with no title_vi is still Vietnamese, and an English column or
- * English fallback must not inherit the page language.
- *
- * Server-rendered, like the other story markup tests. happy-dom is the Vite
- * client graph and cannot import the story detail's server function.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { FeedItem } from "../../lib/types";
@@ -32,7 +24,6 @@ const item: FeedItem = {
   image_url: null,
 };
 
-/** The column's own `lang` is the last one opened before its paragraph. */
 function langOf(html: string, text: string): string | null {
   const at = html.search(new RegExp(`<p[^>]*>${text}</p>`));
   if (at < 0) return null;

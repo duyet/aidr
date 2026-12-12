@@ -8,7 +8,6 @@ export function extensionMetaUrl(apiBase, lang = "vi") {
   return apiUrl(normalizeApiBase(apiBase), "/api/extension", lang);
 }
 
-/** Compare x.y.z only. Returns true when remote is strictly newer. */
 export function isNewerVersion(remote, local) {
   const a = parseVersion(remote);
   const b = parseVersion(local);
@@ -28,11 +27,6 @@ export function parseVersion(value) {
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
-/**
- * Chrome Web Store sets update_url to Google's update service.
- * Unpacked / sideload installs have no update_url — Chrome will not
- * auto-update those. Do not add a custom update_url; CWS rejects it.
- */
 export function isChromeWebStoreInstall(manifest) {
   const url = manifest?.update_url;
   return typeof url === "string" && /google\.com/i.test(url);
@@ -69,7 +63,6 @@ export async function fetchExtensionMeta(apiBase, lang = "vi") {
   }
 }
 
-/** CWS installs: apply a downloaded update as soon as Chrome has it. */
 export function watchStoreUpdates() {
   const runtime = globalThis.chrome?.runtime;
   if (!runtime?.onUpdateAvailable) return;
@@ -78,7 +71,5 @@ export function watchStoreUpdates() {
   });
   try {
     runtime.requestUpdateCheck?.(() => {});
-  } catch {
-    // ignore — unpacked installs have nothing to check
-  }
+  } catch {}
 }

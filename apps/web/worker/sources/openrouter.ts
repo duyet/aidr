@@ -26,18 +26,6 @@ function modelSummary(model: Record<string, unknown>): string | undefined {
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
-/**
- * Models that appeared on OpenRouter since the ingest window opened.
- *
- * An adapter receives only its config and the window start, and no adapter
- * keeps state between runs, so "first seen since the last run" is
- * `created >= window start`; a model still inside the 26h window on the next
- * run has the same URL, and ingest drops it as already stored. Variants of one
- * model (`:free`, `:batch`, `:thinking`, `:extended`) share `created` with
- * their base and are not separate stories, so ids with a `:` are skipped.
- * A `~` id (`~google/gemini-flash-latest`) is an alias that redirects to
- * the newest model of a family, not a model, so it is skipped too.
- */
 export const openRouterAdapter: SourceAdapter = {
   type: "openrouter",
 

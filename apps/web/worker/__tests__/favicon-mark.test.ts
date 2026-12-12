@@ -1,19 +1,3 @@
-/**
- * The favicon must survive a font-less rasterizer.
- *
- * Yandex Webmaster flagged https://aidr.today for "add a favicon file in SVG
- * format or 120 x 120 pixels" even though `public/favicon.svg` was already
- * served and linked. The file drew the wordmark as
- *
- *   <text font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', ...">
- *
- * Crawlers rasterize favicons in a sandbox with no system fonts installed, so
- * that <text> resolved to nothing and the icon came out as a flat yellow square
- * — a file the engine could not use, hence the recommendation.
- *
- * These tests pin the fix: the wordmark is outlined vector geometry, and the
- * rasters Yandex may pick instead are real images of the right size.
- */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,28 +5,16 @@ import { describe, expect, it } from "vitest";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../public");
 
-/** The marks that must never reintroduce a font dependency. */
 const MARKS = ["/favicon.svg", "/logo.svg"] as const;
 
 function readMark(name: string): string {
   return readFileSync(join(publicDir, name), "utf8");
 }
 
-/**
- * The mark with XML comments removed. The shipped marks document *why* the
- * wordmark is outlined, and that prose legitimately mentions `<text>` and
- * `font-family`; only real elements can pull in a font at raster time.
- */
 function markBody(name: string): string {
   return readMark(name).replace(/<!--[\s\S]*?-->/g, "");
 }
 
-/**
- * Read a committed binary asset as an explicit byte view. `readFileSync` hands
- * back a `NonSharedBuffer` whose numeric readers are not visible to `tsc`
- * here, and the container layouts below are all defined by byte offset and
- * endianness, so a DataView states both.
- */
 function readBytes(name: string): DataView {
   const bytes = readFileSync(join(publicDir, name));
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -59,11 +31,9 @@ function expectPngSignature(view: DataView, at: number, label: string) {
   }
 }
 
-/** PNG dimensions live in the IHDR chunk, 8 bytes past the 8-byte signature. */
 function pngSize(name: string): { width: number; height: number } {
   const view = readBytes(name);
   expectPngSignature(view, 0, name);
-  // 8..11 IHDR length, 12..15 "IHDR", 16..19 width, 20..23 height (big-endian).
   expect(
     [12, 13, 14, 15].map((i) => view.getUint8(i)),
     `${name} is not a PNG (no IHDR)`
@@ -71,7 +41,6 @@ function pngSize(name: string): { width: number; height: number } {
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
-/** ICONDIR: reserved(0) type(2) count(4), then 16 bytes per frame. */
 function icoFrames(name: string): number[] {
   const view = readBytes(name);
   expect(view.getUint16(0, true), `${name} reserved field`).toBe(0);
@@ -80,7 +49,6 @@ function icoFrames(name: string): number[] {
   const sizes: number[] = [];
   for (let i = 0; i < count; i += 1) {
     const at = 6 + i * 16;
-    // 0 is the ICO encoding for 256; none of our frames use it.
     const w = view.getUint8(at);
     const h = view.getUint8(at + 1);
     expect(h, `${name} frame ${i} is not square`).toBe(w);
@@ -109,8 +77,6 @@ describe("shipped SVG marks", () => {
   });
 
   it.each(MARKS)("%s declares intrinsic width and height", (name) => {
-    // Yandex asks for a concrete size; a bare viewBox leaves the rasterizer to
-    // guess one.
     const svg = markBody(name);
     expect(svg).toMatch(/<svg[^>]*\bwidth="\d+"/);
     expect(svg).toMatch(/<svg[^>]*\bheight="\d+"/);
@@ -145,9 +111,6 @@ describe("raster fallbacks", () => {
   });
 
   it("packs self-contained PNG frames, as every shipping browser accepts", () => {
-    // PNG-in-ICO has been readable since Windows Vista, which is why the
-    // generator needs no BMP encoder. Verify each frame is a real PNG and that
-    // the directory offsets actually address it.
     const view = readBytes("favicon.ico");
     const count = view.getUint16(4, true);
     for (let i = 0; i < count; i += 1) {

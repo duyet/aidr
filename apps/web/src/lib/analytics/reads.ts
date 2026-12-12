@@ -5,7 +5,6 @@ export function readChannelFor(search: string): ReadChannel {
   return landingChannel(readCampaign(search)) ?? "web";
 }
 
-/** One count per tab, story, kind and UTC day. Never throws. */
 export function recordRead(itemId: string, kind: ReadKind): void {
   try {
     const day = new Date().toISOString().slice(0, 10);
@@ -13,9 +12,7 @@ export function recordRead(itemId: string, kind: ReadKind): void {
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {
-      // storage blocked (private mode): count without the dedupe
-    }
+    } catch {}
     const body = JSON.stringify({
       item_id: itemId,
       kind,
@@ -32,7 +29,5 @@ export function recordRead(itemId: string, kind: ReadKind): void {
         () => {}
       );
     }
-  } catch {
-    // never break UI
-  }
+  } catch {}
 }

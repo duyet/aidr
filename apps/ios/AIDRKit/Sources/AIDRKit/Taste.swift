@@ -1,7 +1,5 @@
 import Foundation
 
-/// How strongly one key (a topic, a tag or a source) pulls. `v` is the weight on `day`
-/// (days since the epoch, UTC) and fades on read.
 public struct TasteWeight: Codable, Equatable, Sendable {
   public var v: Double
   public var day: Int
@@ -12,18 +10,12 @@ public struct TasteWeight: Codable, Equatable, Sendable {
   }
 }
 
-/// What a reader's actions say about their taste, kept on this phone and never
-/// sent (plans/personalization-2026-12.md). A port of apps/web/src/lib/taste.ts;
-/// TasteTests runs the shared apps/web/src/lib/fixtures/taste-cases.json.
-/// Keys: "t:chips" a topic, "g:nvidia" a tag, "s:techmeme" a source.
 public struct TasteProfile: Codable, Equatable, Sendable {
   public static let empty = TasteProfile()
 
   public private(set) var version = 1
   public var weights: [String: TasteWeight]
-  /// Story ids the reader hid, newest first.
   public var hidden: [String]
-  /// The day the reader last finished the taste test.
   public var interviewedDay: Int?
 
   public init(weights: [String: TasteWeight] = [:], hidden: [String] = [], interviewedDay: Int? = nil) {
@@ -34,9 +26,6 @@ public struct TasteProfile: Codable, Equatable, Sendable {
 
   enum CodingKeys: String, CodingKey { case version, weights, hidden, interviewedDay }
 
-  /// Anything that is not a version 1 profile reads as empty. A weight that is
-  /// not a weight, a key with no t:, g: or s: prefix and a hidden id that is not
-  /// a string drop out alone.
   public init(from decoder: Decoder) throws {
     weights = [:]
     hidden = []
@@ -71,13 +60,10 @@ public enum TasteTier: String, Sendable {
   case more, neutral, less
 }
 
-/// Why a story sits where it does.
 public enum TasteReason: Equatable, Sendable {
-  /// One of the first stories of the day, the same for every reader.
   case top
   case picked(ReaderInterest)
   case learned(key: String, tier: TasteTier)
-  /// A neutral story placed among the "more" ones.
   case explore
   case rank
 }
@@ -96,11 +82,8 @@ public struct TasteCard: Sendable {
   }
 }
 
-/// What the taste test's answers say, by topic, in the table's order.
 public struct TasteRead: Equatable, Sendable {
-  /// Topics with more likes than hides.
   public var more: [ReaderInterest]
-  /// Topics with hides and no like.
   public var less: [ReaderInterest]
 
   public init(more: [ReaderInterest], less: [ReaderInterest]) {
@@ -110,23 +93,18 @@ public struct TasteRead: Equatable, Sendable {
 }
 
 public struct TasteAffinity: Equatable, Sendable {
-  /// The strongest liking plus the strongest dislike among the story's keys.
   public var value: Double
-  /// The key behind the liking, and the one behind the dislike.
   public var up: String?
   public var down: String?
 }
 
 public enum Taste {
-  /// The part of a delta each kind of key takes.
   public static let topicShare = 1.0
   public static let tagShare = 0.5
   public static let sourceShare = 0.1
   public static let halfLifeDays = 30.0
   public static let clamp = 8.0
-  /// The affinity, either way, at which a story changes tier.
   public static let threshold = 2.5
-  /// In the run of "more" stories, every such slot goes to a neutral one.
   public static let exploreEvery = 5
   public static let maxKeys = 200
   public static let maxHidden = 500
@@ -147,7 +125,6 @@ public enum Taste {
     }
   }
 
-  /// Days since the epoch, in UTC.
   public static func day(_ date: Date) -> Int {
     Int((date.timeIntervalSince1970 / 86_400).rounded(.down))
   }
@@ -156,12 +133,10 @@ public enum Taste {
     key.count > 2 && key.first.map { "tgs".contains($0) } == true && key.dropFirst().first == ":"
   }
 
-  /// The topics a story is about, in the table's order.
   static func topics(of item: Item) -> [ReaderInterest] {
     ReaderInterest.allCases.filter { $0.matches(item) }
   }
 
-  /// The keys a story teaches, each with the part of a delta it takes.
   public static func keys(for item: Item) -> [(key: String, share: Double)] {
     var seen = Set<String>()
     let tags = item.tags.map { $0.lowercased() }.filter { seen.insert($0).inserted }
@@ -171,19 +146,16 @@ public enum Taste {
     return out
   }
 
-  /// A weight as it stands on `day`: half as strong every 30 days.
   public static func weight(_ weight: TasteWeight?, on day: Int) -> Double {
     guard let weight else { return 0 }
     let age = max(0, day - weight.day)
     return weight.v * pow(0.5, Double(age) / halfLifeDays)
   }
 
-  /// To three places, halves toward positive infinity like the web's Math.round.
   private static func round3(_ value: Double) -> Double {
     (value * 1000 + 0.5).rounded(.down) / 1000
   }
 
-  /// Keeps the strongest keys as they stand on `day`.
   static func prune(_ weights: [String: TasteWeight], day: Int) -> [String: TasteWeight] {
     guard weights.count > maxKeys else { return weights }
     let strongest = weights.sorted { a, b in
@@ -203,7 +175,6 @@ public enum Taste {
     return prune(next, day: day)
   }
 
-  /// The profile after one action on one story.
   public static func apply(_ signal: TasteSignal, to item: Item, in profile: TasteProfile, day: Int) -> TasteProfile {
     let others = profile.hidden.filter { $0 != item.id }
     var next = profile
@@ -234,8 +205,6 @@ public enum Taste {
     return TasteAffinity(value: best + worst, up: up, down: down)
   }
 
-  /// Where a story goes after the top of the day, and why. A learned "less"
-  /// beats a followed topic: it is narrower and newer.
   public static func tier(
     _ item: Item, interests: Set<ReaderInterest>, profile: TasteProfile, day: Int
   ) -> (tier: TasteTier, reason: TasteReason) {
@@ -252,11 +221,6 @@ public enum Taste {
     ReaderInterest.allCases.first { interests.contains($0) && $0.matches(item) }
   }
 
-  /// One day's entries as this reader sees them. Hidden stories are left out.
-  /// The first `keepTop` stay. Then the "more" stories with every fifth slot
-  /// given to a neutral one, then the other neutral ones, then "less", each in
-  /// published order. "Only my topics" keeps the followed topics and nothing
-  /// else. What was learned never removes a story. An entry with no story is neutral.
   public static func arrange<T>(
     _ list: [T], interests: Set<ReaderInterest>, onlyMyTopics: Bool, profile: TasteProfile, day: Int,
     keepTop: Int = Personalize.keepTop, item: (T) -> Item?
@@ -301,7 +265,6 @@ public enum Taste {
     return out
   }
 
-  /// True when the card can be read in `lang`. One language never stands in for the other.
   private static func readable(_ item: Item, _ lang: Lang) -> Bool {
     func filled(_ text: String?) -> Bool { text?.isEmpty == false }
     return lang == .vi
@@ -309,9 +272,6 @@ public enum Taste {
       : item.sourceLang != "vi" && filled(item.summary)
   }
 
-  /// The stories of the taste test: today's (`days[0]`), across as many topics as the day
-  /// has, largest topic first, at most two from one source. Empty when the day
-  /// cannot fill six cards in the reader's language.
   public static func deck(_ days: [[Item]], lang: Lang, size: Int = deckSize) -> [Item] {
     let today = days.first ?? []
     let pool = (today.count < deckSmallDay ? today + (days.dropFirst().first ?? []) : today)
@@ -369,11 +329,6 @@ public enum Taste {
       less: ReaderInterest.allCases.filter { hides[$0] != nil && likes[$0] == nil })
   }
 
-  /// Saves a finished taste test. `kept` is the read after the reader edited
-  /// it. Kept "more" topics are followed, added to the reader's own. Each card
-  /// teaches its tags and source. A topic the reader took out of the read is
-  /// forgotten, and a kept "less" topic is pushed past the threshold. A hide
-  /// here teaches, and the story stays in the feed.
   public static func applyInterview(
     _ profile: TasteProfile, interests: Set<ReaderInterest>, cards: [TasteCard], kept: TasteRead, day: Int
   ) -> (profile: TasteProfile, interests: [ReaderInterest]) {
@@ -403,7 +358,6 @@ public enum Taste {
   }
 }
 
-/// The reader's profile, on this phone only.
 public struct TasteStore {
   public static let defaultsKey = "aidr.taste"
 

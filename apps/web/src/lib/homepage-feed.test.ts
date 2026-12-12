@@ -55,20 +55,15 @@ function feed(days: DayGroup[], extra: Partial<FeedResponse> = {}) {
   } satisfies FeedResponse;
 }
 
-// The homepage HTML was 1.2 MB because SSR carried three days of rows. The
-// first view only needs the newest day, capped, with the rest on demand.
 describe("shapeHomepageFeed", () => {
   it("keeps only the newest day, so yesterday stands in before today's edition", () => {
     const out = shapeHomepageFeed(
       feed([day("2026-10-10", 5), day("2026-10-09", 5)])
     );
     expect(out.days.map((d) => d.date)).toEqual(["2026-10-10"]);
-    // Older days were dropped from the payload, so the pager must offer them.
     expect(out.hasMore).toBe(true);
   });
 
-  // The card grid shows the whole day, and crawlers read the first render,
-  // so the full ranked list must be in the SSR payload with no gate.
   it("carries every story of the newest day", () => {
     const out = shapeHomepageFeed(feed([day("2026-10-11", 118)]));
     expect(out.days[0].items).toHaveLength(118);
@@ -108,7 +103,6 @@ describe("shapeHomepageFeed", () => {
         },
       })
     );
-    // The kept story is in `days`; only the cut one rides in tldrItems.
     expect(out.tldrItems).toEqual([
       {
         id: "old",
@@ -146,7 +140,6 @@ describe("grid summaries", () => {
     ]);
     const lead = out.days[0].items[0];
     expect(lead.summary).toBe("English summary");
-    // No fallback between the language columns.
     expect(lead.summary_vi).toBeNull();
     expect(lead.sources).toEqual([]);
     expect(out.days[0].items[1]).toBe(base.days[0].items[1]);
@@ -178,9 +171,6 @@ describe("mergeRefreshedFeed", () => {
 });
 
 describe("mergeRefreshedFeed digest stories", () => {
-  // /api/feed carries no tldrItems. Without rebuilding them, a refresh two
-  // minutes after load would strip the topic colour from digest rows that
-  // point at yesterday's stories.
   it("keeps topic fields for digest stories outside the shown days", () => {
     const tldr = {
       date: "2026-10-11",
@@ -206,8 +196,6 @@ describe("mergeRefreshedFeed digest stories", () => {
 });
 
 describe("dayFeedParams", () => {
-  // getFeed reads the `days` window that ends at `before`'s midnight, so
-  // one day ending at the next day's midnight is exactly `date`.
   it("asks for one day ending at the next midnight, across month ends", () => {
     expect(dayFeedParams("2026-10-11")).toEqual({
       days: "1",

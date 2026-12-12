@@ -4,13 +4,6 @@ import { useCommonChart } from "./common-context"
 import { cn } from "./lib"
 import { rgb } from "./palette"
 
-/** Series/slice legend. With `isClickable`, each entry toggles its selection.
- * Works in every chart family via the shared common context.
- *
- * Note: this is an absolute overlay pinned to the top of the plot, so it's best
- * for ≤2–3 entries. With more entries (or a narrow container) it wraps onto
- * extra rows that overlay the chart — reach for the in-flow `<BlockLegend>`
- * instead, which renders as a sibling and can't overlap at any width. */
 export function Legend({
   isClickable = false,
   align = "right",
@@ -49,11 +42,6 @@ export function Legend({
               "flex items-center gap-1.5 font-mono text-[calc(11px*var(--reader-font-size,1))] transition-colors",
               isClickable &&
                 "pointer-events-auto cursor-pointer hover:text-foreground",
-              // A non-emphasised series is dimmed with the quiet text token,
-              // not an opacity fade: element opacity blends the label toward
-              // the chart surface, which landed near 2.4:1 on the light card.
-              // The colour swatch next to the label carries most of the
-              // de-emphasis, so the spotlight still reads.
               dimmed ? "text-quiet-foreground" : "text-muted-foreground"
             )}
           >

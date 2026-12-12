@@ -19,7 +19,6 @@ import {
   type SourceRow,
 } from "./context.js";
 
-/** Sources fetched in parallel per group; bounds concurrent subrequests. */
 export const SOURCE_FETCH_GROUP = 4;
 
 export type FetchFailureReason = SourceFailureReason;
@@ -37,10 +36,6 @@ export async function loadSources(ctx: IngestContext): Promise<SourceRow[]> {
     [],
     async () => {
       await ensureVendorBlogSources(env.DB);
-      // Deliberately NOT `WHERE enabled = 1`: the disabled rows are loaded
-      // too so the fetch loop can skip them while the per-source health map
-      // still records an explicit `disabled` reason for them. Same single
-      // round trip as before.
       const { results } = await env.DB.prepare(
         "SELECT id, type, config, enabled FROM sources"
       ).all<SourceRow>();
@@ -50,10 +45,6 @@ export async function loadSources(ctx: IngestContext): Promise<SourceRow[]> {
   );
 }
 
-/** Seeds a zeroed health row for every source, enabled or not, so the
- *  dashboard can always show a count or a reason instead of a blank cell,
- *  and a source switched off mid-window reads `disabled` instead of
- *  silently vanishing. */
 export function seedSourceHealth(
   sourceHealth: Record<string, SourceRunHealth>,
   sources: readonly SourceRow[]
@@ -69,11 +60,6 @@ export function enabledSourcesOf(sources: readonly SourceRow[]): SourceRow[] {
   return sources.filter((s) => s.enabled !== 0);
 }
 
-/**
- * One durable `fetch-<id>` step per enabled source, run in groups of
- * `SOURCE_FETCH_GROUP`. Updates `bySource` and `sourceHealth` in place so the
- * counts survive for `close-run` even if a later step throws.
- */
 export async function fetchSources(
   ctx: IngestContext,
   sources: readonly SourceRow[],
@@ -82,10 +68,6 @@ export async function fetchSources(
 ): Promise<{
   fetchedBySource: FetchedSource[];
   itemsFetched: number;
-  /** Why a source's fetch step threw, when it threw a typed
-   *  `SourceFetchError`. That typed error is what separates a broken feed
-   *  from a quiet one: a returned `[]` means the feed parsed and was simply
-   *  empty, a throw means the transport or the parse failed. */
   fetchFailures: Map<string, FetchFailureReason>;
 }> {
   const { step, steps } = ctx;
@@ -107,8 +89,6 @@ export async function fetchSources(
             async () => {
               const adapter = adapters[source.type];
               if (!adapter) return [];
-              // A malformed config never parses on a retry; fail now instead of
-              // waiting out the backoff four times.
               let config: Record<string, unknown>;
               try {
                 config = JSON.parse(source.config || "{}");
@@ -135,15 +115,6 @@ export async function fetchSources(
             }
           )
           .catch((error: unknown) => {
-            // A `SourceFetchError` is the adapter telling us *why* it
-            // produced nothing (403/5xx, or a 200 that is really an HTML
-            // error page). The workflow step structured-clones that error,
-            // so the class is gone here and the reason is read back from
-            // the message. Anything else that reached this catch is still
-            // a failed fetch — recording nothing would report a crashed
-            // step as `empty`, i.e. a quiet feed. `sanitizeError` is
-            // applied at write time, so the raw error never reaches D1 or
-            // an API response.
             console.error(
               `fetch-${source.id} step failed:`,
               describeFetchError(error)

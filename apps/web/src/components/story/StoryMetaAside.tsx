@@ -190,9 +190,6 @@ export function StoryMetaAside({
       {showVotes && (
         <StoryVotes itemId={item.id} voteNet={item.vote_net ?? 0} lang={lang} />
       )}
-      {/* The bounded media manifest (#160) is the source of truth for ordered
-          image/video assets; `imageUrl` stays the single legacy thumbnail used
-          when the manifest has nothing renderable. */}
       <MediaGallery
         manifest={item.media_manifest}
         fallbackImageUrl={imageUrl}

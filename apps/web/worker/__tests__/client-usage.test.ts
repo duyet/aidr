@@ -92,8 +92,6 @@ describe("fetchClientUsage", () => {
     ]);
   });
 
-  // DAU counts every marker, the MAU proxy only first-of-month ones and
-  // installs only the first ever, so the three can never be swapped.
   it("counts only the iOS bucket and the three allowlisted markers", () => {
     expect(CLIENT_ACTIVE_SQL).toContain("blob4 = 'ios-app'");
     expect(CLIENT_ACTIVE_SQL).toMatch(

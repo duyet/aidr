@@ -17,9 +17,6 @@ export function Brand({ lang }: { lang: Lang }) {
       <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
         AI;DR
       </span>
-      {/* The tagline stays in the link's name for screen readers. On screen
-          the nav links took its place: from 1024px the bar holds the nav,
-          and the tagline next to it squeezed search to about 70px. */}
       <span className="sr-only">
         {lang === "vi"
           ? "Hôm nay AI có gì mới?"

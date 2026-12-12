@@ -24,9 +24,6 @@ const COPY: Record<
   },
 };
 
-/** Daily digest vs weekly edition, shared by the subscribe form and the
- *  settings page. Two cards rather than radios: it is the first choice a
- *  reader makes, so it should read as one. */
 export function FrequencyField({
   lang,
   name,
@@ -39,7 +36,6 @@ export function FrequencyField({
   name: string;
   value: MailFrequency;
   onChange: (frequency: MailFrequency) => void;
-  /** The weekday picker shows only for `weekly`. */
   weeklyDay: WeeklyDay;
   onWeeklyDayChange: (day: WeeklyDay) => void;
 }) {

@@ -1,8 +1,3 @@
-/**
- * Search and filters for /changelog. They run in the browser and are
- * mirrored in the URL (?q=&stage=&product=&topic=&model=, comma lists), so a
- * filtered view can be linked. The server always renders the full list.
- */
 import { TOPICS } from "./taxonomy";
 import {
   CHANGELOG_PRODUCTS,
@@ -39,7 +34,6 @@ export function parseFilters(search: string): ChangelogFilters {
   };
 }
 
-/** Sets or clears the filter params and leaves every other param alone. */
 export function writeFilters(
   params: URLSearchParams,
   filters: ChangelogFilters
@@ -79,8 +73,6 @@ function entryValues(entry: ChangelogEntry, group: FilterGroup): string[] {
   return entry.models;
 }
 
-/** Lower case with accent marks removed, so a name typed without them still
- * matches. */
 export function foldText(text: string): string {
   return text
     .normalize("NFD")
@@ -90,7 +82,6 @@ export function foldText(text: string): string {
     .toLowerCase();
 }
 
-/** What the search box reads. */
 export function searchText(entry: ChangelogEntry): string {
   return foldText(
     [
@@ -103,7 +94,6 @@ export function searchText(entry: ChangelogEntry): string {
   );
 }
 
-/** Any ticked value in a group matches; every group with a tick must. */
 export function matchesFilters(
   entry: ChangelogEntry,
   filters: ChangelogFilters
@@ -127,8 +117,6 @@ export interface Facet {
   options: { value: string; count: number }[];
 }
 
-/** The filter groups with how many entries each option has. An option with
- * no entry is dropped, and so is a group left with none. */
 export function facets(entries: ChangelogEntry[]): Facet[] {
   const order: Record<FilterGroup, string[]> = {
     stage: [...CHANGELOG_STAGES],

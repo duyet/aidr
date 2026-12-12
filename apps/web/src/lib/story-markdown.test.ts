@@ -10,7 +10,6 @@ import {
 } from "./story-markdown";
 import type { FeedItem, ItemSource } from "./types";
 
-// Built at runtime so the file holds no secret-shaped literal.
 const FAKE_JWT = [
   "ey" + "JhbGciOiJIUzI1NiJ9",
   "ey" + "JzdWIiOiJqd3Qtc2VjcmV0In0",

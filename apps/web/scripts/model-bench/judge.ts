@@ -1,35 +1,22 @@
-/**
- * Blind rubric judge for model-bench. One call per case scores a step's
- * output 1 to 5 on fixed criteria. The judge sees the source and the output,
- * never the candidate's model id, and comes from another model family than
- * the candidate, so a family does not grade its own house style.
- */
 import { callAnyrouter } from "../../worker/llm/call";
 import { withLlmCallContext } from "../../worker/llm/call-log";
 import { parseJson } from "../../worker/llm/json";
 import { fenceUntrusted } from "../../worker/llm/prompt-safety";
 import type { Env } from "../../worker/types";
 
-/** Run id the judge logs under, apart from the candidate's calls. */
 export const JUDGE_RUN = "model-bench:judge";
 
 export const DEFAULT_JUDGE = "anthropic/claude-sonnet-5-5";
-/** Judges a candidate from the default judge's own family. Luna first: on
- *  2026-12-12 gpt-6.1-sol timed out on 8 of 24 judge calls. */
 export const CROSS_JUDGE = "openai/gpt-5.6-luna,openai/gpt-6.1-sol";
 
 const familyOf = (id: string) => id.split("/")[0];
 
-/** The judge panel for a candidate: both judges, minus any from the
- *  candidate's own family. A candidate from neither family gets both, so its
- *  two scores show whether the judges share a scale. */
 export function judgesFor(candidate: string): string[] {
   return [DEFAULT_JUDGE, CROSS_JUDGE].filter(
     (judge) => familyOf(judge) !== familyOf(candidate)
   );
 }
 
-/** Metric prefix per judge family: `jA_` Anthropic, `jO_` OpenAI. */
 export const judgeTag = (judge: string) =>
   familyOf(judge) === familyOf(DEFAULT_JUDGE) ? "jA" : "jO";
 
@@ -38,7 +25,6 @@ export type RubricKind = "vi" | "en-summary" | "tldr" | "explain";
 const NATURAL_VI =
   "Reads as if a Vietnamese tech journalist wrote it: Vietnamese word order, active verbs, no calque, no stack of abstract nouns (sự, việc, những, các ... của ...), no stiff Sino-Vietnamese filler. 5 = reads like Vietnamese tech press; 3 = clear but sounds translated; 1 = garbled or hard to follow.";
 
-/** Criteria per kind. Each is scored 1 (bad) to 5 (good). */
 export const RUBRICS: Record<RubricKind, Record<string, string>> = {
   vi: {
     natural: NATURAL_VI,
@@ -77,14 +63,10 @@ export const RUBRICS: Record<RubricKind, Record<string, string>> = {
 };
 
 export interface RubricScore {
-  /** Criterion → 0..1, from the 1..5 answer. */
   scores: Record<string, number>;
-  /** The judge's one-line note on the worst problem. */
   worst: string;
 }
 
-/** Scores `output` against `source` on the rubric for `kind`. Throws on a
- *  judge failure, so the caller records a missing judgment, not a zero. */
 export async function rubricJudge(
   env: Env,
   judge: string,
@@ -110,7 +92,6 @@ Respond with strict JSON only: ${shape}. "worst" names the single worst problem 
       json: true,
       modelSpec: judge,
       task: "review",
-      // gpt-6.1-sol needs over 120 s on a 16-story TL;DR edition.
       timeoutMs: 240_000,
       maxTokens: 1_024,
     })

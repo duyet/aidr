@@ -1,12 +1,3 @@
-/**
- * Weekly edition: the best stories of the last closed ISO week, with an
- * LLM-written intro and one line per story, stored in `weekly_snapshots`
- * (migration 0056) and shown on `/week/YYYY-Www`. See ALGORITHM.md §10b.
- *
- * Built by the ingest `weekly` step. It is a no-op unless the last closed
- * week has no row yet (or only a fallback / English-only row older than
- * `WEEKLY_RETRY_MS`), so the 30-minute schedule makes it a Monday job.
- */
 import { stripTitleMarker } from "../src/lib/plain-text.js";
 import {
   lastClosedWeek,
@@ -32,26 +23,15 @@ import { stripSourceBoilerplate } from "./translation-terms.js";
 import type { Env } from "./types.js";
 
 export const WEEKLY_MAX_STORIES = 10;
-/** Week-window rows read besides the ones the daily editions cited. */
 const WEEKLY_WINDOW_CANDIDATES = 60;
-/** A fallback or English-only row is retried this often, not every run. */
 export const WEEKLY_RETRY_MS = 6 * 60 * 60 * 1000;
-/** Closed weeks the step looks back over for a missing edition. */
 const WEEKLY_BACKFILL_WEEKS = 4;
-/** Whole LLM budget, both passes. Inside the 4-minute step (TLDR_STEP)
- *  with room for the D1 reads, the glossary prompt and the write. */
 const WEEKLY_TIMEOUT_MS = 200_000;
-/** Passes over the model chain. On 2026-10-10 the first hop streamed no
- *  token in 20s and the other id was down (404 earlier in the run, 502 on
- *  the retry): the chain gave up with ~175s of budget left. */
 const WEEKLY_PASSES = 2;
-/** A second pass needs at least this much left to be worth a request. */
 const WEEKLY_PASS_MIN_MS = 30_000;
 const WEEKLY_MAX_TOKENS = 4096;
-/** Each day a story led a daily edition adds this much (up to 3 days). */
 const EDITION_DAY_BOOST = 0.25;
 const EDITION_DAY_CAP = 3;
-/** A top-3 spot in any daily edition. */
 const EDITION_TOP_BOOST = 0.15;
 const LINE_MAX = 260;
 const INTRO_MAX = 700;
@@ -69,9 +49,7 @@ export interface WeeklyCandidate {
   points: number;
   comments: number;
   vote_net: number;
-  /** Days of the week whose daily edition cited this story. */
   editionDays: number;
-  /** Best (0-based) bullet position across those editions, or null. */
   bestPosition: number | null;
 }
 
@@ -93,13 +71,6 @@ interface WeeklyEdition {
   fallback: boolean;
 }
 
-/**
- * Week-level importance without time decay. Stored `rank_score` decays with
- * age (36h) and freezes 72h after publish, so on a Monday build a Sunday
- * story would outrank Monday's lead on age alone. This uses the same inputs
- * as `rankScore` at age zero (minus the breaking boost), then rewards days spent in a daily edition:
- * the editors' (LLM's) pick on the day is the strongest signal we have.
- */
 export function weeklyScore(c: WeeklyCandidate): number {
   const base = rankScoreWithoutBreaking({
     importance: c.importance ?? 0,
@@ -129,8 +100,6 @@ export function rankWeeklyCandidates(
   return pickDiverse(scored, { limit });
 }
 
-/** Days each item was cited by a daily edition, and its best position.
- * `canonical` maps a merged duplicate to the story it was folded into. */
 export function editionHits(
   snapshots: readonly { date: string; bullets_en: string | null }[],
   canonical: ReadonlyMap<string, string> = new Map()
@@ -191,11 +160,6 @@ interface WeeklyLlmOutput {
   vi: Map<string, string>;
 }
 
-/**
- * Keep only what the model wrote for ids we sent. A Vietnamese line or intro
- * without Vietnamese diacritics is the model echoing English: drop it, so
- * the VI column stays empty instead of carrying English.
- */
 export function sanitizeWeeklyOutput(
   parsed: unknown,
   ids: ReadonlySet<string>
@@ -226,11 +190,6 @@ export function sanitizeWeeklyOutput(
   return out;
 }
 
-/**
- * The edition from ranked rows and (optional) model output. English falls
- * back to the item title; Vietnamese falls back to `title_vi` only, never to
- * English, so a story with neither is left out of the VI column.
- */
 export function composeWeeklyEdition(
   week: string,
   rows: readonly WeeklyCandidate[],
@@ -259,8 +218,6 @@ export interface WeeklyLines {
   fallback: boolean;
 }
 
-/** Story lines and intros for any 7-day window (the ISO-week edition and the
- *  rolling weekly digest share it). Null when no story has an English line. */
 export function composeWeeklyLines(
   rows: readonly WeeklyCandidate[],
   llm: WeeklyLlmOutput | null
@@ -318,9 +275,6 @@ interface CandidateRow {
   vote_net: number | null;
 }
 
-/** The week's candidates: every published story a daily edition cited
- * (merged duplicates mapped to their canonical) plus the week's strongest
- * uncited stories by importance. Read-only. */
 export async function loadWeeklyCandidates(
   env: Pick<Env, "DB">,
   week: string
@@ -330,10 +284,6 @@ export async function loadWeeklyCandidates(
   return loadRangeCandidates(env, bounds);
 }
 
-/** Candidates for any run of audience-zone days, `start`..`end` inclusive:
- *  the stories the daily editions of those days cited plus the window's
- *  strongest uncited stories. Shared by the ISO-week edition and the rolling
- *  weekly digest (worker/weekly-digest.ts). Read-only. */
 export async function loadRangeCandidates(
   env: Pick<Env, "DB">,
   bounds: { start: string; end: string }
@@ -372,8 +322,6 @@ export async function loadRangeCandidates(
   const [cited, windowRows] = await Promise.all([
     hits.size > 0
       ? env.DB.prepare(
-          // Bounded to the week too: a Monday snapshot's rolling 24h can cite
-          // late-Sunday stories, which belong to the previous week's edition.
           `${select} AND i.id IN (SELECT value FROM json_each(?))
            AND i.published_at >= ? AND i.published_at < ?`
         )
@@ -392,8 +340,6 @@ export async function loadRangeCandidates(
   for (const row of [...(cited.results ?? []), ...(windowRows.results ?? [])]) {
     if (byId.has(row.id)) continue;
     const hit = hits.get(row.id);
-    // Reader engagement only, best across the cluster: an aggregator's
-    // author/tweet counts sit in points/comments but are never ranked (§7).
     const signals = rowRankSignals(row);
     byId.set(row.id, {
       id: row.id,
@@ -439,9 +385,6 @@ ${JSON.stringify(items)}
 Respond with strict JSON only: {"intro_en":"...","intro_vi":"...","stories":[{"id":"...","en":"...","vi":"..."}]}`;
 }
 
-/** Up to two passes over the TL;DR chain inside one budget; null output
- * when every pass failed. `providerFailure` marks a failure the chain
- * absorbed (timeouts, 5xx, accept misses), as opposed to an app bug. */
 export async function generateWeeklyCopy(
   env: Env,
   week: string,
@@ -479,8 +422,6 @@ export async function generateWeeklyCopy(
             sensitive: true,
             timeoutMs: remaining,
             maxSliceMs: TLDR_SLICE_MAX_MS,
-            // The ~14K-char bilingual prompt: 20s to a first token killed
-            // a model that answers in 16-30s on a good run.
             firstTokenMs: TRANSLATE_FIRST_TOKEN_MS,
             maxTokens: WEEKLY_MAX_TOKENS,
             accept: (raw) => {
@@ -499,7 +440,6 @@ export async function generateWeeklyCopy(
         };
       } catch (error) {
         lastError = error;
-        // An app bug will not fix itself on a second pass.
         if (!isProviderFailure(error)) break;
       }
     }
@@ -521,12 +461,9 @@ interface WeeklyRunStats {
   tokens: number;
   reason: string;
   week: string;
-  /** An LLM call was attempted this run, even one that failed (a failed
-   *  call reports 0 tokens). The rolling digest waits when true. */
   llmCalled?: boolean;
 }
 
-/** Ranks the week and writes its copy without touching D1. */
 async function buildWeeklyEdition(
   env: Env,
   week: string
@@ -559,10 +496,7 @@ async function buildWeeklyEdition(
   const reason = !edition.fallback
     ? `${edition.stories_en.length} EN / ${edition.stories_vi.length} VI stories`
     : copy.providerFailure
-      ? // Absorbed by the chain and retried by the gate: no failure words,
-        // so health.ts raises no "step-failed" (the LLM failure-rate check
-        // still sees the attempts). Detail is in the console.warn above.
-        `title fallback, model chain unavailable; retry in ${WEEKLY_RETRY_MS / 3_600_000}h`
+      ? `title fallback, model chain unavailable; retry in ${WEEKLY_RETRY_MS / 3_600_000}h`
       : `LLM failed (${copy.error ?? "no intro"}); title fallback`;
   return { edition, tokens: copy.tokens, reason, llmCalled: true };
 }
@@ -576,9 +510,6 @@ interface ExistingWeekRow {
   created_at: number;
 }
 
-/** Closed weeks the step may still build, oldest first: the last
- * `WEEKLY_BACKFILL_WEEKS`, from the first issue on. A deploy after Monday,
- * or a Monday where every run failed, still gets its week written. */
 function weeksToConsider(nowMs: number): string[] {
   const last = lastClosedWeek(nowMs);
   const weeks: string[] = [];
@@ -589,9 +520,6 @@ function weeksToConsider(nowMs: number): string[] {
   return weeks;
 }
 
-/** The `weekly` ingest step: writes the oldest closed week (within the
- * backfill window) that has no complete edition. At most one LLM call per
- * run; when every week is written it is one D1 read. */
 export async function ensureWeeklyEdition(
   env: Env,
   nowMs: number = Date.now()
@@ -630,15 +558,11 @@ export async function ensureWeeklyEdition(
     const built = await buildWeeklyEdition(env, week);
     tokens += built.tokens;
     if (built.llmCalled) llmCalled = true;
-    // No stories that week (no LLM call was made): try the next one.
     if (!built.edition) {
       lastReason = built.reason;
       continue;
     }
-    // A failed retry must not replace a real edition with title lines.
     if (existing && existing.fallback === 0 && built.edition.fallback) {
-      // Restart the retry clock, or an English-only row passes the gate
-      // (and costs a full LLM call) on every 30-minute run.
       await env.DB.prepare(
         "UPDATE weekly_snapshots SET updated_at = ? WHERE week = ?"
       )
@@ -707,9 +631,6 @@ interface WeeklyPreview extends WeeklyRunStats {
   edition: WeeklyEdition | null;
 }
 
-/** What the step would write for `week` (default: last closed week),
- * ignoring the gate. Reads D1 and calls the LLM; never writes
- * `weekly_snapshots`. Used by dry runs. */
 export async function previewWeeklyEdition(
   env: Env,
   nowMs: number = Date.now(),
@@ -734,7 +655,6 @@ export async function previewWeeklyEdition(
   };
 }
 
-/** Bounded preview for `workflow_runs.stats`. */
 export function summarizeWeeklyPreview(edition: WeeklyEdition | null): {
   week: string;
   stories: number;

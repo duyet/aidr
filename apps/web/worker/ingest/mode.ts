@@ -1,16 +1,5 @@
-/**
- * How one ingest run was asked to behave: a dry run (no email, Telegram or
- * owner alert leaves the Worker, and the TL;DR is only previewed), and/or a
- * subset of pipeline steps. Carried on the Workflow `create({ params })`
- * payload. Kept free of `cloudflare:workers` so the admin trigger, the local
- * agent CLI and node tests share one definition.
- */
-// Type-only, so the MCP tool registry can import the step names with no
-// runtime graph behind them.
 import type { RunStepInfo } from "../run-stats.js";
 
-/** Selectable step names, in pipeline order. They match the `recordStep`
- * names on the runs dashboard, plus `write` for the D1 write + re-rank. */
 export const PIPELINE_STEPS = [
   "fetch",
   "dedupe",
@@ -41,8 +30,6 @@ export const PIPELINE_STEPS = [
 
 type PipelineStep = (typeof PIPELINE_STEPS)[number];
 
-/** The fresh-item chain: each step consumes the previous step's output, so a
- * chain step only runs when every earlier chain step runs too. */
 const FRESH_ITEM_CHAIN: readonly PipelineStep[] = [
   "fetch",
   "dedupe",
@@ -56,7 +43,6 @@ export const NOT_SELECTED_REASON = "not selected";
 
 export interface IngestMode {
   dryRun: boolean;
-  /** null = every step. */
   steps: PipelineStep[] | null;
 }
 
@@ -72,9 +58,6 @@ type ParsedIngestMode =
   | { ok: true; mode: IngestMode }
   | { ok: false; error: string };
 
-/** Strict validation for the admin trigger: unknown keys' values are
- * ignored, but a wrong type or an unknown step name is an error so a typo
- * never silently becomes "run everything". */
 export function validateIngestMode(input: {
   dryRun?: unknown;
   steps?: unknown;
@@ -100,10 +83,6 @@ export function validateIngestMode(input: {
   return { ok: true, mode: { dryRun: input.dryRun === true, steps } };
 }
 
-/** Lenient read of the Workflow payload: the trigger already validated it,
- * so anything malformed here (an old instance, a hand-made create) falls
- * back to a normal run and unknown step names are dropped. A payload that
- * asks for a dry run always stays a dry run. */
 export function ingestModeFromPayload(payload: unknown): IngestMode {
   if (!payload || typeof payload !== "object") return LIVE_FULL_RUN;
   const record = payload as { dryRun?: unknown; steps?: unknown };
@@ -115,8 +94,6 @@ export function ingestModeFromPayload(payload: unknown): IngestMode {
   return { dryRun, steps };
 }
 
-/** The Workflow `create()` params for a mode, or undefined for a normal
- * full live run (which keeps `create({ id })` unchanged). */
 export function ingestModePayload(
   mode: IngestMode
 ): { dryRun?: true; steps?: PipelineStep[] } | undefined {
@@ -127,7 +104,6 @@ export function ingestModePayload(
   };
 }
 
-/** A run that is not a full live run must not move the schedule. */
 export function isScheduledRun(mode: IngestMode): boolean {
   return !mode.dryRun && !mode.steps;
 }
@@ -145,7 +121,6 @@ function stepSkipReason(mode: IngestMode, name: PipelineStep): string | null {
   return null;
 }
 
-/** Run-stats fields that mark a non-default run. Empty for a normal run. */
 export function ingestModeStats(mode: IngestMode): {
   mode?: "dry-run";
   selectedSteps?: PipelineStep[];
@@ -156,8 +131,6 @@ export function ingestModeStats(mode: IngestMode): {
   };
 }
 
-/** Records `name` as skipped and returns true when the run's step selection
- * leaves it out; returns false (records nothing) when the step should run. */
 export function skipUnselectedStep(
   ctx: { mode: IngestMode; steps: RunStepInfo[] },
   name: PipelineStep
@@ -168,9 +141,6 @@ export function skipUnselectedStep(
   return true;
 }
 
-/** `skipUnselectedStep` for a fresh-item chain step. When it is skipped,
- * every later chain step is recorded as skipped too (they never get the
- * rows they would consume), so the run log still lists each one. */
 export function runChainStep(
   ctx: { mode: IngestMode; steps: RunStepInfo[] },
   name: PipelineStep

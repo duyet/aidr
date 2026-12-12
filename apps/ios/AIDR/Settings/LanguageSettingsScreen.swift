@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Language: one row per choice, a checkmark on the chosen one.
 struct LanguageSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
 
@@ -23,7 +22,6 @@ struct LanguageSettingsScreen: View {
     .modifier(SettingsPage(title: t("Ngôn ngữ", "Language"), done: t("Xong", "Done")))
   }
 
-  /// Each language in its own name; only "System" follows the sheet.
   static func name(_ option: ReaderLanguage, in lang: Lang) -> String {
     switch option {
     case .system: lang.pick("Theo máy", "System")

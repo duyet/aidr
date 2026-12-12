@@ -22,8 +22,6 @@ type LoaderResult =
   | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/papers/$date")({
-  // Imported on demand so the server fn stub stays out of the entry chunk
-  // of every page.
   loader: async ({ params, context }): Promise<LoaderResult> => {
     const { fetchPaper } = await import("../lib/paper-fn");
     const paper = await fetchPaper({ data: { date: params.date } });

@@ -1,6 +1,3 @@
-// MCP resources over the public read surface (#227: the server card must not claim capabilities that do not exist).
-// resources/list is static (no D1); resources/read reuses the tool helpers so both agree on a story and its bounds.
-
 import type { DbReader } from "../../src/lib/db.js";
 import { readSession } from "../../src/lib/db.js";
 import { localizePublicDigest } from "../../src/lib/public-api.js";
@@ -18,7 +15,6 @@ import {
 } from "../../src/lib/public-read-tools.js";
 import { readStoryPayload } from "./public-tools.js";
 
-// `aidr:` URIs tell a resource read apart from a REST fetch.
 const MCP_DIGEST_RESOURCE_PREFIX = "aidr://digest";
 const MCP_STORY_RESOURCE_PREFIX = "aidr://story/";
 const MCP_STORY_RESOURCE_TEMPLATE = "aidr://story/{id}";
@@ -37,7 +33,6 @@ interface McpResourceContents {
   text: string;
 }
 
-/** Static: `resources/list` must not cost a D1 round-trip. */
 const MCP_DIGEST_RESOURCES: readonly McpResourceDescriptor[] =
   PUBLIC_READ_LANGS.map((lang) => ({
     uri: `${MCP_DIGEST_RESOURCE_PREFIX}?lang=${lang}`,
@@ -98,8 +93,6 @@ export function parseMcpResourceUri(
         `and ${MCP_STORY_RESOURCE_TEMPLATE}`,
     };
   }
-  // Split the query off before matching so the id segment can never carry
-  // one, and so `?lang=` resolves identically for every resource.
   const queryIndex = uri.search(/[?#]/);
   const path = queryIndex === -1 ? uri : uri.slice(0, queryIndex);
   const rawLang = queryIndex === -1 ? "" : uri.slice(queryIndex);
@@ -110,8 +103,6 @@ export function parseMcpResourceUri(
 
   const story = STORY_RE.exec(path);
   if (story?.[1]) {
-    // Reuse the tool validator so the id contract has exactly ONE
-    // definition: a resource read can never accept an id the tool rejects.
     const validated = validateGetStory({ id: story[1], lang });
     if (!validated.ok) return { ok: false, error: validated.error };
     return {

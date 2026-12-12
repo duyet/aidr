@@ -3,10 +3,6 @@ import { absoluteSiteUrl } from "./locale-url";
 import { RSS_FEED_PATH } from "./site";
 import type { Lang } from "./types";
 
-/**
- * The subscribable feed URL. No UTM: a tagged URL would register as a second
- * feed in readers and disagree with the document's `atom:link rel="self"`.
- */
 export function feedUrl(lang: Lang): string {
   return absoluteSiteUrl(RSS_FEED_PATH, lang);
 }

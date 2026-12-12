@@ -1,10 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// A tab with no edition on disk yet. It draws the launch screen's mark at the
-/// same size in the same place, the middle of the screen, so the launch screen
-/// hands over without a jump. The dot blinks while the edition loads, and
-/// holds still with motion off.
 struct BrandLoadingView: View {
   let lang: Lang
   @State private var dimmed = false

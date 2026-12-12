@@ -29,11 +29,9 @@ const SENSITIVE_QUERY_KEYS = new Set([
 const SENSITIVE_QUERY_KEY_RE =
   /(?:^|[-_])(access[-_]?token|token|secret|password|passwd|api[-_]?key|apikey|auth(?:orization)?|bearer|jwt|session(?:[-_]?id)?|signature|sig|credential|client[-_]?secret|code)(?=$|[-_])/i;
 
-/** Keep the Markdown contract compatible with PR #149. */
 const STORY_MARKDOWN_PATH = /^\/api\/story\/[^/]+\.md(?:\/|$)/;
 const STORY_JSON_PATH = /^\/api\/story\/[^/]+$/;
 const OG_PATH = /^\/api\/og\/(?:[^/]+|date\/[^/]+)$/;
-/** `/api/thumb/{item id}`; the route sets its own day-long public policy. */
 const THUMB_PATH = /^\/api\/thumb\/[0-9a-f]{64}$/;
 const ENCODED_PATH_SEPARATOR = /%(?:2f|5c)/i;
 const ENCODED_PERCENT = /%25/gi;
@@ -73,11 +71,6 @@ const PUBLIC_POLICY: RouteIndexabilityPolicy = {
   referrerPolicy: SAFE_REFERRER_POLICY,
 };
 
-/**
- * A real localized document that is not a sitemap URL (`/contribute/new`).
- * No `cacheControl`: stamping `private, no-store` here blocks the explicit-lang
- * edge TTL in `withSsrLocaleResponse`. Robots stay noindex.
- */
 const LOCALIZED_UNLISTED_POLICY: RouteIndexabilityPolicy = {
   kind: "public",
   robots: NOINDEX_FOLLOW_ROBOTS,
@@ -141,7 +134,6 @@ function decodePathSegment(segment: string): string {
   return sanitizePathSegment(decoded);
 }
 
-/** Mirrors TanStack Router's decodePath without decoding path separators. */
 function decodeRouterPath(path: string): string {
   if (!path) return path;
   // biome-ignore lint/suspicious/noControlCharactersInRegex: mirrors TanStack Router's path decoder
@@ -179,11 +171,6 @@ function hasEncodedPathSeparator(value: string): boolean {
   return /%(?:25|2f|5c)/i.test(candidate);
 }
 
-/**
- * Return the path the router would classify, or null for an ambiguous alias.
- * Encoded unreserved characters are decoded; encoded separators and malformed
- * encodings fail closed instead of being treated as a different route.
- */
 export function canonicalRoutePath(pathname: string): string | null {
   if (!pathname) return "/";
   if (
@@ -263,18 +250,14 @@ function isStoryPath(pathname: string): boolean {
   return /^\/[0-9a-f]{8,64}$/.test(pathname);
 }
 
-/** `/date/YYYY-MM-DD`; an invalid or empty day still 404s → error policy. */
 function isDayArchiveRoutePath(pathname: string): boolean {
   return /^\/date\/\d{4}-\d{2}-\d{2}$/.test(pathname);
 }
 
-/** `/week/YYYY-Www`; a missing or closed week answers the error policy,
- * the in-progress week renders its provisional edition. */
 function isWeekRoutePath(pathname: string): boolean {
   return /^\/week\/\d{4}-w\d{2}$/.test(pathname);
 }
 
-/** `/papers/YYYY-MM-DD`; a date with no pick 404s → error policy. */
 function isPaperRoutePath(pathname: string): boolean {
   return /^\/papers\/\d{4}-\d{2}-\d{2}$/.test(pathname);
 }
@@ -395,8 +378,6 @@ function classifyRoute({
       : PRIVATE_POLICY;
   }
 
-  // Real route, not a sitemap URL. The unknown-route private stamp used to
-  // keep `?lang=` off the edge cache. Robots stay noindex.
   if (pathname === "/contribute/new") {
     return applyQueryPolicy(LOCALIZED_UNLISTED_POLICY, search);
   }
@@ -404,12 +385,6 @@ function classifyRoute({
   return NOT_FOUND_POLICY;
 }
 
-/**
- * One effective indexability contract for HTML and non-HTML responses.
- *
- * The status is applied last so a public route that ultimately returns a
- * 4xx/5xx cannot accidentally emit an indexable response.
- */
 export function routeIndexability(
   input: RouteIndexabilityInput
 ): RouteIndexabilityPolicy {
@@ -418,13 +393,6 @@ export function routeIndexability(
   return ERROR_POLICY;
 }
 
-/**
- * A response that sets a cookie belongs to one reader, whatever its route's
- * policy: Clerk's token refresh can add Set-Cookie to a public GET, and a
- * shared cache outside Cloudflare would replay it to others. The Worker runs
- * this last, so paths that skip `withRouteIndexabilityHeaders` (`/feed.json`,
- * server functions) are covered too.
- */
 export function withPrivateSetCookie(response: Response): Response {
   if (!response.headers.has("Set-Cookie")) return response;
   const out = new Response(response.body, response);
@@ -437,9 +405,6 @@ export async function withRouteIndexabilityHeaders(
   response: Response | Promise<Response>
 ): Promise<Response> {
   const resolvedResponse = await response;
-  // Server-function results are RPC, not crawlable documents. Leave Start's
-  // serialized body and headers alone: its status is the client contract and
-  // its body may be a framed stream.
   if (isServerFnRequest(request)) {
     return resolvedResponse;
   }
@@ -452,9 +417,6 @@ export async function withRouteIndexabilityHeaders(
     status,
   });
   const headers = new Headers(resolvedResponse.headers);
-  // A layer that already refused indexing (private surface, locale error, SSR
-  // error page) keeps its own directive; everything else mirrors this policy,
-  // which is the same value `<meta name="robots">` renders from.
   if (headers.get("X-Robots-Tag") !== NOINDEX_NOFOLLOW_ROBOTS) {
     headers.set("X-Robots-Tag", policy.robots);
   }

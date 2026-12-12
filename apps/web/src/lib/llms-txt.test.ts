@@ -9,9 +9,6 @@ import {
   SITE_URL,
 } from "./site";
 
-/** The aidr paths this file is allowed to advertise. Asserting against the
- *  shared site constants (not a network call) is what makes "every listed
- *  URL resolves" a testable claim without a live deployment. */
 const REACHABLE_AIDR_PATHS = new Set<string>([
   "/",
   "/about",
@@ -39,9 +36,6 @@ const REACHABLE_AIDR_PATHS = new Set<string>([
   "/contribute.md",
   "/robots.txt",
   "/sitemap.xml",
-  // Syndication surfaces added by the RSS / News-sitemap change. This set is a
-  // "these paths really are served" contract, so a new reachable path is
-  // listed rather than silently tolerated by the resolver.
   "/feed.xml",
   "/rss.xml",
   "/news.xml",
@@ -75,7 +69,6 @@ const REACHABLE_AIDR_PATHS = new Set<string>([
   SKILL_PATH,
 ]);
 
-/** Non-aidr origins this file legitimately links (external project URLs). */
 const ALLOWED_EXTERNAL_HOSTS = new Set(["github.com", "duyet.net"]);
 
 const MARKDOWN_LINK_RE = /\[[^\]]+\]\(([^)\s]+)\)/g;
@@ -122,17 +115,10 @@ describe("llmsTxt", () => {
 });
 
 describe("llmsTxt is spec-conformant markdown (#226)", () => {
-  // Lighthouse "Agentic Browsing" scored this file 2/3 with:
-  //   llms.txt does not follow recommendations —
-  //   Error: File does not appear to contain any links.
-
   it("has exactly one H1, and it names the resolved brand", () => {
     const body = llmsTxt();
     const h1s = [...body.matchAll(H1_RE)].map((match) => match[1] as string);
     expect(h1s).toHaveLength(1);
-    // The H1 is the resolved brand, not a second brand literal. A header
-    // wordmark change has to move the H1, `og:site_name`, and the JSON-LD
-    // entity names together.
     expect(h1s[0]).toBe(`${SITE_NAME} (aidr.today)`);
     expect(body).toContain(
       "Also called AI News, AIDR, AIDR Today, and AI;DR Today."
@@ -141,7 +127,6 @@ describe("llmsTxt is spec-conformant markdown (#226)", () => {
     expect(body).toContain(`${SITE_URL}/about.md`);
     expect(body).toContain(`${SITE_URL}/subscribe.md`);
     expect(body).toContain(`${SITE_URL}/data.md`);
-    // No other line may look like an H1 in a heading position.
     expect(body.split("\n").filter((line) => /^#\s/.test(line))).toHaveLength(
       1
     );
@@ -150,8 +135,6 @@ describe("llmsTxt is spec-conformant markdown (#226)", () => {
   it("contains at least one real markdown link", () => {
     const links = absoluteUrls(llmsTxt());
     expect(links.length).toBeGreaterThanOrEqual(1);
-    // And they are markdown links, not bare `GET https://…` text: the
-    // old shape was `- JSON digest (no auth): GET https://…`.
     expect(llmsTxt()).not.toMatch(/^- .*GET \$\{SITE_URL\}/m);
     expect(llmsTxt()).not.toMatch(/: GET https:\/\/aidr\.today\//);
   });
@@ -179,14 +162,11 @@ describe("llmsTxt is spec-conformant markdown (#226)", () => {
     expect(urls.length).toBeGreaterThan(10);
     for (const url of urls) {
       if (url.origin !== SITE_URL) {
-        // A non-aidr link must be an intentional external project URL, not
-        // a typo'd internal path.
         expect(ALLOWED_EXTERNAL_HOSTS.has(url.hostname)).toBe(true);
         continue;
       }
       const path = url.pathname.replace(/\/$/, "") || "/";
       expect(REACHABLE_AIDR_PATHS.has(path)).toBe(true);
-      // Story examples must be a real 8-character hex id, not a template.
       if (path.startsWith("/api/story/")) {
         expect(path).toMatch(/^\/api\/story\/[0-9a-f]{8}(\.md)?$/);
       }
@@ -195,7 +175,6 @@ describe("llmsTxt is spec-conformant markdown (#226)", () => {
 
   it("keeps the ranking formula, the trust boundary, and the submit flow", () => {
     const body = llmsTxt();
-    // The three things an `llms.txt` rewrite most often loses.
     expect(body).toContain(
       "rank_score = importance^1.5/√10 × (0.6 + 0.4·quality/10) × exp(−ageHours/36)"
     );

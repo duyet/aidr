@@ -1,12 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The taste test (plans/personalization-2026-12.md, section 4): a stack of the
-/// deck's stories, one in front and two peeking behind. The reader likes, hides
-/// or skips each, by the buttons or by a drag, then reads what the test made of
-/// them, edits it and saves. `stories` is the deck from `Taste.deck`. `onDone`
-/// gets the profile after the answers and the topics the reader follows now;
-/// the caller keeps both. `onClose` leaves with nothing saved.
 struct TasteTestView: View {
   let stories: [Item]
   let lang: Lang
@@ -15,16 +9,13 @@ struct TasteTestView: View {
 
   @State private var cards: [TasteCard] = []
   @State private var drag = CardDrag()
-  /// A card is on its way out; another answer waits for it.
   @State private var settling = false
   @State private var ticks = 0
   @State private var chosen = ReaderPrefsStore.shared.prefs.interests
   @State private var kept = TasteRead(more: [], less: [])
   @State private var adding = false
 
-  /// How far a drag must go to count as an answer.
   private static let threshold: CGFloat = 110
-  /// How far each card behind shows below the one in front.
   private static let peek: CGFloat = 16
 
   private struct CardDrag {
@@ -34,7 +25,6 @@ struct TasteTestView: View {
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
   private var finished: Bool { cards.count >= stories.count }
-  /// The card's moves: a spring, or only a fade with Reduce Motion.
   private var settle: Animation { Motion.spring ?? .easeInOut(duration: 0.2) }
 
   var body: some View {
@@ -112,7 +102,6 @@ struct TasteTestView: View {
     .padding(.bottom, Spacing.md)
   }
 
-  /// The front card and the two behind it, drawn back to front.
   private var deckStack: some View {
     let upcoming = Array(stories.dropFirst(cards.count).prefix(3))
     return ZStack {
@@ -149,8 +138,6 @@ struct TasteTestView: View {
     .accessibilityAction(named: Text(t("Bỏ qua", "Skip"))) { if front { send(.skip, item) } }
   }
 
-  /// The topic chip, the headline, the short summary and the publisher's host,
-  /// in the reader's language only. It scrolls when the text is long.
   private func content(_ item: Item) -> some View {
     let topic = ReaderInterest.allCases.first { $0.matches(item) }
     let summary = lang == .vi ? item.summaryVi : item.summary
@@ -189,7 +176,6 @@ struct TasteTestView: View {
     .scrollBounceBehavior(.basedOnSize)
   }
 
-  /// What the drag is about to do, fading in as the card nears the threshold.
   private func stamp(_ symbol: String, ink: Color, strength: CGFloat) -> some View {
     Image(systemName: symbol)
       .font(.system(size: 20, weight: .bold))
@@ -250,7 +236,6 @@ struct TasteTestView: View {
       .onChanged { value in
         guard front, !settling else { return }
         let across = abs(value.translation.width) > abs(value.translation.height)
-        // A vertical drag scrolls a long card; once the card follows a drag it keeps following.
         guard across || drag.id == item.id else { return }
         drag = CardDrag(id: item.id, x: value.translation.width)
       }
@@ -267,14 +252,11 @@ struct TasteTestView: View {
       }
   }
 
-  /// An answer from a button: it goes to the card in front.
   private func send(_ answer: TasteAnswer) {
     guard let item = stories.dropFirst(cards.count).first else { return }
     send(answer, item)
   }
 
-  /// Like and Hide carry the card off the way it was dragged, when motion is
-  /// on; with Reduce Motion, and for Skip, the card fades.
   private func send(_ answer: TasteAnswer, _ item: Item) {
     guard !settling, stories.dropFirst(cards.count).first?.id == item.id else { return }
     settling = true
@@ -378,7 +360,6 @@ struct TasteTestView: View {
     }
   }
 
-  /// A row of topics the reader can take out of the read, one tap each.
   private func chipRow(
     _ title: String, topics: [ReaderInterest], id: String, remove: @escaping (ReaderInterest) -> Void
   ) -> some View {
@@ -415,8 +396,6 @@ struct TasteTestView: View {
     }
   }
 
-  /// The interest tiles the setup and Settings already have. A tile follows the
-  /// topic; a topic in the read shows as picked, and a tap takes it out.
   private var tiles: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       Text(t("Thêm chủ đề", "Add topics"))

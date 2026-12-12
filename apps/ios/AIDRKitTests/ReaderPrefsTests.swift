@@ -62,9 +62,6 @@ struct ReaderPrefsTests {
     #expect(ReaderPrefs().interests.isEmpty)
   }
 
-  /// "Only my topics" is off for every reader until they turn it on, so
-  /// topics only move stories up (#1325). It survives a relaunch, and it
-  /// narrows nothing while no topic is picked.
   @Test func onlyMyTopicsIsOffByDefaultAndSurvivesARelaunch() throws {
     let old = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"interests":["papers"]}"#.utf8))
     #expect(!old.onlyMyTopics, "a reader of an earlier build keeps every story")

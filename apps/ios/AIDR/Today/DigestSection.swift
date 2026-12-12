@@ -1,15 +1,10 @@
 import AIDRKit
 import SwiftUI
 
-/// The brief: the lead story, then the numbered rows under "The brief". Each
-/// story shows once. A row opens the story it cites; a bullet that cites none
-/// opens the day page.
 struct DigestSection: View {
   let store: TodayStore
   let feed: Feed
   let lang: Lang
-  /// The trending tag picked in the topic sheet: only rows with it show. The
-  /// reader's topics never narrow the brief.
   let tag: String?
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -19,7 +14,6 @@ struct DigestSection: View {
     let prefs = prefsStore.prefs
     let full = TodayDigest.rows(feed, lang: lang)
     let order = full.compactMap(\.itemId)
-    // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
     let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, tag: tag))
     let rows = TodayDigest.shown(feed, lang: lang, tag: tag, limit: limit)
@@ -33,8 +27,6 @@ struct DigestSection: View {
           .foregroundStyle(Palette.mutedForeground)
           .padding(Spacing.lg)
       } else if rows.isEmpty {
-        // A tag that no row of the brief carries: say so, not a blank brief
-        // with no lead story. The stories with it are listed under the brief.
         Text(lang == .vi ? "Không có tin nào trong bản tin mang thẻ này." : "No story in the brief has this tag.")
           .font(.inter(14, relativeTo: .body))
           .foregroundStyle(Palette.mutedForeground)
@@ -81,7 +73,6 @@ struct DigestSection: View {
     }
     .animation(Motion.spring, value: rows.map(\.rank))
     .onChange(of: order, initial: true) { _, ids in
-      // The brief shows climbs only: "New" is for the ranked list.
       marks = RankBoard.marks(list: "digest-\(lang.rawValue)", date: feed.tldr?.date ?? "", ids: ids)
         .filter { $0.value != .fresh }
     }
@@ -117,18 +108,12 @@ struct TrailingIconLabelStyle: LabelStyle {
   }
 }
 
-/// A digest row that opens the first story it cites, or the day page when it cites none.
 private struct DigestLink<Row: View>: View {
   let row: DigestRow
-  /// The edition date, yyyy-MM-dd.
   let day: String?
-  /// The row's /api/thumb picture, if its story has one.
   let thumb: URL?
   let lang: Lang
-  /// The digest's stories in order. A digest story can be from the day before,
-  /// outside today's ranked list, so the story screen pages through these.
   var neighbors: [String] = []
-  /// The lead has its own source: its picture.
   var zoomSource = true
   @ViewBuilder let label: Row
 
@@ -154,7 +139,6 @@ private struct DigestLink<Row: View>: View {
     .buttonStyle(PressableRowStyle())
     .modifier(ZoomSource(id: zoomSource ? (row.itemId ?? "digest-\(row.rank)") : nil))
     .scrollFade()
-    // A bullet that cites no story opens the day page, so it has no preview.
     .storyPeek(id: row.itemId.flatMap { $0.isEmpty ? nil : $0 }, lang: lang, title: row.text, thumbURL: thumb,
       open: { open() })
     .accessibilityElement(children: .combine)
@@ -171,7 +155,6 @@ private struct ZoomSource: ViewModifier {
   }
 }
 
-/// "● Regulation · [mark] The Verge · 4h" under a headline, with the dot in the category's color.
 struct DigestMetaLine: View {
   let item: Item
   var mark: RankMark?
@@ -184,7 +167,6 @@ struct DigestMetaLine: View {
   }
 }
 
-/// The bullet as a sentence: names and figures in their inks, "+2" when it cites more stories.
 private func bulletText(_ row: DigestRow, learned: [String], size: CGFloat) -> AttributedString {
   var out = KeywordInk.attributed(
     row.text, tags: row.tags, learned: learned, plain: .inter(size, relativeTo: .body),
@@ -198,8 +180,6 @@ private func bulletText(_ row: DigestRow, learned: [String], size: CGFloat) -> A
   return out
 }
 
-/// The first story: its picture when it has one, meta line, serif headline, then
-/// the whole bullet sentence. A bullet that cites no story is the headline.
 private struct DigestLead: View {
   let row: DigestRow
   let item: Item?
@@ -246,8 +226,6 @@ private struct DigestLead: View {
   }
 }
 
-/// A row of the brief: its rank, the cited story's headline, and its meta line.
-/// A bullet that cites no story shows its full text.
 private struct DigestStoryRow: View {
   let row: DigestRow
   let item: Item?
@@ -282,8 +260,6 @@ private struct DigestStoryRow: View {
   }
 }
 
-/// The dense row of the Compact layout: the bullet in up to three lines, its
-/// category, and a 64 pt picture.
 struct DigestRowView: View {
   let row: DigestRow
   let learned: [String]
@@ -303,7 +279,6 @@ struct DigestRowView: View {
       VStack(alignment: .leading, spacing: 6) {
         Text(bulletText(row, learned: learned, size: 15))
           .lineSpacing(2)
-          // Three lines, and all of it at accessibility sizes.
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .frame(maxWidth: .infinity, alignment: .leading)
         if kicker != nil || mark != nil { meta }
@@ -319,16 +294,12 @@ struct DigestRowView: View {
     .modifier(RowChrome(topic: row.topicColor, flat: true))
   }
 
-  /// The story's category in the reader's language, as the story screen names
-  /// it, with the category's color. Tags are English slugs and say nothing in
-  /// Vietnamese, so they are not shown.
   private var kicker: (label: String, color: TopicColor?)? {
     guard let category = category ?? row.category, !category.isEmpty else { return nil }
     guard lang == .en || Topic.isKnownCategory(category) else { return nil }
     return (label: Topic.label(category, lang: lang), color: Topic.color(forCategory: category))
   }
 
-  /// "● Models" under the bullet.
   private var meta: some View {
     HStack(spacing: 6) {
       if let kicker {

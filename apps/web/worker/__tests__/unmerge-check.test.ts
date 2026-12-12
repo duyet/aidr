@@ -89,7 +89,6 @@ describe("model check verdicts (#797)", () => {
       ],
       { newItems: 10, existing: 3 }
     );
-    // a and b share l2, so their union fits one call; c would make it 5.
     expect(batches.map((b) => b.work.map((w) => w.candidate.story))).toEqual([
       ["a", "b"],
       ["c"],
@@ -116,7 +115,6 @@ describe("model check verdicts (#797)", () => {
     const mercury = checkCandidate([
       ref("b", "Mercury Launches Books Tool", T0 + 10 * 86_400),
     ]);
-    // Backs both headlines, but is twelve days after the DSec story.
     const late = live("x", "DeepSeek and Mercury Sign Deal", T0 + 12 * 86_400);
     const paper = live("p", "DeepSeek DSec Paper", T0);
     const [batch] = planCheckBatches(checkWork([dsec, mercury], [paper, late]));
@@ -148,7 +146,6 @@ describe("model check verdicts (#797)", () => {
       chunks: [[dsecLive]],
     };
     const prompt = batchPrompt(batch);
-    // The model puts both new items and the DSec paper in one story.
     const verdicts = judgeBatch(batch, prompt, [
       { new: [0, 1], existing: ["x"] },
     ]);

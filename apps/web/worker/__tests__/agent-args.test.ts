@@ -1,9 +1,3 @@
-/**
- * `aidr-agent` argument parsing. #795: `unmerge --undo <batch> --canonical
- * <id>` dropped the flag it did not know and undid the whole batch. A flag a
- * command does not read must stop the command, so a typo never widens a
- * write.
- */
 import { describe, expect, it } from "vitest";
 import {
   type Args,
@@ -117,11 +111,9 @@ describe("parseUnmergeCommand", () => {
 
   it("refuses a canonical scope it cannot apply exactly", () => {
     for (const argv of [
-      // A short id would match nothing in the batch, or the wrong row.
       ["--undo", "1", "--canonical", "01b10eb4"],
       ["--undo", "1", "--canonical", `${A},`],
       ["--undo", "1", "--canonical", "--apply"],
-      // --canonical scopes an undo only.
       ["pairs.json", "--canonical", A],
       ["--dangling", "--canonical", A],
       ["--undo", "1", "--dangling"],
@@ -133,7 +125,6 @@ describe("parseUnmergeCommand", () => {
   });
 
   it("applies a scoped undo only when the deployed endpoint plans exactly the named canonicals", () => {
-    // A Worker from before #795 drops canonicalIds and plans the whole batch.
     expect(undoScopeMismatch([A, B, "c".repeat(64)], [A])).toContain(
       "planned 3 canonical(s), not the 1 named"
     );
@@ -182,11 +173,9 @@ describe("parseUnmergeCommand", () => {
       modelCheck: { confirmLlm: true, maxCalls: 5 },
     });
     for (const argv of [
-      // The check calls a model; it never rides along with an apply.
       ["--dangling", "--model-check", "--apply"],
       ["--model-check"],
       ["pairs.json", "--model-check"],
-      // A confirmation without the check it confirms is a typo.
       ["--dangling", "--confirm-llm"],
       ["--dangling", "--max-calls", "3"],
       ["--dangling", "--model-check", "--max-calls", "0"],

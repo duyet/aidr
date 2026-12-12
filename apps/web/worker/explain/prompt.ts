@@ -1,9 +1,3 @@
-/**
- * Prompts of the Explain step (ALGORITHM.md §10f). The story's title and
- * summary reach the model as escaped JSON inside a fence, never as
- * instructions. English reads the English text only; Vietnamese reads the
- * Vietnamese text and the English as a reference for names and numbers.
- */
 import { EXPLAIN_FIELD_MAX } from "../../src/lib/explain.js";
 import { fenceUntrusted } from "../llm/prompt-safety.js";
 

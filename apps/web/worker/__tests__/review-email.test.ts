@@ -24,7 +24,6 @@ const routeFiles = listRouteFiles();
 const good = renderEdition(fixture("email-2026-10-21.json"));
 const lead8 = good[0].storyIds[0].slice(0, 8);
 
-/** The good edition with one mail changed. */
 function withCase(
   lang: EmailCase["lang"],
   change: (c: EmailCase) => Partial<EmailCase>

@@ -51,7 +51,6 @@ describe("paper links", () => {
     expect(
       isPaperItem({ source_id: "hn", url: "https://openai.com/research" })
     ).toBe(false);
-    // The chip key must never match a scorer category such as "Research".
     expect(PAPERS_TOPIC).not.toMatch(/^[A-Z]/);
   });
 });
@@ -111,7 +110,6 @@ describe("explainer gate", () => {
     expect(out).toEqual({ ok: false, reason: "not Vietnamese" });
   });
 
-  // 2026-12-12 explainer_vi.limits opened "Abstract để ngỏ cách kiểm chứng...".
   const VI = {
     tldr: "Mô hình đệ quy nhỏ vượt các mô hình lớn hơn nhiều trên ARC-AGI-1.",
     problem: "Mô hình lớn gặp khó với các bài đố khó.",

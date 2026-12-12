@@ -1,33 +1,25 @@
 import SwiftUI
 import WebKit
 
-/// The state of the day video's player, as the page reports it.
 @MainActor
 @Observable
 final class BriefPlayer {
   enum State: String {
-    /// No player is mounted.
     case idle
-    /// Mounted, nothing playing yet.
     case loading
     case playing
     case paused
-    /// The player reported an error or never started (YouTube can refuse an
-    /// embed, for example with its "confirm you're not a bot" wall).
     case failed
   }
 
   private(set) var state: State = .idle
-  /// A reel starts muted: the page autoplays, the reader opts into sound.
   private(set) var muted = true
 
-  /// How long a player may take to start before the page gives up on it.
   static let startTimeout: Duration = .seconds(12)
 
   @ObservationIgnored fileprivate weak var web: WKWebView?
   @ObservationIgnored private var timeout: Task<Void, Never>?
 
-  /// The page mounted or removed the player.
   func mounted(_ isMounted: Bool) {
     timeout?.cancel()
     muted = true
@@ -49,7 +41,6 @@ final class BriefPlayer {
     run(muted ? "ctl.mute()" : "ctl.unmute()")
   }
 
-  /// A message from the page: `{type, value}`.
   func receive(_ body: Any) {
     guard let message = body as? [String: Any], let type = message["type"] as? String else { return }
     switch type {
@@ -74,8 +65,6 @@ final class BriefPlayer {
   }
 }
 
-/// YouTube's IFrame player in a web view: inline, no controls, never taking a
-/// touch (the page above it handles taps, so vertical swipes keep paging).
 struct BriefYouTubePlayer: UIViewRepresentable {
   let html: String
   let player: BriefPlayer
@@ -94,8 +83,6 @@ struct BriefYouTubePlayer: UIViewRepresentable {
     view.scrollView.isScrollEnabled = false
     view.isUserInteractionEnabled = false
     player.attach(view)
-    // An aidr.today base URL gives the embed a referrer; a bare one can fail
-    // with a player error.
     view.loadHTMLString(html, baseURL: URL(string: "https://aidr.today"))
     return view
   }

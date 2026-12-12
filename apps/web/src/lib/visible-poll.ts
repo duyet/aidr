@@ -1,4 +1,3 @@
-/** The parts of `document` and `window` the poll needs, so a test can stand in. */
 export interface PollHost {
   isHidden(): boolean;
   onVisibilityChange(listener: () => void): () => void;

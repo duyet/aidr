@@ -1,10 +1,6 @@
 import Foundation
 
-/// The words of the taste test and of "Why this story?", one language at a
-/// time: English and Vietnamese never stand in for each other
-/// (plans/personalization-2026-12.md sections 4.2, 4.3 and 5.5).
 public enum TasteCopy {
-  /// "Eight stories from today. Like the ones you'd read, hide the ones you wouldn't."
   public static func lead(count: Int, lang: Lang) -> String {
     let words = lang == .vi ? ["Sáu", "Bảy", "Tám", "Chín", "Mười"] : ["Six", "Seven", "Eight", "Nine", "Ten"]
     let number = (6...10).contains(count) ? words[count - 6] : "\(count)"
@@ -13,8 +9,6 @@ public enum TasteCopy {
       : "\(number) stories from today. Like the ones you'd read, hide the ones you wouldn't."
   }
 
-  /// "You lean toward Chips & infra and AI safety. Policy & law, not so much."
-  /// Nil when the read holds no topic.
   public static func sentence(_ read: TasteRead, lang: Lang) -> String? {
     var parts: [String] = []
     if !read.more.isEmpty {
@@ -28,7 +22,6 @@ public enum TasteCopy {
     return parts.isEmpty ? nil : parts.joined(separator: " ")
   }
 
-  /// The one line "Why this story?" shows for where a story sits.
   public static func why(_ reason: TasteReason, lang: Lang) -> String {
     switch reason {
     case .top:
@@ -52,14 +45,12 @@ public enum TasteCopy {
     }
   }
 
-  /// A topic by its name in `lang`; a tag or a source as the feed spells it.
   static func keyName(_ key: String, _ lang: Lang) -> String {
     let name = String(key.dropFirst(2))
     guard key.hasPrefix("t:") else { return name }
     return ReaderInterest(rawValue: name)?.title(lang) ?? name
   }
 
-  /// English joins the last two with "and"; Vietnamese lists with commas.
   private static func list(_ names: [String], _ lang: Lang) -> String {
     guard lang == .en, names.count > 1 else { return names.joined(separator: ", ") }
     return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]

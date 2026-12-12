@@ -10,8 +10,6 @@ import { API } from "./endpoints";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
 
-// `TabsContent` only mounts inside a `Tabs` root; this file is about the
-// catalog rows, so unwrap it the same way the overview test does.
 vi.mock("@aidr/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@aidr/ui")>()),
   TabsContent: ({ children }: { children?: ReactNode }) => (
@@ -37,8 +35,6 @@ const ACTIVITY: SystemActivity = {
   itemsByCategory: [],
 };
 
-/** Counts the catalog card reads. The three translation fields are optional
- * here because a cached overview from before they existed still renders. */
 type CatalogTotals = Omit<
   SystemOverview["totals"],
   "viTitles" | "viSummaries" | "contentEdits"
@@ -58,7 +54,6 @@ const BASE_TOTALS: CatalogTotals = {
 
 function overview(totals: CatalogTotals): SystemOverview {
   return {
-    // The wire type requires every count. A stale body does not have them.
     totals: totals as SystemOverview["totals"],
     databaseBytes: 25_000_000,
     tokens: { total: 0, avgPerItem: 0 },

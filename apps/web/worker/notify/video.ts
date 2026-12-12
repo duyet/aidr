@@ -9,23 +9,8 @@ import {
 import { preflightIvRemoteMedia } from "../telegram-iv.js";
 import type { StoryPayload } from "./types.js";
 
-/**
- * Bounded video preflight and delivery plan for the Telegram adapter.
- *
- * The Worker never downloads a video and never proxies one: Telegram fetches
- * the remote URL itself. Before that, a few Range requests prove the file is
- * small enough, MPEG-4, and of known duration. Anything unproven is skipped
- * with a reason and delivery falls back to the poster photo, then text.
- */
-
-/**
- * Bot API `sendVideo` by HTTP URL: "20 MB". Decimal on purpose: a file just
- * over 20,000,000 bytes but under 20 MiB passed the old 20 MiB check and was
- * then rejected by Telegram, which sank the whole album (story 7b847b25).
- */
 const TELEGRAM_VIDEO_URL_BYTES = 20_000_000;
 const TELEGRAM_ALBUM_VIDEO_BYTES = 40 * 1024 * 1024;
-/** Longest clip we post. Telegram has no cap; this keeps the channel tidy. */
 export const TELEGRAM_VIDEO_MAX_SECONDS = 300;
 export const TELEGRAM_ALBUM_MAX_ITEMS = 10;
 const TELEGRAM_THUMBNAIL_BYTES = 200 * 1024;
@@ -54,8 +39,6 @@ interface VideoProbe {
   url: string | null;
   bytes: number | null;
   durationSeconds: number | null;
-  /** Video track and no audio track: a GIF saved as MP4. Telegram makes it
-   *  an animation, which `sendMediaGroup` refuses. */
   silent: boolean;
 }
 
@@ -92,8 +75,6 @@ async function readRange(
     .split(";")[0]
     .trim()
     .toLowerCase();
-  // A 200 past offset 0 means the server ignored Range and would stream the
-  // whole file, so only a first-window 200 is tolerated (and cancelled below).
   if (res.status !== 206 && !(res.status === 200 && start === 0)) {
     await res.body?.cancel().catch(() => undefined);
     return null;
@@ -188,7 +169,6 @@ export function parseMoovDuration(moov: Uint8Array): number | null {
   return null;
 }
 
-/** The first `hdlr` handler type under each `trak` of a `moov` box. */
 function trackHandlers(moov: Uint8Array): string[] {
   const handlers: string[] = [];
   const children = (from: number, to: number) => {
@@ -212,7 +192,6 @@ function trackHandlers(moov: Uint8Array): string[] {
         mdia.at + mdia.headerSize,
         mdia.at + mdia.size
       )) {
-        // version+flags (4), pre_defined (4), then the handler type.
         const typeAt = hdlr.at + hdlr.headerSize + 8;
         if (hdlr.type === "hdlr" && typeAt + 4 <= moov.byteLength) {
           handlers.push(fourcc(moov, typeAt));
@@ -223,8 +202,6 @@ function trackHandlers(moov: Uint8Array): string[] {
   return handlers;
 }
 
-/** A video track and no audio track. A file with no readable tracks is not
- *  called silent: only a positive reading keeps a clip out of an album. */
 export function isSilentClip(moov: Uint8Array): boolean {
   const handlers = trackHandlers(moov);
   return handlers.includes("vide") && !handlers.includes("soun");
@@ -276,10 +253,6 @@ export async function probeVideo(url: string): Promise<VideoProbe> {
 
   const canonical = canonicalizeMediaUrl(url);
   if (!canonical) return fail("unsafe_url");
-  // `isFetchableUrl` refuses clear-text HTTP outside a few source hosts, so an
-  // `http://` video never got past "unreachable" and the story went out as a
-  // photo (story 7b847b25). Hosts that serve video 301 http to https anyway:
-  // probe, and later send, the https form.
   const safe = canonical.replace(/^http:\/\//i, "https://");
   const head = await readRange(safe, 0, HEAD_BYTES);
   if (!head) return fail("unreachable");
@@ -290,8 +263,6 @@ export async function probeVideo(url: string): Promise<VideoProbe> {
   if (head.contentType !== MP4_MIME || !isMp4Container(head.bytes)) {
     return fail("not_mp4", head.total);
   }
-  // Later hops and Telegram itself use the URL that answered: an http asset
-  // that 301s to https is sent as https, so Telegram never meets the redirect.
   const resolved = canonicalizeMediaUrl(head.url) ?? safe;
   const found = await findDuration(resolved, head.bytes, head.total);
   if (found === null) return fail("duration_unknown", head.total);
@@ -339,9 +310,6 @@ async function legalThumbnail(poster: string | null): Promise<string | null> {
   return ok ? poster : null;
 }
 
-/** A still that may ride along with a video. A generated share card is the
- * headline as an image: email and the site keep it as the story's still, but
- * next to a video it adds nothing, so the video goes alone. */
 function albumStill(raw: string | null | undefined): string | null {
   const url = canonicalizeMediaImageUrl(raw);
   return url && !isGeneratedOgCard(url) ? url : null;
@@ -399,10 +367,6 @@ export async function planVideoDelivery(
     });
   }
 
-  // A silent clip is an animation to Telegram, and an animation is refused in
-  // an album (#1143). It goes out only as the whole post (`sendVideo`); next
-  // to another clip or a still, the album carries those and the clip waits
-  // for the photo path, which uses its poster.
   const clipCount = entries.filter((item) => item.type === "video").length;
   const standsAlone =
     clipCount === 1 && entries.every((item) => item.type === "video");

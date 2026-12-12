@@ -91,8 +91,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtureDir = path.join(here, "fixtures/quality-bench");
 const DAY = 86_400;
 
-/** Composite weights (sum 100). Importance is stored LLM output, so no
- * code change in this repo moves it; it gets the smallest weight. */
 const WEIGHTS: Record<string, number> = {
   trending: 30,
   entities: 25,
@@ -123,8 +121,6 @@ function publishedBetween(snap: Snapshot, from: number, to: number) {
   );
 }
 
-/** Mirrors `getFeed`: share cap, then trending over the last 24h. Yesterday's
- * counts come from the 24-48h items here; production reads `topic_daily`. */
 function trendingMetric(snap: Snapshot, gold: GoldTrending): MetricResult {
   const toCandidates = (items: SnapshotItem[]) =>
     items.map((it) => ({
@@ -196,8 +192,6 @@ function trendingMetric(snap: Snapshot, gold: GoldTrending): MetricResult {
   };
 }
 
-/** Exact trendingKey match against the gold name or an alias; a gold key
- * that only a shorter extraction prefixes counts as partial (still a miss). */
 function entityMetric(gold: GoldEntities): MetricResult {
   let goldTotal = 0;
   let matched = 0;
@@ -252,7 +246,6 @@ function entityMetric(gold: GoldEntities): MetricResult {
   };
 }
 
-/** F2 (recall-weighted): a prefilter miss drops a real story for good. */
 function keywordMetric(gold: GoldKeyword): MetricResult {
   let tp = 0;
   let fp = 0;
@@ -293,17 +286,12 @@ function topFamilyShare(rows: SnapshotItem[]) {
   };
 }
 
-/** TL;DR-style pick over the 24h window by rank. Score: share under the
- * family cap `pickDiverse` targets, and family coverage, for the top 16 and top 50. */
 function diversityMetric(snap: Snapshot): MetricResult {
   const pool = publishedBetween(snap, snap.now - DAY, snap.now + 1);
   const raw = topFamilyShare(pool);
   const values: Record<string, number> = {};
   const failures: Failure[] = [];
   const parts: number[] = [];
-  // The lists as production picks them: the TL;DR edition's 16 through
-  // `selectEdition` (cap plus one top-tier lift), and a 50 through
-  // `pickDiverse`.
   const lists = [
     { limit: 16, pick: selectEdition, maxPerFamily: editionFamilyCeiling(16) },
     { limit: 50, pick: pickDiverse, maxPerFamily: familyCapFor(50) },
@@ -336,8 +324,6 @@ function diversityMetric(snap: Snapshot): MetricResult {
   };
 }
 
-/** Normalised entropy of importance (1..10) among published rows, plus
- * agreement with importance-eval bands for the ids the snapshot carries. */
 function importanceMetric(
   snap: Snapshot,
   evalItems: ImportanceEvalItem[]

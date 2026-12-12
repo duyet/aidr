@@ -34,8 +34,6 @@ function anyDb() {
 }
 
 describe("rescoreItems", () => {
-  // Defect: a rescore that rejected a settled story left its page in the R2
-  // HTML cache, served for days to every colo.
   it("drops the cached pages of every story it rescored", async () => {
     const row = (id: string) => ({
       id,

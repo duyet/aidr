@@ -4,9 +4,6 @@ import os
 
 @testable import AIDRKit
 
-/// The app tells the server once a day that it was opened, with no identifier.
-/// These tests pin the contract the server counts on: one mark per open, a
-/// retry after a failure, and nothing stored beyond three flags.
 struct SeenMarkerTests {
   private static func defaults() -> UserDefaults {
     UserDefaults(suiteName: "seen-" + UUID().uuidString)!
@@ -16,7 +13,6 @@ struct SeenMarkerTests {
     ISO8601DateFormatter().date(from: iso)!
   }
 
-  /// A clock the test can move.
   private final class Clock: @unchecked Sendable {
     private let value: OSAllocatedUnfairLock<Date>
     init(_ iso: String) { value = OSAllocatedUnfairLock(initialState: SeenMarkerTests.date(iso)) }
@@ -58,8 +54,6 @@ struct SeenMarkerTests {
     #expect(marker.claim() == .month)
   }
 
-  /// The server's day is UTC, so the app's must be too, or a reader near
-  /// midnight would count on the wrong day.
   @Test func theDayChangesAtMidnightUTCNotLocalTime() {
     let clock = Clock("2026-12-07T23:30:00Z")
     let marker = marker(Self.defaults(), clock)
@@ -102,7 +96,6 @@ struct SeenMarkerTests {
     let api = failing.client(seen: marker(defaults, clock))
     await #expect(throws: APIError.self) { _ = try await api.get("api/feed") }
     #expect(defaults.string(forKey: SeenMarker.dayKey) == nil)
-    // The same marker, a working server: the failed open is announced now.
     let working = server()
     let retry = working.client(seen: marker(defaults, clock))
     _ = try await retry.get("api/feed")
@@ -110,8 +103,6 @@ struct SeenMarkerTests {
     #expect(failing.requests.map(seen) == ["n"])
   }
 
-  /// A launch fires the feed, the story and the images' API calls together.
-  /// Only one may carry the mark, or one open counts many times.
   @Test func oneOpenOfManyParallelRequestsCountsOnce() async throws {
     let server = server()
     let api = server.client(seen: marker(Self.defaults(), Clock("2026-12-07T09:00:00Z")))

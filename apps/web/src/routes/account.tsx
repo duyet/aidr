@@ -26,9 +26,6 @@ const COPY: Record<
   },
 };
 
-/** Private, language-neutral SSR page like /sign-in: Clerk's own
- *  <UserProfile> is the only place a reader can delete their account (the
- *  iPhone app links here, App Store guideline 5.1.1(v)). */
 export const Route = createFileRoute("/account")({
   component: Page,
 });
@@ -36,7 +33,6 @@ export const Route = createFileRoute("/account")({
 function Page() {
   const lang = useLang();
   const copy = COPY[lang];
-  // <UserProfile> needs the provider the shared module mounts once loaded.
   const { mod } = useClerkModule();
   const UserProfile = mod?.UserProfile;
   const SignedIn = mod?.SignedIn;
@@ -72,8 +68,6 @@ function Page() {
           </SignedOut>
         </>
       ) : (
-        // Server render and the moments before Clerk loads: a plain link so the
-        // page always has an action (same fallback as ContributeShell).
         <a
           href={signInHref(lang, `/account?lang=${lang}`)}
           className="btn-primary mt-6 inline-block"

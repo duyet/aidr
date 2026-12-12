@@ -1,14 +1,8 @@
-/**
- * A model of what gtag.js sends, built from `window.dataLayer`, so tests can
- * inspect GA4 hits without loading Google's script.
- */
-
 type GtagWindow = Window & {
   dataLayer?: ArrayLike<unknown>[];
   gtag?: (...args: unknown[]) => void;
 };
 
-/** `tid` is the measurement ids the hit is sent to. */
 export type GaHit = { en: string; tid: string[]; dl: string; dr: string };
 
 export function gatewaySnippet(): void {
@@ -24,14 +18,6 @@ export function gatewaySnippet(): void {
   w.gtag("config", "G-22PGCY4GEG");
 }
 
-/**
- * Commands run in order, and `config` sends a page_view unless
- * `send_page_view` is false. A hit takes `dl` from its own params, else the
- * last `set`, else location.href. A `set` issued after a `config` does not
- * reach that config's page_view (measured against aidr.today on 2026-10-14).
- * An event goes to its `send_to` id if that id is configured, else to
- * every id configured so far.
- */
 export function gaHits(): GaHit[] {
   const page: Record<string, unknown> = {};
   const hits: GaHit[] = [];

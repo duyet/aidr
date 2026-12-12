@@ -10,9 +10,6 @@ interface EnrichmentDiff {
   mediaManifest?: FetchedItem["mediaManifest"];
 }
 
-/** Folds the memoized enrichment diff back onto the rows. Only fields the
- * enricher actually produced overwrite; a missing field keeps the fetched
- * value so enrichment can never blank out a summary or image. */
 export function applyEnrichment(
   rows: readonly NewRow[],
   enrichment: readonly EnrichmentDiff[]
@@ -33,16 +30,6 @@ export function applyEnrichment(
   });
 }
 
-/**
- * Fill in summary/media for items lacking either, from the article's own
- * og/description meta tags, BEFORE scoring so the scorer/translator get to
- * see the enriched description. Runs against scratch clones (not `newRows`
- * directly) and returns only the plain diff data: Workflow steps replay by
- * returning their memoized value rather than re-running the callback, so
- * mutating `newRows` in place here wouldn't survive a workflow restart — the
- * fold-back runs as ordinary (replay-safe, deterministic) code outside the
- * step.
- */
 export async function enrichNewRows(
   ctx: IngestContext,
   newRows: readonly NewRow[]

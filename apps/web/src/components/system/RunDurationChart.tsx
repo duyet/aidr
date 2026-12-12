@@ -24,23 +24,14 @@ const CONFIG: ChartConfig = {
   seconds: { label: "Duration", color: "amber" },
 };
 
-/** Axis ticks are raw seconds, so the formatter switches unit at 60 — and
- *  rounds the *minutes* up (`Math.round` on 100 would print `2m`). One
- *  decimal once a minute is involved keeps `100s` reading as `1.7m`, so two
- *  neighbouring ticks can never collapse to the same label. */
 function tickLabel(seconds: number): string {
   return seconds < 60 ? `${seconds}s` : `${(seconds / 60).toFixed(1)}m`;
 }
 
-/** Avg and peak stay in seconds: the card is "seconds per run", and a ~3m
- *  pipeline would otherwise report avg and peak as the same "3m". */
 function secondsLabel(seconds: number): string {
   return `${Math.round(seconds)}s`;
 }
 
-/** Runs that never finished have no duration to plot; a run that finished in
- *  the same second it started is a real (if tiny) 0s data point, so only a
- *  missing timestamp drops the row. */
 function durationOf(run: WorkflowRunRow): number | null {
   if (!run.started_at || !run.finished_at) return null;
   return formatDurationSec(run.started_at, run.finished_at);
@@ -57,7 +48,6 @@ export function durationRows(
   runs: WorkflowRunRow[],
   lang: Lang
 ): DurationRow[] {
-  // The endpoint returns newest-first; charts read oldest → newest.
   return [...runs]
     .reverse()
     .map((run) => ({
@@ -94,8 +84,6 @@ export function RunDurationChart({
           [
             ["avg", secondsLabel(avg)],
             ["peak", secondsLabel(peak.seconds)],
-            // A window total is the one figure that grows past a minute, so
-            // this is where the compact form belongs.
             ["total", formatSecondsShort(total)],
           ] as const
         ).map(([label, value]) => (

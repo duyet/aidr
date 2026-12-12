@@ -299,9 +299,6 @@ describe("persistOpenedWorkflowRunVerified", () => {
   });
 
   it("invokes native-style D1 batch as a method, never Function.prototype.call", async () => {
-    /** Host-object D1 `batch` throws if extracted (`const fn = db.batch`)
-     * and its own `.call`/`.apply` also throw. #1415 extracted; #1417 used
-     * `batch.call(db, stmts)` which native Workers D1 still rejects. */
     const leftover = "42d830a9-689c-4e9a-9e91-98e812016b97";
     const callFlag = { usedCall: false };
 
@@ -460,9 +457,6 @@ describe("persistOpenedWorkflowRunVerified", () => {
 
   it("does not treat a leftover millisecond started_at as lastRun after a seconds persist", async () => {
     const leftover = "42d830a9-689c-4e9a-9e91-98e812016b97";
-    /** Live GET lastRun after JS normalizeTs is 1787761102 (2026-08-26).
-     * If the D1 row is still stored in ms, raw ORDER BY started_at DESC
-     * keeps it above a newer seconds persist and 500s POST. */
     const leftoverMs = 1_787_761_102_000;
     const newId = "wf-seconds";
     const newSeconds = 1_788_000_000;

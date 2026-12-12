@@ -1,9 +1,3 @@
-/**
- * The wire contract of the summary lengths (ALGORITHM.md §9c): `/api/feed`
- * and `/api/story/:id` ask for the versions, and `/api/feed` says so in
- * `features.summaryLengths`, only while SUMMARY_LENGTHS_ENABLED is "1". The
- * queries themselves are pinned in src/lib/summary-lengths-queries.test.ts.
- */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getStory = vi.hoisted(() => vi.fn());

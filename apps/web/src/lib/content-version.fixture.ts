@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-/** A D1 stand-in over SQLite that holds only migration 0097's table. */
 export function contentVersionDb(migrated = true): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   if (migrated) {

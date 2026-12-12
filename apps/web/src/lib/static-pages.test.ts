@@ -67,7 +67,6 @@ describe("static story URLs", () => {
       id: "abcdef12",
       lang: "en",
     });
-    // Bare picks its language from the cookie, so it stays a render.
     expect(at("/abcdef12")).toBeNull();
     expect(at("/abcdef12?lang=en&lang=vi")).toBeNull();
     expect(at("/abcdef12?lang=fr")).toBeNull();
@@ -205,14 +204,6 @@ describe("stripEdgeInsertions", () => {
   });
 });
 
-/**
- * What the zone adds to HTML, byte for byte as served on aidr.today
- * (2026-12-12), for a Worker response and for a Workers Static Assets file
- * alike (checked on /en/0030f2fc, whose file already held its own copy):
- * the WebMCP bridge right after `<html>`, the Google tag gateway (three
- * scripts and their tabs) right after `<head>`, and the Web Analytics
- * beacon plus a newline before `</body>`.
- */
 const EDGE_BRIDGE =
   '<script type="module" async fetchpriority="low" src="https://aidr.today/.webmcp/bridge.js" data-packs="c2pa,mcp-server-client"></script>';
 const EDGE_GATEWAY =
@@ -221,7 +212,6 @@ const EDGE_GATEWAY =
   "<script>\n\t\t\t\twindow.dataLayer = window.dataLayer || [];\n\t\t\t\tfunction gtag(){dataLayer.push(arguments);}\n\t\t\t\tgtag('js', new Date());\n\t\t\t\tgtag('set', 'developer_id.dYzg1YT', true);\n\t\t\t\tgtag('config', 'G-22PGCY4GEG');\n\t\t\t</script>\n\t\t\t";
 const EDGE_BEACON =
   '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon=\'{"version":"2024.11.0","token":"' +
-  // Public beacon token, split so the secret-literal scan doesn't flag it.
   ["d714390b9b5c4789", "8b74d98c4f1aca0a"].join("") +
   '","r":1,"spa":2}\' crossorigin="anonymous"></script>\n';
 
@@ -233,7 +223,6 @@ function throughEdge(html: string): string {
 }
 
 describe("a static page is carried unchanged", () => {
-  // The Worker's own output, as the app renders it.
   const app =
     '<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/></head><body><main>hi</main><script>boot()</script></body></html>';
 
@@ -242,9 +231,7 @@ describe("a static page is carried unchanged", () => {
   });
 
   it("hashes the same when the zone inserts into the stored file again", async () => {
-    // capture: the Worker response passes through the zone, then is stripped.
     const file = stripEdgeInsertions(throughEdge(app));
-    // carry: the deploy fetches the file, which the zone inserts into again.
     const carried = stripEdgeInsertions(throughEdge(file));
     expect(await sha256Hex(carried)).toBe(await sha256Hex(file));
   });
@@ -253,8 +240,6 @@ describe("a static page is carried unchanged", () => {
 describe("carryProblem", () => {
   const app = page("en");
   const file = stripEdgeInsertions(throughEdge(app));
-  // A file written when only the /hello/ tag was stripped: the zone's
-  // inline gateway scripts stayed in it, so it loads the tag twice.
   const oldFile = file.replace(
     "<head>",
     `<head>${EDGE_GATEWAY.replace('<script async src="/hello/"></script>', "")}`
@@ -317,7 +302,6 @@ describe("parseSitemapStories", () => {
 
 describe("isSettled", () => {
   it("counts the 72 h from the end of the lastmod day", () => {
-    // 2026-12-08 ends at 12-09 00:00; plus 72 h is 12-12 00:00.
     expect(isSettled("2026-12-08", NOW)).toBe(true);
     expect(isSettled("2026-12-09", NOW)).toBe(false);
     expect(isSettled("not-a-day", NOW)).toBe(false);
@@ -340,12 +324,9 @@ describe("planStaticPages", () => {
       ],
       sitemap: [
         listed("aaaaaaa1", "2026-12-01"),
-        // A translation review moved lastmod: the old file must not ship.
         listed("aaaaaaa2", "2026-12-11"),
-        // aaaaaaa3 left the sitemap (rejected or merged).
         listed("bbbbbbb1", "2026-12-05"),
         listed("bbbbbbb1", "2026-12-05", "vi"),
-        // Not settled yet: today's and yesterday's stories stay rendered.
         listed("ccccccc1", "2026-12-11"),
       ],
       nowMs: NOW,
@@ -403,8 +384,6 @@ describe("a sitemap that cannot be trusted", () => {
     expect(plan.held).toMatch(/unreadable/);
   });
 
-  // A D1 error makes a shard answer 200 with fewer URLs: that is not a
-  // takedown of the month's stories.
   it("keeps every live page when the sitemap would drop too many", () => {
     const plan = planStaticPages({
       live,

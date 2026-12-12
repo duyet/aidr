@@ -8,7 +8,6 @@ import { KeywordText } from "../KeywordText";
 import { storySummaries, storyTitles } from "../row-text";
 import { CardImage } from "./CardImage";
 
-/** One line under a story picture: topic, publisher and age. */
 export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
   const host = item.url ? publisherHost(item.url) : null;
   const time = Number.isFinite(item.published_at)
@@ -35,11 +34,6 @@ export function CardMeta({ item, lang }: { item: FeedItem; lang: Lang }) {
   );
 }
 
-/**
- * A picture card of the grid. From 700px it is a picture over text; on a
- * phone the picture moves to the right of the text. The headline is the one
- * link, stretched over the card, so a tap anywhere opens the story.
- */
 export function StoryCard({
   item,
   lang,

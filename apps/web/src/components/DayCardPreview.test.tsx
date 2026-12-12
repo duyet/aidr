@@ -14,8 +14,6 @@ import {
   PrefsHarness,
 } from "./tldr-test-harness";
 
-// Bullet rows open story dialogs whose server fns import cloudflare:workers,
-// which happy-dom cannot resolve. Neither is used here.
 vi.mock("./SuggestTranslation", () => ({
   SuggestTranslation: () => null,
   SuggestionBadge: () => null,

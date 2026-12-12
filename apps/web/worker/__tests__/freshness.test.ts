@@ -45,7 +45,6 @@ function hit(over: Partial<SearchHit> = {}): SearchHit {
 
 describe("judgeFreshness", () => {
   it("flags a story whose article predates our publish time by over a week", () => {
-    // The Oct 2026 eval case: a blog post from Oct 1 resurfaced on HN Oct 24.
     const r = judgeFreshness(story(), NOW - 20 * DAY, [], NOW);
     expect(r.verdict).toBe("old_resurfaced");
   });

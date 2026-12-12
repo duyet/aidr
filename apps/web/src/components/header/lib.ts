@@ -32,9 +32,6 @@ import type { Lang } from "../../lib/types";
 import { ChromeMark } from "./ChromeMark";
 import { FacebookMark } from "./FacebookMark";
 
-// Routes whose content is English-only — the language switch is disabled
-// while on one of these, rather than offering a translation that doesn't
-// exist.
 export const LANG_TOGGLE_DISABLED_PATHS = new Set([
   "/data",
   "/about",
@@ -69,17 +66,14 @@ export type LinkPlacement =
   | "story_end"
   | "home_rail";
 
-/** What a click reports: a follow channel, or a navigation target. */
 type LinkTrack = { channel: Channel; lang?: Lang } | { to: NavTarget };
 
 export interface SiteLink {
   key: string;
-  /** A route path, or an absolute URL that opens in a new tab. */
   href: string;
   search?: Record<string, string>;
   vi: string;
   en: string;
-  /** A short second line, like the Telegram handle. */
   hint?: { vi: string; en: string };
   icon: LinkIcon;
   track: LinkTrack;
@@ -120,8 +114,6 @@ export const NAV_ITEMS = [
   icon: LinkIcon;
 }[];
 
-/** Where to follow AI;DR, after the email field. Telegram is the channel in
- *  the reader's language: @aihomnay for VI, @aidr_today for EN. */
 export function followLinks(lang: Lang): SiteLink[] {
   const handle = lang === "vi" ? TELEGRAM_HANDLE : TELEGRAM_EN_HANDLE;
   return [

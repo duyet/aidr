@@ -102,7 +102,6 @@ describe("image or text view", () => {
   });
 
   it("keeps the list when there is no day card to show", () => {
-    // The day page has no archive link; an image pref must not hide its list.
     renderSection({ initial: { tldrView: "image" }, withCard: false });
     expect(screen.getByText("Bullet 1").closest("[hidden]")).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "View" })).toBeNull();
@@ -184,7 +183,6 @@ describe("language", () => {
   });
 
   it("shows each story's other-language title from the other column", () => {
-    // Order differs on purpose: the match is by story id, not by position.
     const vi8 = makeBullets(8, "Tin");
     const en8 = makeBullets(8, "Story").reverse();
     renderSection({

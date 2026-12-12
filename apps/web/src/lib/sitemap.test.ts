@@ -73,9 +73,6 @@ describe("staticSitemapUrls", () => {
 });
 
 describe("static sitemap URLs are indexable canonicals", () => {
-  // Live defects this pins: release notes at /release/vX.Y.Z were listed but
-  // served `noindex`; /weeks and /calendar were listed bare although their
-  // canonical carries `?lang=`; and nine `.md` twins were listed as pages.
   const urls = staticSitemapUrls().map((entry) => new URL(entry.loc));
 
   it("lists only URLs the route gate indexes", () => {
@@ -122,12 +119,6 @@ describe("storySitemapUrl", () => {
   });
 });
 
-/**
- * Strict readers reject the whole file on an unknown directive (Lighthouse:
- * "robots.txt is not valid — 1 error found, Line 5, Unknown directive"), so
- * this pins the file to the directives the standard actually defines. Commented
- * lines are legal and ignored, which is where the llms.txt pointer lives.
- */
 const KNOWN_ROBOTS_DIRECTIVES = new Set([
   "user-agent",
   "allow",
@@ -137,7 +128,6 @@ const KNOWN_ROBOTS_DIRECTIVES = new Set([
   "host",
 ]);
 
-/** Disallow paths per `User-agent` group. */
 function robotsGroups(text: string): Map<string, string[]> {
   const groups = new Map<string, string[]>();
   let current: string[] = [];
@@ -182,8 +172,6 @@ describe("robotsTxt", () => {
 
   it("keeps each SEO-audit crawler off the whole site and no one else", () => {
     const groups = robotsGroups(robotsTxt());
-    // A named group replaces `*` for that crawler, so anything short of
-    // `Disallow: /` would reopen the auth pages to it.
     for (const name of ROBOTS_BLOCKED_CRAWLERS) {
       expect(groups.get(name), name).toEqual(["/"]);
     }

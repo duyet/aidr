@@ -31,8 +31,6 @@ function host() {
   };
 }
 
-// The homepage refreshes its feed every two minutes. A tab left open in the
-// background kept asking all day, one billed request each time.
 describe("pollWhileVisible", () => {
   it("asks on each turn while the tab is visible", () => {
     const h = host();

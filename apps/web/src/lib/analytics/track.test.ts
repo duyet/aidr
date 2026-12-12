@@ -15,7 +15,6 @@ function sinks() {
   return { gtag, capture };
 }
 
-/** The `event` calls, without the `set` of page fields before each. */
 function events(gtag: ReturnType<typeof vi.fn>): unknown[][] {
   return gtag.mock.calls.filter((c) => c[0] === "event");
 }
@@ -97,8 +96,6 @@ describe("track", () => {
       tag: feedTag("Open Source", feed) as FeedTag,
       from: "nav",
     });
-    // Forged past the brand, as an `as` cast in a caller would: the runtime
-    // guard is the second line of defense.
     track("topic_filter", { tag: "<script>" as FeedTag, from: "nav" });
     expect(events(gtag).map((c) => c[2])).toEqual([
       { tag: "Open Source", from: "nav", send_to: GA },

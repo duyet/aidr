@@ -199,16 +199,12 @@ export function uiLang(settings) {
 }
 
 export function t(settings, key) {
-  // The reader's chosen content language drives in-page copy. chrome.i18n
-  // follows the browser locale, which often differs (VI reader, EN browser).
   const pack = COPY[uiLang(settings)];
   const fromCopy = pack?.[key] ?? COPY.vi[key];
   if (fromCopy) return fromCopy;
   try {
     const fromChrome = globalThis.chrome?.i18n?.getMessage?.(key);
     if (fromChrome) return fromChrome;
-  } catch {
-    // ignore
-  }
+  } catch {}
   return key;
 }

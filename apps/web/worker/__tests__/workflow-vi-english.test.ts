@@ -118,8 +118,6 @@ function translation(model: string, summary: string) {
   return { i: 0, title: "Tiêu đề", summary, tokens: 5, model };
 }
 
-/** Runs the Workflow and returns the `stats` of the row it closed the run
- *  with, read off the D1 upsert the way /data?tab=runs would. */
 async function runWorkflow(payload?: unknown) {
   const upserts: unknown[][] = [];
   const statement = {
@@ -166,9 +164,6 @@ describe("ingest Workflow stores the English-in-VI tally", () => {
     });
   });
 
-  // The 24h alert reads stats.viEnglish back out of workflow_runs. If the
-  // Workflow stops tallying the rows it writes, or drops the tally from the
-  // run's stats, the window reads empty and the alert goes quiet for good.
   it("saves the tally of the rows a run translated, per model", async () => {
     const stats = await runWorkflow();
     expect(stats.viEnglish).toEqual({
@@ -198,9 +193,6 @@ describe("ingest Workflow with the live translate step down", () => {
 });
 
 describe("ingest Workflow stores the cluster gate tally", () => {
-  // The cluster-unrelated alert reads stats.clusterGate back out of
-  // workflow_runs, and this run's own tally reaches the health check
-  // directly. Dropping either leaves the alert blind to the model.
   it("saves the merge step's tally and hands it to the health check", async () => {
     const tally = { [LAGUNA]: { proposed: 4, rejected: 1 } };
     vi.mocked(planMerges).mockResolvedValueOnce({

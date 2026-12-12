@@ -32,10 +32,6 @@ describe("bugsink envelope", () => {
 describe("reportPipelineException", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // None of these is an app bug — the engine retries or replays the step — so
-  // none may open a Bugsink issue. #339/#340 got through the previous filter
-  // because it required `error instanceof Error`, which is false for a failure
-  // that crossed the Durable Object RPC boundary; #333/#330 were never listed.
   const INTERRUPTIONS = [
     [
       "Durable Object reset because its code was updated.",
@@ -75,9 +71,6 @@ describe("reportPipelineException", () => {
     }
   );
 
-  // The RPC boundary hands the failure back structured-cloned, so the receiver
-  // gets a plain object: `instanceof Error` is false and `String()` on it is
-  // "[object Object]". Only `.message` still carries the phrase.
   it.each(INTERRUPTIONS)(
     "recognizes an interruption that arrived as a plain object: %s",
     (message, reason) => {

@@ -1,11 +1,3 @@
-/**
- * Guards the `verify-aidr doctor iv` CLI wiring.
- *
- * The decision record forbids fabricating an `rhash`, inventing a query
- * template, or naming a channel. The lever is the operator-facing entry point
- * for that checklist, so it must stay a thin dispatcher: it must not be able to
- * grow its own link-building or credential handling.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +28,6 @@ const record = readFileSync(
   "utf8"
 );
 
-/** Shapes that would indicate an invented value rather than a placeholder. */
 const INVENTED_RHASH = /rhash=(?!\{rhash-from-editor\})[A-Za-z0-9_-]{4,}/;
 const REAL_IV_LINK =
   /https:\/\/t\.me\/iv\?url=[^"'\s]*[A-Za-z0-9]{8,}\s*rhash=/;
@@ -55,7 +46,6 @@ describe("verify-aidr doctor iv — the tool cannot bypass the record's rules", 
       expect(source).not.toMatch(INVENTED_RHASH);
       expect(source).not.toMatch(REAL_IV_LINK);
     }
-    // The only rhash token the code can emit is the literal placeholder.
     expect(TELEGRAM_IV_LINK_SHAPE).toContain(`rhash=${RHASH_PLACEHOLDER}`);
     expect(RHASH_PLACEHOLDER).toBe("{rhash-from-editor}");
   });

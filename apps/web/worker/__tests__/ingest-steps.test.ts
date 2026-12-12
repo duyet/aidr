@@ -153,7 +153,6 @@ describe("pendingRowToNewRow", () => {
       config: "{}",
       enabled: 1,
     });
-    // VI language survives so the write step can store a native VI title.
     expect(out.item.sourceLang).toBe("vi");
     expect(out.item.summary).toBeUndefined();
   });
@@ -179,7 +178,6 @@ describe("applyEnrichment", () => {
     const out = applyEnrichment(rows, [{ id: "a", summary: "from og" }]);
     expect(out[0].item.summary).toBe("from og");
     expect(out[1]).toBe(rows[1]);
-    // The input rows are not mutated: the diff is folded outside the step.
     expect(rows[0].item.summary).toBeUndefined();
   });
 });
@@ -564,7 +562,6 @@ describe("run-step summaries", () => {
     );
   });
 
-  // "0 pending translations" would read as an empty queue, not a switch.
   it("says review is paused rather than reporting an empty queue", () => {
     expect(
       qaStepSummary({ rated: 0, adjusted: 0, tokens: 0, paused: true })
@@ -580,7 +577,6 @@ describe("run-step summaries", () => {
   });
 });
 
-/** Workflow `step.do` timeout strings: "<n> <unit>". */
 function stepTimeoutMs(timeout: string): number {
   const match = /^(\d+) (seconds|minutes|hours)$/.exec(timeout);
   if (!match) throw new Error(`unparsed step timeout: ${timeout}`);
@@ -592,9 +588,6 @@ function stepTimeoutMs(timeout: string): number {
 }
 
 describe("translate step timeouts", () => {
-  // A step killed at or before TRANSLATE_TIMEOUT_MS drops the whole
-  // translateItems batch: the engine wins the race, D1 never sees the rows,
-  // and the next run retries the same slice (issue #355).
   it("outlives translateItems so the D1 upsert after it can run", () => {
     for (const config of [BACKFILL_TRANSLATE_STEP, LLM_STEP]) {
       expect(stepTimeoutMs(config.timeout)).toBeGreaterThan(
@@ -625,8 +618,6 @@ describe("carrySourceStreaks", () => {
     } as never;
   }
 
-  // A run whose load-sources failed wrote `sourceHealth: {}`. Reading that as
-  // "no streaks" reset every source's empty and failure streak to zero.
   it("skips a previous run that recorded no source health", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {

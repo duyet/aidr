@@ -12,19 +12,13 @@ const tasteTest = lazyPanel(() =>
   import("./TasteTest").then((m) => m.TasteTest)
 );
 
-/** Opens the taste test from anywhere on the home page: `/#taste`. */
 export const TASTE_TEST_HASH = "#taste";
 
 type Panel = "closed" | "picker" | "test";
 
-/** The first-visit invitation to pick topics or take the taste test. Fixed
- * over the page, so it moves nothing, and never in server HTML. A reader who
- * asks for the test again (`TASTE_TEST_HASH`) gets it whatever they chose
- * before. */
 export function TopicsPrompt() {
   const lang = useLang();
   const { prefs, setPrefs } = usePrefs();
-  // Read from storage: the context still holds defaults when this mounts.
   const [eligible, setEligible] = useState(false);
   const [asked, setAsked] = useState(false);
   const [panel, setPanel] = useState<Panel>("closed");

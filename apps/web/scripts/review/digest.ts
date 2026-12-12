@@ -36,7 +36,6 @@ export interface DigestBullet {
   item_ids: string[];
 }
 
-/** A story as the public API lists it. */
 export interface DigestStory {
   id: string;
   url?: string | null;
@@ -44,7 +43,6 @@ export interface DigestStory {
   title_vi?: string | null;
 }
 
-/** The stored item a bullet was written from (D1 `items` + `translations`). */
 export interface DigestSource {
   id: string;
   url?: string | null;
@@ -62,16 +60,12 @@ export interface DigestInput {
   sources: DigestSource[];
 }
 
-/** The prompt asks for "about 2 sentences or 180-240 characters" (worker/llm/tldr.ts,
- * the TL;DR prompt; ALGORITHM.md section 10). The check allows this much slack
- * either side before a bullet counts as a headline or a paragraph. */
 export const BULLET_TARGET = { min: 180, max: 240 } as const;
 export const BULLET_SLACK = 30;
 export const BULLET_BOUNDS = {
   min: BULLET_TARGET.min - BULLET_SLACK,
   max: BULLET_TARGET.max + BULLET_SLACK,
 } as const;
-/** A floor of 150 on a one-sentence bullet rewards an invented second sentence. */
 export const SINGLE_SENTENCE_MIN = 80;
 
 function boundsOf(text: string): { min: number; max: number } {
@@ -160,7 +154,6 @@ function storyById(input: DigestInput): Map<string, DigestStory> {
   return new Map(input.stories.map((s) => [s.id, s]));
 }
 
-/** URL of an id from the stories list, else from the stored item. */
 function urlOf(
   id: string,
   stories: Map<string, DigestStory>,
@@ -202,8 +195,6 @@ function multiplier(unit: string): number {
   return 1;
 }
 
-/** Values a written number can mean. "1.200" is 1200 in Vietnamese and 1.2 in
- * English, "16,3" is 16.3 in Vietnamese, so both readings count. */
 function candidates(raw: string, unit: string | undefined): number[] {
   const factor = unit ? multiplier(unit) : 1;
   const values = new Set<number>();
@@ -219,8 +210,6 @@ export interface NumberMention {
   values: number[];
 }
 
-/** Numbers that need a source: bare single digits ("3 labs", "S-1") are
- * counted from prose and are skipped. */
 export function numberMentions(text: string): NumberMention[] {
   const out: NumberMention[] = [];
   for (const m of text.normalize("NFC").matchAll(NUMBER_RE)) {
@@ -501,7 +490,6 @@ async function fetchPublic(lang: Lang): Promise<PublicPayload> {
 
 const idsOf = (bullets: DigestBullet[]) => bullets.flatMap((b) => b.item_ids);
 
-/** Today's edition as the public API serves it, plus the stored items. */
 export async function loadLive(): Promise<DigestInput> {
   const [en, vi] = await Promise.all([fetchPublic("en"), fetchPublic("vi")]);
   const bullets_en = toBullets(en.tldr.bullets_en);

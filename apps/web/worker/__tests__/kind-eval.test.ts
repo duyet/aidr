@@ -59,8 +59,6 @@ describe("kind eval request", () => {
 
 describe("kind eval metrics", () => {
   it("reweights precision by each stratum's sampling rate", () => {
-    // Two true drama stories sampled at full rate, one false positive from a
-    // stratum sampled at 1 in 4: raw precision flatters the label.
     const rows = [
       { gold: "drama" as const, weight: 1 },
       { gold: "drama" as const, weight: 1 },

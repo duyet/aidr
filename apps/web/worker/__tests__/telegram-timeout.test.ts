@@ -7,13 +7,6 @@ import {
 } from "../notify/telegram.js";
 import type { Env } from "../types.js";
 
-/**
- * AIDR-8/9: the digest `sendPhoto` was aborted at 15s while Telegram was
- * still downloading the on-demand digest card, leaving the post's outcome
- * unknown. Media sent by URL gets a longer wait; an abort stays ambiguous and
- * is never followed by a second send, so a slow call cannot double-post.
- */
-
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -50,7 +43,6 @@ describe("telegram call timeouts", () => {
 
     expect(timeout).toHaveBeenCalledWith(TELEGRAM_MEDIA_TIMEOUT_MS);
     expect(result.status).toBe("unknown");
-    // No text fallback after an unknown outcome: the photo may be posted.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

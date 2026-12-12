@@ -11,7 +11,6 @@ export interface LookSpec {
   hintVi: string;
   hintEn: string;
   prefs: Partial<Prefs>;
-  // Left out when the background already sets the mode, or the look keeps it.
   mode?: Mode;
 }
 

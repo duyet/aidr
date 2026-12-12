@@ -48,7 +48,6 @@ const story = (id: string, category: string): FeedItem =>
     tags: [],
   }) as Partial<FeedItem> as FeedItem;
 
-/** Dealt as c1, m1, r1, a1, p1, c2, m2, c3: largest topic first, then round again. */
 const TODAY = [
   story("c1", "Chips"),
   story("c2", "Chips"),

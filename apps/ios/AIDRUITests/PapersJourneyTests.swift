@@ -1,13 +1,6 @@
 import XCTest
 
-/// Paper of the day and model releases on the App Store fixture, so the
-/// papers, the releases and their dates are the same on every run: the card
-/// on Today opens the paper with its diagram and earlier picks, closing the
-/// card keeps it closed, the topic sheet opens the releases and a release
-/// opens its story, Settings > Interests opens a pick on Today, and a
-/// Vietnamese reader never sees an English explainer.
 final class PapersJourneyTests: XCTestCase {
-  /// Set by a test that saves the timeline, which a later launch would read.
   private var savedPrefs = false
 
   override func setUp() {
@@ -19,8 +12,6 @@ final class PapersJourneyTests: XCTestCase {
     if savedPrefs { await Driver.resetPrefs() }
   }
 
-  /// `keepCard` leaves a closed card closed: without it the launch forgets the close.
-  /// `keepPrefs` reads the prefs the last launch saved (the timeline among them).
   @MainActor
   private func launch(
     language: String = "en", keepCard: Bool = false, settings: Bool = false, tab: String = "today",
@@ -74,7 +65,6 @@ final class PapersJourneyTests: XCTestCase {
     attachShot(app, "papers-paper-diagram-en")
     XCTAssertTrue(Driver.reveal(app, element(app, "paper-credit")), "the preprint label and the authors' credit")
 
-    // An earlier pick opens its own page; Back returns to today's.
     let earlier = element(app, "paper-archive-1")
     Driver.tap(app, earlier)
     XCTAssertTrue(
@@ -84,7 +74,6 @@ final class PapersJourneyTests: XCTestCase {
     Driver.back(app)
     XCTAssertTrue(Driver.poll(timeout: 10) { self.element(app, "paper-title").label == title }, "Back returns to today's paper")
 
-    // The story link pushes the story the paper came from.
     Driver.tap(app, element(app, "paper-story"))
     XCTAssertTrue(element(app, "story-headline").waitForExistence(timeout: 20), "the paper's story opened")
   }
@@ -103,13 +92,11 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertFalse(element(again, "paper-card").exists, "a closed card stays closed for that day's pick")
   }
 
-  /// Picks a timeline from the logo menu in Today's bar.
   @MainActor
   private func chooseTimeline(_ app: XCUIApplication, _ mode: String, title: String) {
     let menu = element(app, "timeline-menu")
     XCTAssertTrue(menu.waitForExistence(timeout: 20), "the logo menu")
     menu.tap()
-    // A menu row keeps its identifier on most systems; its title finds it otherwise.
     var item = element(app, "timeline-\(mode)")
     if !item.waitForExistence(timeout: 3) {
       item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
@@ -118,8 +105,6 @@ final class PapersJourneyTests: XCTestCase {
     item.tap()
   }
 
-  /// The AI;DR logo opens a menu that turns Today into the paper of the day
-  /// with its archive, or the model releases. The choice survives a relaunch.
   @MainActor
   func testTheLogoMenuSwitchesTodaysTimelineAndARelaunchKeepsIt() {
     savedPrefs = true
@@ -155,10 +140,8 @@ final class PapersJourneyTests: XCTestCase {
     let pick = element(app, "daily-pick-models")
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
     attachShot(app, "papers-topic-sheet-en")
-    // Daily picks are the sheet's last rows, under the medium detent.
     Driver.tap(app, pick)
     guard waitFor(app, "models-header", "Model releases did not open") else { return }
-    // A release head is one element: its label carries the family, the organization and the kind.
     func release(_ kind: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(
         format: "identifier BEGINSWITH 'model-release-' AND NOT (identifier BEGINSWITH 'model-release-story-') AND label CONTAINS %@",
@@ -173,7 +156,6 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(element(app, "story-headline").waitForExistence(timeout: 20), "the release opened its story")
   }
 
-  /// Settings opens over Feed here, so the page has to move the reader to Today.
   @MainActor
   func testSettingsInterestsOpensThePaperOnToday() {
     let app = launch(settings: true, tab: "feed")
@@ -186,8 +168,6 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(app.tabBars.buttons["Today"].isSelected, "the paper opened on Today")
   }
 
-  /// The day before's pick has no Vietnamese explainer yet: the screen says so
-  /// and shows no English text in its place.
   @MainActor
   func testAVietnameseReaderSeesNotReadyNeverTheEnglishExplainer() {
     let app = launch(language: "vi")

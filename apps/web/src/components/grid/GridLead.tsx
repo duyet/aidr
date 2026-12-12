@@ -7,8 +7,6 @@ import { storySummaries, storyTitles } from "../row-text";
 import { CardImage } from "./CardImage";
 import { CardMeta } from "./StoryCard";
 
-/** The day's top story: a wide picture beside the headline and summary, and
- * the picture above the text on a phone. */
 export function GridLead({ item, lang }: { item: FeedItem; lang: Lang }) {
   const { prefs } = usePrefs();
   const [title, secondTitle] = storyTitles(item, lang, prefs);

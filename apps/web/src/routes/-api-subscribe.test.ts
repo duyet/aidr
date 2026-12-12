@@ -75,15 +75,10 @@ describe("POST /api/subscribe", () => {
   };
 
   it("stores a new signup as pending until the confirmation link is clicked", async () => {
-    // Double opt-in: digests only go to confirmed rows, so a typo'd or
-    // third-party address never gets more than the one confirmation mail.
     const { res, insert } = await post({ email: "reader@aidr.today" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, pending: true });
     expect(insert?.sql).toContain("VALUES (?, ?, ?, ?, 0,");
-    // Re-submitting the form must never un-confirm an existing reader: the
-    // conflict update sets no confirmed column, and it only touches a row that
-    // is still pending (A5), so a confirmed reader is not rewritten either.
     const [, onConflict = ""] = String(insert?.sql).split("DO UPDATE SET");
     const [setClause = "", whereClause = ""] = onConflict.split("WHERE");
     expect(setClause).not.toMatch(/confirmed\s*=/);
@@ -112,7 +107,6 @@ describe("POST /api/subscribe", () => {
     });
     expect(res.status).toBe(200);
     expect(insert?.sql).toContain("mail_format = excluded.mail_format");
-    // A re-subscribe must overwrite the old layout, not keep it.
     expect(insert?.args.slice(-5)).toEqual([10, "large", "sans", "daily", 1]);
   });
 
@@ -169,7 +163,6 @@ describe("GET /api/subscribe/preview", () => {
 
   it("passes the layout and story count to the renderer", async () => {
     const large = (await preview("lang=en&n=3&format=large")).html;
-    // Story 1 is the lead (one large image); the other two get their own.
     expect(large.match(/class="m-thumb"/g)?.length).toBe(1);
     expect(large.match(/class="mail-large"/g)?.length).toBe(2);
     expect(large).not.toContain("Story 4");
@@ -183,8 +176,6 @@ describe("GET /api/subscribe/preview", () => {
   });
 
   it("is the mail the send path renders, byte for byte", async () => {
-    // The preview only adds <base> so links leave the iframe. Anything else
-    // that differs means the preview no longer shows what arrives.
     const { html, db } = await preview("lang=en&n=3&format=large");
     const sent = await renderEditionEmail(
       { DB: db as unknown as D1Database },

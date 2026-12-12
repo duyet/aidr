@@ -23,11 +23,6 @@ import {
 const LAST_STARTED_KEY = "last_started_at";
 const PREV_STARTED_KEY = "prev_started_at";
 
-/**
- * Singleton Durable Object that fires ingest every 30 minutes without a Worker cron
- * trigger (Free accounts are capped at 5 crons). GitHub Actions remains a
- * watchdog; both paths call `tick()` so overlapping POSTs coalesce.
- */
 export class NewsIngestScheduler extends DurableObject<Env> {
   async alarm(): Promise<void> {
     if (isSchedulerPaused(this.env)) {
@@ -35,10 +30,6 @@ export class NewsIngestScheduler extends DurableObject<Env> {
       return;
     }
     await this.tick();
-    // Audience sync rides the 30-minute alarm behind its own 24h gate: this
-    // account cannot spend Worker cron slots, and GA4 does not resolve finer
-    // than a day anyway. Best-effort and swallowed — an audience snapshot is
-    // never a reason to fail the ingest alarm.
     try {
       await maybeSyncGa4Insights(this.env);
     } catch (error) {
@@ -70,9 +61,6 @@ export class NewsIngestScheduler extends DurableObject<Env> {
     const now = Date.now();
     const lastStartedAt = await this.ctx.storage.get<number>(LAST_STARTED_KEY);
 
-    // A skipped tick must leave the alarm where it is: the GitHub watchdog
-    // posts every 15 minutes, so moving it here would push the alarm (and the
-    // GA4 and Facebook syncs that ride it) out forever.
     if (shouldSkipIngest(lastStartedAt, now, opts)) {
       await this.ensureArmed();
       return {
@@ -93,16 +81,12 @@ export class NewsIngestScheduler extends DurableObject<Env> {
       await this.ensureArmed();
       return { id: null, skipped: false };
     }
-    // Claim the window here, not after create(): two triggers that arrive
-    // together must not both pass the gate.
     await this.ctx.storage.put(PREV_STARTED_KEY, lastStartedAt ?? null);
     await this.ctx.storage.put(LAST_STARTED_KEY, now);
     await this.ctx.storage.setAlarm(nextAlarmAt(now));
     return { id: null, skipped: false };
   }
 
-  /** Give the window back after a start that never produced a run, so a
-   * failed create() does not block ingest for 25 minutes. */
   async releaseStart(): Promise<void> {
     const previous = await this.ctx.storage.get<number | null>(
       PREV_STARTED_KEY
@@ -150,8 +134,6 @@ export class NewsIngestScheduler extends DurableObject<Env> {
   }
 }
 
-/** Latest non-dry run still has finished_at = started_at. A read failure
- * does not block the start; the 25-minute window still applies. */
 async function previousRunStillOpen(
   db: D1Runner | undefined,
   nowMs: number

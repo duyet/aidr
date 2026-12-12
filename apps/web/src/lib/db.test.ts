@@ -27,8 +27,6 @@ describe("readSession", () => {
   });
 
   it("falls back to the raw db when withSession is absent", () => {
-    // Older/test-fake bindings may not implement withSession — read
-    // paths must still work against the plain binding.
     const raw = fakeReader("raw");
     const db = raw as unknown as D1Database;
 

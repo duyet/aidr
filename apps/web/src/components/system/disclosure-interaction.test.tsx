@@ -7,7 +7,6 @@ import type { FeedItem } from "../../lib/types";
 import { StoryMetaAside } from "../story/StoryMetaAside";
 import { RunRow } from "./RunRow";
 
-// The aside can render votes; their server fns import `cloudflare:workers`.
 vi.mock("../../lib/vote-fn", () => ({
   castStoryVote: vi.fn(),
   fetchMyVotes: vi.fn(),
@@ -164,7 +163,6 @@ describe("nested disclosure Escape behavior", () => {
     ) as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     click(trigger);
-    // Details open in a modal dialog over the list, not inline in it.
     expect(
       host.querySelector("[role='dialog'][aria-modal='true']")
     ).not.toBeNull();

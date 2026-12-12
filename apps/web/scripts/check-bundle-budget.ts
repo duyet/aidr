@@ -20,10 +20,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
-/**
- * Gzip bytes and file counts allowed per page, measured 2026-12-11. Raise a
- * number only with the reason in the commit.
- */
 const BUDGET: Record<
   string,
   { route: string; js: number; files: number; css: number }

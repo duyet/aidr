@@ -6,12 +6,8 @@ import { withUtm } from "../utm.js";
 export type MailUtmKind = "digest" | "welcome" | "notes";
 
 export interface MailUtmOptions {
-  /** `utm_content`: which link in the mail was clicked (lead, s2, cta, …). */
   content?: string;
-  /** `utm_campaign`: the edition (`digest-2026-10-14`). Defaults to `kind`. */
   campaign?: string;
-  /** Tag a non-aidr.today link too (YouTube, Telegram, Chrome Web Store).
-   *  The locale param is still only added to aidr.today links. */
   external?: boolean;
 }
 

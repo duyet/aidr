@@ -187,7 +187,6 @@ describe("buildTrendingQuery", () => {
     );
     expect(sql).toContain("status = 'published'");
     expect(sql).toContain("n.item_id IS NULL");
-    // An ambiguous send may already be posted, so it is excluded like `sent`.
     expect(sql).toContain("n.status IN ('sent', 'ambiguous', 'sending')");
     expect(sql).toContain("tr.lang = 'vi'");
     expect(sql).toContain("tr.title AS tr_title");
@@ -209,7 +208,6 @@ describe("buildTrendingQuery", () => {
 
 describe("localDayStartMs", () => {
   it("returns local midnight for a UTC+7 timezone", () => {
-    // 2026-08-17T03:30:00Z = 10:30 local in Asia/Ho_Chi_Minh
     const now = Date.UTC(2026, 7, 17, 3, 30, 0);
     expect(localDayStartMs(now, "Asia/Ho_Chi_Minh")).toBe(
       Date.UTC(2026, 7, 16, 17, 0, 0)
@@ -263,8 +261,6 @@ describe("digest message", () => {
   });
 
   it("caps the message on visible text, not raw HTML", () => {
-    // Telegram's 4096 is counted after entity parsing, so hrefs do not use
-    // up the room the stories need.
     const long: DailyDigest = {
       lang: "vi",
       date: "2026-08-17",
@@ -391,8 +387,6 @@ describe("trending story message", () => {
   });
 
   it("leads with the story's own image and never names the generated card", () => {
-    // A trending post is the story's photo. The first-party share card is a
-    // text graphic, so it is not a fallback either: the media never lists it.
     const withManifest = story({
       image_url: null,
       media_manifest: {
@@ -436,8 +430,6 @@ describe("trending story message", () => {
   });
 
   it("pins the text fallback's preview to the publisher page", () => {
-    // Telegram then fetches the publisher's own og:image; the preview is
-    // never the first-party card.
     expect(storyTextLinkPreview(story())).toEqual({
       url: "https://example.com/story?a=1&b=2",
       prefer_large_media: true,
@@ -446,9 +438,6 @@ describe("trending story message", () => {
   });
 
   it("builds a single Read button pointing at the aidr story page", () => {
-    // The post's image is already the first-party generated card, so the link
-    // must resolve to the same story on aidr.today rather than the publisher.
-    // Two buttons used to split those apart.
     const markup = buildStoryReplyMarkup(story()) as {
       inline_keyboard: { text: string; url: string }[][];
     };
@@ -489,9 +478,6 @@ describe("trending story message", () => {
 });
 
 describe("webhook severity", () => {
-  // Every webhook story already cleared the relative trending bar; severity
-  // must not hang off an absolute rank that a formula change can make
-  // unreachable (a fixed rank >= 30 went dead with Phase B's rescale).
   it("marks exceptional importance, not a high absolute rank", () => {
     expect(
       storyEvent(
@@ -758,8 +744,6 @@ describe("telegram channels", () => {
   });
 
   it("caps the edition fallback at six stories and previews the day page", async () => {
-    // No card stories (no DB here): there is no versioned card to point at,
-    // and the unversioned card would 404, so the preview is the day page.
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ ok: true, result: { message_id: 5 } }), {
         status: 200,
@@ -789,9 +773,6 @@ describe("telegram channels", () => {
   });
 
   it("names the manifest photo, so the message lead matches the card", async () => {
-    // The column is a headline card or an overlong URL. The card paints the
-    // manifest primary. A raw image_url read would drop the headline-card
-    // story out of the six-photo lead.
     const overlong = `https://cdn.example/${"a".repeat(600)}.jpg`;
     const rows = [
       {
@@ -860,9 +841,6 @@ describe("telegram channels", () => {
   });
 
   it("paints the digest's stories in the digest's order, whichever photos load", async () => {
-    // The caption lists `itemIds` and the card URL carries their version, so
-    // the image must show exactly those stories in that order. Photo
-    // failures change the layout, never the selection.
     const rows = [
       { id: "bb00000111111111", title: "No photo, top rank", image_url: null },
       ...Array.from({ length: 6 }, (_, i) => ({
@@ -978,8 +956,6 @@ describe("telegramNotifier gating", () => {
     );
     expect(result).toMatchObject({ status: "sent", messageId: "21" });
     expect(result.error).toBe("fallback ok: video:size_unknown");
-    // Call 0 is the bounded video preflight; the mock is not a real MP4 so the
-    // video is skipped and the poster photo album is sent as before.
     expect(fetchMock.mock.calls[0]?.[0]).toBe("https://cdn.example/clip.mp4");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(
@@ -995,8 +971,6 @@ describe("telegramNotifier gating", () => {
       "https://img.example/b.jpg",
       "https://img.example/poster.jpg",
     ]);
-    // Albums cannot carry buttons. The same URL the button would use is one
-    // HTML link in the caption, and nothing follows the album.
     const href = escapeHtml(
       withTelegramUtm(
         storyUrl({ id: "abcdef1234567890" }, "vi"),
@@ -1051,9 +1025,6 @@ describe("telegramNotifier gating", () => {
   });
 
   it("posts text with the publisher preview when Telegram rejects the image, never the card", async () => {
-    // Hotlink-hostile / dead upstream URLs are the common failure. The
-    // generated card is a text graphic, so the post drops to text whose
-    // preview is pinned to the publisher page, and the reason is recorded.
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -1091,9 +1062,6 @@ describe("telegramNotifier gating", () => {
   });
 
   it("refuses to send the first-party card even when it is the stored image", async () => {
-    // A row whose image_url is our own share card (an ingest or hand edit)
-    // must not reach Telegram as the story photo: the gallery drops it by the
-    // guard's own rule, and the post goes out as text with the publisher preview.
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ ok: true, result: { message_id: 32 } }), {
         status: 200,
@@ -1114,8 +1082,6 @@ describe("telegramNotifier gating", () => {
   });
 
   it("tries the next gallery images before the generated card", async () => {
-    // A dead lead (the marketbrief bare-URL 404) must not push the post to the
-    // OG card while the story still has working photos.
     const fail = (description: string) =>
       new Response(JSON.stringify({ ok: false, description }), { status: 400 });
     const fetchMock = vi
@@ -1155,10 +1121,6 @@ describe("telegramNotifier gating", () => {
   });
 
   it("posts once as text when the story image is over Telegram's photo cap", async () => {
-    // Gallery photos are not preflighted: Telegram fetches the URL and refuses
-    // a photo over its 5 MB URL limit. That refusal is a definite answer. The
-    // Worker then tries to download it for an upload, and a file over the
-    // 10 MB upload limit ends in the text fallback.
     const big = "https://img.example/huge-12mb.jpg";
     const fetchMock = vi
       .fn()
@@ -1202,9 +1164,6 @@ describe("telegramNotifier gating", () => {
   });
 
   describe("unknown send outcome", () => {
-    // Telegram fetches the photo itself, so the call can time out after the
-    // post is already in the channel. Any further send, by any transport,
-    // could show the same story twice.
     const tgEnv = {
       TELEGRAM_BOT_TOKEN: "token",
       TELEGRAM_CHAT_ID: "chat",
@@ -1278,8 +1237,6 @@ describe("telegramNotifier gating", () => {
     });
 
     it("reports a timed-out digest as ambiguous instead of throwing", async () => {
-      // A thrown error is recorded as a plain failure and retried next hour,
-      // which would post the day's digest a second time.
       vi.stubGlobal("fetch", vi.fn().mockImplementation(timeout));
 
       const result = await telegramNotifier.sendDigest(tgEnv, {
@@ -1290,9 +1247,6 @@ describe("telegramNotifier gating", () => {
       expect(result).toMatchObject({ status: "unknown" });
     });
 
-    // The two production events behind #463 were a first-page timeout on both
-    // `telegram` and `telegram-en`, 16 seconds apart. Both must resolve the
-    // same way: an unknown outcome, never a clean send and never a retry.
     it("leaves a timed-out first page unresolved on both language channels", async () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(timeout));
 
@@ -1308,8 +1262,6 @@ describe("telegramNotifier gating", () => {
     });
 
     it("keeps a timed-out digest out of the next hour's send", async () => {
-      // The recovery half of the policy: recordDelivery stores the ambiguous
-      // result, and both the gate and shouldSendDigest then refuse to resend.
       vi.stubGlobal("fetch", vi.fn().mockImplementation(timeout));
       const result = await telegramNotifier.sendDigest(tgEnv, {
         lang: "vi",
@@ -1558,9 +1510,6 @@ describe("classifyDigestSkip", () => {
     );
   });
   it("returns outcome_unknown, not already_sent, for an ambiguous row", () => {
-    // The digest may be in the channel already, so it must never be resent.
-    // But it was not confirmed either: `already_sent` would report a delivery
-    // nobody saw, which is exactly the two production timeouts in #463.
     expect(classifyDigestSkip({ status: "ambiguous", attempts: 1 }, 12)).toBe(
       "outcome_unknown"
     );
@@ -1574,8 +1523,6 @@ describe("classifyDigestSkip", () => {
     ).toBe("outcome_unknown");
   });
   it("still retries a definite failure under the cap", () => {
-    // The control for the two cases above: Telegram answered and rejected, so
-    // nothing was posted and a retry is safe.
     expect(
       classifyDigestSkip({ status: "failed", attempts: 1 }, 12)
     ).toBeNull();
@@ -1588,10 +1535,6 @@ describe("classifyDigestSkip", () => {
   });
 });
 
-// Trending was spam on a usual day (6 posts, some at importance 7) yet a
-// flat low cap would mute the morning after a launch event. The normal
-// tier keeps a usual day to a few spaced posts; only burst-level stories
-// may go past it.
 describe("trendingImportanceFloor", () => {
   const now = 1_700_000_000_000;
   const ago = (sec: number) => now - sec * 1000;
@@ -1615,9 +1558,6 @@ describe("trendingImportanceFloor", () => {
       trendingImportanceFloor(0, ago(TRENDING_BURST_MIN_GAP_SEC), now)
     ).toBe(TRENDING_BURST_MIN_IMPORTANCE);
   });
-  // The 08:00 digest is not a trending post. After it, sent_today is 0 and
-  // lastPostedAtMs is null, so an importance-7 story still clears the floor.
-  // A trending row one hour ago is inside the 3h gap and still raises it.
   it("keeps the normal floor when the only sent row is a digest", () => {
     expect(trendingImportanceFloor(0, null, now)).toBe(TRENDING_MIN_IMPORTANCE);
     expect(trendingImportanceFloor(0, ago(60 * 60), now)).toBe(
@@ -1665,8 +1605,6 @@ describe("classifyTrendingSkip", () => {
   it("returns null when a candidate may be sent", () => {
     expect(classifyTrendingSkip(BAR, 1, 2, 14, BAR)).toBeNull();
   });
-  // 2026-09-30: all 6 daily posts went out between 00:33 and 08:36 local,
-  // so both channels were silent for the whole audience day.
   it("holds a sendable story outside the 09-23 local window", () => {
     for (const hour of [0, 3, 8, 23]) {
       expect(classifyTrendingSkip(BAR, 1, 2, hour, BAR)).toBe("outside_hours");
@@ -1688,8 +1626,6 @@ describe("buildRankWindowQuery", () => {
 describe("trendingRankBar", () => {
   const window = Array.from({ length: 400 }, (_, i) => 2 + i * 0.05);
 
-  // A rescored formula (new importance rubric, new corroboration) must move
-  // the bar with it instead of silencing or flooding the channel.
   it("scales with the window: doubling every rank doubles the bar", () => {
     const bar = trendingRankBar(window);
     expect(bar).toBeGreaterThan(TRENDING_RANK_FLOOR);
@@ -1739,9 +1675,6 @@ describe("digestMark", () => {
 
 describe("channelCopy", () => {
   const base = { id: "x" };
-  // Each channel posts only its own language. A VnExpress story reaches the
-  // English channel through its vi→en translation (posted in Vietnamese
-  // there on 2026-10-03 before this rule).
   it("uses the channel-language translation when it exists", async () => {
     const { channelCopy } = await import("../notify/index.js");
     const row = {
@@ -1781,8 +1714,6 @@ describe("channelCopy", () => {
     expect(channelCopy(en, "vi")).toBeNull();
   });
 
-  // The two mistakes a diacritic guess makes. Both rows look unambiguous to
-  // `looksVietnamese` and are classified the wrong way by it.
   it("routes an ASCII Vietnamese source by source_lang, not by its diacritics", async () => {
     const { channelCopy } = await import("../notify/index.js");
     const row = {

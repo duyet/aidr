@@ -23,7 +23,6 @@ const item = {
 const good = "Orbit cuts latency by 40 percent for customers.";
 const long = `Orbit cuts latency by 40 percent ${"for every customer ".repeat(12)}today.`;
 
-/** Answers each call with the next summary; returns the request bodies. */
 function stubModel(...summaries: string[]): string[] {
   const bodies: string[] = [];
   vi.stubGlobal(
@@ -75,9 +74,6 @@ describe("summarizeEnglish rejected rows", () => {
   });
 });
 
-/** Overshoots production saw after the cap went to 200 (54e7fec0): the model
- * wrote 202 to 297 characters, the retry with reasons came back as long, and
- * the row stayed queued run after run (196d679a, five runs). */
 describe("summarizeEnglish over-budget answers after the retry", () => {
   afterEach(() => vi.unstubAllGlobals());
 

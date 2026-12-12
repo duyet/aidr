@@ -1,9 +1,3 @@
-/**
- * #770: Jev answers `none` for both the entity and the theme of about 9% of
- * stories, and those published with `tags = '[]'`. This runs the real score,
- * normalize-topics and write steps on SQLite with every migration, with Jev
- * stubbed at `fetch`. Any other model call fails the test.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -79,7 +73,6 @@ function migratedDb(): DatabaseSync {
   return db;
 }
 
-/** Production canonicals the fallback may name. */
 function seedTopics(db: DatabaseSync, names: string[]) {
   const insert = db.prepare(
     "INSERT INTO topics (name, canonical, count, last_seen) VALUES (?, ?, 1, 1)"
@@ -112,8 +105,6 @@ function newRow(
   };
 }
 
-// Production 4e724b01 (Jev none/none), a TechCrunch Disrupt promo (nothing
-// the fallback should name), and a story Jev did tag.
 const ROWS = [
   newRow(
     SAMSUNG,
@@ -128,7 +119,6 @@ const ROWS = [
   newRow(OPENAI, "hn", "OpenAI ships a Samsung phone app"),
 ];
 
-/** Jev's typed answers: none/none except for the OpenAI story. */
 function jevAnswers(title: string) {
   const tagged = title.startsWith("OpenAI");
   return {
@@ -232,8 +222,6 @@ describe("ingest tags a story Jev answers none/none for (#770)", () => {
   });
 });
 
-/** Writes rows the way ingest did when a score batch failed: unscored, no
- * tags, published. */
 async function writeUnscored(rows: NewRow[]) {
   await writeItems(context(db), {
     newRows: rows,

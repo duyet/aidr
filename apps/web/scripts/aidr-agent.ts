@@ -241,8 +241,6 @@ function compactRun(run: RunRow) {
   };
 }
 
-/** `finished_at` equals `started_at` on an opened row, so it cannot tell a
- * finished run apart; `close-run` is the last step every run records. */
 function isFinished(run: RunRow): boolean {
   return (run.stats?.steps ?? []).some((s) => s.name === "close-run");
 }
@@ -252,7 +250,6 @@ async function loadRuns(): Promise<RunRow[]> {
   return runs ?? [];
 }
 
-/** `LlmCallRow` from src/lib/system-queries.ts. */
 interface Attempt {
   task: string;
   model: string;
@@ -284,7 +281,6 @@ async function audit(args: Args): Promise<void> {
       )
     : null;
   const lastRun = overview.lastRun as RunRow | undefined;
-  // Digest "useful?" votes; needs NEWS_ADMIN_TOKEN, null until 0054 is applied.
   const mailFeedback = env("NEWS_ADMIN_TOKEN")
     ? await api<{
         feedback: Array<{
@@ -297,7 +293,6 @@ async function audit(args: Args): Promise<void> {
         (r) => r.feedback
       )
     : null;
-  // An older Worker serves no imageCoverage; audit the rest instead of throwing.
   const coverage = sources.imageCoverage ?? [];
   const collapsed = evaluateImageCoverage(coverage, new Set());
   const result = {
@@ -393,7 +388,6 @@ async function ranking(args: Args): Promise<void> {
   );
 }
 
-/** Latest shadow freshness verdicts (ALGORITHM.md "Freshness check"). */
 async function freshness(args: Args): Promise<void> {
   const limit = flagNumber(args, "limit", 30);
   const rows = wranglerSelect(
@@ -419,10 +413,6 @@ async function tldrPreview(): Promise<void> {
   );
 }
 
-/** Plan (default) or apply an unmerge. The dry run reads production D1
- * through `wrangler d1 execute` with SELECTs only, so it needs no deploy;
- * `--apply` posts the pairs to the admin endpoint, which re-plans from live
- * rows and writes. */
 async function unmerge(args: Args): Promise<void> {
   const command = parseUnmergeCommand(args);
   if ("error" in command) fail(command.error);
@@ -459,9 +449,6 @@ async function unmerge(args: Args): Promise<void> {
   );
 }
 
-/** Plan (default) or apply the restore of merged rows whose canonical id
- * names no item (#791). Same read and apply paths as `unmerge`; the apply
- * posts the same decisions, so it plans what the dry run printed. */
 async function unmergeDangling({
   file,
   apply,
@@ -505,13 +492,6 @@ async function unmergeDangling({
   );
 }
 
-/**
- * The model same-story check (#797). Plans locally with SELECTs and prints
- * the calls it needs. With `--confirm-llm` it posts to the check endpoint,
- * which calls the production model and stores verdicts, request after
- * request until no story waits, `--max-calls` (default: the estimate) is
- * spent, or the chain fails. A 429 stop backs off before the next request.
- */
 async function unmergeModelCheck(
   options: NonNullable<
     Extract<UnmergeCommand, { kind: "dangling" }>["modelCheck"]
@@ -575,9 +555,6 @@ async function unmergeModelCheck(
   print(run, `${summary}. Next: the --dangling dry run shows the holds.`);
 }
 
-/** Plan (default) or apply the undo of one unmerge apply, or of the named
- * canonicals in it. The dry run reads the batch's `admin_audit` rows and the
- * touched rows through `wrangler d1 execute` with SELECTs only. */
 async function undoUnmergeBatch({
   batchId,
   canonicalIds,
@@ -617,10 +594,6 @@ async function undoUnmergeBatch({
   );
 }
 
-/** The local dry run runs this checkout's code; `--apply` runs the deployed
- * Worker's. A Worker from before `canonicalIds` (#795) ignores the field and
- * would undo the whole batch, so ask it for a dry run first and refuse
- * unless it plans exactly the named canonicals. */
 async function assertUndoScoped(
   batchId: number,
   canonicalIds: readonly string[]
@@ -637,9 +610,6 @@ async function assertUndoScoped(
   if (mismatch) fail(`${mismatch}. Nothing written.`);
 }
 
-/** Plan (default) or apply the fallback-tag backfill. The dry run reads
- * production D1 through `wrangler d1 execute` with SELECTs only; `--apply`
- * posts to the admin endpoint, which re-plans from live rows and writes. */
 async function backfillTags(args: Args): Promise<void> {
   if (args.flags.has("apply")) {
     const result = await api<BackfillTagsResult>("/api/admin/tags/backfill", {
@@ -669,8 +639,6 @@ async function backfillTags(args: Args): Promise<void> {
   );
 }
 
-/** Rebuild a sent Telegram story post's caption from current D1 text. The
- * Worker refuses text the send gates would refuse. Dry run unless --apply. */
 async function storyCaption(args: Args): Promise<void> {
   const command = parseStoryCaptionCommand(args);
   if ("error" in command) fail(command.error);
@@ -694,8 +662,6 @@ async function storyCaption(args: Args): Promise<void> {
   );
 }
 
-/** Rebuild one date's TL;DR row. Always uses the dated route, which a
- * server without it answers 404, so nothing is written there. */
 async function tldrRegenerate(args: Args): Promise<void> {
   const raw = args.flags.get("date");
   if (raw === true) fail("--date needs a YYYY-MM-DD value");
@@ -845,9 +811,6 @@ async function trigger(args: Args, steps: string[] | undefined): Promise<void> {
     ...(live ? {} : { dryRun: true }),
     ...(steps ? { steps } : {}),
   };
-  // A server without dry-run support ignores the body, so `{ dryRun }`
-  // would start a real run that emails and posts to Telegram. Probe a
-  // route that shipped with dry runs before sending anything.
   if (body.dryRun || steps) await assertDryRunSupported();
   const result = await api<{
     id: string | null;

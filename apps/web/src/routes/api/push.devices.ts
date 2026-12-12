@@ -18,7 +18,6 @@ function fail(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: NO_STORE });
 }
 
-/** The shared front of PUT and DELETE: env, rate limit, JSON body. */
 async function open(
   request: Request,
   context: unknown
@@ -38,8 +37,6 @@ async function open(
   }
 }
 
-// No identity is read here: a device token is never linked to an account, so
-// an Authorization header is ignored.
 export const Route = createFileRoute("/api/push/devices")({
   server: {
     handlers: {
@@ -51,8 +48,6 @@ export const Route = createFileRoute("/api/push/devices")({
           const registration = parseRegistration(body);
           if ("error" in registration) return fail(400, registration.error);
           await upsertDevice(env.DB, registration, Date.now());
-          // Only what is really sent: the app keeps its own local banner for
-          // every other kind.
           const sending = pushReady(env)
             ? registration.kinds.filter(
                 (kind) => kind === "trending" || kind === "paper"

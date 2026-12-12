@@ -57,9 +57,7 @@ interface ModelRun {
   tokens: number;
   costUsd: number | null;
   estCostUsd: number | null;
-  /** List price per day at production volume (UNITS_PER_DAY). */
   costPerDayUsd: number | null;
-  /** Share of answered cases the blind judge scored (judged steps). */
   judgeCoverage: number | null;
   errors: string[];
   results: CaseResult[];
@@ -72,27 +70,17 @@ interface BenchRun {
   runs: ModelRun[];
 }
 
-/** Production calls per day that one bench unit stands for: served calls
- *  in llm_calls over the 48 h to 2026-12-12 06:40 UTC, halved. A unit is one
- *  production-shaped call (a translate batch of 3, a summary batch of 4, one
- *  edition, one explain pair of EN and VI). */
 const UNITS_PER_DAY: Record<string, number> = {
   "translate-en-vi": 165,
   "en-summary": 89,
-  // task "tldr" carries both: 14 edition calls (24K-char prompts) and 36
-  // smaller ones, mostly explain (2 calls per bench unit), in the 48 h.
   tldr: 7,
   explain: 9,
   cluster: 44,
   score: 23,
 };
 
-/** A judged step whose judge answered for fewer cases than this reports no
- *  quality: the rubric would otherwise rank on the deterministic part only. */
 const MIN_JUDGE_COVERAGE = 0.9;
-/** Pause before `--retries` tries a unit again. */
 const RETRY_PAUSE_MS = 30_000;
-/** Calls in flight per model; the bench shares the prod key's rate limit. */
 const DEFAULT_CONCURRENCY = 2;
 
 function arg(name: string): string | undefined {
@@ -115,8 +103,6 @@ const pct = (xs: number[], p: number): number | null => {
 const round = (n: number | null, d = 3) =>
   n === null ? null : Math.round(n * 10 ** d) / 10 ** d;
 
-/** USD per 1M tokens from the AnyRouter catalog, for attempts that report
- *  no cost. Missing prices leave cost unknown rather than zero. */
 async function loadPricing(): Promise<
   Map<string, { prompt: number; completion: number }>
 > {
@@ -179,9 +165,6 @@ async function runStepModel(
   const results: CaseResult[] = [];
   const errors: string[] = [];
   let unitErrors = 0;
-  // A unit no case of which came back is tried again after a pause, with the
-  // per-run skip list cleared: a rate-limited model (Gemma) then shows its
-  // quality on the units it does serve, and attempts/429 show the cost.
   const served = (out: CaseResult[]) => out.some((r) => r.valid);
   await pool(units, concurrency, async (unit) => {
     try {
@@ -206,8 +189,6 @@ async function runStepModel(
   });
   setLlmCallLogger(null);
 
-  // Reported = what AnyRouter billed; estimate = catalog list price, so a
-  // free-tier or credit-covered model still shows what it would cost.
   let cost = 0;
   let est = 0;
   let estKnown = true;
@@ -273,8 +254,6 @@ async function runStepModel(
         ? null
         : round(def.quality(results)),
     metrics,
-    // Per candidate attempt, failed ones included (a 429 after 26 s still
-    // costs the pipeline 26 s); judge calls log under another run id.
     latencyP50Ms: pct(
       entries.map((e) => e.durationMs),
       50
@@ -302,17 +281,12 @@ async function runStepModel(
   };
 }
 
-/** No attempt succeeded and every error is the provider refusing or failing
- *  (BYOK-only, no credit, rate limit, upstream down). That says nothing about
- *  the model's quality, so it is left out of the ranking. Timeouts are not
- *  included: prod cuts slow models off the same way. */
 const PROVIDER_ERROR = /\b(40[0-4]|429|50[0-4])\b|upstream|provider error/;
 const unavailable = (r: ModelRun) =>
   r.attempts > 0 &&
   r.attempts === r.attemptErrors &&
   r.errors.every((e) => PROVIDER_ERROR.test(e) && !/timed out/.test(e));
 
-/** A model can lead a chain only if it answered reliably. */
 const usable = (r: ModelRun) =>
   !unavailable(r) && r.schemaValid >= 0.8 && r.unitErrors < r.units;
 
@@ -327,8 +301,6 @@ function recommend(run: BenchRun): Map<string, string[]> {
   }
   const chains = new Map<string, string[]>();
   for (const [envVar, runs] of byVar) {
-    // A var shared by several steps (ANYROUTER_MODEL: score, cluster,
-    // topics) ranks by mean quality over the steps each model ran.
     const models = [...new Set(runs.map((r) => r.model))];
     const scored = models
       .map((m) => {
@@ -351,7 +323,6 @@ function recommend(run: BenchRun): Map<string, string[]> {
         .map((x) => x.m)
     );
   }
-  // Reviewer ids must be disjoint from every generator chain (fails closed).
   const review = chains.get("ANYROUTER_REVIEW_MODEL");
   if (review) {
     const generators = new Set(
@@ -378,7 +349,6 @@ const LANGUAGE: Record<string, string> = {
   tldr: "en+vi",
 };
 
-/** AnyRouter task-evals task for each step; steps not listed are not exported. */
 const EVAL_TASK: Record<string, string> = {
   "translate-en-vi": "translation",
   "translate-vi-en": "translation",
@@ -389,15 +359,8 @@ const EVAL_TASK: Record<string, string> = {
   cluster: "clustering",
 };
 
-/** Fewer answered cases than this make a score too noisy to import; 6 is
- *  the TL;DR set, the smallest fixture. */
 const MIN_EVAL_SAMPLES = 6;
 
-/** One JSON line per (step, model) in AnyRouter's task-evals import shape.
- *  score is quality over the cases the model answered (and the judge scored),
- *  so a model that is often unavailable is not scored as a bad writer; its
- *  availability stays in the .md report. Repeated runs of the same step and
- *  model (a merged report) pool their cases into one line. */
 function jsonl(run: BenchRun): string {
   const pooled = new Map<
     string,
@@ -520,7 +483,6 @@ async function main() {
     return;
   }
   if (mode === "report") {
-    // Merges several run files (e.g. steps run in parallel) into one report.
     const out = arg("--out");
     const files = process.argv
       .slice(3)
@@ -530,8 +492,6 @@ async function main() {
       (f) => JSON.parse(readFileSync(f, "utf-8")) as BenchRun
     );
     const merged: BenchRun = { ...runs[0], runs: runs.flatMap((r) => r.runs) };
-    // Re-score from stored per-case results, so a quality formula change
-    // applies to earlier runs without new LLM calls.
     for (const r of merged.runs)
       r.quality = round(STEPS[r.step].quality(r.results));
     if (out) writeOutputs(out, merged);
@@ -561,7 +521,6 @@ async function main() {
   for (const step of steps) {
     const stepModels = models.length ? models : defaultModels(step);
     for (const model of stepModels) {
-      // Jev is rejected on /chat/completions; never bench it on a chat step.
       if (!STEPS[step].systemOne && model === "typesafe/jev") continue;
       process.stderr.write(`${step} × ${model} … `);
       const r = await runStepModel(

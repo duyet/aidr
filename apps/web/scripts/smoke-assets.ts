@@ -40,7 +40,6 @@ async function brokenAssets(base: string): Promise<string[]> {
     ...pages.map((page) => `${base}${page}&${bust}`),
   ];
 
-  // First referrer wins, so a failure names the cached page when there is one.
   const refs = new Map<string, string>();
   for (const url of urls) {
     for (const ref of assetRefs(await html(url), base)) {

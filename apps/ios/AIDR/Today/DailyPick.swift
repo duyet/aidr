@@ -1,7 +1,5 @@
 import AIDRKit
 
-/// The pages a reader opens from the topic sheet and Settings > Interests,
-/// next to the interests that cover them (Papers & research, Models & releases).
 enum DailyPick: String, CaseIterable, Identifiable {
   case paper, models
 

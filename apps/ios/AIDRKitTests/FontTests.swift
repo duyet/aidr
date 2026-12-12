@@ -2,8 +2,6 @@ import AIDRKit
 import SwiftUI
 import Testing
 
-/// The app uses the system font, so what can break is scaling: the reader's
-/// text size must move every size the way Apple scales its text styles.
 @MainActor
 struct FontTests {
   private func size(_ textSize: ReaderTextSize, _ points: CGFloat = 17) -> CGFloat {

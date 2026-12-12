@@ -1,8 +1,3 @@
-/**
- * Mail we must never act on: bounces, auto-replies, list traffic and anything
- * from our own domain. Acting on any of these risks a mail loop.
- */
-
 const SYSTEM_LOCAL_PARTS =
   /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?|abuse)([+-].*)?$/i;
 const OWN_DOMAIN = /@(?:[a-z0-9-]+\.)*aidr\.today$/i;

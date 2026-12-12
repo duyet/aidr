@@ -1,9 +1,3 @@
-/**
- * The admin caption edit rebuilds a sent story post from current D1 text and
- * edits only a message that `notifications` says was sent. Real SQLite, real
- * migrations, the real dispatcher posts first; only `fetch` is stubbed.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -295,7 +289,6 @@ describe("editStoryCaption", () => {
       const body = calls[0]?.body ?? {};
       expect(body.message_id).toBe(42);
       expect("reply_markup" in body).toBe(button);
-      // An album's Read link lives in its caption.
       if (kind === "album") expect(String(body.caption)).toContain("<a href=");
     }
   );

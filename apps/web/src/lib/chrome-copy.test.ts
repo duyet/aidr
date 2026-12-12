@@ -62,8 +62,6 @@ describe("site chrome copy", () => {
     );
 
     expect(footer).toContain("useState<number | null>(null)");
-    // The cache read must stay inside the effect (post-mount), never in the
-    // useState initializer — that render-time read is React hydration #418.
     expect(footer).not.toContain(
       "() => getCachedFeed()?.lastFetchedAt ?? null"
     );
@@ -95,7 +93,6 @@ describe("site chrome copy", () => {
       "utf8"
     );
     expect(explainer).toContain("GITHUB_ALGORITHM_URL");
-    // The cap is read from worker/ranking, so the card cannot drift from it.
     expect(explainer).toContain("min(sourceCount");
     expect(explainer).toContain("SOURCE_RANK_CAP");
   });

@@ -2,10 +2,6 @@ import AIDRKit
 import ClerkKit
 import SwiftUI
 
-/// Customize and Settings in one sheet: the style cards and one row per topic,
-/// each pushing its own page and showing its current value. It owns its
-/// NavigationStack. RootView presents it; read the reader's language from the
-/// store, not from `lang`, which only seeds the first frame.
 struct SettingsScreen: View {
   let lang: Lang
 
@@ -76,7 +72,6 @@ struct SettingsScreen: View {
     .environment(\.locale, shown.locale)
     .task { await syncAuthorization() }
     .task {
-      // The first fetch can land while the sheet is already open.
       while model.editionUpdated == nil, !Task.isCancelled {
         await model.refreshEdition()
         if model.editionUpdated != nil { break }
@@ -93,7 +88,6 @@ struct SettingsScreen: View {
     .task { await model.refreshStorage() }
     .onChange(of: prefsStore.prefs.language) {
       track(.languageSwitch(to: shown))
-      // The pending notification is in the old language.
       Task { await model.reschedule(lang: shown) }
     }
   }
@@ -149,7 +143,6 @@ struct SettingsScreen: View {
     }
   }
 
-  /// Off, the daily time, or just On when the daily edition is off.
   private var notifyValue: String {
     guard notifyEnabled else { return t("Tắt", "Off") }
     guard notifyDaily,
@@ -172,8 +165,6 @@ struct SettingsScreen: View {
 
   // MARK: State
 
-  /// A reader who turned notifications off in iPhone Settings, or who never
-  /// answered the prompt, sees the switch off.
   private func syncAuthorization() async {
     await model.refreshAuthorization()
     if notifyEnabled != model.authorization.keepsSwitchOn(notifyEnabled) {

@@ -1,21 +1,8 @@
-/**
- * A summary clause that repeats the caption's headline is dropped only when
- * it adds no new word. Any word the headline lacks, other than an article,
- * conjunction, preposition or copula, keeps it: a number, a name, a date, a
- * hedge, "plans", "ended". A share of new words is not enough, because one
- * changed word under a long headline always stays under the share.
- *
- * So a reworded repeat stays: "approximately" for "~" and "following" for
- * "after" are new words. A repeated clause costs a line; a dropped fact is a
- * correctness bug.
- */
 import { firstSentence } from "../sentences.js";
 import { normalizeSpace } from "./fit-text.js";
 
 const RESTATED_TITLE_SHARE = 0.8;
 
-/** A number keeps its separators ("1.000", "2,000", "8.8"), so "2.000" never
- *  matches the "000" of "1.000". */
 const TOKEN = /\d+(?:[.,]\d+)*[\p{L}\p{N}]*|[\p{L}\p{N}]+/gu;
 const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
 const DASH = /\s+[—–-]\s+/;
@@ -27,13 +14,6 @@ const BYLINE = new RegExp(
   "u"
 );
 
-/** The only words a restating clause may add: articles, conjunctions and
- *  prepositions. "một" is read as the article. Tense, aspect, modal, time,
- *  quantity and hedge words are content: "has launched" under "will launch"
- *  says it happened, not that it is planned. So EN "is/was/has/had/be" and VI
- *  "đã/đang/sẽ/vừa" count, as do "will", "after", "over", "about", "just".
- *  Voice and hedge carriers count too: EN "to/by" ("to buy", "acquired by")
- *  and VI "được/bị" ("được cho là" = reportedly, "bị kiện" = is sued). */
 const STOPWORDS = new Set(
   [
     ...["a", "an", "the", "and", "or", "but", "that", "than", "as"],
@@ -108,9 +88,6 @@ function withoutByline(sentence: string): string {
   return sentence.slice(byline.length);
 }
 
-/** The summary without a leading Techmeme byline ("Kashmir Hill / New York
- *  Times :"). The translator copies it from the source, and the meta line
- *  already credits the outlet. */
 export function stripLeadingByline(summary: string): string {
   return withoutByline(normalizeSpace(summary));
 }

@@ -9,31 +9,6 @@ import {
 import type { DbReader } from "./db";
 import type { DayCount, NamedCount } from "./system-queries";
 
-/**
- * Read model for the /data Audience tab: page views, DAU/MAU, and the
- * subscriber breakdowns.
- *
- * Two different provenances meet here, and the response keeps them apart:
- *
- * - **GA4** numbers are a *snapshot* — Google owns the data, this Worker only
- *   stores the last successful pull (`ga4_insights`, migration 0028). A
- *   missing table, a table no sync has ever written, and an unreadable
- *   payload are three different, explicitly reported states. None of them is
- *   rendered as `0`: a confident zero audience over an unanswered question is
- *   the one number that must never appear here.
- * - **Subscriber** numbers are counted live from `subscribers` /
- *   `subscriber_sources`, so they are exact at read time and need no
- *   snapshot of their own.
- *
- * The deploy gate requires every migration from 0023 up, so `ga4_insights`
- * (0028) is not probed. `subscriber_sources` (0015) sits below the gate's
- * floor: migrations apply in order, so a ledger that holds 0023 holds 0015,
- * and production does. It is not probed either. The one probe
- * left is `subscribers.digest_size`: no migration creates it (0019 is a
- * no-op), only `ensureMailSchema` does, and a D1 `batch()` aborts wholesale
- * on one failing statement.
- */
-
 type Ga4AudienceStatus = "available" | "stale" | "unconfigured" | "error";
 
 export interface Ga4AudienceView {
@@ -56,7 +31,6 @@ interface DigestSizeCount {
 export interface SubscriberAudience {
   confirmed: number;
   unconfirmed: number;
-  /** Signup source per subscriber: news / extension. Unknown sources are stored as news; rows from before that may still say blog or home. */
   bySource: NamedCount[];
   byLang: NamedCount[];
   byDigestSize: DigestSizeCount[];
@@ -70,9 +44,6 @@ export interface AudienceStats {
   subscribers: SubscriberAudience;
 }
 
-/** A snapshot older than this is reported as `stale` — still shown, but
- *  labelled, because silently rendering week-old numbers as "today" is the
- *  same lie as rendering zero. */
 export const GA4_STALE_AFTER_SECONDS = 48 * 60 * 60;
 
 const WINDOW_DAYS = 90;
@@ -130,13 +101,10 @@ function scalar(res: { results?: unknown[] } | undefined): number {
 
 let digestSizeSupported: boolean | null = null;
 
-/** Test seam: the probe is cached per isolate. */
 export function resetAudienceProbes(): void {
   digestSizeSupported = null;
 }
 
-/** `digest_size` is added at runtime by `ensureMailSchema`, not by a numbered
- * migration, so its presence genuinely varies per environment. */
 async function hasDigestSize(db: DbReader): Promise<boolean> {
   if (digestSizeSupported !== null) return digestSizeSupported;
   try {
@@ -196,9 +164,6 @@ async function loadGa4Audience(
     return emptyGa4("error");
   }
 
-  // No row means no sync has ever completed. Like the Clerk mirror, an empty
-  // table cannot distinguish "no traffic" from "never asked" — and traffic
-  // that predates the first sync is not zero. Report it as unconfigured.
   if (!row) return emptyGa4("unconfigured");
 
   const snapshot = parseGa4Snapshot(row.payload);
@@ -237,8 +202,6 @@ async function loadSubscribers(
 
   return {
     confirmed,
-    // Never negative: a row counted as confirmed but missing from the table
-    // would otherwise render a negative "unconfirmed".
     unconfirmed: Math.max(all - confirmed, 0),
     bySource: resultRows<NamedCount>(rows.get("bySource")),
     byLang: resultRows<NamedCount>(rows.get("byLang")),
@@ -259,8 +222,6 @@ export async function loadAudienceStats(
   opts: { now?: number } = {}
 ): Promise<AudienceStats> {
   const nowSec = Math.floor((opts.now ?? Date.now()) / 1000);
-  // GA4 is read outside the batch so a failed read cannot take the
-  // subscriber counts down with it.
   const [ga4, subscribers] = await Promise.all([
     loadGa4Audience(db, nowSec),
     hasDigestSize(db).then((withDigestSize) =>

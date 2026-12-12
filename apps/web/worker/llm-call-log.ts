@@ -10,10 +10,6 @@ import type { Env } from "./types.js";
 export const LLM_CALL_RETENTION_DAYS = 7;
 const RETENTION_MS = LLM_CALL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
-/** Every D1 insert started by a logger, so a step can await them before its
- * callback returns. `logLlmCall` is fire-and-forget: without an explicit
- * drain, a Workflow step can resolve (and its isolate be reused/discarded)
- * while the insert is still in flight, and the row never lands. */
 const pendingLlmCallWrites = new Set<Promise<void>>();
 
 function trackLlmCallWrite(write: Promise<void>): void {
@@ -22,34 +18,16 @@ function trackLlmCallWrite(write: Promise<void>): void {
   write.then(settle, settle);
 }
 
-/** Awaits in-flight `llm_calls` inserts (including ones started while
- * draining) so a step's telemetry is durable before the step returns.
- * Best-effort: inserts already swallow their own failures, and this never
- * throws, so a logger problem can never fail a pipeline step. */
 export async function flushLlmCallWrites(): Promise<void> {
-  // Bounded: a pass can only start writes from code that is still running,
-  // and the loop stops as soon as a pass finds nothing in flight.
   for (let pass = 0; pass < 5 && pendingLlmCallWrites.size > 0; pass++) {
     await Promise.allSettled([...pendingLlmCallWrites]);
   }
 }
 
-/** Test helper — Worker isolate is long-lived; tests share the module. */
 export function resetLlmCallLogState(): void {
   pendingLlmCallWrites.clear();
 }
 
-/**
- * Re-installs the D1-backed `llm_calls` sink and the run-id context for one
- * unit of LLM work.
- *
- * The ingest Workflow runs each `step.do` callback in an engine-managed
- * context: a step can be replayed in an isolate where the sink installed at
- * the top of `run()` is gone and where the async-local run id no longer
- * applies. Installing inside the callback (and not only around the outer
- * `run()`) is what keeps `logLlmCall` from silently no-opping, which is what
- * left `/data?tab=runs` with empty Models used and no attempt rows.
- */
 export function withRunLlmCallLogger<T>(
   env: Env,
   runId: string,
@@ -59,11 +37,6 @@ export function withRunLlmCallLogger<T>(
   return withLlmCallContext(runId, callback);
 }
 
-/**
- * An insert failure is logged and swallowed, never rethrown: the anyrouter
- * fallback loop that calls this must never fail or slow down because
- * observability logging broke.
- */
 export function createD1LlmCallLogger(
   env: Env,
   fallbackRunId?: string | null
@@ -119,8 +92,6 @@ export function createD1LlmCallLogger(
   };
 }
 
-/** Called once per workflow run rather than after every insert, since a run
- * only ever adds a bounded handful of rows. Never throws. */
 export async function pruneLlmCalls(env: Env): Promise<void> {
   try {
     await env.DB.prepare("DELETE FROM llm_calls WHERE ts < ?")

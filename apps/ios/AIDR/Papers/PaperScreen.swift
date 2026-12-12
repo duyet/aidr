@@ -1,16 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The paper of the day (docs/decisions/paper-of-the-day.md): the paper, its
-/// explainer in the reader's language drawn as a diagram, links to the paper
-/// and the story, and the earlier picks. Read from the content cache first,
-/// so it opens offline once loaded.
 struct PaperScreen: View {
-  /// The pick to show; nil is the newest.
   let date: String?
   let lang: Lang
-  /// Today's list when the reader picked Papers in the logo menu: no title or
-  /// share button of its own, the bar is Today's.
   var asTimeline = false
   @State private var store = SavedContentStore<PapersPage>.papers()
   @State private var web: StoryLink?
@@ -43,7 +36,6 @@ struct PaperScreen: View {
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.load() } }
       }
-      // A sideways swipe on a paper's story moves through the other picks' stories.
       .onChange(of: store.value?.papers.map(\.itemId) ?? [], initial: true) { _, ids in
         if !ids.isEmpty { appState.storyIDs = ids }
       }
@@ -94,13 +86,11 @@ struct PaperScreen: View {
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.load(force: true) }
     } else {
-      // Never an empty view: SwiftUI runs no `.task` on one, so the first load would never start.
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 }
 
-/// The date and the preprint label, the title, the authors, then the two links.
 private struct PaperHeader: View {
   let paper: PaperOfDay
   let lang: Lang
@@ -109,7 +99,6 @@ private struct PaperHeader: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       HStack(spacing: Spacing.sm) {
-        // The pick's own date: most weekends have none, so it is never just "today".
         Text(TodayFormat.dayTitle(paper.date, lang: lang) ?? paper.date)
         Text("Preprint")
           .font(.inter(12, .semibold, relativeTo: .caption))
@@ -163,7 +152,6 @@ private struct PaperHeader: View {
   }
 }
 
-/// The one-line take, then the diagram.
 private struct PaperExplainerView: View {
   let explainer: PaperExplainer
   let lang: Lang
@@ -198,7 +186,6 @@ private struct PaperExplainerView: View {
   }
 }
 
-/// The explainer in this language is not written yet. The other language never stands in.
 private struct PaperNotReady: View {
   let lang: Lang
 
@@ -223,7 +210,6 @@ private struct PaperNotReady: View {
   }
 }
 
-/// The earlier picks, newest first. Each opens its own paper page.
 private struct PaperArchive: View {
   let papers: [PaperOfDay]
   let lang: Lang

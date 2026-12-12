@@ -1,15 +1,9 @@
-/**
- * Original monogram for a model id that has no first-party mark.
- * Vendor trademarks are not hotlinked; Laguna, Jev, and AnyRouter keep
- * the logos `modelLogoUrl` already returns.
- */
 export interface ModelMonogram {
   family: string;
   letters: string;
   tone: string;
 }
 
-/** Longer keys first so "space-bunny" wins over a shorter token. */
 const FAMILIES = [
   "space-bunny",
   "deepseek",

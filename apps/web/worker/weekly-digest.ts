@@ -1,18 +1,3 @@
-/**
- * Rolling weekly digest for weekly email subscribers (migration 0060).
- *
- * A weekly subscriber picks the weekday the mail arrives
- * (`subscribers.weekly_day`). On that local day they get the best stories of
- * the 7 audience-zone days before it. Nothing is summarized per subscriber:
- * the ingest `weekly` step builds one `weekly_digests` row per end date,
- * ranked and written once with the same machinery as the ISO-week edition
- * (`worker/weekly.ts`), and every subscriber due that day reads it.
- *
- * A window ending on a Sunday *is* the ISO-week edition, so Monday
- * subscribers read `weekly_snapshots` and cost no extra LLM call. Other end
- * dates are built only when at least one confirmed weekly subscriber has the
- * matching weekday. See ALGORITHM.md §10c.
- */
 import { DEFAULT_WEEKLY_DAY } from "../src/lib/mail-frequency.js";
 import { isoWeekOfDate, weekIssue } from "../src/lib/week.js";
 import { ensureMailSchema } from "./mail/schema.js";
@@ -30,19 +15,16 @@ import {
 const DAY_MS = 86_400_000;
 export const DIGEST_WINDOW_DAYS = 7;
 
-/** `date` shifted by `days` calendar days (YYYY-MM-DD, UTC arithmetic). */
 export function shiftDate(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS)
     .toISOString()
     .slice(0, 10);
 }
 
-/** 0 = Sunday … 6 = Saturday for a calendar date. */
 export function weekdayOf(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-/** The 7 days a digest mailed on `sendDate` covers: the week before it. */
 export function digestWindow(sendDate: string): {
   start: string;
   end: string;
@@ -51,12 +33,10 @@ export function digestWindow(sendDate: string): {
   return { start: shiftDate(end, -(DIGEST_WINDOW_DAYS - 1)), end };
 }
 
-/** A window ending on Sunday is the ISO-week edition (`weekly_snapshots`). */
 export function isIsoWeekWindow(endDate: string): boolean {
   return weekdayOf(endDate) === 0;
 }
 
-/** `ISO week key` and issue when the window is a whole ISO week. */
 export function isoWeekOfWindow(
   endDate: string
 ): { week: string; issue: number } | null {
@@ -102,8 +82,6 @@ interface WeeklyDigestStats {
   endDate: string;
 }
 
-/** Is any confirmed weekly subscriber due on `weekday`? A missing column
- *  (schema not upgraded yet) reads as "no". */
 async function hasDemand(env: Env, weekday: number): Promise<boolean> {
   try {
     await ensureMailSchema(env.DB);
@@ -122,7 +100,6 @@ async function hasDemand(env: Env, weekday: number): Promise<boolean> {
   }
 }
 
-/** Ranks the window and writes its copy without touching D1. */
 async function buildWeeklyDigest(
   env: Env,
   window: { start: string; end: string }
@@ -146,12 +123,6 @@ async function buildWeeklyDigest(
   };
 }
 
-/**
- * The digest due today: the window ending yesterday (audience zone), built
- * once when a weekly subscriber has today's weekday. At most one LLM call.
- * Subscribers far east of the audience zone reach their send day before it
- * does; they get the mail once the audience day turns and this row exists.
- */
 export async function ensureWeeklyDigest(
   env: Env,
   nowMs: number = Date.now()
@@ -191,7 +162,6 @@ export async function ensureWeeklyDigest(
       endDate,
     };
   }
-  // A failed retry must not replace real copy with title lines.
   if (existing && existing.fallback === 0 && built.lines.fallback) {
     await env.DB.prepare(
       "UPDATE weekly_digests SET updated_at = ? WHERE end_date = ?"
@@ -235,7 +205,6 @@ export async function ensureWeeklyDigest(
       )
       .run();
   } catch (error) {
-    // Migration 0060 not applied yet: report it, never throw after the call.
     return {
       generated: false,
       tokens: built.tokens,

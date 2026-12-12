@@ -99,8 +99,6 @@ export async function wrapWithAi(
   input: WrapInput
 ): Promise<WrapResult> {
   const template = templateById(input.templateId) ?? templateById("note")!;
-  // Picked stories carry fetched titles and excerpts: JSON-encoded inside a
-  // fence they cannot close, so they stay data and never read as instructions.
   const picks = (input.picks ?? []).map((p) => ({
     title: p.title,
     url: p.url ?? "",

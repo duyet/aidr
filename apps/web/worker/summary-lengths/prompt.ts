@@ -13,11 +13,8 @@ export const LENGTHS_SYSTEM_EN =
 export interface LengthsPromptItem {
   i: number;
   title: string;
-  /** The story's card summary: what the new versions must stay consistent with. */
   short: string;
-  /** English only: the stripped, clipped source text. */
   source?: string;
-  /** Vietnamese only: the English versions to translate, by length. */
   english?: Partial<Record<GeneratedLength, string>>;
   want: readonly GeneratedLength[];
   fix?: string[];

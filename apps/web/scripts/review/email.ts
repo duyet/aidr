@@ -1,8 +1,3 @@
-/**
- * Scores the daily digest email, EN and VI, for one edition. Renders it the
- * way `renderEditionEmail` does (bullets joined to their items, then
- * `buildDigestEmail`), with a dummy unsubscribe token, and never sends.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,8 +20,6 @@ import {
   scoreRubric,
 } from "./rubric.js";
 
-/** Gmail hides everything past 102 KB of HTML behind "View entire message".
- *  The repo states no limit of its own; this is Gmail's documented cut. */
 export const GMAIL_CLIP_BYTES = 102 * 1024;
 
 export const DUMMY_TOKEN = "review-dummy-token";
@@ -70,7 +63,6 @@ export const RUBRIC: RubricRow[] = [
   },
 ];
 
-/** One edition as stored: the snapshot bullets and their `items` rows. */
 export interface EmailEdition {
   date: string;
   bullets_en: unknown[];
@@ -85,13 +77,10 @@ export interface EmailEdition {
   }>;
 }
 
-/** One rendered mail, as the checks read it. */
 export interface EmailCase {
   lang: MailLang;
   date: string;
-  /** Item ids of the stories the mail shows, in order. */
   storyIds: string[];
-  /** The lead story's headline in this language. */
   leadHeadline: string;
   subject: string;
   html: string;
@@ -101,9 +90,7 @@ export interface EmailCase {
 
 export interface EmailInput {
   cases: EmailCase[];
-  /** Route files under src/routes, relative, e.g. `api/subscribe.ts`. */
   routeFiles: string[];
-  /** Status of a token-free GET of the unsubscribe page, when fetched. */
   liveUnsubscribeStatus?: number;
 }
 

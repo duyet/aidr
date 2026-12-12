@@ -93,10 +93,6 @@ interface Story {
   frontPage?: boolean;
 }
 
-/** HN Algolia's behavior, enough of it to judge a request: every query word
- *  is required (so `OR` is a word), `numericFilters` bound the window and
- *  points, `search_by_date` returns newest first, `search` with no query
- *  ranks by points, and a response never holds more than `hitsPerPage` hits. */
 function algolia(corpus: readonly Story[]) {
   return async (input: RequestInfo | URL) => {
     const url = new URL(String(input));
@@ -150,8 +146,6 @@ describe("hnAdapter against Algolia's search semantics (#873)", () => {
     created_at_i: since + 600,
     ...extra,
   });
-  // 120 popular non-AI stories outrank the late risers, as in a busy 26h
-  // window, so a 100-hit page cuts them off.
   const busyDay = Array.from({ length: 120 }, (_, i) =>
     story(`f${i}`, `Show HN: A todo app, take ${i}`, 300)
   );
@@ -163,7 +157,6 @@ describe("hnAdapter against Algolia's search semantics (#873)", () => {
     ...busyDay,
     story("riser", "Frontier Pre-Training at Microsoft AI", 45),
     story("revenue", "Anthropic revenue jumps to $16.8B in third quarter", 25),
-    // The newest story in the window, so a newest-first search returns it.
     story("hub", "AI Prompt Hub: 150 categories of ready-to-use prompts", 2, {
       created_at_i: since + 5000,
     }),
@@ -178,8 +171,6 @@ describe("hnAdapter against Algolia's search semantics (#873)", () => {
   });
 
   describe.each([
-    // A #874 Worker can seed this row back while 0069 applies, and a
-    // rollback restores it.
     {
       row: "the 0043 row (an `OR` query, floor 40)",
       config: HN_SCOPE_SOURCE.config,
@@ -197,20 +188,14 @@ describe("hnAdapter against Algolia's search semantics (#873)", () => {
     };
 
     it("adds popular AI stories that never reached the front page", async () => {
-      // Defect: an `A OR B` query requires the word `OR`, so the popular
-      // search matched nothing and HN was front page only.
       expect(await ids()).toContain("muse");
     });
 
     it("keeps a late riser that a 100-hit page would cut off", async () => {
-      // Defect: a busy window holds more than 100 stories over the floor,
-      // and the cut drops the ones that crossed it last.
       expect(await ids()).toContain("riser");
     });
 
     it("leaves out low-point AI posts and stories older than the window", async () => {
-      // Defect: an unfloored newest-first search sends every 1-2 point AI
-      // post to the scorer, about 250 a day.
       const got = await ids();
       expect(got).not.toContain("hub");
       expect(got).not.toContain("old");
@@ -218,8 +203,6 @@ describe("hnAdapter against Algolia's search semantics (#873)", () => {
     });
 
     it("never sends an Algolia query", async () => {
-      // Defect: the row's `query` reaches Algolia and every word, `OR`
-      // included, is required.
       await ids();
       const queries = vi
         .mocked(fetch)

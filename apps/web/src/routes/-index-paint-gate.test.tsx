@@ -1,15 +1,3 @@
-/**
- * The homepage holds its first paint until the whole AI;DR section is
- * parsed (src/lib/aidr-paint-gate.ts). Without that, a paint that lands
- * while the streamed HTML is part way through the section centres a short,
- * half-built card and then moves it up as the rest arrives: a 0.08-0.2
- * layout shift, measured on the live page in most throttled loads.
- *
- * The gate only works if both halves reach the HTML: the `rel=expect` link
- * in <head>, and the marker right after the section. If the marker is
- * missing, the link holds paint until the whole document is parsed, so the
- * head must only add the link when the page will render the marker.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AIDR_END_ID, AIDR_PAINT_GATE_LINK } from "../lib/aidr-paint-gate";
@@ -18,7 +6,6 @@ import type { FeedResponse } from "../lib/types";
 import { Route } from "./index";
 
 const ITEM_ID = "071a284c0011223344556677";
-// Enough real Vietnamese bullets that displayTldrBullets shows the section.
 const bulletsVi = Array.from({ length: 8 }, (_, i) => ({
   text: `Tin thứ ${i + 1}: mô hình mới được công bố hôm nay`,
   item_ids: [ITEM_ID],
@@ -95,14 +82,11 @@ describe("homepage first-paint gate", () => {
     const marker = html.indexOf(`<span id="${AIDR_END_ID}" hidden="">`);
     expect(section).toBeGreaterThan(-1);
     expect(marker).toBeGreaterThan(section);
-    // Nothing but the section's closing tags between the two, so the gate
-    // releases paint the moment the full card is parsed.
     expect(html.slice(section, marker)).toMatch(/<\/section>(<\/div>)*$/);
   });
 });
 
 describe("homepage heading outline", () => {
-  // The homepage shipped with no h1 at all: its only heading was the date h2.
   it("renders exactly one h1 naming the site", () => {
     const html = renderHome();
     const h1s = html.match(/<h1[\s>]/g) ?? [];

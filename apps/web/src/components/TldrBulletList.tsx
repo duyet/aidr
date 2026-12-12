@@ -23,21 +23,16 @@ export function TldrBulletList({
   secondTextByItemId,
 }: {
   shown: TldrBullet[];
-  /** Lines a title may take before it is clipped. */
   rows?: 2 | 3;
   layout: AidrLayout;
   numbered: boolean;
   lang: Lang;
-  /** One column whatever the columns pref says (narrow slots). */
   singleColumn?: boolean;
   topicByItemId?: Map<string, string>;
-  /** Raw category per story, used when a bullet has no topic tag. */
   categoryByItemId?: Map<string, string>;
   pathByItemId?: Map<string, string>;
   tagsByItemId?: Map<string, string[]>;
   imageByItemId?: Map<string, string>;
-  /** The other language's title per story id, from that language's own
-   * bullets. Present only in bilingual mode. */
   secondTextByItemId?: Map<string, string>;
 }) {
   const [openBullet, setOpenBullet] = useState<{
@@ -50,10 +45,6 @@ export function TldrBulletList({
   return (
     <>
       <ol
-        // Line height (here) and row padding (TldrBulletRow) follow the
-        // reader Density pref, the same vars StoryRow uses, so the AI;DR
-        // card tightens and loosens with the feed. Hairlines split the
-        // rows; the rank numbers are drawn by the row, not ::marker.
         className="tldr-grid list-none pl-0 leading-[calc(var(--reader-leading,1.55)_-_0.175)]"
         style={
           singleColumn ? ({ "--tldr-cols": 1 } as CSSProperties) : undefined

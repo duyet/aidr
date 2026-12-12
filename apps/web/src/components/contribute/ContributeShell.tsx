@@ -19,8 +19,6 @@ export function ContributeShell({
   const lang = useLang();
   const { mod, publishableKey } = useClerkModule();
   const vi = lang === "vi";
-  // Clerk's SDK loads after first paint. Until it does, a real link to the
-  // sign-in page (back to this page, with any received link) beats plain text.
   const here = withLang(
     mode === "new" ? "/contribute/new" : "/contribute",
     lang
@@ -86,8 +84,6 @@ export function ContributeShell({
           {!publishableKey || !mod ? (
             signInFallback
           ) : (
-            // No own <ClerkProvider> — __root.tsx mounts the single
-            // app-wide one; a second provider crashes the whole page.
             <>
               <mod.SignedOut>
                 <ErrorBoundary fallback={signInFallback}>

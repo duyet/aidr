@@ -33,8 +33,6 @@ interface Attempt {
   duration_ms: number | null;
 }
 
-/** Score asks these through `/systemone`, not `callAnyrouter`, so a chat
- *  chain breaker never sees them. */
 const SYSTEM_ONE_IDS = new Set(["typesafe/jev", "anyrouter/decision"]);
 
 const { values } = parseArgs({

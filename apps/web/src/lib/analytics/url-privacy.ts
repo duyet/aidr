@@ -1,13 +1,3 @@
-/**
- * Page URLs as the analytics vendors may see them.
- *
- * GA4, PostHog and Jitsu read `location.href` themselves, so the whole query
- * string reaches them unless they are handed a clean URL. Only SAFE_PARAMS
- * survive: values our own links set. Everything else is dropped, including
- * free-text search (`q`) and the subscribe tokens (`unsubscribe`,
- * `settings`), which authorize changes to a subscription.
- */
-
 export const SAFE_PARAMS: readonly string[] = [
   "lang",
   "locale",
@@ -25,11 +15,6 @@ export const SAFE_PARAMS: readonly string[] = [
   "aidr",
 ];
 
-/**
- * Drops the hash and every query param outside `safe`. Strings that are not
- * absolute URLs come back unchanged. Self-contained, because the head boot
- * script inlines its source.
- */
 export function sanitizeUrl(raw: string, safe: readonly string[]): string {
   let url: URL;
   try {
@@ -63,7 +48,6 @@ export function sanitizedPage(): SanitizedPage {
   };
 }
 
-/** GA4's names for the page fields every hit carries. */
 export function gaPageFields(): {
   page_location: string;
   page_referrer: string;
@@ -72,11 +56,6 @@ export function gaPageFields(): {
   return { page_location: page.url, page_referrer: page.referrer };
 }
 
-/**
- * Drops the query params outside SAFE_PARAMS from a URL as written. The
- * rest (path encoding, hash) is kept byte for byte, and a URL with nothing
- * to drop comes back unchanged.
- */
 function dropUnsafeParams(raw: string): string {
   const hash = raw.indexOf("#");
   const query = raw.indexOf("?");
@@ -124,7 +103,6 @@ const ELEMENT_HREF = /href="([^"]*)"/g;
 
 const LINK_ATTRIBUTES = ["href", "src", "action"];
 
-/** A same-site URL: absolute on this origin, or relative (no scheme). */
 function scrubSiteUrl(value: string, origin: string): string {
   if (isOwnAbsoluteUrl(value, origin)) return dropUnsafeParams(value);
   if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value) && !/\s/.test(value)) {
@@ -133,14 +111,6 @@ function scrubSiteUrl(value: string, origin: string): string {
   return value;
 }
 
-/**
- * Walks an rrweb event body: full-snapshot nodes (`node`, `childNodes`) and
- * mutations (`adds[].node`, `attributes[].attributes`), and plugin events
- * such as `rrweb/network@1`, whose requests carry full URLs. Every
- * `attributes` record has its link-valued entries cleaned, and any absolute
- * URL of this site anywhere else is cleaned too. Relative text and URLs of
- * other sites are left as recorded.
- */
 function scrubRecordedNode(value: unknown, origin: string): unknown {
   if (typeof value === "string") {
     return isOwnAbsoluteUrl(value, origin) ? dropUnsafeParams(value) : value;
@@ -165,11 +135,6 @@ function scrubRecordedNode(value: unknown, origin: string): unknown {
   return out;
 }
 
-/**
- * PostHog `session_recording.maskCapturedNetworkRequestFn`. The network
- * plugin records each request's full URL as `name`, including the page's own
- * navigation entry, which keeps the URL it was loaded with.
- */
 export function maskRecordedRequest<R extends { name?: string }>(
   request: R
 ): R {
@@ -180,12 +145,6 @@ export function maskRecordedRequest<R extends { name?: string }>(
   };
 }
 
-/**
- * rrweb events in a `$snapshot`. The meta event carries the page URL. Full
- * snapshots and mutations carry the DOM, whose links (`href`, `src`,
- * `action`) can hold a token or search text. Everything else replays as
- * recorded.
- */
 function scrubRecording(events: unknown, origin: string): unknown {
   if (!Array.isArray(events)) return events;
   return events.map((e) => {
@@ -200,13 +159,6 @@ function scrubRecording(events: unknown, origin: string): unknown {
   });
 }
 
-/**
- * PostHog `before_send`. Drops unsafe query params from URLs of this site:
- * any absolute same-origin URL, and root-relative values under the keys
- * PostHog uses for URLs (`$current_url`, `$pathname`, `$referrer`, the
- * `$initial_*` and `$session_entry_*` values, autocaptured link hrefs).
- * Free text, links to other sites, and recorded text are left alone.
- */
 export function scrubPosthogEvent<E>(event: E): E {
   const origin = window.location.origin;
   const visit = (value: unknown, key: string): unknown => {
@@ -222,9 +174,6 @@ export function scrubPosthogEvent<E>(event: E): E {
     }
     if (key === "$snapshot_data") return scrubRecording(value, origin);
     if (Array.isArray(value)) return value.map((item) => visit(item, key));
-    // Only plain records: the event also carries values like a Date
-    // timestamp, which must pass through as they are. Keys can be URLs too
-    // (`$heatmap_data` is keyed by page URL).
     if (isRecord(value)) {
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(value)) {
@@ -244,20 +193,6 @@ export type SubscribeLink = {
 
 const SUBSCRIBE_LINK_GLOBAL = "__aidrSubscribeLink";
 
-/**
- * The first script in <head>, ahead of the Cloudflare tag gateway's snippet
- * (the Worker puts it there, ssr-head.ts). Self-contained, because its
- * source is inlined.
- *
- * 1. Moves a subscribe token out of the URL into a window global, so no
- *    vendor ever reads it. Stripping it later is too late: once gtag.js has
- *    loaded, the `replaceState` sends a history page_view whose referrer is
- *    the tokened URL.
- * 2. Queues a sanitized page_location with `gtag('set')`, which reaches the
- *    page_view of every `config` queued after it. A `config` already queued
- *    (the gateway ran first) gets it patched in, since a later `set` does
- *    not reach that page_view.
- */
 function bootUrlPrivacy(
   sanitize: typeof sanitizeUrl,
   safe: readonly string[],
@@ -287,8 +222,6 @@ function bootUrlPrivacy(
   };
   w.dataLayer = w.dataLayer || [];
   const dataLayer = w.dataLayer;
-  // Someone else's dataLayer that cannot be read or pushed to: gtag.js
-  // cannot use it either, so there is no hit to clean up.
   if (!Array.isArray(dataLayer) || !Object.isExtensible(dataLayer)) return;
   for (const entry of dataLayer) {
     const args = entry as { [i: number]: unknown; length: number } | null;
@@ -304,7 +237,6 @@ function bootUrlPrivacy(
   gtag("set", page);
 }
 
-/** The inline script the Worker puts first in <head> (ssr-head.ts). */
 export const URL_PRIVACY_BOOT_SCRIPT = `(${bootUrlPrivacy})(${sanitizeUrl},${JSON.stringify(SAFE_PARAMS)},${JSON.stringify(SUBSCRIBE_LINK_GLOBAL)});`;
 
 export function subscribeLinkState(
@@ -315,16 +247,8 @@ export function subscribeLinkState(
 
 const SUBSCRIBE_LINK_STATE = "aidrSubscribeLink";
 
-/** Set once the boot script handed over a link from this page load's URL. */
 let arrivedInUrl = false;
 
-/**
- * Client only, once, after the router has created its history and before it
- * hydrates. Moves the link the boot script took out of the URL onto the
- * history entry it arrived on. That state survives a remount, a reload and
- * back/forward to the entry, and the router compares it, so a link to the
- * same URL (the footer's "Get AI;DR") pushes a fresh entry without it.
- */
 export function adoptSubscribeLink(): void {
   const w = window as unknown as Record<string, unknown>;
   const link = subscribeLinkOf({
@@ -355,13 +279,6 @@ export function subscribeLinkOf(state: unknown): SubscribeLink | undefined {
 
 const UNSUBSCRIBED_STATE = "aidrUnsubscribed";
 
-/**
- * Records on the current history entry that `token` has unsubscribed, so a
- * reload of the entry or Back to it shows the result instead of sending the
- * DELETE again, which could remove a subscription made since under the same
- * token (#723). Does nothing once the reader has left the entry that carries
- * the link.
- */
 export function markUnsubscribed(token: string): void {
   const state = window.history.state;
   if (subscribeLinkOf(state)?.token !== token) return;
@@ -374,12 +291,6 @@ export function wasUnsubscribed(state: unknown, token: string): boolean {
   );
 }
 
-/**
- * The link to render for a history entry. Before hydration completes, only
- * if this page load's URL carried it: the server then saw the token and
- * rendered the same view. After a reload the server rendered the plain
- * page, so the entry's link shows once hydrated.
- */
 export function subscribeLinkToRender(
   state: unknown,
   hydrated: boolean

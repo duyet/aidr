@@ -2,12 +2,6 @@ import { asArray, asRecord, asString, fetchSourceJson } from "./http.js";
 import { clipFeedSummary } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 
-/**
- * Only `x.y.0` tags are news: patch releases, release candidates, alphas and
- * build-number tags (llama.cpp's `b11552`) are not. `rust-v0.163.0` is how
- * openai/codex names its tags, `v` is optional (`0.162.0`). A suffix such as
- * `-rc1`, `rc0`, `-alpha.3` or a `proto-` prefix does not match.
- */
 const MINOR_RELEASE_TAG = /^(?:rust-)?v?\d+\.\d+\.0$/;
 
 const REPO_RE = /^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/;
@@ -21,20 +15,6 @@ function releaseNotes(body: string): string | undefined {
   return text ? clipFeedSummary(text) : undefined;
 }
 
-/**
- * Minor releases of one GitHub repository, from the REST API.
- *
- * The `releases.atom` feed is not used: github.com/robots.txt disallows
- * `/*.atom$` for `User-agent: *`, and this repo does not fetch what a
- * robots.txt disallows. `api.github.com` serves no robots.txt (404).
- * The API also says which releases are drafts and prereleases.
- *
- * Config: `repo` (`"ollama/ollama"`, required), `project` (display name for
- * the title, default the repo name). The title is `"<project> <tag>"` because
- * a bare tag gives the scorer nothing to judge. There is deliberately no
- * `feed` or `homepage`: those hosts are matched against item URLs
- * (`sourceSpecForUrl`), and a github.com row would claim every github.com link.
- */
 export const githubReleasesAdapter: SourceAdapter = {
   type: "githubreleases",
 
@@ -50,8 +30,6 @@ export const githubReleasesAdapter: SourceAdapter = {
       {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        // Any token lifts the shared-egress limit from 60 to 5,000 req/h;
-        // public release reads need no scope.
         ...(secrets?.githubToken
           ? { Authorization: `Bearer ${secrets.githubToken}` }
           : {}),

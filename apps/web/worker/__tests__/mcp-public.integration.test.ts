@@ -30,16 +30,9 @@ function sqliteInput(value: unknown): SqliteInput {
   throw new TypeError("unsupported SQLite bind value");
 }
 
-/**
- * Minimal D1 surface over node:sqlite. `withSession` is deliberately
- * absent so `readSession` falls back to the raw binding — the same shape a
- * D1 binding without read replication has.
- */
 class SqliteD1 {
   constructor(readonly db: DatabaseSync) {}
 
-  /** node:sqlite holds a native handle; without this, a long-lived vitest
-   *  process accumulates one per test. */
   close(): void {
     this.db.close();
   }
@@ -62,11 +55,6 @@ class SqliteD1 {
     return prepared;
   }
 
-  /**
-   * `getFeed` reads `.results` off every batch entry and ignores
-   * `meta.changes`, so `all()` is the correct primitive here: a DML
-   * statement executed through `all()` returns no rows and still applies.
-   */
   async batch(statements: Array<{ all: () => Promise<unknown> }>) {
     const results: unknown[] = [];
     for (const statement of statements) {
@@ -298,9 +286,6 @@ describe("#227 anonymous MCP against real SQLite", () => {
   });
 
   it("an ambiguous prefix is rejected against real rows", async () => {
-    // Two published stories sharing one 8-character canonical prefix, which
-    // is the exact case the `substr(i.id, 1, ?) = ? ... LIMIT 2` lookup
-    // exists to detect.
     const clashing = "abcd1234";
     for (const slug of ["clash-a", "clash-b"]) {
       db.prepare(
@@ -400,7 +385,6 @@ describe("#227 anonymous MCP against real SQLite", () => {
       .all() as Array<{ ip_hash: string }>;
     expect(keys).toHaveLength(1);
     expect(keys[0].ip_hash.startsWith("mcp-read:")).toBe(true);
-    // sha256 of the raw IP, never the IP itself.
     expect(keys[0].ip_hash).toBe(`mcp-read:${sha256Hex(ip)}`);
   });
 

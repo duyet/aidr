@@ -1,18 +1,3 @@
-/**
- * `rule-extraction`: the call `learnFromAcceptedSuggestion` makes after an
- * accepted VI correction (worker/translation-knowledge.ts). The bench copies
- * that call (prompt, options, `validateRule`, `ruleIsEvidenced`) instead of
- * calling the wrapper, which writes to D1 and swallows provider errors.
- *
- * Prod has almost no accepted reader corrections, so most cases are built
- * from real prod text:
- *   positive  each active rule's stored example, and stored VI rows that
- *             contain a rule's bad_vi, corrected by substitution. Kept only
- *             when prod's own `ruleIsEvidenced` accepts the gold rule.
- *   negative  accepted reader suggestions that taught no rule, and stored
- *             VI rows with one story-specific number changed (a fact fix).
- * Quality is class-balanced so "always one-off" cannot score well.
- */
 import { callAnyrouter } from "../../worker/llm/call";
 import { parseJson } from "../../worker/llm/json";
 import {
@@ -137,7 +122,6 @@ export function buildRuleExtraction() {
       bad_vi: JSON.parse(rule.bad_vi) as string[],
       note: null,
     };
-    // Keep only cases prod itself would treat as evidence for the rule.
     if (!ruleIsEvidenced(gold, input)) return;
     positives.push({
       id,
@@ -216,8 +200,6 @@ export function buildRuleExtraction() {
      WHERE s.status = 'accepted' AND s.lang = 'vi' AND s.applied_text IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM translation_knowledge k WHERE k.from_suggestion_id = s.id)`
   );
-  // Seed rules carry no from_suggestion_id, so a suggestion about a rule's
-  // bad_vi taught that rule and is not a one-off.
   const allBad = rules.flatMap((r) => JSON.parse(r.bad_vi) as string[]);
   for (const s of accepted)
     if (!allBad.some((b) => containsViPhrase(s.suggestion, b)))
@@ -234,7 +216,6 @@ export function buildRuleExtraction() {
         gold: { reusable: false },
         labelSource: "silver:accepted translation_suggestions with no rule",
       });
-  // Story-specific fact fixes: the stored VI had one number wrong.
   const facts = d1<{ id: string; title: string; vi_title: string }>(
     `SELECT i.id, i.title, t.title AS vi_title
      FROM items i JOIN translations t ON t.item_id = i.id AND t.lang = 'vi' AND t.source_lang = 'en'

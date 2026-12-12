@@ -1,8 +1,3 @@
-/**
- * /changelog is assembled, not written: these checks keep it complete (every
- * release, every ranking note), linkable (unique anchors), and readable (every
- * entry has an English title).
- */
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";

@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The Search tab: trending tags and today's trending stories while the field
-/// is empty, then the keyword, how many stories match, related tags and the results.
 struct SearchTab: View {
   let store: TodayStore
   @Bindable var model: SearchModel
@@ -12,15 +10,12 @@ struct SearchTab: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var path: [Route] = []
   @State private var searchPresented = false
-  /// The last `model.token` this view acted on. The tab may not be mounted when
-  /// a keyword is searched from Feed, so it catches up when it first appears.
   @State private var handledSearchToken = 0
 
   var body: some View {
     NavigationStack(path: $path) {
       content
         .safeAreaInset(edge: .top, spacing: 0) {
-          // Search runs over the saved edition, so offline it says how old that is.
           if store.refreshFailed, store.feed != nil {
             OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "search-offline-note")
               .padding(.horizontal, Spacing.lg)
@@ -42,10 +37,6 @@ struct SearchTab: View {
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .search)
     .task { await store.refreshIfStale() }
-    // A hashtag tapped elsewhere: leave the open story and show the results.
-    // A task, not onChange: when the tab was never shown, `searchable` ignores
-    // `isPresented` set while the view is still being attached, so the field
-    // opens only after the first layout pass (the keyword menu in Feed).
     .task(id: model.token) {
       guard model.token != handledSearchToken else { return }
       handledSearchToken = model.token
@@ -59,7 +50,6 @@ struct SearchTab: View {
     }
   }
 
-  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
   private func push(_ route: Route) {
     if Motion.enabled {
       path.append(route)
@@ -70,7 +60,6 @@ struct SearchTab: View {
     }
   }
 
-  /// Tags and topics that finish the word being typed.
   @ViewBuilder private var suggestions: some View {
     ForEach(store.suggestions(model.query, lang: lang), id: \.completion) { suggestion in
       Text(suggestion.kind == .topic ? Topic.label(suggestion.label, lang: lang) : suggestion.label)
@@ -103,9 +92,6 @@ struct SearchTab: View {
   }
 }
 
-/// Today's trending tags as coloured text, before anything is typed, then
-/// the stories the Telegram channel in the reader's language posted as
-/// trending in the last day, newest first, as the usual rows.
 private struct SearchLanding: View {
   let feed: Feed
   let lang: Lang
@@ -164,13 +150,9 @@ private struct SearchLanding: View {
   }
 }
 
-/// The keyword, how many stories match, related tags, the results and the
-/// stories close to them. With nothing close, today's top stories, so a search
-/// never ends on a bare "No results".
 private struct SearchResultsPage: View {
   let results: [TodayStory]
   let similar: [TodayStory]
-  /// Today's stories in the feed's order, shown only when nothing matches or is close.
   let top: [TodayStory]
   let feed: Feed
   let query: String
@@ -184,7 +166,6 @@ private struct SearchResultsPage: View {
     return Palette.keyword(query)
   }
 
-  /// Nothing matches and nothing is close: the page lists today's top stories.
   private var fallback: [TodayStory] { results.isEmpty && similar.isEmpty ? top : [] }
 
   var body: some View {
@@ -262,14 +243,10 @@ private struct SearchResultsPage: View {
   }
 }
 
-/// A titled list of stories, one row each. The old `SearchResultsView` stays in
-/// RankedSection until Today drops it.
 struct SearchResultsList: View {
   let title: String
-  /// The rows are "\(identifier)-1", "-2" and so on.
   let identifier: String
   let results: [TodayStory]
-  /// Every story on the page, for swiping from one to the next.
   let neighbors: [String]
   let learned: [String]
   let lang: Lang

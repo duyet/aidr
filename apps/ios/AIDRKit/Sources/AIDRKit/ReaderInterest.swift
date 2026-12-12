@@ -1,17 +1,11 @@
 import Foundation
 
-/// A topic a reader follows, chosen in onboarding or Settings > Interests. Each
-/// one matches by category, tag or title pattern. The categories together cover
-/// all fifteen of `Topic.categoryNames`. Papers also matches arXiv and Hugging
-/// Face paper links. The table is a copy of apps/web/src/lib/interests.json;
-/// InterestTableTests fails when the two differ.
 public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendable {
   case papers, models, agents, products, openSource, chips, business, policy, engineering, finance, news, marketing
   case safety, security, geopolitics, energy, science
 
   public var id: String { rawValue }
 
-  /// The feed categories this interest covers, lowercased as `Topic.canonical` reads them.
   public var categories: Set<String> {
     switch self {
     case .papers: ["research", "papers", "paper"]
@@ -26,7 +20,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// Story tags this interest covers, lowercased.
   public var tags: Set<String> {
     switch self {
     case .papers, .models, .agents, .products, .openSource, .chips, .business: []
@@ -47,7 +40,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// A case-insensitive pattern for the English title.
   public var titlePattern: String? {
     switch self {
     case .papers, .models, .agents, .products, .openSource, .chips, .business: nil
@@ -67,7 +59,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// Compiled once: a feed asks about every story.
   nonisolated(unsafe) private static let titleExpressions: [ReaderInterest: NSRegularExpression] = Dictionary(
     uniqueKeysWithValues: allCases.compactMap { interest in
       interest.titlePattern.flatMap { try? NSRegularExpression(pattern: $0, options: .caseInsensitive) }
@@ -118,7 +109,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// The SF Symbol on the interest's tile.
   public var symbol: String {
     switch self {
     case .papers: "doc.text.magnifyingglass"
@@ -141,7 +131,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// The ink of the interest's first category, as its stories wear it.
   public var color: TopicColor {
     switch self {
     case .papers: Topic.color(forCategory: "research")
@@ -164,7 +153,6 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// True when `item` is about this interest.
   public func matches(_ item: Item) -> Bool {
     if let category = Topic.canonical(item.category), categories.contains(category) { return true }
     let wanted = tags
@@ -177,21 +165,17 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     return self == .papers && Self.isPaperLink(item.url)
   }
 
-  /// arXiv, or a Hugging Face paper page.
   static func isPaperLink(_ url: String) -> Bool {
     guard let parts = URL(string: url), let host = parts.host(percentEncoded: false)?.lowercased() else { return false }
     if host == "arxiv.org" || host.hasSuffix(".arxiv.org") { return true }
     return (host == "huggingface.co" || host == "hf.co") && parts.path().hasPrefix("/papers")
   }
 
-  /// The reader's interests in the order the tiles show, joined for a line of text.
   public static func list(_ interests: Set<ReaderInterest>, lang: Lang) -> String {
     allCases.filter { interests.contains($0) }.map { $0.title(lang) }.joined(separator: ", ")
   }
 }
 
-/// A job that preselects topics in the setup. Every topic stays editable. A copy
-/// of the roles in apps/web/src/lib/interests.json.
 public enum ReaderRole: String, CaseIterable, Identifiable, Sendable {
   case engineer, researcher, finance, legal, media, marketing
 
@@ -220,25 +204,14 @@ public enum ReaderRole: String, CaseIterable, Identifiable, Sendable {
   }
 }
 
-/// What the reader's interests change, on this iPhone only. The top stories
-/// stay in the order every reader sees, and nothing is taken out unless the
-/// reader turns on "Only my topics" (`ReaderPrefs.topicFilter`), which narrows
-/// Today's lists, never the brief.
 public enum Personalize {
-  /// The places at the top of a list that keep their rank for everyone.
   public static let keepTop = 3
-  /// Stories the For you list on Today shows at most.
   public static let picksLimit = 5
 
   public static func matches(_ item: Item, _ interests: Set<ReaderInterest>) -> Bool {
     interests.contains { $0.matches(item) }
   }
 
-  /// `list` as this reader sees it (`Taste.arrange`): the first `keepTop`
-  /// entries in place, then the ones about the reader's interests or what the
-  /// phone learned they like, then the rest, then the ones they like less. Stories
-  /// the reader hid are left out. No interests and nothing learned, no change.
-  /// Entries with no story stay with the rest.
   public static func order<T>(
     _ list: [T], interests: Set<ReaderInterest>, taste: TasteProfile = .empty, day: Int = 0,
     keepTop: Int = Personalize.keepTop, item: (T) -> Item?
@@ -249,7 +222,6 @@ public enum Personalize {
     ).map(\.entry)
   }
 
-  /// The stories under the brief that Today lists under For you, in rank order.
   public static func picks(_ stories: [TodayStory], interests: Set<ReaderInterest>, limit: Int = Personalize.picksLimit)
     -> [TodayStory]
   {

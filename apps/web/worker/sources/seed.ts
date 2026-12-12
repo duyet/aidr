@@ -11,8 +11,6 @@ import { buildSourceSeedSql } from "./catalog.js";
 
 export const VENDOR_BLOG_SEED_SQL = `${buildSourceSeedSql().trim()}\n`;
 
-/** The Worker isolate is long-lived, so without this flag the upsert would
- *  re-run on every ingest: idempotent, but a needless write. */
 let seeded = false;
 
 export async function ensureVendorBlogSources(db: D1Database): Promise<void> {
@@ -21,7 +19,6 @@ export async function ensureVendorBlogSources(db: D1Database): Promise<void> {
   seeded = true;
 }
 
-/** Test helper — Worker isolate is long-lived; tests share the module. */
 export function resetVendorBlogSeedCache(): void {
   seeded = false;
 }

@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Stored content: what is saved for offline reading, and Clear cache.
 struct StorageSettingsScreen: View {
   let model: SettingsModel
 
@@ -50,7 +49,6 @@ struct StorageSettingsScreen: View {
     .listRowBackground(Palette.muted)
   }
 
-  /// No footer: the dialog says what happens.
   private var clearSection: some View {
     Section {
       Button(t("Xóa bộ nhớ đệm", "Clear cache"), role: .destructive) { confirmingClear = true }
@@ -78,7 +76,6 @@ struct StorageSettingsScreen: View {
     }
   }
 
-  /// When the server last confirmed the saved feed, counted afresh every minute.
   private var lastCheckedAge: some View {
     TimelineView(.everyMinute) { context in
       Text(model.lastChecked.map { FreshnessLabel.age(of: $0, lang: shown, now: context.date) } ?? t("Chưa có", "Never"))

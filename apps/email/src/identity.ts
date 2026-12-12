@@ -2,14 +2,6 @@ export function normalizeEmail(address: string): string {
   return address.trim().toLowerCase();
 }
 
-/**
- * The account id an address belongs to, or null. Accepted: a live Clerk
- * account's email that Clerk marks verified (exactly one row; duplicates are
- * ambiguous and drop; an unverified account email is a stranger), or
- * any other address Clerk has already verified on that account
- * (`clerk_verified_emails`). Addresses we have not seen as verified count
- * as strangers.
- */
 export async function resolveSender(
   db: D1Database,
   address: string

@@ -1,7 +1,3 @@
-// Pure data, so src/lib/agent-discovery.ts (the server card) can name operator tools without importing
-// worker/admin/handlers/* (which pulls worker/llm.js and cloudflare:workers).
-// Every tool here is admin-only; never merge it with the public registry (src/lib/public-read-tools.ts)
-// and filter at runtime.
 import { PIPELINE_STEPS } from "../ingest/mode.js";
 
 const ITEM_SCHEMA = {

@@ -13,8 +13,6 @@ import {
 } from "./story-dialog/layout";
 import { useDialogLifecycle } from "./story-dialog/use-dialog-lifecycle";
 
-/** Branded site mark — used when a story has no og/thumbnail, or the
- * remote image fails. Same asset as the favicon so it never 404s. */
 export const STORY_THUMB_PLACEHOLDER = "/favicon.svg";
 
 export function ThumbLightbox({
@@ -59,8 +57,6 @@ export function ThumbLightbox({
   return createPortal(overlay, document.body);
 }
 
-/** First-party story card. The card variant falls back to it when the
- * publisher image is missing or 404s. `lang` picks the headline language. */
 export function storyOgThumbUrl(
   itemId: string | undefined,
   lang: Lang | undefined
@@ -69,11 +65,6 @@ export function storyOgThumbUrl(
   return withLang(`/api/og/${itemId}.png`, lang === "en" ? "en" : "vi");
 }
 
-/**
- * Feed thumb for a story with no usable publisher image: the brand semicolon
- * on the soft yellow ground. A 1200x630 story card cropped into this 2lh
- * square showed a few unreadable headline fragments instead.
- */
 function StoryThumbTile({ row }: { row: boolean }): ReactElement {
   return (
     <span
@@ -84,7 +75,6 @@ function StoryThumbTile({ row }: { row: boolean }): ReactElement {
           : "flex size-[2lh] min-h-[2lh] min-w-[2lh] shrink-0 select-none items-center justify-center self-stretch rounded-xl border border-border/80 bg-brand-soft text-foreground dark:text-brand"
       }
     >
-      {/* Own span: a font size on the box would rescale its 2lh. */}
       <span className="font-serif text-3xl leading-none">;</span>
     </span>
   );
@@ -101,27 +91,18 @@ export function StoryThumb({
 }: {
   src?: string | null;
   alt?: string;
-  /** First-screen thumbs: eager so LCP is not a lazy 800KB og:image. */
   priority?: boolean;
   itemId?: string;
-  /** The story `src` belongs to, when it is not `itemId` (a TL;DR bullet
-   * whose first story has no picture). Feeds `/api/thumb/<id>`. */
   thumbItemId?: string;
-  /** Card language when the card variant falls back to `/api/og`. */
   lang?: Lang;
-  /** `row`: a ranked-list thumbnail sized by `--thumb-size`, not zoomable. */
   variant?: "feed" | "card" | "row";
 }): ReactElement {
-  // Keep every URL that already failed. A later failure must not bring an
-  // earlier one back, or the publisher image and the OG card load forever.
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(
     () => new Set()
   );
   const [open, setOpen] = useState(false);
   const labelId = useId();
   const url = resizeCdnImageUrl(src, variant === "card" ? "card" : "thumb");
-  // A feed thumb asks the same-origin resizer first; the route 302s to the
-  // publisher on a miss, and a hard error here falls back to the direct URL.
   const resized =
     variant !== "card" && url ? thumbRouteUrl(thumbItemId, src) : null;
   const remote =
@@ -133,20 +114,6 @@ export function StoryThumb({
   const showSrc = remote ?? ogSrc ?? STORY_THUMB_PLACEHOLDER;
   const zoomSrc = remote ? (resizeCdnImageUrl(src, "full") ?? remote) : ogSrc;
 
-  /*
-   * A `fetchPriority="high"` here becomes a `<link rel=preload as=image
-   * fetchpriority=high>` in the SSR head, and the 2026-09-27 trace showed
-   * four of them (pbs.twimg.com x4) starting at t=436 ms — the same
-   * millisecond the render-blocking stylesheet was discovered. On a 1.6 Mbps
-   * link they pushed the CSS from ~90 ms to 1,338 ms, and the LCP element (a
-   * text row, not an image) painted 1.6-2.2 s after TTFB.
-   *
-   * The LCP element is text, so no image needs the highest priority slot.
-   * First-screen thumbs stay `eager` — they are in the viewport, so the
-   * browser fetches them either way and the page looks identical — they just
-   * hand the priority back. This removes the high-priority third-party
-   * preloads from the critical path without changing a pixel.
-   */
   const loading = priority ? "eager" : "lazy";
 
   const tiled = variant !== "card" && !remote;

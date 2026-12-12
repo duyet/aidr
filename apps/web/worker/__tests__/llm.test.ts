@@ -69,8 +69,6 @@ const env: Env = {
   NEWS_ADMIN_TOKEN: "test-token",
 };
 
-// The 404 circuit breaker is isolate-wide; one test's 404 must not skip
-// an id in the next.
 beforeEach(() => resetUnavailableModels());
 
 describe("LLM observability redaction", () => {
@@ -350,8 +348,6 @@ describe("llm_calls failure snippets", () => {
     });
 
     it("moves to the next model when validate rejects an answer", async () => {
-      // A head model that answers in prose must not end the chain: the
-      // caller would get an unusable answer while m/c could have served.
       const fetchMock = vi.fn(async (_url: unknown, init: unknown) => {
         const { model } = JSON.parse((init as { body: string }).body) as {
           model: string;
@@ -464,8 +460,6 @@ describe("parseJson", () => {
     expect(parseJson<{ a: number }>('{"a":1}')).toEqual({ a: 1 });
   });
 
-  // Shapes Laguna S 2.1 streamed in the 2026-10-01 probe. Without repair the
-  // translate batch is dropped, and the TL;DR loses bullets_vi entirely.
   it("drops a stray trailing closer", () => {
     expect(parseJson('{"results":[{"i":0,"title":"x"}]}]')).toEqual({
       results: [{ i: 0, title: "x" }],
@@ -517,8 +511,6 @@ describe("parseJson", () => {
   });
 });
 
-/** Anyrouter only answers large prompts inline when the request sets
- * `stream: true`, so every mocked response is an SSE body. */
 function sseBody(events: unknown[]): string {
   return `${events
     .map((event) => `data: ${JSON.stringify(event)}\n\n`)
@@ -748,7 +740,7 @@ describe("generateTldr", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result.bullets_en).toEqual([]);
     expect(result.bullets_vi).toEqual([]);
-    expect(result.tokens).toBe(0); // no usage field in these mocked responses
+    expect(result.tokens).toBe(0);
     expect(result.error).toBeTruthy();
   });
 
@@ -864,8 +856,6 @@ describe("streaming anyrouter responses", () => {
     ],
   });
 
-  /** Splits an SSE body into fixed-size chunks so `data:` lines land across
-   * chunk boundaries, the way they do on a real connection. */
   function chunkedResponse(body: string, chunkSize: number): Response {
     const bytes = new TextEncoder().encode(body);
     let offset = 0;
@@ -884,10 +874,6 @@ describe("streaming anyrouter responses", () => {
     );
   }
 
-  // Captured verbatim from a live anyrouter stream. Usage arrives twice: once
-  // top-level in snake_case on the penultimate chunk, once nested camelCase in
-  // the trailing anyrouter_metadata frame. Also exercises the `p` padding
-  // field, `reasoning: null`, empty content deltas, and empty `choices`.
   it("reads usage from a real anyrouter stream tail", async () => {
     const tail = [
       {
@@ -946,8 +932,6 @@ describe("streaming anyrouter responses", () => {
     expect(results[0].tokens).toBe(111);
   });
 
-  // The Vietnamese house style lives in a system message; losing it silently
-  // regresses output to literal, calqued translation.
   it("sends the Vietnamese style rules as a system message when translating", async () => {
     const fetchMock = vi
       .fn()
@@ -963,8 +947,6 @@ describe("streaming anyrouter responses", () => {
     expect(messages[1].role).toBe("user");
   });
 
-  // Regression: a real bad translation ("bầy (swarm)", "đã ghi nhận những
-  // lỗi phối hợp") slipped through before these rules existed.
   it("style rules explicitly forbid parenthetical glosses and calques, with a worked example", async () => {
     const fetchMock = vi
       .fn()
@@ -977,8 +959,8 @@ describe("streaming anyrouter responses", () => {
     const style = messages[0].content as string;
     expect(style).toMatch(/parenthetical/i);
     expect(style).toMatch(/calque/i);
-    expect(style).toContain("bầy (swarm)"); // the bad-example anchor
-    expect(style).toContain("cho thấy chúng phối hợp lỗi"); // the good-example anchor
+    expect(style).toContain("bầy (swarm)");
+    expect(style).toContain("cho thấy chúng phối hợp lỗi");
   });
 
   it("locks the translate rules overview ahead of the length rule", () => {
@@ -1002,8 +984,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     );
   });
 
-  // #652: stored rows read "Bài viết … xuất hiện lần đầu trên The Decoder."
-  // because the footer was part of the text sent to the translator.
   it("never sends the translator a feed footer", async () => {
     const fetchMock = vi
       .fn()
@@ -1086,7 +1066,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
 
   it("joins content deltas split across chunk boundaries", async () => {
     const body = sseBody(
-      // One delta per character, so reassembly is doing real work.
       [...scorePayload].map((char) => ({
         choices: [{ delta: { content: char } }],
       }))
@@ -1098,9 +1077,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     expect(results[0].category).toBe("Models");
   });
 
-  // Production 2026-09-29/30: every TL;DR call failed because the output
-  // bound counted SSE framing. A ~5K-token answer streams >1MB raw while
-  // its content is only ~20K chars, so the bound tripped mid-stream.
   it("bounds streamed content, not SSE framing, for a long TL;DR", async () => {
     const payload = JSON.stringify({
       bullets_en: Array.from({ length: 20 }, () => ({
@@ -1164,8 +1140,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     expect(results[0].tokens).toBe(100);
   });
 
-  // The trailing frame is documented as carrying an `anyrouter_metadata`
-  // envelope, so usage must be found there too or token accounting reads zero.
   it("takes tokens from usage nested in the metadata envelope", async () => {
     vi.stubGlobal(
       "fetch",
@@ -1249,8 +1223,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     expect(await scoreItems(env, scoreInput)).toEqual([]);
   });
 
-  // Streaming is supposed to bypass the queue; if a queue receipt ever comes
-  // back anyway it must fail cleanly rather than look like an empty answer.
   it("surfaces a queue receipt as an error and skips the batch", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
@@ -1266,8 +1238,6 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     vi.stubGlobal("fetch", fetchMock);
 
     expect(await scoreItems(env, scoreInput)).toEqual([]);
-    // No re-post: the queue has no retrieval endpoint, so the chat hop
-    // is not retried. Jev is a separate /systemone attempt before that.
     const chatCalls = fetchMock.mock.calls.filter((call) =>
       String(call[0]).includes("/chat/completions")
     );
@@ -1319,8 +1289,6 @@ describe("model fallback chain", () => {
       .map((call) => JSON.parse(call[1].body).model as string);
   }
 
-  /** Jev runs before the chat chain. Keep a scripted chat sequence from
-   * being consumed by the /systemone attempt. */
   function withJevDown(
     chat: (url: string, init?: RequestInit) => Promise<Response> | Response
   ) {
@@ -1437,8 +1405,6 @@ describe("model fallback chain", () => {
     expect(chatModelsOf(fetchMock)).toEqual(["solo/model"]);
   });
 
-  // Claude ids on AnyRouter answer `temperature` with a 400, and a 400 is
-  // never skipped, so a Claude fallback hop would fail on every call.
   it("sends no temperature to a Claude hop, and 0 to every other hop", async () => {
     const chat = vi
       .fn()
@@ -1711,8 +1677,6 @@ describe("model fallback chain", () => {
       expect(viaChat[0]?.category).toBe("Models");
     });
 
-    /** Since 2026-10-13 the router answers from hal-x THX-01, which
-     * servedByJev rejects, so every item it judges is judged again by Jev. */
     const thxRouterFetch = () =>
       vi.fn(async (_url: string, init?: RequestInit) => {
         const { model } = JSON.parse(init?.body as string) as {
@@ -1751,9 +1715,6 @@ describe("model fallback chain", () => {
       return perItem;
     };
 
-    // #854: the configured router cost one rejected answer plus one Jev call
-    // per item (1480 rejected answers in 7 days). Production must score
-    // each item with a single Jev call.
     it("scores with one Jev call per item under the production config", async () => {
       const toml = readFileSync(
         fileURLToPath(new URL("../../wrangler.toml", import.meta.url)),
@@ -1779,9 +1740,6 @@ describe("model fallback chain", () => {
       expect(results.map((r) => r.importance)).toEqual([6, 6, 6]);
     });
 
-    // Guards against a retry or an extra hop that asks the router again
-    // after a rejected answer: with the router on, an item costs at most
-    // one router call and one Jev call.
     it("makes at most one router call and one Jev call per item", async () => {
       const fetchMock = thxRouterFetch();
       vi.stubGlobal("fetch", fetchMock);
@@ -1795,9 +1753,6 @@ describe("model fallback chain", () => {
       expect(results).toHaveLength(3);
     });
 
-    // anyrouter/decision reroutes to GLiNER when Jev is unavailable. Its
-    // score answers parse (importance 1, quality 0 for a frontier launch) but
-    // are not on Jev's calibrated scale, so the item must move on to Jev.
     it("rejects a degenerate decision answer and sends that item to Jev", async () => {
       const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
         const body = JSON.parse(init?.body as string) as {
@@ -1840,7 +1795,6 @@ describe("model fallback chain", () => {
         { i: 0, title: "Launch", source: "openai.com" },
         { i: 1, title: "Gadget", source: "hn" },
       ]).finally(() => setLlmCallLogger(null));
-      // llm_calls records which upstream actually served the router call.
       expect(entries.find((e) => e.requestId === "req_gliner")).toMatchObject({
         task: "score",
         model: "anyrouter/decision",
@@ -2114,8 +2068,6 @@ describe("model fallback chain", () => {
     expect(modelsOf(fetchMock)).toEqual(["empty/model", "ok/model"]);
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe("Tin mới");
-    // The English-in-VI health check counts rows per model that wrote them,
-    // not per chain head.
     expect(results[0].model).toBe("ok/model");
   });
 });
@@ -2330,7 +2282,7 @@ describe("scoreItems / translateItems batch failure handling", () => {
               },
             ],
           }),
-          100 // 100 tokens / 3 items -> ceil(33.33) = 34 per item
+          100
         )
       )
     );
@@ -2348,9 +2300,6 @@ describe("scoreItems / translateItems batch failure handling", () => {
   });
 
   it("attributes tokens by the batch's requested size, not the model's returned result count", async () => {
-    // The model only returned 1 of 2 requested items (e.g. it dropped one),
-    // but the full batch's token cost should still divide by the requested
-    // batch size, not by how many results actually came back.
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -2378,7 +2327,7 @@ describe("scoreItems / translateItems batch failure handling", () => {
     ]);
 
     expect(results).toHaveLength(1);
-    expect(results[0].tokens).toBe(25); // 50 / 2 requested, not 50 / 1 returned
+    expect(results[0].tokens).toBe(25);
   });
 
   it("attributes translateItems tokens evenly across the batch too", async () => {
@@ -2409,9 +2358,6 @@ describe("scoreItems / translateItems batch failure handling", () => {
   });
 });
 
-// setLlmCallLogger installs a fire-and-forget observability sink (see
-// worker/llm-call-log.ts's D1-backed implementation); a broken sink must
-// never surface through the pipeline it's merely observing.
 describe("setLlmCallLogger", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -2497,15 +2443,12 @@ describe("VI_STYLE", () => {
     expect(goodCount).toBeGreaterThanOrEqual(5);
   });
 
-  // Prod bullets 2026-10-04..10 shipped "abonnement" (French) and
-  // "các senators"; the style must name both failure shapes.
   it("bans third-language words and needless English plurals", () => {
     expect(VI_STYLE).toContain("Never a word from a third language");
     expect(VI_STYLE).toContain('"abonnement" ✗ → "gói thuê bao" ✓');
     expect(VI_STYLE).toContain('"các senators" ✗ → "các thượng nghị sĩ" ✓');
   });
 
-  // The owner's Telegram screenshot, 2026-10-19 (prod 8e8bf17f, 7beb3e30).
   it("shows the model-family and robotics calques with their fixes", () => {
     expect(VI_STYLE).toContain('"model family dự báo" ✓');
     expect(VI_STYLE).toContain(
@@ -2517,8 +2460,6 @@ describe("VI_STYLE", () => {
     expect(VI_STYLE).toContain('"cải thiện tính tổng quát của ICL" ✓');
   });
 
-  // The prompt and the draft gate must agree: each example's bad line is
-  // what the gate flags, and its good line passes.
   it("shows AI-term calques the draft gate flags, with fixes it passes", () => {
     for (const en of [
       "visual reasoning over images",
@@ -2545,8 +2486,6 @@ describe("VI_STYLE", () => {
   });
 });
 
-// "Rating tests": the exact garbage shapes small fallback-chain models emit,
-// and what the sanitizers must make of them before anything touches ranking.
 describe("sanitizeScoreResults", () => {
   const batch = [
     { i: 0, title: "a", source: "hn" },
@@ -2660,8 +2599,6 @@ describe("sanitizeTranslateResults", () => {
     ]);
   });
 
-  // Prod 0dd583b5 and c9b7cc79 were stored decomposed: a regex for "ợ" or a
-  // reader's search for the word misses NFD text.
   it("stores decomposed Vietnamese as NFC", () => {
     const nfd = "Mô hình mới".normalize("NFD");
     const [row] = sanitizeTranslateResults(
@@ -2766,17 +2703,12 @@ describe("score step budget", () => {
     vi.unstubAllGlobals();
   });
 
-  // Two batches of decision 15s + Jev 30s + the 120s chat default are ~330s,
-  // past LLM_STEP. The chat call has to pass timeoutMs. Raising the step
-  // limit is not the fix.
   it("keeps two score batches strictly inside LLM_STEP", () => {
     expect(LLM_STEP.timeout).toBe("5 minutes");
     const stepMs = 5 * 60_000;
     const oneBatch =
       SCORE_DECISION_TIMEOUT_MS + SCORE_JEV_TIMEOUT_MS + SCORE_CHAT_TIMEOUT_MS;
     expect(oneBatch * 2).toBeLessThan(stepMs);
-    // Still a chain budget, not a single 70s slice: a one-id chain can use
-    // the hang-cap, and a later id still has time.
     expect(SCORE_CHAT_TIMEOUT_MS).toBeGreaterThan(SCORE_SLICE_MAX_MS);
     expect(SCORE_CHAT_TIMEOUT_MS).toBeLessThan(120_000);
   });
@@ -2806,8 +2738,6 @@ describe("score step budget", () => {
   });
 });
 
-/** One SSE token, then silence until abort. A first token clears the 20s
- * cutoff so the attempt runs out the chain budget the score call passed. */
 function tokenThenHang(_url: string, init?: RequestInit) {
   const signal = init?.signal;
   const stream = new ReadableStream<Uint8Array>({
@@ -2830,9 +2760,6 @@ function tokenThenHang(_url: string, init?: RequestInit) {
 }
 
 describe("tldr chain budget", () => {
-  // What the first hop really gets, not the cap: modelAttemptTimeoutMs holds
-  // back a slice per fallback, which is how a 135s cap became ~100s and
-  // timed Laguna (102-119s on the 26K VI prompt) out in production.
   it("gives the configured TL;DR chain's first hop Laguna's worst case", () => {
     const toml = readFileSync(
       fileURLToPath(new URL("../../wrangler.toml", import.meta.url)),
@@ -2850,12 +2777,8 @@ describe("tldr chain budget", () => {
     expect(firstHop).toBeGreaterThanOrEqual(125_000);
   });
 
-  // `ingest/context.ts` LLM_STEP timeout, which the tldr step runs inside.
   const LLM_STEP_TIMEOUT_MS = 4 * 60_000;
 
-  // Prod 2026-09-29 08:27 UTC: every anyrouter model returned 502 or hung.
-  // Each attempt had its own 240s chain, so the step timed out, the title
-  // fallback never ran, and the run stored "tldr step failed".
   it("fits both attempts inside the Workflow step timeout", () => {
     let remaining = TLDR_TIMEOUT_MS;
     let used = 0;
@@ -2875,7 +2798,6 @@ describe("tldr chain budget", () => {
     );
   });
 
-  // #679: every luna hang died at the 20s first-token cap.
   it("waits TLDR_FIRST_TOKEN_MS for a first token, not the 20s score cap", async () => {
     vi.useFakeTimers();
     const entries: LlmCallLogEntry[] = [];
@@ -2900,8 +2822,6 @@ describe("tldr chain budget", () => {
   });
 });
 
-/** A fetch that never answers and rejects with AbortError once aborted, the
- *  way Workers' fetch behaves when raceTimeout calls abort(). */
 function abortingHang(_url: string, init: { signal?: AbortSignal }) {
   return new Promise<never>((_, reject) => {
     init.signal?.addEventListener("abort", () =>
@@ -2910,9 +2830,6 @@ function abortingHang(_url: string, init: { signal?: AbortSignal }) {
   });
 }
 
-// Run ddb11132: every translate/review hop that hit its slice was stored as
-// "Provider request failed" / provider_error, which read as an AnyRouter
-// outage when it was our own timeout.
 describe("timeouts are recorded as timeouts", () => {
   afterEach(() => {
     setLlmCallLogger(null);
@@ -2953,7 +2870,6 @@ describe("timeouts are recorded as timeouts", () => {
     await pending;
     expect(entries).toHaveLength(1);
     expect(entries[0]?.error).toBe("anyrouter request timed out");
-    // What /api/system/run-attempts shows for the stored error.
     const safe = sanitizeError(entries[0]?.error);
     expect(safe?.code).toBe("timeout");
     expect(safe?.message).toBe("Provider request timed out");
@@ -2973,7 +2889,6 @@ describe("timeouts are recorded as timeouts", () => {
       },
       [{ i: 0, title: "Story A" }]
     );
-    // Past TRANSLATE_TIMEOUT_MS: the failed batch is retried until then.
     await vi.advanceTimersByTimeAsync(250_000);
     await pending;
     const hops = entries.filter((e) => e.task === "translate").slice(0, 5);
@@ -2987,9 +2902,6 @@ describe("timeouts are recorded as timeouts", () => {
     for (const hop of hops) {
       expect(sanitizeError(hop.error)?.code, hop.model).toBe("timeout");
     }
-    // Translate waits TRANSLATE_FIRST_TOKEN_MS, not the 20s score cap:
-    // gemini-3-flash was aborted at 20s with zero tokens. The cap still
-    // stops m/1 eating the whole 42s slice. Later hops keep a real slice.
     expect(hops[0]?.durationMs).toBe(TRANSLATE_FIRST_TOKEN_MS);
     expect(hops[0]?.durationMs).toBeLessThan(42_000);
     for (const hop of hops.slice(2)) {
@@ -3010,8 +2922,6 @@ describe("LLM call route", () => {
     ).toEqual(["x/y"]);
   });
 
-  // "@preset/aidr" alone says nothing about which model ran; the logged
-  // route must name the model the preset resolved to.
   it("logs what a preset resolved to and which provider served it", async () => {
     const entries: LlmCallLogEntry[] = [];
     setLlmCallLogger((entry) => {
@@ -3053,8 +2963,6 @@ describe("404 circuit breaker", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  // Translate runs several batches per step; a 404'd head (missing preset,
-  // BYOK-only id) should cost one request per run, not one per batch.
   it("skips an id that 404'd on later calls", async () => {
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
       JSON.parse(String(init.body)).model === "gone/model"
@@ -3074,7 +2982,6 @@ describe("404 circuit breaker", () => {
     ]);
   });
 
-  // A rate-limited id also sits out the next batch instead of 429ing again.
   it("skips an id that 429'd on later calls", async () => {
     const fetchMock = vi
       .fn()
@@ -3154,8 +3061,6 @@ describe("404 circuit breaker", () => {
     ]);
   });
 
-  // Run 23b4ed50 (2026-10-13): once every translate id sat in the 429 skip,
-  // the fail-open re-sent each item's full chain: 225 429s in 88 s.
   describe("a chain-wide 429", () => {
     const chain =
       "google/gemini-3-flash,google/gemma-latest,poolside/laguna-s-2.1,google/gemma-4-31b";
@@ -3219,7 +3124,6 @@ describe("404 circuit breaker", () => {
           expect(sanitizeError(r.reason)?.code).toBe("rate_limited");
         }
       }
-      // The quota alert reads real 429 rows, and the wave still leaves enough.
       expect(rows.length).toBe(fetchMock.mock.calls.length);
       expect(
         rows.filter((r) => /429/.test(r.error ?? "")).length
@@ -3241,7 +3145,6 @@ describe("404 circuit breaker", () => {
     });
   });
 
-  // 5xx is transient upstream state; the id must stay in the chain.
   it("keeps an id after a transient failure", async () => {
     const fetchMock = vi
       .fn()
@@ -3261,8 +3164,6 @@ describe("404 circuit breaker", () => {
     ]);
   });
 
-  // A chain where every id 404'd still sends requests, so a dashboard fix
-  // takes effect without waiting out the skip window.
   it("fails open when every id is marked unavailable", async () => {
     const fetchMock = vi
       .fn()
@@ -3286,7 +3187,6 @@ describe("per-run timeout breaker", () => {
     sseResponse([{ choices: [{ delta: { content: '{"ok":true}' } }] }]);
   const requested = (fetchMock: ReturnType<typeof vi.fn>) =>
     fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
-  // What raceTimeout throws; sanitized to "anyrouter request timed out".
   const hung = () =>
     Promise.reject(
       new Error("anyrouter model slow/model timed out after 20000ms")
@@ -3301,8 +3201,6 @@ describe("per-run timeout breaker", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  // Prod bursts: every hop of a chain hangs together and each call in the
-  // run paid the full slice again. After N timeouts the run stops asking.
   it("skips an id for the rest of the run after N consecutive timeouts", async () => {
     const fetchMock = slowFirst();
     vi.stubGlobal("fetch", fetchMock);
@@ -3315,7 +3213,6 @@ describe("per-run timeout breaker", () => {
     expect(slowCount(fetchMock)).toBe(RUN_TIMEOUT_BREAKER_THRESHOLD);
   });
 
-  // The breaker is per run: the next run (30 min later) tries the id again.
   it("does not carry a tripped id into another run", async () => {
     const fetchMock = slowFirst();
     vi.stubGlobal("fetch", fetchMock);
@@ -3329,7 +3226,6 @@ describe("per-run timeout breaker", () => {
     expect(requested(fetchMock).at(-2)).toBe("slow/model");
   });
 
-  // Only consecutive timeouts count; a served call resets the streak.
   it("resets the streak on success", async () => {
     let call = 0;
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
@@ -3365,7 +3261,6 @@ describe("per-run timeout breaker", () => {
     ]);
   });
 
-  // Admin/MCP calls outside a run keep the old behavior.
   it("never trips outside a run", async () => {
     const fetchMock = slowFirst();
     vi.stubGlobal("fetch", fetchMock);
@@ -3383,8 +3278,6 @@ describe("LLM call id", () => {
     vi.unstubAllGlobals();
   });
 
-  // /data groups a fallback chain by call_id; attempts from one invocation
-  // must share it, and separate invocations must never merge.
   it("shares one id across a fallback chain and not across calls", async () => {
     const entries: LlmCallLogEntry[] = [];
     setLlmCallLogger((entry) => {
@@ -3434,8 +3327,6 @@ describe("LLM call cost and request id", () => {
     vi.unstubAllGlobals();
   });
 
-  // /data shows what each attempt cost; a missing price must read as
-  // unknown, never as free.
   it("logs AnyRouter's usage.cost, or null when it is missing", async () => {
     const content = { choices: [{ delta: { content: '{"ok":1}' } }] };
     vi.stubGlobal(
@@ -3458,8 +3349,6 @@ describe("LLM call cost and request id", () => {
     expect(entries.map((entry) => entry.costUsd)).toEqual([0.0012, null]);
   });
 
-  // AnyRouter needs the request id for every failure report, so a non-200
-  // attempt keeps the header id; the stream metadata id is the fallback.
   it("keeps the request id on failed attempts and from stream metadata", async () => {
     vi.stubGlobal(
       "fetch",
@@ -3492,7 +3381,6 @@ describe("LLM call cost and request id", () => {
 });
 
 describe("translateItems draft repair", () => {
-  // The seeded open-weight rule (migration 0045), served by a stub D1.
   const ruleRow = {
     id: "seed-open-weight-keep-english",
     kind: "keep_english",
@@ -3518,7 +3406,6 @@ describe("translateItems draft repair", () => {
     } as unknown as D1Database,
   };
   const item = { i: 0, title: "Clef releases open-weight decision models" };
-  // Prod 2026-10-02 rendering of this headline.
   const draft = "Clef ra mắt các mô hình quyết định mở trọng lượng";
   const rows = (title: string) =>
     chatResponse(JSON.stringify({ results: [{ i: 0, title, summary: "" }] }));
@@ -3543,8 +3430,6 @@ describe("translateItems draft repair", () => {
     expect(out.title).toBe("Clef ra mắt các decision model open-weight");
   });
 
-  // An English echo of the source passes every term check; it must never
-  // replace a Vietnamese draft.
   it("keeps the Vietnamese draft when the repair is the English source", async () => {
     const fetchMock = vi
       .fn()
@@ -3579,7 +3464,6 @@ describe("translateItems draft repair", () => {
   });
 
   describe("an English echo of the source", () => {
-    // Prod 2026-10-14, item 8eb3e0ba: Laguna's draft was the source as is.
     const banks = {
       i: 0,
       title:
@@ -3611,9 +3495,6 @@ describe("translateItems draft repair", () => {
       expect(out).toMatchObject(viRow);
     });
 
-    // Pinned on purpose: a second echo is no better, so the draft stands
-    // and the row is written in English. Repairing it later is an operator
-    // step (see #777).
     it("keeps the draft when the repair echoes again", async () => {
       const fetchMock = vi
         .fn()
@@ -3628,7 +3509,6 @@ describe("translateItems draft repair", () => {
   });
 
   describe("a title that changes the model version", () => {
-    // Prod 2026-09-02, item c4c7ba8f (#781): HN title, no summary.
     const gemini = { i: 0, title: "Gemini 3.8 Flash" };
 
     it("gets a repair call and stores the source version", async () => {
@@ -3646,8 +3526,6 @@ describe("translateItems draft repair", () => {
       expect(out.title).toBe("Gemini 3.8 Flash");
     });
 
-    // A repair that keeps the wrong version is no better, so the draft
-    // stands; the operator re-translates the row (see #781).
     it("keeps the draft when the repair keeps the wrong version", async () => {
       const fetchMock = vi
         .fn()
@@ -3718,9 +3596,6 @@ describe("untrusted article text", () => {
   });
 });
 
-// Prod 2026-12-07: the model answered the Burj Khalifa story with the text of
-// the Viktor story next to it, and `i` carried it into the Burj row. Every
-// draft check passed, because none asks whether the text is about its story.
 describe("translateItems rows about another story", () => {
   beforeEach(() => vi.restoreAllMocks());
 

@@ -12,8 +12,6 @@ import {
 interface RunsListProps {
   runs: WorkflowRunRow[];
   lang: "en" | "vi";
-  /** Deep-linked run (`/data?tab=runs&run=<id>`): expanded, highlighted,
-   *  and scrolled into view once. */
   focusRunId?: string;
 }
 
@@ -25,8 +23,6 @@ export function RunsList({ runs, lang, focusRunId }: RunsListProps) {
   const [attemptsStateByRun, setAttemptsStateByRun] = useState<
     Record<string, RunAttemptsState>
   >({});
-  // A run with more calls than the endpoint's per-run cap still renders, but
-  // says so rather than implying the table below is complete.
   const [truncatedByRun, setTruncatedByRun] = useState<Record<string, boolean>>(
     {}
   );
@@ -34,8 +30,6 @@ export function RunsList({ runs, lang, focusRunId }: RunsListProps) {
   const toggleRun = (r: WorkflowRunRow, expanded: boolean) => {
     if (!hasRunDetails(r)) return;
     setOpenId(nextOpenId(openId, r.id));
-    // Also fetch when the list summary is unavailable: the endpoint can
-    // distinguish an empty run from a database/identity lookup failure.
     if (expanded) return;
     if (r.id in attemptsByRun || (r.llm?.attempts?.length ?? 0) > 0) return;
     setAttemptsStateByRun((current) => ({ ...current, [r.id]: "loading" }));

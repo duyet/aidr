@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rankingRequestPath } from "./StoryRankingPanel";
 
-// storyPath already returns /{id}?lang=. Concatenating "?ranking=1" puts the
-// second "?" inside the lang value, so the route never sees ranking=1 and the
-// panel stays on "Could not load ranking details."
 describe("rankingRequestPath", () => {
   const item = { id: "abcdef12deadbeef" };
 

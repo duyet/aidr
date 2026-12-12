@@ -1,13 +1,6 @@
 import { useState } from "react";
 import type { Lang } from "../../lib/types";
 
-/**
- * Digest preview iframe for the settings page. Same handling as the
- * /subscribe DigestPreview: a reserved height, a visible pending state
- * until the frame loads (the API serves a "still preparing" or error page
- * on empty or failed reads), and no transition under reduced motion.
- * The pending state resets whenever the preview URL changes.
- */
 export function SettingsPreview({ lang, src }: { lang: Lang; src: string }) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
   const [loadedSrc, setLoadedSrc] = useState("");

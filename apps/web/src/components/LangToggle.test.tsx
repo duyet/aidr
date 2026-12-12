@@ -10,8 +10,6 @@ import { LangToggle } from "./LangToggle";
 
 afterEach(cleanup);
 
-/** The root's wiring in miniature: the language lives in state and the
- *  prefs in context, so a switch is visible in the rendered text. */
 function Page({
   initialLang,
   initialPrefs = {},

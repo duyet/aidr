@@ -1,11 +1,6 @@
 import XCTest
 
-/// The taste test on the App Store fixture, opened from Settings > Interests:
-/// a reader likes two stories, hides one and skips the rest, reads what the test
-/// made of them, saves, and the topic they liked is one they follow. Reset puts
-/// the phone back, so the next launch does not rank by this journey.
 final class TasteJourneyTests: XCTestCase {
-  /// The test saves topics that later launches read.
   private var savedPrefs = false
 
   override func setUp() {
@@ -33,14 +28,12 @@ final class TasteJourneyTests: XCTestCase {
     return app
   }
 
-  /// The deck's size, from "1 of 8" on the first card.
   @MainActor
   private func deckSize(_ app: XCUIApplication) -> Int {
     let label = Driver.element(app, "taste-progress").firstMatch.label
     return label.split(separator: " ").last.flatMap { Int($0) } ?? 0
   }
 
-  /// Taps an answer and waits for the next card, or the result after the last.
   @MainActor
   private func answer(_ app: XCUIApplication, _ id: String) {
     let button = Driver.element(app, id).firstMatch
@@ -50,7 +43,6 @@ final class TasteJourneyTests: XCTestCase {
     let progress = Driver.element(app, "taste-progress").firstMatch
     let before = progress.label
     button.tap()
-    // The progress line is gone after the last card; the result's Save is there instead.
     let moved = Driver.poll(timeout: 8) {
       guard progress.exists else { return Driver.element(app, "taste-save").firstMatch.exists }
       return progress.label != before
@@ -66,14 +58,10 @@ final class TasteJourneyTests: XCTestCase {
     }
     Driver.tap(app, Driver.element(app, "settings-row-interests").firstMatch)
 
-    // The form draws its rows lazily: scroll down to the taste section, whose Reset row is
-    // there before the deck is. Not to "Run setup again": it is the last row, under
-    // a footer, and may never sit inside the band that `reveal` calls clear.
     let reset = Driver.element(app, "settings-reset-taste").firstMatch
     guard Driver.reveal(app, reset) else {
       return failWithScreen(app, "taste-section", "Interests never scrolled to the taste section")
     }
-    // The taste row waits for the edition, then deals the deck.
     let redo = Driver.element(app, "settings-redo-taste").firstMatch
     guard redo.waitForExistence(timeout: 60) else {
       return failWithScreen(app, "taste-row", "Settings > Interests never offered the taste test")

@@ -1,8 +1,3 @@
-/**
- * `listWeekEditions` feeds the edge-cached `/weeks` index. A failed read must
- * reject, not resolve to an empty list the page would cache as "no issues
- * yet" (#905).
- */
 import { describe, expect, it } from "vitest";
 import { listWeekEditions } from "./week-queries";
 

@@ -31,11 +31,6 @@ import type {
   LlmTask,
 } from "./types.js";
 
-/**
- * Tries each model in the configured chain until one returns usable content.
- * Transport errors, non-200s, timeouts and empty/unusable completions all
- * advance to the next model; the last failure is rethrown if none succeed.
- */
 export async function callAnyrouter(
   env: Env,
   messages: ChatMessage[],
@@ -46,19 +41,11 @@ export async function callAnyrouter(
     timeoutMs?: number;
     maxTokens?: number;
     maxSliceMs?: number;
-    /** Fail an attempt that streams no token by then. Default FIRST_TOKEN_MAX_MS. */
     firstTokenMs?: number;
-    /** A 200 with content that fails this check is a model failure so
-     *  the next id in the chain can run (e.g. empty sanitize). */
     accept?: (content: string) => boolean;
-    /** Suppress response snippets for prompts that can contain article data. */
     sensitive?: boolean;
     strictOutput?: boolean;
     maxOutputChars?: number;
-    /** Post-call usability check. A false or throwing check logs the
-     *  attempt as failed with error_code `bad_output` and moves to the next
-     *  id, so a model that answers in prose cannot end the chain. When every
-     *  id fails, the chain throws as on any other exhaustion. */
     validate?: (content: string) => boolean;
   } = {}
 ): Promise<AnyrouterCallResult> {
@@ -66,11 +53,6 @@ export async function callAnyrouter(
   const configured = parseModels(opts.modelSpec || env.ANYROUTER_MODEL);
   if (configured.length === 0)
     throw new Error("anyrouter model is not configured");
-  // Skipped ids (404/429, or the per-run timeout breaker) take no budget
-  // slice. If every id is skipped, the 404 and timeout skips fail open so a
-  // dashboard fix lands at once. A 429 skip never does: the quota stays
-  // spent until its window resets, and failing open re-sent every item's
-  // full chain (run 23b4ed50, 225 429s in 88 s).
   const callId = newLlmCallId();
   const live = configured.filter(
     (model) => !isUnavailable(task, model) && !isTrippedForRun(task, model)
@@ -83,12 +65,6 @@ export async function callAnyrouter(
         configured.map((model) => `${model}: rate limit cooldown`).join(" | ")
     );
 
-  // One budget for the whole chain, so a long chain cannot outlive the
-  // workflow step that a single call was sized to fit inside. Each attempt
-  // is sized by modelAttemptTimeoutMs: leftover budget after a fast fail
-  // goes to the next id (not locked to budget/n), and a hang is capped so
-  // two fallbacks still run. raceTimeout aborts the fetch so a stalled
-  // SSE body cannot leak subrequests into the next attempt.
   const budget = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const deadline = Date.now() + budget;
   const failures: string[] = [];
@@ -204,7 +180,6 @@ export async function callAnyrouter(
       const msg = sanitizeProviderError(error);
       recordRunOutcome(task, model, msg === "anyrouter request timed out");
       failures.push(`${model}: ${msg}`);
-      // The chain moves on to the next model; only exhaustion is a failure.
       console.warn(`anyrouter model ${model} failed: ${msg}`);
       logLlmCall({
         ts: attemptStartedAt,

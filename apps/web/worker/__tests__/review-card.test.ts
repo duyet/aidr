@@ -16,7 +16,6 @@ function fixture(name: string): CardInput {
   return JSON.parse(readFileSync(resolve(FIXTURES, name), "utf8"));
 }
 
-/** The good 2026-10-21 four-story card with one change applied to EN. */
 function withEn(change: (en: CardInput["langs"][number]) => void): CardInput {
   const input = fixture("card-good.json");
   const en = input.langs.find((l) => l.lang === "en");

@@ -85,16 +85,12 @@ interface Prepared {
   binds: unknown[];
 }
 
-/** Returns the rows the caller supplies. The day key and the `before`
- * binds are what this fixture is for; it does not apply the SQL window.
- * `sources` answers the item_sources chunk statements, unfiltered. */
 function fakeFeedDb(
   items: Record<string, unknown>[],
   sources: Record<string, unknown>[] = []
 ) {
   const prepared: Prepared[] = [];
   const resultFor = (sql: string) => {
-    // The sources statement embeds the item query, so test it first.
     if (sql.includes("FROM item_sources\n")) return { results: sources };
     if (sql.includes("FROM items i")) return { results: items };
     return { results: [] };
@@ -145,9 +141,6 @@ function story(id: string, publishedIso: string) {
 
 describe("feed audience day", () => {
   it("puts a 19:00 UTC story on the ICT day its Full day link opens", async () => {
-    // 19:00 UTC is 02:00 the next morning in Asia/Ho_Chi_Minh. 16:00 UTC
-    // is still 23:00 the same calendar day, so the bucket is the audience
-    // midnight, not a one-day shift of every UTC date.
     const { db } = fakeFeedDb([
       story("evening19", "2026-10-03T19:00:00Z"),
       story("stillthird", "2026-10-03T16:00:00Z"),

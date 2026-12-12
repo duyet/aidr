@@ -1,14 +1,3 @@
-/**
- * The story permalink reads as a news page whose main text is the AI;DR.
- * These render checks hold the owner's asks: the summary shows once, in the
- * page language and marked with the language it is really in; bilingual
- * mode shows both languages from their own columns; the actions, sources,
- * one "ranked high" line and the end card sit in the redesign's order; and
- * the page keeps exactly one h1.
- *
- * Server-rendered, like the other story markup tests: happy-dom is the Vite
- * client graph and cannot import the story's server functions.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { countHeadings, headingTexts } from "../../lib/article-headings";
@@ -73,7 +62,6 @@ function render(
   );
 }
 
-/** Occurrences of `needle` in the page's visible text (tags removed). */
 function count(html: string, needle: string): number {
   return html.replace(/<[^>]+>/g, "").split(needle).length - 1;
 }

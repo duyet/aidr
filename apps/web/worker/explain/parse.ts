@@ -1,7 +1,3 @@
-/**
- * The one parser for a model's Explain answer (ALGORITHM.md §10f). The step
- * stores only what passes; each reject reason is a row in the review rubric.
- */
 import {
   EXPLAIN_FIELD_MAX,
   EXPLAIN_TERMS_MAX,
@@ -15,13 +11,11 @@ import { unsourcedNumbers } from "../../src/lib/paper.js";
 import { foldDiacritics, titleSimilarity } from "../dedupe.js";
 import { looksVietnamese } from "../tldr-lang.js";
 
-/** `simple` this close to the summary is the summary again. */
 export const EXPLAIN_COPY_SIMILARITY = 0.8;
 
 export interface ExplainSource {
   title: string;
   summary: string;
-  /** The English title and summary, for names and numbers in a Vietnamese answer. */
   reference?: { title: string; summary: string };
 }
 
@@ -49,12 +43,6 @@ function fail(reason: ExplainRejectReason): ExplainVerdict {
   return { ok: false, reason };
 }
 
-/**
- * A model answer as a `StoryExplain`, or the first reason it is rejected:
- * shape, length, language, a number the story never states, a term the story
- * does not contain, first person, a URL, an emoji or advice, or a `simple` that
- * is the summary again.
- */
 export function parseStoryExplain(
   raw: unknown,
   lang: "en" | "vi",
@@ -64,7 +52,6 @@ export function parseStoryExplain(
   const r = raw as Record<string, unknown>;
   const max = EXPLAIN_FIELD_MAX[lang];
 
-  // shape and length, in one pass so a too-long string is "length", not "shape".
   const simple = flat(r.simple, max.simple);
   const why = flat(r.why, max.why);
   if (simple === null || why === null) return fail("shape");

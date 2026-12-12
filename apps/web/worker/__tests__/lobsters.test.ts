@@ -66,7 +66,6 @@ describe("lobstersAdapter", () => {
       0
     );
     const ids = items.map((i) => i.externalId).sort();
-    // p2 (build cache) and s1 (npm worm) are not AI titles and are dropped.
     expect(ids).toEqual(["a1", "m1", "p1", "s2"]);
   });
 

@@ -1,13 +1,3 @@
-/**
- * The one generated visual of a paper (ALGORITHM.md §10e). The model fills
- * typed data, never markup; the web (`PaperFigure.tsx`) and iOS
- * (`PaperFigureView.swift`) draw it natively from the same JSON.
- *
- * - `flow`: a method flow or an architecture, as ordered stages of boxes.
- *   Every arrow joins one stage to the next, so both renderers lay it out in
- *   rows with no graph layout.
- * - `compare`: the paper's method against the baseline it names, row by row.
- */
 import type { Lang } from "./types";
 
 export interface FigureNode {
@@ -176,8 +166,6 @@ function readCompare(
   };
 }
 
-/** Model or stored JSON as a `PaperFigure`, or why it is not one. Shape and
- *  caps only; the number and language checks are the explainer's. */
 export function parsePaperFigure(raw: unknown, lang: Lang): Parsed {
   const scale = lang === "vi" ? VI_ALLOWANCE : 1;
   const cap = (n: number) => Math.round(n * scale);
@@ -196,7 +184,6 @@ export function parsePaperFigure(raw: unknown, lang: Lang): Parsed {
   }
 }
 
-/** Every reader-visible string of the figure, for the number and language checks. */
 export function figureText(figure: PaperFigure): string[] {
   if (figure.kind === "flow") {
     return [

@@ -30,9 +30,7 @@ export async function checkAdminAuthRateLimit(
     if (blocked) {
       return Response.json({ error: "too many attempts" }, { status: 429 });
     }
-  } catch {
-    // subscribe_attempts table may be absent in test stubs
-  }
+  } catch {}
   return null;
 }
 
@@ -48,9 +46,7 @@ export async function recordAdminAuthFailure(
     )
       .bind(key, Date.now())
       .run();
-  } catch {
-    // subscribe_attempts table may not exist yet
-  }
+  } catch {}
 }
 
 export function checkAuth(request: Request, env: Env): Response | null {
@@ -107,7 +103,6 @@ export async function classifyBearer(
   return isClerkAdmin(payload, env) ? "admin" : "reader";
 }
 
-// Unlike checkAuth, no 500 when NEWS_ADMIN_TOKEN is unset: Clerk-only admin is a valid config.
 export async function checkAdminAuth(
   request: Request,
   env: Env

@@ -16,7 +16,6 @@ import {
 
 describe("learningDayKey", () => {
   it("returns YYYY-MM-DD in Asia/Ho_Chi_Minh", () => {
-    // 2026-09-04 17:00 UTC = 2026-09-05 00:00 ICT
     expect(learningDayKey(Date.UTC(2026, 8, 4, 17, 0, 0))).toBe("2026-09-05");
   });
 });
@@ -237,8 +236,6 @@ describe("displayKeywordFromTopic", () => {
   });
 
   it("keeps a version's dots when it splits a kebab key into words", () => {
-    // trendingKey writes "claude-opus-5.5"; the old path skipped the split
-    // because of the dot and shipped "Claude-opus-5.5".
     expect(displayKeywordFromTopic("claude-opus-5.5")).toBe("Claude Opus 5.5");
     expect(displayKeywordFromTopic("gpt-6.1-sol")).toBe("GPT-6.1 Sol");
     expect(displayKeywordFromTopic("gemini-3.8-flash")).toBe(
@@ -357,7 +354,6 @@ describe("rankTrendingWithGrowth", () => {
       floor: 3,
       cap: 8,
     });
-    // cursor is specific (codename); labs fill the rest
     expect(ranked.map((r) => r.tag)).toEqual(
       expect.arrayContaining(["cursor", "openai", "anthropic"])
     );

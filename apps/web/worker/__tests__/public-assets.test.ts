@@ -98,8 +98,6 @@ describe("handlePublicAsset", () => {
   });
 
   it("still recognises the shipped SVG behind its leading comment", async () => {
-    // favicon.svg opens with an explanatory comment, so a naive
-    // `startsWith("<svg")` sniff would 404 the real mark.
     const onDisk = await readFile(join(publicDir, "favicon.svg"), "utf8");
     expect(onDisk.startsWith("<!--")).toBe(true);
     const env = {

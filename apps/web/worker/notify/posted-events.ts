@@ -7,11 +7,8 @@ import type { SendResult } from "./types.js";
 
 export const POSTED_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-/** A claim whose outcome was never recorded may be posted, so it counts. */
 const POSTED_STATUSES = "('sent', 'ambiguous', 'sending')";
 
-/** `duplicate_of` hops followed to a story's root. Merge points straight at
- *  the root, so one hop is normal; the cap only bounds a bad cycle. */
 const MAX_CANONICAL_HOPS = 3;
 
 interface ItemRow {
@@ -34,9 +31,6 @@ export async function digestItemIds(
   return [...new Set(ids)];
 }
 
-/** Records the stories a digest carried. A failed write is logged, never
- *  thrown: the digest is already out and must not read as failed. The cost
- *  is a trending repeat of one of these stories until the next digest. */
 export async function recordDigestItems(
   env: Pick<Env, "DB">,
   channel: string,
@@ -58,13 +52,6 @@ export async function recordDigestItems(
   }
 }
 
-/**
- * Records what a story send was: the story a highlight row (`key` is
- * `digest:<date>:top`) posted or tried, in `notifications.story_id`, and for
- * a sent post its kind and caption in `notify_posts`. A failed write is
- * logged, never thrown: the post is already out. The cost is a post the
- * admin caption edit cannot find.
- */
 export async function recordStoryPost(
   env: Pick<Env, "DB">,
   channel: string,
@@ -172,7 +159,6 @@ export async function loadPostedEvents(
       .all<{ item_id: string; posted_at: number }>();
     digest = results ?? [];
   } catch (error) {
-    // Migration 0057 not applied yet: trending-to-trending dedup still runs.
     console.error(
       `notify(${channel}) digest items unreadable: ${error instanceof Error ? error.message : String(error)}`
     );

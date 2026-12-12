@@ -91,7 +91,6 @@ function jobs() {
     .all();
 }
 
-/** The first run only seeds; this gets past it. */
 async function started() {
   await enqueuePushes(env, NOW - 3_600_000);
 }
@@ -173,7 +172,6 @@ describe("enqueuePushes", () => {
     expect(jobs()).toEqual([
       { kind: "paper", lang: "en", ref: PAPER_DATE, status: "enqueued" },
     ]);
-    // Vietnamese arrives later and gets its own job; the English one is not repeated.
     db.sqlite
       .prepare("UPDATE paper_of_day SET explainer_vi = explainer_en")
       .run();

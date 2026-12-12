@@ -28,8 +28,6 @@ import {
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
 
-/** The dither canvas needs layout measurement happy-dom does not provide.
- *  These tests pin the series handed to the chart and the table under it. */
 let hover: ((index: number | null) => void) | undefined;
 let captured: {
   stackType?: string;
@@ -236,7 +234,6 @@ describe("TokenBurnCard", () => {
     const byModel = screen.getByRole("button", { name: "By Model" });
     expect(byTask.getAttribute("aria-pressed")).toBe("true");
     expect(byModel.getAttribute("aria-pressed")).toBe("false");
-    // Compact toggle: selection reads from the muted fill alone.
     expect(byTask.className).toContain("bg-muted");
     expect(byModel.className).not.toContain("bg-muted");
     expect(Object.keys(captured?.config ?? {})).toEqual(["score", "translate"]);
@@ -272,8 +269,6 @@ describe("ItemsAreaChart", () => {
     expect(Object.keys(captured?.config ?? {})).toEqual(["added", "skipped"]);
     expect(captured?.config.added?.label).toBe("Added");
     expect(captured?.data[0]).toMatchObject({ added: 12, skipped: 28 });
-    // A day that published more than it fetched (items fetched earlier)
-    // never draws a negative bar.
     expect(captured?.data[1]).toMatchObject({ added: 9, skipped: 0 });
   });
 });

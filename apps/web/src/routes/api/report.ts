@@ -7,9 +7,6 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type HandlerArgs = { request: Request; context: any };
 
-/** Any reader report (`worker/reader-reports.ts`) from the iPhone app or the
- *  website itself. No CORS handler: the app's custom header forces a preflight
- *  no browser passes, and the website posts same-origin. */
 export const Route = createFileRoute("/api/report")({
   server: {
     handlers: {

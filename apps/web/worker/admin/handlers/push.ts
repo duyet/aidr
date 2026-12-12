@@ -1,7 +1,3 @@
-/**
- * The APNs transport probe: one test push to one registered phone. It works
- * with PUSH_ENABLED off, because the switch is turned on only after it passes.
- */
 import {
   apnsConfig,
   type PushTransport,

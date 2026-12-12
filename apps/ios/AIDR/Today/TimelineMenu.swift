@@ -2,7 +2,6 @@ import AIDRKit
 import SwiftUI
 
 extension TodayTimeline {
-  /// The row in the logo menu.
   func title(_ lang: Lang) -> String {
     switch self {
     case .news: lang.pick("Tin tức", "News")
@@ -11,7 +10,6 @@ extension TodayTimeline {
     }
   }
 
-  /// The name beside the logo in Today's bar.
   func masthead(_ lang: Lang) -> String {
     switch self {
     case .news: "AI;DR"
@@ -29,9 +27,6 @@ extension TodayTimeline {
   }
 }
 
-/// The logo and name in Today's bar, and a quiet menu behind them: the day's
-/// news, the paper of the day with the earlier picks, or the model releases,
-/// each a timeline of its own. The choice is saved in ReaderPrefs.
 struct TimelineMenu: View {
   let lang: Lang
 
@@ -44,7 +39,6 @@ struct TimelineMenu: View {
         Button {
           prefsStore.prefs.timeline = mode
         } label: {
-          // The chosen one carries the checkmark in place of its symbol.
           Label(mode.title(lang), systemImage: mode == current ? "checkmark" : mode.symbol)
         }
         .accessibilityAddTraits(mode == current ? .isSelected : [])

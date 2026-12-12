@@ -13,16 +13,6 @@ import {
   upsertEnv,
 } from "./facebook-page-token.js";
 
-/**
- * pnpm facebook:mint --user-token <short-lived user token>
- * pnpm facebook:mint --sync
- *
- * Reads FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, and FACEBOOK_PAGE_ID from
- * `.env.local`. Writes FACEBOOK_PAGE_ACCESS_TOKEN back there. `--sync`
- * uploads only the Facebook keys to GitHub Actions and the Worker.
- * Nothing is printed in full.
- */
-
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = join(rootDir, ".env.local");
 const wranglerFile = join(rootDir, "apps/web/wrangler.toml");
@@ -71,8 +61,6 @@ function loadEnv(): Record<string, string> {
     if (!existsSync(file)) continue;
     Object.assign(env, parseEnv(readFileSync(file, "utf8")));
   }
-  // Root .env.local owns the Facebook install. A later dev file must not
-  // replace those keys.
   if (existsSync(envFile)) {
     const local = parseEnv(readFileSync(envFile, "utf8"));
     for (const [key, value] of Object.entries(local)) {
@@ -186,8 +174,6 @@ async function mint(
     throw new Error(`Page ${page.id} token cannot CREATE_CONTENT`);
   }
 
-  // debug_token rejects the Page token as the caller. It wants an app
-  // access token, or a user token from a developer of this app.
   secrets.push(pageToken, longUser, `${appId}|${appSecret}`);
   const debug = (await graph(version, "debug_token", {
     input_token: pageToken,
@@ -245,7 +231,6 @@ function uploadWorker(env: Record<string, string>, keys: string[]): string[] {
   }
   const skipped: string[] = [];
   let pending = [...keys];
-  // A file, not `--body`. The bulk JSON holds the Page token, and `--body` puts that JSON on the process command line.
   const tmpFile = join(
     tmpdir(),
     `aidr-facebook-secrets-${process.pid}-${Date.now()}.json`
@@ -301,9 +286,7 @@ function uploadWorker(env: Record<string, string>, keys: string[]): string[] {
   } finally {
     try {
       unlinkSync(tmpFile);
-    } catch {
-      /* the file is only there after the first write */
-    }
+    } catch {}
   }
   return skipped;
 }

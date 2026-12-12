@@ -43,7 +43,6 @@ export const SUMMARY_LIMITS: Record<
   },
 };
 
-/** One language's versions of one story. Never holds the other language. */
 export interface SummaryVersions {
   very_short: string | null;
   short: string | null;
@@ -59,8 +58,6 @@ function present(text: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-/** The text to show and the length it really is. Falls back to short in the
- * same language. Null when short is missing too. */
 export function pickSummary(
   versions: SummaryVersions,
   wanted: SummaryLength

@@ -1,13 +1,3 @@
-/**
- * Pure ISO-week rules for the weekly edition (`/week/YYYY-Www`).
- *
- * A week is the ISO 8601 week (Monday..Sunday) of audience-zone dates
- * (`AUDIENCE_TIMEZONE`, Asia/Ho_Chi_Minh): the same calendar days the daily
- * `tldr_snapshots.date` rows and `/date/YYYY-MM-DD` pages use, so a week is
- * exactly seven day pages. The ingest step, the page, the Markdown twin, the
- * JSON API and the video script (`videos/daily-news/scripts/week.mjs`) must
- * all compute the same key, or one of them asks for a week nobody stored.
- */
 import { AUDIENCE_TIMEZONE, localCalendarDate } from "../../worker/time.js";
 import { DAY_ARCHIVE_SETTLED_CACHE_CONTROL } from "./day-archive";
 import { withLang } from "./locale-url";
@@ -17,9 +7,6 @@ const WEEK_RE = /^(\d{4})-W(\d{2})$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
-/** Issue 1 of the weekly edition. Issue numbers count ISO weeks from here,
- * so backfilling or rebuilding a week never renumbers the others. Earlier
- * weeks have no edition and 404. */
 export const WEEKLY_FIRST_WEEK = "2026-W40";
 
 function utcMs(date: string): number {
@@ -30,12 +17,9 @@ function isoDate(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** ISO week key (`YYYY-Www`) of a `YYYY-MM-DD` calendar date. The ISO year
- * can differ from the calendar year at the edges (2027-01-01 is 2026-W53). */
 export function isoWeekOfDate(date: string): string {
   const ms = utcMs(date);
-  const day = new Date(ms).getUTCDay() || 7; // Mon=1..Sun=7
-  // The Thursday of this week decides the ISO year.
+  const day = new Date(ms).getUTCDay() || 7;
   const thursday = new Date(ms + (4 - day) * DAY_MS);
   const year = thursday.getUTCFullYear();
   const jan1 = Date.UTC(year, 0, 1);
@@ -49,9 +33,6 @@ function isoYearStartMs(year: number): number {
   return jan4 - (day - 1) * DAY_MS;
 }
 
-/** Monday..Sunday dates of a well-formed week key, or null when the key is
- * malformed or names a week the ISO year does not have (W53 of a 52-week
- * year does not round-trip). */
 export function weekDates(week: string): string[] | null {
   const match = WEEK_RE.exec(week);
   if (!match) return null;
@@ -78,24 +59,17 @@ export function shiftWeek(week: string, delta: number): string | null {
   return isoWeekOfDate(isoDate(utcMs(dates[0]) + delta * 7 * DAY_MS));
 }
 
-/** Newest week whose Sunday is already over in the audience zone. On a
- * Monday (ICT) that is the week that just ended. */
 export function lastClosedWeek(nowMs: number): string {
   const today = localCalendarDate(nowMs, AUDIENCE_TIMEZONE);
   return isoWeekOfDate(isoDate(utcMs(today) - 7 * DAY_MS));
 }
 
-/** The in-progress ISO week of today, or null before the first weekly
- * issue (`WEEKLY_FIRST_WEEK`). The open week has no snapshot yet; the
- * provisional edition ranks it from the same rules. */
 export function currentOpenWeek(nowMs: number): string | null {
   const today = localCalendarDate(nowMs, AUDIENCE_TIMEZONE);
   const week = isoWeekOfDate(today);
   return weekIssue(week) !== null ? week : null;
 }
 
-/** True when `week` is the in-progress week of today (not the recently
- * closed one — that is already an edition). */
 export function isOpenWeek(week: string, nowMs: number): boolean {
   return currentOpenWeek(nowMs) === week;
 }
@@ -112,11 +86,6 @@ export function weekIssue(week: string): number | null {
   return diff === null || diff < 0 ? null : diff + 1;
 }
 
-/**
- * A closed, well-formed week at or after `WEEKLY_FIRST_WEEK`, else null.
- * The week still in progress has no edition yet, so it is rejected like a
- * future date on the day archive.
- */
 export function parseWeek(raw: unknown, nowMs: number): string | null {
   if (typeof raw !== "string") return null;
   const week = raw.toUpperCase();
@@ -146,7 +115,6 @@ export function weekMarkdownPath(week: string, lang?: Lang): string {
 
 export const WEEKS_INDEX_PATH = "/weeks";
 
-/** `Oct 5 – 11, 2026` / `5 – 11 tháng 10, 2026`, from the two ISO dates. */
 export function formatWeekRange(
   start: string,
   end: string,
@@ -172,10 +140,6 @@ export function formatWeekRange(
     : `${month(sm)} ${sd} – ${month(em)} ${ed}, ${ey}`;
 }
 
-/** Settled weeks never change (their days are past the rank-settle window
- * and the edition is written once); the newest week may still be upgraded
- * from a title fallback, so it caches briefly. Settled pages share the day
- * archive's cap, which keeps cached HTML inside `ASSET_RETENTION_MS`. */
 export function weekCacheControl(week: string, nowMs: number): string {
   return week === lastClosedWeek(nowMs)
     ? "public, max-age=60, s-maxage=300, stale-while-revalidate=600"

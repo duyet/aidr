@@ -1,17 +1,13 @@
 import AIDRKit
 import SwiftUI
 
-/// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
-  /// "Only my topics" or a tag narrows the list.
   let filtered: Bool
-  /// "Only my topics" left no story of the day: the list offers every story again.
   var noTopicMatch = false
   let learned: [String]
   let lang: Lang
   var marks: [String: RankMark] = [:]
-  /// Stories the Telegram channel posted as trending in `lang`: their rows carry a badge.
   var trending: Set<String> = []
 
   var body: some View {

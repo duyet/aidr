@@ -32,10 +32,6 @@ function displayName(payload: ClerkPayload): string {
   return payload.sub;
 }
 
-/** Resolves the signed-in user from the Clerk cookie session (clerkMiddleware)
- * or, for agents, from Authorization: Bearer. Never trust client-supplied
- * user_id / user_name. Browser server functions often omit Bearer even when
- * the user is signed in — cookies are the source of truth there. */
 export async function requireClerkUser(): Promise<{
   userId: string;
   userName: string;
@@ -50,9 +46,7 @@ export async function requireClerkUser(): Promise<{
         userName: displayName({ ...claims, sub: session.userId }),
       };
     }
-  } catch {
-    // No Clerk request context (tests, non-Start callers) — try Bearer.
-  }
+  } catch {}
 
   const token = bearerToken();
   if (!token) throw new Error("Sign in required");

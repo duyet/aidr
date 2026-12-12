@@ -6,11 +6,9 @@ export const STAT_TILE_MIN_HEIGHT = "min-h-[4.75rem]";
 
 interface StatTileProps {
   label: string;
-  /** `null` renders the placeholder — no label/value flash while loading. */
   value: string | null;
   sublabel?: string;
   icon?: LucideIcon;
-  /** Set false for non-numeric values (`Healthy`, `Unavailable`). */
   numeric?: boolean;
 }
 

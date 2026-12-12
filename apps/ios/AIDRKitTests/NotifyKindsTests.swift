@@ -3,12 +3,8 @@ import Foundation
 import Testing
 import UserNotifications
 
-/// The banners a refresh posts at once: the edition when it is new, a trending
-/// story, and last week's edition. Each is silent the first time, said once,
-/// and kept apart per language.
 @MainActor
 struct NotifyKindsTests {
-  /// 2026-11-28 06:00 in Ho Chi Minh City: the fixture edition's day; the last closed week is 2026-W47.
   var now: Date { NotifyTests.date(6) }
   var seconds: Int { Int(now.timeIntervalSince1970) }
 
@@ -70,8 +66,6 @@ struct NotifyKindsTests {
     #expect(TrendingNow.stories(try Fixtures.feed(), lang: .en).isEmpty, "no trending posts: the strip hides")
   }
 
-  /// Search shows today's trending stories: a post older than the cutoff is
-  /// dropped even when the feed still carries it, and only the reader's language counts.
   @Test func searchTrendingKeepsOnlyPostsSinceTheCutoff() throws {
     let feed = try Self.feed(
       items: ["a", "b", "c", "d"].map { Self.story($0) },
@@ -108,7 +102,6 @@ struct NotifyKindsTests {
     #expect(request.identifier == NotifyScheduler.trendingPrefix + "c")
     #expect(request.trigger == nil)
     #expect(request.content.title == "Trending · + 1 more")
-    // Trending ranks under the daily brief and never breaks through Focus.
     #expect(request.content.relevanceScore == NotifyContent.Relevance.trending)
     #expect(request.content.interruptionLevel == .active)
     #expect(request.content.subtitle == "Story c")
@@ -279,7 +272,6 @@ struct NotifyKindsTests {
     #expect(request.content.subtitle.hasPrefix("Weekly edition ready"))
     #expect(request.content.body == "Lead story")
     #expect(request.content.threadIdentifier == "aidr.weekly")
-    // The weekly issue arrives quietly and ranks last in a summary.
     #expect(request.content.relevanceScore == NotifyContent.Relevance.weekly)
     #expect(request.content.interruptionLevel == .passive)
     #expect(request.content.userInfo["storyId"] as? String == "lead")

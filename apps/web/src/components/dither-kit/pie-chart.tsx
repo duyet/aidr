@@ -4,18 +4,15 @@ import type { BloomInput } from "./dither-paint"
 import { PieCanvas } from "./pie-canvas"
 import { PolarRoot } from "./polar-root"
 
-// `object` rather than `Record<string, unknown>`: interfaces don't get an
-// implicit index signature, so interface-typed rows failed to satisfy the
-// generic. Internal layers still index rows through their own Row type.
 type Row = object
 
 export type PieChartProps<TData extends Row> = {
   data: TData[]
   config: ChartConfig
   children: ReactNode
-  dataKey: string // value field
-  nameKey: string // slice-name field (looked up in config for colour)
-  innerRadius?: number // 0–1 ratio for a donut
+  dataKey: string
+  nameKey: string
+  innerRadius?: number
   margins?: Partial<Margins>
   className?: string
   animate?: boolean

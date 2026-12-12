@@ -1,8 +1,3 @@
-/**
- * A day URL answers 404 only when the day has nothing stored. A failed D1
- * read is an error: 5xx, never cached, never marked not-found, because a 404
- * tells crawlers to drop a real day (#904).
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const fetchDayArchive = vi.hoisted(() => vi.fn());
@@ -53,8 +48,6 @@ describe("/date/<date> page", () => {
     await expect(load()).resolves.toEqual({ kind: "missing", lang: "en" });
   });
 
-  // TanStack runs headers() and head() with no loaderData when the loader
-  // threw; the not-found marker there would turn the 500 into a 404.
   it("keeps an errored render uncached and unmarked", () => {
     const out = headers({ loaderData: undefined, match });
     expect(out[NOT_FOUND_HEADER]).toBeUndefined();

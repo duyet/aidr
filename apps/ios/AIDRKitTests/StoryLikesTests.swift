@@ -26,8 +26,6 @@ struct StoryLikesTests {
     #expect(likes.contains(String(format: "%08x", StoryLikes.cap)))
   }
 
-  /// The site's net votes show only above zero, and a local like never adds
-  /// to them: the site did not count it.
   @Test func theCountIsTheSitesNetVotesAboveZero() {
     #expect(StoryLikes.shownCount(voteNet: nil) == nil)
     #expect(StoryLikes.shownCount(voteNet: 0) == nil)

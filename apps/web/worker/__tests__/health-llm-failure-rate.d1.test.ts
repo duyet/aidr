@@ -1,8 +1,3 @@
-/**
- * The llm-failure-rate alert measures final outcomes per chain call, over a
- * real D1 database: a flaky chain head that a later fallback covers is not an
- * outage, an exhausted chain is.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -63,7 +58,6 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(() => mf?.dispose());
 
-/** One chain call: attempts in order, each `true` when it produced output. */
 async function chain(
   runId: string,
   callId: string | null,
@@ -96,7 +90,6 @@ describe("llm-failure-rate counts chain calls, not attempts", () => {
     for (let i = 0; i < 6; i++)
       await chain("run-flaky", `c${i}`, [false, false, true]);
     const llm = await readLlmCounts(env(), "run-flaky");
-    // 12 of 18 attempts failed (the old rule paged), but 0 of 6 calls did.
     expect(llm).toMatchObject({ total: 6, failed: 0 });
     expect(alerts(llm)).not.toContain("llm-failure-rate");
   });

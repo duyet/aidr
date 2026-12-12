@@ -1,9 +1,3 @@
-/**
- * Worker-level Markdown negotiation. An agent that asks for `text/markdown`
- * on a page URL gets that page's Markdown twin; a browser on the same URL
- * still gets HTML; and both carry `Vary: Accept` so Workers Cache, which
- * serves hits before the Worker runs, keeps the two apart.
- */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import handler from "@tanstack/react-start/server-entry";
@@ -140,9 +134,6 @@ describe("Accept: text/markdown on page URLs", () => {
     );
   });
 
-  // The inner Cache API stores HTML without Vary. If Accept were added only
-  // while rendering, a hit would leave without it and Workers Cache would
-  // serve that HTML to the next agent asking for Markdown.
   it("adds Vary: Accept to an inner edge-cache hit", async () => {
     const cached = new Response("<html>cached</html>", {
       headers: {
@@ -209,8 +200,6 @@ describe("Markdown URL aliases", () => {
 });
 
 describe("every llms.txt link reaches a real route", () => {
-  // A link an agent follows must land on a Worker surface or a declared
-  // page route, never on the SPA's not-found catch-all.
   const routeSource = readFileSync(
     fileURLToPath(new URL("./routeTree.gen.ts", import.meta.url)),
     "utf8"
@@ -265,7 +254,6 @@ describe("/llms-full.txt", () => {
     expect(body).toContain("[OpenAI ships a faster reasoning model]");
   });
 
-  // An agent's context file must not 500 because D1 hiccuped.
   it("serves the map alone when the edition cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = {

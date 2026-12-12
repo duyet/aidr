@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fmtTime } from "./lib";
 
-// 2026-10-05T17:30:00Z is 00:30 on 6 Oct in Asia/Ho_Chi_Minh (UTC+7, no DST).
-// Worker SSR defaults to UTC, so a missing timeZone jumps the clock after hydration.
 const EPOCH_SEC = Date.parse("2026-10-05T17:30:00Z") / 1000;
 
 const DATE_FIELDS = {

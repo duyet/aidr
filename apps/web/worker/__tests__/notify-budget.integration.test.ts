@@ -1,12 +1,3 @@
-/**
- * Notify runs last in the hourly Workflow, and the subrequest budget is per
- * Workflow instance: by then fetch, LLM and D1 work may have spent it, and
- * the runtime refuses every further fetch with "Too many subrequests". Before
- * this guard each refusal was a real attempt, so three starved runs abandoned
- * a day's digest for good (digest:2026-08-20/28/29 in production). Real SQLite,
- * real migrations, real dispatcher; only `fetch` is stubbed.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -120,8 +111,6 @@ describe("notify under an exhausted subrequest budget", () => {
       expect(Object.values(report.sent).every((n) => n === 0)).toBe(true);
     }
 
-    // One refused call per run: the second channel never tries, since the
-    // runtime would refuse it too.
     expect(fetchMock).toHaveBeenCalledTimes(NOTIFY_MAX_ATTEMPTS + 1);
     expect(digestRows()).toEqual([
       { channel: "telegram", status: "failed", attempts: 0 },
@@ -141,8 +130,6 @@ describe("notify under an exhausted subrequest budget", () => {
   });
 });
 
-// #531: a send went out before its row was written, so a retried step or a
-// forced run overlapping a scheduled one could post the same digest twice.
 describe("claim before send", () => {
   it("two concurrent dispatches post each digest exactly once", async () => {
     let release: () => void = () => {};

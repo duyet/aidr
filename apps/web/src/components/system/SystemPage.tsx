@@ -28,11 +28,9 @@ const TABS: { value: DataTab; label: string }[] = [
   { value: "algo", label: "Algo" },
 ];
 
-/** Tabs are chips: Radix sets aria-selected on the active trigger. */
 const TAB_TRIGGER = "chip";
 
 export function SystemPage() {
-  // /data is an operator page: English only, whatever the site language.
   const lang: Lang = "en";
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -58,8 +56,6 @@ export function SystemPage() {
           </p>
         </header>
 
-        {/* One quiet full-width strip instead of a loud header card: the
-            model chain is context for the metrics below, not a headline. */}
         <ModelAttribution />
 
         <Tabs
@@ -74,8 +70,6 @@ export function SystemPage() {
             });
           }}
         >
-          {/* Chips with no rule under them: the strip is navigation, not a
-              surface; TAB_PANEL sets the gap below. */}
           <TabsList className="h-auto w-full flex-wrap justify-start gap-1.5 rounded-none bg-transparent p-0">
             {TABS.map(({ value, label }) => (
               <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>

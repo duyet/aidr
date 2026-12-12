@@ -15,17 +15,13 @@ const MODEL_TASKS = [
   { key: "decisions", label: "Decisions", Icon: Scale },
 ] as const;
 
-/** Count + correctly inflected noun: `1 fallback hop`, `2 fallback hops`. */
 function counted(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
 interface HopSummary {
-  /** Visible pill text: `direct`, `1 hop`, `2 hops`. */
   text: string;
-  /** Hover title with the configured fallback model ids. */
   title: string;
-  /** Screen-reader phrase; must agree with the visible `text` semantics. */
   spoken: string;
   fallbackCount: number;
 }
@@ -36,7 +32,6 @@ function hopSummary(chain: string[]): HopSummary {
     return {
       text: "direct",
       title: chain.length ? "No fallback models" : "No model configured",
-      // Never announce "0 fallback hops": the visible pill reads `direct`.
       spoken: chain.length
         ? "direct, no fallback models"
         : "no model configured",
@@ -53,7 +48,6 @@ function hopSummary(chain: string[]): HopSummary {
   };
 }
 
-/** Public model routing summary; only configured model ids are surfaced. */
 export function ModelAttribution() {
   const state = useSystemData<{ models: ModelChains }>(API.models);
 
@@ -88,8 +82,6 @@ export function ModelAttribution() {
 }
 
 export function AttributionView({ models }: { models: ModelChains }) {
-  // Per-instance id: the card is exported and can be rendered more than once,
-  // so a hardcoded id would duplicate and break every `aria-labelledby`.
   const titleId = useId();
 
   return (
@@ -97,10 +89,6 @@ export function AttributionView({ models }: { models: ModelChains }) {
       <CardContent className="px-3.5 py-3 sm:px-4">
         <section aria-labelledby={titleId}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            {/* The mark is a sibling of the baseline-aligned title/subtitle
-                pair, not a child of it: an inline box inside a flex item
-                would drag that item's baseline down to the bottom of the
-                square and break the 13px/11px text pairing. */}
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <AnyRouterMark className="h-3.5 w-auto text-foreground" />
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">

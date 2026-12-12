@@ -1,4 +1,3 @@
-/** Same rule as the site: first look is quiet, then new rows and big climbs. */
 export function rankMarks(previous, current) {
   const marks = new Map();
   if (!previous.length) return marks;
@@ -17,7 +16,6 @@ export function rankMarks(previous, current) {
 
 const storageKey = (date) => `aidr.ranks.${date}`;
 
-/** Read the last order. The same order keeps the marks already shown. */
 export function loadRankMarks(date, ids) {
   if (!date || typeof localStorage === "undefined") return new Map();
   let saved = { ids: [], marks: {} };

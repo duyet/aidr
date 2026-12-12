@@ -21,8 +21,6 @@ export function SuggestTranslation(props: {
   suggestionAttempt?: number;
   onInitialTextConsumed?: () => void;
 }) {
-  // Any Clerk failure degrades to a sign-in prompt — never the router's
-  // full-page error screen.
   return (
     <ErrorBoundary
       fallback={<SignInFallback itemId={props.itemId} lang={props.lang} />}
@@ -32,19 +30,6 @@ export function SuggestTranslation(props: {
   );
 }
 
-/**
- * No Clerk SDK on the page. A reader with a session cookie only waits for
- * the SDK, so they get plain text; a link would bounce them to /sign-in.
- * This render reads the cookie only after hydration, so the server and the
- * hydrating client render plain text too. A session cookie with a
- * configured SDK never reaches it: `SuggestTranslationInner` shows the
- * disabled control instead. Signed out, a
- * link to /sign-in, where the route mounts the SDK: mounting it here would
- * remount the story and drop the pending selection. `redirect_url` is the
- * story permalink, because a feed row or dialog has no URL of its own. A
- * selection "Suggest" click (`initialText`) goes to /sign-in too, so it is
- * never silently dropped. A plain href so this renders outside the router.
- */
 function SignInFallback({
   itemId,
   lang,
@@ -61,8 +46,6 @@ function SignInFallback({
   const href = signInHref(lang, storyPath({ id: itemId }, lang));
   const label = lang === "vi" ? "Đăng nhập để góp ý" : "Sign in to suggest";
 
-  // `suggestionAttempt` is in the deps so a repeat of the same text is a
-  // new click.
   useEffect(() => {
     if (offerLink && initialText) window.location.assign(href);
   }, [offerLink, initialText, suggestionAttempt, href]);
@@ -123,9 +106,6 @@ function SuggestTranslationInner({
   );
 }
 
-/** Clerk's <Show> renders nothing until Clerk loads, which would leave the
- * row empty and then shift it, so this reads the same `useAuth` state
- * directly. Same as the vote thumb in StoryVotes. */
 function ClerkSuggest({
   mod,
   itemId,
@@ -144,8 +124,6 @@ function ClerkSuggest({
   const { useUser, useAuth, SignInButton, useClerk } = mod;
   const { isLoaded, userId } = useAuth();
 
-  // No own <ClerkProvider> here — __root.tsx mounts the single app-wide
-  // one; a second provider crashes the whole page.
   if (!isLoaded) return <PendingSuggest lang={lang} />;
   if (!userId) {
     return (

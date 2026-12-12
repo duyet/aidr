@@ -1,20 +1,3 @@
-/**
- * Scheduled GA4 Data API sync into D1.
- *
- * The browser already reports page views to GA4, but the Worker cannot read
- * them back — so the property is pulled server-side and stored as one
- * snapshot row (`ga4_insights`, migration 0028) that the public
- * `/api/system/audience` endpoint serves. The dashboard therefore never calls
- * Google on a page load, and the site keeps working when GA4 is unreachable:
- * the last good snapshot is what gets rendered.
- *
- * The sync is driven by the hourly ingest Durable Object alarm behind a
- * 24-hour gate (`maybeSyncGa4Insights`), because this account cannot spend
- * Worker cron slots, and by the admin `POST /api/admin/ga4-sync` escape
- * hatch. Every failure is a *status*, never a partial write: a report that
- * comes back empty leaves the previous snapshot untouched.
- */
-
 import { toEpochSeconds } from "../time.js";
 import {
   ga4DateFromCompact,
@@ -38,8 +21,6 @@ import {
   topSessionRows,
 } from "./snapshot.js";
 
-/** Minimum gap between two syncs. The alarm fires hourly; GA4 does not need
- *  to be polled more often than the daily resolution of the data itself. */
 export const GA4_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export const GA4_SNAPSHOT_ID = "current";
@@ -54,15 +35,12 @@ ON CONFLICT(id) DO UPDATE SET
 
 interface Ga4SyncEnv {
   DB?: Pick<D1Database, "prepare">;
-  /** Numeric GA4 property id (`properties/123` form is also accepted). */
   GA4_PROPERTY_ID?: string;
-  /** Whole service-account key file, JSON-encoded, as a Worker secret. */
   GA4_SERVICE_ACCOUNT_JSON?: string;
 }
 
 type Ga4SyncStatus = "ok" | "skipped" | "unconfigured" | "error";
 
-/** Rows stored per table, so an operator can smoke-check a sync's shape. */
 type Ga4RowCounts = Record<
   "daily" | "topPages" | "channels" | "sourceMedium" | "landingPages",
   number
@@ -70,14 +48,11 @@ type Ga4RowCounts = Record<
 
 interface Ga4SyncResult {
   status: Ga4SyncStatus;
-  /** Reason for a non-`ok` status; short and non-sensitive. */
   reason?: string;
-  /** Only on `ok`: when the snapshot was stored, epoch seconds. */
   fetchedAt?: number;
   rows?: Ga4RowCounts;
 }
 
-/** Accepts `123456` and `properties/123456`; rejects anything else. */
 export function normalizeGa4PropertyId(raw: string | undefined): string | null {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return null;
@@ -91,7 +66,6 @@ function finite(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/** Daily series: one point per day, unsorted and gap-free rows dropped. */
 function dailyPoints(
   rows: {
     dimensions: string[];
@@ -112,7 +86,6 @@ function dailyPoints(
   return points.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-/** Top-N by a metric, skipping rows GA4 could not give a number for. */
 function namedRows(
   rows: { dimensions: string[]; metrics: (number | null)[] }[]
 ): Ga4NamedRow[] {
@@ -127,8 +100,6 @@ function namedRows(
   return out.sort((a, b) => b.views - a.views).slice(0, GA4_TOP_ROWS);
 }
 
-/** Acquisition rows by sessions. `name` joins the row's dimensions; an
- *  empty name or a non-numeric session count drops the row. */
 function sessionRows(
   rows: { dimensions: string[]; metrics: (number | null)[] }[],
   name: (dimensions: string[]) => string
@@ -150,12 +121,6 @@ function sourceMediumName([source, medium]: string[]): string {
   return `${sourceName} / ${(medium ?? "").trim() || "(not set)"}`;
 }
 
-/**
- * A totals report with no rows means GA4 had nothing to say — a brand-new
- * property, a filter that excluded everything, or an upstream hiccup. That is
- * an error, not an audience of zero: returning zeros here would paint a
- * confident "no one visited" over an unanswered question.
- */
 function totalsFromRows(
   rows: { dimensions: string[]; metrics: (number | null)[] }[]
 ): Ga4Totals | null {
@@ -218,8 +183,6 @@ function topByRequest(dimension: string): RunReportRequest {
   };
 }
 
-/** Sessions report over the totals window, ranked by sessions. Over-fetched
- *  like `topByRequest` so dropped rows cannot leave the table short. */
 function sessionsByRequest(dimensions: string[]): RunReportRequest {
   return {
     dateRanges: [
@@ -262,11 +225,6 @@ async function readGa4SnapshotFetchedAt(
     : null;
 }
 
-/**
- * Pull the property and replace the stored snapshot. Every failure path
- * returns a status and leaves the previous snapshot in place, so a broken
- * sync can never shrink the audience numbers to zero.
- */
 export async function syncGa4Insights(
   env: Ga4SyncEnv,
   opts: { now?: number; fetcher?: typeof fetch } = {}
@@ -301,7 +259,6 @@ export async function syncGa4Insights(
         report(topByRequest("pagePath")),
         report(sessionsByRequest(["sessionDefaultChannelGroup"])),
         report(sessionsByRequest(["sessionSource", "sessionMedium"])),
-        // Never `landingPagePlusQueryString`: queries can carry tokens.
         report(sessionsByRequest(["landingPage"])),
       ]);
 
@@ -340,9 +297,6 @@ export async function syncGa4Insights(
     console.error("ga4 sync failed:", error);
     return {
       status: "error",
-      // Both error classes already carry a short, sanitized reason (a status
-      // code or a timeout), and the sync runs admin-gated — an operator
-      // needs to tell a 403 (no access to the property) from a 429 (quota).
       reason:
         error instanceof Error &&
         (error.name === "Ga4AuthError" || error.name === "Ga4ReportError")
@@ -352,11 +306,6 @@ export async function syncGa4Insights(
   }
 }
 
-/**
- * The alarm-driven entry point: sync at most once per
- * `GA4_SYNC_INTERVAL_MS`. A missing credential is not an error — this runs
- * on the ingest alarm, and an unconfigured GA4 must stay silent.
- */
 export async function maybeSyncGa4Insights(
   env: Ga4SyncEnv,
   opts: {

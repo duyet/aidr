@@ -2,7 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The Swift tables are a copy of the web's apps/web/src/lib/interests.json.
 struct InterestTableTests {
   private struct Table: Decodable {
     struct Interest: Decodable {

@@ -1,15 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// The model releases of the last 14 days (apps/web/ALGORITHM.md §8b), by
-/// day: family, organization, open weights or API, each model's stated specs,
-/// links to the weights or the API page, and the story when there is one. A
-/// tap on a release opens that story. Read from the content cache first, so
-/// it opens offline once loaded.
 struct ModelReleasesScreen: View {
   let lang: Lang
-  /// Today's list when the reader picked Models in the logo menu: no title of
-  /// its own, the bar is Today's.
   let asTimeline: Bool
   @State private var store: SavedContentStore<ModelReleasesPage>
   @State private var web: StoryLink?
@@ -36,7 +29,6 @@ struct ModelReleasesScreen: View {
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.load() } }
       }
-      // A sideways swipe on a release's story moves through this screen's stories.
       .onChange(of: store.value?.storyIDs ?? [], initial: true) { _, ids in
         if !ids.isEmpty { appState.storyIDs = ids }
       }
@@ -85,7 +77,6 @@ struct ModelReleasesScreen: View {
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.load(force: true) }
     } else {
-      // Never an empty view: SwiftUI runs no `.task` on one, so the first load would never start.
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
@@ -116,8 +107,6 @@ struct ModelReleasesScreen: View {
   }
 }
 
-/// One release on paper: family, organization and kind, then each model with
-/// its specs, the links out, and the story. The head and the story line open the story.
 private struct ModelReleaseCard: View {
   let release: ModelRelease
   let lang: Lang
@@ -155,7 +144,6 @@ private struct ModelReleaseCard: View {
             Image(systemName: "newspaper")
               .foregroundStyle(Palette.accent)
               .accessibilityHidden(true)
-            // A Vietnamese screen never shows an English headline.
             Text(story.title(in: lang) ?? lang.pick("Đọc tin về model này", "Read the story"))
               .font(.inter(14, .medium, relativeTo: .subheadline))
               .foregroundStyle(Palette.foreground)
@@ -179,7 +167,6 @@ private struct ModelReleaseCard: View {
     .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
   }
 
-  /// The release's story opens from its head; with no story the head is plain text.
   @ViewBuilder private func opensStory<Content: View>(@ViewBuilder _ label: () -> Content) -> some View {
     if let story = release.story {
       NavigationLink(value: Route.story(id: story.id)) { label() }
@@ -206,7 +193,6 @@ private struct ModelReleaseCard: View {
     }
   }
 
-  /// "Weights" for each model on a hub, "API page" for each API listing; one of each kind is enough.
   @ViewBuilder private var links: some View {
     let weights = release.models.lazy.compactMap(\.weightsURL).first
     let api = release.models.lazy.compactMap(\.apiURL).first

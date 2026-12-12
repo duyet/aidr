@@ -54,7 +54,6 @@ struct TodayMoreTests {
     #expect(server.requests.map { $0.url?.query() } == ["days=1&before=2026-12-09&lang=en", "days=1&before=2026-12-08&lang=en"])
   }
 
-  /// A server that ignores `before` answers with a newer day: that is not the earlier one.
   @Test func earlierDayEndsWhenTheServerHasNothingOlder() async throws {
     let newer = try Self.body([("2026-12-10", [Self.story("a")])], hasMore: false)
     let server = StubServer { _ in .init(body: newer) }

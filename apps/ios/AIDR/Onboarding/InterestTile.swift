@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// One topic as a tile: its symbol, name and blurb, and a check when picked.
-/// The setup's interests step and the taste test's result draw the same tile.
 struct InterestTile: View {
   let interest: ReaderInterest
   let selected: Bool

@@ -10,8 +10,6 @@ import { API } from "./endpoints";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
 
-// `TabsContent` only mounts inside a `Tabs` root; this file is about the
-// tab's own markup, so unwrap it exactly as the overview test does.
 vi.mock("@aidr/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@aidr/ui")>()),
   TabsContent: ({ children }: { children?: ReactNode }) => (
@@ -19,8 +17,6 @@ vi.mock("@aidr/ui", async (importOriginal) => ({
   ),
 }));
 
-// The card has its own endpoint and its own test; here it is a marker, since
-// this file answers every useSystemData call with the audience payload.
 vi.mock("./MailStatsCard", () => ({
   MailStatsCard: () => <div data-testid="mail-stats-card" />,
 }));
@@ -133,7 +129,6 @@ describe("AudienceTab", () => {
     expect(
       screen.getAllByText("GA4 sync has not run yet").length
     ).toBeGreaterThan(0);
-    // The subscriber half is a different source and still answers.
     expect(screen.getByText("12")).toBeTruthy();
   });
 
@@ -159,7 +154,6 @@ describe("AudienceTab", () => {
     });
     render(<AudienceTab lang="en" />);
 
-    // The numbers still show, but they are dated rather than presented as today.
     expect(screen.getByText("4.2k")).toBeTruthy();
     expect(screen.getAllByText("Snapshot 5d ago").length).toBeGreaterThan(0);
   });
@@ -184,7 +178,6 @@ describe("AudienceTab", () => {
 
     expect(screen.getByText("Subscribers by signup source")).toBeTruthy();
     expect(screen.getByText("Extension")).toBeTruthy();
-    // `home` was never signed up, so its label must not appear.
     expect(screen.queryByText("Homepage")).toBeNull();
     expect(screen.getByText("Unknown")).toBeTruthy();
     expect(screen.getByText("Vietnamese")).toBeTruthy();
@@ -235,7 +228,6 @@ describe("AudienceTab", () => {
     expect(screen.getByText("telegram / social")).toBeTruthy();
     expect(screen.getByText("Landing pages")).toBeTruthy();
     expect(screen.getByText("/news")).toBeTruthy();
-    // GA4 sessions and subscriber signups stay in separate cards.
     expect(screen.getByText("Subscribers by signup source")).toBeTruthy();
   });
 
@@ -279,8 +271,6 @@ describe("AudienceTab", () => {
   });
 
   it("keeps rendering daily charts when the parent renders again", () => {
-    // DailyMetricChart maps each series to a new row array every render.
-    // A second render must not setState-during-render forever.
     respondWith({
       data: statsWith(
         {

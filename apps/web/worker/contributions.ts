@@ -7,8 +7,6 @@ export interface AppliedChange {
   after: string;
 }
 
-/** `applied_changes` JSON, or — for rows reviewed before free-form
- *  suggestions — one change built from the fixed field and applied_text. */
 function parseChanges(row: {
   applied_changes?: string | null;
   applied_text: string | null;
@@ -19,9 +17,7 @@ function parseChanges(row: {
     try {
       const parsed = JSON.parse(row.applied_changes);
       if (Array.isArray(parsed)) return parsed as AppliedChange[];
-    } catch {
-      // fall through to the legacy shape
-    }
+    } catch {}
   }
   if (row.applied_text && (row.field === "title" || row.field === "summary")) {
     return [
@@ -36,23 +32,16 @@ function parseChanges(row: {
   return [];
 }
 
-/** One row of a reader's own contribution history: an edit suggestion or a
- *  story submission. Owner-only — every query here is keyed by `userId`
- *  taken from the verified Clerk session, never from client input. */
 export interface Contribution {
   kind: "suggestion" | "submission";
   id: string;
   item_id: string | null;
-  /** Story title for a suggestion; the submitted title for a submission. */
   item_title: string | null;
-  /** Submitted url (submissions only). */
   url: string | null;
-  /** `auto` for a free-form suggestion; null for a submission. */
   field: "title" | "summary" | "auto" | null;
   lang: "vi" | "en" | null;
   text: string;
   applied_text: string | null;
-  /** Every field the reviewer changed; empty unless applied. */
   applied_changes: AppliedChange[];
   rating: number | null;
   review_note: string | null;
@@ -78,8 +67,6 @@ export interface ContributionPage {
 const CONTRIBUTIONS_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
 
-/** Newest first across both tables. Keyset paging on (created_at, id) so a
- *  "load more" never skips or repeats a row when new ones arrive. */
 export async function listContributions(
   db: D1Database,
   userId: string,
@@ -155,9 +142,6 @@ export interface SuggestionStatusView {
   reviewed_at: number | null;
 }
 
-/** The verdict of one of the reader's own suggestions, or null when the id
- *  is not theirs. Callers read the primary DB, not a replica, so a verdict
- *  that just landed is not reported as still pending. */
 export async function getOwnSuggestion(
   db: D1Database,
   userId: string,

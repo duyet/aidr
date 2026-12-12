@@ -7,7 +7,6 @@ import { isAuthenticatedSender } from "../src/auth.js";
 import { htmlToText } from "../src/body.js";
 import { receiveEmail } from "../src/intake.js";
 
-// The shared `aidr` D1 schema lives with the web app.
 const migrationsDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../web/migrations"
@@ -108,7 +107,6 @@ describe("sender validation", () => {
   });
 
   it("ignores a spoofed account address DKIM-signed by another domain", async () => {
-    // Exactly the p=none spoof Email Routing lets through.
     const out = await receive(
       raw({
         body: "https://example.com/story",
@@ -282,9 +280,6 @@ it("requires From alignment with a Cloudflare pass", () => {
 
 describe("html bodies", () => {
   it("survives a long run of unclosed anchors", () => {
-    // An unbounded anchor pattern took 26.7 s on this input and killed the
-    // Worker before the mail was recorded. The bound has room for a slow CI
-    // runner and still fails on the quadratic version.
     const html = '<a href="x" '.repeat(2000);
     const start = performance.now();
     htmlToText(html);

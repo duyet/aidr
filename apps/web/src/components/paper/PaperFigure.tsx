@@ -203,7 +203,6 @@ function Compare({
   );
 }
 
-/** The generated diagram of one paper, drawn from its typed data (`lib/paper-figure.ts`). */
 export function PaperFigure({ figure, lang }: { figure: Figure; lang: Lang }) {
   const t = LABELS[lang];
   return (

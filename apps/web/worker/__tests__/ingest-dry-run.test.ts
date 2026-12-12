@@ -1,13 +1,6 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * A dry run exists so a local agent can exercise production without anyone
- * receiving an email or a Telegram post. These tests fail if any send path
- * is reached in dry-run mode, if the live TL;DR edition is overwritten, or
- * if a partial run silently runs steps it was not asked for.
- */
-
 vi.mock("../subscribe/send.js", async (original) => ({
   ...(await original<typeof import("../subscribe/send.js")>()),
   sendDailyTldr: vi.fn(async () => 3),
@@ -106,11 +99,8 @@ const ITEMS = [
   },
 ];
 
-/** Records every statement that is executed with `.run()` (a write) and
- * answers the handful of SELECTs these paths issue. */
 class RecordingD1 {
   writes: string[] = [];
-  /** What the create-path lastRun verify reads back. */
   lastRunId: string | null = null;
 
   prepare(sql: string) {
@@ -141,8 +131,6 @@ function makeEnv(db = new RecordingD1()): Env {
   } as unknown as Env;
 }
 
-/** Runs `step.do` callbacks inline, the way a first (non-replay) Workflow
- * execution does. */
 const inlineStep = {
   do: async (_name: string, a: unknown, b?: unknown) =>
     (typeof a === "function" ? a : (b as () => unknown))(),
@@ -198,11 +186,7 @@ describe("dry run never distributes", () => {
     const ctx = makeCtx(DRY, makeEnv(db));
     const result = await generateTldr(ctx);
     expect(tldrWrites(db)).toEqual([]);
-    // A preview is never counted as a generated edition.
     expect(result.generated).toBe(false);
-    // The preview is the edition a live run would persist, fallbacks
-    // included: the mocked "VI" bullets read as English, so VI falls back to
-    // title_vi || title exactly as ensureDailyTldr would.
     expect(result.preview).toEqual({
       bullets: 2,
       en: ["EN a", "EN b"],
@@ -218,7 +202,6 @@ describe("dry run never distributes", () => {
     expect(tldrWrites(db)).toHaveLength(1);
   });
 
-  // A failed step always raises `step-failed`, whatever the hour.
   const failingSteps: RunStepInfo[] = [
     { name: "fetch", action: "failed", reason: "boom" },
     { name: "notify", action: "skipped", reason: DRY_RUN_SKIP_REASON },
@@ -246,9 +229,6 @@ describe("dry run never distributes", () => {
     expect(notifyOwner).toHaveBeenCalled();
   });
 
-  // AIDR-10: a DM Telegram rejects (bot not started, wrong chat) is rejected
-  // again on every run of the summary window. Recording the day's key stops
-  // the retry; a transient failure keeps it open for the next run.
   it.each([
     ["rejected", true],
     ["failed", false],
@@ -256,7 +236,7 @@ describe("dry run never distributes", () => {
     "daily summary DM %s records the day: %s",
     async (outcome, recorded) => {
       vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(Date.UTC(2026, 9, 10, 3, 0, 0)); // 10:00 Asia/Ho_Chi_Minh
+      vi.setSystemTime(Date.UTC(2026, 9, 10, 3, 0, 0));
       vi.mocked(sendOwnerDm).mockResolvedValueOnce(outcome);
       try {
         const env = { ...makeEnv(), TELEGRAM_BOT_TOKEN: "t" } as Env;
@@ -286,7 +266,6 @@ describe("dry run never distributes", () => {
       en: ["EN a"],
       vi: ["VI a"],
     });
-    // The history readers exclude dry runs with this exact substring.
     expect(serializeRunStats(buildRunStats({ mode: "dry-run" }))).toContain(
       '"mode":"dry-run"'
     );
@@ -314,7 +293,6 @@ describe("step selection", () => {
   });
 
   it("never scores or writes rows whose upstream step was skipped", () => {
-    // Selecting score without fetch would write unscored or empty rows.
     const ctx = makeCtx({ dryRun: true, steps: ["score", "write"] });
     expect(runChainStep(ctx, "fetch")).toBe(false);
     expect(ctx.steps.find((s) => s.name === "score")?.reason).toBe(
@@ -352,7 +330,6 @@ describe("trigger validation", () => {
     vi.spyOn(crypto, "randomUUID").mockReturnValue(
       "00000000-0000-4000-8000-000000000001"
     );
-    // The verified persist reads lastRun back; answer with this id.
     (env.DB as unknown as RecordingD1).lastRunId =
       "00000000-0000-4000-8000-000000000001";
     const result = await triggerIngest(env, {
@@ -387,7 +364,6 @@ describe("read-only previews", () => {
     expect(result.bullets_en).toHaveLength(2);
     expect(result.bullets_vi).toHaveLength(2);
     expect(result.operationId).toMatch(/^tldr-preview-/);
-    // llm_calls rows are expected (observability); nothing else may change.
     expect(
       db.writes.filter((sql) => !/INSERT INTO llm_calls/.test(sql))
     ).toEqual([]);
@@ -413,8 +389,6 @@ describe("dry runs and the hourly schedule", () => {
     } as unknown as Parameters<typeof tickIngest>[0];
 
     await tickIngest(env, { mode: { dryRun: true, steps: null } });
-    // Otherwise the next real hourly run would be skipped as "ran recently"
-    // and the alarm pushed back an hour.
     expect(canStart).toHaveBeenCalledWith({
       force: undefined,
       scheduled: false,
@@ -428,9 +402,6 @@ describe("dry runs and the hourly schedule", () => {
 
 describe("tldr step survives an engine interruption", () => {
   it("retries once, so a deploy mid-step does not freeze the edition for the run", async () => {
-    // Workflows stores a failed attempt for good when retries are 0, and
-    // every replay of the run then returns "tldr step failed" without
-    // calling the LLM again (production run 1ca7319a on 2026-10-01).
     const db = new RecordingD1();
     let attempts = 0;
     const flakyStep = {

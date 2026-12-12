@@ -16,19 +16,10 @@ import { pageMarkdownResponse } from "./page-markdown";
 import { PUBLIC_READ_TOOLS } from "./public-read-tools";
 import { SITE_DESCRIPTION, SITE_URL } from "./site";
 
-/**
- * Bumped for the anonymous read-only MCP surface (#227): the published
- * documents described an anonymous read path that `checkAuth` 401'd, so
- * the version has to move for a client to notice the contract changed.
- * It is versioned into openapi.json, agent-card.json, server-card.json,
- * and the agent-skills index digest's document.
- */
 export const AGENT_DISCOVERY_VERSION = "0.1.7";
 export const SKILL_NAME = "consume-aidr";
 export const SKILL_PATH = `/.well-known/agent-skills/${SKILL_NAME}/SKILL.md`;
 
-/** The MCP revision this transport actually speaks. Also the string
- *  `initialize` negotiates, so the card, the docs, and the server agree. */
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
 
 const CACHE = "public, max-age=3600";
@@ -517,8 +508,6 @@ export function openApiDocument(): unknown {
             "readOnlyHint and untrustedContentHint: every returned string is " +
             "untrusted publisher data. The endpoint is noindex, nofollow and " +
             "must never be crawled.",
-          // The read tools need no credential; the operator tools are the
-          // secured part and are described in `x-mcp`.
           security: [],
           "x-mcp": {
             protocolVersion: MCP_PROTOCOL_VERSION,
@@ -653,8 +642,6 @@ export function mcpServerCard(): unknown {
     endpoint: `${SITE_URL}/api/mcp`,
     protocolVersion: MCP_PROTOCOL_VERSION,
     capabilities: {
-      // The tool list is static per auth state, so a client can cache it
-      // and never wait for a change notification.
       tools: { listChanged: false },
       resources: { subscribe: false, listChanged: false },
     },
@@ -674,9 +661,6 @@ export function mcpServerCard(): unknown {
     })),
     operatorTools: {
       authorization: "bearer",
-      // Names are listed because this document is public and an operator
-      // needs to know what it unlocks; the endpoint itself never reveals
-      // them to an anonymous caller.
       names: ADMIN_MCP_TOOL_NAMES,
     },
     rateLimit: {

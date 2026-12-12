@@ -40,9 +40,6 @@ function envWith(
 }
 
 describe("readDailySummary", () => {
-  // A dry run still translates and writes D1 (ALGORITHM.md "Dry runs"), so
-  // its stats carry a viEnglish tally and its items_new counts. The summary
-  // is the owner's picture of live traffic and must not include it.
   it("leaves dry runs out of the run, item, English and warning counts", async () => {
     const env = envWith([
       {
@@ -69,10 +66,6 @@ describe("readDailySummary", () => {
     expect(summary.warnings).toEqual({});
   });
 
-  // Production still holds 279 runs from 2026-08 with started_at in epoch
-  // ms. A raw `started_at >= <seconds>` keeps every one of them inside
-  // "the last 24h", so each daily DM claimed 279 extra runs and 710 extra
-  // new items.
   it("leaves out an old run whose started_at is in epoch milliseconds", async () => {
     const env = envWith([
       { id: "live", itemsNew: 4, stats: {} },

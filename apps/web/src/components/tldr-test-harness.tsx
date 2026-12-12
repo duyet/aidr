@@ -9,9 +9,6 @@ import {
 import type { Lang, TldrBullet } from "../lib/types";
 import { TldrSection } from "./TldrSection";
 
-/** A prefs provider that keeps what setPrefs writes, so a test can click a
- * control and see the pref and the page change (the default context drops
- * every write). */
 export function PrefsHarness({
   lang = "en",
   initial,
@@ -57,7 +54,6 @@ export function makeBullets(
   }));
 }
 
-/** TldrSection fed the count pref the way the routes feed it. */
 export function ConnectedTldrSection(
   props: Omit<Parameters<typeof TldrSection>[0], "defaultCount">
 ) {

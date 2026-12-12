@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// What a row sits on. A card is the topic wash. `flat` is a hairline only,
-/// which is the Today list.
 struct RowChrome: ViewModifier {
   let topic: TopicColor?
   var comfortable = false
@@ -29,9 +27,6 @@ struct RowChrome: ViewModifier {
   }
 }
 
-/// Names and figures in a headline or a sentence take the keyword inks (one ink
-/// per name, KeywordColor), so a name looks the same in every list. `muted`
-/// steps a story already read back to the quiet ink.
 enum KeywordInk {
   static func attributed(
     _ text: String, tags: [String], learned: [String], plain: Font, strong: Font, muted: Bool = false
@@ -56,7 +51,6 @@ enum KeywordInk {
   }
 }
 
-/// The card: page paper, then the topic wash, then a hairline.
 struct RowBackground: View {
   let topic: TopicColor?
   var radius: CGFloat = Radius.card
@@ -71,7 +65,6 @@ struct RowBackground: View {
   }
 }
 
-/// A row that dips a little under the finger.
 struct PressableRowStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label

@@ -12,25 +12,12 @@ import {
   hasSourceChrome,
 } from "../translation-terms.js";
 
-/** A summary shorter than this is a stub ("From Bloomberg.") or a bare
- *  teaser: a post of title plus one clause reads as a headline repost. */
 const MIN_SUMMARY_CHARS = 80;
 
-/** Token Jaccard of two source titles at or above which they name one event,
- *  given a shared entity. Tuned on the 2026-10-08..11 audit: the same event
- *  from two outlets scored 0.21 (Nvidia/Reflection) and 0.35 (TypeSafe),
- *  while different stories sharing an entity scored 0.03 to 0.10. */
 const EVENT_TITLE_JACCARD = 0.2;
 
-/** Named entities both titles must mention. One shared name is not enough:
- *  "Nvidia signs AI chip deal with Saudi Arabia's Humain" and "Nvidia
- *  Negotiates $25B Reflection AI Deal" share Nvidia, AI and "deal" and clear
- *  the ratio, yet are different deals. */
 const EVENT_MIN_SHARED_NAMES = 2;
 
-/** Shared title tokens a pair needs besides the ratio. Two short headlines
- *  about one company ("Nvidia launches Rubin GPU", "Nvidia stock falls on
- *  Rubin delay") clear 0.2 on two tokens; real rewrites share three or more. */
 const EVENT_MIN_SHARED_TOKENS = 3;
 
 type GateReason = "chrome" | "short" | "missing" | "draft" | "qa";
@@ -39,10 +26,6 @@ export type Postability =
   | { ok: true }
   | { ok: false; reason: GateReason; issues?: string[] };
 
-/** Whether this copy is worth a post of its own. `summary` is the channel's
- *  own-language summary, the text that would be sent. Page chrome is checked
- *  first: a summary that is only chrome is also short, and chrome is the
- *  cause worth reporting. */
 export function postability(story: {
   title: string;
   summary: string | null | undefined;
@@ -57,18 +40,9 @@ export function postability(story: {
 interface TranslationGate {
   source: TranslationText;
   candidate: TranslationText;
-  /** QA sent this exact text to human review. A missing QA marker is not a
-   *  reject: most posts go out before QA reaches them. */
   qaRejected: boolean;
 }
 
-/** Whether a Vietnamese translation may be posted: QA did not send it to
- *  human review, and the draft check that runs after translation finds
- *  nothing in it now, with today's knowledge rules. A draft whose repair
- *  failed is stored as is, so this is the last place it can be stopped.
- *  The post carries the Vietnamese summary, so it is judged whenever there
- *  is one, also when the source has none: prod 657a40d5 keeps
- *  "agent-to-agent" in its summary, not in its shortened title. */
 export function translationPostability(
   gate: TranslationGate,
   rules: KnowledgeRule[]
@@ -85,9 +59,6 @@ export function translationPostability(
     : { ok: true };
 }
 
-/** Companies and labs whose names are not capitalized any differently from
- *  ordinary words in a Title Case headline, so the name extractor cannot
- *  tell "Nvidia" from "Raises". Lowercase. */
 const KNOWN_ORGS = new Set([
   "amazon",
   "amd",
@@ -160,10 +131,6 @@ const WORD = /[\p{L}\p{N}]+/gu;
 const LEADING_WORD = /^[\p{L}\p{N}]+/u;
 const WORD_CHAR_AT = /[\p{L}\p{N}]/uy;
 
-/** A Vietnamese headline capitalizes only names ("Trần Trung Tính", "Nobel
- *  Vật lý"), so each capitalized word after a sentence's first is one.
- *  `extractProtectedTerms` reads English: it cut "Việt Nam" into "vi" and
- *  "nam", and "vi" then matched inside every "việt" (#756). */
 function vietnameseNames(title: string): string[] {
   return title
     .split(/(?<=[.!?:;])\s+/)
@@ -171,12 +138,6 @@ function vietnameseNames(title: string): string[] {
     .filter((word) => /^\p{Lu}/u.test(word));
 }
 
-/** The source language picks the rules, not a diacritic: "Société Générale"
- *  carries Vietnamese-range accents (#766). An English title's names are read
- *  and matched with diacritics folded, because `extractProtectedTerms` reads
- *  ASCII and cut "Société" to "soci". A Vietnamese title keeps its marks:
- *  folded, the "Nam" of Việt Nam would match every "năm". NFC first, since a
- *  decomposed "ệ" is "e" plus a mark and splits the word. */
 function titleKey(rawTitle: string, vietnamese: boolean): TitleKey {
   const title = rawTitle.normalize("NFC");
   const nameText = vietnamese
@@ -218,10 +179,6 @@ export function eventKey(rawTitle: string, source: EventSource): EventKey {
   };
 }
 
-/** `entity` as a whole word or run of words of the key's title. A Vietnamese
- *  letter is part of the word, so "vi" is not in "việt". Only the places
- *  where the name's first word starts are checked, so a pair costs time in
- *  proportion to its names, not names times title length (#766). */
 function mentions(key: TitleKey, entity: string): boolean {
   const name = key.vietnamese ? entity : foldDiacritics(entity);
   const first = LEADING_WORD.exec(name)?.[0];
@@ -233,8 +190,6 @@ function mentions(key: TitleKey, entity: string): boolean {
   });
 }
 
-/** A title's tokens in a cross-language compare. "AI" or "US" is in most
- *  headlines of both languages, so it is not evidence there (#786). */
 function crossLanguageTokens(title: string): Set<string> {
   const tokens = significantTitleTokens(title);
   for (const generic of GENERIC_ENTITIES) tokens.delete(generic);
@@ -260,30 +215,6 @@ function similarTitles(
   return shared / (ta.size + tb.size - shared) >= EVENT_TITLE_JACCARD;
 }
 
-/** Two keys name one event: similar titles that both mention at least
- *  `EVENT_MIN_SHARED_NAMES` of the same named entities. A name found in either
- *  title counts once the other title contains it, so "Reflection" (a name in
- *  the sentence-case headline) is shared with the Title Case rewrite where the
- *  extractor cannot tell it from a common word. The name requirement keeps a
- *  generic headline pair ("raises $500M for its agent") from matching on
- *  filler words alone.
- *
- *  Two Vietnamese titles compare words (`evidenceTokens`), not syllables.
- *  In syllables, headlines on one Nobel prize scored 0.18 and different
- *  stories sharing "Việt Nam" and "công nghệ" 0.21 to 0.25; in words the
- *  first score 0.21 to 0.40 and the second 0 to 0.07 (#756).
- *
- *  A Vietnamese story and an English one compare their English copies. The
- *  Latin words of a Vietnamese headline are its names, so its source title
- *  shares nothing else with an English one, and "Meta", "Muse" and "AI" made
- *  four different Muse stories one event (#786). The Vietnamese title still
- *  lends its names, which its capitals mark better than a Title Case English
- *  headline does. Until the translation exists the source titles are
- *  compared.
- *
- *  One publisher article id is one event whatever the titles say: a
- *  vnexpress live page shares its article's id but rarely its headline
- *  words (#765). */
 export function sameEvent(a: EventKey, b: EventKey): boolean {
   if (a.article !== null && a.article === b.article) return true;
   if (a.vietnamese === b.vietnamese) {
@@ -322,13 +253,6 @@ interface TrendingCandidate {
 
 type DedupReason = "canonical" | "event";
 
-/** Why this candidate repeats something already posted, or null when it is
- *  new. A shared canonical id is the exact signal; the event key catches the
- *  same event reported by another outlet, which the merge step missed.
- *
- *  A repost for a material update (a changed number, a new development) is
- *  not allowed in v1. Telling an update from a rewrite needs more than a
- *  title compare, and a wrong "update" is a duplicate post. */
 export function dedupReason(
   candidate: TrendingCandidate,
   posted: readonly PostedEvent[]

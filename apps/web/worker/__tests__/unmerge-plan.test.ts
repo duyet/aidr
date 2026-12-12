@@ -179,9 +179,6 @@ describe("toWirePair", () => {
 });
 
 describe("attributeSources", () => {
-  // Production 8d0ba39a: a marketbrief canonical, its correct huggingnews
-  // twin, then a wrong huggingnews/marketbrief pair whose URL rows the
-  // 8-row cap dropped.
   const canonical = item(
     1,
     "marketbrief",
@@ -243,7 +240,6 @@ describe("attributeSources", () => {
   });
 
   it("never moves a tweet-sourced canonical's leading tweets, and flags them", () => {
-    // Production d7a217b1: eight tweets and no member URL row at all.
     const hugCanonical = item(
       5,
       "huggingnews",
@@ -408,9 +404,6 @@ describe("planUnmerge", () => {
       ?.changes.find((c) => c.column === column)?.after;
 
   it("drops a removed story's share card and avatar that its parsed manifest hides (production c8680b9d)", () => {
-    // The stored manifests are raw: the merge kept every asset, while
-    // `parseMediaManifest` drops the card next to a real photo and the
-    // avatar altogether.
     const own =
       "https://vcdn1-vnexpress.vnecdn.net/2026/10/01/gemini-argon.png?w=1200";
     const grokCard =
@@ -612,8 +605,6 @@ describe("planUnmerge: a restored story already live as another row", () => {
     ...extra,
   });
 
-  // Production 7c2855a6 (marketbrief, merged into 310ebe3d) and ba4fcea9
-  // (huggingnews, published on its own an hour later).
   const title = "Anthropic Backs Australian Laws for AI Agent Breach Reporting";
   const slug = "anthropic-backs-australian-laws-for-ai-agent-breach-86d58e08";
   const hidden = item(30, "marketbrief", `https://marketbrief.now/ai/${slug}`, {
@@ -646,7 +637,6 @@ describe("planUnmerge: a restored story already live as another row", () => {
     expect(result.sources.find((s) => s.itemId === twin.id)?.after).toEqual([
       self(hidden.url),
     ]);
-    // The canonical gives the story's source row back.
     expect(
       result.sources.find((s) => s.itemId === canonical.id)?.after
     ).toEqual([]);
@@ -674,7 +664,6 @@ describe("planUnmerge: a restored story already live as another row", () => {
     expect(result.canonicals[0].translations).toEqual([]);
   });
 
-  // Production ff6e8971 and the-decoder's 3b1a6af7: one event, two URLs.
   const moonshot = item(
     34,
     "marketbrief",
@@ -690,7 +679,6 @@ describe("planUnmerge: a restored story already live as another row", () => {
 
   it("holds a likely same event with a different URL for a human decision", () => {
     const result = plan([canonical, moonshot, decoder], [pair(moonshot)]);
-    // The full id, so the owner can paste it into `sameAs`.
     expect(result.canonicals[0].pairs[0].outcome).toMatchObject({
       action: "skip",
       reason: "needs-decision",
@@ -719,8 +707,6 @@ describe("planUnmerge: a restored story already live as another row", () => {
     });
   });
 
-  // #749 and #790 wrote `distinct: true` on every pair to mean "not the
-  // canonical's story"; about 18 of #790's restores were live elsewhere.
   it("holds a distinct pair whose story is likely live as another row", () => {
     const result = plan(
       [canonical, moonshot, decoder],

@@ -21,7 +21,6 @@ export const Route = createFileRoute("/brand")({
   component: BrandPage,
 });
 
-/** `wide` assets get one large light preview; square marks get light + dark. */
 const ASSETS: { path: string; name: string; note: string; wide?: true }[] = [
   {
     path: "/favicon.svg",

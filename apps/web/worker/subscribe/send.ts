@@ -61,11 +61,8 @@ export interface SubscriberRow {
   digest_size?: number | null;
   mail_format?: string | null;
   mail_font?: string | null;
-  /** `daily` (default) or `weekly`; see src/lib/mail-frequency.ts. */
   frequency?: string | null;
-  /** End date (YYYY-MM-DD) of the last weekly digest mailed. */
   last_weekly_sent?: string | null;
-  /** Local weekday for the weekly digest, 0 = Sunday; default Monday. */
   weekly_day?: number | null;
 }
 
@@ -82,14 +79,8 @@ export function digestSizeFor(value: unknown): 3 | 5 | 10 {
   if (value === 3 || value === 10 || value === 5) return value;
   return 5;
 }
-/** Digests only go out from this local hour onward — no 3am emails. */
 export const DIGEST_LOCAL_HOUR = 7;
 
-/**
- * Computes a subscriber's current local hour (0-23) and local calendar
- * date (YYYY-MM-DD) for `nowMs`, in `timezone`. Falls back to
- * DEFAULT_TIMEZONE for an invalid/unrecognized timezone string.
- */
 export function getLocalHourAndDate(
   nowMs: number,
   timezone: string | null | undefined
@@ -106,7 +97,6 @@ export function getLocalHourAndDate(
   const parts = Object.fromEntries(
     formatter.formatToParts(new Date(nowMs)).map((p) => [p.type, p.value])
   );
-  // Some engines report midnight as hour "24" under hour12:false.
   const hour = Number(parts.hour) % 24;
   return { hour, date: `${parts.year}-${parts.month}-${parts.day}` };
 }
@@ -120,8 +110,6 @@ export function shouldSendForSubscriber(
   return sub.last_sent_date === null || localDate > sub.last_sent_date;
 }
 
-/** A title-only fallback digest (the LLM failed) waits until this local
- *  hour for the 6-hourly retry to upgrade it, then goes out as it is. */
 export const WEEKLY_FALLBACK_HOUR = 13;
 
 function daysBetween(from: string, to: string): number {
@@ -131,22 +119,14 @@ function daysBetween(from: string, to: string): number {
   );
 }
 
-/** A new window may overlap the last one mailed by at most 3 days, so
- *  moving the send day earlier (Wed → Mon) still mails that week, while
- *  moving it later in the same week (Mon → Wed) waits for the next one. */
 export const WEEKLY_MIN_GAP_DAYS = 4;
 
-/** `last_weekly_sent` as an end date. Before send days existed it held the
- *  ISO week key (`YYYY-Www`), whose window ends on that week's Sunday. */
 function lastWeeklyEndDate(last: string | null | undefined): string | null {
   if (!last) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(last)) return last;
   return weekBounds(last)?.end ?? null;
 }
 
-/** A weekly subscriber gets the digest on their chosen local weekday, from
- *  DIGEST_LOCAL_HOUR, once per window. `last_weekly_sent` is the end date of
- *  the last window mailed; see WEEKLY_MIN_GAP_DAYS for a changed send day. */
 export function shouldSendWeeklyForSubscriber(
   sub: Pick<SubscriberRow, "last_weekly_sent" | "weekly_day">,
   localHour: number,
@@ -163,22 +143,17 @@ export function shouldSendWeeklyForSubscriber(
   return !digest?.fallback || localHour >= WEEKLY_FALLBACK_HOUR;
 }
 
-/** A snapshot bullet joined with its `items` row (see `loadBulletDetails`). */
 export interface DigestBullet extends TldrBulletLike {
-  /** `title` or `title_vi` for the edition's language; never the other one. */
   headline?: string;
-  /** Publisher host, `www.` dropped. */
   source?: string;
   category?: string;
 }
 
-/** Extras the edition renderer loads beside the bullets. */
 interface DigestExtras {
   video?: DigestVideo | null;
   weekVideos?: DigestVideo[];
   postalAddress?: string;
   font?: MailFont;
-  /** Renders the weekly edition instead of a day (see `renderWeeklyEmail`). */
   weekly?: WeeklyMailMeta;
 }
 
@@ -220,30 +195,10 @@ export function buildDigestEmail(
   });
 }
 
-/**
- * Sends the TL;DR digest (top 5 bullets, per-subscriber language) to every
- * confirmed subscriber whose local time has reached DIGEST_LOCAL_HOUR and
- * who hasn't already received one for their current local date. Runs every
- * hour (called once per ingest run); each subscriber's own timezone
- * decides whether *this* run is their moment to send, so the same
- * function naturally fans a single daily send out across a whole day of
- * hourly runs as different timezones cross 7am. Each subscriber gets the
- * edition for their local date in their language. An empty column is not
- * filled from the other language; that subscriber is retried next hour.
- * A missing local-date row sends and stamps nothing; the subscriber gets
- * that edition on the first run after it exists.
- *
- * A per-subscriber failure is logged and swallowed without stamping
- * `last_sent_date`, so that subscriber is retried on the next hourly run.
- * No-ops entirely if the EMAIL binding isn't configured, or there's no
- * snapshot with bullets yet — this must never break the hourly ingest
- * workflow.
- */
 function confirmUrl(token: string): string {
   return `${SITE_URL}/api/subscribe/confirm?token=${encodeURIComponent(token)}&step=confirm`;
 }
 
-/** Double opt-in: nothing else is sent until this link is clicked. */
 export async function sendConfirmEmail(
   env: Env,
   sub: { email: string; lang: string; unsubscribe_token: string }
@@ -288,8 +243,6 @@ interface RequestedPrefs {
   weekly_day: WeeklyDay;
 }
 
-/** The confirm link plus the settings it applies once clicked. The params
- *  are `set_*` because mail rendering rewrites every link's `lang`. */
 export function settingsChangeUrl(
   token: string,
   prefs: RequestedPrefs
@@ -306,8 +259,6 @@ export function settingsChangeUrl(
   return `${confirmUrl(token)}&${params.toString()}`;
 }
 
-/** A signup form re-submitted for an already-confirmed address. The new
- *  settings apply only when the mailbox owner clicks the link (#534). */
 export async function sendSettingsChangeEmail(
   env: Env,
   sub: { email: string; lang: string; unsubscribe_token: string },
@@ -389,7 +340,6 @@ export async function sendWelcomeEmail(
   });
 }
 
-/** Snapshot bullets store text + item ids. The story image lives on `items`. */
 export function digestBulletsWithImages(
   bullets: TldrBulletLike[],
   rows: Array<{ id: string; image_url?: string | null }>
@@ -430,8 +380,6 @@ function sourceHost(url: string | null | undefined): string | undefined {
   }
 }
 
-/** Joins each bullet to its own item through `item_ids` (never by position):
- *  image, headline in `lang` only, category and source host. */
 export function digestBulletsWithItems(
   bullets: TldrBulletLike[],
   rows: BulletItemRow[],
@@ -472,8 +420,6 @@ async function loadBulletDetails(
   ];
   if (ids.length === 0) return bullets;
   const placeholders = ids.map(() => "?").join(", ");
-  // title_vi lives in translations, like the feed query (ITEM_SELECT_BASE).
-  // A failed lookup must never block the send: fall back to the bare bullets.
   try {
     const { results } = await env.DB.prepare(
       `SELECT i.id, i.image_url, i.title, t.title AS title_vi, i.category, i.url
@@ -490,9 +436,6 @@ async function loadBulletDetails(
   }
 }
 
-/** Day videos from `start` to `end`, newest first, in `lang` only
- *  (`youtube_id`, else `short_id`); days without one in `lang` are skipped.
- *  A missing column or table reads as none. */
 async function loadDigestVideos(
   env: Pick<Env, "DB">,
   start: string,
@@ -518,8 +461,6 @@ async function loadDigestVideos(
   }
 }
 
-/** Day videos go up in the afternoon, after the morning send, so the daily
- *  mail takes the newest of its date and the day before. */
 async function loadDailyVideo(
   env: Pick<Env, "DB">,
   date: string,
@@ -530,11 +471,6 @@ async function loadDailyVideo(
   return videos[0] ?? null;
 }
 
-/** The digest mail for one edition, exactly as it is sent: joins the
- *  bullets to their items and the day video, then renders. The subscribe
- *  and admin previews call this too, so the preview is the mail that arrives.
- *  `preloadedVideo` (null = none) skips the video lookup; the lanes load it
- *  once per edition. */
 export async function renderEditionEmail(
   env: Pick<Env, "DB" | "MAIL_POSTAL_ADDRESS">,
   edition: Pick<Edition, "date" | "lang" | "bullets">,
@@ -566,8 +502,6 @@ export async function renderEditionEmail(
   );
 }
 
-/** One email lane. `en` and `vi` are separate: a subscriber only receives
- *  the edition for `subscribers.lang`, in their digest size and mail format. */
 export async function sendEmailLane(
   env: Env,
   lang: "en" | "vi",
@@ -687,9 +621,6 @@ interface WeeklyRow {
   fallback: number;
 }
 
-/** The digest whose window ends on `endDate`: the ISO-week edition
- *  (`weekly_snapshots`) when that is a Sunday, else the rolling
- *  `weekly_digests` row. A missing row or table reads as null. */
 async function loadWeeklyRow(
   env: Pick<Env, "DB">,
   endDate: string
@@ -716,9 +647,6 @@ async function loadWeeklyRow(
   }
 }
 
-/** The digest ending `endDate` in `lang`, cut to `size` stories. Null when
- *  there is no row or `lang` has no lines: the other language is never sent
- *  in its place. */
 export async function loadWeeklyMail(
   env: Pick<Env, "DB">,
   endDate: string,
@@ -760,14 +688,11 @@ export async function latestWeeklyEndDate(
     try {
       const row = await env.DB.prepare(sql).first<{ d: string | null }>();
       if (row?.d && (!latest || row.d > latest)) latest = row.d;
-    } catch {
-      // Table not migrated yet.
-    }
+    } catch {}
   }
   return latest;
 }
 
-/** The weekly mail exactly as it is sent; the previews call this too. */
 export async function renderWeeklyEmail(
   env: Pick<Env, "DB" | "MAIL_POSTAL_ADDRESS">,
   mail: WeeklyMail,
@@ -798,10 +723,6 @@ export async function renderWeeklyEmail(
   );
 }
 
-/** Weekly subscribers, both languages. Each one due today (their weekday,
- *  local) reads the shared digest for the 7 days before their local date;
- *  digests are loaded once per (window, language, size), never built here.
- *  A missing digest or a failed send is not stamped and retries next run. */
 export async function sendWeeklyLane(
   env: Env,
   subscribers: SubscriberRow[],
@@ -884,8 +805,6 @@ export async function sendWeeklyLane(
   return { sent, failed };
 }
 
-/** Admin preview: today's VI and EN digest mail to one address, rendered
- *  exactly as the lane sends it (design layout). Nothing is stamped. */
 export async function previewDigestEmail(
   env: Env,
   to: string
@@ -957,8 +876,6 @@ export async function sendDailyTldr(env: Env): Promise<number> {
     );
   }
 
-  // Legacy signal only: marks that this snapshot has been mailed at least
-  // once. Nothing reads this to decide whether to send anymore.
   if (stampedDate) {
     await env.DB.prepare(
       "UPDATE tldr_snapshots SET sent_at = COALESCE(sent_at, ?) WHERE date = ?"

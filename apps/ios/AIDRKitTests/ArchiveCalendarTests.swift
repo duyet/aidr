@@ -6,7 +6,6 @@ struct ArchiveCalendarTests {
   @Test func todayIsTheVietnamDayNotTheDeviceDay() throws {
     let day = try #require(ArchiveCalendar.epochDay("2026-11-28"))
     let midnightUTC = day * 86_400
-    // 16:59:59 UTC is 23:59:59 in Ho Chi Minh City, 17:00:00 UTC is the next day.
     #expect(ArchiveCalendar.today(Date(timeIntervalSince1970: TimeInterval(midnightUTC + 16 * 3600 + 3599))) == "2026-11-28")
     #expect(ArchiveCalendar.today(Date(timeIntervalSince1970: TimeInterval(midnightUTC + 17 * 3600))) == "2026-11-29")
   }
@@ -48,7 +47,6 @@ struct ArchiveCalendarTests {
     #expect(weeks.last == "2026-W40")
     #expect(weeks.count == 9)
     #expect(ArchiveCalendar.lastClosedWeek(today: "2026-11-28") == "2026-W47")
-    // On a Monday the week that just ended is the newest closed one.
     #expect(ArchiveCalendar.lastClosedWeek(today: "2026-11-30") == "2026-W48")
     #expect(ArchiveCalendar.openWeek(today: "2026-11-30") == "2026-W49")
     #expect(ArchiveCalendar.openWeek(today: "2026-09-20") == nil)
@@ -62,18 +60,15 @@ struct ArchiveCalendarTests {
     #expect(!ArchiveCalendar.isLinkedWeek("2026-W39", today: today))
   }
 
-  /// 00:00 in Ho Chi Minh City on `date`, plus `hours`.
   static func ict(_ date: String, hours: Double = 0) -> Date {
     Date(timeIntervalSince1970: TimeInterval(ArchiveCalendar.epochDay(date)! * 86_400 - 7 * 3600) + hours * 3600)
   }
 
   @Test func aDayIsFinalOnlyIfItWasFetchedAfterItSettled() {
-    // 2026-11-24 settles at the start of 2026-11-28 (Vietnam).
     let settles = Self.ict("2026-11-28")
     #expect(ArchiveCalendar.settleInstant(day: "2026-11-24") == settles)
     #expect(ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles))
     #expect(ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles.addingTimeInterval(86_400)))
-    // Opened on 27 Nov: ranks still moved afterwards, so the copy is not final even on 30 Nov.
     #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: settles.addingTimeInterval(-1)))
     #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: Self.ict("2026-11-27", hours: 12)))
     #expect(!ArchiveCalendar.isFinalDay("2026-11-24", fetchedAt: nil))
@@ -81,13 +76,11 @@ struct ArchiveCalendarTests {
   }
 
   @Test func aWeekIsFinalOnlyIfItWasFetchedAsAnIssueAfterItSettled() {
-    // W46 starts Monday 9 Nov and settles two Mondays later, at the start of 23 Nov.
     let edge = ArchiveCalendar.settleInstant(week: "2026-W46")
     #expect(edge == Self.ict("2026-11-23"))
     let after = Self.ict("2026-11-24")
     #expect(ArchiveCalendar.isFinalWeek("2026-W46", fetchedAt: after, provisional: false))
     #expect(!ArchiveCalendar.isFinalWeek("2026-W46", fetchedAt: after, provisional: true))
-    // Fetched while the week was open (20 Nov, live ranking): never final, even read back on 5 Dec.
     #expect(!ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-11-20"), provisional: true))
     #expect(!ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-11-25"), provisional: false))
     #expect(ArchiveCalendar.isFinalWeek("2026-W47", fetchedAt: Self.ict("2026-12-01"), provisional: false))
@@ -116,16 +109,11 @@ struct ArchiveCalendarTests {
   }
 
   @Test func theCurrentMonthStopsAtTheWeekThatHoldsToday() throws {
-    // Weeks run Monday first and 2026-11-01 is a Sunday, so the first row holds
-    // only that day. 2026-11-18 is a Wednesday in the fourth row (W47).
-    // Weeks after it are not shown.
     let rows = ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-11-18")
     #expect(rows.count == 4)
     #expect(rows.last?.contains("2026-11-18") == true)
-    // A past month keeps every row, and a month with today on its last row keeps them all.
     #expect(ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-12-10").count == 6)
     #expect(ArchiveCalendar.visibleRows(month: "2026-11", today: "2026-11-30").count == 6)
-    // On the 1st the month shows its first row only.
     #expect(ArchiveCalendar.visibleRows(month: "2026-12", today: "2026-12-01").count == 1)
   }
 
@@ -156,7 +144,6 @@ struct ArchiveCalendarTests {
     #expect(ArchiveCalendar.weekNumber("2026-W47") == "W47")
   }
 
-  /// The weekly screen's title is a word a reader says, not the "W49" code.
   @Test func weekTitleSpellsTheWeekOut() {
     #expect(ArchiveCalendar.weekTitle("2026-W49", lang: .en) == "Week 49")
     #expect(ArchiveCalendar.weekTitle("2026-W49", lang: .vi) == "Tuần 49")

@@ -16,20 +16,10 @@ interface RescoreRow extends RankableRow {
   id: string;
   title: string;
   summary: string | null;
-  /** Stored canonical tags: the ones ingest already counted in topic_daily. */
   tags: string | null;
-  /** Epoch seconds of the first fetch, the run that counted `tags`. */
   fetched_at: number;
 }
 
-/**
- * Scores `rows` again and writes the result back by id: the llm_* columns,
- * category, canonical tags and rank_score, with a published row under
- * `RELEVANCE_THRESHOLD` hidden as `rejected` (ALGORITHM §4). Ingest already
- * counted the row's stored tags and title entities in `topic_daily`, so only
- * the tags this rescore adds are counted, on the row's ingest day. Never
- * inserts a row.
- */
 export async function rescoreItems(
   env: Env,
   rows: readonly RescoreRow[]
@@ -91,8 +81,6 @@ export async function rescoreItems(
     );
   });
   if (statements.length > 0) await env.DB.batch(statements);
-  // A rescore can reject a story or change its tags at any age, and a settled
-  // story's page is kept for days.
   await purgeStoryHtml(
     env,
     scored.map(({ row }) => row.id)
@@ -100,8 +88,6 @@ export async function rescoreItems(
   return { scored: statements.length, tokens };
 }
 
-/** Counts in `topic_daily` each canonical tag a row gained over its stored
- * tags, on the day the row was fetched. */
 async function recordAddedTags(
   db: D1Database,
   rows: readonly RescoreRow[],
