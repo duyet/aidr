@@ -122,6 +122,7 @@ import {
 } from "./lib/sitemap";
 import { legacyStoryRedirectPath } from "./lib/slug";
 import { withSsrHead } from "./lib/ssr-head";
+import { fetchStaticStory, parseStaticStoryPath } from "./lib/static-pages";
 import {
   handleStoryMarkdownRequest,
   isStoryMarkdownPath,
@@ -450,6 +451,21 @@ const worker = {
       }
     }
 
+    // `/en/{id}` and `/vi/{id}` are static files; one that reaches the
+    // Worker has none yet. The path names the language, so it goes to the
+    // rendered page in that language, never through the legacy `/{cat}/{slug}`
+    // 308 below, which would pick the cookie's language.
+    const staticPath = parseStaticStoryPath(path);
+    if (staticPath) {
+      const dest = new URL(request.url);
+      dest.pathname = `/${staticPath.id}`;
+      return temporaryLocaleRedirect(
+        request,
+        withLang(dest.toString(), staticPath.lang),
+        staticPath.lang
+      );
+    }
+
     const legacyDest = LEGACY_PAGE_REDIRECTS[path];
     if (legacyDest && htmlRequest) {
       const dest = new URL(request.url);
@@ -537,24 +553,33 @@ const worker = {
     // the Worker cache still keys them by the resolved language.
     const bareLocale = bareLocalizedCacheLang(request);
     const globalCache = globalHtmlCache(env);
-    const contentVersion = (await edition)?.version ?? null;
-    const html = bareLocale
-      ? await cachedLocaleResponse(
+    // A settled story with a captured file is served from it, not rendered.
+    const staticStory = await fetchStaticStory(request, env);
+    const contentVersion = staticStory
+      ? null
+      : ((await edition)?.version ?? null);
+    const html = staticStory
+      ? withSsrLocaleResponse(
           request,
-          ctx,
-          bareLocale,
-          SSR_LOCALIZED_CACHE_CONTROL,
-          renderSsr,
-          globalCache,
-          contentVersion
+          await withRouteIndexabilityHeaders(request, staticStory)
         )
-      : await cachedSsrResponse(
-          request,
-          ctx,
-          renderSsr,
-          globalCache,
-          contentVersion
-        );
+      : bareLocale
+        ? await cachedLocaleResponse(
+            request,
+            ctx,
+            bareLocale,
+            SSR_LOCALIZED_CACHE_CONTROL,
+            renderSsr,
+            globalCache,
+            contentVersion
+          )
+        : await cachedSsrResponse(
+            request,
+            ctx,
+            renderSsr,
+            globalCache,
+            contentVersion
+          );
     // After both caches: an inner-cache hit is stored without Vary.
     if (!markdownTwin) return html;
     return withAcceptVary(

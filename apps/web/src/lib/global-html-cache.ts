@@ -25,6 +25,7 @@ import {
   EDGE_CACHE_VERSION,
 } from "./edge-cache-window";
 import { SITE_URL } from "./site";
+import { staticOffKey } from "./static-pages";
 
 export interface GlobalHtmlCache {
   get(key: Request): Promise<Response | null>;
@@ -101,7 +102,9 @@ export function storyHtmlCacheKeys(itemId: string): Request[] {
 /**
  * Drop the R2 copies of these stories' pages after an editorial change
  * (reject, restore, re-rate, unmerge). Colos notice within
- * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Never throws.
+ * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Also marks each
+ * story's static file out of service (`staticOffKey`), which the Worker
+ * checks before serving it. Never throws.
  */
 export async function purgeStoryHtml(
   env: GlobalHtmlCacheEnv,
@@ -113,6 +116,9 @@ export async function purgeStoryHtml(
     for (let i = 0; i < keys.length; i += 1000) {
       await env.OG_CACHE.delete(keys.slice(i, i + 1000));
     }
+    await Promise.all(
+      itemIds.map((id) => env.OG_CACHE?.put(staticOffKey(id), ""))
+    );
   } catch (error) {
     console.error("purgeStoryHtml failed", error);
   }

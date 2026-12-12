@@ -1,0 +1,388 @@
+import { describe, expect, it } from "vitest";
+import { purgeStoryHtml } from "./global-html-cache";
+import {
+  captureProblem,
+  fetchStaticStory,
+  isSettled,
+  pagesWithAssets,
+  parseSitemapStories,
+  parseStaticManifest,
+  parseStaticStoryPath,
+  pinnedAssets,
+  planStaticPages,
+  type StaticPageEntry,
+  staticOffKey,
+  staticStoryFile,
+  staticStoryForRequest,
+  stripEdgeInsertions,
+} from "./static-pages";
+
+const NOW = Date.parse("2026-12-12T08:00:00Z");
+
+function page(lang: "en" | "vi", id = "abcdef12", extra = ""): string {
+  return `<!DOCTYPE html><html lang="${lang}"><head><link rel="canonical" href="https://aidr.today/${id}?lang=${lang}"/>${extra}</head><body></body></html>`;
+}
+
+function entry(over: Partial<StaticPageEntry> = {}): StaticPageEntry {
+  return {
+    id: "abcdef12",
+    lang: "en",
+    lastmod: "2026-12-01",
+    sha256: "a".repeat(64),
+    assets: ["assets/index-a.js"],
+    ...over,
+  };
+}
+
+describe("static story URLs", () => {
+  it("keeps each language in its own path and file", () => {
+    expect(parseStaticStoryPath("/en/abcdef12")).toEqual({
+      lang: "en",
+      id: "abcdef12",
+    });
+    expect(parseStaticStoryPath("/vi/abcdef12")).toEqual({
+      lang: "vi",
+      id: "abcdef12",
+    });
+    expect(staticStoryFile({ lang: "vi", id: "abcdef12" })).toBe(
+      "vi/abcdef12.html"
+    );
+    for (const path of [
+      "/fr/abcdef12",
+      "/en/abcdef1",
+      "/en/abcdef12/x",
+      "/abcdef12",
+    ]) {
+      expect(parseStaticStoryPath(path)).toBeNull();
+    }
+  });
+
+  it("answers only a story request with exactly one valid lang", () => {
+    const at = (path: string) =>
+      staticStoryForRequest(new URL(`https://aidr.today${path}`));
+    expect(at("/abcdef12?lang=vi")).toEqual({ id: "abcdef12", lang: "vi" });
+    expect(at("/abcdef12?lang=en&utm_source=x")).toEqual({
+      id: "abcdef12",
+      lang: "en",
+    });
+    // Bare picks its language from the cookie, so it stays a render.
+    expect(at("/abcdef12")).toBeNull();
+    expect(at("/abcdef12?lang=en&lang=vi")).toBeNull();
+    expect(at("/abcdef12?lang=fr")).toBeNull();
+    expect(at("/date/2026-12-01?lang=en")).toBeNull();
+  });
+});
+
+describe("fetchStaticStory", () => {
+  const assets = (files: Record<string, string>, off: string[] = []) =>
+    ({
+      OG_CACHE: {
+        head: async (key: string) => (off.includes(key) ? {} : null),
+      },
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const body = files[new URL(req.url).pathname];
+          return body === undefined
+            ? new Response("missing", { status: 404 })
+            : new Response(body, { status: 200 });
+        },
+      },
+    }) as unknown as Parameters<typeof fetchStaticStory>[1];
+
+  it("serves the file of the requested language", async () => {
+    const res = await fetchStaticStory(
+      new Request("https://aidr.today/abcdef12?lang=vi"),
+      assets({ "/en/abcdef12": "EN", "/vi/abcdef12": "VI" })
+    );
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get("content-language")).toBe("vi");
+    expect(await res?.text()).toBe("VI");
+  });
+
+  it("never serves the other language when this one has no file", async () => {
+    const res = await fetchStaticStory(
+      new Request("https://aidr.today/abcdef12?lang=vi"),
+      assets({ "/en/abcdef12": "EN" })
+    );
+    expect(res).toBeNull();
+  });
+
+  it("renders instead once an editor changed the story", async () => {
+    const res = await fetchStaticStory(
+      new Request("https://aidr.today/abcdef12?lang=en"),
+      assets({ "/en/abcdef12": "EN" }, [staticOffKey("abcdef12ffff")])
+    );
+    expect(res).toBeNull();
+  });
+
+  it("leaves writes and bare requests to the Worker", async () => {
+    const files = assets({ "/en/abcdef12": "EN" });
+    expect(
+      await fetchStaticStory(
+        new Request("https://aidr.today/abcdef12?lang=en", { method: "POST" }),
+        files
+      )
+    ).toBeNull();
+    expect(
+      await fetchStaticStory(new Request("https://aidr.today/abcdef12"), files)
+    ).toBeNull();
+  });
+});
+
+describe("captureProblem", () => {
+  const story = { id: "abcdef12", lang: "en" as const };
+
+  it("accepts a page whose header, document and canonical name the language", () => {
+    expect(
+      captureProblem(story, {
+        status: 200,
+        contentLanguage: "en",
+        html: page("en"),
+      })
+    ).toBeNull();
+  });
+
+  it("refuses a Vietnamese page for the English file", () => {
+    expect(
+      captureProblem(story, {
+        status: 200,
+        contentLanguage: "vi",
+        html: page("vi"),
+      })
+    ).toMatch(/Content-Language/);
+    expect(
+      captureProblem(story, {
+        status: 200,
+        contentLanguage: "en",
+        html: page("vi"),
+      })
+    ).toMatch(/html lang/);
+  });
+
+  it("refuses redirects, errors and another story's canonical", () => {
+    expect(
+      captureProblem(story, { status: 307, contentLanguage: "en", html: "" })
+    ).toBe("HTTP 307");
+    expect(
+      captureProblem(story, {
+        status: 404,
+        contentLanguage: "en",
+        html: page("en"),
+      })
+    ).toBe("HTTP 404");
+    expect(
+      captureProblem(story, {
+        status: 200,
+        contentLanguage: "en",
+        html: page("en", "12345678"),
+      })
+    ).toMatch(/canonical/);
+  });
+});
+
+describe("stripEdgeInsertions", () => {
+  const injected =
+    '<script type="module" async fetchpriority="low" src="https://aidr.today/.webmcp/bridge.js" data-packs="c2pa,mcp-server-client"></script>';
+
+  it("removes the edge loader so a static serve never carries it twice", () => {
+    const html = `<!DOCTYPE html><html lang="en">${injected}<head></head></html>`;
+    const once = stripEdgeInsertions(html);
+    expect(once).toBe('<!DOCTYPE html><html lang="en"><head></head></html>');
+    expect(stripEdgeInsertions(once)).toBe(once);
+  });
+
+  it("removes the tag gateway and analytics beacon the edge adds", () => {
+    const html =
+      '<head><script async src="/hello/"></script></head><body><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123" integrity="sha512-x" data-cf-beacon=\'{"token":"t","spa":2}\' crossorigin="anonymous"></script></body>';
+    expect(stripEdgeInsertions(html)).toBe("<head></head><body></body>");
+  });
+
+  it("keeps the page's own scripts", () => {
+    const html = '<script type="module" src="/assets/index-a.js"></script>';
+    expect(stripEdgeInsertions(html)).toBe(html);
+  });
+});
+
+describe("parseSitemapStories", () => {
+  it("reads story URLs and their lastmod, nothing else", () => {
+    const xml = `<urlset>
+  <url>
+    <loc>https://aidr.today/08fa54c0?lang=vi</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://aidr.today/08fa54c0?lang=en</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://aidr.today/about</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+</urlset>`;
+    expect(parseSitemapStories(xml)).toEqual([
+      { id: "08fa54c0", lang: "vi", lastmod: "2026-12-01" },
+      { id: "08fa54c0", lang: "en", lastmod: "2026-12-02" },
+    ]);
+  });
+});
+
+describe("isSettled", () => {
+  it("counts the 72 h from the end of the lastmod day", () => {
+    // 2026-12-08 ends at 12-09 00:00; plus 72 h is 12-12 00:00.
+    expect(isSettled("2026-12-08", NOW)).toBe(true);
+    expect(isSettled("2026-12-09", NOW)).toBe(false);
+    expect(isSettled("not-a-day", NOW)).toBe(false);
+  });
+});
+
+describe("planStaticPages", () => {
+  const listed = (id: string, lastmod: string, lang: "en" | "vi" = "en") => ({
+    id,
+    lang,
+    lastmod,
+  });
+
+  it("keeps unchanged pages, drops changed or removed ones, captures settled new ones", () => {
+    const plan = planStaticPages({
+      live: [
+        entry({ id: "aaaaaaa1" }),
+        entry({ id: "aaaaaaa2" }),
+        entry({ id: "aaaaaaa3" }),
+      ],
+      sitemap: [
+        listed("aaaaaaa1", "2026-12-01"),
+        // A translation review moved lastmod: the old file must not ship.
+        listed("aaaaaaa2", "2026-12-11"),
+        // aaaaaaa3 left the sitemap (rejected or merged).
+        listed("bbbbbbb1", "2026-12-05"),
+        listed("bbbbbbb1", "2026-12-05", "vi"),
+        // Not settled yet: today's and yesterday's stories stay rendered.
+        listed("ccccccc1", "2026-12-11"),
+      ],
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 100,
+    });
+    expect(plan.keep.map((p) => p.id)).toEqual(["aaaaaaa1"]);
+    expect(plan.dropped).toBe(2);
+    expect(plan.capture).toEqual([
+      listed("bbbbbbb1", "2026-12-05"),
+      listed("bbbbbbb1", "2026-12-05", "vi"),
+    ]);
+  });
+
+  it("captures newest first within the run and file budgets", () => {
+    const sitemap = [
+      listed("ddddddd1", "2026-11-01"),
+      listed("ddddddd2", "2026-12-03"),
+      listed("ddddddd3", "2026-11-20"),
+    ];
+    const run = planStaticPages({
+      live: [],
+      sitemap,
+      nowMs: NOW,
+      maxCaptures: 2,
+      maxPages: 100,
+    });
+    expect(run.capture.map((s) => s.id)).toEqual(["ddddddd2", "ddddddd3"]);
+    const full = planStaticPages({
+      live: [entry({ id: "ddddddd9", lastmod: "2026-11-01" })],
+      sitemap: [...sitemap, listed("ddddddd9", "2026-11-01")],
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 2,
+    });
+    expect(full.capture.map((s) => s.id)).toEqual(["ddddddd2"]);
+  });
+});
+
+describe("a sitemap that cannot be trusted", () => {
+  const live = Array.from({ length: 100 }, (_, i) =>
+    entry({ id: `a${String(i).padStart(7, "0")}` })
+  );
+
+  it("keeps every live page when the sitemap is unreadable", () => {
+    const plan = planStaticPages({
+      live,
+      sitemap: null,
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 1000,
+    });
+    expect(plan.keep).toHaveLength(100);
+    expect(plan.capture).toEqual([]);
+    expect(plan.held).toMatch(/unreadable/);
+  });
+
+  // A D1 error makes a shard answer 200 with fewer URLs: that is not a
+  // takedown of the month's stories.
+  it("keeps every live page when the sitemap would drop too many", () => {
+    const plan = planStaticPages({
+      live,
+      sitemap: [],
+      nowMs: NOW,
+      maxCaptures: 10,
+      maxPages: 1000,
+    });
+    expect(plan.keep).toHaveLength(100);
+    expect(plan.held).toMatch(/drop 100 of 100/);
+  });
+});
+
+describe("editorial takedown", () => {
+  it("purging a story's pages also takes its static file out of service", async () => {
+    const written: string[] = [];
+    const bucket = {
+      delete: async () => {},
+      put: async (key: string) => {
+        written.push(key);
+      },
+    } as unknown as R2Bucket;
+    await purgeStoryHtml({ OG_CACHE: bucket }, ["abcdef12" + "0".repeat(56)]);
+    expect(written).toEqual([staticOffKey("abcdef12")]);
+  });
+});
+
+describe("pagesWithAssets", () => {
+  it("ships only pages whose every chunk the deploy holds", () => {
+    const ok = entry({ id: "11111111", assets: ["assets/a.js"] });
+    const broken = entry({
+      id: "22222222",
+      assets: ["assets/a.js", "assets/gone.css"],
+    });
+    const { ship, missing } = pagesWithAssets(
+      [ok, broken],
+      (a) => a === "assets/a.js"
+    );
+    expect(ship).toEqual([ok]);
+    expect(missing).toEqual([broken]);
+  });
+});
+
+describe("static manifest", () => {
+  it("round-trips and pins every chunk a page loads once", () => {
+    const pages = [
+      entry({ assets: ["assets/b.js", "assets/a.css"] }),
+      entry({ id: "12345678", assets: ["assets/a.css"] }),
+    ];
+    expect(
+      parseStaticManifest(JSON.parse(JSON.stringify({ version: 1, pages })))
+        .pages
+    ).toEqual(pages);
+    expect(pinnedAssets(pages)).toEqual(["assets/a.css", "assets/b.js"]);
+  });
+
+  it("rejects paths that would write outside the page or asset folders", () => {
+    for (const bad of [
+      entry({ id: "../../x" }),
+      entry({ lang: "fr" as "en" }),
+      entry({ assets: ["../wrangler.json"] }),
+      entry({ sha256: "nothex" }),
+    ]) {
+      expect(() => parseStaticManifest({ version: 1, pages: [bad] })).toThrow(
+        /malformed/
+      );
+    }
+    expect(() => parseStaticManifest({ pages: [] })).toThrow();
+  });
+});
