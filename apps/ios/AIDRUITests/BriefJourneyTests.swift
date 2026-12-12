@@ -59,7 +59,10 @@ final class BriefJourneyTests: XCTestCase {
     let app = launch(language: "en", locale: "en_US")
     XCTAssertTrue(swipe(to: "story-1", in: app))
     Thread.sleep(forTimeInterval: 2)
-    let share = element(app, "brief-share-story")
+    let page = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "brief-story-1-")
+    ).firstMatch
+    let share = page.buttons["brief-share-story"]
     XCTAssertTrue(share.waitForExistence(timeout: 10), "story page has no share button")
     share.tap()
     let sheet = app.otherElements["ActivityListView"]
