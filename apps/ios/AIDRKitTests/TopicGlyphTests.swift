@@ -2,10 +2,19 @@ import AIDRKit
 import Testing
 
 struct TopicGlyphTests {
-  @Test func everyCategoryHasItsOwnGlyph() {
+  @Test func everyCategoryHasAGlyph() {
     let symbols = Topic.categoryNames.map { TopicGlyph.symbol(forCategory: $0) }
     #expect(!symbols.contains(TopicGlyph.fallback))
-    #expect(Set(symbols).count == symbols.count, "two categories share a glyph")
+  }
+
+  /// A story's placeholder and the topic chip that covers it show one icon:
+  /// the table is `ReaderInterest.symbol`, defined once.
+  @Test func aCategoryWearsTheSymbolOfItsTopic() throws {
+    for name in Topic.categoryNames {
+      let key = name.lowercased()
+      let interest = try #require(ReaderInterest.allCases.first { $0.categories.contains(key) }, "\(name) has no topic")
+      #expect(TopicGlyph.symbol(forCategory: name) == interest.symbol, "\(name)")
+    }
   }
 
   @Test func caseAndSpacesDoNotMatter() {

@@ -1,6 +1,9 @@
 import AIDRKit
 import Foundation
 import Testing
+#if canImport(UIKit)
+  import UIKit
+#endif
 
 /// The Swift tables are a copy of the web's apps/web/src/lib/interests.json.
 struct InterestTableTests {
@@ -35,6 +38,18 @@ struct InterestTableTests {
       #expect(interest.tags == Set(entry.tags), "\(entry.id) tags")
       #expect(interest.titlePattern == entry.titlePattern, "\(entry.id) pattern")
     }
+  }
+
+  /// Owner's TestFlight note, build 502: every topic has an icon, and no two
+  /// share one, or a chip could not be told from its neighbour by it.
+  @Test func everyTopicHasItsOwnSymbolThatExists() {
+    let symbols = ReaderInterest.allCases.map(\.symbol)
+    #expect(Set(symbols).count == symbols.count, "two topics share a symbol: \(symbols)")
+    #if canImport(UIKit)
+      for interest in ReaderInterest.allCases {
+        #expect(UIImage(systemName: interest.symbol) != nil, "\(interest.rawValue): \(interest.symbol) is not an SF Symbol")
+      }
+    #endif
   }
 
   @Test func theRolesMatchTheWebTable() throws {

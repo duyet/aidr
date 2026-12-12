@@ -181,8 +181,10 @@ final class InteractionTests: XCTestCase {
 
   /// Owner's TestFlight note, build 473 ("review if the correct behavior"): the
   /// display sheet offers only choices that change the page, and every control
-  /// shows its state. No topic or tag with nothing to show, no brief length
-  /// the brief cannot fill, no "All topics" selected beside "Only my topics".
+  /// shows its state. No tag with nothing to show, no brief length the brief
+  /// cannot fill, no "All topics" selected beside "Only my topics". Build 502
+  /// ("why only have a few categories"): every topic is offered, the ones with
+  /// a story first with their counts, the rest faded but selectable.
   @MainActor
   func testTheDisplaySheetOffersOnlyChoicesThatChangeThePage() {
     savedPrefs = true
@@ -195,12 +197,18 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     attachShot(app, "interaction-display-sheet")
 
-    // Topics: each one offered has a story today, and none is picked yet.
+    // Topics: all seventeen are offered, none is picked yet, and the ones with
+    // a story today (a count on the chip) come before the ones without.
     let offered = chips.allElementsBoundByIndex
+    XCTAssertEqual(offered.count, 17, "every topic the reader can pick is offered")
+    XCTAssertEqual(Set(offered.map(\.identifier)).count, 17, "each topic once")
     for chip in offered {
-      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) is offered with no story today")
       XCTAssertFalse(chip.isSelected, "\(chip.identifier) is picked on a fresh install")
     }
+    let withStories = offered.map { count($0.label) > 0 }
+    XCTAssertTrue(withStories.contains(true), "no topic has a story today")
+    XCTAssertEqual(
+      withStories, withStories.sorted { $0 && !$1 }, "topics with a story today come first: \(offered.map(\.label))")
 
     // With no topic followed nothing is filtered: no switch to turn on, nothing to clear.
     let only = Driver.element(app, "topic-sheet-only-mine").firstMatch
@@ -231,6 +239,20 @@ final class InteractionTests: XCTestCase {
     let pick = Driver.element(app, "daily-pick-paper").firstMatch
     XCTAssertTrue(pick.exists, "Daily picks")
     XCTAssertFalse(pick.isSelected, "a daily pick is a page, not a choice")
+
+    // A topic with no story today is still a choice: it can be followed, which
+    // unlocks the switch, and unfollowed again.
+    if let quiet = offered.last(where: { count($0.label) == 0 }) {
+      let quietId = quiet.identifier
+      Driver.tap(app, quiet)
+      XCTAssertTrue(
+        Driver.poll(timeout: 5) { Driver.element(app, quietId).firstMatch.isSelected }, "a topic with no story today can be picked")
+      XCTAssertTrue(Driver.poll(timeout: 5) { only.isEnabled }, "following it unlocks Only my topics")
+      Driver.tap(app, Driver.element(app, quietId).firstMatch)
+      XCTAssertTrue(
+        Driver.poll(timeout: 5) { !Driver.element(app, quietId).firstMatch.isSelected && !only.isEnabled },
+        "unfollowing it locks the switch again")
+    }
 
     // A followed topic shows it is picked and unlocks the switch.
     guard let first = offered.first else { return XCTFail("no topic chip") }
@@ -318,7 +340,7 @@ final class InteractionTests: XCTestCase {
     // The topic with the fewest stories today (its chip ends with the count),
     // so the list surely narrows, and one story at least, so it keeps rows.
     func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
-    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) > 0 })
+    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) < Int.max })
       .min(by: { count($0.label) < count($1.label) })
     else { return XCTFail("no topic chip with stories") }
     Driver.tap(app, fewest)

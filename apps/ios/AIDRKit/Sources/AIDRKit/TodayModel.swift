@@ -167,6 +167,23 @@ public enum TodayStories {
     return (day?.date ?? feed.tldr?.date, visible(day?.items ?? [], lang: lang, bilingual: bilingual))
   }
 
+  /// The stories Today puts in front of the reader: the newest day's, then the
+  /// ones the brief cites from earlier days. The brief covers the last day of
+  /// news and the calendar day starts at midnight in the audience zone, so
+  /// just after midnight the day holds a handful of stories while the brief
+  /// still cites yesterday's. Topic counts and tag chips count this set, never
+  /// the new day alone.
+  public static func scope(_ feed: Feed, lang: Lang, bilingual: Bool = false) -> [TodayStory] {
+    let day = today(feed, lang: lang, bilingual: bilingual).stories
+    var seen = Set(day.map(\.id))
+    var cited: [Item] = []
+    for row in TodayDigest.unique(TodayDigest.rows(feed, lang: lang)) {
+      guard let id = row.itemId, let item = feed.itemsById[id], seen.insert(id).inserted else { continue }
+      cited.append(item)
+    }
+    return day + visible(cited, lang: lang, bilingual: bilingual)
+  }
+
   /// The web's tag filter: the story is tagged with it, or its title says it.
   public static func hasTag(_ item: Item, _ tag: String) -> Bool {
     let needle = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -200,13 +217,13 @@ public enum TodayStories {
     })
   }
 
-  /// The topics the display sheet offers: the ones with a story today and the
-  /// ones the reader follows, which stay so they can be unfollowed. A topic
-  /// with nothing today is not a choice; Settings > Interests lists them all.
-  public static func offeredInterests(
-    _ counts: [ReaderInterest: Int], followed: Set<ReaderInterest>
-  ) -> [ReaderInterest] {
-    ReaderInterest.allCases.filter { followed.contains($0) || (counts[$0] ?? 0) > 0 }
+  /// The topics the display sheet offers: every one the reader can pick, in
+  /// table order, those with a story today first and the rest after. A topic
+  /// with nothing today is still a choice, so the reader can set interests
+  /// the day does not cover (owner's TestFlight note, build 502).
+  public static func offeredInterests(_ counts: [ReaderInterest: Int]) -> [ReaderInterest] {
+    let all = ReaderInterest.allCases
+    return all.filter { (counts[$0] ?? 0) > 0 } + all.filter { (counts[$0] ?? 0) == 0 }
   }
 
   public static func filter(

@@ -118,17 +118,20 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     }
   }
 
-  /// The SF Symbol on the interest's tile.
+  /// The SF Symbol of the topic, defined here once: the display sheet's
+  /// chips, the interests tiles and rows, the taste test and the placeholder
+  /// of a story in one of the topic's categories (`TopicGlyph`) all draw it.
+  /// No two topics share one (InterestTableTests).
   public var symbol: String {
     switch self {
     case .papers: "doc.text.magnifyingglass"
-    case .models: TopicGlyph.symbol(forCategory: "models")
-    case .agents: TopicGlyph.symbol(forCategory: "agents")
-    case .products: TopicGlyph.symbol(forCategory: "products")
-    case .openSource: TopicGlyph.symbol(forCategory: "open source")
-    case .chips: TopicGlyph.symbol(forCategory: "chips")
-    case .business: TopicGlyph.symbol(forCategory: "industry")
-    case .policy: TopicGlyph.symbol(forCategory: "regulation")
+    case .models: "brain"
+    case .agents: "sparkles"
+    case .products: "shippingbox"
+    case .openSource: "arrow.triangle.branch"
+    case .chips: "cpu"
+    case .business: "chart.line.uptrend.xyaxis"
+    case .policy: "building.columns"
     case .engineering: "chevron.left.forwardslash.chevron.right"
     case .finance: "banknote"
     case .news: "newspaper"

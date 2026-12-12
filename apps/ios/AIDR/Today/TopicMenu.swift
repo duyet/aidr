@@ -2,17 +2,20 @@ import AIDRKit
 import SwiftUI
 
 /// What Today shows once the reader's choice is applied: the day's stories,
-/// how many of the listed ones each topic covers, the trending tags worth
-/// offering, and the choice itself. The topics are the reader's interests (`ReaderPrefs.interests`, also
+/// how many of the stories on the page (the day's and the brief's) each topic
+/// covers, the trending tags worth offering, and the choice itself. The topics are the reader's interests (`ReaderPrefs.interests`, also
 /// set in onboarding and Settings > Interests), saved across launches. They
 /// order the page (For you) and narrow it only with "Only my topics" on. A tag
 /// that left the feed on refresh no longer applies.
 struct TodayFilter {
   let date: String?
   let stories: [TodayStory]
-  /// How many of today's stories the lists can show: all but the ones the reader hid.
-  let listed: Int
-  /// Per topic, over those same stories: the set a topic moves up or keeps.
+  /// How many stories the page puts in front of the reader, the brief's
+  /// included (`TodayStories.scope`), less the ones the reader hid. Just
+  /// after midnight the new day holds a few stories and the brief still cites
+  /// yesterday's, so this is more than `stories`.
+  let covered: Int
+  /// Per topic, over those same stories.
   let counts: [ReaderInterest: Int]
   let tags: [TodayChip]
   let interests: Set<ReaderInterest>
@@ -38,15 +41,15 @@ struct TodayFilter {
 
   @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
-    let tags = TodayStories.tagChips(
-      feed.trending, stories: today.stories, limit: Self.tagLimit, atLeast: Self.tagFloor)
+    let scope = TodayStories.scope(feed, lang: lang, bilingual: prefs.bilingual)
+    let tags = TodayStories.tagChips(feed.trending, stories: scope, limit: Self.tagLimit, atLeast: Self.tagFloor)
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
     // A story the reader hid leaves every list under the brief. The brief keeps it.
     let hidden = LearnedTaste.shared.hidden
     date = today.date
     stories = today.stories
-    let shown = today.stories.filter { !hidden.contains($0.id) }
-    listed = shown.count
+    let shown = scope.filter { !hidden.contains($0.id) }
+    covered = shown.count
     counts = TodayStories.interestCounts(shown)
     self.tags = tags
     interests = prefs.interests
@@ -108,8 +111,9 @@ struct TopicMenu: View {
 /// (Show, the brief's length, a tag, a daily page) close it.
 ///
 /// Every control says its state and does something: no length the brief cannot
-/// fill, no topic or tag with nothing to show, no switch that is on with
-/// nothing to keep (owner's TestFlight note, build 473).
+/// fill, no tag with nothing to show, no switch that is on with nothing to keep
+/// (owner's TestFlight note, build 473). Topics are the exception since build
+/// 502: all seventeen are offered, so a reader can follow one the day does not cover.
 struct TopicSheet: View {
   let store: TodayStore
   let feed: Feed
@@ -210,25 +214,28 @@ struct TopicSheet: View {
     }
   }
 
-  /// What the counts on the chips count, and what following a topic does.
+  /// What the counts on the chips count, what following a topic does, and
+  /// why some topics are faded.
   private func topicsCaption(_ filter: TodayFilter) -> String {
-    let n = filter.listed
+    let n = filter.covered
     return lang.pick(
-      "\(n) tin hôm nay. Tin về chủ đề bạn chọn được đưa lên trước.",
-      "\(n) \(n == 1 ? "story" : "stories") today. Stories on the topics you pick move up.")
+      "\(n) tin trong bản tin và hôm nay. Tin về chủ đề bạn chọn được đưa lên trước. Chủ đề mờ chưa có tin hôm nay.",
+      "\(n) \(n == 1 ? "story" : "stories") in the brief and today. Stories on the topics you pick move up. Faded topics have none today.")
   }
 
-  /// The reader's interests: pick any number. A picked topic carries a check
-  /// mark and moves its stories up under the brief (For you). Only topics with
-  /// a story today, or already followed, are offered. Unfollowing the last one
-  /// turns "Only my topics" off: it has nothing left to keep.
+  /// The reader's interests: pick any number. Every topic is offered, each
+  /// with its icon: the ones with a story today first, with their counts, then
+  /// the rest, faded but just as selectable, so a reader can follow a topic the
+  /// day does not cover. A picked topic fills its capsule and moves its stories
+  /// up under the brief (For you). Unfollowing the last one turns "Only my
+  /// topics" off: it has nothing left to keep.
   private func topics(_ filter: TodayFilter) -> some View {
     FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
-      ForEach(TodayStories.offeredInterests(filter.counts, followed: filter.interests)) { interest in
+      ForEach(TodayStories.offeredInterests(filter.counts)) { interest in
         let isOn = filter.interests.contains(interest)
         chip(
-          interest.title(lang), count: filter.counts[interest] ?? 0, dot: interest.color, on: isOn,
-          id: "chip-\(interest.rawValue)", closes: false
+          interest.title(lang), count: filter.counts[interest] ?? 0, symbol: interest.symbol, tint: interest.color,
+          on: isOn, id: "chip-\(interest.rawValue)", closes: false
         ) {
           prefsStore.prefs.interests.formSymmetricDifference([interest])
           if prefsStore.prefs.interests.isEmpty { prefsStore.prefs.onlyMyTopics = false }
@@ -392,14 +399,16 @@ struct TopicSheet: View {
     .accessibilityIdentifier(id)
   }
 
-  /// A topic or tag capsule with its story count. A picked topic swaps its
-  /// color dot for a check mark; a count of 0 is not drawn. The capsule is
-  /// small; the tap target around it is 44 pt. `closes` false keeps the sheet open.
+  /// A topic or tag capsule with its story count. A topic wears its icon in
+  /// its color; picked, the capsule fills. A count of 0 is not drawn and the
+  /// capsule is faded (unless picked). The capsule is small; the tap target
+  /// around it is 44 pt. `closes` false keeps the sheet open.
   private func chip(
-    _ title: String, count: Int? = nil, dot: TopicColor? = nil, small: Bool = false, on: Bool, id: String,
-    closes: Bool = true, change: @escaping () -> Void
+    _ title: String, count: Int? = nil, symbol: String? = nil, tint: TopicColor? = nil, small: Bool = false,
+    on: Bool, id: String, closes: Bool = true, change: @escaping () -> Void
   ) -> some View {
-    Button {
+    let quiet = !on && count == 0
+    return Button {
       if closes {
         choose(change)
       } else {
@@ -407,15 +416,12 @@ struct TopicSheet: View {
       }
     } label: {
       HStack(spacing: 6) {
-        if let dot {
-          if on {
-            Image(systemName: "checkmark")
-              .font(.system(size: 10, weight: .bold))
-              .foregroundStyle(Palette.primaryForeground)
-              .accessibilityHidden(true)
-          } else {
-            Circle().fill(Palette.topic(dot)).frame(width: 6, height: 6)
-          }
+        if let symbol {
+          Image(systemName: symbol)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(on ? Palette.primaryForeground : tint.map { Palette.topic($0) } ?? Palette.foreground)
+            .frame(width: 18)
+            .accessibilityHidden(true)
         }
         Text(title)
           .font(.inter(small ? 13 : 14, .medium, relativeTo: small ? .footnote : .subheadline))
@@ -430,6 +436,7 @@ struct TopicSheet: View {
       .padding(.horizontal, small ? 10 : 12)
       .frame(minHeight: small ? 30 : 36)
       .background(on ? Palette.primary : Palette.muted, in: Capsule())
+      .opacity(quiet ? 0.6 : 1)
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
