@@ -1,5 +1,6 @@
 import type { MediaManifest } from "../../worker/media.js";
 import type { DayVideo } from "./day-video";
+import type { RelatedStory, StoryExplainPair } from "./explain";
 
 export type Lang = "en" | "vi";
 
@@ -42,6 +43,13 @@ export interface FeedItem {
   media_manifest?: MediaManifest;
   /** Recent title/summary edits. Set by getStory. Omitted on feed rows. */
   content_log?: ContentLogEntry[];
+  /** Prepared Explain text per language, set by /api/story only while
+   *  EXPLAIN_ENABLED is "1" and the story has a `story_explain` row. A
+   *  language with no usable text is null. */
+  explain?: StoryExplainPair;
+  /** "More on this": up to 4 stories from other days, best first. Set by
+   *  /api/story ([] when none). */
+  related?: RelatedStory[];
   vote_net?: number;
   /** Set only on SSR feed items, which ship without summary/sources to
    * keep the dehydrated payload small. When true the row lazily refetches

@@ -28,6 +28,7 @@ export const PIPELINE_STEPS = [
   "freshness",
   "tldr",
   "explain",
+  "related",
   "weekly",
   "paper",
   "day-card",

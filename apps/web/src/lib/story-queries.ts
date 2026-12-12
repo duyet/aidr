@@ -2,6 +2,14 @@ import { enSummarySql } from "../../worker/en-summary.js";
 import { canonicalizeMediaUrl, publicStoryMedia } from "../../worker/media.js";
 import { VOTE_NET_COLUMN, VOTE_NET_JOIN_I } from "../../worker/ranking.js";
 import type { DbReader } from "./db";
+import {
+  RELATED_REASONS,
+  RELATED_SERVED,
+  type RelatedReason,
+  type RelatedStory,
+  readStoredExplain,
+  type StoryExplainPair,
+} from "./explain";
 import type { ContentLogEntry, FeedItem, ItemSource } from "./types";
 
 const STORY_URL_MAX_LENGTH = 1024;
@@ -114,11 +122,85 @@ export function mapStoryRow(
   return item;
 }
 
+/** Extra reads that ride the story's own D1 batch. The story page loader
+ *  asks for none; `/api/story/:id` asks for related stories always and
+ *  prepared Explain text while EXPLAIN_ENABLED is "1". */
+export interface StoryExtras {
+  explain?: boolean;
+  related?: boolean;
+}
+
+/** Prepared Explain text of the story with this id prefix. Published ids
+ *  only, as the content log. */
+const PREFIX_EXPLAIN_SQL = `SELECT item_id, lang, body FROM story_explain
+WHERE item_id IN (
+  SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
+)`;
+
+/** The best rows of "More on this" whose story is still published. */
+const PREFIX_RELATED_SQL = `SELECT r.item_id, r.reason, r.org, o.id, o.title,
+       t.title AS title_vi, o.url, o.source_id, o.published_at, o.category
+FROM story_related r
+JOIN items o ON o.id = r.related_id AND +o.status = 'published'
+LEFT JOIN translations t ON t.item_id = o.id AND t.lang = 'vi'
+WHERE r.item_id IN (
+  SELECT id FROM items WHERE ${idPrefixPredicate("id")} AND +status = 'published'
+)
+ORDER BY r.score DESC, r.related_id
+LIMIT ${RELATED_SERVED}`;
+
+function toExplain(
+  rows: Record<string, unknown>[],
+  itemId: string
+): StoryExplainPair | undefined {
+  const own = rows.filter((row) => row.item_id === itemId);
+  if (own.length === 0) return undefined;
+  const pair: StoryExplainPair = { en: null, vi: null };
+  for (const row of own) {
+    if (row.lang === "en" || row.lang === "vi") {
+      pair[row.lang] = readStoredExplain(asNullableString(row.body));
+    }
+  }
+  return pair;
+}
+
+function toRelated(
+  rows: Record<string, unknown>[],
+  itemId: string
+): RelatedStory[] {
+  return rows.flatMap((row): RelatedStory[] => {
+    if (row.item_id !== itemId) return [];
+    const reason = (RELATED_REASONS as readonly string[]).includes(
+      asString(row.reason)
+    )
+      ? (row.reason as RelatedReason)
+      : null;
+    const id = asString(row.id);
+    const title = asString(row.title);
+    if (!reason || !id || !title) return [];
+    const url = canonicalizeMediaUrl(asString(row.url));
+    return [
+      {
+        id,
+        title,
+        title_vi: asNullableString(row.title_vi),
+        url: url && url.length <= STORY_URL_MAX_LENGTH ? url : "",
+        source_id: asString(row.source_id),
+        published_at: asNumber(row.published_at, Number.NaN),
+        category: asNullableString(row.category),
+        reason,
+        org: reason === "same_company" ? asNullableString(row.org) : null,
+      },
+    ];
+  });
+}
+
 async function queryStories(
   db: DbReader,
   idPrefix: string,
   requestedLimit: number,
-  withContentLog = false
+  withContentLog = false,
+  extras: StoryExtras = {}
 ): Promise<FeedItem[]> {
   // The Markdown contract needs at most two rows to detect a prefix
   // collision. The number is clamped before interpolation, never user input.
@@ -145,26 +227,36 @@ async function queryStories(
   let rows: unknown[] = [];
   let sourceRows: Record<string, unknown>[] = [];
   let logRows: ContentLogRow[] | null = null;
+  let explainRows: Record<string, unknown>[] | null = null;
+  let relatedRows: Record<string, unknown>[] | null = null;
   try {
     const statements = [
       db.prepare(itemSql).bind(...idPrefixBinds(idPrefix)),
       db.prepare(sourcesSql).bind(...idPrefixBinds(idPrefix)),
     ];
-    if (withContentLog) {
-      statements.push(
-        db.prepare(PREFIX_CONTENT_LOG_SQL).bind(...idPrefixBinds(idPrefix))
-      );
+    const optional: ("log" | "explain" | "related")[] = [];
+    const add = (kind: (typeof optional)[number], sql: string) => {
+      statements.push(db.prepare(sql).bind(...idPrefixBinds(idPrefix)));
+      optional.push(kind);
+    };
+    if (withContentLog) add("log", PREFIX_CONTENT_LOG_SQL);
+    if (extras.explain) add("explain", PREFIX_EXPLAIN_SQL);
+    if (extras.related) add("related", PREFIX_RELATED_SQL);
+    const [itemRes, sourcesRes, ...rest] = await db.batch(statements);
+    const rowsOf = (res: { results?: unknown } | undefined) =>
+      Array.isArray(res?.results)
+        ? (res.results as Record<string, unknown>[])
+        : [];
+    for (const [i, kind] of optional.entries()) {
+      if (kind === "log")
+        logRows = rowsOf(rest[i]) as unknown as ContentLogRow[];
+      else if (kind === "explain") explainRows = rowsOf(rest[i]);
+      else relatedRows = rowsOf(rest[i]);
     }
-    const [itemRes, sourcesRes, logRes] = await db.batch(statements);
     rows = Array.isArray(itemRes.results) ? itemRes.results : [];
     sourceRows = Array.isArray(sourcesRes.results)
       ? (sourcesRes.results as Record<string, unknown>[])
       : [];
-    if (logRes) {
-      logRows = Array.isArray(logRes.results)
-        ? (logRes.results as ContentLogRow[])
-        : [];
-    }
   } catch {
     // item_sources may not exist yet (pre-migration) — the item still
     // resolves without sources via a fallback read.
@@ -194,16 +286,21 @@ async function queryStories(
     .map((row) => mapStoryRow(row, sourceRows))
     .filter((item): item is FeedItem => item !== null)
     .slice(0, limit)
-    .map((item) =>
-      logRows
-        ? {
-            ...item,
-            content_log: toContentLog(
-              logRows.filter((row) => row.item_id === item.id)
-            ),
-          }
-        : item
-    );
+    .map((item) => {
+      const explain = explainRows ? toExplain(explainRows, item.id) : undefined;
+      return {
+        ...item,
+        ...(logRows
+          ? {
+              content_log: toContentLog(
+                logRows.filter((row) => row.item_id === item.id)
+              ),
+            }
+          : {}),
+        ...(explain ? { explain } : {}),
+        ...(relatedRows ? { related: toRelated(relatedRows, item.id) } : {}),
+      };
+    });
 }
 
 /** Look up a single published story by id (or id prefix). Shared by the
@@ -272,9 +369,10 @@ async function attachContentLog(
 
 export async function getStory(
   db: DbReader,
-  idPrefix: string
+  idPrefix: string,
+  extras: StoryExtras = {}
 ): Promise<FeedItem | null> {
-  const stories = await queryStories(db, idPrefix, 2, true);
+  const stories = await queryStories(db, idPrefix, 2, true, extras);
   // Two published rows share the prefix: refuse rather than guess. Zero
   // published rows still fall through to the merged lookup below.
   if (stories.length > 1) return null;
@@ -291,7 +389,8 @@ export async function getStory(
     .all<{ duplicate_of: string }>();
   if (results?.length !== 1) return null;
   const canonical =
-    (await queryStories(db, results[0].duplicate_of, 1))[0] ?? null;
+    (await queryStories(db, results[0].duplicate_of, 1, false, extras))[0] ??
+    null;
   return canonical ? attachContentLog(db, canonical) : null;
 }
 

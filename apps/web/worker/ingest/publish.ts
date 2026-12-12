@@ -6,6 +6,7 @@ import {
   summarizeNotifyReasons,
 } from "../notify/index.js";
 import { ensurePaperOfDay, previewPaperOfDay } from "../paper-of-day.js";
+import { ensureRelated } from "../related/step.js";
 import { recordStep } from "../run-stats.js";
 import { sendDailyTldr } from "../subscribe/send.js";
 import { sanitizeError } from "../telemetry-safe.js";
@@ -214,6 +215,45 @@ export async function generateWeekly(ctx: IngestContext): Promise<{
     stats.reason
   );
   return { generated: stats.generated, tokens: stats.tokens };
+}
+
+/** Writes the "More on this" rows of the stories published in the last 48
+ *  hours (§10g). No LLM. A dry run builds the rows and writes nothing. Never
+ *  breaks the ingest run. */
+export async function generateRelated(ctx: IngestContext): Promise<void> {
+  const { step, env, steps } = ctx;
+  const dry = ctx.mode.dryRun;
+  const from = steps.length;
+  const stats = await safeStep(
+    step,
+    dry ? "related-preview" : "related",
+    { checked: 0, rows: 0, reason: "related step failed" },
+    async () => {
+      try {
+        return await ensureRelated(env, { dryRun: dry });
+      } catch (error) {
+        console.error("related step failed:", error);
+        return {
+          checked: 0,
+          rows: 0,
+          reason: /no such table/.test(String(error))
+            ? "schema missing; apply migration 0092"
+            : (sanitizeError(error)?.message ?? "related failed"),
+        };
+      }
+    },
+    { steps }
+  );
+  const interrupted = steps
+    .slice(from)
+    .some((s) => s.name === "related" && s.action === "interrupted");
+  if (interrupted) return;
+  recordStep(
+    steps,
+    "related",
+    stats.checked > 0 ? "generated" : "skipped",
+    dry ? `dry run, nothing written: ${stats.reason}` : stats.reason
+  );
 }
 
 /** Writes prepared Explain text for the stories the TL;DR cites (§10f).

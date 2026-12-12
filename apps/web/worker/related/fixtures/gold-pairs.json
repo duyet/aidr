@@ -1,0 +1,635 @@
+{
+  "note": "30 hand-labelled pairs written by the W3 author for the matcher thresholds, not sampled from stored stories (no production read in that unit). Replace with real pairs when scripts/review/related.ts has run on stored stories. a is the older story. 10 related, 10 topic (same field, different story), 10 unrelated.",
+  "pairs": [
+    {
+      "label": "related",
+      "a": {
+        "id": "a0",
+        "title": "OpenAI releases GPT-5.5 with a 1M token context window",
+        "sourceId": "openai",
+        "url": "https://example.com/a0",
+        "category": "Models",
+        "tags": ["openai", "gpt-5.5", "context-window"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b0",
+        "title": "OpenAI cuts GPT-5.5 API prices by half after launch week",
+        "sourceId": "hn",
+        "url": "https://example.com/b0",
+        "category": "Products",
+        "tags": ["openai", "gpt-5.5", "pricing"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a1",
+        "title": "Anthropic launches Claude Opus 5 with agentic coding gains",
+        "sourceId": "anthropic",
+        "url": "https://example.com/a1",
+        "category": "Models",
+        "tags": ["anthropic", "claude", "coding"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b1",
+        "title": "Claude Opus 5 tops SWE-bench after Anthropic launch, developers report",
+        "sourceId": "hn",
+        "url": "https://example.com/b1",
+        "category": "Models",
+        "tags": ["claude", "anthropic", "benchmarks"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a2",
+        "title": "Google DeepMind unveils Gemini 4 Ultra",
+        "sourceId": "deepmind",
+        "url": "https://example.com/a2",
+        "category": "Models",
+        "tags": ["google", "gemini", "multimodal"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b2",
+        "title": "Google brings Gemini 4 to Android and Workspace",
+        "sourceId": "google-ai",
+        "url": "https://example.com/b2",
+        "category": "Products",
+        "tags": ["google", "gemini", "workspace"],
+        "daysAgo": 3
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a3",
+        "title": "Nvidia announces Blackwell Ultra B300 GPUs for inference",
+        "sourceId": "hn",
+        "url": "https://example.com/a3",
+        "category": "Hardware",
+        "tags": ["nvidia", "blackwell", "gpu"],
+        "daysAgo": 7
+      },
+      "b": {
+        "id": "b3",
+        "title": "B300 shipments delayed as Nvidia warns of tight supply",
+        "sourceId": "hn",
+        "url": "https://example.com/b3",
+        "category": "Hardware",
+        "tags": ["nvidia", "blackwell", "supply"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a4",
+        "title": "Meta open-sources Llama 5 under a permissive licence",
+        "sourceId": "hn",
+        "url": "https://example.com/a4",
+        "category": "Models",
+        "tags": ["meta", "llama", "open-source"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b4",
+        "title": "Llama 5 fine-tunes flood Hugging Face days after Meta release",
+        "sourceId": "hf-blog",
+        "url": "https://example.com/b4",
+        "category": "Models",
+        "tags": ["llama", "meta", "fine-tuning"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a5",
+        "title": "EU AI Act high-risk rules delayed to 2028 in digital omnibus",
+        "sourceId": "hn",
+        "url": "https://example.com/a5",
+        "category": "Policy",
+        "tags": ["eu", "ai-act", "regulation"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b5",
+        "title": "Companies get two extra years to comply with the EU AI Act",
+        "sourceId": "the-decoder",
+        "url": "https://example.com/b5",
+        "category": "Policy",
+        "tags": ["eu", "ai-act", "compliance"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a6",
+        "title": "Mistral raises 2 billion euros at a 14 billion valuation",
+        "sourceId": "hn",
+        "url": "https://example.com/a6",
+        "category": "Business",
+        "tags": ["mistral", "funding", "valuation"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b6",
+        "title": "Mistral uses fresh funding to open a Paris data centre",
+        "sourceId": "hn",
+        "url": "https://example.com/b6",
+        "category": "Business",
+        "tags": ["mistral", "funding", "data-center"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a7",
+        "title": "Cursor ships background agents that open pull requests on their own",
+        "sourceId": "hn",
+        "url": "https://example.com/a7",
+        "category": "Tools",
+        "tags": ["cursor", "agents", "coding"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b7",
+        "title": "Cursor adds sandboxed test runs for its agents",
+        "sourceId": "hn",
+        "url": "https://example.com/b7",
+        "category": "Tools",
+        "tags": ["cursor", "agents", "testing"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a8",
+        "title": "xAI releases Grok 5 trained on Colossus 2",
+        "sourceId": "xai",
+        "url": "https://example.com/a8",
+        "category": "Models",
+        "tags": ["xai", "grok", "training"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b8",
+        "title": "Independent evaluators challenge xAI claims about Grok 5",
+        "sourceId": "hn",
+        "url": "https://example.com/b8",
+        "category": "Models",
+        "tags": ["grok", "xai", "benchmarks"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "related",
+      "a": {
+        "id": "a9",
+        "title": "Apple Intelligence adds Vietnamese in iOS 27 beta",
+        "sourceId": "hn",
+        "url": "https://example.com/a9",
+        "category": "Products",
+        "tags": ["apple", "apple-intelligence", "vietnamese"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b9",
+        "title": "Apple opens Foundation Models to developers",
+        "sourceId": "hn",
+        "url": "https://example.com/b9",
+        "category": "Products",
+        "tags": ["apple", "foundation-models", "on-device"],
+        "daysAgo": 3
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a10",
+        "title": "Show HN: a tiny RAG library for SQLite",
+        "sourceId": "hn",
+        "url": "https://example.com/a10",
+        "category": "Tools",
+        "tags": ["rag", "sqlite", "retrieval"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b10",
+        "title": "Open-source vector database Qdrant adds hybrid search",
+        "sourceId": "hn",
+        "url": "https://example.com/b10",
+        "category": "Tools",
+        "tags": ["rag", "vector-database", "retrieval"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a11",
+        "title": "Anthropic publishes interpretability study of Claude features",
+        "sourceId": "anthropic",
+        "url": "https://example.com/a11",
+        "category": "Research",
+        "tags": ["interpretability", "anthropic", "safety"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b11",
+        "title": "New paper maps circuits for in-context learning in small transformers",
+        "sourceId": "hn",
+        "url": "https://example.com/b11",
+        "category": "Research",
+        "tags": ["interpretability", "transformers", "safety"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a12",
+        "title": "Hugging Face releases SmolLM 4 for phones",
+        "sourceId": "hf-blog",
+        "url": "https://example.com/a12",
+        "category": "Models",
+        "tags": ["small-models", "on-device", "open-source"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b12",
+        "title": "Microsoft Phi-6 brings reasoning to laptops without a GPU",
+        "sourceId": "hn",
+        "url": "https://example.com/b12",
+        "category": "Models",
+        "tags": ["small-models", "on-device", "reasoning"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a13",
+        "title": "Ollama adds support for speculative decoding",
+        "sourceId": "hn",
+        "url": "https://example.com/a13",
+        "category": "Tools",
+        "tags": ["inference", "local-models", "llm"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b13",
+        "title": "vLLM 1.0 improves throughput for long-context serving",
+        "sourceId": "hn",
+        "url": "https://example.com/b13",
+        "category": "Tools",
+        "tags": ["inference", "serving", "llm"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a14",
+        "title": "Stanford study finds AI tutors raise maths scores",
+        "sourceId": "hn",
+        "url": "https://example.com/a14",
+        "category": "Research",
+        "tags": ["education", "tutoring", "study"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b14",
+        "title": "UK schools trial AI marking for GCSE coursework",
+        "sourceId": "hn",
+        "url": "https://example.com/b14",
+        "category": "Policy",
+        "tags": ["education", "schools", "marking"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a15",
+        "title": "Waymo expands robotaxi service to Miami",
+        "sourceId": "hn",
+        "url": "https://example.com/a15",
+        "category": "Products",
+        "tags": ["robotaxi", "autonomous-driving", "expansion"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b15",
+        "title": "Tesla robotaxi pilot reaches Austin suburbs",
+        "sourceId": "hn",
+        "url": "https://example.com/b15",
+        "category": "Products",
+        "tags": ["robotaxi", "autonomous-driving", "tesla"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a16",
+        "title": "Cerebras files for IPO after wafer-scale chip demand",
+        "sourceId": "hn",
+        "url": "https://example.com/a16",
+        "category": "Business",
+        "tags": ["chips", "ipo", "funding"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b16",
+        "title": "Groq raises new round to scale inference chips",
+        "sourceId": "hn",
+        "url": "https://example.com/b16",
+        "category": "Business",
+        "tags": ["chips", "funding", "inference"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a17",
+        "title": "LangChain launches agent observability dashboard",
+        "sourceId": "hn",
+        "url": "https://example.com/a17",
+        "category": "Frameworks",
+        "tags": ["agents", "observability", "framework"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b17",
+        "title": "CrewAI adds tracing for multi-agent workflows",
+        "sourceId": "hn",
+        "url": "https://example.com/b17",
+        "category": "Frameworks",
+        "tags": ["agents", "tracing", "framework"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a18",
+        "title": "Midjourney v8 adds consistent characters across images",
+        "sourceId": "hn",
+        "url": "https://example.com/a18",
+        "category": "Products",
+        "tags": ["image-generation", "midjourney", "creative"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b18",
+        "title": "Black Forest Labs releases Flux 3 image model",
+        "sourceId": "hf-blog",
+        "url": "https://example.com/b18",
+        "category": "Models",
+        "tags": ["image-generation", "diffusion", "creative"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "topic",
+      "a": {
+        "id": "a19",
+        "title": "Researchers train a 7B model on 2 trillion synthetic tokens",
+        "sourceId": "hn",
+        "url": "https://example.com/a19",
+        "category": "Research",
+        "tags": ["synthetic-data", "training", "llm"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b19",
+        "title": "Data curation beats scale in new pretraining study",
+        "sourceId": "hn",
+        "url": "https://example.com/b19",
+        "category": "Research",
+        "tags": ["training", "data-quality", "llm"],
+        "daysAgo": 3
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a20",
+        "title": "OpenAI releases GPT-5.5 with a 1M token context window",
+        "sourceId": "openai",
+        "url": "https://example.com/a20",
+        "category": "Models",
+        "tags": ["openai", "gpt-5.5"],
+        "daysAgo": 3
+      },
+      "b": {
+        "id": "b20",
+        "title": "Show HN: a Rust library for parsing PDFs",
+        "sourceId": "hn",
+        "url": "https://example.com/b20",
+        "category": "Tools",
+        "tags": ["rust", "pdf"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a21",
+        "title": "Nvidia announces Blackwell Ultra B300 GPUs for inference",
+        "sourceId": "hn",
+        "url": "https://example.com/a21",
+        "category": "Hardware",
+        "tags": ["nvidia", "gpu"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b21",
+        "title": "EU AI Act high-risk rules delayed to 2028",
+        "sourceId": "hn",
+        "url": "https://example.com/b21",
+        "category": "Policy",
+        "tags": ["eu", "regulation"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a22",
+        "title": "Claude Opus 5 tops SWE-bench after Anthropic launch",
+        "sourceId": "hn",
+        "url": "https://example.com/a22",
+        "category": "Models",
+        "tags": ["claude", "benchmarks"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b22",
+        "title": "Waymo expands robotaxi service to Miami",
+        "sourceId": "hn",
+        "url": "https://example.com/b22",
+        "category": "Products",
+        "tags": ["robotaxi", "expansion"],
+        "daysAgo": 3
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a23",
+        "title": "Google DeepMind unveils protein folding model AlphaFold 4",
+        "sourceId": "deepmind",
+        "url": "https://example.com/a23",
+        "category": "Research",
+        "tags": ["biology", "ai", "research"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b23",
+        "title": "Cursor ships background agents for pull requests",
+        "sourceId": "hn",
+        "url": "https://example.com/b23",
+        "category": "Tools",
+        "tags": ["ai", "research", "transformers"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a24",
+        "title": "Mistral raises 2 billion euros at a 14 billion valuation",
+        "sourceId": "hn",
+        "url": "https://example.com/a24",
+        "category": "Business",
+        "tags": ["funding", "valuation"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b24",
+        "title": "Cerebras files for IPO after wafer-scale chip demand",
+        "sourceId": "hn",
+        "url": "https://example.com/b24",
+        "category": "Business",
+        "tags": ["funding", "valuation", "ipo"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a25",
+        "title": "Apple Intelligence adds Vietnamese in iOS 27 beta",
+        "sourceId": "hn",
+        "url": "https://example.com/a25",
+        "category": "Products",
+        "tags": ["apple", "vietnamese"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b25",
+        "title": "Meta open-sources Llama 5 under a permissive licence",
+        "sourceId": "hn",
+        "url": "https://example.com/b25",
+        "category": "Models",
+        "tags": ["meta", "llama"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a26",
+        "title": "Stanford study finds AI tutors raise maths scores",
+        "sourceId": "hn",
+        "url": "https://example.com/a26",
+        "category": "Research",
+        "tags": ["education", "study"],
+        "daysAgo": 7
+      },
+      "b": {
+        "id": "b26",
+        "title": "Cerebras files for IPO after wafer-scale chip demand",
+        "sourceId": "hn",
+        "url": "https://example.com/b26",
+        "category": "Business",
+        "tags": ["chips", "ipo"],
+        "daysAgo": 3
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a27",
+        "title": "Ollama adds support for speculative decoding",
+        "sourceId": "hn",
+        "url": "https://example.com/a27",
+        "category": "Tools",
+        "tags": ["inference", "llm"],
+        "daysAgo": 5
+      },
+      "b": {
+        "id": "b27",
+        "title": "Midjourney v8 adds consistent characters across images",
+        "sourceId": "hn",
+        "url": "https://example.com/b27",
+        "category": "Products",
+        "tags": ["image-generation", "creative"],
+        "daysAgo": 1
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a28",
+        "title": "xAI releases Grok 5 trained on Colossus 2",
+        "sourceId": "xai",
+        "url": "https://example.com/a28",
+        "category": "Models",
+        "tags": ["xai", "grok"],
+        "daysAgo": 6
+      },
+      "b": {
+        "id": "b28",
+        "title": "LangChain launches agent observability dashboard",
+        "sourceId": "hn",
+        "url": "https://example.com/b28",
+        "category": "Frameworks",
+        "tags": ["agents", "observability"],
+        "daysAgo": 2
+      }
+    },
+    {
+      "label": "unrelated",
+      "a": {
+        "id": "a29",
+        "title": "Show HN: a tiny RAG library for SQLite",
+        "sourceId": "hn",
+        "url": "https://example.com/a29",
+        "category": "Tools",
+        "tags": ["rag", "sqlite"],
+        "daysAgo": 4
+      },
+      "b": {
+        "id": "b29",
+        "title": "Tesla robotaxi pilot reaches Austin suburbs",
+        "sourceId": "hn",
+        "url": "https://example.com/b29",
+        "category": "Products",
+        "tags": ["robotaxi", "tesla"],
+        "daysAgo": 1
+      }
+    }
+  ]
+}

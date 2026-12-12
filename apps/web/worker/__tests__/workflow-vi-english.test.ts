@@ -98,6 +98,7 @@ vi.mock("../ingest/publish.js", () => ({
   generateTldr: vi.fn(async () => ({ generated: false, tokens: 0 })),
   generateWeekly: vi.fn(async () => ({ tokens: 0 })),
   generateExplain: vi.fn(async () => 0),
+  generateRelated: vi.fn(async () => undefined),
   generatePaper: vi.fn(async () => 0),
   sendEmailDigest: vi.fn(async () => 0),
   notifyChannels: vi.fn(async () => ({ sent: {}, reasons: {} })),
