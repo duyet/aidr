@@ -154,7 +154,7 @@ test("no ticket, link, hash or markup reaches a tester, whatever the entry", () 
   );
   const notes = formatReleaseNotes(changelog, "0.1.0", 1_000_000);
   assert.doesNotMatch(notes, /https?:|\]\(|#\d|\*\*|`|\b[0-9a-f]{7,40}\b/);
-  assert.doesNotMatch(notes, /App Store|screenshot|\btests?\b/i);
+  assert.doesNotMatch(notes, /App Store|screenshot|TestFlight|\btests\b|\b(?:unit|ui|tabs?) tests?\b/i);
 });
 
 test("a line about the build, tests or listing is not told to testers", () => {
@@ -223,4 +223,49 @@ test("plainText cuts links, numbers and marks", () => {
     ),
     "see the page and code now"
   );
+});
+
+// Lines from the real ios-v0.1.34 release body.
+const RELEASE_0_1_34 = `### ✨ Features
+
+* **ios:** a taste test, and the app learns from likes, hides and opens ([c5801b3](https://github.com/duyet/aidr/commit/c5801b3b11c5c27b068989e5f9c10e64a9014b61))
+* **ios:** script to replace the App Store header and search images ([686cc70](https://github.com/duyet/aidr/commit/686cc70f6b8812aa3dd8185b45fda384df8cd104))
+* **ios:** logo menu switches Today's timeline; topics multi-select; only my topics ([#1334](https://github.com/duyet/aidr/issues/1334)) ([5b44737](https://github.com/duyet/aidr/commit/5b44737aad402f6b30c1c7aae36d23a56d44d76b))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** do less work while the Feed pages ([#1333](https://github.com/duyet/aidr/issues/1333)) ([2716150](https://github.com/duyet/aidr/commit/27161503069750fdfbf556b58c26efa95370a11e)), closes [#1315](https://github.com/duyet/aidr/issues/1315)
+* **ios:** frame each App Store shot only after its phone is placed ([4df3718](https://github.com/duyet/aidr/commit/4df371898b61426c04687d3ee741e8e4fbc60889))
+* **ios:** tabs test matches stories, not labels that carry age and rank marks ([6c39809](https://github.com/duyet/aidr/commit/6c39809f8ac8a800dd1b291af52493c94caaa190))
+* **ios:** the taste journey scrolls to its own section, not the last row of Interests ([9c415d2](https://github.com/duyet/aidr/commit/9c415d2ae294d16e59aa95b6840e03713aefd43a))
+* **ios:** write TestFlight notes as plain text a tester can act on ([e32a5e3](https://github.com/duyet/aidr/commit/e32a5e3313e14819ad937089f4d61c5d9751d2e0))
+`;
+
+test("0.1.34 notes keep the taste test feature and drop tooling lines", () => {
+  assert.equal(
+    formatReleaseNotes(RELEASE_0_1_34, "0.1.34"),
+    [
+      "AI;DR 0.1.34",
+      "",
+      "Features",
+      "- A taste test, and the app learns from likes, hides and opens",
+      "- Logo menu switches Today's timeline",
+      "- Topics multi-select",
+      "- Only my topics",
+      "",
+      "Bug Fixes",
+      "- Do less work while the Feed pages",
+    ].join("\n")
+  );
+});
+
+test("a closes tail and its stray punctuation never reach a tester", () => {
+  assert.equal(
+    plainText(
+      "do less work ([#1333](https://x/1333)) ([2716150](https://x/c)), closes [#1315](https://x/1315)"
+    ),
+    "do less work"
+  );
+  assert.equal(plainText("fixes the crash, fixes #12"), "fixes the crash");
 });

@@ -113,7 +113,7 @@ const INTERNAL_SCOPES = new Set([
 
 /** Words that mark a line as being about how the product is built. */
 const INTERNAL_SUBJECT =
-  /\b(ci|lint|linter|tests?|unit tests?|ui tests?|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|snapshot test|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight upload|build number|artifact|script)\b/i;
+  /\b(ci|lint|linter|tests|(?:unit|ui|tabs?|snapshot|e2e|smoke|regression)\s+tests?|(?:add|adds|added|write|writes)\s+(?:a\s+|the\s+)?tests?|tests?\s+(?:matches|suite|runs?|fails?|passes|closes|covers)|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight upload|build number|artifact|script)\b/i;
 
 /** Product names that look like code identifiers but are not. */
 const NAMES_WITH_INNER_CAPITAL =
@@ -133,6 +133,10 @@ export function isReaderFacing(subject: string): boolean {
  * bold marks, code ticks and markdown links, then makes it a sentence. */
 export function readerWording(subject: string): string {
   let s = subject
+    .replace(
+      /,?\s*\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:\[#\d+\]\([^)]*\)|#\d+)(?:\s*,?\s*(?:\[#\d+\]\([^)]*\)|#\d+))*/gi,
+      ""
+    )
     .replace(/(?:\s*\(\[[^\]]*\]\([^)]*\)\))+\s*$/, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\s*\(#\d+\)/g, "")
