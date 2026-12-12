@@ -1,3 +1,4 @@
+import { contentChanged } from "../../../src/lib/edge-policy.js";
 import { prepareLoggedTranslationUpsert } from "../../d1-bind.js";
 import { validateIngestMode } from "../../ingest/mode.js";
 import { tickIngest } from "../../ingest-schedule.js";
@@ -244,6 +245,8 @@ export async function reprocessToday(
       );
       scoredCount = rescored.scored;
       tokens += rescored.tokens;
+      // A rescore can reject a story, so the edition at the edge is stale.
+      if (scoredCount > 0) await contentChanged(env, { bump: true });
     }
 
     if (doTranslate && items.length > 0) {
