@@ -15,4 +15,6 @@ enum Route: Hashable {
   case paper(date: String?)
   /// The model releases of the last 14 days.
   case models
+  /// One release of that list, by its id ("2026-12-03:org/family").
+  case modelRelease(id: String)
 }

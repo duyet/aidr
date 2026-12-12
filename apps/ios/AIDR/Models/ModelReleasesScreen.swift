@@ -1,20 +1,19 @@
 import AIDRKit
 import SwiftUI
 
-/// The model releases of the last 14 days (apps/web/ALGORITHM.md §8b), by
-/// day: family, organization, open weights or API, each model's stated specs,
-/// links to the weights or the API page, and the story when there is one. A
-/// tap on a release opens that story. Read from the content cache first, so
-/// it opens offline once loaded.
+/// The model releases of the last 14 days (apps/web/ALGORITHM.md §8b) as a
+/// timeline: a day, then one short row per release with the organization's
+/// mark, the family and Open weights or API. A tap opens the release
+/// (`ModelReleaseScreen`), where the specs, the benchmarks, the stories and
+/// the comparison are. Read from the content cache first, so it opens offline
+/// once loaded.
 struct ModelReleasesScreen: View {
   let lang: Lang
   /// Today's list when the reader picked Models in the logo menu: no title of
   /// its own, the bar is Today's.
   let asTimeline: Bool
   @State private var store: SavedContentStore<ModelReleasesPage>
-  @State private var web: StoryLink?
   @Environment(\.scenePhase) private var scenePhase
-  @Environment(AppState.self) private var appState
 
   init(lang: Lang, asTimeline: Bool = false) {
     self.lang = lang
@@ -29,16 +28,9 @@ struct ModelReleasesScreen: View {
       .background(Palette.background)
       .navigationTitle(asTimeline ? "" : t("Model mới", "Model releases"))
       .navigationBarTitleDisplayMode(.inline)
-      .sheet(item: $web) { link in
-        StorySafariView(url: link.url).ignoresSafeArea()
-      }
       .task { await store.load() }
       .onChange(of: scenePhase) { _, phase in
         if phase == .active { Task { await store.load() } }
-      }
-      // A sideways swipe on a release's story moves through this screen's stories.
-      .onChange(of: store.value?.storyIDs ?? [], initial: true) { _, ids in
-        if !ids.isEmpty { appState.storyIDs = ids }
       }
       .accessibilityIdentifier("models-screen")
   }
@@ -46,7 +38,7 @@ struct ModelReleasesScreen: View {
   @ViewBuilder private var content: some View {
     if let page = store.value {
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 0) {
           if store.refreshFailed {
             OfflineBanner(savedAt: store.savedAt, lang: lang, identifier: "models-offline-note")
               .padding(.bottom, Spacing.md)
@@ -65,15 +57,15 @@ struct ModelReleasesScreen: View {
           }
           ForEach(page.byDay) { day in
             Text(TodayFormat.dayTitle(day.date, lang: lang) ?? day.date)
-              .font(.headline(16, .semibold, relativeTo: .headline))
-              .foregroundStyle(Palette.foreground)
+              .font(.inter(13, .semibold, relativeTo: .footnote))
+              .foregroundStyle(Palette.mutedForeground)
               .accessibilityAddTraits(.isHeader)
-              .padding(.top, Spacing.xl)
-              .padding(.bottom, Spacing.sm)
-            VStack(spacing: Spacing.md) {
-              ForEach(day.releases) { release in
-                ModelReleaseCard(release: release, lang: lang) { web = StoryLink(url: $0) }
-              }
+              .padding(.top, Spacing.lg)
+              .padding(.bottom, Spacing.xs)
+            ForEach(day.releases) { release in
+              ModelTimelineRow(
+                release: release, lang: lang,
+                isFirst: release.id == day.releases.first?.id, isLast: release.id == day.releases.last?.id)
             }
           }
         }
@@ -93,139 +85,112 @@ struct ModelReleasesScreen: View {
   private func header(_ page: ModelReleasesPage) -> some View {
     let days = page.days ?? ModelReleasesPage.window
     let count = page.releases.count
-    return VStack(alignment: .leading, spacing: Spacing.xs) {
+    return VStack(alignment: .leading, spacing: 2) {
+      Text(t("Model mới ra mắt", "Model releases"))
+        .font(.headline(24, .semibold, relativeTo: .title2))
+        .tracking(-0.3)
+        .foregroundStyle(Palette.foreground)
+        .accessibilityAddTraits(.isHeader)
       Text(t(
         "\(days) ngày qua · \(count) bản phát hành",
         "Last \(days) days · \(count) \(count == 1 ? "release" : "releases")"))
         .font(.inter(13, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)
-      Text(t("Model mới ra mắt", "Model releases"))
-        .font(.headline(28, .semibold, relativeTo: .title))
-        .tracking(-0.4)
-        .foregroundStyle(Palette.foreground)
-        .accessibilityAddTraits(.isHeader)
-      Text(t(
-        "Thông số là những gì trang niêm yết công bố. Ô trống nghĩa là nguồn chưa nói.",
-        "Specs are what each listing states. A missing one means the listing did not say."))
-        .font(.inter(14, relativeTo: .subheadline))
-        .foregroundStyle(Palette.mutedForeground)
-        .fixedSize(horizontal: false, vertical: true)
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("models-header")
   }
 }
 
-/// One release on paper: family, organization and kind, then each model with
-/// its specs, the links out, and the story. The head and the story line open the story.
-private struct ModelReleaseCard: View {
+/// One release on the timeline: the rail and its dot, the organization's
+/// mark, the family over the organization, the kind, and a chevron. The whole
+/// row opens the release.
+private struct ModelTimelineRow: View {
   let release: ModelRelease
   let lang: Lang
-  let openLink: (URL) -> Void
+  /// The rail starts at the day's first dot and ends at its last.
+  let isFirst: Bool
+  let isLast: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.md) {
-      opensStory {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-          head
-          ForEach(release.models) { model in
-            VStack(alignment: .leading, spacing: 2) {
-              Text(model.name)
-                .font(.inter(14.5, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Palette.foreground)
-              let specs = model.specs(lang)
-              if !specs.isEmpty {
-                Text(specs.joined(separator: " · "))
-                  .font(.inter(13, relativeTo: .footnote))
-                  .foregroundStyle(Palette.mutedForeground)
-                  .fixedSize(horizontal: false, vertical: true)
-              }
-            }
-          }
+    NavigationLink(value: Route.modelRelease(id: release.id)) {
+      HStack(spacing: Spacing.md) {
+        rail
+        ProviderMark(org: release.org, size: 32)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(release.family)
+            .font(.inter(16, .semibold, relativeTo: .body))
+            .foregroundStyle(Palette.foreground)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
+          Text(release.byline(lang))
+            .font(.inter(12.5, relativeTo: .caption))
+            .foregroundStyle(Palette.mutedForeground)
+            .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+        .padding(.vertical, Spacing.sm)
+        Spacer(minLength: Spacing.sm)
+        ModelKindBadge(kind: release.kind, lang: lang)
+        Image(systemName: "chevron.right")
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(Palette.quietForeground)
+          .accessibilityHidden(true)
       }
-      .accessibilityIdentifier("model-release-\(release.id)")
-      links
-      if let story = release.story {
-        Divider()
-        NavigationLink(value: Route.story(id: story.id)) {
-          HStack(spacing: Spacing.sm) {
-            Image(systemName: "newspaper")
-              .foregroundStyle(Palette.accent)
-              .accessibilityHidden(true)
-            // A Vietnamese screen never shows an English headline.
-            Text(story.title(in: lang) ?? lang.pick("Đọc tin về model này", "Read the story"))
-              .font(.inter(14, .medium, relativeTo: .subheadline))
-              .foregroundStyle(Palette.foreground)
-              .multilineTextAlignment(.leading)
-              .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-              .font(.system(size: 12, weight: .semibold))
-              .foregroundStyle(Palette.mutedForeground)
-              .accessibilityHidden(true)
-          }
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("model-release-story-\(release.id)")
-      }
+      .frame(minHeight: 52)
+      .contentShape(Rectangle())
     }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.vertical, 14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(release.family), \(release.byline(lang)), \(release.kind.label(lang))")
+    .accessibilityIdentifier("model-release-\(release.id)")
   }
 
-  /// The release's story opens from its head; with no story the head is plain text.
-  @ViewBuilder private func opensStory<Content: View>(@ViewBuilder _ label: () -> Content) -> some View {
-    if let story = release.story {
-      NavigationLink(value: Route.story(id: story.id)) { label() }
-        .buttonStyle(.plain)
-    } else {
-      label().accessibilityElement(children: .combine)
-    }
-  }
-
-  private var head: some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-      Text(release.family)
-        .font(.inter(18, .semibold, relativeTo: .headline))
-        .foregroundStyle(Palette.foreground)
-      Text(release.org)
-        .font(.inter(14, relativeTo: .subheadline))
-        .foregroundStyle(Palette.mutedForeground)
-      Text(release.kind.label(lang))
-        .font(.inter(11.5, .semibold, relativeTo: .caption))
-        .foregroundStyle(Palette.foreground)
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, 3)
-        .background(Palette.foreground.opacity(0.08), in: Capsule())
-    }
-  }
-
-  /// "Weights" for each model on a hub, "API page" for each API listing; one of each kind is enough.
-  @ViewBuilder private var links: some View {
-    let weights = release.models.lazy.compactMap(\.weightsURL).first
-    let api = release.models.lazy.compactMap(\.apiURL).first
-    if weights != nil || api != nil {
-      HStack(spacing: Spacing.sm) {
-        if let weights {
-          Button { openLink(weights) } label: {
-            Label(lang.pick("Trọng số", "Weights"), systemImage: "arrow.up.right")
-          }
-          .buttonStyle(QuietButtonStyle())
-        }
-        if let api {
-          Button { openLink(api) } label: {
-            Label(lang.pick("Trang API", "API page"), systemImage: "arrow.up.right")
-          }
-          .buttonStyle(QuietButtonStyle())
-        }
+  private var rail: some View {
+    ZStack {
+      VStack(spacing: 0) {
+        Rectangle().fill(isFirst ? Color.clear : Palette.border)
+        Rectangle().fill(isLast ? Color.clear : Palette.border)
       }
-      .font(.inter(13.5, .medium, relativeTo: .footnote))
+      .frame(width: 1.5)
+      Circle().fill(Palette.mutedForeground).frame(width: 7, height: 7)
     }
+    .frame(width: 12)
+    .frame(maxHeight: .infinity)
+    .accessibilityHidden(true)
+  }
+}
+
+/// "Open weights" or "API", small.
+struct ModelKindBadge: View {
+  let kind: ModelKind
+  let lang: Lang
+
+  var body: some View {
+    Text(kind.label(lang))
+      .font(.inter(11, .semibold, relativeTo: .caption2))
+      .foregroundStyle(Palette.foreground)
+      .lineLimit(1)
+      .padding(.horizontal, Spacing.sm)
+      .padding(.vertical, 3)
+      .background(Palette.foreground.opacity(0.08), in: Capsule())
+  }
+}
+
+/// An organization's mark: its two letters on its own colour
+/// (`ProviderMonogram`). Drawn, never a vendor's logo from another host.
+struct ProviderMark: View {
+  let org: String
+  var size: CGFloat = 32
+
+  var body: some View {
+    let mark = ProviderMonogram(org: org)
+    Text(mark.letters)
+      .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
+      .foregroundStyle(Palette.monogramInk)
+      .frame(width: size, height: size)
+      .background(
+        Palette.monogram(mark.tone),
+        in: RoundedRectangle(cornerRadius: size > 40 ? Radius.picture : Radius.mark, style: .continuous)
+      )
+      .accessibilityHidden(true)
   }
 }

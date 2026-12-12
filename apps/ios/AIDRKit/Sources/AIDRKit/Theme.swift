@@ -265,6 +265,18 @@ public struct PaletteLook {
     }
   }
 
+  /// The tile behind an organization's two letters (`ProviderMonogram.tone`).
+  /// Dark enough for white letters in every look; E-ink has no colour.
+  public func monogram(_ tone: Int) -> Color {
+    if p.appearance == .eink { return Color(light: "#000000", dark: "#ffffff") }
+    let tones = ["#115e59", "#3730a3", "#5b21b6", "#9f1239", "#9a3412", "#065f46", "#075985", "#44403c"]
+    return Color(hex: tones[((tone % tones.count) + tones.count) % tones.count])
+  }
+
+  public var monogramInk: Color {
+    p.appearance == .eink ? Color(light: "#ffffff", dark: "#000000") : Color(hex: "#ffffff")
+  }
+
   public var signalInk: Color {
     if p.appearance == .eink { return Color(light: "#ffffff", dark: "#000000") }
     return switch p.accent {
@@ -333,6 +345,8 @@ public enum Palette {
   /// The yellow signal: logo mark and the AI;DR dot. Never text on light.
   public static var signal: Color { look.signal }
   public static var signalInk: Color { look.signalInk }
+  public static func monogram(_ tone: Int) -> Color { look.monogram(tone) }
+  public static var monogramInk: Color { look.monogramInk }
   public static var keywordNumber: Color { look.keywordNumber }
   public static func keyword(_ text: String) -> Color { look.keyword(text) }
 

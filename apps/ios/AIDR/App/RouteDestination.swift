@@ -25,6 +25,7 @@ struct RouteDestination: View {
     case .paper(let date): PaperScreen(date: date, lang: lang)
     // Story titles are per language: a language switch starts the screen over.
     case .models: ModelReleasesScreen(lang: lang).id(lang)
+    case .modelRelease(let id): ModelReleaseScreen(id: id, lang: lang).id(lang)
     }
   }
 
