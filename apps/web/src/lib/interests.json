@@ -123,7 +123,7 @@
         "media",
         "news"
       ],
-      "titlePattern": "\\b(publishers?|journalists?|journalism|newsrooms?)\\b|New York Times (sues|seeks)"
+      "titlePattern": "\\b(publishers?|journalists?|journalism|newsrooms?|news (coverage|outlets?|from)|media (compan(y|ies)|divisions?|outlets?|groups?))\\b|New York Times (sues|seeks)"
     },
     {
       "id": "marketing",
@@ -132,7 +132,7 @@
         "marketing",
         "advertising"
       ],
-      "titlePattern": "\\b(marketing|marketers?|advertising|advertisers?|ads|SEO|brands?|e-?commerce)\\b"
+      "titlePattern": "\\b(marketing|marketers?|advertising|advertisers?|ads?|SEO|brands?|e-?commerce|search traffic|influencers?)\\b"
     },
     {
       "id": "safety",
