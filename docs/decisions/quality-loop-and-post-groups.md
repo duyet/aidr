@@ -6,29 +6,6 @@ Owner request: design a pipeline that keeps improving post quality and
 translation, keeps making the validate checks better, and supports grouped
 posts and supporting posts.
 
-## What exists today
-
-Every item below is in the repo now.
-
-- **Generation guidance.** `VI_STYLE` and its bad to good examples
-  (`worker/llm/vi-style.ts`), and the keep-English list (`worker/translation-terms.ts`).
-- **Deterministic check after translation.** `translationDraftIssues` and
-  `tldrBulletIssues` (`worker/translation-draft-check.ts`): keep terms,
-  knowledge-rule phrases, magnitudes, versions, stutter, calques (`CALQUES`).
-- **LLM QA.** The `qa-translations` step rates a stored translation and can
-  send it to human review.
-- **Knowledge rules.** `translation_knowledge`, filled from accepted reader
-  suggestions, injected into prompts and checked deterministically.
-- **Send-time gate.** `translationPostability` (`worker/notify/post-quality.ts`,
-  #938) re-runs the draft check with today's rules before a Vietnamese post.
-- **Event dedupe.** `loadPostedEvents` stops a channel posting an event it
-  already covered inside 48 hours.
-- **Post memory.** `notify_posts` (0070) keeps the caption and `message_id`
-  of each story post.
-- **Merge canonicals.** The cluster step points duplicate rows at one
-  canonical item (`worker/dedupe.ts`).
-- **Offline bench.** `model-bench` replays prod-shaped datasets.
-
 ## What went wrong this week (evidence)
 
 1. **A fix lived in three places.** The "model family" rule exists in the prompt
@@ -61,11 +38,11 @@ Model the domain once. Each check is a record, not code spread over three files.
 
 ```ts
 interface QualityCheck {
-  id: string;            // "calque:model-family"
+  id: string; // "calque:model-family"
   layer: "prompt" | "draft" | "qa" | "send";
   mode: "shadow" | "warn" | "block";
   source: "owner" | "reader" | "qa" | "replay";
-  example: { en: string; badVi: string; goodVi: string };  // a real row
+  example: { en: string; badVi: string; goodVi: string }; // a real row
   test: (src: TranslationText, vi: TranslationText) => string | null;
 }
 ```
@@ -133,10 +110,10 @@ Data shape. Reuse the cluster result, add no new clustering.
 
 ```ts
 interface StoryGroup {
-  id: string;                 // the canonical item id
-  memberIds: string[];        // other rows merged under it
-  kind: "same-event";         // series and topic are later
-  evidence: string[];         // shared names and tokens that justified it
+  id: string; // the canonical item id
+  memberIds: string[]; // other rows merged under it
+  kind: "same-event"; // series and topic are later
+  evidence: string[]; // shared names and tokens that justified it
 }
 ```
 
@@ -162,7 +139,7 @@ interface SupportingPost {
   parentChannel: string;
   parentItemId: string;
   kind: "update" | "correction" | "video";
-  replyToMessageId: string;   // from notify_posts
+  replyToMessageId: string; // from notify_posts
 }
 ```
 
@@ -185,17 +162,17 @@ Limits. At most two supporting posts per parent. None for stories older than
 
 Each step ends in a check, and the next step starts only after it passes.
 
-| Step | Change | Check |
-| --- | --- | --- |
-| 0 | Replay script and baseline refusal rate (#950 landed it; false positives 11.8%) | Every refusal labeled, false positives under 5% |
-| 1 | Registry, generated prompt list and `CALQUES`, no behavior change | Existing translate and gate tests pass unchanged |
-| 2 | Ledger table, `agent quality`, refusal-rate alert | Replay writes rows, alert fires on a synthetic spike |
-| 3 | Golden set and CI replay | A deliberately conflicting check fails CI |
-| 4 | Shadow mode and promotion rule | A shadow check blocks nothing, promotes at under 5% |
-| 5 | Repair before refusal | Refused fixture is repaired or falls to the next story |
-| 6 | Groups computed read-only, shown on `/data` | Group count and members match the cluster table |
-| 7 | Grouped post on Telegram, staging channel first | Staging post shows lead and outlets, no second post for a late member |
-| 8 | Supporting replies | Staging reply threads under the parent, caps hold |
+| Step | Change                                                                          | Check                                                                 |
+| ---- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 0    | Replay script and baseline refusal rate (#950 landed it; false positives 11.8%) | Every refusal labeled, false positives under 5%                       |
+| 1    | Registry, generated prompt list and `CALQUES`, no behavior change               | Existing translate and gate tests pass unchanged                      |
+| 2    | Ledger table, `agent quality`, refusal-rate alert                               | Replay writes rows, alert fires on a synthetic spike                  |
+| 3    | Golden set and CI replay                                                        | A deliberately conflicting check fails CI                             |
+| 4    | Shadow mode and promotion rule                                                  | A shadow check blocks nothing, promotes at under 5%                   |
+| 5    | Repair before refusal                                                           | Refused fixture is repaired or falls to the next story                |
+| 6    | Groups computed read-only, shown on `/data`                                     | Group count and members match the cluster table                       |
+| 7    | Grouped post on Telegram, staging channel first                                 | Staging post shows lead and outlets, no second post for a late member |
+| 8    | Supporting replies                                                              | Staging reply threads under the parent, caps hold                     |
 
 Steps 0 to 5 need no new product decision. Steps 6 to 8 change what readers see
 and should wait for the owner.

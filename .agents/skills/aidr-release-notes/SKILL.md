@@ -1,4 +1,5 @@
 ---
+
 name: aidr-release-notes
 description: Publish a release page at aidr.today/release/vX.Y.Z — content, highlights, changelog, screenshots and a release film uploaded to YouTube. Use after a web release-please PR merges, or when asked for "release notes", "release page", "release post", "what's new in vX", or to backfill a page for an older version.
 ---
@@ -15,19 +16,7 @@ link, other releases.
 
 ## Where things live
 
-| What | Path |
-|---|---|
-| Schema | `apps/web/src/lib/releases/types.ts` (`Release`) |
-| Registry (newest first) | `apps/web/src/lib/releases/index.ts` (`RELEASES`) |
-| Content, one file per version | `apps/web/src/content/releases/v<X.Y.Z>.ts` |
-| Screenshots | `apps/web/public/releases/v<X.Y.Z>/*.webp` |
-| Page | `apps/web/src/components/ReleaseArticle.tsx`, `routes/release.$version.tsx`, `routes/release.index.tsx` |
-| Film sources | `videos/releases/v<X.Y.Z>/` (renders in `renders/` are gitignored) |
-| YouTube metadata | `videos/releases/v<X.Y.Z>/youtube.md` |
-| Range summary script | `pnpm --filter @aidr/web release-notes <base> <head>` |
-
-Sitemap, llms.txt and localized routing pick up every entry in `RELEASES`
-automatically. Do not add routes per version.
+Schema `apps/web/src/lib/releases/types.ts`, registry `RELEASES` (newest first) in `apps/web/src/lib/releases/index.ts`, content one file per version in `apps/web/src/content/releases/v<X.Y.Z>.ts`, screenshots in `apps/web/public/releases/v<X.Y.Z>/*.webp`, film sources and `youtube.md` in `videos/releases/v<X.Y.Z>/` (renders are gitignored). Sitemap, llms.txt and localized routing pick up every `RELEASES` entry, so add no route per version. `pnpm --filter @aidr/web release-notes <base> <head>` summarises a range.
 
 ## Workflow
 
@@ -69,23 +58,10 @@ automatically. Do not add routes per version.
    aidr.today. 16:9, 45–75 s, 1080p. Review with `aidr-video-review` until
    it scores 8/10. Write `youtube.md` (title ≤ 100 chars, description with
    chapters + links to the release page and aidr.today, tags).
-6. **Upload to YouTube** with skill `aidr-youtube-upload` (the user's
-   Chrome over DevTools, channel UCGDB5uD8znydgMg2XLOj04w). Earlier notes: Create → Upload videos → pick the MP4
-   from `renders/`, paste title/description/tags from `youtube.md`, "No,
-   it's not made for kids", visibility **Public** (ask first if the user
-   did not ask for a public upload), set the cover still as thumbnail if
-   the channel allows. Copy the ids into the release file:
-   `youtubeId` (English 16:9) and `youtubeIdVi` (Vietnamese 16:9). The
-   film is the hero at the top of the release page. If Google asks to verify the account, stop and ask the
-   user to sign in; never type passwords.
-7. **Verify** `pnpm --filter @aidr/web check-types`, `test`, and
-   `pnpm exec biome lint apps/web/src`. Every `src` in the content file
-   must exist under `apps/web/public`.
+6. **Upload to YouTube** with skill `aidr-youtube-upload`. Public visibility needs the user's say-so. Copy the ids into the release file: `youtubeId` (English 16:9) and `youtubeIdVi` (Vietnamese 16:9). The film is the hero at the top of the release page. If Google asks to verify the account, stop and ask the user to sign in, and never type passwords.
+7. **Verify** `check-types`, `test` and `pnpm exec biome lint apps/web/src`.
 8. **Ship.** Branch `docs/release-vX.Y.Z`, semantic commits
    (`docs(web): release notes for vX.Y.Z`), PR, CI green. The owner merges
    the release-please PR and this PR. Deploy runs
    on master push. Check `https://aidr.today/release/vX.Y.Z` and its Vietnamese
    variant (`?lang=vi`) return 200 and the film plays.
-
-Never merge, update-branch or auto-merge release-please PRs. The owner
-merges them.

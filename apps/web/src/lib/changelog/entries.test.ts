@@ -57,6 +57,23 @@ describe("changelog entries", () => {
     }
   });
 
+  it("reads in reader language", () => {
+    const jargon = [
+      /#\d{2,}/,
+      /\b[0-9a-f]{7,40}\b(?<![0-9]{7,})/,
+      /\b[\w-]+\.(?:tsx?|mjs|json|toml|sql|yml)\b/,
+      /\p{Extended_Pictographic}/u,
+      /^#{1,6}\s/m,
+    ];
+    const bad = CHANGELOG_ENTRIES.flatMap((entry) =>
+      [entry.title, entry.text, ...entry.items.map((i) => i.en)].flatMap(
+        (line) =>
+          jargon.filter((re) => re.test(line)).map(() => `${entry.id}: ${line}`)
+      )
+    );
+    expect(bad).toEqual([]);
+  });
+
   it("only names products that exist", () => {
     for (const entry of CHANGELOG_ENTRIES) {
       expect(CHANGELOG_PRODUCTS).toContain(entry.product);

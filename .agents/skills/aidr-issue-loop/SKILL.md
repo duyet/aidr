@@ -8,36 +8,11 @@ description: Pull aidr problems into deduped GitHub issues (TestFlight crashes, 
 
 One loop: **intake → triage → fix → ship → close or revert → notify**. It runs unattended from herdr-desk every two hours, so every step is safe to repeat. Intake also runs without a machine in `.github/workflows/issue-intake.yml` (intake only: no LLM, no fixes, no merges).
 
-```bash
-L=.agents/skills/aidr-issue-loop/scripts
-node $L/issue-loop.mjs intake [--dry-run]   # file or update deduped issues
-node $L/issue-loop.mjs monitor [--dry-run]  # intake + live smoke; NDJSON events for the local:monitor watch
-node $L/issue-loop.mjs queue --limit 3      # {ready, triage} as JSON
-$L/fix <n>                                  # headless Claude fix on fix/issue-<n>, one JSON line
-node $L/issue-loop.mjs guard fix/issue-<n>  # exit 1 on a forbidden path or a big diff
-node $L/issue-loop.mjs ship-root            # the loop's own master worktree, synced
-node $L/issue-loop.mjs notify "<message>"   # one herdr-desk notice
-node $L/issue-loop.mjs sweep [--dry-run]    # delete merged local branches, remove finished worktrees, list the rest
-node $L/issue-loop.mjs lanes [--dry-run]    # feat/* lanes: issues for red ones, NDJSON for the ones to ship
-node $L/issue-loop.mjs lane-fail <branch> "<why>"  # issue for a lane that could not ship
-node $L/issue-loop.mjs release [--dry-run]  # merge the iOS release PR when allowed; report missing web pages
-```
-
-`DRY_RUN=1` turns every intake write and the notice into a printed line. Tests: `node --test $L/issue-loop.test.mjs`.
+`L=.agents/skills/aidr-issue-loop/scripts`. `node $L/issue-loop.mjs` with no argument prints its commands. `$L/fix <n>` runs one headless Claude fix on `fix/issue-<n>` and prints one JSON line. `DRY_RUN=1` turns every intake write and the notice into a printed line. Tests: `node --test $L/issue-loop.test.mjs`.
 
 ## Who owns what
 
-| Source                                                                     | Filed by                                                                                              | Title key                                                                                                                                                     |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bugsink errors                                                             | `bugsink-triage` skill (`local:bugsink`)                                                              | `[bugsink AIDR-n]`                                                                                                                                            |
-| Worker health alerts                                                       | the Worker (`owner-alerts.ts`)                                                                        | label `aidr-alert`                                                                                                                                            |
-| TestFlight crashes                                                         | intake                                                                                                | `[testflight-crash <frame hash>]`                                                                                                                             |
-| TestFlight tester feedback                                                 | intake                                                                                                | `[testflight-feedback <submission>]`                                                                                                                          |
-| App Store build FAILED/INVALID                                             | intake, and `ios.yml` after an upload                                                                 | `[testflight-upload <build>]`                                                                                                                                 |
-| Red push run on master (CI, Deploy Web Worker, Validate, ios, Secret scan) | intake; it closes the issue when the workflow is green again                                          | `[ci-failure <workflow>]`                                                                                                                                     |
-| `/api/health` not ok, or `verify-aidr doctor` red                          | `monitor` (herdr-desk `local:monitor`, every 30 min); it closes the issue when the check passes again | `[live-smoke health]`, `[live-smoke doctor]`, `[live-smoke deploy-lag]` (a code change older than an hour that no green `Deploy Web Worker` run has deployed) |
-
-The title key is the dedupe key. Never change it. Intake matches keys exactly against every issue, open and closed, so it never files a second issue for one finding.
+Intake files one issue per finding and dedupes on a title key, matched exactly against every issue, open and closed. Never change a key (`[testflight-crash <hash>]`, `[testflight-feedback <id>]`, `[testflight-upload <build>]`, `[ci-failure <workflow>]`, `[live-smoke health|doctor|deploy-lag]`). `bugsink-triage` files `[bugsink AIDR-n]`, and the Worker files health alerts (`owner-alerts.ts`, label `aidr-alert`). Intake and `monitor` close their issue when the check passes again.
 
 Labels: `source:*` and `area:*` from intake. `auto-fix` (the loop may fix and ship it), `auto-fix:wip` (claimed by a run), `auto-fix:failed` (one fix was reverted) and `needs-owner` (the loop skips it) come from this skill. `desk:github-issues` skips `auto-fix` issues, so two desks never fix one issue.
 
@@ -76,28 +51,11 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
    - For each finished fix: `git worktree remove <worktree>`, `git branch -D fix/issue-<n>`, and delete `<worktree>.log`. Keep the branch and worktree of a fix you did not get to ship.
    - Then `node $L/issue-loop.mjs sweep`. It deletes local branches and removes worktrees under `.claude/worktrees` whose commits (or equivalent patches) are all in origin/master, and only when the tree is clean, no process runs in it and it did not change in the last 10 minutes. It prints every worktree and branch it kept. Deleting those is the owner's call.
 
-8. **Notify once**, only when something changed (an issue filed, a fix shipped or reverted, an issue sent to the owner): `node $L/issue-loop.mjs notify "<message>"`. A failed notice goes in `changes.md`; it must not fail the run.
-
-   ```
-   🔁 aidr issue loop: 2 filed, 1 shipped, 1 to owner
-   • #1210 [ci-failure ci] → fixed in 1a2b3c4 ✅ CI + smoke
-   • #1205 [testflight-crash 9f…] → reverted ❌ (Deploy Web Worker red)
-   • #1144 → needs-owner (provider outage)
-   ```
+8. **Notify once**, only when something changed (an issue filed, a fix shipped or reverted, an issue sent to the owner): `node $L/issue-loop.mjs notify "<message>"`. A failed notice goes in `changes.md` and must not fail the run.
 
 ## Lanes and releases
 
-Two more desk jobs reuse this script. Both start in dry run and merge nothing until the owner flips them.
-
-| Job                                 | Playbook         | Does                                                                                                                                                                                           | Dry run is set in                          |
-| ----------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `local:lanes` (watch, 15 min)       | `lanes.md`       | Ships `feat/*` lanes that are green (or have no CI) and idle 30 minutes through `pnpm ship`; files `[lane-red <branch>]` for a red lane and `[lane-fail <branch>]` for one that could not ship | `"DRY_RUN=1"` in the job's `watch.command` |
-| `local:store-shots` (watch, 15 min) | `store-shots.md` | `verify-aidr-ios shots --watch` dispatches the App Store capture once a day when the live edition passes, and wakes the agent only for a green capture to review; it never uploads             | `"extra": "UPLOAD=0"` on the job           |
-| `local:release` (daily 02:30)       | `release.md`     | Merges the open `chore(ios): release` PR when ios.yml is green on master and a feat, fix or perf (ios) commit exists since the last `ios-v*` tag; reports `web-v*` tags with no release page   | `"extra": "DRY_RUN=1"` on the job          |
-
-**Flip to live** by editing `.herdr-desk.json`: delete the `"DRY_RUN=1",` line from the `local:lanes` `watch.command` (its events then carry `dryRun: false`), and change `local:release`'s `"extra"` to `"DRY_RUN=0"`. Run `DRY_RUN=1 node $L/issue-loop.mjs lanes` and `release` by hand first and read the output. `lanes` only considers a `feat/*` branch that is under 3 days old, shares history with origin/master and has no commit subject already in master; `scripts/lanes-hold.txt` lists branches it must never touch.
-
-The release job has one merge path, `writer().mergeIosRelease`, and it throws for every PR except the iOS release-please PR (branch `release-please--branches--master--components--ios`, title `chore(ios): release x.y.z`). It never merges web, extension, email or `chore(main)` release PRs.
+`lanes`, `store-shots` and `release` are separate herdr-desk jobs that reuse this script. Their steps are in `lanes.md`, `store-shots.md` and `release.md` next to this file. They start in dry run and merge nothing until the owner flips them in `.herdr-desk.json`. The release job has one merge path, `writer().mergeIosRelease`, and it throws for every PR except the iOS release-please PR.
 
 ## Never
 

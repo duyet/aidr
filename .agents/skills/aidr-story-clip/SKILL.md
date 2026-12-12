@@ -1,6 +1,7 @@
 ---
+
 name: aidr-story-clip
-description: Build or run the per-story auto video pipeline for AI;DR — a short branded clip rendered for each news item and attached to its social post. Use when the user asks for "a video per story", "auto video for Telegram posts", "clips for social auto-posting", or to work on videos/story-clip/. Status is planned; nothing is built yet.
+description: Build or run the per-story auto video pipeline for AI;DR — a short branded clip rendered for each news item and attached to its social post. Use when the user asks for "a video per story", "auto video for Telegram posts", "clips for social auto-posting", or to work on the story-clip project. Status is planned; nothing is built yet.
 ---
 
 # aidr-story-clip
@@ -16,13 +17,11 @@ description: Build or run the per-story auto video pipeline for AI;DR — a shor
 
 ## What to do, by phase
 
-| Phase | Do | Stop and ask when |
-|-------|-----|-------------------|
-| 0 Template | Build `videos/story-clip/` with the `aidr-video` and `hyperframes` skills. Render a small batch by hand from one day's stored stories. Measure render time and file size. | The template needs a thumbnail to look right |
-| 1 CI render + storage | Add the render job and the upload. | Before adding any storage binding or secret |
-| 2 Telegram attach | Let the notifier use a ready first-party clip; otherwise keep today's path. Update `ALGORITHM.md` in the same change. | Any change to post timing |
-| 3 Other platforms | Not startable: the API credentials do not exist. | Always |
-| 4 Metrics | Compare posts with and without clips. | — |
+- **0 Template.** Build the `story-clip` project under `videos/` with the `aidr-video` and `hyperframes` skills. Render a small batch by hand from one day's stored stories and measure render time and file size. Ask first if the template needs a thumbnail to look right.
+- **1 CI render and storage.** Add the render job and the upload. Ask first before adding any storage binding or secret.
+- **2 Telegram attach.** Let the notifier use a ready first-party clip, otherwise keep today's path, and update `ALGORITHM.md` in the same change. Ask first before any change to post timing.
+- **3 Other platforms.** Not startable: the API credentials do not exist.
+- **4 Metrics.** Compare posts with and without clips.
 
 Do not start a phase until the open decisions it depends on (listed in the plan) are answered.
 

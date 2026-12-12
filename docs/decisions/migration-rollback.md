@@ -5,12 +5,6 @@ applies files in order and records each one in the `d1_migrations` ledger.
 There is no down script. This page says how to undo each migration by hand,
 and when to restore from Time Travel instead.
 
-Entry convention: every file in `apps/web/migrations/` has one line that
-starts with `## ` or `- ` followed by its exact file name (for example
-`## 0031_jev_panel_verdicts.sql`). `worker/__tests__/migration-rollback-notes.test.ts`
-fails when a migration has no such line, so a new migration cannot land
-without a note.
-
 Most migrations are additive and idempotent, so the default answer is: roll
 the Worker code back, leave the schema alone. Old code ignores the extra
 table, column and rows. Only run the SQL below if the schema itself must go.
