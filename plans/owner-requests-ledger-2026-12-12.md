@@ -1,0 +1,47 @@
+# Owner requests ledger, 2026-12-12
+
+What the owner asked for in sessions from 2026-11-26 to 2026-12-12 that is not yet on master, and where each item stands.
+Checked against origin/master `6c8f665c`.
+
+## Done since asked (checked on master)
+
+- Topic picker on the web (#1325): merged as #1330 (`6c8f665c`).
+- Paper of the day (`fb9c522e`, migration 0089) and Model releases (`d1ac899b`, migration 0090) on the web and iOS (`ccb8079b`).
+- iOS onboarding and interests (`f3faafc0`).
+- /changelog timeline (`fc1f3406`), /ios redesign (`e5862eb6`), aidr.today/app short link.
+- iOS story title and summary are selectable (`StoryHeader.swift:60`, `StorySummary.swift:28`). A hashtag opens Search (`642e3cc4`), and long press shows a preview (`6c819f4e`).
+- Share as image with text and pencil drawing (`ShareComposer.swift:26,117,281`).
+- Videos in the story hero and viewer (#1317, closed): `600ec6cd`, `6f627c07`, shipped in ios-v0.1.30.
+- Redesign phase 0: source marks, the Continue row, the offline line, DESIGN.md rules. All of `feat/ios-phase0` is on master under new SHAs (`git cherry` shows 0 unmerged).
+- APNs push backend (plan 004): `1270797a`, off until `PUSH_ENABLED` is set.
+
+## In flight in another session (do not touch)
+
+- Logo timeline menu, multi-select persistent topics, "Only my topics" (#1328, #1329): `feat/ios-fb-modes` and `fix-fbmodes`, then iOS 0.1.33 (PR #1331).
+- iOS 0.1.32 (build 461) is in App Review.
+- Account sync of reader prefs: `feat/ios-prefs-sync` waits for migration 0091 and the privacy label change.
+- iOS perf budget red (#1315): cold launch 7.24 s against a 7 s budget. The issue loop is on it.
+
+## Dispatched 2026-12-12
+
+- Timeline modes on web and iOS, a timeline built from what the reader likes, and notifications that follow both (Fable research): `plans/timeline-modes-2026-12.md`. Owner choices use the doc's recommendations (topics stored on the server for push, logo plus chevron menu on the web).
+  - Web units U1, U2 and U6: branch `feat/timeline-web`, in progress.
+  - iPhone units U0, U3, U4 and U5: start after `feat/ios-fb-modes` lands.
+- Redesign phase 2, Explain and More on this, on-device first behind a provider interface: spec at `plans/ios-explain-phase2.md`. It ships off behind `EXPLAIN_ENABLED`. Web units W1 to W4 start after `feat/timeline-web`, since both add a migration. iPhone units I1 to I4 start after modes lands.
+
+## Not started, and why
+
+- Redesign phase 1, push (plans 005 and 012, silent refresh, caps): waits on the timeline-modes design, so device registration carries the mode and topics from the first version. Sending needs the APNs key.
+- Redesign phase 3, Ask and search answers (FTS5 archive search): after phase 2.
+- Redesign phase 4, habit surfaces (widgets, shortcuts, liked list, follow-ups): after phase 1.
+
+## Needs the owner
+
+- **GITHUB_ALERT_TOKEN is missing from the `aidr` Worker** (`wrangler secret list`). Without it, `dispatchThumbRender` (`worker/ingest/dispatch-thumbs.ts`) and the daily-reel dispatch skip silently. Thumbnails then render only on the twice-a-day cron, so #1319 reports 0 of 8 resized, and no reel has been dispatched by the Worker since 12-04. Fix: a token with Actions read and write on duyet/aidr, set as `GITHUB_ALERT_TOKEN` in `.env.local`, then `pnpm sync-env`.
+- YouTube: re-mint the OAuth token (`.agents/skills/aidr-youtube-upload/bin/yt-oauth.mjs`) and publish the consent screen. YouTube Backfill has failed every run since 12-05 (#635).
+- APNs key and secrets, then `PUSH_ENABLED = "true"` (plan 004 operator steps).
+- Migration 0091 and the App Store Connect privacy label for prefs sync.
+- Apple Small Business Program and the Private Cloud Compute entitlement.
+- Consent gating for analytics in the EEA, UK and CH (#704).
+- Crawler pick for B10 (#1140). The 7-day estimate is $6.14 per 30 days at list price, against the $5 target (#1319 report).
+- Older needs-owner issues: #733, #758, #791, #793, #797 (merge repair), #918, #919, #832 (scoring), #1142, #1143, #1144 (Telegram and Facebook media).
