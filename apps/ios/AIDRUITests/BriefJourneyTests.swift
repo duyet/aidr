@@ -55,6 +55,20 @@ final class BriefJourneyTests: XCTestCase {
   }
 
   @MainActor
+  func testShareOnAStoryPageOpensTheShareSheet() {
+    let app = launch(language: "en", locale: "en_US")
+    XCTAssertTrue(swipe(to: "story-1", in: app))
+    Thread.sleep(forTimeInterval: 2)
+    let share = element(app, "brief-share-story")
+    XCTAssertTrue(share.waitForExistence(timeout: 10), "story page has no share button")
+    share.tap()
+    let sheet = app.otherElements["ActivityListView"]
+    let shown = sheet.waitForExistence(timeout: 15) || app.buttons["Copy"].waitForExistence(timeout: 5)
+    if !shown { return failWithScreen(app, "brief-share-sheet", "share did not open the share sheet") }
+    capture(app, "brief-share-sheet-en")
+  }
+
+  @MainActor
   func testReadMoreOpensTheStoryOnScreen() {
     let app = launch(language: "en", locale: "en_US")
     var opened = false
