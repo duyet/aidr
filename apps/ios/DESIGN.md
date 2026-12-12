@@ -26,14 +26,14 @@ Method notes. The ios-design and ui-taste skills and their references were read 
 
 Raw headers are in [docs/backend-measurements-2026-11-28.md](docs/backend-measurements-2026-11-28.md). Summary, and two corrections to the working assumptions.
 
-| Endpoint | No `?lang=` | With `?lang=en` (or `vi`) |
-|---|---|---|
-| `/api/feed?days=3` | `private, no-store`, ETag present, `Vary: Cookie, Accept-Language` | `public, max-age=60, s-maxage=120, stale-while-revalidate=300`, ETag, edge HIT/MISS |
-| `/api/public` | `private, no-store`, ETag | `public, max-age=120, s-maxage=300, swr=600`, ETag |
-| `/api/story/:id` | `private, no-store`, no ETag | `public, max-age=300, s-maxage=600, swr=3600`, no ETag |
-| `/api/week/:week` | `public, max-age=60, s-maxage=300, swr=600` (open week), no ETag | same, language-neutral |
-| `/api/feed/freshness` | `public, max-age=60, s-maxage=120`, 164 bytes | same |
-| `/api/thumb/:id` | needs `?u=<image_url>`, else 404 `no-store` | with `u`: 302 to the publisher image, `public, max-age=300` (resize did not happen for 2 of 2 samples) |
+| Endpoint              | No `?lang=`                                                        | With `?lang=en` (or `vi`)                                                                              |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `/api/feed?days=3`    | `private, no-store`, ETag present, `Vary: Cookie, Accept-Language` | `public, max-age=60, s-maxage=120, stale-while-revalidate=300`, ETag, edge HIT/MISS                    |
+| `/api/public`         | `private, no-store`, ETag                                          | `public, max-age=120, s-maxage=300, swr=600`, ETag                                                     |
+| `/api/story/:id`      | `private, no-store`, no ETag                                       | `public, max-age=300, s-maxage=600, swr=3600`, no ETag                                                 |
+| `/api/week/:week`     | `public, max-age=60, s-maxage=300, swr=600` (open week), no ETag   | same, language-neutral                                                                                 |
+| `/api/feed/freshness` | `public, max-age=60, s-maxage=120`, 164 bytes                      | same                                                                                                   |
+| `/api/thumb/:id`      | needs `?u=<image_url>`, else 404 `no-store`                        | with `u`: 302 to the publisher image, `public, max-age=300` (resize did not happen for 2 of 2 samples) |
 
 Corrections.
 
@@ -105,13 +105,13 @@ Rules.
 
 The edge TTL is 120 s and an edition lands every 30 min. Policy is three bands per key. "Probe" means `GET /api/feed/freshness` (164 bytes, edge-cached).
 
-| Key | Fresh (no network) | Aging (silent revalidate) | Stale (label + visible refresh) | Notes |
-|---|---|---|---|---|
-| `feed` | validated under 2 min ago | 2 to 35 min | over 35 min | "Old edition" notice over 24 h. Keep the entry forever until replaced. |
-| `freshness` | under 60 s | n/a | n/a | matches `max-age=60` |
-| `publicEdition` | under 5 min | 5 to 35 min | over 35 min | Used by background refresh, notification, widgets. 10 KB instead of 106 KB. |
-| `story` | under 10 min | on open, if over 10 min | n/a | Paint from the feed item first, then enrich from `/api/story`. |
-| `week` | closed week: forever; `provisional: true`: under 5 min | on open | n/a | 12 KB |
+| Key             | Fresh (no network)                                     | Aging (silent revalidate) | Stale (label + visible refresh) | Notes                                                                       |
+| --------------- | ------------------------------------------------------ | ------------------------- | ------------------------------- | --------------------------------------------------------------------------- |
+| `feed`          | validated under 2 min ago                              | 2 to 35 min               | over 35 min                     | "Old edition" notice over 24 h. Keep the entry forever until replaced.      |
+| `freshness`     | under 60 s                                             | n/a                       | n/a                             | matches `max-age=60`                                                        |
+| `publicEdition` | under 5 min                                            | 5 to 35 min               | over 35 min                     | Used by background refresh, notification, widgets. 10 KB instead of 106 KB. |
+| `story`         | under 10 min                                           | on open, if over 10 min   | n/a                             | Paint from the feed item first, then enrich from `/api/story`.              |
+| `week`          | closed week: forever; `provisional: true`: under 5 min | on open                   | n/a                             | 12 KB                                                                       |
 
 How to refresh the feed (launch, foreground, pull, path restored):
 
@@ -156,14 +156,14 @@ Conflict to resolve. The plan says "images in a 200 MB URLCache". URLCache follo
 
 ### 2.7 Eviction
 
-| Store | Keep | Evict when |
-|---|---|---|
-| feed | 1 entry | replaced; never expires (offline promise) |
-| publicEdition | 1 per language | replaced |
-| story | 300 most recently opened, 30 MB | LRU, checked once a day |
-| week | 60, 1 MB | LRU by week |
-| images | 150 MB | LRU by last access, over 30 days |
-| everything | | `schema` bump, or Settings: Clear cache |
+| Store         | Keep                            | Evict when                                |
+| ------------- | ------------------------------- | ----------------------------------------- |
+| feed          | 1 entry                         | replaced; never expires (offline promise) |
+| publicEdition | 1 per language                  | replaced                                  |
+| story         | 300 most recently opened, 30 MB | LRU, checked once a day                   |
+| week          | 60, 1 MB                        | LRU by week                               |
+| images        | 150 MB                          | LRU by last access, over 30 days          |
+| everything    |                                 | `schema` bump, or Settings: Clear cache   |
 
 Run `evict(now:)` at most once a day on a low-priority task after launch. iOS may also purge Caches while the app is not running [A8]; images must be re-fetchable.
 
@@ -176,27 +176,27 @@ Two timestamps, never confused.
 
 Strings (RelativeDateTimeFormatter, abbreviated unit style, locale from the reader language) [A27]. Tick once a minute with `TimelineView(.everyMinute)`.
 
-| Where | EN | VI |
-|---|---|---|
-| Today, under the date title | 36 stories · Updated 3m ago | 36 tin · Cập nhật 3 phút trước |
-| Tap the label (popover) | Checked 3m ago. Edition built 25m ago. Newest story 56m ago. | Đã kiểm tra 3 phút trước. Bản tin tạo 25 phút trước. Tin mới nhất 56 phút trước. |
-| Refresh just ran, nothing new | Up to date (label shows this for 3 s, then the time) | Đã là mới nhất |
-| Offline, cache exists | Offline · Saved 2h ago | Ngoại tuyến · Đã lưu 2 giờ trước |
-| Refresh failed, online | Couldn't refresh. Showing the edition from 3h ago. Try again | Không làm mới được. Đang hiển thị bản tin từ 3 giờ trước. Thử lại |
-| Stale over 24 h | This edition is from yesterday. Pull to refresh. | Bản tin này của hôm qua. Kéo xuống để làm mới. |
-| Edition looks delayed (no run finished for 75 min) | Newer stories are delayed. | Tin mới đang chậm. |
-| First launch, offline, no cache | Connect once to load today's edition. [Try again] | Kết nối một lần để tải bản tin hôm nay. [Thử lại] |
+| Where                                              | EN                                                           | VI                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Today, under the date title                        | 36 stories · Updated 3m ago                                  | 36 tin · Cập nhật 3 phút trước                                                   |
+| Tap the label (popover)                            | Checked 3m ago. Edition built 25m ago. Newest story 56m ago. | Đã kiểm tra 3 phút trước. Bản tin tạo 25 phút trước. Tin mới nhất 56 phút trước. |
+| Refresh just ran, nothing new                      | Up to date (label shows this for 3 s, then the time)         | Đã là mới nhất                                                                   |
+| Offline, cache exists                              | Offline · Saved 2h ago                                       | Ngoại tuyến · Đã lưu 2 giờ trước                                                 |
+| Refresh failed, online                             | Couldn't refresh. Showing the edition from 3h ago. Try again | Không làm mới được. Đang hiển thị bản tin từ 3 giờ trước. Thử lại                |
+| Stale over 24 h                                    | This edition is from yesterday. Pull to refresh.             | Bản tin này của hôm qua. Kéo xuống để làm mới.                                   |
+| Edition looks delayed (no run finished for 75 min) | Newer stories are delayed.                                   | Tin mới đang chậm.                                                               |
+| First launch, offline, no cache                    | Connect once to load today's edition. [Try again]            | Kết nối một lần để tải bản tin hôm nay. [Thử lại]                                |
 
 Where it shows.
 
-| Screen | Freshness |
-|---|---|
-| Today | Label under the date title. Offline or failed state is one banner row directly under the masthead, not a second label. |
-| Story | Nothing while online. When offline: a quiet "Saved copy" tag next to the source line. Links that need network open Safari and fail there. |
-| Brief | Cover page shows "Edition of 28 Nov · 8 stories · 2 min". End page shows "Updated 3m ago. Next check when you open the app." |
-| Calendar, Weeks, Day, Week | Past editions are immutable. No freshness label. Current month and open week show the Today label. |
-| Settings | Row: "Last checked", row: "Stored on this iPhone: 38 MB. Clear". |
-| Widget | "Updated 07:32" via `Text(date, style: .time)`. Never hide stale content behind a placeholder [H17]. |
+| Screen                     | Freshness                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Today                      | Label under the date title. Offline or failed state is one banner row directly under the masthead, not a second label.                    |
+| Story                      | Nothing while online. When offline: a quiet "Saved copy" tag next to the source line. Links that need network open Safari and fail there. |
+| Brief                      | Cover page shows "Edition of 28 Nov · 8 stories · 2 min". End page shows "Updated 3m ago. Next check when you open the app."              |
+| Calendar, Weeks, Day, Week | Past editions are immutable. No freshness label. Current month and open week show the Today label.                                        |
+| Settings                   | Row: "Last checked", row: "Stored on this iPhone: 38 MB. Clear".                                                                          |
+| Widget                     | "Updated 07:32" via `Text(date, style: .time)`. Never hide stale content behind a placeholder [H17].                                      |
 
 New-stories pill. A refresh result never moves the list under a reader's finger.
 
@@ -214,15 +214,15 @@ Loading and empty states.
 
 ### 2.9 How each screen reads the cache
 
-| Screen | Reads | Cold start | Refresh trigger |
-|---|---|---|---|
-| Today | `updates(.feed)` | cache or first-run state | launch, foreground, pull, path restored |
-| Story | feed item first, then `updates(.story)` | instant from feed item | on open if over 10 min |
-| Day (calendar, weeks) | `.feed` if within 3 days, else the day page JSON the archive lane owns | cache | on open |
-| Week | `updates(.week)` | cache | on open if provisional |
-| Brief | `.feed` (tldr bullets, images) | cache | same as Today |
-| Widget | `.publicEdition` from disk only | last snapshot | app reloads timelines after each refresh |
-| Notification planner | `.publicEdition` | n/a | after every successful refresh |
+| Screen                | Reads                                                                  | Cold start               | Refresh trigger                          |
+| --------------------- | ---------------------------------------------------------------------- | ------------------------ | ---------------------------------------- |
+| Today                 | `updates(.feed)`                                                       | cache or first-run state | launch, foreground, pull, path restored  |
+| Story                 | feed item first, then `updates(.story)`                                | instant from feed item   | on open if over 10 min                   |
+| Day (calendar, weeks) | `.feed` if within 3 days, else the day page JSON the archive lane owns | cache                    | on open                                  |
+| Week                  | `updates(.week)`                                                       | cache                    | on open if provisional                   |
+| Brief                 | `.feed` (tldr bullets, images)                                         | cache                    | same as Today                            |
+| Widget                | `.publicEdition` from disk only                                        | last snapshot            | app reloads timelines after each refresh |
+| Notification planner  | `.publicEdition`                                                       | n/a                      | after every successful refresh           |
 
 ## 3. Backend asks
 
@@ -263,12 +263,14 @@ Don't: show a mark alone, recolour or redraw one, or use a mark anywhere that is
 
 ### Today
 
-Do: masthead with the date as the title (not the app name [H19]); one freshness line; one topic button in the toolbar that opens a sheet (below); the logo and "AI;DR" are a title, so iOS 26 draws no glass capsule behind them (`aidrHiddenSharedBackground`); system search in the Search tab, not on Today [A25], [H8], [W6]; ranked list with source, category colour and age; read stories dim to secondary; restore scroll position when returning within 30 minutes.
+Do: masthead with the date as the title (not the app name [H19]); one freshness line; one topic button in the toolbar that opens a sheet (below); the logo and "AI;DR" are the title and a quiet menu (a small muted chevron), so iOS 26 draws no glass capsule behind them (`aidrHiddenSharedBackground`); system search in the Search tab, not on Today [A25], [H8], [W6]; ranked list with source, category colour and age; read stories dim to secondary; restore scroll position when returning within 30 minutes.
 Don't: stack more than three rows of chrome above the first headline; show unlabeled icon segments ("=" and "≡"); put the app name as a nav title; show a count the reader cannot explain; mutate the list while scrolling; show black or centre-cropped thumbnails.
 
-**Under the brief.** The brief is the start of the day, not the end of the page. After "Show more", `MoreSection` lists every other story of the day under "More today" / "Thêm hôm nay", in rank order, in the same row style as the ranked list, in the chosen topic or tag. A story the brief shows is not listed again; one that "Show more" lifts into the brief leaves this list. Then "Load earlier day" / "Xem ngày trước đó" appends the previous day under its date, one day per tap, until the server has none. A day comes from the saved 3-day feed when the feed holds all of it (its oldest day is cut off by the 72-hour window), else from `/api/feed?days=1&before=` as the web's feed pages back. Fetched days are kept in memory only; a new edition day starts over. A failed load says so and keeps the button. No sign-in. The list is a `LazyVStack`. Ranked mode is unchanged.
+**Under the brief.** The brief is the start of the day, not the end of the page. After "Show more", `MoreSection` lists every other story of the day under "More today" / "Thêm hôm nay", in rank order, in the same row style as the ranked list, with the chosen tag. First, under "For you" / "Dành cho bạn", up to 5 of those stories on the reader's interests, with a line that names them; a tag or "Only my topics" makes it step aside. A story the brief shows is not listed again; one that "Show more" lifts into the brief leaves this list. Then "Load earlier day" / "Xem ngày trước đó" appends the previous day under its date, one day per tap, until the server has none. A day comes from the saved 3-day feed when the feed holds all of it (its oldest day is cut off by the 72-hour window), else from `/api/feed?days=1&before=` as the web's feed pages back. Fetched days are kept in memory only; a new edition day starts over. A failed load says so and keeps the button. No sign-in. The list is a `LazyVStack`. Ranked mode is unchanged.
 
-**Topic sheet.** A `Menu` with every topic and tag one per row ran off the screen. `TopicSheet` is a medium or large sheet with a drag indicator and the system's own background (glass on iOS 26): a two-part control for Show (the brief, all stories), one for Count (8, 12, 16; brief only), topics as wrapping capsules with their color dot and count, then trending tags as smaller capsules. The controls are capsule buttons, not segmented pickers, so each keeps its own accessibility id. A choice applies at once and closes the sheet. Every capsule has a 44 pt tap target.
+**Topic sheet.** A `Menu` with every topic and tag one per row ran off the screen. `TopicSheet` is a medium or large sheet with a drag indicator and the system's own background (glass on iOS 26): a two-part control for Show (the brief, all stories), one for Count (8, 12, 16; brief only), topics as wrapping capsules with their color dot and count, the "Only my topics" switch under them, then trending tags as smaller capsules. The controls are capsule buttons, not segmented pickers, so each keeps its own accessibility id. A choice applies at once. Topics are the reader's interests, a multiple choice: a topic, All topics or the switch keeps the sheet open and Done closes it; Show, Count and a tag close it. All topics shows every story again (switch off, no tag) and keeps the interests. A tag no row of the brief carries leaves a line saying so in place of the brief. The button reads "All topics" ("Chủ đề" in Vietnamese: the longer name plus the logo's chevron pushed Settings into the bar's overflow menu at the largest text size), the tag, or, with the switch on, the topics the lists keep ("Papers & research", "2 topics"). Every capsule has a 44 pt tap target.
+
+**Timeline menu.** Owner's TestFlight note, build 449: the logo and name in Today's bar open a `Menu` that switches what Today lists: News (the default), Paper of the day (the newest pick with the earlier picks under it) or Model releases. The paper and model pages are reused as Today's list, without their own title. The name beside the logo follows the choice (AI;DR, Papers, Models). The choice is saved in `ReaderPrefs.timeline`. The topic button shows only on News.
 
 ### Story
 
@@ -294,12 +296,12 @@ Don't: show "Send a test now" to everyone (debug build or when authorized only);
 ### Onboarding
 
 Owner request, 2026-12-11: a reader can make the app theirs on first launch. Four screens, Skip on each: language, interests, look (appearance, accent, text size over a live story preview), daily brief time. Choices apply as they are made; Skip puts back what the reader had when it opened. It shows only to a new reader: `OnboardingGate` settles once per launch, before anything is saved, and a reader of an earlier build (saved prefs, a refresh time, a notification choice, or a saved edition) is marked finished and keeps every setting. Settings > Interests edits the topics and runs it again.
-Interests (`ReaderInterest`, saved in `ReaderPrefs`) change order only, on the phone. The top 3 stories keep their place for everyone. Feed moves stories on the reader's topics ahead of the rest of the brief and labels them "For you"; Today keeps the brief as it is and lists up to 5 of the day's other stories on those topics under it, as "For you", with a line that names the topics. Nothing is hidden, nothing is sent.
+Interests (`ReaderInterest`, saved in `ReaderPrefs`) are the reader's topics, one multi-select set shared by onboarding, Settings > Interests and Today's topic sheet, and kept across launches. Owner decision, #1325: topics move stories up, they do not hide any. The top 3 keep their place for everyone. Feed moves stories on the reader's topics ahead of the rest of the brief and labels them "For you"; Today keeps the brief as it is and lists up to 5 of the day's other stories on those topics under it, as "For you". "Only my topics" (`ReaderPrefs.onlyMyTopics`, off by default, in the topic sheet and Settings > Interests, kept across launches) narrows Today's lists to the topics: More today, earlier days and All stories. The brief is never personalised, and Feed does not change. With the switch on, the day header adds "N on your topics" beside the day's count and the brief's. When none of the day's stories is on the topics, the list says so and offers "Show all topics" / "Xem mọi chủ đề", which turns the switch off and keeps the topics. Skip in the setup keeps the topics. Nothing is sent.
 Don't: ask for notification permission unless the reader taps "Remind me" (Not now is the other choice); show it again to a reader who finished or skipped it; show it in a UI test or screenshot run that did not ask for it (`-aidr.ui.onboarding YES`).
 
 ### Paper of the day and model releases
 
-Owner request, 2026-12-11: a reader can follow "AI paper of the day" and "Model releases". Both are pages pushed on Today, not tabs and not filters: the topic sheet's "Daily picks" row and Settings > Interests (which closes and opens the page on Today) lead there. Contracts: [docs/decisions/paper-of-the-day.md](../../docs/decisions/paper-of-the-day.md) and ALGORITHM.md §8b.
+Owner request, 2026-12-11: a reader can follow "AI paper of the day" and "Model releases". Both are pages pushed on Today, not tabs and not filters: the topic sheet's "Daily picks" row and Settings > Interests (which closes and opens the page on Today) lead there. Since build 449 each is also a timeline of its own on Today, from the logo menu (see Timeline menu). Contracts: [docs/decisions/paper-of-the-day.md](../../docs/decisions/paper-of-the-day.md) and ALGORITHM.md §8b.
 Do: a compact card over the brief only on a day whose pick exists (`PapersPage.today`, the audience-zone day), closed with its × until the next pick (`aidr.paperCard.dismissed`); the paper's own date, a Preprint label and the authors' credit; the explainer of the reader's language drawn top to bottom as our own diagram (problem, key idea, numbered steps, result on a light signal wash, limits in a dashed outline), from the fields only; releases by day with family, organization, an Open weights or API capsule, the specs the listing states and links out; a tap on a release opens its story. Both read the content cache first (`.papers`, `.models(lang)`) and show the one offline line.
 Don't: show the other language's explainer or headline when one is missing (say "not ready", or "Read the story"); copy a figure from the paper; show a spec the listing did not state; call yesterday's pick "today".
 
@@ -380,6 +382,7 @@ Targets are goals to measure, not measurements. Follow measure, change, measure 
 ## Sources
 
 HIG (fetched 2026-11-28 from the DocC JSON behind these pages)
+
 - [H1] Tab bars https://developer.apple.com/design/human-interface-guidelines/tab-bars
 - [H2] Loading https://developer.apple.com/design/human-interface-guidelines/loading
 - [H3] Launching https://developer.apple.com/design/human-interface-guidelines/launching
@@ -401,6 +404,7 @@ HIG (fetched 2026-11-28 from the DocC JSON behind these pages)
 - [H19] Toolbars https://developer.apple.com/design/human-interface-guidelines/toolbars
 
 Apple developer documentation
+
 - [A1] Choosing background strategies https://developer.apple.com/documentation/backgroundtasks/choosing-background-strategies-for-your-app
 - [A2] Using background tasks to update your app https://developer.apple.com/documentation/uikit/using-background-tasks-to-update-your-app
 - [A3] earliestBeginDate https://developer.apple.com/documentation/backgroundtasks/bgtaskrequest/earliestbegindate
@@ -430,6 +434,7 @@ Apple developer documentation
 - [A28] ContentUnavailableView https://developer.apple.com/documentation/swiftui/contentunavailableview
 
 WWDC (transcripts read for [W1], [W2], [W5]; the rest are titles verified on the session pages, not summarized)
+
 - [W1] WWDC25 227 Finish tasks in the background https://developer.apple.com/videos/play/wwdc2025/227/ ("The system aligns these tasks with app usage history. Frequently used apps have an increased chance of being scheduled.")
 - [W2] WWDC22 10142 Efficiency awaits: Background tasks in SwiftUI https://developer.apple.com/videos/play/wwdc2022/10142/
 - [W3] WWDC25 306 Optimize SwiftUI performance with Instruments https://developer.apple.com/videos/play/wwdc2025/306/
@@ -443,6 +448,7 @@ WWDC (transcripts read for [W1], [W2], [W5]; the rest are titles verified on the
 - [W11] App Intents and Shortcuts: WWDC22 10169 Design App Shortcuts https://developer.apple.com/videos/play/wwdc2022/10169/, WWDC25 244 Get to know App Intents https://developer.apple.com/videos/play/wwdc2025/244/, WWDC26 310 What's new in Shortcuts https://developer.apple.com/videos/play/wwdc2026/310/
 
 Other
+
 - [R1] RFC 5861, stale-while-revalidate and stale-if-error https://httpwg.org/specs/rfc5861.html
 - [R2] App Review Guidelines 4.5.4 Push Notifications https://developer.apple.com/app-store/review/guidelines/#push-notifications
 - [R3] MacStories on Reeder: "no concept of an article that's been read or unread", position kept, new items "fill in above" https://www.macstories.net/reviews/reeder-a-new-approach-to-following-feeds/

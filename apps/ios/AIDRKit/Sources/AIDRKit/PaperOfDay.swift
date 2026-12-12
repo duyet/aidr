@@ -12,6 +12,83 @@ public struct PaperExplainer: Decodable, Sendable, Equatable {
   public var steps: [String]
   public var result: String
   public var limits: String
+  /// The generated diagram (apps/web/src/lib/paper-figure.ts); nil on older rows.
+  public var figure: PaperFigure?
+}
+
+extension PaperExplainer {
+  enum CodingKeys: String, CodingKey { case tldr, problem, idea, steps, result, limits, figure }
+
+  /// A figure that does not decode, or a kind this build does not know, is
+  /// dropped; the explainer it came with stays.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    tldr = try c.decode(String.self, forKey: .tldr)
+    problem = try c.decode(String.self, forKey: .problem)
+    idea = try c.decode(String.self, forKey: .idea)
+    steps = try c.decode([String].self, forKey: .steps)
+    result = try c.decode(String.self, forKey: .result)
+    limits = try c.decode(String.self, forKey: .limits)
+    figure = try? c.decodeIfPresent(PaperFigure.self, forKey: .figure)
+  }
+}
+
+public struct PaperFigureNode: Decodable, Sendable, Equatable {
+  public var id: String
+  public var label: String
+  public var detail: String?
+}
+
+public struct PaperFigureEdge: Decodable, Sendable, Equatable {
+  public var from: String
+  public var to: String
+}
+
+public struct PaperFigureRow: Decodable, Sendable, Equatable {
+  public var aspect: String
+  public var baseline: String
+  public var method: String
+}
+
+/// One paper's diagram as typed data. `flow`: stages of boxes, every edge
+/// from one stage to the next. `compare`: the method against a baseline.
+public enum PaperFigure: Decodable, Sendable, Equatable {
+  case flow(caption: String, stages: [[PaperFigureNode]], edges: [PaperFigureEdge])
+  case compare(caption: String, baseline: String, method: String, rows: [PaperFigureRow])
+
+  enum CodingKeys: String, CodingKey { case kind, caption, stages, edges, baseline, method, rows }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let caption = try c.decode(String.self, forKey: .caption)
+    switch try c.decode(String.self, forKey: .kind) {
+    case "flow":
+      self = .flow(
+        caption: caption,
+        stages: try c.decode([[PaperFigureNode]].self, forKey: .stages),
+        edges: try c.decode([PaperFigureEdge].self, forKey: .edges))
+    case "compare":
+      self = .compare(
+        caption: caption,
+        baseline: try c.decode(String.self, forKey: .baseline),
+        method: try c.decode(String.self, forKey: .method),
+        rows: try c.decode([PaperFigureRow].self, forKey: .rows))
+    default:
+      throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown figure kind")
+    }
+  }
+
+  public var caption: String {
+    switch self {
+    case let .flow(caption, _, _), let .compare(caption, _, _, _): caption
+    }
+  }
+
+  /// The labels a box's arrows lead to, in edge order.
+  public static func next(of id: String, stages: [[PaperFigureNode]], edges: [PaperFigureEdge]) -> [String] {
+    let labels = Dictionary(stages.flatMap { $0 }.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
+    return edges.filter { $0.from == id }.map { labels[$0.to] ?? $0.to }
+  }
 }
 
 /// GET /api/papers?limit=N: the newest picks first. Language-neutral: each

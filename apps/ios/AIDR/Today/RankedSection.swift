@@ -4,8 +4,10 @@ import SwiftUI
 /// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
-  /// A chip filters the list.
+  /// "Only my topics" or a tag narrows the list.
   let filtered: Bool
+  /// "Only my topics" left no story of the day: the list offers every story again.
+  var noTopicMatch = false
   let learned: [String]
   let lang: Lang
   var marks: [String: RankMark] = [:]
@@ -21,7 +23,9 @@ struct RankedSection: View {
         .padding(.bottom, Spacing.xs)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("ranked-header")
-      if stories.isEmpty {
+      if stories.isEmpty, noTopicMatch {
+        NoTopicStories(lang: lang)
+      } else if stories.isEmpty {
         Text(
           !filtered
             ? (lang == .vi ? "Chưa có tin nào hôm nay." : "No stories yet today.")

@@ -8,8 +8,8 @@ struct DigestSection: View {
   let store: TodayStore
   let feed: Feed
   let lang: Lang
-  /// The topic the reader picked: only digest rows about it show.
-  let category: String?
+  /// The trending tag picked in the topic sheet: only rows with it show. The
+  /// reader's topics never narrow the brief.
   let tag: String?
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -17,12 +17,12 @@ struct DigestSection: View {
 
   var body: some View {
     let prefs = prefsStore.prefs
-    let full = TodayDigest.rows(feed, lang: lang, category: nil)
+    let full = TodayDigest.rows(feed, lang: lang)
     let order = full.compactMap(\.itemId)
     // "Show more" steps through TodayDigest.steps; until then the reader's count.
     let limit = store.digestLimit ?? prefs.digestCount
-    let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: category, tag: tag))
-    let rows = TodayDigest.shown(feed, lang: lang, category: category, tag: tag, limit: limit)
+    let all = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, tag: tag))
+    let rows = TodayDigest.shown(feed, lang: lang, tag: tag, limit: limit)
     let items = feed.itemsById
     let compact = prefs.layout == .compact
     let thumbs = ThumbURL.digest(feed, lang: lang, base: ThumbSource.base)
@@ -32,6 +32,14 @@ struct DigestSection: View {
           .font(.inter(14, relativeTo: .body))
           .foregroundStyle(Palette.mutedForeground)
           .padding(Spacing.lg)
+      } else if rows.isEmpty {
+        // A tag that no row of the brief carries: say so, not a blank brief
+        // with no lead story. The stories with it are listed under the brief.
+        Text(lang == .vi ? "Không có tin nào trong bản tin mang thẻ này." : "No story in the brief has this tag.")
+          .font(.inter(14, relativeTo: .body))
+          .foregroundStyle(Palette.mutedForeground)
+          .padding(Spacing.lg)
+          .accessibilityIdentifier("digest-no-tag-match")
       } else {
         if let lead = rows.first {
           DigestLink(row: lead, day: feed.tldr?.date, thumb: thumbs[lead.rank], lang: lang, neighbors: order, zoomSource: false) {

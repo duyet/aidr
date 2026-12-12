@@ -17,7 +17,7 @@ This directory is the maintained source for verifying the public surfaces of aid
 - Start every recipe from `doctor` unless the feature names a different precondition.
 - Treat route paths as literal (`/`, `/about`, `/subscribe`, `/api/public`). `/extension` redirects to `/subscribe`.
 - Run HTTP through `verify-aidr fetch` / `verify-aidr drive <feature>`.
-- Screenshots are optional. `verify-aidr screenshot --path / --viewport mobile` when Chrome/Chromium is on `PATH`.
+- Screenshots are optional. `verify-aidr screenshot --path / --viewport mobile` finds Chrome by `CHROME_BIN`, a real Chrome/Chromium binary (snap stubs are skipped), or the Playwright headless shell under `~/.cache/ms-playwright`.
 - Restore nothing: these drives only send GET and OPTIONS requests. `thumbs` and `og` can make the live Worker render and store an image, as a reader would.
 
 ## Proof and skip reporting
@@ -54,3 +54,8 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Public API](./api-public.md) covers unauthenticated `GET /api/public` and CORS preflight.
 - [Analytics and attribution](./analytics.md) covers page views, campaign landings, and channel clicks.
 - [Telegram workflow](./telegram.md) covers the public channel path, generated-link attribution, and credential-gated delivery checks.
+- [Timeline menu](./timeline.md) covers the logo chevron and the `/`, `/papers`, `/models` timelines.
+- [Paper of the day](./papers.md) covers `/papers`, `/papers/<date>` and `/api/papers`.
+- [Model releases](./models.md) covers `/models`, `/api/models` and `/models.xml`.
+- [Topic picker](./topics.md) covers the first-visit prompt, the picker and "Only my topics".
+- [Explain and More on this](./explain.md) covers the dark `explain` and always-on `related` story fields.

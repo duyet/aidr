@@ -7,12 +7,16 @@ import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  openSync,
+  readSync,
+  closeSync,
+  readdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,6 +43,11 @@ const FEATURES = [
   "html-cache",
   "thumbs",
   "og",
+  "timeline",
+  "papers",
+  "models",
+  "topics",
+  "explain",
 ];
 
 /** Mirrors LLM_TASK_FAILING_MIN_ATTEMPTS in apps/web/worker/health.ts. */
@@ -66,7 +75,8 @@ Commands:
                                   generated-card probe, and the IV Editor checklist with
                                   clearly-labelled rhash/query-template placeholders
   drive <feature>                 health | homepage | tldr | about | extension | api-public |
-                                  analytics | telegram | html-cache | thumbs | og | all
+                                  analytics | telegram | html-cache | thumbs | og | timeline | papers | models |
+                                  topics | explain | all
   fetch [--path /]                GET a path; save body under evidence
   screenshot [--path /] [--viewport desktop|mobile]
   drive analytics               Campaign landing + channel-link HTTP proof
@@ -209,14 +219,45 @@ function chromeBin() {
   if (process.env.CHROME_BIN && existsSync(process.env.CHROME_BIN)) {
     return process.env.CHROME_BIN;
   }
-  return (
-    [
-      "/opt/google/chrome/chrome",
-      "/usr/bin/google-chrome-stable",
-      "/usr/bin/chromium-browser",
-      "/usr/bin/chromium",
-    ].find((p) => existsSync(p)) || ""
-  );
+  const real = [
+    "/opt/google/chrome/chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/chromium",
+  ].find((p) => existsSync(p) && !isScript(p));
+  return real || playwrightShell();
+}
+
+/** A snap stub (/usr/bin/chromium-browser) is a shell script, not a browser. */
+function isScript(path) {
+  try {
+    const fd = openSync(path, "r");
+    const head = Buffer.alloc(2);
+    readSync(fd, head, 0, 2, 0);
+    closeSync(fd);
+    return head.toString() === "#!";
+  } catch {
+    return false;
+  }
+}
+
+/** Newest headless shell that `npx playwright install` left under ~/.cache/ms-playwright. */
+function playwrightShell() {
+  const root = join(process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), ".cache", "ms-playwright"));
+  try {
+    const dirs = readdirSync(root)
+      .filter((d) => d.startsWith("chromium_headless_shell-"))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    for (const d of dirs) {
+      for (const arch of ["chrome-headless-shell-linux64", "chrome-linux"]) {
+        const p = join(root, d, arch, "chrome-headless-shell");
+        if (existsSync(p)) return p;
+      }
+    }
+  } catch {
+    /* no playwright cache */
+  }
+  return "";
 }
 
 async function httpGet(url, { ua = "", accept = "", method = "GET", headers = {}, redirect = "follow" } = {}) {
@@ -752,7 +793,8 @@ function runChromeScreenshot({ url, dest, viewport }) {
     "--no-first-run",
     "--no-default-browser-check",
     `--user-data-dir=${profile}`,
-    "--remote-debugging-port=0",
+    // The headless shell refuses a debugging port next to --screenshot.
+    ...(bin.endsWith("chrome-headless-shell") ? [] : ["--remote-debugging-port=0"]),
     `--window-size=${size.width},${size.height}`,
     `--screenshot=${dest}`,
     `--user-agent=${CHROME_UA}`,
@@ -1401,6 +1443,192 @@ async function driveApiPublic(ctx) {
   };
 }
 
+const TIMELINE_LABELS = ["Chọn timeline", "Choose timeline"];
+
+async function jsonGet(url) {
+  const res = await httpGet(url, { ua: CHROME_UA, accept: "application/json" });
+  let json = null;
+  try {
+    json = JSON.parse(res.body);
+  } catch {
+    /* reported through ok */
+  }
+  return { res, json };
+}
+
+/** Headless Chrome dumps the DOM after hydration, so client-only UI is visible. */
+function chromeDom(url) {
+  const bin = chromeBin();
+  if (!bin) return { skipped: true, reason: "no chrome", dom: "" };
+  const profile = mkdtempSync(join(tmpdir(), "verify-aidr-dom-"));
+  const run = spawnSync(
+    bin,
+    [
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      `--user-data-dir=${profile}`,
+      `--user-agent=${CHROME_UA}`,
+      "--window-size=390,844",
+      "--virtual-time-budget=8000",
+      "--dump-dom",
+      url,
+    ],
+    { encoding: "utf8", timeout: 30_000, maxBuffer: 32 * 1024 * 1024 }
+  );
+  rmSync(profile, { recursive: true, force: true });
+  return { skipped: false, dom: run.stdout || "", exitCode: run.status };
+}
+
+async function driveTimeline(ctx) {
+  const { base, evidenceDir } = ctx;
+  const pages = {};
+  for (const path of ["/", "/papers", "/models"]) {
+    const res = await httpGet(`${base}${path}`, { ua: CHROME_UA, accept: "text/html" });
+    const slug = path === "/" ? "home" : path.slice(1);
+    save(evidenceDir, `timeline-${slug}.html`, res.body);
+    pages[path] = {
+      status: res.status,
+      chevron: TIMELINE_LABELS.some((l) => res.body.includes(`aria-label="${l}"`)),
+    };
+  }
+  const shot = await runChromeScreenshot({
+    url: `${base}/models`,
+    dest: join(evidenceDir, "timeline-models-mobile.png"),
+    viewport: "mobile",
+  });
+  return {
+    ok: Object.values(pages).every((p) => p.status === 200 && p.chevron) && (shot.skipped || shot.ok),
+    feature: "timeline",
+    pages,
+    screenshot: shot.skipped ? "skipped" : shot.dest,
+  };
+}
+
+const PAPER_SECTIONS = ["tldr", "problem", "idea", "result", "limits"];
+
+function explainerShape(e) {
+  return e === null || (PAPER_SECTIONS.every((k) => typeof e?.[k] === "string") && Array.isArray(e.steps));
+}
+
+async function drivePapers(ctx) {
+  const { base, evidenceDir } = ctx;
+  const page = await httpGet(`${base}/papers`, { ua: CHROME_UA, accept: "text/html" });
+  save(evidenceDir, "papers.html", page.body);
+  const api = await jsonGet(`${base}/api/papers?limit=3`);
+  save(evidenceDir, "papers-api.json", api.res.body);
+  const papers = api.json?.papers;
+  const first = Array.isArray(papers) ? papers[0] : null;
+  const shape = Boolean(
+    first &&
+      /^\d{4}-\d{2}-\d{2}$/.test(first.date) &&
+      typeof first.title === "string" &&
+      first.paper_url?.startsWith("https://") &&
+      "explainer_en" in first &&
+      "explainer_vi" in first &&
+      explainerShape(first.explainer_en) &&
+      explainerShape(first.explainer_vi)
+  );
+  const day = first ? await httpGet(`${base}/papers/${first.date}`, { ua: CHROME_UA, accept: "text/html" }) : null;
+  const shot = await runChromeScreenshot({
+    url: `${base}/papers`,
+    dest: join(evidenceDir, "papers-mobile.png"),
+    viewport: "mobile",
+  });
+  return {
+    ok: page.status === 200 && api.res.status === 200 && shape && day?.status === 200 && (shot.skipped || shot.ok),
+    feature: "papers",
+    pageStatus: page.status,
+    apiStatus: api.res.status,
+    newest: first ? { date: first.date, paper_id: first.paper_id, vi: first.explainer_vi !== null } : null,
+    dayStatus: day?.status ?? null,
+    screenshot: shot.skipped ? "skipped" : shot.dest,
+  };
+}
+
+async function driveModels(ctx) {
+  const { base, evidenceDir } = ctx;
+  const page = await httpGet(`${base}/models`, { ua: CHROME_UA, accept: "text/html" });
+  save(evidenceDir, "models.html", page.body);
+  const api = await jsonGet(`${base}/api/models`);
+  save(evidenceDir, "models-api.json", api.res.body);
+  const releases = api.json?.releases;
+  const first = Array.isArray(releases) ? releases[0] : null;
+  const shape = Boolean(
+    first &&
+      typeof first.family === "string" &&
+      typeof first.org === "string" &&
+      ["api", "open-weight"].includes(first.kind) &&
+      Array.isArray(first.models) &&
+      Array.isArray(first.stories)
+  );
+  const rss = await httpGet(`${base}/models.xml`, { ua: CHROME_UA });
+  const shot = await runChromeScreenshot({
+    url: `${base}/models`,
+    dest: join(evidenceDir, "models-mobile.png"),
+    viewport: "mobile",
+  });
+  return {
+    ok:
+      page.status === 200 &&
+      api.res.status === 200 &&
+      shape &&
+      rss.status === 200 &&
+      rss.contentType.includes("xml") &&
+      (shot.skipped || shot.ok),
+    feature: "models",
+    pageStatus: page.status,
+    releases: Array.isArray(releases) ? releases.length : null,
+    rssStatus: rss.status,
+    screenshot: shot.skipped ? "skipped" : shot.dest,
+  };
+}
+
+async function driveTopics(ctx) {
+  const { base, evidenceDir } = ctx;
+  const html = await httpGet(`${base}/`, { ua: CHROME_UA, accept: "text/html" });
+  const prompt = ["Bạn quan tâm chủ đề nào?", "What do you follow?"];
+  const inServerHtml = prompt.some((p) => html.body.includes(p));
+  const dom = chromeDom(`${base}/`);
+  if (!dom.skipped) save(evidenceDir, "topics-home-dom.html", dom.dom);
+  const shot = await runChromeScreenshot({
+    url: `${base}/`,
+    dest: join(evidenceDir, "topics-home-mobile.png"),
+    viewport: "mobile",
+  });
+  const hydrated = dom.skipped ? null : prompt.some((p) => dom.dom.includes(p));
+  return {
+    ok: html.status === 200 && !inServerHtml && (dom.skipped || hydrated === true),
+    feature: "topics",
+    status: html.status,
+    promptInServerHtml: inServerHtml,
+    promptAfterHydration: hydrated,
+    screenshot: shot.skipped ? "skipped" : shot.dest,
+  };
+}
+
+async function driveExplain(ctx) {
+  const { base, evidenceDir } = ctx;
+  const feed = await jsonGet(`${base}/api/feed`);
+  const flag = feed.json?.features?.explain;
+  const id = feed.json?.days?.find((d) => d.items?.length)?.items?.[0]?.id;
+  const story = id ? await jsonGet(`${base}/api/story/${id}`) : null;
+  const body = story?.json;
+  if (body) save(evidenceDir, "explain-story.json", `${JSON.stringify(body, null, 2)}\n`);
+  const related = Array.isArray(body?.related);
+  const explainPresent = body ? "explain" in body : null;
+  const explainOk = flag === true ? true : explainPresent === false;
+  return {
+    ok: feed.res.status === 200 && typeof flag === "boolean" && story?.res.status === 200 && related && explainOk,
+    feature: "explain",
+    featuresExplain: flag,
+    storyId: id ?? null,
+    relatedCount: related ? body.related.length : null,
+    explainPresent,
+  };
+}
+
 const DRIVERS = {
   homepage: driveHomepage,
   feed: driveHomepage,
@@ -1410,6 +1638,11 @@ const DRIVERS = {
   "html-cache": driveHtmlCache,
   thumbs: driveThumbs,
   og: driveOg,
+  timeline: driveTimeline,
+  papers: drivePapers,
+  models: driveModels,
+  topics: driveTopics,
+  explain: driveExplain,
   about: driveAbout,
   extension: driveExtension,
   analytics: driveAnalytics,

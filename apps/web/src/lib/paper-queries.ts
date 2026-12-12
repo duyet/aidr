@@ -56,8 +56,8 @@ function toPaper(row: PaperRow): PaperOfDay {
       points: signals.points ?? 0,
       score: signals.score ?? 0,
     },
-    explainer_en: readStoredExplainer(row.explainer_en),
-    explainer_vi: readStoredExplainer(row.explainer_vi),
+    explainer_en: readStoredExplainer(row.explainer_en, "en"),
+    explainer_vi: readStoredExplainer(row.explainer_vi, "vi"),
   };
 }
 

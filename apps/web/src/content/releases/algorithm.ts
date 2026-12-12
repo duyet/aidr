@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: "The paper of the day now comes with one diagram of its own. In the same call that writes the explanation, the model also fills in a diagram of the paper as data, in English and in Vietnamese: either the method or architecture as stages of boxes joined by arrows, or the method side by side with the baseline it is measured against. It never writes drawing code. The site and the app draw the diagram from that data. A diagram is thrown out when it does not fit the shape, when an arrow skips a stage, when it holds a number the title and abstract do not state, or when the Vietnamese one is not in Vietnamese. The explanation is kept either way. The answer may now run up to 4,096 tokens, up from 2,048, so the longer reply is not cut off. Papers explained before today keep their explanation and get no diagram. The model and the pick are unchanged.",
+      vi: "Bài báo của ngày giờ có thêm một sơ đồ riêng. Trong cùng lần gọi viết phần giải thích, model điền luôn sơ đồ của bài dưới dạng dữ liệu, bằng tiếng Anh và tiếng Việt: hoặc phương pháp hay kiến trúc dưới dạng các tầng ô nối bằng mũi tên, hoặc phương pháp đặt cạnh phương pháp gốc mà bài so sánh. Model không bao giờ viết mã vẽ. Website và app tự vẽ sơ đồ từ dữ liệu đó. Sơ đồ bị loại khi sai cấu trúc, khi có mũi tên nhảy qua một tầng, khi có con số không nằm trong tiêu đề và tóm tắt, hoặc khi bản tiếng Việt không viết bằng tiếng Việt. Phần giải thích vẫn được giữ dù sơ đồ bị loại. Câu trả lời giờ được dài tới 4.096 token thay vì 2.048, để phần trả lời dài hơn không bị cắt. Các bài đã giải thích trước hôm nay giữ nguyên phần giải thích và không có sơ đồ. Model và cách chọn bài không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: 'The daily TL;DR no longer keeps a closing sentence its stories do not support. When a bullet\'s last sentence shares under a quarter of its words with the stories it cites, it is cut, in English and in Vietnamese. On the last four editions this would have cut 9 of 55 bullets, such as "The move targets both cyber defense and crisis handling." after a headline that said nothing of the kind. A Vietnamese bullet over 270 characters is also sent back for a rewrite.',
       vi: 'TL;DR hằng ngày không còn giữ câu cuối mà các tin nó dẫn không nói tới. Khi câu cuối của một bullet chỉ trùng chưa tới một phần tư số từ với các tin được dẫn, câu đó bị cắt, ở cả bản tiếng Anh lẫn tiếng Việt. Trên bốn số gần nhất, cách này sẽ cắt 9 trong 55 bullet, như câu "The move targets both cyber defense and crisis handling." đặt sau một tiêu đề không hề nhắc tới điều đó. Bullet tiếng Việt dài hơn 270 ký tự cũng bị trả về để viết lại.',
     },

@@ -9,6 +9,9 @@ struct PaperScreen: View {
   /// The pick to show; nil is the newest.
   let date: String?
   let lang: Lang
+  /// Today's list when the reader picked Papers in the logo menu: no title or
+  /// share button of its own, the bar is Today's.
+  var asTimeline = false
   @State private var store = SavedContentStore<PapersPage>.papers()
   @State private var web: StoryLink?
   @Environment(\.scenePhase) private var scenePhase
@@ -24,11 +27,11 @@ struct PaperScreen: View {
   var body: some View {
     content
       .background(Palette.background)
-      .navigationTitle(t("Paper trong ngày", "Paper of the day"))
+      .navigationTitle(asTimeline ? "" : t("Paper trong ngày", "Paper of the day"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
-          if let url = paper?.shareURL(lang) {
+          if !asTimeline, let url = paper?.shareURL(lang) {
             ShareLink(item: url).simultaneousGesture(TapGesture().onEnded { track(.share(.link)) })
           }
         }

@@ -10,6 +10,10 @@ struct PaperDiagram: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if let figure = explainer.figure {
+        PaperFigureView(figure: figure, lang: lang)
+          .padding(.bottom, Spacing.md)
+      }
       PaperNode(symbol: "questionmark.circle", label: lang.pick("Vấn đề", "Problem"), id: "paper-node-problem") {
         PaperNodeText(explainer.problem)
       }

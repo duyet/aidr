@@ -988,7 +988,8 @@ ORDER BY week DESC, hits DESC
   `TELEGRAM_OWNER_CHAT_ID` DMs each freshly fired alert (same 6h cooldown)
   with evidence and the run link, plus one daily summary in the first run
   between 09–12h local (`daily-summary:<date>` in `stats.alerts` makes it
-  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write)
+  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write on `duyet/aidr` and
+  `duyet/anyrouter`)
   files `aidr-alert` issues, and only when it is set (it is not set on the
   Worker today, so the Telegram DM is the only report; a run that fires
   alerts logs one `GITHUB_ALERT_TOKEN is not set` warning naming them): LLM keys → `duyet/anyrouter`, others →
@@ -3002,6 +3003,14 @@ chunk-by-chunk PNG validation.
   no Vietnamese diacritics, or when it leaves "abstract" in English. A rejected English answer is a model miss and
   the chain moves on; a rejected Vietnamese one is stored as NULL and
   retried. An abstract under 300 characters gets no call.
+- **Figure.** Each language's explainer may carry `figure`, one diagram as
+  typed data (`src/lib/paper-figure.ts`), never markup: `flow` (2 to 5
+  stages of 1 to 3 boxes, at most 8, every arrow from one stage to the next)
+  for a method or architecture, or `compare` (method against a named
+  baseline, 2 to 4 rows). A figure that fails its shape, caps, number or
+  Vietnamese check is dropped and the explainer kept; the reason goes to the
+  run log. Rows written before figures, and a dropped figure, are never
+  re-asked. The answer cap is 4096 tokens so two figures fit.
 - **Languages never fall back.** A NULL explainer means that language is not
   written. The page says so and shows the title and links, never the
   other language.
@@ -3012,7 +3021,9 @@ chunk-by-chunk PNG validation.
   (`PAPERS_TOPIC`) when the loaded days hold a paper story: it filters the
   feed and the AI;DR bullets with `isPaperItem`, whatever the category, and
   shows the newest pick above the feed. The diagram is drawn from the
-  explainer fields; no figure from the paper is reused.
+  explainer fields and the generated figure; no figure from the paper is
+  reused. The figure renderer (`PaperFigure.tsx`) loads only with the
+  `/papers` routes.
 - **Cost.** Every run: one small D1 read of the two dates' flags. A date with
   no row also costs the candidate read on every run until a paper shows up
   (weekends): an index range over that day's published stories, a

@@ -97,7 +97,9 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
 }
 
 /// What the reader's interests change, on this iPhone only. The top stories
-/// stay in the order every reader sees; nothing is ever taken out.
+/// stay in the order every reader sees, and nothing is taken out unless the
+/// reader turns on "Only my topics" (`ReaderPrefs.topicFilter`), which narrows
+/// Today's lists, never the brief.
 public enum Personalize {
   /// The places at the top of a list that keep their rank for everyone.
   public static let keepTop = 3
