@@ -191,6 +191,8 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var comments: Int?
   public var rankScore: Double?
   public var sourceId: String?
+  /// The language the source published in; nil when the server sent none.
+  public var sourceLang: String?
   public var tags: [String]
   public var imageUrl: String?
   public var voteNet: Int?
@@ -201,7 +203,7 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
 
   enum CodingKeys: String, CodingKey {
     case id, url, title, titleVi, summary, summaryVi, category, publishedAt, points, comments
-    case rankScore, sourceId, tags, imageUrl, voteNet, sources, permalink, mediaManifest
+    case rankScore, sourceId, sourceLang, tags, imageUrl, voteNet, sources, permalink, mediaManifest
   }
 
   public init(from decoder: Decoder) throws {
@@ -218,6 +220,7 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     comments = try c.decodeIfPresent(Int.self, forKey: .comments)
     rankScore = try c.decodeIfPresent(Double.self, forKey: .rankScore)
     sourceId = try c.decodeIfPresent(String.self, forKey: .sourceId)
+    sourceLang = try c.decodeIfPresent(String.self, forKey: .sourceLang)
     tags = try c.decodeLossy(String.self, forKey: .tags)
     imageUrl = try c.decodeIfPresent(String.self, forKey: .imageUrl)
     voteNet = try c.decodeIfPresent(Int.self, forKey: .voteNet)

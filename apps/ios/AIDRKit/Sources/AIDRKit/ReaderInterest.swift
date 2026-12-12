@@ -234,26 +234,19 @@ public enum Personalize {
     interests.contains { $0.matches(item) }
   }
 
-  /// `list` with its first `keepTop` entries in place, then the ones about the
-  /// reader's interests, then the rest, each group in its own order. No
-  /// interests, no change. Entries with no story stay with the rest.
+  /// `list` as this reader sees it (`Taste.arrange`): the first `keepTop`
+  /// entries in place, then the ones about the reader's interests or what the
+  /// phone learned they like, then the rest, then the ones they like less. Stories
+  /// the reader hid are left out. No interests and nothing learned, no change.
+  /// Entries with no story stay with the rest.
   public static func order<T>(
-    _ list: [T], interests: Set<ReaderInterest>, keepTop: Int = Personalize.keepTop, item: (T) -> Item?
+    _ list: [T], interests: Set<ReaderInterest>, taste: TasteProfile = .empty, day: Int = 0,
+    keepTop: Int = Personalize.keepTop, item: (T) -> Item?
   ) -> [T] {
-    guard !interests.isEmpty, list.count > keepTop else { return list }
-    var head: [T] = []
-    var picked: [T] = []
-    var rest: [T] = []
-    for (index, entry) in list.enumerated() {
-      if index < keepTop {
-        head.append(entry)
-      } else if let story = item(entry), matches(story, interests) {
-        picked.append(entry)
-      } else {
-        rest.append(entry)
-      }
-    }
-    return head + picked + rest
+    guard !interests.isEmpty || !taste.weights.isEmpty || !taste.hidden.isEmpty else { return list }
+    return Taste.arrange(
+      list, interests: interests, onlyMyTopics: false, profile: taste, day: day, keepTop: keepTop, item: item
+    ).map(\.entry)
   }
 
   /// The stories under the brief that Today lists under For you, in rank order.

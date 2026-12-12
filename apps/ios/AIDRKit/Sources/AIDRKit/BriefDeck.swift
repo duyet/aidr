@@ -97,11 +97,13 @@ public struct BriefDeck: Equatable, Sendable {
   }
 
   /// With `interests` the story pages after the top `Personalize.keepTop`
-  /// put the reader's topics first. Each story keeps its rank as `position`,
-  /// so page ids do not change; the cover still previews the top stories.
+  /// put the reader's topics, and what the phone learned they like, first.
+  /// Each story keeps its rank as `position`, so page ids do not change; the
+  /// cover still previews the top stories. A story the reader hid elsewhere stays:
+  /// the brief is the same for everyone.
   public static func build(
     feed: Feed, lang: Lang, video: BriefVideo? = nil, limit: Int = 8, withImages: Bool = true,
-    interests: Set<ReaderInterest> = []
+    interests: Set<ReaderInterest> = [], taste: TasteProfile = .empty, day: Int = 0
   ) -> BriefDeck {
     let rows = Digest.rows(feed, lang: lang, limit: limit)
     guard !rows.isEmpty, let tldr = feed.tldr else {
@@ -124,7 +126,9 @@ public struct BriefDeck: Equatable, Sendable {
     var pages: [BriefPage] = [.cover(cover)]
     if let video { pages.append(.video(video)) }
     let item: (BriefStory) -> Item? = { story in story.row.itemId.flatMap { items[$0] } }
-    pages += Personalize.order(stories, interests: interests, item: item).enumerated().map { index, story in
+    var learned = taste
+    learned.hidden = []
+    pages += Personalize.order(stories, interests: interests, taste: learned, day: day, item: item).enumerated().map { index, story in
       var page = story
       page.forYou = index >= Personalize.keepTop && (item(story).map { Personalize.matches($0, interests) } ?? false)
       return BriefPage.story(page)
