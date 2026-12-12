@@ -47,7 +47,7 @@ const UPLOAD_TIMEOUT_MS = 120_000;
 export const LOCALES = { "metadata.en.md": "en-US", "metadata.vi.md": "vi" };
 const CATEGORIES = { News: "NEWS", None: null };
 /** Versions App Store Connect still lets us edit. */
-const EDITABLE = new Set([
+export const EDITABLE = new Set([
   "PREPARE_FOR_SUBMISSION",
   "DEVELOPER_REJECTED",
   "REJECTED",
