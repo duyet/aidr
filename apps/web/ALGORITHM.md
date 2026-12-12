@@ -47,7 +47,7 @@ Publish has two deliveries and they do not share a clock or a table:
 
 - **Email** (`worker/subscribe/send.ts`) — two lanes, English and Vietnamese. From 07:00 in each subscriber's timezone. Size 3/5/10 (default 5) and layout (`no-images`, `design`, `large` or `text`, see `src/lib/mail-format.ts`) and headline font (`sans` or `serif`, see `src/lib/mail-font.ts`, `subscribers.mail_font`) come from that subscriber. The subject leads with the top headlines plus "+N more"; the preheader is written, not story text (§11). Idempotency is `subscribers.last_sent_date`. Subscribers with `frequency = weekly` skip these lanes and get the weekly edition on Monday morning instead (§11, idempotency `last_weekly_sent`). A browser preview through the same `renderEditionEmail` is `GET /api/subscribe/preview?lang=&n=&format=&font=`.
 - **Telegram** (`worker/notify/`) — VI (`telegram`) and EN (`telegram-en`), from 08:00 `Asia/Ho_Chi_Minh`, one message with the day card's 6 stories, once per channel per local date in `notifications`. Trending stories use the same caps on every notifier.
-- **Facebook** (`worker/notify/facebook.ts`) — English Page (`facebook-en`) when `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` are set. Same digest hour and the same trending bar, cap and gap. One Graph `/{page-id}/feed` link post per send. Facebook scrapes that site for the preview. The Worker uploads no photo or video. Unset Page id and token leave the channel off. A policy or auth error is not retried. `pnpm facebook:mint` writes a new Page token into `.env.local`. Story links carry `utm_content=post-<id8>` (Telegram: `button-<id8>`, `link-<id8>`), the story id's first 8 characters. Once a day, behind the ingest alarm, `worker/notify/facebook-insights.ts` reads `post_media_view` and `post_clicks` for the last 12 sent posts into `post_stats` (migration 0073). A token without `read_insights` ends the run with NULL rows and no retry that day.
+- **Facebook** (`worker/notify/facebook.ts`) — English Page (`facebook-en`) when `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` are set. Same digest hour and the same trending bar, cap and gap. One Graph `/{page-id}/feed` link post per send. Facebook scrapes that site for the preview. The Worker uploads no photo or video. Unset Page id and token leave the channel off. A policy or auth error is not retried. A POST with no answer, or a 5xx, reads the Page feed once (`pages_read_engagement`): a post found there counts as sent, otherwise the outcome stays unknown, is logged at info and is never retried; `last_error` carries Graph's reason when the feed cannot be read (code 10 means the token lacks that permission). `pnpm facebook:mint` writes a new Page token into `.env.local`. Story links carry `utm_content=post-<id8>` (Telegram: `button-<id8>`, `link-<id8>`), the story id's first 8 characters. Once a day, behind the ingest alarm, `worker/notify/facebook-insights.ts` reads `post_media_view` and `post_clicks` for the last 12 sent posts into `post_stats` (migration 0073). A token without `read_insights` ends the run with NULL rows and no retry that day.
 - **RSS** (`src/lib/rss.ts`) — pulled, not pushed. `/feed.xml?lang=en|vi` (alias `/rss.xml`, short form `/feed` 301s to `/feed.xml`) renders the newest 100 feed items of the last 3 days on each request, title plus a summary cut at 600 characters, with no send table. Readers subscribe from `/subscribe?tab=rss`.
 
 An empty `bullets_vi` or `bullets_en` means that language is not ready. The channel skips and the next run retries. Notifiers strip page chrome and a trailing outlet credit from each bullet (`stripEmbeddedChrome`), drop a bullet that strips to nothing, and only then take the top `DIGEST_MAX_BULLETS`. A snapshot whose every bullet strips to nothing skips as `empty_after_strip`, not `no_snapshot`. Email is not a `Notifier`: a notifier is one target plus a trending post.
@@ -3753,14 +3753,20 @@ deliberately non-spammy.
   most 10 items, at most 40 MB of video). A generated share card never goes
   out with a video, as a still or as the poster, so a story with a video and
   only a share card sends the video alone. Email and the site still use the
-  card as the story's image. An over-cap album is dropped whole,
+  card as the story's image. A silent clip (a video track and no audio
+  track, a GIF saved as MP4 such as Twitter's `tweet_video`) is an animation
+  to Telegram and is refused in any `sendMediaGroup` (checked against the Bot
+  API, #1143): it is read from the `moov` handlers, goes out alone through
+  `sendVideo` when it is the story's only media, and otherwise stays out of
+  the album (`video:animation`), so the photo path carries the story. An
+  over-cap album is dropped whole,
   never truncated. A skip, or a call Telegram rejects, falls back to the
   photo path, then text. Durable multi-message delivery remains a follow-up.
 - **Fallback reasons are recorded.** Every downgrade (video to photo, photo
   to text) keeps its reason in `notifications.last_error` on the `sent` row
   as `fallback ok: <r1>; <r2>` (`fallback failed: ...` when the text send
   also failed) and in one `telegram_story_fallback` JSON console warning
-  (`story`, `reasons`, `delivered`). Reasons: `video:<unsafe_url|unreachable|
+  (`story`, `reasons`, `delivered`). Reasons: `video:<animation|unsafe_url|unreachable|
   size_unknown|oversized|not_mp4|duration_unknown|too_long>` (one per probed
   video), `album:too_many_items`, `album:over_byte_budget`,
   `video:plan_failed:<msg>`, `video:none_sendable`, `sendVideo:<Telegram
