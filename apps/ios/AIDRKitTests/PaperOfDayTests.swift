@@ -50,6 +50,38 @@ struct PaperOfDayTests {
   }
 
   /// The Today card shows only the pick of the audience-zone day, which starts at 17:00 UTC.
+  static func explainer(figure: String) -> String {
+    #"{"tldr":"T","problem":"P","idea":"I","steps":["S1","S2"],"result":"R","limits":"L","figure":\#(figure)}"#
+  }
+
+  /// The figure is additive: older rows have none, and a figure this build cannot
+  /// read is dropped without losing the explainer it came with.
+  @Test func aFigureIsOptionalAndNeverCostsTheExplainer() throws {
+    let flow = #"{"kind":"flow","caption":"C","stages":[[{"id":"in","label":"Frames"}],[{"id":"kda","label":"KDA","detail":"Fixed state"},{"id":"mota","label":"MoTA"}]],"edges":[{"from":"in","to":"kda"},{"from":"in","to":"mota"}]}"#
+    let compare = #"{"kind":"compare","caption":"C","baseline":"Old","method":"New","rows":[{"aspect":"Memory","baseline":"Grows","method":"Fixed"},{"aspect":"Tokens","baseline":"All","method":"Fewer"}]}"#
+    let unknown = #"{"kind":"svg","caption":"C","markup":"<svg/>"}"#
+    let broken = #"{"kind":"flow","caption":"C"}"#
+    let json = #"{"papers":[\#(Self.paper(date: "2026-12-12", en: Self.explainer(figure: flow), vi: Self.explainer(figure: compare))),\#(Self.paper(date: "2026-12-11", en: Self.explainer(figure: unknown), vi: Self.explainer(figure: broken))),\#(Self.paper(date: "2026-12-10"))]}"#
+    let page = try Self.page(json)
+    #expect(page.papers.map(\.date) == ["2026-12-12", "2026-12-11", "2026-12-10"])
+    guard case let .flow(_, stages, edges) = page.papers[0].explainer(.en)?.figure else {
+      Issue.record("the flow figure decodes")
+      return
+    }
+    #expect(stages.map { $0.map(\.id) } == [["in"], ["kda", "mota"]])
+    #expect(PaperFigure.next(of: "in", stages: stages, edges: edges) == ["KDA", "MoTA"])
+    if case let .compare(_, baseline, method, rows) = page.papers[0].explainer(.vi)?.figure {
+      #expect(baseline == "Old" && method == "New" && rows.count == 2)
+    } else {
+      Issue.record("the compare figure decodes")
+    }
+    #expect(page.papers[1].explainer(.en)?.tldr == "T", "an unknown kind keeps the explainer")
+    #expect(page.papers[1].explainer(.en)?.figure == nil)
+    #expect(page.papers[1].explainer(.vi)?.figure == nil, "a broken figure keeps the explainer")
+    #expect(page.papers[1].explainer(.vi)?.tldr == "T")
+    #expect(page.papers[2].explainer(.en)?.figure == nil, "rows written before figures read as before")
+  }
+
   @Test func todayIsTheAudienceZoneDay() throws {
     let page = try Self.page(#"{"papers":[\#(Self.paper(date: "2026-12-11")),\#(Self.paper(date: "2026-12-09"))]}"#)
     let morningThere = Date(timeIntervalSince1970: 1_796_950_800)  // 2026-12-11 08:00 UTC+7 is 01:00 UTC
