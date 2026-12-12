@@ -423,6 +423,26 @@ describe("scoreBatchPrompt", () => {
   });
 });
 
+describe("scoreBatchPrompt canonical themes", () => {
+  it("names the eleven added themes and keeps the old ones", () => {
+    const prompt = scoreBatchPrompt([
+      { i: 0, title: "Claude 4 ships", source: "theverge.com" },
+    ]);
+    const themes =
+      prompt.split("\n").find((l) => l.trim().startsWith("themes:")) ?? "";
+    const names = themes
+      .replace("themes:", "")
+      .split(",")
+      .map((s) => s.trim());
+    for (const t of "security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation, music".split(
+      ", "
+    ))
+      expect(names).toContain(t);
+    expect(names).toContain("robotics");
+    expect(names).toContain("safety");
+  });
+});
+
 describe("parseJson", () => {
   it("parses plain JSON", () => {
     expect(parseJson<{ a: number }>('{"a":1}')).toEqual({ a: 1 });
