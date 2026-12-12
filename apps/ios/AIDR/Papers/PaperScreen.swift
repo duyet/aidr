@@ -61,6 +61,7 @@ struct PaperScreen: View {
             }
             PaperHeader(paper: paper, lang: lang) { url in
               track(.readOriginal)
+              LearnedTaste.shared.record(.open, id: paper.itemId)
               web = StoryLink(url: url)
             }
             if let explainer = paper.explainer(lang) {

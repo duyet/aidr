@@ -272,6 +272,11 @@ public struct AppStoreFixture: Sendable {
     return object
   }
 
+  /// One source for each category, as a real edition has several: the taste test's deck takes at most two cards from a source.
+  static func sourceID(_ story: Story) -> String {
+    "aidr-" + story.category.lowercased().replacingOccurrences(of: " ", with: "-")
+  }
+
   private func item(_ story: Story, now: Date) -> [String: Any] {
     let published = Int64(publishedAt(story, now: now).timeIntervalSince1970)
     let rank = content.stories.firstIndex { $0.id == story.id } ?? 0
@@ -279,7 +284,7 @@ public struct AppStoreFixture: Sendable {
       "id": story.id, "url": story.url, "title": story.title, "title_vi": story.titleVi,
       "summary": story.summary, "summary_vi": story.summaryVi, "category": story.category,
       "published_at": published, "points": story.points, "comments": 0,
-      "rank_score": Double(content.stories.count - rank), "source_id": "aidr", "tags": story.tags,
+      "rank_score": Double(content.stories.count - rank), "source_id": Self.sourceID(story), "tags": story.tags,
       "image_url": Self.pictureURL(story), "vote_net": 0,
       "permalink": "https://aidr.today/\(story.shortId)",
       "sources": story.sources.enumerated().map { index, source in

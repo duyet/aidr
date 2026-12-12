@@ -272,6 +272,10 @@ private struct StoryContent: View {
   let openNext: @MainActor (String, [String]) -> Void
 
   @Environment(AppState.self) private var appState
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+  @Environment(\.dismiss) private var dismiss
+  /// "Why this story?" is up.
+  @State private var showingWhy = false
   /// The ids of the Read next rows, in order.
   @State private var readNext: [String] = []
   @State private var hero: HeroState
@@ -438,6 +442,12 @@ private struct StoryContent: View {
       ShareComposer(content: cardContent, lang: lang)
     }
     .sheet(isPresented: $contributing) { ContributeSheet(lang: lang) }
+    .alert(lang == .vi ? "Vì sao có tin này?" : "Why this story?", isPresented: $showingWhy) {
+      Button(lang == .vi ? "Bớt tin kiểu này" : "Show less like this") { showLess() }
+      Button(lang == .vi ? "Đóng" : "Close", role: .cancel) {}
+    } message: {
+      Text(whyLine)
+    }
     .sheet(isPresented: $showingSources) {
       let groups = StoryDetail.sources(item)
       StorySourcesSheet(main: groups.main, more: groups.more, lang: lang)
@@ -550,6 +560,7 @@ private struct StoryContent: View {
       sourceCount: StoryDetail.sourceCount(item),
       readSource: {
         track(.readOriginal)
+        LearnedTaste.shared.record(.open, item)
         web = StoryLink(url: StoryDetail.safeURL(item.url) ?? StoryShare.page(item, lang: textLang))
       },
       readPage: {
@@ -562,8 +573,32 @@ private struct StoryContent: View {
         composing = true
       },
       suggest: { contributing = true },
+      why: { showingWhy = true },
+      showLess: { showLess() },
+      hide: { hideStory() },
       reportMedia: reportAction
     )
+  }
+
+  // MARK: Taste
+
+  /// Where the story sits for this reader. The lists that open a story do not
+  /// hand over their place, so the top of the day and the explore slot are never named here.
+  private var whyLine: String {
+    let placed = Taste.tier(
+      item, interests: prefsStore.prefs.interests, profile: LearnedTaste.shared.profile, day: Taste.day(Date()))
+    return TasteCopy.why(placed.reason, lang: lang)
+  }
+
+  private func showLess() {
+    LearnedTaste.shared.record(.less, item)
+    withAnimation(Motion.quick) { reportNote = .less }
+    AccessibilityNotification.Announcement(StoryReportNote.less.text(lang)).post()
+  }
+
+  private func hideStory() {
+    LearnedTaste.shared.record(.hide, item)
+    dismiss()
   }
 
   // MARK: Report a picture or video
@@ -860,6 +895,8 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
 enum StoryReportNote: Hashable {
   case sent
   case failed
+  /// "Show less like this" took.
+  case less
 
   func text(_ lang: Lang) -> String {
     switch self {
@@ -867,6 +904,8 @@ enum StoryReportNote: Hashable {
       lang == .vi ? "Cảm ơn bạn. AI;DR sẽ xem lại ảnh hoặc video này." : "Thanks. We'll check this picture or video."
     case .failed:
       lang == .vi ? "Chưa gửi được. Thử lại sau nhé." : "Couldn't send the report. Try again later."
+    case .less:
+      lang == .vi ? "Đã ghi nhận. Bạn sẽ thấy ít tin kiểu này hơn." : "Got it. You'll see less like this."
     }
   }
 }
@@ -878,7 +917,7 @@ private struct StoryReportToast: View {
 
   var body: some View {
     HStack(spacing: Spacing.sm) {
-      Image(systemName: note == .sent ? "checkmark.circle.fill" : "exclamationmark.circle")
+      Image(systemName: note == .failed ? "exclamationmark.circle" : "checkmark.circle.fill")
       Text(note.text(lang))
         .fixedSize(horizontal: false, vertical: true)
     }

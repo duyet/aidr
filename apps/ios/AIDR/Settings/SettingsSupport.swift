@@ -20,6 +20,13 @@ enum SettingsHooks {
     #endif
   }
 
+  /// `-aidr.read.reset YES` also forgets what the phone learned, so a journey's likes and hides never reorder a later launch.
+  static func resetTaste() {
+    #if DEBUG
+    if UserDefaults.standard.bool(forKey: ReadStateStore.resetKey) { TasteStore().clear() }
+    #endif
+  }
+
   static func resetPaperCard() {
     #if DEBUG
     if UserDefaults.standard.bool(forKey: "aidr.ui.paperCardReset") {

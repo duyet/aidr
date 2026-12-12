@@ -6,8 +6,16 @@ import SwiftUI
 /// setup again. The footers say exactly what the interests and the switch change.
 struct InterestsSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
-  @State private var rerun = false
+  @State private var cover: Cover?
+  @State private var deck = TasteDeckLoader()
   @Environment(AppState.self) private var app
+
+  /// What the page shows full screen: the setup again, or the taste test.
+  private enum Cover: String, Identifiable {
+    case setup, tasteTest
+
+    var id: String { rawValue }
+  }
 
   private var lang: Lang { store.prefs.language.resolve() }
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
@@ -83,7 +91,28 @@ struct InterestsSettingsScreen: View {
       .listRowBackground(Palette.muted)
 
       Section {
-        Button(t("Chạy lại phần thiết lập", "Run setup again")) { rerun = true }
+        if !deck.deck.isEmpty {
+          Button(t("Làm lại bài thử gu", "Redo the taste test")) { cover = .tasteTest }
+            .foregroundStyle(Palette.accent)
+            .accessibilityIdentifier("settings-redo-taste")
+        }
+        if hiddenCount > 0 {
+          Button(unhideTitle) { LearnedTaste.shared.unhideAll(known: deck.stories) }
+            .foregroundStyle(Palette.accent)
+            .accessibilityIdentifier("settings-unhide-stories")
+        }
+        Button(t("Xóa những gì AI;DR đã học", "Reset what AI;DR learned")) { LearnedTaste.shared.reset() }
+          .foregroundStyle(Palette.accent)
+          .accessibilityIdentifier("settings-reset-taste")
+      } footer: {
+        SettingsFootnote(text: t(
+          "Những gì bạn thích, ẩn hoặc mở chỉ nằm trên iPhone này.",
+          "What you like, hide or open stays on this iPhone."))
+      }
+      .listRowBackground(Palette.muted)
+
+      Section {
+        Button(t("Chạy lại phần thiết lập", "Run setup again")) { cover = .setup }
           .foregroundStyle(Palette.accent)
           .accessibilityIdentifier("settings-rerun-setup")
       } footer: {
@@ -94,9 +123,29 @@ struct InterestsSettingsScreen: View {
       .listRowBackground(Palette.muted)
     }
     .modifier(SettingsPage(title: t("Chủ đề quan tâm", "Interests"), done: t("Xong", "Done")))
-    .fullScreenCover(isPresented: $rerun) {
-      OnboardingFlow(store: store) { _ in rerun = false }
+    .task(id: lang) { await deck.load(lang: lang) }
+    .fullScreenCover(item: $cover) { which in
+      switch which {
+      case .setup:
+        OnboardingFlow(store: store) { _ in cover = nil }
+      case .tasteTest:
+        TasteTestView(
+          stories: deck.deck, lang: lang,
+          onDone: { profile, interests in
+            store.prefs.interests = interests
+            LearnedTaste.shared.replace(profile)
+            cover = nil
+          },
+          onClose: { cover = nil })
+      }
     }
+  }
+
+  private var hiddenCount: Int { LearnedTaste.shared.profile.hidden.count }
+
+  private var unhideTitle: String {
+    let count = hiddenCount
+    return t("Bỏ ẩn \(count) tin", "Unhide \(count) \(count == 1 ? "story" : "stories")")
   }
 
   private func row(_ interest: ReaderInterest) -> some View {

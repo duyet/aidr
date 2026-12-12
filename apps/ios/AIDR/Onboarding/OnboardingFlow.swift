@@ -22,6 +22,8 @@ struct OnboardingFlow: View {
   @State private var model = SettingsModel()
   @State private var asking = false
   @State private var denied = false
+  @State private var deck = TasteDeckLoader()
+  @State private var testing = false
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyDaily) private var notifyDaily = true
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
@@ -56,6 +58,18 @@ struct OnboardingFlow: View {
     .preferredColorScheme(prefs.appearance.colorScheme)
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .onAppear { if original == nil { original = store.prefs } }
+    // The tabs under the setup load the edition too; this joins the same read.
+    .task(id: lang) { await deck.load(lang: lang) }
+    .fullScreenCover(isPresented: $testing) {
+      TasteTestView(
+        stories: deck.deck, lang: lang,
+        onDone: { profile, interests in
+          store.prefs.interests = interests
+          LearnedTaste.shared.replace(profile)
+          testing = false
+        },
+        onClose: { testing = false })
+    }
   }
 
   // MARK: Chrome
@@ -245,6 +259,7 @@ struct OnboardingFlow: View {
       lead(t(
         "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn. Đổi lại lúc nào cũng được ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
         "Pick any, or none. Stories on these topics move up for you. Change them any time from Today's topic menu or Settings."))
+      if !deck.deck.isEmpty { tasteTestRow }
       label(t("Chọn nhanh theo công việc", "Start from your role"))
       FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
         ForEach(ReaderRole.allCases) { role in
@@ -259,6 +274,46 @@ struct OnboardingFlow: View {
       .padding(.top, Spacing.xs)
       footnote(InterestsSettingsScreen.explainer(lang))
     }
+  }
+
+  /// Opens the taste test over the setup. Only with a deck: the row stays out until the edition is in.
+  private var tasteTestRow: some View {
+    Button {
+      testing = true
+    } label: {
+      HStack(spacing: Spacing.md) {
+        Image(systemName: "sparkles")
+          .font(.system(size: 20, weight: .medium))
+          .foregroundStyle(Palette.accent)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(t("Thử gu nhanh", "Take the taste test"))
+            .font(.inter(16, .semibold, relativeTo: .body))
+          Text(t(
+            "Khoảng 30 giây. Thích hoặc ẩn vài tin hôm nay.",
+            "About 30 seconds. Like or hide a few of today's stories."))
+            .font(.inter(13, relativeTo: .footnote))
+            .foregroundStyle(Palette.mutedForeground)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer()
+        Image(systemName: "chevron.right")
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(Palette.mutedForeground)
+          .accessibilityHidden(true)
+      }
+      .padding(Spacing.lg)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: Radius.picture, style: .continuous).strokeBorder(Palette.border, lineWidth: 1)
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityIdentifier("onboarding-taste-test")
   }
 
   /// Replaces the picks with the role's topics; the tiles below still toggle.
@@ -282,44 +337,12 @@ struct OnboardingFlow: View {
   }
 
   private func interestTile(_ interest: ReaderInterest) -> some View {
-    let selected = prefs.interests.contains(interest)
-    return Button {
+    InterestTile(
+      interest: interest, selected: prefs.interests.contains(interest), lang: lang,
+      identifier: "onboarding-interest-\(interest.rawValue)"
+    ) {
       store.prefs.interests.formSymmetricDifference([interest])
-    } label: {
-      VStack(alignment: .leading, spacing: 6) {
-        HStack(alignment: .top) {
-          Image(systemName: interest.symbol)
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(Palette.topic(interest.color))
-            .accessibilityHidden(true)
-          Spacer()
-          Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(selected ? Palette.accent : Palette.border)
-            .accessibilityHidden(true)
-        }
-        Text(interest.title(lang))
-          .font(.inter(15, .semibold, relativeTo: .subheadline))
-          .fixedSize(horizontal: false, vertical: true)
-        Text(interest.blurb(lang))
-          .font(.inter(12.5, relativeTo: .caption))
-          .foregroundStyle(Palette.mutedForeground)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .padding(Spacing.md)
-      .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-      .background(Palette.card, in: RoundedRectangle(cornerRadius: Radius.picture, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
-          .strokeBorder(selected ? Palette.accent : Palette.border, lineWidth: selected ? 2 : 1)
-      }
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .sensoryFeedback(.selection, trigger: selected)
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(selected ? AccessibilityTraits([.isSelected, .isButton]) : .isButton)
-    .accessibilityIdentifier("onboarding-interest-\(interest.rawValue)")
   }
 
   // MARK: Look

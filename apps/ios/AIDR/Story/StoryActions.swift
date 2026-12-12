@@ -22,6 +22,12 @@ struct StoryActions: View {
   let showSources: () -> Void
   let shareImage: () -> Void
   let suggest: () -> Void
+  /// Shows the one line that says where the story sits in the reader's lists.
+  let why: () -> Void
+  /// Teaches the phone to rank stories like this one lower.
+  let showLess: () -> Void
+  /// Takes the story out of Today's lists and leaves its page.
+  let hide: () -> Void
   /// Reports the story's picture or video as bad. Nil when it has neither.
   var reportMedia: (() -> Void)? = nil
 
@@ -168,6 +174,19 @@ struct StoryActions: View {
         Label(lang == .vi ? "Chia sẻ ảnh" : "Share as image", systemImage: "photo.on.rectangle.angled")
       }
       .accessibilityIdentifier("story-share-image")
+      Divider()
+      Button(action: why) {
+        Label(lang == .vi ? "Vì sao có tin này?" : "Why this story?", systemImage: "questionmark.circle")
+      }
+      .accessibilityIdentifier("story-why")
+      Button(action: showLess) {
+        Label(lang == .vi ? "Bớt tin kiểu này" : "Show less like this", systemImage: "hand.thumbsdown")
+      }
+      .accessibilityIdentifier("story-less")
+      Button(role: .destructive, action: hide) {
+        Label(lang == .vi ? "Ẩn tin này" : "Hide this story", systemImage: "eye.slash")
+      }
+      .accessibilityIdentifier("story-hide")
       Divider()
       if let reportMedia {
         Button(action: reportMedia) {

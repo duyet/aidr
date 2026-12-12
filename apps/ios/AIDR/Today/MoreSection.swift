@@ -26,7 +26,8 @@ struct MoreSection: View {
     let picked = Set(picks.map(\.id))
     let rest = others.filter { !picked.contains($0.id) }
     let earlier = TodayMore.earlier(
-      store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)), lang: lang, bilingual: prefs.bilingual,
+      store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)).union(LearnedTaste.shared.hidden), lang: lang,
+      bilingual: prefs.bilingual,
       interests: filter.only, tag: filter.tag)
     // A swipe on the story screen moves along everything listed here.
     let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }

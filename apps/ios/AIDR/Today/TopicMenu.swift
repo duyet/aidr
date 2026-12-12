@@ -16,7 +16,7 @@ struct TodayFilter {
   /// The topics the lists keep: the interests with "Only my topics" on, else none.
   let only: Set<ReaderInterest>
   let tag: String?
-  /// `stories` with the tag and, with "Only my topics", on the topics.
+  /// `stories` with the tag and, with "Only my topics", on the topics, without the ones the reader hid.
   let ranked: [TodayStory]
   /// With "Only my topics" on, how many of today's stories are on the topics.
   let onTopics: Int?
@@ -32,6 +32,8 @@ struct TodayFilter {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
+    // A story the reader hid leaves every list under the brief. The brief keeps it.
+    let hidden = LearnedTaste.shared.hidden
     date = today.date
     stories = today.stories
     counts = TodayStories.interestCounts(today.stories)
@@ -39,7 +41,7 @@ struct TodayFilter {
     interests = prefs.interests
     only = prefs.topicFilter
     self.tag = tag
-    ranked = TodayStories.filter(today.stories, interests: prefs.topicFilter, tag: tag)
+    ranked = TodayStories.filter(today.stories, interests: prefs.topicFilter, tag: tag).filter { !hidden.contains($0.id) }
     onTopics = prefs.topicFilter.isEmpty ? nil : TodayStories.filter(today.stories, interests: prefs.topicFilter).count
   }
 }

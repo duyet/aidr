@@ -24,6 +24,7 @@ struct StoryLikeButton: View {
     Button {
       let now = marks.toggleLike(id)
       track(.like(now ? .up : .clear))
+      LearnedTaste.shared.record(now ? .like : .unlike, id: id)
       taps += 1
       guard now, let spring = Motion.spring else { return }
       withAnimation(spring) { popped = true }
