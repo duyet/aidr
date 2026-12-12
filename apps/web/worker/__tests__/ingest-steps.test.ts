@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { stepState } from "../../src/components/system/run-format.js";
 import { chunk } from "../chunk.js";
 import type { CanonicalUpdate, MergePlan } from "../dedupe.js";
 import {
@@ -516,9 +517,13 @@ describe("backfill helpers", () => {
     expect(sliceOffsets(0, 3)).toEqual([]);
   });
 
-  it("does not call a recheck that found no better draft a batch failure", () => {
-    expect(backfillTranslateSummary(2, 0, false).detail).not.toMatch(
-      /batch_failed/
+  it("does not call a recheck that found no better draft a failed step", () => {
+    const { summary, detail } = backfillTranslateSummary(2, 0, false);
+    expect(detail).toBeUndefined();
+    expect(stepState({ action: summary, reason: detail })).toBe("ok");
+    const failed = backfillTranslateSummary(2, 0, true);
+    expect(stepState({ action: failed.summary, reason: failed.detail })).toBe(
+      "failed"
     );
   });
 

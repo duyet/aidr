@@ -1,6 +1,6 @@
 # Pipeline health, 2026-12-12
 
-Window: last 48 runs (30 still in `runs`, 28 with LLM attempt rows), read at 05:45 UTC. Read-only: `verify-aidr doctor`, `verify-aidr pipeline`, `agent audit --runs 48`, `agent diagnose`, `gh` on #1296, #1319, #1027, #1144 and #1142.
+Window: `audit --runs 48` returned 30 runs (2026-12-11 16:10 to 12-12 05:40 UTC, about 13.5 h; 28 still have LLM attempt rows), read at 05:45 UTC. Every per-run count below covers that span only. Only the `diagnose` alert history and the `gh run list` counts reach back 48 h or more. Read-only: `verify-aidr doctor`, `verify-aidr pipeline`, `agent audit --runs 48`, `agent diagnose`, `gh` on #1296, #1319, #1027, #1144 and #1142.
 
 ## Verdict
 
@@ -21,10 +21,10 @@ Fix: set `GITHUB_ALERT_TOKEN` (Actions read/write on `duyet/aidr`, Issues read/w
 
 ## Code fixes on this branch
 
-| Commit                                                                    | What                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fix(web): warn when the thumbnail dispatch has no GitHub token`          | `dispatchThumbRender` warned nothing without the token; it now logs the same kind of line as the daily-reel path, only on a publishing, non-dry run. Test added.                                                                                                                                                                             |
-| `fix(web): stop calling a recheck without a better draft a batch failure` | `backfill-translate` wrote `translateItems.batch_failed` whenever it wrote 0 rows. 4 of 30 runs showed it (`translated 0/1`, `0/2`) while no slice had failed: the recheck of flagged stored rows had kept the old text. The step now says "the model answered, but no draft beat the stored text" unless a slice really failed. Test added. |
+| Commit                                                                    | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fix(web): warn when the thumbnail dispatch has no GitHub token`          | `dispatchThumbRender` warned nothing without the token; it now logs the same kind of line as the daily-reel path, only on a publishing, non-dry run. Test added.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `fix(web): stop calling a recheck without a better draft a batch failure` | `backfill-translate` wrote `translateItems.batch_failed` whenever it wrote 0 rows, and the run dashboard read `translated 0/N` as a failed step. 4 of 30 runs showed it (`translated 0/1`, `0/2`). In all four, every translate-task failure was followed by a served call and DeepSeek never failed, so a failed slice is unlikely, but the audit does not attribute calls to the backfill step, so a recheck that kept the stored text is inferred, not proven. The step now says `kept the stored text of N rows`, with no failure reason and state ok, unless a slice really failed (`titled < rows`). Test covers the dashboard state. |
 
 ## Provider and quota, not code
 
@@ -50,4 +50,6 @@ Fix: set `GITHUB_ALERT_TOKEN` (Actions read/write on `duyet/aidr`, Issues read/w
 
 - The Worker's exact error text for `techcrunch-ai` and the `release-*` sources (Bugsink and Workers Logs need login).
 - `stats.clusterGate` rates and the exact count of runs where cluster failed (only the 28 runs that still have `llm_calls` rows).
+- Whether the 4 `backfill-translate` zeros were rechecks or real slice failures (no per-step call attribution).
+- 24 to 48 h of per-run data: the audit gave 13.5 h.
 - No deploy, no remote writes, no `check-types` (lead runs it).

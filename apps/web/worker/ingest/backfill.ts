@@ -58,13 +58,13 @@ export function backfillTranslateSummary(
       translated === 0
         ? attempted === 0
           ? "0 candidates"
-          : `translated 0/${attempted}`
+          : failed
+            ? `translated 0/${attempted}`
+            : `kept the stored text of ${attempted} rows`
         : `translated ${translated} summaries`,
     detail:
-      attempted > 0 && translated === 0
-        ? failed
-          ? "translateItems.batch_failed — missing title_vi not backfilled"
-          : "the model answered, but no draft beat the stored text"
+      attempted > 0 && translated === 0 && failed
+        ? "translateItems.batch_failed — missing title_vi not backfilled"
         : undefined,
   };
 }
