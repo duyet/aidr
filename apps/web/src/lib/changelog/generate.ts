@@ -129,12 +129,14 @@ export function isReaderFacing(subject: string): boolean {
   return !CODE_TOKEN.test(subject.replace(NAMES_WITH_INNER_CAPITAL, ""));
 }
 
-/** Cuts the trailing "([#12](url)) ([abc1234](url))" links, code ticks and
- * markdown links, then makes it a sentence. */
+/** Cuts the trailing "([#12](url)) ([abc1234](url))" links, a bare "(#12)",
+ * bold marks, code ticks and markdown links, then makes it a sentence. */
 export function readerWording(subject: string): string {
   let s = subject
     .replace(/(?:\s*\(\[[^\]]*\]\([^)]*\)\))+\s*$/, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\s*\(#\d+\)/g, "")
+    .replace(/\*\*/g, "")
     .replace(/`/g, "")
     .trim();
   s = s.charAt(0).toUpperCase() + s.slice(1);

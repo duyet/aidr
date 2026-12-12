@@ -3,6 +3,7 @@
  * in the loop, so its rules are pinned here: chores never show, the wording
  * carries no commit plumbing, and a rerun changes nothing.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   generateEntries,
@@ -12,6 +13,7 @@ import {
   readerWording,
   sortGenerated,
 } from "./generate";
+import type { GeneratedEntry } from "./types";
 
 const HOST = "https://github.com/duyet/aidr";
 const link = (sha: string) => `([${sha}](${HOST}/commit/${sha}))`;
@@ -105,6 +107,26 @@ describe("reader wording", () => {
     expect(
       readerWording("add ~~x~~ [the docs](http://x) page ([#1](u)) ([abc](u))")
     ).toBe("Add ~~x~~ the docs page.");
+  });
+
+  it("cuts a bare ticket number and bold marks", () => {
+    expect(readerWording("**keep** the tab readable (#1325)")).toBe(
+      "Keep the tab readable."
+    );
+  });
+
+  it("leaves no link, ticket number or markup in the published entries", () => {
+    const text = readFileSync(
+      new URL("../../content/changelog/generated.json", import.meta.url),
+      "utf8"
+    );
+    for (const entry of JSON.parse(text) as GeneratedEntry[]) {
+      for (const item of entry.items) {
+        expect(item.en, item.en).not.toMatch(
+          /\]\(|https?:|(^|\s)#\d|\(#\d|\*\*|`/
+        );
+      }
+    }
   });
 
   it("leaves out lines about code and tooling", () => {
