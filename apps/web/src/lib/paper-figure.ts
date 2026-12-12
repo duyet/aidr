@@ -156,19 +156,23 @@ function readCompare(
   caption: string
 ): PaperFigure {
   const L = FIGURE_LIMITS;
+  const rows = list(r.rows, L.rowsMin, L.rowsMax, "rows").map((raw) => {
+    const row = record(raw, "row");
+    return {
+      aspect: text(row.aspect, cap(L.label), "aspect"),
+      baseline: text(row.baseline, cap(L.cell), "cell"),
+      method: text(row.method, cap(L.cell), "cell"),
+    };
+  });
+  if (new Set(rows.map((row) => row.aspect)).size !== rows.length) {
+    throw new FigureError("duplicate aspect");
+  }
   return {
     kind: "compare",
     caption,
     baseline: text(r.baseline, cap(L.label), "baseline"),
     method: text(r.method, cap(L.label), "method"),
-    rows: list(r.rows, L.rowsMin, L.rowsMax, "rows").map((raw) => {
-      const row = record(raw, "row");
-      return {
-        aspect: text(row.aspect, cap(L.label), "aspect"),
-        baseline: text(row.baseline, cap(L.cell), "cell"),
-        method: text(row.method, cap(L.cell), "cell"),
-      };
-    }),
+    rows,
   };
 }
 

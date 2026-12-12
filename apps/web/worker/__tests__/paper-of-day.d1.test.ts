@@ -270,16 +270,46 @@ describe("paper of the day", () => {
     expect(llm.calls).toBe(0);
   });
 
-  it("fills both languages on the retry and keeps the same paper", async () => {
-    llm.content = JSON.stringify({ en: EXPLAINER_EN, vi: EXPLAINER_VI });
+  it("fills both languages on the retry and keeps the same paper, storing only the figure that passes", async () => {
+    const figure = {
+      kind: "flow",
+      caption: "One small network refines its own answer.",
+      stages: [
+        [{ id: "guess", label: "Latent answer" }],
+        [
+          {
+            id: "net",
+            label: "2-layer network",
+            detail: "Applied again and again",
+          },
+        ],
+        [{ id: "out", label: "Answer" }],
+      ],
+      edges: [
+        { from: "guess", to: "net" },
+        { from: "net", to: "out" },
+      ],
+    };
+    const unsourced = {
+      ...figure,
+      caption: "Một mạng nhỏ tinh chỉnh câu trả lời qua 99 vòng.",
+    };
+    llm.content = JSON.stringify({
+      en: { ...EXPLAINER_EN, figure },
+      vi: { ...EXPLAINER_VI, figure: unsourced },
+    });
     const run = await ensurePaperOfDay(env(), BUILD_AT + 7 * 3_600_000);
     expect(run.generated).toBe(true);
+    expect(run.reason).toContain("vi: figure number not in source: 99");
     const row = await db
       .prepare("SELECT * FROM paper_of_day WHERE date = ?")
       .bind(DAY)
       .first<Record<string, string>>();
     expect(row?.item_id).toBe("a-hf");
-    expect(JSON.parse(row?.explainer_en ?? "null")).toEqual(EXPLAINER_EN);
+    expect(JSON.parse(row?.explainer_en ?? "null")).toEqual({
+      ...EXPLAINER_EN,
+      figure,
+    });
     expect(JSON.parse(row?.explainer_vi ?? "null")).toEqual(EXPLAINER_VI);
   });
 

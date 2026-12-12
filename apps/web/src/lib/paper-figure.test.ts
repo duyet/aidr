@@ -119,6 +119,14 @@ describe("paper figure shape", () => {
     });
   });
 
+  it("rejects two rows on the same aspect, which both renderers key rows by", () => {
+    const twice = { ...COMPARE, rows: [COMPARE.rows[0], COMPARE.rows[0]] };
+    expect(parsePaperFigure(twice, "en")).toEqual({
+      ok: false,
+      reason: "duplicate aspect",
+    });
+  });
+
   it("caps sizes, with a quarter more room for Vietnamese", () => {
     const long = { ...COMPARE, baseline: "x".repeat(45) };
     expect(parsePaperFigure(long, "en").ok).toBe(false);
