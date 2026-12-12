@@ -6,8 +6,10 @@
  * cannot disagree. ALGORITHM.md, "Model releases".
  */
 import {
+  type ModelBenchmark,
   type ModelKind,
   modelKind,
+  parseBenchmarks,
 } from "../../worker/model-releases/facts.js";
 import { archiveDateOfSec, dayBoundsSec } from "./day-archive";
 import type { DbReader } from "./db";
@@ -22,6 +24,12 @@ export const MODEL_RELEASES_RSS_PATH = "/models.xml";
 export const MODEL_RELEASES_DEFAULT_DAYS = 14;
 /** Rows read per request; a busy fortnight is well under this. */
 export const MODEL_RELEASES_ROW_LIMIT = 300;
+/** Published stories read to find the ones that name a release. */
+export const MODEL_STORY_CANDIDATE_LIMIT = 2000;
+/** A story about a release can come out up to this long after it. */
+const MODEL_STORY_LATE_SEC = 7 * 86400;
+/** Stories one release lists. */
+export const MODEL_RELEASE_STORY_LIMIT = 8;
 
 export interface ModelReleaseModel {
   key: string;
@@ -37,6 +45,8 @@ export interface ModelReleaseModel {
   task: string | null;
   weights_url: string | null;
   api_url: string | null;
+  /** Results the model's card states; empty when it states none. */
+  benchmarks: ModelBenchmark[];
 }
 
 export interface ModelReleaseStory {
@@ -86,6 +96,8 @@ export interface ModelReleaseRow {
   price_in_per_m: number | null;
   price_out_per_m: number | null;
   task: string | null;
+  /** JSON, as `model_releases.benchmarks` stores it. */
+  benchmarks: string | null;
   item_importance: number | null;
   story_id: string | null;
   story_title: string | null;
@@ -108,7 +120,7 @@ export const MODEL_RELEASES_SQL = `WITH r AS (
 )
 SELECT r.key, r.name, r.family, r.org, r.released_at, r.weights_url, r.api_url,
        r.license, r.params, r.context_tokens, r.price_in_per_m, r.price_out_per_m,
-       r.task,
+       r.task, r.benchmarks,
        CASE WHEN e.status IN ('published', 'merged') THEN e.llm_importance END AS item_importance,
        s.id AS story_id, s.title AS story_title, t.title AS story_title_vi,
        s.source_lang AS story_source_lang, s.published_at AS story_published_at,
@@ -159,6 +171,40 @@ export function storyNamesModel(
     .some((phrase) => titles.some((title) => title.includes(phrase)));
 }
 
+/** A published story that may name a release, as `MODEL_STORY_CANDIDATES_SQL` returns it. */
+export interface ModelStoryCandidate {
+  id: string;
+  title: string;
+  title_vi: string | null;
+  source_lang: string | null;
+  published_at: number;
+}
+
+export const MODEL_STORY_CANDIDATES_SQL = `SELECT s.id, s.title, t.title AS title_vi, s.source_lang, s.published_at
+FROM items s
+LEFT JOIN translations t ON t.item_id = s.id AND t.lang = 'vi'
+WHERE s.status = 'published' AND s.published_at >= ? AND s.published_at < ?
+ORDER BY s.published_at DESC
+LIMIT ?`;
+
+/**
+ * A pattern for a model or family name written out in a headline, or null
+ * when the name is too plain to search for. The name must hold a letter and
+ * a digit (`Qwen4`, `GPT-6.3 Astra`, not `Flash`), since a bare word names
+ * many models. Its parts may be joined by anything short (`Qwen 4`,
+ * `qwen-4`), and a longer version does not count: `Qwen4` is not in
+ * "Qwen 4.5" or "Qwen4o".
+ */
+export function modelNamePattern(name: string): RegExp | null {
+  const parts = words(name).trim().split(" ").filter(Boolean);
+  const text = parts.join("");
+  if (!/\p{L}/u.test(text) || !/\p{N}/u.test(text)) return null;
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]{0,3}")}(?![\\p{L}\\p{N}]|[.,]\\p{N})`,
+    "iu"
+  );
+}
+
 function groupId(date: string, org: string, family: string): string {
   return `${date}:${org}/${family}`.toLowerCase().replace(/\s+/g, "-");
 }
@@ -171,7 +217,8 @@ function groupId(date: string, org: string, family: string): string {
  */
 export function groupModelReleases(
   rows: readonly ModelReleaseRow[],
-  lang: Lang
+  lang: Lang,
+  candidates: readonly ModelStoryCandidate[] = []
 ): ModelRelease[] {
   const groups = new Map<string, ModelRelease>();
   const storyImportance = new Map<string, number | null>();
@@ -208,6 +255,7 @@ export function groupModelReleases(
         task: row.task,
         weights_url: row.weights_url,
         api_url: row.api_url,
+        benchmarks: parseBenchmarks(row.benchmarks),
       });
     }
     group.released_at = Math.min(group.released_at, row.released_at);
@@ -252,6 +300,7 @@ export function groupModelReleases(
         (storyImportance.get(b.id) ?? -1) - (storyImportance.get(a.id) ?? -1) ||
         a.published_at - b.published_at
     );
+    addStoriesNamingRelease(release, candidates, lang);
   }
   return releases.sort(
     (a, b) =>
@@ -260,6 +309,52 @@ export function groupModelReleases(
       b.released_at - a.released_at ||
       a.id.localeCompare(b.id)
   );
+}
+
+/**
+ * Every other published story whose headline (EN or VI) writes out the
+ * family or a model name, oldest first, after the stories the listing item
+ * led to. They add no importance, so the order of releases does not move.
+ */
+function addStoriesNamingRelease(
+  release: ModelRelease,
+  candidates: readonly ModelStoryCandidate[],
+  lang: Lang
+): void {
+  const patterns = [release.family, ...release.models.map((m) => m.name)]
+    .map(modelNamePattern)
+    .filter((p): p is RegExp => p !== null);
+  if (patterns.length === 0) return;
+  const named = candidates
+    .filter(
+      (c) =>
+        c.published_at >= release.released_at - 86400 &&
+        !release.stories.some((s) => s.id === c.id) &&
+        patterns.some(
+          (p) => p.test(c.title) || (c.title_vi ? p.test(c.title_vi) : false)
+        )
+    )
+    .sort(
+      (a, b) => a.published_at - b.published_at || a.id.localeCompare(b.id)
+    );
+  for (const c of named) {
+    if (release.stories.length >= MODEL_RELEASE_STORY_LIMIT) break;
+    const title = localizedTitle(
+      {
+        title: c.title,
+        title_vi: c.title_vi,
+        source_lang: c.source_lang === "vi" ? "vi" : "en",
+      },
+      lang
+    );
+    release.stories.push({
+      id: c.id,
+      title: title.text,
+      title_lang: title.fallbackFromEnglish ? "en" : lang,
+      path: storyPath({ id: c.id }, lang),
+      published_at: c.published_at,
+    });
+  }
 }
 
 function compact(n: number, unit: number, suffix: string): string {
@@ -320,10 +415,24 @@ export async function getModelReleases(
     .prepare(MODEL_RELEASES_SQL)
     .bind(since, until, MODEL_RELEASES_ROW_LIMIT)
     .all<ModelReleaseRow>();
+  const stories = results?.length
+    ? await db
+        .prepare(MODEL_STORY_CANDIDATES_SQL)
+        .bind(
+          since - 86400,
+          until + MODEL_STORY_LATE_SEC,
+          MODEL_STORY_CANDIDATE_LIMIT
+        )
+        .all<ModelStoryCandidate>()
+    : { results: [] };
   return {
     lang: opts.lang,
     days,
     before: opts.before ?? null,
-    releases: groupModelReleases(results ?? [], opts.lang),
+    releases: groupModelReleases(
+      results ?? [],
+      opts.lang,
+      stories.results ?? []
+    ),
   };
 }

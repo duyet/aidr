@@ -3,7 +3,9 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HF_MODEL_EXPAND,
+  hfBenchmarks,
   hfReleaseFacts,
+  MODEL_BENCHMARK_LIMIT,
   type ModelReleaseFacts,
   modelFamily,
   openRouterReleaseFacts,
@@ -62,7 +64,55 @@ describe("model release facts", () => {
       priceOutPerM: null,
       task: "image-text-to-text",
       paperIds: [],
+      benchmarks: [],
     });
+  });
+
+  it("reads the results a card states in model-index and nothing else", () => {
+    const card = {
+      "model-index": [
+        {
+          name: "Fern-3-8B",
+          results: [
+            {
+              task: { type: "text-generation" },
+              dataset: { name: "SWE-bench Verified", type: "swe-bench" },
+              metrics: [
+                { type: "resolved", name: "Resolved", value: 71.2 },
+                { type: "resolved", name: "Resolved", value: 99 },
+                { type: "cost", value: "0.42" },
+                { type: "notes", value: "see paper" },
+              ],
+            },
+            { dataset: { type: "mmlu" }, metrics: [{ type: "acc", value: 0 }] },
+            { dataset: {}, metrics: [{ type: "acc", value: 1 }] },
+          ],
+        },
+      ],
+    };
+    expect(hfBenchmarks(card)).toEqual([
+      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
+      { dataset: "SWE-bench Verified", metric: "cost", value: 0.42 },
+      { dataset: "mmlu", metric: "acc", value: 0 },
+    ]);
+    expect(hfBenchmarks({})).toEqual([]);
+    expect(hfBenchmarks({ "model-index": "none" })).toEqual([]);
+    expect(
+      hfReleaseFacts({ ...HF_QWEN4, cardData: card }, HF_QWEN4.tags)?.benchmarks
+    ).toHaveLength(3);
+    expect(openRouterReleaseFacts(OR_QWEN4)?.benchmarks).toEqual([]);
+  });
+
+  it("keeps a card with hundreds of results to a screenful", () => {
+    const metrics = Array.from({ length: 40 }, (_, i) => ({
+      type: `m${i}`,
+      value: i,
+    }));
+    expect(
+      hfBenchmarks({
+        "model-index": [{ results: [{ dataset: { name: "MTEB" }, metrics }] }],
+      })
+    ).toHaveLength(MODEL_BENCHMARK_LIMIT);
   });
 
   it("leaves a spec null when the source does not give it", () => {
@@ -205,6 +255,15 @@ function database() {
       "utf8"
     )
   );
+  raw.exec(
+    readFileSync(
+      new URL(
+        "../../migrations/0099_model_release_benchmarks.sql",
+        import.meta.url
+      ),
+      "utf8"
+    )
+  );
   const db = {
     prepare: (sql: string) => ({
       bind: (...args: never[]) => ({ sql, args }),
@@ -245,6 +304,7 @@ describe("writeModelReleases", () => {
         price_in_per_m: 0.024,
         price_out_per_m: 0.144,
         task: "text+image+video->text",
+        benchmarks: null,
         first_seen_at: 100,
         updated_at: 200,
       },
@@ -263,5 +323,15 @@ describe("writeModelReleases", () => {
       license: "apache-2.0",
       first_seen_at: 100,
     });
+  });
+
+  it("stores a card's results and keeps them when a later listing has none", async () => {
+    const { db, rows } = database();
+    const results = [
+      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
+    ];
+    await writeModelReleases(db, [{ ...hf, benchmarks: results }], 100);
+    await writeModelReleases(db, [or], 200);
+    expect(JSON.parse(rows()[0].benchmarks as string)).toEqual(results);
   });
 });

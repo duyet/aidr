@@ -82,7 +82,15 @@ public struct AppStoreFixture: Sendable {
     let org: String
     let kind: String
     let story: String?
+    /// Other stories about the release, after `story`.
+    let moreStories: [String]?
     let models: [Model]
+  }
+
+  struct Benchmark: Decodable, Sendable {
+    let dataset: String
+    let metric: String
+    let value: Double
   }
 
   struct Model: Decodable, Sendable {
@@ -92,6 +100,7 @@ public struct AppStoreFixture: Sendable {
     let contextTokens: Double?
     let priceInPerM: Double?
     let priceOutPerM: Double?
+    let benchmarks: [Benchmark]?
   }
 
   struct Content: Decodable, Sendable {
@@ -364,14 +373,15 @@ public struct AppStoreFixture: Sendable {
           "price_out_per_m": Self.orNull(model.priceOutPerM), "task": NSNull(),
           "weights_url": Self.orNull(open ? "https://labwire.news/models/\(slug)" : nil),
           "api_url": Self.orNull(open ? nil : "https://labwire.news/api-models/\(slug)"),
+          "benchmarks": (model.benchmarks ?? []).map { ["dataset": $0.dataset, "metric": $0.metric, "value": $0.value] as [String: Any] },
         ] as [String: Any]
       }
-      let stories: [[String: Any]] = release.story.flatMap { self.story($0) }.map { story in
-        [[
+      let stories: [[String: Any]] = ([release.story].compactMap { $0 } + (release.moreStories ?? [])).compactMap { self.story($0) }.map { story in
+        [
           "id": story.id, "title": lang == .vi ? story.titleVi : story.title, "title_lang": lang.rawValue,
           "path": "/\(story.shortId)?lang=\(lang.rawValue)", "published_at": released,
-        ] as [String: Any]]
-      } ?? []
+        ] as [String: Any]
+      }
       return [
         "id": "\(date):\(release.org)/\(release.family.lowercased())", "family": release.family, "org": release.org,
         "date": date, "released_at": released, "kind": release.kind, "importance": NSNull(), "models": models,

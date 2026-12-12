@@ -353,10 +353,7 @@
       "paper_id": "2612.00017",
       "title": "Synthetic Practice Problems Teach Small Models Multi-Step Math",
       "title_vi": null,
-      "authors": [
-        "Sana Ruiz",
-        "Pell Arkwright"
-      ],
+      "authors": ["Sana Ruiz", "Pell Arkwright"],
       "explainer_en": {
         "tldr": "Small models solve more multi-step math problems after training on generated practice sets.",
         "problem": "Small language models often stop halfway through math problems that need several steps.",
@@ -410,12 +407,17 @@
       "org": "fernlab",
       "kind": "open-weight",
       "story": "f1a00001c0ffee01",
+      "more_stories": ["f1a00011c0ffee11"],
       "models": [
         {
           "name": "Fern-3-8B",
           "license": "open-weights-1.0",
           "params": 8030261248,
-          "context_tokens": 131072
+          "context_tokens": 131072,
+          "benchmarks": [
+            { "dataset": "ReasonBench", "metric": "Accuracy", "value": 71.2 },
+            { "dataset": "MathSet", "metric": "Accuracy", "value": 64.5 }
+          ]
         },
         {
           "name": "Fern-3-8B-Instruct",
@@ -465,7 +467,10 @@
         {
           "name": "Pebble-Vision-2B",
           "license": "research-only",
-          "params": 2210000000
+          "params": 2210000000,
+          "benchmarks": [
+            { "dataset": "ReasonBench", "metric": "Accuracy", "value": 58.9 }
+          ]
         }
       ]
     }

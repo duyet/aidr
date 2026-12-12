@@ -246,6 +246,13 @@ struct AppStoreFixtureTests {
       #expect(page.byDay.first?.date == ArchiveCalendar.today(Self.now))
       #expect(Set(page.releases.map(\.kind)) == [.openWeight, .api])
       #expect(page.releases.contains { $0.story == nil })
+      // The release screen and Compare have every case to show: several stories, a model with
+      // benchmarks, one that shares a benchmark with it, and one whose card states none.
+      #expect(page.releases.contains { $0.stories.count > 1 })
+      let tested = page.releases.flatMap(\.models).filter { !$0.benchmarks.isEmpty }
+      #expect(tested.count >= 2)
+      #expect(Set(tested.flatMap { $0.benchmarks.map(\.id) }).count < tested.flatMap(\.benchmarks).count)
+      #expect(page.releases.contains { $0.models.allSatisfy { $0.benchmarks.isEmpty } })
       #expect(page.releases.allSatisfy { $0.models.allSatisfy { $0.weightsURL != nil || $0.apiURL != nil } })
       for release in page.releases {
         guard let story = release.story else { continue }

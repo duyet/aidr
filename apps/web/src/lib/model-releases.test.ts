@@ -9,6 +9,7 @@ import {
   MODEL_RELEASES_SQL,
   type ModelReleaseRow,
   type ModelReleasesResponse,
+  modelNamePattern,
   storyNamesModel,
 } from "./model-releases";
 import { buildModelsRssXml, MODELS_RSS_ITEM_LIMIT } from "./model-releases-rss";
@@ -28,6 +29,7 @@ function database() {
     "ALTER TABLE items ADD COLUMN source_lang TEXT NOT NULL DEFAULT 'en'"
   );
   raw.exec(migration("0090_model_releases.sql"));
+  raw.exec(migration("0099_model_release_benchmarks.sql"));
   const statement = (sql: string, args: never[] = []) => ({
     bind: (...next: never[]) => statement(sql, next),
     all: async () => ({ results: raw.prepare(sql).all(...args) }),
@@ -194,6 +196,72 @@ describe("getModelReleases", () => {
     });
   });
 
+  it("lists every published story whose headline writes out the model, after the listing's own story", async () => {
+    const { raw, db } = database();
+    const hf = "https://huggingface.co/Qwen/Qwen4-35B-A3B";
+    release(raw, "hf:qwen/qwen4-35b-a3b", {
+      name: "Qwen4-35B-A3B",
+      family: "Qwen4",
+      org: "Qwen",
+      weights_url: hf,
+    });
+    item(raw, "a".repeat(64), hf, { importance: 5, title: "Qwen4 by Qwen" });
+    item(raw, "b".repeat(64), "https://x.test/bench", {
+      importance: 9,
+      title: "Qwen 4 tops the coding benchmarks",
+    });
+    item(raw, "c".repeat(64), "https://x.test/next", {
+      title: "Qwen 4.5 is coming, Alibaba says",
+    });
+    item(raw, "d".repeat(64), "https://x.test/org", {
+      title: "Qwen opens a lab in Hanoi",
+    });
+    item(raw, "f".repeat(64), "https://x.test/draft", {
+      status: "rejected",
+      title: "Qwen4 rumor roundup",
+    });
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    expect(releases[0].stories.map((s) => s.id)).toEqual([
+      "a".repeat(64),
+      "b".repeat(64),
+    ]);
+    // A story found by its headline adds no importance: the order of releases does not move.
+    expect(releases[0].importance).toBe(5);
+  });
+
+  it("returns the results a model's card states, and none for a model without any", async () => {
+    const { raw, db } = database();
+    release(raw, "lab/with");
+    release(raw, "lab/without");
+    release(raw, "lab/broken");
+    raw.prepare("UPDATE model_releases SET benchmarks = ? WHERE key = ?").run(
+      JSON.stringify([
+        { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
+        { dataset: "MMLU", metric: "acc" },
+      ]),
+      "lab/with"
+    );
+    raw
+      .prepare(
+        "UPDATE model_releases SET benchmarks = 'not json' WHERE key = ?"
+      )
+      .run("lab/broken");
+    const { releases } = await getModelReleases(db, {
+      lang: "en",
+      nowMs: NOW_SEC * 1000,
+    });
+    const of = (key: string) =>
+      releases.flatMap((r) => r.models).find((m) => m.key === key)?.benchmarks;
+    expect(of("lab/with")).toEqual([
+      { dataset: "SWE-bench Verified", metric: "Resolved", value: 71.2 },
+    ]);
+    expect(of("lab/without")).toEqual([]);
+    expect(of("lab/broken")).toEqual([]);
+  });
+
   it("keeps rows outside the window out", async () => {
     const { raw, db } = database();
     release(raw, "old", { released_at: NOW_SEC - 20 * 24 * HOUR });
@@ -237,6 +305,7 @@ function row(over: Partial<ModelReleaseRow>): ModelReleaseRow {
     price_in_per_m: null,
     price_out_per_m: null,
     task: null,
+    benchmarks: null,
     item_importance: null,
     story_id: null,
     story_title: null,
@@ -357,6 +426,31 @@ describe("storyNamesModel", () => {
         story_title_vi: "MedGemma-2 đọc phim X-quang",
       })
     ).toBe(true);
+  });
+});
+
+describe("modelNamePattern", () => {
+  const names = (model: string, title: string) =>
+    modelNamePattern(model)?.test(title) ?? false;
+
+  it("finds a name however its parts are joined", () => {
+    expect(names("Qwen4", "Alibaba releases Qwen 4")).toBe(true);
+    expect(names("Qwen4", "qwen-4 lands on Hugging Face")).toBe(true);
+    expect(names("GPT-6.3 Astra", "OpenAI ships GPT‑6.3 Astra")).toBe(true);
+    expect(names("Qwen4", "Qwen4-35B-A3B runs on a laptop")).toBe(true);
+  });
+
+  it("does not take another version or a longer name for it", () => {
+    expect(names("Qwen4", "Qwen 4.5 is coming")).toBe(false);
+    expect(names("Qwen4", "Qwen4o is coming")).toBe(false);
+    expect(names("GPT-6.3 Astra", "GPT-6.2 Astra maps proteins")).toBe(false);
+    expect(names("Fern-3", "Inferno-3 ships")).toBe(false);
+  });
+
+  it("never searches for a plain word or a bare number", () => {
+    expect(modelNamePattern("Flash")).toBeNull();
+    expect(modelNamePattern("2026")).toBeNull();
+    expect(modelNamePattern("")).toBeNull();
   });
 });
 

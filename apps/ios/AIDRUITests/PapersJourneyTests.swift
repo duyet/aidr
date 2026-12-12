@@ -151,9 +151,70 @@ final class PapersJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.reveal(app, release("API")), "an API release")
     attachShot(app, "papers-models-en")
 
-    let story = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-'")).firstMatch
-    Driver.tap(app, story)
+    // Owner's note on build 502: the timeline is one short row per release, and a tap opens the release.
+    XCTAssertFalse(
+      app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-'")).firstMatch.exists,
+      "the timeline keeps the stories for the release's own screen")
+    let fern = app.descendants(matching: .any).matching(NSPredicate(
+      format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS 'Fern-3'")).firstMatch
+    XCTAssertTrue(fern.label.contains("2 models"), "a family of two sizes is one row: \(fern.label)")
+    Driver.tap(app, fern)
+    guard waitFor(app, "model-release-head", "the release did not open") else { return }
+    XCTAssertTrue(element(app, "model-release-head").label.contains("fernlab"), "who released it")
+    XCTAssertTrue(element(app, "model-specs-hf:fernlab/fern-3-8b").exists, "the specs its listing states")
+    let results = element(app, "model-benchmarks-hf:fernlab/fern-3-8b")
+    XCTAssertTrue(Driver.reveal(app, results), "the benchmarks its card states")
+    XCTAssertTrue(
+      results.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'ReasonBench' AND label CONTAINS '71.2'")).firstMatch.exists,
+      "ReasonBench reads 71.2")
+    attachShot(app, "papers-model-release-en")
+
+    // Compare: pick another model, read the two side by side, and a gap stays a gap.
+    Driver.tap(app, element(app, "model-compare"))
+    let other = element(app, "compare-pick-hf:pebblestack/pebble-vision-2b")
+    XCTAssertTrue(other.waitForExistence(timeout: 10), "the other models of the last 14 days")
+    XCTAssertTrue(element(app, "compare-pick-api:quillworks/quill-swift").exists, "an API model can be picked too")
+    XCTAssertFalse(element(app, "compare-pick-hf:fernlab/fern-3-8b").exists, "a model is not compared with itself")
+    other.tap()
+    guard waitFor(app, "compare-table", "the comparison did not open") else { return }
+    let shared = element(app, "compare-row-reasonbench/accuracy")
+    XCTAssertTrue(Driver.reveal(app, shared), "a benchmark both cards state")
+    XCTAssertTrue(shared.label.contains("71.2") && shared.label.contains("58.9"), "both results: \(shared.label)")
+    let lone = element(app, "compare-row-mathset/accuracy")
+    XCTAssertTrue(Driver.reveal(app, lone), "a benchmark only one card states")
+    XCTAssertTrue(lone.label.contains("64.5") && lone.label.contains("Not published"), "no number is made up: \(lone.label)")
+    let context = element(app, "compare-row-context")
+    XCTAssertTrue(Driver.reveal(app, context), "the spec rows")
+    XCTAssertTrue(context.label.contains("128K") && context.label.contains("Not published"), "a spec one listing lacks: \(context.label)")
+    attachShot(app, "papers-model-compare-en")
+    element(app, "compare-done").tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { !self.element(app, "compare-done").exists }, "Compare closed")
+
+    // Every story about the release is listed, and one opens.
+    let stories = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'model-release-story-'"))
+    XCTAssertTrue(Driver.reveal(app, stories.firstMatch), "the related stories")
+    XCTAssertEqual(stories.count, 2, "both stories about Fern-3")
+    Driver.tap(app, stories.firstMatch)
     XCTAssertTrue(element(app, "story-headline").waitForExistence(timeout: 20), "the release opened its story")
+  }
+
+  @MainActor
+  func testAReleaseWithNoStoryAndNoBenchmarkSaysSoInVietnamese() {
+    savedPrefs = true
+    let app = launch(language: "vi")
+    XCTAssertTrue(Driver.waitForDigest(app), "Today painted")
+    chooseTimeline(app, "models", title: "Model mới ra mắt")
+    guard waitFor(app, "models-header", "Models did not show the releases") else { return }
+    let quill = app.descendants(matching: .any).matching(NSPredicate(
+      format: "identifier BEGINSWITH 'model-release-' AND label CONTAINS 'Quill Swift'")).firstMatch
+    Driver.tap(app, quill)
+    guard waitFor(app, "model-release-head", "the release did not open") else { return }
+    let specs = element(app, "model-specs-api:quillworks/quill-swift")
+    XCTAssertTrue(specs.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Chưa công bố'")).firstMatch.exists,
+      "a spec the listing lacks reads Chưa công bố")
+    XCTAssertTrue(Driver.reveal(app, element(app, "model-benchmarks-empty")), "no benchmark, said plainly")
+    XCTAssertTrue(Driver.reveal(app, element(app, "model-stories-empty")), "no story, said plainly")
+    attachShot(app, "papers-model-release-empty-vi")
   }
 
   @MainActor

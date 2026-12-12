@@ -965,6 +965,20 @@ manual `DELETE` or `UPDATE`):
   paper_stories; DROP TABLE papers;`. The old Worker reads none of them. The
   catalog is rebuilt from its sources by rerunning the backfill.
 
+## 0099_model_release_benchmarks.sql
+
+- Change: adds the nullable `model_releases.benchmarks` column, a JSON array
+  of the results a model's Hugging Face card states in `model-index`
+  (ALGORITHM.md §8b). The `model-releases` ingest step writes it and
+  `/api/models` returns it for the iPhone release screen.
+- Risk: additive, and an old Worker ignores the column. The new Worker
+  selects it, so `/models`, `/api/models` and `/models.xml` fail with a query
+  error if it deploys before this file is applied; the deploy applies
+  migrations first.
+- Rollback: roll the Worker back, then
+  `ALTER TABLE model_releases DROP COLUMN benchmarks;`. The results are
+  re-read from Hugging Face on a later run, so nothing is lost for good.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

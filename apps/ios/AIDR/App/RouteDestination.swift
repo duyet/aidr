@@ -23,6 +23,7 @@ struct RouteDestination: View {
     case .paper(let date): PaperScreen(date: date, lang: lang)
     case .paperListing(let paper): PaperListingScreen(paper: paper, lang: lang)
     case .models: ModelReleasesScreen(lang: lang).id(lang)
+    case .modelRelease(let id): ModelReleaseScreen(id: id, lang: lang).id(lang)
     }
   }
 
