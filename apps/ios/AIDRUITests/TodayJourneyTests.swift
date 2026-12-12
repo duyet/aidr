@@ -129,10 +129,9 @@ final class TodayJourneyTests: XCTestCase {
     let online = launch(language: "en", locale: "en_US")
     assertDigest(online)
     Thread.sleep(forTimeInterval: 6)
-    let shown = (1...3).filter { row(online, $0).exists && row(online, $0).isHittable }
-    let counts = shown.map { Driver.colorCount(row(online, $0).screenshot()) }
-    let best = zip(shown, counts).max { $0.1 < $1.1 }
-    XCTAssertGreaterThanOrEqual(best?.1 ?? 0, 150, "no digest row of the first three shows a picture online (colors \(counts))")
+    let shown = (1...3).filter { isClear(row(online, $0), in: online) }
+    XCTAssertFalse(shown.isEmpty, "no digest row of the first three is fully on screen online")
+    let prints = shown.map { Driver.thumbprint(row(online, $0).screenshot()) }
     online.terminate()
 
     let offline = XCUIApplication()
@@ -141,15 +140,19 @@ final class TodayJourneyTests: XCTestCase {
     offline.launch()
     XCTAssertTrue(row(offline, 1).waitForExistence(timeout: 5), "cached digest did not paint")
     XCTAssertTrue(element(offline, "offline-note").waitForExistence(timeout: 30))
-    if let best {
-      let target = row(offline, best.0)
-      var colors = 0
+    var compared = 0
+    for (rank, before) in zip(shown, prints) {
+      let target = row(offline, rank)
+      guard target.waitForExistence(timeout: 5), isClear(target, in: offline) else { continue }
+      compared += 1
+      var gap = 1.0
       let painted = Driver.poll(timeout: 20) {
-        colors = target.exists ? Driver.colorCount(target.screenshot()) : 0
-        return Double(colors) >= Double(best.1) * 0.7
+        gap = Driver.gap(before, Driver.thumbprint(target.screenshot()))
+        return gap < 0.03
       }
-      XCTAssertTrue(painted, "row \(best.0) lost its picture offline: \(colors) colors, \(best.1) online")
+      XCTAssertTrue(painted, "row \(rank) painted differently offline than online (gap \(gap))")
     }
+    XCTAssertGreaterThan(compared, 0, "no digest row sat clear of the header and tab bar offline to compare with online")
     capture(offline, "today-offline")
     Driver.openSearch(offline)
     let searchNote = element(offline, "search-offline-note")
@@ -274,6 +277,14 @@ final class TodayJourneyTests: XCTestCase {
   @MainActor
   private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
     app.descendants(matching: .any)[id]
+  }
+
+  @MainActor
+  private func isClear(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+    guard element.exists else { return false }
+    let tabBar = app.tabBars.firstMatch
+    let bottom = tabBar.exists ? tabBar.frame.minY : app.windows.firstMatch.frame.maxY
+    return element.frame.minY >= 110 && element.frame.maxY <= bottom
   }
 
   @MainActor

@@ -79,8 +79,15 @@ enum Driver {
   @MainActor
   static func flip(_ app: XCUIApplication, _ id: String) {
     let row = element(app, id).firstMatch
-    XCTAssertTrue(row.waitForExistence(timeout: 10), "\(id) switch")
-    reveal(app, row)
+    func inView() -> Bool {
+      guard row.exists, row.isHittable else { return false }
+      let middle = row.frame.midY
+      return middle > 150 && middle < app.windows.firstMatch.frame.height - 120
+    }
+    func sheet() -> String { element(app, "topic-sheet").firstMatch.exists ? "open" : "closed" }
+    guard row.waitForExistence(timeout: 10) else { return XCTFail("\(id) switch is missing, the topic sheet is \(sheet())") }
+    for _ in 0..<8 where !inView() { nudge(app) }
+    guard inView() else { return XCTFail("\(id) switch never came into view, the topic sheet is \(sheet())") }
     let before = row.value as? String
     row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
     XCTAssertTrue(poll(timeout: 5) { (row.value as? String) != before }, "\(id) flipped")
@@ -198,27 +205,19 @@ enum Driver {
     start.press(forDuration: 0.05, thenDragTo: end)
   }
 
-  static func colorCount(_ shot: XCUIScreenshot) -> Int {
-    guard let image = shot.image.cgImage else { return 0 }
-    let width = image.width
-    let height = image.height
-    var pixels = [UInt8](repeating: 0, count: width * height * 4)
-    let space = CGColorSpaceCreateDeviceRGB()
-    pixels.withUnsafeMutableBytes { buffer in
-      let context = CGContext(
-        data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-    }
-    var seen = Set<Int>()
-    for offset in stride(from: 0, to: pixels.count, by: 4) {
-      seen.insert(Int(pixels[offset] >> 4) << 8 | Int(pixels[offset + 1] >> 4) << 4 | Int(pixels[offset + 2] >> 4))
-    }
-    return seen.count
-  }
-
   static func brightness(_ shot: XCUIScreenshot) -> Double {
     guard let image = shot.image.cgImage else { return -1 }
+    return brightness(of: image)
+  }
+
+  static func backgroundBrightness(_ shot: XCUIScreenshot) -> Double {
+    guard let image = shot.image.cgImage,
+      let margin = image.cropping(to: CGRect(x: 0, y: 0, width: max(1, image.width / 100), height: image.height))
+    else { return -1 }
+    return brightness(of: margin)
+  }
+
+  private static func brightness(of image: CGImage) -> Double {
     var pixel = [UInt8](repeating: 0, count: 4)
     let space = CGColorSpaceCreateDeviceRGB()
     pixel.withUnsafeMutableBytes { buffer in
@@ -229,6 +228,27 @@ enum Driver {
       context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
     }
     return (0.299 * Double(pixel[0]) + 0.587 * Double(pixel[1]) + 0.114 * Double(pixel[2])) / 255
+  }
+
+  static func thumbprint(_ shot: XCUIScreenshot, side: Int = 12) -> [Double] {
+    guard let image = shot.image.cgImage else { return [] }
+    var pixels = [UInt8](repeating: 0, count: side * side * 4)
+    let space = CGColorSpaceCreateDeviceRGB()
+    pixels.withUnsafeMutableBytes { buffer in
+      let context = CGContext(
+        data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      context?.interpolationQuality = .high
+      context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+    }
+    return stride(from: 0, to: pixels.count, by: 4)
+      .flatMap { [pixels[$0], pixels[$0 + 1], pixels[$0 + 2]] }
+      .map { Double($0) / 255 }
+  }
+
+  static func gap(_ a: [Double], _ b: [Double]) -> Double {
+    guard !a.isEmpty, a.count == b.count else { return 1 }
+    return zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Double(a.count)
   }
 }
 

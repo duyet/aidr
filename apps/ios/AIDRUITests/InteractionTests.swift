@@ -348,7 +348,7 @@ final class InteractionTests: XCTestCase {
   func testDarkAppearanceAndLargerTextShowOnToday() {
     savedPrefs = true
     let app = launchToday(uiPrefs: "{}")
-    let light = Driver.brightness(app.screenshot())
+    let light = Driver.backgroundBrightness(app.screenshot())
     XCTAssertGreaterThan(light, 0.6, "the default look is light")
     let rowBefore = Driver.row(app, 1).frame.height
     let headerBefore = Driver.element(app, "day-header").frame.height
@@ -364,7 +364,7 @@ final class InteractionTests: XCTestCase {
     dark.tap()
     XCTAssertTrue(dark.isSelected, "dark swatch selected")
     Thread.sleep(forTimeInterval: 1)
-    XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "the sheet turns dark")
+    XCTAssertLessThan(Driver.backgroundBrightness(app.screenshot()), 0.35, "the sheet turns dark")
 
     let match = Driver.element(app, "settings-text-system")
     let slider = Driver.element(app, "settings-text-size")
@@ -406,7 +406,7 @@ final class InteractionTests: XCTestCase {
     done.tap()
     XCTAssertTrue(Driver.row(app, 1).waitForExistence(timeout: 10), "Today after Done")
     Thread.sleep(forTimeInterval: 2)
-    XCTAssertLessThan(Driver.brightness(app.screenshot()), 0.35, "Today is dark")
+    XCTAssertLessThan(Driver.backgroundBrightness(app.screenshot()), 0.35, "Today is dark")
     let rowAfter = Driver.row(app, 1).frame.height
     let headerAfter = Driver.element(app, "day-header").frame.height
     let sizes = XCTAttachment(string: "row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
