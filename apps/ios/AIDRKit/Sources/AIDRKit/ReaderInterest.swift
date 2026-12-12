@@ -55,8 +55,8 @@ public enum ReaderInterest: String, Codable, CaseIterable, Identifiable, Sendabl
     case .engineering: #"\b(developers?|coding|code|API|SDK|inference|benchmark|GitHub|compiler|database)\b"#
     case .finance:
       #"\b(banks?|bankers?|banking|finance|financial|fintech|trading|stocks?|shares|insurance|payments?|Wall Street|IPO)\b"#
-    case .news: #"\b(publishers?|journalists?|journalism|newsrooms?)\b|New York Times (sues|seeks)"#
-    case .marketing: #"\b(marketing|marketers?|advertising|advertisers?|ads|SEO|brands?|e-?commerce)\b"#
+    case .news: #"\b(publishers?|journalists?|journalism|newsrooms?|news (coverage|outlets?|from)|media (compan(y|ies)|divisions?|outlets?|groups?))\b|New York Times (sues|seeks)"#
+    case .marketing: #"\b(marketing|marketers?|advertising|advertisers?|ads?|SEO|brands?|e-?commerce|search traffic|influencers?)\b"#
     case .safety: #"\b(safety|alignment|jailbreaks?|misuse|deepfakes?|guardrails?|interpretability|red[- ]team\w*)\b"#
     case .security:
       #"\b(cyber\w*|hack(ed|ers?|ing)?|vulnerabilit(y|ies)|malware|ransomware|exploits?|phishing|prompt injection|zero-days?|data breach(es)?|security (flaws?|bugs?|breach(es)?|researchers?|patch(es)?|firms?|startups?))\b"#
