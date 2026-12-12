@@ -38,8 +38,27 @@ export function arxivIdFromUrl(raw: string | null | undefined): string | null {
   } else if (host === "huggingface.co" && parts[0] === "papers") {
     candidate = parts[1];
   }
-  const match = candidate?.match(ARXIV_ID_RE);
+  return normalizeArxivId(candidate);
+}
+
+/** An arXiv id without its version (`2612.11844v2` → `2612.11844`), or
+ *  null when the text is not one. */
+export function normalizeArxivId(
+  raw: string | null | undefined
+): string | null {
+  const match = raw?.trim().match(ARXIV_ID_RE);
   return match ? match[1] : null;
+}
+
+const PAPER_MENTION_RE =
+  /(?:arxiv\.org\/(?:abs|pdf|html)\/|huggingface\.co\/papers\/|\barxiv:\s?)(\d{4}\.\d{4,5})/gi;
+
+/** Every arXiv id a text names as a paper link or an `arXiv:<id>` mention. */
+export function paperIdsInText(text: string | null | undefined): string[] {
+  if (!text) return [];
+  const ids = new Set<string>();
+  for (const match of text.matchAll(PAPER_MENTION_RE)) ids.add(match[1]);
+  return [...ids];
 }
 
 /** A story is a paper when its source only carries papers or its link is a
@@ -117,6 +136,50 @@ export interface PaperOfDay {
    *  other language. */
   explainer_en: PaperExplainer | null;
   explainer_vi: PaperExplainer | null;
+  /** Published AI;DR stories that link or name the paper, newest first. */
+  related_news: PaperStory[];
+  /** Model releases whose Hugging Face tags cite the paper. */
+  models: PaperModel[];
+}
+
+export interface PaperStory {
+  /** The story; its page is /{id.slice(0, 8)}. */
+  id: string;
+  title: string;
+  title_vi: string | null;
+  published_at: number;
+}
+
+export interface PaperModel {
+  /** model_releases key: hf:<org>/<repo>. */
+  key: string;
+  name: string;
+  org: string;
+  url: string;
+}
+
+/** Where the catalog heard of a paper. */
+export type PaperListingSource = "hf-daily" | "hf-trending" | "arxiv";
+
+/** One catalog paper (`papers` table), with no explainer. */
+export interface PaperListing {
+  paper_id: string;
+  title: string;
+  authors: string[];
+  /** YYYY-MM-DD: the Hugging Face Daily Papers date, else the first listing. */
+  listed_on: string;
+  upvotes: number;
+  sources: PaperListingSource[];
+  paper_url: string;
+  related_news: PaperStory[];
+  models: PaperModel[];
+}
+
+export interface PaperCatalog {
+  /** On the Hugging Face trending list in the last day, most upvoted first. */
+  trending: PaperListing[];
+  /** Daily Papers of the last days, newest day first, most upvoted first. */
+  recent: PaperListing[];
 }
 
 export function paperExplainerFor(

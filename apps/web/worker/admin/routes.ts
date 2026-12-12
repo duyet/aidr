@@ -76,6 +76,7 @@ import {
   listPendingSuggestions,
   listTranslationKnowledge,
 } from "./handlers/moderation.js";
+import { backfillPaperModelLinks, backfillPapers } from "./handlers/papers.js";
 import { probePush } from "./handlers/push.js";
 import { deleteSource, listSources, upsertSource } from "./handlers/sources.js";
 import {
@@ -574,6 +575,26 @@ export const ADMIN_ROUTES: readonly AdminRoute[] = [
       const read = await readOptionalJsonObject(request);
       if ("error" in read) return badRequest(read.error);
       return handlerResponse(await backfillTags(env, read.body, actor));
+    },
+  },
+  {
+    method: "POST",
+    path: "papers/backfill",
+    async handle({ env, request, actor }) {
+      const read = await readOptionalJsonObject(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(await backfillPapers(env, read.body, actor));
+    },
+  },
+  {
+    method: "POST",
+    path: "papers/backfill-models",
+    async handle({ env, request, actor }) {
+      const read = await readOptionalJsonObject(request);
+      if ("error" in read) return badRequest(read.error);
+      return handlerResponse(
+        await backfillPaperModelLinks(env, read.body, actor)
+      );
     },
   },
   // The dated path 404s on a server without it, so an early CLI call cannot

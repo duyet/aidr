@@ -2,7 +2,7 @@ import { fetchWithSafeRedirects } from "../enrich.js";
 import { blockedBy } from "./block.js";
 import { SourceFetchError } from "./rss.js";
 
-const SOURCE_USER_AGENT = "Mozilla/5.0 (compatible; duyet-news-bot/1.0)";
+export const SOURCE_USER_AGENT = "Mozilla/5.0 (compatible; duyet-news-bot/1.0)";
 
 /**
  * GET a JSON API for a source adapter. A transport error or non-2xx is a

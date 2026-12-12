@@ -63,6 +63,7 @@ describe("model release facts", () => {
       priceInPerM: null,
       priceOutPerM: null,
       task: "image-text-to-text",
+      paperIds: [],
     });
   });
 

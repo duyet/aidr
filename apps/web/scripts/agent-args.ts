@@ -40,6 +40,7 @@ const COMMAND_FLAGS: Record<string, readonly string[]> = {
     "max-calls",
   ],
   "backfill-tags": ["apply"],
+  "backfill-papers": ["days"],
   "story-caption": ["channel", "apply"],
 };
 
@@ -59,6 +60,7 @@ const VALUE_FLAGS = new Set([
   "undo",
   "canonical",
   "max-calls",
+  "days",
 ]);
 
 /** Splits `argv` into positionals and flags. An unknown command keeps its

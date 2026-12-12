@@ -12,6 +12,11 @@ vi.mock("../../worker/admin/handlers/ingest.js", async (orig) => ({
   reprocessToday: echo("reprocessToday"),
   triggerIngest: echo("triggerIngest"),
 }));
+vi.mock("../../worker/admin/handlers/papers.js", async (orig) => ({
+  ...(await orig<typeof import("../../worker/admin/handlers/papers.js")>()),
+  backfillPaperModelLinks: echo("backfillPaperModelLinks"),
+  backfillPapers: echo("backfillPapers"),
+}));
 vi.mock("../../worker/admin/handlers/unmerge.js", async (orig) => ({
   ...(await orig<typeof import("../../worker/admin/handlers/unmerge.js")>()),
   checkDanglingUnmerge: echo("checkDanglingUnmerge"),
@@ -696,6 +701,30 @@ const ROWS: [Call, number, unknown][] = [
     { method: "POST", path: "tags/backfill" },
     200,
     { fn: "backfillTags", args: [{}, "admin-token"] },
+  ],
+  [
+    {
+      method: "POST",
+      path: "papers/backfill",
+      body: { from: "2026-12-01", to: "2026-12-10" },
+    },
+    200,
+    {
+      fn: "backfillPapers",
+      args: [{ from: "2026-12-01", to: "2026-12-10" }, "admin-token"],
+    },
+  ],
+  [
+    {
+      method: "POST",
+      path: "papers/backfill-models",
+      body: { after: "hf:a/b" },
+    },
+    200,
+    {
+      fn: "backfillPaperModelLinks",
+      args: [{ after: "hf:a/b" }, "admin-token"],
+    },
   ],
   [
     { method: "POST", path: "tldr/regenerate" },

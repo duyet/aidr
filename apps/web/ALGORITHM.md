@@ -156,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, paper, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, papers, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3259,6 +3259,59 @@ chunk-by-chunk PNG validation.
   planner walked every merged row by `status`). Once a day: one HF request
   and one LLM call of about 2K tokens in and 1K out; a failed explainer
   retries every 6h. No email, Telegram or Facebook delivery yet.
+
+#### Paper catalog
+
+`worker/papers/` (`sources.ts`, `store.ts`), step `papers` (after
+`weekly`, before `paper`), tables `papers`, `paper_stories`,
+`paper_models` (0098). Owner's TestFlight note, build 502: more papers,
+from more sources, each with the news and the models that relate to it. It
+is kept off the news feed: no item is written, nothing is scored, no model
+is called, and `hf-papers` and `arxiv-research` keep their caps.
+
+- **Sources.** Hugging Face Daily Papers (`/api/daily_papers?limit=100`,
+  about the last two days), its trending list (`?sort=trending`;
+  paperswithcode.com now redirects to huggingface.co/papers/trending, so this
+  is its successor), and the rss.arxiv.org announcement of cs.AI, cs.CL,
+  cs.LG and cs.CV (`new` and `cross` only; `replace` is a new version of
+  an older paper). arXiv's `/api` is robots-disallowed and not used; the
+  feed is read once per announcement day (not on Saturday or Sunday, UTC,
+  and not again once that date is stored). One parse per source
+  (`hfPaperFacts`, `arxivListingFacts`) feeds one upsert for the step and
+  the backfill. The Daily Papers entry parse (`hfDailyPaper`) is the
+  `hfpapers` feed adapter's own.
+- **Row.** Keyed by arXiv id without version: title, up to 8 authors, the
+  first listing date, the Daily Papers date, upvotes, the hour last seen
+  trending and the arXiv announcement date. No abstract. The upsert keeps the
+  first title, the earliest dates and the highest upvotes and trending hour,
+  and skips the write when nothing changes, so replays and backfills converge.
+- **Story links.** Every run links the items fetched in the last 6 hours to
+  the arXiv ids their link, summary or key-source links name
+  (`arxiv.org/abs|pdf|html/<id>`, `huggingface.co/papers/<id>`,
+  `arXiv:<id>`), INSERT OR IGNORE. Readers resolve an item to its story
+  through `duplicate_of` and see published stories only. No title matching.
+- **Model links.** `hfReleaseFacts` reads `arxiv:<id>` tags, and the
+  model-release write stores them in `paper_models` with the release. Tags
+  can cite foundational papers too; a link only shows on a paper the catalog
+  or the pick holds.
+- **Surfaces.** `GET /api/papers` adds `catalog`: up to 10 papers seen
+  trending in the last 36 hours, most upvoted first, and the 8 most upvoted
+  Daily Papers of each of the last 7 days. arXiv-only papers are link
+  targets, not listed (about a thousand a day). Each catalog paper and each
+  pick carries `related_news` (at most 5) and `models` (at most 6). The
+  iPhone paper screen shows both under the pick and lists the catalog.
+- **Backfill.** `pnpm --filter @aidr/web agent backfill-papers [--days 90]`
+  posts `/api/admin/papers/backfill` `{from, to}` (at most 31 days a call;
+  the CLI sends 10) oldest first: each date's Daily Papers page by page, then
+  the story links of items fetched from `from` to two days after `to`. Then
+  `/api/admin/papers/backfill-models` `{after}` reads each Hugging Face
+  release's tags (one request each, 40 a call) until `next` is null. A rerun
+  writes nothing new. arXiv has no history here: its feed holds one day.
+- **Cost.** Every run: two Hugging Face requests and about 200 upserts that
+  mostly write nothing, one `MAX(arxiv_listed_on)` read, and a 6-hour
+  `fetched_at` range read for links. Once per announcement day: one arXiv
+  request and about a thousand inserts. Measured locally on real data: 90
+  days of Daily Papers is 3,495 papers in about 50 seconds.
 
 ### 10f. Explain (LLM)
 

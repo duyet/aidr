@@ -44,6 +44,10 @@
  *     (fallback tags for published stories stored with none; the dry run
  *     reads prod D1 with SELECTs only, neither calls a model; undo with
  *     unmerge --undo <batchId>)
+ *   pnpm --filter @aidr/web agent backfill-papers [--days 90]
+ *     (Hugging Face Daily Papers of the last N days into the paper catalog,
+ *     10 days per call, oldest first, then model links for every Hugging
+ *     Face release; idempotent, safe to rerun; no model call)
  *   pnpm --filter @aidr/web agent story-caption <item-id>
  *     --channel telegram|telegram-en [--apply]
  *     (rebuilds a sent story post's caption from current D1 text through
@@ -669,6 +673,62 @@ async function backfillTags(args: Args): Promise<void> {
   );
 }
 
+/** Fill the paper catalog from history through the admin endpoints, which
+ * run the same parse and upsert as the ingest `papers` step. */
+async function backfillPapersCommand(args: Args): Promise<void> {
+  const days = Math.min(flagNumber(args, "days", 90), 365);
+  const today = new Date().toISOString().slice(0, 10);
+  const shift = (date: string, n: number) =>
+    new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  const totals = { fetched: 0, papers: 0, links: 0, modelLinks: 0 };
+  const failed: string[] = [];
+  for (
+    let from = shift(today, 1 - days);
+    from <= today;
+    from = shift(from, 10)
+  ) {
+    const to = shift(from, 9) < today ? shift(from, 9) : today;
+    const r = await api<{
+      fetched: number;
+      papers: number;
+      links: number;
+      failed: string[];
+    }>("/api/admin/papers/backfill", {
+      method: "POST",
+      admin: true,
+      body: { from, to },
+    });
+    totals.fetched += r.fetched;
+    totals.papers += r.papers;
+    totals.links += r.links;
+    failed.push(...r.failed);
+    console.error(
+      `papers ${from}..${to}: ${r.fetched} fetched, ${r.papers} changed, ${r.links} story links`
+    );
+  }
+  let after = "";
+  for (;;) {
+    const r = await api<{
+      scanned: number;
+      links: number;
+      next: string | null;
+    }>("/api/admin/papers/backfill-models", {
+      method: "POST",
+      admin: true,
+      body: { after },
+    });
+    totals.modelLinks += r.links;
+    if (!r.next) break;
+    after = r.next;
+  }
+  print(
+    { days, totals, failed },
+    `backfill-papers: ${days} days, ${totals.fetched} fetched, ${totals.papers} rows changed, ${totals.links} story links, ${totals.modelLinks} model links${failed.length ? `; failed dates ${failed.join(",")} (rerun)` : ""}`
+  );
+}
+
 /** Rebuild a sent Telegram story post's caption from current D1 text. The
  * Worker refuses text the send gates would refuse. Dry run unless --apply. */
 async function storyCaption(args: Args): Promise<void> {
@@ -927,11 +987,13 @@ async function main(): Promise<void> {
       return unmerge(args);
     case "backfill-tags":
       return backfillTags(args);
+    case "backfill-papers":
+      return backfillPapersCommand(args);
     case "story-caption":
       return storyCaption(args);
     default:
       fail(
-        "usage: aidr-agent audit [--run <id>] [--runs N] | diagnose | clients | ranking [--limit N] | freshness [--limit N] | tldr-preview | tldr-regenerate [--date YYYY-MM-DD] [--dry-run] | run [--steps a,b] [--force] [--wait] [--live] | rerun <step> [--force] [--wait] [--live] | day-video <YYYY-MM-DD> [--video <url|id>] [--short <url|id>] [--title <text>] [--lang en|vi] [--clear-video] [--clear-short] [--delete] | day-video-telegram <YYYY-MM-DD> --lang en|vi [--chat <id>] | day-video-posted <YYYY-MM-DD> --channel telegram-en|telegram-vi --ref <chat_id>/<message_id> | unmerge <pairs.json> [--apply] | unmerge --dangling [decisions.json] [--apply] | unmerge --dangling [decisions.json] --model-check [--confirm-llm] [--max-calls N] | unmerge --undo <batchId> [--canonical <id,...>] [--apply] | backfill-tags [--apply] | story-caption <item-id> --channel telegram|telegram-en [--apply]"
+        "usage: aidr-agent audit [--run <id>] [--runs N] | diagnose | clients | ranking [--limit N] | freshness [--limit N] | tldr-preview | tldr-regenerate [--date YYYY-MM-DD] [--dry-run] | run [--steps a,b] [--force] [--wait] [--live] | rerun <step> [--force] [--wait] [--live] | day-video <YYYY-MM-DD> [--video <url|id>] [--short <url|id>] [--title <text>] [--lang en|vi] [--clear-video] [--clear-short] [--delete] | day-video-telegram <YYYY-MM-DD> --lang en|vi [--chat <id>] | day-video-posted <YYYY-MM-DD> --channel telegram-en|telegram-vi --ref <chat_id>/<message_id> | unmerge <pairs.json> [--apply] | unmerge --dangling [decisions.json] [--apply] | unmerge --dangling [decisions.json] --model-check [--confirm-llm] [--max-calls N] | unmerge --undo <batchId> [--canonical <id,...>] [--apply] | backfill-tags [--apply] | backfill-papers [--days N] | story-caption <item-id> --channel telegram|telegram-en [--apply]"
       );
   }
 }

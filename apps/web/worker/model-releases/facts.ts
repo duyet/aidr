@@ -5,6 +5,8 @@
  * the item they emit, and `ingest/model-releases.ts` upserts it into
  * `model_releases` (ALGORITHM.md, "Model releases").
  */
+import { normalizeArxivId } from "../../src/lib/paper.js";
+
 export interface ModelReleaseFacts {
   /** `hf:<org>/<repo>` lowercased when the weights are on Hugging Face
    *  (OpenRouter names the repo in `hugging_face_id`), else
@@ -27,6 +29,8 @@ export interface ModelReleaseFacts {
   priceOutPerM: number | null;
   /** Hugging Face `pipeline_tag` or OpenRouter `architecture.modality`. */
   task: string | null;
+  /** arXiv ids the Hugging Face tags cite (`arxiv:<id>`); OpenRouter names none. */
+  paperIds: string[];
 }
 
 export type ModelKind = "open-weight" | "api";
@@ -60,6 +64,17 @@ function perMillion(value: unknown): number | null {
   return Number.isFinite(price) && price >= 0
     ? Number((price * 1_000_000).toFixed(4))
     : null;
+}
+
+/** Paper ids a model's Hugging Face tags cite (`arxiv:<id>`). */
+export function paperIdsFromTags(tags: readonly string[]): string[] {
+  const ids = new Set<string>();
+  for (const tag of tags) {
+    if (!tag.startsWith("arxiv:")) continue;
+    const id = normalizeArxivId(tag.slice(6));
+    if (id) ids.add(id);
+  }
+  return [...ids];
 }
 
 export function hfReleaseKey(hfId: string): string {
@@ -118,6 +133,7 @@ export function hfReleaseFacts(
     priceInPerM: null,
     priceOutPerM: null,
     task: str(entry.pipeline_tag) || null,
+    paperIds: paperIdsFromTags(tags),
   };
 }
 
@@ -172,6 +188,7 @@ export function openRouterReleaseFacts(
     priceInPerM: perMillion(pricing.prompt),
     priceOutPerM: perMillion(pricing.completion),
     task: str(rec(entry.architecture).modality) || null,
+    paperIds: [],
   };
 }
 

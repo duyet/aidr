@@ -158,7 +158,7 @@ function decodeXml(value: string): string {
     .trim();
 }
 
-function tagText(block: string, tag: string): string | null {
+export function tagText(block: string, tag: string): string | null {
   const match = block.match(
     new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "i")
   );

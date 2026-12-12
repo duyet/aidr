@@ -35,6 +35,7 @@ import {
   skipUnselectedStep,
 } from "./ingest/mode.js";
 import { collectModelReleases } from "./ingest/model-releases.js";
+import { collectPaperCatalog } from "./ingest/papers.js";
 import {
   generateExplain,
   generatePaper,
@@ -423,6 +424,12 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         const weeklyStats = await generateWeekly(ctx);
         weeklyTokens = weeklyStats.tokens;
         weeklyPreview = weeklyStats.preview;
+      }
+
+      // The paper catalog (§10e): Daily Papers, trending and the arXiv
+      // listing, kept off the feed. Three small fetches, no model call.
+      if (!skipUnselectedStep(ctx, "papers")) {
+        await collectPaperCatalog(ctx);
       }
 
       // Paper of the day, once a day from 07:30 ICT (§10e). Every other run
