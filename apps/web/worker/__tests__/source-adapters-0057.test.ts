@@ -152,6 +152,7 @@ describe("hfmodels", () => {
       ["Qwen/Qwen3-8B-Base", []],
       ["Qwen/Qwen3-8B", ["base_model:finetune:Qwen/Qwen3-8B-Base"]],
       ["mistralai/Voxtral-Mini-4B-Realtime-Arabic", []],
+      ["ideogram-ai/Ideogram-4.6-dev", []],
     ] as const;
     const derivative = [
       ["Qwen/Qwen3.8-27B-FP8", []],
@@ -159,6 +160,7 @@ describe("hfmodels", () => {
       ["Qwen/SAE-Res-Qwen3.5-27B-W80K-L0_50", []],
       ["Qwen/Qwen-Image-Bench", []],
       ["zai-org/GLM-5.3-BF16", []],
+      ["ideogram-ai/Ideogram-4.6-dev-Comfy", []],
       ["deepseek-ai/eagle3_qwen3_8b_ttt7", []],
       ["someone/Model-GGUF", ["gguf"]],
       ["someone/Model", ["base_model:quantized:someone/Base"]],
