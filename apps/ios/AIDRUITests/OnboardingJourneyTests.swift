@@ -175,13 +175,15 @@ final class OnboardingJourneyTests: XCTestCase {
     }
     XCTAssertFalse(Driver.element(app, "onboarding-skip").firstMatch.exists, "a launch hook keeps the setup shut")
     tap(app, "settings-row-interests")
-    tap(app, "settings-interest-chips")
-    XCTAssertTrue(Driver.element(app, "settings-interest-chips").firstMatch.isSelected)
+    tap(app, "settings-interest-marketing")
+    XCTAssertTrue(Driver.element(app, "settings-interest-marketing").firstMatch.isSelected)
     tap(app, "settings-rerun-setup")
     step(app, "onboarding-language")
     tap(app, "onboarding-skip")
-    let chips = Driver.element(app, "settings-interest-chips").firstMatch
-    XCTAssertTrue(chips.waitForExistence(timeout: 20), "Skip went back to Settings")
-    XCTAssertTrue(chips.isSelected, "Skip kept the topics the reader had")
+    let rerun = Driver.element(app, "settings-rerun-setup").firstMatch
+    XCTAssertTrue(rerun.waitForExistence(timeout: 20), "Skip went back to Settings")
+    let picked = Driver.element(app, "settings-interest-marketing").firstMatch
+    XCTAssertTrue(Driver.reveal(app, picked), "the topic row is still there")
+    XCTAssertTrue(picked.isSelected, "Skip kept the topics the reader had")
   }
 }

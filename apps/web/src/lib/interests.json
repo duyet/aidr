@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "interests": [
     {
       "id": "papers",
@@ -133,6 +133,60 @@
         "advertising"
       ],
       "titlePattern": "\\b(marketing|marketers?|advertising|advertisers?|ads|SEO|brands?|e-?commerce)\\b"
+    },
+    {
+      "id": "safety",
+      "categories": [],
+      "tags": [
+        "safety",
+        "alignment",
+        "interpretability",
+        "governance"
+      ],
+      "titlePattern": "\\b(safety|alignment|jailbreaks?|misuse|deepfakes?|guardrails?|interpretability|red[- ]team\\w*)\\b"
+    },
+    {
+      "id": "security",
+      "categories": [],
+      "tags": [
+        "security",
+        "cyberattack",
+        "encryption",
+        "post-quantum-cryptography"
+      ],
+      "titlePattern": "\\b(cyber\\w*|hack(ed|ers?|ing)?|vulnerabilit(y|ies)|malware|ransomware|exploits?|phishing|prompt injection|zero-days?|data breach(es)?|security (flaws?|bugs?|breach(es)?|researchers?|patch(es)?|firms?|startups?))\\b"
+    },
+    {
+      "id": "geopolitics",
+      "categories": [],
+      "tags": [
+        "china",
+        "export-controls",
+        "smuggling",
+        "taiwan"
+      ],
+      "titlePattern": "\\b(China|Chinese|Beijing|Taiwan|Huawei|export controls?|tariffs?|sanctions?|Pentagon|military|national security)\\b"
+    },
+    {
+      "id": "energy",
+      "categories": [],
+      "tags": [
+        "data-center",
+        "energy"
+      ],
+      "titlePattern": "\\b(data[- ]cent(er|re)s?|power (grid|plants?)|electricity|nuclear|gigawatts?)\\b"
+    },
+    {
+      "id": "science",
+      "categories": [],
+      "tags": [
+        "science",
+        "alphafold",
+        "physics",
+        "math",
+        "climate"
+      ],
+      "titlePattern": "\\b(scientists?|physics|chemistry|mathematic\\w*|math|climate|weather|astronom\\w*|biology|protein)\\b"
     }
   ],
   "roles": [

@@ -49,6 +49,11 @@ describe("matching", () => {
     ["finance", "banking"],
     ["news", "journalism"],
     ["marketing", "advertising"],
+    ["safety", "Safety"],
+    ["security", "cyberattack"],
+    ["geopolitics", "export-controls"],
+    ["energy", "data-center"],
+    ["science", "alphafold"],
   ])("%s takes the %s tag", (id, tag) => {
     expect(matches({ tags: [tag] }, id)).toBe(true);
   });
@@ -59,6 +64,11 @@ describe("matching", () => {
     ["finance", "Banks adopt agents"],
     ["news", "Newsrooms try chatbots"],
     ["marketing", "Ads come to chat"],
+    ["safety", "A new jailbreak beats the guardrails"],
+    ["security", "Hackers used agents in a phishing wave"],
+    ["geopolitics", "New export controls on chips to China"],
+    ["energy", "A data centre gets its own nuclear plant"],
+    ["science", "Mathematicians check a proof"],
   ])("%s takes the title %s", (id, title) => {
     expect(matches({ title }, id)).toBe(true);
   });
@@ -66,6 +76,19 @@ describe("matching", () => {
   it("matches whole words only", () => {
     expect(matches({ title: "Roadside heads" }, "marketing")).toBe(false);
     expect(matches({ title: "Pursues goals" }, "policy")).toBe(false);
+    expect(matches({ title: "Aftermath of the launch" }, "science")).toBe(
+      false
+    );
+  });
+
+  it("leaves loose words to other topics", () => {
+    // "security" and "energy" alone name too many unrelated stories.
+    expect(
+      matches({ title: "Social Security plans a chatbot" }, "security")
+    ).toBe(false);
+    expect(matches({ title: "An energy-efficient decoder" }, "energy")).toBe(
+      false
+    );
   });
 
   it("keeps the paper link rule for Papers alone", () => {
@@ -87,6 +110,30 @@ describe("matching", () => {
         role.interests.length
       );
     }
+  });
+
+  it("appends new topics, so a stored choice keeps its order", () => {
+    expect(INTEREST_IDS.slice(0, 12)).toEqual([
+      "papers",
+      "models",
+      "agents",
+      "products",
+      "openSource",
+      "chips",
+      "business",
+      "policy",
+      "engineering",
+      "finance",
+      "news",
+      "marketing",
+    ]);
+    expect(INTEREST_IDS.slice(12)).toEqual([
+      "safety",
+      "security",
+      "geopolitics",
+      "energy",
+      "science",
+    ]);
   });
 
   it("drops unknown and repeated stored ids", () => {

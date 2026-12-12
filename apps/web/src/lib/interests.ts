@@ -14,7 +14,12 @@ export type InterestId =
   | "engineering"
   | "finance"
   | "news"
-  | "marketing";
+  | "marketing"
+  | "safety"
+  | "security"
+  | "geopolitics"
+  | "energy"
+  | "science";
 
 /** The three timelines. Web shows them as pages: /, /papers and /models. */
 export type TimelineId = "news" | "papers" | "models";
@@ -43,6 +48,11 @@ export const INTEREST_TITLES: Record<InterestId, Record<Lang, string>> = {
   finance: { en: "AI in finance", vi: "AI trong tài chính" },
   news: { en: "Media & news", vi: "Báo chí và truyền thông" },
   marketing: { en: "Marketing", vi: "Marketing" },
+  safety: { en: "AI safety", vi: "An toàn AI" },
+  security: { en: "Security", vi: "Bảo mật" },
+  geopolitics: { en: "China & geopolitics", vi: "Trung Quốc, địa chính trị" },
+  energy: { en: "Data centers & energy", vi: "Trung tâm dữ liệu, điện" },
+  science: { en: "Science & math", vi: "Khoa học, toán" },
 };
 
 export const ROLE_TITLES: Record<RoleId, Record<Lang, string>> = {

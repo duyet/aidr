@@ -5,10 +5,16 @@ import Testing
 /// What a reader's interests change: the order after the top stories and
 /// Today's For you list. Nothing leaves a list, and no interests change nothing.
 struct PersonalizeTests {
-  private func item(_ id: String, _ category: String?, url: String = "https://example.com/a") throws -> Item {
-    var json: [String: String] = ["id": id, "url": url, "title": "Story \(id)"]
+  private func item(
+    _ id: String, _ category: String?, url: String = "https://example.com/a", title: String? = nil, tags: [String] = []
+  ) throws -> Item {
+    var json: [String: Any] = ["id": id, "url": url, "title": title ?? "Story \(id)", "tags": tags]
     if let category { json["category"] = category }
-    return try APIClient.decode(Item.self, from: JSONEncoder().encode(json))
+    return try APIClient.decode(Item.self, from: JSONSerialization.data(withJSONObject: json))
+  }
+
+  private func stories(_ deck: BriefDeck) -> [BriefStory] {
+    deck.pages.compactMap { if case .story(let story) = $0 { story } else { nil } }
   }
 
   private func ranked() throws -> [Item] {
@@ -47,6 +53,21 @@ struct PersonalizeTests {
     }
   }
 
+  @Test func aTagMatchesWholeInAnyCase() throws {
+    #expect(ReaderInterest.finance.matches(try item("a", nil, tags: ["SEC"])))
+    #expect(ReaderInterest.policy.matches(try item("b", "Models", tags: ["copyright"])))
+    #expect(!ReaderInterest.finance.matches(try item("c", nil, tags: ["security", "fintech-ish"])))
+  }
+
+  @Test func aTitlePatternMatchesWholeWordsInAnyCase() throws {
+    #expect(ReaderInterest.finance.matches(try item("a", nil, title: "wall street shrugs")))
+    #expect(ReaderInterest.engineering.matches(try item("b", nil, title: "A new api for agents")))
+    #expect(!ReaderInterest.engineering.matches(try item("c", nil, title: "Barcodes and decoders")))
+    #expect(ReaderInterest.news.matches(try item("d", nil, title: "New York Times seeks damages")))
+    #expect(ReaderInterest.marketing.matches(try item("e", nil, title: "Ecommerce gets an assistant")))
+    #expect(ReaderInterest.policy.matches(try item("f", "Industry", title: "Author sues a lab")))
+  }
+
   @Test func forYouListsTheReadersTopicsInRankOrderUpToFive() throws {
     var list = try ranked()
     for n in 9...14 { list.append(try item(String(n), "Research")) }
@@ -57,9 +78,6 @@ struct PersonalizeTests {
   @Test func theFeedKeepsPageIdsAndNumbersPagesInTheOrderTheyRead() throws {
     let feed = try Fixtures.feed()
     let plain = BriefDeck.build(feed: feed, lang: .en)
-    let stories: (BriefDeck) -> [BriefStory] = { deck in
-      deck.pages.compactMap { if case .story(let story) = $0 { story } else { nil } }
-    }
     // An interest that moves a story after the top three ahead of another.
     let interest = try #require(ReaderInterest.allCases.first { interest in
       stories(BriefDeck.build(feed: feed, lang: .en, interests: [interest])).map(\.position)
