@@ -1,4 +1,5 @@
 ---
+
 name: aidr-release
 description: Ship an AI;DR release end to end — weekly, or right after a significant change — release-please PRs, release notes page, release films (EN/VI, 16:9/9:16) with voice-over, YouTube uploads, Facebook post, Chrome Web Store resubmit, merge and deploy. Use when asked to "cut a release", "do the weekly release", "release vX", "ship this week's release", or on the weekly schedule.
 ---
@@ -10,9 +11,6 @@ it; this file says the order, the gates, and what "done" means.
 
 ## When
 
-- **Standing rule.** After user-visible changes ship, run the aidr-release
-  flow (release page plus an Opus release film); never merge release-please
-  PRs yourself.
 - **Every web release.** After user-visible changes ship, each release-please
   version gets a release page and a release film. Build both on a branch while
   the release-please PR is still open, so they publish as soon as the owner
@@ -26,10 +24,7 @@ it; this file says the order, the gates, and what "done" means.
 
 ## Gates (stop and ask the user)
 
-- Merging release-please PRs (`chore(web): release …`,
-  `chore(extension): release …`, `chore(ios): release …`,
-  `chore(email): release …`) is the owner's job. Never merge,
-  update-branch or auto-merge them, even when asked to run the whole flow.
+- Merging release-please PRs is the owner's job (AGENTS.md). Never merge, update-branch or auto-merge them, even when asked to run the whole flow.
 - Anything that asks for a password or account verification.
 - A video that does not pass `aidr-video-review` at 8/10.
 
@@ -46,10 +41,7 @@ it; this file says the order, the gates, and what "done" means.
    page's `compare.head` .. new `web-v` tag. Content file, screenshots,
    register in `RELEASES`. `/release` lists every version; `/release/vX`
    is the detail page with the film as the hero. (`/changelog` redirects
-   to `/release`.) Check that every ranking, prompt or model-chain change
-   in the range has an EN and VI entry in
-   `apps/web/src/content/releases/algorithm.ts` ("How stories are picked"
-   on /release); add any that are missing.
+   to `/release`.)
 4. **Films** — skills `aidr-video`, `aidr-motion-designer`,
    `aidr-video-review`. Project `videos/releases/vX.Y.Z/` (sources in git,
    renders gitignored). Render matrix:
@@ -97,11 +89,11 @@ mechanical work to cheap subagents. Name each one `<model>-<level>-<task>`
 a cheap agent an exact command or a finished spec, the files it may touch,
 and what to report back.
 
-| Who | Does |
-|-----|------|
-| `haiku-low-*` | Run the render queue and report `STATUS.json`; frame contact sheets; crops and WebP screenshots; oEmbed / HTTP checks (`curl` the release page, `oembed?url=https://youtu.be/<id>` → 200, 403 = still private); `gh pr checks` polling |
-| `sonnet-medium-*` | Release-notes content file and VI copy; `film.json` copy and voice lines; `youtube.md` metadata; Facebook copy; skill and doc edits; PR creation |
-| main session (or opus) | Film design and storyboard; visual framing judgment on snapshots; review gates (`aidr-video-review` 8/10); anything that touches the owner's Chrome (YouTube, Facebook, Chrome Web Store) |
+| Who                    | Does                                                                                                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `haiku-low-*`          | Run the render queue and report `STATUS.json`; frame contact sheets; crops and WebP screenshots; oEmbed / HTTP checks (`curl` the release page, `oembed?url=https://youtu.be/<id>` → 200, 403 = still private); `gh pr checks` polling |
+| `sonnet-medium-*`      | Release-notes content file and VI copy; `film.json` copy and voice lines; `youtube.md` metadata; Facebook copy; skill and doc edits; PR creation                                                                                       |
+| main session (or opus) | Film design and storyboard; visual framing judgment on snapshots; review gates (`aidr-video-review` 8/10); anything that touches the owner's Chrome (YouTube, Facebook, Chrome Web Store)                                              |
 
 ### Parallel and serial
 
@@ -109,7 +101,7 @@ and what to report back.
   run in separate subagents; so can the release-notes copy, the film copy
   and `youtube.md`.
 - **Serial:** renders (one 4K render at a time on this M2, use
-  `scripts/queue.sh`); uploads; anything on the owner's Chrome. One driver
+  `videos/releases/scripts/queue.sh`); uploads; anything on the owner's Chrome. One driver
   at a time, never two agents on the same Chrome.
 - **Upload each cut as soon as it passes review**; don't wait for all four.
   `aidr-youtube-upload` → `bin/yt-upload` is one command per cut, so the

@@ -1,4 +1,5 @@
 ---
+
 name: aidr-youtube-upload
 description: Upload an AI;DR video (release film, daily brief, launch cut, Short) to the owner's YouTube channel through YouTube Studio in the user's own Chrome — file, marketing title with version, description with links and chapters, tags, playlist, thumbnail, visibility — then return the video id. Use when asked to "upload to YouTube", "post the release video", "publish the Short", or after a video render is approved.
 ---
@@ -82,34 +83,9 @@ $S videos/releases/v0.1.12/renders/aidr-v0.1.12-vi-9x16.mp4 --meta videos/releas
 $S <daily mp4> --meta videos/daily-news/editions/<date>/posts.md --lang en --kind long --cover <cover>
 ```
 
-What it does, in order: reads the metadata with `bin/yt-meta.py`
-(`--release youtube.md`, `--daily posts.md` or `--json meta.json`, picked
-from the file; `--json` is a finished `{title, desc, tags}` that gets the
-daily channel links for `--lang` before its hashtags) →
-opens the upload dialog in the Studio tab → uploads the file → title and
-description → thumbnail → playlist **AI;DR** (retries once by reopening
-the picker) → "not made for kids", paid promotion No, AI-content No →
-tags → video language (set, read back, up to 3 tries) → prints a `CHECK:`
-line → Next ×3 → waits until the footer says "Checks complete" → Public →
-Publish → reads the "Video published" dialog → `curl` oEmbed.
+It prints `ID=<id>`, `URL=<link>` and `OEMBED=200 public`, and exits 1 if oEmbed is not 200 after about a minute (403 = still private). Read the `CHECK:` line: title, category (Science & Technology), language, playlist, tags. A failure prints `FAIL: <step>` and saves a screenshot to `$YT_FAIL_DIR` (default `$TMPDIR`).
 
-It prints `ID=<id>`, `URL=<link>` and `OEMBED=200 public`, and exits 1 if
-oEmbed is not 200 after about a minute (403 = still private). Read the
-`CHECK:` line: title, category (Science & Technology), language,
-playlist, tags. A failure prints `FAIL: <step>` and saves a screenshot to
-`$YT_FAIL_DIR` (default `$TMPDIR`).
-
-- **Checks.** Publishing while YouTube is still checking raises "We're
-  still checking your content" (Publish anyway / Go back). The tool waits
-  for the footer (`ytcp-uploads-dialog ytcp-video-upload-progress`, ends
-  with "Checks complete. No issues found."). The wait is a positive test:
-  it polls every 30 s (up to 18 min) until the text contains "Checks
-  complete"; an empty text or an eval error counts as not done yet (a
-  "no longer says Checking" test once published mid-check and left the
-  video "Saved as private"). If the modal still appears after Publish, it
-  clicks **Go back**, waits 30 s and publishes again. It never clicks
-  "Publish anyway" unless you pass `--publish-anyway` (only when the owner
-  agrees to publish before checks finish).
+- **Checks.** Publishing while YouTube is still checking raises "We're still checking your content". The tool waits for "Checks complete" and never clicks "Publish anyway" unless you pass `--publish-anyway`, which needs the owner's agreement to publish before checks finish.
 - **Time.** Expect 5–10 minutes of checks per upload (the copyright check on
   a Short took about 10 min). Uploading the next cut meanwhile is not
   possible in the same Studio tab, so the release flow should render or
@@ -137,22 +113,7 @@ args and output as `bin/yt-upload`, plus `--privacy private|unlisted|public`
 bin/yt-upload-api.mjs <mp4> --meta <youtube.md|posts.md|meta.json> --lang en|vi --kind long|short [--audio-lang en|vi] [--cover <png>] [--privacy ...]
 ```
 
-Env: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.
-It reads metadata with `bin/yt-meta.py`, uploads (category 28,
-`defaultLanguage` = `--lang`, `defaultAudioLanguage` = `--audio-lang`,
-not made for kids, `containsSyntheticMedia: false` like the Studio "No"),
-sets the thumbnail for long cuts (a cover of 2 MB or more is converted to a
-1920-wide JPEG with `ffmpeg` in a temp dir), adds the video to the **AI;DR**
-playlist, and prints `ID=`, `URL=`, `OEMBED=`. Errors print `FAIL: <step>`
-and exit 1; after the upload step the message names the uploaded video id so
-nothing is uploaded twice (`publish.mjs` records the printed `ID=` even when
-the run exits 1). Each finished step after the upload prints `DONE=thumb`,
-`DONE=playlist` or `DONE=oembed`; `--finish <id> [--steps thumb,playlist,oembed]`
-reruns only those steps on an existing video. `publish.mjs` stores the steps
-still missing as `youtube.pending` and its next `--steps upload` run finishes
-them (api uploader only), so a video never stays public without its thumbnail
-or playlist. `publish.mjs --uploader api|chrome` picks it
-(default `api` when `YOUTUBE_REFRESH_TOKEN` is set).
+Env: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`. Errors print `FAIL: <step>` and exit 1, and after the upload step the message names the uploaded video id so nothing is uploaded twice. `--finish <id> [--steps thumb,playlist,oembed]` reruns only those steps on an existing video. `publish.mjs --uploader api|chrome` picks it (default `api` when `YOUTUBE_REFRESH_TOKEN` is set).
 
 One-time OAuth setup (owner):
 
@@ -167,14 +128,7 @@ One-time OAuth setup (owner):
 3. Publish the consent screen (**In production**). In **Testing** status the
    refresh token expires after 7 days.
 
-Caveats: Google's docs once said videos from unverified API projects (created
-after 28 Jul 2020) are locked to private until a compliance audit. The current
-`videos.insert` page says they are not restricted. Do the first run with
-`--privacy private`, check the video in Studio, then rely on public. If a
-video comes back locked, request the audit via the YouTube API Services
-audit form. The default quota is 10,000 units/day plus a separate bucket of
-100 `videos.insert` calls/day; four uploads/day with thumbnail and playlist
-cost about 400 units.
+Do the first run with `--privacy private` and check the video in Studio before relying on public. The default quota is 10,000 units a day plus 100 `videos.insert` calls a day.
 
 ## Troubleshooting (hard-won Studio notes)
 
