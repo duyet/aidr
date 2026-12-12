@@ -6,6 +6,7 @@ import {
   dayFeedParams,
   homepageFeedUrl,
 } from "../lib/homepage-feed";
+import { personalizeDays } from "../lib/interests";
 import { formatDayHeading } from "../lib/lang";
 import { inTopics } from "../lib/paper";
 import { usePrefs } from "../lib/prefs";
@@ -15,6 +16,7 @@ import { DaySection } from "./DaySection";
 import { DayVideo } from "./DayVideo";
 import { LeadStory } from "./LeadStory";
 import { anyVotes } from "./StoryRow";
+import { TopicsEmpty } from "./topics/TopicsEmpty";
 
 /** Days one "Older days" press, or one scroll to the end of the feed, adds. */
 const OLDER_STEP = 5;
@@ -73,7 +75,10 @@ export function FeedDays({
   // A search lists every match it has; the feed shows the pref'd days.
   const loaded = feed.days.length;
   const wanted = (q ? loaded : prefs.feedDays) + extra;
-  const days = filterDays(feed.days.slice(0, wanted), selectedCategories);
+  const filtered = filterDays(feed.days.slice(0, wanted), selectedCategories);
+  // Search results keep their own order.
+  const days = q ? filtered : personalizeDays(filtered, prefs);
+  const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const needed = wanted - loaded;
   const canShowMore = loaded > wanted || feed.hasMore;
   const autoLoad = showList && !failed && needed > 0 && feed.hasMore;
@@ -163,6 +168,7 @@ export function FeedDays({
           {
             ...first,
             items: first.items.slice(1),
+            rankedIds: first.rankedIds?.filter((id) => id !== lead.id),
             totalItems:
               first.totalItems === undefined ? undefined : first.totalItems - 1,
           },
@@ -250,7 +256,8 @@ export function FeedDays({
         </div>
       )}
       {watchEnd && <div ref={sentinel} aria-hidden="true" />}
-      {days.length === 0 && (
+      {emptiedByTopics && <TopicsEmpty />}
+      {days.length === 0 && !emptiedByTopics && (
         <p className="py-16 text-center text-muted-foreground">
           {emptyFeedCopy({
             lang,

@@ -84,7 +84,8 @@ export function DaySection({
     limit === undefined || expanded ? day.items : day.items.slice(0, limit);
   const marks = useDayMarks(
     day.date,
-    visible.map((item) => item.id)
+    day.rankedIds?.slice(0, expanded ? undefined : limit) ??
+      visible.map((item) => item.id)
   );
   const hidden = total - visible.length;
 

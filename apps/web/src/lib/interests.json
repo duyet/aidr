@@ -1,0 +1,217 @@
+{
+  "version": 2,
+  "interests": [
+    {
+      "id": "papers",
+      "categories": [
+        "research",
+        "papers",
+        "paper"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "models",
+      "categories": [
+        "models",
+        "releases"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "agents",
+      "categories": [
+        "agents",
+        "tools",
+        "frameworks"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "products",
+      "categories": [
+        "products"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "openSource",
+      "categories": [
+        "open source",
+        "data"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "chips",
+      "categories": [
+        "chips",
+        "infra"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "business",
+      "categories": [
+        "industry",
+        "funding"
+      ],
+      "tags": [],
+      "titlePattern": null
+    },
+    {
+      "id": "policy",
+      "categories": [
+        "regulation",
+        "legal"
+      ],
+      "tags": [
+        "legal",
+        "law",
+        "copyright",
+        "privacy",
+        "doj"
+      ],
+      "titlePattern": "\\b(lawsuits?|sues|sued|court|judge|legal|lawyers?|copyright|antitrust)\\b"
+    },
+    {
+      "id": "engineering",
+      "categories": [],
+      "tags": [
+        "devtools",
+        "coding",
+        "inference",
+        "data-engineering",
+        "framework",
+        "fine-tuning",
+        "mcp",
+        "rag",
+        "agent-observability",
+        "vllm",
+        "harness",
+        "software-development",
+        "embeddings"
+      ],
+      "titlePattern": "\\b(developers?|coding|code|API|SDK|inference|benchmark|GitHub|compiler|database)\\b"
+    },
+    {
+      "id": "finance",
+      "categories": [],
+      "tags": [
+        "finance",
+        "banking",
+        "stocks",
+        "sec",
+        "ecb",
+        "prediction-market",
+        "polymarket",
+        "tax"
+      ],
+      "titlePattern": "\\b(banks?|bankers?|banking|finance|financial|fintech|trading|stocks?|shares|insurance|payments?|Wall Street|IPO)\\b"
+    },
+    {
+      "id": "news",
+      "categories": [],
+      "tags": [
+        "journalism",
+        "media",
+        "news"
+      ],
+      "titlePattern": "\\b(publishers?|journalists?|journalism|newsrooms?)\\b|New York Times (sues|seeks)"
+    },
+    {
+      "id": "marketing",
+      "categories": [],
+      "tags": [
+        "marketing",
+        "advertising"
+      ],
+      "titlePattern": "\\b(marketing|marketers?|advertising|advertisers?|ads|SEO|brands?|e-?commerce)\\b"
+    }
+  ],
+  "roles": [
+    {
+      "id": "engineer",
+      "interests": [
+        "engineering",
+        "agents",
+        "models",
+        "openSource"
+      ]
+    },
+    {
+      "id": "researcher",
+      "interests": [
+        "papers",
+        "models"
+      ]
+    },
+    {
+      "id": "finance",
+      "interests": [
+        "finance",
+        "business"
+      ]
+    },
+    {
+      "id": "legal",
+      "interests": [
+        "policy"
+      ]
+    },
+    {
+      "id": "media",
+      "interests": [
+        "news",
+        "policy"
+      ]
+    },
+    {
+      "id": "marketing",
+      "interests": [
+        "marketing",
+        "products"
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "id": "news",
+      "notify": [
+        "daily",
+        "editionReady",
+        "trending",
+        "weekly"
+      ],
+      "push": [
+        "trending",
+        "edition",
+        "weekly"
+      ]
+    },
+    {
+      "id": "papers",
+      "notify": [
+        "paper"
+      ],
+      "push": [
+        "paper"
+      ]
+    },
+    {
+      "id": "models",
+      "notify": [
+        "models"
+      ],
+      "push": [
+        "models"
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@ Localizations: **English (U.S.)** is the primary language; add **Vietnamese**. E
 
 ## Write it with the API
 
-`apps/ios/scripts/asc-listing.mjs` writes most of this page from the files here, so the repo stays the one source: name, subtitle and privacy URL per locale; category; content rights; the age-rating answers (parsed from the table in review-notes.md); the editable version (created at `MARKETING_VERSION` if none), its copyright and automatic release after approval (owner choice, 2026-12-04); description, keywords, promotional text, support and marketing URLs per locale (What's New only after a version has shipped); review details (the Notes block; the demo account and its Sign-in required box stay owner-only in App Store Connect; contact from `ASC_REVIEW_CONTACT_FIRST_NAME`, `_LAST_NAME`, `_EMAIL`, `_PHONE`, or the `ASC_CONTACT_FIRST`, `_LAST`, `_EMAIL`, `_PHONE` names testflight-notes.mjs reads; none is a repo secret yet, so add them before the CI run or fill the contact by hand); and the screenshots (6.9 inch as `APP_IPHONE_67`, 6.3 inch as `APP_IPHONE_61`, 13 inch iPad as `APP_IPAD_PRO_3GEN_129`), replacing a set only when its files differ. It never submits for review.
+`apps/ios/scripts/asc-listing.mjs` writes most of this page from the files here, so the repo stays the one source: name, subtitle and privacy URL per locale; category; content rights; the age-rating answers (parsed from the table in review-notes.md); the editable version (created at `MARKETING_VERSION` if none), its copyright and automatic release after approval (owner choice, 2026-12-04); description, keywords, promotional text, support and marketing URLs per locale (What's New only after a version has shipped); review details (the Notes block; the demo account and its Sign-in required box stay owner-only in App Store Connect; contact from `ASC_REVIEW_CONTACT_FIRST_NAME`, `_LAST_NAME`, `_EMAIL`, `_PHONE`, or the `ASC_CONTACT_FIRST`, `_LAST`, `_EMAIL`, `_PHONE` names testflight-notes.mjs reads; none is a repo secret yet, so add them before the CI run or fill the contact by hand); and the screenshots (6.9 inch as `APP_IPHONE_67`, 6.5 inch as `APP_IPHONE_65`, 6.3 inch as `APP_IPHONE_61`, 13 inch iPad as `APP_IPAD_PRO_3GEN_129`), replacing a set only when its files differ. It never submits for review.
 
 ```bash
 node apps/ios/scripts/asc-listing.mjs --screenshots <dir>            # dry run: diff only (default)
@@ -72,6 +72,7 @@ The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `chec
 |---|---|---|---|
 | Screenshots, iPhone with Dynamic Island (medium) 1206 x 2622 | 8 shots | 8 shots | [screenshots.md](screenshots.md), `ios-screenshots.yml` artifact `screenshots/6.3` |
 | Screenshots, iPhone with Dynamic Island (large) 1320 x 2868 | 8 shots | 8 shots | artifact `screenshots/6.9` |
+| Screenshots, iPhone with Face ID (large) 1284 x 2778 | 8 shots | 8 shots | artifact `screenshots/6.5` (framed from the 6.9 inch capture) |
 | App previews (video) | none | none | optional |
 | Promotional text | metadata.en.md | metadata.vi.md | ≤ 170 characters; editable without a new build |
 | Description | metadata.en.md | metadata.vi.md | ≤ 4000 characters |

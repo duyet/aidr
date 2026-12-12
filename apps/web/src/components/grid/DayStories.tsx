@@ -32,7 +32,7 @@ export function DayStories({
 }) {
   const marks = useDayMarks(
     day.date,
-    day.items.map((item) => item.id)
+    day.rankedIds ?? day.items.map((item) => item.id)
   );
   const showVotes = anyVotes(day.items);
   const lead = withLead ? day.items[0] : undefined;

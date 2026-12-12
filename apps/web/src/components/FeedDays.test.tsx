@@ -151,6 +151,35 @@ function stubFeedFetch(response: () => Promise<Response>) {
 const json = (body: FeedResponse) =>
   Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
+describe("reader topics", () => {
+  const mixed = day("2026-11-15", ["A", "B", "C", "D", "E"]);
+  mixed.items[4] = story("chipstory", "Fab news", "Chips");
+  const titles = () =>
+    [...document.querySelectorAll("a")]
+      .map((a) => a.textContent)
+      .filter((t) => ["A", "B", "C", "D", "Fab news"].includes(t ?? ""));
+
+  it("moves a match up behind the top 3, but not in search results", () => {
+    const prefs: Partial<Prefs> = { interests: ["chips"] };
+    render(<Harness initial={feedOf([mixed], false)} prefs={prefs} />);
+    expect(titles()).toEqual(["A", "B", "C", "Fab news", "D"]);
+    cleanup();
+    render(<Harness initial={feedOf([mixed], false)} prefs={prefs} q="x" />);
+    expect(titles()).toEqual(["A", "B", "C", "D", "Fab news"]);
+  });
+
+  it("says so when only-my-topics leaves nothing", () => {
+    render(
+      <Harness
+        initial={feedOf([mixed], false)}
+        prefs={{ interests: ["finance"], onlyMyTopics: true }}
+      />
+    );
+    expect(screen.getByText("No stories match your topics.")).toBeTruthy();
+    expect(screen.queryByText("No stories yet.")).toBeNull();
+  });
+});
+
 describe("filterDays", () => {
   const mixed: DayGroup = {
     date: "2026-11-15",

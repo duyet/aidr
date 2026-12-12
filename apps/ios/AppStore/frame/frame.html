@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- One framed App Store screenshot: the AI;DR mark and the shot's caption on the
+     brand yellow, the unchanged app screen in a plain phone outline (no Apple
+     device art or logo, guideline 2.3.10). frame.py loads it once per shot and
+     size: ?src=<capture>&h=<caption>. Styles follow header/header.html. -->
+<style>
+@font-face{font-family:Inter;font-weight:800;src:url("../../../../.agents/skills/embedded-captions/modes/standard/fonts/files/inter-latin-800-normal.woff2")}
+@font-face{font-family:Viet;font-weight:700;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf")}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#f5c518;color:#1f1e1d;font-family:Viet,sans-serif}
+.copy{position:absolute;left:0;right:0;top:5.4vw;padding:0 8vw;text-align:center}
+.mark{font-family:Inter,Viet;font-weight:800;font-size:4.6vw;letter-spacing:-.035em;line-height:1}
+h1{margin:2.6vw 0 0;font-weight:700;font-size:8.2vw;line-height:1.12;letter-spacing:-.022em;text-wrap:balance}
+.phone{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;border:1.4vw solid #141413;border-radius:10.4vw;background:#141413;overflow:hidden;box-shadow:0 3vw 8vw rgba(80,55,0,.34)}
+.phone img{display:block;width:100%;border-radius:9vw}
+</style></head><body>
+<div class="copy" id="copy"><div class="mark">AI;DR</div><h1 id="h"></h1></div>
+<div class="phone" id="phone"><img id="shot" alt=""></div>
+<script>
+const q = new URLSearchParams(location.search);
+document.getElementById("h").textContent = q.get("h");
+const img = document.getElementById("shot"), phone = document.getElementById("phone");
+// Every shot of a set puts its phone at the same height: the caption gets two
+// lines (its type steps down until it fits), the phone the room under them.
+function place() {
+  const W = innerWidth, H = innerHeight, border = W * 0.014 * 2;
+  const h1 = document.getElementById("h"), lineHeight = 1.12;
+  let size = W * 0.082;
+  h1.style.fontSize = size + "px";
+  while (h1.getBoundingClientRect().height > size * lineHeight * 2.2 && size > W * 0.05) {
+    size -= W * 0.002;
+    h1.style.fontSize = size + "px";
+  }
+  const copyTop = W * 0.054, mark = W * 0.046, gap = W * 0.026;
+  const top = copyTop + mark + gap + W * 0.082 * lineHeight * 2 + W * 0.06;
+  const room = H - top - W * 0.06;
+  let w = (room - border) * img.naturalWidth / img.naturalHeight + border;
+  w = Math.min(w, W * 0.86);
+  const h = (w - border) * img.naturalHeight / img.naturalWidth + border;
+  phone.style.width = w + "px";
+  phone.style.top = top + (room - h) / 2 + "px";
+}
+img.src = q.get("src");
+Promise.all([document.fonts.ready, img.decode()]).then(place);
+</script></body></html>

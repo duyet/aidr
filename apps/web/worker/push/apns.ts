@@ -182,6 +182,40 @@ export function trendingPush(
   };
 }
 
+const PAPER_TTL_SEC = 12 * 60 * 60;
+const PAPER_TITLE: Record<Lang, string> = {
+  en: "Paper of the day",
+  vi: "Paper trong ngày",
+};
+
+/** `title` and `tldr` are already the copy for `lang`; null when either is
+ *  missing, so one language never stands in for the other. */
+export function paperPush(
+  paper: { date: string; title: string; tldr: string },
+  lang: Lang
+): PushNotification | null {
+  const headline = clip(plain(paper.title), MAX_HEADLINE_CHARS);
+  const tldr = clip(plain(paper.tldr), MAX_HEADLINE_CHARS);
+  if (!headline || !tldr) return null;
+  return {
+    payload: {
+      aps: {
+        alert: { title: PAPER_TITLE[lang], subtitle: headline, body: tldr },
+        "thread-id": "aidr.paper",
+        sound: "default",
+        "interruption-level": "active",
+        "relevance-score": 0.5,
+      },
+      kind: "paper",
+      date: paper.date,
+    },
+    type: "alert",
+    priority: "10",
+    ttlSec: PAPER_TTL_SEC,
+    collapseId: `paper-${paper.date}`,
+  };
+}
+
 /** Wakes the app after an edition lands so it can refresh its cache. No alert,
  *  sound or badge; iOS may delay or drop it. */
 export function refreshPush(): PushNotification {

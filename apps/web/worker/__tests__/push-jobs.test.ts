@@ -58,6 +58,31 @@ function story(id: string) {
     .run(id, `https://example.test/${id}`, `Title ${id}`);
 }
 
+const PAPER_DATE = "2027-01-15";
+
+function paper(date = PAPER_DATE, langs: ("en" | "vi")[] = ["en", "vi"]) {
+  const explainer = (tldr: string) =>
+    JSON.stringify({
+      tldr,
+      problem: "p",
+      idea: "i",
+      steps: ["a", "b"],
+      result: "r",
+      limits: "l",
+    });
+  db.sqlite
+    .prepare(
+      `INSERT INTO paper_of_day (date, item_id, title, paper_url, abstract,
+                                 explainer_en, explainer_vi, created_at, updated_at)
+       VALUES (?, 'a', 'A paper title', 'https://arxiv.org/abs/2701.00001', 'x', ?, ?, 1, 1)`
+    )
+    .run(
+      date,
+      langs.includes("en") ? explainer("English one-liner.") : null,
+      langs.includes("vi") ? explainer("Một dòng tiếng Việt.") : null
+    );
+}
+
 function jobs() {
   return db.sqlite
     .prepare(
@@ -141,6 +166,60 @@ describe("enqueuePushes", () => {
     expect(queued.map((m) => m.kind)).toEqual(["refresh"]);
   });
 
+  it("makes a paper job for each language that has its explainer, and never falls back", async () => {
+    await started();
+    paper(PAPER_DATE, ["en"]);
+    await enqueuePushes(env, NOW);
+    expect(jobs()).toEqual([
+      { kind: "paper", lang: "en", ref: PAPER_DATE, status: "enqueued" },
+    ]);
+    // Vietnamese arrives later and gets its own job; the English one is not repeated.
+    db.sqlite
+      .prepare("UPDATE paper_of_day SET explainer_vi = explainer_en")
+      .run();
+    await enqueuePushes(env, NOW);
+    expect(queued.map((m) => [m.kind, m.lang])).toEqual([
+      ["paper", "en"],
+      ["paper", "vi"],
+    ]);
+  });
+
+  it("only remembers a pick that was already there on the first run", async () => {
+    paper();
+    await enqueuePushes(env, NOW - 3_600_000);
+    await enqueuePushes(env, NOW);
+    expect(queued).toEqual([]);
+    expect(jobs().map((j) => j.status)).toEqual(["seeded", "seeded"]);
+  });
+
+  it("does not send a pick from an earlier day", async () => {
+    await started();
+    paper("2027-01-13");
+    await enqueuePushes(env, NOW);
+    expect(jobs()).toEqual([]);
+  });
+
+  it("counts the cap inside a timeline: a full news day still sends the paper", async () => {
+    await started();
+    for (const [kind, ref] of [
+      ["edition", "e"],
+      ["weekly", "w"],
+      ["trending", "t"],
+    ]) {
+      db.sqlite
+        .prepare(
+          "INSERT INTO push_jobs (kind, lang, ref, created_at, status) VALUES (?, 'en', ?, ?, 'done')"
+        )
+        .run(kind as string, ref as string, NOW - 1000);
+    }
+    paper();
+    await enqueuePushes(env, NOW);
+    expect(queued.map((m) => [m.kind, m.lang])).toEqual([
+      ["paper", "en"],
+      ["paper", "vi"],
+    ]);
+  });
+
   it("names what an enabled but half-configured push lacks", () => {
     expect(() =>
       assertPushConfig({ PUSH_ENABLED: "true" } as unknown as Env)
@@ -151,7 +230,12 @@ describe("enqueuePushes", () => {
 describe("consumePushBatch", () => {
   let sentTo: string[];
 
-  const device = async (n: number, lang: string, kinds: string[]) => {
+  const device = async (
+    n: number,
+    lang: string,
+    kinds: string[],
+    topics?: string[]
+  ) => {
     await upsertDevice(
       db.DB,
       parseRegistration({
@@ -160,6 +244,7 @@ describe("consumePushBatch", () => {
         env: "production",
         lang,
         kinds,
+        topics,
       }) as Exclude<ReturnType<typeof parseRegistration>, { error: string }>,
       NOW
     );
@@ -229,6 +314,67 @@ describe("consumePushBatch", () => {
     expect(job()).toMatchObject({ status: "done", sent: 1, failed: 0 });
     await run(trending);
     expect(sentTo).toHaveLength(1);
+  });
+
+  describe("topics", () => {
+    const tag = (category: string | null) =>
+      db.sqlite
+        .prepare("UPDATE items SET category = ? WHERE id = 'a'")
+        .run(category);
+
+    it("sends a story on a device's topic to it and to devices with no filter", async () => {
+      tag("Regulation");
+      await device(1, "vi", ["trending"], ["policy"]);
+      await device(2, "vi", ["trending"], ["chips", "policy"]);
+      await device(3, "vi", ["trending"]);
+      await device(4, "vi", ["trending"], ["chips"]);
+      await run(trending);
+      expect(sentTo).toEqual([deviceToken(1), deviceToken(2), deviceToken(3)]);
+    });
+
+    it("sends a story on no topic only to devices with no filter", async () => {
+      tag(null);
+      await device(1, "vi", ["trending"], ["policy"]);
+      await device(2, "vi", ["trending"]);
+      await run(trending);
+      expect(sentTo).toEqual([deviceToken(2)]);
+    });
+
+    it("never filters a silent refresh by topic", async () => {
+      await device(1, "vi", ["trending"], ["policy"]);
+      posted("telegram", "digest:2027-01-15");
+      await enqueuePushes(env, NOW);
+      await run({ kind: "refresh", lang: "vi", ref: "2027-01-15", after: 0 });
+      expect(sentTo).toEqual([deviceToken(1)]);
+    });
+  });
+
+  describe("paper", () => {
+    const paperMsg = (lang: "en" | "vi"): PushMessage => ({
+      kind: "paper",
+      lang,
+      ref: PAPER_DATE,
+      after: 0,
+    });
+
+    it("goes only to devices in the papers timeline, in the pick's language", async () => {
+      paper();
+      await enqueuePushes(env, NOW);
+      await device(1, "vi", ["paper"]);
+      await device(2, "vi", ["trending"]);
+      await device(3, "en", ["paper"]);
+      await device(4, "vi", ["models"]);
+      expect(await run(paperMsg("vi"))).toBe(true);
+      expect(sentTo).toEqual([deviceToken(1)]);
+    });
+
+    it("is not narrowed by topics", async () => {
+      paper();
+      await enqueuePushes(env, NOW);
+      await device(1, "vi", ["paper"], ["chips"]);
+      await run(paperMsg("vi"));
+      expect(sentTo).toEqual([deviceToken(1)]);
+    });
   });
 
   it("wakes every device of the language for a refresh", async () => {

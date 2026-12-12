@@ -1,5 +1,18 @@
 [
   {
+    "id": "ios-0.1.32",
+    "date": "2026-12-11",
+    "product": "ios",
+    "version": "0.1.32",
+    "component": "ios",
+    "items": [
+      {
+        "stage": "fixed",
+        "en": "Relax search with no exact hit, keep picture-less stories clear of the bar."
+      }
+    ]
+  },
+  {
     "id": "ios-0.1.31",
     "date": "2026-12-11",
     "product": "ios",

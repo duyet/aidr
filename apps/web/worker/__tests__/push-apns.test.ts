@@ -5,6 +5,7 @@ import {
   apnsJwt,
   clearApnsJwt,
   MAX_PAYLOAD_BYTES,
+  paperPush,
   refreshPush,
   sendToDevice,
   trendingPush,
@@ -176,5 +177,35 @@ describe("sendToDevice", () => {
     );
     expect(result.outcome).toBe("retry");
     expect(result.reason).not.toContain(deviceToken(1));
+  });
+});
+
+describe("paperPush", () => {
+  const paper = { date: "2027-01-15", title: "A paper", tldr: "One line." };
+
+  it("is an alert in the reader's language with the date to open", () => {
+    const push = paperPush(paper, "vi");
+    expect(push).toMatchObject({
+      type: "alert",
+      priority: "10",
+      collapseId: "paper-2027-01-15",
+    });
+    expect(push?.payload).toMatchObject({
+      kind: "paper",
+      date: "2027-01-15",
+      aps: {
+        alert: {
+          title: "Paper trong ngày",
+          subtitle: "A paper",
+          body: "One line.",
+        },
+        "thread-id": "aidr.paper",
+      },
+    });
+  });
+
+  it("is null without a title or a one-liner, so nothing is made up", () => {
+    expect(paperPush({ ...paper, tldr: " " }, "en")).toBeNull();
+    expect(paperPush({ ...paper, title: "" }, "en")).toBeNull();
   });
 });
