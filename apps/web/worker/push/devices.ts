@@ -2,12 +2,23 @@
  * Push registrations (`push_devices`). Anonymous by design: the row is keyed by
  * the SHA-256 of the app's install id and holds no account id.
  */
+import {
+  INTEREST_IDS,
+  type InterestId,
+  timelineOfPushKind,
+} from "../../src/lib/interests.js";
 import type { Lang } from "../../src/lib/types.js";
 
 export const pushEnabled = (env: { PUSH_ENABLED?: string }): boolean =>
   env.PUSH_ENABLED === "true";
 
-export const PUSH_KINDS = ["trending", "edition", "weekly"] as const;
+export const PUSH_KINDS = [
+  "trending",
+  "edition",
+  "weekly",
+  "paper",
+  "models",
+] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 export type ApnsEnvironment = "production" | "sandbox";
@@ -18,6 +29,8 @@ export interface Registration {
   env: ApnsEnvironment;
   lang: Lang;
   kinds: PushKind[];
+  /** Interest ids that narrow trending alerts. Empty means every story. */
+  topics: InterestId[];
   tz: string | null;
   appVersion: string | null;
 }
@@ -25,6 +38,7 @@ export interface Registration {
 const INSTALL_ID_RE = /^[0-9a-f-]{36}$/i;
 // Apple says the token length can change, so only a range is checked.
 const TOKEN_RE = /^(?:[0-9a-f]{2}){32,100}$/;
+const MAX_TOPICS = 12;
 const TZ_RE = /^[A-Za-z0-9_+\-/]{1,64}$/;
 
 function record(value: unknown): Record<string, unknown> {
@@ -44,7 +58,15 @@ export function parseRegistration(
   const input = record(body);
   const installId = parseInstallId(body);
   if (!installId) return { error: "invalid_install_id" };
-  const { token, env, lang, kinds, tz, app_version: appVersion } = input;
+  const {
+    token,
+    env,
+    lang,
+    kinds,
+    topics,
+    tz,
+    app_version: appVersion,
+  } = input;
   if (typeof token !== "string" || !TOKEN_RE.test(token)) {
     return { error: "invalid_token" };
   }
@@ -53,6 +75,20 @@ export function parseRegistration(
   if (lang !== "en" && lang !== "vi") return { error: "invalid_lang" };
   if (!Array.isArray(kinds) || !kinds.every((k) => PUSH_KINDS.includes(k))) {
     return { error: "invalid_kinds" };
+  }
+  // A device is in one timeline, so one cap holds for the whole device.
+  if (new Set(kinds.map((k) => timelineOfPushKind(k))).size > 1) {
+    return { error: "invalid_kinds" };
+  }
+  if (
+    topics != null &&
+    !(
+      Array.isArray(topics) &&
+      topics.length <= MAX_TOPICS &&
+      topics.every((t) => INTEREST_IDS.includes(t))
+    )
+  ) {
+    return { error: "invalid_topics" };
   }
   if (tz != null && !(typeof tz === "string" && TZ_RE.test(tz))) {
     return { error: "invalid_tz" };
@@ -69,6 +105,7 @@ export function parseRegistration(
     env,
     lang,
     kinds: PUSH_KINDS.filter((k) => kinds.includes(k)),
+    topics: INTEREST_IDS.filter((id) => (topics ?? []).includes(id)),
     tz: tz ?? null,
     appVersion: appVersion ?? null,
   };
@@ -98,11 +135,11 @@ export async function upsertDevice(
   await db
     .prepare(
       `INSERT INTO push_devices
-         (install_hash, token, env, lang, kinds, tz, app_version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (install_hash, token, env, lang, kinds, topics, tz, app_version, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(install_hash) DO UPDATE SET
          token = excluded.token, env = excluded.env, lang = excluded.lang,
-         kinds = excluded.kinds, tz = excluded.tz,
+         kinds = excluded.kinds, topics = excluded.topics, tz = excluded.tz,
          app_version = excluded.app_version, updated_at = excluded.updated_at,
          disabled_at = NULL, disabled_reason = NULL`
     )
@@ -112,6 +149,7 @@ export async function upsertDevice(
       reg.env,
       reg.lang,
       reg.kinds.join(","),
+      reg.topics.join(","),
       reg.tz,
       reg.appVersion,
       nowMs,

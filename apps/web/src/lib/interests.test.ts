@@ -8,6 +8,8 @@ import {
   personalizeDays,
   ROLE_TITLES,
   ROLES,
+  TIMELINES,
+  timelineOfPushKind,
 } from "./interests";
 import type { DayGroup, FeedItem } from "./types";
 
@@ -138,5 +140,27 @@ describe("personalizeDays", () => {
     });
     expect(ids(out)).toEqual([["5", "7"]]);
     expect(out[0].categoryCounts).toEqual({ Chips: 2 });
+  });
+});
+
+describe("timelines", () => {
+  it("names the three timelines in order", () => {
+    expect(TIMELINES.map((t) => t.id)).toEqual(["news", "papers", "models"]);
+  });
+
+  it("puts each push kind in exactly one timeline", () => {
+    const all = TIMELINES.flatMap((t) => t.push);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it.each([
+    ["trending", "news"],
+    ["edition", "news"],
+    ["weekly", "news"],
+    ["paper", "papers"],
+    ["models", "models"],
+    ["nope", null],
+  ])("%s belongs to %s", (kind, timeline) => {
+    expect(timelineOfPushKind(kind)).toBe(timeline);
   });
 });

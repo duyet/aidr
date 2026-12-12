@@ -858,6 +858,19 @@ manual `DELETE` or `UPDATE`):
   The rows are copies of Hugging Face and OpenRouter listings; models still
   inside the 26h fetch window come back on the next run, older ones are lost.
 
+## 0091_push_device_topics.sql
+
+- Change: one column, `push_devices.topics` (comma list of interest ids,
+  default empty). Written by `PUT /api/push/devices`, read by the push
+  consumer to filter trending alerts.
+- Order: before the Worker that writes it. Without the column `PUT
+  /api/push/devices` answers 500 and the consumer's device query fails;
+  `PUSH_ENABLED` stays off, so nothing is sent either way.
+- Rollback: roll the Worker back. Old Worker code ignores the column, so the
+  schema can stay. To remove it anyway:
+  `ALTER TABLE push_devices DROP COLUMN topics;`. That drops only each
+  device's topic filter; the next registration sets it again.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

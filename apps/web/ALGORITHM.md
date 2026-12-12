@@ -3583,19 +3583,35 @@ enqueued or sent. The `push` step runs after `notify` and is skipped in dry
 runs.
 
 - _Trigger_: the Telegram `sent` rows in `notifications`, so a push never
-  carries a story the channel did not choose. A trending row from the last 2
+  carries a story the channel did not choose. The one exception is the paper
+  of the day: a `paper_of_day` row from the last 12 hours with a language's
+  explainer is one `paper` job for that language (ref is the date), and a
+  language with no explainer gets none. A trending row from the last 2
   hours is one alert job for its language (`telegram` is VI, `telegram-en`
   is EN). A `digest:<date>` row (not `:top`) means that language's edition
   landed: one silent `refresh` job (`content-available`, no alert, sound or
   badge) so the app can refresh its cache.
 - The first run of each kind only seeds what is already posted.
-- _Caps_: at most 3 alerts per language in a rolling 24 hours, all alert kinds
-  together, and at most 2 of them trending. Over the cap a job is `capped`.
+- _Timelines_: a device registers kinds from one timeline only
+  (`timelines` in `src/lib/interests.json`): `trending`, `edition`,
+  `weekly` (news), `paper`, or `models`. Mixed kinds are refused with
+  `invalid_kinds`. `models` is stored and not sent yet, so `sending` never
+  lists it.
+- _Topics_: `topics` on the registration (up to 12 interest ids, else
+  `invalid_topics`) is filled only while the reader has "Only my topics" on.
+  A trending alert goes to devices with no topics and to devices that share a
+  topic with the story (`matchesInterest`); a story on no topic goes only to
+  devices with no topics. The paper and the silent refresh ignore topics.
+- _Caps_: at most 3 alerts per language and timeline in a rolling 24 hours,
+  all alert kinds of that timeline together, and at most 2 of them trending.
+  A device is in one timeline, so this is also the device's cap, and news
+  traffic never blocks the paper. Over the cap a job is `capped`.
   The silent refresh is not an alert and is not counted. No alert is Time
   Sensitive (`interruption-level: active`).
 - _Copy_: the Telegram notifier's per-language selection (`channelCopy`), no
-  fallback across languages. APNs expiry is 6 hours for trending and 1 hour
-  for a refresh, with a collapse id, so old news is not delivered late.
+  fallback across languages. The paper alert shows the paper's title and
+  the explainer's one-line summary. APNs expiry is 6 hours for trending, 12
+  for the paper and 1 hour for a refresh, with a collapse id, so old news is not delivered late.
 - _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
   flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
   token; a refused provider token stops the job and reports to Bugsink.

@@ -9,6 +9,7 @@ import { HeaderAuth } from "./HeaderAuth";
 import { HeaderNav } from "./HeaderNav";
 import { IntroVideoButton } from "./IntroVideo";
 import { LayoutSwitch } from "./LayoutSwitch";
+import { TimelineMenu } from "./TimelineMenu";
 
 export function WideHeaderRow({
   lang,
@@ -24,6 +25,7 @@ export function WideHeaderRow({
   return (
     <div className="mx-auto hidden h-[52px] max-w-[1080px] items-center gap-2 px-4 min-[700px]:flex sm:px-6 lg:gap-3 lg:px-8 [[data-layout=compact]_&]:h-12">
       <Brand lang={lang} />
+      <TimelineMenu showMode />
       <HeaderNav lang={lang} />
       <div className="min-w-0 flex-1">
         <SearchBox placeholder={searchPlaceholder} lang={lang} />

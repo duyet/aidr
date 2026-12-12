@@ -64,6 +64,34 @@ describe("/api/push/devices", () => {
     expect(await noQueue.json()).toEqual({ sending: [] });
   });
 
+  it("sends the paper too, but never models", async () => {
+    const { DB } = pushDb();
+    const env = {
+      DB,
+      PUSH_ENABLED: "true",
+      PUSH_QUEUE: {},
+      ...(await apnsVars()).vars,
+    };
+    const paper = await call("PUT", { ...body, kinds: ["paper"] }, env);
+    expect(await paper.json()).toEqual({ sending: ["paper"] });
+    const models = await call("PUT", { ...body, kinds: ["models"] }, env);
+    expect(await models.json()).toEqual({ sending: [] });
+  });
+
+  it("refuses kinds from two timelines and unknown topics", async () => {
+    const { DB } = pushDb();
+    const mixed = await call(
+      "PUT",
+      { ...body, kinds: ["trending", "paper"] },
+      { DB }
+    );
+    expect(mixed.status).toBe(400);
+    expect(await mixed.json()).toEqual({ error: "invalid_kinds" });
+    const topics = await call("PUT", { ...body, topics: ["sports"] }, { DB });
+    expect(topics.status).toBe(400);
+    expect(await topics.json()).toEqual({ error: "invalid_topics" });
+  });
+
   it("ignores a signed-in request's bearer: no identity is stored", async () => {
     const { DB, sqlite } = pushDb();
     const bearer = ["Bear", "er user_123"].join("");
