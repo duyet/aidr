@@ -1,0 +1,813 @@
+{
+  "note": "Shared by apps/web/src/lib/taste.test.ts and apps/ios/AIDRKitTests/TasteTests.swift. An item names only what differs from: title 'Quiet update', category 'Other', tags [], source_id 'hn', source_lang 'en', summary 'S', title_vi null, summary_vi null. A reason is 'top', 'picked:<topic>', 'more:<key>', 'less:<key>', 'explore' or 'rank'.",
+  "signals": [
+    {
+      "name": "a like teaches the topic, half to each tag, a tenth to the source",
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "like",
+      "day": 100,
+      "weights": {
+        "t:chips": 3,
+        "g:nvidia": 1.5,
+        "g:gpu": 1.5,
+        "s:hn": 0.3
+      },
+      "hidden": []
+    },
+    {
+      "name": "a hide teaches less and hides the story",
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "hide",
+      "day": 100,
+      "weights": {
+        "t:chips": -2,
+        "g:nvidia": -1,
+        "g:gpu": -1,
+        "s:hn": -0.2
+      },
+      "hidden": ["a"]
+    },
+    {
+      "name": "show less is the strongest no",
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "less",
+      "day": 100,
+      "weights": {
+        "t:chips": -4,
+        "g:nvidia": -2,
+        "g:gpu": -2,
+        "s:hn": -0.4
+      },
+      "hidden": []
+    },
+    {
+      "name": "an old weight is half as strong after 30 days",
+      "profile": {
+        "version": 1,
+        "weights": {
+          "t:chips": {
+            "v": 4,
+            "day": 70
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "open",
+      "day": 100,
+      "weights": {
+        "t:chips": 3,
+        "g:nvidia": 0.5,
+        "g:gpu": 0.5,
+        "s:hn": 0.1
+      },
+      "hidden": []
+    },
+    {
+      "name": "a weight stops at 8",
+      "profile": {
+        "version": 1,
+        "weights": {
+          "t:chips": {
+            "v": 7,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "like",
+      "day": 100,
+      "weights": {
+        "t:chips": 8,
+        "g:nvidia": 1.5,
+        "g:gpu": 1.5,
+        "s:hn": 0.3
+      },
+      "hidden": []
+    },
+    {
+      "name": "unhide brings the story back and returns the weight",
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": ["b", "a"],
+        "interviewedDay": null
+      },
+      "item": {
+        "id": "a",
+        "category": "Chips",
+        "tags": ["Nvidia", "gpu"],
+        "source_id": "hn"
+      },
+      "signal": "unhide",
+      "day": 100,
+      "weights": {
+        "t:chips": 2,
+        "g:nvidia": 1,
+        "g:gpu": 1,
+        "s:hn": 0.2
+      },
+      "hidden": ["b"]
+    }
+  ],
+  "arrange": [
+    {
+      "name": "no topics and nothing learned: the published order",
+      "interests": [],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5",
+          "category": "Chips"
+        },
+        {
+          "id": "6"
+        },
+        {
+          "id": "7",
+          "category": "Chips"
+        }
+      ],
+      "order": ["1", "2", "3", "4", "5", "6", "7"],
+      "reasons": {
+        "1": "top",
+        "3": "top",
+        "4": "rank",
+        "5": "rank"
+      }
+    },
+    {
+      "name": "followed topics move up after the top 3",
+      "interests": ["chips"],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5",
+          "category": "Chips"
+        },
+        {
+          "id": "6"
+        },
+        {
+          "id": "7",
+          "category": "Chips"
+        }
+      ],
+      "order": ["1", "2", "3", "5", "7", "4", "6"],
+      "reasons": {
+        "4": "rank",
+        "5": "picked:chips"
+      }
+    },
+    {
+      "name": "a liked tag moves a story up",
+      "interests": [],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {
+          "g:nvidia": {
+            "v": 3,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5"
+        },
+        {
+          "id": "6",
+          "tags": ["nvidia"]
+        }
+      ],
+      "order": ["1", "2", "3", "6", "4", "5"],
+      "reasons": {
+        "6": "more:g:nvidia"
+      }
+    },
+    {
+      "name": "a month later the same like has faded",
+      "interests": [],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {
+          "g:nvidia": {
+            "v": 3,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 130,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5"
+        },
+        {
+          "id": "6",
+          "tags": ["nvidia"]
+        }
+      ],
+      "order": ["1", "2", "3", "4", "5", "6"],
+      "reasons": {
+        "6": "rank"
+      }
+    },
+    {
+      "name": "a learned less beats a followed topic",
+      "interests": ["chips"],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {
+          "g:nvidia": {
+            "v": -4,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4",
+          "category": "Chips",
+          "tags": ["nvidia"]
+        },
+        {
+          "id": "5",
+          "category": "Chips"
+        },
+        {
+          "id": "6"
+        }
+      ],
+      "order": ["1", "2", "3", "5", "6", "4"],
+      "reasons": {
+        "4": "less:g:nvidia",
+        "5": "picked:chips"
+      }
+    },
+    {
+      "name": "every fifth slot of the more run is a neutral story",
+      "interests": ["chips"],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "n1"
+        },
+        {
+          "id": "c1",
+          "category": "Chips"
+        },
+        {
+          "id": "c2",
+          "category": "Chips"
+        },
+        {
+          "id": "c3",
+          "category": "Chips"
+        },
+        {
+          "id": "c4",
+          "category": "Chips"
+        },
+        {
+          "id": "c5",
+          "category": "Chips"
+        },
+        {
+          "id": "c6",
+          "category": "Chips"
+        },
+        {
+          "id": "n2"
+        }
+      ],
+      "order": ["1", "2", "3", "c1", "c2", "c3", "c4", "n1", "c5", "c6", "n2"],
+      "reasons": {
+        "n1": "explore",
+        "n2": "rank"
+      }
+    },
+    {
+      "name": "a disliked topic keeps its place in the top 3",
+      "interests": [],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {
+          "t:chips": {
+            "v": -8,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1",
+          "category": "Chips"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        }
+      ],
+      "order": ["1", "2", "3", "4"],
+      "reasons": {
+        "1": "top"
+      }
+    },
+    {
+      "name": "a hidden story is left out and the next one takes its place",
+      "interests": [],
+      "onlyMyTopics": false,
+      "profile": {
+        "version": 1,
+        "weights": {},
+        "hidden": ["2"],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5",
+          "category": "Chips"
+        }
+      ],
+      "order": ["1", "3", "4", "5"],
+      "reasons": {
+        "4": "top",
+        "5": "rank"
+      }
+    },
+    {
+      "name": "only my topics filters by followed topics, not by what was learned",
+      "interests": ["chips"],
+      "onlyMyTopics": true,
+      "profile": {
+        "version": 1,
+        "weights": {
+          "t:chips": {
+            "v": -4,
+            "day": 100
+          }
+        },
+        "hidden": [],
+        "interviewedDay": null
+      },
+      "day": 100,
+      "items": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5",
+          "category": "Chips"
+        },
+        {
+          "id": "6"
+        },
+        {
+          "id": "7",
+          "category": "Chips"
+        }
+      ],
+      "order": ["5", "7"],
+      "reasons": {
+        "5": "picked:chips"
+      }
+    }
+  ],
+  "deck": [
+    {
+      "name": "a small day borrows from yesterday, spans topics, two per source",
+      "lang": "en",
+      "days": [
+        [
+          {
+            "id": "c1",
+            "category": "Chips"
+          },
+          {
+            "id": "c2",
+            "category": "Chips"
+          },
+          {
+            "id": "c3",
+            "category": "Chips"
+          },
+          {
+            "id": "m1",
+            "category": "Models",
+            "source_id": "techmeme"
+          },
+          {
+            "id": "p1",
+            "category": "Regulation",
+            "source_id": "theverge-ai"
+          },
+          {
+            "id": "r1",
+            "category": "Research",
+            "source_id": "mit-news-ai"
+          },
+          {
+            "id": "o1"
+          },
+          {
+            "id": "v1",
+            "category": "Chips",
+            "source_lang": "vi",
+            "title_vi": "Tin chip",
+            "summary_vi": "Tóm tắt"
+          }
+        ],
+        [
+          {
+            "id": "a1",
+            "category": "Agents"
+          },
+          {
+            "id": "b1",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          {
+            "id": "b2",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          {
+            "id": "m2",
+            "category": "Models",
+            "source_id": "techmeme"
+          }
+        ]
+      ],
+      "ids": ["c1", "m1", "b1", "r1", "a1", "p1", "m2", "b2"]
+    },
+    {
+      "name": "no deck when the language cannot fill six cards",
+      "lang": "vi",
+      "days": [
+        [
+          {
+            "id": "c1",
+            "category": "Chips"
+          },
+          {
+            "id": "c2",
+            "category": "Chips"
+          },
+          {
+            "id": "c3",
+            "category": "Chips"
+          },
+          {
+            "id": "m1",
+            "category": "Models",
+            "source_id": "techmeme"
+          },
+          {
+            "id": "p1",
+            "category": "Regulation",
+            "source_id": "theverge-ai"
+          },
+          {
+            "id": "r1",
+            "category": "Research",
+            "source_id": "mit-news-ai"
+          },
+          {
+            "id": "o1"
+          },
+          {
+            "id": "v1",
+            "category": "Chips",
+            "source_lang": "vi",
+            "title_vi": "Tin chip",
+            "summary_vi": "Tóm tắt"
+          }
+        ],
+        [
+          {
+            "id": "a1",
+            "category": "Agents"
+          },
+          {
+            "id": "b1",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          {
+            "id": "b2",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          {
+            "id": "m2",
+            "category": "Models",
+            "source_id": "techmeme"
+          }
+        ]
+      ],
+      "ids": []
+    }
+  ],
+  "interview": [
+    {
+      "name": "likes follow, hides push down, a tie does neither",
+      "cards": [
+        {
+          "item": {
+            "id": "c1",
+            "category": "Chips"
+          },
+          "answer": "like"
+        },
+        {
+          "item": {
+            "id": "m1",
+            "category": "Models",
+            "source_id": "techmeme"
+          },
+          "answer": "hide"
+        },
+        {
+          "item": {
+            "id": "p1",
+            "category": "Regulation",
+            "source_id": "theverge-ai"
+          },
+          "answer": "skip"
+        },
+        {
+          "item": {
+            "id": "b1",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          "answer": "like"
+        },
+        {
+          "item": {
+            "id": "b2",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          "answer": "hide"
+        }
+      ],
+      "read": {
+        "more": ["chips"],
+        "less": ["models"]
+      },
+      "kept": {
+        "more": ["chips"],
+        "less": ["models"]
+      },
+      "interests": ["policy"],
+      "day": 100,
+      "weights": {
+        "t:chips": 3,
+        "t:models": -4,
+        "t:business": 1,
+        "s:hn": 0.3,
+        "s:techmeme": -0.2,
+        "s:wired-ai": 0.1
+      },
+      "followed": ["chips", "policy"]
+    },
+    {
+      "name": "a topic the reader takes out of the read is forgotten",
+      "cards": [
+        {
+          "item": {
+            "id": "c1",
+            "category": "Chips"
+          },
+          "answer": "like"
+        },
+        {
+          "item": {
+            "id": "m1",
+            "category": "Models",
+            "source_id": "techmeme"
+          },
+          "answer": "hide"
+        },
+        {
+          "item": {
+            "id": "p1",
+            "category": "Regulation",
+            "source_id": "theverge-ai"
+          },
+          "answer": "skip"
+        },
+        {
+          "item": {
+            "id": "b1",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          "answer": "like"
+        },
+        {
+          "item": {
+            "id": "b2",
+            "category": "Funding",
+            "source_id": "wired-ai"
+          },
+          "answer": "hide"
+        }
+      ],
+      "read": {
+        "more": ["chips"],
+        "less": ["models"]
+      },
+      "kept": {
+        "more": [],
+        "less": []
+      },
+      "interests": ["policy"],
+      "day": 100,
+      "weights": {
+        "t:business": 1,
+        "s:hn": 0.3,
+        "s:techmeme": -0.2,
+        "s:wired-ai": 0.1
+      },
+      "followed": ["policy"]
+    }
+  ]
+}
