@@ -94,6 +94,35 @@ export function buildMissingSummaryQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
+/** Version of the picture finder (`findItemMedia` in `worker/enrich.ts`). A
+ * recent imageless story is run through it once per version: the leg stores
+ * this number in `items.image_checked_version` (migration 0095) whatever
+ * the finder returned. Raise it when the finder learns a new source (an arXiv
+ * figure, a new og filter), so stories it could not serve before get one
+ * more try. */
+export const IMAGE_FINDER_VERSION = 1;
+/** Stories the picture retry takes per run, so a long backlog costs a few
+ * fetches a run. Each takes up to three page fetches. */
+export const IMAGE_RETRY_CAP = 8;
+
+/** Recent published stories with no picture that the current finder has not
+ * tried, top of the edition first (`rank_score`, then newest). `sinceSec`
+ * is the oldest `published_at` taken; a story older than the day pages
+ * readers open is not worth the fetch. */
+export function buildMissingImageQuery(
+  sinceSec: number,
+  limit = IMAGE_RETRY_CAP
+): string {
+  return `SELECT id, url, source_id, summary, image_url, media_manifest FROM items
+          WHERE status = 'published'
+            AND (image_url IS NULL OR image_url = '')
+            AND (image_checked_version IS NULL
+                 OR image_checked_version < ${IMAGE_FINDER_VERSION})
+            AND published_at >= ${Math.floor(sinceSec)}
+          ORDER BY rank_score DESC, published_at DESC
+          LIMIT ${Math.floor(limit)}`;
+}
+
 /** The 0024 column default: no enrich or backfill has stored this row's
  * media yet. Any written manifest, even an empty one, ends the state. */
 export const UNCHECKED_MEDIA_SQL =

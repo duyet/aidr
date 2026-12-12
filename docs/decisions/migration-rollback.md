@@ -910,6 +910,19 @@ manual `DELETE` or `UPDATE`):
   `explain_reports` again; reports sent since the migration, summary,
   translation, link and feedback ones included, are lost.
 
+## 0095_image_checked_version.sql
+
+- Change: one new nullable column, `items.image_checked_version`. Written by
+  the picture retry in `backfill-content` (`IMAGE_FINDER_VERSION`); NULL means
+  the story was never retried.
+- Order: before the Worker that writes it. A Worker that runs first logs
+  `backfill-content image retry failed` (no such column) each run and goes on;
+  nothing else reads the column.
+- Rollback: roll the Worker back, then
+  `ALTER TABLE items DROP COLUMN image_checked_version;`. The old Worker does
+  not read it. A rollback loses which stories were retried, so a redeploy
+  retries the recent imageless ones once more (at most 8 stories a run).
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

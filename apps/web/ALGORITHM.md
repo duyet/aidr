@@ -2699,7 +2699,23 @@ once whatever came back: a page that refuses the bot (reuters.com 401,
 ft.com 403) and a teaser the page never improves (a techmeme permalink gives
 only the og:image already stored) both leave the queue. There is no retry.
 A summary another writer stores during the fetch keeps the row queued for
-one fetch of its own. `planBackfillUpdate` returns null when the write would
+one fetch of its own.
+**Picture retry.** Enrich runs the picture finder (`findItemMedia`: the
+original source page, the article's og tags, and for an arXiv abstract the
+first figure of its HTML rendition) once, when the story is new. A story whose
+fetch failed then, or that the finder could not serve until a later release,
+would stay imageless. After the legs above, `backfill-content` takes up to 8
+(`IMAGE_RETRY_CAP`) published stories of the last 72 hours with an empty
+`image_url` and `image_checked_version` (migration 0095) below
+`IMAGE_FINDER_VERSION`, highest `rank_score` first, and runs the same finder
+on each. The version is stored whatever came back, so a story is fetched once
+per version and not on every run; raise `IMAGE_FINDER_VERSION` when the finder
+gains a source or a filter. A picture found is stored only while `image_url`
+is still empty. The run step reads `picture retry: found X of Y imageless
+stories` when any were tried. It runs as its own durable step
+(`backfill-content-images`); a failure there is logged and does not fail
+`backfill-content`. A fetch that fails for a network reason counts as the
+story's try for that version. `planBackfillUpdate` returns null when the write would
 store what the row holds, so nothing is written or counted. Translation QA
 is cleared only when the summary changed, not for a new picture.
 Translate skips LLM only when explicit `source_lang='vi'` metadata marks a
