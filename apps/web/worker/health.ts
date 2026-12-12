@@ -14,6 +14,12 @@ import {
   shouldDispatchDailyReel,
 } from "./daily-reel-dispatch.js";
 import {
+  DANGLING_MERGES_SQL,
+  type DanglingMerges,
+  danglingMergesFromRows,
+  evaluateDanglingMerges,
+} from "./dangling-merges.js";
+import {
   checkDayVideo,
   DAY_VIDEO_CONFIRMED_PREFIX,
   dayVideoConfirmedKey,
@@ -553,6 +559,19 @@ async function readImageCoverage(env: Env): Promise<ImageCoverageRow[]> {
   }
 }
 
+/** Recent merged rows that point at no item (#791). A failed read only
+ *  skips that check. */
+async function readDanglingMerges(env: Env): Promise<DanglingMerges> {
+  try {
+    const { results } =
+      await env.DB.prepare(DANGLING_MERGES_SQL).all<Record<string, unknown>>();
+    return danglingMergesFromRows(results ?? []);
+  } catch (error) {
+    console.error("health-check dangling merges read failed:", error);
+    return { total: 0, sample: [] };
+  }
+}
+
 async function readModelStats(
   env: Env,
   where: string,
@@ -676,6 +695,7 @@ export async function runHealthCheck(
       llm,
       window,
       imageCoverage,
+      dangling,
       traffic,
       sendingRows,
     ] = await Promise.all([
@@ -684,6 +704,7 @@ export async function runHealthCheck(
       readLlmCounts(env, input.runId),
       readRateWindow(env, input.runId, nowMs),
       readImageCoverage(env),
+      readDanglingMerges(env),
       fetchTraffic(env, nowMs),
       readSendingRows(env),
     ]);
@@ -713,6 +734,7 @@ export async function runHealthCheck(
         window.alerted
       ),
       ...evaluateImageCoverage(imageCoverage, window.alerted),
+      ...evaluateDanglingMerges(dangling, window.alerted),
       ...evaluateTraffic(traffic, window.alerted)
     );
     const youtubeToken = await keepYoutubeTokenAlive(env, nowMs);

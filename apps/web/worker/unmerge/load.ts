@@ -235,7 +235,7 @@ export async function loadUnmergeSnapshot(
 }
 
 /** Merged rows whose `duplicate_of` names no item (#791). */
-const DANGLING_WHERE = `status = 'merged' AND duplicate_of IS NOT NULL
+export const DANGLING_WHERE = `status = 'merged' AND duplicate_of IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM items c WHERE c.id = items.duplicate_of)`;
 
 const DANGLING_IDS_SQL = `SELECT id FROM items WHERE ${DANGLING_WHERE}

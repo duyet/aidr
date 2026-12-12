@@ -1,6 +1,7 @@
 import { reportPipelineException } from "./bugsink.js";
 import { CLUSTER_GATE_KEY_PREFIX } from "./cluster-gate.js";
 import { DAILY_REEL_DISPATCH_ALERT_KEY } from "./daily-reel-dispatch.js";
+import { DANGLING_MERGE_KEY } from "./dangling-merges.js";
 import { DAY_VIDEO_ALERT_KEY } from "./day-video-watchdog.js";
 import type { HealthIssue, PriorRun } from "./health.js";
 import { IMAGE_COVERAGE_KEY_PREFIX } from "./image-coverage.js";
@@ -154,6 +155,8 @@ function suggestion(issue: HealthIssue): string {
     return "Read that model's recent Vietnamese titles and summaries. If it keeps English, move it down ANYROUTER_TRANSLATE_MODEL in wrangler.toml.";
   if (issue.key.startsWith(IMAGE_COVERAGE_KEY_PREFIX))
     return "Open a recent story of that source and check its page for an og:image or lead picture. If the page still has one, the extractor in worker/media.ts or the fetch is missing it.";
+  if (issue.key === DANGLING_MERGE_KEY)
+    return "Run `unmerge --dangling` as a dry run to see the rows. The cluster merge wrote an id outside its request: check `normalizeClusters` and the cluster prompt aliases.";
   if (issue.key === "tldr-failing")
     return "Open the TL;DR step on the run page and check the tldr LLM chain.";
   return "Open the run page and check the failed step's reason.";
