@@ -3086,10 +3086,10 @@ call, so no model var.
     `cluster-gate.ts` reads them), found in a headline or implied by the
     story's own official source. `org` is that name;
   - `same_field`: same category and at least 2 shared tags.
-  The score adds 0.4 for a shared company, 0.1 per shared evidence token (up
-  to 4), 0.1 per shared tag (up to 3), 0.05 for the same category and half the
-  `titleSimilarity`. Below `RELATED_MIN_SCORE` (0.3), no row: two shared tags
-  and nothing else score 0.25 and never keep a pair.
+    The score adds 0.4 for a shared company, 0.1 per shared evidence token (up
+    to 4), 0.1 per shared tag (up to 3), 0.05 for the same category and half the
+    `titleSimilarity`. Below `RELATED_MIN_SCORE` (0.3), no row: two shared tags
+    and nothing else score 0.25 and never keep a pair.
 - **Both directions.** A new story T matched with an older C writes C on T,
   and T on C as `follow_up` when T shares enough evidence. An old story gains
   its follow-ups without being read again. At most 8 rows per story (the
