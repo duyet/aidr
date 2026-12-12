@@ -24,7 +24,7 @@ export function CompactHeaderRow({
     <div className="flex h-12 items-center gap-1 px-3 min-[700px]:hidden">
       <Brand lang={lang} />
       <TimelineMenu />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-[359px]:min-w-11">
         <SearchBox placeholder={searchPlaceholder} lang={lang} compact />
       </div>
       <PrefsPanel
