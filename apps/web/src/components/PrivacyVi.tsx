@@ -38,6 +38,12 @@ export function PrivacyVi() {
             không phải lịch sử duyệt web của bạn.
           </li>
           <li>
+            <strong className={strong}>Cài đặt đọc.</strong> Website lưu cài đặt
+            hiển thị, các chủ đề bạn chọn và lựa chọn "Chỉ chủ đề của tôi" trong{" "}
+            <code>localStorage</code> của trình duyệt này. Chúng tôi không giữ
+            bản sao.
+          </li>
+          <li>
             <strong className={strong}>Số liệu lưu lượng của website.</strong>{" "}
             Mỗi ngày một lần, chúng tôi đọc lại từ Google Analytics 4 số lượt
             xem trang, số người dùng hoạt động theo ngày và theo tháng, các

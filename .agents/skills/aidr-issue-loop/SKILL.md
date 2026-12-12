@@ -1,4 +1,5 @@
 ---
+
 name: aidr-issue-loop
 description: Pull aidr problems into deduped GitHub issues (TestFlight crashes, tester feedback, failed App Store builds, red master CI), triage which are safe to fix unattended, fix each with a headless Claude run in its own worktree, land green fixes on master with pnpm ship, close the issue with the commit, and revert when master CI or the live smoke fails. Use when herdr-desk runs the `local:issue-loop` job, or when asked to "run the issue loop", "work the auto-fix issues" or "file tickets from TestFlight / CI".
 ---
@@ -26,15 +27,15 @@ node $L/issue-loop.mjs release [--dry-run]  # merge the iOS release PR when allo
 
 ## Who owns what
 
-| Source | Filed by | Title key |
-|---|---|---|
-| Bugsink errors | `bugsink-triage` skill (`local:bugsink`) | `[bugsink AIDR-n]` |
-| Worker health alerts | the Worker (`owner-alerts.ts`) | label `aidr-alert` |
-| TestFlight crashes | intake | `[testflight-crash <frame hash>]` |
-| TestFlight tester feedback | intake | `[testflight-feedback <submission>]` |
-| App Store build FAILED/INVALID | intake, and `ios.yml` after an upload | `[testflight-upload <build>]` |
-| Red push run on master (CI, Deploy Web Worker, Validate, ios, Secret scan) | intake; it closes the issue when the workflow is green again | `[ci-failure <workflow>]` |
-| `/api/health` not ok, or `verify-aidr doctor` red | `monitor` (herdr-desk `local:monitor`, every 30 min); it closes the issue when the check passes again | `[live-smoke health]`, `[live-smoke doctor]`, `[live-smoke deploy-lag]` (a code change older than an hour that no green `Deploy Web Worker` run has deployed) |
+| Source                                                                     | Filed by                                                                                              | Title key                                                                                                                                                     |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugsink errors                                                             | `bugsink-triage` skill (`local:bugsink`)                                                              | `[bugsink AIDR-n]`                                                                                                                                            |
+| Worker health alerts                                                       | the Worker (`owner-alerts.ts`)                                                                        | label `aidr-alert`                                                                                                                                            |
+| TestFlight crashes                                                         | intake                                                                                                | `[testflight-crash <frame hash>]`                                                                                                                             |
+| TestFlight tester feedback                                                 | intake                                                                                                | `[testflight-feedback <submission>]`                                                                                                                          |
+| App Store build FAILED/INVALID                                             | intake, and `ios.yml` after an upload                                                                 | `[testflight-upload <build>]`                                                                                                                                 |
+| Red push run on master (CI, Deploy Web Worker, Validate, ios, Secret scan) | intake; it closes the issue when the workflow is green again                                          | `[ci-failure <workflow>]`                                                                                                                                     |
+| `/api/health` not ok, or `verify-aidr doctor` red                          | `monitor` (herdr-desk `local:monitor`, every 30 min); it closes the issue when the check passes again | `[live-smoke health]`, `[live-smoke doctor]`, `[live-smoke deploy-lag]` (a code change older than an hour that no green `Deploy Web Worker` run has deployed) |
 
 The title key is the dedupe key. Never change it. Intake matches keys exactly against every issue, open and closed, so it never files a second issue for one finding.
 
@@ -49,7 +50,7 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
 2. **Triage.** `node $L/issue-loop.mjs queue --limit 3`. For each issue in `triage`, read it (`gh issue view <n> --comments`) and label it once:
    - `auto-fix` only when all hold: the cause is in this repo's code; the fix is small (the guard caps it at 12 files and 400 lines); a test can show it; and it needs none of: a D1 migration or remote D1 write, a secret, `wrangler.toml` or a model chain, ranking, scoring, clustering or prompts (those need the `algorithm.ts` entry rule and an owner), release-please, a deploy workflow, or a product decision.
    - `needs-owner` otherwise, with one comment that says what decision or access is missing. Provider outages, quota and Bugsink ops or health-alert issues are `needs-owner`: a code change does not fix someone else's outage.
-   Run `queue` again after labelling.
+     Run `queue` again after labelling.
 
 3. **Claim.** For each `ready` issue (at most 3): `gh issue edit <n> --add-label auto-fix:wip`. A `ready` issue that already has `auto-fix:wip` is left from an earlier run. `fix` reuses its branch when it has a commit.
 
@@ -60,6 +61,7 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
 5. **Check what `pnpm ship` does not.** `ship.sh` runs biome, web types and `vitest related`, and extension tests. In the fix worktree also run:
    - `node --test` for any changed `.mjs` with a sibling `.test.mjs`;
    - for `apps/ios/**`: `VERIFY_IOS_BRANCH=feat/ios-issue-<n> .agents/skills/verify-aidr-ios/bin/verify-aidr-ios drive` (ios.yml runs on `feat/ios-*`). Delete that remote branch afterwards. A red run means blocked.
+   - for a perf issue (a `report: Perf compare and budgets` failure, or a fix that claims to be faster): `drive` runs no perf job on a branch push. Also run `verify-aidr-ios perf feat/ios-issue-<n>`, end this run, and on the next run `verify-aidr-ios perf-compare <run-id>`. Ship only when the metric is under budget and below the master median that `compare.md` prints. Over budget again, or within runner noise, means blocked: comment the numbers and swap to `needs-owner`, since the budget is then the owner's call.
 
 6. **Ship, one fix at a time, worst first.**
    1. `R=$(node $L/issue-loop.mjs ship-root)`. It refuses when another checkout holds `master` or local master has unpushed commits. Then stop shipping and report it; never borrow another checkout.
@@ -87,10 +89,11 @@ Write `changes.md` in the run folder as you go. Wrap every network or long comma
 
 Two more desk jobs reuse this script. Both start in dry run and merge nothing until the owner flips them.
 
-| Job | Playbook | Does | Dry run is set in |
-|---|---|---|---|
-| `local:lanes` (watch, 15 min) | `lanes.md` | Ships `feat/*` lanes that are green (or have no CI) and idle 30 minutes through `pnpm ship`; files `[lane-red <branch>]` for a red lane and `[lane-fail <branch>]` for one that could not ship | `"DRY_RUN=1"` in the job's `watch.command` |
-| `local:release` (daily 02:30) | `release.md` | Merges the open `chore(ios): release` PR when ios.yml is green on master and a feat, fix or perf (ios) commit exists since the last `ios-v*` tag; reports `web-v*` tags with no release page | `"extra": "DRY_RUN=1"` on the job |
+| Job                                 | Playbook         | Does                                                                                                                                                                                           | Dry run is set in                          |
+| ----------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `local:lanes` (watch, 15 min)       | `lanes.md`       | Ships `feat/*` lanes that are green (or have no CI) and idle 30 minutes through `pnpm ship`; files `[lane-red <branch>]` for a red lane and `[lane-fail <branch>]` for one that could not ship | `"DRY_RUN=1"` in the job's `watch.command` |
+| `local:store-shots` (watch, 15 min) | `store-shots.md` | `verify-aidr-ios shots --watch` dispatches the App Store capture once a day when the live edition passes, and wakes the agent only for a green capture to review; it never uploads             | `"extra": "UPLOAD=0"` on the job           |
+| `local:release` (daily 02:30)       | `release.md`     | Merges the open `chore(ios): release` PR when ios.yml is green on master and a feat, fix or perf (ios) commit exists since the last `ios-v*` tag; reports `web-v*` tags with no release page   | `"extra": "DRY_RUN=1"` on the job          |
 
 **Flip to live** by editing `.herdr-desk.json`: delete the `"DRY_RUN=1",` line from the `local:lanes` `watch.command` (its events then carry `dryRun: false`), and change `local:release`'s `"extra"` to `"DRY_RUN=0"`. Run `DRY_RUN=1 node $L/issue-loop.mjs lanes` and `release` by hand first and read the output. `lanes` only considers a `feat/*` branch that is under 3 days old, shares history with origin/master and has no commit subject already in master; `scripts/lanes-hold.txt` lists branches it must never touch.
 

@@ -272,4 +272,10 @@ struct StoryDetailTests {
     let story = try story()
     #expect(StoryShare.link(story, lang: .vi, slot: "link").absoluteString.hasSuffix("utm_content=link-138a03cd"))
   }
+
+  @Test func shareLinkNeedsOnlyTheId() {
+    #expect(
+      StoryShare.link(id: "abcdef123456", lang: .en, slot: "link").absoluteString
+        == "https://aidr.today/abcdef12?lang=en&utm_source=share&utm_medium=social&utm_campaign=story&utm_content=link-abcdef12")
+  }
 }

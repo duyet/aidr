@@ -43,6 +43,43 @@ describe("parseRegistration", () => {
   });
 });
 
+describe("parseRegistration timelines and topics", () => {
+  it("refuses kinds from two timelines, since a device is in one", () => {
+    for (const kinds of [
+      ["trending", "paper"],
+      ["paper", "models"],
+      ["weekly", "models"],
+    ]) {
+      expect(parseRegistration({ ...body, kinds })).toEqual({
+        error: "invalid_kinds",
+      });
+    }
+  });
+
+  it.each([["paper"], ["models"], []])("accepts %j alone", (...kinds) => {
+    expect(parseRegistration({ ...body, kinds: kinds.flat() })).toMatchObject({
+      kinds: kinds.flat(),
+    });
+  });
+
+  it("keeps known topics once each, in the table's order", () => {
+    expect(
+      parseRegistration({ ...body, topics: ["policy", "chips", "policy"] })
+    ).toMatchObject({ topics: ["chips", "policy"] });
+    expect(parseRegistration(body)).toMatchObject({ topics: [] });
+  });
+
+  it.each([
+    ["not a list", "policy"],
+    ["an unknown id", ["policy", "sports"]],
+    ["more than twelve", Array.from({ length: 13 }, () => "policy")],
+  ])("refuses topics that are %s", (_name, topics) => {
+    expect(parseRegistration({ ...body, topics })).toEqual({
+      error: "invalid_topics",
+    });
+  });
+});
+
 describe("push_devices", () => {
   let db: ReturnType<typeof pushDb>;
   const reg = () => parseRegistration(body) as Registration;
@@ -54,6 +91,15 @@ describe("push_devices", () => {
 
   beforeEach(() => {
     db = pushDb();
+  });
+
+  it("stores the topics, and a new registration replaces them", async () => {
+    const topics = (r: unknown) =>
+      parseRegistration({ ...body, topics: r }) as Registration;
+    await upsertDevice(db.DB, topics(["policy", "chips"]), 1);
+    expect(rows()[0].topics).toBe("chips,policy");
+    await upsertDevice(db.DB, topics(undefined), 2);
+    expect(rows()[0].topics).toBe("");
   });
 
   it("keeps one row per install, stores a hash and no account", async () => {

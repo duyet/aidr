@@ -68,50 +68,6 @@ struct PersonalizeTests {
     #expect(ReaderInterest.policy.matches(try item("f", "Industry", title: "Author sues a lab")))
   }
 
-  @Test func onlyMyTopicsFiltersTheTopStoriesTooAndNeedsATopic() throws {
-    let list = TodayStories.visible(try ranked(), lang: .en)
-    #expect(Personalize.only(list, interests: [.papers]).map(\.id) == ["2", "5"])
-    #expect(Personalize.only(list, interests: []).map(\.id) == list.map(\.id))
-    var prefs = ReaderPrefs()
-    prefs.interests = [.papers]
-    #expect(prefs.topicFilter.isEmpty, "off by default")
-    prefs.onlyMyTopics = true
-    #expect(prefs.topicFilter == [.papers])
-    prefs.interests = []
-    #expect(prefs.topicFilter.isEmpty)
-  }
-
-  @Test func theFilteredFeedCountsAndNumbersWhatIsLeft() throws {
-    let feed = try Fixtures.feed()
-    let plain = stories(BriefDeck.build(feed: feed, lang: .en))
-    let about: (ReaderInterest, BriefStory) -> Bool = { interest, story in
-      story.row.itemId.flatMap { feed.itemsById[$0] }.map(interest.matches) ?? false
-    }
-    let interest = try #require(ReaderInterest.allCases.first { interest in
-      let count = plain.filter { about(interest, $0) }.count
-      return count > 0 && count < plain.count
-    })
-
-    let mine = BriefDeck.build(feed: feed, lang: .en, interests: [interest], onlyMyTopics: true)
-    let left = stories(mine)
-    #expect(Set(left.map(\.position)) == Set(plain.filter { about(interest, $0) }.map(\.position)))
-    guard case .cover(let cover) = mine.pages[0] else { Issue.record("no cover"); return }
-    #expect(cover.storyCount == left.count)
-    #expect(!cover.noTopicMatch)
-    #expect(Set(cover.top.map(\.pageId)).isSubset(of: Set(left.map(\.pageId))), "a preview opens a page that exists")
-    let view = BriefReadFilter.apply(deck: mine, past: [], read: [], showRead: false)
-    #expect(stories(view.deck).map { view.number(of: $0).position } == Array(1...left.count))
-
-    let absent = try #require(ReaderInterest.allCases.first { interest in !plain.contains { about(interest, $0) } })
-    let none = BriefDeck.build(feed: feed, lang: .en, interests: [absent], onlyMyTopics: true)
-    #expect(stories(none).isEmpty)
-    guard case .cover(let empty) = none.pages[0] else { Issue.record("no cover"); return }
-    #expect(empty.noTopicMatch && empty.storyCount == 0)
-
-    let unchosen = BriefDeck.build(feed: feed, lang: .en, onlyMyTopics: true)
-    #expect(stories(unchosen) == plain, "no topics, nothing changes")
-  }
-
   @Test func forYouListsTheReadersTopicsInRankOrderUpToFive() throws {
     var list = try ranked()
     for n in 9...14 { list.append(try item(String(n), "Research")) }

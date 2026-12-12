@@ -4,15 +4,15 @@ import SwiftUI
 /// "All stories": the day's stories in rank order.
 struct RankedSection: View {
   let stories: [TodayStory]
-  /// A chip filters the list.
+  /// "Only my topics" or a tag narrows the list.
   let filtered: Bool
+  /// "Only my topics" left no story of the day: the list offers every story again.
+  var noTopicMatch = false
   let learned: [String]
   let lang: Lang
   var marks: [String: RankMark] = [:]
   /// Stories the Telegram channel posted as trending in `lang`: their rows carry a badge.
   var trending: Set<String> = []
-
-  @Environment(ReaderPrefsStore.self) private var prefsStore
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -23,13 +23,8 @@ struct RankedSection: View {
         .padding(.bottom, Spacing.xs)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("ranked-header")
-      if stories.isEmpty, !prefsStore.prefs.topicFilter.isEmpty {
-        NoTopicMatch(
-          lang: lang,
-          text: lang == .vi ? "Hôm nay không có tin nào về chủ đề của bạn." : "No stories on your topics today.",
-          idPrefix: "ranked"
-        )
-        .padding(Spacing.lg)
+      if stories.isEmpty, noTopicMatch {
+        NoTopicStories(lang: lang)
       } else if stories.isEmpty {
         Text(
           !filtered

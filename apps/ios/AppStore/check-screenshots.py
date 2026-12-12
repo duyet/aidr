@@ -3,8 +3,8 @@
 
 usage: check-screenshots.py <dir>
 
-<dir> holds one folder per size class, named 6.3 (1206x2622 or 1179x2556) or
-6.9 (1320x2868, 1290x2796 or 1260x2736). Each file is <lang>-<NN>-<slug>.png,
+<dir> holds one folder per size class, named 6.3 (1206x2622 or 1179x2556),
+6.5 (1284x2778 or 1242x2688) or 6.9 (1320x2868, 1290x2796 or 1260x2736). Each file is <lang>-<NN>-<slug>.png,
 for example 6.3/en-01-today.png. See screenshots.md. Standard library only.
 
 Checks: accepted pixel size for the folder, PNG without alpha channel or
@@ -17,7 +17,11 @@ import re
 import struct
 import sys
 
-CLASSES = {"6.3": {(1206, 2622), (1179, 2556)}, "6.9": {(1320, 2868), (1290, 2796), (1260, 2736)}}
+CLASSES = {
+    "6.3": {(1206, 2622), (1179, 2556)},
+    "6.5": {(1284, 2778), (1242, 2688)},
+    "6.9": {(1320, 2868), (1290, 2796), (1260, 2736)},
+}
 NAME = re.compile(r"^(en|vi)-(\d\d)-([a-z0-9-]+)\.png$")
 SHOTS_DOC = pathlib.Path(__file__).with_name("screenshots.md")
 SHOT_ROW = re.compile(r"^\|\s*(\d\d)\s*\|\s*`([a-z0-9-]+)`\s*\|")

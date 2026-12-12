@@ -60,7 +60,14 @@ export const Route = createFileRoute("/api/feed")({
           return withEtag(
             request,
             Response.json(
-              { ...feed, trending_posts, lang, available_langs: ["en", "vi"] },
+              {
+                ...feed,
+                trending_posts,
+                // The app's kill switch for Explain; off unless set to "1".
+                features: { explain: env?.EXPLAIN_ENABLED === "1" },
+                lang,
+                available_langs: ["en", "vi"],
+              },
               {
                 headers: {
                   "Cache-Control": policy.cacheControl,

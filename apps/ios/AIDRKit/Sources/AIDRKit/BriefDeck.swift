@@ -11,8 +11,6 @@ public struct BriefCover: Equatable, Sendable {
   /// The day's first stories, which the cover previews with their pictures.
   /// Each one is also a story page of the deck, so a tap has somewhere to go.
   public var top: [BriefStory] = []
-  /// "Only my topics" left no story of the day.
-  public var noTopicMatch = false
 }
 
 public struct BriefStory: Equatable, Sendable, Identifiable {
@@ -101,11 +99,9 @@ public struct BriefDeck: Equatable, Sendable {
   /// With `interests` the story pages after the top `Personalize.keepTop`
   /// put the reader's topics first. Each story keeps its rank as `position`,
   /// so page ids do not change; the cover still previews the top stories.
-  /// With `onlyMyTopics` as well, every other story is left out, the top ones
-  /// included, and the cover counts and previews what is left.
   public static func build(
     feed: Feed, lang: Lang, video: BriefVideo? = nil, limit: Int = 8, withImages: Bool = true,
-    interests: Set<ReaderInterest> = [], onlyMyTopics: Bool = false
+    interests: Set<ReaderInterest> = []
   ) -> BriefDeck {
     let rows = Digest.rows(feed, lang: lang, limit: limit)
     guard !rows.isEmpty, let tldr = feed.tldr else {
@@ -113,7 +109,7 @@ public struct BriefDeck: Equatable, Sendable {
     }
     let parts = EditionDate.parts(tldr.date, lang: lang)
     let items = feed.itemsById
-    var stories = rows.map { row -> BriefStory in
+    let stories = rows.map { row -> BriefStory in
       let item = row.itemId.flatMap { items[$0] }
       return BriefStory(
         day: nil, row: row, position: row.rank, total: rows.count,
@@ -121,22 +117,16 @@ public struct BriefDeck: Equatable, Sendable {
         publishedAt: item?.publishedDate, sources: item.map { StoryDetail.sources($0).main } ?? [],
         moreSources: item.map { StoryDetail.sources($0).more } ?? [])
     }
-    let item: (BriefStory) -> Item? = { story in story.row.itemId.flatMap { items[$0] } }
-    let filtered = onlyMyTopics && !interests.isEmpty
-    if filtered {
-      stories = stories.filter { item($0).map { Personalize.matches($0, interests) } ?? false }
-      for index in stories.indices { stories[index].total = stories.count }
-    }
     let cover = BriefCover(
       date: tldr.date, day: parts?.day ?? "", line: parts?.line ?? tldr.date,
-      storyCount: stories.count, minutes: readMinutes(stories.map(\.row)),
-      top: Array(stories.prefix(topCount)), noTopicMatch: filtered && stories.isEmpty)
+      storyCount: rows.count, minutes: readMinutes(rows),
+      top: Array(stories.prefix(topCount)))
     var pages: [BriefPage] = [.cover(cover)]
     if let video { pages.append(.video(video)) }
+    let item: (BriefStory) -> Item? = { story in story.row.itemId.flatMap { items[$0] } }
     pages += Personalize.order(stories, interests: interests, item: item).enumerated().map { index, story in
       var page = story
-      // A filtered deck keeps rank order, so no story was moved up.
-      page.forYou = !filtered && index >= Personalize.keepTop && (item(story).map { Personalize.matches($0, interests) } ?? false)
+      page.forYou = index >= Personalize.keepTop && (item(story).map { Personalize.matches($0, interests) } ?? false)
       return BriefPage.story(page)
     }
     pages.append(.end)

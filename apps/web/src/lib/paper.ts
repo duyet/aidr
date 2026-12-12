@@ -5,6 +5,7 @@
  * pages and the JSON API. See ALGORITHM.md §10e.
  */
 import { looksVietnamese } from "./display-title";
+import { figureText, type PaperFigure, parsePaperFigure } from "./paper-figure";
 import type { Lang } from "./types";
 
 /** Filter key of the Papers topic chip. Lowercase, so it can never equal a
@@ -72,6 +73,8 @@ export interface PaperExplainer {
   steps: string[];
   result: string;
   limits: string;
+  /** The generated visual; absent on older rows and when it failed its checks. */
+  figure?: PaperFigure;
 }
 
 export const PAPER_STEPS_MIN = 2;
@@ -155,7 +158,9 @@ export function parsePaperExplainer(
   raw: unknown,
   lang: Lang,
   source: string
-): { ok: true; explainer: PaperExplainer } | { ok: false; reason: string } {
+):
+  | { ok: true; explainer: PaperExplainer; figureRejected?: string }
+  | { ok: false; reason: string } {
   if (!raw || typeof raw !== "object") return { ok: false, reason: "missing" };
   const r = raw as Record<string, unknown>;
   const scale = lang === "vi" ? VI_ALLOWANCE : 1;
@@ -203,12 +208,40 @@ export function parsePaperExplainer(
   if (lang === "vi" && !looksVietnamese(all)) {
     return { ok: false, reason: "not Vietnamese" };
   }
-  return { ok: true, explainer };
+  const figure = checkFigure(r.figure, lang, source);
+  if (!figure.ok) return { ok: true, explainer, figureRejected: figure.reason };
+  return { ok: true, explainer: { ...explainer, figure: figure.figure } };
+}
+
+/** A figure that fails its checks is dropped; the explainer it came with stays. */
+function checkFigure(
+  raw: unknown,
+  lang: Lang,
+  source: string
+): { ok: true; figure: PaperFigure } | { ok: false; reason: string } {
+  const parsed = parsePaperFigure(raw, lang);
+  if (!parsed.ok) return { ok: false, reason: `figure ${parsed.reason}` };
+  const all = figureText(parsed.figure).join("\n");
+  const unsourced = unsourcedNumbers(source, all);
+  if (unsourced.length > 0) {
+    return {
+      ok: false,
+      reason: `figure number not in source: ${unsourced[0]}`,
+    };
+  }
+  if (lang === "vi" && !looksVietnamese(all)) {
+    return { ok: false, reason: "figure not Vietnamese" };
+  }
+  return parsed;
 }
 
 /** A stored explainer column back to its shape; null when absent or not
- *  the shape (the step validated it on write). */
-export function readStoredExplainer(raw: string | null): PaperExplainer | null {
+ *  the shape (the step validated it on write). A stored figure that no
+ *  longer parses is left out, the explainer stays. */
+export function readStoredExplainer(
+  raw: string | null,
+  lang: Lang
+): PaperExplainer | null {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw) as Partial<PaperExplainer>;
@@ -221,7 +254,16 @@ export function readStoredExplainer(raw: string | null): PaperExplainer | null {
       typeof v.result === "string" &&
       typeof v.limits === "string"
     ) {
-      return v as PaperExplainer;
+      const explainer: PaperExplainer = {
+        tldr: v.tldr,
+        problem: v.problem,
+        idea: v.idea,
+        steps: v.steps,
+        result: v.result,
+        limits: v.limits,
+      };
+      const figure = v.figure ? parsePaperFigure(v.figure, lang) : null;
+      return figure?.ok ? { ...explainer, figure: figure.figure } : explainer;
     }
   } catch {
     // fall through

@@ -188,8 +188,9 @@ public enum ReaderRole: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// What the reader's interests change, on this iPhone only. The top stories
-/// keep their place; nothing is taken out unless the reader asks for only
-/// their topics.
+/// stay in the order every reader sees, and nothing is taken out unless the
+/// reader turns on "Only my topics" (`ReaderPrefs.topicFilter`), which narrows
+/// Today's lists, never the brief.
 public enum Personalize {
   /// The places at the top of a list that keep their rank for everyone.
   public static let keepTop = 3
@@ -198,12 +199,6 @@ public enum Personalize {
 
   public static func matches(_ item: Item, _ interests: Set<ReaderInterest>) -> Bool {
     interests.contains { $0.matches(item) }
-  }
-
-  /// Only the stories about `interests`, in their order. No interests, no change.
-  public static func only(_ stories: [TodayStory], interests: Set<ReaderInterest>) -> [TodayStory] {
-    guard !interests.isEmpty else { return stories }
-    return stories.filter { matches($0.item, interests) }
   }
 
   /// `list` with its first `keepTop` entries in place, then the ones about the

@@ -21,7 +21,7 @@ base=$(git merge-base origin/master HEAD)
 changed=$(git diff --name-only --diff-filter=d "$base" HEAD)
 [ -n "$changed" ] || { echo "ship: nothing to push"; exit 0; }
 
-lintable=$(echo "$changed" | grep -E '\.(tsx?|jsx?|mjs|json|css)$' || true)
+lintable=$(echo "$changed" | grep -E '\.(tsx?|jsx?|mjs|json|css|md)$' || true)
 [ -z "$lintable" ] || echo "$lintable" | xargs pnpm exec biome check
 
 web=$(echo "$changed" | grep -E '^apps/web/.*\.(tsx?|jsx?)$' | sed 's#^apps/web/##' || true)

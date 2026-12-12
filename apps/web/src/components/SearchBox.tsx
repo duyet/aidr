@@ -167,7 +167,7 @@ export function SearchBox({
           placeholder={placeholder}
           className={
             compact
-              ? "h-11 min-h-[44px] rounded-full border-0 bg-muted pl-10"
+              ? "h-11 min-h-[44px] rounded-full border-0 bg-muted pl-10 max-[359px]:placeholder:text-transparent"
               : "h-8 rounded-full border-0 bg-muted pl-8 text-[13px]"
           }
           role="combobox"

@@ -25,6 +25,8 @@ bilingual feed.
   - [10b. Weekly edition (LLM)](#10b-weekly-edition-llm)
   - [10d. Day card pre-render](#10d-day-card-pre-render)
   - [10e. Paper of the day (LLM)](#10e-paper-of-the-day-llm)
+  - [10f. Explain (LLM)](#10f-explain-llm)
+  - [10g. Related stories (no LLM)](#10g-related-stories-no-llm)
   - [11. Email digest](#11-email-digest)
   - [12. Notify (`worker/notify/`)](#12-notify-workernotify)
   - [13. Review gates (LLM, rating ≥ 0.6)](#13-review-gates-llm-rating--06)
@@ -154,7 +156,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, related, weekly, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -986,7 +988,8 @@ ORDER BY week DESC, hits DESC
   `TELEGRAM_OWNER_CHAT_ID` DMs each freshly fired alert (same 6h cooldown)
   with evidence and the run link, plus one daily summary in the first run
   between 09–12h local (`daily-summary:<date>` in `stats.alerts` makes it
-  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write)
+  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write on `duyet/aidr` and
+  `duyet/anyrouter`)
   files `aidr-alert` issues, and only when it is set (it is not set on the
   Worker today, so the Telegram DM is the only report; a run that fires
   alerts logs one `GITHUB_ALERT_TOKEN is not set` warning naming them): LLM keys → `duyet/anyrouter`, others →
@@ -2980,6 +2983,14 @@ chunk-by-chunk PNG validation.
   no Vietnamese diacritics. A rejected English answer is a model miss and
   the chain moves on; a rejected Vietnamese one is stored as NULL and
   retried. An abstract under 300 characters gets no call.
+- **Figure.** Each language's explainer may carry `figure`, one diagram as
+  typed data (`src/lib/paper-figure.ts`), never markup: `flow` (2 to 5
+  stages of 1 to 3 boxes, at most 8, every arrow from one stage to the next)
+  for a method or architecture, or `compare` (method against a named
+  baseline, 2 to 4 rows). A figure that fails its shape, caps, number or
+  Vietnamese check is dropped and the explainer kept; the reason goes to the
+  run log. Rows written before figures, and a dropped figure, are never
+  re-asked. The answer cap is 4096 tokens so two figures fit.
 - **Languages never fall back.** A NULL explainer means that language is not
   written. The page says so and shows the title and links, never the
   other language.
@@ -2990,7 +3001,9 @@ chunk-by-chunk PNG validation.
   (`PAPERS_TOPIC`) when the loaded days hold a paper story: it filters the
   feed and the AI;DR bullets with `isPaperItem`, whatever the category, and
   shows the newest pick above the feed. The diagram is drawn from the
-  explainer fields; no figure from the paper is reused.
+  explainer fields and the generated figure; no figure from the paper is
+  reused. The figure renderer (`PaperFigure.tsx`) loads only with the
+  `/papers` routes.
 - **Cost.** Every run: one small D1 read of the two dates' flags. A date with
   no row also costs the candidate read on every run until a paper shows up
   (weekends): an index range over that day's published stories, a
@@ -2999,6 +3012,123 @@ chunk-by-chunk PNG validation.
   planner walked every merged row by `status`). Once a day: one HF request
   and one LLM call of about 2K tokens in and 1K out; a failed explainer
   retries every 6h. No email, Telegram or Facebook delivery yet.
+
+### 10f. Explain (LLM)
+
+`worker/explain/` (`step.ts`, `prompt.ts`, `parse.ts`), step `explain`
+(right after `tldr`, before `weekly`), table `story_explain` (0092). Shared
+types and limits: `src/lib/explain.ts`. Spec:
+[`plans/ios-explain-phase2.md`](../../plans/ios-explain-phase2.md).
+
+- **Targets.** The item ids the current `tldr_snapshots` row cites (EN
+  bullets, then VI), in bullet order, at most 16: the set the iPhone saves for
+  offline reading. A story that is no longer published is skipped.
+- **Own text only.** English reads the English title and summary
+  (`enSummarySql`) of an English-source story. Vietnamese reads the
+  `translations` title and summary, or the story's own for a Vietnamese
+  source. A language with no title and summary of its own gets no call and no
+  row. Languages never fall back to each other.
+- **Gate (cheap).** Two D1 reads (the snapshot, then the stories and their
+  `story_explain` rows). A (story, language) pair needs a call when it has no
+  row, when its `input_hash` (prompt version, language, title, summary)
+  differs, or when `body` is NULL, `attempts` is under 3 and the row is older
+  than 6 hours (`EXPLAIN_RETRY_MS`). `created_at` is the time of the last
+  try.
+- **Calls.** One call per pair on the TL;DR chain (`ANYROUTER_TLDR_MODEL`; no
+  new model var), at most 8 a run, inside a 150s budget. Title and summary are
+  fenced as untrusted data (`fenceUntrusted`) and the call is `sensitive`.
+  The VI call also gets the English text as a reference for names and numbers
+  and the VI house style and glossary the paper step uses. Expected volume is
+  about 26 calls a day.
+- **Parse (`parseStoryExplain`).** A model that fails a check is a miss and
+  the chain moves on; the last reason is stored. Rows: `shape` (3 fields, 1 to
+  3 terms), `length` (`EXPLAIN_FIELD_MAX`, Vietnamese a quarter more),
+  `language` (VI `looksVietnamese` in `simple` and `why`, no Vietnamese
+  diacritics in EN), `numbers` (`unsourcedNumbers`; the VI check also accepts
+  numbers of the English reference), `term_not_in_story` (case and accents
+  folded), `voice` (first person, URL, emoji, "you should"/"bạn nên") and
+  `copy` (`simple` is not the summary again, `titleSimilarity` under 0.8).
+- **Store.** A pass writes `body`; a rejection writes `body = NULL`, the
+  reason and `attempts + 1` (reset to 1 on a changed input). `ON CONFLICT`
+  upsert, so a replay converges. No answer at all (the chain is down) writes
+  nothing and spends no attempt.
+- **Dark.** The step writes rows whatever `EXPLAIN_ENABLED` says. The API
+  serves them only when it is `"1"` (not set in `wrangler.toml` until the
+  review passes), so the review runs on rows the step really wrote.
+- **API.** `GET /api/story/:id` sends `explain` (`{ en, vi }`, a language
+  with no usable text is `null`) only while `EXPLAIN_ENABLED` is `"1"` and the
+  story has a `story_explain` row. `GET /api/feed` sends
+  `features: { explain }`, true only for `"1"`: the app's kill switch, which an
+  older server or a saved feed without it reads as off. The prepared text rides
+  the story JSON only, not the feed.
+- **Reports.** `POST /api/report` with `{ item_id, kind: "explain", lang,
+  explain_kind, provenance }` (`worker/explain-reports.ts`) stores one
+  `explain_reports` row per reader (IP hash) and answer. iOS app only, 30 a day
+  per IP, 1 KB body. Any other key, answer text included, is a 400 (privacy
+  rule C6).
+- **Dry run.** Step `explain-preview`: ignores the gate, builds and parses the
+  first 8 pairs, writes nothing; the step line lists `<id>/<lang>=<verdict>`
+  (`agent run --steps tldr,explain --wait`).
+- **Cost.** Every run: two small D1 reads. About 26 calls a day of about 1K
+  tokens in and 400 out. Estimates, not measured.
+
+### 10g. Related stories (no LLM)
+
+`worker/related/` (`match.ts`, `step.ts`), step `related` (right after
+`explain`, before `weekly`), tables `story_related` and
+`story_related_checked` (0092). "More on this" on the story page. Spec:
+[`plans/ios-explain-phase2.md`](../../plans/ios-explain-phase2.md). No model
+call, so no model var.
+
+- **Targets.** Published stories with no `story_related_checked` row,
+  published in the last 48 hours, newest first, at most 200 a run. A run with
+  none is one D1 read.
+- **Candidates.** One read per run: every published story of the last 14
+  days (about 1,700 rows). No query per target.
+- **Match (`matchRelated`, pure).** For a story and a candidate, never when
+  they are the same story, on the same audience (ICT) day, or
+  `isTitleNearDuplicate` (a missed merge, not related news). Otherwise one
+  reason, first that holds:
+  - `follow_up`: the candidate is newer and shares at least 2
+    `evidenceTokens` when both name the same company (its name is one
+    token), else at least 3;
+  - `same_company`: both headlines name the same organization. The names are
+    the `official` names of the source registry (`officialSourceFor`, as
+    `cluster-gate.ts` reads them), found in a headline or implied by the
+    story's own official source. `org` is that name;
+  - `same_field`: same category and at least 2 shared tags.
+    The score adds 0.4 for a shared company, 0.1 per shared evidence token (up
+    to 4), 0.1 per shared tag (up to 3), 0.05 for the same category and half the
+    `titleSimilarity`. Below `RELATED_MIN_SCORE` (0.3), no row: two shared tags
+    and nothing else score 0.25 and never keep a pair.
+- **Both directions.** A new story T matched with an older C writes C on T,
+  and T on C as `follow_up` when T shares enough evidence. An old story gains
+  its follow-ups without being read again. At most 8 rows per story (the
+  lowest score goes first).
+- **Store.** Upsert rows (replay-safe), prune each touched story to 8, then
+  insert the targets into `story_related_checked`, last, so a story with no
+  match is read once and a story marked checked has all its rows.
+- **Read.** `GET /api/story/:id` sends `related`: the best 4 rows whose
+  `related_id` is still published, best score first, each with the story's
+  `title`, `title_vi`, `url`, `source_id`, `published_at`, `category`, `reason`
+  and `org` (set only for `same_company`). It is always present, `[]` when
+  none. The read joins the story's own D1 batch (`getStory` with
+  `{ related: true }`), so the story stays one round trip.
+- **Thresholds.** `match.test.ts` pins 30 hand-labelled pairs
+  (`fixtures/gold-pairs.json`: 10 related, 10 same-topic, 10 unrelated). No
+  unrelated pair passes, a same-topic pair passes only as `same_field`, and at
+  least 8 of 10 related pairs are kept. The 30 pairs are written by hand, not
+  sampled from stored stories: re-judge them with
+  `scripts/review/related.ts` on real rows.
+- **Review.** `pnpm --filter @aidr/web exec tsx scripts/review/related.ts
+  --stories 30` prints the rows of the last 30 matched stories (SELECT only)
+  and marks a same-day or unpublished row. Judging "unrelated to a reader" is
+  by hand.
+- **Dry run.** Step `related-preview`: builds the rows, writes nothing
+  (no checked marks either); the step line says how many.
+- **Cost.** Every run: one D1 read, plus a read of about 1,700 rows when a
+  story is unchecked and a few hundred row writes a day. Estimates, not
+  measured.
 
 ### 11. Email digest
 
@@ -3583,19 +3713,35 @@ enqueued or sent. The `push` step runs after `notify` and is skipped in dry
 runs.
 
 - _Trigger_: the Telegram `sent` rows in `notifications`, so a push never
-  carries a story the channel did not choose. A trending row from the last 2
+  carries a story the channel did not choose. The one exception is the paper
+  of the day: a `paper_of_day` row from the last 12 hours with a language's
+  explainer is one `paper` job for that language (ref is the date), and a
+  language with no explainer gets none. A trending row from the last 2
   hours is one alert job for its language (`telegram` is VI, `telegram-en`
   is EN). A `digest:<date>` row (not `:top`) means that language's edition
   landed: one silent `refresh` job (`content-available`, no alert, sound or
   badge) so the app can refresh its cache.
 - The first run of each kind only seeds what is already posted.
-- _Caps_: at most 3 alerts per language in a rolling 24 hours, all alert kinds
-  together, and at most 2 of them trending. Over the cap a job is `capped`.
+- _Timelines_: a device registers kinds from one timeline only
+  (`timelines` in `src/lib/interests.json`): `trending`, `edition`,
+  `weekly` (news), `paper`, or `models`. Mixed kinds are refused with
+  `invalid_kinds`. `models` is stored and not sent yet, so `sending` never
+  lists it.
+- _Topics_: `topics` on the registration (up to 12 interest ids, else
+  `invalid_topics`) is filled only while the reader has "Only my topics" on.
+  A trending alert goes to devices with no topics and to devices that share a
+  topic with the story (`matchesInterest`); a story on no topic goes only to
+  devices with no topics. The paper and the silent refresh ignore topics.
+- _Caps_: at most 3 alerts per language and timeline in a rolling 24 hours,
+  all alert kinds of that timeline together, and at most 2 of them trending.
+  A device is in one timeline, so this is also the device's cap, and news
+  traffic never blocks the paper. Over the cap a job is `capped`.
   The silent refresh is not an alert and is not counted. No alert is Time
   Sensitive (`interruption-level: active`).
 - _Copy_: the Telegram notifier's per-language selection (`channelCopy`), no
-  fallback across languages. APNs expiry is 6 hours for trending and 1 hour
-  for a refresh, with a collapse id, so old news is not delivered late.
+  fallback across languages. The paper alert shows the paper's title and
+  the explainer's one-line summary. APNs expiry is 6 hours for trending, 12
+  for the paper and 1 hour for a refresh, with a collapse id, so old news is not delivered late.
 - _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
   flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
   token; a refused provider token stops the job and reports to Bugsink.

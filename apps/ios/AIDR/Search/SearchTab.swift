@@ -91,6 +91,7 @@ struct SearchTab: View {
           results: TodayStories.visible(hits, lang: lang, bilingual: bilingual),
           similar: TodayStories.visible(
             store.similar(query, lang: lang, to: hits), lang: lang, bilingual: bilingual),
+          top: Array(TodayStories.today(feed, lang: lang, bilingual: bilingual).stories.prefix(10)),
           feed: feed, query: query, lang: lang,
           refresh: { await store.refresh() }, setQuery: { model.query = $0 })
       }
@@ -164,10 +165,13 @@ private struct SearchLanding: View {
 }
 
 /// The keyword, how many stories match, related tags, the results and the
-/// stories close to them.
+/// stories close to them. With nothing close, today's top stories, so a search
+/// never ends on a bare "No results".
 private struct SearchResultsPage: View {
   let results: [TodayStory]
   let similar: [TodayStory]
+  /// Today's stories in the feed's order, shown only when nothing matches or is close.
+  let top: [TodayStory]
   let feed: Feed
   let query: String
   let lang: Lang
@@ -180,8 +184,11 @@ private struct SearchResultsPage: View {
     return Palette.keyword(query)
   }
 
+  /// Nothing matches and nothing is close: the page lists today's top stories.
+  private var fallback: [TodayStory] { results.isEmpty && similar.isEmpty ? top : [] }
+
   var body: some View {
-    if results.isEmpty && similar.isEmpty {
+    if results.isEmpty && similar.isEmpty && top.isEmpty {
       ContentUnavailableView(
         lang == .vi ? "Không tìm thấy “\(query)”" : "No results for “\(query)”",
         systemImage: "magnifyingglass",
@@ -190,7 +197,7 @@ private struct SearchResultsPage: View {
     } else {
       let items = results.map(\.item)
       let related = SearchInsights.related(results: items.isEmpty ? similar.map(\.item) : items, query: query)
-      let ids = (results + similar).map(\.id)
+      let ids = (results + similar + fallback).map(\.id)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -240,6 +247,11 @@ private struct SearchResultsPage: View {
               identifier: "search-similar", results: similar, neighbors: ids, learned: feed.learnedKeywords, lang: lang
             )
             .padding(.top, results.isEmpty ? 0 : Spacing.xxl)
+          }
+          if !fallback.isEmpty {
+            SearchResultsList(
+              title: lang == .vi ? "Tin nổi bật hôm nay" : "Top stories today",
+              identifier: "search-top", results: fallback, neighbors: ids, learned: feed.learnedKeywords, lang: lang)
           }
         }
         .padding(.bottom, Spacing.xxl)

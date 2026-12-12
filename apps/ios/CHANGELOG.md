@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.33](https://github.com/duyet/aidr/compare/ios-v0.1.32...ios-v0.1.33) (2026-12-12)
+
+
+### ✨ Features
+
+* **ios:** frame the App Store screenshots and add the 6.5 inch set ([158e960](https://github.com/duyet/aidr/commit/158e960bbaf070edd826d85eb4c24e71b7922d9a))
+* **ios:** logo menu switches Today's timeline; topics multi-select everywhere ([596924d](https://github.com/duyet/aidr/commit/596924d31d84486010b042149643cd5e152a214a))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep Settings in Today's bar at large text; tabs test closes the topic sheet ([cc0726a](https://github.com/duyet/aidr/commit/cc0726ab5d9e4f61a7914f05e9a99a6153583b69))
+* **ios:** keep Settings in Today's bar in Vietnamese at large text ([9da3d3a](https://github.com/duyet/aidr/commit/9da3d3a00eaeb4b8dff5d94111f50665b483dda9))
+* **ios:** topics move up, "Only my topics" filters, brief untouched ([#1325](https://github.com/duyet/aidr/issues/1325)) ([a75ad60](https://github.com/duyet/aidr/commit/a75ad60029f91d82d13990870780ae7c7f7489f8))
+
+## [0.1.32](https://github.com/duyet/aidr/compare/ios-v0.1.31...ios-v0.1.32) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **ios:** relax search with no exact hit, keep picture-less stories clear of the bar ([d15dcd6](https://github.com/duyet/aidr/commit/d15dcd627609101477f730c3c47fbba63d7ebb7b))
+
 ## [0.1.31](https://github.com/duyet/aidr/compare/ios-v0.1.30...ios-v0.1.31) (2026-12-11)
 
 

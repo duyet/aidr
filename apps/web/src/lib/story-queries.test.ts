@@ -301,3 +301,160 @@ describe("getStory content log", () => {
     expect(item?.content_log).toBeUndefined();
   });
 });
+
+describe("getStory explain and related", () => {
+  const GOOD = {
+    simple: "Acme published a model anyone can download and run.",
+    why: "Teams can host it themselves.",
+    terms: [
+      { term: "open-weights", definition: "The trained numbers are public." },
+    ],
+  };
+  const related = (over: Row = {}): Row => ({
+    item_id: base.id,
+    reason: "follow_up",
+    org: null,
+    id: "f".repeat(64),
+    title: "A later story",
+    title_vi: null,
+    url: "https://example.com/later",
+    source_id: "hn",
+    published_at: 1_700_100_000,
+    category: "Models",
+    ...over,
+  });
+
+  function extrasDb(explain: Row[], rel: Row[]) {
+    const prepared: string[] = [];
+    const calls = { batch: 0, all: 0 };
+    return {
+      prepared,
+      calls,
+      db: {
+        prepare: (sql: string) => {
+          prepared.push(sql);
+          return {
+            sql,
+            bind() {
+              return this;
+            },
+            async all() {
+              calls.all += 1;
+              return { results: [base] };
+            },
+          };
+        },
+        async batch(stmts: { sql: string }[]) {
+          calls.batch += 1;
+          return stmts.map((s) => {
+            if (s.sql.includes("story_explain")) return { results: explain };
+            if (s.sql.includes("story_related")) return { results: rel };
+            if (s.sql.includes("item_content_log")) return { results: [] };
+            if (s.sql.includes("item_sources")) return { results: [] };
+            return { results: [base] };
+          });
+        },
+      } as unknown as Parameters<typeof getStory>[0],
+    };
+  }
+
+  it("asks for neither unless told to, so the page loader reads nothing extra", async () => {
+    const { db, prepared } = extrasDb([], []);
+    const item = await getStory(db, "abcdef12");
+    expect(prepared.some((sql) => sql.includes("story_explain"))).toBe(false);
+    expect(prepared.some((sql) => sql.includes("story_related"))).toBe(false);
+    expect(item?.explain).toBeUndefined();
+    expect(item?.related).toBeUndefined();
+  });
+
+  it("reads the story, its sources, history, explain and related in one D1 round trip", async () => {
+    const { db, calls } = extrasDb([], []);
+    await getStory(db, "abcdef12", { explain: true, related: true });
+    expect(calls).toEqual({ batch: 1, all: 0 });
+  });
+
+  it("leaves explain out when the flag is off, even if rows exist", async () => {
+    const { db, prepared } = extrasDb(
+      [{ item_id: base.id, lang: "en", body: JSON.stringify(GOOD) }],
+      []
+    );
+    const item = await getStory(db, "abcdef12", { related: true });
+    expect(prepared.some((sql) => sql.includes("story_explain"))).toBe(false);
+    expect(item?.explain).toBeUndefined();
+    expect(item?.related).toEqual([]);
+  });
+
+  it("sends {en, vi} with a null for a language with no usable text", async () => {
+    const { db } = extrasDb(
+      [
+        { item_id: base.id, lang: "en", body: JSON.stringify(GOOD) },
+        { item_id: base.id, lang: "vi", body: null },
+      ],
+      []
+    );
+    const item = await getStory(db, "abcdef12", { explain: true });
+    expect(item?.explain).toEqual({ en: GOOD, vi: null });
+  });
+
+  it("sends no explain key when the story has no row", async () => {
+    const { db } = extrasDb([], []);
+    const item = await getStory(db, "abcdef12", { explain: true });
+    expect(item).not.toBeNull();
+    expect(item?.explain).toBeUndefined();
+  });
+
+  it("does not hand out a stored body that is not the shape", async () => {
+    const { db } = extrasDb(
+      [{ item_id: base.id, lang: "en", body: '{"simple":"x"}' }],
+      []
+    );
+    const item = await getStory(db, "abcdef12", { explain: true });
+    expect(item?.explain).toEqual({ en: null, vi: null });
+  });
+
+  it("reads related from published stories only, best score first, at most 4", async () => {
+    const { db, prepared } = extrasDb([], []);
+    await getStory(db, "abcdef12", { related: true });
+    const sql = prepared.find((s) => s.includes("story_related")) ?? "";
+    expect(sql).toContain("+o.status = 'published'");
+    expect(sql).toContain("ORDER BY r.score DESC");
+    expect(sql).toContain("LIMIT 4");
+  });
+
+  it("maps a related row, naming the company only for same_company", async () => {
+    const { db } = extrasDb(
+      [],
+      [
+        related({ reason: "same_company", org: "OpenAI", title_vi: "Tin sau" }),
+        related({ id: "e".repeat(64), reason: "same_field", org: "ignored" }),
+        related({ id: "d".repeat(64), reason: "made_up" }),
+        related({ id: "c".repeat(64), item_id: "0".repeat(64) }),
+      ]
+    );
+    const item = await getStory(db, "abcdef12", { related: true });
+    expect(item?.related).toEqual([
+      {
+        id: "f".repeat(64),
+        title: "A later story",
+        title_vi: "Tin sau",
+        url: "https://example.com/later",
+        source_id: "hn",
+        published_at: 1_700_100_000,
+        category: "Models",
+        reason: "same_company",
+        org: "OpenAI",
+      },
+      {
+        id: "e".repeat(64),
+        title: "A later story",
+        title_vi: null,
+        url: "https://example.com/later",
+        source_id: "hn",
+        published_at: 1_700_100_000,
+        category: "Models",
+        reason: "same_field",
+        org: null,
+      },
+    ]);
+  });
+});

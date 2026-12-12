@@ -32,7 +32,8 @@ final class TodayStore {
   // Screen state lives here, not in the views, so a rebuilt page keeps the reader's place.
   /// The brief (the digest) or every ranked story.
   var mode: TodayMode = .brief
-  var category: String?
+  /// The trending tag picked in the topic sheet, for this session only. The
+  /// topics are the reader's interests, saved in ReaderPrefs.
   var tag: String?
   /// Digest rows on screen; nil follows the reader's digest count preference.
   var digestLimit: Int?

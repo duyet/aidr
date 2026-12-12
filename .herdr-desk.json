@@ -66,6 +66,29 @@
       }
     },
     {
+      "id": "local:store-shots",
+      "label": "Store shots",
+      "agentName": "store-shots-desk",
+      "playbook": ".agents/skills/aidr-issue-loop/store-shots.md",
+      "extra": "UPLOAD=0",
+      "agent": {
+        "ladder": ["claude"],
+        "permission": "yolo"
+      },
+      "maxChildren": 1,
+      "schedule": [],
+      "watch": {
+        "command": [
+          ".agents/skills/verify-aidr-ios/bin/verify-aidr-ios",
+          "shots",
+          "--watch"
+        ],
+        "intervalSec": 900,
+        "timeoutSec": 240,
+        "maxPending": 2
+      }
+    },
+    {
       "id": "local:release",
       "label": "Release",
       "agentName": "release-desk",

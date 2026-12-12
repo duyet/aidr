@@ -31,16 +31,7 @@ struct BriefCoverPage: View {
         .padding(.top, Spacing.xl)
       metaLine
         .padding(.top, Spacing.sm)
-      if cover.noTopicMatch {
-        NoTopicMatch(
-          lang: lang,
-          text: lang == .vi
-            ? "Bản tin hôm nay không có tin nào về chủ đề của bạn." : "No story in today’s brief is on your topics.",
-          idPrefix: "brief-cover"
-        )
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, Spacing.xl)
-      } else if cover.storyCount == 0 {
+      if cover.storyCount == 0 {
         BriefCaughtUp(lang: lang, readCount: readCount, idPrefix: "brief-cover")
           .frame(maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.xl)
@@ -145,8 +136,7 @@ struct BriefCoverPage: View {
   }
 
   private var meta: String {
-    if cover.noTopicMatch { return lang == .vi ? "0 tin" : "0 stories" }
-    return lang == .vi
+    lang == .vi
       ? "\(cover.storyCount) tin · \(cover.minutes) phút đọc"
       : "\(cover.storyCount) stories · \(cover.minutes) min read"
   }

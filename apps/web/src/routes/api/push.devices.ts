@@ -54,7 +54,9 @@ export const Route = createFileRoute("/api/push/devices")({
           // Only what is really sent: the app keeps its own local banner for
           // every other kind.
           const sending = pushReady(env)
-            ? registration.kinds.filter((kind) => kind === "trending")
+            ? registration.kinds.filter(
+                (kind) => kind === "trending" || kind === "paper"
+              )
             : [];
           return Response.json({ sending }, { headers: NO_STORE });
         } catch (error) {

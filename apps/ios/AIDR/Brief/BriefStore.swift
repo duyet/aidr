@@ -37,8 +37,7 @@ final class BriefStore {
     // Read from the observable store, so the deck rebuilds when the reader's interests change.
     return BriefDeck.build(
       feed: feed, lang: lang, video: video, withImages: withImages,
-      interests: ReaderPrefsStore.shared.prefs.interests,
-      onlyMyTopics: ReaderPrefsStore.shared.prefs.onlyMyTopics)
+      interests: ReaderPrefsStore.shared.prefs.interests)
   }
 
   var withImages: Bool { Self.imagesEnabled(environment) }

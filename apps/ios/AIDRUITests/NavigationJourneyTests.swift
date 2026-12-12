@@ -6,6 +6,8 @@ import XCTest
 final class NavigationJourneyTests: XCTestCase {
   /// The first story of `appstore.json`.
   private static let fixtureStoryID = "f1a00001c0ffee01"
+  /// "Coding agent now runs the tests before it proposes a fix", served with no picture.
+  private static let noPictureStoryID = "f1a00004c0ffee04"
 
   override func setUp() { continueAfterFailure = false }
 
@@ -65,6 +67,71 @@ final class NavigationJourneyTests: XCTestCase {
     let headline = Driver.onScreen(app, "story-headline")?.label ?? ""
     let opening = headline.lowercased().split(separator: " ").prefix(3).joined(separator: " ")
     XCTAssertTrue(title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
+  }
+
+  /// A search with no exact hit never ends on a bare "No results" (TestFlight
+  /// feedback): a query that half matches lists the related stories, and one
+  /// that matches nothing lists today's top stories.
+  @MainActor
+  func testSearchWithNoExactHitListsRelatedThenTopStories() {
+    let app = launch(extra: [], tab: "search")
+    guard Driver.element(app, "search-landing").waitForExistence(timeout: 45) else {
+      return failWithScreen(app, "search-loose", "Search never showed its landing page")
+    }
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 10), "search field")
+    field.tap()
+    // "coding" is in one fixture headline, "banana" in none: no story has both.
+    field.typeText("coding banana")
+    guard Driver.element(app, "search-similar-1").waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "search-loose", "a half-matching query listed no related story")
+    }
+    XCTAssertFalse(Driver.element(app, "search-result-1").exists, "no fixture story holds both words")
+    XCTAssertTrue(Driver.element(app, "search-count").exists, "the header says there is no exact match")
+    attachShot(app, "search-related-en")
+
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "coding banana".count) + "zzqxv")
+    guard Driver.element(app, "search-top-1").waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "search-top", "a query that matches nothing showed no stories")
+    }
+    XCTAssertFalse(Driver.element(app, "search-similar-1").exists, "nothing is close to the made-up word")
+    attachShot(app, "search-top-en")
+  }
+
+  /// A story with no picture starts its words below the navigation bar, and
+  /// the back button never sits on the headline (TestFlight feedback: "post
+  /// with no thumbnail, content is cut out at top").
+  @MainActor
+  func testStoryWithNoPictureStartsBelowTheBar() {
+    let app = launch(extra: ["-aidr.ui.fixtureNoPicture", Self.noPictureStoryID], tab: "search")
+    guard Driver.element(app, "search-landing").waitForExistence(timeout: 45) else {
+      return failWithScreen(app, "no-picture", "Search never showed its landing page")
+    }
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 10), "search field")
+    field.tap()
+    field.typeText("coding agent")
+    let row = Driver.element(app, "search-result-1")
+    guard row.waitForExistence(timeout: 10) else {
+      return failWithScreen(app, "no-picture", "the search found no story")
+    }
+    field.typeText("\n")
+    Driver.tap(app, row)
+    let headline = Driver.element(app, "story-headline")
+    guard headline.waitForExistence(timeout: 30) else {
+      return failWithScreen(app, "no-picture", "the story did not open")
+    }
+    XCTAssertFalse(Driver.element(app, "story-hero").exists, "the fixture served this story with a picture")
+    let back = app.navigationBars.buttons.element(boundBy: 0)
+    XCTAssertTrue(back.waitForExistence(timeout: 5), "back button")
+    let barBottom = back.frame.maxY
+    for id in ["story-language", "story-meta", "story-headline"] {
+      let element = Driver.element(app, id)
+      XCTAssertTrue(element.exists, "\(id) is missing")
+      XCTAssertGreaterThanOrEqual(
+        element.frame.minY, barBottom, "\(id) starts at \(element.frame.minY), under the bar that ends at \(barBottom)")
+    }
+    attachShot(app, "story-no-picture-en")
   }
 
   /// A notification's story is pushed on Today, not shown in a sheet, so the

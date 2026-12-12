@@ -15,12 +15,12 @@ licensing reasons behind each choice, and the API contract.
 
 Checked 2026-12-11.
 
-| Product | Picks by | Explains with |
-|---|---|---|
-| Hugging Face Daily Papers | Community submissions, ranked by upvotes per day | HF's own model summary (`ai_summary`) and the abstract |
-| PaperPeel (/trending) | Hugging Face upvotes over 7 days | A one-line takeaway: its own summary, else the abstract's first sentence |
-| vitoraraujo.tech/ai-papers | Top Hugging Face votes, daily | A plain one-liner, the abstract's first sentence quoted, a "not peer reviewed" label |
-| Emergent Mind | Trending arXiv papers by social mentions | Long summaries, questions answered from the paper |
+| Product                    | Picks by                                         | Explains with                                                                        |
+| -------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Hugging Face Daily Papers  | Community submissions, ranked by upvotes per day | HF's own model summary (`ai_summary`) and the abstract                               |
+| PaperPeel (/trending)      | Hugging Face upvotes over 7 days                 | A one-line takeaway: its own summary, else the abstract's first sentence             |
+| vitoraraujo.tech/ai-papers | Top Hugging Face votes, daily                    | A plain one-liner, the abstract's first sentence quoted, a "not peer reviewed" label |
+| Emergent Mind              | Trending arXiv papers by social mentions         | Long summaries, questions answered from the paper                                    |
 
 What we took: upvotes plus mentions as the pick signal, a one-line takeaway
 first, and a label that the paper is a preprint. What we added: a fixed
@@ -62,27 +62,49 @@ browser and 15 at the edge (`PAPERS_CACHE_CONTROL`), with an ETag.
 
 ```ts
 interface PaperOfDay {
-  date: string;              // "2026-12-11", the day it is published
-  item_id: string;           // the story; its page is /{item_id.slice(0, 8)}
-  paper_id: string | null;   // arXiv id, "2612.11463"
-  title: string;             // as the paper states it (English)
-  title_vi: string | null;   // the story's Vietnamese title, when translated
-  authors: string[];         // up to 8 names; may be empty
-  paper_url: string;         // https://arxiv.org/abs/<id>, else the paper page
+  date: string; // "2026-12-11", the day it is published
+  item_id: string; // the story; its page is /{item_id.slice(0, 8)}
+  paper_id: string | null; // arXiv id, "2612.11463"
+  title: string; // as the paper states it (English)
+  title_vi: string | null; // the story's Vietnamese title, when translated
+  authors: string[]; // up to 8 names; may be empty
+  paper_url: string; // https://arxiv.org/abs/<id>, else the paper page
   // upvotes: HF Daily Papers at pick time; mentions: source families;
   // importance: scorer level 0 to 10, one decimal; points: reader points.
-  signals: { upvotes: number; mentions: number; importance: number; points: number; score: number };
+  signals: {
+    upvotes: number;
+    mentions: number;
+    importance: number;
+    points: number;
+    score: number;
+  };
   explainer_en: PaperExplainer | null; // null: not written yet
   explainer_vi: PaperExplainer | null; // null: not written yet; never English
 }
 interface PaperExplainer {
-  tldr: string;     // one sentence
+  tldr: string; // one sentence
   problem: string;
   idea: string;
-  steps: string[];  // 2 to 4, in order
+  steps: string[]; // 2 to 4, in order
   result: string;
   limits: string;
+  figure?: PaperFigure; // absent: no diagram; draw the five fields only
 }
+// Typed data, never markup. Same kind, ids and edges in both languages.
+type PaperFigure =
+  | {
+      kind: "flow";
+      caption: string;
+      stages: { id: string; label: string; detail?: string }[][]; // 2-5 stages, 1-3 boxes each, at most 8
+      edges: { from: string; to: string }[];
+    } // each from stage k to stage k+1
+  | {
+      kind: "compare";
+      caption: string;
+      baseline: string;
+      method: string;
+      rows: { aspect: string; baseline: string; method: string }[];
+    }; // 2-4 rows
 ```
 
 Rules the app must keep:
@@ -94,6 +116,9 @@ Rules the app must keep:
 - Draw the diagram from the fields (problem → idea → numbered steps →
   result, limits below), as `apps/web/src/components/paper/PaperDiagram.tsx`
   does. Do not fetch figures from arXiv.
+- Draw `figure` above it when present (`PaperFigure.tsx`,
+  `apps/ios/AIDR/Papers/PaperFigureView.swift`). Ignore an unknown `kind`
+  and a figure that does not decode; the explainer still shows.
 - Label it a preprint and credit the authors: "the full text and figures
   belong to the authors".
 

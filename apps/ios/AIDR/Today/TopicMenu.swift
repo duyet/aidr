@@ -1,37 +1,50 @@
 import AIDRKit
 import SwiftUI
 
-/// What Today shows once the reader's topic choice is applied: the day's
-/// stories, the topics and trending tags they offer, and the choice itself. A
-/// choice that left the feed on refresh no longer applies.
+/// What Today shows once the reader's choice is applied: the day's stories,
+/// how many each topic covers, the trending tags they offer, and the choice
+/// itself. The topics are the reader's interests (`ReaderPrefs.interests`, also
+/// set in onboarding and Settings > Interests), saved across launches. They
+/// order the page (For you) and narrow it only with "Only my topics" on. A tag
+/// that left the feed on refresh no longer applies.
 struct TodayFilter {
   let date: String?
   let stories: [TodayStory]
-  let chips: [TodayChip]
+  let counts: [ReaderInterest: Int]
   let tags: [TodayChip]
-  let category: String?
+  let interests: Set<ReaderInterest>
+  /// The topics the lists keep: the interests with "Only my topics" on, else none.
+  let only: Set<ReaderInterest>
   let tag: String?
-  /// `stories` after the category, the tag and "Only my topics".
+  /// `stories` with the tag and, with "Only my topics", on the topics.
   let ranked: [TodayStory]
+  /// With "Only my topics" on, how many of today's stories are on the topics.
+  let onTopics: Int?
+
+  /// "Only my topics" or a tag narrows the lists. The brief stays whole for topics.
+  var isFiltered: Bool { !only.isEmpty || tag != nil }
+
+  /// "Only my topics" is on and none of today's stories is on the topics,
+  /// whatever the tag: turning the switch off brings stories back.
+  var noTopicMatch: Bool { onTopics == 0 && !stories.isEmpty }
 
   @MainActor init(store: TodayStore, feed: Feed, lang: Lang, prefs: ReaderPrefs) {
     let today = TodayStories.today(feed, lang: lang, bilingual: prefs.bilingual)
-    let chips = TodayStories.chips(today.stories)
     let tags = TodayStories.tagChips(feed.trending, stories: today.stories)
-    let category = chips.first { TodayStories.sameCategory($0.name, store.category) }?.name
     let tag = tags.contains { $0.name == store.tag } ? store.tag : nil
     date = today.date
     stories = today.stories
-    self.chips = chips
+    counts = TodayStories.interestCounts(today.stories)
     self.tags = tags
-    self.category = category
+    interests = prefs.interests
+    only = prefs.topicFilter
     self.tag = tag
-    ranked = Personalize.only(
-      TodayStories.filter(today.stories, category: category, tag: tag), interests: prefs.topicFilter)
+    ranked = TodayStories.filter(today.stories, interests: prefs.topicFilter, tag: tag)
+    onTopics = prefs.topicFilter.isEmpty ? nil : TodayStories.filter(today.stories, interests: prefs.topicFilter).count
   }
 }
 
-/// The one control in Today's bar. Its label is the topic; it opens
+/// The topic control in Today's bar. Its label names the topics; it opens
 /// `TopicSheet`, where the reader picks what to show.
 struct TopicMenu: View {
   let store: TodayStore
@@ -63,16 +76,21 @@ struct TopicMenu: View {
     }
   }
 
-  /// "All topics", the chosen topic, or the chosen tag.
+  /// "All topics", the one topic or how many topics "Only my topics" keeps, or the chosen tag.
+  /// Vietnamese says "Chủ đề" here, not "Tất cả chủ đề": the logo's menu chevron
+  /// made the masthead wider, and the longer label pushed Settings into the bar's
+  /// overflow menu at the largest text size. The sheet's chip keeps the long name.
   private func heading(_ filter: TodayFilter) -> String {
-    if let category = filter.category { return Topic.label(category, lang: lang) }
+    if !filter.only.isEmpty { return InterestsSettingsScreen.summary(filter.only, lang: lang) }
     if let tag = filter.tag { return "#" + tag }
-    return lang == .vi ? "Tất cả chủ đề" : "All topics"
+    return lang == .vi ? "Chủ đề" : "All topics"
   }
 }
 
-/// What to show (the brief or every story), how many brief rows, and which
-/// topic or trending tag. A choice applies at once and closes the sheet.
+/// What to show (the brief or every story), how many brief rows, which topics
+/// the reader follows, "Only my topics", and which trending tag. Each choice
+/// applies at once. Topics are a multiple choice, so a topic, All topics and
+/// the switch keep the sheet open until Done; the other choices close it.
 struct TopicSheet: View {
   let store: TodayStore
   let feed: Feed
@@ -94,10 +112,22 @@ struct TopicSheet: View {
           section(lang == .vi ? "Số tin" : "Count") { countControl }
         }
         section(lang == .vi ? "Mục mỗi ngày" : "Daily picks") { dailyPicks }
-        section(lang == .vi ? "Chủ đề" : "Topics") { topics(filter) }
+        section(lang == .vi ? "Chủ đề" : "Topics") {
+          topics(filter)
+          onlyMine
+        }
         if !filter.tags.isEmpty {
           section(lang == .vi ? "Thẻ" : "Tags") { tags(filter) }
         }
+      }
+      // Done sits on the first heading's line, so the sections stay where they were.
+      .overlay(alignment: .topTrailing) {
+        Button(lang == .vi ? "Xong" : "Done") { dismiss() }
+          .font(.inter(16, .semibold, relativeTo: .body))
+          .foregroundStyle(Palette.accent)
+          .frame(minWidth: 44, minHeight: 44)
+          .offset(y: -14)
+          .accessibilityIdentifier("topic-sheet-done")
       }
       .padding(.horizontal, Spacing.lg)
       .padding(.top, Spacing.xl)
@@ -132,23 +162,48 @@ struct TopicSheet: View {
     }
   }
 
+  /// The reader's interests: pick any number. They move up under the brief
+  /// (For you). All topics shows every story again: it turns "Only my topics"
+  /// off and clears the tag, and keeps the topics.
   private func topics(_ filter: TodayFilter) -> some View {
     FlowLayout(spacing: Spacing.sm, lineSpacing: 0) {
-      chip(
-        lang == .vi ? "Tất cả chủ đề" : "All topics", on: filter.category == nil && filter.tag == nil, id: "chip-all"
-      ) {
-        store.category = nil
+      chip(lang == .vi ? "Tất cả chủ đề" : "All topics", on: !filter.isFiltered, id: "chip-all", closes: false) {
+        prefsStore.prefs.onlyMyTopics = false
         store.tag = nil
       }
-      ForEach(filter.chips) { topic in
-        let isOn = TodayStories.sameCategory(filter.category, topic.name)
+      ForEach(ReaderInterest.allCases) { interest in
+        let isOn = filter.interests.contains(interest)
         chip(
-          Topic.label(topic.name, lang: lang), count: topic.count, dot: Topic.color(forCategory: topic.name),
-          on: isOn, id: "chip-\(topic.name)"
+          interest.title(lang), count: filter.counts[interest] ?? 0, dot: interest.color, on: isOn,
+          id: "chip-\(interest.rawValue)", closes: false
         ) {
-          store.category = isOn ? nil : topic.name
+          prefsStore.prefs.interests.formSymmetricDifference([interest])
         }
       }
+    }
+  }
+
+  /// "Only my topics", the same switch as in Settings > Interests: the lists
+  /// under the brief and All stories keep just the reader's topics. Off by default.
+  private var onlyMine: some View {
+    let prefs = Binding(
+      get: { prefsStore.prefs.onlyMyTopics },
+      set: { value in withAnimation(Motion.spring) { prefsStore.prefs.onlyMyTopics = value } })
+    return VStack(alignment: .leading, spacing: 2) {
+      Toggle(lang == .vi ? "Chỉ chủ đề của tôi" : "Only my topics", isOn: prefs)
+        .font(.inter(15, .medium, relativeTo: .body))
+        .foregroundStyle(Palette.foreground)
+        .tint(Palette.signal)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier("topic-sheet-only-mine")
+      Text(
+        lang == .vi
+          ? "Chỉ hiện tin về các chủ đề đã chọn. Bản tin vẫn giống với mọi người."
+          : "Lists only stories on the topics you picked. The brief stays the same for everyone."
+      )
+      .font(.inter(12.5, relativeTo: .caption))
+      .foregroundStyle(Palette.mutedForeground)
+      .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -229,13 +284,17 @@ struct TopicSheet: View {
   }
 
   /// A topic or tag capsule with its story count. The capsule is small; the
-  /// tap target around it is 44 pt.
+  /// tap target around it is 44 pt. `closes` false keeps the sheet open.
   private func chip(
     _ title: String, count: Int? = nil, dot: TopicColor? = nil, small: Bool = false, on: Bool, id: String,
-    change: @escaping () -> Void
+    closes: Bool = true, change: @escaping () -> Void
   ) -> some View {
     Button {
-      choose(change)
+      if closes {
+        choose(change)
+      } else {
+        withAnimation(Motion.spring) { change() }
+      }
     } label: {
       HStack(spacing: 6) {
         if let dot {

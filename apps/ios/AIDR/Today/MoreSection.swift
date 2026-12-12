@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Under the brief: the stories about the reader's interests (For you), every
 /// other story of the day in rank order, then the earlier days the reader asks
-/// for, one at a time. The brief above is the same for every reader.
+/// for, one at a time. With "Only my topics" on, these lists keep just the
+/// reader's topics. The brief above is the same for every reader.
 struct MoreSection: View {
   let store: TodayStore
   let feed: Feed
@@ -16,39 +17,29 @@ struct MoreSection: View {
 
   var body: some View {
     let prefs = prefsStore.prefs
-    let brief = TodayDigest.shown(
-      feed, lang: lang, category: filter.category, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
+    let brief = TodayDigest.shown(feed, lang: lang, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
     let inBrief = Set(brief.compactMap(\.itemId))
     let others = TodayMore.rest(filter.ranked, excluding: inBrief)
-    // A topic or tag the reader picked in the sheet is the filter then; For you steps aside.
-    // With "Only my topics" every row is theirs already, so For you steps aside too.
-    let only = prefs.topicFilter
-    let picks =
-      filter.category == nil && filter.tag == nil && only.isEmpty
-      ? Personalize.picks(others, interests: prefs.interests) : []
+    // A tag picked in the sheet is the filter then, and with "Only my topics"
+    // every row is on the topics already: For you steps aside.
+    let picks = filter.isFiltered ? [] : Personalize.picks(others, interests: filter.interests)
     let picked = Set(picks.map(\.id))
     let rest = others.filter { !picked.contains($0.id) }
     let earlier = TodayMore.earlier(
       store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)), lang: lang, bilingual: prefs.bilingual,
-      category: filter.category, tag: filter.tag, only: only)
+      interests: filter.only, tag: filter.tag)
     // A swipe on the story screen moves along everything listed here.
     let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
     LazyVStack(alignment: .leading, spacing: 0) {
+      if filter.noTopicMatch {
+        NoTopicStories(lang: lang)
+          .padding(.top, Spacing.md)
+      }
       if !picks.isEmpty {
         forYouHeader(prefs.interests)
         ForEach(Array(picks.enumerated()), id: \.element.id) { index, story in
           row(story, id: "for-you-row-\(index + 1)", neighbors: ids)
         }
-      }
-      if !only.isEmpty, rest.isEmpty {
-        NoTopicMatch(
-          lang: lang,
-          text: lang == .vi
-            ? "Hôm nay không còn tin nào khác về chủ đề của bạn." : "No other stories on your topics today.",
-          idPrefix: "more"
-        )
-        .padding(.horizontal, Spacing.lg)
-        .padding(.top, Spacing.xl)
       }
       if !rest.isEmpty {
         header(lang == .vi ? "Thêm hôm nay" : "More today", id: "more-header")
@@ -70,12 +61,13 @@ struct MoreSection: View {
     }
   }
 
-  /// Why an earlier day lists nothing: the topic, else no story has a title in this language.
+  /// Why an earlier day lists nothing: "Only my topics", the tag, else no story
+  /// has a title in this language.
   private var emptyDay: String {
-    if !prefsStore.prefs.topicFilter.isEmpty {
+    if !filter.only.isEmpty {
       return lang == .vi ? "Không có tin nào về chủ đề của bạn." : "No stories on your topics."
     }
-    if filter.category == nil, filter.tag == nil {
+    if filter.tag == nil {
       return lang == .vi ? "Không có tin nào cho ngày này." : "No stories for this day."
     }
     return lang == .vi ? "Không có tin nào trong chủ đề này." : "No stories in this topic."

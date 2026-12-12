@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  decideExplainReport,
+  isExplainReportBody,
+} from "../../../worker/explain-reports.js";
 import { decideMediaReport } from "../../../worker/media-reports.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
@@ -7,9 +11,10 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type HandlerArgs = { request: Request; context: any };
 
-/** A bad story picture or video, reported from the iPhone app
- *  (`worker/media-reports.ts`). No CORS handler: the app's custom header
- *  forces a preflight no browser passes. */
+/** A bad story picture or video (`worker/media-reports.ts`) or a wrong
+ *  Explain answer (`kind: "explain"`, `worker/explain-reports.ts`), reported
+ *  from the iPhone app. No CORS handler: the app's custom header forces a
+ *  preflight no browser passes. */
 export const Route = createFileRoute("/api/report")({
   server: {
     handlers: {
@@ -19,10 +24,14 @@ export const Route = createFileRoute("/api/report")({
           if (!env?.DB) {
             return new Response(null, { status: 503, headers: NO_STORE });
           }
-          const status = await decideMediaReport({
+          const body = await request.text();
+          const decide = isExplainReportBody(body)
+            ? decideExplainReport
+            : decideMediaReport;
+          const status = await decide({
             headers: request.headers,
             ip: request.headers.get("CF-Connecting-IP"),
-            body: await request.text(),
+            body,
             db: env.DB,
             now: Date.now(),
           });

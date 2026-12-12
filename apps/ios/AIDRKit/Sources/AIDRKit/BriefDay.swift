@@ -119,26 +119,27 @@ public struct BriefFlow: Equatable, Sendable {
     public var pages: [BriefPage]
   }
 
-  public var segments: [Segment]
-  public var tail: BriefTail?
+  public let segments: [Segment]
+  public let tail: BriefTail?
+  /// Every page once, in order. Built here and kept: the pager reads it several
+  /// times in one body pass while the reader swipes.
+  public let pages: [BriefPage]
 
   public init(deck: BriefDeck, past: [BriefDaySection], tail: BriefTail?) {
     var segments: [Segment] = []
     if !deck.isEmpty { segments.append(Segment(date: deck.date ?? "", pages: deck.pages)) }
     segments += past.map { Segment(date: $0.date, pages: $0.pages) }
-    self.segments = segments
-    self.tail = segments.isEmpty ? nil : tail
-  }
-
-  /// Every page once. A repeated id would break the scroll position, so a
-  /// later page that repeats an earlier id is dropped.
-  public var pages: [BriefPage] {
+    let closing = segments.isEmpty ? nil : tail
+    // A repeated id would break the scroll position, so a later page that
+    // repeats an earlier id is dropped.
     var seen = Set<String>()
-    var out: [BriefPage] = []
-    for page in segments.flatMap(\.pages) + (tail.map { [BriefPage.tail($0)] } ?? []) where seen.insert(page.id).inserted {
-      out.append(page)
+    var pages: [BriefPage] = []
+    for page in segments.flatMap(\.pages) + (closing.map { [BriefPage.tail($0)] } ?? []) where seen.insert(page.id).inserted {
+      pages.append(page)
     }
-    return out
+    self.segments = segments
+    self.tail = closing
+    self.pages = pages
   }
 
   /// The day a page belongs to. The closing page belongs to the last day.

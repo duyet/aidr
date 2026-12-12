@@ -15,7 +15,7 @@ final class InteractionTests: XCTestCase {
   }
 
   override func tearDown() async throws {
-    if savedPrefs { await Self.resetPrefs() }
+    if savedPrefs { await Driver.resetPrefs() }
   }
 
   @MainActor
@@ -119,44 +119,78 @@ final class InteractionTests: XCTestCase {
     return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'"))
   }
 
-  /// A topic from the menu narrows the digest; All topics brings it back.
+  /// With "Only my topics" on, a topic narrows All stories and the brief stays
+  /// whole (#1325). All topics turns the switch off and keeps the topic, which
+  /// still moves stories up.
   @MainActor
-  func testCategoryChipFiltersTheList() {
+  func testOnlyMyTopicsNarrowsTheListButNotTheBrief() {
+    savedPrefs = true
     let app = launchToday()
+    let brief = Driver.digestLabels(app)
+    XCTAssertFalse(brief.isEmpty, "digest rows")
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-ranked").tap()
+    XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
     let all = Driver.digestLabels(app)
-    XCTAssertFalse(all.isEmpty, "digest rows")
-    var narrowed = false
+    _ = openTopicMenu(app)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "the switch alone hides nothing")
+    var picked: String?
     for i in 0..<4 {
       let chips = openTopicMenu(app)
       XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
-      guard i < chips.count, chips.element(boundBy: i).isHittable else {
-        Driver.element(app, "chip-all").tap()
+      guard i < chips.count, chips.element(boundBy: i).exists else {
+        Driver.closeTopicSheet(app)
         break
       }
-      chips.element(boundBy: i).tap()
+      let id = chips.element(boundBy: i).identifier
+      // The sheet scrolls: a topic under the medium detent is scrolled to.
+      Driver.tap(app, chips.element(boundBy: i))
+      XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "a topic keeps the sheet open")
+      Driver.closeTopicSheet(app)
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
-        narrowed = true
-        attachShot(app, "interaction-chip-filtered")
+        picked = id
+        attachShot(app, "interaction-only-my-topics")
         break
       }
+      // One topic at a time: unpick it before the next try.
       _ = openTopicMenu(app)
-      Driver.element(app, "chip-all").tap()
+      Driver.tap(app, Driver.element(app, id).firstMatch)
+      Driver.closeTopicSheet(app)
     }
-    XCTAssertTrue(narrowed, "no topic changed the digest")
+    guard let picked else { return XCTFail("no topic narrowed All stories with Only my topics on") }
+
+    // The brief is the same for everyone, topics or not.
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-brief").tap()
+    XCTAssertTrue(Driver.poll(timeout: 10) { Driver.digestLabels(app).count == brief.count }, "the brief stays whole")
+
+    // All topics turns the switch off and keeps the topic.
     _ = openTopicMenu(app)
     Driver.element(app, "chip-all").tap()
-    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "All topics restores the digest")
+    XCTAssertTrue(Driver.element(app, picked).firstMatch.isSelected, "All topics keeps the reader's topic")
+    Driver.closeTopicSheet(app)
+    XCTAssertTrue(Driver.poll(timeout: 5) { app.buttons["topic-menu"].label == "All topics" }, "every story shows again")
   }
 
   /// "Load earlier day" under the brief adds the day before.
   @MainActor
   func testLoadEarlierDay() {
+    savedPrefs = true
     let app = launchToday()
     let chips = openTopicMenu(app)
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
-    // The chips run busiest first: the last one has the fewest stories to scroll past.
-    chips.element(boundBy: chips.count - 1).tap()
+    // With Only my topics on, the topic with the fewest stories today (its
+    // chip ends with the count) leaves the least to scroll past.
+    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
+    guard let fewest = chips.allElementsBoundByIndex.min(by: { count($0.label) < count($1.label) }) else {
+      return XCTFail("no topic chip")
+    }
+    Driver.tap(app, fewest)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
     Driver.tap(app, Driver.element(app, "earlier-more"))
     let day = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-day-'")).firstMatch
@@ -182,16 +216,29 @@ final class InteractionTests: XCTestCase {
   /// Each tab keeps its own state while another tab is open.
   @MainActor
   func testTabsKeepTheirState() {
+    savedPrefs = true
     let app = launchToday()
-    let all = Driver.digestLabels(app)
 
     // Today: a filter. (Scroll position is covered by the back test: scrolling
-    // here would shrink the tab bar.)
-    let chip = openTopicMenu(app).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: 10), "topic item")
-    chip.tap()
-    _ = Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }
-    let filtered = Driver.digestLabels(app)
+    // here would shrink the tab bar.) Topics leave the brief whole (#1325), so
+    // the filter is a topic with Only my topics on, over All stories.
+    Driver.openTopicSheet(app)
+    Driver.element(app, "today-mode-ranked").tap()
+    XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
+    let all = Driver.settledLabels(app)
+    let chips = openTopicMenu(app)
+    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
+    // The topic with the fewest stories today (its chip ends with the count),
+    // so the list surely narrows, and one story at least, so it keeps rows.
+    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? Int.max }
+    guard let fewest = chips.allElementsBoundByIndex.filter({ count($0.label) > 0 })
+      .min(by: { count($0.label) < count($1.label) })
+    else { return XCTFail("no topic chip with stories") }
+    Driver.tap(app, fewest)
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }, "the topic narrows All stories")
+    let filtered = Driver.settledLabels(app)
 
     // Calendar: one month back.
     Driver.openArchive(app, segment: "calendar")
@@ -215,10 +262,11 @@ final class InteractionTests: XCTestCase {
       return failWithScreen(app, "interaction-tabs-today", "Today shows no digest rows after returning to it")
     }
     // Two views of the same filtered list, built to different depths, so one holds the other.
-    let after = Set(Driver.digestLabels(app))
+    let afterLabels = Driver.settledLabels(app)
+    let after = Set(afterLabels)
     let before = Set(filtered)
     XCTAssertTrue(after.isSubset(of: before) || before.isSubset(of: after), "Today keeps its filter")
-    XCTAssertNotEqual(Driver.digestLabels(app), all, "Today is still filtered")
+    XCTAssertNotEqual(afterLabels, all, "Today is still filtered")
     attachShot(app, "interaction-tabs-today")
   }
 
@@ -309,20 +357,4 @@ final class InteractionTests: XCTestCase {
       "larger text must grow Today: row \(rowBefore) -> \(rowAfter), header \(headerBefore) -> \(headerAfter)")
   }
 
-  /// Puts the default look back through the app's own Reset button.
-  @MainActor
-  private static func resetPrefs() {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
-      "-aidr.ui.notifyAuth", "authorized",
-    ]
-    app.launch()
-    let reset = Driver.element(app, "settings-reset")
-    guard Driver.element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
-    for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
-    if reset.exists { reset.tap() }
-    Thread.sleep(forTimeInterval: 1)
-    app.terminate()
-  }
 }

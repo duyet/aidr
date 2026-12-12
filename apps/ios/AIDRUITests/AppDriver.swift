@@ -63,6 +63,49 @@ enum Driver {
     XCTAssertTrue(sheet.waitForExistence(timeout: 10), "topic sheet")
   }
 
+  /// Puts the default prefs back through the app's own Reset button, for a
+  /// test that saved prefs a later launch would read: the look, the topics,
+  /// "Only my topics" and Today's timeline.
+  @MainActor
+  static func resetPrefs() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-aidr.ui.settings", "YES", "-aidr.notify.enabled", "YES",
+      "-aidr.ui.notifyAuth", "authorized",
+    ]
+    app.launch()
+    let reset = element(app, "settings-reset")
+    guard element(app, "settings-preset-ios").waitForExistence(timeout: 45) else { return }
+    for _ in 0..<12 where !(reset.exists && reset.isHittable) { app.swipeUp() }
+    if reset.exists { reset.tap() }
+    Thread.sleep(forTimeInterval: 1)
+    app.terminate()
+  }
+
+  /// Done on the topic sheet: a topic or All topics keeps it open, since
+  /// the reader may pick more than one.
+  @MainActor
+  static func closeTopicSheet(_ app: XCUIApplication) {
+    let done = element(app, "topic-sheet-done").firstMatch
+    XCTAssertTrue(done.waitForExistence(timeout: 5), "Done on the topic sheet")
+    done.tap()
+    let sheet = element(app, "topic-sheet").firstMatch
+    XCTAssertTrue(poll(timeout: 10) { !sheet.exists }, "Done closed the topic sheet")
+  }
+
+  /// Flips the switch with `id` ("Only my topics" in the topic sheet or
+  /// Settings). A tap on a toggle's label does not flip it, so this taps the
+  /// trailing edge of the row, where the switch sits.
+  @MainActor
+  static func flip(_ app: XCUIApplication, _ id: String) {
+    let row = element(app, id).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 10), "\(id) switch")
+    reveal(app, row)
+    let before = row.value as? String
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+    XCTAssertTrue(poll(timeout: 5) { (row.value as? String) != before }, "\(id) flipped")
+  }
+
   /// The element with `id` that lies inside the window and takes a tap, if
   /// one does. Pages off to the side carry the same identifiers.
   static func onScreen(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
@@ -82,6 +125,20 @@ enum Driver {
       Thread.sleep(forTimeInterval: 0.4)
     }
     return condition()
+  }
+
+  /// The story rows' labels once two reads 0.8 s apart agree, so a list that is
+  /// still animating or loading is not taken for the final one.
+  static func settledLabels(_ app: XCUIApplication, timeout: TimeInterval = 10) -> [String] {
+    var last = digestLabels(app)
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      Thread.sleep(forTimeInterval: 0.8)
+      let now = digestLabels(app)
+      if now == last, !now.isEmpty { return now }
+      last = now
+    }
+    return last
   }
 
   /// The labels of the story rows that exist right now: the AI;DR digest and

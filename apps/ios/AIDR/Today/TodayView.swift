@@ -67,21 +67,16 @@ struct TodayView: View {
     }
   }
 
+  private var timeline: TodayTimeline { prefsStore.prefs.timeline }
+
   @ToolbarContentBuilder private var masthead: some ToolbarContent {
     ToolbarItem(placement: .topBarLeading) {
-      HStack(spacing: Spacing.sm) {
-        LogoMark()
-        Text("AI;DR")
-          .font(.headline(19, .semibold, relativeTo: .title3))
-          .tracking(-0.3)
-          .foregroundStyle(Palette.foreground)
-      }
-      .fixedSize()
-      .accessibilityElement(children: .combine)
+      TimelineMenu(lang: lang)
     }
-    // A title, not a button: without this iOS 26 wraps it in a glass capsule that clips it.
+    // A title that opens a menu: without this iOS 26 wraps it in a glass capsule that clips it.
     .aidrHiddenSharedBackground()
-    if store.feed != nil {
+    // The topics narrow the news only.
+    if store.feed != nil, timeline == .news {
       ToolbarItem(placement: .topBarTrailing) {
         TopicMenu(store: store, lang: lang, isPresented: $choosingTopic)
       }
@@ -96,6 +91,16 @@ struct TodayView: View {
   }
 
   @ViewBuilder private var content: some View {
+    switch timeline {
+    case .news: news
+    // The pages a daily pick pushes, here as Today's own list. A paper in the
+    // archive and a release's story push on Today's stack as before.
+    case .papers: PaperScreen(date: nil, lang: lang, asTimeline: true)
+    case .models: ModelReleasesScreen(lang: lang, asTimeline: true).id(lang)
+    }
+  }
+
+  @ViewBuilder private var news: some View {
     if let feed = store.feed {
       TodayPage(
         store: store, feed: feed, lang: lang, refreshFailed: store.refreshFailed,
@@ -128,7 +133,7 @@ private struct TodayPage: View {
 
   var body: some View {
     let filter = TodayFilter(store: store, feed: feed, lang: lang, prefs: prefsStore.prefs)
-    let briefCount = TodayDigest.unique(TodayDigest.rows(feed, lang: lang, category: nil)).count
+    let briefCount = TodayDigest.unique(TodayDigest.rows(feed, lang: lang)).count
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         if refreshFailed {
@@ -142,9 +147,12 @@ private struct TodayPage: View {
           TimelineView(.everyMinute) { context in
             DayHeader(
               heading: heading,
+              // Every number holds for what the page lists: the day's stories,
+              // how many are on the reader's topics when only those are listed,
+              // and the brief, which is the same for everyone.
               summary: TodayFormat.summary(
-                count: filter.stories.count, inBrief: briefCount, updatedAt: savedAt ?? feed.updatedDate,
-                offline: refreshFailed, now: context.date, lang: lang)
+                count: filter.stories.count, onTopics: filter.onTopics, inBrief: briefCount,
+                updatedAt: savedAt ?? feed.updatedDate, offline: refreshFailed, now: context.date, lang: lang)
             )
           }
           .padding(.horizontal, Spacing.lg)
@@ -162,7 +170,7 @@ private struct TodayPage: View {
         ContinueRow(feed: feed, lang: lang)
         switch store.mode {
         case .brief:
-          DigestSection(store: store, feed: feed, lang: lang, category: filter.category, tag: filter.tag)
+          DigestSection(store: store, feed: feed, lang: lang, tag: filter.tag)
             .id("digest")
           MoreSection(
             store: store, feed: feed, lang: lang, filter: filter, marks: marks,
@@ -170,7 +178,7 @@ private struct TodayPage: View {
         case .ranked:
           RankedSection(
             stories: filter.ranked,
-            filtered: filter.category != nil || filter.tag != nil, learned: feed.learnedKeywords, lang: lang,
+            filtered: filter.isFiltered, noTopicMatch: filter.noTopicMatch, learned: feed.learnedKeywords, lang: lang,
             marks: marks, trending: TrendingNow.ids(feed, lang: lang)
           )
           .padding(.top, Spacing.md)
@@ -192,6 +200,42 @@ private struct TodayPage: View {
   /// The stories a swipe on the story screen moves along: the ranked list. The
   /// brief sets its own digest order when a row opens.
   private func storyIDs(_ filter: TodayFilter) -> [String] { filter.ranked.map(\.id) }
+}
+
+/// "Only my topics" is on and none of today's stories is on the reader's
+/// topics. Says so where the list would be, with a way back to every story: it
+/// turns the switch off, as All topics in the sheet does, and keeps the topics.
+struct NoTopicStories: View {
+  let lang: Lang
+
+  @Environment(ReaderPrefsStore.self) private var prefsStore
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(lang.pick("Hôm nay chưa có tin nào về chủ đề bạn chọn.", "No stories on your topics today yet."))
+        .font(.inter(15, relativeTo: .body))
+        .foregroundStyle(Palette.body)
+        .fixedSize(horizontal: false, vertical: true)
+      Button {
+        withAnimation(Motion.spring) { prefsStore.prefs.onlyMyTopics = false }
+      } label: {
+        Text(lang.pick("Xem mọi chủ đề", "Show all topics"))
+          .font(.inter(14, .medium, relativeTo: .subheadline))
+          .foregroundStyle(Palette.accent)
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("topics-empty-all")
+    }
+    .padding(Spacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Palette.muted, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+    .padding(.horizontal, Spacing.lg)
+    .padding(.vertical, Spacing.sm)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("topics-empty")
+  }
 }
 
 /// "Wednesday, December 9" in the headline face, then "65 stories · 14 in the

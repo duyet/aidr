@@ -62,12 +62,37 @@ struct ReaderPrefsTests {
     #expect(ReaderPrefs().interests.isEmpty)
   }
 
-  @Test func onlyMyTopicsIsOffForOlderSavesAndSurvivesARelaunch() throws {
+  /// "Only my topics" is off for every reader until they turn it on, so
+  /// topics only move stories up (#1325). It survives a relaunch, and it
+  /// narrows nothing while no topic is picked.
+  @Test func onlyMyTopicsIsOffByDefaultAndSurvivesARelaunch() throws {
     let old = try JSONDecoder().decode(ReaderPrefs.self, from: Data(#"{"interests":["papers"]}"#.utf8))
-    #expect(!old.onlyMyTopics && old.interests == [.papers])
+    #expect(!old.onlyMyTopics, "a reader of an earlier build keeps every story")
+    #expect(old.interests == [.papers])
+    #expect(old.topicFilter.isEmpty, "topics alone filter nothing")
+
     let defaults = freshDefaults()
-    ReaderPrefsStore(defaults: defaults).prefs.onlyMyTopics = true
-    #expect(ReaderPrefsStore(defaults: defaults).prefs.onlyMyTopics)
+    let store = ReaderPrefsStore(defaults: defaults)
+    #expect(!store.prefs.onlyMyTopics)
+    store.prefs.onlyMyTopics = true
+    #expect(store.prefs.topicFilter.isEmpty, "the switch with no topic narrows nothing")
+    store.prefs.interests = [.chips]
+    #expect(store.prefs.topicFilter == [.chips])
+    let again = ReaderPrefsStore(defaults: defaults).prefs
+    #expect(again.onlyMyTopics && again.interests == [.chips])
+  }
+
+  @Test func theTimelineSurvivesARelaunchAndStartsOnNews() throws {
+    let defaults = freshDefaults()
+    let store = ReaderPrefsStore(defaults: defaults)
+    #expect(store.prefs.timeline == .news, "a new reader starts on the news")
+    store.prefs.timeline = .papers
+    #expect(ReaderPrefsStore(defaults: defaults).prefs.timeline == .papers)
+
+    let json = #"{"timeline":"podcasts","accent":"rose"}"#
+    let prefs = try JSONDecoder().decode(ReaderPrefs.self, from: Data(json.utf8))
+    #expect(prefs.timeline == .news, "a timeline from a newer build falls back to the news")
+    #expect(prefs.accent == .rose)
   }
 
   @Test func languageOverrideBeatsTheSystem() {

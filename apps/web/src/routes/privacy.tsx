@@ -64,6 +64,12 @@ function PrivacyPage() {
             browsing history.
           </li>
           <li>
+            <strong className="text-foreground">Reader settings.</strong> The
+            website keeps your display settings, the topics you pick and your
+            "Only my topics" choice in <code>localStorage</code> in this
+            browser. We keep no copy of them.
+          </li>
+          <li>
             <strong className="text-foreground">Site traffic totals.</strong>{" "}
             Once a day we read back page views, daily and monthly active users,
             top pages, and traffic sources from Google Analytics 4 for the
@@ -247,8 +253,11 @@ function PrivacyPage() {
             also arrive as push notifications from our server, with a silent
             push that refreshes the app when a new edition is out. For that the
             app sends aidr.today a push token, a random install id (we store
-            only its hash), your language, the kinds you chose, your time zone
-            and the app version. None of this is linked to an account. It is
+            only its hash), your language, the kinds you chose (your timeline
+            decides which: the news kinds, the paper of the day or model
+            releases), your time zone and the app version. While "Only my
+            topics" is on, it also sends the topics you follow, so trending
+            alerts match them. None of this is linked to an account. It is
             deleted when you turn notifications off, and the token is no longer
             used once Apple reports it invalid. The daily reminder stays a local
             notification. Turn each kind off in the app, or all of them in iOS

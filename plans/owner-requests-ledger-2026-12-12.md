@@ -1,0 +1,67 @@
+# Owner requests ledger, 2026-12-12
+
+What the owner asked for in sessions from 2026-11-26 to 2026-12-12 that is not yet on master, and where each item stands.
+Checked against origin/master `6c8f665c`.
+
+## Done since asked (checked on master)
+
+- Topic picker on the web (#1325): merged as #1330 (`6c8f665c`).
+- Paper of the day (`fb9c522e`, migration 0089) and Model releases (`d1ac899b`, migration 0090) on the web and iOS (`ccb8079b`).
+- iOS onboarding and interests (`f3faafc0`).
+- /changelog timeline (`fc1f3406`), /ios redesign (`e5862eb6`), aidr.today/app short link.
+- iOS story title and summary are selectable (`StoryHeader.swift:60`, `StorySummary.swift:28`). A hashtag opens Search (`642e3cc4`), and long press shows a preview (`6c819f4e`).
+- Share as image with text and pencil drawing (`ShareComposer.swift:26,117,281`).
+- Videos in the story hero and viewer (#1317, closed): `600ec6cd`, `6f627c07`, shipped in ios-v0.1.30.
+- Redesign phase 0: source marks, the Continue row, the offline line, DESIGN.md rules. All of `feat/ios-phase0` is on master under new SHAs (`git cherry` shows 0 unmerged).
+- APNs push backend (plan 004): `1270797a`, off until `PUSH_ENABLED` is set.
+
+## In flight in another session (do not touch)
+
+Update 04:27 UTC: that session stopped at 22:57 UTC on 12-11, and its modes CI run 48892277402 failed in `ui (3)`. This session now owns the modes branch: fix, CI, merge, then iOS 0.1.33.
+
+- Logo timeline menu, multi-select persistent topics, "Only my topics" (#1328, #1329): `feat/ios-fb-modes` and `fix-fbmodes`, then iOS 0.1.33 (PR #1331).
+- iOS 0.1.32 (build 461) is in App Review.
+- Account sync of reader prefs: `feat/ios-prefs-sync` waits for migration 0091 and the privacy label change.
+- iOS perf budget red (#1315): cold launch 7.24 s against a 7 s budget. The issue loop is on it.
+
+## Dispatched 2026-12-12
+
+- Timeline modes on web and iOS, a timeline built from what the reader likes, and notifications that follow both (Fable research): `plans/timeline-modes-2026-12.md`. Owner choices use the doc's recommendations (topics stored on the server for push, logo plus chevron menu on the web).
+  - Web units U1, U2 and U6: shipped in `96e12837` and deployed. The logo menu is live on /, /papers and /models. Migration 0091 adds push topics, and push stays off. At 320 px the search pill turns into an icon (`5c4e169a`, CSS budget +25 B in `dafe8f64`).
+  - iPhone units U0, U3, U4 and U5: start after `feat/ios-fb-modes` lands.
+- Redesign phase 2, Explain and More on this, on-device first behind a provider interface: spec at `plans/ios-explain-phase2.md`. It ships off behind `EXPLAIN_ENABLED`.
+  - W1 and W2 shipped in `aab64354` (migration 0092, the dark `explain` step).
+  - A dry run on production: 8 calls, 7 good answers, 1 rejected as a copy of the summary, 17,156 tokens.
+  - Next: W3 (related), W4 (API), then the iPhone units I1 to I4 after modes lands, then the R1 review before turning the flag on.
+
+## Dispatched 05:44 UTC (quality swarm and new asks)
+
+| Branch                        | What                                                                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality/content-audit`       | Live content, digest, translation and post quality audit (`plans/quality-audit-2026-12-12.md`), then fixes at the root                                                             |
+| `fix/pipeline-health`         | Failing or degraded pipeline steps (#1296), and a warning when GITHUB_ALERT_TOKEN is missing                                                                                       |
+| `feat/paper-viz`              | Paper of the day explainer with a typed diagram, rendered on the web and in SwiftUI                                                                                                |
+| `chore/no-comments-2026-12`   | Comment sweep, including apps/ios                                                                                                                                                  |
+| `chore/no-prose-2026-12`      | Agent docs audit: enforce rules with checks, then prune the prose they replace                                                                                                     |
+| `chore/verify-skills-2026-12` | verify-aidr and verify-aidr-ios feature maps for the new surfaces, and a working screenshot browser                                                                                |
+| `feat/ios-logo-plain`         | iPhone logo as a plain dropdown, not in a Liquid Glass capsule, switching editions (on top of modes)                                                                               |
+| design                        | Reader length preference (very short or medium), several versions per story, ratings that adjust content, one report and feedback flow: `plans/length-ratings-feedback-2026-12.md` |
+
+Release plan: modes green, then merge, then iOS 0.1.33 to TestFlight. The plain logo follows in 0.1.34. Then cancel the 0.1.32 review and submit the newest TestFlight build (owner asked on 12-12).
+
+## Not started, and why
+
+- Redesign phase 1, push (plans 005 and 012, silent refresh, caps): waits on the timeline-modes design, so device registration carries the mode and topics from the first version. Sending needs the APNs key.
+- Redesign phase 3, Ask and search answers (FTS5 archive search): after phase 2.
+- Redesign phase 4, habit surfaces (widgets, shortcuts, liked list, follow-ups): after phase 1.
+
+## Needs the owner
+
+- **GITHUB_ALERT_TOKEN is missing from the `aidr` Worker** (`wrangler secret list`). Without it, `dispatchThumbRender` (`worker/ingest/dispatch-thumbs.ts`) and the daily-reel dispatch skip silently. Thumbnails then render only on the twice-a-day cron, so #1319 reports 0 of 8 resized, and no reel has been dispatched by the Worker since 12-04. Fix: a token with Actions read and write on duyet/aidr, set as `GITHUB_ALERT_TOKEN` in `.env.local`, then `pnpm sync-env`.
+- YouTube: re-mint the OAuth token (`.agents/skills/aidr-youtube-upload/bin/yt-oauth.mjs`) and publish the consent screen. YouTube Backfill has failed every run since 12-05 (#635).
+- APNs key and secrets, then `PUSH_ENABLED = "true"` (plan 004 operator steps).
+- Migration 0091 and the App Store Connect privacy label for prefs sync.
+- Apple Small Business Program and the Private Cloud Compute entitlement.
+- Consent gating for analytics in the EEA, UK and CH (#704).
+- Crawler pick for B10 (#1140). The 7-day estimate is $6.14 per 30 days at list price, against the $5 target (#1319 report).
+- Older needs-owner issues: #733, #758, #791, #793, #797 (merge repair), #918, #919, #832 (scoring), #1142, #1143, #1144 (Telegram and Facebook media).

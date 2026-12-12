@@ -243,8 +243,8 @@ struct OnboardingFlow: View {
     VStack(alignment: .leading, spacing: Spacing.md) {
       title(t("Bạn theo dõi gì?", "What do you follow?"), id: "onboarding-interests")
       lead(t(
-        "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn.",
-        "Pick any, or none. Stories on these topics move up for you."))
+        "Chọn bao nhiêu cũng được, hoặc không chọn. Tin về các chủ đề này được đưa lên cho bạn. Đổi lại lúc nào cũng được ở menu chủ đề trên Hôm nay hoặc trong Cài đặt.",
+        "Pick any, or none. Stories on these topics move up for you. Change them any time from Today's topic menu or Settings."))
       label(t("Chọn nhanh theo công việc", "Start from your role"))
       FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
         ForEach(ReaderRole.allCases) { role in
@@ -540,8 +540,13 @@ struct OnboardingFlow: View {
   }
 
   /// Leaves with the choices the reader had when the setup opened.
+  /// Puts back what the reader had, except the topics: a pick made on the
+  /// topics step stays, as it does everywhere else the topics are chosen.
   private func skip() {
-    if let original { store.prefs = original }
+    if var original {
+      original.interests = store.prefs.interests
+      store.prefs = original
+    }
     close(.skipped)
   }
 
