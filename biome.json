@@ -22,7 +22,8 @@
       "!**/scripts/how-it-works/kit/**",
       "!**/machine/kit/**",
       "!apps/ios/AIDRKitTests/Fixtures",
-      "!videos/promo-ios-launch/**/index.html"
+      "!videos/promo-ios-launch/**/index.html",
+      "!docs/analytics-events.md"
     ]
   },
   "formatter": {
