@@ -241,9 +241,16 @@ enum Driver {
       context?.interpolationQuality = .high
       context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
     }
-    return stride(from: 0, to: pixels.count, by: 4)
-      .flatMap { [pixels[$0], pixels[$0 + 1], pixels[$0 + 2]] }
-      .map { Double($0) / 255 }
+    var out: [Double] = []
+    out.reserveCapacity(side * side * 3)
+    var i = 0
+    while i < pixels.count {
+      out.append(Double(pixels[i]) / 255)
+      out.append(Double(pixels[i + 1]) / 255)
+      out.append(Double(pixels[i + 2]) / 255)
+      i += 4
+    }
+    return out
   }
 
   static func gap(_ a: [Double], _ b: [Double]) -> Double {
