@@ -258,7 +258,8 @@ export async function backfillTranslations(
 
   const { summary, detail } = backfillTranslateSummary(
     missingTranslations.length + flagged.length,
-    translatedCount
+    translatedCount,
+    failed
   );
   recordStep(steps, "backfill-translate", summary, detail);
   return { translated: translatedCount, tokens, viEnglish };

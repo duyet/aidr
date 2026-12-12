@@ -988,7 +988,8 @@ ORDER BY week DESC, hits DESC
   `TELEGRAM_OWNER_CHAT_ID` DMs each freshly fired alert (same 6h cooldown)
   with evidence and the run link, plus one daily summary in the first run
   between 09–12h local (`daily-summary:<date>` in `stats.alerts` makes it
-  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write)
+  once per day). `GITHUB_ALERT_TOKEN` (fine-grained PAT, Issues read/write on `duyet/aidr` and
+  `duyet/anyrouter`)
   files `aidr-alert` issues, and only when it is set (it is not set on the
   Worker today, so the Telegram DM is the only report; a run that fires
   alerts logs one `GITHUB_ALERT_TOKEN is not set` warning naming them): LLM keys → `duyet/anyrouter`, others →

@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { stepState } from "../../src/components/system/run-format.js";
 import { chunk } from "../chunk.js";
 import type { CanonicalUpdate, MergePlan } from "../dedupe.js";
 import {
@@ -516,6 +517,16 @@ describe("backfill helpers", () => {
     expect(sliceOffsets(0, 3)).toEqual([]);
   });
 
+  it("does not call a recheck that found no better draft a failed step", () => {
+    const { summary, detail } = backfillTranslateSummary(2, 0, false);
+    expect(detail).toBeUndefined();
+    expect(stepState({ action: summary, reason: detail })).toBe("ok");
+    const failed = backfillTranslateSummary(2, 0, true);
+    expect(stepState({ action: failed.summary, reason: failed.detail })).toBe(
+      "failed"
+    );
+  });
+
   it("only flips translation direction for an explicit vi source", () => {
     expect(backfillSourceLang("vi")).toBe("vi");
     expect(backfillSourceLang("")).toBe("en");
@@ -523,12 +534,12 @@ describe("backfill helpers", () => {
   });
 
   it("flags a batch failure only when there was something to translate", () => {
-    expect(backfillTranslateSummary(0, 0)).toEqual({
+    expect(backfillTranslateSummary(0, 0, false)).toEqual({
       summary: "0 candidates",
       detail: undefined,
     });
-    expect(backfillTranslateSummary(4, 0).detail).toMatch(/batch_failed/);
-    expect(backfillTranslateSummary(4, 2)).toEqual({
+    expect(backfillTranslateSummary(4, 0, true).detail).toMatch(/batch_failed/);
+    expect(backfillTranslateSummary(4, 2, false)).toEqual({
       summary: "translated 2 summaries",
       detail: undefined,
     });
