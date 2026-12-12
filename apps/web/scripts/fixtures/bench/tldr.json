@@ -1,9 +1,7 @@
 {
   "step": "tldr",
   "builtAt": "2026-12-12",
-  "labelSources": [
-    "silver:tldr_snapshots"
-  ],
+  "labelSources": ["silver:tldr_snapshots"],
   "count": 6,
   "cases": [
     {
