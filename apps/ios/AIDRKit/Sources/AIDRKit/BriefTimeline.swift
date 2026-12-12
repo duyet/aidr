@@ -180,6 +180,7 @@ public final class BriefTimeline {
       let section = BriefDayBuilder.section(
         day, items: items[date] ?? [:], lang: lang, limit: limit, withImages: withImages)
     else { return }
-    sections[index] = section
+    // The same pages again would still redraw the whole Feed.
+    if sections[index] != section { sections[index] = section }
   }
 }

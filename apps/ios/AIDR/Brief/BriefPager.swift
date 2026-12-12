@@ -57,13 +57,13 @@ struct BriefPager: View {
     self.onArrive = onArrive
     self.onRetry = onRetry
     // A saved page only counts while it is still in the list.
-    let saved = BriefResume.pageId.flatMap { id in flow.pages.contains { $0.id == id } ? id : nil }
+    let saved = BriefResume.pageId.flatMap { id in flow.contains(id) ? id : nil }
     _page = State(initialValue: saved)
   }
 
   private var pages: [BriefPage] { flow.pages }
-  private var currentId: String { page ?? pages.first?.id ?? "" }
-  private var current: BriefPage? { pages.first { $0.id == currentId } }
+  private var currentId: String { page ?? flow.ids.first ?? "" }
+  private var current: BriefPage? { flow.page(withId: currentId) }
 
   /// A video page and a full-bleed photo page sit on dark artwork; every other
   /// page follows the reader's appearance.
@@ -74,7 +74,7 @@ struct BriefPager: View {
   /// every page it passes.
   private var settledOnArtwork: Bool {
     let id = settled ?? currentId
-    return Self.isArtwork(pages.first { $0.id == id })
+    return Self.isArtwork(flow.page(withId: id))
   }
 
   private static func isArtwork(_ page: BriefPage?) -> Bool {
@@ -88,7 +88,7 @@ struct BriefPager: View {
   var body: some View {
     let insets = BriefInsets.pages
     let list = pages
-    let ids = storyIDs
+    let ids = flow.storyIds
     ZStack(alignment: .top) {
       Palette.background.ignoresSafeArea()
       ScrollView(.vertical) {
@@ -128,7 +128,7 @@ struct BriefPager: View {
       if let date = flow.date(of: id) { onArrive(date) }
       prefetchImages(after: id)
     }
-    .onChange(of: list.map(\.id)) { old, new in
+    .onChange(of: flow.ids) { old, new in
       keepPlace(old: old, new: new)
       followNewDay(old: old, new: new)
     }
@@ -136,7 +136,7 @@ struct BriefPager: View {
     // stays in view until the Feed is left and opened again. Leaving the app,
     // the tab or the page changes the task id, which cancels the wait.
     .task(id: dwellPage) {
-      guard let id = dwellPage, case .story(let story)? = pages.first(where: { $0.id == id }),
+      guard let id = dwellPage, case .story(let story)? = flow.page(withId: id),
         let itemId = story.row.itemId
       else { return }
       try? await Task.sleep(for: .seconds(2))
@@ -163,7 +163,7 @@ struct BriefPager: View {
   /// A tap on a preview thumbnail: scroll to that story's page. Without an
   /// animation the scroll view reports no phase change, so settle here.
   private func open(_ id: String) {
-    guard pages.contains(where: { $0.id == id }) else { return }
+    guard flow.contains(id) else { return }
     withAnimation(reduceMotion ? nil : .smooth) { page = id }
     if reduceMotion { settle() }
   }
@@ -186,20 +186,9 @@ struct BriefPager: View {
     withAnimation(reduceMotion ? nil : .smooth) { page = first }
   }
 
-  /// Every story of the loaded days, in reading order. A story that runs on
-  /// two days is listed once: the story pager needs unique ids.
-  private var storyIDs: [String] {
-    var seen = Set<String>()
-    return pages.compactMap { page -> String? in
-      guard case .story(let story) = page, let id = story.row.itemId, seen.insert(id).inserted else { return nil }
-      return id
-    }
-  }
-
   /// Warms the images of the next two story pages.
   private func prefetchImages(after id: String) {
-    let ids = pages.map(\.id)
-    guard let index = ids.firstIndex(of: id) else { return }
+    guard let index = flow.index(of: id) else { return }
     for case .story(let story) in pages[(index + 1)...].prefix(2) {
       if let url = story.imageURL {
         ImagePipeline.shared.prefetch(url, maxPixel: ImagePipeline.card)

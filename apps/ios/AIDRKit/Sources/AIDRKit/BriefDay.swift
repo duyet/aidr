@@ -124,6 +124,20 @@ public struct BriefFlow: Equatable, Sendable {
   /// Every page once, in order. Built here and kept: the pager reads it several
   /// times in one body pass while the reader swipes.
   public let pages: [BriefPage]
+  /// The id of every page, in order. The pager's change check reads it on each body pass.
+  public let ids: [String]
+  /// Every story of the loaded days, in reading order. A story that runs on
+  /// two days is listed once: the story pager needs unique ids.
+  public let storyIds: [String]
+
+  private let indexById: [String: Int]
+  private let dayById: [String: String]
+  private let placeById: [String: Place]
+
+  private struct Place: Equatable, Sendable {
+    var position: Int
+    var total: Int
+  }
 
   public init(deck: BriefDeck, past: [BriefDaySection], tail: BriefTail?) {
     var segments: [Segment] = []
@@ -140,22 +154,48 @@ public struct BriefFlow: Equatable, Sendable {
     self.segments = segments
     self.tail = closing
     self.pages = pages
+    // Read on every swipe by the pager: worked out here, once.
+    let ids = pages.map(\.id)
+    var indexById: [String: Int] = [:]
+    for (index, id) in ids.enumerated() { indexById[id] = index }
+    self.ids = ids
+    self.indexById = indexById
+    var seenStory = Set<String>()
+    storyIds = pages.compactMap { page -> String? in
+      guard case .story(let story) = page, let id = story.row.itemId, seenStory.insert(id).inserted else { return nil }
+      return id
+    }
+    // The first day that holds a page owns it, at the page's first place there.
+    var dayById: [String: String] = [:]
+    var placeById: [String: Place] = [:]
+    for segment in segments {
+      for (index, page) in segment.pages.enumerated() where dayById[page.id] == nil {
+        dayById[page.id] = segment.date
+        placeById[page.id] = Place(position: index + 1, total: segment.pages.count)
+      }
+    }
+    self.dayById = dayById
+    self.placeById = placeById
   }
+
+  public static func == (a: BriefFlow, b: BriefFlow) -> Bool { a.segments == b.segments && a.tail == b.tail }
+
+  /// The page with this id, if the list has it.
+  public func page(withId id: String) -> BriefPage? { indexById[id].map { pages[$0] } }
+
+  public func index(of id: String) -> Int? { indexById[id] }
+
+  public func contains(_ id: String) -> Bool { indexById[id] != nil }
 
   /// The day a page belongs to. The closing page belongs to the last day.
   public func date(of pageId: String) -> String? {
     if pageId == "tail" { return segments.last?.date }
-    return segments.first { $0.pages.contains { $0.id == pageId } }?.date
+    return dayById[pageId]
   }
 
   /// Where a page sits inside its own day, for the progress bar. The closing
   /// page has none.
   public func progress(of pageId: String) -> (position: Int, total: Int)? {
-    for segment in segments {
-      if let index = segment.pages.firstIndex(where: { $0.id == pageId }) {
-        return (index + 1, segment.pages.count)
-      }
-    }
-    return nil
+    placeById[pageId].map { ($0.position, $0.total) }
   }
 }
