@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BACKFILL_TRANSLATE_CAP, RECHECK_TRANSLATE_CAP } from "../backfill.js";
 import {
   backfillTranslations,
+  storedRowIssues,
   translateInput,
 } from "../ingest/backfill-translate.js";
 import type { IngestContext } from "../ingest/context.js";
@@ -353,5 +354,38 @@ describe("translateInput", () => {
     expect(
       translateInput({ ...row, en_no_text: 1 }, 0).summary
     ).toBeUndefined();
+  });
+});
+
+describe("storedRowIssues", () => {
+  // 8c4408d9: a fresh item is translated at ingest from its raw summary, and
+  // only later does the English pass mark it empty. The stored VI row then
+  // carries the page tagline and nothing re-checks it.
+  const row = {
+    id: "8c4408d9",
+    title: "Google raises Gemini 4 prices by 25%",
+    summary: "The fastest path from prompt to production with Gemini",
+    source_lang: "en",
+  };
+  const vi = {
+    title: "Google tăng giá Gemini 4 thêm 25%",
+    summary:
+      "Google tăng giá Gemini 4 thêm 25%, con đường nhanh nhất từ prompt đến sản xuất với Gemini.",
+  };
+
+  it("flags a stored VI summary of a source the English pass found empty", () => {
+    expect(storedRowIssues({ ...row, en_no_text: 1 }, vi, [])).toBeGreaterThan(
+      0
+    );
+  });
+
+  it("leaves a title-only VI row of that source alone", () => {
+    expect(
+      storedRowIssues({ ...row, en_no_text: 1 }, { ...vi, summary: "" }, [])
+    ).toBe(0);
+  });
+
+  it("does not flag the same row when the source has text", () => {
+    expect(storedRowIssues(row, vi, [])).toBe(0);
   });
 });

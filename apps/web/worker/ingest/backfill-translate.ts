@@ -22,7 +22,10 @@ import {
   type ViEnglishRow,
   type ViEnglishTally,
 } from "../translation-english.js";
-import { loadActiveRules } from "../translation-knowledge.js";
+import {
+  type KnowledgeRule,
+  loadActiveRules,
+} from "../translation-knowledge.js";
 import { llmStep, safeStep } from "../workflow-step.js";
 import {
   backfillSourceLang,
@@ -119,7 +122,7 @@ async function translateSlice(
           if (!row || !result.title) continue;
           titled++;
           const title = result.title;
-          const summary = result.summary ?? "";
+          const summary = row.en_no_text ? "" : (result.summary ?? "");
           if (
             row.storedIssues !== undefined &&
             translatedRowIssues(
@@ -164,6 +167,18 @@ async function translateSlice(
   );
 }
 
+export function storedRowIssues(
+  row: MissingTranslationRow,
+  vi: { title: string; summary: string },
+  rules: KnowledgeRule[]
+): number {
+  const staleSummary = row.en_no_text && vi.summary.trim() ? 1 : 0;
+  return (
+    translatedRowIssues(translateInput(row, 0), vi, false, rules).length +
+    staleSummary
+  );
+}
+
 /** The newest `RECHECK_TRANSLATE_CAP` stored VI rows of the window, not
  * re-checked before, that the draft check flags. */
 async function loadFlaggedTranslations(
@@ -186,12 +201,11 @@ async function loadFlaggedTranslations(
       const flagged: MissingTranslationRow[] = [];
       for (const { vi_title, vi_summary, ...row } of results ?? []) {
         if (flagged.length >= RECHECK_TRANSLATE_CAP) break;
-        const issues = translatedRowIssues(
-          translateInput(row, 0),
+        const issues = storedRowIssues(
+          row,
           { title: vi_title, summary: vi_summary ?? "" },
-          false,
           rules
-        ).length;
+        );
         if (issues > 0) flagged.push({ ...row, storedIssues: issues });
       }
       return flagged;
