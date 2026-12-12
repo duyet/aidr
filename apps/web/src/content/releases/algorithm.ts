@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: 'Trending chips name real things more often. A name written with a non-breaking hyphen, like "GPT‑6.3 Astra", now counts as the same name as "GPT-6.3 Astra", so today\'s two chips (10 and 4 stories) become one with 14. The headline reader no longer runs a name across little words such as "across", "under" or "all", so fragments like "App Across All 27" and "Weights Under Apache 2.0" stop showing up, and "Source:" at the start of a headline is no longer read as a name. On today\'s stories the chip row goes from 12 entries to 8. Learned names read as written: "Claude-opus-5.5" shows as "Claude Opus 5.5". Story scores do not change.',
+      vi: 'Chip xu hướng giờ đúng tên thật hơn. Tên viết bằng gạch nối không ngắt dòng, như "GPT‑6.3 Astra", nay được tính là cùng một tên với "GPT-6.3 Astra", nên hai chip hôm nay (10 và 4 tin) gộp thành một chip 14 tin. Bước đọc tiêu đề không còn ghép tên qua các từ nhỏ như "across", "under" hay "all", nên những mảnh như "App Across All 27" và "Weights Under Apache 2.0" không còn xuất hiện, và chữ "Source:" ở đầu tiêu đề không còn bị đọc thành tên. Với tin hôm nay, hàng chip giảm từ 12 xuống 8. Tên đã học hiện đúng cách viết: "Claude-opus-5.5" thành "Claude Opus 5.5". Điểm của tin không đổi.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: "Story grouping, the scoring backup, topic names, the reader-submission check backup and the short story summaries in social posts have a new second model: deepseek/deepseek-v4-flash first, then anthropic/claude-haiku-5-5, then openai/gpt-5.6-luna. The old second model, z-ai/glm-latest, answered none of its last 10 calls; each one waited 20 seconds before the chain moved on. In two test runs on our gold sets, Claude Haiku 5.5 answered all 86 calls in 3 to 5 seconds, placed stories in the right importance band more often than DeepSeek (74 to 80% against 52 to 60%), and grouped duplicate stories better than luna.",
       vi: "Việc gom tin trùng, bước chấm điểm dự phòng, đặt tên chủ đề, bước duyệt bài độc giả gửi (dự phòng) và đoạn tóm tắt ngắn trong bài đăng mạng xã hội có model thứ hai mới: deepseek/deepseek-v4-flash trước, rồi anthropic/claude-haiku-5-5, rồi openai/gpt-5.6-luna. Model thứ hai cũ, z-ai/glm-latest, không trả lời lần nào trong 10 lần gọi gần nhất; mỗi lần phải chờ 20 giây rồi mới chuyển sang model sau. Trong hai lần thử trên bộ dữ liệu chuẩn, Claude Haiku 5.5 trả lời đủ 86 lần gọi trong 3 đến 5 giây, xếp tin vào đúng mức quan trọng thường hơn DeepSeek (74 đến 80% so với 52 đến 60%), và gom tin trùng tốt hơn luna.",
     },
