@@ -70,6 +70,18 @@ function PrivacyPage() {
             browser. We keep no copy of them.
           </li>
           <li>
+            <strong className="text-foreground">Reports and feedback.</strong>{" "}
+            When you report a problem with a story (a summary, a translation, a
+            picture, a video, a link or an Explain answer), we store which story
+            and one reason from a fixed list, with your IP address as a one-way
+            hash, never the address itself. The hash counts one reader once and
+            limits each reader to 30 reports a day. You can also send free-text
+            feedback: up to 500 characters, at most 3 a day. We delete the text
+            after 90 days and the rest of a report after a year. The text goes
+            to no model and is never copied into a public issue, so leave
+            personal details out of it.
+          </li>
+          <li>
             <strong className="text-foreground">Site traffic totals.</strong>{" "}
             Once a day we read back page views, daily and monthly active users,
             top pages, and traffic sources from Google Analytics 4 for the

@@ -44,6 +44,18 @@ export function PrivacyVi() {
             bản sao.
           </li>
           <li>
+            <strong className={strong}>Báo lỗi và góp ý.</strong> Khi bạn báo
+            lỗi một bài (tóm tắt, bản dịch, ảnh, video, đường dẫn hoặc phần AI
+            giải thích), chúng tôi lưu bài nào và một lý do chọn từ danh sách cố
+            định, kèm địa chỉ IP của bạn dưới dạng mã băm một chiều, không bao
+            giờ lưu chính địa chỉ. Mã băm giúp đếm mỗi người đọc một lần và giới
+            hạn 30 báo lỗi mỗi ngày. Bạn cũng có thể gửi góp ý bằng chữ: tối đa
+            500 ký tự, tối đa 3 lần mỗi ngày. Chúng tôi xóa phần chữ sau 90 ngày
+            và phần còn lại của báo lỗi sau một năm. Phần chữ không được đưa cho
+            mô hình nào và không bao giờ được chép vào một issue công khai, nên
+            đừng ghi thông tin cá nhân vào đó.
+          </li>
+          <li>
             <strong className={strong}>Số liệu lưu lượng của website.</strong>{" "}
             Mỗi ngày một lần, chúng tôi đọc lại từ Google Analytics 4 số lượt
             xem trang, số người dùng hoạt động theo ngày và theo tháng, các

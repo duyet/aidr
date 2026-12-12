@@ -178,12 +178,49 @@ export const ADMIN_MCP_TOOLS = [
     },
   },
   {
-    name: "list_media_reports",
+    name: "list_reader_reports",
     description:
-      "Read-only: story pictures and videos readers of the iPhone app reported as bad in the last `days` (default 7, at most 90), newest first, one row per story and media URL with the number of readers who reported it and the story's title and link.",
+      "Read-only: reports from readers of the iPhone app and the website in the last `days` (default 7, at most 90), newest first, grouped by story, target, language, length and status. Each group has the number of distinct reporters, the reasons, the row ids for decide_reader_reports, the story's title and link, and for feedback the newest three notes. `target` is summary, translation, picture, video, link, explain or feedback; `status` is new, acted, escalated, filed or dismissed.",
     inputSchema: {
       type: "object",
-      properties: { days: { type: "number", minimum: 1, maximum: 90 } },
+      properties: {
+        days: { type: "number", minimum: 1, maximum: 90 },
+        target: {
+          type: "string",
+          enum: [
+            "summary",
+            "translation",
+            "picture",
+            "video",
+            "link",
+            "explain",
+            "feedback",
+          ],
+        },
+        status: {
+          type: "string",
+          enum: ["new", "acted", "escalated", "filed", "dismissed"],
+        },
+      },
+    },
+  },
+  {
+    name: "decide_reader_reports",
+    description:
+      "Marks reader reports (row ids from list_reader_reports) acted, dismissed or filed. A filed report needs the GitHub issue number.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          type: "array",
+          items: { type: "number" },
+          minItems: 1,
+          maxItems: 200,
+        },
+        status: { type: "string", enum: ["acted", "dismissed", "filed"] },
+        issue: { type: "number" },
+      },
+      required: ["ids", "status"],
     },
   },
 ] as const;

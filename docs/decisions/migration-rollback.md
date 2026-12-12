@@ -894,6 +894,22 @@ manual `DELETE` or `UPDATE`):
   `DROP TABLE IF EXISTS story_summaries;`. The versions are written again from
   the stored stories (at most 12 stories a run).
 
+## 0094_reader_reports.sql
+
+- Change: one new table, `reader_reports`, with three indexes. It copies every
+  row of `media_reports` (image to `picture`, video to `video`) and
+  `explain_reports` (to `explain`) once; both old tables stay unread and
+  unwritten. Written by `POST /api/report` and read by `GET /api/admin/reports`
+  and the `list_reader_reports` MCP tool. The run that prunes old rows nulls
+  notes after 90 days and deletes reports after 365.
+- Order: before the Worker that writes it. Without the table `POST /api/report`
+  answers 503 (the app shows "couldn't send"), the admin reports route reports
+  the error in a 200, and the prune logs and moves on.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS reader_reports;`
+  (its indexes go with it). The old Worker writes `media_reports` and
+  `explain_reports` again; reports sent since the migration, summary,
+  translation, link and feedback ones included, are lost.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel
