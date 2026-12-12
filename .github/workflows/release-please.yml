@@ -16,9 +16,15 @@ name: Release Please
 # Run manually with `tag` to attach the zips to an extension release that
 # already exists.
 
+# A push runs it only when it merges a release PR, so the tag and the
+# TestFlight dispatch happen at once. The hourly run keeps the release PRs up
+# to date. Running all four components on every push spent the repository's
+# Actions token quota on a busy day and failed every run with a rate limit.
 on:
   push:
     branches: [main, master]
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       tag:
@@ -38,6 +44,7 @@ concurrency:
 jobs:
   release-please:
     name: release-please
+    if: "${{ github.event_name != 'push' || contains(github.event.head_commit.message, ': release ') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
