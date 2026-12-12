@@ -34,6 +34,21 @@ Update 04:27 UTC: that session stopped at 22:57 UTC on 12-11, and its modes CI r
   - A dry run on production: 8 calls, 7 good answers, 1 rejected as a copy of the summary, 17,156 tokens.
   - Next: W3 (related), W4 (API), then the iPhone units I1 to I4 after modes lands, then the R1 review before turning the flag on.
 
+## Dispatched 05:44 UTC (quality swarm and new asks)
+
+| Branch | What |
+|---|---|
+| `quality/content-audit` | Live content, digest, translation and post quality audit (`plans/quality-audit-2026-12-12.md`), then fixes at the root |
+| `fix/pipeline-health` | Failing or degraded pipeline steps (#1296), and a warning when GITHUB_ALERT_TOKEN is missing |
+| `feat/paper-viz` | Paper of the day explainer with a typed diagram, rendered on the web and in SwiftUI |
+| `chore/no-comments-2026-12` | Comment sweep, including apps/ios |
+| `chore/no-prose-2026-12` | Agent docs audit: enforce rules with checks, then prune the prose they replace |
+| `chore/verify-skills-2026-12` | verify-aidr and verify-aidr-ios feature maps for the new surfaces, and a working screenshot browser |
+| `feat/ios-logo-plain` | iPhone logo as a plain dropdown, not in a Liquid Glass capsule, switching editions (on top of modes) |
+| design | Reader length preference (very short or medium), several versions per story, ratings that adjust content, one report and feedback flow: `plans/length-ratings-feedback-2026-12.md` |
+
+Release plan: modes green, then merge, then iOS 0.1.33 to TestFlight. The plain logo follows in 0.1.34. Then cancel the 0.1.32 review and submit the newest TestFlight build (owner asked on 12-12).
+
 ## Not started, and why
 
 - Redesign phase 1, push (plans 005 and 012, silent refresh, caps): waits on the timeline-modes design, so device registration carries the mode and topics from the first version. Sending needs the APNs key.
