@@ -68,14 +68,14 @@ It checks size, spec and alpha first, skips an image whose hash is already place
 
 ## App Privacy
 
-| Field                    | Answer                                                                                                                                                                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Privacy Policy URL       | `https://aidr.today/privacy`                                                                                                                                                                                           |
-| User Privacy Choices URL | empty                                                                                                                                                                                                                  |
-| Data collection          | Yes: **Usage Data > Other Usage Data**, not linked to the user, not used for tracking, purpose **Analytics**. Nothing else. Question-by-question table and the conditions that keep it true: [privacy.md](privacy.md). |
-| Tracking                 | No. No App Tracking Transparency prompt.                                                                                                                                                                               |
+| Field                    | Answer                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy Policy URL       | `https://aidr.today/privacy`                                                                                                                                                                                                                                                                               |
+| User Privacy Choices URL | empty                                                                                                                                                                                                                                                                                                      |
+| Data collection          | Yes. Linked, **App Functionality** (optional sign-in): **Name**, **Email Address**, **User ID**. Not linked, purpose **Analytics**: **Device ID**, **Product Interaction**, **Other Usage Data**. Nothing else. Question-by-question table and the conditions that keep it true: [privacy.md](privacy.md). |
+| Tracking                 | No. No App Tracking Transparency prompt.                                                                                                                                                                                                                                                                   |
 
-The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `check-metadata.py` parses the manifest copy in privacy.md.
+The label must match `AIDR/PrivacyInfo.xcprivacy` (the same six data types). `check-metadata.py` parses the manifest copy in privacy.md.
 
 ## Version page (iOS App, version 0.1.x)
 

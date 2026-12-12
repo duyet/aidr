@@ -11,6 +11,7 @@ import { CardData } from "./CardData";
 import { ChartCard } from "./ChartCard";
 import { ExtensionCard } from "./ExtensionCard";
 import { API } from "./endpoints";
+import { PostStatsCard } from "./PostStatsCard";
 import { RankingCard } from "./RankingCard";
 import { ReadsCard } from "./ReadsCard";
 import { TopStoriesCard } from "./TopStoriesCard";
@@ -174,6 +175,7 @@ export function AlgoTab() {
         <RankingCard />
         <ReadsCard />
         <TopStoriesCard />
+        <PostStatsCard />
         <ExtensionCard />
         <ChartCard title="Pipeline" subtitle="Hourly ingest, end to end">
           <ol className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">

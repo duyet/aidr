@@ -3,7 +3,7 @@
  *
  * An app id and app secret cannot publish. They exchange a short-lived
  * user token (Graph API Explorer, with pages_show_list,
- * pages_read_engagement, and pages_manage_posts) for a long-lived user
+ * pages_read_engagement, pages_manage_posts, and read_insights) for a long-lived user
  * token, then `GET /me/accounts` returns the Page token. That Page token
  * is what the hourly pipeline posts with. Its expires_at is 0.
  */

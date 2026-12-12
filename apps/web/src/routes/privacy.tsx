@@ -39,7 +39,7 @@ function PrivacyPage() {
       title="Privacy"
       lede={
         <>
-          Effective 28 November 2026. This policy covers{" "}
+          Effective 12 December 2026. This policy covers{" "}
           <a href={SITE_URL}>{SITE_URL}</a>, the aidr Chrome new-tab extension
           and the AI;DR iPhone app. Contact{" "}
           <a href="mailto:me@duyet.net">me@duyet.net</a>.
@@ -67,9 +67,13 @@ function PrivacyPage() {
             <strong className="text-foreground">Reader settings.</strong> The
             website keeps your display settings, the topics you pick and your
             "Only my topics" choice in <code>localStorage</code> in this
-            browser. We keep no copy of them. The same goes for what the site
-            learns from the stories you open, hide or ask to see less of: it
-            stays in this browser and is never sent.
+            browser, and the order it last showed you each day's stories, to
+            mark which ones moved up or down. Your language is also kept in a
+            first-party cookie, <code>news_lang</code>, for a year, so the
+            server can send the page in that language. We keep no copy of the
+            settings, topics or order. The same goes for what the site learns
+            from the stories you open, hide or ask to see less of: it stays in
+            this browser and is never sent.
           </li>
           <li>
             <strong className="text-foreground">Reports and feedback.</strong>{" "}
@@ -157,6 +161,18 @@ function PrivacyPage() {
             site works without them.
           </li>
           <li>
+            <strong className="text-foreground">
+              Votes, suggestions and stories you send.
+            </strong>{" "}
+            Voting on a story, suggesting a translation fix and sending a story
+            on the website need an account. We store the story, your vote or the
+            text or link you wrote, and your account id. For a suggestion or a
+            story we also store the name on your account, and your IP address as
+            a one-way hash, never the address itself. A vote counts toward that
+            story's ranking. A suggestion or a story is checked automatically
+            before it can change anything.
+          </li>
+          <li>
             <strong className="text-foreground">Sign-in.</strong> The sign-in
             pages, and any page once you hold a session, load Clerk, which sets
             its own session cookies to keep you signed in.
@@ -200,7 +216,8 @@ function PrivacyPage() {
         </ul>
         <p>
           No ads and no sale of data. Accounts exist only on the website. We use
-          the data only to show the digest and report traffic totals.
+          the data only to run and rank the digest, report traffic totals and
+          handle what you send us.
         </p>
       </PageSection>
 
@@ -235,8 +252,10 @@ function PrivacyPage() {
             id. The app loads no third-party analytics, advertising or tracking
             code, and it does not ask to track you. Contribute opens
             aidr.today/contribute in an in-app Safari view, where sending a
-            story needs an aidr.today website account. You can delete your
-            account at any time at{" "}
+            story needs an aidr.today website account. Pages of aidr.today
+            opened in that view, such as a story page, Contribute, Privacy or
+            Support, are website pages, so the website's analytics services
+            above apply there. You can delete your account at any time at{" "}
             <a href={`${SITE_URL}/account`}>{SITE_URL}/account</a>, or in the
             app under Settings, Privacy, Delete account.
           </li>
