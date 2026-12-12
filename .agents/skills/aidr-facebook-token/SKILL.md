@@ -1,4 +1,5 @@
 ---
+
 name: aidr-facebook-token
 description: Mint a Facebook Page token for this install and store it in .env.local. Use when the Page token is missing, expired, or rejected, or when someone asks to reconnect the Facebook Page.
 ---
