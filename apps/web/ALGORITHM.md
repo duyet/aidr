@@ -642,6 +642,18 @@ kept in the `aidr-og` bucket at `thumb/v1/<sha256 of u>.webp`:
 - The route serves the R2 copy. A picture not drawn yet is resized through the
   Images binding while the monthly quota lasts and stored the same way;
   otherwise the answer is a 302 to the publisher, cached 5 minutes.
+- A publisher that refuses a server fetch of its resizer URL
+  (`/dims3/` or `/dims4/` paths with a `url=` original, Politico's 403)
+  is retried on the original file the `url` names, if that is a safe image
+  URL (`originalBehindResizer`). The thumbnail keeps the key of the story's
+  own URL, so the route finds it. The route keeps its 8 MB, 5 s source limits;
+  the render job allows 32 MB, because a wire-photo original is 8.8 MB. A
+  story with no fetchable picture falls back to the 302 above, which the
+  publisher may still refuse.
+- Feed bullets: a TL;DR bullet takes its picture from the first cited story
+  that has one. `/api/feed`, the day archive and `/api/public` read a cited
+  story the response's own window does not list by id
+  (`src/lib/tldr-image-lookup.ts`), so `?days=1` does not drop it.
 - Objects are kept. At about 3.3 KB each and 3,500 pictured stories a month
   they add about 140 MB a year. A lifecycle rule on `thumb/` would be safe:
   a missing object falls back as above. A taken-down picture stays at its
@@ -1431,9 +1443,12 @@ images rather than a broken-src fallback.
   `og:image` and video posters give the picture (#805).
 - **arXiv has no og:image.** When an item is an `arxiv.org/abs/<id>` page
   and the merged manifest still has no image, enrich fetches
-  `arxiv.org/html/<id>` (same safe fetch, timeout, and a 400 KB read cap)
+  `arxiv.org/html/<id>` (same safe fetch, timeout, and a 2 MB read cap)
   and takes the first `<img>` whose `src` starts with `<id>v<n>/`, resolved
-  against the final URL. A paper without an HTML version stays imageless.
+  against the final URL. Figures drawn as SVG are `<object>` tags and never
+  count (the thumb route refuses SVG), so the first raster figure can sit deep
+  in the page: 2509.24372's is at byte 428,986. A paper with no HTML version,
+  or with only SVG figures, stays imageless.
 
 - **Media identity is the URL, not the content.** Duplicates are found by
   `mediaIdentityKey` and collapse to one asset, in one manifest, across
