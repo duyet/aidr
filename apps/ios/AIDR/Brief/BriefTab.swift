@@ -1,15 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// The Feed tab: today's digest as a swipeable brief, then older days, one
-/// after another, for as long as the reader keeps going.
-///
-/// The store and the timeline are built for one language, so a change of
-/// language in Settings gives the tab a new identity: it starts over from the
-/// saved edition in the new language instead of keeping the old headlines.
 struct BriefTab: View {
   let lang: Lang
-  /// Feed is the selected tab.
   let isSelected: Bool
 
   var body: some View {
@@ -23,9 +16,6 @@ private struct BriefTabContent: View {
   @State private var store: BriefStore
   @State private var timeline: BriefTimeline
   @State private var path = NavigationPath()
-  /// The read stories the Feed hides. Taken when the Feed comes into view and
-  /// when the switch changes, never live: a page read while on screen stays
-  /// until the reader leaves the Feed and comes back.
   @State private var hiddenIds: Set<String>
   @Environment(\.scenePhase) private var scenePhase
   @Environment(AppState.self) private var appState
@@ -49,19 +39,15 @@ private struct BriefTabContent: View {
         .toolbar(.hidden, for: .navigationBar)
         .routeDestinations(lang: lang)
     }
-    // Read more sets the story list first, then pushes, so the story screen
-    // opens on the full list and never on a placeholder page.
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .task { await store.refresh() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await store.refresh() } }
     }
-    // Back from a story: the story just read leaves the Feed.
     .onChange(of: path.isEmpty) { _, empty in
       if empty { takeHidden() }
     }
     .onChange(of: ReadingMarks.shared.showRead) { _, _ in takeHidden() }
-    // The tab bar is pinned on the pager only; a pushed story tucks it on scroll.
     .onChange(of: path.isEmpty, initial: true) { _, empty in appState.feedPageOpen = !empty }
   }
 
@@ -70,7 +56,6 @@ private struct BriefTabContent: View {
     if ids != hiddenIds { hiddenIds = ids }
   }
 
-  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
   private func push(_ route: Route) {
     if Motion.enabled {
       path.append(route)
@@ -94,7 +79,6 @@ private struct BriefTabContent: View {
         onFinished: { store.finish() },
         onArrive: { timeline.arrived(on: $0) }, onRetry: { timeline.retry() }
       )
-      // Back from another tab: stories read there leave the Feed too.
       .onAppear { takeHidden() }
       .task(id: deck.date) {
         if let date = deck.date { timeline.start(after: date) }

@@ -3,9 +3,6 @@ import ClerkKit
 import ClerkKitUI
 import SwiftUI
 
-/// Settings > Account. Signing in is optional: a signed-out reader keeps every
-/// feature. Signed out it offers Clerk's AuthView; signed in it shows who and
-/// Sign out. Delete account sits under Privacy.
 struct AccountSection: View {
   let lang: Lang
 
@@ -42,9 +39,6 @@ struct AccountSection: View {
     .listRowBackground(Palette.muted)
   }
 
-  /// One row in both states, so the AuthView sheet hangs on a view that stays
-  /// put when sign-in completes. A modifier on the Section would be copied to
-  /// every row and present the sheet more than once.
   private func statusRow(_ user: User?) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       if let user {
@@ -71,7 +65,6 @@ struct AccountSection: View {
         .accessibilityIdentifier("settings-account-sign-in")
       }
     }
-    // Signed in while the sheet was open: the step finished.
     .onChange(of: user != nil) { _, signedIn in
       if signedIn, showingAuth { track(.signIn(.done)) }
     }
@@ -95,7 +88,6 @@ struct AccountSection: View {
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 }
 
-/// Delete account, shown under Privacy while signed in. Asks first.
 struct DeleteAccountSection: View {
   let lang: Lang
 
@@ -142,7 +134,6 @@ struct DeleteAccountSection: View {
       _ = try await user.delete()
       failure = nil
     } catch {
-      // A sign-in that is too old for a sensitive change also lands here.
       failure = t(
         "Không xóa được tài khoản. Hãy đăng xuất, đăng nhập lại rồi thử lại. ",
         "Could not delete the account. Sign out, sign in again, then try again. ") + error.localizedDescription

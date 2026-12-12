@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Account.
 struct AccountSettingsScreen: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore

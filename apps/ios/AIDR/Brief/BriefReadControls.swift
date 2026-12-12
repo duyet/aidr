@@ -1,11 +1,8 @@
 import AIDRKit
 import SwiftUI
 
-/// "Show read stories": brings the stories already read back into the Feed.
-/// Saved, so the Feed opens the same way next time.
 struct BriefShowReadToggle: View {
   let lang: Lang
-  /// Stories of this day already read.
   let readCount: Int
   let identifier: String
 
@@ -31,12 +28,9 @@ struct BriefShowReadToggle: View {
   }
 }
 
-/// A day whose stories were all read: one compact block in place of the
-/// previews, with the switch that shows them again.
 struct BriefCaughtUp: View {
   let lang: Lang
   let readCount: Int
-  /// "brief-cover" or "brief-day": the identifiers inside build on it.
   let idPrefix: String
 
   var body: some View {

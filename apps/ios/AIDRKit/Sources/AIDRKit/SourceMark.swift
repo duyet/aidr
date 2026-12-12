@@ -1,14 +1,8 @@
 import Foundation
 
-/// A publisher's mark: its own icon, bundled in the app for the busiest
-/// hosts, or the first letter of its name on a tint for every other host.
-/// The view always draws it beside the name (DESIGN.md §4, Source marks).
 public struct SourceMark: Equatable, Hashable, Sendable, Identifiable {
-  /// The registry key ("hn"), or the host for a letter tile.
   public let id: String
-  /// "Hacker News", or the bare host ("example.com") for a host the app does not know.
   public let name: String
-  /// The image set in the app's asset catalog ("mark-hn"). Nil draws the letter tile.
   public let asset: String?
 
   public init(id: String, name: String, asset: String?) {
@@ -17,23 +11,18 @@ public struct SourceMark: Equatable, Hashable, Sendable, Identifiable {
     self.asset = asset
   }
 
-  /// The letter tile's letter: the name's first letter or digit, upper case.
   public var letter: String {
     let first = name.first { $0.isLetter || $0.isNumber }
     return first.map { String($0).uppercased() } ?? "?"
   }
 
-  /// The letter tile's ink, from the palette by a stable hash of the id, so a
-  /// host has the same tile on every launch and every screen.
   public var tint: TopicColor { Topic.color(forTag: id) }
 }
 
-/// Which hosts have a bundled mark, and the name each one goes by.
 public enum SourceMarks {
   struct Entry: Sendable {
     let key: String
     let name: String
-    /// Matched exactly or as a dot-bounded suffix: "blog.github.com" is GitHub.
     let hosts: [String]
 
     init(_ key: String, _ name: String, _ hosts: [String]) {
@@ -43,8 +32,6 @@ public enum SourceMarks {
     }
   }
 
-  /// The 32 busiest publishers of the 3-day feed (story links and source rows
-  /// together), measured 2026-12-11. More specific hosts come first.
   static let entries: [Entry] = [
     Entry("techmeme", "Techmeme", ["techmeme.com"]),
     Entry("marketbrief", "MarketBrief", ["marketbrief.now"]),
@@ -80,11 +67,8 @@ public enum SourceMarks {
     Entry("interconnects", "Interconnects", ["interconnects.ai"]),
   ]
 
-  /// Keys whose official icon is in the asset catalog as `mark-<key>`.
-  /// Simon Willison and Ars Technica publish no icon large enough, so they keep the letter tile.
   static let bundled: Set<String> = Set(entries.map(\.key)).subtracting(["simonwillison", "arstechnica"])
 
-  /// "techmeme.com" for "WWW.Techmeme.com".
   static func normalize(_ host: String) -> String {
     let lower = host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     return lower.hasPrefix("www.") ? String(lower.dropFirst(4)) : lower
@@ -98,7 +82,6 @@ public enum SourceMarks {
     }
   }
 
-  /// The mark for a host. Nil only for an empty host.
   public static func mark(host: String?) -> SourceMark? {
     guard let host, !normalize(host).isEmpty else { return nil }
     if let entry = entry(for: host) {
@@ -109,13 +92,10 @@ public enum SourceMarks {
     return SourceMark(id: bare, name: bare, asset: nil)
   }
 
-  /// The mark of a link's host.
   public static func mark(url: String?) -> SourceMark? {
     mark(host: url.flatMap { TodayFormat.host($0) })
   }
 
-  /// Up to `limit` different marks among the story's sources, the article's
-  /// publisher first: the stack on the sources capsule.
   public static func stack(_ item: Item, limit: Int = 3) -> [SourceMark] {
     let rows = StoryDetail.sources(item)
     var seen = Set<String>()
@@ -128,7 +108,6 @@ public enum SourceMarks {
     return out
   }
 
-  /// The publishers whose marks the app bundles, for the credit line in About.
   public static var credits: [String] {
     entries.filter { bundled.contains($0.key) }.map(\.name)
       .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }

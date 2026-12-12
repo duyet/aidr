@@ -1,13 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The page that opens an older day: "Thứ Sáu, 27/11 · 54 tin". It is the
-/// seam between two editions: the date, how many stories the day had, its
-/// first stories with their pictures, and the way on.
 struct BriefDayPage: View {
   let header: BriefDayHeader
   let lang: Lang
-  /// The day's stories already read, hidden or not.
   var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
@@ -84,7 +80,6 @@ struct BriefDayPage: View {
   }
 }
 
-/// The last page: older days are still loading, could not load, or run out.
 struct BriefTailPage: View {
   let state: BriefTail
   let lang: Lang

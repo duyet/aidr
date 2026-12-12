@@ -1,6 +1,5 @@
 import Foundation
 
-/// A story page's place among the stories its day shows: "02/05".
 public struct BriefStoryNumber: Equatable, Sendable {
   public var position: Int
   public var total: Int
@@ -11,28 +10,17 @@ public struct BriefStoryNumber: Equatable, Sendable {
   }
 }
 
-/// The Feed with the stories already read taken out.
 public struct BriefReadView: Equatable, Sendable {
   public var deck: BriefDeck
   public var past: [BriefDaySection]
-  /// Stories of each day the reader has read, by edition date, hidden or not.
   public var read: [String: Int]
-  /// The places of the stories left, by page id. A story keeps its rank in
-  /// `position`, because page ids are built from it.
   public var numbers: [String: BriefStoryNumber] = [:]
 
-  /// The place a story page shows: counted over the stories left, or its
-  /// rank when nothing was hidden.
   public func number(of story: BriefStory) -> BriefStoryNumber {
     numbers[story.pageId] ?? BriefStoryNumber(position: story.position, total: story.total)
   }
 }
 
-/// Takes the read stories out of the Feed. Cover, video, end and day pages
-/// stay. The cover and each day page count and preview only the stories left,
-/// so a day whose stories were all read shows a count of 0 and draws its
-/// "All caught up" page. With `showRead` on nothing is hidden; the counts of
-/// read stories are still returned, for the switch that brings them back.
 public enum BriefReadFilter {
   public static func apply(
     deck: BriefDeck, past: [BriefDaySection], read: Set<String>, showRead: Bool
@@ -62,7 +50,6 @@ public enum BriefReadFilter {
       }
     }
     guard !showRead, !read.isEmpty else {
-      // Interests moved stories out of rank order: count them as they are read.
       let ranks = stories(deck.pages).map(\.position)
       if ranks != ranks.sorted() { number(stories(deck.pages)) }
       return BriefReadView(deck: deck, past: past, read: counts, numbers: numbers)

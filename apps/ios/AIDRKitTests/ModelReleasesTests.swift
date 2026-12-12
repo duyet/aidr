@@ -2,10 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// Model releases as the app reads /api/models (apps/web/ALGORITHM.md §8b):
-/// the production response decodes, specs read as the web writes them, the
-/// list groups by day in the server's order, and a Vietnamese screen never
-/// shows an English headline.
 struct ModelReleasesTests {
   static func page(_ json: String) throws -> ModelReleasesPage {
     try APIClient.decode(ModelReleasesPage.self, from: Data(json.utf8))
@@ -57,7 +53,6 @@ struct ModelReleasesTests {
     #expect(days.first?.releases.first?.kind.label(.vi) == "Trọng số mở")
   }
 
-  /// A story with no Vietnamese title comes with its English one, marked by `title_lang`; the app does not show it.
   @Test func aStoryTitleShowsOnlyInItsOwnLanguage() throws {
     let stories = #"[{"id":"f1a00001c0ffee01","title":"Fern-3 ships","title_lang":"en","path":"/f1a00001?lang=vi","published_at":1}]"#
     let page = try Self.page(#"{"releases":[\#(Self.release("a", date: "2026-12-11", stories: stories))]}"#)

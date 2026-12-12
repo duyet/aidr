@@ -2,7 +2,6 @@ import AIDRKit
 import SwiftUI
 
 extension ReaderAppearance {
-  /// nil follows the system.
   var colorScheme: ColorScheme? {
     switch self {
     case .system, .eink: nil
@@ -13,7 +12,6 @@ extension ReaderAppearance {
 }
 
 extension ReaderTextSize {
-  /// The Dynamic Type range the app allows: one size, or every size.
   var dynamicTypeRange: ClosedRange<DynamicTypeSize> {
     switch self {
     case .system: .xSmall ... .accessibility5

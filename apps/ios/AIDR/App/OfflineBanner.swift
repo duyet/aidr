@@ -1,16 +1,10 @@
 import AIDRKit
 import SwiftUI
 
-/// The one offline line, the same component and words on every tab:
-/// "Offline · Saved 2 hr. ago" on a quiet paper strip. Today, the Feed's cover
-/// and end page, a story, the Archive pages and Search all draw this.
 struct OfflineBanner: View {
-  /// When the server last confirmed the copy on screen.
   let savedAt: Date?
   let lang: Lang
-  /// The UI tests find the line by this id on each screen.
   var identifier = "offline-note"
-  /// Extra diagnostics for the accessibility tree, e.g. the last error.
   var detail: String?
 
   var body: some View {

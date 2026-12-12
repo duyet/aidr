@@ -3,8 +3,6 @@ import Foundation
 import Testing
 
 struct ArchiveDayTests {
-  /// Trimmed from /date/2026-11-20.md?lang=vi: a digest whose first bullet
-  /// links no story, an escaped bracket in a title, summaries on the top ranks.
   static let vi = #"""
     # Tin AI ngày Thứ Sáu, 20 thg 11, 2026
 
@@ -47,7 +45,6 @@ struct ArchiveDayTests {
     92 more stories on the HTML page.
     """#
 
-  /// An early day: no digest section, just the ranked list.
   static let old = #"""
     # Tin AI ngày Thứ Bảy, 15 thg 8, 2026
 
@@ -58,7 +55,6 @@ struct ArchiveDayTests {
 
   @Test func countIsListedPlusMoreAsOnTheWeb() {
     let day = ArchiveDay.parse(markdown: Self.vi, date: "2026-11-20", lang: .vi)
-    // 4 numbered lines + 66 more. The web calendar shows 70 for this fixture's shape.
     #expect(day.listed == 4)
     #expect(day.moreCount == 66)
     #expect(day.total == 70)
@@ -95,8 +91,8 @@ struct ArchiveDayTests {
 
   @Test func vietnameseNeverShowsTheEnglishFallback() {
     let day = ArchiveDay.parse(markdown: Self.vi, date: "2026-11-20", lang: .vi)
-    #expect(day.stories.map(\.rank) == [1, 2, 4])  // rank 3 links lang=en
-    #expect(day.listed == 4)  // but it still counts as a story of the day
+    #expect(day.stories.map(\.rank) == [1, 2, 4])
+    #expect(day.listed == 4)
   }
 
   @Test func digestBulletsKeepTheirOptionalStoryLink() {
@@ -119,7 +115,6 @@ struct ArchiveDayTests {
   }
 
   @Test func englishDigestUnderVietnameseIsHidden() {
-    // The same English file read as Vietnamese must show no digest and no stories.
     let day = ArchiveDay.parse(markdown: Self.en.replacingOccurrences(of: "lang=en", with: "lang=vi"), date: "2026-11-19", lang: .vi)
     #expect(day.digest.isEmpty)
   }

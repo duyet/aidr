@@ -2,10 +2,8 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// Every screen words its freshness the same way, and a saved copy says when
-/// it was saved on the phone's own clock.
 struct FreshnessLabelTests {
-  let saved = Date(timeIntervalSince1970: 1_795_849_920)  // 07:12:00 UTC
+  let saved = Date(timeIntervalSince1970: 1_795_849_920)
 
   @Test func aMinuteOldCopyWasUpdatedJustNow() {
     let now = saved.addingTimeInterval(20)
@@ -21,7 +19,6 @@ struct FreshnessLabelTests {
     #expect(vi.hasPrefix("Cập nhật ") && vi.contains("5") && vi.contains("phút"))
   }
 
-  /// A minute timeline ticks at the minute boundary, which can be before a refresh that just landed.
   @Test func aTimeAHairInTheFutureStillReadsJustNow() {
     let now = saved.addingTimeInterval(-34)
     #expect(FreshnessLabel.line(updatedAt: saved, offline: false, lang: .en, now: now) == "Updated just now")
@@ -62,7 +59,6 @@ struct FreshnessLabelTests {
     #expect(FreshnessLabel.line(updatedAt: nil, offline: true, lang: .vi) == "Ngoại tuyến")
   }
 
-  /// Every tab shows the same offline line, in the reader's language only.
   @Test func theOfflineBannerSaysHowOldTheSavedCopyIs() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     let saved = now.addingTimeInterval(-2 * 3600)

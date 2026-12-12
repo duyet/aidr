@@ -5,7 +5,6 @@ import Testing
 struct BriefVideoLayoutTests {
   static let reel: CGFloat = 9.0 / 16.0
 
-  /// The reel prints its captions to the edges: a tall phone shows its whole width.
   @Test func aTallPhoneShowsTheWholeWidth() {
     let page = CGSize(width: 402, height: 874)
     let frame = BriefVideoLayout.frame(in: page, aspect: Self.reel)
@@ -14,7 +13,6 @@ struct BriefVideoLayoutTests {
     #expect(frame.height < page.height, "the backdrop shows above and below")
   }
 
-  /// The title band never lies over the reel, whose ticker runs along its foot.
   @Test func theVideoSitsBetweenTheStatusBarAndTheTitleBand() {
     let page = CGSize(width: 402, height: 874)
     let rect = BriefVideoLayout.stage(in: page, top: 74, bottom: 260, aspect: Self.reel)

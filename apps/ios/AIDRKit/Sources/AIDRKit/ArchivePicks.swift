@@ -1,8 +1,6 @@
 import Foundation
 
-/// The date range label of a week.
 public enum ArchiveWeekStrip {
-  /// "Tuần 48 · 23–29/11" / "Week 48 · Nov 23–29".
   public static func label(_ week: String, lang: Lang) -> String? {
     guard let dates = ArchiveCalendar.weekDates(week) else { return nil }
     let s = dates[0].split(separator: "-").compactMap { Int($0) }
@@ -21,13 +19,10 @@ public enum ArchiveWeekStrip {
   }
 }
 
-/// One card of a day's highlights: a digest bullet or a top ranked story.
 public struct ArchiveHighlight: Equatable, Sendable, Identifiable {
   public var text: String
-  /// The story's 8-character id, when there is one to open.
   public var storyId: String?
   public var category: String?
-  /// The publisher host.
   public var host: String?
   public var id: String
 
@@ -40,13 +35,9 @@ public struct ArchiveHighlight: Equatable, Sendable, Identifiable {
   }
 }
 
-/// What the calendar shows for a selected day.
 public enum ArchiveHighlights {
   public static let limit = 7
 
-  /// The digest bullets in their order, then the top ranked stories the digest
-  /// did not cite, one card per story, at most `limit`. A bullet takes its
-  /// topic and publisher from the ranked line of the story it cites.
   public static func pick(_ day: ArchiveDay, limit: Int = ArchiveHighlights.limit) -> [ArchiveHighlight] {
     var ranked: [String: ArchiveRankedStory] = [:]
     for story in day.stories where ranked[story.storyId] == nil { ranked[story.storyId] = story }
@@ -75,9 +66,7 @@ public enum ArchiveHighlights {
   }
 }
 
-/// A weekly edition's card pictures, so that none is on screen twice.
 public enum ArchiveCardPictures {
-  /// The item ids of the cards whose picture an earlier card in `lang` already shows.
   public static func repeated(_ edition: ArchiveWeekEdition, lang: Lang) -> Set<String> {
     var shown: Set<String> = []
     var repeats: Set<String> = []

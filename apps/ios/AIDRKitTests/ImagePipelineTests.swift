@@ -90,10 +90,7 @@ struct ImagePipelineTests {
     #expect(server.requests.count == 2)
   }
 
-  /// A network hands a body over in many pieces. Read that way, a picture must
-  /// decode to the same pixels as its whole body, and one over the cap must still be dropped.
   @Test func aBodyInManyChunksDecodesToTheSamePixelsAndTheCapStillHolds() async throws {
-    // Noise from a fixed seed, so the PNG does not compress below a few pieces.
     var seed: UInt32 = 7
     var pixels = [UInt8](repeating: 255, count: 400 * 300 * 4)
     for i in pixels.indices where i % 4 != 3 {

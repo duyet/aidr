@@ -1,6 +1,5 @@
 import Foundation
 
-/// The SF Symbol a topic wears on a picture placeholder.
 public enum TopicGlyph {
   public static let fallback = "newspaper"
 
@@ -13,7 +12,6 @@ public enum TopicGlyph {
     "open source": "chevron.left.forwardslash.chevron.right",
   ]
 
-  /// Case and spaces do not matter; an unknown or missing category gets `fallback`.
   public static func symbol(forCategory category: String?) -> String {
     Topic.canonical(category).flatMap { symbols[$0] } ?? fallback
   }

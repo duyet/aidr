@@ -2,27 +2,14 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The story page, laid out like a magazine page: the picture whole over a
-/// blurred copy of itself, a big tight headline, the AI;DR summary in a
-/// readable measure, a share line, the sources, and tags.
-///
-/// The pages of the list that opened the story sit side by side in a paging
-/// scroll view. The page on each side is built before the finger moves, from
-/// the disk cache, so a swipe does not open onto a blank page. The page
-/// scrolls vertically inside it and the system keeps each drag on its first axis.
 struct StoryScreen: View {
   let id: String
   let lang: Lang
 
   @State private var shownID: String?
-  /// The last page the pager actually settled on. `shownID` can clear for a
-  /// frame while the scroll view retargets; the neighbors stay built around this.
   @State private var parked: String
-  /// The list that opened this story, or the story alone. Read once: the
-  /// app-wide list changes when another tab or screen opens a story.
   @State private var ids: [String]
   @State private var chrome = StoryChrome()
-  /// The story a pull past the end opened, pushed like a Read next row.
   @State private var pulled: Route?
   @Environment(AppState.self) private var appState
 
@@ -34,15 +21,12 @@ struct StoryScreen: View {
     _ids = State(initialValue: Self.pages(list, opening: id))
   }
 
-  /// `list` once per id, in order, when it holds `id`; else `id` alone.
-  /// Repeated ids would break the pager's identity and its scroll position.
   static func pages(_ list: [String], opening id: String) -> [String] {
     var seen = Set<String>()
     let unique = list.filter { seen.insert($0).inserted }
     return unique.contains(id) ? unique : [id]
   }
 
-  /// The page on screen, and the one on each side.
   private var focus: String { shownID ?? parked }
 
   private var nearIDs: Set<String> {
@@ -55,8 +39,6 @@ struct StoryScreen: View {
   var body: some View {
     ScrollViewReader { proxy in
       ScrollView(.horizontal) {
-        // Not lazy: the next page has to exist before the swipe, or the first
-        // frames of it are the empty scroll background.
         HStack(spacing: 0) {
           ForEach(ids, id: \.self) { storyID in
             Group {
@@ -75,30 +57,21 @@ struct StoryScreen: View {
       .scrollTargetBehavior(.paging)
       .scrollPosition(id: $shownID)
       .scrollIndicators(.hidden)
-      // The page on screen is always the focused one, never the placeholder at
-      // offset zero, also when the list arrives after the first layout.
       .onAppear { reveal(proxy) }
       .onChange(of: ids) { _, _ in reveal(proxy) }
     }
     .onChange(of: shownID) { _, next in
       if let next { parked = next }
     }
-    // A screen that opened on its story alone takes the list set right after
-    // the push, while the reader is still on the first page.
     .onChange(of: appState.storyIDs) { _, list in adopt(list) }
     // A right swipe turns the page. iOS 26 also treats a drag anywhere on the
     // page as back, which was sending a pull and a previous-story swipe home.
     .background(StoryPopGate(allowsEdgePop: ids.first == focus))
-    // Every page runs up under the bars; one with no picture leaves their room itself.
     .ignoresSafeArea(.container, edges: .top)
     .background(Palette.background)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackgroundVisibility(chrome.heroUnderBar ? .hidden : .automatic, for: .navigationBar)
-    // The page color behind the clock and the back button, so the words never
-    // run under them once the picture has scrolled away.
     .overlay(alignment: .top) {
-      // From the top edge of the screen: laid out in the safe area, the
-      // backdrop started under the clock and left it bare.
       ZStack(alignment: .top) {
         if !chrome.heroUnderBar { StoryBarBackdrop().transition(.opacity) }
       }
@@ -107,16 +80,11 @@ struct StoryScreen: View {
       .allowsHitTesting(false)
       .animation(Motion.quick, value: chrome.heroUnderBar)
     }
-    // One destination for the screen, not one per page of the pager.
     .navigationDestination(item: $pulled) { RouteDestination(route: $0, lang: lang) }
-    // No bottom bar of its own: the actions sit inline under the tags. The tab
-    // bar stays; RootView lets it tuck into its minimized form as the page
-    // scrolls, and StoryTabBarScrollTarget points it at the page on screen.
     .accessibilityAction(named: Text(lang == .vi ? "Tin sau" : "Next story")) { turn(1) }
     .accessibilityAction(named: Text(lang == .vi ? "Tin trước" : "Previous story")) { turn(-1) }
   }
 
-  /// What a tap on a Read next row does: hand over its list, then push.
   private func openNext(_ next: String, neighbors: [String]) {
     appState.storyIDs = neighbors
     var transaction = Transaction()
@@ -133,7 +101,6 @@ struct StoryScreen: View {
   private func reveal(_ proxy: ScrollViewProxy) {
     let target = focus
     scroll(proxy, to: target)
-    // Once more after this layout pass, for a list that changed in it.
     Task { @MainActor in scroll(proxy, to: target) }
   }
 
@@ -153,22 +120,15 @@ struct StoryScreen: View {
   }
 }
 
-/// Where the story picture stands against the status and navigation bars.
 enum StoryHeroBar {
-  /// The bottom of the status and navigation bars on a Dynamic Island phone.
   static let barBottom: CGFloat = 116
-  /// How far down the page color behind the bars reaches.
   static let backdropHeight = barBottom + 12
 
-  /// True while the picture still fills the space under the bars. A picture
-  /// not measured yet counts as covering, so the bar does not flash on open.
   static func covers(scrolled: CGFloat, heroHeight: CGFloat) -> Bool {
     heroHeight <= 0 || scrolled < heroHeight - barBottom
   }
 }
 
-/// The page color behind the status and navigation bars, fading out below
-/// them.
 private struct StoryBarBackdrop: View {
   var body: some View {
     LinearGradient(
@@ -185,16 +145,12 @@ private struct StoryBarBackdrop: View {
   }
 }
 
-/// What the shown page tells the screen around it.
 @MainActor
 @Observable
 final class StoryChrome {
-  /// The shown page has a picture under the navigation bar.
   var heroUnderBar = false
 }
 
-/// One story in the pager, with its own store: painted from the disk cache
-/// (or the feed's copy) at once, then refreshed.
 private struct StoryPage: View {
   let id: String
   let lang: Lang
@@ -221,7 +177,6 @@ private struct StoryPage: View {
   var body: some View {
     content
       .task { await store.load() }
-      // Only the page on screen counts as read, not the neighbors built beside it.
       .onChange(of: isCurrent, initial: true) { _, current in
         if current {
           ReadingMarks.shared.markRead(id)
@@ -231,7 +186,6 @@ private struct StoryPage: View {
       .onChange(of: scenePhase) { _, phase in
         if phase == .active, isCurrent { Task { await store.refresh() } }
       }
-      // The pages beside the shown one are drawn but not read out.
       .accessibilityHidden(!isCurrent)
   }
 
@@ -272,13 +226,10 @@ private struct StoryContent: View {
   let openNext: @MainActor (String, [String]) -> Void
 
   @Environment(AppState.self) private var appState
-  /// The ids of the Read next rows, in order.
   @State private var readNext: [String] = []
   @State private var hero: HeroState
-  /// The picture or poster the hero shows, so the viewer opens on it.
   @State private var heroURL: URL?
   @State private var heroHeight: CGFloat = 0
-  /// The picture still fills the space under the navigation bar.
   @State private var heroCoversBar = true
   @State private var scroll = StoryScroll()
   @State private var web: StoryLink?
@@ -286,10 +237,8 @@ private struct StoryContent: View {
   @State private var showingSources = false
   @State private var contributing = false
   @State private var showingMedia = false
-  /// The note shown after a picture or video report, then cleared.
   @State private var reportNote: StoryReportNote?
   @Namespace private var pictureZoom
-  /// The column the reader picked for this story. Nil until they pick.
   @State private var chosen: Lang?
 
   init(
@@ -304,7 +253,6 @@ private struct StoryContent: View {
     self.lang = lang
     self.isCurrent = isCurrent
     self.chrome = chrome
-    // Paint the first frame from whatever size the rows already decoded, so the zoom lands on a picture.
     let empty: HeroState = StoryDetail.videos(item).isEmpty ? .absent : .loading
     if let url = StoryDetail.heroSources(item).first {
       let pipeline = ImagePipeline.shared
@@ -316,9 +264,6 @@ private struct StoryContent: View {
     }
   }
 
-  /// The column on screen. Either reader can pick the other one. An English
-  /// reader starts on English. A Vietnamese reader starts on Vietnamese, or
-  /// English when the story has no Vietnamese.
   private var textLang: Lang {
     if let chosen, StoryDetail.hasText(item, lang: chosen) { return chosen }
     guard lang == .vi else { return .en }
@@ -349,19 +294,11 @@ private struct StoryContent: View {
         heroBlock
         column
       }
-      // The tab bar follows this page's scroll, not the sideways pager's.
       .background(StoryTabBarScrollTarget(isCurrent: isCurrent))
     }
-    // The picture runs up under the status bar and the navigation bar, so a
-    // story opens full bleed. With no picture `heroBlock` holds their room.
     .ignoresSafeArea(.container, edges: .top)
-    // A pull past the top has to move, or the hero cannot grow.
     .scrollBounceBehavior(.always, axes: .vertical)
-    // The bar sits clear on the picture, then takes its usual edge once the
-    // text scrolls up under the clock.
     .aidrHeroUnderBar(heroUnderBar)
-    // No bottom edge effect under the tab bar, as on the list tabs: a hard one
-    // drew a blank band and a soft one washed out the last lines.
     .aidrNoBottomEdge()
     .onScrollGeometryChange(
       for: Bool.self,
@@ -371,16 +308,9 @@ private struct StoryContent: View {
     ) { _, covers in
       heroCoversBar = covers
     }
-    // Keyed on both: a page with no picture that becomes the current one
-    // must clear the flag the page before it left set, or the bar stays clear
-    // and its backdrop off while the words scroll up under the clock.
     .onChange(of: [isCurrent, heroUnderBar], initial: true) { _, _ in
       if isCurrent { chrome.heroUnderBar = heroUnderBar }
     }
-    // Only a pull past an edge is tracked, so scrolling inside the story costs
-    // nothing. At the top the hero grows to show the whole picture (a story
-    // refreshes when it opens and when the app comes back, so that pull is the
-    // picture's). At the end the pull opens the next story.
     .onScrollGeometryChange(
       for: CGFloat.self,
       of: { geometry in
@@ -393,8 +323,6 @@ private struct StoryContent: View {
       scroll.offset = min(0, past)
       scroll.endPull = max(0, past)
     }
-    // How far down the reader is, in twentieths, for the Continue row on
-    // Today. It changes once per 5% of the story, not on every frame.
     .onScrollGeometryChange(
       for: Int.self,
       of: { geometry in
@@ -405,7 +333,6 @@ private struct StoryContent: View {
     ) { _, step in
       if isCurrent { ContinueMarks.shared.record(item.id, step: step) }
     }
-    // Decided as the finger lifts. The bounce of a fling never counts.
     .onScrollPhaseChange { old, new in
       scroll.dragging = new == .interacting
       if old == .interacting, new != .interacting, isCurrent, StoryPull.opens(scroll.endPull) {
@@ -428,8 +355,6 @@ private struct StoryContent: View {
       withAnimation(Motion.quick) { reportNote = nil }
     }
     .accessibilityIdentifier("story-screen")
-    // The neighbors load their picture without Low Data access; the page
-    // that becomes the current one loads again with it.
     .task(id: heroLoadKey) { await loadHero() }
     .fullScreenCover(item: $web) { link in
       StorySafariView(url: link.url).ignoresSafeArea()
@@ -461,11 +386,8 @@ private struct StoryContent: View {
     openNext(next, appState.storyIDs.contains(next) ? appState.storyIDs : readNext)
   }
 
-  // MARK: Hero
-
   @ViewBuilder private var heroBlock: some View {
     if case .absent = hero {
-      // Nothing to show: the words start below the bars and their backdrop.
       Color.clear.frame(height: StoryHeroBar.backdropHeight)
     } else {
       let media = StoryDetail.media(item)
@@ -483,7 +405,6 @@ private struct StoryContent: View {
     }
   }
 
-  /// "Play video" when the hero opens on a video; else what the viewer holds.
   private func openLabel(_ media: [StoryMedia]) -> String {
     let start = StoryDetail.startPage(media, hero: heroURL)
     if media.indices.contains(start), media[start].isVideo { return lang == .vi ? "Phát video" : "Play video" }
@@ -491,7 +412,6 @@ private struct StoryContent: View {
     return lang == .vi ? "Xem ảnh" : "Open picture"
   }
 
-  /// The first of the story's picture and video posters that loads and is not blank.
   private func loadHero() async {
     for url in StoryDetail.heroSources(item) {
       if let hit = ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.hero) {
@@ -508,15 +428,10 @@ private struct StoryContent: View {
         return
       }
     }
-    // A picture already on screen stays. A video keeps the placeholder as its way in.
     if case .ready = hero { return }
     withAnimation(Motion.spring) { hero = hasVideo ? .loading : .absent }
   }
 
-  // MARK: Text
-
-  /// The reading column, after the picture: the credit and language line, the
-  /// meta line, headline, summary, tags, the actions and Read next.
   private var column: some View {
     VStack(alignment: .leading, spacing: 0) {
       slimLine.padding(.bottom, Spacing.md)
@@ -534,8 +449,6 @@ private struct StoryContent: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// One slim line under the picture: the compact language switch, then the
-  /// picture's credit to its right.
   private var slimLine: some View {
     HStack(spacing: Spacing.md) {
       languageSwitch.fixedSize()
@@ -566,18 +479,13 @@ private struct StoryContent: View {
     )
   }
 
-  // MARK: Report a picture or video
-
-  /// The hero picture's URL while the page shows one.
   private var reportHeroURL: URL? { hasHero ? StoryDetail.safeURL(item.imageUrl) : nil }
 
-  /// What the more menu's report covers: the picture on the page and its videos.
   private var reportableMedia: [(MediaReportKind, URL)] {
     let picture: [(MediaReportKind, URL)] = reportHeroURL.map { [(MediaReportKind.image, $0)] } ?? []
     return picture + StoryDetail.videos(item).map { (MediaReportKind.video, $0.url) }
   }
 
-  /// The more menu's report action; nil hides it on a story with no picture or video.
   private var reportAction: (() -> Void)? {
     let media = reportableMedia
     guard !media.isEmpty else { return nil }
@@ -592,7 +500,6 @@ private struct StoryContent: View {
     }
   }
 
-  /// Sends one report per media and says whether they went through.
   private func report(_ media: [(MediaReportKind, URL)]) {
     let id = item.id
     Task {
@@ -624,8 +531,6 @@ private struct StoryContent: View {
     }
   }
 
-  // MARK: Share card
-
   private var cardContent: ShareCardContent {
     let meta = StoryDetail.meta(item, lang: lang)
     return ShareCardContent(
@@ -636,13 +541,9 @@ private struct StoryContent: View {
   }
 }
 
-/// The next stories in the list that opened this one, from the cached feed,
-/// as flat rows with a thumbnail when the story has one. Read once per story,
-/// not on every redraw.
 private struct StoryReadNext: View {
   let currentID: String
   let lang: Lang
-  /// The rows' ids, for the pull past the end.
   @Binding var ids: [String]
 
   @Environment(AppState.self) private var appState
@@ -664,22 +565,17 @@ private struct StoryReadNext: View {
             story: story, learned: learned, lang: lang, identifier: "read-next-\(index + 1)",
             neighbors: appState.storyIDs.contains(story.id) ? appState.storyIDs : stories.map(\.id)
           )
-          // The rows bring their own gutter; the column already has one.
           .padding(.horizontal, -Spacing.lg)
         }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    // The rows push their story with a plain push, not the zoom of the list that opened this one.
     .environment(\.storyZoom, nil)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("story-read-next")
-    // Rows here use the opener of the tab stack that shows the story, so a long
-    // press can offer Open. Each opener is a plain push.
     .task(id: "\(currentID)|\(lang.rawValue)|\(prefsStore.prefs.bilingual)") { await load() }
   }
 
-  /// The feed is read off the main thread when this process has not decoded it yet.
   private func load() async {
     let saved = await ContentClient.live.savedFeed()
     if Task.isCancelled { return }
@@ -797,8 +693,6 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
       schedule()
     }
 
-    /// After this pass: on the first one the controllers around the page are
-    /// not in place yet.
     private func schedule() {
       Task { @MainActor [weak self] in self?.apply() }
     }
@@ -822,8 +716,6 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
       owners = controllers.map { Owner(controller: $0) }
     }
 
-    /// Gives the edge back, only where this page still holds it: the page or
-    /// story that took over may have claimed it first.
     func relinquish() {
       let scroll = claimed
       for owner in owners {
@@ -834,8 +726,6 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
       claimed = nil
     }
 
-    /// The page's vertical scroll view: the nearest one above this view. The
-    /// pager is further up.
     private func enclosingScrollView() -> UIScrollView? {
       var view = superview
       while let current = view {
@@ -856,7 +746,6 @@ private struct StoryTabBarScrollTarget: UIViewRepresentable {
   }
 }
 
-/// What a picture or video report came to.
 enum StoryReportNote: Hashable {
   case sent
   case failed
@@ -871,7 +760,6 @@ enum StoryReportNote: Hashable {
   }
 }
 
-/// The short confirmation after a report, floating over the bottom of the page.
 private struct StoryReportToast: View {
   let note: StoryReportNote
   let lang: Lang
@@ -894,7 +782,6 @@ private struct StoryReportToast: View {
 }
 
 extension View {
-  /// No bottom edge effect, over the hard one the tabs above set.
   @ViewBuilder
   fileprivate func aidrNoBottomEdge() -> some View {
     if #available(iOS 26, *) {

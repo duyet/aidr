@@ -1,14 +1,10 @@
 import Foundation
 import os
 
-/// Port of apps/web/src/lib/highlight.ts and keyword-highlight.ts. Offsets are
-/// UTF-16, as in JavaScript, so the segments match the web's character for
-/// character (golden test in AIDRKitTests).
 public enum Highlight {
   public struct TitleSegment: Equatable, Sendable {
     public var text: String
     public var highlighted: Bool
-    /// The input tag that produced a highlighted segment.
     public var tag: String?
   }
 
@@ -22,7 +18,6 @@ public enum Highlight {
   static let maxHighlights = 3
   static let maxNumbers = 4
 
-  /// Names that deserve a highlight even when the item has no tags.
   public static let titleKeywords = [
     "Hugging Face", "OpenRouter", "Anthropic", "DeepMind", "DeepSeek", "Microsoft", "OpenAI",
     "Nvidia", "Alibaba", "Mistral", "Stability", "Perplexity", "Together", "Fireworks", "SpaceX",
@@ -31,8 +26,6 @@ public enum Highlight {
     "GLM", "Fable", "Astra", "Meta", "xAI", "GPT", "MCP", "RAG",
   ]
 
-  /// The item's tags, then the keyword list, then the feed's learned
-  /// keywords, de-duplicated case-insensitively.
   public static func tagsForHighlight(_ itemTags: [String], learned: [String] = []) -> [String] {
     var seen = Set<String>()
     var out: [String] = []
@@ -46,10 +39,6 @@ public enum Highlight {
     return out
   }
 
-  // MARK: Title highlights
-
-  /// Splits `title` wherever one of `tags` appears as a whole word, case
-  /// insensitive, at most 3 distinct tags, longest tag first.
   public static func title(_ title: String, tags: [String]) -> [TitleSegment] {
     if title.isEmpty || tags.isEmpty { return [TitleSegment(text: title, highlighted: false)] }
 
@@ -121,8 +110,6 @@ public enum Highlight {
     return out
   }
 
-  // MARK: Keyword highlights (numbers and entities)
-
   static let urlPattern = try! NSRegularExpression(
     pattern: #"\b(?:https?://|www\.)[^\s<>"']+"#, options: [.caseInsensitive])
 
@@ -153,8 +140,6 @@ public enum Highlight {
     list.contains { a.location < NSMaxRange($0) && NSMaxRange(a) > $0.location }
   }
 
-  /// Money, percentages and scaled or approximate numbers. A bare number
-  /// (a year, a count, a version digit) stays plain.
   public static func numberRanges(_ text: String) -> [NSRange] {
     let ns = text as NSString
     let urls = urlRanges(ns)
@@ -168,9 +153,6 @@ public enum Highlight {
     return out
   }
 
-  /// Whole word, case insensitive: is `needle` written in `text` with a
-  /// capital letter? Lowercase topic tags ("funding") are not names.
-  /// `lower` is `text` lowercased, once for every needle.
   static func appearsAsName(_ text: NSString, lower: NSString, _ needle: String) -> Bool {
     let n = needle.lowercased()
     if n.isEmpty { return false }
@@ -209,13 +191,9 @@ public enum Highlight {
     return out
   }
 
-  /// Rows split their text in `body`, and every read or like redraws them.
-  /// The same text, tags and learned keywords always split the same way.
   private static let memo = OSAllocatedUnfairLock(initialState: [String: [Segment]]())
   static let memoLimit = 512
 
-  /// Splits `text` into plain, number and entity segments. Numbers win an
-  /// overlap, URLs are never highlighted, the segments join back to `text`.
   public static func keywords(_ text: String, tags: [String] = [], learned: [String] = []) -> [Segment] {
     if text.isEmpty { return [Segment(text: text, kind: nil)] }
     let key = [text, tags.joined(separator: "\u{1F}"), learned.joined(separator: "\u{1F}")]
@@ -223,7 +201,6 @@ public enum Highlight {
     if let hit = memo.withLock({ $0[key] }) { return hit }
     let segments = split(text, tags: tags, learned: learned)
     memo.withLock { kept in
-      // Drop half, not all: a feed's worth of rows would otherwise split again right after the reset.
       if kept.count >= memoLimit { for old in Array(kept.keys.prefix(memoLimit / 2)) { kept[old] = nil } }
       kept[key] = segments
     }
@@ -249,15 +226,12 @@ public enum Highlight {
     return out
   }
 
-  // MARK: Helpers
-
   static func slice(_ s: NSString, _ start: Int, _ end: Int) -> String {
     let lo = min(max(start, 0), s.length)
     let hi = min(max(end, lo), s.length)
     return s.substring(with: NSRange(location: lo, length: hi - lo))
   }
 
-  /// JavaScript's /\p{L}/u on one UTF-16 code unit: a lone surrogate is not a letter.
   static func isLetter(_ unit: unichar) -> Bool {
     guard let scalar = Unicode.Scalar(unit) else { return false }
     switch scalar.properties.generalCategory {

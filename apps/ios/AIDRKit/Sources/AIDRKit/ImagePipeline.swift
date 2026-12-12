@@ -3,23 +3,14 @@ import ImageIO
 import UIKit
 import os
 
-/// A decoded story picture, already shrunk for the screen.
 public struct PipelineImage: @unchecked Sendable {
   public let image: UIImage
-  /// Width over height of the picture as the publisher made it.
   public let aspect: CGFloat
-  /// A near-black or near-white flat picture, such as a dark link card whose
-  /// text is a few pixels. It says nothing, so a placeholder is better.
   public let isBlank: Bool
 
-  /// Bytes of the decoded bitmap, for the memory cache's budget.
   var cost: Int { Int(image.size.width * image.size.height * image.scale * image.scale) * 4 }
 }
 
-/// Downloads story pictures, shrinks them with ImageIO and keeps them in
-/// memory. Decoding runs off the main thread, so a fast scroll never waits on
-/// a JPEG. The URLCache keeps the bytes on disk. These are third-party hosts:
-/// no X-AIDR-Client header goes with them, only API calls carry it.
 public final class ImagePipeline: @unchecked Sendable {
   public static let shared = ImagePipeline()
 
@@ -28,28 +19,22 @@ public final class ImagePipeline: @unchecked Sendable {
     init(_ value: PipelineImage) { self.value = value }
   }
 
-  /// The longest side, in pixels, of each size a screen asks for.
   public static let row = 288
   public static let backdrop = 48
   public static let card = 1200
-  /// The story page's hero. The viewer and its strip paint from this copy first.
   public static let hero = 1400
   public static let poster = 1280
 
   private let cache = NSCache<NSString, Entry>()
   private let session: URLSession
   private let loading = OSAllocatedUnfairLock(initialState: [String: Task<PipelineImage?, Never>]())
-  /// When each picture that failed for a reason of its own last did.
   private let failures = OSAllocatedUnfairLock(initialState: [String: Date]())
 
-  /// The largest picture body taken, in bytes. A publisher's 30 MB GIF is not a story picture.
   public static let maxDownloadBytes = 8 * 1024 * 1024
-  /// How long a failed picture is not asked for again.
   static let failureMemory: TimeInterval = 10 * 60
 
   public init(session: URLSession = .shared) {
     self.session = session
-    // Rows are tens of kilobytes and a brief page is megabytes, so the limit is bytes, not a count.
     cache.totalCostLimit = 96 * 1024 * 1024
   }
 
@@ -57,19 +42,13 @@ public final class ImagePipeline: @unchecked Sendable {
     "\(maxPixel)|\(url.absoluteString)" as NSString
   }
 
-  /// A picture already decoded at this size, for the first frame of a row.
   public func cached(_ url: URL, maxPixel: Int) -> PipelineImage? {
     cache.object(forKey: key(url, maxPixel))?.value
   }
 
-  /// The picture at `url`, no larger than `maxPixel` on its long side. Nil on any
-  /// failure. A second caller for the same picture and size awaits the first.
-  /// `constrainedAccess` false keeps the load off Low Data Mode, for pictures
-  /// nobody is looking at yet.
   public func load(_ url: URL, maxPixel: Int, constrainedAccess: Bool = true) async -> PipelineImage? {
     if let hit = cached(url, maxPixel: maxPixel) { return hit }
     if recentlyFailed(url) { return nil }
-    // A load that may not use Low Data Mode can come back empty where a later one succeeds, so they do not share.
     let id = (key(url, maxPixel) as String) + (constrainedAccess ? "" : "|unconstrained")
     let task = loading.withLock { (all: inout [String: Task<PipelineImage?, Never>]) -> Task<PipelineImage?, Never> in
       if let running = all[id] { return running }
@@ -84,7 +63,6 @@ public final class ImagePipeline: @unchecked Sendable {
     return await task.value
   }
 
-  /// The byte caches under the pipeline: the session's and the process-wide one.
   private var urlCaches: [URLCache] {
     var caches: [URLCache] = []
     for candidate in [session.configuration.urlCache, URLCache.shared] {
@@ -93,19 +71,14 @@ public final class ImagePipeline: @unchecked Sendable {
     return caches
   }
 
-  /// Bytes the URLCache keeps on disk for pictures, for Settings.
   public var diskBytes: Int { urlCaches.reduce(0) { $0 + $1.currentDiskUsage } }
 
-  /// Empties the decoded pictures in memory and the URLCache bytes under them,
-  /// so every picture downloads again. A load already running still finishes.
   public func clearCaches() {
     cache.removeAllObjects()
     failures.withLock { $0.removeAll() }
     for urlCache in urlCaches { urlCache.removeAllCachedResponses() }
   }
 
-  /// Starts loading a picture the reader is about to reach. It stays off
-  /// Low Data Mode: the reader may never get there.
   public func prefetch(_ url: URL, maxPixel: Int) {
     Task(priority: .utility) { _ = await load(url, maxPixel: maxPixel, constrainedAccess: false) }
   }
@@ -127,8 +100,6 @@ public final class ImagePipeline: @unchecked Sendable {
     }
   }
 
-  /// Errors that say the picture is gone or too slow. A lost connection, Low
-  /// Data Mode or a cancelled load says nothing about the picture.
   static func isPictureFailure(_ error: Error) -> Bool {
     guard let error = error as? URLError else { return false }
     switch error.code {
@@ -142,7 +113,6 @@ public final class ImagePipeline: @unchecked Sendable {
     request.cachePolicy = .returnCacheDataElseLoad
     request.timeoutInterval = 20
     request.allowsConstrainedNetworkAccess = constrainedAccess
-    // The site's own /api/thumb names the app like every API call; publisher hosts never get it.
     if url.host() == APIClient.production.host(), url.path().hasPrefix("/api/") {
       let identity = ClientIdentity()
       request.setValue(identity.header, forHTTPHeaderField: ClientIdentity.headerName)
@@ -174,16 +144,12 @@ public final class ImagePipeline: @unchecked Sendable {
 
   private struct TooLarge: Error {}
 
-  /// A picture body and whether it came from the URLCache.
   private struct Body {
     var data: Data
     var response: URLResponse
     var cached: Bool
   }
 
-  /// The body: a URLCache hit is used as it is, one read. A miss is read as it
-  /// arrives, so a picture over the cap is dropped, not buffered. (The async
-  /// data(for:delegate:) does not hand the delegate its data, so it cannot stop early.)
   private func body(for request: URLRequest) async throws -> Body {
     let cap = Self.maxDownloadBytes
     if let hit = session.configuration.urlCache?.cachedResponse(for: request),
@@ -195,9 +161,6 @@ public final class ImagePipeline: @unchecked Sendable {
     return Body(data: data, response: response, cached: false)
   }
 
-  /// One download that takes the body in the chunks the network delivers and
-  /// cancels once it passes `cap`. `session.bytes` hands a body over one byte
-  /// per await, which cost more CPU than decoding the picture.
   private final class CappedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private struct State {
       var data = Data()
@@ -260,8 +223,6 @@ public final class ImagePipeline: @unchecked Sendable {
     }
   }
 
-  /// A response the system did not cache (no lifetime or validator to cache it by) is put in the
-  /// URLCache here, because the offline paint depends on it. One the system cached is left alone.
   private func store(_ data: Data, _ response: URLResponse, for request: URLRequest) {
     guard let urlCache = session.configuration.urlCache, let http = response as? HTTPURLResponse,
       http.statusCode == 200,
@@ -271,7 +232,6 @@ public final class ImagePipeline: @unchecked Sendable {
     urlCache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
   }
 
-  /// Shrinks `data` to `maxPixel` with ImageIO, so the full bitmap is never built.
   public static func decode(_ data: Data, maxPixel: Int) -> PipelineImage? {
     let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
     guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else { return nil }
@@ -290,8 +250,6 @@ public final class ImagePipeline: @unchecked Sendable {
       isBlank: isBlank(cg))
   }
 
-  /// Mean and spread of the luminance over a 16 by 16 sample. Flat and
-  /// near-black, or flat and near-white, is blank.
   public static func isBlank(_ image: CGImage) -> Bool {
     let side = 16
     var pixels = [UInt8](repeating: 0, count: side * side * 4)

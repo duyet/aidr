@@ -2,12 +2,7 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The App Store fixture (`-AIDR_FIXTURE appstore`, screenshots.md): every
-/// route a screen reads decodes with the app's own decoders, in both
-/// languages, with today's dates, and the listing names no real company,
-/// product or person.
 struct AppStoreFixtureTests {
-  /// 2026-12-02 10:00 in the audience zone.
   static let now = Date(timeIntervalSince1970: 1_796_180_400)
 
   static func fixture() throws -> AppStoreFixture {
@@ -60,10 +55,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// GalleryJourneyTests (`-aidr.ui.fixtureGallery YES`): digest row 3 pages
-  /// through three drawn pictures and no video, row 2 through its picture and
-  /// a video the bundled clip plays. Without the flag every story has only its
-  /// picture, as the other journeys expect.
   @Test func theGalleryStoriesPageThroughPicturesAndAVideo() throws {
     let url = try #require(Bundle.main.url(forResource: "appstore", withExtension: "json"))
     let data = try Data(contentsOf: url)
@@ -86,7 +77,6 @@ struct AppStoreFixtureTests {
     let first = try #require(items.first { $0.id == rows[0] }, "digest row 1")
     #expect(StoryDetail.media(first).count == 1, "row 1 has one picture")
 
-    // Every page draws its own picture, from the app's own origin.
     var drawn = Set<Data>()
     for still in (pages + clipPages).compactMap(\.still) {
       #expect(still.host() == "aidr.today", "\(still)")
@@ -98,7 +88,6 @@ struct AppStoreFixtureTests {
     }
     #expect(drawn.count == 5, "paging shows a different picture each time")
 
-    // The system player loads past the fixture: the clip ships in the Debug app.
     #expect(Bundle.main.url(forResource: "gallery-clip", withExtension: "mp4") != nil, "the clip is not in the app bundle")
     let video = try #require(StoryDetail.videos(clipped).first)
     #expect(video.url.host() == "aidr.today")
@@ -121,7 +110,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// The calendar shot shows the previous month, so every day of it has an edition.
   @Test func previousMonthHasAnEditionEveryDay() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
@@ -132,7 +120,6 @@ struct AppStoreFixtureTests {
     #expect(Set(decoded.days.map(\.count)).count > 5, "the heat map needs a spread of counts")
   }
 
-  /// The calendar shot selects a day: its highlights must render, not "no edition".
   @Test func everyCalendarDayHasATwinWithTheCountedStories() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
@@ -151,15 +138,11 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// The screenshots are taken at 9:41; no story may read as later that day.
-  /// The story page prints its clock in StoryDetail's zone, so the check
-  /// formats with it, at runs before and after 9:30 there and on either side
-  /// of midnight UTC (the runner's zone).
   @Test(arguments: [
-    1_796_180_400,  // 2026-12-02 10:00 in the audience zone (03:00 UTC)
-    1_796_169_600,  // 07:00 there, before the fixture's morning
-    1_796_216_400,  // 20:00 there (13:00 UTC), the hour a CI run printed 14:54
-    1_796_169_600 - 6 * 3600,  // 01:00 there (18:00 UTC the day before)
+    1_796_180_400,
+    1_796_169_600,
+    1_796_216_400,
+    1_796_169_600 - 6 * 3600,
   ])
   func storiesArePublishedBeforeTheScreenshotClock(epoch: Int) throws {
     let now = Date(timeIntervalSince1970: TimeInterval(epoch))
@@ -184,9 +167,6 @@ struct AppStoreFixtureTests {
     #expect(edition.intro(in: .vi) != nil)
   }
 
-  /// Weeks cards show pictures whole: the hero's lead is drawn 16:10 and
-  /// every other week picture 4:3, the shapes of their frames, so no card
-  /// shows bands beside its picture (store shot 05).
   @Test func weekPicturesHaveTheShapeOfTheirCards() throws {
     let fixture = try Self.fixture()
     let weeks = ArchiveCalendar.weeks(today: ArchiveCalendar.today(Self.now))
@@ -201,7 +181,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// Rows ask through /api/thumb, the story and brief pages by the picture's own URL.
   @Test func picturesAreDrawnTilesForBothShapes() throws {
     let fixture = try Self.fixture()
     for item in try Self.feed(fixture).days.flatMap(\.items) {
@@ -217,8 +196,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// The story page credits the publisher three times ("Image:", "From", the
-  /// sources), and the calendar cards name it: the app must not credit itself.
   @Test func storiesCreditAPublisherThatIsNotTheApp() throws {
     let fixture = try Self.fixture()
     for item in try Self.feed(fixture).days.flatMap(\.items) {
@@ -232,8 +209,6 @@ struct AppStoreFixtureTests {
     #expect(!day.stories.isEmpty && day.stories.allSatisfy { $0.host == "labwire.news" }, "the day's cards name the publisher")
   }
 
-  /// Story 1 is the share card in shot 04 (four summary lines) and the first
-  /// digest row in shot 02 (three lines on a 6.3 inch phone). Longer copy ends in "…".
   @Test func theFirstStoryFitsItsCards() throws {
     let feed = try Self.feed(Self.fixture())
     let first = try #require(feed.days.first?.items.first)
@@ -246,8 +221,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// The paper screen and the Today card: today's pick, an earlier one whose
-  /// Vietnamese explainer is not written yet, and a gap day. Each opens its story.
   @Test func papersLeadWithTodaysPickAndOneIsNotReadyInVietnamese() throws {
     let fixture = try Self.fixture()
     let page = try APIClient.decode(PapersPage.self, from: Self.get(fixture, "api/papers?limit=30").body)
@@ -265,8 +238,6 @@ struct AppStoreFixtureTests {
     #expect(first.papers.count == 1)
   }
 
-  /// The model releases screen: two days, both kinds, a release with no story,
-  /// and story titles in the asked language only.
   @Test func modelReleasesSpanTwoDaysAndLinkStoriesInEachLanguage() throws {
     let fixture = try Self.fixture()
     for lang in [Lang.en, .vi] {
@@ -284,8 +255,6 @@ struct AppStoreFixtureTests {
     }
   }
 
-  /// Guideline 5.2.1: no third-party names in the listing. The highlight
-  /// keyword list is the app's own list of company and product names.
   @Test func namesNoRealCompanyProductOrPerson() throws {
     let fixture = try Self.fixture()
     let month = try #require(ArchiveCalendar.shiftMonth(ArchiveCalendar.month(of: ArchiveCalendar.today(Self.now)), -1))
@@ -309,7 +278,6 @@ struct AppStoreFixtureTests {
       Range($0.range(at: 1), in: text).map { String(text[$0]) }
     })
     #expect(!found.isEmpty)
-    // aidr.today is the app's own permalink and picture origin; stories credit an invented publisher.
     #expect(found == ["aidr.today", "labwire.news"], "the listing shows no placeholder host: \(found)")
     #expect(!text.localizedCaseInsensitiveContains("example"), "the listing shows no placeholder name")
     let raw = try String(contentsOf: #require(Bundle.main.url(forResource: "appstore", withExtension: "json")), encoding: .utf8)

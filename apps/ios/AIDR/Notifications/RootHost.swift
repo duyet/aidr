@@ -1,9 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Wraps RootView with the work that outlives a screen: the refresh on open and
-/// return, and the story a tapped notification opens. That story is pushed on
-/// Today, not shown in a sheet, so the tab bar stays under it.
 struct RootHost: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var prefsStore = ReaderPrefsStore.shared
@@ -13,7 +10,6 @@ struct RootHost: View {
   var body: some View {
     let prefs = prefsStore.prefs
     RootView(app: app)
-      // The tabs load the edition under the setup, so it is there when it closes.
       .accessibilityHidden(app.showOnboarding)
       .overlay {
         if app.showOnboarding {
@@ -26,8 +22,6 @@ struct RootHost: View {
       }
       .preferredColorScheme(prefs.appearance.colorScheme)
       .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
-      // A tap while a sheet or cover is up (Settings, Contribute, sources, the
-      // gallery, a Safari view): it closes, and the story opens on Today under it.
       .onChange(of: inbox.storyID, initial: true) { _, id in
         guard let id else { return }
         inbox.storyID = nil
@@ -39,11 +33,9 @@ struct RootHost: View {
         }
       }
       .task { await BackgroundRefresh.foreground() }
-      // `initial` counts the launch itself, which is cold; each return is warm.
       .onChange(of: scenePhase, initial: true) { _, phase in
         if phase == .active { AnalyticsClient.shared.opened() }
       }
-      // Flush every 30 s while the app is on screen.
       .task(id: scenePhase == .active) {
         guard scenePhase == .active else { return }
         await AnalyticsClient.shared.run()
@@ -66,8 +58,6 @@ struct RootHost: View {
       }
   }
 
-  /// Closes the sheet or cover on top (Contribute, sources, Share as image, a Safari view, the gallery),
-  /// then runs `then`: at once when nothing is presented.
   private func dismissPresented(then: @escaping @MainActor () -> Void) {
     let root = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }

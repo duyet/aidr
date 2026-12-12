@@ -4,8 +4,6 @@ import Testing
 
 @testable import AIDR
 
-/// The feed carries each day's video per language, and the Feed tab reads
-/// today's from it instead of asking the day's Markdown page.
 @MainActor
 struct DayVideosTests {
   static let english = #"{"youtube_id":"AAAAAAAAAAA","short_id":"BBBBBBBBBBB","title":"English title"}"#
@@ -20,8 +18,6 @@ struct DayVideosTests {
   static func day(videos: String?) throws -> Day {
     try #require(APIClient.decode(Feed.self, from: feedJSON(videos: videos)).days.first)
   }
-
-  // MARK: Decoding
 
   @Test func aDayCarriesItsVideoPerLanguage() throws {
     let day = try Self.day(videos: #"{"en":\#(Self.english),"vi":null}"#)
@@ -56,8 +52,6 @@ struct DayVideosTests {
     #expect(day.date == "2026-11-28")
     #expect(day.videos == nil)
   }
-
-  // MARK: The Feed tab
 
   private func makeStore(
     _ lang: Lang, feed: Data, dayPage: String? = nil

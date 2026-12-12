@@ -26,8 +26,6 @@ struct RefreshJobTests {
     #expect(content.cachedFeed()?.value == (try Fixtures.feed()), "the screens read what the job stored")
   }
 
-  /// A refresh saves the digest's stories, so they open whole on a plane, not
-  /// only as the feed's short copy, and a second refresh soon after asks for none.
   @Test func aRefreshSavesTheDigestStoriesForOffline() async throws {
     let feedBody = try Fixtures.data("feed")
     let storyBody = try Fixtures.data("story")
@@ -49,8 +47,6 @@ struct RefreshJobTests {
     #expect(storyRequests().count == ids.count, "fresh copies are not asked for again")
   }
 
-  /// A story already on the phone is not asked for on every refresh, however
-  /// old: the story screen revalidates it when it opens. A new digest story is.
   @Test func storiesAlreadySavedAreNotAskedForAgainWhateverTheirAge() async throws {
     let feedBody = try Fixtures.data("feed")
     let storyBody = try Fixtures.data("story")
@@ -64,7 +60,6 @@ struct RefreshJobTests {
     #expect(await RefreshJob.run(content: content, notifier: notifier, lang: .en, session: server.session))
     #expect(storyRequests().count == ids.count)
 
-    // Eleven minutes on, every saved copy is past its ten fresh minutes.
     let old = ContentMeta(fetchedAt: Date().addingTimeInterval(-11 * 60))
     for id in ids {
       let entry = try #require(content.cache.read(.story(id)))
@@ -108,9 +103,6 @@ struct RefreshJobTests {
     #expect(content.cachedFeed() != nil)
   }
 
-  /// Launch: RootHost's refresh and Today's own load start together, Brief
-  /// loads a moment later. They are one request; a pull to refresh is the
-  /// only thing that asks again, and it asks with the ETag.
   @Test func launchRefreshAndTheScreensShareOneFeedRequest() async throws {
     let body = try Fixtures.data("feed")
     let server = StubServer { request in
@@ -127,7 +119,7 @@ struct RefreshJobTests {
     let (ran, loaded) = try await (job, today)
     #expect(ran)
     #expect(loaded.value == (try Fixtures.feed()))
-    _ = try await content.feed()  // Brief, a moment later
+    _ = try await content.feed()
     #expect(feedRequests().count == 1)
 
     let pulled = try await content.feed(force: true)
@@ -137,7 +129,6 @@ struct RefreshJobTests {
   }
 }
 
-/// A flag a test flips while the stub server is answering.
 final class Flag: @unchecked Sendable {
   private let lock = NSLock()
   private var stored: Bool

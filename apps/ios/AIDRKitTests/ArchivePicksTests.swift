@@ -3,7 +3,6 @@ import Foundation
 import Testing
 
 struct ArchivePicksTests {
-  // MARK: Week label
 
   @Test func weekLabelReadsInEachLanguage() {
     #expect(ArchiveWeekStrip.label("2026-W48", lang: .vi) == "Tuần 48 · 23–29/11")
@@ -12,8 +11,6 @@ struct ArchivePicksTests {
     #expect(ArchiveWeekStrip.label("2026-W49", lang: .en) == "Week 49 · Nov 30 – Dec 6")
     #expect(ArchiveWeekStrip.label("nope", lang: .en) == nil)
   }
-
-  // MARK: Day highlights
 
   static let day = ArchiveDay(
     date: "2026-12-02", lang: .en,
@@ -34,7 +31,6 @@ struct ArchivePicksTests {
     let picks = ArchiveHighlights.pick(Self.day, limit: 5)
     #expect(picks.map(\.id) == ["aaaa1111", "digest-2", "bbbb2222", "cccc3333", "dddd4444"])
     #expect(picks.map(\.text).prefix(2) == ["Bullet one", "Bullet two, no link"])
-    // A bullet borrows its topic and publisher from its ranked line.
     #expect(picks[0].category == "Models")
     #expect(picks[0].host == "a.com")
     #expect(picks[1].storyId == nil)
@@ -51,8 +47,6 @@ struct ArchivePicksTests {
     #expect(ArchiveHighlights.pick(day).map(\.id) == ["cccc3333", "aaaa1111", "dddd4444"])
   }
 
-  // MARK: Card pictures
-
   static let edition = #"""
     {"week":"2026-W48","issue":9,"start_date":"2026-11-23","end_date":"2026-11-29","stories":[
       {"rank":3,"item_id":"c3","title":"Three","title_vi":"Ba","image_url":"https://img.example/a.jpg"},
@@ -66,7 +60,6 @@ struct ArchivePicksTests {
   @Test func aRepeatedPictureStaysOnTheFirstCardOfItsLanguage() throws {
     let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.edition.utf8))
     #expect(ArchiveCardPictures.repeated(edition, lang: .en) == ["c3"])
-    // The first card is not in Vietnamese, so the third one keeps the picture.
     #expect(ArchiveCardPictures.repeated(edition, lang: .vi).isEmpty)
   }
 }

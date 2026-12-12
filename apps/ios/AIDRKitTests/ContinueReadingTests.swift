@@ -5,7 +5,6 @@ import Testing
 struct ContinueReadingTests {
   let now = Date(timeIntervalSince1970: 2_000_000)
 
-  /// The row offers a story the reader started and left: past 5%, not finished.
   @Test func aStoryLeftPartReadIsOffered() throws {
     var state = ContinueReading()
     state.record("abcdef0123", step: 6, at: now)
@@ -14,7 +13,6 @@ struct ContinueReadingTests {
     #expect(entry.fraction == 0.3)
   }
 
-  /// A glance (under 5%) never replaces the story left part-read.
   @Test func aGlanceDoesNotReplaceIt() {
     var state = ContinueReading()
     state.record("aaaaaaaa", step: 8, at: now)
@@ -22,7 +20,6 @@ struct ContinueReadingTests {
     #expect(state.candidate(now: now)?.id == "aaaaaaaa")
   }
 
-  /// Read to the end, older than 7 days, or dismissed: no row. No nagging.
   @Test func finishedOldOrDismissedStoriesAreNotOffered() {
     var done = ContinueReading()
     done.record("aaaaaaaa", step: ContinueReading.doneStep, at: now)

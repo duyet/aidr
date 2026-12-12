@@ -2,8 +2,6 @@ import AIDRKit
 import CoreGraphics
 import Testing
 
-/// Only a deliberate pull past the end leaves a story: reading to the end and
-/// bouncing, or pulling the picture down at the top, must stay on it.
 struct StoryPullTests {
   func overscroll(_ offsetY: CGFloat, content: CGFloat = 2000) -> CGFloat {
     StoryPull.overscroll(

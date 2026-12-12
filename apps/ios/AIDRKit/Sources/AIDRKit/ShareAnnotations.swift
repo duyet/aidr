@@ -1,8 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// The ink colors for pencil strokes and text on a share card. Fixed hex
-/// values: the card reads the same in every appearance.
 public enum ShareInk: String, CaseIterable, Identifiable, Sendable, Equatable {
   case white, black, red, orange, yellow, green, blue, pink
 
@@ -35,35 +33,27 @@ public enum ShareInk: String, CaseIterable, Identifiable, Sendable, Equatable {
   }
 }
 
-/// One pencil stroke. Points are card-relative, 0...1 on both axes, so the
-/// mark stays in place when the aspect changes.
 public struct ShareStroke: Equatable, Sendable {
   public static let widthRange: ClosedRange<Double> = 0.004...0.04
 
   public var points: [CGPoint]
   public var color: ShareInk
-  /// A fraction of the card's width.
   public var width: Double
 }
 
-/// One line of text laid on the card.
 public struct ShareLabel: Equatable, Sendable, Identifiable {
   public static let scaleRange: ClosedRange<Double> = 0.5...3
 
   public let id: UUID
   public var text: String
-  /// Card-relative, 0...1 on both axes.
   public var center: CGPoint
   public var color: ShareInk
-  /// 1 is 6% of the card's width.
   public var scale: Double
 
-  /// The font size on a card this wide.
   public func fontSize(cardWidth: CGFloat) -> CGFloat {
     cardWidth * 0.06 * CGFloat(scale)
   }
 
-  /// A rough size of the text on a card this wide, for hit tests and the selection ring.
   public func boxSize(cardWidth: CGFloat) -> CGSize {
     let font = fontSize(cardWidth: cardWidth)
     let limit = cardWidth * 0.9
@@ -73,12 +63,9 @@ public struct ShareLabel: Equatable, Sendable, Identifiable {
   }
 }
 
-/// The marks a reader adds to a share card: pencil strokes and text. A value
-/// type with no view code; `ShareCardView` draws it above the card.
 public struct ShareAnnotations: Equatable, Sendable {
   public static let maxLabelLength = 80
 
-  /// What `undo` takes back, newest last.
   private enum Entry: Equatable, Sendable {
     case stroke
     case label(UUID)
@@ -92,7 +79,6 @@ public struct ShareAnnotations: Equatable, Sendable {
 
   public var isEmpty: Bool { strokes.isEmpty && labels.isEmpty }
 
-  /// Keeps a point inside the card.
   public static func clamp(_ point: CGPoint) -> CGPoint {
     CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
   }
@@ -109,7 +95,6 @@ public struct ShareAnnotations: Equatable, Sendable {
     order.append(.stroke)
   }
 
-  /// Adds text at the center of the card. Trims it, cuts it at 80 characters, and ignores an empty line.
   @discardableResult
   public mutating func addLabel(text: String, color: ShareInk, scale: Double = 1) -> UUID? {
     let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLabelLength))
@@ -141,7 +126,6 @@ public struct ShareAnnotations: Equatable, Sendable {
     order.removeAll { $0 == .label(id) }
   }
 
-  /// Takes back the newest mark, stroke or text, in the order they were added.
   public mutating func undo() {
     guard let last = order.popLast() else { return }
     switch last {
@@ -158,7 +142,6 @@ public struct ShareAnnotations: Equatable, Sendable {
     order = []
   }
 
-  /// The topmost text under a touch, or nil. `point` is card-relative.
   public func label(at point: CGPoint, cardSize: CGSize) -> ShareLabel? {
     var best: ShareLabel?
     var bestDistance = CGFloat.infinity
@@ -166,7 +149,6 @@ public struct ShareAnnotations: Equatable, Sendable {
       let box = label.boxSize(cardWidth: cardSize.width)
       let dx = abs(label.center.x - point.x) * cardSize.width
       let dy = abs(label.center.y - point.y) * cardSize.height
-      // At least a 44 pt target, whatever the text size.
       guard dx <= max(box.width / 2, 22), dy <= max(box.height / 2, 22) else { continue }
       let distance = dx * dx + dy * dy
       if distance < bestDistance {

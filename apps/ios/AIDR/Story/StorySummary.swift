@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The AI;DR summary: generous line spacing, a readable measure, selectable.
 struct StorySummary: View {
   let item: Item
   let isComplete: Bool

@@ -2,10 +2,6 @@
 import Foundation
 import Testing
 
-/// The app sends anonymous counts only when the reader allows it. These tests
-/// pin the promises the privacy label rests on: a random id made once and
-/// deleted on opt-out, nothing sent when off or in a debug build, batch caps,
-/// and enum-only params that match the Worker's allowlist.
 struct AnalyticsClientTests {
   private static func defaults() -> UserDefaults {
     UserDefaults(suiteName: "analytics-" + UUID().uuidString)!
@@ -145,9 +141,6 @@ struct AnalyticsClientTests {
     #expect(analytics.queued == [.appOpen(.cold), .appOpen(.warm)])
   }
 
-  /// The Worker drops a name or value it does not list, so a Swift value that
-  /// is missing there is lost without a sound. This pins the two lists together
-  /// from this side; `ios-events.test.ts` pins the Worker's list to this file.
   @Test func everyEventTheAppCanBuildIsInTheVocabulary() throws {
     let all: [AnalyticsEvent] =
       AnalyticsEvent.Launch.allCases.map(AnalyticsEvent.appOpen)
@@ -163,7 +156,6 @@ struct AnalyticsClientTests {
       #expect(Set(event.params.keys) == Set(allowed.keys))
       for (key, value) in event.params { #expect(allowed[key]?.contains(value) == true, "\(event.name).\(key)=\(value)") }
     }
-    // And no vocabulary value is unreachable from the typed API.
     var reached: [String: [String: Set<String>]] = [:]
     for event in all { for (k, v) in event.params { reached[event.name, default: [:]][k, default: []].insert(v) } }
     for (name, params) in AnalyticsVocabulary.events {

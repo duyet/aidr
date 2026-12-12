@@ -3,9 +3,6 @@ import Testing
 
 @testable import AIDRKit
 
-/// The offline launch hook fails API calls without moving the origin, so the
-/// thumbnail URLs of an offline relaunch are the ones the online run cached.
-/// The notification switch follows the system permission.
 struct OfflineHookTests {
   @Test func anOfflineClientFailsEveryCallAsWithNoConnection() async throws {
     let server = StubServer { _ in Reply(body: Data("{}".utf8)) }

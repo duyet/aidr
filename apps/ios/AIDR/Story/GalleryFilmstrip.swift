@@ -1,19 +1,12 @@
 import AIDRKit
 import SwiftUI
 
-/// A row of small copies of the story's videos and pictures under the gallery,
-/// a video's marked with a play sign. The one
-/// on screen is lit and ringed and kept in view; a tap on another goes
-/// straight to it, as Photos does, without sliding past the ones between.
-/// The row sits centered while it fits and scrolls once it does not.
 struct GalleryFilmstrip: View {
   let media: [StoryMedia]
   let lang: Lang
   @Binding var index: Int
 
-  /// The side of one copy, in points.
   static let side: CGFloat = 52
-  /// The long side a copy is decoded at: three pixels a point, and a little over.
   static let pixels = 168
   private static let gap: CGFloat = 6
 
@@ -45,7 +38,6 @@ struct GalleryFilmstrip: View {
   private func thumb(_ page: Int) -> some View {
     Button {
       guard page != index else { return }
-      // An animated page change could stop between two pages.
       var jump = Transaction()
       jump.disablesAnimations = true
       withTransaction(jump) { index = page }
@@ -60,17 +52,13 @@ struct GalleryFilmstrip: View {
   }
 }
 
-/// One small copy, square-cropped: a faint tile while it loads or when it
-/// cannot. The one on screen is full strength with a white ring.
 private struct GalleryThumb: View {
-  /// Nil for a video with no poster: the tile keeps its play sign alone.
   let url: URL?
   let video: Bool
   let selected: Bool
 
   @State private var picture: PipelineImage?
 
-  /// The hero's copy stands in until the small one loads.
   private var shown: PipelineImage? {
     picture ?? url.flatMap { ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.hero) }
   }

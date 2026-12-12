@@ -1,9 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// "Pull for next story" in the space a pull past the end opens up, with a
-/// ring that fills toward the release point. VoiceOver skips it: the Read next
-/// rows are the way there.
 struct StoryPullHint: View {
   let scroll: StoryScroll
   let lang: Lang

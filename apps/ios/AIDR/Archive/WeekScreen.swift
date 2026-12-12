@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// One weekly edition from /api/week/:week, with in-place previous and next
-/// issue so Back still returns to the list or the calendar.
 struct WeekScreen: View {
   let week: String
   let lang: Lang
@@ -60,8 +58,6 @@ struct WeekScreen: View {
 
   private var offline: Bool { model.refreshFailed && model.edition != nil }
 
-  /// The week as a whole, in words on a flat panel. Pictures belong to the
-  /// stories below it, so the two never read as one another.
   private var summary: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       HStack(spacing: Spacing.sm) {
@@ -143,7 +139,6 @@ struct WeekScreen: View {
           }
           .padding(.top, Spacing.xxl)
           VStack(alignment: .leading, spacing: Spacing.lg) {
-            // The cover story whole, the next two as features, the rest two to a row.
             ForEach(stories.prefix(3)) { story in
               WeekStoryCard(
                 story: story, style: .hero, blurbLines: story.rank == 1 ? nil : 3,
@@ -160,12 +155,10 @@ struct WeekScreen: View {
   }
 }
 
-/// One weekly story as a card that opens the story.
 private struct WeekStoryCard: View {
   let story: ArchiveWeekStory
   let style: ArchiveStoryCard.Style
   var blurbLines: Int? = 3
-  /// False when an earlier card shows this picture: the topic glyph stands in.
   var showsPicture = true
   let lang: Lang
   @Environment(\.storyOpener) private var opener

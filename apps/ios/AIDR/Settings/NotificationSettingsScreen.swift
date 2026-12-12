@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Notifications. Each footer explains the rows right above it.
 struct NotificationSettingsScreen: View {
   let model: SettingsModel
 
@@ -9,7 +8,6 @@ struct NotificationSettingsScreen: View {
   @Environment(\.openURL) private var openURL
   @AppStorage(SettingsKey.notifyEnabled) private var notifyEnabled = false
   @AppStorage(SettingsKey.notifyMinutes) private var notifyMinutes = NotifyPrefs.defaultMinutes
-  // The kinds under the main switch; absent means on, as NotifyPrefs reads them.
   @AppStorage(SettingsKey.notifyDaily) private var notifyDaily = true
   @AppStorage(SettingsKey.notifyEditionReady) private var notifyEditionReady = true
   @AppStorage(SettingsKey.notifyTrending) private var notifyTrending = true
@@ -25,7 +23,6 @@ struct NotificationSettingsScreen: View {
         otherSection
       }
       savedSection
-      // A developer's check, not a reader's setting: debug builds only, and not in the screenshots.
       #if DEBUG
       if notifyEnabled, !AppStoreFixture.isRequested, !AppStoreFixture.liveRequested {
         testSection
@@ -35,7 +32,6 @@ struct NotificationSettingsScreen: View {
     .modifier(SettingsPage(title: t("Thông báo", "Notifications"), done: t("Xong", "Done")))
     .onChange(of: notifyDaily) { _, on in
       track(.notifyToggle(.daily, on: on))
-      // Off removes the timed requests; on schedules them again.
       Task { await model.reschedule(lang: shown) }
     }
     .onChange(of: notifyEditionReady) { _, on in track(.notifyToggle(.instant, on: on)) }
@@ -45,8 +41,6 @@ struct NotificationSettingsScreen: View {
       Task { await model.reschedule(lang: shown) }
     }
   }
-
-  // MARK: Sections
 
   private var permissionSection: some View {
     Section {
@@ -160,8 +154,6 @@ struct NotificationSettingsScreen: View {
   }
   #endif
 
-  // MARK: Pieces
-
   @ViewBuilder private var testStatus: some View {
     switch model.test {
     case .sent:
@@ -175,7 +167,6 @@ struct NotificationSettingsScreen: View {
     }
   }
 
-  /// How old the edition a notification would carry is, counted afresh every minute.
   private var savedEditionAge: some View {
     TimelineView(.everyMinute) { context in
       Group {
@@ -190,10 +181,6 @@ struct NotificationSettingsScreen: View {
     }
   }
 
-  // MARK: State
-
-  /// Flips only once the system has allowed notifications, so the first tap
-  /// is what raises the permission alert and nothing else does.
   private var notifyBinding: Binding<Bool> {
     Binding(
       get: { notifyEnabled },

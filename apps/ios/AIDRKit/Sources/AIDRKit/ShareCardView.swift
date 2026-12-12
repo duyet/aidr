@@ -3,20 +3,14 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// What the card says. The composer builds it from a story.
 public struct ShareCardContent {
   public var topic: String?
   public var topicColor: TopicColor
-  /// "27 THG 11, 2026"
   public var dateLine: String
   public var headline: String
-  /// The story's tags, for keyword colors.
   public var tags: [String]
-  /// The AI;DR summary in the reader's language, or empty.
   public var summary: String
-  /// Already downloaded: ImageRenderer does not wait for AsyncImage.
   public var image: UIImage?
-  /// The reader's own background photo, already loaded, for `.custom`.
   public var custom: UIImage?
 
   public init(
@@ -34,10 +28,6 @@ public struct ShareCardContent {
   }
 }
 
-/// The story card on its background. The preview draws it live and
-/// `ShareCardRenderer` draws the same view into the PNG. Colors are fixed to
-/// the light palette so the card reads the same in every appearance. The card
-/// is an opaque white surface, so its text reads on any background, bright photos included.
 public struct ShareCardView: View {
   private let content: ShareCardContent
   private let style: ShareCardStyle
@@ -117,7 +107,6 @@ public struct ShareCardView: View {
     }
   }
 
-  /// Tall enough to show the whole image when the canvas has room, never past the aspect's budget.
   private func heroHeight(_ image: UIImage, aspect: ShareCardAspect) -> CGFloat {
     let inner = aspect.size.width - 2 * style.padding - 36
     let ratio = max(image.size.width / max(image.size.height, 1), 1.2)
@@ -125,8 +114,6 @@ public struct ShareCardView: View {
   }
 
   private func hero(_ image: UIImage, maxHeight: CGFloat) -> some View {
-    // The image sits in an overlay: scaledToFill would otherwise widen the
-    // card to the image's filled width when the height budget is tall.
     Color.clear
       .frame(maxWidth: .infinity, minHeight: 56, maxHeight: maxHeight)
       .overlay {
@@ -168,7 +155,6 @@ public struct ShareCardView: View {
     }
   }
 
-  /// Names and figures take the same inks as Today, Feed and the story page.
   private func attributed(_ text: String, size: CGFloat, base: InterFont, emphasis: InterFont) -> AttributedString {
     var out = AttributedString()
     for segment in Highlight.keywords(text, tags: content.tags) {
@@ -186,8 +172,6 @@ public struct ShareCardView: View {
   }
 }
 
-/// The reader's pencil strokes and text, drawn above the card. Canvas and Text
-/// only, so `ImageRenderer` draws them into the PNG like the rest.
 struct ShareAnnotationsLayer: View {
   let annotations: ShareAnnotations
   let size: CGSize
@@ -259,8 +243,6 @@ struct ShareCardBackdrop: View {
     }
   }
 
-  /// Aspect-fill, with a faint dark wash so the card's edge and shadow still
-  /// read on a pale photo. Without the picture the AI;DR yellow stands in.
   @ViewBuilder private func photo(_ image: UIImage?) -> some View {
     if let image {
       Image(uiImage: image)
@@ -275,7 +257,6 @@ struct ShareCardBackdrop: View {
   }
 }
 
-/// Draws the card into a PNG at 3x.
 @MainActor
 public enum ShareCardRenderer {
   public static func render(
@@ -289,8 +270,6 @@ public enum ShareCardRenderer {
   }
 }
 
-/// A rendered card, ready for ShareLink. Offered as a PNG so "Save Image"
-/// shows in the share sheet.
 public struct ShareCardImage: Transferable, Sendable {
   public let png: Data
 

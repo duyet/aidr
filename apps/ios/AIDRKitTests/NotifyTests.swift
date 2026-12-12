@@ -10,9 +10,7 @@ final class FakeCenter: NotificationCentering {
   var status: NotifyAuthorization = .authorized
   var grants = true
   private(set) var asked = 0
-  /// What a real center would hold as pending: adding an id replaces it.
   private(set) var pending: [UNNotificationRequest] = []
-  /// Every add, replaced or not, so a test can tell a repeat from silence.
   private(set) var added: [UNNotificationRequest] = []
 
   func authorization() async -> NotifyAuthorization { status }
@@ -34,7 +32,6 @@ final class FakeCenter: NotificationCentering {
   }
 }
 
-/// Holds callers until `open()`, so a test can change the world while one is mid-flight.
 actor Gate {
   private var waiters: [CheckedContinuation<Void, Never>] = []
   private(set) var arrived = 0
@@ -57,14 +54,12 @@ actor URLLog {
 
 @MainActor
 struct NotifyTests {
-  /// Ho Chi Minh City, the reader the VI strings are for.
   static let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
     return calendar
   }()
 
-  /// 2026-11-28 at hour:minute, local.
   static func date(_ hour: Int, _ minute: Int = 0) -> Date {
     calendar.date(from: DateComponents(year: 2026, month: 11, day: 28, hour: hour, minute: minute))!
   }
@@ -90,7 +85,6 @@ struct NotifyTests {
     return defaults
   }
 
-  /// One day of stories. `title` defaults to empty so a Vietnamese-only row does not invent an English headline.
   static func stories(_ rows: [[String: Any]]) throws -> Feed {
     let data = try JSONSerialization.data(withJSONObject: ["days": [["date": "2026-11-30", "items": rows]]])
     return try APIClient.decode(Feed.self, from: data)
@@ -114,8 +108,6 @@ struct NotifyTests {
     return trigger.dateComponents
   }
 
-  // MARK: The edition request
-
   @Test func vietnameseEditionRequestCarriesTheTopBullet() async throws {
     let feed = try Fixtures.feed()
     let tldr = try #require(feed.tldr)
@@ -138,7 +130,6 @@ struct NotifyTests {
     #expect(content.body == top.text)
     #expect(content.subtitle == "+ 7 tin nữa")
     #expect(content.threadIdentifier == "aidr.edition.2026-11-28")
-    // The brief is the one a Scheduled Summary features; active, never Time Sensitive.
     #expect(content.relevanceScore == NotifyContent.Relevance.dailyBrief)
     #expect(content.interruptionLevel == .active)
     #expect(content.userInfo["storyId"] as? String == top.itemIds.first)
@@ -175,8 +166,6 @@ struct NotifyTests {
     #expect([at.day, at.hour, at.minute] == [28, 18, 30])
   }
 
-  // MARK: Fallback days
-
   @Test func followingDaysSayOnlyThatTheEditionIsReady() async throws {
     let center = FakeCenter()
     await scheduler(center).scheduleDaily(feed: try Fixtures.feed(), lang: .vi, minutes: 7 * 60)
@@ -202,8 +191,6 @@ struct NotifyTests {
       #expect(request.content.body == "Bản tin AI;DR hôm nay đã sẵn sàng.", "\(request.identifier) leaked English")
     }
   }
-
-  // MARK: Failures and idempotence
 
   @Test func failedImageDownloadStillSchedulesWithoutPicture() async throws {
     struct Offline: Error {}
@@ -271,8 +258,6 @@ struct NotifyTests {
     #expect(throws: NotifyError.undecodableImage) { try NotifyScheduler.jpegData(from: Data("x".utf8)) }
   }
 
-  // MARK: Races, staleness, timing
-
   @Test func turningTheSwitchOffDuringARefreshSticks() async throws {
     let defaults = UserDefaults(suiteName: UUID().uuidString)!
     defaults.set(true, forKey: SettingsKey.notifyEnabled)
@@ -327,7 +312,7 @@ struct NotifyTests {
     while await gate.arrived == 0 { await Task.yield() }
     await sut.scheduleDaily(feed: feed, lang: .vi, minutes: 9 * 60)
     await gate.open()
-    await first.value  // the older run finishes last and must not win
+    await first.value
     #expect(center.pending.count == 4)
     let head = try #require(center.pending.first { $0.identifier == "aidr.daily" })
     let hour = try day(head).hour
@@ -335,7 +320,7 @@ struct NotifyTests {
   }
 
   @Test func anEditionOlderThanTheFireDayIsNotPassedOffAsTheMorningNews() async throws {
-    let feed = try Fixtures.feed()  // edition 2026-11-28
+    let feed = try Fixtures.feed()
     let december = Self.calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 6))!
     let center = FakeCenter()
     await scheduler(center, now: december).scheduleDaily(feed: feed, lang: .en, minutes: 7 * 60)
@@ -352,39 +337,30 @@ struct NotifyTests {
 
   @Test func backgroundRefreshIsAskedForShortlyBeforeTheNotification() {
     let cal = Self.calendar
-    // No trending or weekly banner: only the daily one needs the refresh.
     let daily = UserDefaults(suiteName: UUID().uuidString)!
-    // 22:00, notification at 07:00: iOS may start at 06:30 tomorrow.
     let evening = NotifyPrefs.earliestRefresh(
       now: Self.date(22), enabled: true, minutes: 7 * 60, calendar: cal, defaults: daily)
     let morning = cal.date(byAdding: .day, value: 1, to: Self.date(6, 30))!
     #expect(evening == morning)
-    // Already inside the half hour: no sooner than 15 minutes from now.
     let late = NotifyPrefs.earliestRefresh(
       now: Self.date(6, 50), enabled: true, minutes: 7 * 60, calendar: cal, defaults: daily)
     #expect(late == Self.date(6, 50).addingTimeInterval(15 * 60))
-    // Daily off but a trending or weekly banner still possible: keep the saved edition warm, hourly.
     let banners = UserDefaults(suiteName: UUID().uuidString)!
     banners.set(true, forKey: SettingsKey.notifyEnabled)
     let hourly = NotifyPrefs.earliestRefresh(
       now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal, defaults: banners)
     #expect(hourly == Self.date(23))
-    // Daily on as well: trending and weekly banners still need a refresh in the day,
-    // so the hourly time wins over a far-off pre-fire time and loses to a near one.
     let evening2 = NotifyPrefs.earliestRefresh(
       now: Self.date(22), enabled: true, minutes: 7 * 60, calendar: cal, defaults: banners)
     #expect(evening2 == Self.date(23))
     let nearFire = NotifyPrefs.earliestRefresh(
       now: Self.date(6, 50), enabled: true, minutes: 7 * 60, calendar: cal, defaults: banners)
     #expect(nearFire == Self.date(6, 50).addingTimeInterval(15 * 60))
-    // No kind left on: nothing to warm the edition for, so every 4 hours.
     let silent = UserDefaults(suiteName: UUID().uuidString)!
     let off = NotifyPrefs.earliestRefresh(
       now: Self.date(22), enabled: false, minutes: 7 * 60, calendar: cal, defaults: silent)
     #expect(off == Self.date(22).addingTimeInterval(4 * 60 * 60))
   }
-
-  // MARK: Permission and the switch
 
   @Test func rescheduleHonorsTheSwitchAndThePermission() async throws {
     let feed = try Fixtures.feed()
@@ -446,8 +422,6 @@ struct NotifyTests {
     off.status = .denied
     #expect(await scheduler(off).sendTest(feed: feed, lang: .vi) == false)
   }
-
-  // MARK: Pure helpers
 
   @Test func bodyIsPlainText() {
     #expect(

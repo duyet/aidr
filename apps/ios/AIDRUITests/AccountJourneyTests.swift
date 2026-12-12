@@ -1,9 +1,5 @@
 import XCTest
 
-/// Settings > Account while signed out, in both languages. CI never signs in:
-/// the English test opens Clerk's AuthView and checks that its sign-in field
-/// loads, which needs the production key and the aidr.today/__clerk proxy to
-/// answer, then stops there.
 final class AccountJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -31,10 +27,6 @@ final class AccountJourneyTests: XCTestCase {
     attachShot(app, "account-signed-out-vi")
   }
 
-  // MARK: Helpers
-
-  /// Settings opens at launch (`-aidr.ui.settings YES`). The tab argument
-  /// keeps the screen behind it the same whichever tab the app starts on.
   @MainActor
   private func launch(language: String, locale: String) -> XCUIApplication {
     let app = XCUIApplication()
@@ -49,18 +41,15 @@ final class AccountJourneyTests: XCTestCase {
       failWithScreen(app, "account-settings", "the Settings sheet never appeared")
     }
     let row = app.descendants(matching: .any)["settings-row-account"]
-    // Account sits low on the root; a swipe up cannot pull the sheet closed.
     for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
     row.tap()
     return app
   }
 
-  /// Waits for the Sign in button, the first row of the Account page.
   @MainActor
   private func revealSignIn(_ app: XCUIApplication) -> XCUIElement {
     let button = app.descendants(matching: .any)["settings-account-sign-in"]
     _ = button.waitForExistence(timeout: 10)
-    // A row's frame, not isHittable: the form's cell can answer the hit test for its button.
     let window = app.windows.firstMatch.frame
     if !(button.exists && button.frame.midY > window.minY + 120 && button.frame.midY < window.maxY - 80) {
       failWithScreen(app, "account-sign-in", "the Account section has no Sign in button")

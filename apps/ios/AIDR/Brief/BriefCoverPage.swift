@@ -1,15 +1,11 @@
 import AIDRKit
 import SwiftUI
 
-/// Page one: the day block of Today, drawn large, and the day's first
-/// stories with their pictures. Each opens its page.
 struct BriefCoverPage: View {
   let cover: BriefCover
   let lang: Lang
   let offline: Bool
-  /// The feed's own update time, for the freshness line.
   let updatedAt: Date?
-  /// Today's stories already read, hidden or not.
   var readCount = 0
   let insets: EdgeInsets
   let onOpen: (String) -> Void
@@ -62,7 +58,6 @@ struct BriefCoverPage: View {
     .accessibilityIdentifier("brief-cover")
   }
 
-  /// "29" with the weekday and month beside it, or under it when the text is large.
   private var dateBlock: some View {
     let number = Text(cover.day)
       .font(.headline(96, .bold, relativeTo: .largeTitle))
@@ -71,7 +66,6 @@ struct BriefCoverPage: View {
       .lineLimit(1)
       .minimumScaleFactor(0.5)
       .foregroundStyle(Palette.foreground)
-    // The kit's line is upper case ("THURSDAY · DECEMBER 2026"); read it in sentence case.
     let line = cover.line.capitalized(with: Locale(identifier: lang == .vi ? "vi_VN" : "en_US"))
     let parts = line.components(separatedBy: " · ")
     let caption = VStack(alignment: .leading, spacing: 2) {
@@ -96,7 +90,6 @@ struct BriefCoverPage: View {
     }
   }
 
-  /// "8 stories · 2 min read" and the freshness line, on one line when they fit.
   private var metaLine: some View {
     let metaText = Text(meta)
       .font(.inter(13, .medium, relativeTo: .footnote))
@@ -113,7 +106,6 @@ struct BriefCoverPage: View {
     }
   }
 
-  /// Refreshes every minute; offline it is the shared offline line.
   @ViewBuilder private var freshness: some View {
     if offline {
       OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "brief-freshness")
@@ -142,7 +134,6 @@ struct BriefCoverPage: View {
   }
 }
 
-/// The yellow ";" mark.
 struct BriefMark: View {
   var size: CGFloat = 22
 

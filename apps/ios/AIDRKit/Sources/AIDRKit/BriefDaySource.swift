@@ -1,22 +1,12 @@
 import Foundation
 
-/// Where the endless list reads older days from. A protocol so the walk is
-/// tested without a network.
 public protocol BriefDaySource: Sendable {
-  /// The day as last saved on the phone, or nil.
   func cached(_ date: String) async -> BriefDayData?
-  /// The day from the network. Nil when the day has no edition (404).
   func fetch(_ date: String) async throws -> BriefDayData?
-  /// Stories already saved on the phone, keyed by 8-character id.
   func cachedItems(_ ids: [String]) async -> [String: Item]
-  /// Stories from the network (and the phone), keyed by 8-character id. A story
-  /// that fails to load is left out.
   func items(_ ids: [String]) async -> [String: Item]
 }
 
-/// The archive client as a source: the day's Markdown twin and its stories,
-/// both kept on disk by ContentCache, so a day seen once opens offline. A day
-/// that has settled is never asked for again (`ContentKey.freshness`).
 public struct ArchiveBriefSource: BriefDaySource {
   public let client: ArchiveClient
   public let lang: Lang
@@ -36,7 +26,6 @@ public struct ArchiveBriefSource: BriefDaySource {
     return Self.parse(loaded.data, date: date, lang: lang)
   }
 
-  /// The digest and the day's video, read from one Markdown body.
   static func parse(_ data: Data, date: String, lang: Lang) -> BriefDayData? {
     guard let text = String(data: data, encoding: .utf8) else { return nil }
     var video = BriefVideo.parse(markdown: text)

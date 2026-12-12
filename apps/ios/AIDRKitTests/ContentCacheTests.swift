@@ -10,23 +10,18 @@ struct ContentCacheTests {
     Date(timeIntervalSince1970: TimeInterval(ArchiveCalendar.epochDay(date)! * 86_400 - 7 * 3600) + hours * 3600)
   }
 
-  // MARK: Storage
-
   @Test func aBodyAndItsMetaComeBackExactly() throws {
     let cache = ContentCache(directory: dir)
     #expect(cache.read(.feed) == nil)
-    // Clock dates, not whole seconds: a fetch compares the fetchedAt it returned
-    // with the one read back later, so sub-second digits must survive.
     let now = Date()
     let meta = ContentMeta(fetchedAt: now, validatedAt: now.addingTimeInterval(60.123_456), etag: "W/\"abc\"", provisional: true)
-    let body = Data("{\"a\":1}\nsecond line\n".utf8)  // a body may contain newlines
+    let body = Data("{\"a\":1}\nsecond line\n".utf8)
     try cache.write(body, meta: meta, for: .week("2026-W47"))
     let entry = try #require(ContentCache(directory: dir).read(.week("2026-W47")))
     #expect(entry.data == body)
     #expect(entry.meta == meta)
   }
 
-  /// Stored content lists what is saved: a 304 marker next to a story is not a second story.
   @Test func theInventoryCountsEachKindOnce() throws {
     let cache = ContentCache(directory: dir)
     #expect(cache.inventory() == ContentInventory())
@@ -112,8 +107,6 @@ struct ContentCacheTests {
     #expect(cache.read(.feed) != nil, "the cache works after a clear")
   }
 
-  // MARK: Eviction
-
   private func ageStories(_ cache: ContentCache, _ names: [(String, TimeInterval)]) throws {
     for (name, secondsAgo) in names {
       let url = try #require(cache.fileURL(.story(name)))
@@ -140,7 +133,7 @@ struct ContentCacheTests {
     let meta = ContentMeta(fetchedAt: Date())
     for name in ["aaaaaaaa", "bbbbbbbb"] { try cache.write(Data(count: 600), meta: meta, for: .story(name)) }
     try ageStories(cache, [("aaaaaaaa", 300), ("bbbbbbbb", 200)])
-    #expect(cache.read(.story("aaaaaaaa")) != nil)  // the older one is read again
+    #expect(cache.read(.story("aaaaaaaa")) != nil)
     ContentCache(directory: dir, evictableLimit: 1000).evict()
     #expect(cache.read(.story("aaaaaaaa")) != nil)
     #expect(cache.read(.story("bbbbbbbb")) == nil)
@@ -161,7 +154,6 @@ struct ContentCacheTests {
     let cache = ContentCache(directory: dir, evictableLimit: 10_000)
     let meta = ContentMeta(fetchedAt: Date())
     try cache.write(Data(count: 100), meta: meta, for: .story("aaaaaaaa"))
-    // Two files of about 200 bytes pass a limit of 300 only when the second write scans.
     try ageStories(cache, [("aaaaaaaa", 300)])
     let probe = ContentCache(directory: dir, evictableLimit: 300)
     try probe.write(Data(count: 100), meta: meta, for: .story("bbbbbbbb"))
@@ -179,8 +171,6 @@ struct ContentCacheTests {
     let after = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.modificationDate] as? Date
     #expect(after == stamp)
   }
-
-  // MARK: Freshness (one rule per kind)
 
   @Test func theFeedIsFreshForTwoMinutes() {
     let now = Self.at("2026-11-28", hours: 12)
@@ -205,7 +195,7 @@ struct ContentCacheTests {
   }
 
   @Test func aWeekIsFinalOnlyAsAnIssueFetchedAfterItSettled() {
-    let key = ContentKey.week("2026-W47")  // settles at the start of 2026-11-30
+    let key = ContentKey.week("2026-W47")
     let late = Self.at("2026-12-05")
     #expect(key.freshness(ContentMeta(fetchedAt: Self.at("2026-11-20"), provisional: true), now: late) == .stale)
     #expect(key.freshness(ContentMeta(fetchedAt: Self.at("2026-11-25")), now: late) == .stale)
@@ -215,7 +205,7 @@ struct ContentCacheTests {
 
   @Test func aMonthIsFinalOnceFetchedAfterItsLastDaySettled() {
     let now = Self.at("2026-11-28", hours: 12)
-    let october = ContentKey.month("2026-10")  // 31 Oct settles at the start of 4 Nov
+    let october = ContentKey.month("2026-10")
     #expect(october.freshness(ContentMeta(fetchedAt: Self.at("2026-10-31", hours: 12)), now: now) == .stale)
     #expect(october.freshness(ContentMeta(fetchedAt: Self.at("2026-11-10")), now: now) == .final)
     let current = ContentKey.month("2026-11")

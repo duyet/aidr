@@ -2,8 +2,6 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Settings > Display & text. Each choice writes to the shared ReaderPrefsStore,
-/// so the app behind the sheet changes at once.
 struct DisplaySettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
 
@@ -20,8 +18,6 @@ struct DisplaySettingsScreen: View {
   }
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
-
-  // MARK: Appearance
 
   struct Look {
     let value: ReaderAppearance
@@ -93,16 +89,12 @@ struct DisplaySettingsScreen: View {
     .listRowBackground(Palette.muted)
   }
 
-  // MARK: Text
-
   private static let sizeNames: [ReaderTextSize: (vi: String, en: String)] = [
     .system: ("Theo máy", "System"), .small: ("Nhỏ", "Small"), .medium: ("Vừa", "Medium"),
     .large: ("Lớn", "Large"), .xLarge: ("Rất lớn", "Extra large"), .xxLarge: ("Cực lớn", "XX large"),
     .xxxLarge: ("Lớn nhất", "XXX large"),
   ]
 
-  /// On follows the iPhone's text size. Off hands the size to the slider,
-  /// starting from the step nearest the iPhone's own.
   private var matchesSystem: Binding<Bool> {
     Binding(
       get: { store.prefs.textSize == .system },
@@ -120,8 +112,6 @@ struct DisplaySettingsScreen: View {
 
   private var text: some View {
     Section {
-      // One row: the title and the current step, the iPhone switch at the
-      // trailing edge, and the slider below it only while the switch is off.
       VStack(alignment: .leading, spacing: Spacing.sm) {
         HStack(spacing: Spacing.md) {
           VStack(alignment: .leading, spacing: 2) {
@@ -179,9 +169,6 @@ struct DisplaySettingsScreen: View {
     .accessibilityIdentifier(id)
   }
 
-  // MARK: Accent
-
-  /// Also the swatches of the first-launch setup.
   static let accents: [(value: ReaderAccent, vi: String, en: String, fill: String, ink: String)] = [
     (.yellow, "Vàng", "Yellow", "#f5c518", "#0a0a0a"),
     (.blue, "Xanh dương", "Blue", "#4c8dff", "#ffffff"),
@@ -229,8 +216,6 @@ struct DisplaySettingsScreen: View {
     .listRowBackground(Palette.muted)
   }
 
-  // MARK: Highlight
-
   private var highlight: some View {
     Section {
       Picker(t("Tô sáng", "Highlight"), selection: $store.prefs.highlight) {
@@ -250,7 +235,6 @@ struct DisplaySettingsScreen: View {
     .listRowBackground(Palette.muted)
   }
 
-  /// E-ink has no color, so it says that the choice has no effect there.
   private var highlightFootnote: String {
     if store.prefs.appearance == .eink {
       return t("E-ink không có màu nên phần tô sáng luôn tắt.", "E-ink has no color, so highlights stay off.")
@@ -260,7 +244,6 @@ struct DisplaySettingsScreen: View {
       "Colors names and numbers in a headline: each topic's own color, the accent for all, or none.")
   }
 
-  /// A digest row's look: topic dot and label, then keywords in their colors.
   private var highlightPreview: some View {
     let sample = t("Model mở tăng 4,6% trên benchmark lập trình sau bản cập nhật", "Open model climbs 4.6% on a coding benchmark after an update")
     var out = AttributedString()

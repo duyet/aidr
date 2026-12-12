@@ -2,9 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The "## Video" blocks below are copies of the live `/date/D.md?lang=L`
-/// answers (2026-10-17 EN, 2026-10-15 VI). No day of the last six weeks has a
-/// video, so these copies are the proof the parser reads the real shape.
 struct BriefVideoTests {
   static let english = """
     # AI news for Saturday, Oct 17, 2026
@@ -33,8 +30,6 @@ struct BriefVideoTests {
     ## AI;DR
     """
 
-  /// Today's Markdown twin goes through the content cache: kept on the phone
-  /// and asked for again with its ETag, not downloaded whole on every refresh.
   @Test func theDayVideoIsReadThroughTheCache() async throws {
     let date = ArchiveCalendar.today()
     let markdown = Data(Self.english.utf8)

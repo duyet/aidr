@@ -1,27 +1,20 @@
 import Foundation
 
-/// One numbered row of the AI;DR digest, ready to draw.
 public struct DigestRow: Identifiable, Equatable, Sendable {
   public var rank: Int
   public var text: String
-  /// The story's first tag, else its category.
   public var topic: String?
   public var topicColor: TopicColor?
-  /// Tags of every story the bullet cites, for keyword highlights.
   public var tags: [String]
   public var thumbnail: URL?
   public var itemId: String?
-  /// Stories cited beyond the first.
   public var extraCount: Int
-  /// The story's category, whatever its tags are: the label shown on a story.
   public var category: String?
 
   public var id: Int { rank }
 }
 
 public enum Digest {
-  /// The web shows a VI digest only when it has 2 bullets or more and reads
-  /// as Vietnamese. VI never shows the EN bullets.
   static let displayMin = 2
 
   static let viDiacritics = try! NSRegularExpression(
@@ -32,7 +25,6 @@ public enum Digest {
     viDiacritics.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil
   }
 
-  /// Port of displayTldrBullets (apps/web/src/lib/tldr-fallback.ts).
   public static func bullets(_ tldr: Tldr?, lang: Lang) -> [Bullet] {
     guard let tldr else { return [] }
     if lang == .en { return tldr.bulletsEn }
@@ -41,8 +33,6 @@ public enum Digest {
     return tldr.bulletsVi.count >= displayMin ? tldr.bulletsVi : []
   }
 
-  /// The first `limit` digest rows with topic, color and thumbnail resolved
-  /// the way the web's TldrBulletList does.
   public static func rows(_ feed: Feed, lang: Lang, limit: Int = 8) -> [DigestRow] {
     let items = feed.itemsById
     return bullets(feed.tldr, lang: lang).prefix(limit).enumerated().map { index, bullet in
@@ -71,7 +61,6 @@ public enum Digest {
   }
 }
 
-/// The day block's two lines: "28" and "THỨ BẢY · THÁNG 11 2026".
 public enum EditionDate {
   static func parse(_ date: String) -> Date? {
     var calendar = Calendar(identifier: .gregorian)

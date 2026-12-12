@@ -3,10 +3,6 @@ import SwiftUI
 import UIKit
 
 extension View {
-  /// Long press on a story: its picture, headline and first summary paragraph,
-  /// over Open, Like, Share and Copy link. `title` and `thumbURL` are what the
-  /// row already shows, so the preview has them in its first frame. With no
-  /// `id` the view is left as it is; with no `open` the menu has no Open.
   func storyPeek(
     id: String?, lang: Lang, title: String, imageURL: URL? = nil, thumbURL: URL? = nil,
     open: (@MainActor () -> Void)? = nil
@@ -51,7 +47,6 @@ private struct StoryPeek: ViewModifier {
         liked ? (lang == .vi ? "Bỏ thích" : "Unlike") : (lang == .vi ? "Thích" : "Like"),
         systemImage: liked ? "heart.slash" : "heart")
     }
-    // The first keyword comes from the saved copy, so the menu does not wait for the story to load.
     if let keyword = ContentClient.live.cachedStory(id)?.value.tags.first {
       Button {
         appState.searchRequest = SearchRequest(query: "#\(keyword)")
@@ -73,8 +68,6 @@ private struct StoryPeek: ViewModifier {
     }
   }
 
-  /// The same tagged permalink the story screen shares. It needs only the id,
-  /// so the menu does not wait for the story to load.
   private func link(_ id: String) -> URL? {
     guard let data = try? JSONEncoder().encode(["id": id]),
       let item = try? JSONDecoder().decode(Item.self, from: data)
@@ -83,7 +76,6 @@ private struct StoryPeek: ViewModifier {
   }
 }
 
-/// A fixed size: the system sizes a preview once, before the story has loaded.
 private struct StoryPeekCard: View {
   let id: String
   let lang: Lang
@@ -103,7 +95,6 @@ private struct StoryPeekCard: View {
         .font(.headline(20, .semibold, relativeTo: .headline))
         .foregroundStyle(Palette.foreground)
         .lineLimit(4)
-      // This language's summary only: VI and EN never fill in for each other.
       if let summary = item.flatMap({ StoryDetail.summary($0, lang: lang).first }) {
         Text(summary)
           .font(.inter(14, relativeTo: .subheadline))
@@ -118,13 +109,11 @@ private struct StoryPeekCard: View {
     .task { await load() }
   }
 
-  /// The story's own headline in this language, else what the row showed.
   private var headline: String {
     guard let own = item.flatMap({ StoryDetail.headline($0, lang: lang) }), !own.isOriginal else { return seedTitle }
     return own.text
   }
 
-  /// The saved copy first, then the server's when the saved one is stale.
   private func load() async {
     let content = ContentClient.live
     if let cached = content.cachedStory(id) {
@@ -136,8 +125,6 @@ private struct StoryPeekCard: View {
   }
 }
 
-/// Whatever size of the picture a row already decoded, at once; the full one
-/// replaces it when it arrives.
 private struct StoryPeekPicture: View {
   let url: URL?
   let thumbURL: URL?
@@ -145,7 +132,6 @@ private struct StoryPeekPicture: View {
 
   @State private var loaded: PipelineImage?
 
-  /// The sizes the lists decode at, largest first.
   private static let sizes = [ImagePipeline.card, 900, 720, 480, 420, ImagePipeline.row, 144]
 
   var body: some View {

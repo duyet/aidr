@@ -3,12 +3,8 @@ import Foundation
 import Testing
 import UserNotifications
 
-/// The banners a refresh posts at once: the edition when it is new, a trending
-/// story, and last week's edition. Each is silent the first time, said once,
-/// and kept apart per language.
 @MainActor
 struct NotifyKindsTests {
-  /// 2026-11-28 06:00 in Ho Chi Minh City: the fixture edition's day; the last closed week is 2026-W47.
   var now: Date { NotifyTests.date(6) }
   var seconds: Int { Int(now.timeIntervalSince1970) }
 
@@ -40,8 +36,6 @@ struct NotifyKindsTests {
         .utf8)
   }
 
-  // MARK: Decoding
-
   @Test func trendingPostsDecodeLossilyAndDefaultToEmpty() throws {
     let json = #"{"days":[],"trending_posts":[{"id":"a","lang":"en","posted_at":100},{"id":"b","lang":"vi","posted_at":200},{"id":"c","lang":"fr","posted_at":300},{"id":"d","lang":"en"}]}"#
     let feed = try APIClient.decode(Feed.self, from: Data(json.utf8))
@@ -52,8 +46,6 @@ struct NotifyKindsTests {
     #expect(try APIClient.decode(Feed.self, from: Data(#"{"days":[],"trending_posts":null}"#.utf8)).trendingPosts.isEmpty)
     #expect(try Fixtures.feed().trendingPosts.isEmpty, "today's production feed has no trending_posts yet")
   }
-
-  // MARK: Today's strip and badge
 
   @Test func theStripIsTheReadersLanguageNewestFirstAndCapped() throws {
     let feed = try Self.feed(
@@ -70,8 +62,6 @@ struct NotifyKindsTests {
     #expect(TrendingNow.stories(try Fixtures.feed(), lang: .en).isEmpty, "no trending posts: the strip hides")
   }
 
-  /// Search shows today's trending stories: a post older than the cutoff is
-  /// dropped even when the feed still carries it, and only the reader's language counts.
   @Test func searchTrendingKeepsOnlyPostsSinceTheCutoff() throws {
     let feed = try Self.feed(
       items: ["a", "b", "c", "d"].map { Self.story($0) },
@@ -84,8 +74,6 @@ struct NotifyKindsTests {
     #expect(TrendingNow.stories(feed, lang: .vi, since: since).map(\.id) == ["d"])
     #expect(TrendingNow.stories(feed, lang: .en, since: Date(timeIntervalSince1970: 500)).isEmpty)
   }
-
-  // MARK: Trending banner
 
   @Test func theFirstSnapshotIsSilentThenOneBannerForTheNewestPost() async throws {
     let defaults = enabled()
@@ -108,7 +96,6 @@ struct NotifyKindsTests {
     #expect(request.identifier == NotifyScheduler.trendingPrefix + "c")
     #expect(request.trigger == nil)
     #expect(request.content.title == "Trending · + 1 more")
-    // Trending ranks under the daily brief and never breaks through Focus.
     #expect(request.content.relevanceScore == NotifyContent.Relevance.trending)
     #expect(request.content.interruptionLevel == .active)
     #expect(request.content.subtitle == "Story c")
@@ -177,10 +164,8 @@ struct NotifyKindsTests {
     #expect(Set(defaults.stringArray(forKey: NotifyMemory.trendingKey(.en)) ?? []) == ["a", "b", "c"], "turning it on later replays nothing")
   }
 
-  // MARK: Edition ready
-
   @Test func aNewEditionIsAnnouncedOncePerLanguage() async throws {
-    let feed = try Fixtures.feed()  // edition 2026-11-28
+    let feed = try Fixtures.feed()
     let defaults = enabled()
     let center = FakeCenter()
     let sut = scheduler(center, defaults)
@@ -250,8 +235,6 @@ struct NotifyKindsTests {
     #expect(center.pending.isEmpty, "daily off removes the timed requests")
   }
 
-  // MARK: Weekly
-
   @Test func lastWeeksEditionIsAnnouncedOnce() async throws {
     let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Self.week("2026-W47", provisional: false))
     let defaults = enabled()
@@ -279,7 +262,6 @@ struct NotifyKindsTests {
     #expect(request.content.subtitle.hasPrefix("Weekly edition ready"))
     #expect(request.content.body == "Lead story")
     #expect(request.content.threadIdentifier == "aidr.weekly")
-    // The weekly issue arrives quietly and ranks last in a summary.
     #expect(request.content.relevanceScore == NotifyContent.Relevance.weekly)
     #expect(request.content.interruptionLevel == .passive)
     #expect(request.content.userInfo["storyId"] as? String == "lead")

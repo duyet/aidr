@@ -5,7 +5,6 @@ import Testing
 struct BriefReadDaysTests {
   @Test func countsTheDaysReadInTheLastWeek() {
     let days = BriefReadDays(days: ["2026-11-21", "2026-11-23", "2026-11-26", "2026-11-28"])
-    // The week ending 2026-11-28 starts on the 22nd, so the 21st is out.
     #expect(days.count(endingOn: "2026-11-28") == 3)
   }
 
@@ -28,7 +27,6 @@ struct BriefReadDaysTests {
     let week = days.week(endingOn: "2026-11-28")
     #expect(week.map(\.key) == ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"])
     #expect(week.map(\.done) == [false, false, false, false, false, true, true])
-    // 2026-11-28 is a Saturday.
     #expect(week.last?.weekday == 7)
   }
 
@@ -42,7 +40,6 @@ struct BriefReadDaysTests {
   @Test func dayKeyIsTheLocalCalendarDay() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
-    // 2026-11-28 18:30 UTC is already the 29th in Vietnam.
     let late = Date(timeIntervalSince1970: 1_795_890_600)
     #expect(BriefReadDays.key(for: late, calendar: calendar) == "2026-11-29")
   }

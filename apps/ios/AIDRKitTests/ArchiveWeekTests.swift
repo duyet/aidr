@@ -26,14 +26,13 @@ struct ArchiveWeekTests {
   @Test func vietnameseSkipsWhatIsNotTranslated() throws {
     let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.json.utf8))
     #expect(edition.stories(in: .vi).map(\.itemId) == ["a1"])
-    #expect(edition.stories(in: .en).map(\.itemId) == ["a1", "b2"])  // rank order, not file order
+    #expect(edition.stories(in: .en).map(\.itemId) == ["a1", "b2"])
     #expect(edition.lead(in: .vi)?.title(in: .vi) == "Một")
     #expect(edition.lead(in: .en)?.title(in: .en) == "First")
     #expect(edition.intro(in: .en) == "A busy week.")
-    #expect(edition.intro(in: .vi) == nil)  // blank, and never the English intro
+    #expect(edition.intro(in: .vi) == nil)
   }
 
-  /// /api/week can send the headline again as the blurb; the card prints it once.
   @Test func aBlurbThatRepeatsTheHeadlineIsDropped() throws {
     let edition = try APIClient.decode(ArchiveWeekEdition.self, from: Data(Self.json.utf8))
     let first = try #require(edition.stories.first { $0.rank == 1 })
@@ -78,9 +77,7 @@ struct ArchiveWeekTests {
     try cache.write(Data(ArchiveDayTests.vi.utf8), meta: ContentMeta(fetchedAt: at), for: .day("2026-11-20", .vi))
     let day = try #require(await client.cachedDay("2026-11-20", lang: .vi))
     #expect(day.value.total == 70)
-    // The fetch time is kept with the bytes, for the "Updated Xm ago" line and for finality.
     #expect(day.meta.fetchedAt == at)
-    // The other language has its own file; nothing falls back.
     #expect(await client.cachedDay("2026-11-20", lang: .en) == nil)
   }
 }

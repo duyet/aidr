@@ -1,9 +1,5 @@
 import XCTest
 
-/// Runs only under the AIDRRelease scheme (ios.yml, job release-smoke): the one
-/// launch of the Release configuration. The launch hooks of the UI journeys
-/// are compiled out of it, so the app must ignore them, and the Debug-only
-/// "Send a test now" button must not be in Settings.
 final class ReleaseSmokeTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -21,7 +17,6 @@ final class ReleaseSmokeTests: XCTestCase {
     app.launchArguments = [
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
       "-aidr.ui.tab", "today", "-aidr.ui.settings", "YES", "-aidr.ui.notifyAuth", "authorized",
-      // The saved state itself, not a hook: Release reads it, so the first-launch setup stays shut.
       "-aidr.onboarding", "finished",
     ]
     app.launch()
@@ -30,9 +25,6 @@ final class ReleaseSmokeTests: XCTestCase {
     guard feedTab.waitForExistence(timeout: 30) else {
       return failWithScreen(app, "release-tabs", "the tab bar never appeared")
     }
-    // Release reads the live API, which a CI runner sometimes cannot reach: the Feed then shows
-    // "Couldn't load" instead of the cover (run 48420785624). Retry a few times, then judge by
-    // the selected tab, which is what a launch hook would have changed.
     let cover = one(app, "brief-cover")
     for _ in 0..<3 where !cover.waitForExistence(timeout: 20) {
       let retry = app.buttons["Try again"].firstMatch
@@ -78,7 +70,6 @@ final class ReleaseSmokeTests: XCTestCase {
       return failWithScreen(app, "release-permission", "the notification permission alert never appeared")
     }
     alert.buttons["Allow"].tap()
-    // A slow runner can leave the alert up, or raise it again; the rows sit behind it.
     for _ in 0..<5 where alert.waitForExistence(timeout: 3) {
       if alert.buttons["Allow"].exists { alert.buttons["Allow"].tap() }
     }

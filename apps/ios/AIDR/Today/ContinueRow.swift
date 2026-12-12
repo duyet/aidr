@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Where the reader left a story, shared by the story screen (which records)
-/// and Today (which offers it back). One instance for the app.
 @MainActor
 @Observable
 final class ContinueMarks {
@@ -14,7 +12,6 @@ final class ContinueMarks {
   init(defaults: UserDefaults = .standard) {
     store = ContinueReadingStore(defaults: defaults)
     #if DEBUG
-    // UI tests start with nothing read, so nothing to continue either.
     if defaults.bool(forKey: ReadStateStore.resetKey) { store.clear() }
     #endif
     state = store.load()
@@ -36,9 +33,6 @@ final class ContinueMarks {
   }
 }
 
-/// "Continue · <title>": one row on Today, only when a story was left part-read
-/// in the last 7 days. The title is the reader's language or nothing: a story
-/// with no title in that language gets no row. A cross closes it for good.
 struct ContinueRow: View {
   let feed: Feed
   let lang: Lang
@@ -51,8 +45,6 @@ struct ContinueRow: View {
   var body: some View {
     if let entry = marks.state.candidate(now: .now) {
       let item = feed.itemsById[entry.id] ?? saved.flatMap { ReadState.key($0.id) == ReadState.key(entry.id) ? $0 : nil }
-      // A VStack, not a Group: it stays in the tree while empty, so the task
-      // runs and can find a story the feed no longer holds.
       VStack(spacing: 0) {
         if let item, let title = item.title(in: lang) {
           row(entry: entry, title: title)
@@ -66,7 +58,6 @@ struct ContinueRow: View {
     }
   }
 
-  /// "Continue · " in the quiet ink, then the title in the page ink.
   private func label(_ title: String) -> AttributedString {
     var head = AttributedString(lang == .vi ? "Đọc tiếp · " : "Continue · ")
     head.swiftUI.foregroundColor = Palette.mutedForeground

@@ -1,9 +1,5 @@
 import Foundation
 
-/// An anonymous usage event. Every name and every param value is a fixed
-/// literal: no free text, no URL, no title, no story id. The server keeps only
-/// the names and values in `AnalyticsVocabulary` and drops the rest, so an
-/// event added here and not there never reaches PostHog.
 public struct AnalyticsEvent: Equatable, Sendable {
   public let name: String
   public let params: [String: String]
@@ -28,10 +24,6 @@ public struct AnalyticsEvent: Equatable, Sendable {
   public static func signIn(_ step: SignInStep) -> Self { .init(name: "signin", params: ["step": step.rawValue]) }
 }
 
-/// What the Worker accepts, as plain literals, one event per line. The web
-/// test `ios-events.test.ts` reads this file and fails when the list differs
-/// from `IOS_EVENTS` in `apps/web/src/lib/analytics/events.ts`, so keep the
-/// one-line shape.
 public enum AnalyticsVocabulary {
   public static let events: [String: [String: [String]]] = [
     "app_open": ["surface": ["cold", "warm"]],

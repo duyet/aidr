@@ -2,13 +2,10 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// A source with scripted days: what the phone has saved, what the network
-/// answers, and the days it fails on.
 actor FakeBriefSource: BriefDaySource {
   var saved: [String: BriefDayData] = [:]
   var network: [String: BriefDayData] = [:]
   var failing: Set<String> = []
-  /// Dates that fail on the first read only.
   var failingOnce: Set<String> = []
   var stories: [String: Item] = [:]
   private(set) var fetched: [String] = []
@@ -58,7 +55,6 @@ struct BriefTimelineTests {
     #expect(await until { timeline.sections.count == 1 })
     #expect(timeline.sections.map(\.date) == ["2026-11-27"])
     #expect(timeline.tail == .loading)
-    // The reader is still on today: nothing more is fetched.
     try? await Task.sleep(for: .milliseconds(80))
     #expect(await source.fetched == ["2026-11-27"])
 
@@ -72,7 +68,7 @@ struct BriefTimelineTests {
     await source.serve(BriefDayFixture.day("2026-11-26", bullets: 0))
     await source.serve(BriefDayFixture.day("2026-11-24"))
     let timeline = make(source)
-    timeline.start(after: "2026-11-28")  // the 27th has no edition, the 26th no digest
+    timeline.start(after: "2026-11-28")
     #expect(await until { timeline.sections.count == 1 })
     #expect(timeline.sections.map(\.date) == ["2026-11-24"])
   }
@@ -134,7 +130,6 @@ struct BriefTimelineTests {
     await source.know("00000001", story)
     let timeline = make(source)
     timeline.start(after: "2026-11-28")
-    // The reader has not arrived: the day page already previews the picture.
     #expect(await until { imageURL(timeline, page: 1) != nil })
     #expect(imageURL(timeline, page: 1)?.absoluteString == "https://example.com/a.jpg")
     guard case .day(let header) = timeline.sections[0].pages[0] else { Issue.record("no opening page"); return }

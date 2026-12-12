@@ -2,9 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The report the story's "Report picture or video" sends: the server reads
-/// exactly these three keys from the app's client, so a renamed key or a GET
-/// would drop every report without an error.
 struct MediaReportTests {
   @Test func theReportIsAJSONPostOfTheStoryKindAndURL() throws {
     let reporter = MediaReporter(api: APIClient(seen: nil))

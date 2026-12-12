@@ -1,18 +1,11 @@
 import XCTest
 
-/// Ways into a story that no other journey takes: a Trending row of the
-/// ranked list, a trending story under Search's tags, and a tap on a notification. Both read the bundled fixture, so the
-/// strip and the story are there whatever the live site holds.
 final class NavigationJourneyTests: XCTestCase {
-  /// The first story of `appstore.json`.
   private static let fixtureStoryID = "f1a00001c0ffee01"
-  /// "Coding agent now runs the tests before it proposes a fix", served with no picture.
   private static let noPictureStoryID = "f1a00004c0ffee04"
 
   override func setUp() { continueAfterFailure = false }
 
-  /// With a trending story in the fixture, the ranked list marks its row "Trending",
-  /// and that row opens the story.
   @MainActor
   func testTrendingRowOpensItsStory() {
     let app = launch(extra: ["-aidr.ui.fixtureTrending", "YES"])
@@ -23,7 +16,6 @@ final class NavigationJourneyTests: XCTestCase {
     let ranked = Driver.element(app, "today-mode-ranked")
     XCTAssertTrue(ranked.waitForExistence(timeout: 5), "Show: all stories")
     ranked.tap()
-    // A row's children merge into one element, so the badge reads as "Trending" in its label.
     let card = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'ranked-row-' AND label CONTAINS 'Trending'")).firstMatch
     guard card.waitForExistence(timeout: 30) else {
@@ -43,8 +35,6 @@ final class NavigationJourneyTests: XCTestCase {
     attachShot(app, "trending-story-en")
   }
 
-  /// Before anything is typed, Search lists today's trending stories under the
-  /// trending tags (the fixture's first three), with their pictures, and a row opens its story.
   @MainActor
   func testSearchListsTodaysTrendingStories() {
     let app = launch(extra: ["-aidr.ui.fixtureTrending", "YES"], tab: "search")
@@ -69,9 +59,6 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(title.lowercased().contains(opening), "the row said \"\(title)\" but the story is \"\(headline)\"")
   }
 
-  /// A search with no exact hit never ends on a bare "No results" (TestFlight
-  /// feedback): a query that half matches lists the related stories, and one
-  /// that matches nothing lists today's top stories.
   @MainActor
   func testSearchWithNoExactHitListsRelatedThenTopStories() {
     let app = launch(extra: [], tab: "search")
@@ -81,7 +68,6 @@ final class NavigationJourneyTests: XCTestCase {
     let field = app.searchFields.firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 10), "search field")
     field.tap()
-    // "coding" is in one fixture headline, "banana" in none: no story has both.
     field.typeText("coding banana")
     guard Driver.element(app, "search-similar-1").waitForExistence(timeout: 10) else {
       return failWithScreen(app, "search-loose", "a half-matching query listed no related story")
@@ -98,9 +84,6 @@ final class NavigationJourneyTests: XCTestCase {
     attachShot(app, "search-top-en")
   }
 
-  /// A story with no picture starts its words below the navigation bar, and
-  /// the back button never sits on the headline (TestFlight feedback: "post
-  /// with no thumbnail, content is cut out at top").
   @MainActor
   func testStoryWithNoPictureStartsBelowTheBar() {
     let app = launch(extra: ["-aidr.ui.fixtureNoPicture", Self.noPictureStoryID], tab: "search")
@@ -134,8 +117,6 @@ final class NavigationJourneyTests: XCTestCase {
     attachShot(app, "story-no-picture-en")
   }
 
-  /// A notification's story is pushed on Today, not shown in a sheet, so the
-  /// four tabs stay under it and back returns to Today.
   @MainActor
   func testNotificationTapOpensItsStory() {
     let app = launch(extra: ["-aidr.ui.notifyStory", Self.fixtureStoryID, "-aidr.ui.notifyDelay", "3"])
@@ -149,8 +130,6 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(app.buttons["settings-button"].firstMatch.waitForExistence(timeout: 10), "back returns to Today")
   }
 
-  /// A tap on a notification with Settings open closes the sheet, shows the story, and
-  /// leaves Settings openable and closable afterwards.
   @MainActor
   func testNotificationTapWithSettingsOpen() {
     let app = launch(extra: ["-aidr.ui.settings", "YES", "-aidr.ui.notifyStory", Self.fixtureStoryID, "-aidr.ui.notifyDelay", "10"])
@@ -169,9 +148,6 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 10) { !done.exists }, "Done did not close Settings")
   }
 
-  /// A tap on a notification with Suggest a story open on Feed: the sheet closes, the
-  /// story opens on Today, and back on Feed the Suggest a story button opens its sheet
-  /// again and closes it.
   @MainActor
   func testNotificationTapWithContributeOpenOnFeed() {
     let app = launch(
@@ -200,7 +176,6 @@ final class NavigationJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 10) { !field.exists }, "Close did not dismiss the contribute sheet")
   }
 
-  /// The notification's story on screen, with its headline, on the Today tab.
   @MainActor
   private func notifiedStoryOpens(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
     guard Driver.element(app, "story-screen").waitForExistence(timeout: timeout),

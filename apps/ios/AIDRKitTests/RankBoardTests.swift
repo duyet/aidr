@@ -12,8 +12,6 @@ struct RankBoardTests {
     #expect(marks == ["x": .fresh])
   }
 
-  /// A fresh edition read against a short or unrelated earlier look made every
-  /// row say New. New is for a few additions, never for most of the list.
   @Test func aListThatIsMostlyNewCarriesNoNewMarks() {
     let before = ["a", "b", "c"]
     let after = (0..<12).map { "s\($0)" } + ["a"]

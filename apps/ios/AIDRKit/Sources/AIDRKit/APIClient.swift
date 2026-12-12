@@ -4,9 +4,6 @@ public enum APIError: Error, Equatable {
   case http(status: Int)
 }
 
-/// Who is asking, so the server can count requests per client. It sends the
-/// app name and version, never a device or user identifier; the server keeps
-/// only a per-client request count and the version.
 public struct ClientIdentity: Sendable, Equatable {
   public let version: String
   public let build: String
@@ -30,27 +27,21 @@ public struct ClientIdentity: Sendable, Equatable {
 
   public static let headerName = "X-AIDR-Client"
 
-  /// `ios/0.1.0+12`. The server accepts a numeric build only, so any other
-  /// build string is left out rather than sent and rejected.
   public var header: String {
     let numeric = !build.isEmpty && build.allSatisfy { $0.isASCII && $0.isNumber }
     return "ios/\(version)" + (numeric ? "+\(build)" : "")
   }
 
-  /// `AIDR-iOS/0.1.0 (build 12; iOS 26.5)`
   public var userAgent: String { "AIDR-iOS/\(version) (build \(build); iOS \(osVersion))" }
 }
 
-/// The public, unauthenticated JSON API of aidr.today.
 public struct APIClient: Sendable {
   public static let production = URL(string: "https://aidr.today")!
 
   public let base: URL
   let session: URLSession
   public let identity: ClientIdentity
-  /// Every call fails as with no connection. Pictures are not API calls and still load.
   let offline: Bool
-  /// Announces the first open of a day. Nil counts nothing (tests, fixtures).
   let seen: SeenMarker?
 
   public init(
@@ -67,11 +58,6 @@ public struct APIClient: Sendable {
     self.seen = seen
   }
 
-  /// The origin caches a response publicly only when the query names one
-  /// language; with none it answers `private, no-store` and URLCache cannot
-  /// help. The feed and story bodies carry both languages (only `lang` and the
-  /// permalink differ), so these requests always ask for `en` and the reader's
-  /// language is applied at read time. VI never falls back to EN.
   static let neutralLang = URLQueryItem(name: "lang", value: Lang.en.rawValue)
 
   public static func decoder() -> JSONDecoder {
@@ -84,12 +70,10 @@ public struct APIClient: Sendable {
     try decoder().decode(type, from: data)
   }
 
-  /// The compact edition, localised: its story fields are in `lang`.
   public func publicEdition(lang: Lang) async throws -> PublicEdition {
     try Self.decode(PublicEdition.self, from: await get("api/public", query: [URLQueryItem(name: "lang", value: lang.rawValue)]))
   }
 
-  /// Every call goes through here, so each one names the app.
   public func urlRequest(_ path: String, query: [URLQueryItem] = []) -> URLRequest {
     var components = URLComponents(url: base.appending(path: path), resolvingAgainstBaseURL: false)!
     if !query.isEmpty { components.queryItems = query }
@@ -101,17 +85,8 @@ public struct APIClient: Sendable {
     return request
   }
 
-  /// Waits before each retry of a transient failure: one flaky request on a
-  /// bad connection should not leave a screen empty.
   static let retryDelays: [Duration] = [.milliseconds(400), .milliseconds(1200)]
 
-  /// `session.data` that retries a dropped or timed-out connection and a 5xx
-  /// answer, then gives up with the last error or response. Any other status
-  /// (404 included) is an answer and returns at once.
-  ///
-  /// The first request of a day also carries `X-AIDR-Seen` (see `SeenMarker`).
-  /// Retries repeat the same header; the day is stored only if the final answer
-  /// is a 2xx, or a 304 for a revalidation, which the server also answered.
   func send(_ original: URLRequest) async throws -> (Data, URLResponse) {
     if offline { throw URLError(.notConnectedToInternet) }
     var request = original
@@ -145,7 +120,6 @@ public struct APIClient: Sendable {
 
   static func isTransient(_ error: URLError) -> Bool {
     switch error.code {
-    // Offline is not transient: the screen shows its saved copy at once.
     case .timedOut, .networkConnectionLost, .cannotConnectToHost: true
     default: false
     }

@@ -1,13 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The link a reader sends to AI;DR, and the aidr.today page that takes it.
-/// The site signs the reader in and files the link; the app only hands it over.
 enum ContributeLink {
   static let submitPage = "https://aidr.today/submit"
 
-  /// The http(s) link in `text`, or nil. Pasted text can carry words around
-  /// the link; a bare host such as "example.com/a" gets https.
   static func parse(_ text: String) -> URL? {
     let tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
     let token = tokens.first(where: { $0.lowercased().hasPrefix("http") }) ?? (tokens.count == 1 ? tokens[0] : "")
@@ -19,30 +15,21 @@ enum ContributeLink {
     return url
   }
 
-  /// https://aidr.today/submit?lang=vi&url=<link>. The link is encoded whole,
-  /// so its own "&" and "=" stay inside the url parameter.
   static func submit(_ link: URL, lang: Lang) -> URL? {
     guard let value = link.absoluteString.addingPercentEncoding(withAllowedCharacters: unreserved) else { return nil }
     return URL(string: "\(submitPage)?lang=\(lang.rawValue)&url=\(value)")
   }
 
-  /// RFC 3986 unreserved characters, ASCII only.
   private static let unreserved = CharacterSet(
     charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 }
 
-/// The text in the link field. A class on the main actor, so the paste
-/// button can hand it a value from whichever thread it calls back on.
 @MainActor
 @Observable
 final class ContributeDraft {
   var text = ""
 }
 
-/// A small sheet: one link field, a paste button, and Send, which opens the
-/// submit page on aidr.today in Safari with the link filled in. The paste
-/// button reads the clipboard only when the reader taps it, so iOS shows no
-/// paste alert.
 struct ContributeSheet: View {
   let lang: Lang
 
@@ -152,9 +139,6 @@ struct ContributeSheet: View {
     }
   }
 
-  /// The system paste button, icon only: its own label follows the phone's
-  /// language, not the reader's. It can call back off the main thread, so
-  /// the closure is Sendable and hops to the main actor.
   private func pasteButton(into model: ContributeDraft) -> some View {
     PasteButton(payloadType: String.self) { @Sendable strings in
       let pasted = strings.first ?? ""
@@ -175,7 +159,6 @@ struct ContributeSheet: View {
   }
 }
 
-/// "Suggest a story" on the Feed pages. It owns its sheet, so a page needs no wiring.
 struct ContributeButton: View {
   let lang: Lang
   let title: String

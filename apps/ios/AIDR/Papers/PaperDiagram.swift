@@ -1,9 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The paper as a flow, top to bottom: problem, key idea, the numbered steps
-/// of how it works, the result, then its limits. Drawn from the explainer's
-/// own fields; no figure from the paper is used (apps/web PaperDiagram.tsx).
 struct PaperDiagram: View {
   let explainer: PaperExplainer
   let lang: Lang
@@ -38,7 +35,6 @@ struct PaperDiagram: View {
   }
 }
 
-/// One box of the flow, on paper. The result box takes a light wash of the signal.
 private struct PaperNode<Content: View>: View {
   enum Tone { case plain, result }
 
@@ -85,7 +81,6 @@ private struct PaperNodeText: View {
   }
 }
 
-/// The steps in order, each numbered on a thin line that joins them.
 private struct PaperSteps: View {
   let steps: [String]
   let lang: Lang
@@ -132,7 +127,6 @@ private struct PaperFlowArrow: View {
   }
 }
 
-/// What the paper does not show, in a dashed outline under the flow.
 private struct PaperLimits: View {
   let text: String
   let lang: Lang

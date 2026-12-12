@@ -1,7 +1,5 @@
 import Foundation
 
-/// One day of the archive as the brief needs it: the digest and the day video,
-/// both read from the same /date/YYYY-MM-DD.md answer.
 public struct BriefDayData: Equatable, Sendable {
   public var day: ArchiveDay
   public var video: BriefVideo?
@@ -12,21 +10,14 @@ public struct BriefDayData: Equatable, Sendable {
   }
 }
 
-/// The page that opens an older day: "Thứ Sáu, 27/11 · 54 tin".
 public struct BriefDayHeader: Equatable, Sendable {
-  /// yyyy-MM-dd
   public var date: String
-  /// "Thứ Sáu, 27/11" or "Friday, Nov 27".
   public var title: String
-  /// "54 tin" or "54 stories": every story the day ranked, not only the digest.
   public var detail: String
   public var count: Int
-  /// Stories the brief shows for the day.
   public var shown: Int
-  /// The day's first stories, previewed on the page with their pictures.
   public var top: [BriefStory] = []
 
-  /// The whole line, for VoiceOver.
   public var line: String { "\(title) · \(detail)" }
 
   public static func make(
@@ -43,7 +34,6 @@ public struct BriefDayHeader: Equatable, Sendable {
     return (lang == .vi ? ArchiveCalendar.weekdayLongVi : ArchiveCalendar.weekdayLongEn)[index]
   }
 
-  /// "27/11" or "Nov 27".
   static func shortDate(_ date: String, lang: Lang) -> String {
     let bits = date.split(separator: "-").compactMap { Int($0) }
     guard bits.count == 3, (1...12).contains(bits[1]) else { return date }
@@ -52,23 +42,13 @@ public struct BriefDayHeader: Equatable, Sendable {
 
 }
 
-/// The pages of one older day: its opening page, the video when it has one,
-/// then one page per digest bullet. Older days have no end page; the next
-/// day's opening page closes them.
 public struct BriefDaySection: Equatable, Sendable {
   public var date: String
   public var pages: [BriefPage]
-  /// The cited story of each shown bullet, 8-character ids in page order.
   public var storyIds: [String]
 }
 
 public enum BriefDayBuilder {
-  /// Nil when the day has no digest in `lang` (VI and EN never fall back to
-  /// each other), so the brief skips it.
-  ///
-  /// `items` are the stories the day has already loaded, keyed by 8-character
-  /// id. Until a story is loaded its page draws the gradient in the color of the
-  /// category the day's ranked list gives it.
   public static func section(
     _ data: BriefDayData, items: [String: Item] = [:], lang: Lang, limit: Int = 8,
     withImages: Bool = true
@@ -111,8 +91,6 @@ public enum BriefDayBuilder {
   }
 }
 
-/// Today's deck, the older days after it, and the closing page: every page of
-/// the endless list, in order.
 public struct BriefFlow: Equatable, Sendable {
   public struct Segment: Equatable, Sendable {
     public var date: String
@@ -130,8 +108,6 @@ public struct BriefFlow: Equatable, Sendable {
     self.tail = segments.isEmpty ? nil : tail
   }
 
-  /// Every page once. A repeated id would break the scroll position, so a
-  /// later page that repeats an earlier id is dropped.
   public var pages: [BriefPage] {
     var seen = Set<String>()
     var out: [BriefPage] = []
@@ -141,14 +117,11 @@ public struct BriefFlow: Equatable, Sendable {
     return out
   }
 
-  /// The day a page belongs to. The closing page belongs to the last day.
   public func date(of pageId: String) -> String? {
     if pageId == "tail" { return segments.last?.date }
     return segments.first { $0.pages.contains { $0.id == pageId } }?.date
   }
 
-  /// Where a page sits inside its own day, for the progress bar. The closing
-  /// page has none.
   public func progress(of pageId: String) -> (position: Int, total: Int)? {
     for segment in segments {
       if let index = segment.pages.firstIndex(where: { $0.id == pageId }) {

@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The app decodes what production serves today; a field the server drops or
-/// nulls must not blank the screen.
 struct ModelTests {
   @Test func feedDecodes() throws {
     let feed = try Fixtures.feed()
@@ -14,7 +12,6 @@ struct ModelTests {
     #expect(feed.days.count == 4)
     #expect(!feed.categories.isEmpty)
     #expect(!feed.learnedKeywords.isEmpty)
-    // updatedAt is milliseconds, published_at is seconds: both land on the edition day.
     let calendar = Calendar(identifier: .gregorian)
     let updated = try #require(feed.updatedDate)
     #expect(calendar.component(.year, from: updated) == 2026)
@@ -40,7 +37,6 @@ struct ModelTests {
     #expect(item.title(in: .vi) == nil)
   }
 
-  /// A source url the server nulls (too long, or not canonical) must not take the feed down.
   @Test func aNullSourceUrlKeepsTheFeed() throws {
     let json = #"""
     {"tldr":{"date":"2026-11-28","bulletsEn":[{"text":"One","itemIds":["a"]},{"itemIds":["b"]},"junk"],"bulletsVi":null},

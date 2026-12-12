@@ -1,31 +1,23 @@
 import Foundation
 
-/// Reader language. VI and EN never fall back to each other.
 public enum Lang: String, Codable, Sendable {
   case en, vi
 
-  /// VI when the first preferred system language is Vietnamese, else EN.
   public static func preferred(_ languages: [String] = Locale.preferredLanguages) -> Lang {
     languages.first?.lowercased().hasPrefix("vi") == true ? .vi : .en
   }
 }
 
-/// GET /api/feed?days=N
 public struct Feed: Decodable, Sendable, Equatable {
   public var tldr: Tldr?
   public private(set) var days: [Day]
   public var categories: [CategoryCount]
   public var trending: [TrendingTag]
-  /// Stories the Telegram channels posted as trending in the last 48 hours, per language.
-  /// Empty when the server sends none.
   public var trendingPosts: [TrendingPost]
   public var learnedKeywords: [String]
   public var totalStories: Int?
-  /// Milliseconds since the epoch.
   public var updatedAt: Int64?
-  /// Whether the server holds stories older than this window. Nil when it does not say.
   public var hasMore: Bool?
-  /// Every item in the feed by id, built once when the feed is decoded.
   public let itemsById: [String: Item]
 
   enum CodingKeys: String, CodingKey {
@@ -61,7 +53,6 @@ public struct Feed: Decodable, Sendable, Equatable {
 }
 
 public struct Tldr: Decodable, Sendable, Equatable {
-  /// The edition date, yyyy-MM-dd.
   public var date: String
   public var bulletsEn: [Bullet]
   public var bulletsVi: [Bullet]
@@ -90,7 +81,6 @@ public struct Bullet: Decodable, Sendable, Equatable {
 
   enum CodingKeys: String, CodingKey { case text, itemIds, imageUrl, imageItemId }
 
-  /// A bullet without text is dropped by the lossy array; a missing id list is empty.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     text = try c.decode(String.self, forKey: .text)
@@ -111,15 +101,10 @@ public struct Day: Decodable, Sendable, Equatable {
   public var date: String
   public var items: [Item]
   public var categoryCounts: [String: Int]?
-  /// The day's video per language, as the feed carries it. Nil when the feed
-  /// has no `videos` field at all (an older server or a saved copy); a
-  /// language with no video is nil inside.
   public var videos: DayVideos?
 
   enum CodingKeys: String, CodingKey { case date, items, categoryCounts, videos }
 
-  /// A day without a date is dropped by the lossy array; a bad story is dropped alone.
-  /// A `videos` field the app cannot read costs the day its video, never the day.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     date = try c.decode(String.self, forKey: .date)
@@ -128,7 +113,6 @@ public struct Day: Decodable, Sendable, Equatable {
     videos = try? c.decodeIfPresent(DayVideos.self, forKey: .videos)
   }
 
-  /// The day's video in `lang`. VI and EN never fall back to each other.
   public func video(in lang: Lang) -> BriefVideo? {
     guard let videos else { return nil }
     var video = (lang == .vi ? videos.vi : videos.en)?.brief
@@ -137,14 +121,12 @@ public struct Day: Decodable, Sendable, Equatable {
   }
 }
 
-/// `days[].videos`: `{en, vi}`, each a `{youtube_id, short_id, title}` or null.
 public struct DayVideos: Decodable, Sendable, Equatable {
   struct Entry: Decodable, Sendable, Equatable {
     var youtubeId: String?
     var shortId: String?
     var title: String?
 
-    /// A phone is portrait, so a Short wins over the 16:9 video, as in `BriefVideo.parse`.
     var brief: BriefVideo? {
       if let shortId, BriefVideo.isYoutubeId(shortId) { return BriefVideo(id: shortId, isShort: true, title: title) }
       if let youtubeId, BriefVideo.isYoutubeId(youtubeId) { return BriefVideo(id: youtubeId, isShort: false, title: title) }
@@ -175,8 +157,6 @@ public struct TrendingTag: Decodable, Sendable, Equatable {
   public var count: Int
 }
 
-/// A story. The feed, /api/public and /api/story/:id share this shape;
-/// fields one endpoint leaves out decode as nil or empty.
 public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var id: String
   public var url: String
@@ -185,7 +165,6 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var summary: String?
   public var summaryVi: String?
   public var category: String?
-  /// Seconds since the epoch.
   public var publishedAt: Int64?
   public var points: Int?
   public var comments: Int?
@@ -196,7 +175,6 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
   public var voteNet: Int?
   public var sources: [Source]
   public var permalink: String?
-  /// The story's other pictures and videos, in the server's order. Empty when it sent none.
   public var media: [MediaAsset]
 
   enum CodingKeys: String, CodingKey {
@@ -223,7 +201,6 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     voteNet = try c.decodeIfPresent(Int.self, forKey: .voteNet)
     sources = try c.decodeLossy(Source.self, forKey: .sources)
     permalink = try c.decodeIfPresent(String.self, forKey: .permalink)
-    // A manifest the app cannot read costs the story its gallery, never the story.
     media = (try? c.decodeIfPresent(MediaManifest.self, forKey: .mediaManifest))?.assets ?? []
   }
 
@@ -231,14 +208,12 @@ public struct Item: Decodable, Sendable, Equatable, Identifiable {
     publishedAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
   }
 
-  /// The title in `lang`, or nil when that language has none.
   public func title(in lang: Lang) -> String? {
     let value = lang == .vi ? titleVi : title
     return value?.isEmpty == false ? value : nil
   }
 }
 
-/// `media_manifest`: the story's pictures and videos.
 struct MediaManifest: Decodable {
   var assets: [MediaAsset]
 
@@ -251,24 +226,19 @@ struct MediaManifest: Decodable {
 }
 
 public struct MediaAsset: Decodable, Sendable, Equatable {
-  /// "image" or "video".
   public var type: String
   public var url: String
-  /// A video's still frame.
   public var posterUrl: String?
 }
 
 public struct Source: Decodable, Sendable, Equatable {
   public var kind: String
   public var author: String?
-  /// Seconds since the epoch.
   public var postedAt: Int64?
   public var quote: String?
-  /// Nil when the server could not canonicalise it or it was over the length cap.
   public var url: String?
 }
 
-/// GET /api/public
 public struct PublicEdition: Decodable, Sendable, Equatable {
   public var tldr: Tldr?
   public var stories: [Item]

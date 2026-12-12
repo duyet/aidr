@@ -1,16 +1,11 @@
 import XCTest
 
-/// Read and like on the Feed: a story opened with Read more leaves the Feed
-/// when the reader comes back, "Show read stories" brings it back, and the
-/// heart likes a story on the story screen and on its Feed page alike.
-/// Content is live, so the test follows whichever story it opened.
 final class ReadLikeJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
   @MainActor
   func testReadStoryLeavesTheFeedAndComesBack() {
     let app = launch()
-    // A story page past the first few, with Read more.
     var position = 0
     for candidate in 3...6 {
       guard swipe(to: "story-\(candidate)", in: app) else { continue }
@@ -25,8 +20,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     page.buttons["brief-read-more"].tap()
     XCTAssertTrue(Driver.element(app, "story-screen").waitForExistence(timeout: 15), "Read more did not open a story")
 
-    // Like it on the story screen. The actions row sits under the summary and
-    // the tags: scroll the page down to it. Pages beside it carry the same identifier.
     XCTAssertTrue(Driver.poll(timeout: 15) { Driver.onScreen(app, "story-headline") != nil }, "the story never painted")
     for _ in 0..<16 where Driver.onScreen(app, "story-like") == nil {
       Driver.nudge(app)
@@ -40,7 +33,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 3) { Driver.onScreen(app, "story-like")?.isSelected == true }, "the heart did not fill")
     attachShot(app, "read-like-story-liked-en")
 
-    // Back on the Feed the story is gone, and the page before it is not it either.
     Driver.back(app)
     XCTAssertTrue(Driver.element(app, "brief-cover").waitForExistence(timeout: 10) || progressExists(app), "not back on the Feed")
     XCTAssertTrue(
@@ -49,7 +41,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     swipe(app, down: true)
     XCTAssertFalse(progress(app, "story-\(position)").exists, "the story just read is still in the Feed")
 
-    // "Show read stories" on the end page brings it back.
     guard swipe(to: "end", in: app) else { return failWithScreen(app, "read-like-end", "end page missing") }
     let toggle = Driver.element(app, "brief-end-show-read")
     XCTAssertTrue(toggle.waitForExistence(timeout: 15), "no Show read stories on the end page")
@@ -68,7 +59,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     }
     XCTAssertTrue(back, "Show read stories did not bring the story back")
 
-    // The like made on the story screen shows on the Feed page; a tap takes it back.
     let feedHeart = storyPage(app, position).buttons["brief-like"]
     XCTAssertTrue(feedHeart.waitForExistence(timeout: 15), "the Feed page has no heart")
     XCTAssertTrue(feedHeart.isSelected, "the like from the story screen is missing on the Feed")
@@ -79,9 +69,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.poll(timeout: 3) { feedHeart.isSelected }, "a tap did not like the story")
   }
 
-  // MARK: Helpers
-
-  /// English, nothing read or liked, on the Feed tab.
   @MainActor
   private func launch() -> XCUIApplication {
     let app = XCUIApplication()
@@ -107,7 +94,6 @@ final class ReadLikeJourneyTests: XCTestCase {
     ).firstMatch
   }
 
-  /// The progress bar names the page on screen.
   @MainActor
   private func progress(_ app: XCUIApplication, _ page: String) -> XCUIElement {
     Driver.element(app, "brief-progress-\(page)")
@@ -119,7 +105,6 @@ final class ReadLikeJourneyTests: XCTestCase {
   }
 
   @MainActor
-  // The deck length follows the live feed, so allow a long run of pages before giving up.
   private func swipe(to page: String, in app: XCUIApplication, max: Int = 40) -> Bool {
     for _ in 0..<max {
       if progress(app, page).exists { return true }
@@ -128,15 +113,12 @@ final class ReadLikeJourneyTests: XCTestCase {
     return Driver.poll(timeout: 10) { progress(app, page).exists }
   }
 
-  /// The id of the progress bar's current page, nil off the deck.
   @MainActor
   private func currentPage(_ app: XCUIApplication) -> String? {
     let bar = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'brief-progress-'")).firstMatch
     return bar.exists ? bar.identifier : nil
   }
 
-  /// One swipe, then a wait until the progress bar names another page, so the
-  /// next swipe never lands in the middle of this one.
   @MainActor
   private func swipe(_ app: XCUIApplication, down: Bool, timeout: TimeInterval = 3) {
     let before = currentPage(app)

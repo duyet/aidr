@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Text weights. The app uses the iOS system font (SF Pro, or New York for
-/// serif, SF Pro Rounded for rounded); the name is kept so call sites stay put.
 public enum InterFont: CaseIterable, Sendable {
   case regular, medium, semibold, bold
 
@@ -27,11 +25,8 @@ extension ReaderFontFamily {
 }
 
 extension ReaderTextSize {
-  /// The fixed steps the slider walks, small to xxxLarge. "system" is the toggle.
   public static let fixedSteps: [ReaderTextSize] = allCases.filter { $0 != .system }
 
-  /// The fixed step nearest the iPhone's own text size, so turning "match
-  /// iPhone" off keeps the text where it is.
   public static func nearest(to category: UIContentSizeCategory) -> ReaderTextSize {
     switch category {
     case .extraSmall, .small: .small
@@ -39,11 +34,10 @@ extension ReaderTextSize {
     case .large: .large
     case .extraLarge: .xLarge
     case .extraExtraLarge: .xxLarge
-    default: .xxxLarge  // extraExtraExtraLarge and the accessibility sizes
+    default: .xxxLarge
     }
   }
 
-  /// nil follows the iPhone's Dynamic Type setting.
   var contentSizeCategory: UIContentSizeCategory? {
     switch self {
     case .system: nil
@@ -76,8 +70,6 @@ extension Font.TextStyle {
 }
 
 extension Font {
-  /// `size` at the reader's text size (or the system Dynamic Type setting),
-  /// scaled the way Apple scales `style`. At the default size it is `size`.
   public static func scaledSize(_ size: CGFloat, relativeTo style: Font.TextStyle) -> CGFloat {
     let metrics = UIFontMetrics(forTextStyle: style.uiTextStyle)
     guard let category = ReaderStyle.current.textSize.contentSizeCategory else {
@@ -87,7 +79,6 @@ extension Font {
       for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
   }
 
-  /// Body text in the system font, in the reader's body design.
   public static func inter(_ size: CGFloat, _ weight: InterFont = .regular, relativeTo style: Font.TextStyle = .body)
     -> Font
   {
@@ -96,7 +87,6 @@ extension Font {
       design: ReaderStyle.current.bodyFont.design)
   }
 
-  /// Headlines in the system font, in the reader's headline design.
   public static func headline(
     _ size: CGFloat, _ weight: InterFont = .semibold, relativeTo style: Font.TextStyle = .headline
   ) -> Font {
@@ -105,19 +95,16 @@ extension Font {
       design: ReaderStyle.current.headFont.design)
   }
 
-  /// The eyebrow and number face: the system mono, like the web's font-mono.
   public static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
     .system(size: size, weight: weight, design: .monospaced)
   }
 }
 
 extension Color {
-  /// "#rrggbb" or "#rrggbbaa".
   public init(hex: String) {
     self.init(uiColor: UIColor(hex: hex))
   }
 
-  /// A color that follows the light and dark appearance.
   public init(light: String, dark: String) {
     let l = UIColor(hex: light)
     let d = UIColor(hex: dark)
@@ -142,11 +129,6 @@ extension TopicColor {
   public var color: Color { Color(light: light, dark: dark) }
 }
 
-/// Colors from packages/ui/tokens.css (light, then dark), adjusted by the
-/// reader's appearance, accent and highlight (apps/web/src/styles.css
-/// data-reader-bg, data-accent, data-highlight). `Palette.background` and the
-/// rest read the reader's live prefs; `Palette.of(prefs)` gives the colors of
-/// a look the reader has not picked, for the live style previews.
 public struct PaletteLook {
   let p: ReaderPrefs
 
@@ -253,7 +235,6 @@ public struct PaletteLook {
     }
   }
 
-  /// The yellow signal: logo mark and the AI;DR dot. Never text on light.
   public var signal: Color {
     if p.appearance == .eink { return Color(light: "#000000", dark: "#ffffff") }
     return switch p.accent {
@@ -274,8 +255,6 @@ public struct PaletteLook {
     }
   }
 
-  /// Keyword highlights: numbers and money. "one" uses the accent for every
-  /// keyword; "none" leaves keywords in the text color.
   public var keywordNumber: Color {
     switch p.effectiveHighlight {
     case .topic: Color(light: "#8f4300", dark: "#f5c518")
@@ -284,8 +263,6 @@ public struct PaletteLook {
     }
   }
 
-  /// Keyword highlights: companies, products, people. Each keyword has its
-  /// own ink (KeywordColor), the same on every screen.
   public func keyword(_ text: String) -> Color {
     switch p.effectiveHighlight {
     case .topic: KeywordColor.color(for: text).color
@@ -294,7 +271,6 @@ public struct PaletteLook {
     }
   }
 
-  /// A topic's dot or label color under the reader's highlight choice.
   public func topic(_ color: TopicColor) -> Color {
     switch p.effectiveHighlight {
     case .topic: color.color
@@ -303,8 +279,6 @@ public struct PaletteLook {
     }
   }
 
-  /// The wash a row sits on: its topic ink at a low opacity, a soft glow in
-  /// dark mode. Clear without a topic, and in E-ink, which has no tint.
   public func tint(_ topic: TopicColor?) -> Color {
     guard p.tintedSurfaces, let topic else { return .clear }
     let light = UIColor(hex: topic.light).withAlphaComponent(0.075)
@@ -316,7 +290,6 @@ public struct PaletteLook {
 public enum Palette {
   private static var look: PaletteLook { PaletteLook(p: ReaderStyle.current) }
 
-  /// The colors of `prefs`, whatever the reader has picked.
   public static func of(_ prefs: ReaderPrefs) -> PaletteLook { PaletteLook(p: prefs) }
 
   public static var background: Color { look.background }
@@ -330,32 +303,22 @@ public enum Palette {
   public static var accent: Color { look.accent }
   public static var primary: Color { look.primary }
   public static var primaryForeground: Color { look.primaryForeground }
-  /// The yellow signal: logo mark and the AI;DR dot. Never text on light.
   public static var signal: Color { look.signal }
   public static var signalInk: Color { look.signalInk }
   public static var keywordNumber: Color { look.keywordNumber }
   public static func keyword(_ text: String) -> Color { look.keyword(text) }
 
-  /// A topic's dot or label color under the reader's highlight choice.
   public static func topic(_ color: TopicColor) -> Color { look.topic(color) }
 
-  /// The wash a row sits on: its topic ink at a low opacity, a soft glow in
-  /// dark mode. Clear without a topic, and in E-ink, which has no tint.
   public static func tint(_ topic: TopicColor?) -> Color { look.tint(topic) }
 }
 
-/// Corner radii: three values and the capsule, nothing else (DESIGN.md §4,
-/// Components). Shadow and blur radii are not corner radii.
 public enum Radius {
-  /// Source marks, the logo mark and other small tiles.
   public static let mark: CGFloat = 4
-  /// Pictures, thumbnails and small tiles such as calendar cells and fields.
   public static let picture: CGFloat = 12
-  /// Cards, panels and banners the app draws.
   public static let card: CGFloat = 20
 }
 
-/// Spacing on the 4pt grid (apps/web/DESIGN.md).
 public enum Spacing {
   public static let xs: CGFloat = 4
   public static let sm: CGFloat = 8

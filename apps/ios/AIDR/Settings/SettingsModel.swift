@@ -2,7 +2,6 @@ import AIDRKit
 import Foundation
 import Observation
 
-/// What the notification rows show and do. The choices themselves live in UserDefaults.
 @MainActor
 @Observable
 final class SettingsModel {
@@ -10,13 +9,9 @@ final class SettingsModel {
 
   private(set) var authorization: NotifyAuthorization = .notDetermined
   private(set) var test: TestState = .idle
-  /// When the saved edition was published (the feed's updatedAt, not when it was fetched).
   private(set) var editionUpdated: Date?
-  /// Bytes the app keeps on disk, nil until measured.
   private(set) var storedBytes: Int?
-  /// When the server last confirmed the saved feed (a fetch or a 304), not when it was published.
   private(set) var lastChecked: Date?
-  /// What is saved, by kind, nil until counted.
   private(set) var inventory: ContentInventory?
 
   private let scheduler = NotifyScheduler.shared
@@ -35,16 +30,13 @@ final class SettingsModel {
     editionUpdated = await content.savedFeed()?.value.updatedDate
   }
 
-  /// Walks the cache folder off the main actor.
   func refreshStorage() async {
     let content = self.content
     storedBytes = await Task.detached { content.cache.size() + ImagePipeline.shared.diskBytes }.value
     inventory = await Task.detached { content.cache.inventory() }.value
-    // The meta line alone: reading the whole 0.8 MB feed for one date would stall the main actor.
     lastChecked = content.cache.readMeta(.feed)?.validatedAt
   }
 
-  /// Removes every saved edition, story, day, week and month, and the picture caches. The next open fetches them again.
   func clearStorage() async {
     let content = self.content
     await Task.detached {
@@ -55,7 +47,6 @@ final class SettingsModel {
     await refreshStorage()
   }
 
-  /// Asks for permission the first time. False leaves the switch off.
   func requestPermission() async -> Bool {
     let granted = await scheduler.enable()
     authorization = granted ? .authorized : .denied

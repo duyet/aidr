@@ -1,11 +1,7 @@
 import Foundation
 
-/// A typed search, split into terms. A word is plain text ("anthropic"); a
-/// hashtag ("#anthropic") asks for the story's tag first and still matches the
-/// text. Case, accents and punctuation at the edges do not matter.
 public struct SearchQuery: Equatable, Sendable {
   public struct Term: Equatable, Sendable {
-    /// Folded: lowercase, no accents, no "đ". A hashtag's text has no "#".
     public let text: String
     public let isTag: Bool
 
@@ -29,27 +25,15 @@ public struct SearchQuery: Equatable, Sendable {
   public var isEmpty: Bool { terms.isEmpty }
 }
 
-/// A completion offered while the reader types.
 public struct SearchSuggestion: Equatable, Sendable {
   public enum Kind: Sendable { case tag, topic }
   public let kind: Kind
-  /// "#anthropic" or "Models": what the row shows (the topic in English; the
-  /// view translates it).
   public let label: String
-  /// Stories in the reader's language that carry it.
   public let count: Int
-  /// The whole query with the typed fragment completed.
   public let completion: String
 }
 
-/// Local, instant search over every story the feed holds. Case and accents
-/// do not matter: "nguoi" finds "Người", "dong" finds "đông". Small typos and
-/// the start of a word match too. Titles and summaries are searched in the
-/// reader's language only. The one exception: a "#..." query also matches as a
-/// phrase in a tag or in either headline, like Today's tag filter. Results
-/// still show in the reader's language only.
 public struct SearchIndex: Sendable {
-  /// Folded text and its words.
   struct Field: Sendable {
     let text: String
     let words: [String]
@@ -64,10 +48,8 @@ public struct SearchIndex: Sendable {
     let item: Item
     let en: (title: Field, summary: Field)
     let vi: (title: Field, summary: Field)
-    /// Tags and category, folded and stripped to letters and digits.
     let tagKeys: [String]
     let tags: Field
-    /// The publisher's host and the people who posted it.
     let source: Field
   }
 
@@ -99,12 +81,10 @@ public struct SearchIndex: Sendable {
       .replacingOccurrences(of: "đ", with: "d")
   }
 
-  /// Letters and digits only: "open-source" and "opensource" are one tag.
   static func compact(_ folded: String) -> String {
     String(folded.filter { $0.isLetter || $0.isNumber })
   }
 
-  /// Without the punctuation around it: "(openai)," is "openai".
   static func trimEdges(_ folded: String) -> String {
     let edge: (Character) -> Bool = { !$0.isLetter && !$0.isNumber }
     var chars = Substring(folded)
@@ -113,14 +93,6 @@ public struct SearchIndex: Sendable {
     return String(chars)
   }
 
-  // MARK: Search
-
-  /// Stories in `lang` that match every term of `query` (AND). A term is
-  /// scored in the best field it hits: title, then tag, then source, then
-  /// summary; an exact word beats a word start, a part of a word and a typo.
-  /// A hashtag also earns a bonus for an exact tag, and a "#..." query also
-  /// matches as one phrase, the way trending chips are picked. Newer stories get
-  /// a small boost that fades over weeks; ties keep the feed order.
   public func search(_ raw: String, lang: Lang, limit: Int = 500, now: Date = Date()) -> [Item] {
     let query = SearchQuery(raw)
     guard !query.isEmpty else { return [] }
@@ -136,16 +108,6 @@ public struct SearchIndex: Sendable {
     return hits.prefix(limit).map(\.item)
   }
 
-  /// Stories close to `raw` that are not in `hits`: they match some of its
-  /// words, or share two tags with the best hits. A rare word or tag counts for
-  /// more than a common one, and one in a third of the stories counts for
-  /// nothing.
-  ///
-  /// With no hit at all the search relaxes, so a reader never lands on a bare
-  /// "No results": a word may also match the other language's headline or
-  /// summary (at half weight), a common word counts when nothing rarer
-  /// matched, and the closest stories lend their tags. Only stories with a
-  /// headline in `lang` are offered, as in `search`.
   public func similar(_ raw: String, lang: Lang, to hits: [Item], limit: Int = 10, now: Date = Date()) -> [Item] {
     let pool = entries.enumerated().filter { $0.element.item.title(in: lang) != nil }
     let common = max(pool.count, 30) / 3
@@ -168,7 +130,6 @@ public struct SearchIndex: Sendable {
     }
 
     let found = Set(hits.map(\.id))
-    // The best hits lend their tags; with none, the stories closest by words do.
     let closest: [String] = words.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
       .prefix(5).map { entries[$0.key].item.id }
     let best = Set(loose ? closest : hits.prefix(5).map(\.id))
@@ -191,8 +152,6 @@ public struct SearchIndex: Sendable {
     return out.prefix(limit).map(\.item)
   }
 
-  /// A term's score in `lang`, or half its score in the other language's
-  /// headline and summary, whichever is higher. Tags and the source are shared.
   static func looseScore(_ term: SearchQuery.Term, in entry: Entry, lang: Lang) -> Double? {
     let other: Lang = lang == .vi ? .en : .vi
     let own = score(term, in: entry, lang: lang)
@@ -214,7 +173,6 @@ public struct SearchIndex: Sendable {
     return nil
   }
 
-  /// The sum over `terms`, or nil when one of them misses.
   static func score(_ terms: [SearchQuery.Term], in entry: Entry, lang: Lang) -> Double? {
     var total = 0.0
     for term in terms {
@@ -224,8 +182,6 @@ public struct SearchIndex: Sendable {
     return total
   }
 
-  /// The whole of a "#..." query, folded: a trending tag can be several words
-  /// ("#AI Attacks Force 7").
   static func tagPhrase(_ raw: String) -> String? {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     guard trimmed.hasPrefix("#") else { return nil }
@@ -233,9 +189,6 @@ public struct SearchIndex: Sendable {
     return phrase.count >= 2 ? phrase : nil
   }
 
-  /// What put the chip on screen (`TodayStories.hasTag`): the story is tagged
-  /// with the phrase, or a headline says it. Both headlines count, because a
-  /// tag is a name and chips are drawn from both.
   static func score(phrase: String, in entry: Entry) -> Double? {
     if entry.tagKeys.contains(compact(phrase)) { return 12 }
     if entry.en.title.text.contains(phrase) || entry.vi.title.text.contains(phrase) { return 7 }
@@ -249,24 +202,20 @@ public struct SearchIndex: Sendable {
       guard let tier, table[tier.rawValue] > 0 else { return }
       best = max(best ?? 0, table[tier.rawValue])
     }
-    //          typo, part, start, exact
     offer(tier(term.text, in: text.title), [3.5, 4, 7, 10])
     offer(tier(term.text, in: entry.tags), [3, 3, 6, 8])
-    offer(tier(term.text, in: entry.source), [0, 1, 2, 2.5]) // no typos in a host
+    offer(tier(term.text, in: entry.source), [0, 1, 2, 2.5])
     offer(tier(term.text, in: text.summary), [1, 1, 2, 3])
     if term.isTag, entry.tagKeys.contains(term.text) { best = (best ?? 0) + 4 }
     return best
   }
 
-  /// Up to 1.5 for a story published now, halved every week.
   static func recency(_ item: Item, now: Date) -> Double {
     guard let date = item.publishedDate else { return 0 }
     let days = max(0, now.timeIntervalSince(date)) / 86400
     return 1.5 * pow(0.5, days / 7)
   }
 
-  /// Whether `a` and `b` are at most `limit` insertions, deletions or
-  /// substitutions apart.
   static func editDistance(_ a: String, _ b: String, within limit: Int) -> Bool {
     let x = Array(a.unicodeScalars)
     let y = Array(b.unicodeScalars)
@@ -283,10 +232,6 @@ public struct SearchIndex: Sendable {
     return previous[y.count] <= limit
   }
 
-  // MARK: Suggestions
-
-  /// Tags and topics that complete the word being typed, most used first:
-  /// "anth" offers "#anthropic". Only stories in `lang` count.
   public func suggestions(for raw: String, lang: Lang, limit: Int = 6) -> [SearchSuggestion] {
     guard let last = raw.split(whereSeparator: \.isWhitespace).last, !raw.last!.isWhitespace else { return [] }
     let fragment = Self.compact(Self.fold(String(last)))

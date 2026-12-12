@@ -17,7 +17,6 @@ struct ReaderPresetTests {
   @Test func theIOSPresetSetsHeadlinesInSerif() {
     #expect(ReaderPrefs().headFont == .serif)
     #expect(ReaderPrefs().bodyFont == .sans)
-    // A fresh install matches a preset, not "Custom".
     #expect(ReaderPrefs().preset != nil)
     var saved = ReaderPrefs()
     saved.headFont = .sans

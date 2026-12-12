@@ -1,10 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The line above the headline, the headline, and the notes under it (a
-/// headline with no translation, a saved copy read offline). The headline is big and tight, in New York when the reader picks serif.
-/// The headline reads `textLang`, the column on screen; the lines around it
-/// read the reader's `lang`.
 struct StoryHeader: View {
   let item: Item
   let isComplete: Bool
@@ -67,8 +63,6 @@ struct StoryHeader: View {
   private var showsOriginalNotice: Bool { headline?.isOriginal == true }
   private var showsOfflineNote: Bool { isComplete && isOffline && fetchedAt != nil }
 
-  /// No publisher byline and no "updated 4 minutes ago": the page opens on the
-  /// headline and the summary. Only what the reader must know stays.
   @ViewBuilder private var notes: some View {
     if showsOriginalNotice || showsOfflineNote {
       VStack(alignment: .leading, spacing: 3) {
@@ -85,7 +79,6 @@ struct StoryHeader: View {
     }
   }
 
-  /// The shared offline line on a saved copy, and nothing online.
   @ViewBuilder private var offlineNote: some View {
     if showsOfflineNote, let fetchedAt {
       OfflineBanner(savedAt: fetchedAt, lang: lang, identifier: "story-freshness")

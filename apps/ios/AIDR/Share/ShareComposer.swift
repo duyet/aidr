@@ -3,17 +3,13 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// "Share as image": the story card on a background of your choice, drawn
-/// live, and rendered to a 3x PNG for the share sheet (Save Image included).
 struct ShareComposer: View {
   let content: ShareCardContent
   let lang: Lang
 
   @Environment(\.dismiss) private var dismiss
   @State private var style: ShareCardStyle
-  /// The reader's own background photo, from `ShareCardMemory`.
   @State private var custom: UIImage?
-  /// Bumps when the photo is replaced, so the PNG is drawn again.
   @State private var customVersion = 0
   @State private var picking = false
   @State private var pick: PhotosPickerItem?
@@ -21,13 +17,10 @@ struct ShareComposer: View {
   @State private var rendered: ShareCardImage?
   @State private var renderedPreview: UIImage?
   @State private var mode = Mode.style
-  /// Closed, the composer is ready to send: the card, Share and Edit. Edit opens the controls.
   @State private var editing = false
-  /// The pencil strokes and text the reader added.
   @State private var annotations = ShareAnnotations()
   @State private var ink = ShareInk.red
   @State private var penWidth = 0.012
-  /// The stroke being drawn, before the finger lifts.
   @State private var stroke: [CGPoint] = []
   @State private var selectedLabel: UUID?
   @State private var addingText = false
@@ -40,7 +33,6 @@ struct ShareComposer: View {
 
   private let memory = ShareCardMemory.live
 
-  /// Opens on the last background and sliders the reader used.
   init(content: ShareCardContent, lang: Lang) {
     self.content = content
     self.lang = lang
@@ -57,7 +49,6 @@ struct ShareComposer: View {
     ShareCardPalette.photos.last.map { ShareCardBackground.photo($0.id) }
   }
 
-  /// The content with the reader's photo, for the preview and the PNG.
   private var cardContent: ShareCardContent {
     var out = content
     out.custom = custom
@@ -70,7 +61,6 @@ struct ShareComposer: View {
     let annotations: ShareAnnotations
   }
 
-  /// The marks plus the stroke still under the finger, for the live preview.
   private var liveAnnotations: ShareAnnotations {
     var out = annotations
     if !stroke.isEmpty { out.addStroke(points: stroke, color: ink, width: penWidth) }
@@ -119,7 +109,6 @@ struct ShareComposer: View {
       Button(lang == .vi ? "Thêm" : "Add") { addLabel() }
       Button(lang == .vi ? "Hủy" : "Cancel", role: .cancel) { draftText = "" }
     }
-    // A drag on the card draws or moves text; it must not pull the sheet down.
     .interactiveDismissDisabled(mode != .style)
     .photosPicker(isPresented: $picking, selection: $pick, matching: .images)
     .onChange(of: pick) { _, item in
@@ -135,8 +124,6 @@ struct ShareComposer: View {
     .presentationDetents([.large])
     .presentationDragIndicator(.visible)
   }
-
-  // MARK: Preview
 
   private func preview(in available: CGSize) -> some View {
     let size = style.aspect.size
@@ -158,9 +145,6 @@ struct ShareComposer: View {
       .accessibilityIdentifier("share-preview")
   }
 
-  // MARK: Controls
-
-  /// The card as the reader left it last time, one tap from the share sheet.
   private var sendRow: some View {
     HStack(spacing: Spacing.md) {
       sendButton
@@ -192,7 +176,6 @@ struct ShareComposer: View {
       .aidrGlassButton(prominent: true)
       .accessibilityIdentifier("share-send")
     } else {
-      // The PNG is drawn a beat after each change; Share waits for it.
       Button {} label: {
         ProgressView().frame(maxWidth: .infinity, minHeight: 36)
       }
@@ -228,7 +211,6 @@ struct ShareComposer: View {
     .padding(.bottom, Spacing.xs)
   }
 
-  /// The backgrounds and sliders, as they always were.
   private var styleControls: some View {
     VStack(spacing: Spacing.md) {
       Picker(lang == .vi ? "Tỷ lệ" : "Aspect", selection: $style.aspect) {
@@ -252,8 +234,6 @@ struct ShareComposer: View {
           }
           .padding(.vertical, 8)
         }
-        // The selection ring sits 5 pt outside its swatch: the margin keeps
-        // the first and the last swatch whole at the ends of the row.
         .contentMargins(.horizontal, 12, for: .scrollContent)
         .onAppear { proxy.scrollTo(style.background, anchor: .center) }
       }
@@ -272,8 +252,6 @@ struct ShareComposer: View {
       }
     }
   }
-
-  // MARK: Draw and text
 
   private var modeRow: some View {
     HStack(spacing: Spacing.sm) {
@@ -386,7 +364,6 @@ struct ShareComposer: View {
     }
   }
 
-  /// A color tapped in Text mode recolors the selected text; it is also the ink for the next stroke or text.
   private func pickInk(_ color: ShareInk) {
     ink = color
     if mode == .text, let id = selectedLabel { annotations.setLabelColor(color, for: id) }
@@ -405,7 +382,6 @@ struct ShareComposer: View {
     draftText = ""
   }
 
-  /// A touch in the preview as a point on the card, 0...1.
   private func unit(_ point: CGPoint, in size: CGSize) -> CGPoint {
     ShareAnnotations.clamp(CGPoint(x: point.x / max(size.width, 1), y: point.y / max(size.height, 1)))
   }
@@ -422,7 +398,6 @@ struct ShareComposer: View {
       }
   }
 
-  /// One gesture for tap and drag: the touch grabs the text under it, if any, and moves it.
   private func labelGesture(in size: CGSize) -> some Gesture {
     DragGesture(minimumDistance: 0)
       .onChanged { value in
@@ -446,7 +421,6 @@ struct ShareComposer: View {
       }
   }
 
-  /// The gesture layer over the preview; the card itself is not touched.
   @ViewBuilder private func annotationTouch(in size: CGSize) -> some View {
     switch mode {
     case .style:
@@ -468,8 +442,6 @@ struct ShareComposer: View {
     }
   }
 
-  /// "+" opens the system photo picker, which runs out of process: no
-  /// photo-library permission is asked.
   private var addSwatch: some View {
     Button {
       picking = true
@@ -486,7 +458,6 @@ struct ShareComposer: View {
     .accessibilityIdentifier("share-bg-add")
   }
 
-  /// The reader's own photo carries a menu (long-press, or the VoiceOver actions) to replace or remove it.
   @ViewBuilder private func swatch(_ background: ShareCardBackground) -> some View {
     if background == .custom {
       swatchButton(background)
@@ -541,9 +512,6 @@ struct ShareComposer: View {
     }
   }
 
-  // MARK: Custom photo
-
-  /// Saves the pick downscaled, off the main thread, and selects it.
   private func importPhoto(_ item: PhotosPickerItem) async {
     do {
       guard let data = try await item.loadTransferable(type: Data.self) else { throw ShareCardMemory.Failure.unreadable }
@@ -575,8 +543,6 @@ struct ShareComposer: View {
     .frame(maxWidth: .infinity)
   }
 
-  // MARK: Render and share
-
   @ViewBuilder private var shareButton: some View {
     if let rendered, let renderedPreview {
       ShareLink(
@@ -591,11 +557,9 @@ struct ShareComposer: View {
     }
   }
 
-  /// Draws the PNG a beat after the last change, so dragging a slider stays smooth.
   private func render() async {
     rendered = nil
     try? await Task.sleep(for: .milliseconds(200))
-    // The renderer needs the main actor; encoding the PNG (up to 1080 by 1920) does not.
     guard !Task.isCancelled, let image = ShareCardRenderer.render(cardContent, style: style, annotations: annotations) else { return }
     let boxed = RenderedImage(image: image)
     let encoded = await Task.detached(priority: .userInitiated) { boxed.image.pngData() }.value
@@ -605,9 +569,6 @@ struct ShareComposer: View {
     dumpForUITests(png)
   }
 
-  /// The UI journey cannot read the app's memory. In Debug builds, when it
-  /// passes a path in AIDR_SHARE_CARD_DUMP, the PNG the share sheet would get
-  /// is written there so the CI artifact can show the real output.
   private func dumpForUITests(_ png: Data) {
     #if DEBUG
     guard let path = ProcessInfo.processInfo.environment["AIDR_SHARE_CARD_DUMP"] else { return }
@@ -616,7 +577,6 @@ struct ShareComposer: View {
   }
 }
 
-/// A finished bitmap handed to a detached task to encode; nothing draws into it afterwards.
 private struct RenderedImage: @unchecked Sendable {
   let image: UIImage
 }

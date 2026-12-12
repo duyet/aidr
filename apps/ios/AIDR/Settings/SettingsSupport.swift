@@ -1,17 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Launch arguments for the UI tests and the screenshot journey. A reader never
-/// sets them, and a Release build ignores them.
-/// `-aidr.ui.settings YES` opens the Settings sheet at launch.
-/// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
-/// the saved ones are put back, so the next launch starts clean.
-/// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
-/// `-aidr.ui.paperCardReset YES` shows the paper card on Today again after a close.
-/// `-aidr.ui.notifyAuth authorized|denied|notDetermined` answers for the system's notification permission.
-/// `-aidr.ui.notifyStory <id>` with `-aidr.ui.notifyDelay <seconds>` acts as a tap on that story's notification.
-/// `-aidr.ui.onboarding YES` shows the first-launch setup. Without it, a launch
-/// with any other `-aidr.` or `-AIDR_` argument never shows it.
 enum SettingsHooks {
   @MainActor
   static func resetShareMemory() {
@@ -39,7 +28,6 @@ enum SettingsHooks {
   @MainActor
   static func applyPrefs() {
     #if DEBUG
-    // Read from the raw arguments: UserDefaults would parse "{}" as a dictionary.
     let args = ProcessInfo.processInfo.arguments
     guard let flag = args.firstIndex(of: "-aidr.ui.prefs"), args.indices.contains(flag + 1),
       let prefs = try? JSONDecoder().decode(ReaderPrefs.self, from: Data(args[flag + 1].utf8))
@@ -51,9 +39,6 @@ enum SettingsHooks {
     #endif
   }
 
-  /// Whether the first-launch setup shows, given that the reader has not been
-  /// through it (`pending`). The UI tests and the screenshot runs start on the
-  /// tabs unless they ask for it. Nothing here is saved.
   static func showsOnboarding(pending: Bool) -> Bool {
     #if DEBUG
     if UserDefaults.standard.bool(forKey: "aidr.ui.onboarding") { return true }
@@ -64,7 +49,6 @@ enum SettingsHooks {
     #endif
   }
 
-  /// The permission the sheet should believe in, or nil to ask the system.
   static var notifyAuthorization: NotifyAuthorization? {
     #if DEBUG
     switch UserDefaults.standard.string(forKey: "aidr.ui.notifyAuth") {
@@ -79,7 +63,6 @@ enum SettingsHooks {
   }
 
   #if DEBUG
-  /// The story a simulated notification tap opens, and how long after launch.
   static var notifyStoryAfterLaunch: (id: String, delay: Double)? {
     guard let id = UserDefaults.standard.string(forKey: "aidr.ui.notifyStory") else { return nil }
     let delay = UserDefaults.standard.double(forKey: "aidr.ui.notifyDelay")
@@ -89,11 +72,9 @@ enum SettingsHooks {
 }
 
 extension Lang {
-  /// Picks the Vietnamese or the English string. The two never stand in for each other.
   func pick(_ vi: String, _ en: String) -> String { self == .vi ? vi : en }
 }
 
-/// A section's title: sentence case, semibold.
 struct SettingsHeader: View {
   let text: String
   let lang: Lang
@@ -117,8 +98,6 @@ struct SettingsFootnote: View {
   }
 }
 
-/// The look every Settings page shares, its inline title, and Done, which closes
-/// the sheet from any depth (`dismiss` on a pushed page would only pop it).
 struct SettingsPage: ViewModifier {
   let title: String
   let done: String
@@ -141,7 +120,6 @@ struct SettingsPage: ViewModifier {
   }
 }
 
-/// The ";" mark with the app's name, under the last section.
 struct SettingsBrandMark: View {
   var body: some View {
     HStack(spacing: Spacing.sm) {
@@ -161,7 +139,6 @@ struct SettingsBrandMark: View {
 }
 
 extension SettingsModel {
-  /// The stored content's size, "…" until measured.
   var storedSize: String {
     storedBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "…"
   }

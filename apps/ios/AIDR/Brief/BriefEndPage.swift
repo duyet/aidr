@@ -1,18 +1,13 @@
 import AIDRKit
 import SwiftUI
 
-/// The last page of today's brief: you are caught up, when it was last
-/// checked, how many of the last 7 days you read, and Share. Older days wait
-/// below it.
 struct BriefEndPage: View {
   let date: String?
   let lang: Lang
   let readDays: BriefReadDays
   let offline: Bool
   let updatedAt: Date?
-  /// Older days follow this page.
   let hasEarlier: Bool
-  /// Today's stories already read, hidden or not.
   var readCount = 0
   let insets: EdgeInsets
   let onRestart: () -> Void
@@ -91,7 +86,6 @@ struct BriefEndPage: View {
     .accessibilityIdentifier("brief-end")
   }
 
-  /// Updated 3m ago, or the shared offline line.
   @ViewBuilder private var freshness: some View {
     if offline {
       OfflineBanner(savedAt: updatedAt, lang: lang, identifier: "brief-end-offline")
@@ -114,8 +108,6 @@ struct BriefEndPage: View {
     }
   }
 
-  /// "Read 3 of the last 7 days" with a dot for each day. Today counts: the
-  /// reader is on its end page. A day not read is an empty dot, nothing more.
   private func readDaysRow(today: String) -> some View {
     var counted = readDays
     counted.recordFinished(on: today)

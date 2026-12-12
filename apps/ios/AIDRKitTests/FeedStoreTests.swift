@@ -4,9 +4,6 @@ import Testing
 @testable import AIDR
 @testable import AIDRKit
 
-/// SwiftUI builds a screen's store again whenever the view is re-created (a
-/// scene-phase change rebuilds RootView and the Feed tab). Those stores must
-/// paint from memory: no disk read and no decode on the main actor.
 @MainActor
 struct FeedStoreTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "stores-" + UUID().uuidString)

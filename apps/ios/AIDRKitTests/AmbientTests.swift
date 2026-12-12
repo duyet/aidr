@@ -18,9 +18,6 @@ struct AmbientTests {
     #expect(abs(tint.blue - 0.2) < 0.03)
   }
 
-  /// The wash is for atmosphere, never at the cost of the words on it: white
-  /// text and every dark-mode keyword ink keep AA contrast on the brightest,
-  /// most colorful pictures there are.
   @Test func theWashKeepsTextReadableOnAnyPicture() {
     let pictures = [
       AmbientTint(red: 1, green: 1, blue: 1), AmbientTint(red: 0, green: 0, blue: 0),
@@ -42,8 +39,6 @@ struct AmbientTests {
     }
   }
 
-  /// Light pages: the pale wash keeps every light-mode ink at AA, on any picture,
-  /// and never gets darker than the floor.
   @Test func theLightWashKeepsEveryInkReadable() {
     let pictures = [
       AmbientTint(red: 1, green: 1, blue: 1), AmbientTint(red: 0, green: 0, blue: 0),
@@ -60,7 +55,6 @@ struct AmbientTests {
       let luminance = Ambient.luminance(Ambient.lightWash(for: picture))
       #expect(luminance >= Ambient.minLightLuminance - 1e-9, "a light wash on \(picture) is too dark")
       for ink in inks { #expect(Ambient.contrast(ink, luminance) >= 4.5, "a light ink on \(picture)") }
-      // The page text is near black: it needs far less, but it must not slip.
       #expect(Ambient.contrast(0.01, luminance) >= 7, "page text on \(picture)")
     }
   }

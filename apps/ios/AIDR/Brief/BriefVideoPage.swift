@@ -2,30 +2,18 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The day's video as a full-screen vertical page, like a Reel. It autoplays
-/// muted once the page settles and is removed (so it stops) the moment the
-/// reader leaves. A tap hides the title, the buttons and the bars, and a
-/// second tap brings them back. The poster stays up until the
-/// first frame plays, and stays for good when the player cannot start, with a
-/// way out to YouTube.
 struct BriefVideoPage: View {
   let video: BriefVideo
   let lang: Lang
   let insets: EdgeInsets
-  /// The page the reader has settled on, with the app in the foreground.
   let active: Bool
   @State private var player = BriefPlayer()
-  /// Set by the reader's tap when autoplay is off.
   @State private var started = false
-  /// Title, buttons and bars are off the picture.
   @State private var clear = false
-  /// The band under the video that holds the title and the buttons.
   @State private var bandHeight: CGFloat = 0
   @Environment(AppState.self) private var appState
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Reduce Motion and the system's video autoplay setting both keep a video
-  /// from starting by itself.
   private var autoplays: Bool { UIAccessibility.isVideoAutoplayEnabled && !reduceMotion }
   private var mounted: Bool { active && (autoplays || started) }
   private var showsVideo: Bool { player.state == .playing || player.state == .paused }
@@ -40,8 +28,6 @@ struct BriefVideoPage: View {
         chrome
           .opacity(clear ? 0 : 1)
           .allowsHitTesting(!clear)
-        // Covers the picture only while the bars are hidden, so a second tap
-        // brings the title and the buttons back. Swipes still page.
         Color.clear.contentShape(Rectangle())
           .onTapGesture { clear = false }
           .allowsHitTesting(showsVideo && clear)
@@ -71,10 +57,6 @@ struct BriefVideoPage: View {
     .accessibilityIdentifier(clear ? "brief-video-clear" : "brief-video")
   }
 
-  // MARK: Layers
-
-  /// The poster, tiny and scaled up, under the video: the bars a narrower
-  /// frame leaves are the video's own colors.
   private func backdrop(in page: CGSize) -> some View {
     BriefImage(urls: video.posterURLs, maxPixel: ImagePipeline.backdrop) { image in
       image.resizable().interpolation(.high).scaledToFill().opacity(0.7)
@@ -82,8 +64,6 @@ struct BriefVideoPage: View {
       Color.clear
     }
     .overlay(Color.black.opacity(0.25))
-    // Fill-scaled art is wider than the page; without a fixed frame it would
-    // widen the whole stack.
     .frame(width: page.width, height: page.height)
     .clipped()
     .accessibilityHidden(true)
@@ -150,13 +130,11 @@ struct BriefVideoPage: View {
     }
   }
 
-  /// Keeps the title and the buttons legible over any frame.
   private var scrims: some View {
     VStack(spacing: 0) {
       LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
         .frame(height: insets.top + 90)
       Spacer()
-      // Dark enough under the tab bar that its glass draws dark over any poster.
       LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
         .frame(height: insets.bottom + 250)
     }
@@ -173,8 +151,6 @@ struct BriefVideoPage: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 
-  /// The title, the chip and the buttons, in a band under the video. Its
-  /// height is measured, so the video sits above it and never under it.
   private var band: some View {
     VStack(alignment: .leading, spacing: 0) {
       if let title = video.title {

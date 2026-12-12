@@ -1,10 +1,5 @@
 import XCTest
 
-/// Performance numbers for the CI history (apps/ios/perf/README.md). They run
-/// on a simulator in a Debug build, so read them as a trend across master
-/// builds, never as device numbers. Each metric group is its own test: a
-/// signpost metric the simulator cannot report fails only its own test, and
-/// scripts/perf-metrics.py drops metrics with no measurements.
 final class PerformanceTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -15,7 +10,6 @@ final class PerformanceTests: XCTestCase {
     return options
   }
 
-  /// A launched app with the digest on screen and the scroll view settled.
   @MainActor
   private func launchedToday() -> XCUIApplication {
     let app = Driver.app()
@@ -25,11 +19,8 @@ final class PerformanceTests: XCTestCase {
     return app
   }
 
-  /// Set once the snapshot is known to be on disk; the app's container
-  /// outlives each launch, so one online launch serves every warm test.
   nonisolated(unsafe) private static var primed = false
 
-  /// One online launch, so the snapshot is on disk for the warm tests.
   @MainActor
   private func primeSnapshot() {
     if Self.primed { return }
@@ -41,9 +32,6 @@ final class PerformanceTests: XCTestCase {
     Self.primed = true
   }
 
-  // MARK: Launch
-
-  /// Process launch until the app answers, the standard XCTest launch metric.
   @MainActor
   func testColdLaunch() {
     primeSnapshot()
@@ -53,23 +41,18 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
-  /// Launch until digest row 1 exists, with the snapshot on disk and the API
-  /// reachable. Row 1 is painted from the snapshot; the refresh runs behind it.
   @MainActor
   func testTimeToFirstContentWarm() {
     primeSnapshot()
     timeToFirstContent(Driver.app())
   }
 
-  /// The same with the API unreachable: only the disk snapshot can paint.
   @MainActor
   func testTimeToFirstContentWarmOffline() {
     primeSnapshot()
     timeToFirstContent(Driver.app(offline: true))
   }
 
-  /// Launch on the Feed tab, where a reader starts, until the brief's cover
-  /// exists. The cover paints from the snapshot, like Today's row 1.
   @MainActor
   func testTimeToFirstContentFeed() {
     primeSnapshot()
@@ -90,8 +73,6 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
-  // MARK: Scroll
-
   @MainActor
   private func scrollToday(_ app: XCUIApplication) {
     app.swipeUp(velocity: .fast)
@@ -100,9 +81,6 @@ final class PerformanceTests: XCTestCase {
     app.swipeDown(velocity: .fast)
   }
 
-  /// Dragging of the Today list. Deceleration is not measured: a fling's
-  /// length is set by the swipe, so it read the same 2.43 s on every build.
-  /// XCTHitchMetric reports nothing on the simulator.
   @MainActor
   func testScroll() {
     let app = launchedToday()
@@ -110,8 +88,6 @@ final class PerformanceTests: XCTestCase {
       MainActor.assumeIsolated { scrollToday(app) }
     }
   }
-
-  // MARK: Navigation
 
   @MainActor
   private func openStoryAndBack(_ app: XCUIApplication) {
@@ -124,7 +100,6 @@ final class PerformanceTests: XCTestCase {
     _ = Driver.row(app, 1).waitForExistence(timeout: 10)
   }
 
-  /// The push transition of a digest row into its story.
   @MainActor
   func testStoryOpenTransition() {
     let app = launchedToday()
@@ -133,9 +108,6 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
-  /// Sideways swipes along the list that opened a story, the pager a reader
-  /// uses to go from one story to the next. XCTHitchMetric reports nothing on
-  /// the simulator, so this reads as clock time and CPU across master builds.
   @MainActor
   func testStoryPagerSwipe() {
     let app = launchedToday()
@@ -155,7 +127,6 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
-  /// Page by page through the Feed brief, where a reader starts, and back to the cover.
   @MainActor
   func testFeedPaging() {
     primeSnapshot()
@@ -176,9 +147,6 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
-  // MARK: Memory and CPU
-
-  /// Today, a story, back, the Feed tab, and back to Today.
   @MainActor
   private func journey(_ app: XCUIApplication) {
     openStoryAndBack(app)

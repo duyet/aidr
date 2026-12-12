@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// What a reader's interests change: the order after the top stories and
-/// Today's For you list. Nothing leaves a list, and no interests change nothing.
 struct PersonalizeTests {
   private func item(_ id: String, _ category: String?, url: String = "https://example.com/a") throws -> Item {
     var json: [String: String] = ["id": id, "url": url, "title": "Story \(id)"]
@@ -60,7 +58,6 @@ struct PersonalizeTests {
     let stories: (BriefDeck) -> [BriefStory] = { deck in
       deck.pages.compactMap { if case .story(let story) = $0 { story } else { nil } }
     }
-    // An interest that moves a story after the top three ahead of another.
     let interest = try #require(ReaderInterest.allCases.first { interest in
       stories(BriefDeck.build(feed: feed, lang: .en, interests: [interest])).map(\.position)
         != stories(plain).map(\.position)

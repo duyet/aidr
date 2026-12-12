@@ -3,7 +3,6 @@ import Foundation
 import Testing
 
 struct DigestTargetTests {
-  /// Two English bullets: the first cites no story, the second cites one.
   private func rows() throws -> [DigestRow] {
     let json = """
       {"tldr":{"date":"2026-11-28","bulletsEn":[

@@ -1,14 +1,10 @@
 import AIDRKit
 import SwiftUI
 
-/// The heart: likes a story on this phone. The count beside it is the site's
-/// net votes, shown only above zero. A tap gives a light haptic and, unless
-/// motion is off, a small spring.
 struct StoryLikeButton: View {
   let id: String
   let lang: Lang
   var voteNet: Int? = nil
-  /// White on the Feed's dark story pages, the page ink elsewhere.
   var onArtwork = false
   var size: CGFloat = 15
   let identifier: String

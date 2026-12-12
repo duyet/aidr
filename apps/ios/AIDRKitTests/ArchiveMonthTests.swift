@@ -17,7 +17,6 @@ struct ArchiveMonthTests {
     #expect(month.days.first?.leadId == "abc")
   }
 
-  /// A month needs no per-day /api/story call: the lead's picture and tags are in it.
   @Test func carriesTheLeadPictureAndTagsSoNoStoryFetchIsNeeded() throws {
     let month = try JSONDecoder().decode(ArchiveMonth.self, from: Data(json.utf8))
     let summaries = month.summaries(lang: .en)

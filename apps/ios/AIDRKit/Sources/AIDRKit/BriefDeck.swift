@@ -1,56 +1,39 @@
 import Foundation
 
 public struct BriefCover: Equatable, Sendable {
-  /// The edition date, yyyy-MM-dd.
   public var date: String
   public var day: String
-  /// "THỨ BẢY · THÁNG 11 2026"
   public var line: String
   public var storyCount: Int
   public var minutes: Int
-  /// The day's first stories, which the cover previews with their pictures.
-  /// Each one is also a story page of the deck, so a tap has somewhere to go.
   public var top: [BriefStory] = []
 }
 
 public struct BriefStory: Equatable, Sendable, Identifiable {
-  /// The edition date for a page of an older day. Nil on today's deck.
   public var day: String?
   public var row: DigestRow
-  /// 1-based.
   public var position: Int
   public var total: Int
-  /// Nil draws the topic-colored gradient.
   public var imageURL: URL?
-  /// The publisher's host of the cited story, "theverge.com"; nil until it is known.
   public var host: String?
-  /// When the cited story was published; nil until it is known.
   public var publishedAt: Date?
-  /// The cited story's sources, as the story's sources sheet lists them. Empty until it is known.
   public var sources: [StorySourceRow] = []
   public var moreSources: [StorySourceRow] = []
-  /// Moved up past its rank because it is about one of the reader's interests.
   public var forYou = false
 
   public var id: Int { position }
 
-  /// The page id of this story in the endless list.
   public var pageId: String { BriefPage.story(self).id }
 
-  /// The small copy under the page: the site's /api/thumb when the story has an
-  /// id (it needs 48 pixels and the thumbnail is 144), else the picture itself.
   public func backdropURL(base: URL) -> URL? {
     guard let imageURL else { return nil }
     return ThumbURL.url(base: base, itemId: row.itemId ?? "", image: imageURL.absoluteString) ?? imageURL
   }
 }
 
-/// What the last page of the endless list says while older days load.
 public enum BriefTail: Equatable, Sendable {
   case loading
-  /// The next day could not be loaded. The reader can retry.
   case failed
-  /// The archive has nothing older.
   case start
 }
 
@@ -59,11 +42,9 @@ public enum BriefPage: Equatable, Sendable, Identifiable {
   case video(BriefVideo)
   case story(BriefStory)
   case end
-  /// The page that opens an older day.
   case day(BriefDayHeader)
   case tail(BriefTail)
 
-  /// Unique across every day in the list: scroll positions are page ids.
   public var id: String {
     switch self {
     case .cover: "cover"
@@ -76,18 +57,13 @@ public enum BriefPage: Equatable, Sendable, Identifiable {
   }
 }
 
-/// The swipeable brief: cover, the day video when there is one, one page per
-/// digest bullet, then the end page. Empty when the language has no digest.
 public struct BriefDeck: Equatable, Sendable {
   public var pages: [BriefPage]
   public var date: String?
-  /// The feed's learned keywords, for highlights.
   public var learned: [String]
 
   public var isEmpty: Bool { pages.isEmpty }
 
-  /// Stories a cover or day page previews at most. The page shows fewer when
-  /// the screen or the text size leaves no room for more.
   public static let topCount = 4
 
   public init(pages: [BriefPage], date: String?, learned: [String]) {
@@ -96,9 +72,6 @@ public struct BriefDeck: Equatable, Sendable {
     self.learned = learned
   }
 
-  /// With `interests` the story pages after the top `Personalize.keepTop`
-  /// put the reader's topics first. Each story keeps its rank as `position`,
-  /// so page ids do not change; the cover still previews the top stories.
   public static func build(
     feed: Feed, lang: Lang, video: BriefVideo? = nil, limit: Int = 8, withImages: Bool = true,
     interests: Set<ReaderInterest> = []
@@ -133,13 +106,11 @@ public struct BriefDeck: Equatable, Sendable {
     return BriefDeck(pages: pages, date: tldr.date, learned: feed.learnedKeywords)
   }
 
-  /// About 180 words a minute, never under 1.
   static func readMinutes(_ rows: [DigestRow]) -> Int {
     let words = rows.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
     return max(1, Int((Double(words) / 180).rounded(.up)))
   }
 
-  /// The first sentence, cut at a word when it runs past `maxLength`.
   public static func teaser(_ text: String, maxLength: Int = 150) -> String? {
     let flat = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !flat.isEmpty else { return nil }
@@ -151,7 +122,6 @@ public struct BriefDeck: Equatable, Sendable {
     return words + "…"
   }
 
-  /// The public day page, in the reader's language.
   public static func shareURL(date: String, lang: Lang) -> URL? {
     URL(string: "https://aidr.today/date/\(date)?lang=\(lang.rawValue)")
   }

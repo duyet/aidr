@@ -1,17 +1,5 @@
 import XCTest
 
-/// The gallery's strip of small pictures. A story with more than one picture
-/// shows the strip under the viewer with one copy per picture; a tap on the
-/// second copy moves the counter to it and centers that picture. A sideways
-/// swipe moves the mark in the strip with it. A single tap on the picture
-/// hides the buttons and the strip, and another brings them back. A story
-/// with one picture has no counter and no strip.
-///
-/// Both tests read the bundled fixture (`-AIDR_FIXTURE appstore` with
-/// `-aidr.ui.fixtureGallery YES`), not the live feed: the live edition does not
-/// always hold a story with several pictures or a video near the top, and its
-/// pictures can be slow to load. In the fixture digest row 1 has one picture,
-/// row 2 a picture and a video (the bundled clip), row 3 three pictures.
 final class GalleryJourneyTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -21,7 +9,6 @@ final class GalleryJourneyTests: XCTestCase {
     let strip = Driver.element(app, "story-gallery-strip")
     let close = app.buttons["story-gallery-close"]
 
-    // One picture: no counter and no strip.
     guard openStory(app, row: 1), openGallery(app, from: 1) else { return }
     XCTAssertFalse(counter.waitForExistence(timeout: 2), "a single picture has no counter")
     XCTAssertFalse(strip.exists, "a single picture has no strip")
@@ -54,7 +41,6 @@ final class GalleryJourneyTests: XCTestCase {
     guard settles(app, on: 2, of: total, "gallery-strip-jump-settle") else { return }
     attachShot(app, "story-gallery-strip-second-en")
 
-    // A swipe pages on from where the strip left off.
     let next = total >= 3 ? 3 : 1
     if next == 3 { app.swipeLeft() } else { app.swipeRight() }
     guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(next) / ") }) else {
@@ -65,7 +51,6 @@ final class GalleryJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1.5)
     attachShot(app, "story-gallery-swipe-en")
 
-    // A single tap anywhere on the picture's page hides the buttons and the strip.
     let shown = counter.label
     let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
     middle.tap()
@@ -87,10 +72,6 @@ final class GalleryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
-  /// A story with a video shows a play badge on its picture. A tap opens the
-  /// viewer on the picture the hero shows (or on the video when the hero is its
-  /// poster); paging reaches the video, which plays in its page and stops when
-  /// swiped away. Close goes back. In the fixture, digest row 2 is a picture and a video.
   @MainActor func testVideoPlaysInTheViewer() throws {
     let app = launchFixture()
     guard openStory(app, row: 2) else { return }
@@ -113,9 +94,7 @@ final class GalleryJourneyTests: XCTestCase {
     if counter.exists {
       XCTAssertTrue(counter.label.hasPrefix("1 / "), "the viewer opens on the hero's page, got: \(counter.label)")
     }
-    // Page on to the first video: the pictures and videos are one row of pages.
     var page = 1
-    // The pager keeps the next page in the tree, so only what can be tapped is on screen.
     while !video.isHittable, !play.isHittable, counter.exists, page < pictureCount(counter) {
       page += 1
       app.swipeLeft()
@@ -124,9 +103,7 @@ final class GalleryJourneyTests: XCTestCase {
       }
       Thread.sleep(forTimeInterval: 1)
     }
-    // Without autoplay a paged-to video waits for its play button.
     if !video.exists, play.isHittable { play.tap() }
-    // A file that fails to load offers the browser instead: the bundled clip must play.
     guard video.waitForExistence(timeout: 8) else {
       return failWithScreen(app, "video-load", "the bundled clip did not load")
     }
@@ -135,14 +112,12 @@ final class GalleryJourneyTests: XCTestCase {
       let back = page > 1
       if back { app.swipeRight() } else { app.swipeLeft() }
       let other = back ? page - 1 : page + 1
-      // A swipe that lands as the player's controls fade in can be taken by them: once more.
       if !Driver.poll(timeout: 3, { counter.label.hasPrefix("\(other) / ") }) {
         if back { app.swipeRight() } else { app.swipeLeft() }
       }
       guard Driver.poll(timeout: 5, { counter.label.hasPrefix("\(other) / ") }) else {
         return failWithScreen(app, "video-swipe", "a swipe on the video did not page: \(counter.label)")
       }
-      // The player lives only while its page is on screen. Another video has its own.
       let playing = app.descendants(matching: .any).matching(
         NSPredicate(format: "identifier == 'story-gallery-video' AND label BEGINSWITH %@", "Video \(page) of")
       ).firstMatch
@@ -157,9 +132,6 @@ final class GalleryJourneyTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "story-screen").exists, "back on the story")
   }
 
-  // MARK: Helpers
-
-  /// English, on Today, reading the bundled fixture with its pictures and video.
   @MainActor
   private func launchFixture() -> XCUIApplication {
     let app = Driver.app()
@@ -168,8 +140,6 @@ final class GalleryJourneyTests: XCTestCase {
     return app
   }
 
-  /// Taps the hero of the open story, which opens the viewer. False (after a
-  /// failure) when it does not open.
   @MainActor
   private func openGallery(_ app: XCUIApplication, from row: Int) -> Bool {
     let hero = Driver.element(app, "story-hero")
@@ -177,7 +147,6 @@ final class GalleryJourneyTests: XCTestCase {
       failWithScreen(app, "gallery-hero", "story \(row) shows no picture")
       return false
     }
-    // The top of the picture sits under the navigation bar.
     hero.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
     guard app.buttons["story-gallery-close"].waitForExistence(timeout: 5) else {
       failWithScreen(app, "gallery-open", "the gallery did not open from story \(row)")
@@ -186,14 +155,11 @@ final class GalleryJourneyTests: XCTestCase {
     return true
   }
 
-  /// "3" from "1 / 3".
   @MainActor
   private func pictureCount(_ counter: XCUIElement) -> Int {
     Int(counter.label.split(separator: "/").last?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
   }
 
-  /// Picture `page` of `total` ends up centered: a page change that stops
-  /// between two pictures fails here.
   @MainActor
   private func settles(_ app: XCUIApplication, on page: Int, of total: Int, _ name: String) -> Bool {
     let label = "Picture \(page) of \(total)"
@@ -204,8 +170,6 @@ final class GalleryJourneyTests: XCTestCase {
     return false
   }
 
-  /// Taps digest row `row` on Today, which opens the story page. False (after
-  /// a failure) when it does not.
   @MainActor
   private func openStory(_ app: XCUIApplication, row rank: Int) -> Bool {
     let row = Driver.row(app, rank)

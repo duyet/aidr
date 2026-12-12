@@ -2,9 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// Paper of the day as the app reads /api/papers (docs/decisions/paper-of-the-day.md):
-/// the production response decodes, each language reads only its own
-/// explainer, and one bad row never blanks the list.
 struct PaperOfDayTests {
   static func page(_ json: String) throws -> PapersPage {
     try APIClient.decode(PapersPage.self, from: Data(json.utf8))
@@ -31,7 +28,6 @@ struct PaperOfDayTests {
     #expect(paper.originalTitle(.vi) == paper.title, "with the paper's own title under it")
   }
 
-  /// A null explainer is "not ready", and the other language never stands in.
   @Test func aMissingExplainerNeverFallsBackToTheOtherLanguage() throws {
     let page = try Self.page(#"{"papers":[\#(Self.paper(date: "2026-12-10"))]}"#)
     let paper = try #require(page.papers.first)
@@ -49,13 +45,10 @@ struct PaperOfDayTests {
     #expect(page.papers.first?.explainer(.en) == nil, "a broken explainer reads as not written yet")
   }
 
-  /// The Today card shows only the pick of the audience-zone day, which starts at 17:00 UTC.
   static func explainer(figure: String) -> String {
     #"{"tldr":"T","problem":"P","idea":"I","steps":["S1","S2"],"result":"R","limits":"L","figure":\#(figure)}"#
   }
 
-  /// The figure is additive: older rows have none, and a figure this build cannot
-  /// read is dropped without losing the explainer it came with.
   @Test func aFigureIsOptionalAndNeverCostsTheExplainer() throws {
     let flow = #"{"kind":"flow","caption":"C","stages":[[{"id":"in","label":"Frames"}],[{"id":"kda","label":"KDA","detail":"Fixed state"},{"id":"mota","label":"MoTA"}]],"edges":[{"from":"in","to":"kda"},{"from":"in","to":"mota"}]}"#
     let compare = #"{"kind":"compare","caption":"C","baseline":"Old","method":"New","rows":[{"aspect":"Memory","baseline":"Grows","method":"Fixed"},{"aspect":"Tokens","baseline":"All","method":"Fewer"}]}"#
@@ -84,7 +77,7 @@ struct PaperOfDayTests {
 
   @Test func todayIsTheAudienceZoneDay() throws {
     let page = try Self.page(#"{"papers":[\#(Self.paper(date: "2026-12-11")),\#(Self.paper(date: "2026-12-09"))]}"#)
-    let morningThere = Date(timeIntervalSince1970: 1_796_950_800)  // 2026-12-11 08:00 UTC+7 is 01:00 UTC
+    let morningThere = Date(timeIntervalSince1970: 1_796_950_800)
     #expect(page.today(morningThere)?.date == "2026-12-11")
     let dayAfter = morningThere.addingTimeInterval(86_400)
     #expect(page.today(dayAfter) == nil, "no pick yet: no card, never yesterday's as today's")

@@ -1,15 +1,11 @@
 import AIDRKit
 import SwiftUI
 
-/// The month heatmap, like aidr.today/calendar. A day selects the highlights
-/// under the grid; that week's edition sits under them and opens the issue.
-/// The current month stops at the week that holds today.
 struct CalendarTab: View {
   let lang: Lang
   @State private var model: ArchiveMonthModel
   @State private var preview: ArchiveDayPreview
   @State private var weeks: ArchiveWeeksModel
-  /// The day shown under the grid. Nil until the month's days arrive.
   @State private var selectedDate: String?
   @State private var path: [Route] = []
   @Environment(\.scenePhase) private var scenePhase
@@ -21,10 +17,8 @@ struct CalendarTab: View {
     _weeks = State(initialValue: ArchiveWeeksModel())
   }
 
-  /// The week of the selected day, for the edition section.
   private var selectedWeek: String? { selectedDate.flatMap { ArchiveCalendar.isoWeek(ofDate: $0) } }
 
-  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
   private func push(_ route: Route) {
     var transaction = Transaction()
     transaction.disablesAnimations = !Motion.enabled
@@ -56,7 +50,6 @@ struct CalendarTab: View {
       .refreshable { await model.load(lang: lang, force: true) }
       .routeDestinations(lang: lang)
     }
-    // For the story preview's Open: links push by themselves, a menu button cannot.
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .task(id: ArchiveLoadKey(page: model.month, lang: lang)) { await model.load(lang: lang) }
     .task(id: ArchiveLoadKey(page: selectedDate ?? "", lang: lang)) {
@@ -71,8 +64,6 @@ struct CalendarTab: View {
       if phase == .active { Task { await model.load(lang: lang) } }
     }
     .onChange(of: model.agenda.map(\.date), initial: true) { _, dates in
-      // Keep a day the reader picked while it is in the month shown; a new
-      // month (arrows, Today) selects its newest day once its days arrive.
       if let selectedDate, model.monthDates.contains(selectedDate) { return }
       if let first = dates.first { selectedDate = first }
     }
@@ -268,11 +259,8 @@ private struct MonthAgenda: View {
   let preview: ArchiveDayPreview
   let lang: Lang
   let selected: String?
-  /// A Try again is running: the failed view stays up with its spinner,
-  /// since the model clears its failure when the load starts.
   @State private var retrying = false
 
-  /// The highlight cards below already carry the day's headlines.
   private var highlightsShown: Bool {
     selected != nil && preview.date == selected && preview.phase == .loaded && !preview.highlights.isEmpty
   }
@@ -309,12 +297,9 @@ private struct MonthAgenda: View {
   }
 }
 
-/// The selected day's highlights as cards: the first one large, the rest two
-/// to a row.
 private struct DayHighlights: View {
   let preview: ArchiveDayPreview
   let lang: Lang
-  /// The month already counts stories for this day, so "no edition" would be wrong.
   let expectsStories: Bool
 
   var body: some View {
@@ -381,8 +366,6 @@ private struct HighlightCard: View {
   }
 }
 
-/// The weekly edition of the selected day's week, its top four stories as
-/// cards, and a link to the whole issue.
 private struct WeekEditionSection: View {
   let week: String?
   let weeks: ArchiveWeeksModel
@@ -457,7 +440,6 @@ private struct AgendaRow: View {
   let summary: ArchiveDaySummary
   let thumb: URL?
   let lang: Lang
-  /// Date, count and chevron only: the highlights under the row show the headlines.
   var compact = false
 
   var body: some View {

@@ -1,8 +1,6 @@
 import AIDRKit
 import UserNotifications
 
-/// Shows the banner while the app is open, and hands a tapped notification's
-/// story to `NotifyInbox`.
 final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,

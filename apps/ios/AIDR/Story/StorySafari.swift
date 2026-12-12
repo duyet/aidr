@@ -1,7 +1,6 @@
 import SafariServices
 import SwiftUI
 
-/// A link to show in SFSafariViewController.
 struct StoryLink: Identifiable {
   let url: URL
   var id: URL { url }

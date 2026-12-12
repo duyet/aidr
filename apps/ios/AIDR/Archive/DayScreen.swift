@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// One day of AI;DR: the digest and the ranked stories, with in-place previous
-/// and next day so Back still returns to the calendar.
 struct DayScreen: View {
   let date: String
   let lang: Lang
@@ -92,7 +90,6 @@ private struct DayDigest: View {
           DigestBulletRow(bullet: bullet, stories: stories, lang: lang)
         }
       }
-      // .contain keeps each row's own identifier instead of overwriting it.
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("day-digest")
     }
@@ -243,7 +240,6 @@ private struct RankedRow: View {
     )
     .accessibilityIdentifier("day-story-\(story.rank)")
     .task(id: story.storyId) {
-      // The top of the list gets its tags and thumbnail while the reader looks.
       if story.rank <= 12 { await stories.ensure([story.storyId]) }
     }
   }

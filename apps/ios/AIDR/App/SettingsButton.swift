@@ -1,8 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The customize button (sliders icon) that opens the Settings sheet. Only
-/// Today carries it.
 struct SettingsButton: View {
   let lang: Lang
   @Environment(AppState.self) private var appState

@@ -2,9 +2,6 @@ import AIDRKit
 import ClerkKit
 import SwiftUI
 
-/// Settings > Privacy: the usage switch, the policy, and Delete account for a
-/// signed-in reader (App Store guideline 5.1.1(v)). Signed out there is no
-/// account to delete.
 struct PrivacySettingsScreen: View {
   @Environment(ReaderPrefsStore.self) private var prefsStore
   @AppStorage(AnalyticsClient.enabledKey) private var shareUsage = true
@@ -13,7 +10,6 @@ struct PrivacySettingsScreen: View {
 
   var body: some View {
     Form {
-      // On by default; off stops sending, drops the queue and deletes the random id (`AnalyticsClient`).
       Section {
         Toggle(isOn: Binding(get: { shareUsage }, set: { on in
           shareUsage = on

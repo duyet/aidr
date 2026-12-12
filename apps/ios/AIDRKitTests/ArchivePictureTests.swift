@@ -3,8 +3,6 @@ import Testing
 
 @testable import AIDR
 
-/// The lead picture of a week card is most often a link card with its
-/// headline printed on it: it shows whole unless the shapes all but agree.
 struct ArchivePictureTests {
   let linkCard: CGFloat = 1.91
 

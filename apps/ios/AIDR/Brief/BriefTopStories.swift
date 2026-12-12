@@ -1,13 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The day's first stories, each with its picture and a headline. A tap opens
-/// that story's page. It shows as many as fit: a short screen or a large text
-/// size drops rows from the bottom instead of clipping one.
 struct BriefTopStories: View {
   let stories: [BriefStory]
   let lang: Lang
-  /// Accessibility identifier prefix, completed with the story's position.
   let idPrefix: String
   let onOpen: (String) -> Void
 
@@ -37,7 +33,6 @@ struct BriefTopStories: View {
 
 private struct BriefTopRow: View {
   let story: BriefStory
-  /// Its place among the stories the day still shows, as its own page counts it.
   let number: Int
   let lang: Lang
   let idPrefix: String
@@ -58,7 +53,6 @@ private struct BriefTopRow: View {
             .multilineTextAlignment(.leading)
             .foregroundStyle(Palette.foreground)
         }
-        // A row never squeezes its text to fit: ViewThatFits drops a row instead.
         .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
       }
@@ -66,7 +60,6 @@ private struct BriefTopRow: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    // Open does what a tap does: it goes to the story's page.
     .storyPeek(
       id: story.row.itemId, lang: lang, title: headline, imageURL: story.imageURL,
       thumbURL: story.backdropURL(base: ThumbSource.base),
@@ -76,7 +69,6 @@ private struct BriefTopRow: View {
     .accessibilityIdentifier("\(idPrefix)-\(story.position)")
   }
 
-  /// "01 · Anthropic": its place in the day (mono, a number) and its first tag or category.
   private var eyebrow: Text {
     let place = Text(String(format: "%02d", number)).font(.mono(11, weight: .medium))
     guard let topic = story.row.topic else { return place }

@@ -4,7 +4,6 @@ import AVKit
 import SwiftUI
 import UIKit
 
-/// Sound for a story's video, even when the ring switch is on silent.
 enum StoryVideoSession {
   static func activate() {
     let session = AVAudioSession.sharedInstance()
@@ -12,23 +11,16 @@ enum StoryVideoSession {
     try? session.setActive(true)
   }
 
-  /// Hands the sound back to whatever played before.
   static func release() {
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 }
 
-/// One video of the viewer: its poster with a play button, then the system
-/// player in the same page. Only the page on screen holds a player, so a swipe
-/// away or closing the viewer stops it. A file the player cannot open offers
-/// the browser instead.
 struct GalleryVideoPage: View {
   let video: StoryVideo
   let lang: Lang
   let label: String
-  /// The page on screen of a viewer that is staying open.
   let current: Bool
-  /// The current page or next to it, which loads its poster.
   let near: Bool
   let autoplays: Bool
   let insets: EdgeInsets
@@ -36,7 +28,6 @@ struct GalleryVideoPage: View {
   let release: (CGFloat, CGFloat) -> Void
 
   @State private var player: AVPlayer?
-  /// The reader tapped play on this visit to the page.
   @State private var tapped = false
   @State private var failed = false
   @State private var poster: PipelineImage?
@@ -87,7 +78,6 @@ struct GalleryVideoPage: View {
 
   private var still: some View {
     ZStack {
-      // The picture page's view, for its drag down to close.
       if let poster {
         ZoomableImage(
           image: poster.image, label: label, identifier: "story-gallery-poster", tap: { tapped = true }, drag: drag,
@@ -123,7 +113,6 @@ struct GalleryVideoPage: View {
     .foregroundStyle(.white.opacity(0.7))
   }
 
-  /// Runs while the video is up, watching for a load or playback failure.
   private func play() async {
     StoryVideoSession.activate()
     let item = AVPlayerItem(url: playableURL)
@@ -140,8 +129,6 @@ struct GalleryVideoPage: View {
     }
   }
 
-  /// The story's file. The UI tests' fixture has no network, and the system
-  /// player loads past it, so there every video is a clip in the app bundle.
   private var playableURL: URL {
     #if DEBUG
       if let clip = AppStoreFixture.localVideo(for: video.url) { return clip }
@@ -153,13 +140,10 @@ struct GalleryVideoPage: View {
     guard let player else { return }
     player.pause()
     self.player = nil
-    // After the pause: a session with a running player refuses to deactivate.
     StoryVideoSession.release()
   }
 }
 
-/// The system player inside a page, with the viewer's drag down to close
-/// beside its own controls. A sideways drag is left to the pager.
 private struct InlineVideo: UIViewControllerRepresentable {
   let player: AVPlayer
   let drag: (CGFloat) -> Void
@@ -195,7 +179,6 @@ private final class VideoCloseDrag: NSObject, UIGestureRecognizerDelegate {
   var release: (CGFloat, CGFloat) -> Void = { _, _ in }
 
   @objc func panned(_ pan: UIPanGestureRecognizer) {
-    // In the window: the player itself moves with the drag.
     let distance = pan.translation(in: nil).y
     switch pan.state {
     case .changed: drag(distance)

@@ -5,7 +5,6 @@ import Testing
 struct TodaySearchTests {
   static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-  /// `age` in days before `now`.
   static func item(
     _ id: String, title: String, titleVi: String? = nil, category: String? = nil, tags: [String] = [],
     summary: String? = nil, summaryVi: String? = nil, age: Double? = nil
@@ -28,8 +27,6 @@ struct TodaySearchTests {
     ]
   }()
 
-  // MARK: Query parsing
-
   @Test func aHashtagIsATagTermAndAWordIsNot() {
     let query = SearchQuery("  #Anthropic claude, ")
     #expect(query.terms == [.init(text: "anthropic", isTag: true), .init(text: "claude", isTag: false)])
@@ -41,8 +38,6 @@ struct TodaySearchTests {
     #expect(SearchQuery("(openai),").terms.map(\.text) == ["openai"])
     #expect(SearchQuery("# ... ").isEmpty)
   }
-
-  // MARK: Matching
 
   @Test func titleHitsOutrankSummaryHitsAndTiesKeepFeedOrder() {
     let index = SearchIndex(items: Self.items)
@@ -72,7 +67,6 @@ struct TodaySearchTests {
     #expect(index.search("suy luan", lang: .en, now: Self.now).isEmpty)
     #expect(index.search("inference", lang: .en, now: Self.now).map(\.id) == ["1"])
     #expect(index.search("inference", lang: .vi, now: Self.now).isEmpty)
-    // Story 2 has no Vietnamese summary: its English one never answers a Vietnamese search.
     #expect(index.search("hardware", lang: .vi, now: Self.now).isEmpty)
   }
 
@@ -98,8 +92,6 @@ struct TodaySearchTests {
     #expect(index.search("#open-source", lang: .en, now: Self.now).count == 1)
   }
 
-  /// A trending chip is picked from either headline, so its tap must find the
-  /// story even when the reader's headline words the name differently.
   @Test func aTrendingPhraseFindsTheStoriesThatPutItOnScreen() throws {
     let index = SearchIndex(items: [
       try Self.item("a", title: "AI Attacks Force 7 Portals Offline", titleVi: "Tấn công AI làm sập 7 cổng"),
@@ -107,7 +99,6 @@ struct TodaySearchTests {
     ])
     #expect(index.search("#AI Attacks Force 7", lang: .vi, now: Self.now).map(\.id) == ["a"])
     #expect(index.search("#ChatGPT Violence Tools", lang: .vi, now: Self.now).map(\.id) == ["b"])
-    // Without the "#" it is a Vietnamese word search, which has no such words.
     #expect(index.search("attacks force", lang: .vi, now: Self.now).isEmpty)
   }
 
@@ -127,16 +118,11 @@ struct TodaySearchTests {
     #expect(index.similar("claude violence filter", lang: .vi, to: [], now: Self.now).isEmpty)
   }
 
-  /// Tester feedback: "Not found when search. Relax to show more related."
-  /// With no exact hit, a word may match the other language's columns, and
-  /// the result is still a story the reader can read in their own language.
   @Test func withNoHitAWordInTheOtherLanguageStillFindsARelatedStory() {
     let index = SearchIndex(items: Self.items)
     #expect(index.search("inference", lang: .vi, now: Self.now).isEmpty)
     #expect(index.similar("inference", lang: .vi, to: [], now: Self.now).map(\.id) == ["1"])
-    // Story 2 has a Vietnamese headline, so its English summary can lead a Vietnamese reader to it.
     #expect(index.similar("hardware", lang: .vi, to: [], now: Self.now).map(\.id) == ["2"])
-    // With exact hits the related list stays in the reader's language.
     let hits = index.search("nvidia", lang: .vi, now: Self.now)
     #expect(!index.similar("nvidia inference", lang: .vi, to: hits, now: Self.now).contains { $0.id == "2" })
   }
@@ -147,8 +133,6 @@ struct TodaySearchTests {
     #expect(index.similar("anthropic banana", lang: .en, to: [], now: Self.now).map(\.id) == ["9"])
   }
 
-  /// A word in a third of the stories says little beside a rarer one, but
-  /// when it is all that matched, it still beats an empty page.
   @Test func withNoHitACommonWordCountsWhenNothingRarerMatched() throws {
     let launches = try (0..<11).map { try Self.item("c\($0)", title: "Launch news \($0)") }
     let others = try (0..<20).map { try Self.item("o\($0)", title: "Other story \($0)") }
@@ -156,7 +140,6 @@ struct TodaySearchTests {
     let loose = index.similar("launch banana", lang: .en, to: [], now: Self.now)
     #expect(loose.count == 10)
     #expect(loose.allSatisfy { $0.id.hasPrefix("c") })
-    // Beside an exact hit the common word still counts for nothing.
     #expect(index.similar("launch banana", lang: .en, to: [launches[0]], now: Self.now).isEmpty)
   }
 
@@ -174,7 +157,6 @@ struct TodaySearchTests {
     #expect(index.search("anthro", lang: .en, now: Self.now).count == 1)
     #expect(index.search("anthropik", lang: .en, now: Self.now).count == 1)
     #expect(index.search("antropic", lang: .en, now: Self.now).count == 1)
-    // Short words are exact: one wrong letter in "ai" is another word.
     #expect(index.search("xl", lang: .en, now: Self.now).isEmpty)
     #expect(index.search("anthropocene", lang: .en, now: Self.now).isEmpty)
   }
@@ -200,8 +182,6 @@ struct TodaySearchTests {
     let older = try #require(feed.days.last?.items.first)
     #expect(index.search(older.title, lang: .en).map(\.id).contains(older.id))
   }
-
-  // MARK: Suggestions
 
   @Test func suggestionsCompleteTheWordBeingTypedMostUsedFirst() throws {
     let index = SearchIndex(items: [

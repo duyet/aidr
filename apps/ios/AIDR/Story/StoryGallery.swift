@@ -2,19 +2,11 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The story's videos and pictures full screen on black, one per page, with a
-/// sideways swipe between them and a drag down to put them away. A picture is
-/// fitted, pinch or double tap zooms, and a single tap hides the buttons and
-/// the strip of small copies under them, or brings them back. A video plays in
-/// its page and stops when the reader leaves it. Each picture is decoded at
-/// full size; the hero's copy paints until it arrives.
 struct StoryGallery: View {
   let media: [StoryMedia]
   let lang: Lang
-  /// The story page's namespace, shared with its hero, for the zoom in and out.
   var transition: Namespace.ID? = nil
 
-  /// `start`: the page the hero showed, which the viewer opens on.
   init(media: [StoryMedia], start: Int = 0, lang: Lang, transition: Namespace.ID? = nil) {
     self.media = media
     self.lang = lang
@@ -23,39 +15,29 @@ struct StoryGallery: View {
   }
 
   @State private var index: Int
-  /// How far the reader drags the picture down to close it.
   @State private var drag: CGFloat = 0
   @State private var loaded: [URL: PipelineImage] = [:]
-  /// The reader tapped the buttons and the strip away.
   @State private var chromeHidden = false
-  /// The reader has paged since the tap that opened the viewer.
   @State private var paged = false
-  /// On the way out: a video stops before the cover goes.
   @State private var closing = false
   @State private var safeArea = EdgeInsets()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The long side a picture is decoded at. ImageIO never scales one up.
   static let fullPixels = 2048
-  /// A drag this far, or a flick, closes the gallery.
   private static let closeDistance: CGFloat = 140
 
-  /// VoiceOver keeps the buttons: a hidden close button cannot be found.
   private var chromeShown: Bool { !chromeHidden || voiceOver }
 
   private var hasVideo: Bool { media.contains(where: \.isVideo) }
 
-  /// The tap on a hero that shows a video's poster starts that video. After a
-  /// swipe, a video starts by itself only when the phone allows autoplay.
   private var autoplays: Bool { !paged || (UIAccessibility.isVideoAutoplayEnabled && !reduceMotion) }
 
   var body: some View {
     let fade = 1 - min(abs(drag) / 420, 1)
     ZStack {
       Color.black.opacity(fade).ignoresSafeArea()
-      // The pages run under the bars, so a video takes its room from here.
       Color.clear
         .onGeometryChange(for: EdgeInsets.self, of: { $0.safeAreaInsets }, action: { safeArea = $0 })
         .allowsHitTesting(false)
@@ -67,8 +49,6 @@ struct StoryGallery: View {
       .tabViewStyle(.page(indexDisplayMode: .never))
       .offset(y: drag)
       .ignoresSafeArea()
-      // Tapped away, they leave the screen and the accessibility tree; a
-      // drag down only fades them out with the black behind the picture.
       if chromeShown {
         chrome
           .opacity(drag == 0 ? 1 : 0)
@@ -77,8 +57,6 @@ struct StoryGallery: View {
       }
     }
     .presentationBackground(.clear)
-    // The drag down below is the only way out by gesture: the zoom's own
-    // would fight the picture's pan and pinch.
     .interactiveDismissDisabled()
     .galleryZoomDestination(transition)
     .statusBarHidden()
@@ -89,7 +67,6 @@ struct StoryGallery: View {
     .onChange(of: index) {
       paged = true
       prune()
-      // A tap on a video goes to its controls and could not bring the buttons back.
       if media.indices.contains(index), media[index].isVideo { chromeHidden = false }
     }
     .onDisappear { if hasVideo { StoryVideoSession.release() } }
@@ -115,7 +92,6 @@ struct StoryGallery: View {
       GalleryVideoPage(
         video: video, lang: lang, label: label, current: page == index && !closing, near: near,
         autoplays: autoplays,
-        // Clear of the buttons above and the strip below, so the player's own controls stay free.
         insets: EdgeInsets(
           top: safeArea.top + 60, leading: 0,
           bottom: safeArea.bottom + (media.count > 1 ? GalleryFilmstrip.side + 28 : Spacing.sm), trailing: 0),
@@ -125,21 +101,16 @@ struct StoryGallery: View {
     }
   }
 
-  /// Only the picture on screen and its neighbours stay as full bitmaps (up to 16 MB each);
-  /// a page further away is read back from the pipeline when the reader reaches it.
   private func prune() {
     let near = Set(((index - 1)...(index + 1)).filter { media.indices.contains($0) }.compactMap { media[$0].still })
     loaded = loaded.filter { near.contains($0.key) }
   }
 
-  /// The picture on screen, once there is a copy of it to share. Nil on a video.
   private var current: PipelineImage? {
     guard media.indices.contains(index), case .picture(let url) = media[index] else { return nil }
     return loaded[url] ?? ImagePipeline.shared.cached(url, maxPixel: ImagePipeline.hero)
   }
 
-  /// The close, counter and share buttons on top; the strip of copies at
-  /// the bottom, over a shade that keeps it readable on a light picture.
   private var chrome: some View {
     VStack(spacing: 0) {
       topBar
@@ -186,7 +157,6 @@ struct StoryGallery: View {
     .padding(.top, Spacing.sm)
   }
 
-  /// Share or save the picture on screen, once it has loaded.
   @ViewBuilder private var shareButton: some View {
     if let current {
       let image = Image(uiImage: current.image)
@@ -216,8 +186,6 @@ struct StoryGallery: View {
     }
   }
 
-  /// A drag down carries the picture off the bottom before the cover goes,
-  /// unless the cover zooms back into the hero from where the drag left it.
   private func close(flyOut: Bool) {
     var still = Transaction()
     still.disablesAnimations = true
@@ -240,7 +208,6 @@ struct StoryGallery: View {
 }
 
 extension StoryMedia {
-  /// "Picture 2 of 3" or "Video 1 of 3"; "Story picture" when it is the only one.
   func label(_ page: Int, of total: Int, lang: Lang) -> String {
     guard total > 1 else {
       if isVideo { return lang == .vi ? "Video của tin" : "Story video" }
@@ -251,13 +218,10 @@ extension StoryMedia {
   }
 }
 
-/// One picture: the full-size decode, the hero while it loads, or a note when
-/// it cannot load.
 private struct GalleryPage: View {
   let url: URL
   let placeholder: PipelineImage?
   let lang: Lang
-  /// The page is the current one or next to it. A farther page lets its bitmap go.
   let near: Bool
   let label: String
   let loaded: (PipelineImage) -> Void
@@ -308,8 +272,6 @@ private struct GalleryPage: View {
   }
 }
 
-/// UIScrollView zooms with the system's own pinch, bounce and pan, which
-/// SwiftUI has no match for on iPhone.
 struct ZoomableImage: UIViewRepresentable {
   let image: UIImage
   let label: String
@@ -339,10 +301,6 @@ struct ZoomableImage: UIViewRepresentable {
   }
 }
 
-/// The picture fitted at zoom 1, centered at every zoom. A double tap zooms
-/// in on the point tapped or back out; a single tap, once it is clearly not
-/// the first of two, is passed on. At zoom 1 a downward drag is the close
-/// gesture, not a scroll.
 final class ZoomView: UIScrollView, UIScrollViewDelegate {
   let imageView = UIImageView()
   var onTap: () -> Void = {}
@@ -379,7 +337,6 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
 
   private var isZoomed: Bool { zoomScale > minimumZoomScale + 0.01 }
 
-  /// Shows `image`. The sharper decode of the same picture keeps the zoom.
   func show(_ image: UIImage) {
     let sameShape = imageView.image.map { abs(aspect($0) - aspect(image)) < 0.01 } ?? false
     imageView.image = image
@@ -403,14 +360,12 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
 
   private func aspect(_ image: UIImage) -> CGFloat { image.size.width / max(image.size.height, 1) }
 
-  /// The picture's size fitted inside the view.
   private func fitted() -> CGSize {
     guard let image = imageView.image, image.size.width > 0, image.size.height > 0 else { return bounds.size }
     let scale = min(bounds.width / image.size.width, bounds.height / image.size.height)
     return CGSize(width: image.size.width * scale, height: image.size.height * scale)
   }
 
-  /// Zoom in until a picture pixel fills a screen point, and at least 3x.
   private func zoomLimit() -> CGFloat {
     guard let image = imageView.image, bounds.width > 0 else { return 3 }
     let native = image.size.width * image.scale / max(fitted().width * traitCollection.displayScale, 1)
@@ -428,7 +383,6 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
 
   func scrollViewDidZoom(_ scrollView: UIScrollView) {
     center()
-    // Nothing to scroll at zoom 1: the drag belongs to paging and closing.
     isScrollEnabled = isZoomed
   }
 
@@ -460,7 +414,6 @@ final class ZoomView: UIScrollView, UIScrollViewDelegate {
 
   override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
     if gestureRecognizer === closePan {
-      // Only a mostly downward drag on the fitted picture closes; a sideways one pages.
       let velocity = closePan.velocity(in: self)
       return !isZoomed && velocity.y > abs(velocity.x)
     }

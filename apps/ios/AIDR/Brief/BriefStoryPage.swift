@@ -2,22 +2,14 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// Text on the story pages follows the reader's appearance, like every other
-/// screen. Only the video page and a full-bleed photo page are always dark, and
-/// they force the dark scheme, so this color resolves to white there.
 enum BriefInk {
   static var text: Color { Palette.foreground }
 }
 
-/// How each story page drew its picture. The first answer for a page stands:
-/// a page never changes layout on screen, and the pager reads the same answer
-/// to know which pages sit on dark artwork.
 @MainActor
 enum BriefPictureKinds {
   private static var kinds: [String: BriefPictureKind] = [:]
 
-  /// Decided from the picture already decoded for the page. Not cached yet
-  /// counts as a card, which every picture can be.
   static func kind(for story: BriefStory) -> BriefPictureKind {
     if let known = kinds[story.pageId] { return known }
     let kind = decide(story)
@@ -33,12 +25,8 @@ enum BriefPictureKinds {
   }
 }
 
-/// One digest bullet on the reader's paper, under its story picture when it
-/// has one. A large photo runs full bleed from the top; any other picture is a
-/// card at its own shape.
 struct BriefStoryPage: View {
   let story: BriefStory
-  /// "02 / 05": counted over the stories the Feed still shows.
   let number: BriefStoryNumber
   let learned: [String]
   let lang: Lang
@@ -49,12 +37,9 @@ struct BriefStoryPage: View {
   @Environment(\.storyOpener) private var opener
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Where the highlighted keywords of the text were laid out (KeywordSearch).
   @State private var keywordFrames = KeywordFrames()
   @State private var picture: PipelineImage?
-  /// The ImagePipeline.backdrop copy, for a picture the card shows whole.
   @State private var backdrop: UIImage?
-  /// The picture failed or says nothing (blank): the page is text only.
   @State private var failed = false
   @State private var showingSources = false
 
@@ -68,14 +53,12 @@ struct BriefStoryPage: View {
     self.lang = lang
     self.insets = insets
     self.neighbors = neighbors
-    // A picture seen before is in the first frame, with no fade.
     let hit = story.imageURL.flatMap { ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.card) }
     _picture = State(initialValue: hit?.isBlank == true ? nil : hit)
     _failed = State(initialValue: hit?.isBlank == true)
   }
 
   private var kind: BriefPictureKind { BriefPictureKinds.kind(for: story) }
-  /// A card shows while the picture loads and once it is there; never when it failed.
   private var showsCard: Bool { story.imageURL != nil && !failed && kind == .card }
   private var onPhoto: Bool { kind == .photo && picture != nil && !failed }
 
@@ -104,7 +87,6 @@ struct BriefStoryPage: View {
           open: { if let id = story.row.itemId { open(id) } })
         .layoutPriority(1)
       actions
-      // With no picture above it, the text sits in the middle of the page.
       if !showsCard && !onPhoto { Spacer(minLength: Spacing.lg) }
     }
     .padding(.horizontal, Spacing.xl)
@@ -116,11 +98,9 @@ struct BriefStoryPage: View {
         if onPhoto, let picture { photoLayer(picture) }
       }
     }
-    // A full-bleed photo page is dark in every appearance, like the video page.
     .environment(\.colorScheme, kind == .photo ? .dark : scheme)
     .task(id: story.imageURL) { await load() }
     .sheet(isPresented: $showingSources) {
-      // The reader's own appearance, also over a page that is dark for its photo.
       StorySourcesSheet(main: story.sources, more: story.moreSources, lang: lang)
         .environment(\.colorScheme, scheme)
     }
@@ -128,14 +108,10 @@ struct BriefStoryPage: View {
     .accessibilityIdentifier("brief-story-\(story.position)-\(story.imageURL == nil ? "plain" : "image")")
   }
 
-  // MARK: Parts
-
-  /// "● Regulation · [mark] The Verge · 22h" and "02 / 14".
   private var header: some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
       MetaLine(meta: story.metaParts(lang: lang, now: .now), size: 13, weight: .medium, ink: secondaryInk)
       Spacer(minLength: Spacing.sm)
-      // Here, ahead of its rank, because of the reader's interests.
       if story.forYou {
         Text(lang == .vi ? "Dành cho bạn" : "For you")
           .font(.inter(12, .semibold, relativeTo: .caption))
@@ -153,10 +129,8 @@ struct BriefStoryPage: View {
     }
   }
 
-  /// Muted on the paper, a soft white on a photo.
   private var secondaryInk: Color { kind == .photo ? Color.white.opacity(0.85) : Palette.mutedForeground }
 
-  /// "Image: host", under the picture, at the right.
   @ViewBuilder private var credit: some View {
     if let host = story.imageHost {
       Text(lang == .vi ? "Ảnh: \(host)" : "Image: \(host)")
@@ -168,7 +142,6 @@ struct BriefStoryPage: View {
     }
   }
 
-  /// The picture at its own shape (1.91:1 to 4:5); a topic-tinted tile while it loads.
   private var pictureCard: some View {
     let aspect = BriefPictureKind.cardAspect(for: picture?.aspect ?? 16.0 / 9.0)
     let shape = RoundedRectangle(cornerRadius: Radius.picture, style: .continuous)
@@ -201,8 +174,6 @@ struct BriefStoryPage: View {
       .accessibilityHidden(true)
   }
 
-  /// The photo under the status bar for about 55% of the page, melting into
-  /// the page color at its foot; a soft scrim keeps the top line legible.
   private func photoLayer(_ picture: PipelineImage) -> some View {
     GeometryReader { page in
       let height = page.size.height * Self.photoShare
@@ -240,10 +211,8 @@ struct BriefStoryPage: View {
     }
   }
 
-  /// The cited story's sources, as its sources sheet lists them.
   private var sourceCount: Int { story.sources.count + story.moreSources.count }
 
-  /// Up to three publishers, the article's first.
   private var sourceMarks: [SourceMark] {
     var seen = Set<String>()
     return (story.sources + story.moreSources)
@@ -285,11 +254,7 @@ struct BriefStoryPage: View {
     }
   }
 
-  // MARK: Loading
-
-  /// A picture fills the card only when that crops at most about 9% a side.
   private static let fillsUpTo: CGFloat = 1.2
-  /// How much of a full-bleed photo page the photo covers.
   private static let photoShare: CGFloat = 0.55
 
   private func load() async {
@@ -312,7 +277,6 @@ struct BriefStoryPage: View {
     }
   }
 
-  /// The list goes in before the push: the story screen reads it once, when it opens.
   private func open(_ id: String) {
     guard let opener else {
       assertionFailure("BriefStoryPage needs a StoryOpener from BriefTab")
@@ -322,12 +286,8 @@ struct BriefStoryPage: View {
     opener.open(.story(id: id))
   }
 
-  /// Longer bullets get a smaller size so a page rarely needs to shrink.
   private var size: CGFloat { story.row.text.count > 240 ? 19 : 22 }
 
-  /// The bullet with its figures and names picked out. Each name's run
-  /// carries a KeywordRun, so a long press on it can offer a search; with
-  /// highlights off no name is picked out, so none is marked.
   private var attributed: Text {
     let marked = ReaderStyle.current.effectiveHighlight != .none
     var out = Text(verbatim: "")
@@ -354,7 +314,6 @@ struct BriefStoryPage: View {
   }
 }
 
-/// "Read more" with the arrow after the words.
 struct BriefTrailingIconLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: Spacing.sm) {

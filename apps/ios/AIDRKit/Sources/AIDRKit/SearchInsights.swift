@@ -1,12 +1,9 @@
 import Foundation
 
-/// Numbers and chips for the Search tab's header, computed from the results.
 public enum SearchInsights {
   public struct Counts: Equatable, Sendable {
-    /// Results whose day is the feed's newest day.
     public let today: Int
     public let total: Int
-    /// Days of the feed that hold at least one result.
     public let days: Int
 
     public init(today: Int, total: Int, days: Int) {
@@ -23,8 +20,6 @@ public enum SearchInsights {
     return Counts(today: results.filter { newest.contains($0.id) }.count, total: results.count, days: days)
   }
 
-  /// "4 stories today · 23 in 3 days"; "23 stories in 3 days" when none is from
-  /// the newest day; "4 stories today" when everything is.
   public static func countLine(_ counts: Counts, lang: Lang) -> String {
     let vi = lang == .vi
     let story = vi ? "tin" : (counts.total == 1 ? "story" : "stories")
@@ -38,8 +33,6 @@ public enum SearchInsights {
       : "\(counts.today) \(counts.today == 1 ? "story" : "stories") today · \(counts.total) \(span)"
   }
 
-  /// The tags that most results share, not counting the query itself: the
-  /// busiest first, then alphabetical. Each comes back as typed in the feed.
   public static func related(results: [Item], query: String, limit: Int = 4) -> [String] {
     let own = key(query)
     var counts: [String: (name: String, count: Int)] = [:]

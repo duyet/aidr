@@ -3,9 +3,6 @@ import Testing
 
 @testable import AIDRKit
 
-/// A body is decoded once per process: a second read, a 304 and the launch's
-/// several readers all reuse it, and only a write through ContentCache makes
-/// the next read go to disk.
 struct DecodedMemoTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "memo-" + UUID().uuidString)
 
@@ -55,7 +52,7 @@ struct DecodedMemoTests {
     let memo = DecodedMemo()
     let target = try file(cache, .story("aaaaaaaa"))
     let token = memo.token(target)
-    memo.forget(target)  // what ContentCache.write does
+    memo.forget(target)
     memo.store(Loaded(value: "old", meta: ContentMeta(fetchedAt: Date())), target, token: token)
     #expect(memo.loaded(target, as: String.self) == nil)
   }
@@ -95,8 +92,6 @@ struct DecodedMemoTests {
     #expect(cache.read(.feed)?.meta.validatedAt == second.meta.validatedAt, "the check time survives a relaunch")
   }
 
-  /// Launch: the app's warm-up, the Feed tab, Today and the refresh job all
-  /// want the saved feed at once.
   @Test func launchReadersShareOneDecode() async throws {
     let cache = ContentCache(directory: dir)
     try cache.write(try Fixtures.data("feed"), meta: ContentMeta(fetchedAt: Date()), for: .feed)
@@ -112,7 +107,7 @@ struct DecodedMemoTests {
     #expect(DecodedMemo.shared.decodes(feedFile) == 1)
     #expect(server.requests.isEmpty, "a copy checked a moment ago is used as is")
 
-    _ = try await content.feed()  // back to the app a minute later
+    _ = try await content.feed()
     #expect(DecodedMemo.shared.decodes(feedFile) == 1)
   }
 

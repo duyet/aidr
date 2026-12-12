@@ -7,13 +7,9 @@ import os
 public enum NotifyAuthorization: Sendable, Equatable {
   case notDetermined, denied, authorized
 
-  /// The Settings switch stays on only while the system allows notifications.
-  /// A prompt never answered (or answered, then reset) is off, like a denied one.
   public func keepsSwitchOn(_ isOn: Bool) -> Bool { isOn && self == .authorized }
 }
 
-/// The slice of UNUserNotificationCenter the scheduler uses, so a unit test can
-/// record what would be pending.
 @MainActor
 public protocol NotificationCentering: AnyObject {
   func authorization() async -> NotifyAuthorization
@@ -65,29 +61,13 @@ public enum NotifyError: Error, Equatable {
   case undecodableImage
 }
 
-/// Schedules the daily edition notification and posts the immediate banners.
-///
-/// One request carries the latest edition (headline, "+ N tin nữa", thumbnail)
-/// for the next time the reader chose. Three more, one per following day, say
-/// only that the edition is ready, so a reader who stops opening the app and
-/// whose background refresh never runs still gets a daily nudge without a stale
-/// headline. Every refresh replaces all four under fixed identifiers.
-/// After a fetch, three kinds of banner may post at once, each under its own
-/// switch and thread: the edition when it is new (`noteEditionReady`), a story
-/// the Telegram channel posted as trending (`noteTrending`), and last week's
-/// edition (`noteWeekly`). Rescheduling from the cache posts none. There is no
-/// banner for every new ranked story: trending is the signal, so the reader is
-/// not told about each of the day's dozens of stories.
 @MainActor
 public final class NotifyScheduler {
   public static let shared = NotifyScheduler()
 
   public static let dailyIDs = ["aidr.daily", "aidr.daily.1", "aidr.daily.2", "aidr.daily.3"]
   public static let testID = "aidr.test"
-  /// What the pending daily requests say, so a refresh with nothing new
-  /// downloads no picture and replaces nothing.
   static let dailySignatureKey = "aidr.notify.daily.signature"
-  /// Immediate banners: the prefix plus the edition date, the story id or the week.
   public static let editionReadyPrefix = "aidr.notify.edition."
   public static let trendingPrefix = "aidr.notify.trending."
   public static let weeklyPrefix = "aidr.notify.weekly."
@@ -116,11 +96,8 @@ public final class NotifyScheduler {
     self.defaults = defaults
   }
 
-  // MARK: Permission
-
   public func authorization() async -> NotifyAuthorization { await center.authorization() }
 
-  /// Asks the system only when it has not been asked. True when notifications may be delivered.
   public func enable() async -> Bool {
     switch await center.authorization() {
     case .authorized: true
@@ -129,11 +106,7 @@ public final class NotifyScheduler {
     }
   }
 
-  /// Bumped by every schedule and every cancel. A run that finds it changed
-  /// while it was downloading images has been replaced or cancelled and drops
-  /// its requests instead of writing them over the newer state.
   private var generation = 0
-  /// The generation of the last cancel: a run at or below it started before the reader turned the notification off.
   private var cancelledGeneration = 0
 
   public func cancelDaily() {
@@ -143,20 +116,11 @@ public final class NotifyScheduler {
     center.removePending(Self.dailyIDs)
   }
 
-  // MARK: Scheduling
-
-  /// Replaces the pending daily requests. Returns what was added. One run at a
-  /// time: a new call supersedes the one in flight (it finds its token stale
-  /// and writes nothing), so an older edition cannot finish last and win.
-  /// A cancelled caller (a background task that expired) writes nothing either.
   @discardableResult
   public func scheduleDaily(feed: Feed?, lang: Lang, minutes: Int) async -> [UNNotificationRequest] {
     await run(feed: feed, lang: lang, minutes: minutes, requireEnabled: false)
   }
 
-  // MARK: Banners after a fetch
-
-  /// A banner as soon as a refresh finds a newer edition (`NotifyMemory.editionReady`).
   public func noteEditionReady(feed: Feed, lang: Lang) async {
     guard
       let notice = NotifyMemory.editionReady(
@@ -166,19 +130,12 @@ public final class NotifyScheduler {
     await post(notice, id: Self.editionReadyPrefix + (feed.tldr?.date ?? ""), allowed: { NotifyPrefs.editionReady($0) })
   }
 
-  /// One banner for a story the Telegram channel posted as trending in `lang`
-  /// since the last refresh (`NotifyMemory.trending`).
   public func noteTrending(feed: Feed, lang: Lang) async {
     guard let notice = NotifyMemory.trending(feed: feed, lang: lang, now: now(), defaults: defaults) else { return }
     guard NotifyPrefs.enabled(defaults), NotifyPrefs.trending(defaults) else { return }
     await post(notice, id: Self.trendingPrefix + (notice.storyID ?? ""), allowed: { NotifyPrefs.trending($0) })
   }
 
-  /// One banner when last week's edition is out, once per week and language.
-  /// `fetch` reads /api/week/:week and runs only when the banner may be shown
-  /// and the week was not looked for in the last `NotifyMemory.weeklyInterval`.
-  /// With the kind off the week is passed over, so turning it on later does
-  /// not announce an old issue. A failed fetch is logged and tried again later.
   public func noteWeekly(lang: Lang, fetch: @MainActor (String) async throws -> ArchiveWeekEdition?) async {
     let at = now()
     guard let week = NotifyMemory.weeklyDue(lang: lang, now: at, defaults: defaults) else { return }
@@ -201,8 +158,6 @@ public final class NotifyScheduler {
     await post(notice, id: Self.weeklyPrefix + week, allowed: { NotifyPrefs.weekly($0) })
   }
 
-  /// Posts at once. The switches are read again after the picture downloads,
-  /// so turning a kind off mid-refresh sticks. A failed add is logged, not thrown.
   private func post(_ notice: NotifyContent, id: String, allowed: (UserDefaults) -> Bool) async {
     guard await center.authorization() == .authorized else { return }
     let content = await makeContent(notice)
@@ -214,10 +169,6 @@ public final class NotifyScheduler {
     }
   }
 
-  /// Reschedules when the reader turned the daily notification on and the system allows it.
-  /// The switch is read again after the images download, so turning it off
-  /// while a refresh is mid-flight sticks. When the four requests would say
-  /// exactly what the last schedule wrote, nothing is downloaded or replaced.
   public func rescheduleIfEnabled(feed: Feed?, lang: Lang) async {
     guard NotifyPrefs.enabled(defaults), await center.authorization() == .authorized else { return }
     guard NotifyPrefs.daily(defaults) else {
@@ -257,8 +208,6 @@ public final class NotifyScheduler {
         UNNotificationRequest(
           identifier: Self.dailyIDs[index], content: await makeContent(plan.content), trigger: trigger))
     }
-    // Nothing below may be replaced by a later caller before it is checked:
-    // an image download is the long part, and it is over.
     guard token == generation, !Task.isCancelled, !requireEnabled || (NotifyPrefs.enabled(defaults) && NotifyPrefs.daily(defaults))
     else {
       Self.discardAttachments(requests)
@@ -277,7 +226,6 @@ public final class NotifyScheduler {
       }
     }
     Self.discardAttachments(requests.filter { request in !added.contains { $0 === request } })
-    // The reader turned the notification off while the last add was in flight.
     if token <= cancelledGeneration {
       center.removePending(Self.dailyIDs)
     } else if added.count == requests.count, token == generation {
@@ -286,7 +234,6 @@ public final class NotifyScheduler {
     return added
   }
 
-  /// Everything the four requests say and when they fire, in the time zone they fire in.
   static func signature(_ planned: [(fire: Date, content: NotifyContent)], timeZone: TimeZone) -> String {
     let lines = planned.map { plan in
       let c = plan.content
@@ -298,14 +245,12 @@ public final class NotifyScheduler {
     return ([timeZone.identifier] + lines).joined(separator: "\n")
   }
 
-  /// A picture written for a request that was never added would stay in the temp folder.
   private static func discardAttachments(_ requests: [UNNotificationRequest]) {
     for request in requests {
       for attachment in request.content.attachments { try? FileManager.default.removeItem(at: attachment.url) }
     }
   }
 
-  /// "Send a test now": the same content, in two seconds. False when nothing was scheduled.
   public func sendTest(feed: Feed?, lang: Lang) async -> Bool {
     guard await center.authorization() == .authorized else { return false }
     let content =
@@ -323,15 +268,12 @@ public final class NotifyScheduler {
     }
   }
 
-  /// The next `count` occurrences of the chosen time, one per day.
   func fireDates(minutes: Int, count: Int) -> [Date] {
     let minutes = NotifyPrefs.clamp(minutes)
     let time = DateComponents(hour: minutes / 60, minute: minutes % 60, second: 0)
     guard let first = calendar.nextDate(after: now(), matching: time, matchingPolicy: .nextTime) else { return [] }
     return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
   }
-
-  // MARK: Content
 
   private func makeContent(_ content: NotifyContent) async -> UNMutableNotificationContent {
     let out = UNMutableNotificationContent()
@@ -347,8 +289,6 @@ public final class NotifyScheduler {
     return out
   }
 
-  /// The first image that downloads and decodes. A notification without a
-  /// picture is better than none, so a failure here is logged, not thrown.
   private func attachment(from urls: [URL]) async -> [UNNotificationAttachment] {
     for url in urls {
       do {
@@ -362,16 +302,11 @@ public final class NotifyScheduler {
     return []
   }
 
-  /// JPEG bytes no wider than `maxSide`. Publisher images are often WebP, which a
-  /// notification attachment rejects, and can be several MB. ImageIO decodes
-  /// straight to the target size, so the full bitmap is never built; it is
-  /// nonisolated so the work stays off the main actor.
   nonisolated public static func jpegData(from data: Data, maxSide: CGFloat = 1024) throws -> Data {
     let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
     guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else {
       throw NotifyError.undecodableImage
     }
-    // Never enlarge: the thumbnail size is a cap, not a target.
     let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
     let width = (properties?[kCGImagePropertyPixelWidth] as? NSNumber).map { CGFloat($0.doubleValue) } ?? maxSide
     let height = (properties?[kCGImagePropertyPixelHeight] as? NSNumber).map { CGFloat($0.doubleValue) } ?? maxSide
@@ -397,8 +332,6 @@ public final class NotifyScheduler {
     return output as Data
   }
 
-  /// A uniquely named temp file: the system moves it when the request is added.
-  /// Async and nonisolated: decoding and writing run off the main actor.
   nonisolated static func makeAttachment(from data: Data) async throws -> UNNotificationAttachment {
     let jpeg = try jpegData(from: data)
     let directory = FileManager.default.temporaryDirectory.appending(path: "aidr-notify", directoryHint: .isDirectory)

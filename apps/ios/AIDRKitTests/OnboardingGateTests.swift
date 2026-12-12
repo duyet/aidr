@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// The first-launch setup shows to a new reader only. A reader of an earlier
-/// build keeps their settings and is never sent through it.
 @MainActor
 struct OnboardingGateTests {
   private func fresh() -> UserDefaults {
@@ -13,7 +11,6 @@ struct OnboardingGateTests {
   @Test func aNewReaderSeesItUntilTheyFinishOrSkip() {
     let defaults = fresh()
     #expect(OnboardingGate.settle(defaults, hasSavedEdition: false) == .pending)
-    // The launch refresh writes this right after: the answer must not change.
     defaults.set(Date().timeIntervalSince1970, forKey: SettingsKey.lastRefresh)
     #expect(OnboardingGate.settle(defaults, hasSavedEdition: true) == .pending, "quit halfway, it shows again")
     OnboardingGate.close(.skipped, defaults)

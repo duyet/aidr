@@ -4,10 +4,7 @@ import UIKit
 
 @testable import AIDRKit
 
-/// "Share as image" opens the way the reader left it, and never on a
-/// background it cannot draw.
 struct ShareCardMemoryTests {
-  /// A memory on a throwaway defaults suite and folder.
   func memory() -> ShareCardMemory {
     let directory = FileManager.default.temporaryDirectory.appending(path: "share-\(UUID().uuidString)")
     return ShareCardMemory(defaults: UserDefaults(suiteName: UUID().uuidString)!, directory: directory)

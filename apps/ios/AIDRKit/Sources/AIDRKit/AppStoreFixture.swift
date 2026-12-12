@@ -3,35 +3,17 @@ import Foundation
 import UIKit
 import os
 
-/// The App Store screenshot fixture (`-AIDR_FIXTURE appstore`, see
-/// apps/ios/AppStore/screenshots.md). It answers the API from stories written
-/// for the listing, so every screen runs its real code with no network: the
-/// feed, a story, a month, a week, and the pictures, which are drawn here from
-/// the topic color and glyph. It names no real company, product or person and
-/// carries no publisher photo. Dates are today's, so the shots never go stale.
 public struct AppStoreFixture: Sendable {
-  /// `-AIDR_FIXTURE appstore` on the launch line.
   public static let argument = "AIDR_FIXTURE"
   public static let value = "appstore"
-  /// The origin the app asks in fixture mode. `.invalid` never resolves, so a
-  /// request that misses the fixture fails instead of reaching aidr.today.
   public static let base = URL(string: "https://fixture.invalid")!
-  /// Its own content cache, so a feed saved from the live site never paints.
   public static let cacheDirectory = URL.temporaryDirectory.appending(path: "aidr-fixture", directoryHint: .isDirectory)
 
   public static var isRequested: Bool { UserDefaults.standard.string(forKey: argument) == value }
-  /// `-AIDR_FIXTURE live`: the App Store screenshot run against the real site and
-  /// its real pictures. Nothing is installed; it only hides the developer's controls.
   public static var liveRequested: Bool { UserDefaults.standard.string(forKey: argument) == "live" }
-  /// `-aidr.ui.fixtureTrending YES`: the fixture feed names trending stories.
   public static var trendingRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureTrending") }
-  /// `-aidr.ui.fixtureGallery YES`: stories carry their `media` (GalleryJourneyTests).
-  /// Without it every story has only its picture, as the other journeys expect.
   public static var galleryRequested: Bool { UserDefaults.standard.bool(forKey: "aidr.ui.fixtureGallery") }
-  /// `-aidr.ui.fixtureNoPicture <id>`: that story has no picture, for the
-  /// layout of a story page with no hero (StoryJourneyTests).
   public static var noPictureStory: String? { UserDefaults.standard.string(forKey: "aidr.ui.fixtureNoPicture") }
-  /// The clip every fixture video plays, bundled beside `appstore.json`.
   static let clipName = "gallery-clip"
 
   struct Source: Decodable, Sendable {
@@ -41,8 +23,6 @@ public struct AppStoreFixture: Sendable {
     let quote: String
   }
 
-  /// One more page of a story's viewer: a drawn picture, or a video that plays
-  /// the bundled clip with a drawn poster. `page` varies the drawing.
   struct Media: Decodable, Sendable {
     let type: String
     let page: Int
@@ -63,7 +43,6 @@ public struct AppStoreFixture: Sendable {
     let media: [Media]?
 
     var shortId: String { String(id.prefix(8)) }
-    /// The publisher the story credits: an invented host, never the app's own.
     var host: String { URL(string: url)?.host() ?? "" }
   }
 
@@ -73,7 +52,6 @@ public struct AppStoreFixture: Sendable {
     let vi: String
   }
 
-  /// A paper of the day, `daysAgo` before today, about one of the stories.
   struct Paper: Decodable, Sendable {
     let daysAgo: Int
     let story: String
@@ -82,7 +60,6 @@ public struct AppStoreFixture: Sendable {
     let titleVi: String?
     let authors: [String]
     let explainerEn: Explainer
-    /// Null: the Vietnamese explainer is not written yet.
     let explainerVi: Explainer?
   }
 
@@ -99,7 +76,6 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  /// A model release, `daysAgo` before today, linked to one of the stories or to none.
   struct Release: Decodable, Sendable {
     let daysAgo: Int
     let family: String
@@ -135,11 +111,8 @@ public struct AppStoreFixture: Sendable {
   }
 
   let content: Content
-  /// The feed also carries `trending_posts` (the first three stories, both languages).
   let trending: Bool
-  /// Stories carry `media_manifest` from their `media`.
   let gallery: Bool
-  /// The story served with no `image_url`.
   let noPicture: String?
 
   public init(data: Data, trending: Bool = false, gallery: Bool = false, noPicture: String? = nil) throws {
@@ -149,9 +122,6 @@ public struct AppStoreFixture: Sendable {
     self.noPicture = noPicture
   }
 
-  /// The answer for any URL, whatever its host: the API by path, and the
-  /// pictures, which the rows ask for through /api/thumb and the story and
-  /// brief pages ask for by their own URL.
   public func reply(to url: URL, now: Date = Date()) -> Reply {
     let parts = url.path().split(separator: "/").map(String.init)
     let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -183,16 +153,10 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  // MARK: Routes
-
   private func story(_ id: String) -> Story? {
     content.stories.first { $0.shortId == id.prefix(8) }
   }
 
-  /// The picture's shape follows the frame that shows it: the cards and the
-  /// day page are 16:9, the Weeks hero is 16:10, the Weeks and edition tiles
-  /// are 4:3, a row thumbnail is square. Weeks cards show pictures whole, so
-  /// a shape that differs from the frame would draw bands beside it.
   enum Shape: String {
     case square, wide, weeks, tile
 
@@ -206,7 +170,6 @@ public struct AppStoreFixture: Sendable {
     }
   }
 
-  /// `page` above 1 is one of the story's `media` pictures, drawn apart from its hero.
   static func pictureURL(_ story: Story, shape: Shape = .wide, page: Int = 1) -> String {
     var query: [String] = []
     if shape != .wide { query.append("shape=\(shape.rawValue)") }
@@ -214,12 +177,10 @@ public struct AppStoreFixture: Sendable {
     return "https://aidr.today/tiles/\(story.shortId).png" + (query.isEmpty ? "" : "?" + query.joined(separator: "&"))
   }
 
-  /// A video the fixture never serves: the system player opens `localVideo(for:)` instead.
   static func videoURL(_ story: Story, page: Int) -> String {
     "https://aidr.today/tiles/\(story.shortId)-\(page).mp4"
   }
 
-  /// `media_manifest` from the story's `media`, in its order.
   private func manifest(_ story: Story) -> [String: Any]? {
     guard gallery, let media = story.media, !media.isEmpty else { return nil }
     let assets: [[String: Any]] = media.map { asset -> [String: Any] in
@@ -294,10 +255,6 @@ public struct AppStoreFixture: Sendable {
     return object
   }
 
-  /// Stories read as earlier than 9:41, the clock of the screenshots, whatever
-  /// the hour of the run: `hoursAgo` before 9:30 in StoryDetail's time zone,
-  /// the one the story page prints its clock in. Before that hour it is the
-  /// morning before, so no story is published in the future.
   private func publishedAt(_ story: Story, now: Date) -> Date {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = StoryDetail.timeZone
@@ -306,10 +263,8 @@ public struct AppStoreFixture: Sendable {
     return published
   }
 
-  /// How many stories the calendar counts for a day.
   private static func count(epochDay day: Int) -> Int { 9 + (day * 37) % 29 }
 
-  /// Every day of the month up to today has an edition, led by one of the stories.
   private func month(_ month: String, now: Date) -> [String: Any]? {
     let today = ArchiveCalendar.today(now)
     guard ArchiveCalendar.daysInMonth(month) != nil else { return nil }
@@ -327,12 +282,10 @@ public struct AppStoreFixture: Sendable {
     return ["month": month, "days": days]
   }
 
-  /// Ten stories per issue, in an order that changes from week to week.
   private func week(_ week: String, now: Date) -> [String: Any]? {
     guard let bounds = ArchiveCalendar.weekBounds(week), let issue = ArchiveCalendar.issue(week) else { return nil }
     let stories = content.stories
     let ranked = (0..<min(10, stories.count)).map { stories[($0 + issue) % stories.count] }
-    // The newest week's lead is the Weeks hero (16:10); every other picture is a 4:3 tile.
     let hero = week == ArchiveCalendar.weeks(today: ArchiveCalendar.today(now)).first
     return [
       "week": week, "issue": issue, "start_date": bounds.start, "end_date": bounds.end,
@@ -349,9 +302,6 @@ public struct AppStoreFixture: Sendable {
     ]
   }
 
-  /// One day's Markdown twin: the digest, the stories led by the day's lead
-  /// (as in the month), and the rest counted as "more", so the total matches
-  /// the number the calendar shows for the day.
   private func day(_ date: String, lang: Lang, now: Date) -> Reply? {
     guard ArchiveCalendar.isArchiveDate(date, today: ArchiveCalendar.today(now)), let epoch = ArchiveCalendar.epochDay(date)
     else { return nil }
@@ -376,7 +326,6 @@ public struct AppStoreFixture: Sendable {
     return Reply(status: 200, contentType: "text/markdown", body: Data((lines.joined(separator: "\n") + "\n").utf8))
   }
 
-  /// The newest picks first; the dates follow today, so one is always today's.
   private func papers(limit: Int, now: Date) -> [String: Any] {
     let today = ArchiveCalendar.today(now)
     let rows: [[String: Any]] = content.papers.sorted { $0.daysAgo < $1.daysAgo }.prefix(limit).compactMap { paper in
@@ -392,7 +341,6 @@ public struct AppStoreFixture: Sendable {
     return ["papers": rows]
   }
 
-  /// The releases of the last 14 days, newest day first, with story titles in `lang`.
   private func models(lang: Lang, now: Date) -> [String: Any] {
     let today = ArchiveCalendar.today(now)
     let releases: [[String: Any]] = content.models.sorted { $0.daysAgo < $1.daysAgo }.compactMap { release in
@@ -427,7 +375,6 @@ public struct AppStoreFixture: Sendable {
     return ["lang": lang.rawValue, "days": ModelReleasesPage.window, "before": NSNull(), "available_langs": ["en", "vi"], "releases": releases]
   }
 
-  /// A JSON null where the value is missing.
   private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }
 
   private func json(_ object: [String: Any]) -> Reply {
@@ -436,16 +383,11 @@ public struct AppStoreFixture: Sendable {
   }
 
   private func picture(_ story: Story, shape: Shape, page: Int = 1) -> Reply {
-    // Another page of the same story moves its rings, so paging shows a change.
     let seed = (content.stories.firstIndex { $0.id == story.id } ?? 0) + (page - 1) * 5
     let size = shape.size
     return Reply(status: 200, contentType: "image/png", body: Self.tile(category: story.category, seed: seed, size: size))
   }
 
-  // MARK: Pictures
-
-  /// A picture the project draws itself: a diagonal gradient in the topic's
-  /// two inks, a few soft rings, and the topic glyph in white.
   static func tile(category: String, seed: Int, size: CGSize) -> Data {
     let color = Topic.color(forCategory: category)
     let deep = uiColor(color.light)
@@ -490,18 +432,11 @@ extension AppStoreFixture.Reply {
 }
 
 extension AppStoreFixture {
-  /// The file the system player opens for `url`. AVFoundation loads media
-  /// itself, past `AppStoreFixtureProtocol`, so in fixture mode every video
-  /// plays the clip bundled with the app. Nil outside the fixture.
   public static func localVideo(for url: URL, bundle: Bundle = .main) -> URL? {
     guard isRequested, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
     return bundle.url(forResource: clipName, withExtension: "mp4")
   }
 
-  /// Called first at launch. With `-AIDR_FIXTURE appstore`, every http(s)
-  /// request of the shared session is answered from `appstore.json` in
-  /// `bundle`, and the caches start empty. A fixture that is missing or does
-  /// not decode stops the app: a screenshot run must never fall back to the live site.
   @discardableResult
   public static func installIfRequested(bundle: Bundle = .main) -> Bool {
     guard isRequested else { return false }
@@ -519,7 +454,6 @@ extension AppStoreFixture {
       fatalError("-AIDR_FIXTURE appstore: \(clipName).mp4 is not in the app bundle")
     }
     try? FileManager.default.removeItem(at: cacheDirectory)
-    // Settings reads the saved edition when it opens, before any fetch: seed the feed, so the row is not "None yet".
     let now = Date()
     try? ContentCache(directory: cacheDirectory).write(
       fixture.reply(to: base.appending(path: "api/feed"), now: now).body, meta: ContentMeta(fetchedAt: now), for: .feed)
@@ -530,7 +464,6 @@ extension AppStoreFixture {
   }
 }
 
-/// Answers every http(s) request of the shared session from the fixture.
 final class AppStoreFixtureProtocol: URLProtocol, @unchecked Sendable {
   static let fixture = OSAllocatedUnfairLock<AppStoreFixture?>(initialState: nil)
 

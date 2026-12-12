@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > About AI;DR: links, the credit for the source marks, Suggest a story and the version.
 struct AboutSettingsScreen: View {
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -53,7 +52,6 @@ struct AboutSettingsScreen: View {
       }
       .listRowBackground(Palette.muted)
     }
-    // Presented from the Form, not from a Section: a modifier on a Section lands on its rows.
     .sheet(isPresented: $contributing) { ContributeSheet(lang: shown) }
     .modifier(SettingsPage(title: t("Về AI;DR", "About AI;DR"), done: t("Xong", "Done")))
   }
@@ -72,7 +70,6 @@ struct AboutSettingsScreen: View {
     .foregroundStyle(Palette.foreground)
   }
 
-  /// Each publisher's icon belongs to its owner; the app shows it only to say where a story comes from.
   private var markCredit: String {
     let names = SourceMarks.credits.joined(separator: ", ")
     return t(

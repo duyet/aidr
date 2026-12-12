@@ -1,10 +1,8 @@
 import Foundation
 
-/// One bullet of a day's AI;DR digest.
 public struct ArchiveDigestBullet: Equatable, Sendable, Identifiable {
   public var rank: Int
   public var text: String
-  /// The cited story's 8-character id, when the bullet links one.
   public var storyId: String?
 
   public var id: Int { rank }
@@ -16,16 +14,12 @@ public struct ArchiveDigestBullet: Equatable, Sendable, Identifiable {
   }
 }
 
-/// One line of a day's ranked list.
 public struct ArchiveRankedStory: Equatable, Sendable, Identifiable {
   public var rank: Int
   public var title: String
-  /// The story's 8-character id.
   public var storyId: String
   public var category: String?
-  /// The publisher host.
   public var host: String?
-  /// Present for the top ten only.
   public var summary: String?
 
   public var id: Int { rank }
@@ -43,23 +37,16 @@ public struct ArchiveRankedStory: Equatable, Sendable, Identifiable {
   }
 }
 
-/// One day of AI;DR, read from the Markdown twin /date/YYYY-MM-DD.md (the
-/// documented machine surface for a day, see openapi.json). The twin lists at
-/// most 100 ranked stories and says how many more the HTML page has.
 public struct ArchiveDay: Equatable, Sendable {
   public var date: String
   public var lang: Lang
   public var digest: [ArchiveDigestBullet]
   public var stories: [ArchiveRankedStory]
-  /// Numbered lines in the twin, including any dropped as English fallback.
   public var listed: Int
-  /// Stories beyond the 100 listed.
   public var moreCount: Int
 
-  /// The day's story count, the number the web calendar shows.
   public var total: Int { listed + moreCount }
 
-  /// The top ranked story, when it has a title in this language.
   public var lead: ArchiveRankedStory? { stories.first { $0.rank == 1 } }
 
   public init(
@@ -86,7 +73,6 @@ extension ArchiveDay {
     pattern: #"^https://[^/]+/([0-9a-f]{8,64})(?:\?lang=(en|vi))?"#)
   static let escapePattern = try! NSRegularExpression(pattern: #"\\([!-/:-@\[-`{-~])"#)
 
-  /// Capture groups of the first match, with "" for a group that did not take part.
   static func groups(_ regex: NSRegularExpression, _ text: String) -> [String]? {
     let ns = text as NSString
     guard let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
@@ -98,31 +84,23 @@ extension ArchiveDay {
     }
   }
 
-  /// CommonMark backslash escapes: "\[video\]" reads "[video]".
   static func unescape(_ text: String) -> String {
     escapePattern.stringByReplacingMatches(
       in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: "$1")
   }
 
-  /// The story id (8 characters) and language a permalink carries.
   static func link(_ url: String) -> (id: String, lang: String)? {
     guard let g = groups(linkPattern, url) else { return nil }
     return (String(g[0].prefix(8)), g[1])
   }
 
-  /// Reads one day's Markdown twin.
-  ///
-  /// The Vietnamese reader never sees English: a bullet or story whose
-  /// permalink is `lang=en` is the twin's English fallback and is dropped, a
-  /// Vietnamese digest needs two bullets that read as Vietnamese (Digest.bullets),
-  /// and a day whose top story is dropped has no lead.
   public static func parse(markdown: String, date: String, lang: Lang) -> ArchiveDay {
     var digest: [ArchiveDigestBullet] = []
     var stories: [ArchiveRankedStory] = []
     var listed = 0
     var more = 0
     var inDigest = false
-    var open: Int?  // index in `stories` of the last ranked line, for its summary
+    var open: Int?
 
     for raw in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
       let line = String(raw)
@@ -181,13 +159,11 @@ extension ArchiveDay {
   }
 }
 
-/// What the calendar needs of a day: its count and its lead headline.
 public struct ArchiveDaySummary: Equatable, Sendable, Identifiable {
   public var date: String
   public var count: Int
   public var leadId: String?
   public var leadTitle: String?
-  /// The lead's own picture and its tags, when the month response carried them.
   public var leadImageUrl: String?
   public var tags: [String]
 
