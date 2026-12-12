@@ -2,6 +2,13 @@
  * Queue consumer: one message is one page of devices for one job. A Worker
  * invocation has a subrequest budget, so fan-out cannot run in the ingest step.
  */
+import {
+  INTEREST_IDS,
+  type InterestId,
+  matchesInterest,
+} from "../../src/lib/interests.js";
+import { paperExplainerFor, paperTitleFor } from "../../src/lib/paper.js";
+import { loadPaper } from "../../src/lib/paper-queries.js";
 import type { Lang } from "../../src/lib/types.js";
 import { reportDeliveryFailure } from "../bugsink.js";
 import { mapWithConcurrency } from "../concurrency.js";
@@ -11,6 +18,7 @@ import {
   apnsConfig,
   type PushNotification,
   type PushTransport,
+  paperPush,
   refreshPush,
   sendToDevice,
   trendingPush,
@@ -44,11 +52,53 @@ async function storyPush(
   return story ? trendingPush(story, lang) : null;
 }
 
+async function paperNote(
+  env: Env,
+  date: string,
+  lang: Lang
+): Promise<PushNotification | null> {
+  const paper = await loadPaper(env.DB, date);
+  const explainer = paper ? paperExplainerFor(paper, lang) : null;
+  if (!paper || !explainer) return null;
+  return paperPush(
+    { date, title: paperTitleFor(paper, lang), tldr: explainer.tldr },
+    lang
+  );
+}
+
+/** The interests a story is on, worked out once for the whole job. */
+async function topicsOfStory(env: Env, id: string): Promise<InterestId[]> {
+  const row = await env.DB.prepare(
+    "SELECT url, source_id, title, category, tags FROM items WHERE id = ?"
+  )
+    .bind(id)
+    .first<{
+      url: string;
+      source_id: string;
+      title: string;
+      category: string | null;
+      tags: string | null;
+    }>();
+  if (!row) return [];
+  let tags: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(row.tags ?? "[]");
+    if (Array.isArray(parsed)) {
+      tags = parsed.filter((t): t is string => typeof t === "string");
+    }
+  } catch {
+    // An unreadable tag list means no tag matches.
+  }
+  const item = { ...row, tags } as Parameters<typeof matchesInterest>[0];
+  return INTEREST_IDS.filter((interest) => matchesInterest(item, interest));
+}
+
 function buildPush(
   env: Env,
   { kind, lang, ref }: PushMessage
 ): Promise<PushNotification | null> {
   if (kind === "trending") return storyPush(env, ref, lang);
+  if (kind === "paper") return paperNote(env, ref, lang);
   // Edition and weekly alerts (plan 012) have no payload yet.
   return Promise.resolve(kind === "refresh" ? refreshPush() : null);
 }
@@ -104,17 +154,28 @@ async function processMessage(
   }
 
   // A silent refresh goes to every registered device; an alert only to the
-  // devices that chose that kind.
+  // devices that chose that kind. A device with topics gets a trending alert
+  // only for a story on one of them; a story on no topic goes only to devices
+  // with no filter.
   const kindFilter =
     kind === "refresh" ? "" : "AND instr(',' || kinds || ',', ?) > 0";
+  const topics = kind === "trending" ? await topicsOfStory(env, ref) : [];
+  const topicFilter =
+    kind === "trending"
+      ? `AND (topics = ''${topics
+          .map(() => " OR instr(',' || topics || ',', ?) > 0")
+          .join("")})`
+      : "";
   const { results } = await env.DB.prepare(
     `SELECT rowid AS rowid, token, env FROM push_devices
-      WHERE lang = ? AND disabled_at IS NULL ${kindFilter} AND rowid > ?
+      WHERE lang = ? AND disabled_at IS NULL ${kindFilter} ${topicFilter}
+        AND rowid > ?
       ORDER BY rowid LIMIT ${PAGE_SIZE}`
   )
     .bind(
       lang,
       ...(kind === "refresh" ? [] : [`,${kind},`]),
+      ...topics.map((id) => `,${id},`),
       Math.max(after, job.cursor)
     )
     .all<Device>();

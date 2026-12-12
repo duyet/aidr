@@ -1,9 +1,11 @@
 /**
  * Push jobs are derived from the Telegram `sent` rows in `notifications`, so a
  * push never carries a story the channel did not choose (ALGORITHM.md §12).
+ * The one exception is the paper of the day, derived from `paper_of_day`.
  * This step only decides and enqueues; `consume.ts` sends.
  */
 
+import { timelineOfPushKind } from "../../src/lib/interests.js";
 import { CHANNEL_LANG } from "../../src/lib/trending-posts.js";
 import type { Lang } from "../../src/lib/types.js";
 import type { IngestContext } from "../ingest/context.js";
@@ -25,7 +27,8 @@ export interface PushMessage {
   after: number;
 }
 
-/** Alerts per language in a rolling 24 hours, all kinds together. */
+/** Alerts per language and timeline in a rolling 24 hours, all kinds of that
+ *  timeline together. A device is in one timeline, so this is its cap. */
 export const MAX_ALERTS_PER_DAY = 3;
 /** Trending's own share of that. */
 export const MAX_TRENDING_PER_DAY = 2;
@@ -39,46 +42,80 @@ const CHANNELS = Object.keys(CHANNEL_LANG)
   .map((channel) => `'${channel}'`)
   .join(", ");
 
+const TELEGRAM_LOOKBACK_MS = 2 * 60 * 60_000;
+
+type JobStatus = "queued" | "seeded";
+
 interface Source {
   kind: PushJobKind;
-  ref: string;
-  where: string;
   lookbackMs: number;
+  insert: (env: Env, status: JobStatus, nowMs: number) => Promise<void>;
+}
+
+/** A job for each Telegram post that was sent. */
+function fromTelegram(
+  kind: PushJobKind,
+  ref: string,
+  where: string
+): Source["insert"] {
+  return async (env, status, nowMs) => {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO push_jobs (kind, lang, ref, created_at, status)
+       SELECT ?, ${LANG_CASE}, ${ref}, ?, ?
+         FROM notifications n
+        WHERE n.channel IN (${CHANNELS}) AND n.status = 'sent'
+          AND ${where} AND n.posted_at >= ?
+        ORDER BY n.posted_at, n.rowid`
+    )
+      .bind(kind, nowMs, status, nowMs - TELEGRAM_LOOKBACK_MS)
+      .run();
+  };
+}
+
+const PAPER_LOOKBACK_MS = 12 * 60 * 60_000;
+const utcDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** A job for each language that has an explainer for a recent pick. No
+ *  fallback: a missing Vietnamese explainer means no Vietnamese job. */
+async function insertPaperJobs(
+  env: Env,
+  status: JobStatus,
+  nowMs: number
+): Promise<void> {
+  for (const lang of ["en", "vi"] as const) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO push_jobs (kind, lang, ref, created_at, status)
+       SELECT 'paper', ?, date, ?, ?
+         FROM paper_of_day
+        WHERE explainer_${lang} IS NOT NULL AND date >= ?`
+    )
+      .bind(lang, nowMs, status, utcDate(nowMs - PAPER_LOOKBACK_MS))
+      .run();
+  }
 }
 
 const SOURCES: readonly Source[] = [
   {
     kind: "trending",
-    ref: "n.item_id",
-    where: "n.item_id NOT LIKE 'digest:%'",
-    lookbackMs: 2 * 60 * 60_000,
+    lookbackMs: TELEGRAM_LOOKBACK_MS,
+    insert: fromTelegram(
+      "trending",
+      "n.item_id",
+      "n.item_id NOT LIKE 'digest:%'"
+    ),
   },
   {
     // An edition landed: that language's daily digest was posted.
     kind: "refresh",
-    ref: "substr(n.item_id, 8)",
-    where: "n.item_id LIKE 'digest:%' AND n.item_id NOT LIKE 'digest:%:top'",
-    lookbackMs: 2 * 60 * 60_000,
+    lookbackMs: TELEGRAM_LOOKBACK_MS,
+    insert: fromTelegram(
+      "refresh",
+      "substr(n.item_id, 8)",
+      "n.item_id LIKE 'digest:%' AND n.item_id NOT LIKE 'digest:%:top'"
+    ),
   },
+  { kind: "paper", lookbackMs: PAPER_LOOKBACK_MS, insert: insertPaperJobs },
 ];
-
-async function insertJobs(
-  env: Env,
-  source: Source,
-  status: "queued" | "seeded",
-  nowMs: number
-): Promise<void> {
-  await env.DB.prepare(
-    `INSERT OR IGNORE INTO push_jobs (kind, lang, ref, created_at, status)
-     SELECT ?, ${LANG_CASE}, ${source.ref}, ?, ?
-       FROM notifications n
-      WHERE n.channel IN (${CHANNELS}) AND n.status = 'sent'
-        AND ${source.where} AND n.posted_at >= ?
-      ORDER BY n.posted_at, n.rowid`
-  )
-    .bind(source.kind, nowMs, status, nowMs - source.lookbackMs)
-    .run();
-}
 
 /** The first run of a kind only remembers what is already posted, like the
  *  app's own first refresh. */
@@ -93,10 +130,10 @@ async function deriveJobs(
     .bind(source.kind)
     .first();
   if (started) {
-    await insertJobs(env, source, "queued", nowMs);
+    await source.insert(env, "queued", nowMs);
     return;
   }
-  await insertJobs(env, source, "seeded", nowMs);
+  await source.insert(env, "seeded", nowMs);
   await env.DB.prepare(
     "INSERT OR IGNORE INTO push_jobs (kind, lang, ref, created_at, status) VALUES (?, '*', '', ?, 'seeded')"
   )
@@ -110,7 +147,12 @@ async function overCap(
   lang: Lang,
   nowMs: number
 ): Promise<boolean> {
-  const alertKinds = PUSH_KINDS.map((k) => `'${k}'`).join(", ");
+  const timeline = timelineOfPushKind(kind);
+  const alertKinds = PUSH_KINDS.filter(
+    (k) => timelineOfPushKind(k) === timeline
+  )
+    .map((k) => `'${k}'`)
+    .join(", ");
   const row = await env.DB.prepare(
     `SELECT COUNT(*) AS total, COALESCE(SUM(kind = ?), 0) AS same
        FROM push_jobs
