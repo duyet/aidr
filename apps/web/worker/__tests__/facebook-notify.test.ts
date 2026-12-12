@@ -351,7 +351,11 @@ describe("Facebook Page posts", () => {
       );
       const result = await facebookEnNotifier.sendDigest(cfg(), digest);
       expect(result).toMatchObject({ status: "unknown", quiet: true });
-      expect(result.error).toContain("feed not readable");
+      // The Graph answer names what the owner has to grant (#1142), instead of
+      // a bare "not readable" that looks like a bug.
+      expect(result.error).toContain(
+        "feed not readable: Facebook 200: no permission"
+      );
     });
   });
 });

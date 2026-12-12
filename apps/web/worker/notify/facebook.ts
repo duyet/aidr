@@ -212,20 +212,32 @@ function readGraph(raw: string): { id?: string; error?: GraphError } | null {
   }
 }
 
+function readFeed(raw: string): {
+  data?: { id?: unknown; message?: unknown; created_time?: unknown }[];
+  error?: GraphError;
+} | null {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 /** Slack for clock skew and for the post being stamped before the request
  *  that timed out was sent. */
 const RECONCILE_WINDOW_MS = 120_000;
 
 /** The Page's recent posts, read once. The id of the one whose text is
- *  `message`, `null` when the read worked and shows none, `undefined` when
- *  the read itself failed (a token with no read permission, a timeout). */
+ *  `message`, `null` when the read worked and shows none, or `{ unreadable }`
+ *  with Graph's own reason when the read itself failed (a token without
+ *  `pages_read_engagement` answers code 10, a timeout has no answer). */
 async function findPostedMessage(
   token: string,
   pageId: string,
   message: string,
   version: string,
   since: number
-): Promise<string | null | undefined> {
+): Promise<string | null | { unreadable: string }> {
   try {
     const res = await fetch(
       `${GRAPH_ORIGIN}/${version}/${encodeURIComponent(pageId)}/feed?fields=id,message,created_time&limit=10`,
@@ -234,12 +246,13 @@ async function findPostedMessage(
         signal: AbortSignal.timeout(10_000),
       }
     );
-    const parsed = JSON.parse(await res.text()) as {
-      data?: { id?: unknown; message?: unknown; created_time?: unknown }[];
-      error?: unknown;
-    } | null;
+    const raw = await res.text();
+    const parsed = readFeed(raw);
     if (!res.ok || parsed?.error || !Array.isArray(parsed?.data)) {
-      return undefined;
+      const graph = parsed?.error;
+      return {
+        unreadable: `Facebook ${graph?.code ?? res.status}: ${redact(graph?.message ?? raw, token)}`,
+      };
     }
     const wanted = oneLine(message);
     for (const post of parsed.data) {
@@ -254,8 +267,10 @@ async function findPostedMessage(
       }
     }
     return null;
-  } catch {
-    return undefined;
+  } catch (error) {
+    return {
+      unreadable: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
@@ -281,14 +296,14 @@ async function reconcileUnanswered(
     version,
     startedAt
   );
-  if (found) return { status: "sent", messageId: found };
+  if (typeof found === "string") return { status: "sent", messageId: found };
   return {
     status: "unknown",
     quiet: true,
     error:
       found === null
         ? `${reason} (not in the Page feed yet)`
-        : `${reason} (feed not readable)`,
+        : `${reason} (feed not readable: ${found.unreadable})`,
   };
 }
 
