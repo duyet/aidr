@@ -153,11 +153,7 @@ public struct ShareCardView: View {
 
   private var footer: some View {
     HStack(spacing: 7) {
-      Text(";")
-        .font(Self.inter(13, .bold))
-        .foregroundStyle(Color(hex: "#0a0a0a"))
-        .frame(width: 20, height: 20)
-        .background(Color(hex: "#f5c518"), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+      BrandMark(size: 20, tile: Color(hex: "#f5c518"), ink: Color(hex: "#0a0a0a"))
       Text("AI;DR")
         .font(Self.inter(14, .semibold))
         .foregroundStyle(Ink.foreground)

@@ -10,7 +10,7 @@ Method notes. The ios-design and ui-taste skills and their references were read 
 
 ## 1. Principles
 
-1. **Open to content.** The first frame after launch is yesterday's edition from disk, never a spinner or a splash. The launch screen matches the first screen and has no text or branding. [H3] "Launch instantly", "Restore the previous state"; [H2] "Show something as soon as possible".
+1. **Open to content.** The first frame after launch is yesterday's edition from disk, never a spinner or a splash. The launch screen is the page color with the ";" mark in the middle and no text. With no edition on disk, the same mark stays in place and its dot blinks until the first one loads (`BrandLoadingView`). [H3] "Launch instantly", "Restore the previous state"; [H2] "Show something as soon as possible".
 2. **Say how old it is.** Every screen that shows edition content says how long ago it was confirmed current, and says so again when offline. Never present a saved edition as live. [H10] "Consider integrating status feedback into your interface"; [R6] NYT "clearly indicates when the content was last updated" (third-party review).
 3. **Cache first, network second.** Paint from disk, revalidate in the background, swap in new data without moving what the reader is looking at. This is stale-while-revalidate. [R1] RFC 5861; [R3] Reeder keeps your position and lets new items fill in above it.
 4. **Native structure, glass on the system layer only.** Tab bar for peers, navigation stack for drill-down, sheets for bounded tasks, system search. Custom glass only on a few controls, never in the content layer. [H1], [H12], [H13] "Don't use Liquid Glass in the content layer", [A23] "Reduce your use of custom backgrounds".

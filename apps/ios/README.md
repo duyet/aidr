@@ -36,6 +36,10 @@ The pictures are captures of the live edition of the day with its real story pic
 | `AIDRUITests/` | The screenshot journey: Today in VI and EN, and an offline relaunch. |
 | `scripts/` | CI helpers and `make-golden.ts`. |
 
+## Logo
+
+The logo is the ";" of the site's wordmark. `scripts/make-app-icon.py` cuts it from `apps/web/public/favicon.svg` and writes the three app icons (light, dark, tinted), the launch image and `AIDRKit/Sources/AIDRKit/BrandGlyph.swift`, the shape `BrandMark` draws everywhere in the app. Never edit those by hand: change the script and run it (needs Pillow and a Chrome, `CHROME_BIN`). The launch screen shows the mark on the page color. `BrandLoadingView` draws the same mark in the same place while a first edition loads.
+
 ## Build on CI (no Mac needed)
 
 `.github/workflows/ios.yml` runs on pushes to `master` and `feat/ios-*` branches that touch

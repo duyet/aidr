@@ -42,7 +42,8 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
-          UIImageRespectsSafeAreaInsets: true
+          # Centered on the whole screen, where BrandLoadingView draws the same mark.
+          UIImageRespectsSafeAreaInsets: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

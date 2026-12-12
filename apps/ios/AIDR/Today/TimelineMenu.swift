@@ -52,7 +52,7 @@ struct TimelineMenu: View {
       }
     } label: {
       HStack(spacing: Spacing.sm) {
-        LogoMark()
+        BrandMark()
         Text(current.masthead(lang))
           .font(.headline(19, .semibold, relativeTo: .title3))
           .tracking(-0.3)

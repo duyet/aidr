@@ -19,6 +19,8 @@ struct TodayView: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
+        // The first edition fades in over the loading mark.
+        .animation(Motion.fade, value: store.feed == nil)
         .background(Palette.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { masthead }
@@ -109,7 +111,7 @@ struct TodayView: View {
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      BrandLoadingView(lang: lang)
     }
   }
 }
@@ -258,18 +260,5 @@ private struct DayHeader: View {
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
     .accessibilityIdentifier("day-header")
-  }
-}
-
-struct LogoMark: View {
-  var size: CGFloat = 22
-
-  var body: some View {
-    Text(";")
-      .font(.inter(size * 0.72, .bold))
-      .foregroundStyle(Palette.signalInk)
-      .frame(width: size, height: size)
-      .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
-      .accessibilityHidden(true)
   }
 }

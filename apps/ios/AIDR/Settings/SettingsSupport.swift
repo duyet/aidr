@@ -152,12 +152,7 @@ struct SettingsPage: ViewModifier {
 struct SettingsBrandMark: View {
   var body: some View {
     HStack(spacing: Spacing.sm) {
-      Text(";")
-        .font(.inter(13, .bold))
-        .foregroundStyle(Palette.signalInk)
-        .frame(width: 20, height: 20)
-        .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
-        .accessibilityHidden(true)
+      BrandMark(size: 20)
       Text("AI;DR · aidr.today")
         .font(.inter(13, .medium, relativeTo: .footnote))
         .foregroundStyle(Palette.mutedForeground)

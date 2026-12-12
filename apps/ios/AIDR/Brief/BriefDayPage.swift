@@ -15,7 +15,7 @@ struct BriefDayPage: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Spacing.sm) {
-        BriefMark()
+        BrandMark()
         Text("AI;DR")
           .font(.inter(19, .semibold, relativeTo: .title3))
           .tracking(-0.3)
@@ -116,7 +116,7 @@ struct BriefTailPage: View {
         .controlSize(.large)
         .accessibilityIdentifier("brief-tail-retry")
       case .start:
-        BriefMark(size: 34)
+        BrandMark(size: 34)
         Text(lang == .vi ? "Đây là số đầu tiên" : "This is where AI;DR begins")
           .font(.headline(24, .semibold, relativeTo: .title2))
           .multilineTextAlignment(.center)

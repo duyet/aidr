@@ -17,7 +17,7 @@ struct BriefCoverPage: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Spacing.sm) {
-        BriefMark()
+        BrandMark()
         Text("AI;DR")
           .font(.inter(19, .semibold, relativeTo: .title3))
           .tracking(-0.3)
@@ -139,19 +139,5 @@ struct BriefCoverPage: View {
     lang == .vi
       ? "\(cover.storyCount) tin · \(cover.minutes) phút đọc"
       : "\(cover.storyCount) stories · \(cover.minutes) min read"
-  }
-}
-
-/// The yellow ";" mark.
-struct BriefMark: View {
-  var size: CGFloat = 22
-
-  var body: some View {
-    Text(";")
-      .font(.inter(size * 0.72, .bold))
-      .foregroundStyle(Palette.signalInk)
-      .frame(width: size, height: size)
-      .background(Palette.signal, in: RoundedRectangle(cornerRadius: Radius.mark, style: .continuous))
-      .accessibilityHidden(true)
   }
 }

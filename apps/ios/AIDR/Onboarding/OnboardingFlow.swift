@@ -194,7 +194,7 @@ struct OnboardingFlow: View {
 
   private var languagePage: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
-      LogoMark(size: 28)
+      BrandMark(size: 28)
       title(t("Tin AI, đọc trong năm phút", "AI news, read in five minutes"), id: "onboarding-language")
       lead(t(
         "Bốn lựa chọn nhanh để AI;DR hợp với bạn. Bạn đổi lại được bất cứ lúc nào trong Cài đặt.",
@@ -378,7 +378,7 @@ struct OnboardingFlow: View {
           .font(.inter(12.5, .medium, relativeTo: .caption))
           .foregroundStyle(Palette.mutedForeground)
         Spacer()
-        LogoMark(size: 18)
+        BrandMark(size: 18)
       }
       Text(t(
         "Model 8B chỉ kém 2 điểm so với hệ thống lớn gấp mười lần",

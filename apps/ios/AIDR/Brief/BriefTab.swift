@@ -45,6 +45,8 @@ private struct BriefTabContent: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
+        // The first edition fades in over the loading mark.
+        .animation(Motion.fade, value: store.feed == nil)
         .background(Palette.background)
         .toolbar(.hidden, for: .navigationBar)
         .routeDestinations(lang: lang)
@@ -106,7 +108,7 @@ private struct BriefTabContent: View {
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      BrandLoadingView(lang: lang)
     }
   }
 }
