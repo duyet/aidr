@@ -1811,6 +1811,19 @@ Batches of 5.
   Extraction also names builder frameworks and platforms without a
   version (Workers AI, Agents SDK, Llama Stack, Pydantic AI, Mastra, DSPy)
   and the model name inside Workers AI ids (`@cf/<org>/<model>`).
+- One topic, one key. `foldTopicText` (`worker/topics.ts`) runs before any
+  name is keyed or extracted: NFKC, every dash variant (U+2010 to U+2015,
+  U+2212) as `-`, whitespace collapsed. `normalizeTopicName`,
+  `trendingKey` and `extractTitleEntities` all use it, so "GPT\u20116.3 Astra"
+  counts with "GPT-6.3 Astra". Before it, the key stripped the non-breaking
+  hyphen and the two were separate chips.
+- A headline name is a run of capitalised words that holds no function word
+  or headline verb. A hyphenated word that holds one ("Open-Sources") ends
+  the run. A bare version after "under" is a licence ("Under Apache 2.0"),
+  and an attribution kicker ("Source:", "Sources:") is not a leading name.
+  Learned-keyword rows are shown from their `source_topic`
+  (`displayKeywordFromTopic`), deduped by `trendingKey`, so a row stored as
+  "Claude-opus-5.5" reads "Claude Opus 5.5" and nothing in D1 is rewritten.
 - Chip weight is source-count (capped at 8) so a merged multi-outlet
   story outranks a single-source mention of the same name.
 - Chips are ordered: models/products mentioned at least twice, then

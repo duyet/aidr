@@ -1,5 +1,5 @@
 import type { DbReader } from "../src/lib/db";
-import { normalizeTopicName } from "./topics.js";
+import { foldTopicText, normalizeTopicName } from "./topics.js";
 
 /** Calendar day key in Asia/Ho_Chi_Minh (same as TL;DR / digest). */
 export function learningDayKey(nowMs: number): string {
@@ -57,6 +57,10 @@ export const LEARNING_THEME_DENYLIST = new Set([
   "agi",
   "transformer",
   "update",
+  // Attribution kickers ("Source: …", "Sources: …") the headline extractor
+  // once took for names; rows learned from them stay in D1.
+  "source",
+  "sources",
   // Business / newsroom themes the tagger emits as hyphenated tags.
   "industry-news",
   "stock-sales",
@@ -113,9 +117,8 @@ export function isLearnableEntityTopic(topic: string): boolean {
 
 /** Soft key for trending chips — keeps version dots ("fable-5.1"). */
 export function trendingKey(raw: string): string {
-  return raw
+  return foldTopicText(raw)
     .toLowerCase()
-    .trim()
     .replace(/[\s_]+/g, "-")
     .replace(/[^a-z0-9.-]/g, "")
     .replace(/-{2,}/g, "-")
@@ -188,8 +191,11 @@ const VERSION_VARIANTS = new Set([
  * Pulls versioned model / product names from a headline so trending can
  * show "GPT-6 Astra" / "Fable 5.1" instead of only generic score tags.
  */
-export function extractTitleEntities(title: string): string[] {
-  if (!title.trim()) return [];
+export function extractTitleEntities(rawTitle: string): string[] {
+  // Fold first so a U+2011 hyphen or a width form cannot split a name's key
+  // from its twin, and so the shown name is the clean one.
+  const title = foldTopicText(rawTitle);
+  if (!title) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   const add = (raw: string) => {
@@ -257,10 +263,11 @@ export function extractTitleEntities(title: string): string[] {
  * function words, headline verbs, months, and counters ("Top 10"). */
 const NAME_STOPWORDS = new Set(
   `a an the and or of for with on in to at by from via vs versus after before
-  over into as is are was be can will now new its their your our his her how
+  over into across all each every under between through within without
+  against during along around behind beyond per as is are was be can will now new its their your our his her how
   why what when who first next last top record phase part series level stage
   round step day week chapter episode season section article page volume
-  issue number no gen launches launch launched releases release released
+  issue number version no gen launches launch launched releases release released
   unveils unveil ships ship debuts debut introduces introducing introduce
   announces announce adds add beats beat outperforms outperform deploys
   deploy plans plan cuts cut opens open sets set hits hit lifts lift past
@@ -347,6 +354,9 @@ function tokenizeTitle(title: string): TitleToken[] {
 
 const isNameWord = (w: string) =>
   /^[A-Z]/.test(w) &&
+  // "Open-Sources", "Out-of-Order": a hyphenated word that holds a headline
+  // word is a phrase, not a name ("GPT-6", "Nasdaq-100" hold none).
+  !w.split("-").some((seg) => NAME_STOPWORDS.has(seg.toLowerCase())) &&
   // "Prompting", "Following", "Including": headline gerunds, not names.
   !/^[A-Z][a-z]{3,}ing$/.test(w) &&
   !NAME_STOPWORDS.has(w.toLowerCase()) &&
@@ -399,6 +409,8 @@ function extractVersionedNames(title: string): string[] {
       start--;
     }
     if (bare && start === i) continue;
+    // "Weights Under Apache 2.0": a version after "under" is a licence.
+    if (bare && tokens[start - 1]?.word.toLowerCase() === "under") continue;
     let end = i;
     while (
       end + 1 < tokens.length &&
@@ -464,7 +476,7 @@ function extractLaunchObjects(title: string): string[] {
 
 /** Kicker words that open a headline with a colon but name nothing. */
 const HEADLINE_KICKERS =
-  /^(show|ask|tell|launch|update|breaking|exclusive|opinion|analysis|review|interview|report|quoting|ai|llms?|agents?|podcast|video|watch|explainer|guide|tutorial|paper|thread)$/i;
+  /^(show|ask|tell|launch|update|breaking|exclusive|opinion|analysis|review|interview|report|quoting|sources?|ai|llms?|agents?|podcast|video|watch|explainer|guide|tutorial|paper|thread)$/i;
 
 /** "GPT-Synopsys: Frontier Intelligence…", "TomasuLLM: Out-of-Order…" —
  * a one- or two-word name before the headline's first colon. */
@@ -546,7 +558,9 @@ function extractMixedCaseNames(title: string): string[] {
 /** Display form for a kebab topic: "claude-code" → "Claude Code", "gpt" → "GPT"
  * when short and all-caps-ish; otherwise title-case each segment. */
 export function displayKeywordFromTopic(topic: string): string {
-  if (/[.\s]/.test(topic) && /\d/.test(topic)) {
+  // A spaced name already carries its words; a kebab key ("claude-opus-5.5")
+  // goes through the segment path below, which keeps the version's dots.
+  if (/\s/.test(topic) && /\d/.test(topic)) {
     return topic
       .trim()
       .split(/\s+/)
@@ -562,7 +576,7 @@ export function displayKeywordFromTopic(topic: string): string {
       })
       .join(" ");
   }
-  const name = normalizeTopicName(topic);
+  const name = trendingKey(topic);
   const knownDisplay: Record<string, string> = {
     openai: "OpenAI",
     anthropic: "Anthropic",
@@ -742,7 +756,7 @@ export function learnedKeywordsStmt(
 ): D1PreparedStatement {
   return db
     .prepare(
-      `SELECT keyword FROM learned_keywords
+      `SELECT keyword, source_topic FROM learned_keywords
        WHERE status = 'active'
        ORDER BY hit_count DESC, last_seen DESC
        LIMIT ?`
@@ -755,13 +769,24 @@ export function learnedKeywordsStmt(
  * `active` in D1 but is not read, so the denylist retires it with no data
  * write and un-denylisting brings it back. */
 export function readableLearnedKeywords(
-  rows: readonly { keyword: string }[],
+  rows: readonly { keyword: string; source_topic?: string | null }[],
   limit = 80
 ): string[] {
-  return rows
-    .map((r) => r.keyword)
-    .filter(isLearnableEntityTopic)
-    .slice(0, limit);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const row of rows) {
+    // Shown form comes from the topic the row was learned from, so a row
+    // stored as "Claude-opus-5.5" reads "Claude Opus 5.5" with no D1 write.
+    const keyword = row.source_topic
+      ? displayKeywordFromTopic(row.source_topic)
+      : row.keyword;
+    const key = trendingKey(keyword);
+    if (!key || seen.has(key) || !isLearnableEntityTopic(keyword)) continue;
+    seen.add(key);
+    out.push(keyword);
+    if (out.length === limit) break;
+  }
+  return out;
 }
 
 /** Prepared SELECT for one day's per-topic counts — same batching note

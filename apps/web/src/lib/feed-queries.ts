@@ -240,6 +240,7 @@ function attachSourcesAndTopics(
   const learnedKeywords = readableLearnedKeywords(
     (batched[FEED_BATCH.learnedKeywords]?.results ?? []) as {
       keyword: string;
+      source_topic: string | null;
     }[]
   );
   const yesterdayCounts = new Map(

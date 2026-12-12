@@ -21,9 +21,28 @@ export const MAX_EXISTING_CANONICALS_IN_PROMPT = 150;
  * the cap are not sent and become their own canonical. */
 export const MAX_UNSEEN_TOPICS_IN_PROMPT = 100;
 
+/** Dashes and minus signs that headlines use where an ASCII hyphen is meant:
+ * U+2010 to U+2015 (hyphen, non-breaking hyphen, figure, en and em dash,
+ * horizontal bar) and U+2212 (minus). */
+const DASH_VARIANTS = /[\u2010-\u2015\u2212]/g;
+
+/**
+ * Canonical text form for a topic or headline: NFKC (width forms, ligatures,
+ * non-breaking space), every dash variant as "-", runs of whitespace as one
+ * space. "GPT\u20116.3 Astra" and "GPT-6.3 Astra" fold to the same string, so
+ * they count and dedupe as one topic.
+ */
+export function foldTopicText(raw: string): string {
+  return raw
+    .normalize("NFKC")
+    .replace(DASH_VARIANTS, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** "Open Source", "open_source" and "OPEN-SOURCE " all become "open-source". */
 export function normalizeTopicName(raw: string): string {
-  return raw
+  return foldTopicText(raw)
     .toLowerCase()
     .trim()
     .replace(/[\s_]+/g, "-")
