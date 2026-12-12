@@ -1,0 +1,15 @@
+# Reviewed false positives (2026-12-12): env-var reads, fake test tokens,
+# doc text and generated test PEMs. One fingerprint per commit:file:rule:line.
+049e36df88fd1ac127bbeff1673db0666b151ebe:apps/web/ALGORITHM.md:generic-api-key:89
+049e36df88fd1ac127bbeff1673db0666b151ebe:apps/web/src/components/system/run-format.test.ts:generic-api-key:464
+049e36df88fd1ac127bbeff1673db0666b151ebe:apps/web/worker/__tests__/ga4-insights.test.ts:private-key:76
+049e36df88fd1ac127bbeff1673db0666b151ebe:apps/web/worker/__tests__/ga4-report.test.ts:private-key:38
+04e3a5360f4f2410ef38c5991c15bb606473de26:apps/web/src/start.test.ts:generic-api-key:3
+05c12251cba6f1c1400d29cf22cf842a1372842b:apps/web/ALGORITHM.md:generic-api-key:60
+05c12251cba6f1c1400d29cf22cf842a1372842b:apps/web/worker/__tests__/ga4-insights.test.ts:private-key:76
+05c12251cba6f1c1400d29cf22cf842a1372842b:apps/web/worker/__tests__/ga4-report.test.ts:private-key:38
+1270797abcd781985166b7cfe4e206907130db9e:apps/web/worker/push/apns.ts:generic-api-key:30
+146a0a02bbb0defb4feace148d5ff8b5add679fe:apps/web/src/components/system/run-format.test.ts:generic-api-key:407
+c8eb48b144addb0f1788ea38cc9520b005f26370:apps/web/ALGORITHM.md:generic-api-key:60
+c8eb48b144addb0f1788ea38cc9520b005f26370:apps/web/worker/__tests__/ga4-insights.test.ts:private-key:76
+c8eb48b144addb0f1788ea38cc9520b005f26370:apps/web/worker/__tests__/ga4-report.test.ts:private-key:38
