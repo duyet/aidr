@@ -32,80 +32,80 @@ It checks size, spec and alpha first, skips an image whose hash is already place
 
 ## App Information (app level)
 
-| Field | English (U.S.) | Vietnamese | Notes |
-|---|---|---|---|
-| Name | `AI;DR: Daily AI News` | `AI;DR: Tin AI mỗi ngày` | ≤ 30 characters; no pricing word (2.3.7) |
-| Subtitle | `Ranked, summarized, sourced` | `Xếp hạng, tóm tắt, dẫn nguồn` | ≤ 30 characters |
-| Privacy Policy URL | `https://aidr.today/privacy` | `https://aidr.today/privacy?lang=vi` | 200 on 2026-12-03; the page shows Vietnamese text for `?lang=vi` once the 2026-12-04 web change is deployed; the in-app link adds `?lang=` |
-| Bundle ID | `oneni.aidr.app` | — | fixed |
-| SKU | `aidr-ios` | — | fixed at record creation |
-| Primary language | English (U.S.) | — | |
-| Primary category | News | — | 2.3.5: the app is a news reader |
-| Secondary category | none | — | |
-| Content Rights | **Yes**, the app contains, shows or accesses third-party content | — | Headlines, publisher pictures and links. Choose the option that confirms you have the rights or are otherwise permitted to use the content; Apple's wording: apps with third-party content "must have all the necessary rights to that content or be otherwise permitted to use it under the laws of each App Store country or region". The facts behind it and the reply if Apple asks are in review-notes.md "Rights reply". |
-| Age Rating | answers in review-notes.md "Age rating answers" | — | expected 13+ |
-| Made for Kids | No | — | |
-| License Agreement | Apple's standard EULA | — | no custom EULA |
+| Field              | English (U.S.)                                                   | Vietnamese                           | Notes                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name               | `AI;DR: Daily AI News`                                           | `AI;DR: Tin AI mỗi ngày`             | ≤ 30 characters; no pricing word (2.3.7)                                                                                                                                                                                                                                                                                                                                                                                       |
+| Subtitle           | `Ranked, summarized, sourced`                                    | `Xếp hạng, tóm tắt, dẫn nguồn`       | ≤ 30 characters                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Privacy Policy URL | `https://aidr.today/privacy`                                     | `https://aidr.today/privacy?lang=vi` | 200 on 2026-12-03; the page shows Vietnamese text for `?lang=vi` once the 2026-12-04 web change is deployed; the in-app link adds `?lang=`                                                                                                                                                                                                                                                                                     |
+| Bundle ID          | `oneni.aidr.app`                                                 | —                                    | fixed                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| SKU                | `aidr-ios`                                                       | —                                    | fixed at record creation                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Primary language   | English (U.S.)                                                   | —                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Primary category   | News                                                             | —                                    | 2.3.5: the app is a news reader                                                                                                                                                                                                                                                                                                                                                                                                |
+| Secondary category | none                                                             | —                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Content Rights     | **Yes**, the app contains, shows or accesses third-party content | —                                    | Headlines, publisher pictures and links. Choose the option that confirms you have the rights or are otherwise permitted to use the content; Apple's wording: apps with third-party content "must have all the necessary rights to that content or be otherwise permitted to use it under the laws of each App Store country or region". The facts behind it and the reply if Apple asks are in review-notes.md "Rights reply". |
+| Age Rating         | answers in review-notes.md "Age rating answers"                  | —                                    | expected 13+                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Made for Kids      | No                                                               | —                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| License Agreement  | Apple's standard EULA                                            | —                                    | no custom EULA                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Compliance information (App Information page)
 
-| Field | Answer | Why |
-|---|---|---|
-| Korea rating classification number | Not required | Only for Games or Entertainment with the listed content; AI;DR is News |
-| China mainland availability | **Do not offer in China mainland** | Apple's page: "Apps with news content must obtain an Internet News Information Permit from the Cyberspace Administration of China (CAC)", and apps "distributing AI-generated or Synthetic content" need a Security Assessment. Neither exists. Remove China mainland in Pricing and Availability. |
-| Vietnam | Nothing to file | Apple's Vietnam field is about game licences only. The open question on Vietnamese news rules stays operator item X8 in checklist.md. |
-| EU Digital Services Act | Declare trader status (operator decision; checklist 4.3) | A trader's address, phone and email are shown on EU product pages. Keep them out of git. |
-| Regulated Medical Devices | Not required | Category is News; no "frequent" medical information |
+| Field                              | Answer                                                   | Why                                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Korea rating classification number | Not required                                             | Only for Games or Entertainment with the listed content; AI;DR is News                                                                                                                                                                                                                             |
+| China mainland availability        | **Do not offer in China mainland**                       | Apple's page: "Apps with news content must obtain an Internet News Information Permit from the Cyberspace Administration of China (CAC)", and apps "distributing AI-generated or Synthetic content" need a Security Assessment. Neither exists. Remove China mainland in Pricing and Availability. |
+| Vietnam                            | Nothing to file                                          | Apple's Vietnam field is about game licences only. The open question on Vietnamese news rules stays operator item X8 in checklist.md.                                                                                                                                                              |
+| EU Digital Services Act            | Declare trader status (operator decision; checklist 4.3) | A trader's address, phone and email are shown on EU product pages. Keep them out of git.                                                                                                                                                                                                           |
+| Regulated Medical Devices          | Not required                                             | Category is News; no "frequent" medical information                                                                                                                                                                                                                                                |
 
 ## Pricing and Availability
 
-| Field | Answer |
-|---|---|
-| Price | Free price tier (USD 0.00). This is the price field only; no pricing words go in the name, subtitle, keywords or screenshots (2.3.7). |
-| In-App Purchases and subscriptions | none |
-| Availability | All countries or regions except **China mainland**. Vietnam: operator item X8 before release there. |
-| Pre-order | No |
+| Field                              | Answer                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Price                              | Free price tier (USD 0.00). This is the price field only; no pricing words go in the name, subtitle, keywords or screenshots (2.3.7). |
+| In-App Purchases and subscriptions | none                                                                                                                                  |
+| Availability                       | All countries or regions except **China mainland**. Vietnam: operator item X8 before release there.                                   |
+| Pre-order                          | No                                                                                                                                    |
 
 ## App Privacy
 
-| Field | Answer |
-|---|---|
-| Privacy Policy URL | `https://aidr.today/privacy` |
-| User Privacy Choices URL | empty |
-| Data collection | Yes: **Usage Data > Other Usage Data**, not linked to the user, not used for tracking, purpose **Analytics**. Nothing else. Question-by-question table and the conditions that keep it true: [privacy.md](privacy.md). |
-| Tracking | No. No App Tracking Transparency prompt. |
+| Field                    | Answer                                                                                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy Policy URL       | `https://aidr.today/privacy`                                                                                                                                                                                           |
+| User Privacy Choices URL | empty                                                                                                                                                                                                                  |
+| Data collection          | Yes: **Usage Data > Other Usage Data**, not linked to the user, not used for tracking, purpose **Analytics**. Nothing else. Question-by-question table and the conditions that keep it true: [privacy.md](privacy.md). |
+| Tracking                 | No. No App Tracking Transparency prompt.                                                                                                                                                                               |
 
 The label must match `AIDR/PrivacyInfo.xcprivacy` (same single data type). `check-metadata.py` parses the manifest copy in privacy.md.
 
 ## Version page (iOS App, version 0.1.x)
 
-| Field | English (U.S.) | Vietnamese | Source |
-|---|---|---|---|
-| Screenshots, iPhone with Dynamic Island (medium) 1206 x 2622 | 8 shots | 8 shots | [screenshots.md](screenshots.md), `ios-screenshots.yml` artifact `screenshots/6.3` |
-| Screenshots, iPhone with Dynamic Island (large) 1320 x 2868 | 8 shots | 8 shots | artifact `screenshots/6.9` |
-| Screenshots, iPhone with Face ID (large) 1284 x 2778 | 8 shots | 8 shots | artifact `screenshots/6.5` (framed from the 6.9 inch capture) |
-| App previews (video) | none | none | optional |
-| Promotional text | metadata.en.md | metadata.vi.md | ≤ 170 characters; editable without a new build |
-| Description | metadata.en.md | metadata.vi.md | ≤ 4000 characters |
-| Keywords | metadata.en.md | metadata.vi.md | ≤ 100 bytes, no brand or pricing words |
-| What's New | metadata.en.md | metadata.vi.md | Not shown for the first version; kept ready |
-| Support URL | `https://aidr.today/support` | `https://aidr.today/support` | must lead to contact information (source 4); the page shows `me@duyet.net` |
-| Marketing URL | `https://aidr.today/ios` | `https://aidr.today/ios` | optional field, filled |
-| Version | 0.1.x (equals `MARKETING_VERSION` in `project.yml` of the uploaded build) | | |
-| Copyright | `2026 Duyet Le` | | year and the account holder's legal name |
-| Routing App Coverage File | none | | not a routing app |
-| Build | the TestFlight build walked with review-notes.md | | checklist 7.2 |
-| Export compliance | answered by `ITSAppUsesNonExemptEncryption = NO` in the build | | review-notes.md "Export compliance" |
-| Game Center, iMessage app, App Clip | none | | |
+| Field                                                        | English (U.S.)                                                            | Vietnamese                   | Source                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| Screenshots, iPhone with Dynamic Island (medium) 1206 x 2622 | 8 shots                                                                   | 8 shots                      | [screenshots.md](screenshots.md), `ios-screenshots.yml` artifact `screenshots/6.3` |
+| Screenshots, iPhone with Dynamic Island (large) 1320 x 2868  | 8 shots                                                                   | 8 shots                      | artifact `screenshots/6.9`                                                         |
+| Screenshots, iPhone with Face ID (large) 1284 x 2778         | 8 shots                                                                   | 8 shots                      | artifact `screenshots/6.5` (framed from the 6.9 inch capture)                      |
+| App previews (video)                                         | none                                                                      | none                         | optional                                                                           |
+| Promotional text                                             | metadata.en.md                                                            | metadata.vi.md               | ≤ 170 characters; editable without a new build                                     |
+| Description                                                  | metadata.en.md                                                            | metadata.vi.md               | ≤ 4000 characters                                                                  |
+| Keywords                                                     | metadata.en.md                                                            | metadata.vi.md               | ≤ 100 bytes, no brand or pricing words                                             |
+| What's New                                                   | metadata.en.md                                                            | metadata.vi.md               | Not shown for the first version; kept ready                                        |
+| Support URL                                                  | `https://aidr.today/support`                                              | `https://aidr.today/support` | must lead to contact information (source 4); the page shows `me@duyet.net`         |
+| Marketing URL                                                | `https://aidr.today/ios`                                                  | `https://aidr.today/ios`     | optional field, filled                                                             |
+| Version                                                      | 0.1.x (equals `MARKETING_VERSION` in `project.yml` of the uploaded build) |                              |                                                                                    |
+| Copyright                                                    | `2026 Duyet Le`                                                           |                              | year and the account holder's legal name                                           |
+| Routing App Coverage File                                    | none                                                                      |                              | not a routing app                                                                  |
+| Build                                                        | the TestFlight build walked with review-notes.md                          |                              | checklist 7.2                                                                      |
+| Export compliance                                            | answered by `ITSAppUsesNonExemptEncryption = NO` in the build             |                              | review-notes.md "Export compliance"                                                |
+| Game Center, iMessage app, App Clip                          | none                                                                      |                              |                                                                                    |
 
 ## App Review Information
 
-| Field | Value |
-|---|---|
-| Sign-in required | Reading needs no account. Sign-in is optional; the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
-| Contact name, phone, email | operator only, never in git (review-notes.md table) |
-| Notes | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left) |
-| Attachment | the screen recording named in review-notes.md |
+| Field                      | Value                                                                                                                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in required           | Reading needs no account. Sign-in is optional; the owner makes a demo account and enters it in the Username and Password fields here, never in git. The owner sets the Sign-in required box in App Store Connect only (`asc-listing.mjs` leaves it alone) |
+| Contact name, phone, email | operator only, never in git (review-notes.md table)                                                                                                                                                                                                       |
+| Notes                      | the ```text block in review-notes.md (≤ 4000 bytes; `--strict` fails while any operator placeholder is left)                                                                                                                                              |
+| Attachment                 | the screen recording named in review-notes.md                                                                                                                                                                                                             |
 
 ## Version Release
 
