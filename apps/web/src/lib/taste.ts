@@ -326,19 +326,26 @@ function untouched(choice: TopicChoice, profile: TasteProfile): boolean {
   );
 }
 
-/** The days as this reader sees them (`arrangeDay` for each). */
-export function orderDays(
+export interface PlacedDays {
+  days: DayGroup[];
+  /** Why each story is where it is, by story id. */
+  reasons: ReadonlyMap<string, Reason>;
+}
+
+/** The days as this reader sees them (`arrangeDay` for each), with the
+ * reason for each story's place. */
+export function placeDays(
   days: DayGroup[],
   choice: TopicChoice,
   profile: TasteProfile,
   day: number
-): DayGroup[] {
-  if (untouched(choice, profile)) return days;
+): PlacedDays {
+  const reasons = new Map<string, Reason>();
   const filtering = choice.onlyMyTopics && choice.interests.length > 0;
   const out = days.map((group) => {
-    const items = arrangeDay(group.items, choice, profile, day).map(
-      (placed) => placed.item
-    );
+    const placed = arrangeDay(group.items, choice, profile, day);
+    for (const { item, reason } of placed) reasons.set(item.id, reason);
+    const items = placed.map(({ item }) => item);
     // Rank-change marks compare published order, not this reader's.
     const rankedIds = group.items.map((item) => item.id);
     return filtering
@@ -351,7 +358,20 @@ export function orderDays(
         }
       : { ...group, items, rankedIds };
   });
-  return filtering ? out.filter((group) => group.items.length > 0) : out;
+  if (untouched(choice, profile)) return { days, reasons };
+  return {
+    days: filtering ? out.filter((group) => group.items.length > 0) : out,
+    reasons,
+  };
+}
+
+export function orderDays(
+  days: DayGroup[],
+  choice: TopicChoice,
+  profile: TasteProfile,
+  day: number
+): DayGroup[] {
+  return placeDays(days, choice, profile, day).days;
 }
 
 /** True when the card can be read in `lang`. One language never stands in

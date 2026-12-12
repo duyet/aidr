@@ -5,13 +5,12 @@ import {
   INTEREST_TITLES,
   type InterestId,
   matchesInterest,
-  personalizeDays,
   ROLE_TITLES,
   ROLES,
   TIMELINES,
   timelineOfPushKind,
 } from "./interests";
-import type { DayGroup, FeedItem } from "./types";
+import type { FeedItem } from "./types";
 
 function item(id: string, over: Partial<FeedItem> = {}): FeedItem {
   return {
@@ -95,51 +94,6 @@ describe("matching", () => {
       "chips",
     ]);
     expect(cleanInterests("chips")).toEqual([]);
-  });
-});
-
-describe("personalizeDays", () => {
-  const chip = { category: "Chips" };
-  const day: DayGroup = {
-    date: "2026-12-11",
-    items: [
-      item("1"),
-      item("2"),
-      item("3"),
-      item("4"),
-      item("5", chip),
-      item("6"),
-      item("7", chip),
-    ],
-    categoryCounts: { Other: 5, Chips: 2 },
-  };
-  const ids = (days: DayGroup[]) => days.map((d) => d.items.map((i) => i.id));
-
-  it("keeps the top 3, then matches, then the rest, each in order", () => {
-    const [out] = personalizeDays([day], {
-      interests: ["chips"],
-      onlyMyTopics: false,
-    });
-    expect(ids([out])).toEqual([["1", "2", "3", "5", "7", "4", "6"]]);
-    expect(out.rankedIds).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
-  });
-
-  it("changes nothing without topics, even with the filter on", () => {
-    for (const onlyMyTopics of [false, true]) {
-      expect(personalizeDays([day], { interests: [], onlyMyTopics })).toEqual([
-        day,
-      ]);
-    }
-  });
-
-  it("filters to matches and drops emptied days", () => {
-    const quiet = { ...day, date: "2026-12-10", items: [item("8")] };
-    const out = personalizeDays([day, quiet], {
-      interests: ["chips"],
-      onlyMyTopics: true,
-    });
-    expect(ids(out)).toEqual([["5", "7"]]);
-    expect(out[0].categoryCounts).toEqual({ Chips: 2 });
   });
 });
 

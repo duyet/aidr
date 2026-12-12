@@ -1,6 +1,6 @@
 import table from "./interests.json";
 import { isPaperItem } from "./paper";
-import type { DayGroup, FeedItem, Lang } from "./types";
+import type { FeedItem, Lang } from "./types";
 
 export type InterestId =
   | "papers"
@@ -117,51 +117,4 @@ export const KEEP_TOP = 3;
 export interface TopicChoice {
   interests: readonly InterestId[];
   onlyMyTopics: boolean;
-}
-
-function categoryCounts(items: FeedItem[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const { category } of items) {
-    if (category) counts[category] = (counts[category] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/**
- * The days as this reader sees them. By default the first KEEP_TOP stories of
- * a day stay, then the matches move up, each group in its own order. With
- * "Only my topics" the rest is removed. No interests, no change.
- */
-export function personalizeDays(
-  days: DayGroup[],
-  { interests, onlyMyTopics }: TopicChoice
-): DayGroup[] {
-  if (interests.length === 0) return days;
-  const mine = (item: FeedItem) =>
-    interests.some((id) => matchesInterest(item, id));
-  const out = days.map((day) => {
-    // Rank-change marks compare published order, not this reader's.
-    const rankedIds = day.items.map((item) => item.id);
-    if (onlyMyTopics) {
-      const items = day.items.filter(mine);
-      return {
-        ...day,
-        items,
-        rankedIds,
-        categoryCounts: categoryCounts(items),
-        totalItems: undefined,
-      };
-    }
-    const rest = day.items.slice(KEEP_TOP);
-    return {
-      ...day,
-      rankedIds,
-      items: [
-        ...day.items.slice(0, KEEP_TOP),
-        ...rest.filter(mine),
-        ...rest.filter((item) => !mine(item)),
-      ],
-    };
-  });
-  return onlyMyTopics ? out.filter((day) => day.items.length > 0) : out;
 }

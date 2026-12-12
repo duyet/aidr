@@ -6,10 +6,11 @@ import {
   dayFeedParams,
   homepageFeedUrl,
 } from "../lib/homepage-feed";
-import { personalizeDays } from "../lib/interests";
 import { formatDayHeading } from "../lib/lang";
 import { inTopics } from "../lib/paper";
 import { usePrefs } from "../lib/prefs";
+import { placeDays, tasteDay } from "../lib/taste";
+import { TasteReasons, useTaste } from "../lib/taste-store";
 import type { DayGroup, FeedResponse, Lang } from "../lib/types";
 import { Bi } from "./Bi";
 import { DaySection } from "./DaySection";
@@ -64,6 +65,7 @@ export function FeedDays({
   onLoadDay: (day: DayGroup) => void;
 }) {
   const { prefs } = usePrefs();
+  const taste = useTaste();
   // Days pressed or scrolled in beyond the `feedDays` pref.
   const [extra, setExtra] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -77,7 +79,10 @@ export function FeedDays({
   const wanted = (q ? loaded : prefs.feedDays) + extra;
   const filtered = filterDays(feed.days.slice(0, wanted), selectedCategories);
   // Search results keep their own order.
-  const days = q ? filtered : personalizeDays(filtered, prefs);
+  const placed = q
+    ? { days: filtered, reasons: new Map() }
+    : placeDays(filtered, prefs, taste, tasteDay(Date.now()));
+  const days = placed.days;
   const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const needed = wanted - loaded;
   const canShowMore = loaded > wanted || feed.hasMore;
@@ -182,7 +187,7 @@ export function FeedDays({
   const video = q ? null : (top?.videos?.[lang] ?? null);
 
   return (
-    <>
+    <TasteReasons.Provider value={placed.reasons}>
       {video && top && (
         <DayVideo
           video={video.youtube_id ? { ...video, short_id: null } : video}
@@ -266,6 +271,6 @@ export function FeedDays({
           })}
         </p>
       )}
-    </>
+    </TasteReasons.Provider>
   );
 }

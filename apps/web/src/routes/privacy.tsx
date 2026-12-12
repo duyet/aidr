@@ -67,7 +67,9 @@ function PrivacyPage() {
             <strong className="text-foreground">Reader settings.</strong> The
             website keeps your display settings, the topics you pick and your
             "Only my topics" choice in <code>localStorage</code> in this
-            browser. We keep no copy of them.
+            browser. We keep no copy of them. The same goes for what the site
+            learns from the stories you open, hide or ask to see less of: it
+            stays in this browser and is never sent.
           </li>
           <li>
             <strong className="text-foreground">Reports and feedback.</strong>{" "}
