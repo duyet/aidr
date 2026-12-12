@@ -6,9 +6,10 @@ import {
   GRID_CARD_COUNT,
   homepageFeedUrl,
 } from "../../lib/homepage-feed";
-import { personalizeDays } from "../../lib/interests";
 import { formatDayHeading } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
+import { orderDays, tasteDay } from "../../lib/taste";
+import { useTaste } from "../../lib/taste-store";
 import type { DayGroup, FeedItem, FeedResponse, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { dayBefore } from "../DayHeader";
@@ -51,6 +52,7 @@ export function GridFeed({
   onLoadDay: (day: DayGroup) => void;
 }) {
   const { prefs } = usePrefs();
+  const taste = useTaste();
   const top = feed.days[0];
   const [revealed, setRevealed] = useState(
     () => new Set(top ? [top.date] : [])
@@ -65,7 +67,7 @@ export function GridFeed({
     feed.days.filter((day) => revealed.has(day.date)),
     selectedCategories
   );
-  const days = personalizeDays(filtered, prefs);
+  const days = orderDays(filtered, prefs, taste, tasteDay(Date.now()));
   const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const first = days[0];
   const lead = first && first.date === top?.date;

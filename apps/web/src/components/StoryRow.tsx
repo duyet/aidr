@@ -14,6 +14,7 @@ import { usePrefs } from "../lib/prefs";
 import { publisherHost } from "../lib/publisher-host";
 import type { RankMark } from "../lib/rank-marks";
 import { storyPath } from "../lib/slug";
+import { noteSignal } from "../lib/taste-store";
 import { type TopicColor, topicColor } from "../lib/topic-color";
 import type { FeedItem, Lang } from "../lib/types";
 import { CategoryLabel } from "./CategoryLabel";
@@ -396,6 +397,7 @@ export function StoryRow({
                   rel="noopener noreferrer"
                   onClick={(e) => {
                     e.stopPropagation();
+                    noteSignal(item, "open");
                     track("source_click", {
                       item_id: item.id,
                       placement: "row",

@@ -41,7 +41,8 @@ export function PrivacyVi() {
             <strong className={strong}>Cài đặt đọc.</strong> Website lưu cài đặt
             hiển thị, các chủ đề bạn chọn và lựa chọn "Chỉ chủ đề của tôi" trong{" "}
             <code>localStorage</code> của trình duyệt này. Chúng tôi không giữ
-            bản sao.
+            bản sao. Những gì website học từ các tin bạn mở, ẩn hoặc muốn bớt
+            cũng chỉ nằm trong trình duyệt này và không được gửi đi.
           </li>
           <li>
             <strong className={strong}>Báo lỗi và góp ý.</strong> Khi bạn báo

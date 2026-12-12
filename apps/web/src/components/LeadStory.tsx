@@ -5,6 +5,7 @@ import { timeAgo } from "../lib/lang";
 import { usePrefs } from "../lib/prefs";
 import { publisherHost } from "../lib/publisher-host";
 import { storyPath } from "../lib/slug";
+import { noteSignal } from "../lib/taste-store";
 import type { FeedItem, Lang } from "../lib/types";
 import { Bi } from "./Bi";
 import { CategoryLabel } from "./CategoryLabel";
@@ -91,6 +92,7 @@ export function LeadStory({ item, lang }: { item: FeedItem; lang: Lang }) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
+                noteSignal(item, "open");
                 track("source_click", { item_id: item.id, placement: "row" });
                 recordRead(item.id, "outbound");
               }}

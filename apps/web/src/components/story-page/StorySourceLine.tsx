@@ -1,6 +1,7 @@
 import { type ReactElement, type Ref, useId } from "react";
 import { recordRead } from "../../lib/analytics/reads";
 import { track } from "../../lib/analytics/track";
+import { noteSignal } from "../../lib/taste-store";
 import type { FeedItem, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { SourceRow } from "../story/StorySources";
@@ -23,6 +24,7 @@ export function StorySourceLine({
   const { main, more } = splitSources(item);
   if (main.length === 0 && more.length === 0) return null;
   const onOpen = () => {
+    noteSignal(item, "open");
     track("source_click", { item_id: item.id, placement: "sources" });
     recordRead(item.id, "outbound");
   };
