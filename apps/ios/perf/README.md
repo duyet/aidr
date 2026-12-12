@@ -32,6 +32,7 @@ Names are `perf.<test>.<xctest metric>` for the XCTest ones, `build.*` and
 | `testTimeToFirstContentFeed` | `XCTClockMetric` | launch with no tab argument, so on Feed where a reader starts, until the brief cover exists |
 | `testStoryPagerSwipe` | `XCTClockMetric`, `XCTCPUMetric` | open a story, then two swipes left and two right along the list that opened it, 5 iterations |
 | `testFeedPaging` | `XCTClockMetric`, `XCTCPUMetric` | on the Feed brief, three swipes up and three down, 5 iterations |
+| `testFeedIdle` | `XCTClockMetric`, `XCTCPUMetric` | on the Feed brief, 16 s with no input, 3 iterations: the app's own CPU, to read against Feed paging. No budget |
 | `testScroll` | `XCTOSSignpostMetric` scroll dragging | two fast swipes up and two down on Today, 5 iterations |
 | `testStoryOpenTransition` | `XCTOSSignpostMetric.navigationTransitionMetric` | the push of a digest row into its story, 5 iterations |
 | `testJourney` | `XCTMemoryMetric`, `XCTCPUMetric`, `XCTClockMetric` | Today, a story, back, the AI;DR tab, back to Today, 3 iterations |

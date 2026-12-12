@@ -176,6 +176,24 @@ final class PerformanceTests: XCTestCase {
     }
   }
 
+  /// The same Feed brief, same 16 s window as `testFeedPaging`, with nobody touching
+  /// it. What it reads is the app's own work (refreshes, older days, pictures,
+  /// ambient tints); the paging number minus this one is what the swipes cost.
+  @MainActor
+  func testFeedIdle() {
+    primeSnapshot()
+    let app = Driver.app(tab: nil)
+    app.launch()
+    guard Driver.element(app, "brief-cover").waitForExistence(timeout: 30) else {
+      failWithScreen(app, "perf-feed-idle", "brief-cover never appeared")
+      return
+    }
+    Thread.sleep(forTimeInterval: 3)
+    measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options(iterations: 3)) {
+      Thread.sleep(forTimeInterval: 16)
+    }
+  }
+
   // MARK: Memory and CPU
 
   /// Today, a story, back, the Feed tab, and back to Today.
