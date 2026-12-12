@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Voice data/script.json with ElevenLabs into assets/voice/<id>.wav and <id>.words.json, one
-// announcer (`host`, from videos/brand/voices.json) with the script's own settings. A line is
-// re-voiced only when its text, host, speed or settings change (assets/voice/cache.json). Each line is
-// loudness-normalized to -20 LUFS.
-// Needs $ELEVENLABS_API_KEY and ffmpeg on PATH.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -27,7 +22,6 @@ for (const line of script.lines) {
   if (cache[line.id] === key && existsSync(wav)) continue;
   execFileSync("node", [TTS, host.id, say, "-o", wav, "--words", join(dir, `${line.id}.words.json`),
     "--speed", String(script.speed), "--settings", settings], { stdio: "inherit" });
-  // The engine's level varies by line (one "Blank." take came out 15 dB under the rest); even them out.
   const tmp = wav.replace(/\.wav$/, ".norm.wav");
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", wav, "-af", "loudnorm=I=-20:TP=-2:LRA=11", "-ar", "48000", tmp]);
   renameSync(tmp, wav);

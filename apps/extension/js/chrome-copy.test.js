@@ -18,7 +18,6 @@ test("new tab matches site chrome copy and typefaces", () => {
   assert.doesNotMatch(html, /chromewebstore\.google\.com\/detail\/aidr/);
   assert.match(css, /font-family: "Inter Variable";/);
   assert.match(css, /inter-wght-normal\.woff2/);
-  // Reader serif carries the Vietnamese subset so diacritics render.
   assert.match(css, /source-serif-4-vietnamese-wght-normal\.woff2/);
   assert.doesNotMatch(js, /story-host/);
   assert.doesNotMatch(js, /story-score/);
@@ -66,7 +65,6 @@ test("wide header uses the web Get AI;DR menu", () => {
   assert.match(html, /id="header-menu-trigger"/);
   assert.match(html, /aria-label="Get AI;DR menu"/);
   const menu = html.match(/id="header-menu-content"[\s\S]*?<\/div>/)[0];
-  // Same items and order as the web GetAIDRMenu, minus the Chrome item.
   assert.deepEqual(
     [...menu.matchAll(/<span>([^<]+)<\/span>|<(hr) /g)].map(
       (m) => m[1] || m[2]
@@ -115,7 +113,6 @@ test("phone menu mirrors the web navigation and closes from its control", () => 
   }
   assert.match(html, /id="phone-intro-label"[^>]*>Video giới thiệu</);
   assert.match(html, /id="close-menu"/);
-  // One card radius everywhere (minimal pass): no bubbly 24px panel.
   assert.match(
     css,
     /\.phone-menu-panel \{[^}]*border-radius:\s*var\(--radius-card\)/
@@ -143,7 +140,6 @@ test("new tab follows the live digest masthead, day links, and intro video", () 
   assert.match(html, /id="intro-video-btn"/);
   assert.match(html, /id="phone-intro-video"/);
   assert.match(js, /"tldr-day"/);
-  // The day heading itself links to the archive; no separate "Full day" link.
   assert.match(js, /className: "day-link"/);
   assert.doesNotMatch(js, /Xem cả ngày|Full day/);
   assert.doesNotMatch(css, /\.day-full/);
@@ -164,7 +160,6 @@ test("story row meta is one small wrapping line; votes only when enabled", () =>
     js,
     /if \(showVotes && settings\.votes\) meta\.append\(renderVotes\(settings, story\)\)/
   );
-  // Category dot and name, then the publisher, then the time (web StoryRow).
   assert.match(
     js,
     /categoryLabelNode\(story\.category\)[\s\S]*?"story-publisher"[\s\S]*?"story-when"/
@@ -175,8 +170,6 @@ test("story row meta is one small wrapping line; votes only when enabled", () =>
 });
 
 test("masthead image | 2 rows | 3 rows switch replaces the day card chip", () => {
-  // Same control as web TldrViewSwitch: 2 rows by default, image stays
-  // open until the reader switches back (no hover preview).
   assert.match(html, /id="day-card-switch"/);
   assert.match(html, /id="day-card-image" aria-pressed="false"/);
   assert.match(html, /id="day-card-rows2" aria-pressed="true"/);
@@ -187,11 +180,8 @@ test("masthead image | 2 rows | 3 rows switch replaces the day card chip", () =>
   assert.match(js, /Show day card/);
   assert.match(js, /Chữ, 3 dòng mỗi tin/);
   assert.match(js, /"3 rows"/);
-  // Glyphs come from the shared module, not from inline copies in the page.
   assert.match(js, /TLDR_VIEW_ICONS/);
   assert.doesNotMatch(js, /pointerenter/);
-  // Styled like the 8 | 12 count pills: 44px buttons on phones, 36x32 from
-  // 640px, 14px icons (web TldrControls).
   assert.match(
     css,
     /\.day-card-switch \{[^}]*padding:\s*2px;[^}]*border-radius:\s*999px/
@@ -212,9 +202,7 @@ test("image view makes the covered AI;DR list inert, text view restores it", () 
   }
   assert.match(fn, /toggleAttribute\("inert", open\)/);
   assert.match(fn, /removeAttribute\("aria-hidden"\)/);
-  // The masthead switch must stay usable, so it is never made inert.
   assert.doesNotMatch(fn, /day-card-switch/);
-  // Resetting with no snapshot date goes back to text, which clears inert.
   assert.match(js, /dayCardImageOn = false;\s*applyDayCardView\(\);/);
 });
 
@@ -241,7 +229,6 @@ test("section tiles follow Cat > Trending > AI;DR > Daily feed", () => {
 });
 
 test("density drives AI;DR and day story row spacing", () => {
-  // Same seven steps as web readerCssVars; :root is the "medium" default.
   assert.match(css, /:root\s*\{[^}]*--pad:\s*0\.625rem;\s*--leading:\s*1\.62/);
   for (const [density, pad, leading] of [
     ["dense", "0\\.375rem", "1\\.45"],
@@ -259,8 +246,6 @@ test("density drives AI;DR and day story row spacing", () => {
     );
   }
   assert.match(css, /\.tldr-list \{[^}]*line-height:\s*calc\(var\(--leading\)/);
-  // The digest rows follow density; the ranked rows use the home row pad
-  // (--home-row-pad through --row-pad), as on the site.
   assert.match(css, /\n\.tldr-row \{[^}]*var\(--pad\)/);
   assert.match(css, /\n\.story-head \{[^}]*var\(--row-pad\)/);
   assert.match(css, /\.page\.is-brief \.tldr \{[^}]*var\(--pad\)/);

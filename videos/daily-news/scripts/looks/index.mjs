@@ -1,13 +1,9 @@
-// The look registry: every variant the daily video can wear, one entry each, grouped by axis. look.mjs picks the
-// ids for a day; build.mjs asks the registry for the chosen entries' markup, CSS, motion and cues. Adding a
-// variant is adding one entry to its axis file.
 import { BACKGROUNDS } from "./background.mjs";
 import { CHOREOGRAPHIES } from "./choreography.mjs";
 import { INTROS } from "./intro.mjs";
 import { LAYOUTS } from "./layout.mjs";
 import { TRANSITIONS } from "./transition.mjs";
 
-/** Day axes: one id per edition, rotated by date over the `auto` entries (look.mjs). */
 export const AXES = {
   intro: INTROS,
   transition: TRANSITIONS,
@@ -46,7 +42,6 @@ export function lookCss(look) {
     .join("");
 }
 
-/** `window.__LOOK`: the chosen variants' motion, serialized for template/motion.js. */
 export function lookScript(look) {
   const { layouts } = chosen(look);
   const fn = (axis) => entry(axis, look[axis]).motion;

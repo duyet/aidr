@@ -1,8 +1,3 @@
-/**
- * Best-effort telemetry using existing aidr.today endpoints + campaign params.
- * No analytics SDK (privacy policy). Events show up as GETs to /api/extension
- * with the same ref/utm tags website GA uses on extension landings.
- */
 import { withExtRef } from "./ref.js";
 import { normalizeApiBase } from "./settings.js";
 import { normalizeLang } from "./site-url.js";
@@ -18,7 +13,6 @@ function token(value) {
     .slice(0, 32);
 }
 
-/** utm_content slug for a track event (matches web event names). */
 export function trackContent(name, params = {}) {
   const bits = [name, params.channel, params.source, params.pref, params.lang, params.to, params.stale]
     .map(token)
@@ -35,12 +29,6 @@ export function trackUrl(apiBase, name, params = {}) {
   );
 }
 
-/**
- * Fire-and-forget GET. Never throws. Noops on invalid names.
- * @param {string} name
- * @param {Record<string, unknown>} [params]
- * @param {string} [apiBase]
- */
 export function track(name, params = {}, apiBase) {
   try {
     if (!EVENT_NAME_RE.test(name)) return;
@@ -53,7 +41,6 @@ export function track(name, params = {}, apiBase) {
       method: "GET",
     }).catch(() => {});
   } catch {
-    // never break the new tab
   }
 }
 

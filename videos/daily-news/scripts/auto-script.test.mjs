@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -289,7 +288,6 @@ test("a valid model answer is used; anchors come from the cast, not the model", 
 });
 
 const three = { ...edition, stories: edition.stories.slice(0, 3) };
-// The stat is the bullet's figure when it has one (validateScript rejects a label then), spoken in a closing sentence.
 const statOf = (s) => {
   const { stat } = templateStory(s);
   return /\d/.test(stat)

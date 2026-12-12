@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Build both cuts of the Chrome extension spot from one time sheet:
-//   index.html       16:9, 1920x1080
-//   9x16/index.html  9:16, 1080x1920 (assets/ copied in, ignored)
-// and the music bed (assets/bgm/bed.mp3: filtered intro, opened on the first cut, ducked under the voice).
-//
-// Inputs: data/script.json + assets/voice/*.words.json, data/shots.json (scripts/shots.py),
-// assets/music/track.mp3, assets/sfx/*.mp3. Needs ffmpeg and ffprobe on PATH.
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -25,8 +18,6 @@ const FPS = 30;
 const TOTAL = 13.5;
 const round = (t) => Math.round(t * FPS) / FPS;
 
-// The track is 120 BPM with its first beat 0.035 s in; MUSIC_IN trims that so beats sit on 0.5 s.
-// Its own break runs 7.5 to 8.0 and the hotter section drops at 8.0: the end card cuts there.
 const MUSIC_IN = 0.035;
 const BEAT = 0.5;
 const VOICE_AT = { l1: 0.4, l2: 2.6, l3: 6.4 };
@@ -47,9 +38,6 @@ const T = {
   slash: word("l3", words.l3.findIndex((w) => w.text.toLowerCase().startsWith("slash"))),
 };
 
-// Each hero card is a crop of a screenshot (image px). The two light/dark twins share a crop offset
-// from their yellow header, so the cut between them at T.match is a match cut. The 9:16 cut uses the
-// whole tab from the top, a taller card, so it can fill close to half the frame's height.
 const crop = (id, padX, top, height) => {
   const { header, w, h } = SHOTS[id];
   const y = top ?? header[1] - padX;
@@ -61,7 +49,6 @@ const cardsFor = (tall) => ({
   list: crop("en-list", 44, 0, 1888),
 });
 
-// [sfx file, visual hit time, volume]. Every hit has a visual event on that frame (STORYBOARD.md).
 const HITS = [
   ["tick", T.blank[0], 0.55],
   ["tick", T.blank[1], 0.55],
@@ -77,7 +64,6 @@ const HITS = [
   ["tick", T.slash, 0.6],
 ];
 
-/** Seconds from a file's start to its loudest 10 ms, so a sound's peak can sit on its visual hit. */
 function peakOf(file) {
   const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", join(ROOT, file), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], {
     maxBuffer: 1 << 26,
@@ -112,7 +98,6 @@ function audioTags() {
   return tags.join("\n      ");
 }
 
-/** The bed: low-passed until the first cut, full from T.open, ducked about 11 dB under each line, faded at the end. */
 function buildBed() {
   const out = join(ROOT, "assets/bgm/bed.mp3");
   mkdirSync(join(ROOT, "assets/bgm"), { recursive: true });
@@ -299,7 +284,6 @@ ${read("scripts/timeline.js")}
 `;
 }
 
-/** A still cover: the headline large, one hero card, and the product and link. Snapshot it with `--at 0`. */
 function cover(W, H) {
   const L = layout(W, H);
   const tall = H > W;

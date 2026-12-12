@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -12,10 +11,8 @@ const css = readFileSync(join(ROOT, "template/style.css"), "utf8").replace(
 const motion = readFileSync(join(ROOT, "template/motion.js"), "utf8");
 const { formats } = JSON.parse(readFileSync(join(ROOT, "config.json"), "utf8"));
 const LAYOUTS = ["split", "stat", "full"];
-// build.mjs throws on a `full` story with no image, so only these layouts can show the paper card.
 const PAPER_LAYOUTS = ["split", "stat"];
 
-// Declarations of every rule whose selector list contains exactly `selector`, later rules winning.
 const decls = (selector) => {
   const out = {};
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -28,12 +25,10 @@ const decls = (selector) => {
   return out;
 };
 
-// Every story's .cam pushes in linearly over the story, so the last frame is the largest.
 const push = Number(
   /\$\("\.cam", sc\),\s*\{ scale: 1 \},\s*\{ scale: ([\d.]+)/.exec(motion)[1]
 );
 
-// Lengths, boxes and the camera push in one format's frame, read from its `.f-<fmt>` variables.
 const frame = (fmt) => {
   const FRAME = { w: formats[fmt].width, h: formats[fmt].height };
   const vars = decls(`.f-${fmt}`);
@@ -44,7 +39,6 @@ const frame = (fmt) => {
     assert.match(v, /^-?[\d.]+px$/, `unsupported length ${v}`);
     return Number.parseFloat(v);
   };
-  // The box an absolutely placed element gets from its base rule plus this format's rule for one layout.
   const rect = (base, layout) => {
     const d = { ...decls(base), ...decls(`.f-${fmt} .l-${layout} ${base}`) };
     const w = px(d.width, FRAME.w);
@@ -102,9 +96,6 @@ for (const fmt of Object.keys(formats)) {
       .padding.split(/\s+/)
       .map((v) => px(v));
     const venueSize = px(decls(".paper .venue")["font-size"]);
-    // The venue is a short domain ("arxiv.org") on a ~1.2 line, so only its first 6em is certain to
-    // hold text. It can also be empty (10-10 story 6), and the empty div collapses, so the title can
-    // start right at the padding plus its margin and run the card's full width.
     const venueLine = venueSize * 1.2;
     const titleTop = padTop + px(decls(".paper .ptitle")["margin-top"]);
     for (const layout of PAPER_LAYOUTS) {

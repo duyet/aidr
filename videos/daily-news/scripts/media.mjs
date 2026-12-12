@@ -1,5 +1,3 @@
-// Shared by fetch.mjs (daily) and fetch-week.mjs (weekly): the request headers, the media download,
-// and the guard that stops a refetch from pairing a written script with other stories' media.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -15,8 +13,6 @@ const EXT = {
   "image/gif": "gif",
 };
 
-// Saves the image to <dir>/assets/<base>.<ext>; returns "assets/<file>", or null when it is not an image or is
-// smaller than MIN_IMAGE_SIDE.
 export async function download(dir, url, base) {
   try {
     const res = await fetch(url, { headers: UA, redirect: "follow" });
@@ -33,8 +29,6 @@ export async function download(dir, url, base) {
   }
 }
 
-// Ported from isGenericImageUrl in apps/web/worker/media.ts (keep in step): avatars, logos, icons and
-// placeholders show a person or a brand, not the story.
 const BLOCKED_IMAGE_URLS = new Set(["https://huggingnews.com/og-image.png"]);
 export function isGenericImageUrl(url) {
   if (BLOCKED_IMAGE_URLS.has(url)) return true;
@@ -69,7 +63,6 @@ const JPEG_SOF = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
 
-/** { width, height } from a PNG, GIF, JPEG or WebP header, or null when the header is not one it can read. */
 export function imageSize(buf) {
   const ascii = (at, n) => buf.toString("latin1", at, at + n);
   if (buf.length >= 24 && ascii(1, 3) === "PNG")
@@ -113,11 +106,8 @@ export function imageSize(buf) {
   return null;
 }
 
-// A story picture fills a half frame or more; below this short side it is a thumbnail or an avatar, enlarged to a blur.
 export const MIN_IMAGE_SIDE = 300;
 
-// Downloads up to `max` of `urls` as <base>-1, <base>-2, ...; skips generic pictures and any image whose short
-// side is under MIN_IMAGE_SIDE. An image whose header it cannot read is kept.
 export async function downloadImages(dir, urls, base, max = 3) {
   const images = [];
   for (const url of new Set(urls)) {
@@ -129,7 +119,6 @@ export async function downloadImages(dir, urls, base, max = 3) {
   return images;
 }
 
-// A written script is tied to the edition it was written from.
 export const hasWrittenScript = (dir) =>
   ["script.json", "script.vi.json"].some((f) => {
     const p = join(dir, f);

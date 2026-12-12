@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -7,10 +6,8 @@ import { AREAS, GRID, gridCss } from "./grid.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(ROOT, "config.json"), "utf8"));
-// fetch.mjs takes up to config.count bullets (fewer on a thin day), fetch-week.mjs up to config.weekCount.
 const maxStories = Math.max(config.count, config.weekCount);
 
-// Each area name -> the cells it covers, as [row, col].
 const cellsOf = (areas) => {
   const cells = {};
   for (const [r, row] of areas.entries())

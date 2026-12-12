@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Vietnamese screen text for the visub cut (lang.mjs): the English script's kicker, headline, category, stat,
-// statLabel, paper card, intro and outro titles and cover hook, written to screen.visub.json, which build.mjs lays
-// over the English script. Voice, statWord, intro.focus, images and layout stay English: the English voice times them.
-// A string the edition or the site already has in Vietnamese takes that copy (title → title_vi, text → text_vi,
-// category → the Vietnamese mail's CATEGORY_VI in apps/web/worker/mail/render.ts). The rest goes to the visub.mjs
-// model chain in the Worker's house style, with the story's title_vi/text_vi as the wording to follow. Each answer is
-// checked (the visub.mjs line checks, the *marker* spans, the auto-script.mjs word limits, names the site's
-// Vietnamese keeps); a model that fails is asked once more with the exact failures, then the next model goes; a
-// quota or balance error skips the model at once. A field still only 1-2 words over its limit keeps the closest
-// answer; any other field no model gets right exits 1. Model text is never cut (a cut clause can drop a negation).
-// The json is the cache: a field whose English is unchanged is never translated again (--force translates all).
-// Usage: node scripts/visub-screen.mjs <date> [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -49,8 +37,6 @@ function put(o, path, value) {
   keys.slice(0, -1).reduce((v, k) => v[k], o)[keys.at(-1)] = value;
 }
 
-/** The screen text a viewer reads, as { key: English }: `s<rank>.<field>` per story, then the show's titles.
- *  A story without its own category shows the edition's. */
 export function screenFields(script, edition) {
   const byRank = Object.fromEntries(edition.stories.map((s) => [s.rank, s]));
   const out = {};
@@ -67,7 +53,6 @@ export function screenFields(script, edition) {
   return out;
 }
 
-/** The Vietnamese mail's category labels (CATEGORY_VI), read from source. */
 export function categoryLabels(file = MAIL) {
   const body = readFileSync(file, "utf8").match(
     /^const CATEGORY_VI: Record<string, string> = \{([\s\S]*?)^\};/m
@@ -84,7 +69,6 @@ export function categoryLabels(file = MAIL) {
 const storyOf = (key, edition) =>
   edition.stories.find((s) => `s${s.rank}` === key.split(".")[0]);
 
-/** The Vietnamese the edition or the site already has for this English string, else null. */
 export function storedVi(key, en, edition, categories) {
   if (key.endsWith(".category") && categories[en]) return categories[en];
   const ed = storyOf(key, edition);
@@ -96,13 +80,10 @@ export function storedVi(key, en, edition, categories) {
 const NAME = /\p{Lu}[\p{L}\p{N}+-]*/gu;
 const markers = (t) => [...t.matchAll(/\*([^*]*)\*/g)].map((m) => m[1].trim());
 
-// "100K" may become "100.000" in Vietnamese press style.
 const thousands = (t) =>
   t.replace(/(\d+(?:\.\d+)?)K\b/g, (_, n) => String(Number(n) * 1000));
-// A label made of names ("Broadcom x Anthropic", "ChatGPT for Mac") may stay as it is.
 const onlyNames = (t) => !t.split(/\s+/).some((w) => /^\p{Ll}{4,}/u.test(w));
 
-/** Problems with one translated field (empty = fine). */
 export function fieldProblems(key, en, vi, edition) {
   const asIs = typeof vi === "string" && /\d+K\b/.test(vi);
   const p = lineProblems(key, asIs ? en : thousands(en), vi).filter(
@@ -126,7 +107,6 @@ export function fieldProblems(key, en, vi, edition) {
   const n = vi.replace(/\*/g, "").trim().split(/\s+/).length;
   if (limit && (n < limit[0] || n > limit[1]))
     p.push(`${key}: ${n} words, ${limit[0]}-${limit[1]} allowed`);
-  // A name the site's Vietnamese for this story keeps as written must stay as written.
   const ed = storyOf(key, edition);
   if (ed) {
     const kept = new Set(
@@ -139,16 +119,13 @@ export function fieldProblems(key, en, vi, edition) {
   return p;
 }
 
-/** Words a field may run past its limit when no model fits it: Vietnamese counts syllables, so the cap is tight. */
 export const OVER_SLACK = 2;
 
-/** A quota or balance answer (HTTP 402 or 429, upstream_exhausted, "Insufficient balance"): the model has nothing to give. */
 export const isQuotaError = (e) =>
   /\b(402|429)\b|upstream_exhausted|insufficient balance/i.test(
     String(e?.message ?? e)
   );
 
-/** How many words `vi` is over its limit, when that is its only problem and within OVER_SLACK; else 0. */
 export function overBy(key, vi, problems) {
   const limit = WORD_LIMITS[key.split(".").slice(1).join(".")];
   if (!limit || problems.length !== 1 || typeof vi !== "string") return 0;
@@ -158,7 +135,6 @@ export function overBy(key, vi, problems) {
     : 0;
 }
 
-/** What the next try is told about its last answer: each failed check, and to cut words when it ran long. */
 const fixFor = (vi, problems) =>
   `${JSON.stringify(vi ?? null)} failed: ${problems.join("; ")}. Write a shorter rewrite within the limit and keep every required term.`;
 
@@ -201,13 +177,6 @@ export function promptFor(items, edition, style = houseStyle()) {
   ];
 }
 
-/**
- * The Vietnamese screen text for an English script. Cached fields with the same English are kept, stored copy is
- * taken as is, and the rest goes to the models in turn: each call asks only for the fields still missing, a model
- * whose answer fails is asked once more with the failures, and a quota error skips it.
- * `llm(model, messages)` returns the raw model text (injected for tests). Returns { [key]: { en, vi, from } };
- * throws when a field has no valid answer.
- */
 export async function translateScreen({
   script,
   edition,
@@ -231,7 +200,6 @@ export async function translateScreen({
   const fix = {};
   const near = {};
   for (const model of todo.length ? models : []) {
-    // One try, then one retry with the failures fed back; a quota or balance error skips the model at once.
     for (const _retry of [false, true]) {
       const pending = todo.filter((t) => !out[t.key]);
       if (!pending.length) break;
@@ -276,11 +244,9 @@ export async function translateScreen({
         tried.push(`${model}: ${bad.slice(0, 4).join("; ")}`);
         log(`! ${tried.at(-1)}`);
       }
-      // A model that threw (quota, network, bad JSON) is not asked again; one that answered wrongly is, once.
       if (threw) break;
     }
   }
-  // A field still failing only by a word or two over its limit keeps the model's closest answer.
   for (const { key, en } of todo) {
     const n = near[key];
     if (out[key] || !n) continue;
@@ -297,10 +263,6 @@ export async function translateScreen({
   return out;
 }
 
-/**
- * The English script with its screen text in Vietnamese, for build.mjs. Throws when screen.visub.json does not
- * cover the script's current English. The English dateline goes too: the build writes the Vietnamese one.
- */
 export function applyScreen(script, edition, fields) {
   const en = screenFields(script, edition);
   const stale = Object.keys(en).find((k) => fields?.[k]?.en !== en[k]);

@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -58,8 +57,6 @@ test("every entry has the hooks build.mjs calls for its axis", () => {
   }
 });
 
-// The page runs `window.__LOOK={intro:<source>,...}`: a method shorthand (`motion(tl) {}`) serializes to source
-// that is not an expression, and the whole page script fails, leaving every frame blank.
 test("every motion serializes into the page as a function expression", () => {
   for (const [axis, e] of all()) {
     if (!e.motion) continue;
@@ -111,8 +108,6 @@ const days = (from, n) =>
 const TWO_YEARS = days("2026-01-01", 731);
 const lookOn = (date, theme) => resolveLook(theme ? { theme } : {}, { date });
 
-// A cue with no pool crashes the mix; a file missing from the library or SFX has no file or no peak, so its hit
-// lands late by the file's lead-in (or the build dies).
 test("every cue the build plays has a pool of measured library files", () => {
   const ctx = { stories: [{}, {}, {}], focus: [{ at: 1 }] };
   const cues = new Set([
@@ -144,7 +139,6 @@ test("every cue the build plays has a pool of measured library files", () => {
   }
 });
 
-// whoosh-short is whoosh byte for byte: a pool of the two rotates its name every day and its sound never.
 test("no pool holds the same audio twice", () => {
   for (const [cue, pool] of Object.entries(POOLS)) {
     const hashes = pool.map(audio);
@@ -156,7 +150,6 @@ test("no pool holds the same audio twice", () => {
   }
 });
 
-// whoosh-cinematic holds a 0.5 s plateau with no peak: it reads as a soft hit, not a cut.
 test("storyIn plays the punchy whoosh, never the cinematic swell", () => {
   assert.deepEqual(POOLS.storyIn, ["whoosh"]);
   for (const date of TWO_YEARS)
@@ -187,7 +180,6 @@ test("each cue plays a different file every day and its whole pool every cycle",
   }
 });
 
-// open and rankHit share the two bass impacts: on a day both drew one, the opener and every rank tile would sound alike.
 test("no two cues play the same file on one day", () => {
   for (const date of TWO_YEARS) {
     const picks = Object.values(soundFor(date, lookOn(date)).sfx);
@@ -199,11 +191,7 @@ test("no two cues play the same file on one day", () => {
   }
 });
 
-// build.mjs throws when the bed ends before the cut: every daily start must leave room for a Reel (90 s) and for the
-// longest committed edition, or that edition stops building on the days that draw the start; weekly for 150 s.
 test("a cut too long for the day's bed start moves back to an earlier phrase instead of running off the bed", () => {
-  // A weekly cut over 156 s from the 24 s start, or a daily one over 124 s from 56 s, ran past the bed and failed
-  // the build. The clamp lands on a phrase start, so the music still opens on a full bar.
   assert.equal(bedStartFor(56, 130), 48);
   assert.equal(bedStartFor(24, 160), 16);
   assert.equal(bedStartFor(56, 179), 0);
@@ -236,9 +224,6 @@ test("the bed start leaves room for the cut", () => {
     assert.ok(start + 150 <= BED.duration, `weekly start ${start}`);
 });
 
-// The bed start is part of the look, not of the date: an intro entry names its phrase start, so the same look always
-// opens on the same bar and the date alone never moves it. The daily bed has as many phrase starts as there are
-// intros, so every intro gets its own; a weekly cut has three, so intros share them.
 test("each intro names its own bed phrase start and the same look always gets it", () => {
   const intros = AXES.intro;
   assert.ok(
@@ -253,7 +238,6 @@ test("each intro names its own bed phrase start and the same look always gets it
     assert.ok(BED.starts.weekly.includes(bedStartOf(e.id, "weekly")), e.id);
     assert.ok(bedStartOf(e.id, "weekly") <= e.bed, e.id);
   }
-  // Any day, any pin: the bed start follows the intro and nothing else (the effects still rotate by date).
   for (const date of TWO_YEARS) {
     const look = lookOn(date);
     assert.equal(
@@ -282,11 +266,6 @@ test("a day that changes its intro changes the bed start, so no day repeats yest
   }
 });
 
-// Frame 0 is the thumbnail on Reels, TikTok and Shorts, so a rotating intro is finished on frame 0 and only moves
-// after it. GSAP renders a from()/fromTo() from-state at build time, wherever the tween sits on the timeline, so
-// `fromTo(title, { opacity: 0 }, ..., 2)` leaves the title invisible on frame 0. This runs each auto intro's motion
-// against a recording timeline and fails on any tween that hides an element on frame 0. A bar or rule may grow from
-// nothing (scaleX/scaleY 0): it is the one allowance, and only for elements whose class names a bar or rule.
 const ACCENT = /\.[\w-]*(bar|rule)[\w-]*(\[\d+\])?$/;
 const closedClip = (v) => {
   const m = /^inset\(([^)]*)\)$/.exec(String(v).trim());
@@ -401,8 +380,6 @@ test("the frame-0 check catches an intro that fades in from nothing", () => {
   ]);
 });
 
-// The daily sound is a pure function of the date: every cut of a day (en, vi, visub) and every rebuild must hear the
-// same effects and start the bed in the same place, or the English mix.wav that visub copies would not match its cut.
 test("the day's sound draws only from the named pools and is the same on every call", () => {
   for (const date of TWO_YEARS.slice(0, 60)) {
     const look = lookOn(date);
@@ -415,8 +392,6 @@ test("the day's sound draws only from the named pools and is the same on every c
   }
 });
 
-// The -14 LUFS target is set by loudnorm on the final mix in build.mjs. Swapping an effect inside a pool must not move
-// the mix: gainFor trims every member to the pool's reference file, and the mix settings stay as they were.
 test("a pool swap keeps the cue at the reference level and the mix stays at -14 LUFS", () => {
   for (const [cue, pool] of Object.entries(POOLS)) {
     assert.equal(gainFor(cue, pool[0]), 1, cue);

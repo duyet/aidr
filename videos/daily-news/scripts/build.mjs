@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// Build one edition into renderable HyperFrames projects, one per format, plus its sound, captions,
-// cover stills and post copy. Inputs: config.json, editions/<date>/{edition,script}.json, voice/.
-// Usage: node scripts/build.mjs 2026-10-02 [--lang vi] [--no-audio] [--no-voice]
-// No-voice cut (--no-voice, or voice.mjs left voice/mode.json at { "voice": false }): durations and word
-// times come from a reading-speed estimate (config.timing.noVoice), captions are burned from the script
-// text, and the mix is the music bed (not ducked) plus sfx.
-//
-// Output (ignored by git):  editions/<date>/out/<fmt>/        HyperFrames project (index.html, assets, audio)
-//                           editions/<date>/out/cover-<fmt>/  one-frame project for the cover still
-// Output (tracked):         editions/<date>/captions.srt, posts.md, timeline.json
-// With --lang vi: script.vi.json in; voice-vi/, out-vi/, captions.vi.srt, timeline.vi.json and the vi block of posts.md out.
-// With --lang visub: the English script, voice/, timing and out/mix.wav in, captions.visub.json (visub.mjs) burned in
-// instead of the English captions and screen.visub.json (visub-screen.mjs) as the screen text; out-visub/16x9 and
-// out-visub/cover-16x9 out. Writes no captions, timeline or posts.md.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -48,7 +34,6 @@ const date = process.argv[2];
 if (!date) throw new Error("usage: build.mjs <date> [--no-audio]");
 const withAudio = !process.argv.includes("--no-audio");
 const cut = cutOf(process.argv);
-// The language of the screen text and labels (visub: Vietnamese over the English script and voice).
 const lang = cut.screen;
 
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -60,8 +45,6 @@ if (cut.subs && !existsSync(join(dir, cut.subs.screen)))
     `${cut.subs.screen} is missing: run scripts/visub-screen.mjs ${date}`
   );
 const byRank = Object.fromEntries(edition.stories.map((s) => [s.rank, s]));
-// Each story keeps only the image files that exist, so a failed download never reaches the grid, the story, the
-// cover or the layout choice.
 const withImages = (sc) => ({
   ...sc,
   stories: sc.stories.map((s) => ({
@@ -73,7 +56,6 @@ const withImages = (sc) => ({
     ).filter((f) => existsSync(join(dir, f))),
   })),
 });
-// visub: the English script with its screen text in Vietnamese; voice and timing fields stay English.
 const script = withImages(
   cut.subs
     ? applyScreen(
@@ -140,7 +122,6 @@ const UI_BASE = {
     query: "?lang=vi",
   },
 };
-// The weekly edition swaps the labels and copy that say "daily"/"today"; everything else is shared.
 const WEEKLY = edition.kind === "weekly";
 const UI_WEEKLY = {
   en: {
@@ -170,7 +151,6 @@ const UI = { ...UI_BASE[lang], ...(WEEKLY ? UI_WEEKLY[lang] : {}) };
 const issueTag = WEEKLY
   ? ` · ${lang === "vi" ? "Số" : "Issue"} ${edition.issue}`
   : "";
-// One look per day for every cut: a pin is read from the English script.json, never script.vi.json.
 const look = resolveLook(withImages(read(join(dir, "script.json"))), edition);
 for (const n of look.notes) console.log(`! look: ${n}`);
 const sound = soundFor(edition.date, look);
@@ -244,7 +224,6 @@ const intro = segs[0];
 const outro = segs.at(-1);
 const storySegs = segs.filter((s) => s.kind === "story");
 
-// Spoken words compare without case, punctuation or Vietnamese diacritics.
 const norm = (t) =>
   t
     .normalize("NFD")
@@ -253,8 +232,6 @@ const norm = (t) =>
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, "");
 
-// The stat starts 0.15 s before its spoken word (script: statWord), else 40% into the line, and is legible by
-// the word.
 for (const seg of storySegs) {
   const key = seg.story.statWord && norm(seg.story.statWord);
   const hit = key && seg.words.find((w) => norm(w.text).startsWith(key));
@@ -263,7 +240,6 @@ for (const seg of storySegs) {
     (hit ? Math.max(0.6, hit.start - 0.15) : Math.min(2.4, seg.voiceDur * 0.4));
 }
 
-// Intro focus: a grid tile lifts 0.1 s before the word that names its story (script.intro.focus: [{ rank, word }]).
 let fromWord = 0;
 const introFocus = (script.intro.focus ?? []).map((f) => {
   const k = intro.words.findIndex(
@@ -334,7 +310,6 @@ const srtTime = (t) => {
   return `${pad2(Math.floor(ms / 3600000))}:${pad2(Math.floor(ms / 60000) % 60)}:${pad2(Math.floor(ms / 1000) % 60)},${String(ms % 1000).padStart(3, "0")}`;
 };
 if (cut.subs) {
-  // Translated captions: same cues and times as the English build, Vietnamese words spread over each cue.
   const file = join(dir, cut.subs.json);
   if (!existsSync(file))
     throw new Error(
@@ -379,7 +354,6 @@ const logoSvg = readFileSync(join(BRAND, "assets/logo.svg"), "utf8").replace(
   ""
 );
 const logo = (cls) => logoSvg.replace("<svg ", `<svg class="${cls}" `);
-// Weekly: the date parts become the week (WEEK / 41 / OCT 5–11) and the dateline the week range.
 const d = new Date(`${WEEKLY ? edition.start_date : date}T12:00:00Z`);
 const DOW = WEEKLY
   ? lang === "vi"
@@ -404,7 +378,6 @@ const dateline =
       ? `${DOW}, ${DAY} ${MON.toLowerCase()}, ${d.getUTCFullYear()}`
       : `${DOW}, ${MON} ${DAY}, ${d.getUTCFullYear()}`);
 const firstImage = (s) => s.images[0];
-// Width over height of an image on disk, or "" when its header is unreadable (motion.js then never fits it).
 const aspectOf = (src) => {
   const size = existsSync(join(dir, src))
     ? imageSize(readFileSync(join(dir, src)))
@@ -412,7 +385,6 @@ const aspectOf = (src) => {
   return size ? (size.width / size.height).toFixed(3) : "";
 };
 
-// Wrap the one *starred* phrase in the yellow marker, kept on one line so it reads as one focal point.
 const marked = (h) => {
   const spans = h.match(/\*(.+?)\*/g) ?? [];
   if (spans.length > 1)
@@ -420,7 +392,6 @@ const marked = (h) => {
   return esc(h).replace(/\*(.+?)\*/g, '<span class="mk">$1</span>');
 };
 
-// What an intro variant's markup and cues read (looks/intro.mjs).
 const introCtx = {
   stories: script.stories,
   title: script.intro.title,
@@ -451,7 +422,6 @@ function storyHtml(seg, i) {
   const layout = look.layouts[s.rank];
   if (!layout)
     throw new Error(`story ${s.rank}: no layout resolved for this cut's rank`);
-  // The layout comes from script.json's images; the vi cut renders script.vi.json's.
   if (entry("layout", layout).image && !s.images.length)
     throw new Error(
       `${cut.script} story ${s.rank}: layout "${layout}" but no image on disk; give it the images script.json lists`
@@ -586,7 +556,6 @@ function buildMix(outFile) {
 
   const inputs = [];
   const filters = [];
-  // No-voice: no voice inputs, so the music index starts at 0.
   const nv = noVoice ? 0 : segs.length;
   if (!noVoice) {
     segs.forEach((seg, i) => {
@@ -624,7 +593,6 @@ function buildMix(outFile) {
     const idx = nv + 1 + k;
     const name = sound.sfx[cue];
     inputs.push("-i", join(sfxDir, sfxMeta[name].file));
-    // A hit earlier than the file's lead-in plays from part-way in, so the hit still lands on time.
     const lead = SFX[name].peak - at;
     const head =
       lead > 0 ? `atrim=start=${r3(lead)},asetpts=PTS-STARTPTS,` : "";
@@ -657,8 +625,6 @@ function buildMix(outFile) {
   ]);
 }
 
-// One story (look.mjs coverStory) gives the cover both its picture and its hook, so they never come from
-// different stories. A stand-in for an image-less thumb story uses its own kicker as the hook.
 const thumb = thumbStory(script);
 const cover = coverStory(script);
 if (cover !== thumb && !cut.subs)
@@ -732,7 +698,6 @@ const outRoot = join(dir, cut.out);
 const mixShared = join(outRoot, "mix.wav");
 mkdirSync(outRoot, { recursive: true });
 if (withAudio && cut.subs) {
-  // The English cut's own mix, so the voice is the very same audio; its timeline must be this one.
   const enMix = join(dir, cutFor("en").out, "mix.wav");
   const enTotal = existsSync(join(dir, cut.timeline))
     ? read(join(dir, cut.timeline)).total
@@ -745,7 +710,6 @@ if (withAudio && cut.subs) {
 } else if (withAudio) buildMix(mixShared);
 
 const motion = readFileSync(join(ROOT, "template/motion.js"), "utf8");
-// Baked before the pages copy assets/, so every format and cut carries the same fills.
 for (const { src, why } of bakeFills(
   dir,
   script.stories.flatMap((s) => s.images)
@@ -854,8 +818,6 @@ const sources = script.stories
   .filter((s) => byRank[s.rank]?.url)
   .map((s) => `${s.rank}. ${byRank[s.rank].url}`)
   .join("\n");
-// YouTube rejects chapters shorter than 10 s: a short intro takes the first story's title at 0:00,
-// any other short chapter folds into the one before it.
 const marks = [
   { t: 0, label: UI.intro },
   ...storySegs.map((s) => ({ t: s.start, label: s.story.kicker })),
@@ -883,7 +845,6 @@ const ytTitle = (
   )
 ).slice(0, 100);
 
-// posts.md holds one block per language; a build rewrites only its own block.
 const block = `<!-- posts:${cut.lang} -->
 # Posts (${cut.lang.toUpperCase()}) — AI;DR ${WEEKLY ? `Weekly ${edition.week}` : `Daily ${date}`}
 

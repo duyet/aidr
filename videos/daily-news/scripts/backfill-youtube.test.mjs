@@ -1,6 +1,3 @@
-// node --test videos/daily-news/scripts/backfill-youtube.test.mjs
-// The backfill's safety rules: pace to the quota, oldest first, never plan a cut that has an id, never post to
-// Facebook or Telegram. Pure functions; fixtures are built here at runtime.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -45,7 +42,6 @@ test("uploadBudget: the daily run's uploads stay on the quota, and 5 is the ceil
   assert.equal(MAX_UPLOADS_PER_DAY, 5);
   assert.equal(uploadBudget({ limit: 4, reserve: 0 }), 4);
   assert.equal(uploadBudget({ limit: 9, reserve: 0 }), 5);
-  // 10,000 units - 3 daily uploads (5,100) leaves room for 2 more.
   assert.equal(uploadBudget({ limit: 4 }), 2);
   assert.equal(uploadBudget({ limit: 4, reserve: 6 }), 0);
 });
@@ -88,7 +84,6 @@ test("pickWork is idempotent: a finished cut is never planned again", () => {
     second[0].cuts.map((c) => c.cut),
     ["visub"]
   );
-  // The day page now has the ids (what a live run leaves): nothing is missing, nothing is planned.
   const all = { en: page(ID, ID), vi: page(ID) };
   assert.deepEqual(
     pickWork([{ date: "2026-10-20", cuts: missingCuts("2026-10-20", all) }], 5),
@@ -120,7 +115,6 @@ test("commandsFor never runs facebook or telegram, and keeps each run to the for
     cmds.find((c) => c.args.includes("visub")).env.AIDR_FORMATS,
     "16x9"
   );
-  // visub alone still needs the English build (voice, timing), without an English upload.
   const only = commandsFor(
     "2026-10-20",
     cuts.filter((c) => c.cut === "visub")

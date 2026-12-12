@@ -1,5 +1,3 @@
-// The ledger exists so a repeated look is seen before it ships; these tests pin what counts as a repeat and that
-// the ledger reads what build.mjs really writes.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

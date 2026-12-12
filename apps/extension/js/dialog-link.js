@@ -1,9 +1,3 @@
-/**
- * Click binding for story links that open the in-tab reader. Kept apart from
- * story-dialog.js so the new tab loads the reader only on first open.
- */
-
-/** Left-click without modifiers — same gate as the website StoryDialog. */
 export function isUnmodifiedLeftClick(event) {
   return (
     event.button === 0 &&

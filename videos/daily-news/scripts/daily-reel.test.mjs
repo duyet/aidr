@@ -1,5 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
-// .github/workflows/daily-reel.yml: which steps run when one fails, read from the workflow's own `if:` conditions.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -10,7 +8,6 @@ const workflow = readFileSync(
   "utf8"
 );
 
-// The `reel` job's steps; the `plan` job before it only gates scheduled runs.
 const steps = workflow
   .split(/^ {2}reel:\n/m)[1]
   .split(/^ {4}steps:\n/m)[1]
@@ -28,7 +25,6 @@ const steps = workflow
 
 const STATUS_FN = /\b(always|success|failure|cancelled)\(\)/;
 
-/** GitHub's `if:` for one step: implicit `success() &&` unless the expression calls a status function. */
 function condition(expr) {
   const body = (expr ?? "success()").replace(/^\$\{\{\s*|\s*\}\}$/g, "");
   const js = (STATUS_FN.test(body) ? body : `success() && (${body})`)
@@ -46,7 +42,6 @@ function condition(expr) {
   );
 }
 
-/** Run the job: each step's outcome by name ("skipped" when its `if:` is false). `fail` names the steps that fail. */
 function simulate({
   live = true,
   hand = false,

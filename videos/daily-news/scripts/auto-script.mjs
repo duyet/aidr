@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// Write the day's script.json without an agent, for the scheduled Reel (.github/workflows/daily-reel.yml).
-// The edition is the published one the site shows (fetch.mjs → /api/public?lang=en). The model writes the
-// screen text and anchor lines through anyrouter (the Worker's LLM path); anything it returns is checked
-// (facts: every number must be in the bullet; statWord/focus words must be spoken; title caps; no bait).
-// If no model gives a valid script, a deterministic template built from the bullets is used instead.
-// Anchors are never chosen by the model: the seeded cast order (cast.mjs) assigns them.
-// Length: stories are dropped from the bottom until the estimated length fits --max-seconds (default 80),
-// so the 9:16 cut stays inside the 90 s Reel limit (gate.mjs still checks the real file).
-// A finished script.json (hand-written by the aidr-daily-news agent) is kept as is unless --force.
-// Usage: node scripts/auto-script.mjs [--date YYYY-MM-DD] [--force] [--no-llm] [--max-seconds 80] [--dry-run]
-// Env: ANYROUTER_LOCAL_API_KEY locally, ANYROUTER_API_KEY in CI (local-llm-key.mjs; no key → refuses, --no-llm → template), ANYROUTER_BASE_URL, ANYROUTER_VIDEO_MODEL (comma chain).
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -31,14 +20,9 @@ const ROOT = resolve(import.meta.dirname, "..");
 const WRANGLER = resolve(ROOT, "../../apps/web/wrangler.toml");
 const SCRIPT_MODEL = "openai/gpt-5.6-luna";
 const MIN_STORIES = 3;
-/** Screen text length in words, [min, max]; the visub cut checks its Vietnamese screen text against it too. */
 export const WORD_LIMITS = { kicker: [1, 6], headline: [3, 12] };
-/** Spoken pacing in words. A story opens on a short sentence a viewer takes in at once; no sentence runs past one
- *  breath; the intro is a single beat. Only model copy is held to it: the template copies bullet sentences and is
- *  the fallback when every model misses. */
 export const PACING = { first: 12, sentence: 18, intro: 14, hook: [3, 7] };
 
-/** Today in Asia/Ho_Chi_Minh, the zone the Worker dates editions in. */
 export const vnToday = (now = new Date()) =>
   new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -47,7 +31,6 @@ const words = (t) =>
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-// Same normalisation as build.mjs uses to find a spoken word.
 const norm = (t) =>
   t
     .normalize("NFD")
@@ -69,10 +52,8 @@ const MAGNITUDE = {
   t: 1e12,
   trillion: 1e12,
 };
-// A number with its unit: attached "B"/"%" or the spoken word after it ("billion", "percent").
 const QUANTITY =
   /(\d[\d,]*(?:\.\d+)?)(?:\s?(%)|\s?(k|mn|bn|m|b|t)\b|\s+(percent|thousand|million|billion|trillion)\b)?/gi;
-/** "$25B", "25 billion dollars", "4.2%" → { num, scale, percent }; one entry per number in the text. */
 const quantities = (t) =>
   [...String(t ?? "").matchAll(QUANTITY)].map((m) => {
     const unit = (m[3] ?? m[4] ?? "").toLowerCase();
@@ -85,9 +66,6 @@ const quantities = (t) =>
     };
   });
 const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.abs(b);
-/** A stat counts as spoken when the voice says the same amount: $25B ≈ "$25 billion" ≈ "25 billion dollars",
- *  4.2% ≈ "4.2 percent". The amount and the percent flag must match, so a different number still fails.
- *  A bare number ("25", the first spoken word of the stat) matches the digits whatever unit follows. */
 export const statSpoken = (voice, statWord) => {
   const wanted = quantities(statWord);
   if (!wanted.length) return spokenHas(voice, statWord);
@@ -106,7 +84,6 @@ export const speakable = (t) =>
   t
     .replace(/\$([\d.,]+)\s?([KMBT])\b/g, (_, n, u) => `$${n} ${UNIT[u]}`)
     .replace(/~/g, "about ");
-/** The bullet's first number with its unit ("12%", "5 million"), else its first bare number; the stat when no dollar figure. */
 const figure = (t) =>
   t.match(
     /\d[\d,]*(?:\.\d+)?(?:\s?%|\s(?:percent|thousand|million|billion|trillion)\b)/i
@@ -120,8 +97,6 @@ const numbers = (t) =>
 const voiceWords = (v) =>
   Array.isArray(v) ? v.map((p) => p.text ?? p).join(" ") : String(v ?? "");
 
-/** Voiced cuts run longer than the reading-speed estimate. Measured on the committed voiced editions
- *  (timeline.total ÷ estimate with gaps): 2026-10-02 1.04, 10-03 1.02, 10-10 1.09; 1.1 keeps a margin. */
 export const VOICED_FACTOR = 1.1;
 
 const GREETING =
@@ -146,8 +121,6 @@ export function pacingProblems(script) {
   return p;
 }
 
-/** Estimated length (s): build.mjs's per-segment lead/tail, reading speed, the breath between parts
- *  (config.voice.gap), scaled by VOICED_FACTOR. */
 export function estimateSeconds(script, config) {
   const wps = config.timing.noVoice.wordsPerSecond.en;
   const parts = (v) => (Array.isArray(v) ? v.length : 1);
@@ -163,10 +136,8 @@ export function estimateSeconds(script, config) {
   return raw * VOICED_FACTOR;
 }
 
-/** Above this share of the headline's words in the first voice sentence, the screen only repeats the voice. */
 export const HEADLINE_OVERLAP = 0.7;
 
-// Lowercase word stems: "open-sources" and "open-sourced" both give "open", "source".
 const stems = (t) =>
   String(t ?? "")
     .toLowerCase()
@@ -215,7 +186,6 @@ export function validateScript(script, edition) {
       p.push(
         `story ${s.rank}: headline repeats the first voice sentence (${Math.round(overlap * 100)}% of its words)`
       );
-    // The stat sits under the category label and the kicker; one that repeats either says nothing new.
     const bare = (t) =>
       String(t ?? "")
         .toLowerCase()
@@ -227,12 +197,10 @@ export function validateScript(script, edition) {
       p.push(
         `story ${s.rank}: stat "${s.stat}" repeats the kicker or category`
       );
-    // A figure in the bullet is the stat; a topic label ("Policy shift") says less than the number would.
     if (numbers(src.text).length && !numbers(s.stat).length)
       p.push(
         `story ${s.rank}: stat "${s.stat}" is not a figure, but the bullet has one`
       );
-    // The headline's marker span and the stat are two spots on one card: a figure in both is said twice.
     const statFigures = quantities(s.stat);
     const doubled = [...String(s.headline).matchAll(/\*(.+?)\*/g)].some((m) =>
       quantities(m[1]).some((q) =>
@@ -247,7 +215,6 @@ export function validateScript(script, edition) {
       );
     if (s.statWord && !statSpoken(voiceWords(s.voice), s.statWord))
       p.push(`story ${s.rank}: statWord "${s.statWord}" is not spoken`);
-    // Facts: no number on screen or in the voice that the bullet (or its title) does not have.
     const known = new Set([...numbers(src.text), ...numbers(src.title)]);
     for (const n of numbers(
       [s.kicker, s.headline, s.stat, s.statLabel, voiceWords(s.voice)].join(" ")
@@ -263,8 +230,6 @@ export function validateScript(script, edition) {
   for (const f of script.intro.focus ?? [])
     if (!spokenHas(introLine, f.word))
       p.push(`intro.focus "${f.word}" is not in the intro line`);
-  // The intro line and the post copy (the Reel description) may only use numbers from the stories in the
-  // video, plus the date ("Oct 10, 2026").
   const inVideo = script.stories.map((s) => byRank[s.rank]).filter(Boolean);
   const allowed = new Set(
     [
@@ -354,17 +319,11 @@ const listOf = (xs) =>
 const sentencesOf = (t) =>
   t.split(/(?<=[.!?])\s+(?=[A-Z0-9"“$])/).filter(Boolean);
 
-/** Words in `text` whose stem was not already said in `said`. */
 function wordsNotSaid(text, said) {
   const heard = new Set(stems(said));
   return words(text).filter((word) => !heard.has(stems(word)[0]));
 }
 
-/**
- * A headline the first spoken sentence did not already say. The title wins
- * when it adds something. Otherwise a later sentence, then a fixed line, so
- * the daily job still has a script when every model restates the voice.
- */
 export function screenLine(title, sentences) {
   const said = sentences[0] || "";
   const titleLine = words(phrase(words(title), 9));
@@ -431,10 +390,6 @@ const COUNT = [
   "Eight",
 ];
 
-/**
- * Assemble a full script.json from per-story copy (`copy[rank]` = templateStory shape) and post copy.
- * Anchors come from the seeded cast order; build.mjs chooses layouts (look.mjs) once the images are known.
- */
 export function assemble({
   edition,
   copy,
@@ -554,14 +509,12 @@ export function templateScript(edition, hostKeys) {
   });
 }
 
-/** The scenes the model may request, from the registry: id, what it looks like, its image need and daily cap. */
 export const sceneGuide = () =>
   LAYOUTS.map(
     (l) =>
       `${l.id}: ${l.about}${l.image ? " (only when image is true)" : ""}${Number.isFinite(l.max) ? ` (at most ${l.max} a day)` : ""}`
   ).join("; ");
 
-/** The model prompt: facts only from the bullets, digits kept as digits so the check can compare them. */
 export function promptFor(edition) {
   const stories = edition.stories.map((s) => ({
     rank: s.rank,
@@ -590,8 +543,6 @@ const ids = (spec) =>
     .map((m) => m.trim())
     .filter(Boolean);
 
-/** The Worker's chat chain (ANYROUTER_MODEL in apps/web/wrangler.toml), read from source so the video never keeps a
- *  fallback the Worker has dropped. */
 export function workerChatChain(file = WRANGLER) {
   const spec = readFileSync(file, "utf8").match(
     /^ANYROUTER_MODEL\s*=\s*"([^"]+)"/m
@@ -600,14 +551,11 @@ export function workerChatChain(file = WRANGLER) {
   return ids(spec);
 }
 
-/** The video scripts' model chain: `spec` (ANYROUTER_VIDEO_MODEL, a comma list) when set, else gpt-5.6-luna, which
- *  writes the script, then the Worker's chat chain. */
 export function videoModels(spec) {
   if (spec != null) return ids(spec);
   return [...new Set([SCRIPT_MODEL, ...workerChatChain()])];
 }
 
-/** One streamed chat completion from anyrouter (the request shape apps/web/worker/llm/transport.ts sends). */
 export async function complete({
   model,
   messages,
@@ -627,7 +575,6 @@ export async function complete({
     body: JSON.stringify({
       model,
       messages,
-      // Claude ids reject temperature with a 400 (acceptsTemperature in apps/web/worker/llm/transport.ts).
       ...(model.startsWith("anthropic/") ? {} : { temperature: 0.4 }),
       max_tokens: 8192,
       stream: true,
@@ -654,7 +601,6 @@ export async function complete({
   return content;
 }
 
-/** `call` again after each delay while it fails with a 5xx (an error with `status`); other errors throw at once. */
 export async function retry5xx(
   call,
   {
@@ -734,11 +680,6 @@ export function fitLength(edition, maxSeconds, make, config) {
   return { edition: ed, script };
 }
 
-/**
- * The day's script: the first model answer that is valid and paced; else the first valid one (a long sentence
- * still beats the bullet-copy template); else the template. Returns { script, source, problems }.
- * `llm(edition)` returns the raw model text for one model; injected for tests.
- */
 export async function writeScript({
   edition,
   config,
@@ -748,7 +689,6 @@ export async function writeScript({
   llm,
   log = console.log,
 }) {
-  // Pick the stories first (template length), so the model's intro and post copy name only stories in the video.
   const fit = fitLength(
     edition,
     maxSeconds,
@@ -765,7 +705,6 @@ export async function writeScript({
       );
       const problems = validateScript(script, fit.edition);
       const est = estimateSeconds(script, config);
-      // The model may run long; a little over the budget still fits the 90 s Reel.
       if (est > maxSeconds + 5)
         problems.push(`~${est.toFixed(0)}s is over the ${maxSeconds}s budget`);
       const pacing = pacingProblems(script);
@@ -860,7 +799,6 @@ async function main() {
     llm: (model, ed) =>
       complete({ model, messages: promptFor(ed), apiKey, baseUrl }),
   });
-  // Media that failed to download must not reach the build: fall back to the typographic card.
   const byRank = Object.fromEntries(edition.stories.map((s) => [s.rank, s]));
   for (const s of script.stories) {
     s.images = s.images.filter((f) => existsSync(join(dir, f)));
@@ -891,7 +829,6 @@ async function main() {
   console.log(`✓ editions/${date}/script.json`);
 }
 
-/** A committed edition on a fresh checkout has no assets/ (ignored): download what it lists. */
 async function ensureAssets(dir) {
   const edition = JSON.parse(readFileSync(join(dir, "edition.json"), "utf8"));
   mkdirSync(join(dir, "assets"), { recursive: true });

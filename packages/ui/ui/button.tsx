@@ -8,9 +8,6 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Hover fades the pill BACKGROUND, not the whole element: element
-        // opacity also faded the label, so the hovered text color was a
-        // composite of two themes and no contrast test could assert it.
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         outline:
           "border-input bg-transparent text-foreground hover:bg-muted/60 aria-expanded:bg-muted aria-expanded:text-foreground",

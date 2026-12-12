@@ -1,29 +1,4 @@
 #!/usr/bin/env node
-// The daily runner: render → upload → attach → telegram, idempotent per cut.
-// State lives in editions/<date>/STATUS.json (ignored): one row per cut. A step skips cuts it already
-// finished (YouTube cannot replace a file, Telegram cannot unpost), so rerunning is always safe.
-// The runner never writes scripts: script.json (and script.vi.json) must be written first.
-// --steps check needs no script: it exits 3 when every requested cut is already on the live day page
-// (run it before writing scripts; render also skips published cuts).
-// gate and facebook run only when listed in --steps: gate checks every render (video + audio streams, a real
-// duration) and the post/script text (no engagement bait, no TODO), and the Reels copy of the EN 9:16 cut
-// against the Reels spec; facebook posts that copy to the Page as a Reel (needs --prod: there is no staging Page).
-// --render-published renders cuts that are already on the day page (for the Reel on a fresh CI runner).
-// --lang visub is the English cut with Vietnamese subtitles (lang.mjs, visub.mjs): render (after the en cut on the same
-// machine), gate, upload (Vietnamese title and description, English audio), attach (to the Vietnamese day page) and
-// telegram (the Vietnamese channel; the YouTube button is its own video, else the English one). The Vietnamese page
-// takes one video, so the Vietnamese-voice cut wins: visub is not uploaded or attached once that cut has a video.
-// Telegram: only a --prod post to the real channel marks a cut done (`telegram`); staging and --chat sends are kept
-// as `telegramTest`, so the staging check never blocks the --prod post.
-// Usage: node scripts/publish.mjs <date> [--lang en,vi,visub] [--steps check|render,gate,upload,attach,facebook,telegram]
-//        [--no-voice] [--chat <telegram chat id>] [--prod] [--telegram-fmt 16x9|9x16] [--telegram-mode video|card]
-//        [--dry-run] [--uploader chrome|api] [--privacy private|unlisted|public]
-// Weekly editions (week-YYYY-Www): only `--steps render` (and --dry-run); the other steps are planned, not wired.
-// --uploader api (YouTube Data API, headless) is the default when YOUTUBE_BROKER_SECRET or YOUTUBE_REFRESH_TOKEN is set, else chrome (owner's Chrome).
-// --privacy applies to the api uploader only (default public).
-// Telegram uploads the video file itself (sendVideo, a <50 MB copy next to the render; needs only the render, the YouTube button
-// appears when the cut has an id). It goes to $TELEGRAM_STAGING_CHAT_ID (from .env.local) unless --chat is given; --prod posts to
-// the real channels. --telegram-mode card keeps the old Worker path (YouTube thumbnail card; needs the attached ids).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -71,7 +46,6 @@ import {
 const ROOT = resolve(import.meta.dirname, "..");
 const REPO = resolve(ROOT, "../..");
 const STEPS = ["render", "gate", "upload", "attach", "facebook", "telegram"];
-// Public steps that have no staging target run only when asked for by name.
 const DEFAULT_STEPS = ["render", "upload", "attach", "telegram"];
 const argv = process.argv.slice(2);
 const date = argv[0];
@@ -81,7 +55,6 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") && !isWeekly(date ?? ""))
   );
 const flag = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null);
 const list = (n, all) => (flag(n) ? flag(n).split(",").filter(Boolean) : all);
-// visub runs only when asked for; the English cut always goes before it (visub reuses its build).
 const langs = list("--lang", ["en", "vi"]).sort(
   (a, b) => LANGS.indexOf(a) - LANGS.indexOf(b)
 );
@@ -114,8 +87,6 @@ if (!checkOnly)
     if (!STEPS.includes(s))
       throw new Error(`--steps ${s}: check | ${STEPS.join(" | ")}`);
 
-// Weekly editions (`week-2026-W41`): only the render step is wired. Upload, attach and telegram have no weekly
-// page or YouTube/Telegram flow yet, so refuse them before anything runs.
 const weekly = isWeekly(date);
 if (
   weekly &&
@@ -133,8 +104,6 @@ const config = JSON.parse(readFileSync(join(ROOT, "config.json"), "utf8"));
 const q = (a) => (/^[\w./:=@,-]+$/.test(a) ? a : JSON.stringify(a));
 const show = (cmd, args) => console.log(`$ ${[cmd, ...args].map(q).join(" ")}`);
 
-// Run a command (or print it with --dry-run). Returns stdout; stdio is shown live on stderr. A failure's error
-// carries the stdout too (an uploader prints ID= before the steps that can still fail).
 function run(cmd, args, opts = {}) {
   show(cmd, args);
   if (dry) return "";
@@ -217,7 +186,6 @@ const summary = (what, targets) =>
     `\n▶ ${what}: ${targets.length ? targets.join(", ") : "nothing to do"}`
   );
 
-// 0. Check: is the date already published? Cheap, so it runs before any writing or rendering.
 if (checkOnly) {
   const left = uploadTodo(rows, langs, await seedFromSite());
   if (!left.length) {
@@ -273,8 +241,6 @@ if (steps.includes("render")) {
   save();
 }
 
-// 1b. Gate (before any upload): every render is a real video with sound, and the text is clean. The EN 9:16 Reels copy is also
-// checked against the Reels spec; a Reel-only problem (e.g. over 90 s) is reported here and stops the facebook step.
 if (steps.includes("gate")) {
   summary(
     "gate",
@@ -328,8 +294,6 @@ function subsTitle() {
 
 const titleFor = (l) => (l === "visub" ? subsTitle() : ytTitle(l));
 
-// STATUS.json is local, so first take ids already on the live day pages: a date uploaded elsewhere must not get
-// a second public copy. The Vietnamese page shows one cut (status.mjs viPageCut), which is returned.
 async function seedFromSite() {
   if (weekly) return null;
   const pages = { en: await dayPageIds(date, "en") };
@@ -446,7 +410,6 @@ if (steps.includes("upload")) {
       showMeta(args);
       continue;
     }
-    // Record an id even from a failed run: YouTube cannot replace a file, so a rerun must not upload it again.
     const up = parseUpload(out);
     const needed = r.youtube?.pending ?? finishSteps(r, privacy);
     if (up.id) {
@@ -475,8 +438,6 @@ if (steps.includes("upload")) {
   }
 }
 
-// 3. Attach the YouTube ids to the day page, per language (every cut of the language needs its id). visub goes to
-// the Vietnamese page with its 16:9 only.
 if (steps.includes("attach")) {
   const viPage = await seedFromSite();
   const todo = attachTodo(rows, langs, { viPage, dry });
@@ -507,7 +468,6 @@ if (steps.includes("attach")) {
       ],
       { cwd: REPO }
     );
-    // A Worker without per-language day videos ignores `lang` and would write VI ids into the EN columns.
     if (
       !dry &&
       !out.includes(`"lang": "${page}"`) &&
@@ -524,9 +484,6 @@ if (steps.includes("attach")) {
   }
 }
 
-// 3b. Facebook Reel: the EN 9:16 cut, once. The Page itself is the record (a Reel whose description has the
-// day link is never posted again, even from a fresh CI checkout); STATUS.json keeps the video id so a rerun
-// after an unclear answer only polls it.
 if (steps.includes("facebook")) {
   const target = mine.find((r) => r.lang === "en" && r.fmt === "9x16");
   if (langs.includes("vi"))
@@ -608,7 +565,6 @@ if (steps.includes("telegram")) {
     ? "PRODUCTION channels"
     : `chat ${override ?? staging ?? "$TELEGRAM_STAGING_CHAT_ID"}${prod ? "" : " (staging)"}`;
   const fmt = tgMode === "card" ? "16x9" : tgFmt;
-  // The card is the Worker's post of a day page's video; visub shares the Vietnamese page, so it has no card.
   const tgLangs =
     tgMode === "card" ? langs.filter((l) => !cutFor(l).subs) : langs;
   const todo = telegramTodo(rows, tgLangs, fmt);
@@ -705,8 +661,6 @@ if (steps.includes("telegram")) {
     });
     record(target, { ...sent, file: "video" });
   }
-  // After the posts, every --prod post (this run's and earlier ones) is recorded on the Worker (`day_video_posts`) for
-  // the day video watchdog. The record is an upsert, so a rerun fills in one that failed.
   const unrecorded = [];
   for (const r of real ? mine.filter((r) => r.telegram) : []) {
     try {

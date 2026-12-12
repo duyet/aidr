@@ -1,5 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
-// The visub cut's screen text: Vietnamese over the English script, voice and timing unchanged.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -91,7 +89,6 @@ const SCRIPT = {
   post: { youtubeTitle: "Nvidia and more | 1999-01-05" },
 };
 
-// A good answer for every field the model is asked about, keyed as the prompt asks.
 const GOOD = {
   "s1.kicker": "Chip Nvidia sang Trung Quốc",
   "s1.headline": "Lượng chip Nvidia *giảm 44%* tại Trung Quốc",
@@ -107,7 +104,6 @@ const GOOD = {
 };
 const asked = (messages) =>
   [...messages[1].content.matchAll(/"key": "([^"]+)"/g)].map((m) => m[1]);
-/** A fake model chain: `answers[model]` maps a key to its answer (default GOOD); records what each call asked. */
 function fakeLlm(answers = {}) {
   const calls = [];
   const llm = async (model, messages) => {
@@ -132,7 +128,6 @@ test("screen fields the edition or the Vietnamese mail already has take that cop
     style: STYLE,
     log: () => {},
   });
-  // CATEGORY_VI is read from apps/web/worker/mail/render.ts, the copy the Vietnamese mail shows.
   assert.equal(categoryLabels().Chips, "Chip");
   assert.deepEqual(fields["s1.category"], {
     en: "Chips",
@@ -144,7 +139,6 @@ test("screen fields the edition or the Vietnamese mail already has take that cop
     vi: "Nghiên cứu",
     from: "edition",
   });
-  // The paper card's title is the edition's title, so it is the site's Vietnamese title.
   assert.deepEqual(fields["s2.paper.title"], {
     en: EDITION.stories[1].title,
     vi: EDITION.stories[1].title_vi,
@@ -177,10 +171,10 @@ test("the model gets the site's Vietnamese for the story as the wording to follo
 test("a model answer that drops a number, a marker or a name goes to the next model; the good fields are kept", async () => {
   const { llm, calls } = fakeLlm({
     m1: {
-      "s1.headline": "Lượng chip Nvidia giảm mạnh tại Trung Quốc", // number 44 and the *marker* lost
-      "s1.kicker": "Chip sang Trung Quốc", // "Nvidia" is in the site's Vietnamese, so it must stay
+      "s1.headline": "Lượng chip Nvidia giảm mạnh tại Trung Quốc",
+      "s1.kicker": "Chip sang Trung Quốc",
       "s2.headline":
-        "Các mô hình AI có thể *giấu năng lực tùy ý* khỏi mọi cuộc kiểm tra năng lực", // 16 words, limit 12
+        "Các mô hình AI có thể *giấu năng lực tùy ý* khỏi mọi cuộc kiểm tra năng lực",
     },
   });
   const fields = await translateScreen({
@@ -539,7 +533,6 @@ test("the visub build shows Vietnamese labels, dateline and screen text, has its
   );
   assert.ok(!cover.includes("Nvidia loses China share"));
 
-  // The English cut never reads screen.visub.json.
   build();
   assert.equal(html("out", "16x9"), enBefore);
   assert.equal(html("out", "cover-16x9"), enCover);
@@ -553,9 +546,9 @@ test("the visub build shows Vietnamese labels, dateline and screen text, has its
 });
 
 const quiet = { script: SCRIPT, edition: EDITION, style: STYLE, log: () => {} };
-const LONG_KICKER = "Lô hàng chip AI của Nvidia sang Trung Quốc"; // 9 words, limit 6
+const LONG_KICKER = "Lô hàng chip AI của Nvidia sang Trung Quốc";
 const LONG_HEADLINE =
-  "Các mô hình AI có thể *giấu năng lực tùy ý* khỏi mọi cuộc kiểm tra năng lực"; // 18 words, limit 12
+  "Các mô hình AI có thể *giấu năng lực tùy ý* khỏi mọi cuộc kiểm tra năng lực";
 
 test("a model that answers too long is asked once more with the failures, before the next model", async () => {
   const prompts = [];
@@ -581,7 +574,6 @@ test("a model that answers too long is asked once more with the failures, before
     prompts.map((p) => p.model),
     ["m1", "m1"]
   );
-  // The retry names each field, its limit and its word count, and asks only for the two that failed.
   assert.match(prompts[1].text, /s1\.kicker: 9 words, 1-6 allowed/);
   assert.match(prompts[1].text, /s2\.headline: 18 words, 3-12 allowed/);
   assert.deepEqual(asked([{}, { content: prompts[1].text }]), [
@@ -638,8 +630,8 @@ test("a quota or balance error skips the model at once, with no retry, and is lo
 });
 
 test("a field only a word or two over its limit after the whole chain keeps the closest answer, and says so", async () => {
-  const twoOver = "Lô hàng chip AI của Nvidia sang Trung"; // 8 words, limit 6
-  const oneOver = "Lô hàng chip AI của Nvidia sang"; // 7 words
+  const twoOver = "Lô hàng chip AI của Nvidia sang Trung";
+  const oneOver = "Lô hàng chip AI của Nvidia sang";
   const logs = [];
   const { llm } = fakeLlm({
     m1: { "s1.kicker": twoOver },
@@ -670,7 +662,7 @@ test("a field far over its limit, or missing a required name, still fails the cu
         m1: {
           "s2.headline": LONG_HEADLINE,
           "s1.kicker": "Chip sang Trung Quốc",
-        }, // 6 over; drops "Nvidia"
+        },
         m2: {
           "s2.headline": LONG_HEADLINE,
           "s1.kicker": "Chip sang Trung Quốc",

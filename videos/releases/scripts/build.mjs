@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-// Build one release film from its film.json, in one language: the 16:9 and 9:16 compositions,
-// the voice-over when the language has one, captions, and the sound (one mix at -14 LUFS).
-//
-//   node scripts/build.mjs v0.1.12                       English: v0.1.12/ and v0.1.12-9x16/
-//   node scripts/build.mjs v0.1.12 --lang vi             Vietnamese: v0.1.12-vi/ and v0.1.12-vi-9x16/
-//   node scripts/build.mjs v0.1.12 --lang vi --capture   capture that language's pages first
-//
-// English copy is film.json's top level; film.json "vi" overrides it field by field (scenes by
-// index). Each language has its own captures (capture/ for en, capture-<lang>/ otherwise).
-//
-// Run from videos/releases/. Needs ffmpeg; --capture needs agent-browser; a voice-over needs
-// HeyGen auth (`npx hyperframes auth refresh`). Times are seconds. Effects are placed so their
-// peak lands on the visual hit.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -32,7 +19,6 @@ const RELEASES = join(HERE, "..");
 const VIDEOS = join(RELEASES, "..");
 const BRAND = join(VIDEOS, "brand");
 const LAUNCH = join(VIDEOS, "aidr-launch/assets");
-// Voice-over providers: HeyGen through media-use, or ElevenLabs (scripts/tts-elevenlabs.mjs).
 const TTS = {
   heygen: join(
     homedir(),
@@ -51,7 +37,6 @@ const langAt = process.argv.indexOf("--lang");
 const lang = langAt > 0 ? process.argv[langAt + 1] : "en";
 const base = JSON.parse(readFileSync(join(root, "film.json"), "utf8"));
 const merge = (a, b) => {
-  // Lists of objects (scenes) merge by index; any other list (rows, stats) is replaced whole.
   const objects = (l) =>
     l.every((x) => x && typeof x === "object" && !Array.isArray(x));
   if (Array.isArray(a) && Array.isArray(b))
@@ -116,14 +101,9 @@ cpSync(join(BRAND, "assets/fonts"), join(root, "assets/fonts"), {
   recursive: true,
 });
 
-// One line per section, voiced with V.provider (default heygen) and cached by provider + voice +
-// speed + text.
 const n = film.scenes.length;
 const V = film.voice;
 const lines = V ? [V.title, ...V.scenes, V.stats, V.close] : [];
-// By default a voice-over uses the house cast (videos/brand/voices.json): hosts alternate per section
-// like a TV show, in an order shuffled with the version as seed, so a re-render keeps the same
-// voices. "cast": false with "provider" and "voice" uses one voice instead.
 let cast = null;
 if (V && V.cast !== false) {
   const all = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
@@ -192,8 +172,6 @@ const voices = lines.map((text, k) => {
   };
 });
 
-// Without a voice-over: fixed lengths on the 120 BPM bar (2s). With one: each section is as
-// long as its line needs (lead + line + tail), rounded up to the beat (0.5s).
 const fixed = { title: 6, scene: 8, stats: 6, close: 6, ...film.timing };
 const MIN = { title: 5.5, scene: 6, stats: film.also ? 6.5 : 4.5, close: 4.5 };
 const LEAD = { title: 0.55, scene: 0.3, stats: 0.5, close: 0.5 };
@@ -220,23 +198,20 @@ const TOTAL = clock;
 const [titleSec, ...rest] = sections;
 const sceneSecs = rest.slice(0, n);
 const [statsSec, closeSec] = rest.slice(n);
-const EXIT = 0.3; // each section slides out over its last 0.3s, then a hard cut
+const EXIT = 0.3;
 
-// Inside a highlight scene (seconds from its start); film.motion can tighten them.
 const S = {
-  win: 0.0, // window slides in
+  win: 0.0,
   num: 0.1,
   label: 0.2,
   title: 0.3,
-  marker: 0.95, // marker sweep, 0.4s
-  cam: 1.5, // camera glides to the detail, 1.1s
-  focus: 2.65, // highlight on the detail
-  rows: 3.1, // first row, then every 3 frames
+  marker: 0.95,
+  cam: 1.5,
+  focus: 2.65,
+  rows: 3.1,
   ...film.motion,
 };
 
-// Spoken words grouped into short lines (house rule: 4 words, break on punctuation), with the
-// spoken forms swapped for how they are written.
 const REPLACE = [
   ...(film.captionReplace ?? []),
   ["AI DR dot today", "aidr.today"],
@@ -268,8 +243,6 @@ voices.forEach((v, k) => {
       }
     }
   }
-  // Lines break at punctuation, at 4 words otherwise, never after a weak word, and a short
-  // punctuated tail (1–2 words) joins the line before it; 6 words at most.
   const WEAK =
     /^(the|a|an|to|of|and|or|its|their|it|has|is|by|at|in|on|for|when|went|you|và|của|cho|các|những|là|để|với|tại|theo|bằng|thì|lại|một|được|khi|có|sẽ)$/i;
   const END = /[.,!?;:]$/;
@@ -279,8 +252,6 @@ voices.forEach((v, k) => {
     cur = [];
   };
   if (lang === "vi") {
-    // Vietnamese words are syllables, so count characters: a clause per line. A long clause is
-    // split before a joining word nearest its middle, so a compound ("bình chọn") never breaks.
     const JOIN =
       /^(và|còn|để|trong|bằng|của|lẫn|sẽ|lên|giữ|với|cho|khi|tại|từ|mà|qua|giờ)$/i;
     words.forEach((w) => {
@@ -328,7 +299,6 @@ voices.forEach((v, k) => {
   });
   flush();
 });
-// A one-word line joins the line before it when they share a section and stay within 6 words.
 for (let i = caps.length - 1; i > 0; i--) {
   const [prev, c] = [caps[i - 1], caps[i]];
   if (
@@ -340,7 +310,6 @@ for (let i = caps.length - 1; i > 0; i--) {
     caps.splice(i, 1);
   }
 }
-// A line on screen under 0.6s joins its neighbour in the same section when the result stays short.
 const short = (c) => c.words.at(-1).e - c.words[0].s < 0.6;
 const fits = (words) =>
   lang === "vi"
@@ -374,7 +343,6 @@ caps.forEach((c, i) => {
   );
 });
 
-// Music: the house "News Theme" (120 BPM), from 16s in where the beat is steady.
 const MUSIC_FROM = 16;
 const MUSIC_VOLUME = film.musicVolume ?? 0.2;
 ff(
@@ -389,7 +357,6 @@ ff(
   "assets/audio/score.mp3"
 );
 
-// Seconds from the start of each effect file to its loudest point (measured for the launch film).
 const PEAK = {
   "click-soft": 0.053,
   whoosh: 0.164,
@@ -411,32 +378,30 @@ for (const name of Object.keys(PEAK))
   );
 
 const hits = [
-  ["pop", 0.2, 0.2], // semicolon lands
-  ["whoosh-short", 0.84, 0.18], // AI and DR open out of the hinge
-  ["impact-bass-1", 1.58, V ? 0.05 : 0.14], // version lands (kept under a voice-over)
-  ["click-soft", 2.2, 0.28], // marker under the version
+  ["pop", 0.2, 0.2],
+  ["whoosh-short", 0.84, 0.18],
+  ["impact-bass-1", 1.58, V ? 0.05 : 0.14],
+  ["click-soft", 2.2, 0.28],
 ];
 sceneSecs.forEach(({ start: t }, i) => {
   hits.push(
-    ["whoosh", t + 0.12, 0.26], // window arrives (statement: the title)
-    ["click-soft", t + S.marker + 0.4, 0.28] // marker done
+    ["whoosh", t + 0.12, 0.26],
+    ["click-soft", t + S.marker + 0.4, 0.28]
   );
   if (SCENE_LAYOUTS[film.scenes[i].layout].capture)
     hits.push(
-      ["whoosh-short", t + S.cam + 0.06, 0.22], // camera glide, fastest part
-      ["click-soft", t + S.focus + 0.05, 0.28] // highlight on
+      ["whoosh-short", t + S.cam + 0.06, 0.22],
+      ["click-soft", t + S.focus + 0.05, 0.28]
     );
 });
 hits.push(
   ["whoosh", statsSec.start + 0.12, 0.26],
-  ["impact-bass-1", closeSec.start + 0.1, V ? 0.05 : 0.14], // logo tile lands
-  ["click-soft", closeSec.start + 1.85, 0.28] // marker under the address
+  ["impact-bass-1", closeSec.start + 0.1, V ? 0.05 : 0.14],
+  ["click-soft", closeSec.start + 1.85, 0.28]
 );
 
 let audioHtml;
 if (V) {
-  // Voice-over: one premixed track. The music is carved about 10 dB under the voice with a
-  // sidechain compressor; effects sit on top; the whole mix is normalised to -14 LUFS.
   const inputs = [];
   const filters = [];
   voices.forEach((v, k) => {
@@ -481,7 +446,6 @@ if (V) {
     `assets/audio/mix-${lang}.wav`
   );
 } else {
-  // Music and effects only, normalised the same way.
   const inputs = ["-i", "assets/audio/score.mp3"];
   const filters = [
     `[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=${MUSIC_VOLUME}[bgm]`,
@@ -509,7 +473,6 @@ if (V) {
 }
 audioHtml = `<audio id="a-mix" src="assets/audio/mix-${lang}.wav" data-start="0" data-duration="${TOTAL}" data-track-index="10" data-volume="1"></audio>`;
 
-// Captions as SRT too, for platforms that take a separate track.
 if (caps.length) {
   const srt = (t) => {
     const ms = Math.round(t * 1000);
@@ -560,7 +523,6 @@ const logoTile = readFileSync(join(BRAND, "assets/logo.svg"), "utf8")
   .replace(/width="160" height="160" /, "")
   .replace(/role="img" aria-label="AI;DR"/, 'class="tile" aria-hidden="true"');
 
-// The wordmark split at the semicolon hinge (paths from brand/assets/logo.svg).
 const P = {
   A: "M69.6 91L55.3 91L49.2 73.4L23.0 73.4L16.9 91L2.5 91L27.6 22.2L44.6 22.2L69.6 91ZM37.1 36.2L36.1 32.8L35.8 33.9Q35.3 35.6 34.6 37.9Q33.9 40.1 26.2 62.6L26.2 62.6L46.0 62.6L39.2 42.8L37.1 36.2Z",
   I: "M88.9 91L74.5 91L74.5 22.2L88.9 22.2L88.9 91Z",
@@ -594,10 +556,6 @@ const capHtml = caps
   )
   .join("\n      ");
 
-// 9:16 keeps text inside the TikTok / Reels safe zone: x 60–960, y 200–1580. Every language and
-// shape is its own HyperFrames project (one project may hold only one root composition):
-// <v>/ is the English 16:9 master, the others sit next to it (<v>-9x16/, <v>-vi/, <v>-vi-9x16/,
-// like aidr-launch-9x16/) with copies of the captures, fonts and sound.
 const suffix = lang === "en" ? "" : `-${lang}`;
 const FORMATS = {
   "16x9": {
@@ -742,8 +700,6 @@ function build(fmtName) {
     const k = VW / (r.w * s.size.w);
     return { x: -r.x * s.size.w * k, y: -r.y * s.size.h * k, scale: k };
   };
-  // The phone window is small, so by default it lands closer: 72% of the master's width,
-  // centred on the highlight (or on the master's view when there is none).
   const tighter = (s) => {
     const { w: ww, h: wh, bar } = win(s);
     const VW = ww - 2;

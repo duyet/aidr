@@ -1,6 +1,5 @@
 import { uiLang } from "./i18n.js";
 
-/** Bilingual is either the dedicated pref or the legacy "both" language. */
 export function isBilingual(settings) {
   return settings.bilingual === true || settings.language === "both";
 }
@@ -20,8 +19,6 @@ function looksVietnamese(text) {
   );
 }
 
-/** Title rows for a story, from each language's own column. In single-language
- *  VI the labelled English fallback is kept (the EN badge in the row). */
 function ownTitles(story) {
   const viRaw = story.title_vi?.trim() || "";
   const vi = viRaw || (looksVietnamese(story.title) ? story.title : "") || null;
@@ -67,9 +64,6 @@ export function summaryRows(story, settings) {
     .filter((row) => row.text);
 }
 
-/** The one place a story's language is chosen. Renderers take this, never the
- *  raw story JSON or the settings' language prefs. `raw` is for the story
- *  dialog, which normalises its own copy. */
 export function displayStory(story, settings) {
   const titles = titleRows(story, settings);
   const summaries = summaryRows(story, settings);

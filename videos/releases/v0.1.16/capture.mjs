@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Capture the live surfaces this film shows, read-only, into capture/ (ignored: story photos are
-// third-party). Desktop shots feed the 16:9 cuts, mobile shots the 9:16 cuts; *-vi for Vietnamese.
-//
-//   PUPPETEER_CORE=<path to puppeteer-core> CHROME=<chrome binary> node v0.1.16/capture.mjs [name ...]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -23,9 +19,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME, arg
 try {
   for (const [form, viewport] of Object.entries(VIEWPORTS)) {
     for (const [name, entry] of Object.entries(film.captures.pages).filter(([n]) => !only.length || only.includes(n))) {
-      // An entry is a path, or { path, desktop?, mobile? } with viewport overrides for one form.
       const { path, ...forms } = typeof entry === "string" ? { path: entry } : entry;
-      // A fresh page per shot: a page reused across origins can detach mid-navigation.
       const page = await browser.newPage();
       await page.setViewport({ ...viewport, ...forms[form] });
       const url = path.startsWith("http") ? path : SITE + path;

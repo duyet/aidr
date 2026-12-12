@@ -1,5 +1,3 @@
-// The web look is the source of truth; the extension must paint with the same
-// tokens. These tests fail when the two surfaces drift apart.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -10,7 +8,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (rel) => readFileSync(join(here, rel), "utf8");
 const tokensCss = read("tokens.css");
 
-/** Custom properties declared directly in the first block after `selector`. */
 function tokensOf(css, selector) {
   const start = css.indexOf(selector);
   assert.ok(start >= 0, `selector ${JSON.stringify(selector)} missing`);
@@ -64,8 +61,6 @@ test("extension stylesheet does not redefine shared color tokens", () => {
 });
 
 test("every themed light token has a dark value", () => {
-  // Fonts and radius are theme-independent, and white-on-red stays white;
-  // every other color must be declared for dark mode.
   const themeless =
     /^(editorial-font-|content-font-|reader-font-|radius$|destructive-foreground$)/;
   const missing = Object.keys(light).filter(

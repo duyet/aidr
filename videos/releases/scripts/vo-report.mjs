@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// The voice check for a release film (aidr-video-review, vo.natural): every spoken part with its rate,
-// then the problems rubric.mjs finds. Reads <v>/assets/audio/vo-<lang>.json, written by the film's build.
-//
-//   node scripts/vo-report.mjs v0.1.16 [en|vi]
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { voiceProblems } from "../../../.agents/skills/aidr-video-review/scripts/rubric.mjs";

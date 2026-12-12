@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Capture the live aidr.today surfaces the launch film shows, read-only, into capture/ (ignored:
-// story photos are third-party). Desktop shots feed the 16:9 cut, mobile shots the 9:16 cut.
-//
-//   node scripts/capture.mjs            (from videos/aidr-launch-2026)
-//
-// Needs puppeteer-core (PUPPETEER_CORE=<path to the package>) and a Chrome binary (CHROME=<path>).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 

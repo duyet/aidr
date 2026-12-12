@@ -1,9 +1,3 @@
-// Stinger variants between segments (look axis "transition"). `html(w)` is the inside of one stinger clip
-// (w.label: the next rank, or ";" before the outro); `motion(tl, w, W, h)` animates that clip around W.at, the cut,
-// coming in over h.IN seconds and leaving over h.OUT.
-// The arrival eases in and out, so it is fastest at W.hit, halfway in, and settles into full cover at W.at instead
-// of stopping dead on it. W.hit is also where the storyIn effect peaks (sound.mjs cuesFor).
-
 export const STINGER = { in: 0.32, out: 0.4 };
 
 const slide = (tl, w, W, h) => {

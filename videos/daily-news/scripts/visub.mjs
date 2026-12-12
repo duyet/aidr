@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// Vietnamese subtitles for the English cut (the `visub` cut in lang.mjs): translate the English captions.srt
-// into captions.visub.json + captions.visub.srt, one Vietnamese cue per English cue at the same times.
-// Cues are 1-4 word fragments, so whole sentences (consecutive cues up to . ! ?) are translated and the
-// Vietnamese is split back over the sentence's cues in proportion to the English text. The YouTube title from
-// script.json is translated in the same call (the Vietnamese Telegram caption); a title over YouTube's 100 characters
-// is asked for once more, shorter, else replaced by "Bản tin AI;DR | <edition date>", and never discards the lines.
-// Model: the auto-script.mjs chain through anyrouter (videoModels: a key from local-llm-key.mjs, ANYROUTER_VIDEO_MODEL); the house style
-// is read from the Worker (VI_STYLE in apps/web/worker/llm/vi-style.ts, RULES_OVERVIEW in llm/translate.ts), never copied here.
-// An answer is checked (same line count, no empty or untranslated line, every number kept, AI;DR and aidr.today
-// kept, the text lint) and the next model is tried; no key or no valid answer exits 1.
-// The json is the cache: a rerun with the same English cues reuses it, and the same cue texts at new times (a
-// re-voiced cut) are retimed without a model call (--force translates again).
-// --youtube writes youtube.visub.json instead: the Vietnamese YouTube title (the translated one above), description
-// and tags, from the English 16:9 description in posts.md. Each line is translated alone and cached by its text,
-// so moved chapter times are not translated again; a line of hashtags stays that many hashtags.
-// Usage: node scripts/visub.mjs <date> [--youtube] [--force]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { complete, retry5xx, videoModels } from "./auto-script.mjs";
@@ -52,7 +36,6 @@ export const formatSrt = (cues) =>
     .map((c, i) => `${i + 1}\n${c.start} --> ${c.end}\n${c.text}\n`)
     .join("\n");
 
-/** Consecutive cues up to one that ends a sentence: [{ cues: [index], en }]. */
 export function sentences(cues) {
   const out = [];
   let cur = [];
@@ -66,14 +49,10 @@ export function sentences(cues) {
   return out;
 }
 
-/** Split a translated sentence over its cues in proportion to the English cue lengths; every cue gets a word.
- *  A cut within two words of a comma or other clause mark moves to it: Vietnamese words are several
- *  space-separated syllables, so a blind cut splits words such as "bản | tin". */
 export function splitAcross(vi, enTexts) {
   const words = vi.trim().split(/\s+/).filter(Boolean);
   const n = enTexts.length;
   if (n === 1) return [words.join(" ")];
-  // Fewer words than cues (rare): each cue shows the whole line rather than an empty one.
   if (words.length < n) return enTexts.map(() => words.join(" "));
   const weights = enTexts.map((t) => Math.max(1, t.length));
   const total = weights.reduce((a, b) => a + b, 0);
@@ -99,7 +78,6 @@ export function splitAcross(vi, enTexts) {
   return out;
 }
 
-/** Word timings for a burned cue: the words share [start, end] in proportion to their length. */
 export function spreadWords(text, start, end) {
   const words = text.trim().split(/\s+/).filter(Boolean);
   const weights = words.map((w) => w.length + 1);
@@ -112,7 +90,6 @@ export function spreadWords(text, start, end) {
   });
 }
 
-/** Why a cache does not belong to these English cues (null = it does). Times and English text must match. */
 export function subsMismatch(cached, enCues) {
   if (!Array.isArray(cached)) return "no cues";
   if (cached.length !== enCues.length)
@@ -126,8 +103,6 @@ export function subsMismatch(cached, enCues) {
   return i < 0 ? null : `cue ${i + 1} differs`;
 }
 
-/** A cache moved onto new cue times when only the times changed (same cues, same English text), else null.
- *  A re-voiced cut (a fresh CI runner keeps no voice files) times the same script differently. */
 export function retime(cached, enCues) {
   if (
     !Array.isArray(cached) ||
@@ -142,7 +117,6 @@ export function retime(cached, enCues) {
   }));
 }
 
-/** The Worker's Vietnamese house style (VI_STYLE with its KEEP_ENGLISH_PROSE, and RULES_OVERVIEW), read from source. */
 export function houseStyle(workerDir = WORKER) {
   const viStyle = readFileSync(join(workerDir, "llm/vi-style.ts"), "utf8");
   const translate = readFileSync(join(workerDir, "llm/translate.ts"), "utf8");
@@ -164,7 +138,6 @@ export function houseStyle(workerDir = WORKER) {
   return { style: filled, overview };
 }
 
-// YouTube rejects a longer title; the same title heads the Vietnamese day page and Telegram caption.
 const TITLE_MAX = 100;
 const chars = (t) => [...t.normalize("NFC")].length;
 
@@ -209,8 +182,6 @@ export function lineProblems(label, en, vi) {
 const parseAnswer = (text) =>
   JSON.parse(text.replace(/^[\s\S]*?(\{)/, "$1").replace(/\}[^}]*$/, "}"));
 
-/** Parse and check one model answer (`check` judges each line). Returns { title, lines, problems }.
- *  A title over TITLE_MAX is not a problem here: fitTitle replaces it without discarding the lines. */
 export function checkAnswer(text, lines, title, check = lineProblems) {
   const json = parseAnswer(text);
   const out = Array.isArray(json.lines)
@@ -224,8 +195,6 @@ export function checkAnswer(text, lines, title, check = lineProblems) {
   return { title: title ? viTitle : null, lines: out, problems };
 }
 
-/** The edition date as the Vietnamese titles write it ("3/10/2026", as build.mjs's shortDate); "" unless `date` is a
- *  real YYYY-MM-DD (a weekly edition's `week-2026-W41` has none). Never read from model text. */
 function viDate(date) {
   const d = new Date(`${date}T12:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") &&
@@ -248,9 +217,6 @@ function titlePromptFor(en, vi, style = houseStyle()) {
   ];
 }
 
-/** A translated title within TITLE_MAX. A longer one goes back to the model that wrote it, once, with the limit and
- *  its length. A retry that fails or is still long gives way to "Bản tin AI;DR | <edition date>": model text is never
- *  cut, since a cut Vietnamese clause can drop the words that reverse or limit it. The lines already passed and are kept. */
 async function fitTitle({ en, vi, date, model, llm, style, log }) {
   if (chars(vi) <= TITLE_MAX) return vi.normalize("NFC");
   log(
@@ -276,7 +242,6 @@ async function fitTitle({ en, vi, date, model, llm, style, log }) {
   return fixed;
 }
 
-/** The first model whose answer `check(text)` passes ({ problems: [] , ...}); throws with what each model got wrong. */
 async function firstValid({ what, models, llm, messages, check, log }) {
   if (!models.length) throw new Error("no model to translate with");
   const tried = [];
@@ -293,11 +258,6 @@ async function firstValid({ what, models, llm, messages, check, log }) {
   throw new Error(`no valid Vietnamese ${what}:\n  ${tried.join("\n  ")}`);
 }
 
-/**
- * Translate English cues. `llm(model, messages)` returns the raw model text (injected for tests). `date` is the
- * edition's YYYY-MM-DD, the only date a fallback title carries.
- * Returns { model, title, cues: [{ start, end, en, vi }] }; throws when no model gives a valid answer.
- */
 export async function translateCues({
   cues,
   title,
@@ -348,7 +308,6 @@ export async function translateCues({
   };
 }
 
-/** The English 16:9 title, description and tags from posts.md (the block yt-meta.py --daily reads). */
 export function enPost(postsMd) {
   const yt = postsMd
     .match(/<!-- posts:en -->([\s\S]*?)<!-- \/posts:en -->/)?.[1]
@@ -373,8 +332,6 @@ export function enPost(postsMd) {
   return out;
 }
 
-/** A description line as { head, text, tail }: a chapter time or list number before the text and a link after it
- *  stay as written; only `text` is translated. */
 export function splitLine(line) {
   const m = line.match(/^(\d+:\d{2}\s+|\d+\.\s+)?(.*?)(\s*https?:\/\/\S+)?$/);
   return { head: m[1] ?? "", text: m[2], tail: m[3] ?? "" };
@@ -382,7 +339,6 @@ export function splitLine(line) {
 
 const HASHTAGS = /^#\S+(\s+#\S+)*$/;
 
-/** Problems with one translated description line: every link kept; a line of hashtags stays that many plain hashtags. */
 export function postLineProblems(label, en, vi) {
   if (!HASHTAGS.test(en)) {
     const lost = (en.match(/https?:\/\/\S+/g) ?? []).filter(
@@ -413,22 +369,14 @@ export function postPromptFor(lines, style = houseStyle()) {
   ];
 }
 
-// The Vietnamese-voice cut's extra tags (build.mjs UI vi ytTags).
 const VI_TAGS = ["tin AI hôm nay", "trí tuệ nhân tạo"];
 
-/** aidr.today links for Vietnamese readers: the day page and home page with ?lang=vi, as build.mjs writes them. */
 export const viLinks = (text) =>
   text.replace(
     /https:\/\/aidr\.today(\/date\/\d{4}-\d{2}-\d{2})?\/?(?=\s|$)/gm,
     (_, day) => `https://aidr.today${day ?? "/"}?lang=vi`
   );
 
-/**
- * Vietnamese YouTube metadata for the visub cut. `en` is enPost(posts.md); `title` the translated title (the
- * Telegram caption), else the English title is translated with the lines. `cached` maps English line texts to
- * Vietnamese; only new texts go to the model (`chain()` → { models, llm }, called only then).
- * Returns { model, lines, title, desc, tags }: lines is the cache for the next run.
- */
 export async function translatePost({
   en,
   title,
@@ -487,8 +435,6 @@ export async function translatePost({
   return { model, lines, title: viTitle, desc, tags };
 }
 
-/** The subtitle path of the CLI: the English captions of editions/<date> to Vietnamese cues, json and srt. `chain()`
- *  gives { models, llm } and is called only when a model is needed. */
 export async function buildSubs({ date, force = false, chain, root = ROOT }) {
   const cut = cutFor("visub");
   const dir = join(root, "editions", date);

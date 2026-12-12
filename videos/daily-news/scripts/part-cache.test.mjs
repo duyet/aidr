@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/part-cache.test.mjs
 import assert from "node:assert/strict";
 import {
   existsSync,

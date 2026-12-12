@@ -1,8 +1,3 @@
-/*
- * Lucide glyphs the new tab draws from script (24x24 viewBox, stroke 2, round
- * caps), the same shapes apps/web renders through lucide-react.
- */
-
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const ICONS = {

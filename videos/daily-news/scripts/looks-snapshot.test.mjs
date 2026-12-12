@@ -1,6 +1,3 @@
-// Output snapshot: the registry must keep building the same pages for the same inputs. Each committed edition
-// is built in a scratch root (no voice, no audio) and every page's sha256 is compared with looks.snapshot.json.
-// A change that is meant to alter the render refreshes it: UPDATE_SNAPSHOT=1 node --test scripts/looks-snapshot.test.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +22,6 @@ function pageHashes(date) {
   const edition = read(join(src, "edition.json"));
   writeFileSync(join(dst, "script.json"), JSON.stringify(script));
   writeFileSync(join(dst, "edition.json"), JSON.stringify(edition));
-  // Assets are not committed, and build drops an image whose file is missing: stand in an empty file for each.
   for (const f of new Set([
     ...script.stories.flatMap((s) => s.images ?? []),
     ...edition.stories.flatMap((s) => s.images.map((im) => im.local)),

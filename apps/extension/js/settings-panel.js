@@ -26,7 +26,6 @@ const BG_SWATCHES = [
   { key: "dark", color: "#2a2a28" },
   { key: "black", color: "#000000" },
 ];
-// Accent ink matches the website's Customize swatches.
 const ACCENT_COLORS = {
   yellow: "#F5C518",
   blue: "#4C8DFF",
@@ -105,10 +104,6 @@ function choiceButton(label, pressed, onClick, extraClass = "") {
   );
 }
 
-/**
- * Tabbed prefs UI matching aidr.today PrefsPanel (Aa dialog).
- * Used by the new-tab popover and chrome://extensions options page.
- */
 export function mountSettingsPanel(root, settings, onSaved) {
   root.replaceChildren();
 
@@ -128,7 +123,6 @@ export function mountSettingsPanel(root, settings, onSaved) {
     root.replaceChildren(buildShell());
   };
 
-  /** Choice pills; numbers pass through, string options carry a COPY key. */
   const choiceRow = (options, current, onPick, className = "prefs-grid-3") => {
     const row = el("div", { className });
     for (const option of options) {
@@ -608,11 +602,6 @@ export function mountSettingsPanel(root, settings, onSaved) {
   paint();
 }
 
-/**
- * Aa popover like aidr.today PrefsPanel — fixed + high z-index so page
- * content cannot sit above the controls (the old drawer used z-index: 2
- * under .news-content z-index: 10, which made settings unclickable).
- */
 export function bindPrefsPopover({ getSettings, onChange, triggers }) {
   let openBtn = null;
   let dialog = null;

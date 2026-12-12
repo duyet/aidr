@@ -1,5 +1,3 @@
-// Grounds behind the stories (look axis "background"): #root carries `bg-<id>`.
-
 export const BACKGROUNDS = [
   { id: "paper", auto: true, css: "" },
   {

@@ -1,20 +1,10 @@
 import { isSiteUrl, normalizeLang, withSiteLang } from "./site-url.js";
 
-/**
- * Tag aidr.today links so website GA can attribute new-tab clicks.
- * No analytics SDK here — privacy policy forbids one; params only.
- */
-
 export const EXT_REF = "extension";
 export const EXT_UTM_SOURCE = "extension";
 export const EXT_UTM_MEDIUM = "newtab";
 export const EXT_UTM_CAMPAIGN = "aidr_ext";
 
-/**
- * @param {string} url
- * @param {string} [content] utm_content — e.g. tldr, story, brand, submit
- * @returns {string}
- */
 export function withExtRef(url, content = "link", lang = "vi") {
   if (typeof url !== "string" || !url.trim()) return url;
   try {
@@ -33,11 +23,6 @@ export function withExtRef(url, content = "link", lang = "vi") {
   }
 }
 
-/**
- * Form actions must not carry `lang`: GET form submission serializes the
- * hidden lang field alongside the action, which would otherwise create two
- * locale parameters. The hidden field remains the single source of truth.
- */
 export function formActionWithExtRef(url, content = "link", lang = "vi") {
   const tagged = withExtRef(url, content, lang);
   if (!isSiteUrl(tagged)) return tagged;
@@ -50,7 +35,6 @@ export function formActionWithExtRef(url, content = "link", lang = "vi") {
   }
 }
 
-/** Rewrite aidr.today href/action on a root element (static chrome). */
 export function tagSiteLinks(root, contentBySelector = {}, lang = "vi") {
   if (!root?.querySelectorAll) return;
   const defaults = {
@@ -92,9 +76,7 @@ export function tagSiteLinks(root, contentBySelector = {}, lang = "vi") {
           ? "nav"
           : "link";
       a.href = withExtRef(a.href, content, lang);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 }
 

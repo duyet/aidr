@@ -1,9 +1,3 @@
-/**
- * Port of apps/web/src/lib/highlight.ts and keyword-highlight.ts — same
- * needles, word-boundary rule, and 3-highlight cap as the news homepage, plus
- * the number/entity split the digest and the story rows paint.
- */
-
 const MAX_HIGHLIGHTS = 3;
 
 const isLetter = (ch) => /\p{L}/u.test(ch);
@@ -53,7 +47,6 @@ export const TITLE_KEYWORDS = [
   "RAG",
 ];
 
-/** Runtime-learned keywords from topic frequency (the feed's learnedKeywords). */
 let learnedKeywordsCache = [];
 
 export function setLearnedKeywords(keywords) {
@@ -143,7 +136,6 @@ export function highlightTitle(title, tags) {
   return segments;
 }
 
-/** Digest and story text: numbers with a unit become `num`, names `entity`. */
 const MAX_NUMBERS = 4;
 
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/giu;
@@ -181,7 +173,6 @@ function overlaps(a, list) {
   return list.some((b) => a.start < b.end && a.end > b.start);
 }
 
-/** Money, percentages and scaled or approximate numbers, in text order. */
 export function numberRanges(text) {
   const urls = urlRanges(text);
   const out = [];
@@ -198,9 +189,6 @@ export function numberRanges(text) {
   return out;
 }
 
-/** Whole-word, case-insensitive: does `needle` appear in `text` spelled with
- * a capital letter? Topic tags are stored lowercase; only the ones the text
- * spells like a name are entities. */
 function appearsAsName(text, needle) {
   const lower = text.toLowerCase();
   const n = needle.toLowerCase();
@@ -242,10 +230,6 @@ export function entityRanges(text, tags) {
   return out;
 }
 
-/**
- * Splits `text` into plain, number and entity segments. Numbers win an
- * overlap, URLs are never highlighted, and the segments join back to `text`.
- */
 export function highlightKeywords(text, tags = []) {
   if (!text) return [{ text, kind: null }];
   const ranges = numberRanges(text).map((r) => ({ ...r, kind: "num" }));

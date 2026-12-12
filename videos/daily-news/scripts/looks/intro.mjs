@@ -1,21 +1,13 @@
-// Intro variants (look axis "intro"). Each entry is the whole variant: its markup, its CSS, its motion and its
-// sound cues. `html(c)` gets the build's context (stories, date parts, labels, helpers); `motion(tl, I, h)` runs in
-// the page with the paused timeline, `__DN.intro` and the shared helpers; `cues(c)` returns [cue, at, gain] for
-// config.sfx.cues. `auto` puts it in the daily rotation. `bed` is the phrase start of the music bed the intro's cut opens on (looks/sound.mjs BED); every intro names a different one. Motion functions are serialized into the page, so they use
-// only their arguments and page globals.
 import { gridCss } from "../grid.mjs";
 
 const plain = (headline) => headline.replace(/\*/g, "");
 const category = (c, s) => s.category ?? c.byRank[s.rank]?.category ?? "";
-// A story's picture, else its paper card (venue and title) when it has none, so no frame shows an empty box.
 const face = (c, s) => {
   const img = c.firstImage(s);
   return img
     ? `<img src="${c.esc(img)}" alt="" />`
     : `<div class="pcard"><span>${c.esc(s.paper?.venue ?? c.byRank[s.rank]?.source ?? "")}</span><b>${c.esc(s.paper?.title ?? s.kicker)}</b></div>`;
 };
-// A `.face` box holds a picture or a paper card; each intro positions the box. The card's type is sized in container
-// units, so one rule fits a strip cell, a square and a half-frame panel.
 const FACE_CSS = `
 #intro .face {
   overflow: hidden;
@@ -105,9 +97,6 @@ export const INTROS = [
           I.start
         );
       });
-      // A tile lifts while the intro names its story; the others step back. The lift grows a tile by
-      // about 36px whatever its size (1.06 for a six-story tile), so a hero or half-frame tile stays
-      // inside the frame.
       const F = I.focus ?? [];
       F.forEach((f) => {
         const tile = h.$(`.tile[data-rank="${f.rank}"]`);
@@ -355,9 +344,6 @@ export const INTROS = [
     id: "cover",
     auto: true,
     bed: 16,
-    // frame.md's Cover: the cover still's story as a half-frame picture with a date tab, its hook as the display,
-    // and a footer band naming the other stories. Then the picture pushes in, the band is underlined cell by cell,
-    // and a story the intro names takes the picture and the band.
     html: (c) => {
       const others = c.stories.filter((s) => s !== c.lead);
       const alts = others
@@ -412,7 +398,6 @@ export const INTROS = [
           I.start + 0.8 + i * 0.25
         );
       });
-      // A named story in the band takes the picture; naming the lead (or a story with no picture) gives it back.
       const F = I.focus ?? [];
       F.forEach((f, k) => {
         const cell = h.$(`.cv-cell[data-rank="${f.rank}"]`);
@@ -646,9 +631,6 @@ export const INTROS = [
     id: "date-slam",
     auto: true,
     bed: 24,
-    // frame.md's Poster Panel: the cover still's picture full bleed, and a flat yellow panel with the date set big
-    // and the intro title. The rule under the date sweeps on the hit, the picture pushes in, and a story the intro
-    // names takes the picture.
     html: (c) => {
       const alts = c.stories
         .filter((s) => s !== c.lead && c.firstImage(s))
@@ -803,9 +785,6 @@ export const INTROS = [
     id: "chapter",
     auto: true,
     bed: 32,
-    // frame.md's Chapter Divider: the story count as a jumbo numeral, a rail label up the left edge (across the
-    // top in 9:16), the intro title, and every story's picture in a strip. Then the numeral drifts, each strip cell
-    // is underlined in turn, and a cell the intro names lifts while the others step back.
     html: (c) => {
       const n = c.stories.length;
       const cells = c.stories
@@ -824,7 +803,6 @@ export const INTROS = [
       ...c.focus.map((f) => ["tick", f.at, 0.8]),
     ],
     motion: (tl, I, h) => {
-      // A cross-year week's range is too long for the rail even at 14px, so it drops the show name.
       const rail = h.$(".ch-rail span");
       if (!h.fitWidth(rail, 14)) {
         h.$("b", rail).remove();
@@ -1049,15 +1027,10 @@ export const INTROS = [
     id: "hinge",
     auto: true,
     bed: 40,
-    // The semicolon hinge (brand.md): two stories' pictures either side of a yellow band carrying the date, a
-    // jumbo semicolon and the count. The intro's named stories take the two sides when they can. Then the pictures
-    // push in opposite ways, each caption is underlined, and the side the intro names holds while the other steps
-    // back.
     html: (c) => {
       const named = c.focus
         .map((f) => c.stories.find((s) => s.rank === f.rank))
         .filter(Boolean);
-      // Pictures first: a named story with one, the cover's story, any story with one, then the rest.
       const pair = [
         ...new Set([
           ...named.filter((s) => c.firstImage(s)),
@@ -1307,9 +1280,6 @@ ${second}`;
     id: "headline-stack",
     auto: true,
     bed: 48,
-    // frame.md's Strand List: a dated header, the intro title, then one numbered row per story with its picture,
-    // kicker and headline over hairline rules. Then the list drifts, each row is underlined in turn, and a row the
-    // intro names holds while the others step back.
     html: (c) =>
       `<div class="hs" style="--n:${c.stories.length}"><div class="hs-top"><span>${c.esc(c.DOW.toUpperCase())} ${c.pad2(c.DAY)} ${c.esc(c.MON.toUpperCase())}</span><span>${c.esc(c.UI.daily)} · ${c.esc(c.UI.topIn(c.stories.length))}</span></div><div class="hs-title">${c.esc(c.title)}</div><div class="hs-rows">${c.stories
         .map(
@@ -1478,9 +1448,6 @@ ${second}`;
     id: "countdown",
     auto: true,
     bed: 56,
-    // The masthead: the logo, the show line, the intro title and the dateline, centred over a row of numbered
-    // squares, one per story picture. Then the squares are underlined from the last rank to the first, and a square
-    // the intro names lifts while the others step back.
     html: (c) =>
       `<div class="cd">${c.logo("cd-logo")}<div class="cd-eyebrow">AI;DR ${c.esc(c.UI.brief)}${c.esc(c.issueTag)}</div><div class="cd-title">${c.esc(c.title)}</div><div class="cd-date">${c.esc(c.dateline)}</div><div class="cd-row" data-n="${c.stories.length}" style="--n:${c.stories.length}">${c.stories
         .map(
@@ -1515,7 +1482,6 @@ ${second}`;
           { scale: 1.12, duration: I.dur, ease: "none" },
           I.start
         );
-        // Last rank first: the row counts down to the lead.
         tl.fromTo(
           h.$(".cd-bar", s),
           { scaleX: 0 },

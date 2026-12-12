@@ -1,5 +1,3 @@
-// node --test videos/daily-news/scripts/youtube-finish.test.mjs
-// A video that reached YouTube but missed its thumbnail or playlist is finished on a rerun, never left public and bare.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

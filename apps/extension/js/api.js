@@ -7,12 +7,6 @@ import { apiUrl, normalizeLang } from "./site-url.js";
 
 const CACHE_KEY = "newsTabFeedCache";
 
-/**
- * A saved digest younger than this paints without any network call. The
- * pipeline publishes every 30 minutes and the API edge caches for 5, so a
- * newer copy cannot exist sooner. The service worker refreshes the cache on a
- * 30-minute alarm (js/background.js), so most new tabs open with zero fetches.
- */
 export const CACHE_FRESH_MS = 5 * 60 * 1000;
 
 function asChrome() {
@@ -36,7 +30,6 @@ export function storyUrl(apiBase, id, lang = "vi") {
   );
 }
 
-/** Single published story for the in-tab dialog. Null on 404/network. */
 export async function fetchStory(apiBase, id, lang = "vi", fetchImpl = fetch) {
   const key = String(id || "").trim();
   if (!key) return null;
@@ -54,7 +47,6 @@ function clipText(value) {
   return typeof value === "string" ? value : "";
 }
 
-/** Names the site learned from topic frequency; the highlighter reads them. */
 function learnedKeywordsFrom(raw) {
   return Array.isArray(raw?.learnedKeywords)
     ? raw.learnedKeywords.map(clipText).filter(Boolean)
@@ -308,7 +300,6 @@ export function normalizeDigest(raw) {
     totalStories: Number(raw?.totalStories) || stories.length,
     lastFetchedAt: Number(raw?.lastFetchedAt) || 0,
     updatedAt: Number(raw?.updatedAt) || Date.now(),
-    // Unknown (the public digest says nothing) counts as "there may be more".
     hasMore: raw?.hasMore !== false,
     learnedKeywords: learnedKeywordsFrom(raw),
   };
@@ -324,11 +315,6 @@ function cacheSlot(apiBase, lang = "vi") {
   return `${CACHE_KEY}:${normalizeApiBase(apiBase)}:${normalizeLang(lang)}`;
 }
 
-/**
- * `cache: "default"` lets the browser reuse a response inside the API's own
- * Cache-Control max-age. The API sends no ETag / Last-Modified, so there is
- * no conditional request to make. The reload button passes "no-cache".
- */
 async function readJson(url, cache = "default") {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_MS);
@@ -348,7 +334,6 @@ async function readJson(url, cache = "default") {
   }
 }
 
-/** Saved digest plus when it was saved. Null when nothing is cached. */
 async function readCacheEntry(apiBase, lang = "vi") {
   try {
     const key = cacheSlot(apiBase, lang);
@@ -360,9 +345,7 @@ async function readCacheEntry(apiBase, lang = "vi") {
         savedAt: Number(cached.savedAt) || 0,
       };
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return null;
 }
 
@@ -386,12 +369,9 @@ export async function writeCachedDigest(digest, apiBase, lang = "vi") {
         savedAt: Date.now(),
       },
     });
-  } catch {
-    // ignore quota
-  }
+  } catch {}
 }
 
-/** Stable key so the new tab can skip a no-op live re-paint. */
 export function digestPaintKey(digest) {
   if (!digest || typeof digest !== "object") return "";
   const first = digest.stories?.[0]?.id || "";
@@ -428,10 +408,7 @@ export async function fetchDigest(
         cache
       );
       digest = enrichDigest(digest, feed);
-    } catch {
-      // /api/feed has no CORS for web previews; unpacked MV3 host_permissions
-      // still succeed. Public digest is enough for AI;DR + stories.
-    }
+    } catch {}
     digest.lastFetchedAt = Date.now();
     await writeCachedDigest(digest, base, locale);
     return { digest, source: "public", stale: false };
@@ -453,13 +430,8 @@ export async function fetchDigest(
   }
 }
 
-/** Empty days one press steps over before it gives up and keeps its place. */
 const MAX_EMPTY_DAYS = 14;
 
-/**
- * The one day before `before` that has stories (web GridFeed Load more).
- * `cursor` is where the next press starts. Throws when a request fails.
- */
 export async function fetchEarlierDay(apiBase, before, lang = "vi") {
   const base = normalizeApiBase(apiBase);
   const locale = normalizeLang(lang);
@@ -474,17 +446,11 @@ export async function fetchEarlierDay(apiBase, before, lang = "vi") {
     const hasMore = raw.hasMore !== false;
     if (days.length) return { days, hasMore, cursor: days.at(-1).date };
     if (!hasMore) return { days, hasMore, cursor };
-    // A day with no stories: step back, or the cursor never moves.
     cursor = dayBefore(cursor);
   }
   return { days: [], hasMore: true, cursor };
 }
 
-/**
- * Stale-while-revalidate. `onCache` runs before any network so a new tab can
- * paint immediately. A cache younger than CACHE_FRESH_MS is the answer; an
- * older one is revalidated in the background.
- */
 export async function hydrateDigest(
   apiBase,
   { onCache, onLive, lang = "vi" } = {}
@@ -512,10 +478,6 @@ export async function hydrateDigest(
   }
 }
 
-/**
- * Background refresh for the service worker alarm. Skips the network while
- * the saved digest is still fresh. Returns true when it fetched.
- */
 export async function prefetchDigest(apiBase, lang = "vi") {
   const base = normalizeApiBase(apiBase);
   const locale = normalizeLang(lang);

@@ -1,19 +1,14 @@
-// The film's one paused timeline. Inlined by build.mjs after `const CFG = {...}` (shape, section
-// times, word-timed tag hits, machine anchors, capture sizes). Seek-safe: one timeline, explicit
-// from-states, no repeats, no randomness, transforms and opacity only.
 (() => {
   const { W, H, tall, TOTAL, title, close, scenes, machine } = CFG;
   const tl = gsap.timeline({ paused: true });
   const $ = (id) => document.getElementById(id);
   const F = 1 / 30;
-  // Arrive fast, land soft: each frame covers 15% of the remaining distance (aidr-motion-designer).
   const park = (dur, k = 0.15) => (p) => (1 - (1 - k) ** (p * dur * 30)) / (1 - (1 - k) ** (dur * 30));
   const go = (el, from, to, at, dur, ease) => tl.fromTo(el, from, { ...to, duration: dur, ease: ease ?? park(dur), immediateRender: false }, at);
   const arrive = (el, from, to, at, dur = 0.6) => go(el, from, to, at, dur);
   const leave = (el, to, at, dur = 0.3) => tl.to(el, { ...to, duration: dur, ease: "power2.in" }, at);
   const push = (el, from, to, amount = 0.03) => tl.fromTo(el, { scale: 1 }, { scale: 1 + amount, duration: to - from, ease: "none" }, from);
 
-  // Title on yellow; the hatch opens onto the machine.
   const titleEnd = title.start + title.dur;
   push($("title-cam"), 0, titleEnd + 0.6, 0.04);
   tl.fromTo($("title-lock"), { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: park(0.5) }, 0.1);
@@ -25,7 +20,6 @@
   go($("title-cam"), { y: 0 }, { y: -H * 0.52 }, hatch, 0.6, "power2.in");
   go($("title-cam"), { opacity: 1 }, { opacity: 0 }, hatch - 0.15, 0.22, "power2.in");
 
-  // The machine camera: frames one station per highlight inside the region left of the window.
   const st = machine.stations;
   const [vbW, vbH] = machine.viewBox;
   const REGION = tall ? [0, 470, W, 520] : [0, 280, 1010, 660];
@@ -58,50 +52,40 @@
     prev = to;
   });
 
-  // Tags float above the station's anchor, stacked; they keep the size a reader can take in.
   const tagScale = (s) => (tall ? 1.05 : 1) / Math.max(0.6, FRAME[s.station]().scale);
   const ring = $("ring");
   const beltAt = (u) => [0, 1].map((k) => machine.belt[0][k] + (machine.belt[2][k] - machine.belt[0][k]) * u);
-  const front = (len) => [-0.42 * len, 0.9 * len]; // toward the viewer in screen space
+  const front = (len) => [-0.42 * len, 0.9 * len];
 
   scenes.forEach((s, i) => {
     const t = s.start;
     const out = t + s.dur - 0.3;
-    // header
     arrive($(`h${i}-num`), { y: 20, opacity: 0 }, { y: 0, opacity: 1 }, t + 0.02, 0.45);
     arrive($(`h${i}-label`), { y: 20, opacity: 0 }, { y: 0, opacity: 1 }, t + 0.02 + 3 * F, 0.45);
     arrive($(`h${i}-title`), { y: 30, opacity: 0 }, { y: 0, opacity: 1 }, t + 0.02 + 6 * F, 0.55);
     const hl = $(`h${i}-title`).querySelector(".hl");
-    // A before/after scene marks its fact on the reveal, not before it.
     if (hl) go(hl, { scaleX: 0 }, { scaleX: 1 }, s.before ? s.tags[1] + 0.05 : t + 0.95, 0.4, "power2.inOut");
     leave($(`h${i}`), { y: -20, opacity: 0 }, out);
     tl.set($(`h${i}`), { y: 0, opacity: 1 }, t);
-    // window with the real capture
     const win = $(`w${i}`);
     const img = $(`w${i}-img`);
     const [iw, ih] = s.size;
     const [vx, vy, vw, vh = 1 - vy] = s.view;
     const ww = win.offsetWidth;
     const k = ww / (vw * iw);
-    // A window cut to the crop's height when the capture runs out (the day card) or the crop ends in whitespace.
     const shown = Math.min(vh, 1 - vy) * ih * k + 46;
     if (shown < win.offsetHeight) Object.assign(win.style, { height: `${shown}px`, top: `${win.offsetTop + (win.offsetHeight - shown) / 2}px` });
     Object.assign(img.style, { width: `${iw}px`, height: `${ih}px`, transform: `translate(${-vx * iw * k}px, ${-vy * ih * k}px) scale(${k})` });
-    // Before and after: the old capture sits on top and fades out on the second tag's word.
     const before = $(`w${i}-before`);
     if (before) {
       before.style.cssText = img.style.cssText;
       go(before, { opacity: 1 }, { opacity: 0 }, s.tags[1] - 0.05, 0.2, "power2.in");
     }
-    // k 0.2 leaves under a pixel for the last frame, so the window settles instead of stopping.
     go(win, tall ? { y: H - 1000, opacity: 1 } : { x: W - 1010, opacity: 1 }, { x: 0, y: 0 }, t + 0.1, 0.9, park(0.9, 0.2));
     leave(win, tall ? { y: H - 1000 } : { x: W - 1010 }, out, 0.35);
-    // Tags on their spoken words, one at a time, on the side of the anchor with room.
     const ts = tagScale(s);
     const cam = FRAME[s.station]();
-    // Right of the anchor when it fits the machine region, else left of it, never off its edges.
     s.tags.forEach((at, j) => {
-      // The fetch scene's "skipped" tag points at the item that stopped on the belt.
       const [ax, ay] = s.station === "fetch" && j === 1 ? beltAt(0.32) : s.at;
       const sx = cam.x + cam.scale * ax;
       const tag = $(`t${i}-${j}`);
@@ -128,8 +112,6 @@
     leave(ring, { opacity: 0 }, s.start + s.dur - 0.35, 0.25);
   };
 
-  // Fetch: the clock sweeps half a turn; three items ride the belt, the one that fails the same
-  // way stops at the gate and is not sent round again.
   const fetchS = byStation("fetch");
   if (fetchS) {
     tl.fromTo("#needle-clock", { attr: { transform: "rotate(0)" } }, { attr: { transform: "rotate(180)" }, duration: 0.7, ease: park(0.7), immediateRender: false }, fetchS.tags[0]);
@@ -147,7 +129,6 @@
     });
   }
 
-  // TL;DR press: the ram stamps, a plate slides out to the front.
   const mv = machine.moves;
   const tc = st["st-tldr"].center;
   [["tldr-vi", "plate"], ["tldr", "plate-day"], ["share", "plate-og"]].forEach(([name, id]) => {
@@ -162,7 +143,6 @@
     ringOn(s, [tc[0] + fx, tc[1] + fy], 1.6);
     leave(el, { opacity: 0 }, s.start + s.dur - 0.35, 0.25);
   });
-  // Share card: a second stamp on the reveal word swaps the plate from the old card to the new one.
   const share = byStation("share");
   if (share) {
     const hit = share.tags[1];
@@ -171,7 +151,6 @@
     tl.set($("plate-og-after"), { opacity: 1 }, hit);
   }
 
-  // Dedupe: three copies of one story ride in; on the second tag they fold into one.
   const dd = byStation("dedupe");
   if (dd) {
     const c = st["st-dedupe"].center;
@@ -187,7 +166,6 @@
     });
   }
 
-  // Score: the gauge needle sweeps on each tag; the plunger presses once.
   const sc = byStation("score");
   if (sc) {
     ringOn(sc, machine.pivots["needle-score"], 1.5);
@@ -197,7 +175,6 @@
     go("#plunger-score", { x: mv["plunger-score"][0], y: mv["plunger-score"][1] }, { x: 0, y: 0 }, sc.tags[1] + 0.15, 0.45);
   }
 
-  // Email port: one message leaves; the overlapping second run's copy is turned back.
   const mail = byStation("email");
   if (mail) {
     const [px, py] = machine.ports.email;
@@ -211,7 +188,6 @@
     for (const m of [m0, m1]) leave(m, { opacity: 0 }, mail.start + mail.dur - 0.35, 0.25);
   }
 
-  // Telegram port: on "every", all six stories of 21 Oct leave, numbered, one after another.
   const tg = byStation("telegram");
   if (tg) {
     const [px, py] = machine.ports.telegram;
@@ -224,7 +200,6 @@
     }
   }
 
-  // Web port: the feed leaves three times, one per reader.
   const rss = byStation("rss");
   if (rss) {
     const [px, py] = machine.ports.web;
@@ -237,15 +212,12 @@
     });
   }
 
-  // Close: yellow rises over the machine, the tile lands, the address.
   go($("s-close"), { y: H }, { y: 0 }, close.start, 0.55, "power3.out");
   push($("close-cam"), close.start, TOTAL, 0.04);
   arrive($("close-lock"), { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1 }, close.start + 0.45, 0.5);
   arrive($("close-line"), { y: 30, opacity: 0 }, { y: 0, opacity: 1 }, close.start + 0.9, 0.5);
   arrive($("close-url"), { y: 20, opacity: 0 }, { y: 0, opacity: 1 }, close.start + 1.3, 0.5);
 
-  // Captions: each line shows for its own span only, and cuts in without a tween so the tag
-  // hit stays the one thing moving. The title and close carry no caption: the lockup says it.
   document.querySelectorAll(".cap").forEach((cap) => {
     const a = Number(cap.dataset.start);
     const b = a + Number(cap.dataset.duration);

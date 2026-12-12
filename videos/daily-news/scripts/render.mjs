@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Render an edition at 4K: both formats to MP4, and both cover stills to PNG.
-// Writes editions/<date>/renders/ (ignored by git). Renders run one at a time (4K Chrome is heavy).
-// Usage: node scripts/render.mjs 2026-10-02 [--lang vi|visub] [--only 9x16] [--quality draft]
-// --lang visub renders its formats only (16:9) and its cover, at its own resolution (1080p).
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,

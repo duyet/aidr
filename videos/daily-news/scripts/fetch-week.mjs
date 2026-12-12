@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Pull a weekly edition from the public API and download each story's media.
-// Writes editions/week-<week>/edition.json (tracked) and editions/week-<week>/assets/ (ignored, third-party).
-// The week is an ISO week of Asia/Ho_Chi_Minh dates (the Worker's snapshot key); default is the last closed week.
-// Usage: node scripts/fetch-week.mjs [--week 2026-W41] [--count 8] [--force]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { downloadImages, hasWrittenScript, UA } from "./media.mjs";
@@ -24,9 +20,6 @@ if (!res.ok) {
   process.exit(1);
 }
 const data = await res.json();
-// Never pull a half-finished week: the provisional ranking re-scores on
-// every view and its intro and lines are title fallbacks, not the
-// edition. --force overrides when the cut is wanted anyway.
 if (data.provisional && !process.argv.includes("--force")) {
   console.error(
     `${week} is still open; GET /api/week/${week} returned the provisional edition (provisional=true). Refusing to build a video from it. Use --force to pull it anyway.`
@@ -35,7 +28,6 @@ if (data.provisional && !process.argv.includes("--force")) {
 }
 const date = `week-${week}`;
 const dir = join(ROOT, "editions", date);
-// Same guard as fetch.mjs: a written script is tied to the edition it was written from.
 if (hasWrittenScript(dir) && !process.argv.includes("--force")) {
   console.error(
     `editions/${date} already has a written script; refusing to refetch (the edition may have changed). Use --force to refetch anyway.`

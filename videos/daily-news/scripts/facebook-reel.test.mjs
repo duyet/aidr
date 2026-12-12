@@ -1,4 +1,3 @@
-// node --test videos/daily-news/scripts/*.test.mjs
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,7 +28,6 @@ const tmpFile = (content) => {
   return file;
 };
 
-/** A fetch that answers calls from `answers` in order and records the requests. */
 function fakeFetch(answers) {
   const calls = [];
   const fn = async (url, init) => {
@@ -123,7 +121,7 @@ test("postReel saves the id before uploading, sends the file, and waits until pu
     wait: { sleep: async () => {} },
   });
   assert.equal(out.videoId, "987");
-  assert.deepEqual(saved, [["987", 1]]); // recorded after start, before the upload
+  assert.deepEqual(saved, [["987", 1]]);
   assert.equal(f.calls[1].init.body.length, 1000);
   assert.match(f.calls[3].url, /\/987\?fields=status/);
 });
@@ -393,7 +391,6 @@ test("the caption is the posts.md Facebook block with the reel-attributed day li
     reelLink("2026-10-10"),
     "https://aidr.today/date/2026-10-10?utm_source=facebook&utm_medium=social&utm_campaign=digest-2026-10-10&utm_content=reel"
   );
-  // The home link too: an untagged one lands as Direct in GA4.
   assert.doesNotMatch(cap, /https:\/\/aidr\.today\/?(\s|$)/);
   assert.doesNotMatch(cap, /## X/);
 });

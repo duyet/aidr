@@ -49,7 +49,6 @@ import {
 } from "./update.js";
 import { lastClosedEdition } from "./week.js";
 
-/** Web-home copy the extension's i18n pack does not carry yet; the values mirror apps/web. */
 const HOME_COPY = {
   vi: {
     today: "Hôm nay",
@@ -100,7 +99,6 @@ function homeCopy(settings, key) {
   return pack[key] ?? HOME_COPY.vi[key] ?? key;
 }
 
-/** Leading language full size, the other in .bi-second — never a fallback. */
 function setBiText(node, viText, enText, settings) {
   if (!node) return;
   const leading = primaryLang(settings);
@@ -128,20 +126,16 @@ function $(id) {
   return document.getElementById(id);
 }
 
-/** Categories are the site's own taxonomy and stay in English on both locales. */
 function categoryLabel(name) {
   return name;
 }
 
-/** One language's bullets from its own column. No cross-language fallback:
- *  a missing language renders nothing in bilingual mode. */
 function bulletsFor(tldr, language) {
   if (!tldr) return [];
   const key = language === "en" ? "bullets_en" : "bullets_vi";
   return (tldr[key] || []).filter((b) => b?.text);
 }
 
-/** The other language's text per leading bullet, matched by first story id. */
 function secondBulletTexts(digest, settings) {
   if (!isBilingual(settings)) return null;
   const map = new Map();
@@ -152,7 +146,6 @@ function secondBulletTexts(digest, settings) {
   return map;
 }
 
-/** Sets the topic's color pair; `topic-colored` also colors the text. */
 function paintTopic(node, tag, colored = true) {
   const color = topicColor(tag);
   if (colored) node.classList.add("topic-colored");
@@ -166,7 +159,6 @@ function paintCategory(el, name) {
   el.style.setProperty("--tc-dark", color.dark);
 }
 
-/** A node with a class and children; strings become text. */
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -174,8 +166,6 @@ function el(tag, className, ...children) {
   return node;
 }
 
-/** A category with its color on a dot and the name in the surrounding text
- *  (web CategoryLabel `quiet`); `selected` is the chip's high-contrast dot. */
 function categoryLabelNode(name, selected = false) {
   const node = el(
     "span",
@@ -188,8 +178,6 @@ function categoryLabelNode(name, selected = false) {
   return node;
 }
 
-/** Key words in a title: `kw-num` / `kw-entity` spans (the digest), or with
- *  `ink` every key word in the story's category color (rows and the lead). */
 function appendKeywords(
   parent,
   text,
@@ -229,8 +217,6 @@ function bulletTags(digest, bullet) {
   return tags;
 }
 
-/** The brand semicolon on the soft yellow ground, for a story with no usable
- *  picture (web StoryThumbTile). */
 function thumbTile(extraClass = "") {
   const tile = el(
     "span",
@@ -275,8 +261,6 @@ function bulletHref(digest, bullet, lang) {
   );
 }
 
-/** One AI;DR bullet: a row-major list item, rank | text | thumb (web
- *  TldrBulletList + TldrBulletRow, layout A). */
 function renderThumbRow(settings, digest, bullet, n, secondText) {
   const lang = primaryLang(settings);
   const primaryId = bullet.item_ids?.[0];
@@ -354,7 +338,6 @@ function renderThumbRow(settings, digest, bullet, n, secondText) {
 }
 
 let filterTag = null;
-/** @type {Set<string>} */
 let filterCategories = new Set();
 let pushSettings = async () => {};
 
@@ -480,9 +463,7 @@ async function maybeOfferUnpackedUpdate(settings) {
     }
     const meta = await fetchExtensionMeta(settings.apiBase, uiLang(settings));
     setUpdateBanner(settings, meta);
-  } catch {
-    // ignore — digest still works without the version endpoint
-  }
+  } catch {}
 }
 
 const INTRO_VIDEO_ID = "tynoWx03zDc";
@@ -541,9 +522,7 @@ function renderTldrMasthead(settings, date) {
   syncDayCard(settings, date);
 }
 
-/** Image | 2 rows | 3 rows masthead switch (web TldrViewSwitch). 2 rows is default. */
 let dayCardImageOn = false;
-/** The rows view behind (or instead of) the day card: "rows2" or "rows3". */
 let tldrView = "rows2";
 
 const DAY_CARD_BUTTONS = {
@@ -552,7 +531,6 @@ const DAY_CARD_BUTTONS = {
   rows3: "day-card-rows3",
 };
 
-/** Lucide glyph as inline SVG from the shared icon data. */
 function viewIcon(view) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -636,8 +614,6 @@ function applyDayCardView() {
   }
   const list = $("tldr-cols");
   if (list) list.dataset.rows = String(tldrRows(tldrView));
-  // The overlay lets pointer events through; keep clicks and tab focus off
-  // the covered bullets, more/less button and footer while the card shows.
   for (const covered of [
     $("tldr-cols"),
     $("tldr-more"),
@@ -712,7 +688,6 @@ function bindIntroVideo() {
   });
 }
 
-/** The 8 | 12 | 16 picker, as in apps/web/src/lib/tldr-links. */
 function tldrCountOptions(bulletCount) {
   const options = [];
   if (bulletCount > 8) {
@@ -745,8 +720,6 @@ function renderTldr(settings, digest) {
     return;
   }
   section.hidden = false;
-  // The persisted tldrView pref decides the opening view (2 rows by default);
-  // the buttons below only change that pref.
   if (settings.tldrView !== "image") tldrView = settings.tldrView;
   dayCardImageOn = settings.tldrView === "image" && Boolean(digest.tldr?.date);
   renderTldrMasthead(settings, digest.tldr?.date || "");
@@ -825,8 +798,6 @@ function clearSectionContent(sectionEl) {
 
 const TRENDING_LIMIT = 8;
 
-/** Wheel-to-sideways scroll and the edge fades on a chip row (web
- *  useHorizontalScroll): 24px on the side that still has content to scroll to. */
 function bindEdgeFade(row) {
   if (!row || row.dataset.fadeBound) return;
   row.dataset.fadeBound = "true";
@@ -914,7 +885,6 @@ function renderChips(settings, digest) {
   if (!showTrending) filterTag = null;
   trendSection.hidden = !showTrending;
   if (showTrending) {
-    // A selected tag past the cut stays listed, so it can be cleared.
     const rows = digest.trending.filter(
       (row, i) => i < TRENDING_LIMIT || row.tag === filterTag
     );
@@ -949,8 +919,6 @@ function storyMatchesFilters(story) {
   return true;
 }
 
-/** Whether a story carries the selected trending tag (web StoryRow isMatch):
- *  the tag picks rows out with a tint, it does not filter the feed. */
 function matchesSelectedTag(story) {
   if (!filterTag) return false;
   const tag = filterTag.toLowerCase();
@@ -960,7 +928,6 @@ function matchesSelectedTag(story) {
   );
 }
 
-/** Earlier days fetched by Load more; kept across repaints of one tab. */
 const older = {
   days: [],
   cursor: "",
@@ -970,7 +937,6 @@ const older = {
   apiBase: "",
 };
 
-/** The digest's days; a payload without dates is one undated day. */
 function digestDays(digest) {
   const days = Array.isArray(digest.days) ? digest.days : [];
   if (!days.length && digest.stories?.length) {
@@ -979,7 +945,6 @@ function digestDays(digest) {
   return days;
 }
 
-/** The days on the page before the category filter, newest first. */
 function shownDays(settings, digest) {
   if (older.apiBase !== settings.apiBase) {
     Object.assign(older, {
@@ -1025,8 +990,6 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
   const head = document.createElement("div");
   head.className = `story-head${hasDetails ? " story-head-expandable" : ""}`;
 
-  // Rank sits on the first title line; the expand chevron shares its column
-  // and is revealed on hover/focus or while expanded (see the toggle below).
   const n = el("span", "story-n story-rank");
   let chevron = null;
   if (hasDetails) {
@@ -1112,7 +1075,6 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
     titleWrap.append(other);
   }
 
-  // Small source line: category dot and name, publisher, then the time.
   const meta = el("span", "story-meta");
   if (showVotes && settings.votes) meta.append(renderVotes(settings, story));
   if (story.category) meta.append(categoryLabelNode(story.category));
@@ -1134,8 +1096,6 @@ function renderStoryRow(settings, story, index, hot, showVotes, mark) {
     sep.setAttribute("aria-hidden", "true");
   }
 
-  // One column holds the title, the optional summary line and the metadata,
-  // so the rank shares only the first title line (web StoryRow.story-body).
   const body = el("span", "story-body", titleWrap);
   if (mainSummary) {
     const summaryEl = el("span", "row-summary np-justify", mainSummary.text);
@@ -1283,7 +1243,6 @@ function renderVotes(settings, story) {
   return wrap;
 }
 
-/** Web LeadStory: the day's top story above the ranked list. */
 function renderLeadStory(settings, story) {
   const lang = story.lang;
   const article = el("article", "lead-story");
@@ -1332,8 +1291,6 @@ function renderLeadStory(settings, story) {
     body.append(second);
   }
 
-  // The site's payload carries no summary on first paint; it shows one when
-  // the reader asked for summaries (or the newspaper layout, which prints them).
   if (settings.summaries || settings.layout === "newspaper") {
     if (story.summary) {
       const summary = el(
@@ -1380,7 +1337,6 @@ function renderLeadStory(settings, story) {
   }
   body.append(actions);
 
-  // No publisher picture: the story's own card, as the site does.
   const picture =
     story.image_url ||
     (story.id
@@ -1393,10 +1349,8 @@ function renderLeadStory(settings, story) {
   return article;
 }
 
-/** Stories a day section lists before its "Load more" button. */
 const DAY_STORY_LIMIT = 30;
 
-/** Whether any story carries a vote; a column of zeros says nothing. */
 function anyVotes(items) {
   return items.some((story) => (story.vote_net ?? 0) > 0);
 }
@@ -1518,17 +1472,12 @@ function renderDaySection(settings, day, { fromLead, showVotes }) {
   return section;
 }
 
-/** Picture cards after the lead story (web GRID_CARD_COUNT). */
 const GRID_CARD_COUNT = 6;
 
-/** The card grid is the home page; the newspaper layout keeps the ranked
- *  list, and with the daily feed off there is nothing to lay out. */
 function isGridView(settings) {
   return settings.sections.days && settings.layout !== "newspaper";
 }
 
-/** A story picture: the publisher image, then the first-party story card,
- *  then the brand tile. A plain image, since the whole card is the link. */
 function cardImage(story, className, eager = false) {
   const own = safeHttpUrl(story.image_url, "");
   const og = story.id
@@ -1556,7 +1505,6 @@ function cardImage(story, className, eager = false) {
   return box;
 }
 
-/** The headline: the one link, stretched over its card. */
 function cardLink(settings, story) {
   const { lang } = story;
   const link = el("a", "card-link");
@@ -1584,7 +1532,6 @@ function cardLink(settings, story) {
   return link;
 }
 
-/** Topic, publisher (the source link) and age under a card. */
 function cardMeta(settings, story, { showVotes, mark }) {
   const { lang } = story;
   const meta = el("p", "card-meta");
@@ -1642,7 +1589,6 @@ function secondLine(row, className) {
   return node;
 }
 
-/** One language's summary; null when that language has none. */
 function summaryLine(row, className) {
   if (!row) return null;
   const node = el("p", className, row.text);
@@ -1650,7 +1596,6 @@ function summaryLine(row, className) {
   return node;
 }
 
-/** The day's top story: picture beside headline and summary (web GridLead). */
 function renderGridLead(settings, story, extras) {
   const article = el("article", "grid-lead");
   article.setAttribute("aria-label", homeCopy(settings, "topStory"));
@@ -1697,10 +1642,6 @@ function renderCard(settings, story, extras, eager) {
   return article;
 }
 
-/**
- * One day as the card grid (web DayStories): an optional lead, six picture
- * cards, and every other story as a compact list in two columns.
- */
 function gridDayParts(settings, day, { withLead, showVotes }) {
   const stories = day.items.map((story) => displayStory(story, settings));
   const marks = loadRankMarks(
@@ -1753,7 +1694,6 @@ function gridDayParts(settings, day, { withLead, showVotes }) {
   return { top, list };
 }
 
-/** An earlier day: its date heading, cards and list. */
 function renderGridDay(settings, day, showVotes) {
   const lang = primaryLang(settings);
   const section = el("section", "grid-day");
@@ -1788,7 +1728,6 @@ function renderGridDay(settings, day, showVotes) {
   return section;
 }
 
-/** Load more: one earlier day per press, no sign-in in the extension. */
 function loadMoreControl(settings, digest) {
   const date = loadCursor(shownDays(settings, digest), older.cursor);
   if (!SNAPSHOT_DATE.test(date) || older.done || digest.hasMore === false) {
@@ -1837,7 +1776,6 @@ function paintLoadMore(settings, digest) {
   else current.remove();
 }
 
-/** Repaints the page with the settings and digest now on screen. */
 let repaint = () => {};
 
 async function loadEarlier(settings, digest) {
@@ -1886,8 +1824,6 @@ function renderStories(settings, digest) {
   if (isGridView(settings)) {
     const [first, ...others] = days;
     if (first) {
-      // The lead is the newest day's top story only; a filter can hide that
-      // day, and then the cards start at the next one.
       const { top, list } = gridDayParts(settings, first, {
         withLead: first.date === all[0]?.date,
         showVotes,
@@ -1906,8 +1842,6 @@ function renderStories(settings, digest) {
     return;
   }
 
-  // Newspaper: the ranked list. The first story of the newest day is the
-  // lead; the list below starts at 2.
   const lead = days[0]?.items?.[0];
   if (lead)
     root.append(renderLeadStory(settings, displayStory(lead, settings)));
@@ -1942,7 +1876,6 @@ const SECTION_TILES = [
   },
 ];
 
-/** Web HomeSections: one chip per home section, pressed while it shows. */
 function renderHomeSections(settings) {
   const root = $("home-sections-chips");
   if (!root) return;
@@ -1964,10 +1897,6 @@ function renderHomeSections(settings) {
   }
 }
 
-/** Reorder DOM sections to match settings.sectionOrder. Categories, AI;DR
- * and the feed live in the main column; Trending belongs at the top of the
- * rail. Categories sit with the day header (the web's fixed order) until the
- * reader moves them below the AI;DR card. */
 function applySectionOrder(settings) {
   const page = $("page-content");
   const grid = document.querySelector(".home-grid");
@@ -1979,8 +1908,6 @@ function applySectionOrder(settings) {
   const categoriesFirst =
     order.indexOf("categories") < order.indexOf("tldr") ||
     order.indexOf("tldr") < 0;
-  // The site puts the AI;DR digest between the cards and the day's list; a
-  // reader who ordered it above the categories keeps it on top.
   const tldrInFeed = categoriesFirst && isGridView(settings);
   const wrappers = [
     {
@@ -2019,7 +1946,6 @@ function applyBriefLayout() {
   page.classList.toggle("is-brief", brief);
 }
 
-/** Web DayHeader: the big date, a story count and prev/next arrows. */
 function renderDayHeader(settings, digest) {
   const root = $("day-header");
   const strip = $("day-strip");
@@ -2028,7 +1954,6 @@ function renderDayHeader(settings, digest) {
   const date = days[0]?.date || digest.tldr?.date || "";
   const dated = SNAPSHOT_DATE.test(date);
   const grid = isGridView(settings);
-  // The card grid dates the page in the sticky header (web DayStrip).
   strip.hidden = !dated || !grid;
   root.hidden = !dated || grid;
   if (!dated) return;
@@ -2091,8 +2016,6 @@ function renderDayHeader(settings, digest) {
   if (next) next.setAttribute("aria-label", homeCopy(settings, "nextDay"));
 }
 
-/** Web HomeRail's subscribe + this-week blocks (Trending is rendered by
- *  renderChips into #trending inside the same rail). */
 function renderRail(settings) {
   const lang = primaryLang(settings);
   const vi = lang === "vi";
@@ -2273,7 +2196,6 @@ function bindLangToggle(getSettings, onChange) {
     const btn = event.target.closest("button[data-lang]");
     if (!btn) return;
     const language = btn.dataset.lang;
-    // VI / EN turn bilingual off; VI+EN turns it on (web LangToggle).
     onChange({
       ...getSettings(),
       language,
@@ -2284,7 +2206,6 @@ function bindLangToggle(getSettings, onChange) {
   $("lang-toggle-phone")?.addEventListener("click", handler);
 }
 
-/** The three-icon layout switch in the header (Customize mirrors it offline). */
 function bindLayoutSwitch(setLayout) {
   const root = $("layout-switch");
   if (!root) return;
@@ -2399,7 +2320,6 @@ async function main() {
   bindPhoneMenu();
   bindHeaderMenu();
   bindIntroVideo();
-  // Seed and persist the image / 2 rows / 3 rows toggle from the `tldrView` pref.
   bindDayCard(async (view) => {
     settings = await updateSettings({ tldrView: view });
     applyAppearance(settings);

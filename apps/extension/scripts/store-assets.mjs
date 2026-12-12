@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * Chrome Web Store listing images, captured from the real unpacked new tab.
- *
- * Serves this folder over loopback with a real aidr.today edition
- * injected, drives headless Chrome over the DevTools protocol, and writes:
- *
- *   store/{en,vi}-{1..5}-<scene>.jpg   1280×800 screenshots
- *   store/promo-440x280.jpg            small promo tile
- *   store/marquee-1400x560.jpg         marquee promo tile
- *
- * Edition: `--date YYYY-MM-DD`, else the newest one with 8 bullets and
- * 8 ranked stories (today's live digest when it already qualifies).
- *
- * JPEG only, so no file carries an alpha channel.
- *
- *   pnpm --filter @aidr/extension store-assets
- *   pnpm --filter @aidr/extension store-assets --date 2026-10-09
- *   CHROME_BIN=/path/to/chrome node apps/extension/scripts/store-assets.mjs --out /tmp/store
- */
 import { spawn } from "node:child_process";
 import {
   existsSync,
@@ -50,11 +31,6 @@ const MIME = {
   ".woff2": "font/woff2",
 };
 
-/**
- * One selling point per frame. Same five scenes in every language.
- * Feed on everywhere: with it off the page centers the AI;DR card
- * (.page.is-brief) and leaves an empty band under the chips.
- */
 const SCENES = [
   {
     slug: "digest",
@@ -111,7 +87,6 @@ async function fetchJson(url) {
   return res.json();
 }
 
-/** Same two calls the new tab makes (js/api.js fetchDigest). */
 async function liveDigest(lang) {
   const [publicRaw, feedRaw] = await Promise.all([
     fetchJson(apiUrl(SITE, "/api/public", lang)),
@@ -120,7 +95,6 @@ async function liveDigest(lang) {
   return enrichDigest(normalizeDigest(publicRaw), feedRaw);
 }
 
-/** A frame needs 8 AI;DR bullets and a full top 3 for the day card. */
 const FULL_EDITION = { bullets: 8, stories: 8 };
 const LOOKBACK_DAYS = 7;
 
@@ -136,11 +110,6 @@ function shiftDate(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
-/**
- * The day archive markdown (`/date/<date>.md`) is the only public read
- * scoped to one edition. Bullets end with an optional story link
- * `([story](https://aidr.today/<8 hex>?lang=..))`.
- */
 async function dayArchive(date, lang) {
   const md = await fetchText(apiUrl(SITE, `/date/${date}.md`, lang));
   const section = (heading) =>
@@ -163,11 +132,6 @@ async function dayArchive(date, lang) {
   return { bullets, stories };
 }
 
-/**
- * One past edition in the shape js/api.js builds: that date's AI;DR
- * bullets from the day archive, joined to full items (ids, thumbs, tags)
- * from `/api/feed` paged to end on that date.
- */
 async function editionDigest(date, lang) {
   const [en, vi, feedRaw] = await Promise.all([
     dayArchive(date, "en"),
@@ -196,7 +160,6 @@ async function editionDigest(date, lang) {
   return enrichDigest(normalizeDigest(raw), feedRaw);
 }
 
-/** Newest edition date with FULL_EDITION, walking back from today's. */
 async function latestFullEdition(fromDate) {
   for (let i = 0; i < LOOKBACK_DAYS; i++) {
     const date = shiftDate(fromDate, -i);
@@ -227,11 +190,6 @@ function sceneSettings(lang, scene) {
   };
 }
 
-/**
- * newtab.html with the digest and settings in place before boot.js runs.
- * The preview shim keeps chrome.storage in localStorage, so seeding it here
- * is what a saved setting looks like to the page.
- */
 function newtabHtml(digest, settings) {
   const seed = [
     "localStorage.clear();",
@@ -273,7 +231,6 @@ function startServer(pages) {
   });
 }
 
-/** Minimal DevTools protocol client over Node's built-in WebSocket. */
 async function connect(wsUrl) {
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => {
@@ -331,7 +288,6 @@ async function launchChrome() {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.send("Page.enable");
   await cdp.send("Network.enable");
-  // Keep listing captures out of the extension analytics.
   await cdp.send("Network.setBlockedURLs", {
     urls: ["*aidr.today/api/extension*"],
   });
@@ -368,7 +324,6 @@ async function waitFor(cdp, expression, label, timeout = 20000) {
   throw new Error(`timed out waiting for ${label}`);
 }
 
-/** Visible images finished (loaded or failed), fonts ready. */
 const SETTLED = `(() => {
   if (document.fonts.status !== "loaded") return false;
   return [...document.images].every((img) => {
@@ -378,7 +333,6 @@ const SETTLED = `(() => {
   });
 })()`;
 
-/** On-screen images that finished without pixels (a flaky remote thumb). */
 const BROKEN = `[...document.images].filter((img) => {
   const r = img.getBoundingClientRect();
   const onScreen = r.bottom > 0 && r.top < innerHeight && r.width > 0;
@@ -387,8 +341,6 @@ const BROKEN = `[...document.images].filter((img) => {
 
 async function settle(cdp) {
   await waitFor(cdp, SETTLED, "images and fonts");
-  // decoding="async" thumbs can be complete but paint blank in headless;
-  // sync decode makes the next paint include them.
   await evaluate(
     cdp,
     `Promise.all([...document.images].map((img) => {
@@ -494,14 +446,12 @@ const BRAND = {
   logoInk: "#1c1917",
 };
 
-/** Yellow masthead with the wordmark and a real crop of the new tab. */
 function promoHtml({ width, height, hero, layout }) {
   const marquee = layout === "marquee";
   const pad = marquee ? 72 : 28;
   const mark = marquee ? 132 : 64;
   const head = marquee ? 40 : 17;
   const sub = marquee ? 26 : 14;
-  // Frame: hero is a 2x capture of the 1280×800 new tab.
   const frameW = marquee ? 760 : 222;
   const frameH = marquee ? 475 : 210;
   const frameScale = marquee ? 0.62 : 0.36;
@@ -578,7 +528,6 @@ async function main() {
       }
     }
 
-    // Promo crops come from a 2x capture of the English new tab.
     const heroLang = digests.has("en") ? "en" : langs[0];
     await setViewport(cdp, { ...SHOT, scale: 2 });
     const hero = await captureScene(

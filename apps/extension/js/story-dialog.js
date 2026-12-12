@@ -140,9 +140,6 @@ function closeStoryDialog() {
   document.body.style.overflow = "";
 }
 
-/**
- * Modal story reader. Permalink stays on the <a> for middle/cmd-click.
- */
 export function openStoryDialog({
   apiBase,
   language,
@@ -277,7 +274,6 @@ export function openStoryDialog({
   });
 }
 
-/** Canonical story URL (no UTM) with Copy and Open, like a share sheet. */
 function sharePermalinkRow(url, openHref, copy) {
   const field = el("input", {
     className: "story-dialog-share-url",
@@ -361,7 +357,6 @@ function paintStory(story, ctx) {
   const showBilingual = Boolean(bilingual && hasVi);
   panel.classList.toggle("is-bilingual", showBilingual);
 
-  // Same shape as the website StoryDetail: reading column + 240px aside.
   const main = el("div", { className: "story-dialog-main" });
   const aside = el("aside", { className: "story-dialog-aside" });
   body.append(el("div", { className: "story-dialog-layout" }, [main, aside]));
@@ -469,11 +464,6 @@ function thumbIcon(direction) {
   return svg;
 }
 
-/**
- * Signed-out variant of the website's StoryVotes pill. The extension has no
- * account session (requests use credentials: "omit"), so both thumbs link to
- * sign-in on aidr.today, the same as a signed-out reader on the site.
- */
 function storyVotes(story, lang) {
   const copy = VOTE_COPY[lang === "en" ? "en" : "vi"];
   const href = withExtRef(siteUrl("/sign-in", lang), "vote", lang);

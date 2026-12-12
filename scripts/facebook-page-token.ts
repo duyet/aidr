@@ -1,13 +1,3 @@
-/**
- * Mint a Facebook Page token for whatever install is in `.env.local`.
- *
- * An app id and app secret cannot publish. They exchange a short-lived
- * user token (Graph API Explorer, with pages_show_list,
- * pages_read_engagement, and pages_manage_posts) for a long-lived user
- * token, then `GET /me/accounts` returns the Page token. That Page token
- * is what the hourly pipeline posts with. Its expires_at is 0.
- */
-
 export interface FacebookPageAccount {
   id: string;
   name?: string;
@@ -39,10 +29,6 @@ export function selectPage(
   );
 }
 
-/** Replace listed keys and append any that are missing. Other lines stay.
- *  A repeated key is updated every time. Deleting it from the pending map
- *  on the first hit used to write the literal `undefined` on the next one,
- *  and a later read keeps the last value. */
 export function upsertEnv(
   content: string,
   updates: Record<string, string>
@@ -77,23 +63,16 @@ export function mask(value: string): string {
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
 
-/** Cloudflare error 10053. The API says
- *  `Binding name 'NAME' already in use. Please use a different name and try again.`
- *  A bulk call can name more than one. A fresh regex each call: a shared
- *  global regexp would keep `lastIndex` and miss the next error. */
 export function collidingBindings(text: string): string[] {
   return [
     ...text.matchAll(/Binding name '([A-Za-z0-9_]+)' already in use/g),
   ].flatMap((match) => (match[1] ? [match[1]] : []));
 }
 
-/** First colliding name, for a one-binding error. */
 export function collidingBinding(text: string): string | undefined {
   return collidingBindings(text)[0];
 }
 
-/** Drop the pending names Cloudflare refused because they are still vars.
- *  Undefined when this error is not that collision, so the caller stops. */
 export function collisionSkip(
   pending: readonly string[],
   text: string
@@ -108,9 +87,6 @@ export function collisionSkip(
   };
 }
 
-/** Drop secret values and Graph tokens before anything is printed.
- *  Longer values first, so a short value that is also a prefix of a token
- *  cannot split that token and leave the rest visible. */
 export function redactSecrets(text: string, secrets: string[]): string {
   let out = text;
   const unique = [...new Set(secrets.filter((secret) => secret.length >= 8))];

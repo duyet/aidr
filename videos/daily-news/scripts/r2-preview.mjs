@@ -1,13 +1,3 @@
-// Preview a rendered daily MP4 locally, and optionally put the same file in R2.
-//
-//   node scripts/r2-preview.mjs --file editions/<date>/renders/<cut>.mp4
-//   node scripts/r2-preview.mjs --file <mp4> --upload --date 2026-11-30 --lang en --fmt 16x9
-//
-// R2 network: egress to the internet is $0. Standard storage is $0.015 per
-// GB-month after 10 GB. A write is a Class A op ($4.50 per million after 1
-// million). A read is a Class B op ($0.36 per million after 10 million).
-// Preview here streams the local file, so it does not spend a Class B read.
-
 import { spawn } from "node:child_process";
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -23,7 +13,6 @@ export const R2_PRICE = {
   egressPerGb: 0,
 };
 
-/** Dollars past the Standard free tier. Egress is always zero. */
 export function r2Bill({ gbMonth = 0, classA = 0, classB = 0 } = {}) {
   const storage =
     Math.max(0, gbMonth - R2_PRICE.freeStorageGb) * R2_PRICE.storagePerGbMonth;
@@ -36,7 +25,6 @@ export function r2Bill({ gbMonth = 0, classA = 0, classB = 0 } = {}) {
   return { storage, writes, reads, egress: 0 };
 }
 
-/** One `Range: bytes=` span, or null for the whole file. */
 export function parseRange(header, size) {
   if (!header) return null;
   const match = /^bytes=(\d*)-(\d*)$/.exec(header.split(",")[0].trim());

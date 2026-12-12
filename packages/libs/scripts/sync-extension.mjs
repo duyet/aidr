@@ -1,6 +1,3 @@
-// Copy the shared plain-JS modules into the Chrome extension, which loads
-// files straight from its folder (no bundler) and is zipped from there.
-// reader-view.test.mjs fails on drift.
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

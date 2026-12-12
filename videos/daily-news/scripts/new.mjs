@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Start today's edition: fetch the edition and media, make a contact sheet of the media, and draft
-// script.json from the bullets. The draft is a starting point: the agent rewrites every voice line and
-// screen line (see the aidr-daily-news skill) before voicing.
-// Weekly edition: `--week [<YYYY-Www>]` (default: the last closed week) fetches editions/week-<week> with
-// fetch-week.mjs and drafts a "AI;DR Weekly" script instead.
-// Usage: node scripts/new.mjs [--count 6] [--force] [--week [2026-W41]]
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -43,8 +37,6 @@ const date = weekly ? `week-${week}` : editions.at(-1);
 const dir = join(ROOT, "editions", date);
 const edition = JSON.parse(readFileSync(join(dir, "edition.json"), "utf8"));
 
-// Contact sheet of every downloaded image for curation, row by row in the printed order
-// (this ffmpeg may lack drawtext, so tiles carry no labels).
 const imgs = edition.stories.flatMap((s) => s.images.map((im) => im.local));
 if (imgs.length) {
   const cols = 4;
@@ -104,7 +96,6 @@ const d = new Date(`${weekly ? edition.start_date : date}T12:00:00Z`);
 const DOW = d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 const MON = d.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
 const range = weekly ? formatRange(edition.start_date, edition.end_date) : null;
-// Hosts take turns in the seeded cast order, in speaking order (intro, stories, outro).
 const order = hostOrder(Object.keys(loadCast(config).hosts), date);
 let turn = 0;
 const host = () => order[turn++ % order.length];
@@ -156,8 +147,6 @@ const draft = {
     voice: [
       {
         anchor: introHosts[0],
-        // Opens straight on the news: no greeting, no show name, no date.
-        // Weekly: the Worker's English intro is the starting point; rewrite it for speech.
         text: weekly
           ? edition.intro_en || "TODO a line that opens on this week's top news"
           : "TODO a line that opens on today's top news",

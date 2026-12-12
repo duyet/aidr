@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Build the v0.1.23 release film in one language, both shapes, from film.json:
-//   en: v0.1.23/ (16:9 master) and v0.1.23-9x16/      vi: v0.1.23-vi/ and v0.1.23-vi-9x16/
-//
-//   node v0.1.23/build.mjs [--lang en|vi]      (from videos/releases/; run capture.mjs first)
-//
-// Cut as a TV spot (aidr-video "Script and voice"): four iPhone shots and a close, one short voice
-// line each by the house cast (videos/brand/voices.json, ElevenLabs, cached by text in the ignored
-// assets/audio/voice/), burned-in captions, effects made here with ffmpeg (no stock whooshes), the
-// News Theme bed ducked under the voice, one mix at -14 LUFS. Needs ffmpeg on PATH and
-// $ELEVENLABS_API_KEY for lines not yet cached.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -45,14 +35,9 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 mkdirSync(join(ROOT, "assets/audio/voice"), { recursive: true });
 cpSync(join(BRAND, "assets/fonts"), join(ROOT, "assets/fonts"), { recursive: true });
 
-// Voice: one line per section. Hosts come from a shuffle seeded by the version, never the same
-// voice twice in a row, and the closer differs from the opener.
 const lines = [...film.scenes.map((s) => s.voice), film.close.voice];
-// A line may set its own "speed" when its host reads slower or faster than the rest.
 const speeds = [...film.scenes, film.close].map((s) => s.speed ?? film.voice.speed);
-// "tempo" tightens a finished take with ffmpeg atempo (pitch kept) when a host draws a line out.
 const tempos = [...film.scenes, film.close].map((s) => s.tempo ?? 1);
-// "cut" [from, to] removes a pause from the take (seconds in the take, before tempo).
 const cuts = [...film.scenes, film.close].map((s) => s.cut ?? null);
 const cast = JSON.parse(readFileSync(join(BRAND, "voices.json"), "utf8"));
 const pool = [...cast[lang]];
@@ -93,9 +78,6 @@ const voices = lines.map((text, k) => {
   return { host: host.name, text, wav: fast, words: said.map((w) => ({ ...w, start: w.start / tempo, end: w.end / tempo })) };
 });
 
-// Sections: as long as the line needs (lead + line + tail), rounded up to the half-beat of the
-// 120 BPM bed, so a shot never outlasts its line by more than about 0.35 s. The first line starts
-// at once: the hook is the picture and the voice together.
 const kinds = [...film.scenes.map((s) => (s.next || s.underline ? "two" : "one")), "close"];
 const LEAD = { one: 0.25, two: 0.25, close: 0.4 };
 const MIN = { one: 2, two: 2.5, close: 3 };
@@ -116,27 +98,21 @@ writeFileSync(
   `${JSON.stringify(voices.map((v, k) => ({ section: k, kind: kinds[k], host: v.host, text: v.text, start: r3(sections[k].voiceAt), words: v.words })), null, 1)}\n`,
 );
 
-// Choreography times, shared by the timeline and the effects so each sound sits on its hit.
-// The line lands right after the cut, so the frame never waits empty. The hook holds its close-up
-// on the pencil stroke and pulls out as the word named by its "camOn" is spoken.
 const ev = sections.map((sec, k) => {
   const s = k < n ? film.scenes[k] : film.close;
   const e = { start: sec.start, dur: sec.dur, line: k === 0 || k < n ? sec.start : round(sec.start + 0.5) };
-  e.marker = round(k === 0 ? 0.9 : e.line + 0.55); // the hook's marker waits for the pencil stroke
+  e.marker = round(k === 0 ? 0.9 : e.line + 0.55);
   if (k < n) {
     const on = s.camOn && voices[k].words.find((w) => fold(w.text) === fold(s.camOn));
     if (s.camOn && !on) throw new Error(`scene ${k}: camOn "${s.camOn}" is not a word of its line`);
-    e.cam = on ? round(sec.voiceAt + on.start - 0.13) : round(sec.start + 0.2); // camera move start, 0.75 s
-    if (s.stroke) e.stroke = 0.27; // the pencil stroke draws over 0.6 s
-    if (s.next || s.underline) e.swap = round(Math.max(e.cam + 0.95, sec.start + sec.dur - 1.2)); // second page or underline
-    if (s.underline) e.uls = s.underline.map((_, i) => round(e.swap + i * 0.2)); // one marker per headline line
+    e.cam = on ? round(sec.voiceAt + on.start - 0.13) : round(sec.start + 0.2);
+    if (s.stroke) e.stroke = 0.27;
+    if (s.next || s.underline) e.swap = round(Math.max(e.cam + 0.95, sec.start + sec.dur - 1.2));
+    if (s.underline) e.uls = s.underline.map((_, i) => round(e.swap + i * 0.2));
   }
   return e;
 });
 
-// Effects, made here: a low thump on every cut, an air swish that peaks with each camera move,
-// a paper tick on each marker, a pencil scratch under the drawn stroke, and a struck chord on the
-// logo. peak is the loudest point in s (the scratch is level, so its onset is the hit).
 const SFX = {
   thump: { d: 0.5, peak: 0.012, expr: "(0.9*sin(2*PI*(52+90*exp(-28*t))*t)*exp(-8*t)+0.25*(random(0)*2-1)*exp(-150*t))*min(1,t/0.003)" },
   swish: { d: 0.5, peak: 0.25, expr: "(random(0)*2-1)*pow(sin(PI*t/0.5),4)", af: "highpass=f=900,lowpass=f=6500,volume=1.6" },
@@ -150,7 +126,6 @@ const hits = [["thump", 0.02, 0.45]];
 ev.forEach((e, k) => {
   if (k > 0) hits.push(["thump", e.start, 0.55]);
   if (k < n) {
-    // The parking ease is fastest in its first frames, so a swish peaks just after the move starts.
     const s = film.scenes[k];
     if (JSON.stringify(s.from) !== JSON.stringify(s.to) || s.to9) hits.push(["swish", e.cam + 0.033, 0.3]);
     if (e.stroke != null) hits.push(["scratch", e.stroke, 0.35]);
@@ -160,8 +135,6 @@ ev.forEach((e, k) => {
   hits.push(["tick", e.marker, 0.3]);
 });
 
-// Mix: voice, the News Theme bed (from 16 s in, where the beat is steady) carved under the voice
-// with a sidechain compressor, the effects on top, normalised to -14 LUFS.
 ff("-ss", "16", "-t", String(TOTAL), "-i", BGM, "-af", `afade=t=in:d=0.2,afade=t=out:st=${TOTAL - 1.5}:d=1.5`, "assets/audio/score.mp3");
 const inputs = [];
 const filters = [];
@@ -185,7 +158,6 @@ filters.push(`[vmix][duck][sfx]amix=inputs=3:normalize=0,atrim=0:${TOTAL},loudno
 ff(...inputs, "-filter_complex", filters.join(";"), "-map", "[out]", "-ar", "48000", `assets/audio/mix-${lang}.wav`);
 writeFileSync(join(ROOT, `assets/audio/cues-${lang}.json`), `${JSON.stringify(hits.map(([name, at]) => ({ name, at: r3(at) })), null, 1)}\n`);
 
-// Captions: each line split at its sentence or clause marks, shown while it is spoken.
 const REPLACE = [...(film.captionReplace ?? []), ["AI DR", "AI;DR"]];
 const caps = [];
 voices.forEach((v, k) => {
@@ -237,8 +209,6 @@ const tile = readFileSync(join(BRAND, "assets/logo.svg"), "utf8")
 const timeline = readFileSync(join(ROOT, "timeline.js"), "utf8");
 const SHOT = { w: 1206, h: 2622 };
 
-// 9:16 keeps text inside the TikTok / Reels safe zone (x 60–960, y 200–1580) and is laid out
-// again, not cropped: the line above, the phone below.
 const suffix = lang === "en" ? "" : `-${lang}`;
 const FORMATS = {
   "16x9": { dir: `${ROOT}${suffix}`, W: 1920, H: 1080, phone: { left: 1290, top: 40, h: 1000 }, tilt: 2.5 },
@@ -311,7 +281,6 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
     (s.underline ?? [])
       .map(([x, y, w]) => `<i class="ul" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%"></i>`)
       .join("");
-  // Rects of the pane colour over what the capture edge slices (a thumbnail, a meta line).
   const hide = (s) =>
     (s.hide ?? [])
       .map(([x, y, w, h]) => `<i class="hide" style="background:${s.bg};left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%"></i>`)
@@ -347,7 +316,7 @@ for (const [fmt, F] of Object.entries(FORMATS)) {
         </div></div>
       </section>`;
   const capHtml = caps
-    .filter((cp) => cp.section < n) // the close shows its address; its words stay in the SRT
+    .filter((cp) => cp.section < n)
     .map((cp, i) => `<div id="cap-${i}" class="clip cap" data-start="${r3(cp.start)}" data-duration="${r3(cp.end - cp.start)}" data-track-index="6"><div class="cl">${cp.words.map((w) => `<span class="w">${esc(w.text)}</span>`).join(" ")}</div></div>`)
     .join("\n      ");
   const coverHtml = `<div id="cover"><div class="txt"><div class="kicker">AI;DR v${esc(film.version)}</div><div class="line">${marked(film.cover.hook, film.cover.mark)}</div></div></div>`;

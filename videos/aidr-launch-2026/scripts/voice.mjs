@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Voice data/script.json with ElevenLabs (the cast in videos/brand/voices.json) into
-// assets/voice/<id>.wav and <id>.words.json. A line is re-voiced only when its text, host or
-// speed changes (assets/voice/cache.json). Needs $ELEVENLABS_API_KEY and ffmpeg on PATH.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

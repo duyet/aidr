@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Run an edition end to end once script.json is written: check it, voice, build, lint, snapshot, and
-// (with --render) render both formats at 4K.
-// Voice falls back to a no-voice cut (music bed, read-along captions) when ElevenLabs is out of quota;
-// --no-voice forces it. See voice.mjs.
-// --lang visub (English voice, Vietnamese subtitles) needs the English cut built first: it voices nothing,
-// translates the captions (visub.mjs) and the screen text (visub-screen.mjs), then builds, lints, snapshots and
-// renders its 16:9 and cover only.
-// Usage: node scripts/daily.mjs <date> [--lang vi|visub] [--render] [--no-voice]
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -42,7 +34,6 @@ if (todo.length) {
 }
 
 const config = JSON.parse(readFileSync(join(ROOT, "config.json"), "utf8"));
-// Unattended runs (AIDR_NO_HEYGEN=1 or CI) have no HeyGen fallback, so skip its sign-in check.
 const noHeygen =
   process.env.AIDR_NO_HEYGEN === "1" || process.env.CI === "true";
 const auth = (() => {

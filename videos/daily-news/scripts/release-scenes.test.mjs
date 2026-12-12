@@ -1,5 +1,3 @@
-// The release film draws the registry's poster and statement scenes (videos/releases/scripts/scenes.mjs).
-// The film build shells out to ffmpeg for sound; a stub stands in, so the pages are checked without audio or a render.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -35,7 +33,6 @@ const scene = (id, extra = {}) => ({
   ...extra,
 });
 
-/** Builds a scratch film of the given scenes; returns the run and both pages. */
 function buildFilm(scenes, { pngs = scenes.map((s) => s.shot) } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), "release-scenes-"));
   try {

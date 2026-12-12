@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Builds the AI;DR ship report: iOS CI builds and tests, performance history
-// and per-component changelogs, as one self-contained HTML page.
-//
-//   node scripts/ship-report/build.mjs --out /path/report.html
-//
-// Reads GitHub through the gh CLI (one run list, one release view, and a
-// test-summary download per run not yet cached), the perf history from the
-// ios-metrics branch, and the CHANGELOG.md files and git log of this checkout.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
