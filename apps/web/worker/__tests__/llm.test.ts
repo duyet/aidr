@@ -3681,3 +3681,114 @@ describe("untrusted article text", () => {
     expect(cleanBulletText("See www.evil.example now")).toBe("See now");
   });
 });
+
+// Prod 2026-12-07: the model answered the Burj Khalifa story with the text of
+// the Viktor story next to it, and `i` carried it into the Burj row. Every
+// draft check passed, because none asks whether the text is about its story.
+describe("translateItems rows about another story", () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  const viktor = {
+    i: 0,
+    title:
+      "Poland-based Viktor raised a $100M Series B led by DST at a $2B valuation, up from $450M in May",
+  };
+  const burj = {
+    i: 1,
+    title: "Burj Khalifa builder Emaar warns labs they'll face lawsuits",
+  };
+  const astra = { i: 2, title: "OpenAI ships GPT-6.3 Astra" };
+  const viktorVi =
+    "Viktor huy động 100 triệu USD Series B do DST dẫn đầu, tăng từ 450 triệu USD";
+  const reply = (...rows: { i: number; title: string }[]) =>
+    chatResponse(
+      JSON.stringify({ results: rows.map((r) => ({ ...r, summary: "" })) })
+    );
+
+  it("retries a row that repeats a sibling's story instead of storing it", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        reply(
+          { i: 0, title: viktorVi },
+          { i: 1, title: viktorVi },
+          { i: 2, title: "OpenAI ra mắt GPT-6.3 Astra" }
+        )
+      )
+      .mockResolvedValueOnce(
+        reply({
+          i: 1,
+          title: "Nhà thầu Burj Khalifa Emaar cảnh báo các lab sẽ bị kiện",
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const out = await translateItems(env, [viktor, burj, astra]);
+    const byIndex = new Map(out.map((row) => [row.i, row.title]));
+    expect(byIndex.get(0)).toBe(viktorVi);
+    expect(byIndex.get(1)).toBe(
+      "Nhà thầu Burj Khalifa Emaar cảnh báo các lab sẽ bị kiện"
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never stores a line of the prompt's own examples", async () => {
+    const echo = "Clef ra mắt decision model open-weight";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply({ i: 0, title: echo }))
+      .mockResolvedValue(
+        reply({
+          i: 0,
+          title:
+            "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const out = await translateItems(env, [
+      {
+        i: 0,
+        title:
+          "SessionGraph: Visualize all your Claude sessions in one interactive graph",
+      },
+    ]);
+    expect(out.map((row) => row.title)).toEqual([
+      "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
+    ]);
+  });
+
+  it("keeps the stored draft when a repair answers with another story", async () => {
+    const clef = { i: 0, title: "Clef releases open-weight decision models" };
+    const draft = "Clef ra mắt các mô hình quyết định mở trọng lượng";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply({ i: 0, title: draft }))
+      .mockResolvedValue(reply({ i: 0, title: viktorVi }));
+    vi.stubGlobal("fetch", fetchMock);
+    const ruleRow = {
+      id: "seed-open-weight-keep-english",
+      kind: "keep_english",
+      source_term: "open-weight",
+      vi_term: null,
+      bad_vi: '["mở trọng lượng"]',
+      note: null,
+      status: "active",
+      hits: 0,
+    };
+    const stmt = {
+      bind: () => stmt,
+      all: async () => ({ results: [ruleRow] }),
+      first: async () => null,
+      run: async () => ({ meta: { changes: 0 } }),
+    };
+    const withRules = {
+      ...env,
+      DB: { prepare: () => stmt } as unknown as D1Database,
+    };
+
+    const [out] = await translateItems(withRules, [clef]);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    expect(out.title).toBe(draft);
+  });
+});

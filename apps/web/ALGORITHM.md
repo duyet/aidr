@@ -2164,7 +2164,19 @@ Flagged items in a batch get
 one repair call with their issues as a `fix` list; a repaired row replaces
 the draft only when it has fewer issues, and the repair is skipped under
 25s of budget. Missing proper names are left to the review guard: they are
-too noisy to spend a call on. Migration 0045 seeds the calque and
+too noisy to spend a call on.
+Before any of that, a row about another story is dropped
+(`worker/translation-relatedness.ts`, called from `translateBatch`): the
+model sometimes answered one story of a batch with its neighbour's text, or
+with a line of the prompt's Bad/Good examples, and `i` stored it under the
+wrong item, with zero draft issues (Burj Khalifa under the Viktor Series B
+text, 2026-12-07). A row is foreign when it keeps none of its source's names
+and numbers and brings at least 3 of its own, or contains an example line for
+a story that does not name the example's subject. A dropped row counts as
+missing: `translateItems` retries it alone, a repair keeps the draft it would
+have replaced, and the recheck keeps the stored row. The draft check itself
+does not look at relatedness, so the recheck cannot find such a row that is
+already stored. Migration 0045 seeds the calque and
 institution rules (open-weight, decision model, harness, hyperscaler;
 Senate = Thượng viện, Attorney General = Tổng chưởng lý, Governor = Thống
 đốc, White House = Nhà Trắng). Every item and translation row

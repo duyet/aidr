@@ -26,6 +26,10 @@ import {
   loadActiveRules,
   viSystemPrompt,
 } from "../translation-knowledge.js";
+import {
+  echoesExample,
+  isForeignTranslation,
+} from "../translation-relatedness.js";
 import type { TranslationText } from "../translation-review.js";
 import {
   keepVerbatimList,
@@ -172,6 +176,21 @@ No English gloss in parentheses. Write "RAG", not "RAG (Retrieval-Augmented Gene
 A vague word is not a number. "Countless" is not "hàng triệu". Do not swap who did what: if A accuses B, do not write B's thing of A.
 Write news in the third person, not the source's own voice. For "we", "our", or "I", name who it is from the title or text; otherwise write "nhóm tác giả" for a paper or study, "tác giả" for a blog post, "hãng" for a company announcement. "You" the reader becomes "người dùng" or is dropped. Keep the first person only inside a direct quote.`;
 
+/** The Bad/Good lines of the translate prompt, each a Vietnamese sentence the
+ *  model must never hand back as a translation (`isForeignRow`). */
+export const TRANSLATE_EXAMPLES = `Bad: "Clef ra mắt mô hình quyết định mở trọng lượng". Good: "Clef ra mắt decision model open-weight".
+Bad: "Các đại lý AI của OpenAI đã xâm nhập". Good: "Các AI agent của OpenAI đã xâm nhập".
+Bad: "các hệ thống RAG (Retrieval-Augmented Generation)". Good: "các hệ thống RAG".
+Bad: "Nscale Huy Động 3,36 Tỷ USD Trước Khi Niêm Yết Trên NYSE". Good: "Nscale huy động 3,36 tỷ USD trước khi niêm yết trên NYSE".
+Bad: "Các quỹ trái phiếu rộng đã hấp thụ khoản nợ AI sau khi các ngân hàng rút lui." Good: "Người vay AI đã bán khoảng 55 tỷ USD trái phiếu high-yield trong năm nay. Các quỹ trái phiếu rộng hấp thụ khoản nợ đó sau khi ngân hàng rút lui."
+Bad: "Nvidia và SoftBank giao nốt 20 triệu USD". Good: "Nvidia và SoftBank giao nốt 20 tỷ USD".
+Bad: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của chúng tôi". Good: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của hãng".
+Bad: "Chúng tôi phát hành các mô hình của mình để hỗ trợ cải thiện các biện pháp phòng thủ." Good: "Nhóm tác giả phát hành các mô hình để hỗ trợ cải thiện các biện pháp phòng thủ."`;
+
+const EXAMPLE_SENTENCES = [
+  ...TRANSLATE_EXAMPLES.matchAll(/"([^"]{20,})"/g),
+].map((match) => match[1]);
+
 function translatePrompt(
   batch: TranslateInput[],
   titlesOnly: boolean,
@@ -196,18 +215,47 @@ ${RULES_OVERVIEW}
 
 The Vietnamese summary is one or two sentences, about ${VI_SUMMARY_TARGET_CHARS[0]} to ${VI_SUMMARY_TARGET_CHARS[1]} characters in all, never over ${VI_SUMMARY_MAX_CHARS}, and no longer than 125% of the English summary. Copy every term in an item's "keep" list into the Vietnamese exactly as written, in English. An item with a "fix" list was translated before and broke those rules; translate it again and fix every one.
 
-Bad: "Clef ra mắt mô hình quyết định mở trọng lượng". Good: "Clef ra mắt decision model open-weight".
-Bad: "Các đại lý AI của OpenAI đã xâm nhập". Good: "Các AI agent của OpenAI đã xâm nhập".
-Bad: "các hệ thống RAG (Retrieval-Augmented Generation)". Good: "các hệ thống RAG".
-Bad: "Nscale Huy Động 3,36 Tỷ USD Trước Khi Niêm Yết Trên NYSE". Good: "Nscale huy động 3,36 tỷ USD trước khi niêm yết trên NYSE".
-Bad: "Các quỹ trái phiếu rộng đã hấp thụ khoản nợ AI sau khi các ngân hàng rút lui." Good: "Người vay AI đã bán khoảng 55 tỷ USD trái phiếu high-yield trong năm nay. Các quỹ trái phiếu rộng hấp thụ khoản nợ đó sau khi ngân hàng rút lui."
-Bad: "Nvidia và SoftBank giao nốt 20 triệu USD". Good: "Nvidia và SoftBank giao nốt 20 tỷ USD".
-Bad: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của chúng tôi". Good: "Claude Haiku 5.5 là mô hình nhỏ nhanh nhất và mạnh nhất của hãng".
-Bad: "Chúng tôi phát hành các mô hình của mình để hỗ trợ cải thiện các biện pháp phòng thủ." Good: "Nhóm tác giả phát hành các mô hình để hỗ trợ cải thiện các biện pháp phòng thủ."
+${TRANSLATE_EXAMPLES}
 
 ${fenceUntrusted("untrusted_items", items)}
 
 Respond with strict JSON only: {"results":[{"i":0,"title":"...","summary":"..."}]}`;
+}
+
+/** A row the model wrote about some other story: its names and numbers are
+ * not the source's (`isForeignTranslation`), or it is a line of the prompt's
+ * own examples. The draft check cannot see this, so such a row used to be
+ * stored under whatever `i` the model gave it. */
+export function isForeignRow(
+  item: TranslateInput,
+  row: Pick<TranslatedRow, "title" | "summary">,
+  titlesOnly: boolean
+): boolean {
+  const { title, summary } = sentSource(item, titlesOnly);
+  const source = { title, summary: summary ?? "" };
+  return (
+    isForeignTranslation(source, row) ||
+    echoesExample(source, row, EXAMPLE_SENTENCES)
+  );
+}
+
+/** Splits the rows into those about their own story and the foreign ones. A
+ * foreign row counts as missing, so `translateItems` retries it alone, and
+ * a repair keeps the draft it would have replaced. */
+function splitForeignRows(
+  batch: TranslateInput[],
+  rows: TranslatedRow[],
+  titlesOnly: boolean
+): { own: TranslatedRow[]; foreign: number[] } {
+  const byIndex = new Map(batch.map((item) => [item.i, item]));
+  const own: TranslatedRow[] = [];
+  const foreign: number[] = [];
+  for (const row of rows) {
+    const item = byIndex.get(row.i);
+    if (item && isForeignRow(item, row, titlesOnly)) foreign.push(row.i);
+    else own.push(row);
+  }
+  return { own, foreign };
 }
 
 function logTranslateBatchFailed(
@@ -260,8 +308,11 @@ export async function translateBatch(
       accept: (content) => {
         try {
           return (
-            sanitizeTranslateResults(parseTranslateRows(content), batch, 0)
-              .length > 0
+            splitForeignRows(
+              batch,
+              sanitizeTranslateResults(parseTranslateRows(content), batch, 0),
+              titlesOnly
+            ).own.length > 0
           );
         } catch {
           return false;
@@ -269,11 +320,26 @@ export async function translateBatch(
       },
     }
   );
-  return sanitizeTranslateResults(
-    parseTranslateRows(raw),
+  const { own, foreign } = splitForeignRows(
     batch,
-    Math.ceil(tokens / batch.length)
-  ).map((row) => ({ ...row, model }));
+    sanitizeTranslateResults(
+      parseTranslateRows(raw),
+      batch,
+      Math.ceil(tokens / batch.length)
+    ),
+    titlesOnly
+  );
+  if (foreign.length > 0) {
+    console.error(
+      JSON.stringify({
+        event: "translateItems.foreign_row",
+        indexes: foreign,
+        batchSize: batch.length,
+        titlesOnly,
+      })
+    );
+  }
+  return own.map((row) => ({ ...row, model }));
 }
 
 /** The deterministic draft check (translation-draft-check.ts) of one VI
