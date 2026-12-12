@@ -65,6 +65,8 @@ export interface TldrBullet {
 }
 
 export interface DayGroup {
+  /** Published order of `items`, set when a reader's topics reorder them. */
+  rankedIds?: string[];
   date: string; // YYYY-MM-DD
   items: FeedItem[];
   categoryCounts: Record<string, number>;

@@ -1,14 +1,20 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { dayArchivePath } from "../../lib/day-archive";
 import { emptyFeedCopy } from "../../lib/empty-feed";
-import { dayFeedParams, homepageFeedUrl } from "../../lib/homepage-feed";
+import {
+  dayFeedParams,
+  GRID_CARD_COUNT,
+  homepageFeedUrl,
+} from "../../lib/homepage-feed";
+import { personalizeDays } from "../../lib/interests";
 import { formatDayHeading } from "../../lib/lang";
 import { usePrefs } from "../../lib/prefs";
-import type { DayGroup, FeedResponse, Lang } from "../../lib/types";
+import type { DayGroup, FeedItem, FeedResponse, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 import { dayBefore } from "../DayHeader";
 import { DayVideo } from "../DayVideo";
 import { filterDays } from "../FeedDays";
+import { TopicsEmpty } from "../topics/TopicsEmpty";
 import { DayStories } from "./DayStories";
 import { LoadAccessGate, LoadMore } from "./LoadMore";
 
@@ -55,10 +61,12 @@ export function GridFeed({
   const busy = useRef(false);
   const filled = useRef(new Set<string>());
 
-  const days = filterDays(
+  const filtered = filterDays(
     feed.days.filter((day) => revealed.has(day.date)),
     selectedCategories
   );
+  const days = personalizeDays(filtered, prefs);
+  const emptiedByTopics = days.length === 0 && filtered.length > 0;
   const first = days[0];
   const lead = first && first.date === top?.date;
 
@@ -101,11 +109,12 @@ export function GridFeed({
 
   // A reader who shows summaries under the titles gets the first day in
   // full once; the first render carries summaries for the cards only.
+  // So do a reader's topics, when they move a story into a card.
+  const bare = (i: FeedItem) => i.lazyDetail && !i.summary && !i.summary_vi;
   const needsSummaries =
-    prefs.summaries &&
-    Boolean(
-      top?.items.some((i) => i.lazyDetail && !i.summary && !i.summary_vi)
-    );
+    (prefs.summaries && Boolean(top?.items.some(bare))) ||
+    (prefs.interests.length > 0 &&
+      Boolean(lead && first.items.slice(0, 1 + GRID_CARD_COUNT).some(bare)));
   useEffect(() => {
     if (!needsSummaries || !top || filled.current.has(top.date)) return;
     filled.current.add(top.date);
@@ -206,7 +215,8 @@ export function GridFeed({
           )}
         </LoadAccessGate>
       )}
-      {days.length === 0 && (
+      {emptiedByTopics && <TopicsEmpty />}
+      {days.length === 0 && !emptiedByTopics && (
         <p className="py-16 text-center text-muted-foreground">
           {emptyFeedCopy({
             lang,
