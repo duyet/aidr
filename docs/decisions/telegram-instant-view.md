@@ -4,7 +4,7 @@
 - **Status:** **No live IV; manual proof of concept only; production no-go for now**
 - **Checked:** 2026-09-25 against `origin/master` (`94bd26ce667f7de0bfbe2fa9ce234e64e18f5c19`)
 - **Updated:** 2026-09-28 by [#231](https://github.com/duyet/aidr/issues/231) —
-  the **no-go status is unchanged**. That pass made the *field* gate automatic,
+  the **no-go status is unchanged**. That pass made the _field_ gate automatic,
   made the link-preview format deliberate, and made the editor checklist
   runnable. It added no template, no `rhash`, no Bot API IV lifecycle call, and
   no production rollout.
@@ -35,11 +35,11 @@ needs a manual media/content check. Keep the source/master normal Telegram
 message/photo path as the source of truth and fallback; verify the deployed
 channel separately before describing its output as current.
 
-| Flow | Decision | Reason |
-| --- | --- | --- |
-| Ranked story | Manual IV POC for each eligible language URL being evaluated; do not create a second normal delivery | A story permalink is relatively static, but the current page is a summary surface rather than a guaranteed full article. |
-| Bilingual daily digest | No IV wrapper | It is a changing list, not an article. Keep the source adapter's HTML digest message and its story links. |
-| Telegram channel | Adapter contract: normal message/photo with explicit `lang` on aidr links | The channel is an audience and delivery target, not an IV source page or a second language identity. Actual public-channel output requires a live audit. |
+| Flow                   | Decision                                                                                             | Reason                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ranked story           | Manual IV POC for each eligible language URL being evaluated; do not create a second normal delivery | A story permalink is relatively static, but the current page is a summary surface rather than a guaranteed full article.                                 |
+| Bilingual daily digest | No IV wrapper                                                                                        | It is a changing list, not an article. Keep the source adapter's HTML digest message and its story links.                                                |
+| Telegram channel       | Adapter contract: normal message/photo with explicit `lang` on aidr links                            | The channel is an audience and delivery target, not an IV source page or a second language identity. Actual public-channel output requires a live audit. |
 
 `lang` identifies the content and canonical source URL. It is not a delivery
 identity: the existing notification key remains `digest:<local-date>` for a
@@ -158,14 +158,14 @@ The [IV format manual](https://instantview.telegram.org/docs#instant-view-format
 marks `title` and `body` as the hard minimum. For an aidr news-story POC, the
 following stricter product gate applies to **each** language:
 
-| IV property | aidr contract | Gate | Machine-checked by |
-| --- | --- | --- | --- |
-| `title` | The title actually rendered for the requested language (`title` for EN, `title_vi` for VI when present) | Required. If VI falls back to English, record that fact; escape/render as content, never as instructions. | [`evaluateIvFieldGate`](../../apps/web/worker/telegram-iv.ts) via [`localizedTitle`](../../apps/web/src/lib/display-title.ts) — the same function the row paints. A VI request with no `title_vi` is reported as an explicit `fallback_from_en`, never as a Vietnamese render. |
-| `body` | The localized public story summary/body and its source links, as rendered on the story page | Required. Do not claim this is the full original article when the page only has a summary. No interactive widgets or untrusted instructions. | [`renderStoryMarkdown`](../../apps/web/src/lib/story-markdown.ts); the gate requires a non-empty summary **and** at least one source URL, counted from the rendered Markdown. |
-| `published_date` | `published_at` as Unix **seconds** | Required for news stories by the aidr gate; do not send milliseconds. | `normalizePublishedAtSeconds` — normalizes the documented epoch ms/seconds bug class and rejects anything outside 2000–2100. A millisecond fixture never becomes a year-2286 date. |
-| `image_url` | The **generated first-party card** `https://aidr.today/api/og/{id8}.png?lang=vi\|en` | Required for this POC. | The card is 1200×630 `image/png` by construction, so reachability, hotlinking, MIME, and dimensions are deterministic. It is also what `articleHead` already emits as `og:image` and what the trending `sendPhoto` path now attaches. |
-| `site_name` | **Resolved: `AI;DR`**, the visible header wordmark, read from the single [`SITE_NAME`](../../apps/web/src/lib/site.ts) constant | Telegram's format property is optional, but its link-preview checklist requires a matching visible site name. Do not append the Telegram handle or any suffix, and do not re-derive a second brand string. | The gate imports the constant, so it cannot drift from `og:site_name` or the JSON-LD `WebSite`/`Organization` name. The value's evidence and its deliberate exclusions (`SITE_TITLE`, `SITE_DESCRIPTION`, per-route titles) are recorded in [Site name evidence](#site-name-evidence). |
-| `description` | The first summary paragraph for the **rendered** locale | Required for a useful Telegram link preview; never invent a translation or copy. | The gate takes the first paragraph of the same localized summary the body renders. A story with no real summary fails `description_missing` rather than shipping the renderer's "No summary is available." placeholder. |
+| IV property      | aidr contract                                                                                                                   | Gate                                                                                                                                                                                                       | Machine-checked by                                                                                                                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`          | The title actually rendered for the requested language (`title` for EN, `title_vi` for VI when present)                         | Required. If VI falls back to English, record that fact; escape/render as content, never as instructions.                                                                                                  | [`evaluateIvFieldGate`](../../apps/web/worker/telegram-iv.ts) via [`localizedTitle`](../../apps/web/src/lib/display-title.ts) — the same function the row paints. A VI request with no `title_vi` is reported as an explicit `fallback_from_en`, never as a Vietnamese render.         |
+| `body`           | The localized public story summary/body and its source links, as rendered on the story page                                     | Required. Do not claim this is the full original article when the page only has a summary. No interactive widgets or untrusted instructions.                                                               | [`renderStoryMarkdown`](../../apps/web/src/lib/story-markdown.ts); the gate requires a non-empty summary **and** at least one source URL, counted from the rendered Markdown.                                                                                                          |
+| `published_date` | `published_at` as Unix **seconds**                                                                                              | Required for news stories by the aidr gate; do not send milliseconds.                                                                                                                                      | `normalizePublishedAtSeconds` — normalizes the documented epoch ms/seconds bug class and rejects anything outside 2000–2100. A millisecond fixture never becomes a year-2286 date.                                                                                                     |
+| `image_url`      | The **generated first-party card** `https://aidr.today/api/og/{id8}.png?lang=vi\|en`                                            | Required for this POC.                                                                                                                                                                                     | The card is 1200×630 `image/png` by construction, so reachability, hotlinking, MIME, and dimensions are deterministic. It is also what `articleHead` already emits as `og:image` and what the trending `sendPhoto` path now attaches.                                                  |
+| `site_name`      | **Resolved: `AI;DR`**, the visible header wordmark, read from the single [`SITE_NAME`](../../apps/web/src/lib/site.ts) constant | Telegram's format property is optional, but its link-preview checklist requires a matching visible site name. Do not append the Telegram handle or any suffix, and do not re-derive a second brand string. | The gate imports the constant, so it cannot drift from `og:site_name` or the JSON-LD `WebSite`/`Organization` name. The value's evidence and its deliberate exclusions (`SITE_TITLE`, `SITE_DESCRIPTION`, per-route titles) are recorded in [Site name evidence](#site-name-evidence). |
+| `description`    | The first summary paragraph for the **rendered** locale                                                                         | Required for a useful Telegram link preview; never invent a translation or copy.                                                                                                                           | The gate takes the first paragraph of the same localized summary the body renders. A story with no real summary fails `description_missing` rather than shipping the renderer's "No summary is available." placeholder.                                                                |
 
 The official [template checklist](https://instantview.telegram.org/checklist)
 also requires the publication date for news, a suitable link-preview photo, and
@@ -179,50 +179,11 @@ the constant with it — never the metadata alone. A `cover` may be added when i
 is a real, non-duplicated cover; it is not a substitute for the required image
 gate.
 
-### The field gate is now automated; the acceptance proof is not
+### The field gate is automated; the acceptance proof is not
 
-[`worker/telegram-iv.ts`](../../apps/web/worker/telegram-iv.ts) is the
-machine-checkable field gate this record previously said did not exist. It
-answers "is this `{id8}` + `lang` story IV-eligible?" as a small, structured,
-redacted verdict (`iv_eligible`, `reason`, `reasons`, `fields`, `limits`,
-`source_url`, `unresolved`), reachable two ways with **no Telegram
-credential**:
+[`worker/telegram-iv.ts`](../../apps/web/worker/telegram-iv.ts) answers "is this `{id8}` + `lang` story IV-eligible?" with a redacted verdict, through `GET /api/admin/notify/iv?id=<8hex>&lang=vi|en` (bearer-gated) or `verify-aidr doctor iv`, with no Telegram credential. It fails closed on a missing image, a private-literal, credentialed or plain-HTTP URL, an oversized file, an unsupported container and an ambiguous id prefix, and its `TELEGRAM_IV_LIMITS` constants hold the documented ceilings.
 
-- `GET /api/admin/notify/iv?id=<8hex>&lang=vi|en` — bearer-gated, operator-only.
-- `verify-aidr doctor iv --id <8hex> --lang vi|en` — local, public, read-only.
-
-What it **proves**: the six fields above, `published_date` in seconds, the
-generated card's declared MIME/dimensions/ceiling margins, and — for a
-candidate that is *not* the generated card — byte size, container, dimensions,
-and reachability through a **byte-bounded, SSRF-checked** probe
-(`isFetchableUrl` / `fetchWithSafeRedirects` with a `Range` request, a strict
-byte budget, and an explicit body cancel). The Worker never downloads or
-proxies a whole media file. It **fails closed** on a missing image, a
-private-literal / credentialed / plain-HTTP URL, an oversized file, an
-unsupported container, and an ambiguous id prefix.
-
-What it still **does not prove**, exactly as before: Telegram's rendering or
-acceptance, hotlink behaviour of third-party media, cache freshness, and
-whether one editor template covers both language variants. Those remain the
-manual checks below. The gate is a precondition for the editor work, not a
-substitute for it.
-
-### Encoded limits
-
-`TELEGRAM_IV_LIMITS` in [`worker/telegram-iv.ts`](../../apps/web/worker/telegram-iv.ts)
-holds the documented ceilings, each with its source:
-
-| Constant | Value | Source |
-| --- | --- | --- |
-| `httpUrlPhotoBytes` | 5 MB | [Bot API `sendPhoto`](https://core.telegram.org/bots/api#sendphoto) (HTTP URL) |
-| `multipartUploadPhotoBytes` | 10 MB | [Bot API `sendPhoto`](https://core.telegram.org/bots/api#sendphoto) (multipart) |
-| `dimensionSumPx` | 10,000 | [Bot API `sendPhoto`](https://core.telegram.org/bots/api#sendphoto) |
-| `aspectRatio` | 20 | [Bot API `sendPhoto`](https://core.telegram.org/bots/api#sendphoto) |
-| `captionChars` | 1,024 | [Bot API `sendPhoto`](https://core.telegram.org/bots/api#sendphoto) |
-| IV rendered image guidance | 1280–2560 px recommended, over 5 MB fails to load | [IV checklist](https://instantview.telegram.org/checklist#6-2-1-image-quality) |
-
-The 5 MB / 10 MB pair are **transport** ceilings; the IV image guidance is a
-**rendering** ceiling. Different numbers for different reasons, kept separate.
+It does **not** prove Telegram's rendering or acceptance, hotlink behaviour of third-party media, cache freshness, or whether one editor template covers both language variants. Those stay the manual checks below. The gate is a precondition for the editor work, not a substitute for it.
 
 ### Data-only URL contract
 
@@ -258,7 +219,7 @@ promise that the editor will match both language variants.
 review must still establish the query scope and exact `View in Telegram` output.
 `site_name` is no longer open: it is `AI;DR`, taken from the single `SITE_NAME`
 constant that also feeds `og:site_name` and the site's JSON-LD entity names.
-That removes the drift risk *and* settles the value; the remaining check is the
+That removes the drift risk _and_ settles the value; the remaining check is the
 editor-side comparison against the rendered header. The media limit fields are
 now encoded in `TELEGRAM_IV_LIMITS` and enforced by the bounded preflight, with
 the 5 MB ceiling for the HTTP-URL photo path and 10 MB for a multipart upload.
@@ -366,7 +327,7 @@ reasoning recorded next to them in
   affordance to prefer: the trending post already ships one large card, and a
   preview per digest bullet would be eight images in one message.
 - `show_above_text` — **not set**. With `is_disabled` there is no preview to
-  place, and on the photo path the card *is* the message.
+  place, and on the photo path the card _is_ the message.
 
 **2. The photo path attaches the generated card.** `sendPhoto` now uses
 `https://aidr.today/{id8}.png?lang=vi|en` (1200×630, first-party, 200 by
@@ -423,24 +384,7 @@ per delivery key, and a failed media call still falls back to text **once**.
 
 ### Run the field gate first
 
-Every manual check below starts from a machine verdict. Run it for **both**
-language variants of the same story and keep the output as evidence:
-
-```bash
-verify-aidr doctor iv --id <8hex> --lang vi
-verify-aidr doctor iv --id <8hex> --lang en
-```
-
-The command prints the per-field verdict, probes the generated card over HTTP
-(`200 image/png`, `1200x630`), and ends with the exact source URL to paste into
-the [IV Editor](https://instantview.telegram.org/) plus the unresolved items as
-labelled placeholders. It exits non-zero when the story is not eligible.
-
-It is a **precondition**, not an approval. It does not build a `t.me/iv` link,
-does not create a template, does not send anything, and needs no bot token or
-channel id. The `{rhash-from-editor}` placeholder in its output is literal: the
-only real `rhash` exists inside your own editor session, and `verify-aidr`
-asserts in its unit tests that it can emit no other value.
+Run `verify-aidr doctor iv --id <8hex> --lang vi` and `--lang en` for the same story, and keep both outputs as evidence. It is a precondition, not an approval: it builds no `t.me/iv` link, creates no template and sends nothing. The `{rhash-from-editor}` placeholder in its output is literal, because the only real `rhash` exists inside your own editor session.
 
 ### Contract and template
 
@@ -457,7 +401,7 @@ asserts in its unit tests that it can emit no other value.
       `title_vi`; record it, do not present it as a Vietnamese render.
 - [ ] Confirm the verdict's `image_url` is the generated first-party card
       (`/api/og/{id8}.png`) and that it returns `200 image/png` at 1200×630. If
-      a candidate is *not* the generated card, run the bounded preflight
+      a candidate is _not_ the generated card, run the bounded preflight
       (`--image <https url>`) and record its `probe_bytes` and reason; a
       candidate that fails any gate is excluded, not repaired.
 - [ ] In the [IV Editor](https://instantview.telegram.org/), create/test a
@@ -611,17 +555,11 @@ record all of the following:
 - [Telegram Instant View announcement](https://telegram.org/blog/instant-view) — product background.
 - Internal contracts: [#139](https://github.com/duyet/aidr/issues/139), [#140](https://github.com/duyet/aidr/issues/140), [#145](https://github.com/duyet/aidr/issues/145), [#202](https://github.com/duyet/aidr/issues/202), [#224](https://github.com/duyet/aidr/issues/224), [`LOCALE_URLS.md`](../../apps/web/LOCALE_URLS.md), [`ALGORITHM.md`](../../apps/web/ALGORITHM.md), [`site.ts`](../../apps/web/src/lib/site.ts), [`telegram-iv.ts`](../../apps/web/worker/telegram-iv.ts), [`iv-gate.ts`](../../apps/web/worker/notify/iv-gate.ts), [`telegram.ts`](../../apps/web/worker/notify/telegram.ts), and [`notifications` migration](../../apps/web/migrations/0014_notifications.sql).
 
-
 ## Site name evidence
 
 Decision: `SITE_NAME` is `AI;DR`, not `AI News`. Every surface that needs the site name reads `SITE_NAME` (`og:site_name` via `shareTags` in `seo.ts`, the JSON-LD `WebSite`/`Organization` `name`, the Telegram Instant View `site_name`, the news sitemap) and never re-types the string.
 
-Measured 2026-09-27 against production with a Googlebot UA on the SSR HTML a crawler already receives:
-
-- The visible header wordmark on every page is `AI;DR`. In the homepage HTML the string `AI News` occurred only inside `<head>` (title, `og:site_name`, `og:title`, `og:description`, `twitter:title`) and nowhere a reader can see.
-- The generated per-story card `/api/og/{id}.png` paints the same `AI;DR` wordmark (`story-og.tsx`).
-- `/brand` documents `AI;DR` as the official mark, and the install surfaces already ship "Get AI;DR".
-- Telegram's Instant View checklist requires `site_name` to match the name shown on the website.
+Telegram's Instant View checklist requires `site_name` to match the name shown on the website, and the visible header wordmark on every page is `AI;DR`.
 
 Deliberately not the brand field, so a later reader does not re-open them as inconsistencies:
 
