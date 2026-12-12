@@ -74,6 +74,7 @@ import {
   serializeRunStats,
 } from "./run-stats.js";
 import type { SourceRunHealth } from "./source-health.js";
+import { generateSummaryLengths } from "./summary-lengths/step.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import { toEpochSeconds } from "./time.js";
 import {
@@ -350,6 +351,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         const enSummary = await backfillEnSummaries(ctx);
         backfillTranslateTokens += enSummary.tokens;
       }
+
+      // The very short and medium versions of each story's summary (§9c),
+      // after the English card summary they build on.
+      backfillTranslateTokens += await generateSummaryLengths(ctx);
 
       if (!skipUnselectedStep(ctx, "backfill-score")) {
         const backfillScore = await backfillScores(ctx);

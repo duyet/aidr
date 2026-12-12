@@ -83,7 +83,7 @@ export const EN_SUMMARY_NO_TEXT_COUNT_SQL = `SELECT COUNT(*) AS n FROM items
   WHERE status = 'published' AND source_lang = 'en'
     AND summary_en = '' AND summary_en_revision = source_revision`;
 
-const TEASER_PATTERNS: readonly RegExp[] = [
+export const TEASER_PATTERNS: readonly RegExp[] = [
   /\[\s*(?:…|\.\.\.)\s*\]/,
   /(?:…|\.\.\.)\s*$/,
   /\bread more\b/i,
