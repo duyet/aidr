@@ -483,7 +483,8 @@ describe("a TL;DR bullet keeps its picture when its story is outside the listed 
 
   it("the day archive resolves the same way", async () => {
     const { older } = seedCited();
-    const archive = await getDayArchive(db, archiveDateOfSec(publishedAt));
+    const date = archiveDateOfSec(publishedAt) as string;
+    const archive = await getDayArchive(db, date);
     expect(archive.tldr?.bullets_en[0]?.image_item_id).toBe(older);
   });
 });
