@@ -326,8 +326,9 @@ function cacheSlot(apiBase, lang = "vi") {
 
 /**
  * `cache: "default"` lets the browser reuse a response inside the API's own
- * Cache-Control max-age. The API sends no ETag / Last-Modified, so there is
- * no conditional request to make. The reload button passes "no-cache".
+ * Cache-Control max-age, and after that revalidate it with the API's ETag:
+ * an unchanged edition comes back as an empty 304. The reload button passes
+ * "no-cache", which revalidates at once.
  */
 async function readJson(url, cache = "default") {
   const controller = new AbortController();

@@ -1358,3 +1358,93 @@ describe("global R2 tier", () => {
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
   });
 });
+
+describe("content-versioned edition pages", () => {
+  const HOME = "https://aidr.today/?lang=en";
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T00:00:00Z"));
+    store.clear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  // The reader-facing rule: a publish shows at once, whatever is cached.
+  it("renders again the moment the content version changes", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    await Promise.all(pending);
+    advance(5);
+    const same = await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    expect(same.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    const next = await cachedSsrResponse(get(HOME), ctx, render, null, 8);
+    expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  // The cost rule: with no content change there is nothing to render. The
+  // homepage declares 300s, after which every colo used to render again.
+  it("stays a hit past the page's own lifetime while the version holds", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    await Promise.all(pending);
+    advance(899);
+    const hit = await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(render).toHaveBeenCalledOnce();
+
+    const unversioned = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, unversioned);
+    await Promise.all(pending);
+    advance(301);
+    const stale = await cachedSsrResponse(get(HOME), ctx, unversioned);
+    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  it("versions the bare page and the feed the same way, per language", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    const bare = () => get("https://aidr.today/", { cookie: "lang=vi" });
+    await cachedLocaleResponse(bare(), ctx, "vi", PUBLIC, render, null, 7);
+    await Promise.all(pending);
+    const hit = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "vi",
+      PUBLIC,
+      render,
+      null,
+      7
+    );
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    const other = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "en",
+      PUBLIC,
+      render,
+      null,
+      7
+    );
+    expect(other.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    const next = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "vi",
+      PUBLIC,
+      render,
+      null,
+      8
+    );
+    expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+  });
+
+  it("leaves a page with no content version on its old key", () => {
+    expect(edgeCacheKey(get(HOME))?.url).toBe(
+      edgeCacheKey(get(HOME), null)?.url
+    );
+    expect(edgeCacheKey(get(HOME), 7)?.url).toContain("__c=7");
+  });
+});

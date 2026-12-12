@@ -252,4 +252,26 @@ describe("isGloballyCachedKey", () => {
       expect(isGloballyCachedKey(new Request(url))).toBe(false);
     }
   });
+
+  // Defect guarded: one R2 object per content version. About 96 versions a
+  // day times every homepage key would grow the bucket without bound.
+  it("keeps one object per edition page and serves it only for its content version", async () => {
+    const { binding, objects } = fakeR2();
+    const cache = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+    });
+    const at = (version: number) => new Request(`${HOME}&__c=${version}`);
+    expect(isGloballyCachedKey(at(7))).toBe(true);
+
+    await cache?.put(at(7), entry("<html>seven</html>"), 300);
+    expect(await (await cache?.get(at(7)))?.text()).toBe("<html>seven</html>");
+    // Another colo that already knows version 8 must render, not serve 7.
+    expect(await cache?.get(at(8))).toBeNull();
+
+    await cache?.put(at(8), entry("<html>eight</html>"), 300);
+    expect(objects.size).toBe(1);
+    expect(await (await cache?.get(at(8)))?.text()).toBe("<html>eight</html>");
+    expect(await cache?.get(at(7))).toBeNull();
+  });
 });

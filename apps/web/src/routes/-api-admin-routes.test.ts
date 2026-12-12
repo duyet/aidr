@@ -500,6 +500,18 @@ const ROWS: [Call, number, unknown][] = [
       args: ["2026-01-02", { channel: "telegram-en", ref: "r" }],
     },
   ],
+  // The stub database has no content_version table: the change is not
+  // announced and the call still answers.
+  [
+    { method: "POST", path: "content/changed", body: { bump: false } },
+    200,
+    { version: null, purged: false },
+  ],
+  [
+    { method: "POST", path: "content/changed", body: [] },
+    400,
+    { error: "body must be a JSON object" },
+  ],
   [
     { method: "POST", path: "ingest" },
     200,

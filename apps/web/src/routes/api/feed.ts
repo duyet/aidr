@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
-import { withEtag } from "../../lib/etag";
+import { RENDER_TIME_FIELD, withEtag } from "../../lib/etag";
 import { feedDaysAndBefore, getFeed } from "../../lib/feed-queries";
 import { wantsReadOrder } from "../../lib/homepage-feed";
 import {
@@ -80,7 +80,8 @@ export const Route = createFileRoute("/api/feed")({
                   ...(policy.vary ? { Vary: policy.vary } : {}),
                 },
               }
-            )
+            ),
+            RENDER_TIME_FIELD
           );
         } catch (e) {
           console.error("feed:", e);

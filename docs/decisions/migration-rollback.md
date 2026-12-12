@@ -937,6 +937,20 @@ manual `DELETE` or `UPDATE`):
   'digiday', 'martech', 'adexchanger');`. Items already ingested keep their
   `source_id` and stay readable.
 
+## 0097_content_version.sql
+
+- Change: creates `content_version`, one row (`id = 1`) with `version`,
+  `changed_at` and `purged_version`, seeded at version 1 and unpurged
+  (plans/cache-scale-2026-12.md). The Worker bumps it at each content change
+  and reads it on edition routes.
+- Risk: none for existing tables. Until a purge is recorded the edge keeps
+  each route's own short lifetime, so applying this file before the deploy
+  changes nothing a reader sees. A Worker without the table reads no state
+  and behaves as before.
+- Rollback: roll the Worker back, then `DROP TABLE content_version;`. The old
+  Worker does not read it. Dropping it under the new Worker is also safe: it
+  falls back to the short lifetimes and unversioned Worker-cache keys.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

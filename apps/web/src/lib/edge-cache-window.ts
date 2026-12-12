@@ -34,5 +34,14 @@ export const STORY_SETTLED_AGE_S = 72 * 3600;
  * strips it before the client sees the response.
  */
 export const EDGE_FRESH_HINT_HEADER = "x-aidr-edge-fresh";
+/**
+ * Lifetime of an edition response, at the edge and in the Worker cache, while
+ * the content version names it. A purge or a new version ends it at every
+ * content change; the lifetime itself only bounds what no version announces,
+ * the read-count order and vote totals.
+ */
+export const EDITION_TTL_S = 900;
+/** Cache-key param that carries the content version of an edition page. */
+export const CONTENT_VERSION_PARAM = "__c";
 /** Bump to orphan every stored page (Worker cache and R2) after a markup-shape change. */
 export const EDGE_CACHE_VERSION = "3";

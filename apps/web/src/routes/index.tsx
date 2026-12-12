@@ -32,6 +32,7 @@ import { storyPath } from "../lib/slug";
 import { displayTldrBullets } from "../lib/tldr-fallback";
 import type { DayGroup, FeedResponse, TldrBullet } from "../lib/types";
 import { useFeedKeyNav } from "../lib/use-feed-keynav";
+import { pollWhileVisible } from "../lib/visible-poll";
 
 export interface IndexSearch {
   q?: string;
@@ -147,7 +148,7 @@ function IndexPage() {
           if (!cancelled) setError(true);
         });
     }
-    const refresh = window.setInterval(() => {
+    const stopRefresh = pollWhileVisible(() => {
       if (q) return;
       fetch(homepageFeedUrl({ days: "3" }, lang))
         .then((res) => (res.ok ? (res.json() as Promise<FeedResponse>) : null))
@@ -163,7 +164,7 @@ function IndexPage() {
     }, 120_000);
     return () => {
       cancelled = true;
-      window.clearInterval(refresh);
+      stopRefresh();
     };
   }, [q, loaderFeed, lang]);
 
