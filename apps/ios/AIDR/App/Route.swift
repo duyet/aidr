@@ -11,4 +11,8 @@ enum Route: Hashable {
   case day(date: String)
   /// ISO week, e.g. 2026-W48
   case week(id: String)
+  /// The paper of the day of YYYY-MM-DD; nil is the newest pick.
+  case paper(date: String?)
+  /// The model releases of the last 14 days.
+  case models
 }

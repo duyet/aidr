@@ -35,6 +35,7 @@ import {
 } from "./ingest/mode.js";
 import { collectModelReleases } from "./ingest/model-releases.js";
 import {
+  generateExplain,
   generatePaper,
   generateTldr,
   generateWeekly,
@@ -130,6 +131,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
     let tldrTokens = 0;
     let weeklyTokens = 0;
     let weeklyPreview: WeeklyPreviewSummary | undefined;
+    let explainTokens = 0;
     let paperTokens = 0;
     let emailsSent = 0;
     let notified: Record<string, number> = {};
@@ -391,6 +393,12 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         tldrPreview = tldrStats.preview;
       }
 
+      // Prepared Explain text for the stories the TL;DR just cited (§10f).
+      // Every run it is two D1 reads and a skip until a story needs text.
+      if (!skipUnselectedStep(ctx, "explain")) {
+        explainTokens = await generateExplain(ctx);
+      }
+
       // Last week's edition, once the week has closed (the first run on a
       // Monday, ICT). Every other run it is one D1 read and a skip.
       if (!skipUnselectedStep(ctx, "weekly")) {
@@ -472,6 +480,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
           submissionsTokens +
           tldrTokens +
           weeklyTokens +
+          explainTokens +
           paperTokens,
         backfilledSummaries,
         backfilledTranslations,

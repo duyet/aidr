@@ -117,6 +117,7 @@ test("sections and version follow the files' own format", () => {
 
 test("screenshot sizes map to the App Store Connect display types", () => {
   assert.equal(displayType(1320, 2868), "APP_IPHONE_67");
+  assert.equal(displayType(1284, 2778), "APP_IPHONE_65");
   assert.equal(displayType(1206, 2622), "APP_IPHONE_61");
   assert.equal(displayType(2064, 2752), "APP_IPAD_PRO_3GEN_129");
   assert.equal(displayType(1000, 1000), null);

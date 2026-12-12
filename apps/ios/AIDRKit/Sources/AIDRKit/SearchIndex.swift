@@ -140,22 +140,38 @@ public struct SearchIndex: Sendable {
   /// words, or share two tags with the best hits. A rare word or tag counts for
   /// more than a common one, and one in a third of the stories counts for
   /// nothing.
+  ///
+  /// With no hit at all the search relaxes, so a reader never lands on a bare
+  /// "No results": a word may also match the other language's headline or
+  /// summary (at half weight), a common word counts when nothing rarer
+  /// matched, and the closest stories lend their tags. Only stories with a
+  /// headline in `lang` are offered, as in `search`.
   public func similar(_ raw: String, lang: Lang, to hits: [Item], limit: Int = 10, now: Date = Date()) -> [Item] {
     let pool = entries.enumerated().filter { $0.element.item.title(in: lang) != nil }
     let common = max(pool.count, 30) / 3
     func rarity(_ uses: Int) -> Double { log(1 + Double(pool.count) / Double(uses)) }
+    let loose = hits.isEmpty
 
-    var words: [Int: Double] = [:]
+    var perTerm: [[(index: Int, score: Double)]] = []
     for term in SearchQuery(raw).terms where term.text.count >= 2 && !term.text.allSatisfy(\.isNumber) {
       let matches = pool.compactMap { index, entry in
-        Self.score(term, in: entry, lang: lang).map { (index: index, score: $0) }
+        (loose ? Self.looseScore(term, in: entry, lang: lang) : Self.score(term, in: entry, lang: lang))
+          .map { (index: index, score: $0) }
       }
-      guard !matches.isEmpty, matches.count <= common else { continue }
+      if !matches.isEmpty { perTerm.append(matches) }
+    }
+    let rare = perTerm.filter { $0.count <= common }
+    var words: [Int: Double] = [:]
+    let counted = loose && rare.isEmpty ? perTerm : rare
+    for matches in counted {
       for match in matches { words[match.index, default: 0] += match.score * rarity(matches.count) }
     }
 
     let found = Set(hits.map(\.id))
-    let best = Set(hits.prefix(5).map(\.id))
+    // The best hits lend their tags; with none, the stories closest by words do.
+    let closest: [String] = words.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+      .prefix(5).map { entries[$0.key].item.id }
+    let best = Set(loose ? closest : hits.prefix(5).map(\.id))
     var uses: [String: Int] = [:]
     for (_, entry) in pool {
       for tag in Set(entry.tagKeys) { uses[tag, default: 0] += 1 }
@@ -173,6 +189,15 @@ public struct SearchIndex: Sendable {
     }
     out.sort { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }
     return out.prefix(limit).map(\.item)
+  }
+
+  /// A term's score in `lang`, or half its score in the other language's
+  /// headline and summary, whichever is higher. Tags and the source are shared.
+  static func looseScore(_ term: SearchQuery.Term, in entry: Entry, lang: Lang) -> Double? {
+    let other: Lang = lang == .vi ? .en : .vi
+    let own = score(term, in: entry, lang: lang)
+    let across = score(term, in: entry, lang: other).map { $0 / 2 }
+    return [own, across].compactMap { $0 }.max()
   }
 
   enum Tier: Int {

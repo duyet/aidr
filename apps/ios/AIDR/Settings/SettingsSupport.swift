@@ -7,6 +7,7 @@ import SwiftUI
 /// `-aidr.ui.prefs <json>` replaces the reader preferences for this launch;
 /// the saved ones are put back, so the next launch starts clean.
 /// `-aidr.ui.shareReset YES` forgets the share-image background and photo.
+/// `-aidr.ui.paperCardReset YES` shows the paper card on Today again after a close.
 /// `-aidr.ui.notifyAuth authorized|denied|notDetermined` answers for the system's notification permission.
 /// `-aidr.ui.notifyStory <id>` with `-aidr.ui.notifyDelay <seconds>` acts as a tap on that story's notification.
 /// `-aidr.ui.onboarding YES` shows the first-launch setup. Without it, a launch
@@ -16,6 +17,14 @@ enum SettingsHooks {
   static func resetShareMemory() {
     #if DEBUG
     if UserDefaults.standard.bool(forKey: "aidr.ui.shareReset") { ShareCardMemory.live.reset() }
+    #endif
+  }
+
+  static func resetPaperCard() {
+    #if DEBUG
+    if UserDefaults.standard.bool(forKey: "aidr.ui.paperCardReset") {
+      UserDefaults.standard.removeObject(forKey: SettingsKey.paperCardDismissed)
+    }
     #endif
   }
 

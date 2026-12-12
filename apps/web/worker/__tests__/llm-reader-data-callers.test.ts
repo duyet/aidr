@@ -96,6 +96,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: false,
     why: "published items",
   },
+  "explain/step.ts#callExplain": {
+    readerData: false,
+    why: "a published story's title and summary",
+  },
   "paper-of-day.ts#generatePaperCopy": {
     readerData: false,
     why: "a published paper's title and abstract",

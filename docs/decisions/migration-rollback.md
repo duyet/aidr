@@ -858,6 +858,35 @@ manual `DELETE` or `UPDATE`):
   The rows are copies of Hugging Face and OpenRouter listings; models still
   inside the 26h fetch window come back on the next run, older ones are lost.
 
+## 0091_push_device_topics.sql
+
+- Change: one column, `push_devices.topics` (comma list of interest ids,
+  default empty). Written by `PUT /api/push/devices`, read by the push
+  consumer to filter trending alerts.
+- Order: before the Worker that writes it. Without the column `PUT
+  /api/push/devices` answers 500 and the consumer's device query fails;
+  `PUSH_ENABLED` stays off, so nothing is sent either way.
+- Rollback: roll the Worker back. Old Worker code ignores the column, so the
+  schema can stay. To remove it anyway:
+  `ALTER TABLE push_devices DROP COLUMN topics;`. That drops only each
+  device's topic filter; the next registration sets it again.
+
+## 0092_explain_related.sql
+
+- Change: four new tables. `story_explain` (prepared Explain text per story and
+  language), `story_related` with its index and `story_related_checked` (More on
+  this), and `explain_reports` (answer reports from the app, no answer text).
+  Written by the ingest `explain` step (and, later, the `related` step and
+  `POST /api/report`); read by `GET /api/story/:id` only while
+  `EXPLAIN_ENABLED = "1"`.
+- Order: before the Worker that writes it. A Worker that runs first logs the
+  `explain` step as failed each run (the run goes on); nothing else reads the
+  tables.
+- Rollback: set `EXPLAIN_ENABLED` off and roll the Worker back, then
+  `DROP TABLE IF EXISTS explain_reports; DROP TABLE IF EXISTS story_related_checked; DROP INDEX IF EXISTS idx_story_related_item; DROP TABLE IF EXISTS story_related; DROP TABLE IF EXISTS story_explain;`.
+  The prepared text is written again from the stored stories (at most 8 calls
+  a run); the reports are lost.
+
 ## Human steps
 
 These notes are untested against production. Confirming a Time Travel

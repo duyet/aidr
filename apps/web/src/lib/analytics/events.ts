@@ -80,6 +80,7 @@ export const NAV_TARGETS = [
   "/weeks",
   "/calendar",
   "/models",
+  "/papers",
   "/about",
   "/brand",
   "/mcp",
@@ -126,6 +127,7 @@ export type McpInstallTarget = (typeof MCP_INSTALL_TARGETS)[number];
 const LINK_PLACEMENTS = [
   "header",
   "header_menu",
+  "timeline_menu",
   "phone_menu",
   "footer",
   "subscribe_page",

@@ -23,6 +23,7 @@ struct AIDRApp: App {
     UNUserNotificationCenter.current().delegate = notifyDelegate
     SettingsHooks.applyPrefs()
     SettingsHooks.resetShareMemory()
+    SettingsHooks.resetPaperCard()
     // The previous cache layout (feed.json, archive/, Caches stories/) is
     // unused now; its files would sit on disk for ever.
     Task.detached(priority: .utility) { ContentCache.removeLegacyFiles() }

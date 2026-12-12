@@ -11,6 +11,13 @@ import type { EarlierEntry } from "./earlier";
 
 export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
+    date: "2026-12-12",
+    text: {
+      en: "Stories in the AI;DR digest now get prepared explanations. For each story the digest cites, the model behind the daily AI;DR writes three short answers once, in English and in Vietnamese: the story in plain words, why it matters, and one to three key terms with plain definitions. Each language is written from that language's own headline and summary, so the Vietnamese is never a translation of the English, and a story with no text in a language gets nothing in it. The model reads only the headline and summary, which reach it as quoted data and never as instructions. An answer is thrown out when it holds a number the story does not state, a term the story does not contain, first person, advice, a link or an emoji, when it repeats the summary, or when it is in the wrong language. A thrown-out answer is tried again after six hours, up to three tries, and a story whose summary changes is written again. Nothing shows in the app or the API yet. The answers stay off until they pass review.",
+      vi: "Các tin trong bản tin AI;DR giờ có phần giải thích soạn sẵn. Với mỗi tin bản tin nhắc tới, model viết AI;DR hằng ngày viết một lần ba câu trả lời ngắn, bằng tiếng Anh và tiếng Việt: tin đó nói gì bằng lời đơn giản, vì sao tin đáng quan tâm, và một đến ba thuật ngữ kèm định nghĩa dễ hiểu. Mỗi ngôn ngữ được viết từ tiêu đề và tóm tắt của chính ngôn ngữ đó, nên bản tiếng Việt không phải bản dịch của bản tiếng Anh, và tin không có văn bản ở một ngôn ngữ thì không có phần giải thích ở ngôn ngữ ấy. Model chỉ đọc tiêu đề và tóm tắt, được đưa vào dưới dạng dữ liệu trích dẫn chứ không bao giờ là chỉ dẫn. Câu trả lời bị loại nếu có con số tin không nêu, thuật ngữ không có trong tin, ngôi thứ nhất, lời khuyên, đường dẫn hay biểu tượng cảm xúc, nếu chỉ lặp lại tóm tắt, hoặc nếu sai ngôn ngữ. Câu trả lời bị loại được thử lại sau sáu giờ, tối đa ba lần, và tin có tóm tắt thay đổi sẽ được viết lại. Hiện chưa có gì hiện trong app hay API. Các câu trả lời này vẫn tắt cho đến khi qua bước đánh giá.",
+    },
+  },
+  {
     date: "2026-12-11",
     text: {
       en: "A model release on /models now links a story only when the story's headline names the model, its family or the company behind it. Two Hugging Face trending items with the same headline pattern had been grouped as one story, so medgemma-2 from Google showed a story about an unrelated Qwen4 fine-tune. Shared words such as trending, uncensored or a bare number no longer count. A release with no matching story shows none, and an unrelated story no longer raises its importance. Story ranking is unchanged.",
@@ -22,6 +29,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
     text: {
       en: "Story summaries that run long no longer stay stuck. With 200 characters in English and 230 in Vietnamese as the target, the model often wrote 202 to 297, every one was rejected, and the same stories kept the raw source text run after run. The model is now asked for about 150 to 180 characters in English and 170 to 210 in Vietnamese, and the limits stay 200 and 230. A summary that is still too long after its one retry keeps its first whole sentence, or its first two, within the limit. A sentence is never cut in half: when the first sentence alone is too long, or the sentence left only repeats the headline, the summary is still rejected. The number check and the rule that Vietnamese stays within a quarter of the English length are unchanged.",
       vi: "Tóm tắt viết quá dài không còn bị kẹt. Khi lấy 200 ký tự tiếng Anh và 230 ký tự tiếng Việt làm mục tiêu, model thường viết 202 đến 297 ký tự, bản nào cũng bị loại, và cùng những tin đó cứ giữ đoạn trích gốc qua nhiều lượt chạy. Giờ model được yêu cầu viết khoảng 150 đến 180 ký tự với tiếng Anh và 170 đến 210 với tiếng Việt, còn giới hạn vẫn là 200 và 230. Tóm tắt vẫn quá dài sau một lần viết lại sẽ giữ câu trọn vẹn đầu tiên, hoặc hai câu đầu, nằm trong giới hạn. Không câu nào bị cắt giữa chừng: nếu riêng câu đầu đã quá dài, hoặc câu còn lại chỉ lặp tiêu đề, tóm tắt vẫn bị loại. Phần kiểm tra con số và quy tắc bản tiếng Việt không dài hơn bản tiếng Anh quá một phần tư giữ nguyên.",
+    },
+  },
+  {
+    date: "2026-12-11",
+    text: {
+      en: 'Readers can now pick topics on the website. On the home page, the top 3 stories of each day stay the same for everyone; after them, stories about your topics move up, and each group keeps its order. A story matches a topic by its category, a tag or a word in its headline, and Papers also matches arXiv and Hugging Face paper links. "Only my topics", off by default, hides the other stories. The choice stays in your browser and changes no score; the AI;DR digest is the same for everyone.',
+      vi: 'Người đọc giờ chọn được chủ đề trên website. Ở trang chủ, 3 tin đầu của mỗi ngày giữ nguyên cho mọi người; sau đó, tin thuộc chủ đề bạn chọn được đưa lên, mỗi nhóm vẫn giữ thứ tự của mình. Một tin khớp chủ đề theo hạng mục, thẻ hoặc từ trong tiêu đề, và mục Nghiên cứu còn khớp cả liên kết bài báo trên arXiv và Hugging Face. "Chỉ chủ đề của tôi", mặc định tắt, sẽ ẩn các tin còn lại. Lựa chọn chỉ lưu trong trình duyệt của bạn và không đổi điểm số nào; bản tin AI;DR giống nhau cho mọi người.',
     },
   },
   {

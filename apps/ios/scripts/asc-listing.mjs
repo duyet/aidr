@@ -65,9 +65,11 @@ const SHIPPED = new Set([
 ]);
 
 // Screenshot pixel sizes (portrait and landscape) per display type. The 6.9 inch
-// class is APP_IPHONE_67, the 6.3 inch class APP_IPHONE_61 (screenshots.md).
+// class is APP_IPHONE_67, the 6.5 inch class APP_IPHONE_65, the 6.3 inch class
+// APP_IPHONE_61 (screenshots.md).
 const DISPLAY = {
   APP_IPHONE_67: ["1320x2868", "1290x2796", "1260x2736"],
+  APP_IPHONE_65: ["1284x2778", "1242x2688"],
   APP_IPHONE_61: ["1206x2622", "1179x2556"],
   APP_IPAD_PRO_3GEN_129: ["2064x2752", "2048x2732"],
 };

@@ -25,6 +25,7 @@ bilingual feed.
   - [10b. Weekly edition (LLM)](#10b-weekly-edition-llm)
   - [10d. Day card pre-render](#10d-day-card-pre-render)
   - [10e. Paper of the day (LLM)](#10e-paper-of-the-day-llm)
+  - [10f. Explain (LLM)](#10f-explain-llm)
   - [11. Email digest](#11-email-digest)
   - [12. Notify (`worker/notify/`)](#12-notify-workernotify)
   - [13. Review gates (LLM, rating ≥ 0.6)](#13-review-gates-llm-rating--06)
@@ -154,7 +155,7 @@ inside the Workflow. The mode travels as `create({ id, params })` and
 `worker/ingest/mode.ts` owns the step names:
 `fetch, dedupe, score, translate, write, backfill-content,
 backfill-translate, backfill-en-summary, backfill-score, qa-translations, inbound-email,
-review-suggestions, review-submissions, freshness, tldr, weekly, day-card, email, notify, push`. In a dry run
+review-suggestions, review-submissions, freshness, tldr, explain, weekly, paper, day-card, email, notify, push`. In a dry run
 `inbound-email` only classifies the pending batch (no rows written, no
 acknowledgements sent).
 
@@ -3000,6 +3001,54 @@ chunk-by-chunk PNG validation.
   and one LLM call of about 2K tokens in and 1K out; a failed explainer
   retries every 6h. No email, Telegram or Facebook delivery yet.
 
+### 10f. Explain (LLM)
+
+`worker/explain/` (`step.ts`, `prompt.ts`, `parse.ts`), step `explain`
+(right after `tldr`, before `weekly`), table `story_explain` (0092). Shared
+types and limits: `src/lib/explain.ts`. Spec:
+[`plans/ios-explain-phase2.md`](../../plans/ios-explain-phase2.md).
+
+- **Targets.** The item ids the current `tldr_snapshots` row cites (EN
+  bullets, then VI), in bullet order, at most 16: the set the iPhone saves for
+  offline reading. A story that is no longer published is skipped.
+- **Own text only.** English reads the English title and summary
+  (`enSummarySql`) of an English-source story. Vietnamese reads the
+  `translations` title and summary, or the story's own for a Vietnamese
+  source. A language with no title and summary of its own gets no call and no
+  row. Languages never fall back to each other.
+- **Gate (cheap).** Two D1 reads (the snapshot, then the stories and their
+  `story_explain` rows). A (story, language) pair needs a call when it has no
+  row, when its `input_hash` (prompt version, language, title, summary)
+  differs, or when `body` is NULL, `attempts` is under 3 and the row is older
+  than 6 hours (`EXPLAIN_RETRY_MS`). `created_at` is the time of the last
+  try.
+- **Calls.** One call per pair on the TL;DR chain (`ANYROUTER_TLDR_MODEL`; no
+  new model var), at most 8 a run, inside a 150s budget. Title and summary are
+  fenced as untrusted data (`fenceUntrusted`) and the call is `sensitive`.
+  The VI call also gets the English text as a reference for names and numbers
+  and the VI house style and glossary the paper step uses. Expected volume is
+  about 26 calls a day.
+- **Parse (`parseStoryExplain`).** A model that fails a check is a miss and
+  the chain moves on; the last reason is stored. Rows: `shape` (3 fields, 1 to
+  3 terms), `length` (`EXPLAIN_FIELD_MAX`, Vietnamese a quarter more),
+  `language` (VI `looksVietnamese` in `simple` and `why`, no Vietnamese
+  diacritics in EN), `numbers` (`unsourcedNumbers`; the VI check also accepts
+  numbers of the English reference), `term_not_in_story` (case and accents
+  folded), `voice` (first person, URL, emoji, "you should"/"bạn nên") and
+  `copy` (`simple` is not the summary again, `titleSimilarity` under 0.8).
+- **Store.** A pass writes `body`; a rejection writes `body = NULL`, the
+  reason and `attempts + 1` (reset to 1 on a changed input). `ON CONFLICT`
+  upsert, so a replay converges. No answer at all (the chain is down) writes
+  nothing and spends no attempt.
+- **Dark.** The step writes rows whatever `EXPLAIN_ENABLED` says. The API
+  serves them only when it is `"1"` (not set in `wrangler.toml` until the
+  review passes), so the review runs on rows the step really wrote.
+- **Dry run.** Step `explain-preview`: ignores the gate, builds and parses the
+  first 8 pairs, writes nothing; the step line lists `<id>/<lang>=<verdict>`
+  (`agent run --steps tldr,explain --wait`).
+- **Cost.** Every run: two small D1 reads. About 26 calls a day of about 1K
+  tokens in and 400 out. Estimates, not measured.
+
 ### 11. Email digest
 
 Per-subscriber language and digest size (3/5/10
@@ -3583,19 +3632,35 @@ enqueued or sent. The `push` step runs after `notify` and is skipped in dry
 runs.
 
 - _Trigger_: the Telegram `sent` rows in `notifications`, so a push never
-  carries a story the channel did not choose. A trending row from the last 2
+  carries a story the channel did not choose. The one exception is the paper
+  of the day: a `paper_of_day` row from the last 12 hours with a language's
+  explainer is one `paper` job for that language (ref is the date), and a
+  language with no explainer gets none. A trending row from the last 2
   hours is one alert job for its language (`telegram` is VI, `telegram-en`
   is EN). A `digest:<date>` row (not `:top`) means that language's edition
   landed: one silent `refresh` job (`content-available`, no alert, sound or
   badge) so the app can refresh its cache.
 - The first run of each kind only seeds what is already posted.
-- _Caps_: at most 3 alerts per language in a rolling 24 hours, all alert kinds
-  together, and at most 2 of them trending. Over the cap a job is `capped`.
+- _Timelines_: a device registers kinds from one timeline only
+  (`timelines` in `src/lib/interests.json`): `trending`, `edition`,
+  `weekly` (news), `paper`, or `models`. Mixed kinds are refused with
+  `invalid_kinds`. `models` is stored and not sent yet, so `sending` never
+  lists it.
+- _Topics_: `topics` on the registration (up to 12 interest ids, else
+  `invalid_topics`) is filled only while the reader has "Only my topics" on.
+  A trending alert goes to devices with no topics and to devices that share a
+  topic with the story (`matchesInterest`); a story on no topic goes only to
+  devices with no topics. The paper and the silent refresh ignore topics.
+- _Caps_: at most 3 alerts per language and timeline in a rolling 24 hours,
+  all alert kinds of that timeline together, and at most 2 of them trending.
+  A device is in one timeline, so this is also the device's cap, and news
+  traffic never blocks the paper. Over the cap a job is `capped`.
   The silent refresh is not an alert and is not counted. No alert is Time
   Sensitive (`interruption-level: active`).
 - _Copy_: the Telegram notifier's per-language selection (`channelCopy`), no
-  fallback across languages. APNs expiry is 6 hours for trending and 1 hour
-  for a refresh, with a collapse id, so old news is not delivered late.
+  fallback across languages. The paper alert shows the paper's title and
+  the explainer's one-line summary. APNs expiry is 6 hours for trending, 12
+  for the paper and 1 hour for a refresh, with a collapse id, so old news is not delivered late.
 - _Fan-out_: Queue `aidr-push`, one message per 200 devices, 6 requests in
   flight. `410`, `BadDeviceToken` and `DeviceTokenNotForTopic` disable the
   token; a refused provider token stops the job and reports to Bugsink.

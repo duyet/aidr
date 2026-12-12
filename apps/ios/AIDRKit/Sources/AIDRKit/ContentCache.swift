@@ -19,10 +19,14 @@ public enum ContentKey: Hashable, Sendable {
   case week(String)
   /// /api/calendar?month=YYYY-MM
   case month(String)
+  /// /api/papers?limit=30 (both languages in each paper).
+  case papers
+  /// /api/models?lang=&days=14 (story titles are per language).
+  case models(Lang)
 
   /// Directory under the cache root.
   enum Kind: String, CaseIterable {
-    case feed, story, day, week, month
+    case feed, story, day, week, month, papers, models
 
     /// Stories and days are the ones that grow without bound.
     var isEvictable: Bool { self == .story || self == .day }
@@ -35,6 +39,8 @@ public enum ContentKey: Hashable, Sendable {
     case .day: .day
     case .week: .week
     case .month: .month
+    case .papers: .papers
+    case .models: .models
     }
   }
 
@@ -46,6 +52,8 @@ public enum ContentKey: Hashable, Sendable {
     case .day(let date, let lang): return Self.safe(date).map { "\(lang.rawValue)-\($0)" }
     case .week(let week): return Self.safe(week)
     case .month(let month): return Self.safe(month)
+    case .papers: return "papers"
+    case .models(let lang): return lang.rawValue
     }
   }
 
@@ -138,6 +146,9 @@ extension ContentKey {
       }
       let current = month == ArchiveCalendar.month(of: ArchiveCalendar.today(now))
       return current && age < 300 ? .fresh : .stale
+    case .papers, .models:
+      // The browser may keep both for five minutes.
+      return age < 300 ? .fresh : .stale
     }
   }
 }

@@ -136,6 +136,13 @@ public struct ContentClient: Sendable {
       request = api.urlRequest("api/week/\(week)")
     case .month(let month):
       request = api.urlRequest("api/calendar", query: [URLQueryItem(name: "month", value: month)])
+    case .papers:
+      // Language-neutral: the origin caches it publicly with no `lang`.
+      request = api.urlRequest("api/papers", query: [URLQueryItem(name: "limit", value: String(PapersPage.limit))])
+    case .models(let lang):
+      request = api.urlRequest(
+        "api/models",
+        query: [URLQueryItem(name: "lang", value: lang.rawValue), URLQueryItem(name: "days", value: String(ModelReleasesPage.window))])
     }
     return request
   }
@@ -151,6 +158,8 @@ public struct ContentClient: Sendable {
     case .story: return (false, try decoded(Item.self, body, at: url))
     case .month: _ = try JSONDecoder().decode(ArchiveMonth.self, from: body)  // explicit snake_case keys
     case .week: return (try APIClient.decode(ArchiveWeekEdition.self, from: body).isProvisional, nil)
+    case .papers: return (false, try decoded(PapersPage.self, body, at: url))
+    case .models: return (false, try decoded(ModelReleasesPage.self, body, at: url))
     case .day:
       guard String(data: body, encoding: .utf8) != nil else { throw CocoaError(.fileReadInapplicableStringEncoding) }
     }

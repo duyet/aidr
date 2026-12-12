@@ -33,6 +33,10 @@ export interface Env {
   /** "true" sends pushes. Anything else, unset included, enqueues and sends
    *  nothing; registrations are still stored. */
   PUSH_ENABLED?: string;
+  /** "1" lets `GET /api/story/:id` serve prepared Explain text and
+   *  `GET /api/feed` say so. Anything else, unset included, hides it; the
+   *  `explain` step writes the rows either way. */
+  EXPLAIN_ENABLED?: string;
   /** APNs token key: the .p8 file's PEM text (secret), its key id and the
    *  team id. */
   APNS_KEY_P8?: string;

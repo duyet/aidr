@@ -10,6 +10,7 @@ Apple names device classes, not inches. Its iPhone line: "At least one screensho
 |---|---|---|---|---|
 | iPhone with Dynamic Island, medium display | 1206 x 2622, 1179 x 2556 | iPhone 17 Pro (1206 x 2622) | `screenshots/6.3/` | **Required** |
 | iPhone with Dynamic Island, large display | 1320 x 2868, 1290 x 2796, 1260 x 2736 | iPhone 17 Pro Max (1320 x 2868) | `screenshots/6.9/` | Upload too (stands in for the Face ID large class) |
+| iPhone with Face ID, large display (6.5 inch) | 1284 x 2778, 1242 x 2688 | none: framed from the 6.9 inch capture | `screenshots/6.5/` | Upload too (`APP_IPHONE_65`) |
 
 Rules from the same page: 1 to 10 screenshots per size, `.jpeg`, `.jpg` or `.png`, "Images can't include alpha channels or transparencies." Localize them for each language of the listing (English and Vietnamese).
 
@@ -24,11 +25,11 @@ The screenshots are made on CI from the live edition of today (real story pictur
 gh workflow run ios-screenshots.yml --ref <branch>        # master once the shot changes below are merged
 gh run list --workflow ios-screenshots.yml --limit 1        # note the run id
 gh run watch <run-id>
-gh run download <run-id> -n appstore-screenshots -D apps/ios/build/appstore   # screenshots/6.3/*.png, screenshots/6.9/*.png
+gh run download <run-id> -n appstore-screenshots -D apps/ios/build/appstore   # screenshots/6.3, 6.5 and 6.9, framed
 python3 apps/ios/AppStore/check-screenshots.py apps/ios/build/appstore/screenshots
 ```
 
-What the run does: builds the AIDR scheme for testing (Debug), runs `scripts/check-live-feed.py` (today's edition is out, the first six digest rows in English and Vietnamese each have a picture that loads through `/api/thumb`, no pricing word; otherwise the run fails and is dispatched again later), boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, and runs the preflight again. It fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name, English and Vietnamese sets that differ, or shots that are not exactly the table below (number and slug; `AppStore/test_check_screenshots.py` keeps that rule honest). On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
+What the run does: builds the AIDR scheme for testing (Debug), runs `scripts/check-live-feed.py` (today's edition is out, the first six digest rows in English and Vietnamese each have a picture that loads through `/api/thumb`, no pricing word; otherwise the run fails and is dispatched again later), boots the iPhone 17 Pro, sets the status bar to 9:41 (full battery, full bars), runs `AIDRUITests/AppStoreScreenshotTests`, does the same on the iPhone 17 Pro Max, exports the attachments named `<lang>-<NN>-<slug>`, drops the alpha channel with `flatten-png.py`, runs the preflight again, then frames every capture (see Framing). It fails if `check-screenshots.py` finds a wrong size, an alpha channel, a bad name, English and Vietnamese sets that differ, or shots that are not exactly the table below (number and slug; `AppStore/test_check_screenshots.py` keeps that rule honest). On failure it uploads `appstore-screenshots-debug` with the failure screens and logs.
 
 Upload order in App Store Connect is the shot number. Never upload a set the check did not pass. To upload, run `gh workflow run ios-appstore-listing.yml --ref master` (it takes the latest successful ios-screenshots run on the same branch, checks it again and replaces only the sets whose files changed; see app-store-connect.md).
 
@@ -68,8 +69,11 @@ The first one to three show in search results, so the native work comes first. F
 | 07 | `customize` | Settings > Display & text with the cream swatch chosen, serif preview | Read it your way | Đọc theo cách của bạn | `AppStoreScreenshotTests`, `07-customize` |
 | 08 | `notifications` | Settings > Notifications page: Allow notifications on, Daily edition with time 07:00, Also as soon as it's out, Trending stories, Weekly edition | News when you want it | Tin đến đúng lúc bạn muốn | `AppStoreScreenshotTests`, `08-notifications`. Launches with `-aidr.notify.enabled YES -aidr.ui.notifyAuth authorized`, so the switches show without the system permission alert (the hook answers for it in Debug builds) |
 
-Eight shots per language and size: inside Apple's limit of 10. Captions are optional; raw screenshots are valid. If captions are added in a design tool, keep the screenshot visible and unchanged inside the frame and keep caption text free of pricing words.
+Eight shots per language and size: inside Apple's limit of 10.
 
+## Framing
+
+The listing shows framed shots, not raw captures (owner request, 2026-12-11): `AppStore/frame/frame.py` puts the AI;DR mark and the shot's caption from the table above on the brand yellow (#f5c518, Be Vietnam Pro, as `header/header.html`), with the capture unchanged inside a plain black phone outline: no Apple device art or logo (2.3.10). Every shot of a set has its phone at the same height; a caption longer than two lines steps its type down. The 6.9 and 6.5 inch sets are framed from the 6.9 inch capture, the 6.3 inch set from its own, so no screen is scaled to an aspect it was not shot at. The workflow uploads the framed sets as `appstore-screenshots` and the captures as `appstore-screenshots-raw`. To frame a raw set by hand: `python3 apps/ios/AppStore/frame/frame.py <raw dir> <out dir>` (needs Chrome; set `CHROME` if it is not found). Keep captions free of pricing words, and change a caption only in the table.
 Guards: the run fails instead of saving a bad shot. Before 06, all seven week-strip days must sit inside the window. Before 03, the first Read next row must be on screen. Added after round 3, when 03, 06 and 08 shipped with a blank band, a clipped strip and a mid-scroll form.
 
 Not shown on purpose: Suggest a story (previously Contribute) (website account, see review-2026-12.md F1); a notification banner (it lives in SpringBoard, so an XCUITest of the app cannot capture it reliably; the review recording shows it).

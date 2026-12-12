@@ -12,6 +12,9 @@ struct TodayView: View {
   @Environment(AppState.self) private var appState
   @State private var path: [Route] = []
   @State private var choosingTopic = false
+  /// The paper picks, for the card over the brief on a day with one.
+  @State private var papers = SavedContentStore<PapersPage>.papers()
+  @AppStorage(SettingsKey.paperCardDismissed) private var dismissedPaper = ""
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -23,7 +26,7 @@ struct TodayView: View {
     }
     .sheet(isPresented: $choosingTopic) {
       if let feed = store.feed {
-        TopicSheet(store: store, feed: feed, lang: lang)
+        TopicSheet(store: store, feed: feed, lang: lang) { route in push(route) }
           .environment(prefsStore)
           .environment(appState)
           .preferredColorScheme(prefsStore.prefs.appearance.colorScheme)
@@ -33,8 +36,18 @@ struct TodayView: View {
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .environment(\.storySurface, .today)
     .task { await store.refreshIfStale() }
+    .task { await papers.load() }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { Task { await store.refreshIfStale() } }
+      if phase == .active {
+        Task { await store.refreshIfStale() }
+        Task { await papers.load() }
+      }
+    }
+    // Settings > Interests opens a daily pick here, with the tabs under it.
+    .onChange(of: appState.routeRequest, initial: true) { _, route in
+      guard let route else { return }
+      appState.routeRequest = nil
+      push(route)
     }
     .onChange(of: opening, initial: true) { _, id in
       guard let id else { return }
@@ -76,11 +89,18 @@ struct TodayView: View {
     ToolbarItem(placement: .topBarTrailing) { SettingsButton(lang: lang) }
   }
 
+  /// Today's pick, unless the reader closed its card.
+  private var todaysPaper: PaperOfDay? {
+    guard let paper = papers.value?.today(), paper.date != dismissedPaper else { return nil }
+    return paper
+  }
+
   @ViewBuilder private var content: some View {
     if let feed = store.feed {
       TodayPage(
         store: store, feed: feed, lang: lang, refreshFailed: store.refreshFailed,
-        savedAt: store.savedAt, refresh: { await store.refresh() })
+        savedAt: store.savedAt, paper: todaysPaper, dismissPaper: { dismissedPaper = $0 },
+        refresh: { await store.refresh() })
     } else if store.refreshFailed {
       LoadFailedView(lang: lang, isRetrying: store.isRefreshing) { await store.refresh() }
     } else {
@@ -96,6 +116,10 @@ private struct TodayPage: View {
   let lang: Lang
   let refreshFailed: Bool
   let savedAt: Date?
+  /// Today's paper of the day, when there is one and its card is not closed.
+  let paper: PaperOfDay?
+  /// Closes the card for the pick of that date.
+  let dismissPaper: (String) -> Void
   let refresh: @MainActor () async -> Void
 
   @Environment(ReaderPrefsStore.self) private var prefsStore
@@ -126,6 +150,14 @@ private struct TodayPage: View {
           .padding(.horizontal, Spacing.lg)
           .padding(.top, 2)
           .padding(.bottom, Spacing.sm)
+        }
+        if let paper {
+          PaperCard(paper: paper, lang: lang) {
+            withAnimation(Motion.quick) { dismissPaper(paper.date) }
+          }
+          .padding(.horizontal, Spacing.lg)
+          .padding(.bottom, Spacing.sm)
+          .transition(.opacity)
         }
         ContinueRow(feed: feed, lang: lang)
         switch store.mode {

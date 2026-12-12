@@ -126,7 +126,7 @@ struct GalleryVideoPage: View {
   /// Runs while the video is up, watching for a load or playback failure.
   private func play() async {
     StoryVideoSession.activate()
-    let item = AVPlayerItem(url: video.url)
+    let item = AVPlayerItem(url: playableURL)
     let next = AVPlayer(playerItem: item)
     player = next
     next.play()
@@ -138,6 +138,15 @@ struct GalleryVideoPage: View {
       }
       try? await Task.sleep(for: .milliseconds(300))
     }
+  }
+
+  /// The story's file. The UI tests' fixture has no network, and the system
+  /// player loads past it, so there every video is a clip in the app bundle.
+  private var playableURL: URL {
+    #if DEBUG
+      if let clip = AppStoreFixture.localVideo(for: video.url) { return clip }
+    #endif
+    return video.url
   }
 
   private func stop() {

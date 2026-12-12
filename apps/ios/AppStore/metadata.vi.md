@@ -35,7 +35,7 @@ AI;DR chọn và tóm tắt tin bằng phần mềm nên có thể sai. Với vi
 aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
-Các tab nay vẫn ở cuối màn hình khi bạn đọc tin và thu gọn khi cuộn. Ảnh tải nhanh hơn, lướt Feed tốn ít pin hơn và ứng dụng nhẹ hơn.
+Đặt theo ý bạn: bước thiết lập ngắn ở lần mở đầu để chọn ngôn ngữ, chủ đề, giao diện và giờ nhận bản tin; chủ đề của bạn được đưa lên trên ở Hôm nay và Feed. Mới: bài báo AI của ngày kèm giải thích và sơ đồ đơn giản, cùng danh sách mô hình mới ra mắt. Các tab vẫn ở cuối màn hình khi đọc tin và thu gọn khi cuộn.
 
 ## Support URL
 https://aidr.today/support
