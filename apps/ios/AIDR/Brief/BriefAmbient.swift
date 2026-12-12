@@ -54,7 +54,7 @@ struct BriefAmbientBackground: View {
     .task(id: url) {
       guard washed, let url else { return }
       let found = await AmbientTintStore.shared.tint(for: url)
-      if Task.isCancelled { return }
+      if Task.isCancelled || found == tint { return }
       withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) { tint = found }
     }
   }

@@ -72,6 +72,10 @@ struct BriefStoryPage: View {
     let hit = story.imageURL.flatMap { ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.card) }
     _picture = State(initialValue: hit?.isBlank == true ? nil : hit)
     _failed = State(initialValue: hit?.isBlank == true)
+    let small = (story.backdropURL(base: ThumbSource.base) ?? story.imageURL).flatMap {
+      ImagePipeline.shared.cached($0, maxPixel: ImagePipeline.backdrop)
+    }
+    _backdrop = State(initialValue: small?.image)
   }
 
   private var kind: BriefPictureKind { BriefPictureKinds.kind(for: story) }
@@ -305,6 +309,9 @@ struct BriefStoryPage: View {
       failed = true
       return
     }
+    // A page built from the memory cache already shows both copies: setting
+    // them again would only run its body a second time.
+    if picture?.image === loaded.image, backdrop === copy?.image, !failed { return }
     withAnimation(reduceMotion || picture != nil ? nil : .easeIn(duration: 0.25)) {
       picture = loaded
       backdrop = copy?.image
