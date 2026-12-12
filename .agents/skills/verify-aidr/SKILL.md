@@ -1,4 +1,5 @@
 ---
+
 name: verify-aidr
 description: Drive and prove aidr.today (AI news digest — TL;DR + ranked stories), the Chrome extension package, analytics attribution, and the public Telegram path. Use mid-ship or /poteto-mode when verifying homepage/feed, AI;DR, /about, /extension, channel workflows, GET /api/public or /api/health, story thumbnails, the shared HTML cache, or link preview (OG) images before claiming a public-surface change works.
 ---
@@ -84,14 +85,14 @@ inside an operator's own editor session. Never paste a made-up `rhash` into
 this repo, and never point it at a production channel.
 
 `--image <https url>` additionally runs the bounded, SSRF-checked preflight over
-a candidate that is *not* the generated card, reporting `probe_bytes` and a
+a candidate that is _not_ the generated card, reporting `probe_bytes` and a
 fail-closed reason.
 
 ## Drive
 
-Prefer the lever over ad-hoc curl. Recipes live in `features/`. Stable handles:
+Prefer the lever over ad-hoc curl. `doctor` and `drive all` cover the older surfaces; the timeline menu, paper, model, topic and Explain drives are listed below and in `drive all`. Recipes live in `features/`. Stable handles:
 
-- Routes: `/`, `/about`, `/subscribe`, `/api/public`, `/api/feed`. `/extension` redirects to `/subscribe`.
+- Routes: `/`, `/papers`, `/papers/<date>`, `/models`, `/about`, `/subscribe`, `/api/public`, `/api/feed`. `/extension` redirects to `/subscribe`.
 - Brand: `AI;DR` (header + digest heading).
 - SSR default lang: Vietnamese (`Hôm nay AI có gì mới?`).
 - Story permalink: `/[8-char-id]`. Old `/[category]/[8-char-id]` 301s to the flat slug.
@@ -109,10 +110,17 @@ Prefer the lever over ad-hoc curl. Recipes live in `features/`. Stable handles:
 .agents/skills/verify-aidr/bin/verify-aidr drive api-public
 .agents/skills/verify-aidr/bin/verify-aidr drive analytics
 .agents/skills/verify-aidr/bin/verify-aidr drive telegram
+.agents/skills/verify-aidr/bin/verify-aidr drive timeline
+.agents/skills/verify-aidr/bin/verify-aidr drive papers
+.agents/skills/verify-aidr/bin/verify-aidr drive models
+.agents/skills/verify-aidr/bin/verify-aidr drive topics
+.agents/skills/verify-aidr/bin/verify-aidr drive explain
 .agents/skills/verify-aidr/bin/verify-aidr drive all
 ```
 
 `drive all` is the full public-surface pass. Screenshot is optional and does not fail a drive when Chrome is missing.
+
+Chrome lookup order: `CHROME_BIN`, then a real binary at `/opt/google/chrome/chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium-browser` or `/usr/bin/chromium` (a snap stub, which is a shell script, is skipped), then the newest Playwright headless shell under `~/.cache/ms-playwright`. The result of `screenshot` names the binary it used (`chrome`).
 
 ## Evidence
 
@@ -123,6 +131,7 @@ Named location: `.agents/skills/verify-aidr/evidence/<run-id>/` (printed as `evi
 - `analytics-*.html` / `telegram-subscribe.html` — campaign and channel-link proof.
 - `api-public.json` / `feed.json` / `tldr-public.json` — JSON bodies.
 - `*-desktop.png` / `*-mobile.png` when Chrome can screenshot.
+- `timeline-*.html` / `papers*.{html,json}` / `models*.{html,json}` / `topics-home-dom.html` / `explain-story.json` and their `*-mobile.png` — the new timeline, paper, model, topic and Explain surfaces.
 - `health.json` / `thumbs.json` / `html-cache-*.html` / `og-*.{png,jpg}` — pipeline, thumbnail, cache, and unfurl proof.
 - `report.json` — last drive result.
 - `doctor-iv-input.json` — the `doctor iv` run's id/lang/target. The gate's own JSON verdict is printed to stdout, so pipe it to a file when attaching it as evidence.
@@ -140,7 +149,6 @@ Proof standards:
 - For the unpacked Chrome extension, run `pnpm --filter @aidr/extension lint`, `pnpm --filter @aidr/extension test`, `pnpm --filter @aidr/extension build`, and `pnpm --filter @aidr/extension verify`. The verify command is the browser-backed package proof and writes extension screenshots/feature maps outside this skill's evidence directory.
 - For website analytics, run `.agents/skills/verify-aidr/bin/verify-aidr drive analytics` for campaign/channel HTTP proof, then inspect the browser event queue for `page_view` and `channel_click`.
 - For Telegram, run `.agents/skills/verify-aidr/bin/verify-aidr drive telegram`. Real delivery is intentionally skipped unless credentials are explicitly configured; never print or persist them.
-
 
 ```bash
 .agents/skills/verify-aidr/bin/verify-aidr cleanup
@@ -165,6 +173,11 @@ Stops only the local PID this lever started (recorded in `evidence/.state.json`)
 .agents/skills/verify-aidr/bin/verify-aidr drive api-public
 .agents/skills/verify-aidr/bin/verify-aidr drive analytics
 .agents/skills/verify-aidr/bin/verify-aidr drive telegram
+.agents/skills/verify-aidr/bin/verify-aidr drive timeline
+.agents/skills/verify-aidr/bin/verify-aidr drive papers
+.agents/skills/verify-aidr/bin/verify-aidr drive models
+.agents/skills/verify-aidr/bin/verify-aidr drive topics
+.agents/skills/verify-aidr/bin/verify-aidr drive explain
 .agents/skills/verify-aidr/bin/verify-aidr fetch --path /
 .agents/skills/verify-aidr/bin/verify-aidr screenshot --path / --viewport mobile
 .agents/skills/verify-aidr/bin/verify-aidr cleanup
@@ -173,6 +186,8 @@ Stops only the local PID this lever started (recorded in `evidence/.state.json`)
 `--help` or an empty invocation prints the same list instead of JSON. All other commands emit one JSON object on stdout. Non-zero exit means the claim is not verified.
 
 ## Proven drive
+
+2026-12-12, live `https://aidr.today`. `launch` ping 200, `doctor` ok (public JSON, homepage identity, health, pipeline with no warnings). `drive timeline` passed (the chevron on `/`, `/papers`, `/models`), `drive explain` passed (`features.explain` false, `related` 3, `explain` absent), and `screenshot --path /models --viewport mobile` wrote a PNG with the Playwright headless shell (the `/usr/bin/chromium-browser` snap stub is skipped). `cleanup` kept the evidence in `evidence/20261212T054755Z/`.
 
 2026-12-10, live `https://aidr.today`. `doctor` passed the public checks and `health` (`ok`, fetched 29 minutes before) and exited non-zero on a real pipeline warning (24h: 1 failed tldr, 1 chain exhausted). `drive html-cache` passed with `exercisedStore: true` on an old story; `homepage`, `thumbs` (3 of 3 stored, unknown source 404), and `og` (three 1200x630 images) passed. `cleanup` kept the evidence.
 
