@@ -312,7 +312,7 @@ final class InteractionTests: XCTestCase {
     Driver.openTopicSheet(app)
     Driver.element(app, "today-mode-ranked").tap()
     XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
-    let all = Driver.settledLabels(app)
+    let all = Set(Driver.settledLabels(app).map(Driver.storyKey))
     let chips = openTopicMenu(app)
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     // The topic with the fewest stories today (its chip ends with the count),
@@ -324,8 +324,10 @@ final class InteractionTests: XCTestCase {
     Driver.tap(app, fewest)
     Driver.flip(app, "topic-sheet-only-mine")
     Driver.closeTopicSheet(app)
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }, "the topic narrows All stories")
-    let filtered = Driver.settledLabels(app)
+    func stories() -> Set<String> { Set(Driver.digestLabels(app).map(Driver.storyKey)) }
+    XCTAssertTrue(Driver.poll(timeout: 5) { stories() != all }, "the topic narrows All stories")
+    let filtered = Set(Driver.settledLabels(app).map(Driver.storyKey))
+    let topicName = app.buttons["topic-menu"].label
 
     // Calendar: one month back.
     Driver.openArchive(app, segment: "calendar")
@@ -348,12 +350,16 @@ final class InteractionTests: XCTestCase {
     guard Driver.poll(timeout: 10, { !Driver.digestLabels(app).isEmpty }) else {
       return failWithScreen(app, "interaction-tabs-today", "Today shows no digest rows after returning to it")
     }
-    // Two views of the same filtered list, built to different depths, so one holds the other.
-    let afterLabels = Driver.settledLabels(app)
-    let after = Set(afterLabels)
-    let before = Set(filtered)
-    XCTAssertTrue(after.isSubset(of: before) || before.isSubset(of: after), "Today keeps its filter")
-    XCTAssertNotEqual(afterLabels, all, "Today is still filtered")
+    XCTAssertEqual(app.buttons["topic-menu"].label, topicName, "Today keeps its topic")
+    // Rows match by story, not by label: rank, age and marks move while the test runs. Two views
+    // of the same filtered list, built to different depths, so one holds the other.
+    let after = Set(Driver.settledLabels(app).map(Driver.storyKey))
+    guard after.isSubset(of: filtered) || filtered.isSubset(of: after) else {
+      return failWithScreen(
+        app, "interaction-tabs-today",
+        "Today keeps its filter. Before: \(filtered.sorted()). After: \(after.sorted())")
+    }
+    XCTAssertNotEqual(after, all, "Today is still filtered")
     attachShot(app, "interaction-tabs-today")
   }
 

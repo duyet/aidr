@@ -141,6 +141,14 @@ enum Driver {
     return last
   }
 
+  /// A story row's label without what moves while a test runs: its rank, and
+  /// the meta line's age with everything after it (rank mark, Trending, liked).
+  /// What is left is the story: title, summary and topic.
+  static func storyKey(_ label: String) -> String {
+    let story = label.components(separatedBy: " · ").first ?? label
+    return story.replacingOccurrences(of: #"^\d+, "#, with: "", options: .regularExpression)
+  }
+
   /// The labels of the story rows that exist right now: the AI;DR digest and
   /// the ranked list. A category filter can empty the digest, so the ranked
   /// rows count too, and each story keeps its rank, so rows match by prefix.
