@@ -17,7 +17,7 @@ export const ASSET_HISTORY_PATH = "asset-history.json";
  * How long a file stays servable after the last build that emitted it was
  * replaced. `html-cache.test.ts` holds every HTML cache policy under it.
  */
-export const ASSET_RETENTION_MS = 48 * 60 * 60 * 1000;
+export const ASSET_RETENTION_MS = 9 * 24 * 60 * 60 * 1000;
 
 /**
  * Retention runs from the deploy that replaced a file's last build, not the

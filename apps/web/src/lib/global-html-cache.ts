@@ -12,7 +12,7 @@
  * carries for `ASSET_RETENTION_MS` after the build that rendered it was
  * replaced; the settled lifetime stays under that (html-cache.test.ts).
  * Without that exception every deploy (several a day) would orphan the
- * archive's copies, and crawlers revisit a settled story about once a day.
+ * archive's copies, and crawlers revisit an archive story less than daily.
  */
 import {
   ARCHIVE_SSR_PATH,
@@ -39,6 +39,31 @@ export interface GlobalHtmlCache {
 interface GlobalHtmlCacheEnv {
   OG_CACHE?: R2Bucket;
   CF_VERSION_METADATA?: { id: string };
+  DB?: D1Database;
+}
+
+const STORY_ID = /([0-9a-f]{8})[0-9a-f]*$/;
+
+/**
+ * Whether a story's text changed after `storedAt` (epoch seconds): every
+ * title and summary edit (suggestion, admin, backfill, translation) writes an
+ * `item_content_log` row. One indexed read, so a settled copy can live for
+ * days and still drop the moment its story is edited.
+ */
+async function editedSince(
+  db: D1Database,
+  pathname: string,
+  storedAt: number
+): Promise<boolean> {
+  const prefix = STORY_ID.exec(pathname)?.[1];
+  if (!prefix) return false;
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM item_content_log WHERE item_id >= ? AND item_id < ? AND created_at >= ? LIMIT 1"
+    )
+    .bind(prefix, `${prefix}g`, storedAt)
+    .first();
+  return row !== null;
 }
 
 const LOCALE_KEY_PARAMS = new Set(["lang", "__l"]);
@@ -180,7 +205,13 @@ export function globalHtmlCache(
         const { headers } = JSON.parse(value.slice(0, split)) as {
           headers: [string, string][];
         };
-        return new Response(value.slice(split + 1), { headers });
+        const response = new Response(value.slice(split + 1), { headers });
+        const { pathname } = new URL(key.url);
+        if (env.DB && meta.settled === "1" && STORY_SSR_PATH.test(pathname)) {
+          const storedAt = Number(response.headers.get("x-aidr-stored-at"));
+          if (await editedSince(env.DB, pathname, storedAt)) return null;
+        }
+        return response;
       } catch {
         return null;
       }

@@ -13,6 +13,7 @@ import {
 import {
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_FRESH_HINT_HEADER,
+  STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
 import {
   type GlobalHtmlCache,
@@ -773,7 +774,7 @@ describe("settled story hint", () => {
     const first = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(first.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
-    advance(EDGE_CACHE_SETTLED_FRESH_S - 1);
+    advance(STORY_SETTLED_FRESH_S - 1);
     const hit = await cachedSsrResponse(get(STORY), ctx, render);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
@@ -781,6 +782,19 @@ describe("settled story hint", () => {
     advance(2);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  // Defect: a past day page held for the story window, so a story rejected
+  // after its day settled stayed listed for a week instead of 36h.
+  it("keeps a settled day page to the shorter settled window", async () => {
+    const { ctx, pending } = setup();
+    const DAY = "https://aidr.today/date/2026-01-01?lang=en";
+    const render = vi.fn(async () => settled());
+    await cachedSsrResponse(get(DAY), ctx, render);
+    await Promise.all(pending);
+    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    const later = await cachedSsrResponse(get(DAY), ctx, render);
+    expect(later.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
   it("never writes the hint into a stored copy, nor leaks it on a background refresh", async () => {
@@ -791,7 +805,7 @@ describe("settled story hint", () => {
     for (const [, stored] of fake.put.mock.calls) {
       expect(stored.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
     }
-    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    advance(STORY_SETTLED_FRESH_S + 1);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(stale.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
@@ -1216,9 +1230,7 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(metadata.map((m) => m.settled)).toEqual(["1"]);
     expect(Number(metadata[0]?.expiresAt)).toBe(
-      Math.floor(Date.now() / 1000) +
-        EDGE_CACHE_SETTLED_FRESH_S +
-        EDGE_CACHE_STALE_S
+      Math.floor(Date.now() / 1000) + STORY_SETTLED_FRESH_S + EDGE_CACHE_STALE_S
     );
   });
 

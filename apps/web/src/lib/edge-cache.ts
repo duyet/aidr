@@ -39,6 +39,7 @@ import {
   EDGE_CACHE_VERSION,
   EDGE_FRESH_HINT_HEADER,
   EDITION_TTL_S,
+  STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
 import {
   type GlobalHtmlCache,
@@ -191,10 +192,21 @@ function edgeCache(): Cache | null {
 
 type CacheState = "HIT" | "STALE" | "R2" | "MISS";
 
+/** Fresh seconds a settled render of `key` may claim: longer for a story. */
+function settledFresh(key: Request): number {
+  return STORY_SSR_PATH.test(new URL(key.url).pathname)
+    ? STORY_SETTLED_FRESH_S
+    : EDGE_CACHE_SETTLED_FRESH_S;
+}
+
 /** Fresh seconds for a response that declared `declared`, settled hint included. */
-function withSettledHint(settled: boolean, declared: number): number {
+function withSettledHint(
+  key: Request,
+  settled: boolean,
+  declared: number
+): number {
   return declared > 0 && settled
-    ? Math.max(declared, EDGE_CACHE_SETTLED_FRESH_S)
+    ? Math.max(declared, settledFresh(key))
     : declared;
 }
 
@@ -338,7 +350,7 @@ async function serveThroughCache(
     const declared = declaredFresh(rendered);
     return Math.min(
       declared > 0 ? Math.max(declared, facetFloor, versionFloor) : 0,
-      rendered.settled ? EDGE_CACHE_SETTLED_FRESH_S : EDGE_CACHE_FRESH_MAX_S
+      rendered.settled ? settledFresh(key) : EDGE_CACHE_FRESH_MAX_S
     );
   };
   const served = (entry: Response, state: CacheState) => {
@@ -464,7 +476,7 @@ export async function cachedSsrResponse(
     () => takeSettled(() => render(cleanRequest(request))),
     ({ response, settled }) =>
       briefFresh(key, response) ??
-      withSettledHint(settled, sharedMaxAge(response)),
+      withSettledHint(key, settled, sharedMaxAge(response)),
     globalCache
   );
 }
@@ -540,7 +552,7 @@ export async function cachedLocaleResponse(
     ({ response, settled }) =>
       response.status !== 200 || response.headers.has("set-cookie")
         ? 0
-        : withSettledHint(settled, fresh),
+        : withSettledHint(key, settled, fresh),
     globalCache
   );
 }

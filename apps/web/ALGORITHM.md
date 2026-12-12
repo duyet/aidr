@@ -788,16 +788,19 @@ copy is read only while `expiresAt` (render time + fresh +
 `EDGE_CACHE_STALE_S`) holds and either `version` equals this deployment's id
 (`CF_VERSION_METADATA`) or the render was settled. A settled page (a story
 past its 72h rank window, a past day, both marked with
-`EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h) and
-survives deploys: its HTML names chunks the deploy carries for
-`ASSET_RETENTION_MS` (48h) after the build that rendered it was replaced, and
+`EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h), a
+settled story for `STORY_SETTLED_FRESH_S` (7 days), and both survive deploys:
+their HTML names chunks the deploy carries for `ASSET_RETENTION_MS` (9 days)
+after the build that rendered it was replaced, and
 `html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
 shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, so
 an admin reject, restore or re-rate and an unmerge apply drop the story's R2
 copies (`purgeStoryHtml`, free deletes) and every colo shows the change
-within about an hour. Other edits to a settled story (translation review,
-tag backfill, suggestions) show within the 36h; day pages that list a
-rejected story keep it up to their settled window. Bump `EDGE_CACHE_VERSION`
+within about an hour. A settled story's R2 copy is also dropped when the
+story has an `item_content_log` row newer than the copy (one indexed D1 read
+per R2 hit), so title and summary edits show within the hour too; changes that
+log no row (a backfilled image, tags) show within the 7 days. Day pages that
+list a rejected story keep it up to their 36h settled window. Bump `EDGE_CACHE_VERSION`
 to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
 fresh or stale copy is served as `R2` and copied into the local cache with
 its original `x-aidr-stored-at`, so the fresh and stale windows still count

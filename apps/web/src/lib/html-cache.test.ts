@@ -10,7 +10,10 @@ import {
   edgeCacheKey,
 } from "./edge-cache";
 import { HOME_FACET_FRESH_S } from "./edge-cache-routes";
-import { EDGE_CACHE_SETTLED_FRESH_S } from "./edge-cache-window";
+import {
+  EDGE_CACHE_SETTLED_FRESH_S,
+  STORY_SETTLED_FRESH_S,
+} from "./edge-cache-window";
 
 const WEB_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -160,7 +163,7 @@ describe("HTML cache lifetime", () => {
   it("keeps a settled story inside asset retention", () => {
     const cc = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
     const lifetime =
-      EDGE_CACHE_SETTLED_FRESH_S +
+      STORY_SETTLED_FRESH_S +
       EDGE_CACHE_STALE_S +
       htmlLifetimeSeconds(cc, "/74c9e10c?lang=en") -
       (300 + EDGE_CACHE_STALE_S);
