@@ -605,6 +605,40 @@ describe("generateTldr", () => {
     expect(result.bullets_en).toHaveLength(1);
   });
 
+  it("cuts a closing sentence the cited item does not support, in both languages", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        chatResponse(
+          JSON.stringify({
+            bullets_en: [
+              {
+                text: "Google raised Gemini 4 prices by 25%. The increase makes access to the model more expensive for users and developers.",
+                item_ids: ["1"],
+              },
+            ],
+            bullets_vi: [
+              {
+                text: "Google tăng giá Gemini 4 thêm 25%. Mức tăng khiến việc truy cập model này trở nên đắt hơn với người dùng và nhà phát triển.",
+                item_ids: ["1"],
+              },
+            ],
+          })
+        )
+      )
+    );
+
+    const result = await generateTldr(env, [
+      { id: "1", title: "Google raises Gemini 4 prices by 25%" },
+    ]);
+    expect(result.bullets_en[0].text).toBe(
+      "Google raised Gemini 4 prices by 25%."
+    );
+    expect(result.bullets_vi[0].text).toBe(
+      "Google tăng giá Gemini 4 thêm 25%."
+    );
+  });
+
   it("accepts a prose-wrapped alternate-shape response", async () => {
     vi.stubGlobal(
       "fetch",
@@ -1033,8 +1067,14 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
   // its content is only ~20K chars, so the bound tripped mid-stream.
   it("bounds streamed content, not SSE framing, for a long TL;DR", async () => {
     const payload = JSON.stringify({
-      bullets_en: [{ text: "A".repeat(4000), item_ids: ["1"] }],
-      bullets_vi: [{ text: "B".repeat(4000), item_ids: ["1"] }],
+      bullets_en: Array.from({ length: 20 }, () => ({
+        text: "A".repeat(200),
+        item_ids: ["1"],
+      })),
+      bullets_vi: Array.from({ length: 20 }, () => ({
+        text: "B".repeat(200),
+        item_ids: ["1"],
+      })),
     });
     const envelope = { provider: "x".repeat(200), finishReason: null };
     const body = sseBody(
@@ -1053,7 +1093,8 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     const result = await generateTldr(env, [{ id: "1", title: "Story" }]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(result.error).toBeUndefined();
-    expect(result.bullets_vi[0].text).toHaveLength(4000);
+    expect(result.bullets_vi).toHaveLength(20);
+    expect(result.bullets_vi[0].text).toHaveLength(200);
   });
 
   it("still rejects streamed content past the output bound", async () => {

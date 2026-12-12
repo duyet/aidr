@@ -20,6 +20,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: 'The daily TL;DR no longer keeps a closing sentence its stories do not support. When a bullet\'s last sentence shares under a quarter of its words with the stories it cites, it is cut, in English and in Vietnamese. On the last four editions this would have cut 9 of 55 bullets, such as "The move targets both cyber defense and crisis handling." after a headline that said nothing of the kind. A Vietnamese bullet over 270 characters is also sent back for a rewrite.',
+      vi: 'TL;DR hằng ngày không còn giữ câu cuối mà các tin nó dẫn không nói tới. Khi câu cuối của một bullet chỉ trùng chưa tới một phần tư số từ với các tin được dẫn, câu đó bị cắt, ở cả bản tiếng Anh lẫn tiếng Việt. Trên bốn số gần nhất, cách này sẽ cắt 9 trong 55 bullet, như câu "The move targets both cyber defense and crisis handling." đặt sau một tiêu đề không hề nhắc tới điều đó. Bullet tiếng Việt dài hơn 270 ký tự cũng bị trả về để viết lại.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: 'Stories now get a short "More on this" list. Every 30 minutes, code looks at the stories published in the last two days and finds up to four related stories from other days. A story counts when it follows up on another one, when the two share a field, or when both name the same company. Follow-ups are found by the words that mark a story, such as a product name or a company, not by the model. Two stories from the same day never count, and neither does a pair that reads as the same headline. Each story keeps its best eight matches and the app will show four. Nothing shows in the app or the API yet. No model is involved, and story ranking is unchanged.',
       vi: 'Các tin giờ có danh sách "Xem thêm về tin này" ngắn. Cứ 30 phút, code xem các tin đăng trong hai ngày qua và tìm tối đa bốn tin liên quan từ những ngày khác. Một tin được tính khi nó là diễn biến tiếp theo của tin khác, khi hai tin cùng lĩnh vực, hoặc khi cả hai nhắc tới cùng một công ty. Diễn biến tiếp theo được tìm theo những từ đặc trưng của tin, như tên sản phẩm hay công ty, chứ không do model quyết định. Hai tin cùng ngày không bao giờ được tính, cặp tin đọc lên như cùng một tiêu đề cũng vậy. Mỗi tin giữ tám kết quả tốt nhất và app sẽ hiện bốn. Hiện chưa có gì hiện trong app hay API. Không có model nào tham gia, và cách xếp hạng tin không đổi.',
     },

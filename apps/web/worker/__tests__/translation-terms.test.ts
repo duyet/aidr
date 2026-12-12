@@ -707,3 +707,47 @@ describe("protected English terms", () => {
     );
   });
 });
+
+describe("Techmeme credits", () => {
+  // Stored Techmeme rows (2026-12-11): the lead credit named the reporter, and
+  // the Vietnamese copy wrote "Theo Forlini từ Fortune" (eb715cad).
+  it("drops the leading Author / Outlet credit", () => {
+    expect(
+      stripSourceBoilerplate(
+        "Emily Forlini / Fortune : OpenAI says it will not reveal its hardware device in 2026 — OpenAI will not reveal what its device is until 2027."
+      )
+    ).toBe(
+      "OpenAI says it will not reveal its hardware device in 2026 — OpenAI will not reveal what its device is until 2027."
+    );
+  });
+
+  it("drops a leading outlet-only credit", () => {
+    expect(
+      stripSourceBoilerplate(
+        "Artificial Analysis : Artificial Analysis says GPT-6.3 Astra ranks second — OpenAI's GPT-6.3 Astra is the #2 model."
+      )
+    ).toBe(
+      "Artificial Analysis says GPT-6.3 Astra ranks second — OpenAI's GPT-6.3 Astra is the #2 model."
+    );
+  });
+
+  it.each([
+    "Note: the chip ships in 2027.",
+    "Nvidia : the chip ships in 2027 and costs more.",
+    "Q4 results : Nvidia grew 20%.",
+    "Elon Musk said : we will ship.",
+    "the new chip / Reuters : ships soon.",
+  ])("keeps a lead that is not a credit: %s", (text) => {
+    expect(stripSourceBoilerplate(text)).toBe(text);
+  });
+
+  // f1a76077: the credit names an outlet the known list lacks, so the summary
+  // stayed "By Eric Geller / Cybersecurity Dive." and the EN summary invented
+  // a plan from it.
+  it.each([
+    "By Eric Geller / Cybersecurity Dive.",
+    "By Harsh Upadhyay / Entrackr.",
+  ])("drops a byline-only summary with an unlisted outlet: %s", (text) => {
+    expect(stripSourceBoilerplate(text)).toBe("");
+  });
+});

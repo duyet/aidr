@@ -113,6 +113,9 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
+/** `summary_en = ''` at the current revision: the source holds nothing beyond its headline. */
+const EN_NO_TEXT_SQL = `(i.summary_en = '' AND i.summary_en_revision = i.source_revision)`;
+
 /**
  * Published English-source items with no usable Vietnamese title yet. Title-only
  * rows (no English summary) still get a title translation — the UI must not
@@ -131,7 +134,8 @@ export function buildMissingTranslationQuery(
 ): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang,
                  CASE WHEN i.summary_en != '' AND i.summary_en_revision = i.source_revision
-                      THEN i.summary_en END AS en_summary
+                      THEN i.summary_en END AS en_summary,
+                 ${EN_NO_TEXT_SQL} AS en_no_text
           FROM items i
           WHERE i.status = 'published'
             AND i.source_lang = 'en'
@@ -140,9 +144,10 @@ export function buildMissingTranslationQuery(
             SELECT 1 FROM translations t
             WHERE t.item_id = i.id AND t.lang = 'vi'
               AND t.title IS NOT NULL AND t.title != ''
-              -- A summary the source has but the VI row lacks (a batch
-              -- that kept the title and dropped the summary) also counts.
+              -- A summary the source has but the VI row lacks also counts,
+              -- unless the English pass found no text in it.
               AND (i.summary IS NULL OR i.summary = ''
+                   OR ${EN_NO_TEXT_SQL}
                    OR (t.summary IS NOT NULL AND t.summary != ''))
           )
           ORDER BY i.published_at DESC
@@ -163,6 +168,7 @@ export function buildStoredTranslationQuery(): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang,
                  CASE WHEN i.summary_en != '' AND i.summary_en_revision = i.source_revision
                       THEN i.summary_en END AS en_summary,
+                 ${EN_NO_TEXT_SQL} AS en_no_text,
                  t.title AS vi_title, t.summary AS vi_summary
           FROM items i JOIN translations t
             ON t.item_id = i.id AND t.lang = 'vi'

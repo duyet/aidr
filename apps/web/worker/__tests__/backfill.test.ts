@@ -296,6 +296,49 @@ describe("buildMissingTranslationQuery", () => {
     expect(buildMissingTranslationQuery(3)).toContain("LIMIT 3");
   });
 
+  // 8c4408d9: the source summary was the page tagline "The fastest path from
+  // prompt to production with Gemini", the EN pass judged it empty
+  // (summary_en = ''), and the Vietnamese card kept the tagline.
+  describe("a source the English pass judged empty", () => {
+    function rows(
+      vi: { title: string; summary: string } | null,
+      revisions: { en: number; source: number }
+    ) {
+      const db = new DatabaseSync(":memory:");
+      db.exec(`CREATE TABLE items (id TEXT, title TEXT, summary TEXT,
+        source_lang TEXT, status TEXT, published_at INTEGER,
+        summary_en TEXT, summary_en_revision INTEGER, source_revision INTEGER);
+        CREATE TABLE translations (item_id TEXT, lang TEXT, title TEXT, summary TEXT);`);
+      db.prepare(
+        "INSERT INTO items VALUES ('a', 't', 'The fastest path from prompt to production with Gemini', 'en', 'published', 1, '', ?, ?)"
+      ).run(revisions.en, revisions.source);
+      if (vi)
+        db.prepare("INSERT INTO translations VALUES ('a', 'vi', ?, ?)").run(
+          vi.title,
+          vi.summary
+        );
+      return db.prepare(buildMissingTranslationQuery(10)).all() as {
+        id: string;
+        en_no_text: number;
+      }[];
+    }
+
+    it("flags the row so its summary is not translated", () => {
+      const found = rows(null, { en: 1, source: 1 });
+      expect(found.map((r) => [r.id, r.en_no_text])).toEqual([["a", 1]]);
+    });
+
+    it("does not flag a stale empty mark", () => {
+      expect(rows(null, { en: 1, source: 2 })[0].en_no_text).toBe(0);
+    });
+
+    it("counts a translated title as done without a summary", () => {
+      expect(rows({ title: "T", summary: "" }, { en: 1, source: 1 })).toEqual(
+        []
+      );
+    });
+  });
+
   it("treats a short VI summary of a long source as done", () => {
     // The card summary is one sentence, so a short VI summary of a long
     // article is the goal, not a cut. Length against the article is not a

@@ -429,6 +429,22 @@ describe("avoid rules count per occurrence", () => {
 });
 
 describe("tldrBulletIssues", () => {
+  // 2026-12-12 bullet 14 (d6353593) shipped at 281 characters; the prompt
+  // asks for 180 to 240 and the digest review fails a bullet over 270.
+  const LONG =
+    "Một báo cáo của Anthropic cho thấy gần như mọi kịch bản được mô hình hóa đều dẫn đến bùng nổ AI vào năm 2029 nếu không có biện pháp kìm hãm có mục tiêu. AI có thể vượt chuyên gia con người vào cuối năm 2028, còn đóng băng compute cũng khó ngăn tiến trình khi hệ thống tự cải thiện.";
+
+  it("flags a bullet over the length cap so it gets a repair", () => {
+    expect(LONG).toHaveLength(281);
+    expect(tldrBulletIssues("source", LONG, [])).toEqual([
+      "the bullet is 281 characters; write at most 270",
+    ]);
+  });
+
+  it("accepts a bullet at the cap", () => {
+    expect(tldrBulletIssues("source", LONG.slice(0, 270), [])).toEqual([]);
+  });
+
   it("flags magnitude and calques in a VI bullet", () => {
     const issues = tldrBulletIssues(
       "Trump Hosts Anthropic CEO for White House Dinner\nAnthropic raised $30B.",
