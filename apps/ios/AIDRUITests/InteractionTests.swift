@@ -225,7 +225,7 @@ final class InteractionTests: XCTestCase {
     Driver.openTopicSheet(app)
     Driver.element(app, "today-mode-ranked").tap()
     XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
-    let all = Driver.digestLabels(app)
+    let all = Driver.settledLabels(app)
     let chips = openTopicMenu(app)
     XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
     // The topic with the fewest stories today (its chip ends with the count),
@@ -238,7 +238,7 @@ final class InteractionTests: XCTestCase {
     Driver.flip(app, "topic-sheet-only-mine")
     Driver.closeTopicSheet(app)
     XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app) != all }, "the topic narrows All stories")
-    let filtered = Driver.digestLabels(app)
+    let filtered = Driver.settledLabels(app)
 
     // Calendar: one month back.
     Driver.openArchive(app, segment: "calendar")
@@ -262,10 +262,11 @@ final class InteractionTests: XCTestCase {
       return failWithScreen(app, "interaction-tabs-today", "Today shows no digest rows after returning to it")
     }
     // Two views of the same filtered list, built to different depths, so one holds the other.
-    let after = Set(Driver.digestLabels(app))
+    let afterLabels = Driver.settledLabels(app)
+    let after = Set(afterLabels)
     let before = Set(filtered)
     XCTAssertTrue(after.isSubset(of: before) || before.isSubset(of: after), "Today keeps its filter")
-    XCTAssertNotEqual(Driver.digestLabels(app), all, "Today is still filtered")
+    XCTAssertNotEqual(afterLabels, all, "Today is still filtered")
     attachShot(app, "interaction-tabs-today")
   }
 

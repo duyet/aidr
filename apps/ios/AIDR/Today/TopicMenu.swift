@@ -70,9 +70,6 @@ struct TopicMenu: View {
         }
         .foregroundStyle(Palette.foreground)
       }
-      // Capped like the masthead (TimelineMenu), so Settings stays in the bar.
-      .dynamicTypeSize(...DynamicTypeSize.large)
-      .accessibilityShowsLargeContentViewer()
       .accessibilityIdentifier("topic-menu")
       .sensoryFeedback(.selection, trigger: heading)
       .sensoryFeedback(.selection, trigger: store.mode)
@@ -80,10 +77,13 @@ struct TopicMenu: View {
   }
 
   /// "All topics", the one topic or how many topics "Only my topics" keeps, or the chosen tag.
+  /// Vietnamese says "Chủ đề" here, not "Tất cả chủ đề": the logo's menu chevron
+  /// made the masthead wider, and the longer label pushed Settings into the bar's
+  /// overflow menu at the largest text size. The sheet's chip keeps the long name.
   private func heading(_ filter: TodayFilter) -> String {
     if !filter.only.isEmpty { return InterestsSettingsScreen.summary(filter.only, lang: lang) }
     if let tag = filter.tag { return "#" + tag }
-    return lang == .vi ? "Tất cả chủ đề" : "All topics"
+    return lang == .vi ? "Chủ đề" : "All topics"
   }
 }
 
