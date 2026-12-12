@@ -127,6 +127,20 @@ enum Driver {
     return condition()
   }
 
+  /// The story rows' labels once two reads 0.8 s apart agree, so a list that is
+  /// still animating or loading is not taken for the final one.
+  static func settledLabels(_ app: XCUIApplication, timeout: TimeInterval = 10) -> [String] {
+    var last = digestLabels(app)
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      Thread.sleep(forTimeInterval: 0.8)
+      let now = digestLabels(app)
+      if now == last, !now.isEmpty { return now }
+      last = now
+    }
+    return last
+  }
+
   /// The labels of the story rows that exist right now: the AI;DR digest and
   /// the ranked list. A category filter can empty the digest, so the ranked
   /// rows count too, and each story keeps its rank, so rows match by prefix.
