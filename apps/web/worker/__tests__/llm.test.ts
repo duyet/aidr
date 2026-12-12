@@ -443,6 +443,22 @@ describe("scoreBatchPrompt canonical themes", () => {
   });
 });
 
+describe("scoreBatchPrompt news and marketing themes (#1332)", () => {
+  it("names journalism, marketing and advertising, the tags the News and Marketing topics read", () => {
+    const prompt = scoreBatchPrompt([
+      { i: 0, title: "Newsroom adopts an AI desk", source: "niemanlab.org" },
+    ]);
+    const themes =
+      prompt.split("\n").find((l) => l.trim().startsWith("themes:")) ?? "";
+    const names = themes
+      .replace("themes:", "")
+      .split(",")
+      .map((s) => s.trim());
+    for (const t of ["journalism", "marketing", "advertising"])
+      expect(names).toContain(t);
+  });
+});
+
 describe("parseJson", () => {
   it("parses plain JSON", () => {
     expect(parseJson<{ a: number }>('{"a":1}')).toEqual({ a: 1 });
