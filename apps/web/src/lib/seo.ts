@@ -16,6 +16,7 @@ import {
   SITE_OG_IMAGE_WIDTH,
   SITE_TITLE,
   SITE_URL,
+  STORY_OG_CARD_WINDOW_SEC,
 } from "./site";
 import { storyPath } from "./slug";
 import { displayTldrBullets } from "./tldr-fallback";
@@ -180,15 +181,29 @@ export function storyUrl(item: { id: string }, lang: Lang): string {
   return absoluteSiteUrl(storyPath(item), lang);
 }
 
-/** The static og.aidr.today card when it is rendered and current, else the
- *  Worker route, which renders (and stores) the card on demand. */
+/** The static og.aidr.today card when it is rendered and current. A story
+ *  past the card window gets the static home card, which is what the Worker
+ *  route answered it with, so its preview fetch never starts the Worker.
+ *  Otherwise the Worker route, which renders (and stores) the card on demand. */
 export function storyCardUrl(
-  item: { id: string; og_card_urls?: Partial<Record<Lang, string>> },
-  lang: Lang
+  item: {
+    id: string;
+    published_at?: number | null;
+    og_card_urls?: Partial<Record<Lang, string>>;
+  },
+  lang: Lang,
+  nowSec: number = Date.now() / 1000
 ): string {
-  return (
-    item.og_card_urls?.[lang] ?? absoluteSiteUrl(`/api/og/${item.id}.png`, lang)
-  );
+  const rendered = item.og_card_urls?.[lang];
+  if (rendered) return rendered;
+  const published = item.published_at;
+  if (
+    typeof published === "number" &&
+    nowSec - published > STORY_OG_CARD_WINDOW_SEC
+  ) {
+    return SITE_OG_HOME_IMAGE_URL;
+  }
+  return absoluteSiteUrl(`/api/og/${item.id}.png`, lang);
 }
 
 /**

@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { readSession } from "../../lib/db";
 import { cachedOgResponse } from "../../lib/og-cache";
-import { CANDIDATE_WINDOW_SEC } from "../../lib/og-cards";
-import { SITE_OG_HOME_IMAGE_PATH } from "../../lib/site";
+import {
+  SITE_OG_HOME_IMAGE_PATH,
+  STORY_OG_CARD_WINDOW_SEC,
+} from "../../lib/site";
 import { idPrefixFromSlug } from "../../lib/slug";
 import {
   fetchStoryOgImage,
@@ -36,7 +38,7 @@ const OG_CACHE_CONTROL =
  *  later one may not, so this card is re-rendered after a week. */
 const PHOTOLESS_MAX_AGE_SEC = 7 * 86_400;
 
-/** A story older than the off-Worker renderer's window (`CANDIDATE_WINDOW_SEC`)
+/** A story older than the off-Worker renderer's window (`STORY_OG_CARD_WINDOW_SEC`)
  *  that has no stored card is not rendered on demand: crawlers walking the
  *  archive asked for ~200 such renders an hour, about 490 ms CPU each. They get
  *  the home card instead. A card already in R2 is still served as is. */
@@ -44,7 +46,7 @@ const ARCHIVE_FALLBACK_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 
 function isArchiveStory(publishedAtSec: number): boolean {
-  return Date.now() / 1000 - publishedAtSec > CANDIDATE_WINDOW_SEC;
+  return Date.now() / 1000 - publishedAtSec > STORY_OG_CARD_WINDOW_SEC;
 }
 
 /** Bulk crawlers that walk story cards no reader asked for. On 2026-10-31

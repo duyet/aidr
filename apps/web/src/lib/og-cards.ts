@@ -1,5 +1,6 @@
 import type { DbReader } from "./db";
 import { storyOgHash, storyOgPublicUrl, storyOgStaticKey } from "./story-og";
+import { STORY_OG_CARD_WINDOW_SEC } from "./site";
 import { mapStoryRow } from "./story-queries";
 import type { FeedItem, Lang } from "./types";
 
@@ -16,10 +17,8 @@ export const OG_CARD_LANGS: readonly Lang[] = ["en", "vi"];
  *  the same rule the Worker route keeps for its R2 copy. */
 export const PHOTOLESS_RETRY_MS = 7 * 86_400_000;
 
-/** How far back the candidate list looks, and how many raw rows it returns.
- *  Older stories are not rendered on demand either: the Worker route
- *  redirects them to the home card unless one is already stored. */
-export const CANDIDATE_WINDOW_SEC = 14 * 86_400;
+/** How many raw rows the candidate list returns. It looks back
+ *  `STORY_OG_CARD_WINDOW_SEC`. */
 export const MAX_CANDIDATE_ROWS = 200;
 const MAX_ACKS = 100;
 
@@ -130,7 +129,7 @@ export async function listOgCardCandidates(
     Math.max(Math.trunc(options.limit) || 1, 1),
     MAX_CANDIDATE_ROWS
   );
-  const since = Math.floor(options.now / 1000) - CANDIDATE_WINDOW_SEC;
+  const since = Math.floor(options.now / 1000) - STORY_OG_CARD_WINDOW_SEC;
   const { results } = await db
     .prepare(
       `SELECT ${CARD_ITEM_COLUMNS},
