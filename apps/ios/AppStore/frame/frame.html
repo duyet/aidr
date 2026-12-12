@@ -11,11 +11,12 @@ html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:#f5c518;c
 .copy{position:absolute;left:0;right:0;top:5.4vw;padding:0 8vw;text-align:center}
 .mark{font-family:Inter,Viet;font-weight:800;font-size:4.6vw;letter-spacing:-.035em;line-height:1}
 h1{margin:2.6vw 0 0;font-weight:700;font-size:8.2vw;line-height:1.12;letter-spacing:-.022em;text-wrap:balance}
-.phone{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;border:1.4vw solid #141413;border-radius:10.4vw;background:#141413;overflow:hidden;box-shadow:0 3vw 8vw rgba(80,55,0,.34)}
+#ready{position:absolute;left:0;top:0;width:1px;height:1px;background:#f5c519;display:none}
+.phone{visibility:hidden;position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;border:1.4vw solid #141413;border-radius:10.4vw;background:#141413;overflow:hidden;box-shadow:0 3vw 8vw rgba(80,55,0,.34)}
 .phone img{display:block;width:100%;border-radius:9vw}
 </style></head><body>
 <div class="copy" id="copy"><div class="mark">AI;DR</div><h1 id="h"></h1></div>
-<div class="phone" id="phone"><img id="shot" alt=""></div>
+<i id="ready"></i><div class="phone" id="phone"><img id="shot" alt=""></div>
 <script>
 const q = new URLSearchParams(location.search);
 document.getElementById("h").textContent = q.get("h");
@@ -39,7 +40,14 @@ function place() {
   const h = (w - border) * img.naturalHeight / img.naturalWidth + border;
   phone.style.width = w + "px";
   phone.style.top = top + (room - h) / 2 + "px";
+  phone.style.visibility = "visible";
+  // frame.py reads this pixel to know the screenshot was taken after place().
+  document.getElementById("ready").style.display = "block";
 }
+// The load event, not img.decode(): headless Chrome's virtual time waits for
+// page load but not for an off-thread decode, so decode() could resolve after
+// the screenshot.
+const loaded = new Promise((resolve) => img.addEventListener("load", resolve, { once: true }));
 img.src = q.get("src");
-Promise.all([document.fonts.ready, img.decode()]).then(place);
+Promise.all([document.fonts.ready, loaded]).then(place);
 </script></body></html>
