@@ -1,3 +1,15 @@
+/**
+ * Turns release-please changelogs (apps/<component>/CHANGELOG.md, written
+ * from conventional commits) into changelog entries. Pure and deterministic:
+ * the same files give the same entries, with no model call. The CLI is
+ * scripts/changelog-generate.ts.
+ *
+ * Wording rules: features, fixes and speed work only; a line that is about
+ * the build, the tests or another internal tool is left out; the scope,
+ * commit hash and pull request number are cut; the line starts with a
+ * capital and ends with a full stop. A release with a note in
+ * content/releases/ios.ts takes the note's lines instead.
+ */
 import type {
   ChangelogItem,
   ChangelogProduct,
@@ -52,6 +64,8 @@ export function parseReleasePleaseChangelog(markdown: string): ParsedRelease[] {
   return releases;
 }
 
+/** Section heading to stage. Refactoring, styles, dependencies and anything
+ * else are not reader-facing and give null. */
 export function stageOfSection(section: string): ChangelogStage | null {
   if (/feature/i.test(section)) return "new";
   if (/bug fix/i.test(section)) return "fixed";
@@ -65,6 +79,13 @@ const WEB_SCOPE_PRODUCT: Record<string, ChangelogProduct> = {
   cli: "cli",
 };
 
+/**
+ * Which product a line belongs to, or null to leave it out. The website's
+ * own lines are left out because the release pages cover them by hand, and
+ * so are ranking and model lines, which content/releases/algorithm.ts
+ * covers. A web line in the iPhone or extension changelog is there only
+ * because the commit touched both folders.
+ */
 export function productOf(
   component: Component,
   scope: string | null
@@ -91,12 +112,16 @@ const INTERNAL_SCOPES = new Set([
   "release",
 ]);
 
+/** Words that mark a line as being about how the product is built. */
 const INTERNAL_SUBJECT =
-  /\b(ci|lint|linter|tests?|unit tests?|ui tests?|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|snapshot test|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight upload|build number|artifact|script)\b/i;
+  /\b(ci|lint|linter|(?<!taste\s)tests?|kit|workflow|runner|fastlane|xcode|xcodegen|signing|provisioning|certificate|typecheck|type-check|biome|refactor|migration|wrangler|d1|sentry|bugsink|release-please|dependenc(?:y|ies)|bump|secret|env var|readme|docs?|simulator|app store|listing|store-assets|fixture|preflight|compiles?|assertion|journey|design tokens|skills|pings|concurrency|main actor|testflight (?:upload|notes)|build number|artifact|script)\b/i;
 
+/** Product names that look like code identifiers but are not. */
 const NAMES_WITH_INNER_CAPITAL =
   /\b(iPhone|iPad|iOS|TestFlight|YouTube|GitHub|PostHog|WebP|DeepSeek|OpenAI|ChatGPT|JavaScript|AnyRouter)\b/g;
 
+/** An identifier (hydrateDigest, RootHost, URLCache), a URL path or query,
+ * or a command-line flag: the line is talking about code. */
 const CODE_TOKEN =
   /[a-z][A-Z]|[A-Z]{2,}[a-z]{2,}|\/[a-z]+\/[a-z]|\?[a-z]+=|(?:^|\s)-[A-Za-z_]{2,}/;
 
@@ -105,8 +130,14 @@ export function isReaderFacing(subject: string): boolean {
   return !CODE_TOKEN.test(subject.replace(NAMES_WITH_INNER_CAPITAL, ""));
 }
 
+/** Cuts the trailing "([#12](url)) ([abc1234](url))" links, a bare "(#12)",
+ * bold marks, code ticks and markdown links, then makes it a sentence. */
 export function readerWording(subject: string): string {
   let s = subject
+    .replace(
+      /,?\s*\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+(?:\[#\d+\]\([^)]*\)|#\d+)(?:\s*,?\s*(?:\[#\d+\]\([^)]*\)|#\d+))*/gi,
+      ""
+    )
     .replace(/(?:\s*\(\[[^\]]*\]\([^)]*\)\))+\s*$/, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\s*\(#\d+\)/g, "")
@@ -157,6 +188,21 @@ export function generateEntries(
   return entries;
 }
 
+/** An iPhone release with a hand-written note shows the note's lines, the ones
+ * written like its App Store "What's New", instead of the commit subjects. */
+export function withIosNotes(
+  entries: GeneratedEntry[],
+  notes: Record<string, ChangelogItem[]>
+): GeneratedEntry[] {
+  return entries.map((entry) =>
+    entry.component === "ios" && notes[entry.version]
+      ? { ...entry, items: notes[entry.version] }
+      : entry
+  );
+}
+
+/** Newest first; within a day, by id, so the order never depends on which
+ * changelog was read first. */
 export function sortGenerated(entries: GeneratedEntry[]): GeneratedEntry[] {
   return [...entries].sort(
     (a, b) => b.date.localeCompare(a.date) || compareVersionIds(b, a)

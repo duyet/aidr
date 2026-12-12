@@ -30,6 +30,15 @@ def fetch(url, method="GET"):
         return res.status, res.headers.get("content-type", ""), res.read()
 
 
+# An edition is one Asia/Ho_Chi_Minh calendar day (UTC+7, no daylight saving),
+# so from 17:00 UTC the live edition already carries tomorrow's UTC date.
+ICT = datetime.timezone(datetime.timedelta(hours=7))
+
+
+def edition_day(now):
+    return now.astimezone(ICT).strftime("%Y-%m-%d")
+
+
 def problems(feed, today, thumb_ok, top=6):
     """The reasons the edition cannot be shot, as a list of strings. thumb_ok(item_id, image_url) -> bool, the app's own thumbnail request."""
     out = []
@@ -75,7 +84,7 @@ def main():
             time.sleep(3)
         return False
 
-    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    today = edition_day(datetime.datetime.now(datetime.timezone.utc))
     errors = problems(feed, today, thumb_ok, args.top)
     tldr = feed.get("tldr") or {}
     if args.save:

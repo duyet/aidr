@@ -116,3 +116,9 @@ API are part of the run, so network time moves the first-content numbers.
 
 A metric with no measurements never reaches the record. The perf step runs with
 `continue-on-error`, so the IPA still publishes when a perf test fails.
+
+`testColdLaunch` gets one retry, on its own, when the simulator could not launch
+the app ("Timed out while launching application via Xcode") or lost a launch's
+metric ("Received unexpected number of metrics: 0"). XCTest never fails it for
+being slow; the budget does. The record and the test counts take the retry's
+result (`scripts/perf-retry.py`), so a launch that fails twice still fails.

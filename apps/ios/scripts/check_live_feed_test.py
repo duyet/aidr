@@ -28,6 +28,11 @@ class CheckLiveFeed(unittest.TestCase):
     def test_yesterdays_edition_fails(self):
         self.assertTrue(mod.problems(feed("2026-12-08"), "2026-12-09", lambda *_: True))
 
+    def test_edition_day_follows_vietnam_after_17_utc(self):
+        utc = mod.datetime.timezone.utc
+        self.assertEqual(mod.edition_day(mod.datetime.datetime(2026, 12, 12, 18, 28, tzinfo=utc)), "2026-12-13")
+        self.assertEqual(mod.edition_day(mod.datetime.datetime(2026, 12, 12, 16, 59, tzinfo=utc)), "2026-12-12")
+
     def test_row_without_picture_fails_instead_of_falling_back(self):
         out = mod.problems(feed(r2=bullet(2, pic=False)), "2026-12-09", lambda *_: True)
         self.assertTrue(any("no real picture" in e for e in out))
