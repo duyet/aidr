@@ -1,10 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
+import { useLang } from "../../lib/lang-context";
+import { withLang } from "../../lib/locale-url";
 import { EMPTY_TASTE } from "../../lib/taste";
 import { resetTaste, setTaste, useTaste } from "../../lib/taste-store";
 import { Bi } from "../Bi";
 
 /** What the reader can take back: hidden stories, and everything learned. */
 export function TasteControls() {
+  const lang = useLang();
   const taste = useTaste();
   const hidden = taste.hidden.length;
   const nothing = taste === EMPTY_TASTE;
@@ -19,6 +22,21 @@ export function TasteControls() {
         />
       </p>
       <div className="flex flex-wrap gap-1.5">
+        <a href={`${withLang("/", lang)}#taste`} className="btn-soft">
+          <Bi
+            vi={
+              taste.interviewedDay === null
+                ? "Thử gu nhanh"
+                : "Làm lại bài thử gu"
+            }
+            en={
+              taste.interviewedDay === null
+                ? "Take the taste test"
+                : "Redo the taste test"
+            }
+            inline
+          />
+        </a>
         {hidden > 0 && (
           <Button
             className="btn-soft"
