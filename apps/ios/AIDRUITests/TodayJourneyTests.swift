@@ -222,7 +222,8 @@ final class TodayJourneyTests: XCTestCase {
     // A trending tag filters too (when today's stories match one).
     let tagItem = openMenu(app, item: "identifier BEGINSWITH 'tag-'")
     if tagItem.waitForExistence(timeout: 3) {
-      tagItem.tap()
+      // The tags sit under the topics, below the medium detent now that all seventeen are offered.
+      Driver.tap(app, tagItem)
       Thread.sleep(forTimeInterval: 1)
       capture(app, "today-tag-\(lang)")
       openMenu(app, item: "identifier == 'chip-all'").tap()
