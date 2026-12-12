@@ -19,6 +19,7 @@
 import { MAX_CANDIDATE_ROWS } from "../src/lib/og-cards";
 import {
   fetchThumbSource,
+  MAX_RENDER_SOURCE_BYTES,
   MAX_THUMB_BYTES,
   storyThumbKey,
   storyThumbPublicUrl,
@@ -78,7 +79,11 @@ async function render({ id, source }: (typeof stories)[number]) {
   if (head.status !== 404) {
     console.log(`::warning::thumbs: HEAD ${url} answered ${head.status}`);
   }
-  const bytes = await fetchThumbSource(source, FETCH_TIMEOUT_MS);
+  const bytes = await fetchThumbSource(
+    source,
+    FETCH_TIMEOUT_MS,
+    MAX_RENDER_SOURCE_BYTES
+  );
   const thumb = bytes && (await resizeStoryThumb(bytes));
   if (!thumb || thumb.byteLength > MAX_THUMB_BYTES) {
     // The publisher's side: the page keeps loading its own URL.

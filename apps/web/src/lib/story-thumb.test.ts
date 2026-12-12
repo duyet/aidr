@@ -7,12 +7,16 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbReader } from "./db";
 import { listOgCardCandidates } from "./og-cards";
 import { mapStoryRow } from "./story-queries";
 import {
+  fetchThumbSource,
+  MAX_RENDER_SOURCE_BYTES,
   MAX_THUMB_BYTES,
+  MAX_THUMB_SOURCE_BYTES,
+  originalBehindResizer,
   storeStoryThumb,
   storyThumbKey,
   THUMB_SIDE,
@@ -192,5 +196,61 @@ describe("thumbnail resize", () => {
     expect(
       await resizeStoryThumb(new TextEncoder().encode("<html>"))
     ).toBeNull();
+  });
+});
+
+describe("originalBehindResizer", () => {
+  const wrap = (inner: string) =>
+    `https://www.politico.com/dims4/default/resize/1200/quality/90/format/jpg?url=${encodeURIComponent(inner)}`;
+
+  it("returns the wrapped file of a dims resizer URL", () => {
+    const inner = "https://static.politico.com/b4/68/x/downloads/1";
+    expect(originalBehindResizer(wrap(inner))).toBe(inner);
+  });
+
+  it("returns null for a plain image, a path that is not a resizer, and an unsafe or missing original", () => {
+    expect(
+      originalBehindResizer("https://cdn.example.com/hero.jpg")
+    ).toBeNull();
+    expect(
+      originalBehindResizer(
+        "https://cdn.example.com/other/path?url=https%3A%2F%2Fcdn.example.com%2Fx.jpg"
+      )
+    ).toBeNull();
+    expect(originalBehindResizer(wrap("http://10.0.0.1/x.jpg"))).toBeNull();
+    expect(
+      originalBehindResizer(
+        "https://www.politico.com/dims4/default/resize/1200?w=3"
+      )
+    ).toBeNull();
+  });
+});
+
+describe("fetchThumbSource size cap", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const big = (bytes: number) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(new Uint8Array(bytes), {
+            headers: {
+              "content-type": "image/jpeg",
+              "content-length": String(bytes),
+            },
+          })
+      )
+    );
+  };
+
+  it("keeps the route's cap by default and lets the render job take a larger original", async () => {
+    const wire = MAX_THUMB_SOURCE_BYTES + 800_000; // an 8.8 MB wire photo
+    big(wire);
+    expect(await fetchThumbSource(SOURCE)).toBeNull();
+    expect(
+      (await fetchThumbSource(SOURCE, 20_000, MAX_RENDER_SOURCE_BYTES))
+        ?.byteLength
+    ).toBe(wire);
   });
 });

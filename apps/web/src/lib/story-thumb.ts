@@ -26,6 +26,10 @@ export const THUMB_QUALITY = 75;
  *  largest homepage thumb source on 2026-12-10 was 1.5 MB. */
 export const MAX_THUMB_SOURCE_BYTES = 8_000_000;
 
+/** The off-Worker job holds one source at a time and decodes it with sharp, so
+ *  it takes a full-size original: Politico's of one wire photo was 8.8 MB. */
+export const MAX_RENDER_SOURCE_BYTES = 32_000_000;
+
 /** Covers the headers and the whole body, so a publisher that trickles
  *  bytes cannot hold the caller past it. */
 export const SOURCE_TIMEOUT_MS = 5000;
@@ -84,16 +88,32 @@ export function thumbSourcesFromRows(
   return out;
 }
 
-/** The publisher's bytes, or null for anything that is not a bounded raster
- *  answered directly. */
-export async function fetchThumbSource(
-  source: string,
-  timeoutMs: number = SOURCE_TIMEOUT_MS
+/**
+ * The picture behind an image resizer's URL, when the story carries the
+ * resizer's own copy: `/dims4/default/resize/1200/quality/90/format/jpg?url=<original>`
+ * (Politico, Arc and Gannett sites). Those hosts answer 403 to a server fetch of
+ * the resizer URL, while the `url` they wrap is a plain static file. Null for
+ * anything else, and for an original that is not a safe image URL.
+ */
+export function originalBehindResizer(source: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(source);
+  } catch {
+    return null;
+  }
+  if (!/^\/dims[34]\//i.test(parsed.pathname)) return null;
+  const original = sanitizeImageUrl(parsed.searchParams.get("url"));
+  return original && original !== source && isSafeStoryImageUrl(original)
+    ? original
+    : null;
+}
+
+async function fetchImageBytes(
+  url: string,
+  timeoutMs: number,
+  maxBytes: number
 ): Promise<Uint8Array | null> {
-  if (!isSafeStoryImageUrl(source)) return null;
-  // A CDN that already serves a small variant (twimg `name=small`) saves the
-  // egress before the resize.
-  const url = resizeCdnImageUrl(source, "thumb") ?? source;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -121,17 +141,35 @@ export async function fetchThumbSource(
       !response.ok ||
       !type?.startsWith("image/") ||
       type === "image/svg+xml" ||
-      (length !== null &&
-        (!/^\d+$/.test(length) || Number(length) > MAX_THUMB_SOURCE_BYTES))
+      (length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes))
     ) {
       return null;
     }
-    return await readBoundedBody(response, MAX_THUMB_SOURCE_BYTES);
+    return await readBoundedBody(response, maxBytes);
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The publisher's bytes, or null for anything that is not a bounded raster
+ *  answered directly. A resizer URL the publisher refuses is retried on the
+ *  original file it wraps (`originalBehindResizer`). `maxBytes` is the
+ *  caller's: the route keeps the default, the off-Worker job allows more. */
+export async function fetchThumbSource(
+  source: string,
+  timeoutMs: number = SOURCE_TIMEOUT_MS,
+  maxBytes: number = MAX_THUMB_SOURCE_BYTES
+): Promise<Uint8Array | null> {
+  if (!isSafeStoryImageUrl(source)) return null;
+  // A CDN that already serves a small variant (twimg `name=small`) saves the
+  // egress before the resize.
+  const url = resizeCdnImageUrl(source, "thumb") ?? source;
+  const bytes = await fetchImageBytes(url, timeoutMs, maxBytes);
+  if (bytes) return bytes;
+  const original = originalBehindResizer(source);
+  return original ? fetchImageBytes(original, timeoutMs, maxBytes) : null;
 }
 
 /** Write once: the key names the source, and its public URL is immutable.
