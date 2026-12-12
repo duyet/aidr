@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: "The scorer names eleven more themes. Stories can now be tagged security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation and music. Before, the scorer had no fixed name for these themes, so the same subject got different tags or none. Ranking does not change.",
+      vi: "Bộ chấm điểm biết thêm 11 chủ đề. Tin giờ có thể mang tag security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation và music. Trước đây bộ chấm điểm không có tên cố định cho các chủ đề này nên cùng một nội dung có thể mang tag khác nhau hoặc không có tag. Thứ hạng tin không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: "The paper of the day now comes with one diagram of its own. In the same call that writes the explanation, the model also fills in a diagram of the paper as data, in English and in Vietnamese: either the method or architecture as stages of boxes joined by arrows, or the method side by side with the baseline it is measured against. It never writes drawing code. The site and the app draw the diagram from that data. A diagram is thrown out when it does not fit the shape, when an arrow skips a stage, when it holds a number the title and abstract do not state, or when the Vietnamese one is not in Vietnamese. The explanation is kept either way. The answer may now run up to 4,096 tokens, up from 2,048, so the longer reply is not cut off. Papers explained before today keep their explanation and get no diagram. The model and the pick are unchanged.",
       vi: "Bài báo của ngày giờ có thêm một sơ đồ riêng. Trong cùng lần gọi viết phần giải thích, model điền luôn sơ đồ của bài dưới dạng dữ liệu, bằng tiếng Anh và tiếng Việt: hoặc phương pháp hay kiến trúc dưới dạng các tầng ô nối bằng mũi tên, hoặc phương pháp đặt cạnh phương pháp gốc mà bài so sánh. Model không bao giờ viết mã vẽ. Website và app tự vẽ sơ đồ từ dữ liệu đó. Sơ đồ bị loại khi sai cấu trúc, khi có mũi tên nhảy qua một tầng, khi có con số không nằm trong tiêu đề và tóm tắt, hoặc khi bản tiếng Việt không viết bằng tiếng Việt. Phần giải thích vẫn được giữ dù sơ đồ bị loại. Câu trả lời giờ được dài tới 4.096 token thay vì 2.048, để phần trả lời dài hơn không bị cắt. Các bài đã giải thích trước hôm nay giữ nguyên phần giải thích và không có sơ đồ. Model và cách chọn bài không đổi.",
     },

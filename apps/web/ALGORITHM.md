@@ -1653,7 +1653,8 @@ Batches of 5.
 - Tags are then canonicalized (`normalizeTopics`) and captured into
   `topic_daily` each ingest (every 30 min). One mapping call asks about at
   most 100 unseen tags (`MAX_UNSEEN_TOPICS_IN_PROMPT`); tags past that
-  become their own canonical, the same as after a failed call.
+  become their own canonical, the same as after a failed call. The score
+  prompt's canonical themes also name security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation and music.
 - **Fallback tags (#770).** Jev answers `none` for both entity and theme on
   about 9% of stories (Airbnb, Samsung, Vietnamese public-sector news),
   which used to publish with `tags = []` and drop out of `?tag=` pages and
