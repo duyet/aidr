@@ -14,6 +14,8 @@ Modeled on the chmonitor release posts: title, version badge and date,
 lead, stats, film, highlights with screenshots, grouped changelog, compare
 link, other releases.
 
+For an iPhone release (`ios-vX.Y.Z`), not a web one, use the iPhone app releases section of the `changelog` skill: TestFlight What to Test, App Store What's New in EN and VI, and the /changelog note.
+
 ## Where things live
 
 Schema `apps/web/src/lib/releases/types.ts`, registry `RELEASES` (newest first) in `apps/web/src/lib/releases/index.ts`, content one file per version in `apps/web/src/content/releases/v<X.Y.Z>.ts`, screenshots in `apps/web/public/releases/v<X.Y.Z>/*.webp`, film sources and `youtube.md` in `videos/releases/v<X.Y.Z>/` (renders are gitignored). Sitemap, llms.txt and localized routing pick up every `RELEASES` entry, so add no route per version. `pnpm --filter @aidr/web release-notes <base> <head>` summarises a range.

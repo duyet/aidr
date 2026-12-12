@@ -17,11 +17,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { IOS_NOTES } from "../src/content/releases/ios";
 import {
   type Component,
   generateEntries,
   parseReleasePleaseChangelog,
   sortGenerated,
+  withIosNotes,
 } from "../src/lib/changelog/generate";
 import type { ScreenshotManifest } from "../src/lib/changelog/screenshots";
 import type { GeneratedEntry } from "../src/lib/changelog/types";
@@ -43,8 +45,11 @@ function readJson<T>(path: string, fallback: T): T {
 
 const previous = readJson<GeneratedEntry[]>(OUT, []);
 const next = sortGenerated(
-  COMPONENTS.flatMap((component) =>
-    generateEntries(component, changelog(component))
+  withIosNotes(
+    COMPONENTS.flatMap((component) =>
+      generateEntries(component, changelog(component))
+    ),
+    IOS_NOTES
   )
 );
 const text = `${JSON.stringify(next, null, 2)}\n`;

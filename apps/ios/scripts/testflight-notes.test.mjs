@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   formatReleaseNotes,
+  handWrittenNotes,
+  isTesterFacing,
   marketingVersion,
   notesFromSubjects,
   plainText,
@@ -271,4 +273,34 @@ test("a closes tail and its stray punctuation never reach a tester", () => {
     "do less work"
   );
   assert.equal(plainText("fixes the crash, fixes #12"), "fixes the crash");
+});
+
+test("test, TestFlight and kit lines are tooling; the taste test is a feature", () => {
+  for (const line of [
+    "Steady the language test",
+    "Fit the calendar test to a new month",
+    "Write TestFlight notes as plain text a tester can act on",
+    "The kit learns a reader's taste on the phone",
+  ]) {
+    assert.equal(isTesterFacing(line), false, line);
+  }
+  assert.equal(
+    isTesterFacing("A taste test, and the app learns from likes"),
+    true
+  );
+});
+
+test("a hand-written note keeps its bullets and fails on links, dashes or length", () => {
+  const note = "AI;DR 0.1.34\n\nNew look\n- New app icon: the semicolon.\n";
+  assert.equal(handWrittenNotes(note), note.trim());
+  for (const bad of [
+    "See https://aidr.today/ios",
+    "Fixed #1325 today",
+    "A **bold** claim",
+    "Two things \u2014 one dash",
+    "",
+  ]) {
+    assert.throws(() => handWrittenNotes(bad), undefined, bad);
+  }
+  assert.throws(() => handWrittenNotes("x".repeat(4001)), /limit/);
 });

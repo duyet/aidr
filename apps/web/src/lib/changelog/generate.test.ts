@@ -12,6 +12,7 @@ import {
   productOf,
   readerWording,
   sortGenerated,
+  withIosNotes,
 } from "./generate";
 import type { GeneratedEntry } from "./types";
 
@@ -109,6 +110,14 @@ describe("reader wording", () => {
     ).toBe("Add ~~x~~ the docs page.");
   });
 
+  it("cuts a closes tail and its stray punctuation", () => {
+    expect(
+      readerWording(
+        `do less work while the Feed pages ([#1333](${HOST}/issues/1333)) ${link("2716150")}, closes [#1315](${HOST}/issues/1315)`
+      )
+    ).toBe("Do less work while the Feed pages.");
+  });
+
   it("cuts a bare ticket number and bold marks", () => {
     expect(readerWording("**keep** the tab readable (#1325)")).toBe(
       "Keep the tab readable."
@@ -140,12 +149,44 @@ describe("reader wording", () => {
       expect(isReaderFacing(line), line).toBe(false);
     }
     for (const line of [
+      "Steady the language test.",
+      "Fit the calendar test to a new month.",
+      "Write TestFlight notes as plain text a tester can act on.",
+      "The kit learns a reader's taste on the phone.",
+    ]) {
+      expect(isReaderFacing(line), line).toBe(false);
+    }
+    for (const line of [
+      "A taste test, and the app learns from likes, hides and opens.",
       "Open the original article in one tap.",
       "Match iPhone text size toggle.",
       "Open a ticket when TestFlight reports a crash.",
     ]) {
       expect(isReaderFacing(line), line).toBe(true);
     }
+  });
+});
+
+describe("withIosNotes", () => {
+  const entries = generateEntries("ios", IOS);
+  const note = [{ stage: "new" as const, en: "Swipe between stories." }];
+
+  it("swaps the lines of a version that has a note and no other", () => {
+    const out = withIosNotes(entries, { "0.1.1": note });
+    expect(out.find((e) => e.version === "0.1.1")?.items).toEqual(note);
+    expect(out.find((e) => e.version === "0.1.2")).toEqual(entries[0]);
+  });
+
+  it("keeps a note for a release that has not landed until it does", () => {
+    expect(withIosNotes(entries, { "0.9.9": note })).toEqual(entries);
+  });
+
+  it("leaves another component alone", () => {
+    const extension = generateEntries(
+      "extension",
+      IOS.replaceAll("**ios:**", "**extension:**")
+    );
+    expect(withIosNotes(extension, { "0.1.1": note })).toEqual(extension);
   });
 });
 

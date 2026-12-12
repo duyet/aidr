@@ -41,7 +41,13 @@ aidr,tldr,tuc,cong,nghe,tri,tue,nhan,tao,hoc,may,ban,LLM,ngon,ngu,hinh,nhanh
 
 ## What's New
 
-Logo AI;DR giờ là một menu. Ở Hôm nay, chạm vào để đổi giữa Tin tức, Paper trong ngày và Model mới ra mắt. Chủ đề chọn được nhiều cái, bật Chỉ chủ đề của tôi thì các danh sách chỉ còn đúng chủ đề đó. Bản tin gọn vẫn giống với mọi người. Nút Cài đặt cũng không còn bị đẩy khỏi thanh Hôm nay khi để chữ cỡ lớn.
+Biểu tượng mới của app là dấu chấm phẩy trong logo AI;DR, và màn hình khởi động cũng dùng dấu này.
+Làm bài thử gu nhanh ở Cài đặt > Chủ đề quan tâm. Thích hoặc ẩn vài tin hôm nay, Feed sẽ đưa những tin hợp gu lên đầu. Feed cũng học dần từ lượt thích, ẩn và mở tin của bạn. Tất cả chỉ nằm trên iPhone.
+Chạm logo AI;DR ở Hôm nay để đổi giữa Tin tức, Paper trong ngày và Model mới ra mắt.
+Chọn nhiều chủ đề cùng lúc, hoặc bật Chỉ chủ đề của tôi.
+Bảng Hiển thị ở Hôm nay rõ hơn, cho thấy trạng thái của từng lựa chọn. Có thêm năm chủ đề mới.
+Vuốt Feed mượt hơn, và dòng gợi ý "Vuốt lên để đọc" chỉ nhấp nháy ba lần rồi nghỉ.
+Tin paper hiện hình minh họa phía trên sơ đồ.
 
 ## Support URL
 

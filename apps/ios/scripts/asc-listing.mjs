@@ -198,12 +198,12 @@ export function ageRating(text) {
 }
 
 /** What's New is read by people on the App Store, so it is plain text: no
- * links, ticket numbers or markdown. A hand-written line that slips in fails
- * the run instead of reaching a reader. */
+ * links, ticket numbers, markdown or em and en dashes. A hand-written line
+ * that slips in fails the run instead of reaching a reader. */
 export function plainListingText(label, text) {
   if (text === undefined) return text;
   const leak = text.match(
-    /\]\([^)]*\)|https?:\/\/|(^|\s)#\d+|\*\*|`|^\s*#{1,6}\s|^\s*[*-]\s/m
+    /\]\([^)]*\)|https?:\/\/|(^|\s)#\d+|\*\*|`|^\s*#{1,6}\s|^\s*[*-]\s|[\u2013\u2014]/m
   );
   if (leak)
     throw new Error(
