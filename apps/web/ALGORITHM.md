@@ -4164,10 +4164,17 @@ then this chat chain:
 
 - `deepseek/deepseek-v4-flash` (first since 2026-12-03; cluster gold F1 1.0
   with no false merge, 8 of 8 prod cluster calls at a median 11s over 48h)
-- `z-ai/glm-latest` (rolling alias, served `glm-5.2`). First from
-  2026-10-30 to 2026-12-03; by then it served 5 of 85 cluster calls and 5 of 61
-  score fallbacks in 48h, 76 cluster calls timing out at the 20s cap.
+- `anthropic/claude-haiku-5-5` (second since 2026-12-12; in two bench runs it
+  answered all 86 score and cluster calls at a p50 of 3 to 5s, scored 0.767
+  and 0.806 on score against DeepSeek's 0.678 and 0.622, and F1 0.549 on
+  cluster against luna's 0.471)
 - `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
+
+`z-ai/glm-latest` (rolling alias, served `glm-5.2`) left this chain on
+2026-12-12. It was first from 2026-10-30 to 2026-12-03 and second after that,
+but in the 48h before it left it served 0 of 9 cluster calls and 0 of 1 score
+fallback, every one a 20s timeout, so each DeepSeek miss waited 20s before
+luna. It answered 0 of 8 bench calls the same day.
 
 `google/gemma-latest` left this chain on 2026-12-03: it served 1 of 41
 cluster calls and 2 of 24 score fallbacks in 24h, its pool answering 502

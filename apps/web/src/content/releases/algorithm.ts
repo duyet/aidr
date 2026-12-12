@@ -13,6 +13,13 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: "Story grouping, the scoring backup and captions have a new second model: deepseek/deepseek-v4-flash first, then anthropic/claude-haiku-5-5, then openai/gpt-5.6-luna. The old second model, z-ai/glm-latest, answered none of its last 10 calls; each one waited 20 seconds before the chain moved on. In two test runs on our gold sets, Claude Haiku 5.5 answered all 86 calls in 3 to 5 seconds, placed stories in the right importance band more often than DeepSeek (74 to 80% against 52 to 60%), and grouped duplicate stories better than luna.",
+      vi: "Việc gom tin trùng, bước chấm điểm dự phòng và caption có model thứ hai mới: deepseek/deepseek-v4-flash trước, rồi anthropic/claude-haiku-5-5, rồi openai/gpt-5.6-luna. Model thứ hai cũ, z-ai/glm-latest, không trả lời lần nào trong 10 lần gọi gần nhất; mỗi lần phải chờ 20 giây rồi mới chuyển sang model sau. Trong hai lần thử trên bộ dữ liệu chuẩn, Claude Haiku 5.5 trả lời đủ 86 lần gọi trong 3 đến 5 giây, xếp tin vào đúng mức quan trọng thường hơn DeepSeek (74 đến 80% so với 52 đến 60%), và gom tin trùng tốt hơn luna.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: "English card summaries come out the right length more often. The prompt now says the 150 to 180 characters it wants are 25 to 30 words, and asks the model to count and cut the least important detail past 30, because a list of specs is not a summary. On 39 recent stories, deepseek/deepseek-v4-flash wrote a first answer over 200 characters for 15% of them instead of 36% in one run, and 8% instead of 23% in another, and 77 to 85% passed every check on the first try instead of 62 to 72%. The models are unchanged.",
       vi: "Tóm tắt tiếng Anh trên thẻ tin giờ đúng độ dài thường xuyên hơn. Prompt nay nói rõ 150 đến 180 ký tự là khoảng 25 đến 30 từ, và yêu cầu model tự đếm, quá 30 từ thì bỏ chi tiết ít quan trọng nhất, vì liệt kê thông số không phải là tóm tắt. Trên 39 tin gần đây, deepseek/deepseek-v4-flash viết bản đầu dài quá 200 ký tự ở 15% số tin thay vì 36% trong một lần chạy, và 8% thay vì 23% ở lần khác; 77 đến 85% qua mọi bước kiểm tra ngay lần đầu thay vì 62 đến 72%. Các model không đổi.",
     },

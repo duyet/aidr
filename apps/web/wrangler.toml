@@ -165,8 +165,14 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 #   z-ai/glm-latest          2026-10-10 rolling alias → glm-5.2. Cluster 2 of
 #                            2, p50 7.6s. glm-flash-latest (→ glm-4.7-flash)
 #                            writes reasoning prose before JSON: not used.
+#                            Off ANYROUTER_MODEL 2026-12-12: 0 of 10 prod
+#                            calls in 48h, 0 of 8 in the bench (20s timeouts).
 #   openai/gpt-5.6-luna      2026-10-10: no longer BYOK-only on this key.
 #                            TL;DR 3 of 3, p50 37s; cluster 3 of 3, p50 4.4s.
+#   anthropic/claude-haiku-5-5 2026-12-12, local key, streaming bench: score
+#                            26 of 26 (p50 4.5-5.4s), cluster 60 of 60 (p50
+#                            3.1-3.4s). Translate 21 of 28 (7 invalid), so it
+#                            is not on the translate chains.
 #   anthropic/claude-sonnet-5-5 Off the chains 2026-10-30. Served 17 of 23
 #                            cluster calls on 10-28, then 404 BYOK-only from
 #                            10-29 (0 of 19, 0 of 13 on 10-30). Not in the
@@ -230,7 +236,13 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 # answered. Cluster gold rerun: deepseek F1 1.0 twice (p50 6.1s), glm F1 0.667
 # (one run timed out). Score band 0.25 against 0.75 is on 8 cases and only
 # matters when glm answers, which it does 1 time in 12. DeepSeek goes first.
-ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,z-ai/glm-latest,openai/gpt-5.6-luna"
+# 2026-12-12 (prod llm_calls, 48h): glm-latest served 0 of 9 cluster calls and
+# 0 of 1 score fallback, all 20s timeouts, so each DeepSeek miss waited 20s
+# before luna. Local bench, two runs each: claude-haiku-5-5 answered 86 of 86
+# score and cluster calls (p50 3-5s); score quality 0.767 and 0.806 against
+# luna 0.734 and DeepSeek 0.678 and 0.622; cluster F1 0.549 twice against luna
+# 0.471. glm answered 0 of 8. Haiku takes glm's slot.
+ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,anthropic/claude-haiku-5-5,openai/gpt-5.6-luna"
 # Translate tries Gemma first, then Laguna (2026-11-07). User directive for
 # better Vietnamese translation. Each extra id still reserves a 20s fallback
 # slice (2026-10-02). Laguna stays second as the proven fallback: it served
