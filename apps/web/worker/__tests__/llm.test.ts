@@ -3726,7 +3726,8 @@ describe("translateItems rows about another story", () => {
       .mockResolvedValue(
         reply({
           i: 0,
-          title: "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
+          title:
+            "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
         })
       );
     vi.stubGlobal("fetch", fetchMock);
