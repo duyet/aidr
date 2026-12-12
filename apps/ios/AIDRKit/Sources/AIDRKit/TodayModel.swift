@@ -176,15 +176,17 @@ public enum TodayStories {
       || (item.titleVi?.lowercased().contains(needle) ?? false)
   }
 
-  /// Trending tags that match at least one of today's stories, with how many.
-  public static func tagChips(_ trending: [TrendingTag], stories: [TodayStory], limit: Int = 12) -> [TodayChip] {
+  /// Trending tags that match at least `atLeast` of today's stories, with how many.
+  public static func tagChips(
+    _ trending: [TrendingTag], stories: [TodayStory], limit: Int = 12, atLeast: Int = 1
+  ) -> [TodayChip] {
     var seen = Set<String>()
     var out: [TodayChip] = []
     for entry in trending {
       let key = entry.tag.lowercased()
       guard seen.insert(key).inserted else { continue }
       let count = stories.filter { hasTag($0.item, entry.tag) }.count
-      if count > 0 { out.append(TodayChip(name: entry.tag, count: count)) }
+      if count >= max(1, atLeast) { out.append(TodayChip(name: entry.tag, count: count)) }
       if out.count == limit { break }
     }
     return out
@@ -196,6 +198,15 @@ public enum TodayStories {
     Dictionary(uniqueKeysWithValues: ReaderInterest.allCases.map { interest in
       (interest, stories.filter { interest.matches($0.item) }.count)
     })
+  }
+
+  /// The topics the display sheet offers: the ones with a story today and the
+  /// ones the reader follows, which stay so they can be unfollowed. A topic
+  /// with nothing today is not a choice; Settings > Interests lists them all.
+  public static func offeredInterests(
+    _ counts: [ReaderInterest: Int], followed: Set<ReaderInterest>
+  ) -> [ReaderInterest] {
+    ReaderInterest.allCases.filter { followed.contains($0) || (counts[$0] ?? 0) > 0 }
   }
 
   public static func filter(
@@ -220,6 +231,42 @@ public enum StoryNeighbors {
     let next = index + step
     guard ids.indices.contains(next) else { return nil }
     return ids[next]
+  }
+}
+
+/// One choice of the display sheet's "Stories in the brief" control. The
+/// choices come from the brief the day has: a 14-row brief offers 8, 12 and
+/// "All 14", never a 16 it cannot fill, and a brief of 8 rows or fewer offers none.
+public struct BriefLength: Identifiable, Equatable, Sendable {
+  /// The digest count it saves, one of `TodayDigest.steps`.
+  public let count: Int
+  /// The rows the brief then shows.
+  public let rows: Int
+  /// The last choice: the whole brief.
+  public let isAll: Bool
+
+  public var id: Int { count }
+
+  public init(count: Int, rows: Int, isAll: Bool) {
+    self.count = count
+    self.rows = rows
+    self.isAll = isAll
+  }
+
+  /// The choices for a brief of `total` rows: each step shorter than the
+  /// brief, then the whole brief, which saves the last step.
+  public static func choices(rows total: Int, steps: [Int] = TodayDigest.steps) -> [BriefLength] {
+    guard let whole = steps.last else { return [] }
+    let shorter = steps.dropLast().filter { $0 < total }
+    guard !shorter.isEmpty else { return [] }
+    return shorter.map { BriefLength(count: $0, rows: $0, isAll: false) }
+      + [BriefLength(count: whole, rows: min(total, whole), isAll: true)]
+  }
+
+  /// The choice a digest count of `count` lands on: its own step, else the
+  /// whole brief (a 12 over a 10-row brief shows all 10).
+  public static func chosen(_ count: Int, in choices: [BriefLength]) -> BriefLength? {
+    choices.first { !$0.isAll && $0.count == count } ?? choices.last
   }
 }
 

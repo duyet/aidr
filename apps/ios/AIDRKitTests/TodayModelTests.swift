@@ -202,6 +202,39 @@ struct TodayModelTests {
     #expect(TodayStories.tagChips(trending, stories: stories) == [TodayChip(name: "nvidia", count: 2)])
   }
 
+  /// Owner's TestFlight note, build 473: the sheet offered "16" over a 14-story
+  /// brief, a topic with 0 stories, and a dozen tags that each kept one story.
+  @Test func theDisplaySheetOffersOnlyChoicesThatChangeThePage() throws {
+    #expect(BriefLength.choices(rows: 14).map(\.count) == [8, 12, 16])
+    #expect(BriefLength.choices(rows: 14).map(\.rows) == [8, 12, 14], "the last choice is the whole brief, not a 16 it cannot fill")
+    #expect(BriefLength.choices(rows: 14).map(\.isAll) == [false, false, true])
+    #expect(BriefLength.choices(rows: 16).map(\.rows) == [8, 12, 16])
+    #expect(BriefLength.choices(rows: 10).map(\.rows) == [8, 10], "12 would show the same 10 rows as all")
+    #expect(BriefLength.choices(rows: 8).isEmpty, "every count shows the same 8 rows: nothing to choose")
+    #expect(BriefLength.choices(rows: 0).isEmpty)
+    let ten = BriefLength.choices(rows: 10)
+    #expect(BriefLength.chosen(8, in: ten)?.rows == 8)
+    #expect(BriefLength.chosen(12, in: ten)?.isAll == true, "a saved 12 over a 10-row brief is the whole brief")
+    #expect(BriefLength.chosen(16, in: BriefLength.choices(rows: 14))?.rows == 14)
+    #expect(BriefLength.chosen(12, in: BriefLength.choices(rows: 14))?.rows == 12)
+
+    let a = try Self.item("a", title: "Nvidia earnings", category: "Chips", tags: ["nvidia"])
+    let b = try Self.item("b", title: "Nvidia ships", category: "Chips", tags: ["nvidia"])
+    let c = try Self.item("c", title: "Other", category: "Research", tags: ["amd"])
+    let stories = TodayStories.visible([a, b, c], lang: .en)
+    let counts = TodayStories.interestCounts(stories)
+    #expect(TodayStories.offeredInterests(counts, followed: []) == [.papers, .chips], "no topic with 0 stories today")
+    #expect(
+      TodayStories.offeredInterests(counts, followed: [.products]) == [.papers, .products, .chips],
+      "a followed topic stays, so the reader can unfollow it")
+
+    let json = #"[{"tag":"amd","count":40},{"tag":"nvidia","count":9},{"tag":"zzz","count":9}]"#
+    let trending = try APIClient.decode([TrendingTag].self, from: Data(json.utf8))
+    #expect(
+      TodayStories.tagChips(trending, stories: stories, limit: 6, atLeast: 2) == [TodayChip(name: "nvidia", count: 2)],
+      "a tag that keeps one story is not a filter")
+  }
+
   @Test func neighborsStepAlongTheOpenList() {
     let ids = ["a", "b", "c"]
     #expect(StoryNeighbors.adjacent("b", in: ids, step: 1) == "c")
