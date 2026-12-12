@@ -1,0 +1,250 @@
+#!/usr/bin/env tsx
+/**
+ * Runs in the deploy, after the build checks and before
+ * `carry-live-assets.ts` (plans/static-pages-2026-12.md). Writes settled
+ * story pages into `dist/client` as static files, plus the manifest the next
+ * deploy carries them from:
+ *
+ * 1. Carry: download every page the live manifest lists from the live site.
+ *    Those are static asset requests and run no Worker. A page ships again
+ *    only if the sitemap still lists its story with the same `lastmod` and
+ *    its bytes match the manifest's sha256.
+ * 2. Capture: fetch up to `--max-captures` newly settled pages from the live
+ *    site (one Worker render each) and keep those that pass `captureProblem`
+ *    and load only chunks the live site still serves.
+ *
+ * The live site never fails the deploy: anything unreadable ships fewer
+ * static pages, and the Worker renders the rest as before.
+ *
+ * Usage: tsx scripts/static-pages.ts [--base https://aidr.today]
+ *   [--max-captures 400] [--max-pages 90000]
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  ASSET_HISTORY_PATH,
+  assetRefs,
+  readBuildAssets,
+  timedFetch,
+} from "../src/lib/deploy-assets";
+import {
+  type CapturedPage,
+  captureProblem,
+  parseSitemapStories,
+  parseStaticManifest,
+  planStaticPages,
+  type SitemapStory,
+  STATIC_MANIFEST_PATH,
+  type StaticPageEntry,
+  sha256Hex,
+  staticStoryFile,
+  staticStoryPath,
+  stripEdgeInsertions,
+} from "../src/lib/static-pages";
+
+const clientRoot = resolve(
+  fileURLToPath(new URL("..", import.meta.url)),
+  "dist/client"
+);
+const USER_AGENT = "aidr-static-pages/1 (+https://aidr.today)";
+const CARRY_CONCURRENCY = 16;
+const CAPTURE_CONCURRENCY = 4;
+const DEADLINE_MS = 6 * 60 * 1000;
+
+function flag(argv: string[], name: string, fallback: string): string {
+  const i = argv.indexOf(name);
+  return i !== -1 && argv[i + 1] ? argv[i + 1] : fallback;
+}
+
+function count(argv: string[], name: string, fallback: number): number {
+  const value = Number(flag(argv, name, String(fallback)));
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a whole number`);
+  }
+  return value;
+}
+
+const get = (url: string, accept = "*/*") =>
+  timedFetch(url, { headers: { accept, "user-agent": USER_AGENT } });
+
+async function liveManifest(base: string, now: number) {
+  const res = await get(`${base}/${STATIC_MANIFEST_PATH}?t=${now}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`${STATIC_MANIFEST_PATH} -> HTTP ${res.status}`);
+  return parseStaticManifest(await res.json()).pages;
+}
+
+/** Every story URL in the sitemap's month shards. */
+async function sitemapStories(base: string): Promise<SitemapStory[]> {
+  const index = await (await get(`${base}/sitemap.xml`)).text();
+  const shards = [
+    ...index.matchAll(
+      /<loc>([^<]*\/sitemaps\/sitemap-\d{4}-\d{2}(?:-\d+)?\.xml)<\/loc>/g
+    ),
+  ].map((m) => m[1].replace(/^https:\/\/aidr\.today/, base));
+  if (shards.length === 0)
+    throw new Error("sitemap index lists no month shard");
+  const stories: SitemapStory[] = [];
+  for (const shard of shards) {
+    const res = await get(shard);
+    if (!res.ok) throw new Error(`${shard} -> HTTP ${res.status}`);
+    stories.push(...parseSitemapStories(await res.text()));
+  }
+  return stories;
+}
+
+/** Build files the live site serves now: its own build plus retained ones. */
+async function liveAssets(base: string, now: number): Promise<Set<string>> {
+  const res = await get(`${base}/${ASSET_HISTORY_PATH}?t=${now}`);
+  if (!res.ok) throw new Error(`${ASSET_HISTORY_PATH} -> HTTP ${res.status}`);
+  const history = (await res.json()) as {
+    built: string[];
+    retired: Record<string, number>;
+  };
+  return new Set([...history.built, ...Object.keys(history.retired)]);
+}
+
+async function pool<T>(
+  items: readonly T[],
+  size: number,
+  until: number,
+  run: (item: T) => Promise<void>
+): Promise<number> {
+  const queue = [...items];
+  await Promise.all(
+    Array.from({ length: size }, async () => {
+      while (queue.length > 0 && Date.now() < until) {
+        await run(queue.shift() as T);
+      }
+    })
+  );
+  return queue.length;
+}
+
+function writePage(entry: Pick<StaticPageEntry, "id" | "lang">, html: string) {
+  const out = join(clientRoot, staticStoryFile(entry));
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const base = flag(argv, "--base", "https://aidr.today").replace(/\/$/, "");
+  const maxCaptures = count(argv, "--max-captures", 400);
+  const maxPages = count(argv, "--max-pages", 90_000);
+  const now = Date.now();
+  const until = now + DEADLINE_MS;
+  const warn = (message: string) =>
+    console.log(
+      process.env.GITHUB_ACTIONS === "true"
+        ? `::warning::${message}`
+        : `WARNING ${message}`
+    );
+
+  let live: StaticPageEntry[] = [];
+  let sitemap: SitemapStory[] = [];
+  let serving = new Set<string>();
+  try {
+    [live, sitemap, serving] = await Promise.all([
+      liveManifest(base, now),
+      sitemapStories(base),
+      liveAssets(base, now),
+    ]);
+  } catch (e) {
+    warn(`static pages skipped, live site unreadable: ${String(e)}`);
+    return;
+  }
+  const plan = planStaticPages({
+    live,
+    sitemap,
+    nowMs: now,
+    maxCaptures,
+    maxPages,
+  });
+  const built = new Set(readBuildAssets(clientRoot));
+  const shipped: StaticPageEntry[] = [];
+  let carried = 0;
+  let carryMisses = 0;
+
+  const carryLeft = await pool(
+    plan.keep,
+    CARRY_CONCURRENCY,
+    until,
+    async (entry) => {
+      try {
+        const res = await get(`${base}${staticStoryPath(entry)}`, "text/html");
+        const html = stripEdgeInsertions(await res.text());
+        if (res.status === 200 && (await sha256Hex(html)) === entry.sha256) {
+          writePage(entry, html);
+          shipped.push(entry);
+          carried++;
+          return;
+        }
+      } catch {
+        // Counted below; the page is captured again once it is settled.
+      }
+      carryMisses++;
+    }
+  );
+
+  const rejected: string[] = [];
+  const captureLeft = await pool(
+    plan.capture,
+    CAPTURE_CONCURRENCY,
+    until,
+    async (story) => {
+      const label = `${story.lang}/${story.id}`;
+      try {
+        const res = await get(
+          `${base}/${story.id}?lang=${story.lang}`,
+          "text/html"
+        );
+        const page: CapturedPage = {
+          status: res.status,
+          contentLanguage: res.headers.get("content-language"),
+          html: stripEdgeInsertions(await res.text()),
+        };
+        const problem = captureProblem(story, page);
+        if (problem) {
+          rejected.push(`${label}: ${problem}`);
+          return;
+        }
+        const assets = assetRefs(page.html, base).map((ref) => ref.slice(1));
+        const gone = assets.filter((a) => !built.has(a) && !serving.has(a));
+        if (gone.length > 0) {
+          rejected.push(
+            `${label}: loads ${gone[0]}, which the live site no longer serves`
+          );
+          return;
+        }
+        writePage(story, page.html);
+        shipped.push({ ...story, sha256: await sha256Hex(page.html), assets });
+      } catch (e) {
+        rejected.push(`${label}: ${String(e)}`);
+      }
+    }
+  );
+
+  shipped.sort((a, b) =>
+    `${a.lang}/${a.id}`.localeCompare(`${b.lang}/${b.id}`)
+  );
+  writeFileSync(
+    join(clientRoot, STATIC_MANIFEST_PATH),
+    `${JSON.stringify({ version: 1, pages: shipped })}\n`
+  );
+  for (const line of rejected.slice(0, 20)) warn(`not captured: ${line}`);
+  if (carryLeft + captureLeft > 0) {
+    warn(
+      `stopped at the ${DEADLINE_MS / 1000}s deadline; ${carryLeft} carry and ${captureLeft} capture(s) not tried`
+    );
+  }
+  console.log(
+    `Static pages: ${shipped.length} shipped (${carried} carried, ${shipped.length - carried} captured), ${plan.dropped} dropped as changed or gone, ${carryMisses} carry miss(es), ${rejected.length} capture(s) rejected; the sitemap lists ${sitemap.length} story pages`
+  );
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

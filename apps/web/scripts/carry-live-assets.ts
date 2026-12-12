@@ -8,7 +8,7 @@
  *
  * Usage: tsx scripts/carry-live-assets.ts [--base https://aidr.today]
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -17,6 +17,11 @@ import {
   readBuildAssets,
   writeCarriedAsset,
 } from "../src/lib/deploy-assets";
+import {
+  parseStaticManifest,
+  pinnedAssets,
+  STATIC_MANIFEST_PATH,
+} from "../src/lib/static-pages";
 
 const DEFAULT_BASE = "https://aidr.today";
 
@@ -33,11 +38,22 @@ function parseBase(argv: string[]): string {
   );
 }
 
+/** Chunks the static pages `static-pages.ts` wrote before this step load. */
+function staticPagePins(): string[] {
+  const manifest = join(clientRoot, STATIC_MANIFEST_PATH);
+  if (!existsSync(manifest)) return [];
+  return pinnedAssets(
+    parseStaticManifest(JSON.parse(readFileSync(manifest, "utf8"))).pages
+  );
+}
+
 async function main() {
   const base = parseBase(process.argv.slice(2));
+  const pinned = staticPagePins();
   const result = await carryLiveAssets({
     base,
     built: readBuildAssets(clientRoot),
+    pinned,
     now: Date.now(),
     save: (path, bytes) => writeCarriedAsset(clientRoot, path, bytes),
     warn: (message) =>
@@ -53,7 +69,7 @@ async function main() {
     `${JSON.stringify(result.history)}\n`
   );
   console.log(
-    `Carried ${result.carried}/${result.attempted} earlier asset(s) from ${base}; history lists ${result.history.built.length} built and ${Object.keys(result.history.retired).length} retired`
+    `Carried ${result.carried}/${result.attempted} earlier asset(s) from ${base}, ${pinned.length} pinned by static pages; history lists ${result.history.built.length} built and ${Object.keys(result.history.retired).length} retired`
   );
 }
 

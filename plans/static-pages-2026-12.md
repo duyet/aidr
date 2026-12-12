@@ -103,4 +103,27 @@ Phase A cuts CPU, not requests. Phase B is the step the owner asked for (no Work
 - `public/_headers`: `Content-Language` for `/en/*` and `/vi/*`.
 - Deploy: `static-pages.ts` runs between the build checks and `carry-live-assets.ts`.
 
-Verification and evidence: see the end of this file.
+Verification and evidence: see below.
+
+## Unit 1 evidence (2026-12-12, local)
+
+Prototype first (a bare Worker plus assets in local workerd, wrangler 4.173.1):
+- `/en/abcd1234` and `/en/abcd1234?lang=vi` serve the English file with the asset ETag and no Worker header. The query is ignored.
+- `env.ASSETS.fetch` for a missing file returns 404 when the build has no `index.html` (aidr's has none). With an `index.html`, `not_found_handling = "single-page-application"` answers every miss with the shell, and the Worker never runs. So a static path must never get an `index.html` beside it.
+
+Real build (`pnpm run build`, then `scripts/static-pages.ts --max-captures 6` against the live site, then `wrangler dev --config dist/server/wrangler.json`):
+- The generator read 23,634 story pages from the sitemap and captured 6 (6 shipped, 0 rejected). The `.webmcp` edge loader was stripped from all 6.
+- `GET /en/003348b4`: 200, `Cache-Control: public, max-age=0, must-revalidate`, ETag, `Content-Language: en` from `_headers`, and **no `server-timing`**. The Worker stamps `server-timing` on every response it makes, so no Worker ran. Body sha256 equals the manifest's.
+- `GET /003348b4?lang=en`: `X-AIDR-Cache: STATIC`, the same bytes, `public, max-age=60, s-maxage=300, stale-while-revalidate=600`, `X-Robots-Tag: index, follow`. Worker time 2 to 6 ms warm (8 requests), against a 342 ms render of the Vietnamese page on the same dev server.
+- `GET /003348b4?lang=vi` (no Vietnamese file): a render, never the English file.
+- `GET /vi/003348b4` with `Cookie: news_lang=en`: 307 to `/003348b4?lang=vi`.
+
+Checks: vitest on the touched and related files (`static-pages`, `server-static-pages`, `deploy-assets`, `server-*`, locale, edge cache, slug; 20 files, 335 tests), biome on changed files, `check-types`, one `pnpm run build`.
+
+### Production check after a deploy
+
+1. The deploy log prints `Static pages: N shipped (... carried, ... captured)`. The first deploy captures up to 400.
+2. `curl -sI https://aidr.today/en/{id}` for an id from `/static-pages.json`: ETag present, no `server-timing: total` and no `x-aidr-cache` header.
+3. `curl -sI 'https://aidr.today/{id}?lang=en'` on a cache miss: `x-aidr-cache: STATIC`.
+4. Workers Observability: no events for path `/en/{id}`. Story CPU per day falls as captures cover the archive. Compare against the 12-11 baseline: 84,224 invocations, 3.09 M CPU-ms.
+5. If the zone injects `.webmcp/bridge.js` into static HTML too, the static page shows it once.
