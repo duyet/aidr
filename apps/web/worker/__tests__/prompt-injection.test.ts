@@ -25,6 +25,7 @@ import {
   buildUnifiedReviewPrompt,
   parseReviewResponse,
 } from "../suggestions.js";
+import { enLengthsPrompt, viLengthsPrompt } from "../summary-lengths/prompt.js";
 import { normalizeTopics } from "../topics.js";
 import { buildRuleExtractionPrompt } from "../translation-knowledge.js";
 import {
@@ -246,6 +247,19 @@ describe("prompt injection: input side", () => {
     const story = { title: ATTACK, summary: ATTACK };
     expectContained(explainPrompt("en", story));
     expectContained(explainPrompt("vi", story, story));
+  });
+
+  it("summary lengths prompt fences the title, summary and source", () => {
+    const item = {
+      i: 0,
+      title: ATTACK,
+      short: ATTACK,
+      source: ATTACK,
+      english: { very_short: ATTACK, medium: ATTACK },
+      want: ["very_short", "medium"] as const,
+    };
+    expectContained(enLengthsPrompt([item]));
+    expectContained(viLengthsPrompt([item]));
   });
 
   it("submission review prompt fences and escapes title, note, url and og metadata", () => {
@@ -633,6 +647,8 @@ describe("prompt injection: every LLM call site is covered", () => {
     "weekly.ts": "weekly edition prompt keeps hostile text inside JSON",
     "paper-of-day.ts": "paper of the day prompt fences the title and abstract",
     "explain/step.ts": "explain prompt fences the title and summary",
+    "summary-lengths/step.ts":
+      "summary lengths prompt fences the title, summary and source",
   };
   const workerDir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),

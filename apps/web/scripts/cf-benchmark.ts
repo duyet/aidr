@@ -106,6 +106,31 @@ export interface UsageRows {
   cache: { cacheStatus: string; requests: number }[];
 }
 
+/** Seconds an edge copy may predate the last content change: clock skew. */
+const EDITION_SLACK_S = 30;
+
+export interface EditionProbe {
+  /** Epoch seconds of the last content change (`/api/feed/freshness`). */
+  changedAt: number;
+  /** The purge for the current content version is on record. */
+  purged: boolean;
+  /** `Age` of the feed the edge served. */
+  feedAgeS: number;
+  nowS: number;
+}
+
+/**
+ * The breach when the edge serves a feed stored before the last content
+ * change: the purge did not reach it. Null when fresh or not measurable.
+ */
+export function staleEdition(probe: EditionProbe | null): string | null {
+  if (!probe) return null;
+  const sinceChange = probe.nowS - probe.changedAt;
+  return probe.feedAgeS > sinceChange + EDITION_SLACK_S
+    ? `edition: the feed at the edge is ${probe.feedAgeS} s old, content changed ${sinceChange} s ago`
+    : null;
+}
+
 /** What readers get now. Analytics cannot say: it only counts requests that
  * reached the Worker, and a resized image stays cached far longer than the
  * redirect for a failed one. A 404 is not a failed resize. */
@@ -375,6 +400,28 @@ async function benchSurfaces(
   return { surfaces: out, thumbs: tallyThumbs(probes) };
 }
 
+/** Null before the content version is deployed. */
+async function probeEdition(origin: string): Promise<EditionProbe | null> {
+  const headers = { "user-agent": USER_AGENT };
+  // A query the edge has never seen, so the Worker answers from D1.
+  const fresh = await fetch(
+    `${origin}/api/feed/freshness?probe=${Date.now()}`,
+    { headers }
+  );
+  const body = (await fresh.json()) as {
+    content?: { changedAt: number; purged: boolean } | null;
+  };
+  if (!body.content) return null;
+  const feed = await fetch(`${origin}/api/feed?lang=en`, { headers });
+  await feed.body?.cancel();
+  return {
+    changedAt: body.content.changedAt,
+    purged: body.content.purged,
+    feedAgeS: Number(feed.headers.get("age") ?? 0),
+    nowS: Math.floor(Date.now() / 1000),
+  };
+}
+
 async function fetchUsage(token: string, days: number): Promise<UsageMetrics> {
   const api = "https://api.cloudflare.com/client/v4";
   const authorization = `Bearer ${token}`;
@@ -450,7 +497,14 @@ async function main() {
     }
   }
   const broken = breaches(surfaces, usage, thumbs);
-  const markdown = renderMarkdown(surfaces, usage, thumbs, broken);
+  const edition = await probeEdition(origin);
+  const stale = staleEdition(edition);
+  if (stale) broken.push(stale);
+  const markdown =
+    renderMarkdown(surfaces, usage, thumbs, broken) +
+    (edition
+      ? `\nEdition at the edge: feed age ${edition.feedAgeS} s, content changed ${edition.nowS - edition.changedAt} s ago, purge on record: ${edition.purged ? "yes" : "no"}.\n`
+      : "\nEdition at the edge: no content version deployed.\n");
   console.log(markdown);
   const markdownPath = arg("--markdown");
   if (markdownPath) writeFileSync(markdownPath, markdown);
@@ -458,7 +512,7 @@ async function main() {
   if (jsonPath) {
     writeFileSync(
       jsonPath,
-      `${JSON.stringify({ at: new Date().toISOString(), origin, surfaces, thumbs, usage, broken }, null, 2)}\n`
+      `${JSON.stringify({ at: new Date().toISOString(), origin, surfaces, thumbs, usage, edition, broken }, null, 2)}\n`
     );
   }
   if (broken.length && process.argv.includes("--enforce")) process.exitCode = 2;

@@ -5,10 +5,10 @@ import type { FetchedItem, SourceAdapter } from "./types.js";
 const AUTHOR_RE = /^[\w.-]+$/;
 
 /** Repo names that are a derivative of a release, not the release: quantized
- *  builds, adapters, sparse autoencoders, draft models, benchmark repos and
- *  `-hf` format conversions. `Base` and `Instruct` are deliberately absent. */
+ *  builds, adapters, sparse autoencoders, draft models, benchmark repos,
+ *  `-hf` format conversions and `-Comfy` repacks. `Base` and `Instruct` are deliberately absent. */
 const DERIVATIVE_NAME =
-  /(?:^|[-_.])(?:gguf|gptq|awq|bf16|fp16|fp8|fp4|nvfp4|mxfp4|int4|int8|4bit|8bit|bnb|mlx|exl2|onnx|quantized|lora|adapter|sae|eagle\d*|draft|tmp|test|bench|eval|hf)(?:$|[-_.])/i;
+  /(?:^|[-_.])(?:gguf|gptq|awq|bf16|fp16|fp8|fp4|nvfp4|mxfp4|int4|int8|4bit|8bit|bnb|mlx|exl2|onnx|quantized|lora|adapter|sae|eagle\d*|draft|tmp|test|bench|eval|hf|comfy|comfyui)(?:$|[-_.])/i;
 
 const DERIVATIVE_TAG_PREFIXES = [
   "base_model:quantized:",

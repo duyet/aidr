@@ -329,9 +329,11 @@ describe("CalendarButton trigger without JS", () => {
     renderButton("en", "popover");
     const trigger = screen.getByRole("link", OPEN_EN);
     trigger.focus();
-    // Preventing the keydown is what stops a browser from turning Enter on a
-    // focused link into a click that would navigate.
-    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(false);
+    // ui-sdk leaves Enter on a link to the browser, which turns it into a click.
+    // happy-dom does not, so dispatch that click. Preventing it is what stops
+    // the browser from following the link.
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    expect(fireEvent.click(trigger)).toBe(false);
     await screen.findByRole("dialog");
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(track).toHaveBeenCalledExactlyOnceWith("calendar_open", {

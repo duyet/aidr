@@ -18,6 +18,16 @@ import { applyFloodGate, rssAdapter } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 import { xaiAdapter } from "./xai.js";
 
+/** Techmeme's trailing "(Reuters)" credit; capitalised words only, Techmeme links only. */
+const OUTLET_CREDIT_RE =
+  /\s*\(\s*\p{Lu}[\p{L}.&'’]*(?:\s+\p{Lu}[\p{L}.&'’]*){0,3}\s*\)\s*$/u;
+
+function cleanItemTitle(item: FetchedItem): string {
+  const title = cleanTitle(item.title) || item.title;
+  if (!item.url.includes("techmeme.com/")) return title;
+  return title.replace(OUTLET_CREDIT_RE, "").trim() || title;
+}
+
 /** Feeds escape headlines once more than XML needs (`&#039;`, `&amp;`) and
  *  wire services prefix them with "UPDATE:". Every adapter's output goes
  *  through here so stored titles and summaries are plain text, without
@@ -26,7 +36,7 @@ import { xaiAdapter } from "./xai.js";
 export function normalizeFetchedItem(item: FetchedItem): FetchedItem {
   return {
     ...item,
-    title: cleanTitle(item.title) || item.title,
+    title: cleanItemTitle(item),
     ...(item.summary !== undefined
       ? {
           summary: stripSourceBoilerplate(

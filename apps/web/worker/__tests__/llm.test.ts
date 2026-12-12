@@ -423,6 +423,42 @@ describe("scoreBatchPrompt", () => {
   });
 });
 
+describe("scoreBatchPrompt canonical themes", () => {
+  it("names the eleven added themes and keeps the old ones", () => {
+    const prompt = scoreBatchPrompt([
+      { i: 0, title: "Claude 4 ships", source: "theverge.com" },
+    ]);
+    const themes =
+      prompt.split("\n").find((l) => l.trim().startsWith("themes:")) ?? "";
+    const names = themes
+      .replace("themes:", "")
+      .split(",")
+      .map((s) => s.trim());
+    for (const t of "security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation, music".split(
+      ", "
+    ))
+      expect(names).toContain(t);
+    expect(names).toContain("robotics");
+    expect(names).toContain("safety");
+  });
+});
+
+describe("scoreBatchPrompt news and marketing themes (#1332)", () => {
+  it("names journalism, marketing and advertising, the tags the News and Marketing topics read", () => {
+    const prompt = scoreBatchPrompt([
+      { i: 0, title: "Newsroom adopts an AI desk", source: "niemanlab.org" },
+    ]);
+    const themes =
+      prompt.split("\n").find((l) => l.trim().startsWith("themes:")) ?? "";
+    const names = themes
+      .replace("themes:", "")
+      .split(",")
+      .map((s) => s.trim());
+    for (const t of ["journalism", "marketing", "advertising"])
+      expect(names).toContain(t);
+  });
+});
+
 describe("parseJson", () => {
   it("parses plain JSON", () => {
     expect(parseJson<{ a: number }>('{"a":1}')).toEqual({ a: 1 });
@@ -603,6 +639,40 @@ describe("generateTldr", () => {
     const result = await generateTldr(env, [{ id: "1", title: "Story" }]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(result.bullets_en).toHaveLength(1);
+  });
+
+  it("cuts a closing sentence the cited item does not support, in both languages", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        chatResponse(
+          JSON.stringify({
+            bullets_en: [
+              {
+                text: "Google raised Gemini 4 prices by 25%. The increase makes access to the model more expensive for users and developers.",
+                item_ids: ["1"],
+              },
+            ],
+            bullets_vi: [
+              {
+                text: "Google tăng giá Gemini 4 thêm 25%. Mức tăng khiến việc truy cập model này trở nên đắt hơn với người dùng và nhà phát triển.",
+                item_ids: ["1"],
+              },
+            ],
+          })
+        )
+      )
+    );
+
+    const result = await generateTldr(env, [
+      { id: "1", title: "Google raises Gemini 4 prices by 25%" },
+    ]);
+    expect(result.bullets_en[0].text).toBe(
+      "Google raised Gemini 4 prices by 25%."
+    );
+    expect(result.bullets_vi[0].text).toBe(
+      "Google tăng giá Gemini 4 thêm 25%."
+    );
   });
 
   it("accepts a prose-wrapped alternate-shape response", async () => {
@@ -1033,8 +1103,14 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
   // its content is only ~20K chars, so the bound tripped mid-stream.
   it("bounds streamed content, not SSE framing, for a long TL;DR", async () => {
     const payload = JSON.stringify({
-      bullets_en: [{ text: "A".repeat(4000), item_ids: ["1"] }],
-      bullets_vi: [{ text: "B".repeat(4000), item_ids: ["1"] }],
+      bullets_en: Array.from({ length: 20 }, () => ({
+        text: "A".repeat(200),
+        item_ids: ["1"],
+      })),
+      bullets_vi: Array.from({ length: 20 }, () => ({
+        text: "B".repeat(200),
+        item_ids: ["1"],
+      })),
     });
     const envelope = { provider: "x".repeat(200), finishReason: null };
     const body = sseBody(
@@ -1053,7 +1129,8 @@ Write news in the third person, not the source's own voice. For "we", "our", or 
     const result = await generateTldr(env, [{ id: "1", title: "Story" }]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(result.error).toBeUndefined();
-    expect(result.bullets_vi[0].text).toHaveLength(4000);
+    expect(result.bullets_vi).toHaveLength(20);
+    expect(result.bullets_vi[0].text).toHaveLength(200);
   });
 
   it("still rejects streamed content past the output bound", async () => {
@@ -2583,6 +2660,20 @@ describe("sanitizeTranslateResults", () => {
     ]);
   });
 
+  // Prod 0dd583b5 and c9b7cc79 were stored decomposed: a regex for "ợ" or a
+  // reader's search for the word misses NFD text.
+  it("stores decomposed Vietnamese as NFC", () => {
+    const nfd = "Mô hình mới".normalize("NFD");
+    const [row] = sanitizeTranslateResults(
+      [{ i: 0, title: nfd, summary: nfd }],
+      batch,
+      1
+    );
+    expect(row.title).toBe("Mô hình mới".normalize("NFC"));
+    expect(row.summary).toBe("Mô hình mới".normalize("NFC"));
+    expect(row.title).not.toBe(nfd);
+  });
+
   it("reads index when i is absent, and zips a same-length array onto the batch", () => {
     expect(
       sanitizeTranslateResults(
@@ -3624,5 +3715,116 @@ describe("untrusted article text", () => {
       )
     ).not.toMatch(/https?:|evil/);
     expect(cleanBulletText("See www.evil.example now")).toBe("See now");
+  });
+});
+
+// Prod 2026-12-07: the model answered the Burj Khalifa story with the text of
+// the Viktor story next to it, and `i` carried it into the Burj row. Every
+// draft check passed, because none asks whether the text is about its story.
+describe("translateItems rows about another story", () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  const viktor = {
+    i: 0,
+    title:
+      "Poland-based Viktor raised a $100M Series B led by DST at a $2B valuation, up from $450M in May",
+  };
+  const burj = {
+    i: 1,
+    title: "Burj Khalifa builder Emaar warns labs they'll face lawsuits",
+  };
+  const astra = { i: 2, title: "OpenAI ships GPT-6.3 Astra" };
+  const viktorVi =
+    "Viktor huy động 100 triệu USD Series B do DST dẫn đầu, tăng từ 450 triệu USD";
+  const reply = (...rows: { i: number; title: string }[]) =>
+    chatResponse(
+      JSON.stringify({ results: rows.map((r) => ({ ...r, summary: "" })) })
+    );
+
+  it("retries a row that repeats a sibling's story instead of storing it", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        reply(
+          { i: 0, title: viktorVi },
+          { i: 1, title: viktorVi },
+          { i: 2, title: "OpenAI ra mắt GPT-6.3 Astra" }
+        )
+      )
+      .mockResolvedValueOnce(
+        reply({
+          i: 1,
+          title: "Nhà thầu Burj Khalifa Emaar cảnh báo các lab sẽ bị kiện",
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const out = await translateItems(env, [viktor, burj, astra]);
+    const byIndex = new Map(out.map((row) => [row.i, row.title]));
+    expect(byIndex.get(0)).toBe(viktorVi);
+    expect(byIndex.get(1)).toBe(
+      "Nhà thầu Burj Khalifa Emaar cảnh báo các lab sẽ bị kiện"
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never stores a line of the prompt's own examples", async () => {
+    const echo = "Clef ra mắt decision model open-weight";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply({ i: 0, title: echo }))
+      .mockResolvedValue(
+        reply({
+          i: 0,
+          title:
+            "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const out = await translateItems(env, [
+      {
+        i: 0,
+        title:
+          "SessionGraph: Visualize all your Claude sessions in one interactive graph",
+      },
+    ]);
+    expect(out.map((row) => row.title)).toEqual([
+      "SessionGraph: trực quan hóa mọi phiên Claude trong một đồ thị",
+    ]);
+  });
+
+  it("keeps the stored draft when a repair answers with another story", async () => {
+    const clef = { i: 0, title: "Clef releases open-weight decision models" };
+    const draft = "Clef ra mắt các mô hình quyết định mở trọng lượng";
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply({ i: 0, title: draft }))
+      .mockResolvedValue(reply({ i: 0, title: viktorVi }));
+    vi.stubGlobal("fetch", fetchMock);
+    const ruleRow = {
+      id: "seed-open-weight-keep-english",
+      kind: "keep_english",
+      source_term: "open-weight",
+      vi_term: null,
+      bad_vi: '["mở trọng lượng"]',
+      note: null,
+      status: "active",
+      hits: 0,
+    };
+    const stmt = {
+      bind: () => stmt,
+      all: async () => ({ results: [ruleRow] }),
+      first: async () => null,
+      run: async () => ({ meta: { changes: 0 } }),
+    };
+    const withRules = {
+      ...env,
+      DB: { prepare: () => stmt } as unknown as D1Database,
+    };
+
+    const [out] = await translateItems(withRules, [clef]);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    expect(out.title).toBe(draft);
   });
 });

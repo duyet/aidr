@@ -1,0 +1,60 @@
+name: Daily Reel Kick
+
+# Starts the day's live Daily Reel run when the Worker has not. The Worker
+# dispatches it from its first ingest run after the 08:00 Asia/Ho_Chi_Minh
+# digest (apps/web/worker/daily-reel-dispatch.ts), but that needs a token
+# (GITHUB_ALERT_TOKEN) the Worker may not have. This workflow dispatches with
+# the repository's own token instead: workflow_dispatch is the one event a
+# GITHUB_TOKEN may start.
+#
+# GitHub fires a single cron hours late, late enough to land past local
+# midnight, where a run can only render the wrong day. So there are four
+# independent crons an hour, like ingest.yml, and each fire decides for itself:
+# dispatch only from 08:00 to 20:00 local, only once the public edition has
+# today's date, and never when a run titled "Daily Reel <date>" exists. The
+# Worker's dispatch uses the same title test, so whichever comes first wins.
+# A run is not retried here (a second one re-voices the cut). Rerun a miss with
+#   gh workflow run daily-reel.yml -f dry_run=false -f date=D
+on:
+  schedule:
+    - cron: "7 * * * *"
+    - cron: "22 * * * *"
+    - cron: "37 * * * *"
+    - cron: "52 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: daily-reel-kick
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start today's run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          date=$(TZ=Asia/Ho_Chi_Minh date +%F)
+          hour=$(TZ=Asia/Ho_Chi_Minh date +%-H)
+          if [ "$hour" -lt 8 ] || [ "$hour" -ge 20 ]; then
+            echo "::notice::$hour:00 local is outside 08:00 to 20:00; nothing to start"
+            exit 0
+          fi
+          live=$(gh run list -R "$GITHUB_REPOSITORY" -w daily-reel.yml -e workflow_dispatch -L 50 --json displayTitle \
+            -q "[.[] | select(.displayTitle == \"Daily Reel $date\")] | length")
+          if [ "$live" -gt 0 ]; then
+            echo "::notice::A run of $date already exists; nothing to start"
+            exit 0
+          fi
+          edition=$(curl -fsS --retry 3 "https://aidr.today/api/public?lang=en" | jq -r '.tldr.date // empty')
+          if [ "$edition" != "$date" ]; then
+            echo "::notice::The public edition is dated '$edition', not $date; the next fire retries"
+            exit 0
+          fi
+          gh workflow run daily-reel.yml -R "$GITHUB_REPOSITORY" --ref master -f dry_run=false -f date="$date"
+          echo "::notice::Started the live run of $date"

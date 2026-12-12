@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withEtag } from "./etag";
+import { RENDER_TIME_FIELD, withEtag } from "./etag";
 
 const policy = "public, max-age=60, s-maxage=120, stale-while-revalidate=300";
 
@@ -57,5 +57,33 @@ describe("withEtag", () => {
     const res = await withEtag(get(), json({ error: "x" }, 500));
     expect(res.status).toBe(500);
     expect(res.headers.get("ETag")).toBeNull();
+  });
+
+  // Defect: the feed body carries its render time, so every new edge copy
+  // of the same edition had a new tag and a client downloaded it whole.
+  it("gives two renders of the same edition one tag", async () => {
+    const first = await withEtag(
+      get(),
+      json({ items: [1], updatedAt: 1797062398985 }),
+      RENDER_TIME_FIELD
+    );
+    const again = await withEtag(
+      get({ "If-None-Match": first.headers.get("ETag") ?? "" }),
+      json({ items: [1], updatedAt: 1797062999999 }),
+      RENDER_TIME_FIELD
+    );
+    expect(again.status).toBe(304);
+    // The body still carries the field for clients that read it.
+    expect(await first.json()).toEqual({
+      items: [1],
+      updatedAt: 1797062398985,
+    });
+
+    const changed = await withEtag(
+      get({ "If-None-Match": first.headers.get("ETag") ?? "" }),
+      json({ items: [2], updatedAt: 1797062398985 }),
+      RENDER_TIME_FIELD
+    );
+    expect(changed.status).toBe(200);
   });
 });

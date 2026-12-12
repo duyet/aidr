@@ -1,3 +1,4 @@
+import { purgeStoryHtml } from "../src/lib/global-html-cache.js";
 import { RELEVANCE_THRESHOLD } from "./ingest/context.js";
 import { parseTagsJson } from "./ingest/write-plan.js";
 import { scoreItems } from "./llm/score.js";
@@ -90,6 +91,12 @@ export async function rescoreItems(
     );
   });
   if (statements.length > 0) await env.DB.batch(statements);
+  // A rescore can reject a story or change its tags at any age, and a settled
+  // story's page is kept for days.
+  await purgeStoryHtml(
+    env,
+    scored.map(({ row }) => row.id)
+  );
   return { scored: statements.length, tokens };
 }
 

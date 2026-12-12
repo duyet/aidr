@@ -1,9 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  decideExplainReport,
-  isExplainReportBody,
-} from "../../../worker/explain-reports.js";
-import { decideMediaReport } from "../../../worker/media-reports.js";
+import { decideReaderReport } from "../../../worker/reader-reports.js";
 import type { Env } from "../../../worker/types.js";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
@@ -11,10 +7,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type HandlerArgs = { request: Request; context: any };
 
-/** A bad story picture or video (`worker/media-reports.ts`) or a wrong
- *  Explain answer (`kind: "explain"`, `worker/explain-reports.ts`), reported
- *  from the iPhone app. No CORS handler: the app's custom header forces a
- *  preflight no browser passes. */
+/** Any reader report (`worker/reader-reports.ts`) from the iPhone app or the
+ *  website itself. No CORS handler: the app's custom header forces a preflight
+ *  no browser passes, and the website posts same-origin. */
 export const Route = createFileRoute("/api/report")({
   server: {
     handlers: {
@@ -25,10 +20,7 @@ export const Route = createFileRoute("/api/report")({
             return new Response(null, { status: 503, headers: NO_STORE });
           }
           const body = await request.text();
-          const decide = isExplainReportBody(body)
-            ? decideExplainReport
-            : decideMediaReport;
-          const status = await decide({
+          const status = await decideReaderReport({
             headers: request.headers,
             ip: request.headers.get("CF-Connecting-IP"),
             body,
@@ -40,6 +32,7 @@ export const Route = createFileRoute("/api/report")({
           }
           const error = {
             400: "invalid_report",
+            403: "forbidden",
             404: "not_found",
             413: "too_large",
             429: "rate_limited",

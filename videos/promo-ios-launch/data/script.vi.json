@@ -1,0 +1,97 @@
+{
+  "$comment": "Vietnamese cut. Same beats as data/script.json. Written in Vietnamese from the approved App Store copy (apps/ios/AppStore/metadata.vi.md), then the aidr-unslop pass; not a word-for-word translation. Voice: Đức Huy on eleven_v3 (line 5 on eleven_flash_v2_5, which read the spelled brand and the link most clearly). Multilingual v2, the brand default, does not speak Vietnamese: its takes transcribed as non-Vietnamese. Each take was checked by transcribing it back with ElevenLabs Scribe; no Vietnamese speaker has listened yet.",
+  "host": "Đức Huy",
+  "speed": 1,
+  "settings": {
+    "stability": 0.32,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "lines": [
+    {
+      "id": "l1",
+      "text": "Tin AI không ngừng nghỉ. Bạn thì được nghỉ.",
+      "blocks": [
+        {
+          "rows": [3, 2]
+        },
+        {
+          "rows": [2, 2]
+        }
+      ],
+      "em": [5, 6, 7, 8],
+      "speed": 1.1
+    },
+    {
+      "id": "l2",
+      "text": "Mỗi ngày một bản tin, đã xếp hạng sẵn.",
+      "blocks": [
+        {
+          "rows": [2, 3, 4]
+        }
+      ],
+      "mark": [6, 7],
+      "em": [0, 1],
+      "cues": [
+        {
+          "word": 0,
+          "screen": "06-calendar"
+        },
+        {
+          "word": 5,
+          "screen": "02-today"
+        }
+      ],
+      "speed": 1.1
+    },
+    {
+      "id": "l3",
+      "text": "Đọc vài phút là hết tin hôm nay.",
+      "blocks": [
+        {
+          "rows": [3, 2, 3]
+        }
+      ],
+      "mark": [5, 6, 7],
+      "em": [],
+      "cues": [
+        {
+          "word": 4,
+          "screen": "09-caughtup"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "text": "Bằng tiếng Việt và tiếng Anh.",
+      "blocks": [
+        {
+          "rows": [3]
+        },
+        {
+          "rows": [3]
+        }
+      ],
+      "em": [3, 4, 5],
+      "speed": 0.88,
+      "model": "eleven_flash_v2_5"
+    },
+    {
+      "id": "l5",
+      "text": "AI;DR cho iPhone. aidr.today/ios",
+      "say": "A I D R cho iPhone. A I D R chấm today, gạch chéo iOS.",
+      "model": "eleven_flash_v2_5"
+    }
+  ],
+  "model": "eleven_v3",
+  "slash": "gạch",
+  "end": {
+    "sub": "AI;DR cho iPhone",
+    "note": "Đang thử nghiệm trên TestFlight"
+  },
+  "cover": {
+    "head": ["Tin AI hôm nay,", "đã xếp hạng sẵn."],
+    "pill": "TestFlight beta · aidr.today/ios"
+  }
+}

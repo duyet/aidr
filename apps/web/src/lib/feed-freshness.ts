@@ -1,4 +1,5 @@
 import { WORKFLOW_RUN_STARTED_AT_ORDER_SQL } from "../../worker/workflow-run.js";
+import type { ContentState } from "./content-version";
 import type { DbReader } from "./db";
 import {
   hasFailedStep,
@@ -30,6 +31,9 @@ export interface FeedFreshness {
   /** Newest workflow run. Absent when the value came from the full feed
    *  (which does not carry it); null when there is no run or it is unreadable. */
   latestRun?: LatestRunSummary | null;
+  /** The content version and when it last changed (`content-version.ts`).
+   *  Absent from the full feed; null before migration 0097. */
+  content?: ContentState | null;
 }
 
 export function isFeedFreshness(value: unknown): value is FeedFreshness {

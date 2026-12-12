@@ -1,0 +1,56 @@
+[
+  {
+    "id": "w0",
+    "text": "Tin",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "AI",
+    "start": 0.32,
+    "end": 0.64
+  },
+  {
+    "id": "w2",
+    "text": "không",
+    "start": 0.68,
+    "end": 0.88
+  },
+  {
+    "id": "w3",
+    "text": "ngừng",
+    "start": 0.907,
+    "end": 1.04
+  },
+  {
+    "id": "w4",
+    "text": "nghỉ.",
+    "start": 1.104,
+    "end": 1.64
+  },
+  {
+    "id": "w5",
+    "text": "Bạn",
+    "start": 1.71,
+    "end": 1.92
+  },
+  {
+    "id": "w6",
+    "text": "thì",
+    "start": 1.98,
+    "end": 2.16
+  },
+  {
+    "id": "w7",
+    "text": "được",
+    "start": 2.192,
+    "end": 2.32
+  },
+  {
+    "id": "w8",
+    "text": "nghỉ.",
+    "start": 2.368,
+    "end": 2.72
+  }
+]

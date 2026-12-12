@@ -37,6 +37,10 @@ export interface Env {
    *  `GET /api/feed` say so. Anything else, unset included, hides it; the
    *  `explain` step writes the rows either way. */
   EXPLAIN_ENABLED?: string;
+  /** "1" lets the API serve the very short and medium summary versions
+   *  (`story_summaries`). Anything else, unset included, hides them; the
+   *  `summary-lengths` step writes the rows either way. */
+  SUMMARY_LENGTHS_ENABLED?: string;
   /** APNs token key: the .p8 file's PEM text (secret), its key id and the
    *  team id. */
   APNS_KEY_P8?: string;

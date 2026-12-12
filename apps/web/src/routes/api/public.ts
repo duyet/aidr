@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { withEtag } from "../../lib/etag";
+import { RENDER_TIME_FIELD, withEtag } from "../../lib/etag";
 import {
   API_CONTENT_LANGUAGE,
   resolveApiRequestLocale,
@@ -45,7 +45,8 @@ export const Route = createFileRoute("/api/public")({
             status: response.status,
             statusText: response.statusText,
             headers,
-          })
+          }),
+          RENDER_TIME_FIELD
         );
       },
     },

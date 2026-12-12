@@ -149,6 +149,9 @@ export function unsourcedNumbers(source: string, text: string): string[] {
   return [...new Set(digitRuns(text).filter((n) => !known.has(n)))];
 }
 
+/** English words the Vietnamese explainer must write in Vietnamese ("tóm tắt"). */
+const ENGLISH_LEFT_RE = /\babstract\b/i;
+
 /**
  * A model answer as a `PaperExplainer`, or the reason it is rejected:
  * a missing or over-long field, the wrong number of steps, a number the
@@ -207,6 +210,10 @@ export function parsePaperExplainer(
   }
   if (lang === "vi" && !looksVietnamese(all)) {
     return { ok: false, reason: "not Vietnamese" };
+  }
+  const left = lang === "vi" ? ENGLISH_LEFT_RE.exec(all)?.[0] : undefined;
+  if (left) {
+    return { ok: false, reason: `English word left: ${left.toLowerCase()}` };
   }
   const figure = checkFigure(r.figure, lang, source);
   if (!figure.ok) return { ok: true, explainer, figureRejected: figure.reason };

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Each",
+    "start": 0,
+    "end": 0.279
+  },
+  {
+    "id": "w1",
+    "text": "one",
+    "start": 0.348,
+    "end": 0.534
+  },
+  {
+    "id": "w2",
+    "text": "ranked,",
+    "start": 0.604,
+    "end": 0.952
+  },
+  {
+    "id": "w3",
+    "text": "with",
+    "start": 0.975,
+    "end": 1.149
+  },
+  {
+    "id": "w4",
+    "text": "its",
+    "start": 1.196,
+    "end": 1.324
+  },
+  {
+    "id": "w5",
+    "text": "source.",
+    "start": 1.382,
+    "end": 2.183
+  }
+]

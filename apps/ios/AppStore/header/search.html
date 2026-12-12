@@ -1,30 +1,46 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><style>
-@font-face{font-family:Inter;font-weight:800;src:url("../../../../.agents/skills/embedded-captions/modes/standard/fonts/files/inter-latin-800-normal.woff2")}
-@font-face{font-family:Viet;font-weight:500;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-500.ttf")}
+<html><head><meta charset="utf-8">
+<!-- App Store creative asset. Apple keeps only the art safe area on every device
+     (creative assets specifications), so the line that sells the app sits inside
+     it and the phones around it may be cropped. ?safe=1 draws that area.
+     Phones are plain outlines around unchanged captures: no Apple device art (2.3.10). -->
+<style>
 @font-face{font-family:Viet;font-weight:700;src:url("../../../../apps/web/public/fonts/be-vietnam-pro-700.ttf")}
-html,body{margin:0;width:100vw;height:100vh;overflow:hidden;color:#1f1e1d;font-family:Viet,sans-serif;position:relative}
-body{background:#f5c518}
-.phone{position:absolute;box-sizing:border-box;border:18px solid #141413;border-radius:130px;background:#141413;overflow:hidden;box-shadow:0 40px 110px rgba(80,55,0,.38)}
-.phone img{width:100%;display:block;border-radius:112px}
-.mark{font-family:Inter,Viet;font-weight:800;letter-spacing:-.035em;line-height:1}
-h1{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.08}
-p{margin:0;font-weight:500}
-.copy{position:absolute;left:870px;top:800px;width:1130px}
-.mark{font-size:150px}
-h1{font-size:190px;margin-top:80px}
-p{font-size:70px;margin-top:60px;opacity:.75}
-/* The second screen sits outside the safe area: wider screens show it. */
-.main{left:2090px;top:560px;width:900px;height:1960px;transform:rotate(5deg)}
-.side{left:2990px;top:900px;width:780px;height:1700px;transform:rotate(11deg)}
-.left{left:-250px;top:820px;width:780px;height:1700px;transform:rotate(-10deg)}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden;position:relative;background:#f5c518;color:#141413;font-family:Viet,sans-serif;font-weight:700}
+.phone{position:absolute;box-sizing:border-box;border:18px solid #141413;background:#fff;overflow:hidden;box-shadow:0 50px 120px rgba(80,55,0,.42)}
+.phone img{width:100%;display:block}
+.copy{position:absolute}
+h1{margin:0;font-size:inherit;letter-spacing:-.035em;line-height:1;white-space:nowrap}
+.tile{display:inline-flex;align-items:center;justify-content:center;width:.86em;height:.86em;margin:0 .02em 0 .05em;border-radius:.2em;background:#141413;color:#f5c518;vertical-align:-.06em;transform:rotate(-6deg)}
+.tile b{font-size:.74em;line-height:1;transform:translateY(-.07em)}
+.sub{letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+.chip{display:inline-block;border-radius:999px;padding:.5em 1.1em;background:#141413;color:#f5c518;white-space:nowrap}
+#safe{position:absolute;box-sizing:border-box;border:8px dashed #e11}
+.phone{border-radius:128px}
+#main{left:2100px;top:760px;width:900px}
+#side{left:3180px;top:1040px;width:780px;transform:rotate(7deg)}
+.semi{position:absolute;left:-90px;top:120px;font-size:2500px;line-height:.8;color:#e8b90c}
+.copy{left:876px}
+.sub{margin-top:.1em}
+#s1{margin-top:64px}
+.chip{margin-top:70px;font-size:54px}
 </style></head><body>
-<div class="phone left"><img id="left"></div>
-<div class="phone side"><img id="side"></div>
-<div class="phone main"><img id="main"></div>
-<div class="copy"><div class="mark">AI;DR</div><h1 id="h">Today's<br>AI news,<br>ranked</h1><p id="p">English · Tiếng Việt</p></div>
+<div class="semi">;</div>
+<div class="phone" id="side"><img id="far" alt=""></div>
+<div class="phone" id="main"><img id="near" alt=""></div>
+<div class="copy" id="copy"><h1 id="h1"></h1><h1 id="h2"></h1><div class="sub" id="s1"></div><div class="sub" id="s2"></div><div class="chip" id="c"></div></div>
 <script>
-const q=new URLSearchParams(location.search), lang=q.get("lang")||"en";
-for(const [id,name] of [["main","today"],["side","story"],["left","brief"]]) document.getElementById(id).src=q.get("dir")+"/"+name+"-"+lang+".webp";
-if(lang==="vi"){document.getElementById("h").innerHTML="Tin AI<br>hôm nay,<br>xếp hạng";document.getElementById("p").textContent="Tiếng Việt · English";}
+const SAFE={x:836,y:765,w:2168,h:1030};
+const q=new URLSearchParams(location.search),lang=q.get("lang")==="vi"?"vi":"en",other=lang==="vi"?"en":"vi";
+const tile='<span class="tile"><b>;</b></span>';
+document.getElementById("near").src=q.get("dir")+"/today-"+lang+".webp";
+document.getElementById("far").src=q.get("dir")+"/today-"+other+".webp";
+// The widest line sets the type size: it steps down until the line fits.
+function fit(nodes,width,size){for(const n of nodes)n.style.fontSize=size+"px";while(nodes.some(n=>n.getBoundingClientRect().width>width)){size-=2;for(const n of nodes)n.style.fontSize=size+"px"}}
+function center(copy){copy.style.top=SAFE.y+(SAFE.h-copy.getBoundingClientRect().height)/2+"px";if(q.get("safe")){const s=document.body.appendChild(document.createElement("div"));s.id="safe";Object.assign(s.style,{left:SAFE.x+"px",top:SAFE.y+"px",width:SAFE.w+"px",height:SAFE.h+"px"})}}
+const T={en:["AI; didn't","read?","AI;DR did.","One ranked edition a day.","English · Tiếng Việt"],
+vi:["AI; đọc","không xuể?","AI;DR đọc giúp. Mỗi ngày","một bản tin, xếp hạng sẵn.","Tiếng Việt · English"]}[lang];
+const n=["h1","h2","s1","s2","c"].map(id=>document.getElementById(id));
+n.forEach((e,i)=>{if(i===0)e.innerHTML=T[0].replace(";",tile);else e.textContent=T[i]});
+document.fonts.load("700 100px Viet").then(()=>{fit(n.slice(0,2),1150,300);fit(n.slice(2,4),1150,92);center(document.getElementById("copy"))});
 </script></body></html>

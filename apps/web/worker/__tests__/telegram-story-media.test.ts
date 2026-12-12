@@ -179,6 +179,21 @@ describe("a plain-http story image", () => {
   });
 });
 
+describe("a story image Telegram and the Worker both got a 400 for (#1144)", () => {
+  // images.ft.com answers 400 "A valid source is required" for the URL as
+  // stored (Techmeme story, 12-02). The send path adds the source back.
+  it("is sent with the source FT's image service requires", () => {
+    const stored =
+      "https://images.ft.com/v3/image/raw/https%3A%2F%2Fcms-image-bucket-productionv3-ap-northeast-1-a7d2.s3.ap-northeast-1.amazonaws.com%2Fimages%2F7%2F9%2F7%2F7%2F13517797-1-eng-GB%2Fe33e8601899c-1h.jpg?dpr=2&fit=cover&format=jpg&gravity=faces&height=630&quality=medium&width=1260";
+    const { gallery, dropped } = resolveStoryMedia(
+      hydrateStory(row({ image_url: stored }))
+    );
+    expect(dropped).toEqual([]);
+    expect(gallery).toHaveLength(1);
+    expect(new URL(gallery[0]).searchParams.get("source")).toBe("nar-cms");
+  });
+});
+
 describe("an imageless story is never lost", () => {
   it("posts an http publisher page as the preview", async () => {
     const fetchMock = stubTelegram();

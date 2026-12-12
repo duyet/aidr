@@ -39,6 +39,8 @@ export const KEEP_ENGLISH_TERMS = [
   "embedding",
   "model famil",
   "inference engine",
+  "AI lab",
+  "frontier lab",
 ] as const;
 
 type KeepTerm = (typeof KEEP_ENGLISH_TERMS)[number];
@@ -62,11 +64,17 @@ export function keepTermLabel(term: string): string {
 }
 
 /** Matched as whole words (plural allowed), not stems: the verb forms
- * "harnessing" and "exploited" are ordinary English a journalist translates. */
-const WHOLE_WORD_TERMS = new Set<string>(["harness", "exploit"]);
+ * "harnessing" and "exploited" are ordinary English a journalist translates,
+ * and an "AI laboratory" is a room, not the industry's word for a company. */
+const WHOLE_WORD_TERMS = new Set<string>([
+  "harness",
+  "exploit",
+  "AI lab",
+  "frontier lab",
+]);
 
 export const KEEP_ENGLISH_PROSE =
-  "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine";
+  "fine-tune, benchmark, agent, agentic, token, open-weights, decision model, reasoning model, foundation model, world model, reinforcement learning (or RL), context window, guardrail, jailbreak, harness, hyperscaler, rollout, exploit, kill switch, red-teaming, sandbox, frontier model, MoE, prompt, chatbot, embedding, LLM, GPU, AI, swarm, multi-agent, model family, inference engine, AI lab, frontier lab";
 
 /** Capitalized words a Vietnamese journalist correctly translates: places,
  * demonyms, calendar words, and English function words that open a sentence
@@ -254,6 +262,12 @@ function hasWord(text: string, word: string, stem: boolean): boolean {
 
 export const NON_AI_AGENT_RE =
   /\b(?:federal|fbi|secret|special|border|customs|immigration|free|travel|real[- ]estate|sports)\s+agents?\b/gi;
+
+/** A lab that is a room or an institution, where "phòng thí nghiệm" is the
+ * right Vietnamese. "AI lab" and "frontier lab" are companies and stay
+ * English. */
+export const NON_AI_LAB_RE =
+  /\b(?:wet|research|university|national|government|federal|biology|chemistry|physics|robotics|medical|clinical|hospital|campus|school|crime|testing)\s+labs?\b/i;
 
 /** Where a keep term is the ordinary English word, which a journalist
  * translates, not the jargon. Each is cut from the source before the term is
@@ -750,7 +764,8 @@ function isSourceList(name: string): boolean {
 function isByline(
   name: string,
   joiners = true,
-  author: (name: string) => boolean = isReporterName
+  author: (name: string) => boolean = isReporterName,
+  outlets: (name: string) => boolean = isSourceList
 ): boolean {
   const joiner = joiners
     ? String.raw`(?:\s*\/\s*|\s+(?:từ|trên|thuộc)\s+)`
@@ -761,7 +776,7 @@ function isByline(
     (author(match[1]) ||
       isSource(match[1]) ||
       isOwnHandle(match[1], match[2])) &&
-    isSourceList(match[2])
+    outlets(match[2])
   );
 }
 
@@ -809,6 +824,7 @@ const ATTRIBUTION_LEADS: readonly {
   bare: (name: string) => boolean;
   joiners?: boolean;
   author?: (name: string) => boolean;
+  outlets?: (name: string) => boolean;
 }[] = [
   {
     lead: String.raw`(?:(?:[Tt]in|[Bb]ài)\s+)?[Tt]ừ|[Bb]ài viết (?:của|từ)|[Nn]guồn(?:\s+tin)?\s*:?|[Ff]rom|[Vv]ia|[Ss]ource\s*:?`,
@@ -818,8 +834,14 @@ const ATTRIBUTION_LEADS: readonly {
   },
   // "Theo" also cites a country or a ministry: "Theo Mỹ.", "Theo Trung Quốc.".
   { lead: "[Tt]heo|[Tt]hông tin từ", bare: isSourceList },
-  // "By" also opens a deadline or an adverb: "By March.", "By @sama.".
-  { lead: "[Bb]y", bare: (name) => KNOWN_OUTLETS.has(name) },
+  // "By" also opens a deadline: a reporter before the slash vouches for any outlet after it.
+  {
+    lead: "[Bb]y",
+    bare: (name) => KNOWN_OUTLETS.has(name),
+    outlets: (name) =>
+      isSourceList(name) ||
+      (ATTRIBUTION_NAME_RE.test(name) && !isPlaceName(name)),
+  },
   // "Bởi" is also "because": "Bởi Time.", "Bởi CNBC thuộc NBC News." and
   // "Bởi Mỹ trên CNN." are claims. Only "author / outlet" counts as a byline.
   {
@@ -841,7 +863,7 @@ const ATTRIBUTION_LEADS: readonly {
  * byline, or the same in parentheses. A sentence that carries a claim ("Theo
  * Reuters, Nvidia …") has more after the name, so it does not match. */
 const ATTRIBUTION_SENTENCES = ATTRIBUTION_LEADS.map(
-  ({ lead, bare, joiners, author }) => ({
+  ({ lead, bare, joiners, author, outlets }) => ({
     pattern: new RegExp(
       String.raw`^\(?\s*(?:${lead})\s+(.+?)\s*[.!]?\s*\)?\.?$`,
       "u"
@@ -849,16 +871,38 @@ const ATTRIBUTION_SENTENCES = ATTRIBUTION_LEADS.map(
     bare,
     joiners,
     author,
+    outlets,
   })
 );
 
 function isAttributionSentence(sentence: string): boolean {
-  return ATTRIBUTION_SENTENCES.some(({ pattern, bare, joiners, author }) => {
-    const name = pattern.exec(sentence)?.[1];
-    return (
-      name !== undefined && (bare(name) || isByline(name, joiners, author))
-    );
-  });
+  return ATTRIBUTION_SENTENCES.some(
+    ({ pattern, bare, joiners, author, outlets }) => {
+      const name = pattern.exec(sentence)?.[1];
+      return (
+        name !== undefined &&
+        (bare(name) || isByline(name, joiners, author, outlets))
+      );
+    }
+  );
+}
+
+const CREDIT_NAME = String.raw`${ATTRIBUTION_WORD}(?:\s+(?:${ATTRIBUTION_WORD}|and|of|the|&)){0,5}`;
+const LEADING_CREDIT_RE = new RegExp(
+  String.raw`^\s*(${CREDIT_NAME})(?:\s*\/\s*(${CREDIT_NAME}))?\s+:\s+(?=\S)`,
+  "u"
+);
+
+/** Techmeme's "Author / Outlet : headline — blurb". A lone name before " : " counts only with the " — " that follows. */
+function stripLeadingCredit(text: string): string {
+  const match = LEADING_CREDIT_RE.exec(text);
+  if (!match) return text;
+  const rest = text.slice(match[0].length);
+  const [, first, outlet] = match;
+  const credited = outlet
+    ? isReporterName(first) || isSource(first)
+    : rest.includes(" — ");
+  return credited ? rest : text;
 }
 
 const CONTEXT_LINK_SENTENCE_RE =
@@ -890,7 +934,7 @@ export function stripTrailingAttribution(text: string): string {
  * translator, or any guard. */
 export function stripSourceBoilerplate(text: string): string {
   return stripTrailingAttribution(
-    stripFeedFooter(stripLeadingChrome(text))
+    stripFeedFooter(stripLeadingCredit(stripLeadingChrome(text)))
       .replace(/^\s*arXiv:\S+\s+Announce Type:\s*\S+\s+Abstract:\s*/i, "")
       .replace(/^\s*See what[’']s happening and join the conversation\s*$/i, "")
   );
@@ -964,7 +1008,10 @@ function keepsTerm(text: string, term: string): boolean {
     return true;
   }
   const modifier = /^(.+) model$/.exec(term)?.[1];
-  return modifier !== undefined && hasWord(text, `mô hình ${modifier}`, true);
+  if (modifier !== undefined) return hasWord(text, `mô hình ${modifier}`, true);
+  const lab = /^(AI|frontier) lab$/.exec(term)?.[1];
+  // "các lab AI Mỹ": Vietnamese order keeps both words in English.
+  return lab !== undefined && hasWord(text, `lab ${lab}`, false);
 }
 
 export function missingProtectedTerms(

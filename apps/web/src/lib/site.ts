@@ -21,6 +21,9 @@ export const SITE_OG_IMAGE_PATH = "/og.jpg";
 export const SITE_OG_IMAGE_URL = `${SITE_URL}${SITE_OG_IMAGE_PATH}`;
 export const SITE_OG_HOME_IMAGE_PATH = "/og-home.jpg";
 export const SITE_OG_HOME_IMAGE_URL = `${SITE_URL}${SITE_OG_HOME_IMAGE_PATH}`;
+/** Stories older than this get no rendered share card: the off-Worker
+ *  renderer skips them and `/api/og` redirects them to the home card. */
+export const STORY_OG_CARD_WINDOW_SEC = 14 * 86_400;
 export const SITE_OG_IMAGE_WIDTH = 1200;
 export const SITE_OG_IMAGE_HEIGHT = 630;
 

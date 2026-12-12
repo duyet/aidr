@@ -45,3 +45,21 @@ promo-chrome-ext/9x16/snapshots/
 promo-chrome-ext/assets/bgm/
 promo-chrome-ext/cover/
 promo-chrome-ext/9x16/cover/
+# promo-ios-launch: the other cuts' media is copied from the root project by scripts/build.mjs
+promo-ios-launch/9x16/assets/
+promo-ios-launch/vi/assets/
+promo-ios-launch/vi-9x16/assets/
+promo-ios-launch/assets/bgm/
+promo-ios-launch/cover/
+promo-ios-launch/*/cover/
+promo-ios-launch/*/renders/
+promo-ios-launch/*/snapshots/
+promo-ios-launch/*/.hyperframes/
+# promo-ios-launch later cuts: live captures carry publisher photos; each cut links assets/ to the project's
+promo-ios-launch/assets/live/
+promo-ios-launch/cuts/*/assets
+promo-ios-launch/cuts/*/cover/assets
+promo-ios-launch/cuts/*/renders/
+promo-ios-launch/cuts/*/snapshots/
+promo-ios-launch/cuts/*/.hyperframes/
+promo-ios-launch/cuts/*/cover/.hyperframes/

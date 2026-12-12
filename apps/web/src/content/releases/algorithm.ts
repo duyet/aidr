@@ -13,8 +13,78 @@ export const ALGORITHM_ENTRIES: EarlierEntry[] = [
   {
     date: "2026-12-12",
     text: {
+      en: 'Trending chips name real things more often. A name written with a non-breaking hyphen, like "GPT‑6.3 Astra", now counts as the same name as "GPT-6.3 Astra", so today\'s two chips (10 and 4 stories) become one with 14. The headline reader no longer runs a name across little words such as "across", "under" or "all", so fragments like "App Across All 27" and "Weights Under Apache 2.0" stop showing up, and "Source:" at the start of a headline is no longer read as a name. On today\'s stories the chip row goes from 12 entries to 8. Learned names read as written: "Claude-opus-5.5" shows as "Claude Opus 5.5". Story scores do not change.',
+      vi: 'Chip xu hướng giờ đúng tên thật hơn. Tên viết bằng gạch nối không ngắt dòng, như "GPT‑6.3 Astra", nay được tính là cùng một tên với "GPT-6.3 Astra", nên hai chip hôm nay (10 và 4 tin) gộp thành một chip 14 tin. Bước đọc tiêu đề không còn ghép tên qua các từ nhỏ như "across", "under" hay "all", nên những mảnh như "App Across All 27" và "Weights Under Apache 2.0" không còn xuất hiện, và chữ "Source:" ở đầu tiêu đề không còn bị đọc thành tên. Với tin hôm nay, hàng chip giảm từ 12 xuống 8. Tên đã học hiện đúng cách viết: "Claude-opus-5.5" thành "Claude Opus 5.5". Điểm của tin không đổi.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "Story grouping, the scoring backup, topic names, the reader-submission check backup and the short story summaries in social posts have a new second model: deepseek/deepseek-v4-flash first, then anthropic/claude-haiku-5-5, then openai/gpt-5.6-luna. The old second model, z-ai/glm-latest, answered none of its last 10 calls; each one waited 20 seconds before the chain moved on. In two test runs on our gold sets, Claude Haiku 5.5 answered all 86 calls in 3 to 5 seconds, placed stories in the right importance band more often than DeepSeek (74 to 80% against 52 to 60%), and grouped duplicate stories better than luna.",
+      vi: "Việc gom tin trùng, bước chấm điểm dự phòng, đặt tên chủ đề, bước duyệt bài độc giả gửi (dự phòng) và đoạn tóm tắt ngắn trong bài đăng mạng xã hội có model thứ hai mới: deepseek/deepseek-v4-flash trước, rồi anthropic/claude-haiku-5-5, rồi openai/gpt-5.6-luna. Model thứ hai cũ, z-ai/glm-latest, không trả lời lần nào trong 10 lần gọi gần nhất; mỗi lần phải chờ 20 giây rồi mới chuyển sang model sau. Trong hai lần thử trên bộ dữ liệu chuẩn, Claude Haiku 5.5 trả lời đủ 86 lần gọi trong 3 đến 5 giây, xếp tin vào đúng mức quan trọng thường hơn DeepSeek (74 đến 80% so với 52 đến 60%), và gom tin trùng tốt hơn luna.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "English card summaries come out the right length more often. The prompt now says the 150 to 180 characters it wants are 25 to 30 words, and asks the model to count and cut the least important detail past 30, because a list of specs is not a summary. On 39 recent stories, deepseek/deepseek-v4-flash wrote a first answer over 200 characters for 15% of them instead of 36% in one run, and 8% instead of 23% in another, and 77 to 85% passed every check on the first try instead of 62 to 72%. The models are unchanged.",
+      vi: "Tóm tắt tiếng Anh trên thẻ tin giờ đúng độ dài thường xuyên hơn. Prompt nay nói rõ 150 đến 180 ký tự là khoảng 25 đến 30 từ, và yêu cầu model tự đếm, quá 30 từ thì bỏ chi tiết ít quan trọng nhất, vì liệt kê thông số không phải là tóm tắt. Trên 39 tin gần đây, deepseek/deepseek-v4-flash viết bản đầu dài quá 200 ký tự ở 15% số tin thay vì 36% trong một lần chạy, và 8% thay vì 23% ở lần khác; 77 đến 85% qua mọi bước kiểm tra ngay lần đầu thay vì 62 đến 72%. Các model không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "Vietnamese translation and the English card summary have a third model to fall back on: google/gemma-latest first, then deepseek/deepseek-v4-flash, then anthropic/claude-sonnet-5-5. Gemma answers about one call in five, and since this morning DeepSeek's route has refused about a third of its calls, so in 2 runs in 2 hours every translation model failed. In our test on 39 recent stories, Claude Sonnet 5.5 answered every call, passed every Vietnamese check, and a blind reviewer from another lab rated its Vietnamese above DeepSeek's. It only writes when the first two fail. The Vietnamese-to-English path and the pick are unchanged.",
+      vi: "Bản dịch tiếng Việt và bản tóm tắt tiếng Anh trên thẻ tin giờ có model dự phòng thứ ba: google/gemma-latest trước, rồi deepseek/deepseek-v4-flash, rồi anthropic/claude-sonnet-5-5. Gemma chỉ trả lời khoảng một trong năm lần gọi, và từ sáng nay đường gọi DeepSeek từ chối khoảng một phần ba số lần gọi, nên trong 2 lượt chạy trong 2 giờ mọi model dịch đều lỗi. Trong lần thử trên 39 tin gần đây, Claude Sonnet 5.5 trả lời mọi lần gọi, qua mọi bước kiểm tra tiếng Việt, và một người chấm ẩn danh từ phòng lab khác đánh giá bản tiếng Việt của nó cao hơn DeepSeek. Model này chỉ viết khi hai model đầu lỗi. Hướng dịch tiếng Việt sang tiếng Anh và cách chọn bài không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: 'The scorer names three more themes. Stories can now be tagged journalism, marketing and advertising, so the "Media & news" and "Marketing" topics find them. Before, the scorer had no fixed name for these themes, so a story on a newsroom or an ad campaign could carry a different tag or none. Five trade feeds on the same two subjects join the sources on probation. Ranking does not change.',
+      vi: 'Bộ chấm điểm biết thêm 3 chủ đề. Tin giờ có thể mang tag journalism, marketing và advertising, nên chủ đề "Báo chí và truyền thông" và "Marketing" tìm được chúng. Trước đây bộ chấm điểm không có tên cố định cho các chủ đề này, nên tin về một tòa soạn hay một chiến dịch quảng cáo có thể mang tag khác hoặc không có tag. Năm nguồn chuyên ngành về hai mảng này vào danh sách nguồn ở chế độ thử việc. Thứ hạng tin không đổi.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: 'The Vietnamese translation check now catches three more house terms and one number format. A draft it flags goes back to the model once for a rewrite. "AI lab" and "frontier lab" stay in English, so a draft that calls a company "phòng thí nghiệm" is sent back, while a university or wet lab is still a "phòng thí nghiệm". "Active parameters" must be "tham số kích hoạt", not "tham số hoạt động". "Autonomy" must not be "tự động hóa", which means automation. An amount such as "$4.8K" must be "4.800 USD", not "4,8 nghìn USD". Model output is now stored in composed Unicode, so a decomposed row can no longer slip past the other checks. Run over 1,656 live Vietnamese rows, the new rules flag 30, 22 of them for an AI lab. A rule for "autonomous" was dropped because both rows it flagged were correct, and one for "observers" because a board observer really is a "quan sát viên". The model and the pick are unchanged.',
+      vi: 'Bước kiểm tra bản dịch tiếng Việt giờ bắt thêm ba thuật ngữ và một kiểu viết số. Bản nháp bị đánh dấu được trả về cho model viết lại một lần. "AI lab" và "frontier lab" giữ nguyên tiếng Anh, nên bản nháp gọi một công ty là "phòng thí nghiệm" bị trả về, còn phòng thí nghiệm của trường đại học hay phòng thí nghiệm ướt vẫn là "phòng thí nghiệm". "Active parameters" phải là "tham số kích hoạt", không phải "tham số hoạt động". "Autonomy" không dịch là "tự động hóa", vì từ đó nghĩa là automation. Số tiền như "$4.8K" viết "4.800 USD", không viết "4,8 nghìn USD". Kết quả model trả về giờ được lưu ở dạng Unicode dựng sẵn, nên dòng ở dạng tách rời không còn lọt qua các bước kiểm tra khác. Trên 1.656 dòng tiếng Việt đang chạy thật, các quy tắc mới đánh dấu 30 dòng, trong đó 22 dòng vì AI lab. Quy tắc cho "autonomous" bị bỏ vì cả hai dòng nó đánh dấu đều đúng, còn quy tắc cho "observers" bị bỏ vì quan sát viên của hội đồng quản trị đúng là "quan sát viên". Model và cách chọn bài không đổi.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "A Vietnamese translation is now thrown out when it is about another story. The model sometimes answered one story of a batch with the text of the story next to it, or with a line from its own instructions, and the text was stored under the wrong story: the Burj Khalifa story showed the Vietnamese of a funding story, and three others showed a line from the instructions. Code now checks each translated headline and summary against its own source. A translation is rejected when it keeps none of the source's names and numbers and brings at least three of its own, or when it repeats a line from the instructions for a story that does not name its subject. A rejected translation is asked for again on its own. A repair or a recheck that returns one keeps the text it would have replaced. The model chain and the pick are unchanged.",
+      vi: "Bản dịch tiếng Việt giờ bị loại khi nó nói về tin khác. Model đôi khi trả lời một tin trong lô bằng văn bản của tin bên cạnh, hoặc bằng một dòng trong chính chỉ dẫn của nó, và văn bản đó bị lưu vào nhầm tin: tin Burj Khalifa hiện bản tiếng Việt của một tin gọi vốn, và ba tin khác hiện một dòng trong chỉ dẫn. Code giờ đối chiếu từng tiêu đề và tóm tắt đã dịch với nguồn của chính nó. Bản dịch bị loại khi không giữ tên riêng hay con số nào của nguồn mà lại thêm ít nhất ba tên hay con số của riêng nó, hoặc khi lặp lại một dòng trong chỉ dẫn cho tin không nhắc tới chủ thể của dòng đó. Bản dịch bị loại được yêu cầu viết lại riêng từng tin. Lần sửa hay lần kiểm tra lại mà trả về bản như vậy sẽ giữ nguyên văn bản mà nó định thay. Chuỗi model và cách chọn tin không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "The scorer names eleven more themes. Stories can now be tagged security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation and music. Before, the scorer had no fixed name for these themes, so the same subject got different tags or none. Ranking does not change.",
+      vi: "Bộ chấm điểm biết thêm 11 chủ đề. Tin giờ có thể mang tag security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation và music. Trước đây bộ chấm điểm không có tên cố định cho các chủ đề này nên cùng một nội dung có thể mang tag khác nhau hoặc không có tag. Thứ hạng tin không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
       en: "The paper of the day now comes with one diagram of its own. In the same call that writes the explanation, the model also fills in a diagram of the paper as data, in English and in Vietnamese: either the method or architecture as stages of boxes joined by arrows, or the method side by side with the baseline it is measured against. It never writes drawing code. The site and the app draw the diagram from that data. A diagram is thrown out when it does not fit the shape, when an arrow skips a stage, when it holds a number the title and abstract do not state, or when the Vietnamese one is not in Vietnamese. The explanation is kept either way. The answer may now run up to 4,096 tokens, up from 2,048, so the longer reply is not cut off. Papers explained before today keep their explanation and get no diagram. The model and the pick are unchanged.",
       vi: "Bài báo của ngày giờ có thêm một sơ đồ riêng. Trong cùng lần gọi viết phần giải thích, model điền luôn sơ đồ của bài dưới dạng dữ liệu, bằng tiếng Anh và tiếng Việt: hoặc phương pháp hay kiến trúc dưới dạng các tầng ô nối bằng mũi tên, hoặc phương pháp đặt cạnh phương pháp gốc mà bài so sánh. Model không bao giờ viết mã vẽ. Website và app tự vẽ sơ đồ từ dữ liệu đó. Sơ đồ bị loại khi sai cấu trúc, khi có mũi tên nhảy qua một tầng, khi có con số không nằm trong tiêu đề và tóm tắt, hoặc khi bản tiếng Việt không viết bằng tiếng Việt. Phần giải thích vẫn được giữ dù sơ đồ bị loại. Câu trả lời giờ được dài tới 4.096 token thay vì 2.048, để phần trả lời dài hơn không bị cắt. Các bài đã giải thích trước hôm nay giữ nguyên phần giải thích và không có sơ đồ. Model và cách chọn bài không đổi.",
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: 'The daily TL;DR no longer keeps a closing sentence its stories do not support. When a bullet\'s last sentence shares under a quarter of its words with the stories it cites, it is cut, in English and in Vietnamese. On the last four editions this would have cut 9 of 55 bullets, such as "The move targets both cyber defense and crisis handling." after a headline that said nothing of the kind. A Vietnamese bullet over 270 characters is also sent back for a rewrite.',
+      vi: 'TL;DR hằng ngày không còn giữ câu cuối mà các tin nó dẫn không nói tới. Khi câu cuối của một bullet chỉ trùng chưa tới một phần tư số từ với các tin được dẫn, câu đó bị cắt, ở cả bản tiếng Anh lẫn tiếng Việt. Trên bốn số gần nhất, cách này sẽ cắt 9 trong 55 bullet, như câu "The move targets both cyber defense and crisis handling." đặt sau một tiêu đề không hề nhắc tới điều đó. Bullet tiếng Việt dài hơn 270 ký tự cũng bị trả về để viết lại.',
+    },
+  },
+  {
+    date: "2026-12-12",
+    text: {
+      en: "Each story now gets two more versions of its summary, a very short one and a medium one, in English and in Vietnamese. Every 30 minutes, after the regular summary is written, the model behind the daily AI;DR writes both versions from the story's headline, source text and regular summary. The Vietnamese versions are then written from the English ones, in Vietnamese house style, never as word-for-word copies. A version is thrown out when it holds a number the story does not state, runs over its length limit, is only the headline again, carries page chrome, is in the wrong language, or, for the medium one, adds almost nothing to the regular summary. A Vietnamese version may run at most a quarter longer than its English twin. Each length is judged on its own, a thrown-out version is tried again after six hours, up to three tries, and a story whose summary changes is written again. Where a version is missing, readers will see the regular summary in the same language, never the other language. Nothing shows in the app or the API yet. The regular summary and story ranking are unchanged.",
+      vi: "Mỗi tin giờ có thêm hai phiên bản tóm tắt, một bản rất ngắn và một bản vừa, bằng tiếng Anh và tiếng Việt. Cứ 30 phút, sau khi bản tóm tắt thường được viết xong, model viết AI;DR hằng ngày viết cả hai phiên bản từ tiêu đề, văn bản nguồn và bản tóm tắt thường của tin. Các bản tiếng Việt sau đó được viết từ bản tiếng Anh, theo văn phong tiếng Việt của AI;DR, không bao giờ là bản dịch từng chữ. Một phiên bản bị loại nếu có con số tin không nêu, vượt giới hạn độ dài, chỉ lặp lại tiêu đề, mang theo chữ thừa của trang, sai ngôn ngữ, hoặc, với bản vừa, gần như không thêm gì so với bản tóm tắt thường. Bản tiếng Việt chỉ được dài hơn bản tiếng Anh tương ứng tối đa một phần tư. Mỗi độ dài được xét riêng, phiên bản bị loại được thử lại sau sáu giờ, tối đa ba lần, và tin có tóm tắt thay đổi sẽ được viết lại. Nơi thiếu phiên bản, người đọc sẽ thấy bản tóm tắt thường cùng ngôn ngữ, không bao giờ là ngôn ngữ kia. Hiện chưa có gì hiện trong app hay API. Bản tóm tắt thường và cách xếp hạng tin không đổi.",
     },
   },
   {

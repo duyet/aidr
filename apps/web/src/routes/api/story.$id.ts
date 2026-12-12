@@ -58,6 +58,7 @@ export const Route = createFileRoute("/api/story/$id")({
           const item = await getStory(readSession(db), idPrefix, {
             related: true,
             explain: env?.EXPLAIN_ENABLED === "1",
+            summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",
           });
           if (!item) {
             return apiErrorResponse(404, {

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Share",
+    "start": 0,
+    "end": 0.36
+  },
+  {
+    "id": "w1",
+    "text": "any",
+    "start": 0.418,
+    "end": 0.615
+  },
+  {
+    "id": "w2",
+    "text": "story",
+    "start": 0.685,
+    "end": 1.126
+  },
+  {
+    "id": "w3",
+    "text": "as",
+    "start": 1.219,
+    "end": 1.37
+  },
+  {
+    "id": "w4",
+    "text": "a",
+    "start": 1.416,
+    "end": 1.451
+  },
+  {
+    "id": "w5",
+    "text": "picture.",
+    "start": 1.498,
+    "end": 2.229
+  }
+]

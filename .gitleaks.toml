@@ -3,5 +3,5 @@
 useDefault = true
 
 [allowlist]
-description = "PostHog project keys (phc_) are public client-side ingest keys"
-regexes = ['''phc_[A-Za-z0-9]{20,}''']
+description = "Public client keys: PostHog project keys (phc_) and Clerk publishable keys (pk_live_, pk_test_)"
+regexes = ['''phc_[A-Za-z0-9]{20,}''', '''pk_(live|test)_[A-Za-z0-9]{10,}''']

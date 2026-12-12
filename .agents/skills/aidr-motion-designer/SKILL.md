@@ -1,4 +1,5 @@
 ---
+
 name: aidr-motion-designer
 description: Motion rules for every AI;DR video frame. Use when designing a shot sequence, writing or reviewing a frame's animation, briefing a frame worker, or judging why a frame feels cheap, stiff, frozen or bouncy. Use alongside the hyperframes skills for any file under videos/*/compositions/.
 ---
@@ -50,19 +51,6 @@ The doctrine prefers a still hold. The owner's rule says nothing freezes. **The 
 
 This keeps the shot alive without the two things the doctrine bans: breathing elements and a camera that starts drifting while the viewer is reading.
 
-## Frames to seconds (30fps)
-
-| Rule | Frames | Seconds |
-|------|--------|---------|
-| Stagger within a group | 2–4 | 0.067–0.133 |
-| Text still before it moves | ≥ 8 | ≥ 0.27 |
-| Cut ahead of the beat | 2 | 0.067 |
-| Morph starts ahead of the beat | 4 | 0.133 |
-| Shortest move | 9 | 0.3 |
-| Big move | 15–23 | 0.5–0.75 |
-
-A group's total stagger should still read as one arrival: keep `items × stagger` at or under about 0.5s.
-
 ## The parking ease
 
 "Each frame covers 12–19% of the remaining distance" is exponential decay: after `f` frames the remaining distance is `(1 - k)^f`, with `k` between 0.12 and 0.19.
@@ -70,10 +58,18 @@ A group's total stagger should still read as one arrival: keep `items × stagger
 As a seek-safe pure function, normalised so the move ends exactly at rest:
 
 ```js
-const park = (k = 0.15, fps = 30) => (dur) => (p) =>
-  (1 - Math.pow(1 - k, p * dur * fps)) / (1 - Math.pow(1 - k, dur * fps));
+const park =
+  (k = 0.15, fps = 30) =>
+  (dur) =>
+  (p) =>
+    (1 - Math.pow(1 - k, p * dur * fps)) / (1 - Math.pow(1 - k, dur * fps));
 
-tl.fromTo(el, { x: 240, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: park()(0.6) }, t);
+tl.fromTo(
+  el,
+  { x: 240, opacity: 0 },
+  { x: 0, opacity: 1, duration: 0.6, ease: park()(0.6) },
+  t
+);
 ```
 
 - At `k = 0.15` an object is within 1% of rest after about 28 frames.
@@ -85,11 +81,6 @@ tl.fromTo(el, { x: 240, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: p
 - Blur follows the direction of travel: horizontal move, horizontal blur; vertical move, vertical blur.
 - Blur scales with speed and is gone when the element settles.
 - Never blend across a cut.
-
-## Reading time and focus
-
-- Text that has just landed holds still for at least 8 frames, and long enough to be read, before anything moves it.
-- One focal point per frame. If two things compete, stagger them or dim one.
 
 ## Sound
 
@@ -107,28 +98,13 @@ Sound needs the same precision as motion. The strongest part of the sound lands 
 
 Rule ids are from the `hyperframes-animation` rule library (`rules/<id>.md`). Read the rule before building the move.
 
-| Motif | Rule ids |
-|-------|----------|
-| Semicolon caret blink and a typed line | `discrete-text-sequence`, `context-sensitive-cursor` |
-| Marker highlight sweep (headline text only, never a UI button; see `aidr-video` "Script and voice") | `css-marker-patterns` |
-| Count from the day's story total down to 8 | `counting-dynamic-scale` |
-| Ranked rows arriving on the beat | `kinetic-beat-slam`, `dynamic-content-sequencing` |
-| Logo letters drawn or assembled from outlined paths | `svg-path-draw` |
-| Camera | `multi-phase-camera`, `viewport-change`, `coordinate-target-zoom` |
-| Directional blur | `motion-blur-streak` |
-| English / Vietnamese split | `split-tilt-cards` |
-
-## Review a frame
-
-- [ ] Every arrival decelerates into place. Nothing moves at constant speed; nothing stops dead.
-- [ ] No move is shorter than 0.3s.
-- [ ] Grouped elements are staggered 2–4 frames, not fired together.
-- [ ] The hold has one linear root push from t=0, within 2–4% (8% at most). No element breathes.
-- [ ] Blur matches direction and clears on settle.
-- [ ] Text holds still at least 8 frames and can be read.
-- [ ] One focal point.
-- [ ] Cuts sit on the beat or 2 frames early.
-- [ ] Each sound's peak is within one frame of its visual hit.
-- [ ] No bounce, no overshoot, unless the brief asked for it.
-- [ ] Seek-safe: one paused timeline, `fromTo`, no infinite repeats, no randomness, transforms only.
-- [ ] Nothing from the brand avoid list (`videos/brand/brand.md`).
+| Motif                                                                                               | Rule ids                                                          |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Semicolon caret blink and a typed line                                                              | `discrete-text-sequence`, `context-sensitive-cursor`              |
+| Marker highlight sweep (headline text only, never a UI button; see `aidr-video` "Script and voice") | `css-marker-patterns`                                             |
+| Count from the day's story total down to 8                                                          | `counting-dynamic-scale`                                          |
+| Ranked rows arriving on the beat                                                                    | `kinetic-beat-slam`, `dynamic-content-sequencing`                 |
+| Logo letters drawn or assembled from outlined paths                                                 | `svg-path-draw`                                                   |
+| Camera                                                                                              | `multi-phase-camera`, `viewport-change`, `coordinate-target-zoom` |
+| Directional blur                                                                                    | `motion-blur-streak`                                              |
+| English / Vietnamese split                                                                          | `split-tilt-cards`                                                |

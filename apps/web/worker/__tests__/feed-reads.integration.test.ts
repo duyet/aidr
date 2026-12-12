@@ -422,3 +422,69 @@ describe("the day video rides on its day in /api/feed", () => {
     expect(byDate.get(yesterday)?.videos).toEqual({ en: null, vi: null });
   });
 });
+
+describe("a TL;DR bullet keeps its picture when its story is outside the listed window", () => {
+  const IMG = "https://cdn.example.com/older-story.jpg";
+
+  function seedCited() {
+    const [older, recent] = [storyId(40), storyId(41)];
+    addStory(older, "src-older", 5);
+    addStory(recent, "src-recent", 6);
+    // 25 h old: outside `?days=1`, which is what the App Store preflight reads.
+    sqlite
+      .prepare("UPDATE items SET published_at = ?, image_url = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) - 25 * 3600, IMG, older);
+    const bullets = JSON.stringify([
+      { text: "Cites the older story", item_ids: [older] },
+      { text: "Cites the recent story", item_ids: [recent] },
+    ]);
+    sqlite
+      .prepare(
+        "INSERT INTO tldr_snapshots (date, bullets_en, bullets_vi, created_at) VALUES (?, ?, ?, ?)"
+      )
+      .run(archiveDateOfSec(publishedAt), bullets, bullets, 1);
+    return { older, recent };
+  }
+
+  it("?days=1 reads a cited story older than a day by id (defect: row 2 of the live edition lost its picture)", async () => {
+    const { older, recent } = seedCited();
+    const feed = await getApiFeed("/api/feed?days=1");
+    expect(feed.days.flatMap((d) => d.items.map((i) => i.id))).toEqual([
+      recent,
+    ]);
+    expect(feed.tldr?.bullets_en[0]).toMatchObject({
+      item_ids: [older],
+      image_url: IMG,
+      image_item_id: older,
+    });
+    expect(feed.tldr?.bullets_vi[0]?.image_item_id).toBe(older);
+  });
+
+  it("a story the window lists but that has no picture is not read again", async () => {
+    const { recent } = seedCited();
+    const seen: string[] = [];
+    const spy = {
+      prepare: (sql: string) => {
+        seen.push(sql);
+        return (db as unknown as { prepare: (s: string) => unknown }).prepare(
+          sql
+        );
+      },
+      batch: (stmts: never[]) =>
+        (db as unknown as { batch: (s: never[]) => unknown }).batch(stmts),
+    } as unknown as D1Database;
+    const feed = await getFeed(spy, { days: 1 });
+    expect(feed.tldr?.bullets_en[1]?.item_ids).toEqual([recent]);
+    expect(feed.tldr?.bullets_en[1]?.image_url).toBeUndefined();
+    // only the older story is outside the window
+    const lookups = seen.filter((sql) => sql.includes("+status"));
+    expect(lookups).toHaveLength(1);
+  });
+
+  it("the day archive resolves the same way", async () => {
+    const { older } = seedCited();
+    const date = archiveDateOfSec(publishedAt) as string;
+    const archive = await getDayArchive(db, date);
+    expect(archive.tldr?.bullets_en[0]?.image_item_id).toBe(older);
+  });
+});

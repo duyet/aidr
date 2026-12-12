@@ -11,8 +11,7 @@
  *   pnpm --filter @aidr/web run check:live-budget -- --report   # print only, never fail
  *
  * Not part of the PR checks: it needs the network and a deployed Worker. It
- * runs from `.github/workflows/live-budget.yml` (schedule or manual). Budgets
- * are documented in docs/decisions/performance-budgets.md; change both together.
+ * runs from `.github/workflows/live-budget.yml` (schedule or manual).
  */
 
 const DEFAULT_ORIGIN = "https://aidr.today";

@@ -1,4 +1,5 @@
 ---
+
 name: aidr-card-review
 description: Review the AI;DR day card (the Telegram and Facebook day image, also the day page's og:image) and the story OG images of its tiles, EN and VI, for today's edition or a given date. Scores a 10-point rubric, script-checked rows plus judged rows. Use before or after a card, layout, font or tile-pick change, when asked to "review", "check", "QA" or "score" the day card or OG images, and when a card looks wrong in a channel. Nothing ships below 8/10.
 ---
@@ -27,25 +28,16 @@ pnpm --filter @aidr/web exec tsx scripts/review/card.ts --json /tmp/card.json
 
 Headline fit is measured headlessly. The repo has no Playwright or Puppeteer, so the script walks the element tree `dayOgCard` returns and reads each headline's fitted text and font size. Those come from `og-text-fit.ts`, whose widths are measured Be Vietnam Pro advances. The script does not fetch publisher photos. It counts every photo URL as loaded, which gives the photo-rich layout with the smallest tiles. The live PNG can differ when a photo failed or the hourly cache holds an older render. Check the PNG by eye for that.
 
-Tests: `pnpm exec vitest run worker/__tests__/review-card.test.ts` from `apps/web`.
+## Judge
 
-## Rubric
+The script prints the automatic rows (`apps/web/scripts/review/card.ts`). You score two rows by eye on the two day PNGs at 320 px wide:
 
-| Row | Points | How to judge | Auto/Judged |
-| --- | --- | --- | --- |
-| render-size | 2 | Every fetched PNG (day card and each tile's story OG, EN and VI) answers 200, is `image/png`, is 1200x630, and is at most 5 MB, Telegram's URL ceiling. | Auto |
-| tile-count | 2 | Tiles equal `pickDayCardItems` over the day's stories with `hasDayOgCopy`, in order. Count is `dayCardTileCount`: every story up to six, so a 4 or 5 story day shows all of them (#952). | Auto |
-| fit-320 | 2 | Every tile headline is drawn whole (no "…" cut), and its font size scaled to a 320 px wide card is at least 6 px. | Auto |
-| no-repeat | 1 | No story id and no headline appears on two tiles. | Auto |
-| lang-copy | 1 | Every tile has a headline in the card's language (`hasDayOgCopy`). No English on the VI card, no Vietnamese on the EN card. | Auto |
-| lead-reads | 1 | At 320 px wide, one story clearly leads and the eye lands on tile 1 first. | Judged |
-| photo-crops | 1 | No crop cuts a face, a logo, or the subject in half. A screenshot crop that loses its own headline counts too. | Judged |
+| Row           | Points | Ask                                                                            |
+| ------------- | ------ | ------------------------------------------------------------------------------ |
+| `lead-reads`  | 1      | One story clearly leads and the eye lands on tile 1 first.                     |
+| `photo-crops` | 1      | No crop cuts a face, a logo or the subject in half, or loses its own headline. |
 
-## Scoring
-
-- An auto row earns full points or none. Taste never overrules it.
-- A judged row may earn half when the defect is in one tile only.
-- The card ships at 8/10. Below 8 it does not ship.
+Half a point when the defect is in one tile only. A failed automatic row stands: fix the card or the check, and say which.
 
 ## Report
 

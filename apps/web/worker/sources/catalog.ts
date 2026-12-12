@@ -1073,6 +1073,106 @@ export const REGISTRY_0064: readonly SourceSpec[] = [
 ];
 
 /**
+ * Migration 0096 (2026-12-12, #1332). Readers can pick News and Marketing,
+ * but the feed held 8 and 12 matching stories in 30 days (2,831 stories, a
+ * median of 0 a day, empty on 25 and 20 days), because no source covers AI in
+ * newsrooms or in advertising. The interest rules were not the gap: they
+ * missed about three titles in that window (an "Ad Run Rate", an LVMH media
+ * deal). The tag rules for both topics matched none, because no story carried
+ * a journalism, marketing or advertising tag. These five trade feeds were read from a plain host on 2026-12-12: HTTP 200, an RSS body, an
+ * item inside 24h, and a robots.txt with no rule against `*` for the feed.
+ * Their trade coverage is not all AI, so each sits behind the AI title filter
+ * (the same one HN and arXiv use); the scorer still decides relevance.
+ * Probation, so 2 items a run and no engagement. Two families, so a story
+ * two of them cover counts once.
+ *
+ * Probed and left out: Poynter and Marketing Dive (0 AI titles in their last
+ * 10 items), Digital Content Next and Journalist's Resource (an AI title every
+ * two to four weeks), Search Engine Land, Ad Age and Axios (HTTP 403 from a
+ * plain host), Adweek (1 AI title in 10), Reuters Institute and IJNet (feeds
+ * that serve 2016 to 2018 items first).
+ */
+export const REGISTRY_0096: readonly SourceSpec[] = [
+  {
+    id: "niemanlab",
+    name: "Nieman Lab",
+    type: "rss",
+    family: "journalism-press",
+    probation: true,
+    config: {
+      feed: "https://www.niemanlab.org/feed/",
+      homepage: "https://www.niemanlab.org",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "AI in newsrooms. 7 of 30 titles in the feed pass the AI filter.",
+  },
+  {
+    id: "pressgazette",
+    name: "Press Gazette",
+    type: "rss",
+    family: "journalism-press",
+    probation: true,
+    config: {
+      feed: "https://pressgazette.co.uk/feed/",
+      homepage: "https://pressgazette.co.uk",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    staleAfterRuns: 672,
+    note: "Publishers, AI licensing deals and lawsuits. About one AI title in 10.",
+  },
+  {
+    id: "digiday",
+    name: "Digiday",
+    type: "rss",
+    family: "marketing-press",
+    probation: true,
+    config: {
+      feed: "https://digiday.com/feed/",
+      homepage: "https://digiday.com",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    note: "Agencies, publishers and ad buying. 8 of 15 titles in the feed pass the AI filter.",
+  },
+  {
+    id: "martech",
+    name: "MarTech",
+    type: "rss",
+    family: "marketing-press",
+    probation: true,
+    config: {
+      feed: "https://martech.org/feed/",
+      homepage: "https://martech.org",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    note: "AI in marketing software. 6 of 10 titles in the feed pass the AI filter.",
+  },
+  {
+    id: "adexchanger",
+    name: "AdExchanger",
+    type: "rss",
+    family: "marketing-press",
+    probation: true,
+    config: {
+      feed: "https://www.adexchanger.com/feed/",
+      homepage: "https://www.adexchanger.com",
+      keywordFilter: "ai",
+      maxItems: PROBATION_MAX_ITEMS,
+    },
+    enabled: true,
+    note: "Ad tech and AI-driven ad buying. 6 of 10 titles in the feed pass the AI filter.",
+  },
+];
+
+/**
  * 0069. HN at a floor of 20, without a `query` (#873). HN Algolia requires
  * every query word, so the 0043 query (`AI OR LLM OR ...`) required the word
  * `OR` and matched nothing, and the adapter now ignores it. The popular
@@ -1104,7 +1204,8 @@ export const SOURCE_REGISTRY: readonly SourceSpec[] =
     REGISTRY_0051,
     REGISTRY_0058,
     REGISTRY_0064,
-    [HN_POPULAR_SOURCE]
+    [HN_POPULAR_SOURCE],
+    REGISTRY_0096
   );
 
 export function registrySourceIds(): string[] {

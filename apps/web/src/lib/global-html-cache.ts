@@ -12,15 +12,20 @@
  * carries for `ASSET_RETENTION_MS` after the build that rendered it was
  * replaced; the settled lifetime stays under that (html-cache.test.ts).
  * Without that exception every deploy (several a day) would orphan the
- * archive's copies, and crawlers revisit a settled story about once a day.
+ * archive's copies, and crawlers revisit an archive story less than daily.
  */
 import {
   ARCHIVE_SSR_PATH,
   HOME_FACET_PARAMS,
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
-import { EDGE_CACHE_STALE_S, EDGE_CACHE_VERSION } from "./edge-cache-window";
+import {
+  CONTENT_VERSION_PARAM,
+  EDGE_CACHE_STALE_S,
+  EDGE_CACHE_VERSION,
+} from "./edge-cache-window";
 import { SITE_URL } from "./site";
+import { staticOffKey } from "./static-pages";
 
 export interface GlobalHtmlCache {
   get(key: Request): Promise<Response | null>;
@@ -35,6 +40,31 @@ export interface GlobalHtmlCache {
 interface GlobalHtmlCacheEnv {
   OG_CACHE?: R2Bucket;
   CF_VERSION_METADATA?: { id: string };
+  DB?: D1Database;
+}
+
+const STORY_ID = /([0-9a-f]{8})[0-9a-f]*$/;
+
+/**
+ * Whether a story's text changed after `storedAt` (epoch seconds): every
+ * title and summary edit (suggestion, admin, backfill, translation) writes an
+ * `item_content_log` row. One indexed read, so a settled copy can live for
+ * days and still drop the moment its story is edited.
+ */
+async function editedSince(
+  db: D1Database,
+  pathname: string,
+  storedAt: number
+): Promise<boolean> {
+  const prefix = STORY_ID.exec(pathname)?.[1];
+  if (!prefix) return false;
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM item_content_log WHERE item_id >= ? AND item_id < ? AND created_at >= ? LIMIT 1"
+    )
+    .bind(prefix, `${prefix}g`, storedAt)
+    .first();
+  return row !== null;
 }
 
 const LOCALE_KEY_PARAMS = new Set(["lang", "__l"]);
@@ -54,7 +84,10 @@ export function isGloballyCachedKey(key: Request): boolean {
     return false;
   }
   const rest = names.filter(
-    (name) => name !== "__v" && !LOCALE_KEY_PARAMS.has(name)
+    (name) =>
+      name !== "__v" &&
+      name !== CONTENT_VERSION_PARAM &&
+      !LOCALE_KEY_PARAMS.has(name)
   );
   if (url.pathname === "/") {
     return rest.every(
@@ -94,7 +127,9 @@ export function storyHtmlCacheKeys(itemId: string): Request[] {
 /**
  * Drop the R2 copies of these stories' pages after an editorial change
  * (reject, restore, re-rate, unmerge). Colos notice within
- * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Never throws.
+ * `EDGE_CACHE_FRESH_MAX_S`; deletes are free R2 operations. Also marks each
+ * story's static file out of service (`staticOffKey`), which the Worker
+ * checks before serving it. Never throws.
  */
 export async function purgeStoryHtml(
   env: GlobalHtmlCacheEnv,
@@ -106,6 +141,9 @@ export async function purgeStoryHtml(
     for (let i = 0; i < keys.length; i += 1000) {
       await env.OG_CACHE.delete(keys.slice(i, i + 1000));
     }
+    await Promise.all(
+      itemIds.map((id) => env.OG_CACHE?.put(staticOffKey(id), ""))
+    );
   } catch (error) {
     console.error("purgeStoryHtml failed", error);
   }
@@ -114,8 +152,22 @@ export async function purgeStoryHtml(
 /** Prefix of every object this tier writes to the shared bucket. */
 const KEY_PREFIX = "html/";
 
+/**
+ * The content version stays out of the object name, so each edition page
+ * keeps one object that the next version overwrites; the version is checked
+ * from the object's metadata instead.
+ */
 function objectKeyFor(key: Request): string {
-  return `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+  if (contentVersionOf(key) === null) {
+    return `${KEY_PREFIX}${encodeURIComponent(key.url)}`;
+  }
+  const url = new URL(key.url);
+  url.searchParams.delete(CONTENT_VERSION_PARAM);
+  return `${KEY_PREFIX}${encodeURIComponent(url.toString())}`;
+}
+
+function contentVersionOf(key: Request): string | null {
+  return new URL(key.url).searchParams.get(CONTENT_VERSION_PARAM);
 }
 
 async function gzip(text: string): Promise<ArrayBuffer> {
@@ -148,6 +200,8 @@ export function globalHtmlCache(
         if (!(object && meta)) return null;
         if (Number(meta.expiresAt) <= nowS()) return null;
         if (meta.version !== version && meta.settled !== "1") return null;
+        const content = contentVersionOf(key);
+        if (content !== null && meta.content !== content) return null;
         const value =
           meta.encoding === "gzip"
             ? await gunzip(await object.arrayBuffer())
@@ -157,13 +211,20 @@ export function globalHtmlCache(
         const { headers } = JSON.parse(value.slice(0, split)) as {
           headers: [string, string][];
         };
-        return new Response(value.slice(split + 1), { headers });
+        const response = new Response(value.slice(split + 1), { headers });
+        const { pathname } = new URL(key.url);
+        if (env.DB && meta.settled === "1" && STORY_SSR_PATH.test(pathname)) {
+          const storedAt = Number(response.headers.get("x-aidr-stored-at"));
+          if (await editedSince(env.DB, pathname, storedAt)) return null;
+        }
+        return response;
       } catch {
         return null;
       }
     },
     async put(key, stored, fresh, settled = false) {
       try {
+        const content = contentVersionOf(key);
         const head = JSON.stringify({ headers: [...stored.headers] });
         const body = await gzip(`${head}\n${await stored.text()}`);
         await bucket.put(objectKey(key), body, {
@@ -172,6 +233,7 @@ export function globalHtmlCache(
             expiresAt: String(nowS() + fresh + EDGE_CACHE_STALE_S),
             encoding: "gzip",
             ...(settled ? { settled: "1" } : {}),
+            ...(content !== null ? { content } : {}),
           },
         });
       } catch {}

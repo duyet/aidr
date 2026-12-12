@@ -1,0 +1,97 @@
+/**
+ * Settled story pages are static files (plans/static-pages-2026-12.md). The
+ * Worker serves one instead of rendering, and never crosses languages.
+ */
+import handler from "@tanstack/react-start/server-entry";
+import { describe, expect, it, vi } from "vitest";
+import type { Env } from "../worker/types";
+
+vi.mock("@tanstack/react-start/server-entry", () => ({
+  default: {
+    fetch: vi.fn(
+      async () =>
+        new Response("<html>rendered</html>", {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        })
+    ),
+  },
+}));
+vi.mock("../worker/ingest-schedule", () => ({
+  ensureIngestAlarm: vi.fn(),
+  tickIngest: vi.fn(),
+}));
+vi.mock("../worker/ingest-scheduler", () => ({
+  NewsIngestScheduler: class {},
+}));
+vi.mock("../worker/workflow", () => ({ NewsIngestWorkflow: class {} }));
+
+const { default: server } = await import("./server");
+
+const FILES: Record<string, string> = {
+  "/en/abcdef12": '<html lang="en">static en</html>',
+};
+
+const env = {
+  ASSETS: {
+    fetch: vi.fn(async (req: Request) => {
+      const body = FILES[new URL(req.url).pathname];
+      return body === undefined
+        ? new Response("missing", { status: 404 })
+        : new Response(body, { status: 200 });
+    }),
+  },
+} as unknown as Env;
+
+const CHROME = "Mozilla/5.0 Chrome/130";
+
+function get(path: string, headers: Record<string, string> = {}) {
+  return server.fetch(
+    new Request(`https://aidr.today${path}`, {
+      headers: { "user-agent": CHROME, accept: "text/html", ...headers },
+    }),
+    env
+  );
+}
+
+describe("static story pages", () => {
+  it("serves a settled story's file without a render", async () => {
+    const render = vi.mocked(handler.fetch);
+    render.mockClear();
+    const res = await get("/abcdef12?lang=en");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(FILES["/en/abcdef12"]);
+    expect(render).not.toHaveBeenCalled();
+    expect(res.headers.get("content-language")).toBe("en");
+    expect(res.headers.get("x-aidr-cache")).toBe("STATIC");
+    // Same shared-cache and robots policy as a rendered lang-pinned story.
+    expect(res.headers.get("cache-control")).toMatch(/^public, /);
+    expect(res.headers.get("x-robots-tag")).toBe("index, follow");
+  });
+
+  it("renders the Vietnamese page when only the English file exists", async () => {
+    const render = vi.mocked(handler.fetch);
+    render.mockClear();
+    const res = await get("/abcdef12?lang=vi");
+    expect(render).toHaveBeenCalled();
+    expect(await res.text()).not.toContain("static en");
+  });
+
+  it("renders a bare story, which takes its language from the cookie", async () => {
+    const render = vi.mocked(handler.fetch);
+    render.mockClear();
+    await get("/abcdef12", { cookie: "news_lang=en" });
+    expect(render).toHaveBeenCalled();
+  });
+
+  it("sends a static path with no file yet to its own language, whatever the cookie", async () => {
+    const res = await get("/en/fedcba98?utm_source=x", {
+      cookie: "news_lang=vi",
+    });
+    expect(res.status).toBe(307);
+    const to = new URL(res.headers.get("location") ?? "", "https://aidr.today");
+    expect(to.pathname).toBe("/fedcba98");
+    expect(to.searchParams.get("lang")).toBe("en");
+    expect(to.searchParams.get("utm_source")).toBe("x");
+    expect(res.headers.get("cache-control")).toMatch(/no-store/);
+  });
+});

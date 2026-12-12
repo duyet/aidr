@@ -39,6 +39,7 @@ const PROBE_TIMEOUT_MS = 8_000;
 const MP4_MIME = "video/mp4";
 
 type VideoSkipReason =
+  | "animation"
   | "unsafe_url"
   | "unreachable"
   | "size_unknown"
@@ -53,6 +54,9 @@ interface VideoProbe {
   url: string | null;
   bytes: number | null;
   durationSeconds: number | null;
+  /** Video track and no audio track: a GIF saved as MP4. Telegram makes it
+   *  an animation, which `sendMediaGroup` refuses. */
+  silent: boolean;
 }
 
 interface RangeResult {
@@ -184,11 +188,53 @@ export function parseMoovDuration(moov: Uint8Array): number | null {
   return null;
 }
 
+/** The first `hdlr` handler type under each `trak` of a `moov` box. */
+function trackHandlers(moov: Uint8Array): string[] {
+  const handlers: string[] = [];
+  const children = (from: number, to: number) => {
+    const out: (BoxHeader & { at: number })[] = [];
+    for (let at = from; at + 8 <= to; ) {
+      const box = readBoxHeader(moov, at);
+      if (!box || box.size < box.headerSize) break;
+      out.push({ ...box, at });
+      at += box.size;
+    }
+    return out;
+  };
+  const outer = readBoxHeader(moov, 0);
+  if (outer?.type !== "moov") return handlers;
+  for (const trak of children(outer.headerSize, moov.byteLength)) {
+    if (trak.type !== "trak") continue;
+    const end = trak.at + trak.size;
+    for (const mdia of children(trak.at + trak.headerSize, end)) {
+      if (mdia.type !== "mdia") continue;
+      for (const hdlr of children(
+        mdia.at + mdia.headerSize,
+        mdia.at + mdia.size
+      )) {
+        // version+flags (4), pre_defined (4), then the handler type.
+        const typeAt = hdlr.at + hdlr.headerSize + 8;
+        if (hdlr.type === "hdlr" && typeAt + 4 <= moov.byteLength) {
+          handlers.push(fourcc(moov, typeAt));
+        }
+      }
+    }
+  }
+  return handlers;
+}
+
+/** A video track and no audio track. A file with no readable tracks is not
+ *  called silent: only a positive reading keeps a clip out of an album. */
+export function isSilentClip(moov: Uint8Array): boolean {
+  const handlers = trackHandlers(moov);
+  return handlers.includes("vide") && !handlers.includes("soun");
+}
+
 async function findDuration(
   url: string,
   head: Uint8Array,
   total: number
-): Promise<number | null> {
+): Promise<{ duration: number; silent: boolean } | null> {
   let cursor = 0;
   for (let hop = 0; hop < MAX_BOX_HOPS && cursor < total; hop++) {
     const header =
@@ -204,7 +250,10 @@ async function findDuration(
           ? head.subarray(cursor, cursor + box.size)
           : ((await readRange(url, cursor, box.size))?.bytes ?? null);
       if (!body || body.byteLength < box.size) return null;
-      return parseMoovDuration(body);
+      const duration = parseMoovDuration(body);
+      return duration === null
+        ? null
+        : { duration, silent: isSilentClip(body) };
     }
     cursor += box.size;
   }
@@ -216,7 +265,14 @@ export async function probeVideo(url: string): Promise<VideoProbe> {
     reason: VideoSkipReason,
     bytes: number | null = null,
     durationSeconds: number | null = null
-  ): VideoProbe => ({ ok: false, reason, url: null, bytes, durationSeconds });
+  ): VideoProbe => ({
+    ok: false,
+    reason,
+    url: null,
+    bytes,
+    durationSeconds,
+    silent: false,
+  });
 
   const canonical = canonicalizeMediaUrl(url);
   if (!canonical) return fail("unsafe_url");
@@ -237,17 +293,18 @@ export async function probeVideo(url: string): Promise<VideoProbe> {
   // Later hops and Telegram itself use the URL that answered: an http asset
   // that 301s to https is sent as https, so Telegram never meets the redirect.
   const resolved = canonicalizeMediaUrl(head.url) ?? safe;
-  const duration = await findDuration(resolved, head.bytes, head.total);
-  if (duration === null) return fail("duration_unknown", head.total);
-  if (duration > TELEGRAM_VIDEO_MAX_SECONDS) {
-    return fail("too_long", head.total, duration);
+  const found = await findDuration(resolved, head.bytes, head.total);
+  if (found === null) return fail("duration_unknown", head.total);
+  if (found.duration > TELEGRAM_VIDEO_MAX_SECONDS) {
+    return fail("too_long", head.total, found.duration);
   }
   return {
     ok: true,
     reason: null,
     url: resolved,
     bytes: head.total,
-    durationSeconds: Math.max(1, Math.round(duration)),
+    durationSeconds: Math.max(1, Math.round(found.duration)),
+    silent: found.silent,
   };
 }
 
@@ -256,6 +313,7 @@ interface PlannedVideo {
   poster: string | null;
   bytes: number;
   durationSeconds: number;
+  silent: boolean;
 }
 
 type VideoItem =
@@ -304,13 +362,12 @@ export async function planVideoDelivery(
     return true;
   };
 
-  const items: VideoItem[] = [];
+  const entries: VideoItem[] = [];
   let probes = 0;
-  let primary: PlannedVideo | null = null;
   for (const asset of assets) {
     if (asset.type === "image") {
       const url = albumStill(asset.url);
-      if (url && isNew("image", url)) items.push({ type: "photo", url });
+      if (url && isNew("image", url)) entries.push({ type: "photo", url });
       continue;
     }
     const url = canonicalizeMediaUrl(asset.url);
@@ -330,23 +387,41 @@ export async function planVideoDelivery(
       continue;
     }
     const posterUrl = albumStill(asset.poster_url);
-    const video: PlannedVideo = {
-      url: probe.url,
-      poster: posterUrl && isNew("image", posterUrl) ? posterUrl : null,
-      bytes: probe.bytes,
-      durationSeconds: probe.durationSeconds,
-    };
-    if (!primary) {
-      primary = video;
-      items.unshift({ type: "video", video });
-      if (video.poster) {
-        items.splice(1, 0, { type: "photo", url: video.poster });
-      }
-    } else {
-      items.push({ type: "video", video });
-    }
+    entries.push({
+      type: "video",
+      video: {
+        url: probe.url,
+        poster: posterUrl && isNew("image", posterUrl) ? posterUrl : null,
+        bytes: probe.bytes,
+        durationSeconds: probe.durationSeconds,
+        silent: probe.silent,
+      },
+    });
   }
-  if (!primary) return null;
+
+  // A silent clip is an animation to Telegram, and an animation is refused in
+  // an album (#1143). It goes out only as the whole post (`sendVideo`); next
+  // to another clip or a still, the album carries those and the clip waits
+  // for the photo path, which uses its poster.
+  const clipCount = entries.filter((item) => item.type === "video").length;
+  const standsAlone =
+    clipCount === 1 && entries.every((item) => item.type === "video");
+  const kept = standsAlone
+    ? entries
+    : entries.filter((item) => {
+        if (item.type !== "video" || !item.video.silent) return true;
+        skips.push("video:animation");
+        console.warn(
+          `telegram animation kept out of the album for ${story.id} ${redactUrlForLog(item.video.url)}`
+        );
+        return false;
+      });
+  const primaryItem = kept.find((item) => item.type === "video");
+  if (primaryItem?.type !== "video") return null;
+  const primary = primaryItem.video;
+  const items: VideoItem[] = [primaryItem];
+  if (primary.poster) items.push({ type: "photo", url: primary.poster });
+  items.push(...kept.filter((item) => item !== primaryItem));
 
   const videos = items.filter((item) => item.type === "video");
   const stills = items.filter(

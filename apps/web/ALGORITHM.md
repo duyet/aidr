@@ -47,7 +47,7 @@ Publish has two deliveries and they do not share a clock or a table:
 
 - **Email** (`worker/subscribe/send.ts`) — two lanes, English and Vietnamese. From 07:00 in each subscriber's timezone. Size 3/5/10 (default 5) and layout (`no-images`, `design`, `large` or `text`, see `src/lib/mail-format.ts`) and headline font (`sans` or `serif`, see `src/lib/mail-font.ts`, `subscribers.mail_font`) come from that subscriber. The subject leads with the top headlines plus "+N more"; the preheader is written, not story text (§11). Idempotency is `subscribers.last_sent_date`. Subscribers with `frequency = weekly` skip these lanes and get the weekly edition on Monday morning instead (§11, idempotency `last_weekly_sent`). A browser preview through the same `renderEditionEmail` is `GET /api/subscribe/preview?lang=&n=&format=&font=`.
 - **Telegram** (`worker/notify/`) — VI (`telegram`) and EN (`telegram-en`), from 08:00 `Asia/Ho_Chi_Minh`, one message with the day card's 6 stories, once per channel per local date in `notifications`. Trending stories use the same caps on every notifier.
-- **Facebook** (`worker/notify/facebook.ts`) — English Page (`facebook-en`) when `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` are set. Same digest hour and the same trending bar, cap and gap. One Graph `/{page-id}/feed` link post per send. Facebook scrapes that site for the preview. The Worker uploads no photo or video. Unset Page id and token leave the channel off. A policy or auth error is not retried. `pnpm facebook:mint` writes a new Page token into `.env.local`. Story links carry `utm_content=post-<id8>` (Telegram: `button-<id8>`, `link-<id8>`), the story id's first 8 characters. Once a day, behind the ingest alarm, `worker/notify/facebook-insights.ts` reads `post_media_view` and `post_clicks` for the last 12 sent posts into `post_stats` (migration 0073). A token without `read_insights` ends the run with NULL rows and no retry that day.
+- **Facebook** (`worker/notify/facebook.ts`) — English Page (`facebook-en`) when `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` are set. Same digest hour and the same trending bar, cap and gap. One Graph `/{page-id}/feed` link post per send. Facebook scrapes that site for the preview. The Worker uploads no photo or video. Unset Page id and token leave the channel off. A policy or auth error is not retried. A POST with no answer, or a 5xx, reads the Page feed once (`pages_read_engagement`): a post found there counts as sent, otherwise the outcome stays unknown, is logged at info and is never retried; `last_error` carries Graph's reason when the feed cannot be read (code 10 means the token lacks that permission). `pnpm facebook:mint` writes a new Page token into `.env.local`. Story links carry `utm_content=post-<id8>` (Telegram: `button-<id8>`, `link-<id8>`), the story id's first 8 characters. Once a day, behind the ingest alarm, `worker/notify/facebook-insights.ts` reads `post_media_view` and `post_clicks` for the last 12 sent posts into `post_stats` (migration 0073). A token without `read_insights` ends the run with NULL rows and no retry that day. `worker/notify/youtube-stats.ts` does the same for YouTube (channel `youtube`): once a day it reads `statistics.viewCount` for every `day_videos` id of the last 28 days (16:9, Short, both languages) in one `videos.list` call with the Worker's own OAuth token (`getYoutubeAccessToken`, scope `youtube`, no extra key) and stores it in `post_stats.impressions`. `clicks` stays NULL, since the Data API has no click count. No YouTube credential writes nothing; an API or token error writes NULL rows for the day. `GET /api/system/reads` returns the latest row per post as `post_stats` (best 5 per channel, with the story title and the story's first-party opens from that channel), shown on /data as "Posts by channel".
 - **RSS** (`src/lib/rss.ts`) — pulled, not pushed. `/feed.xml?lang=en|vi` (alias `/rss.xml`, short form `/feed` 301s to `/feed.xml`) renders the newest 100 feed items of the last 3 days on each request, title plus a summary cut at 600 characters, with no send table. Readers subscribe from `/subscribe?tab=rss`.
 
 An empty `bullets_vi` or `bullets_en` means that language is not ready. The channel skips and the next run retries. Notifiers strip page chrome and a trailing outlet credit from each bullet (`stripEmbeddedChrome`), drop a bullet that strips to nothing, and only then take the top `DIGEST_MAX_BULLETS`. A snapshot whose every bullet strips to nothing skips as `empty_after_strip`, not `no_snapshot`. Email is not a `Notifier`: a notifier is one target plus a trending post.
@@ -256,18 +256,38 @@ Local CLI: `pnpm --filter @aidr/web agent <audit|ranking|tldr-preview|tldr-regen
 `tldr-regenerate [--date YYYY-MM-DD] [--dry-run]` always calls the dated
 route, which a server without it answers 404.
 
-### Media reports (iPhone app)
+### Reader reports
 
-A reader of the iPhone app can report a bad story picture or video ("Report
-picture or video" in the story's more menu, or a long press on the picture or
-video). The app posts `{ item_id, kind: "image" | "video", url }` to
-`POST /api/report` (`worker/media-reports.ts`). Only the app's client header
-is read; a published story is required; one row per story, media URL and
-reporter IP hash goes to `media_reports` (0087), at most 30 a day per IP hash,
-and the raw IP is never stored. Reports change nothing on their own: they do
-not touch ranking, the picture pick or any post. The owner and agents read
-them with `GET /api/admin/media-reports?days=7` or the `list_media_reports`
-MCP tool, grouped per story and media URL with a reader count.
+One table, `reader_reports` (0094), takes every report a reader can send from
+the iPhone app or the website: a wrong summary or translation, a bad picture or
+video, a broken link, a wrong Explain answer, or free-text feedback. `POST
+/api/report` (`worker/reader-reports.ts`) parses three bodies: v2
+(`{ v: 2, target, reason, item_id?, lang?, length?, prompt_version?, media_url?,
+explain_kind?, provenance?, note? }`) and the two bodies installed iPhone builds
+still send, `{ item_id, kind: "image" | "video", url }` and
+`{ item_id, kind: "explain", lang, explain_kind, provenance }`. Targets and their
+reasons are fixed lists (`REPORT_REASONS`); an unknown key is a 400, so answer
+text cannot arrive by accident (privacy rule C6).
+
+- **Who can post.** The iPhone, by its client header. The website, by
+  `Sec-Fetch-Site: same-origin` and the site's `Origin`. A cross-site browser
+  post is a 403, any other client a silent 204. No CORS is added.
+- **Limits.** 30 reports and 3 notes a day for each reporter (the IP hash; the
+  raw IP is never stored), a 4 KB body, a published story. A repeat of the same
+  thing is a no-op; feedback is never deduplicated.
+- **Notes.** Only `feedback` carries one, 500 characters at most. A note is never
+  sent to a model or copied into a public issue. The run that prunes old rows
+  nulls notes after 90 days and deletes reports after 365.
+- **Effect.** Reports change nothing on their own: not ranking, the picture pick
+  or any post. The owner and agents read them with
+  `GET /api/admin/reports?days=7&target=&status=` (or `list_reader_reports`),
+  grouped per story, target, language, length and status with a distinct
+  reporter count, the reasons, row ids and the newest three notes, and mark rows
+  with `POST /api/admin/reports/decide` (`decide_reader_reports`:
+  `{ ids, status: "acted" | "dismissed" | "filed", issue? }`).
+- **Old tables.** `media_reports` and `explain_reports` were copied into
+  `reader_reports` by 0094. Nothing reads or writes them any more; a later
+  migration drops them.
 
 ### Unmerge (admin)
 
@@ -624,6 +644,35 @@ normal path (Workers Free, 10 ms CPU):
   `private, max-age=3600`. A stored card is still served. Crawlers were ~97%
   of slow-path calls, ~1.5M CPU-ms a day (measured 2026-10-31).
 
+## Edition cache
+
+- `content_version` (migration 0097) is one row: `version` goes up at each
+  content change, `purged_version` is the last version whose Workers Cache
+  purge succeeded (`src/lib/content-version.ts`).
+- An ingest run announces a change after it writes new stories
+  (`edge-purge-items`, only when it published or merged), before email,
+  Telegram and push (`edge-purge-content`), and once more after
+  `close-run` without a new version (`edge-purge-final`). Editors announce
+  one from `items.update` and `unmerge`. A dry run announces nothing.
+- The announcement is `POST /api/admin/content/changed` on the Worker's own
+  default entrypoint (`worker/ingest/announce-content.ts`): a purge only
+  reaches responses of the entrypoint that calls it. It bumps the version,
+  purges the `edition` tag and records the purge
+  (`src/lib/edge-policy.ts`).
+- Edition routes (`/`, `/api/feed`, `/feed.json`, `/api/public`,
+  `/api/feed/freshness`, `/feed.xml`, `/rss.xml`) carry `Cache-Tag: edition`.
+  While the purge for the current version is on record they also carry
+  `Cloudflare-CDN-Cache-Control: max-age=900, stale-while-revalidate=300`;
+  otherwise the edge keeps the route's own `s-maxage`. Browsers always get
+  the route's own Cache-Control.
+- The Worker cache keys `/` and the RSS feeds by the version (`__c`), so a
+  copy stops matching at the change. Its R2 copy keeps one object per page
+  and checks the version from metadata.
+- `/api/feed` and `/api/public` hash their ETag without the `updatedAt`
+  render time, so two renders of one edition share a tag.
+- `bench:cf` prints the feed's edge age against the last change and fails
+  when the edge copy predates it.
+
 ## Feed thumbnails
 
 Rows, the digest and the iOS app load a story picture through
@@ -642,6 +691,18 @@ kept in the `aidr-og` bucket at `thumb/v1/<sha256 of u>.webp`:
 - The route serves the R2 copy. A picture not drawn yet is resized through the
   Images binding while the monthly quota lasts and stored the same way;
   otherwise the answer is a 302 to the publisher, cached 5 minutes.
+- A publisher that refuses a server fetch of its resizer URL
+  (`/dims3/` or `/dims4/` paths with a `url=` original, Politico's 403)
+  is retried on the original file the `url` names, if that is a safe image
+  URL (`originalBehindResizer`). The thumbnail keeps the key of the story's
+  own URL, so the route finds it. The route keeps its 8 MB, 5 s source limits;
+  the render job allows 32 MB, because a wire-photo original is 8.8 MB. A
+  story with no fetchable picture falls back to the 302 above, which the
+  publisher may still refuse.
+- Feed bullets: a TL;DR bullet takes its picture from the first cited story
+  that has one. `/api/feed`, the day archive and `/api/public` read a cited
+  story the response's own window does not list by id
+  (`src/lib/tldr-image-lookup.ts`), so `?days=1` does not drop it.
 - Objects are kept. At about 3.3 KB each and 3,500 pictured stories a month
   they add about 140 MB a year. A lifecycle rule on `thumb/` would be safe:
   a missing object falls back as above. A taken-down picture stays at its
@@ -727,16 +788,19 @@ copy is read only while `expiresAt` (render time + fresh +
 `EDGE_CACHE_STALE_S`) holds and either `version` equals this deployment's id
 (`CF_VERSION_METADATA`) or the render was settled. A settled page (a story
 past its 72h rank window, a past day, both marked with
-`EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h) and
-survives deploys: its HTML names chunks the deploy carries for
-`ASSET_RETENTION_MS` (48h) after the build that rendered it was replaced, and
+`EDGE_FRESH_HINT_HEADER`) is fresh for `EDGE_CACHE_SETTLED_FRESH_S` (36h), a
+settled story for `STORY_SETTLED_FRESH_S` (7 days), and both survive deploys:
+their HTML names chunks the deploy carries for `ASSET_RETENTION_MS` (9 days)
+after the build that rendered it was replaced, and
 `html-cache.test.ts` holds every layer's sum inside that. A colo keeps a
 shared key at most `EDGE_CACHE_FRESH_MAX_S` (1h) before it asks R2 again, so
 an admin reject, restore or re-rate and an unmerge apply drop the story's R2
 copies (`purgeStoryHtml`, free deletes) and every colo shows the change
-within about an hour. Other edits to a settled story (translation review,
-tag backfill, suggestions) show within the 36h; day pages that list a
-rejected story keep it up to their settled window. Bump `EDGE_CACHE_VERSION`
+within about an hour. A settled story's R2 copy is also dropped when the
+story has an `item_content_log` row newer than the copy (one indexed D1 read
+per R2 hit), so title and summary edits show within the hour too; changes that
+log no row (a backfilled image, tags) show within the 7 days. Day pages that
+list a rejected story keep it up to their 36h settled window. Bump `EDGE_CACHE_VERSION`
 to drop every copy at once. A colo with no usable local copy reads R2 before it renders: a
 fresh or stale copy is served as `R2` and copied into the local cache with
 its original `x-aidr-stored-at`, so the fresh and stale windows still count
@@ -915,6 +979,14 @@ ORDER BY week DESC, hits DESC
   `/api/system/sources`) and counts the ones that would alert now. The
   7-day share includes the 24h being judged, so a total collapse of a
   high-volume source barely moves its own baseline.
+- Dangling merge (`worker/dangling-merges.ts`, same step, no model call, #791):
+  one D1 read per run counts `merged` rows whose `duplicate_of` is no `items`
+  row, first fetched in the last 2 days. It raises `dangling-merge` (error)
+  once per 24h, like image coverage, with up to 5 sample rows. The window
+  keeps the 386 September rows that wait on labels (#793) from firing it on
+  every run. The merge guard (`normalizeClusters` only maps exact sent
+  aliases to row ids) makes a new row a regression. A row merged through the
+  upsert long after its first fetch is not counted.
 - Traffic and response time (`worker/traffic.ts`, same step, no model call):
   one Cloudflare GraphQL read of `workersInvocationsAdaptive` (script `aidr`,
   hourly, by invocation status) over the last 48 settled hours plus the 7
@@ -1016,9 +1088,13 @@ ORDER BY week DESC, hits DESC
   `daily-reel-dispatch-failed` with the manual command; any other failure
   retries on the next run. GitHub fired the workflow's own 02:30 UTC cron 5
   to 22 hours late from 10-25 to 12-03, once past local midnight, where it
-  rendered the next day before its digest. The cron (03:30 UTC) is now a
-  backstop: its `plan` job skips before 08:00 local and when a dispatched
-  live run of the date exists.
+  rendered the next day before its digest. The workflow has no cron now. The
+  Worker may have no token, so `.github/workflows/daily-reel-kick.yml` (four
+  crons an hour, like `ingest.yml`) dispatches the same run with the
+  repository's own token: from 08:00 to 20:00 local, once `/api/public`
+  carries today's date, and not when a dispatched run titled
+  `Daily Reel <date>` exists. The Worker's dispatch and the kick share that
+  title test, so the first one wins.
 - Daily video watchdog (`worker/day-video-watchdog.ts`, same step): during
   10–14h local (03:00–07:00 UTC) it confirms the day's video against each
   record: `day_videos.youtube_id`, `short_id` and `youtube_id_vi` (the
@@ -1036,7 +1112,7 @@ ORDER BY week DESC, hits DESC
   run takes 45 to 100 minutes (timeout 120), so by 10:00 every target is
   posted or its run is still going. The window ends at 14h so it stays
   inside the 12-run health history (about 6 hours) that holds its markers;
-  the cron backstop, which GitHub fires hours late, can land after it. The
+  a kick that GitHub fires hours late can land after it. The
   `daily-reel.yml` runs of the date (GitHub API, with `GITHUB_ALERT_TOKEN`
   when set, else without a token from shared Cloudflare IPs) are context
   only: the latest run's link in the alert, and a live run (not titled
@@ -1190,20 +1266,22 @@ that refuse Workers egress and adds the probation sources in the table below.
 
 #### Source table (migration 0058 changes)
 
-| id                                                                        | adapter                                          | family        | state                | decision                                                                                                                                                                                       |
-| ------------------------------------------------------------------------- | ------------------------------------------------ | ------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reddit-ml`, `reddit-localllama`, `reddit-singularity`                    | `rss`                                            | `reddit`      | disabled             | Reddit refuses Workers egress: `fetch_failed` on all 135+ runs, 0 items.                                                                                                                       |
-| `xai`                                                                     | `xai`                                            | n/a           | disabled             | x.ai answers the Worker with HTTP 403: 517 runs, 0 items.                                                                                                                                      |
-| `ahead-of-ai`                                                             | `rss`                                            | n/a           | disabled             | 0 items in 409 runs. The feed is alive (newest post 2026-09-29, one every two to three weeks), so this is a quiet-feed call.                                                                   |
-| `arstechnica-ai`                                                          | `rss`                                            | n/a           | enabled              | Re-pointed to `feeds.arstechnica.com/arstechnica/technology-lab` with `keywordFilter: "ai"`; the old URL failed on 517 runs. 7 of 20 titles pass the filter.                                   |
-| `mistral`                                                                 | `rss`                                            | n/a           | unchanged            | No code bug. The feed parses (89 items); its only post since seeding, Mistral Large 4, was already stored from `docs.mistral.ai`.                                                              |
-| `release-ollama`, `release-vllm`, `release-transformers`, `release-codex` | `githubreleases`                                 | `oss-release` | probation, 1 per run | GitHub REST API, `x.y.0` tags only.                                                                                                                                                            |
-| `hf-papers`                                                               | `hfpapers`                                       | `hf`          | probation, 2 per run | Daily papers, top by upvotes; upvotes are not engagement.                                                                                                                                      |
-| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`  | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                  |
-| `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`   | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft and conversion repos skipped.                                                                                            |
-| `hf-trending` (migration 0064)                                            | `hftrending`                                     | `hf-models`   | probation, 2 per run | Release repos on the Hugging Face trending list, created within 14 days, ranked by `trendingScore` and sent 2 per run in a rotating window; the score, likes and downloads are not engagement. |
-| `ai2`                                                                     | `rss`                                            | n/a           | probation, official  | `allenai.org/rss.xml`.                                                                                                                                                                         |
-| `genk-ai`                                                                 | `rss` (`sourceLang: "vi"`, `timezone: "+07:00"`) | `vi-press`    | probation, 2 per run | Second Vietnamese row, so the VI→EN path runs again while `vnexpress-tech` is off.                                                                                                             |
+| id                                                                        | adapter                                          | family             | state                | decision                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------ | ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reddit-ml`, `reddit-localllama`, `reddit-singularity`                    | `rss`                                            | `reddit`           | disabled             | Reddit refuses Workers egress: `fetch_failed` on all 135+ runs, 0 items.                                                                                                                       |
+| `xai`                                                                     | `xai`                                            | n/a                | disabled             | x.ai answers the Worker with HTTP 403: 517 runs, 0 items.                                                                                                                                      |
+| `ahead-of-ai`                                                             | `rss`                                            | n/a                | disabled             | 0 items in 409 runs. The feed is alive (newest post 2026-09-29, one every two to three weeks), so this is a quiet-feed call.                                                                   |
+| `arstechnica-ai`                                                          | `rss`                                            | n/a                | enabled              | Re-pointed to `feeds.arstechnica.com/arstechnica/technology-lab` with `keywordFilter: "ai"`; the old URL failed on 517 runs. 7 of 20 titles pass the filter.                                   |
+| `mistral`                                                                 | `rss`                                            | n/a                | unchanged            | No code bug. The feed parses (89 items); its only post since seeding, Mistral Large 4, was already stored from `docs.mistral.ai`.                                                              |
+| `release-ollama`, `release-vllm`, `release-transformers`, `release-codex` | `githubreleases`                                 | `oss-release`      | probation, 1 per run | GitHub REST API, `x.y.0` tags only.                                                                                                                                                            |
+| `hf-papers`                                                               | `hfpapers`                                       | `hf`               | probation, 2 per run | Daily papers, top by upvotes; upvotes are not engagement.                                                                                                                                      |
+| `openrouter-models`                                                       | `openrouter`                                     | `openrouter`       | probation, 2 per run | Models with `created` inside the since-window; `:variant` ids and `~` aliases (`~google/gemini-flash-latest`, a redirect to a family's newest model) skipped.                                  |
+| `hf-models-qwen`, `-deepseek`, `-moonshotai`, `-zai-org`, `-mistralai`    | `hfmodels`                                       | `hf-models`        | probation, 2 per run | New release repos of one organization; quantized, adapter, SAE, draft, conversion and ComfyUI repos skipped.                                                                                   |
+| `hf-trending` (migration 0064)                                            | `hftrending`                                     | `hf-models`        | probation, 2 per run | Release repos on the Hugging Face trending list, created within 14 days, ranked by `trendingScore` and sent 2 per run in a rotating window; the score, likes and downloads are not engagement. |
+| `ai2`                                                                     | `rss`                                            | n/a                | probation, official  | `allenai.org/rss.xml`.                                                                                                                                                                         |
+| `genk-ai`                                                                 | `rss` (`sourceLang: "vi"`, `timezone: "+07:00"`) | `vi-press`         | probation, 2 per run | Second Vietnamese row, so the VI→EN path runs again while `vnexpress-tech` is off.                                                                                                             |
+| `niemanlab`, `pressgazette` (migration 0096)                              | `rss` (`keywordFilter: "ai"`)                    | `journalism-press` | probation, 2 per run | AI in newsrooms, for readers who pick News (#1332). The AI title filter keeps the trade feed's other stories out.                                                                              |
+| `digiday`, `martech`, `adexchanger` (migration 0096)                      | `rss` (`keywordFilter: "ai"`)                    | `marketing-press`  | probation, 2 per run | AI in marketing and ads, for readers who pick Marketing (#1332).                                                                                                                               |
 
 Decisions behind the table:
 
@@ -1431,9 +1509,12 @@ images rather than a broken-src fallback.
   `og:image` and video posters give the picture (#805).
 - **arXiv has no og:image.** When an item is an `arxiv.org/abs/<id>` page
   and the merged manifest still has no image, enrich fetches
-  `arxiv.org/html/<id>` (same safe fetch, timeout, and a 400 KB read cap)
+  `arxiv.org/html/<id>` (same safe fetch, timeout, and a 2 MB read cap)
   and takes the first `<img>` whose `src` starts with `<id>v<n>/`, resolved
-  against the final URL. A paper without an HTML version stays imageless.
+  against the final URL. Figures drawn as SVG are `<object>` tags and never
+  count (the thumb route refuses SVG), so the first raster figure can sit deep
+  in the page: 2509.24372's is at byte 428,986. A paper with no HTML version,
+  or with only SVG figures, stays imageless.
 
 - **Media identity is the URL, not the content.** Duplicates are found by
   `mediaIdentityKey` and collapse to one asset, in one manifest, across
@@ -1653,7 +1734,8 @@ Batches of 5.
 - Tags are then canonicalized (`normalizeTopics`) and captured into
   `topic_daily` each ingest (every 30 min). One mapping call asks about at
   most 100 unseen tags (`MAX_UNSEEN_TOPICS_IN_PROMPT`); tags past that
-  become their own canonical, the same as after a failed call.
+  become their own canonical, the same as after a failed call. The score
+  prompt's canonical themes also name security, healthcare, jobs, education, science, energy, data-center, export-controls, image-generation, video-generation, music, journalism, marketing and advertising.
 - **Fallback tags (#770).** Jev answers `none` for both entity and theme on
   about 9% of stories (Airbnb, Samsung, Vietnamese public-sector news),
   which used to publish with `tags = []` and drop out of `?tag=` pages and
@@ -1729,6 +1811,19 @@ Batches of 5.
   Extraction also names builder frameworks and platforms without a
   version (Workers AI, Agents SDK, Llama Stack, Pydantic AI, Mastra, DSPy)
   and the model name inside Workers AI ids (`@cf/<org>/<model>`).
+- One topic, one key. `foldTopicText` (`worker/topics.ts`) runs before any
+  name is keyed or extracted: NFKC, every dash variant (U+2010 to U+2015,
+  U+2212) as `-`, whitespace collapsed. `normalizeTopicName`,
+  `trendingKey` and `extractTitleEntities` all use it, so "GPT\u20116.3 Astra"
+  counts with "GPT-6.3 Astra". Before it, the key stripped the non-breaking
+  hyphen and the two were separate chips.
+- A headline name is a run of capitalised words that holds no function word
+  or headline verb. A hyphenated word that holds one ("Open-Sources") ends
+  the run. A bare version after "under" is a licence ("Under Apache 2.0"),
+  and an attribution kicker ("Source:", "Sources:") is not a leading name.
+  Learned-keyword rows are shown from their `source_topic`
+  (`displayKeywordFromTopic`), deduped by `trendingKey`, so a row stored as
+  "Claude-opus-5.5" reads "Claude Opus 5.5" and nothing in D1 is rewritten.
 - Chip weight is source-count (capped at 8) so a merged multi-outlet
   story outranks a single-source mention of the same name.
 - Chips are ordered: models/products mentioned at least twice, then
@@ -1937,7 +2032,13 @@ announcement); "you" becomes "người dùng" or is
 dropped; the first person stays only inside a direct quote.
 Ingest strips the "appeared first on" feed footer
 (`stripSourceBoilerplate`), and `sentSource` strips it again from rows
-stored before that.
+stored before that. The same strip drops a Techmeme lead credit
+("Emily Forlini / Fortune : <headline> — <blurb>", `stripLeadingCredit`)
+and a byline-only summary whose outlet the known list lacks ("By Eric Geller /
+Cybersecurity Dive."). Before it, "Theo Forlini từ Fortune" reached a stored VI
+summary (eb715cad). Ingest also drops a trailing "(Outlet)" credit from a
+Techmeme headline (`normalizeFetchedItem`); rows stored earlier keep it until
+`scripts/clean-stored-titles.ts` runs.
 `scripts/retranslate-source-copy.ts` (dry run by default) re-translates
 stored VI rows that still carry a footer or source voice.
 
@@ -2058,6 +2159,52 @@ check now matches the jargon sense only.
 - Gloss: a parenthetical the source itself writes ("SERA (Self-Evaluating
   Recursive Agents)") and a list marker ("(ii)") are not glosses.
 
+Three terms, one number rule and NFC normalization came from the owner's
+corrections and were ported from a stale branch on 2026-12-12 (`fix/vi-term-rules`, which
+also held a speller, a decimal-point check and four calques master already
+had; those were left as they were). `vi-audit` was run over the live Vietnamese
+feed with no knowledge rules: 296 rows of the last 3 days
+(`/api/feed?lang=vi&days=3`), and 1,656 rows of 2026-11-24..12-12 (the same
+endpoint with `before`). The rows come from the public feed, so the
+counts are of text readers saw.
+
+- "AI lab" and "frontier lab" are keep terms (whole words, so "AI
+  laboratory" is not one), and a `CALQUES` entry flags "phòng thí nghiệm" when
+  the source has one, unless the source also names a room ("wet lab",
+  "university lab", `NON_AI_LAB_RE`). The keep check also accepts Vietnamese
+  order ("các lab AI Mỹ"). Flagged: 2 of 296 rows and 22 of 1,656. 19 of the 22
+  render the lab as a room ("các phòng thí nghiệm AI Trung Quốc"). The other 3
+  drop the term: one loses nothing ("rival AI labs Anthropic and OpenAI" as
+  "Anthropic và OpenAI"), one drops who is paid, and one holds another
+  story's Vietnamese (item 1d566ba3). Dropped terms fail like any keep term.
+  This is a house term, not a spelling error: "phòng thí nghiệm AI" is
+  understood. The one live TL;DR bullet with it is flagged as well.
+- "Active parameters" as "tham số hoạt động" (use "tham số kích hoạt"): 1 of
+  296 rows, 8 of 1,656. Same status: a house term.
+- "Autonomy" as "tự động hóa" (use "quyền tự chủ"), unless the source also says
+  "automat…": 0 rows in either set, so there is no evidence it flags a
+  correct line. "Autonomous" has no rule: the 2 live rows it flagged
+  ("autonomous drug development pipelines" as "tự động hóa quy trình") were
+  correct Vietnamese. A rule for "observers" as "quan sát viên" had no live
+  row, and a board or election observer is "quan sát viên", so it was left out.
+- "$4.8K" kept as "4,8 nghìn USD" or "4,8K USD" (use "4.800 USD") joins the
+  `dollar` check. A bare "128K" passes. 3 of 1,656 sources have a "$…K"
+  figure: two Vietnamese rows wrote it right ("50.000 USD", "76.000 USD") and
+  one dropped it, so it flagged nothing. Only the unit test exercises it.
+- Model output is normalized to NFC where it is parsed
+  (`sanitizeTranslateResults`, `parseTextRecord` for the QA repair,
+  `cleanBulletText` for TL;DR bullets). The checks already compared NFC, so
+  a decomposed (NFD) row passed them and was stored as is. No live row of the
+  1,656 is NFD, and the old branch found 4 of 4,879.
+- "Performance" meaning a score or result as "hiệu suất" (use "kết quả" or
+  "điểm số") and a two-clause headline with the wrong subject have no
+  deterministic check: "hiệu suất" is correct for speed. Both are in
+  `VI_STYLE` as examples only.
+
+Overall the gate sent 58 of the 296 rows back before and sends 61 now (53
+of those 61 are the card-length check, unchanged). Of 1,656 rows, 956
+before and 964 now. The 8 rows newly flagged are labs and active parameters.
+
 Dry run of 2026-10-19 (`vi-audit --days 7`): 782 rows; the gate before
 these checks sends 37 back for repair, the gate after sends 132 (calque
 58, garble 26, decimal 24, keep 19, echo 18, stutter 16, dollar 7). Over
@@ -2077,7 +2224,19 @@ Flagged items in a batch get
 one repair call with their issues as a `fix` list; a repaired row replaces
 the draft only when it has fewer issues, and the repair is skipped under
 25s of budget. Missing proper names are left to the review guard: they are
-too noisy to spend a call on. Migration 0045 seeds the calque and
+too noisy to spend a call on.
+Before any of that, a row about another story is dropped
+(`worker/translation-relatedness.ts`, called from `translateBatch`): the
+model sometimes answered one story of a batch with its neighbour's text, or
+with a line of the prompt's Bad/Good examples, and `i` stored it under the
+wrong item, with zero draft issues (Burj Khalifa under the Viktor Series B
+text, 2026-12-07). A row is foreign when it keeps none of its source's names
+and numbers and brings at least 3 of its own, or contains an example line for
+a story that does not name the example's subject. A dropped row counts as
+missing: `translateItems` retries it alone, a repair keeps the draft it would
+have replaced, and the recheck keeps the stored row. The draft check itself
+does not look at relatedness, so the recheck cannot find such a row that is
+already stored. Migration 0045 seeds the calque and
 institution rules (open-weight, decision model, harness, hyperscaler;
 Senate = Thượng viện, Attorney General = Tổng chưởng lý, Governor = Thống
 đốc, White House = Nhà Trắng). Every item and translation row
@@ -2599,7 +2758,23 @@ once whatever came back: a page that refuses the bot (reuters.com 401,
 ft.com 403) and a teaser the page never improves (a techmeme permalink gives
 only the og:image already stored) both leave the queue. There is no retry.
 A summary another writer stores during the fetch keeps the row queued for
-one fetch of its own. `planBackfillUpdate` returns null when the write would
+one fetch of its own.
+**Picture retry.** Enrich runs the picture finder (`findItemMedia`: the
+original source page, the article's og tags, and for an arXiv abstract the
+first figure of its HTML rendition) once, when the story is new. A story whose
+fetch failed then, or that the finder could not serve until a later release,
+would stay imageless. After the legs above, `backfill-content` takes up to 8
+(`IMAGE_RETRY_CAP`) published stories of the last 72 hours with an empty
+`image_url` and `image_checked_version` (migration 0095) below
+`IMAGE_FINDER_VERSION`, highest `rank_score` first, and runs the same finder
+on each. The version is stored whatever came back, so a story is fetched once
+per version and not on every run; raise `IMAGE_FINDER_VERSION` when the finder
+gains a source or a filter. A picture found is stored only while `image_url`
+is still empty. The run step reads `picture retry: found X of Y imageless
+stories` when any were tried. It runs as its own durable step
+(`backfill-content-images`); a failure there is logged and does not fail
+`backfill-content`. A fetch that fails for a network reason counts as the
+story's try for that version. `planBackfillUpdate` returns null when the write would
 store what the row holds, so nothing is written or counted. Translation QA
 is cleared only when the summary changed, not for a new picture.
 Translate skips LLM only when explicit `source_lang='vi'` metadata marks a
@@ -2620,7 +2795,13 @@ title, or with `[…]`, "Read more", a trailing ellipsis, links, counters, an un
 sentence, or a number the source lacks. Rejected rows are asked for once
 more in the same step, each with a `fix` list of its reasons (temperature is
 0, so an unchanged prompt repeats the answer), while at least 25 s of the
-70 s budget is left. The prompt aims for 150 to 180 characters. An answer
+70 s budget is left. The prompt aims for 150 to 180 characters, says that
+is 25 to 30 words, and asks the model to count words and cut the least
+important detail past 30, since a list of specs is not a summary. On
+2026-12-12 that wording cut first-pass answers over 200 characters on
+deepseek-v4-flash from 36% to 15% and from 23% to 8% of 39 stories in two
+runs, and raised the share that passed every check on the first try from
+62% to 77% and from 72% to 85% (`plans/model-prompt-upgrade-2026-12.md`). An answer
 still over the budget after that (the retry's, else the first) keeps its
 leading whole sentences, at most two, within 200 characters
 (`shortenOverBudget`), and is written when the shorter text passes every
@@ -2640,6 +2821,10 @@ absent and the queue skips until the source changes. Before this, one such
 techmeme row was loaded again on each of 143 runs (2026-10-13 to 10-17);
 it cost no model calls, since an empty source is dropped before the call,
 but it held a queue slot and wrote "wrote 0/1" notes.
+The translate query honours the same mark: `buildMissingTranslationQuery`
+returns `en_no_text`, `translateInput` then sends the headline alone, and a
+VI row with a title and no summary counts as done. Before, the raw text went
+to the translator and a page tagline became the VI card summary (8c4408d9).
 After 3 tries (`item_llm_tries`) a row that keeps failing the guard waits 6
 hours between tries. `GET /api/admin/diagnostics` counts both kinds
 (`stuck.enSummaryNoText`, `stuck.enSummaryOver24h`).
@@ -2701,6 +2886,58 @@ stories). Trending with HN only tops out at 3 outlets; Google News reached 20.
 Enforcement (demoting or
 boosting) is not built; it waits for shadow data and the owner's thresholds.
 
+### 9c. Summary lengths (LLM, `worker/summary-lengths/`)
+
+Runs right after `backfill-en-summary`, as the `summary-lengths` step. It writes
+two more versions of each published story's card summary, `very_short` and
+`medium`, one row per story, language and length in `story_summaries`
+(migration 0093). The card summary itself (`short`) stays in
+`items.summary_en` and `translations.summary` and is never changed by this step.
+The API serves the rows only while `SUMMARY_LENGTHS_ENABLED = "1"`; the step
+writes them whatever the flag says. Limits live in `src/lib/summary-length.ts`.
+
+| Length                 | English                                             | Vietnamese                     |
+| ---------------------- | --------------------------------------------------- | ------------------------------ |
+| `very_short`           | 1 sentence, target 60 to 90, at most 100 characters | target 70 to 105, at most 120  |
+| `short` (today's card) | at most 200                                         | at most 230                    |
+| `medium`               | 2 to 4 sentences, target 280 to 380, at most 420    | target 320 to 440, at most 480 |
+
+- **Targets.** Published English-source stories of the last 7 days that have a
+  current English card summary. Stories of the last 48 hours first, then at
+  most 8 older ones a run. A story is due when a version has no row, its
+  `input_hash` changed (prompt version, title, card summary, source revision;
+  Vietnamese adds the English version it translates), or its row was rejected,
+  is 6 hours old and has under 3 attempts.
+- **Calls.** Batches of 4 stories, at most 6 calls and 120 s a run. One English
+  call (the title, the stripped source clipped at 1,200 characters and the card
+  summary, on `ANYROUTER_TRANSLATE_MODEL`), then one Vietnamese call that
+  translates the English versions with the house style and glossary. A story
+  with no Vietnamese card summary gets no Vietnamese call. The model's text is
+  fenced as untrusted data. A retry sends the stored reject reason as a `fix`.
+- **Checks, one length at a time** (`parse.ts`): length and sentence limits, a
+  finished sentence, Vietnamese at most 125% of the English of the same length,
+  every number in the source (Vietnamese: in the English version), `very_short`
+  shorter than the card summary, `medium` at least 1.4 times as long (else
+  `no_more_facts`: the reader then sees `short`), not the headline again, no
+  teaser or page chrome, the right language and the Vietnamese draft checks.
+  One bad length never rejects the other. A rejected length is stored with
+  `body = NULL` and its reason.
+- **Fallback.** A reader whose chosen length has no row sees `short` in the
+  same language, never the other language.
+- **Dry run.** `pnpm --filter @aidr/web agent run --steps summary-lengths-preview --wait`
+  builds and parses the first stories and writes nothing; the step line lists
+  `<id>/<lang>/<length>=<verdict>`.
+- **API.** While `SUMMARY_LENGTHS_ENABLED = "1"`, `GET /api/feed` carries
+  `summary_very_short`, `summary_very_short_vi` and `summary_lengths_v` (a
+  LEFT JOIN with `hidden_at` tested in the ON clause, so a hidden version or a
+  story with no row stays in the feed with a null) and says so in
+  `features.summaryLengths`; `GET /api/story/:id` also carries
+  `summary_medium` and `summary_medium_vi`. Medium stays out of the feed to
+  keep it under its 1 MB cap. With the flag off no key is sent. Email,
+  Telegram, Facebook, RSS and share cards keep `short`.
+- **Cost.** About 60 calls and 126K tokens a day on 120 stories, under a tenth
+  of the day's tokens.
+
 ### 10. TL;DR (LLM)
 
 Every run (30 minutes).
@@ -2756,6 +2993,16 @@ Every run (30 minutes).
 - Each bullet is a short digest (~2 sentences / 180–240 characters),
   not a headline and not a paragraph. The homepage clamps overflow to
   2 lines and sizes the thumbnail to that row.
+- `generateTldr` cuts the closing sentence of an EN bullet that shares under a
+  quarter of its content words with the cited items' title and summary
+  (`groundTldrBullets`, `worker/tldr-grounding.ts`), and the closing sentence
+  of the VI bullet citing the same items when it has as many sentences. The
+  prompt asks for two sentences, so a headline-only source got an invented one
+  ("The move targets both cyber defense and crisis handling."). 9 of 55
+  bullets over 2026-12-09 to 12-12 would be cut, 5 of them checked against
+  their sources. `review/digest.ts` fails `voice` on the same sentence and
+  accepts a one-sentence bullet of 80 characters or more. A VI bullet over
+  270 characters is flagged for the repair call.
 - `generateTldr` checks each `bullets_vi` entry against its cited items
   (`tldrBulletIssues`: knowledge-rule calques and wrong magnitude words)
   and sends the flagged bullets through one short repair call on the
@@ -2980,7 +3227,7 @@ chunk-by-chunk PNG validation.
   when a field is missing or too long, when it holds a number whose digits
   the title and abstract never state (`unsourcedNumbers`, digits compared
   without separators so `3,5` matches `3.5`), or when the Vietnamese has
-  no Vietnamese diacritics. A rejected English answer is a model miss and
+  no Vietnamese diacritics, or when it leaves "abstract" in English. A rejected English answer is a model miss and
   the chain moves on; a rejected Vietnamese one is stored as NULL and
   retried. An abstract under 300 characters gets no call.
 - **Figure.** Each language's explainer may carry `figure`, one diagram as
@@ -3062,10 +3309,10 @@ types and limits: `src/lib/explain.ts`. Spec:
   older server or a saved feed without it reads as off. The prepared text rides
   the story JSON only, not the feed.
 - **Reports.** `POST /api/report` with `{ item_id, kind: "explain", lang,
-  explain_kind, provenance }` (`worker/explain-reports.ts`) stores one
-  `explain_reports` row per reader (IP hash) and answer. iOS app only, 30 a day
-  per IP, 1 KB body. Any other key, answer text included, is a 400 (privacy
-  rule C6).
+  explain_kind, provenance }` (or a v2 body with `target: "explain"`; see
+  "Reader reports") stores one `reader_reports` row per reader (IP hash) and
+  answer. 30 reports a day per reader. Any other key, answer text included, is
+  a 400 (privacy rule C6).
 - **Dry run.** Step `explain-preview`: ignores the gate, builds and parses the
   first 8 pairs, writes nothing; the step line lists `<id>/<lang>=<verdict>`
   (`agent run --steps tldr,explain --wait`).
@@ -3571,14 +3818,20 @@ deliberately non-spammy.
   most 10 items, at most 40 MB of video). A generated share card never goes
   out with a video, as a still or as the poster, so a story with a video and
   only a share card sends the video alone. Email and the site still use the
-  card as the story's image. An over-cap album is dropped whole,
+  card as the story's image. A silent clip (a video track and no audio
+  track, a GIF saved as MP4 such as Twitter's `tweet_video`) is an animation
+  to Telegram and is refused in any `sendMediaGroup` (checked against the Bot
+  API, #1143): it is read from the `moov` handlers, goes out alone through
+  `sendVideo` when it is the story's only media, and otherwise stays out of
+  the album (`video:animation`), so the photo path carries the story. An
+  over-cap album is dropped whole,
   never truncated. A skip, or a call Telegram rejects, falls back to the
   photo path, then text. Durable multi-message delivery remains a follow-up.
 - **Fallback reasons are recorded.** Every downgrade (video to photo, photo
   to text) keeps its reason in `notifications.last_error` on the `sent` row
   as `fallback ok: <r1>; <r2>` (`fallback failed: ...` when the text send
   also failed) and in one `telegram_story_fallback` JSON console warning
-  (`story`, `reasons`, `delivered`). Reasons: `video:<unsafe_url|unreachable|
+  (`story`, `reasons`, `delivered`). Reasons: `video:<animation|unsafe_url|unreachable|
   size_unknown|oversized|not_mp4|duration_unknown|too_long>` (one per probed
   video), `album:too_many_items`, `album:over_byte_budget`,
   `video:plan_failed:<msg>`, `video:none_sendable`, `sendVideo:<Telegram
@@ -3924,10 +4177,17 @@ then this chat chain:
 
 - `deepseek/deepseek-v4-flash` (first since 2026-12-03; cluster gold F1 1.0
   with no false merge, 8 of 8 prod cluster calls at a median 11s over 48h)
-- `z-ai/glm-latest` (rolling alias, served `glm-5.2`). First from
-  2026-10-30 to 2026-12-03; by then it served 5 of 85 cluster calls and 5 of 61
-  score fallbacks in 48h, 76 cluster calls timing out at the 20s cap.
+- `anthropic/claude-haiku-5-5` (second since 2026-12-12; in two bench runs it
+  answered all 86 score and cluster calls at a p50 of 3 to 5s, scored 0.767
+  and 0.806 on score against DeepSeek's 0.678 and 0.622, and F1 0.549 and
+  0.611 on cluster against luna's 0.471 and 0.539)
 - `openai/gpt-5.6-luna` (last resort; cluster 3 of 3 in the 2026-10-10 bench)
+
+`z-ai/glm-latest` (rolling alias, served `glm-5.2`) left this chain on
+2026-12-12. It was first from 2026-10-30 to 2026-12-03 and second after that,
+but in the 48h before it left it served 0 of 9 cluster calls and 0 of 1 score
+fallback, every one a 20s timeout, so each DeepSeek miss waited 20s before
+luna. It answered 0 of 8 bench calls the same day.
 
 `google/gemma-latest` left this chain on 2026-12-03: it served 1 of 41
 cluster calls and 2 of 24 score fallbacks in 24h, its pool answering 502
@@ -3954,9 +4214,13 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate,
-summarize and the VI→EN generator run `google/gemma-latest`, then
-`deepseek/deepseek-v4-flash` (all concrete ids). The fallback came back on
+TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate and
+summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
+`anthropic/claude-sonnet-5-5` (all concrete ids). The VI→EN generator keeps
+its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
+2026-12-12, when DeepSeek's route started refusing about a third of calls as
+BYOK-only and the translate chain was down in 2 runs in 2 hours; in the local
+model bench it served 24 of 24 translate and summarize calls. The fallback came back on
 2026-12-03 (#1207): alone, gemma-latest served 189 of 2464 translate and 34
 of 276 summarize calls in 24h, and the translate and summarize chains were
 down in 21 and 31 of 46 runs. DeepSeek runs on its own upstream, so the

@@ -5,12 +5,6 @@ applies files in order and records each one in the `d1_migrations` ledger.
 There is no down script. This page says how to undo each migration by hand,
 and when to restore from Time Travel instead.
 
-Entry convention: every file in `apps/web/migrations/` has one line that
-starts with `## ` or `- ` followed by its exact file name (for example
-`## 0031_jev_panel_verdicts.sql`). `worker/__tests__/migration-rollback-notes.test.ts`
-fails when a migration has no such line, so a new migration cannot land
-without a note.
-
 Most migrations are additive and idempotent, so the default answer is: roll
 the Worker code back, leave the schema alone. Old code ignores the extra
 table, column and rows. Only run the SQL below if the schema itself must go.
@@ -886,6 +880,76 @@ manual `DELETE` or `UPDATE`):
   `DROP TABLE IF EXISTS explain_reports; DROP TABLE IF EXISTS story_related_checked; DROP INDEX IF EXISTS idx_story_related_item; DROP TABLE IF EXISTS story_related; DROP TABLE IF EXISTS story_explain;`.
   The prepared text is written again from the stored stories (at most 8 calls
   a run); the reports are lost.
+
+## 0093_story_summaries.sql
+
+- Change: one new table, `story_summaries` (the very short and medium versions
+  of a story's summary, per story and language). Written by the ingest
+  `summary-lengths` step; read by the API only while
+  `SUMMARY_LENGTHS_ENABLED = "1"`, which ships off.
+- Order: before the Worker that writes it. A Worker that runs first logs the
+  `summary-lengths` step as failed each run (the run goes on); nothing else
+  reads the table.
+- Rollback: set `SUMMARY_LENGTHS_ENABLED` off and roll the Worker back, then
+  `DROP TABLE IF EXISTS story_summaries;`. The versions are written again from
+  the stored stories (at most 12 stories a run).
+
+## 0094_reader_reports.sql
+
+- Change: one new table, `reader_reports`, with three indexes. It copies every
+  row of `media_reports` (image to `picture`, video to `video`) and
+  `explain_reports` (to `explain`) once; both old tables stay unread and
+  unwritten. Written by `POST /api/report` and read by `GET /api/admin/reports`
+  and the `list_reader_reports` MCP tool. The run that prunes old rows nulls
+  notes after 90 days and deletes reports after 365.
+- Order: before the Worker that writes it. Without the table `POST /api/report`
+  answers 503 (the app shows "couldn't send"), the admin reports route reports
+  the error in a 200, and the prune logs and moves on.
+- Rollback: roll the Worker back, then `DROP TABLE IF EXISTS reader_reports;`
+  (its indexes go with it). The old Worker writes `media_reports` and
+  `explain_reports` again; reports sent since the migration, summary,
+  translation, link and feedback ones included, are lost.
+
+## 0095_image_checked_version.sql
+
+- Change: one new nullable column, `items.image_checked_version`. Written by
+  the picture retry in `backfill-content` (`IMAGE_FINDER_VERSION`); NULL means
+  the story was never retried.
+- Order: before the Worker that writes it. A Worker that runs first logs
+  `backfill-content image retry failed` (no such column) each run and goes on;
+  nothing else reads the column.
+- Rollback: roll the Worker back, then
+  `ALTER TABLE items DROP COLUMN image_checked_version;`. The old Worker does
+  not read it. A rollback loses which stories were retried, so a redeploy
+  retries the recent imageless ones once more (at most 8 stories a run).
+
+## 0096_news_marketing_sources.sql
+
+- Change: upserts five probation `rss` rows, `niemanlab`, `pressgazette`,
+  `digiday`, `martech` and `adexchanger` (#1332), name/type/config only,
+  never `enabled`. Each has the AI title filter and `maxItems` 2.
+- Risk: none for existing rows. The runtime seed inserts the same rows on the
+  first ingest after deploy, so applying this file before or after the deploy
+  is equivalent. The rows add at most 10 items a run to the scorer.
+- Rollback: to stop the intake, set `enabled = 0` on the five ids. To remove
+  it, deploy the previous Worker first (its seed does not re-create the rows),
+  then `DELETE FROM sources WHERE id IN ('niemanlab', 'pressgazette',
+  'digiday', 'martech', 'adexchanger');`. Items already ingested keep their
+  `source_id` and stay readable.
+
+## 0097_content_version.sql
+
+- Change: creates `content_version`, one row (`id = 1`) with `version`,
+  `changed_at` and `purged_version`, seeded at version 1 and unpurged
+  (plans/cache-scale-2026-12.md). The Worker bumps it at each content change
+  and reads it on edition routes.
+- Risk: none for existing tables. Until a purge is recorded the edge keeps
+  each route's own short lifetime, so applying this file before the deploy
+  changes nothing a reader sees. A Worker without the table reads no state
+  and behaves as before.
+- Rollback: roll the Worker back, then `DROP TABLE content_version;`. The old
+  Worker does not read it. Dropping it under the new Worker is also safe: it
+  falls back to the short lifetimes and unversioned Worker-cache keys.
 
 ## Human steps
 

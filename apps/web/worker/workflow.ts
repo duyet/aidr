@@ -14,6 +14,7 @@ import { bindSentry, reportPipelineException } from "./bugsink.js";
 import type { ClusterGateTally } from "./cluster-gate.js";
 import type { ClusterRefTally } from "./cluster-refs.js";
 import { runHealthCheck } from "./health.js";
+import { announceContentChange } from "./ingest/announce-content.js";
 import { backfillContent } from "./ingest/backfill.js";
 import { backfillEnSummaries } from "./ingest/backfill-en-summary.js";
 import { backfillScores } from "./ingest/backfill-score.js";
@@ -67,6 +68,7 @@ import { createD1LlmCallLogger, pruneLlmCalls } from "./llm-call-log.js";
 import type { NotifyChannelReason } from "./notify/index.js";
 import { pushStep } from "./push/jobs.js";
 import { pruneSubscribeAttempts } from "./rate-limit.js";
+import { pruneReaderReports } from "./reader-reports.js";
 import {
   buildRunStats,
   type RunStepInfo,
@@ -74,6 +76,7 @@ import {
   serializeRunStats,
 } from "./run-stats.js";
 import type { SourceRunHealth } from "./source-health.js";
+import { generateSummaryLengths } from "./summary-lengths/step.js";
 import { sanitizeError } from "./telemetry-safe.js";
 import { toEpochSeconds } from "./time.js";
 import {
@@ -197,6 +200,7 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
 
     await pruneLlmCalls(this.env);
     await pruneSubscribeAttempts(this.env.DB);
+    await pruneReaderReports(this.env.DB);
 
     /** Fresh items from sources through the D1 write. Each chain step runs only
      * when the run selected it and every step before it (see `runChainStep`);
@@ -322,6 +326,9 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         clusterRefs = fresh.clusterRefs;
         liveTranslateDown = fresh.translateDown;
         await dispatchThumbRender(ctx, published);
+        if (published > 0 || merged > 0) {
+          await announceContentChange(ctx, "edge-purge-items", true);
+        }
       }
 
       if (!skipUnselectedStep(ctx, "backfill-content")) {
@@ -350,6 +357,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
         const enSummary = await backfillEnSummaries(ctx);
         backfillTranslateTokens += enSummary.tokens;
       }
+
+      // The very short and medium versions of each story's summary (§9c),
+      // after the English card summary they build on.
+      backfillTranslateTokens += await generateSummaryLengths(ctx);
 
       if (!skipUnselectedStep(ctx, "backfill-score")) {
         const backfillScore = await backfillScores(ctx);
@@ -425,6 +436,10 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       if (!skipUnselectedStep(ctx, "day-card")) {
         await prerenderDayCards(ctx);
       }
+
+      // Email, Telegram and push send readers to the site, so the edition
+      // the steps above finished must be what the site serves by then.
+      await announceContentChange(ctx, "edge-purge-content", true);
 
       if (!skipUnselectedStep(ctx, "email")) {
         emailsSent = await sendEmailDigest(ctx);
@@ -539,6 +554,9 @@ export class NewsIngestWorkflow extends WorkflowEntrypoint<Env> {
       } catch (error) {
         console.error("close-run d1 failed:", error);
       }
+      // A render that began before the last bump can be stored after its
+      // purge; this one, minutes later, removes it.
+      await announceContentChange(ctx, "edge-purge-final", false);
     }
   }
 }

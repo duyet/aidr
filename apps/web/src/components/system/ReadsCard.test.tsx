@@ -25,6 +25,7 @@ const reads: SystemReads = {
     { name: "outbound", reads: 12 },
   ],
   top_stories: [],
+  post_stats: [],
 };
 
 describe("ReadsCard", () => {

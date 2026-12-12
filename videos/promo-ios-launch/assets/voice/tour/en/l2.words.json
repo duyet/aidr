@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "Top",
+    "start": 0,
+    "end": 0.232
+  },
+  {
+    "id": "w1",
+    "text": "stories",
+    "start": 0.29,
+    "end": 0.627
+  },
+  {
+    "id": "w2",
+    "text": "first.",
+    "start": 0.685,
+    "end": 1.068
+  },
+  {
+    "id": "w3",
+    "text": "Search",
+    "start": 1.242,
+    "end": 1.498
+  },
+  {
+    "id": "w4",
+    "text": "any",
+    "start": 1.567,
+    "end": 1.73
+  },
+  {
+    "id": "w5",
+    "text": "topic.",
+    "start": 1.776,
+    "end": 2.415
+  }
+]

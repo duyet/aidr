@@ -235,6 +235,92 @@ describe("displayKeywordFromTopic", () => {
     expect(displayKeywordFromTopic("mcp")).toBe("MCP");
     expect(displayKeywordFromTopic("gpt-6-astra")).toBe("GPT-6 Astra");
   });
+
+  it("keeps a version's dots when it splits a kebab key into words", () => {
+    // trendingKey writes "claude-opus-5.5"; the old path skipped the split
+    // because of the dot and shipped "Claude-opus-5.5".
+    expect(displayKeywordFromTopic("claude-opus-5.5")).toBe("Claude Opus 5.5");
+    expect(displayKeywordFromTopic("gpt-6.1-sol")).toBe("GPT-6.1 Sol");
+    expect(displayKeywordFromTopic("gemini-3.8-flash")).toBe(
+      "Gemini 3.8 Flash"
+    );
+    expect(displayKeywordFromTopic("Claude Fable 5.2")).toBe(
+      "Claude Fable 5.2"
+    );
+  });
+});
+
+describe("one topic, one key", () => {
+  it("folds Unicode dashes, width forms and spacing into the ASCII key", () => {
+    const want = trendingKey("GPT-6.3 Astra");
+    expect(want).toBe("gpt-6.3-astra");
+    for (const dash of [
+      "\u2010",
+      "\u2011",
+      "\u2012",
+      "\u2013",
+      "\u2014",
+      "\u2015",
+      "\u2212",
+    ])
+      expect(trendingKey(`GPT${dash}6.3 Astra`)).toBe(want);
+    expect(trendingKey("GPT\u00a06.3\u2003 Astra")).toBe(want);
+    expect(trendingKey("ＧＰＴ-6.3 Astra")).toBe(want);
+  });
+
+  it("counts a headline name once however its hyphen is typed", () => {
+    const items = [
+      "Introducing GPT\u20116.3 Astra",
+      "OpenAI ships GPT-6.3 Astra to everyone",
+    ].map((title) => ({ title, tags: [], published_at: 10, sourceCount: 1 }));
+    const { counts, displayByKey } = collectTrendingCandidates(items, 0);
+    expect(counts.get("gpt-6.3-astra")).toBe(2);
+    expect([...counts.keys()].filter((k) => k.includes("astra"))).toHaveLength(
+      1
+    );
+    expect(displayByKey.get("gpt-6.3-astra")).toBe("GPT-6.3 Astra");
+  });
+
+  it("merges a tag and a headline name that differ only in case", () => {
+    const { counts } = collectTrendingCandidates(
+      [
+        {
+          title: "SoftBank Sells SkyVault",
+          tags: ["skyvault"],
+          published_at: 10,
+        },
+      ],
+      0
+    );
+    expect(counts.get("skyvault")).toBe(2);
+  });
+});
+
+describe("headline fragments are not names", () => {
+  it.each([
+    ["Source: OpenAI says it is optimistic about a 2027 IPO", []],
+    ["Sources: Salesforce is in talks to acquire Noma Security", []],
+    ["Meta's Muse Becomes No. 1 Free iPhone App Across All 27 EU Nations", []],
+    [
+      "Thinking Machines Releases Inkling 2 Mini Base Weights Under Apache 2.0 License",
+      [],
+    ],
+    ["ACE Music Open-Sources v1 Flash Model Built to Run on 8 GB VRAM", []],
+    [
+      "Google Moves TensorFlow to Maintenance Mode Starting With Version 2.22",
+      ["TensorFlow"],
+    ],
+  ])("%s", (title, want) => {
+    expect(extractTitleEntities(title)).toEqual(want);
+  });
+
+  it("still names a coined product after a headline verb", () => {
+    expect(
+      extractTitleEntities(
+        "MiniMax Open-Sources MFlashKV, an SSD KV Cache Engine"
+      )
+    ).toContain("MFlashKV");
+  });
 });
 
 describe("rankTrendingWithGrowth", () => {
@@ -440,6 +526,7 @@ describe("learned keywords stay under the denylist at read time", () => {
     "Claude Code",
     "Valuation",
     "Vietnam",
+    "Sources",
   ].map((keyword) => ({ keyword }));
 
   it("drops active keywords whose topic is now a denylisted theme", () => {
@@ -447,6 +534,19 @@ describe("learned keywords stay under the denylist at read time", () => {
       "OpenAI",
       "Claude Code",
       "Vietnam",
+    ]);
+  });
+
+  it("shows a legacy row in the form its topic now renders, once", () => {
+    const rows = [
+      { keyword: "Claude-opus-5.5", source_topic: "claude-opus-5.5" },
+      { keyword: "Gpt-6.1-sol", source_topic: "gpt-6.1-sol" },
+      { keyword: "Claude Opus 5.5", source_topic: "claude-opus-5.5" },
+      { keyword: "Sources", source_topic: "sources" },
+    ];
+    expect(readableLearnedKeywords(rows)).toEqual([
+      "Claude Opus 5.5",
+      "GPT-6.1 Sol",
     ]);
   });
 

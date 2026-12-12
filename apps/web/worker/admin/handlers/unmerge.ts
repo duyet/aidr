@@ -1,3 +1,4 @@
+import { contentChanged } from "../../../src/lib/edge-policy.js";
 import { purgeStoryHtml } from "../../../src/lib/global-html-cache.js";
 import type { Env } from "../../types.js";
 import { applyUnmerge, type BatchResult } from "../../unmerge/apply.js";
@@ -102,6 +103,7 @@ export async function unmergeItems(
     env,
     plan.canonicals.map(({ canonicalId }) => canonicalId)
   );
+  await contentChanged(env, { bump: true });
   return { dryRun: false, counts, applied, plan };
 }
 

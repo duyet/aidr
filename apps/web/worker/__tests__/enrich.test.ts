@@ -263,6 +263,27 @@ describe("enrichMissingContent", () => {
       expect(item.mediaManifest?.assets[0]?.url).toBe(item.imageUrl);
     });
 
+    it("reads past 400 KB of SVG figures to the first raster one (defect: 2509.24372 kept no picture)", async () => {
+      const longPaper = `<html><body>
+        <object type="image/svg+xml" data="2601.01234v1/fig1.svg"></object>
+        <p>${"x".repeat(450_000)}</p>
+        <img src="2601.01234v1/appendix-hist.png">
+      </body></html>`;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input) === "https://arxiv.org/html/2601.01234"
+            ? htmlResponse(longPaper)
+            : htmlResponse("<title>abs</title>")
+        )
+      );
+      const item = makeItem({ url: abs, summary: "A finished summary." });
+      await enrichMissingContent([item]);
+      expect(item.imageUrl).toBe(
+        "https://arxiv.org/html/2601.01234v1/appendix-hist.png"
+      );
+    });
+
     it("leaves the item alone when the paper has no HTML version", async () => {
       vi.stubGlobal(
         "fetch",

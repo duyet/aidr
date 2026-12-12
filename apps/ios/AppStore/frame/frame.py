@@ -18,12 +18,16 @@ import struct
 import subprocess
 import sys
 import urllib.parse
+import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 SHOTS_DOC = HERE.parent / "screenshots.md"
 FLATTEN = HERE.parent.parent / "scripts" / "flatten-png.py"
 # Output class -> (capture class, width, height).
 TARGETS = {"6.9": ("6.9", 1320, 2868), "6.5": ("6.9", 1284, 2778), "6.3": ("6.3", 1206, 2622)}
+# frame.html paints pixel (0, 0) this color once the phone is placed.
+READY = (0xF5, 0xC5, 0x19)
+BUDGETS_MS = (8000, 20000, 45000)
 NAME = re.compile(r"^(en|vi)-(\d\d)-([a-z0-9-]+)\.png$")
 ROW = re.compile(r"^\|\s*(\d\d)\s*\|\s*`([a-z0-9-]+)`\s*\|[^|]*\|([^|]*)\|([^|]*)\|")
 
@@ -57,6 +61,43 @@ def png_size(path):
     return struct.unpack(">II", path.read_bytes()[16:24])
 
 
+def placed(path):
+    """True when the render shows frame.html's ready pixel at (0, 0).
+
+    Chrome's --screenshot fires when its virtual time runs out, which can be
+    before the capture decodes and place() runs. Pixel (0, 0) of a PNG is the
+    first bytes of its first row, whatever the row filter, so no full decode.
+    """
+    data = path.read_bytes()
+    pos, idat, ctype = 8, b"", None
+    while pos < len(data):
+        (length,) = struct.unpack(">I", data[pos:pos + 4])
+        kind, body = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            ctype = body[9]
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    if ctype not in (2, 6):
+        return False
+    first = zlib.decompressobj().decompress(idat, 4)
+    return tuple(first[1:4]) == READY
+
+
+def render(browser, page, query, dest, width, height):
+    for budget in BUDGETS_MS:
+        subprocess.run(
+            [browser, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+             "--allow-file-access-from-files", "--force-device-scale-factor=1",
+             f"--window-size={width},{height}", f"--virtual-time-budget={budget}",
+             f"--screenshot={dest}", f"{page}?{query}"],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180,
+        )
+        if placed(dest):
+            return
+    sys.exit(f"frame.py: {dest} was captured before the phone was placed, {len(BUDGETS_MS)} tries")
+
+
 def main(raw, out):
     raw, out = pathlib.Path(raw), pathlib.Path(out)
     caps, browser, page = captions(), chrome(), (HERE / "frame.html").as_uri()
@@ -75,13 +116,7 @@ def main(raw, out):
                 sys.exit(f"frame.py: no caption for {shot.name} in {SHOTS_DOC.name}")
             dest = out / cls / shot.name
             query = urllib.parse.urlencode({"src": shot.resolve().as_uri(), "h": caption})
-            subprocess.run(
-                [browser, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-                 "--allow-file-access-from-files", "--force-device-scale-factor=1",
-                 f"--window-size={width},{height}", "--virtual-time-budget=8000",
-                 f"--screenshot={dest}", f"{page}?{query}"],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
-            )
+            render(browser, page, query, dest, width, height)
             if png_size(dest) != (width, height):
                 sys.exit(f"frame.py: {dest} is {png_size(dest)}, want {(width, height)}")
             made += 1

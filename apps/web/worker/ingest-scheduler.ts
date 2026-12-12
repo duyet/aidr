@@ -12,6 +12,7 @@ import {
   shouldSkipIngest,
 } from "./ingest-schedule.js";
 import { syncFacebookPostStats } from "./notify/facebook-insights.js";
+import { syncYoutubePostStats } from "./notify/youtube-stats.js";
 import type { Env } from "./types.js";
 import {
   type D1Runner,
@@ -47,6 +48,11 @@ export class NewsIngestScheduler extends DurableObject<Env> {
       await syncFacebookPostStats(this.env);
     } catch (error) {
       console.error("facebook post stats tick failed:", error);
+    }
+    try {
+      await syncYoutubePostStats(this.env);
+    } catch (error) {
+      console.error("youtube post stats tick failed:", error);
     }
   }
 

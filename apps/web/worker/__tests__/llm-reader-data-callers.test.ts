@@ -72,6 +72,10 @@ const CALL_SITES: Record<string, { readerData: boolean; why: string }> = {
     readerData: true,
     why: "reader suggestion text",
   },
+  "summary-lengths/step.ts#callModel": {
+    readerData: false,
+    why: "a published story's title, summary and source text",
+  },
   "topics.ts#mapUnseenTopics": {
     readerData: false,
     why: "model-generated topic tags",

@@ -495,7 +495,8 @@ describe("articleHead JSON-LD (NewsArticle)", () => {
   });
 
   it("uses the generated first-party card, not the upstream image_url", () => {
-    const head = articleHead(STORY, "en", { route: STORY_ROUTE });
+    const recent = { ...STORY, published_at: Math.floor(Date.now() / 1000) };
+    const head = articleHead(recent, "en", { route: STORY_ROUTE });
     const article = node<
       JsonLdNode & { image: { url: string; width: number; height: number } }
     >(head, "NewsArticle");

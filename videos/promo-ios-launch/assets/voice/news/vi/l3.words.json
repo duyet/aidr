@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "Tin",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "nào",
+    "start": 0.22,
+    "end": 0.4
+  },
+  {
+    "id": "w2",
+    "text": "cũng",
+    "start": 0.432,
+    "end": 0.56
+  },
+  {
+    "id": "w3",
+    "text": "xếp",
+    "start": 0.62,
+    "end": 0.8
+  },
+  {
+    "id": "w4",
+    "text": "hạng,",
+    "start": 0.848,
+    "end": 1.2
+  },
+  {
+    "id": "w5",
+    "text": "có",
+    "start": 1.253,
+    "end": 1.36
+  },
+  {
+    "id": "w6",
+    "text": "dẫn",
+    "start": 1.44,
+    "end": 1.68
+  },
+  {
+    "id": "w7",
+    "text": "nguồn.",
+    "start": 1.72,
+    "end": 2.08
+  }
+]

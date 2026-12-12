@@ -19,6 +19,7 @@ import { LangContext } from "../../lib/lang-context";
 import { withLang } from "../../lib/locale-url";
 import { usePrefs } from "../../lib/prefs";
 import { storyMarkdownUrl } from "../../lib/seo";
+import { noteSignal } from "../../lib/taste-store";
 import { topicStyle } from "../../lib/topic";
 import type { FeedItem, Lang } from "../../lib/types";
 import { useSuggestSelection } from "../../lib/use-suggest-selection";
@@ -100,6 +101,7 @@ export function StoryPage({
   );
 
   const openOriginal = () => {
+    noteSignal(item, "open");
     track("source_click", { item_id: item.id, placement: "row" });
     recordRead(item.id, "outbound");
   };

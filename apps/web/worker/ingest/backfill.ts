@@ -1,9 +1,11 @@
 import {
   BACKFILL_BATCH_SIZE,
   BACKFILL_CONTENT_CAP,
+  buildMissingImageQuery,
   buildMissingMediaQuery,
   buildMissingSummaryQuery,
   huggingNewsDetailUrl,
+  IMAGE_FINDER_VERSION,
   planBackfillUpdate,
   UNCHECKED_MEDIA_SQL,
 } from "../backfill.js";
@@ -14,7 +16,7 @@ import {
   prepareItemContentChangeLog,
   prepareTranslationQaInvalidation,
 } from "../d1-bind.js";
-import { fetchOgData } from "../enrich.js";
+import { fetchOgData, findItemMedia } from "../enrich.js";
 import { parseMediaManifest, serializeMediaManifest } from "../media.js";
 import { isMediaManifestSchemaError } from "../media-schema.js";
 import { recordStep } from "../run-stats.js";
@@ -22,7 +24,7 @@ import { fetchStoryDetailByUrl } from "../sources/huggingnews.js";
 import type { FetchedItem, FetchedItemSource } from "../sources/types.js";
 import type { Env } from "../types.js";
 import { safeStep } from "../workflow-step.js";
-import type { IngestContext } from "./context.js";
+import { type IngestContext, RANK_RECOMPUTE_WINDOW_SEC } from "./context.js";
 import { INSERT_ITEM_SOURCE_SQL } from "./write.js";
 
 /** First occurrence wins; an item missing both summary and media is
@@ -189,6 +191,105 @@ async function backfillContentRow(
   await env.DB.batch(statements);
 }
 
+/** One recent imageless story through the finder enrich uses. The version is
+ * stored whatever came back, so the story is not fetched again until
+ * `IMAGE_FINDER_VERSION` is raised. Both writes are guarded on the story
+ * still having no picture: one another writer stored during the fetch wins.
+ * Returns whether a picture was stored. */
+async function retryImageRow(
+  env: Env,
+  row: ContentBackfillRow,
+  sources: FetchedItemSource[]
+): Promise<boolean> {
+  const item: FetchedItem = {
+    url: row.url,
+    title: "",
+    publishedAt: 0,
+    sources,
+    mediaManifest: parseMediaManifest(
+      row.media_manifest,
+      row.image_url,
+      row.url
+    ),
+  };
+  await findItemMedia(item);
+  const plan = planBackfillUpdate(
+    {
+      summary: row.summary,
+      imageUrl: row.image_url,
+      mediaManifest: row.media_manifest,
+      articleUrl: row.url,
+    },
+    { imageUrl: item.imageUrl, mediaManifest: item.mediaManifest }
+  );
+  const found = plan?.imageUrl != null;
+  await env.DB.prepare(
+    `UPDATE items SET
+       image_url = COALESCE(?, image_url),
+       media_manifest = COALESCE(?, media_manifest),
+       image_checked_version = ?
+     WHERE id = ? AND (image_url IS NULL OR image_url = '')`
+  )
+    .bind(
+      nn(plan?.imageUrl ?? null),
+      plan ? serializeMediaManifest(plan.mediaManifest) : null,
+      IMAGE_FINDER_VERSION,
+      nn(row.id)
+    )
+    .run();
+  return found;
+}
+
+/** Published stories of the last 3 days with no picture get the current
+ * finder once per `IMAGE_FINDER_VERSION`, top of the edition first, up to
+ * `IMAGE_RETRY_CAP` a run. Enrich runs the finder only on a fresh item, so a
+ * story whose fetch failed then, or that the finder could not serve until a
+ * later release, had no second try. A failure here never fails the step. */
+async function retryMissingImages(
+  env: Env
+): Promise<{ tried: number; found: number }> {
+  let tried = 0;
+  let found = 0;
+  try {
+    const since = Math.floor(Date.now() / 1000) - RANK_RECOMPUTE_WINDOW_SEC;
+    const { results } = await env.DB.prepare(
+      buildMissingImageQuery(since)
+    ).all<ContentBackfillRow>();
+    const rows = results ?? [];
+    if (rows.length === 0) return { tried, found };
+    const { results: sourceResults } = await env.DB.prepare(
+      `SELECT item_id, url FROM item_sources
+       WHERE kind = 'source' AND url IS NOT NULL
+         AND item_id IN (${rows.map(() => "?").join(", ")})
+       ORDER BY item_id, position`
+    )
+      .bind(...rows.map((row) => nn(row.id)))
+      .all<{ item_id: string; url: string }>();
+    const sourceRows = sourceResults ?? [];
+    for (const batch of chunk(rows, BACKFILL_BATCH_SIZE)) {
+      await Promise.all(
+        batch.map(async (row) => {
+          try {
+            const sources = sourceRows
+              .filter((source) => source.item_id === row.id)
+              .map((source) => ({ kind: "source" as const, url: source.url }));
+            tried++;
+            if (await retryImageRow(env, row, sources)) found++;
+          } catch (error) {
+            console.error(
+              `backfill-content image retry failed (${row.id}):`,
+              error
+            );
+          }
+        })
+      );
+    }
+  } catch (error) {
+    console.error("backfill-content image retry failed:", error);
+  }
+  return { tried, found };
+}
+
 /** Backfills existing (pre-enrichment) published items still missing a
  * summary or media. Drains the backlog a few items per run rather
  * than trying to catch up all at once. */
@@ -230,12 +331,21 @@ export async function backfillContent(ctx: IngestContext): Promise<number> {
     },
     { rethrowErrors: true }
   );
+  const images = await safeStep(
+    step,
+    "backfill-content-images",
+    { tried: 0, found: 0 },
+    () => retryMissingImages(env)
+  );
   recordStep(
     steps,
     "backfill-content",
     backfilled === 0
       ? "0 candidates backfilled"
-      : `backfilled ${backfilled} summaries`
+      : `backfilled ${backfilled} summaries`,
+    images.tried === 0
+      ? undefined
+      : `picture retry: found ${images.found} of ${images.tried} imageless stories`
   );
   return backfilled;
 }

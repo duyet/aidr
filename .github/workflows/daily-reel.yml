@@ -12,15 +12,12 @@ run-name: Daily Reel${{ inputs.date && format(' {0}', inputs.date) || '' }}${{ i
 # Every public step is idempotent (videos/daily-news/README.md "Automated run").
 # The Worker starts the day's live run right after the 08:00 Asia/Ho_Chi_Minh
 # digest (apps/web/worker/daily-reel-dispatch.ts: workflow_dispatch with
-# dry_run=false and the date), so the video is up by about 09:00 local.
-# GitHub fired the old 02:30 UTC cron 5 to 22 hours late, so the cron is only
-# a backstop now: the plan job skips it when a live run of the date exists.
+# dry_run=false and the date), so the video is up by about 09:00 local. When
+# the Worker cannot, daily-reel-kick.yml dispatches it the same way. There is
+# no cron here: GitHub fired the old one 5 to 22 hours late, past local
+# midnight, and its skipped runs read as green while nothing posted.
 # Manual runs default to dry_run: render + gate + print the posting plan.
 on:
-  schedule:
-    # 10:30 Asia/Ho_Chi_Minh: after the Worker's dispatch window (08:00 to
-    # 10:00), so an on-time fire never races it.
-    - cron: "30 3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -40,19 +37,13 @@ permissions:
   contents: read
 
 jobs:
-  # Resolves the date once and decides whether a scheduled (backstop) run
-  # renders. It skips before the 08:00 digest, when a cron that fired past
-  # local midnight would render the next day too early, and when a live run
-  # of the date already exists (the Worker's dispatch or a manual rerun), since
-  # a second run re-voices on a fresh runner. Dispatched runs always render.
+  # Resolves the date once, so a run that starts across local midnight keeps
+  # the date it was started for.
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      actions: read
     outputs:
       date: ${{ steps.date.outputs.date }}
-      run: ${{ steps.guard.outputs.run }}
     steps:
       - name: Resolve date
         id: date
@@ -63,40 +54,16 @@ jobs:
           [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad date $d" >&2; exit 1; }
           echo "date=$d" >> "$GITHUB_OUTPUT"
 
-      - name: Backstop guard
-        id: guard
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          DATE: ${{ steps.date.outputs.date }}
-        run: |
-          run=true
-          if [ "$EVENT" = schedule ]; then
-            hour=$(TZ=Asia/Ho_Chi_Minh date +%-H)
-            live=$(gh run list -R "$GITHUB_REPOSITORY" -w daily-reel.yml -e workflow_dispatch -L 50 --json displayTitle \
-              -q "[.[] | select(.displayTitle == \"Daily Reel $DATE\")] | length")
-            if [ "$hour" -lt 8 ]; then
-              echo "Backstop: $hour:00 local is before the 08:00 digest; the Worker starts $DATE's run after it"
-              run=false
-            elif [ "$live" -gt 0 ]; then
-              echo "Backstop: a live run of $DATE already exists; nothing to do"
-              run=false
-            fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "date $DATE · event $EVENT · run $run"
-
   reel:
     needs: plan
-    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: production
     env:
       CI: "true"
       AIDR_NO_HEYGEN: "1"
-      # schedule → live; dispatch → live only when dry_run is unticked.
-      LIVE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+      # Live only when dry_run is unticked.
+      LIVE: ${{ inputs.dry_run == false }}
     defaults:
       run:
         working-directory: videos/daily-news

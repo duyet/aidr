@@ -1,24 +1,14 @@
 ---
+
 name: bugsink-triage
 description: Check Bugsink (duyet.bugsink.com) for new aidr errors, triage them, file deduped GitHub issues, fix code bugs in parallel background subagents, auto-merge + deploy + validate each fix (rollback on failure), and send one herdr-desk notification per run. Use whenever the user mentions Bugsink, Sentry-style errors, production exceptions, "check bugs", "triage errors", "any new crashes", or when herdr-desk runs the `local:bugsink` job — even if they don't name Bugsink explicitly.
 ---
 
 # Bugsink triage
 
-Turns production errors in Bugsink into tracked GitHub issues and, when the fix is clear, a reviewed PR. It runs unattended from herdr-desk, so every step must be safe to repeat: re-running it an hour later must not file duplicates or spam Telegram.
+Turns production errors in Bugsink into tracked GitHub issues and, when the fix is clear, a PR. It runs unattended from herdr-desk, so every step must be safe to repeat: a re-run an hour later files no duplicates and sends no repeat notice. All Bugsink calls go through `scripts/bugsink`, which reads `BUGSINK_API_TOKEN` from the env or `.env.local`. Never echo or `cat` the token.
 
-All Bugsink and notify calls go through `scripts/bugsink` (run from the repo root). It reads `BUGSINK_API_TOKEN` from the env or `.env.local` and never prints it — don't echo or `cat` the token yourself either.
-
-```bash
-S=.agents/skills/bugsink-triage/scripts/bugsink
-$S issues aidr                 # open issues (unresolved, unmuted) as JSON
-$S event <issue-uuid>          # latest event: message, exception, tags, stacktrace
-$S existing AIDR-7             # GitHub issues titled "[bugsink AIDR-7]", any state
-$S file AIDR-7 "<title>" body.md
-$S comment <issue-uuid> "Tracked in <gh url>"
-$S resolve <issue-uuid> <merged PR url>   # only after deploy + validation pass
-$S notify "<message>"
-```
+`S=.agents/skills/bugsink-triage/scripts/bugsink`. `$S` with no argument prints its commands (`issues`, `event`, `existing`, `file`, `comment`, `resolve`, `notify`). Resolve only after the deploy and validation pass.
 
 `DRY_RUN=1` turns every write (issue, comment, notify) into a printed line. `BUGSINK_FIXTURE=<dir>` reads canned JSON instead of the network. Use both when testing this skill.
 
@@ -31,13 +21,10 @@ $S notify "<message>"
    - Closed issue exists and Bugsink still shows it open → it's a regression. File a new issue that links the old one.
 
 3. **Triage.** Read `$S event <uuid>` and put each issue into one bucket:
-
-   | Bucket | Signal | Action |
-   |---|---|---|
-   | **health-alert** | `logger: aidr.health` or `tags.kind: health` | The worker already files these with label `aidr-alert` (`apps/web/worker/owner-alerts.ts`). Run `gh issue list -R duyet/aidr --label aidr-alert --state open`. Never file these here: the worker owns them, and a second filer means duplicates. Note the matching `aidr-alert` issue, or "worker hasn't filed yet", in the summary. |
-   | **ops** | Provider 429/5xx, network timeouts, upstream quota, "chain exhausted" | File an issue if none exists. Never open a code PR — a code change won't fix someone else's outage. |
-   | **code-bug** | Exception with a stack frame in `apps/` or `packages/`: TypeError, bad null access, parse error, wrong SQL | File the issue, then try a fix (step 5). |
-   | **noise** | Bot traffic, browser extensions, one-off events older than 7 days | Don't file. List it in the summary so the owner can mute it in Bugsink. |
+   - **health-alert** (`logger: aidr.health` or `tags.kind: health`): the worker already files these with label `aidr-alert` (`apps/web/worker/owner-alerts.ts`). Run `gh issue list -R duyet/aidr --label aidr-alert --state open`. Never file these here, because a second filer means duplicates. Note the matching `aidr-alert` issue, or "worker hasn't filed yet", in the summary.
+   - **ops** (provider 429/5xx, network timeouts, upstream quota, "chain exhausted"): file an issue if none exists. Never open a code PR, since a code change won't fix someone else's outage.
+   - **code-bug** (an exception with a stack frame in `apps/` or `packages/`: TypeError, bad null access, parse error, wrong SQL): file the issue, then try a fix (step 5).
+   - **noise** (bot traffic, browser extensions, one-off events older than 7 days): don't file. List it in the summary so the owner can mute it in Bugsink.
 
    Severity is `P1` (user-facing or pipeline-blocking: ingest, ranking, publish, email, Telegram), `P2` (degraded), or `P3` (cosmetic or rare).
 
@@ -71,8 +58,7 @@ $S notify "<message>"
      > - Run the "change" level of `.agents/skills/aidr-validate/SKILL.md`: lint, the test, check-types. Don't run `build`, because parallel builds run out of memory.
      > - If validation passes, push and open a PR with `Fixes #<n>` and the evidence table.
      > - If the cause is unclear, needs a product decision, or validation fails: comment your findings on #<n> and open no PR.
-     > - Never merge or deploy. Report the PR URL or "no PR" with the reason.
-   - **You handle merge and deploy yourself.** Only the orchestrator merges and deploys, never the children. You can't hand off everything, because deploys must stay serialized.
+     > - Never merge or deploy. Report the PR URL or "no PR" with the reason. - **You handle merge and deploy yourself.** Only the orchestrator merges and deploys, never the children. You can't hand off everything, because deploys must stay serialized.
 
 6. **Ship one PR at a time.** When the children are done, take each PR one by one, P1 first. Merging to `master` deploys production through `deploy-web.yml`, so each merge is a release. Doing them one at a time means a bad deploy points at exactly one PR.
    1. Wait for CI: `gh pr checks <pr> --watch`. If a check fails, leave the PR open, comment the failure, and move to the next PR.
@@ -91,18 +77,8 @@ $S notify "<message>"
    6. **Resolve once validated.** When validation passes, mark the Bugsink issue done: `$S resolve <uuid> <merged PR url>` (it comments the PR, then resolves), and close the GitHub issue if `Fixes #<n>` didn't. If the error comes back, Bugsink reopens it as a regression and the next run handles it (step 2).
    - Never auto-merge release-please PRs (`chore(main): release …`). Only ship `fix/bugsink-*` PRs opened by this run.
 
-7. **Notify once**, and only if something changed this run (new issue, regression, PR opened, deployed, or rolled back). One message:
-
-   ```
-   🐞 Bugsink aidr: 2 new, 1 regression
-   • AIDR-7 P1 code-bug → #281, PR #282 merged + deployed ✅ validated
-   • AIDR-8 P2 ops → #283
-   • AIDR-9 P2 code-bug → PR #285 rolled back ❌ (/api/health degraded)
-   • AIDR-1 health-alert → already #270
-   ```
-
-   `$S notify "<message>"`. If notify fails, record that in `changes.md` and carry on; a failed notification must not fail the run.
+7. **Notify once**, and only if something changed this run (new issue, regression, PR opened, deployed or rolled back): `$S notify "<message>"`, one line per issue with its bucket, issue or PR link and validation result. A failed notice goes in `changes.md` and must not fail the run.
 
 ## Report
 
-End with the same summary: per issue, the bucket, what you did, and links. Also list what you skipped and why. For each shipped PR, include the deploy run and the aidr-validate evidence table. Say plainly when a step failed or was skipped; don't hide it.
+End with a summary per issue: the bucket, what you did, and links. For each shipped PR, include the deploy run and the aidr-validate evidence table. List what you skipped and why, and say plainly when a step failed or was skipped.

@@ -17,7 +17,7 @@ export const ASSET_HISTORY_PATH = "asset-history.json";
  * How long a file stays servable after the last build that emitted it was
  * replaced. `html-cache.test.ts` holds every HTML cache policy under it.
  */
-export const ASSET_RETENTION_MS = 48 * 60 * 60 * 1000;
+export const ASSET_RETENTION_MS = 9 * 24 * 60 * 60 * 1000;
 
 /**
  * Retention runs from the deploy that replaced a file's last build, not the
@@ -100,6 +100,8 @@ interface AssetCarryPlan {
 /**
  * The live build's files that the new build lacks retire `now`. Files that
  * retired earlier keep their time, so re-carrying never extends them.
+ * `pinned` files (chunks a shipped static page loads, `static-pages.ts`) are
+ * carried past retention for as long as a page names them.
  *
  * `carry` lists the newest retired files first, ties by path. The download
  * step can hit its deadline, and the build just replaced is the one whose
@@ -109,17 +111,24 @@ export function planAssetCarry(
   current: readonly string[],
   live: AssetHistory,
   now: number,
-  retentionMs: number = ASSET_RETENTION_MS
+  retentionMs: number = ASSET_RETENTION_MS,
+  pinned: readonly string[] = []
 ): AssetCarryPlan {
   assertAssetPaths(current, "the build");
+  assertAssetPaths(pinned, "the static pages");
   const building = new Set(current);
+  const pins = new Set(pinned);
   const retired: Record<string, number> = {};
   for (const [path, replacedAt] of Object.entries(live.retired)) {
-    if (building.has(path) || now - replacedAt >= retentionMs) continue;
+    if (building.has(path)) continue;
+    if (now - replacedAt >= retentionMs && !pins.has(path)) continue;
     retired[path] = replacedAt;
   }
   for (const path of live.built) {
     if (!building.has(path)) retired[path] = now;
+  }
+  for (const path of pins) {
+    if (!building.has(path) && !(path in retired)) retired[path] = now;
   }
   return {
     history: { built: [...building].sort(), retired },
@@ -238,7 +247,10 @@ export function timedFetch(
 type Get = (url: string, init?: RequestInit) => Promise<Response>;
 
 const ATTEMPTS = 3;
-const CONCURRENCY = 8;
+/** 9 days of retired files is about 6K files and 200 MB. Measured 2026-12-12
+ *  from one host: 24 at a time is about 39 files a second (2.6 min for 6K),
+ *  8 at a time about 16 (over the 5-minute deadline). */
+export const CARRY_CONCURRENCY = 24;
 
 async function html(get: Get, url: string): Promise<string> {
   const res = await get(url, { headers: { accept: "text/html" } });
@@ -407,6 +419,8 @@ export interface CarryOptions {
   base: string;
   /** Asset paths the new build emitted (`assets/index-abc.js`). */
   built: readonly string[];
+  /** Asset paths shipped static pages load; carried past retention. */
+  pinned?: readonly string[];
   now: number;
   save: (path: string, bytes: Uint8Array) => void;
   warn: (message: string) => void;
@@ -449,7 +463,9 @@ export async function carryLiveAssets(
   const plan = planAssetCarry(
     options.built,
     await liveHistory(get, base, now, warn),
-    now
+    now,
+    ASSET_RETENTION_MS,
+    options.pinned
   );
 
   let carried = 0;
@@ -459,7 +475,7 @@ export async function carryLiveAssets(
     warn(`not carried: /${path}: ${reason}`);
   };
   await Promise.all(
-    Array.from({ length: CONCURRENCY }, async () => {
+    Array.from({ length: CARRY_CONCURRENCY }, async () => {
       while (queue.length > 0 && msLeft() > 0) {
         const path = queue.shift() as string;
         const fetched = await download(get, sleep, msLeft, base, path);

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "w0",
+    "text": "Tin",
+    "start": 0,
+    "end": 0.08
+  },
+  {
+    "id": "w1",
+    "text": "chính",
+    "start": 0.133,
+    "end": 0.4
+  },
+  {
+    "id": "w2",
+    "text": "lên",
+    "start": 0.46,
+    "end": 0.64
+  },
+  {
+    "id": "w3",
+    "text": "đầu.",
+    "start": 0.72,
+    "end": 1.04
+  },
+  {
+    "id": "w4",
+    "text": "Tìm",
+    "start": 1.16,
+    "end": 1.44
+  },
+  {
+    "id": "w5",
+    "text": "theo",
+    "start": 1.488,
+    "end": 1.68
+  },
+  {
+    "id": "w6",
+    "text": "chủ",
+    "start": 1.74,
+    "end": 1.92
+  },
+  {
+    "id": "w7",
+    "text": "đề.",
+    "start": 2.027,
+    "end": 2.4
+  }
+]

@@ -9,6 +9,7 @@ import {
   renderedStoryCardUrls,
 } from "./og-cards";
 import { storyCardUrl } from "./seo";
+import { SITE_OG_HOME_IMAGE_URL, STORY_OG_CARD_WINDOW_SEC } from "./site";
 import { storyOgHash } from "./story-og";
 import type { FeedItem } from "./types";
 
@@ -34,6 +35,9 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     ...overrides,
   };
 }
+
+/** An hour after the fixture story was published: inside the card window. */
+const FRESH = 1_790_000_000 + 3600;
 
 function dbWith(rows: Record<string, unknown>[] | Error): DbReader {
   return {
@@ -62,11 +66,13 @@ describe("story card URL on the page", () => {
     expect(urls).toEqual({
       vi: `https://og.aidr.today/og-story/${hash}/vi.png`,
     });
-    expect(storyCardUrl({ ...story, og_card_urls: urls }, "vi")).toBe(urls.vi);
-    // The English card is not rendered yet: Worker route.
-    expect(storyCardUrl({ ...story, og_card_urls: urls }, "en")).toContain(
-      `/api/og/${story.id}.png`
+    expect(storyCardUrl({ ...story, og_card_urls: urls }, "vi", FRESH)).toBe(
+      urls.vi
     );
+    // The English card is not rendered yet: Worker route.
+    expect(
+      storyCardUrl({ ...story, og_card_urls: urls }, "en", FRESH)
+    ).toContain(`/api/og/${story.id}.png`);
   });
 
   it("falls back when the story changed after the render", async () => {
@@ -77,9 +83,9 @@ describe("story card URL on the page", () => {
       item()
     );
     expect(urls).toEqual({});
-    expect(storyCardUrl({ ...item(), og_card_urls: urls }, "vi")).toContain(
-      "/api/og/"
-    );
+    expect(
+      storyCardUrl({ ...item(), og_card_urls: urls }, "vi", FRESH)
+    ).toContain("/api/og/");
   });
 
   it("falls back for a card drawn without its photo", async () => {
@@ -98,7 +104,9 @@ describe("story card URL on the page", () => {
     expect(
       await renderedStoryCardUrls(dbWith(new Error("no such table")), item())
     ).toEqual({});
-    expect(storyCardUrl(item(), "en")).toContain(`/api/og/${item().id}.png`);
+    expect(storyCardUrl(item(), "en", FRESH)).toContain(
+      `/api/og/${item().id}.png`
+    );
   });
 });
 
@@ -167,5 +175,30 @@ describe("pending cards", () => {
     expect(parseCardAcks({ cards: [{ ...ok, hash: "x" }] })).toBeNull();
     expect(parseCardAcks({ cards: [{ ...ok, item_id: "../" }] })).toBeNull();
     expect(parseCardAcks({})).toBeNull();
+  });
+});
+
+describe("archive story card URL", () => {
+  // Defect: every archive story page linked /api/og, whose only answer for a
+  // story past the card window is a redirect to the home card. Crawlers
+  // fetched it about 11K times a day, each one a Worker request.
+  it("links the static home card past the card window, without the Worker", () => {
+    const old = item();
+    const url = storyCardUrl(
+      old,
+      "en",
+      old.published_at + STORY_OG_CARD_WINDOW_SEC + 1
+    );
+    expect(url).toBe(SITE_OG_HOME_IMAGE_URL);
+    expect(url).not.toContain("/api/");
+  });
+
+  it("keeps a rendered card for an archive story", () => {
+    const old = item({
+      og_card_urls: { en: "https://og.aidr.today/x/en.png" },
+    });
+    expect(
+      storyCardUrl(old, "en", old.published_at + STORY_OG_CARD_WINDOW_SEC + 1)
+    ).toBe("https://og.aidr.today/x/en.png");
   });
 });

@@ -348,6 +348,56 @@ describe("api/thumb/$id", () => {
     expect(transforms).toEqual([]);
   });
 
+  it("draws a hotlink-blocked resizer URL from the original file it wraps, under the resizer URL's key (defect: Politico's dims4 URL answers 403, so the row had no thumbnail)", async () => {
+    const original =
+      "https://static.politico.com/b4/68/photo/downloads/2276249928";
+    const resizer = `https://www.politico.com/dims4/default/resize/1200/quality/90/format/jpg?url=${encodeURIComponent(original)}`;
+    sqlite
+      .prepare(
+        "UPDATE items SET image_url = ?, media_manifest = NULL WHERE id = ?"
+      )
+      .run(resizer, ID);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        return url === original
+          ? new Response("jpeg-bytes", {
+              headers: { "content-type": "image/jpeg" },
+            })
+          : new Response("<html>denied</html>", {
+              status: 403,
+              headers: { "content-type": "text/html" },
+            });
+      })
+    );
+    const res = await call(resizer);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/webp");
+    expect(fetched).toEqual([resizer, original]);
+    expect(puts).toEqual([await storyThumbKey(resizer)]);
+  });
+
+  it("does not follow a resizer's url= to a private host", async () => {
+    const resizer =
+      "https://www.politico.com/dims4/default/resize/1200/quality/90/format/jpg?url=http%3A%2F%2F10.0.0.1%2Fsecret.jpg";
+    sqlite
+      .prepare(
+        "UPDATE items SET image_url = ?, media_manifest = NULL WHERE id = ?"
+      )
+      .run(resizer, ID);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        return new Response("denied", { status: 403 });
+      })
+    );
+    const res = await call(resizer);
+    expect(res.status).toBe(302);
+    expect(fetched).toEqual([resizer]);
+  });
+
   it("sends the browser to the publisher URL when the publisher answers non-image", async () => {
     publisherAnswers(
       () => new Response("<html>", { headers: { "content-type": "text/html" } })

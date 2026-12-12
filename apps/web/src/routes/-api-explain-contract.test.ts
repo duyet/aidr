@@ -74,6 +74,7 @@ describe("GET /api/story/:id", () => {
     expect(getStory.mock.lastCall?.[2]).toEqual({
       related: true,
       explain: true,
+      summaryLengths: false,
     });
     for (const flag of [undefined, "0", "true", ""]) {
       getStory.mockClear();
@@ -81,6 +82,7 @@ describe("GET /api/story/:id", () => {
       expect(getStory.mock.lastCall?.[2], String(flag)).toEqual({
         related: true,
         explain: false,
+        summaryLengths: false,
       });
     }
   });
@@ -104,10 +106,14 @@ describe("GET /api/story/:id", () => {
 
 describe("GET /api/feed", () => {
   it('carries features.explain, true only for "1"', async () => {
-    expect((await feedJson("1")).features).toEqual({ explain: true });
+    expect((await feedJson("1")).features).toEqual({
+      explain: true,
+      summaryLengths: false,
+    });
     for (const flag of [undefined, "0", "true", ""]) {
       expect((await feedJson(flag)).features, String(flag)).toEqual({
         explain: false,
+        summaryLengths: false,
       });
     }
   });

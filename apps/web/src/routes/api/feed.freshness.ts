@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { readContentState } from "../../lib/content-version";
 import { readPrimarySession } from "../../lib/db";
 import {
   FEED_FRESHNESS_ERROR_CACHE_CONTROL,
@@ -27,8 +28,11 @@ export async function feedFreshnessHandler({
     const db: D1Database | undefined = env?.DB;
     if (!db) return freshnessError("D1 binding DB not configured");
 
-    const freshness = await getFeedFreshness(readPrimarySession(db));
-    return feedFreshnessResponse(freshness);
+    const [freshness, content] = await Promise.all([
+      getFeedFreshness(readPrimarySession(db)),
+      readContentState(db),
+    ]);
+    return feedFreshnessResponse({ ...freshness, content });
   } catch (e) {
     console.error("feed freshness:", e);
     return freshnessError("query failed");

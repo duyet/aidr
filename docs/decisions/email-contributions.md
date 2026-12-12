@@ -35,119 +35,20 @@ sender MTA ─▶ Cloudflare Email Routing (submit@aidr.today)
 
 ## Sender validation (apps/email)
 
-Every check fails closed. Nothing is ever sent back from the email Worker
-(no backscatter). Only oversize mail is rejected at SMTP time
-(`setReject`), which makes the sending server, not us, tell the sender.
+Every check fails closed, and the email Worker sends nothing back, so there is no backscatter. Only oversize mail (over 1 MiB) is rejected at SMTP time, so the sending server tells the sender. The checks run in order in `src/intake.ts` (`loop.ts`, `auth.ts`, `identity.ts`, `body.ts`) and are tested in `apps/email/test/intake.test.ts`. The reasons behind them:
 
-1. Size: `rawSize` over 1 MiB is rejected before the stream is read.
-   Attachments are parsed by postal-mime but never read or stored.
-2. Loop guard (`src/loop.ts`): ignore when the envelope sender is empty, is
-   `MAILER-DAEMON`/`postmaster`/`noreply`-style, or is any `@aidr.today`
-   address; when `Auto-Submitted` is anything but `no`; when `Precedence` is
-   bulk/list/junk/auto_reply; when `List-Id`, `List-Unsubscribe`,
-   `X-Autoreply`, `X-Autorespond` or `X-Auto-Response-Suppress` is set; when
-   the content type is `multipart/report` (DSN/MDN).
-3. Header `From` must equal the envelope sender. Forwarding services that
-   rewrite the envelope (SRS) are not supported in v1.
-4. Authentication (`src/auth.ts`): Email Routing already rejects mail that
-   fails both SPF and DKIM, and mail that fails a DMARC reject policy. That
-   is not enough: `gmail.com` publishes `p=none`, so anyone can DKIM-sign
-   with their own domain and put a Gmail address in `From:`. We read the
-   `Authentication-Results` header with Cloudflare's authserv-id, looking
-   only above the first `Received:` line (every relay prepends one, so a
-   header the sender wrote, even with Cloudflare's id, sits below it), and
-   require a pass aligned with the From domain: `dkim=pass` with `header.d`
-   equal to or a parent of it, or `spf=pass` with `smtp.mailfrom` in it.
-   `dmarc=fail` always ignores. No such header: ignore.
-5. Identity (`src/identity.ts`): the address (lowercased) must match exactly
-   one live `clerk_users.email` with `email_verified = 1` (duplicates are
-   ambiguous and ignored), or any address in `clerk_verified_emails` (0041)
-   for exactly one live account. Those rows are the addresses Clerk already
-   marks verified, rewritten on each webhook and clerk-sync. `email_verified`
-   (migration 0040) is Clerk's own
-   `verification.status === "verified"` for that address, written by the
-   Clerk webhook and by `POST /api/admin/clerk-sync`
-   (`clerkEmailVerified` in `worker/clerk-users.ts`).
-6. Dedupe on a hash of `Message-ID`; at most 20 stored messages per user per
-   day.
-
-Ignored mail becomes an `inbound_emails` row with `status = 'ignored'`, the
-reason and a 16-char sender hash, and nothing else: no address, no subject,
-no text. At most 200 such rows are written per hour so a flood cannot fill
-D1; after that, ignored mail leaves no trace at all.
-
-## Parsed fields (pending rows)
-
-`postal-mime` parses the message. Text is `text/plain`, else HTML converted
-to text, capped at 20 000 chars before splitting. Stored:
-
-- `sender_email` (for the ack; cleared once processed), `user_id`,
-  `message_id` (for `In-Reply-To`), `subject` (≤ 300).
-- `own_text` (≤ 2 000): what the user wrote above the first quote header
-  (`On … wrote:`, `-----Original Message-----`, Vietnamese
-  `Vào … đã viết:`), `>` quoted line, signature delimiter `-- ` or forward
-  marker.
-- `links`: story links in the user's own text; `forwarded_links`: story
-  links in a forward's quoted part (a reply's quoted part is our own mail
-  and is never kept). Links drop `mailto:`, `aidr.today`, images and
-  unsubscribe/tracking/preferences URLs; `utm_*`, `fbclid`, `gclid` and the
-  fragment are stripped so `submitStory`'s exact-URL dedupe works. At most
-  10 of each.
-- `is_forward` (`Fwd:`-style subject or forwarded-message marker),
-  `is_reply` (`Re:`-style subject).
-- `story_ref` / `story_lang`: from the `submit+<id8>[.en]@` subaddress, else
-  a `[aidr:<id8>[:en]]` subject marker (kept by "Re:" replies), else exactly
-  one aidr.today story link in the user's own text.
-
-A message with no own text and no links is ignored as `empty` (for example a
-reply that only quotes the digest).
+- **From must equal the envelope sender.** Forwarding services that rewrite the envelope (SRS) are not supported in v1.
+- **Authentication is read from `Authentication-Results`, not trusted from Email Routing.** Routing rejects mail that fails both SPF and DKIM, but `gmail.com` publishes `p=none`, so anyone can DKIM-sign with their own domain and put a Gmail address in `From:`. The check reads Cloudflare's authserv-id only above the first `Received:` line, because every relay prepends one and a header the sender wrote sits below it, and it requires a pass aligned with the From domain. No such header means ignore.
+- **Identity is one live verified account.** The address must match exactly one live `clerk_users.email` with `email_verified = 1`, or an address in `clerk_verified_emails` for exactly one live account. Duplicates are ambiguous and ignored.
+- **Ignored mail leaves almost nothing.** It becomes a row with the reason and a 16-character sender hash, and no address, subject or text, capped at 200 an hour so a flood cannot fill D1.
 
 ## Processing (apps/web, step `inbound-email`)
 
-Runs after `qa-translations` and before `review-suggestions`, so new rows
-are reviewed in the same run. A dry run only classifies the pending batch
-and records what it would do: no row is claimed or written and no mail is
-sent. `steps: ["inbound-email"]` runs it alone. Up to 25 rows per run, each
-claimed (`pending` → `processing`, conditional UPDATE) so two runs never
-handle one row twice; stale claims return to `pending` after an hour.
-
-Fixed rules (`worker/email-intake/classify.ts`), no LLM:
-
-1. Story reference + own text → suggestion on that story (`submitSuggestion`,
-   item resolved by id prefix among published items, `lang` = `vi` unless the
-   reference carries `en`). A first line `title:` / `summary:` (or
-   `tiêu đề:` / `tóm tắt:`) makes it a fixed-field edit; otherwise it is a
-   free-form `auto` suggestion and the reviewer decides what it changes.
-   Unknown story or refused suggestion (for example an English summary edit)
-   → kept as a comment with the reason.
-2. Forward with exactly one link (own links first, then forwarded links) →
-   story submission (`submitStory`; title from the cleaned subject, own text
-   as the note).
-3. New message (not a reply, not a forward) whose own text is one link plus
-   at most 280 chars → submission. A reply with a link is an opinion about
-   our mail, so it stays a comment.
-4. Anything else → comment: the row keeps `own_text` (or, for an ambiguous
-   forward, only its links) for the owner to read.
-
-The row becomes `processed` with `outcome_kind`, `outcome_id`
-(submission/suggestion id), `item_id` and `reason`; `sender_email` is
-cleared, and `own_text` too unless it is a comment.
+The step runs after `qa-translations` and before `review-suggestions`, so new rows are reviewed in the same run. A dry run only classifies the pending batch. Each run claims up to 25 rows with a conditional `pending` to `processing` UPDATE, so two runs never handle one row, and stale claims return to `pending` after an hour. The rules are fixed, with no LLM (`worker/email-intake/classify.ts`, tested in `email-intake.test.ts`): a story reference plus own text becomes a suggestion, a forward with exactly one link or a new message that is one link becomes a submission, and anything else stays a comment for the owner to read. A processed row drops the sender address immediately.
 
 ### Acknowledgement
 
-Sent by the step from `notes@aidr.today` to the stored, validated address
-(never to a `Reply-To` the sender chose):
-
-- `Reply-To: submit@aidr.today` (`SUBMIT_EMAIL` in `src/lib/site.ts`), so a
-  reply comes back to the intake;
-- `In-Reply-To`/`References` set to the user's `Message-ID`;
-- `Auto-Submitted: auto-replied`, so the user's auto-responder stays quiet;
-- subject `Re: <subject> [aidr:<id8>]` when a story is known, so a reply
-  threads back to the same story.
-
-A responder that ignores `Auto-Submitted` can loop at most 20 times a day
-(the per-user cap). Text echoed back is HTML-escaped and cut to 300 chars.
-Verdicts are not mailed; they show on `/contribute` (follow-up).
+The step sends it from `notes@aidr.today` to the stored, validated address, never to a `Reply-To` the sender chose. It sets `Reply-To: submit@aidr.today`, `In-Reply-To`/`References` to the user's `Message-ID`, and `Auto-Submitted: auto-replied`. A responder that ignores `Auto-Submitted` can loop at most 20 times a day (the per-user cap). Echoed text is HTML-escaped and cut to 300 characters. Verdicts are not mailed: they show on `/contribute`.
 
 ### Digest Reply-To
 
@@ -157,19 +58,7 @@ unless `EMAIL_REPLY_TO` overrides it. Acks use the same address.
 
 ## Extra addresses
 
-`/contribute` lists the addresses Clerk has verified for the signed-in
-account (`ContributorEmails`, `fetchContributorEmails`) and has a form to add
-more. Adding goes through Clerk, not a mail of ours: the form calls
-`user.createEmailAddress`, then `prepareVerification` and
-`attemptVerification` with Clerk's email code. Once Clerk reports the address
-verified, `syncContributorEmails` re-reads the account from Clerk
-(`syncClerkUserById`, `GET /v1/users/{id}`) and rewrites `clerk_users` and
-`clerk_verified_emails`, so the email Worker accepts the address without
-waiting for the webhook. If Clerk cannot be reached the form says so, and the
-webhook or `POST /api/admin/clerk-sync` rewrites the table later. The email
-Worker accepts a non-primary address only when `clerk_verified_emails` names
-exactly one live account. There is still no second confirmation mail and no
-`contributor_emails` use (that table from 0040 stays empty).
+`/contribute` lists the addresses Clerk has verified and adds more through Clerk's own email code flow, then re-reads the account so the email Worker accepts the address without waiting for the webhook. If Clerk cannot be reached, the webhook or `POST /api/admin/clerk-sync` rewrites the table later. There is no second confirmation mail, and the `contributor_emails` table from 0040 stays unused.
 
 ## Prompt injection
 

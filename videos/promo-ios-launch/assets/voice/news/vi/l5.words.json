@@ -1,0 +1,80 @@
+[
+  {
+    "id": "w0",
+    "text": "Bản",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "beta",
+    "start": 0.256,
+    "end": 0.64
+  },
+  {
+    "id": "w2",
+    "text": "đã",
+    "start": 0.72,
+    "end": 0.88
+  },
+  {
+    "id": "w3",
+    "text": "mở.",
+    "start": 0.987,
+    "end": 1.28
+  },
+  {
+    "id": "w4",
+    "text": "A",
+    "start": 1.56,
+    "end": 1.84
+  },
+  {
+    "id": "w5",
+    "text": "I",
+    "start": 1.96,
+    "end": 2.08
+  },
+  {
+    "id": "w6",
+    "text": "D",
+    "start": 2.16,
+    "end": 2.24
+  },
+  {
+    "id": "w7",
+    "text": "R",
+    "start": 2.4,
+    "end": 2.56
+  },
+  {
+    "id": "w8",
+    "text": "chấm",
+    "start": 2.608,
+    "end": 2.8
+  },
+  {
+    "id": "w9",
+    "text": "today,",
+    "start": 2.893,
+    "end": 3.48
+  },
+  {
+    "id": "w10",
+    "text": "gạch",
+    "start": 3.54,
+    "end": 3.68
+  },
+  {
+    "id": "w11",
+    "text": "chéo",
+    "start": 3.733,
+    "end": 4
+  },
+  {
+    "id": "w12",
+    "text": "iOS.",
+    "start": 4.2,
+    "end": 4.96
+  }
+]

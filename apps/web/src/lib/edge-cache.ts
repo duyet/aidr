@@ -32,11 +32,14 @@ import {
   STORY_SSR_PATH,
 } from "./edge-cache-routes";
 import {
+  CONTENT_VERSION_PARAM,
   EDGE_CACHE_FRESH_MAX_S,
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_CACHE_STALE_S,
   EDGE_CACHE_VERSION,
   EDGE_FRESH_HINT_HEADER,
+  EDITION_TTL_S,
+  STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
 import {
   type GlobalHtmlCache,
@@ -133,8 +136,13 @@ export function hasAuthSignal(request: Request): boolean {
  * Cache key for a request, or null when it must bypass the cache. Localized
  * pages are keyed by their explicit `?lang=`; language-neutral pages render
  * navigation in the requester's resolved locale, so that locale joins the key.
+ * An edition page's key also carries its `contentVersion`, so a copy stops
+ * matching the moment the content changes.
  */
-export function edgeCacheKey(request: Request): Request | null {
+export function edgeCacheKey(
+  request: Request,
+  contentVersion: number | null = null
+): Request | null {
   if (request.method !== "GET") return null;
   const accept = request.headers.get("accept") || "*/*";
   if (!/(^|,)\s*(\*\/\*|text\/html)/.test(accept)) return null;
@@ -155,7 +163,14 @@ export function edgeCacheKey(request: Request): Request | null {
     return null;
   }
   url.searchParams.set("__v", EDGE_CACHE_VERSION);
+  setContentVersion(url, contentVersion);
   return new Request(url.toString(), { method: "GET" });
+}
+
+function setContentVersion(url: URL, contentVersion: number | null): void {
+  if (contentVersion !== null) {
+    url.searchParams.set(CONTENT_VERSION_PARAM, String(contentVersion));
+  }
 }
 
 /** Seconds a shared cache may keep the response, or 0 when it must not. */
@@ -177,10 +192,21 @@ function edgeCache(): Cache | null {
 
 type CacheState = "HIT" | "STALE" | "R2" | "MISS";
 
+/** Fresh seconds a settled render of `key` may claim: longer for a story. */
+function settledFresh(key: Request): number {
+  return STORY_SSR_PATH.test(new URL(key.url).pathname)
+    ? STORY_SETTLED_FRESH_S
+    : EDGE_CACHE_SETTLED_FRESH_S;
+}
+
 /** Fresh seconds for a response that declared `declared`, settled hint included. */
-function withSettledHint(settled: boolean, declared: number): number {
+function withSettledHint(
+  key: Request,
+  settled: boolean,
+  declared: number
+): number {
   return declared > 0 && settled
-    ? Math.max(declared, EDGE_CACHE_SETTLED_FRESH_S)
+    ? Math.max(declared, settledFresh(key))
     : declared;
 }
 
@@ -315,11 +341,16 @@ async function serveThroughCache(
   const facetFloor = isFacetedHomeKey(new URL(key.url))
     ? HOME_FACET_FRESH_S
     : 0;
+  // A key that names its content version cannot outlive a content change,
+  // so it stays fresh for the edition lifetime, not the page's short one.
+  const versionFloor = new URL(key.url).searchParams.has(CONTENT_VERSION_PARAM)
+    ? EDITION_TTL_S
+    : 0;
   const freshFor = (rendered: Rendered) => {
     const declared = declaredFresh(rendered);
     return Math.min(
-      declared > 0 ? Math.max(declared, facetFloor) : 0,
-      rendered.settled ? EDGE_CACHE_SETTLED_FRESH_S : EDGE_CACHE_FRESH_MAX_S
+      declared > 0 ? Math.max(declared, facetFloor, versionFloor) : 0,
+      rendered.settled ? settledFresh(key) : EDGE_CACHE_FRESH_MAX_S
     );
   };
   const served = (entry: Response, state: CacheState) => {
@@ -432,10 +463,11 @@ export async function cachedSsrResponse(
   request: Request,
   ctx: WaitUntil,
   render: (request: Request) => Promise<Response>,
-  globalCache: GlobalHtmlCache | null = null
+  globalCache: GlobalHtmlCache | null = null,
+  contentVersion: number | null = null
 ): Promise<Response> {
   const cache = edgeCache();
-  const key = cache ? edgeCacheKey(request) : null;
+  const key = cache ? edgeCacheKey(request, contentVersion) : null;
   if (!(cache && key)) return renderStaged(() => render(request));
   return serveThroughCache(
     cache,
@@ -444,7 +476,7 @@ export async function cachedSsrResponse(
     () => takeSettled(() => render(cleanRequest(request))),
     ({ response, settled }) =>
       briefFresh(key, response) ??
-      withSettledHint(settled, sharedMaxAge(response)),
+      withSettledHint(key, settled, sharedMaxAge(response)),
     globalCache
   );
 }
@@ -499,7 +531,8 @@ export async function cachedLocaleResponse(
   lang: string,
   sharedControl: string,
   render: (request: Request) => Promise<Response>,
-  globalCache: GlobalHtmlCache | null = null
+  globalCache: GlobalHtmlCache | null = null,
+  contentVersion: number | null = null
 ): Promise<Response> {
   const cache = edgeCache();
   if (!cache || request.method !== "GET" || hasAuthSignal(request)) {
@@ -508,6 +541,7 @@ export async function cachedLocaleResponse(
   const url = normalizedCacheUrl(request.url);
   url.searchParams.set("__l", lang);
   url.searchParams.set("__v", EDGE_CACHE_VERSION);
+  setContentVersion(url, contentVersion);
   const key = new Request(url.toString(), { method: "GET" });
   const fresh = Number(/\bs-maxage=(\d+)/.exec(sharedControl)?.[1] ?? 0);
   return serveThroughCache(
@@ -518,7 +552,7 @@ export async function cachedLocaleResponse(
     ({ response, settled }) =>
       response.status !== 200 || response.headers.has("set-cookie")
         ? 0
-        : withSettledHint(settled, fresh),
+        : withSettledHint(key, settled, fresh),
     globalCache
   );
 }

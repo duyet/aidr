@@ -20,6 +20,8 @@ export const PIPELINE_STEPS = [
   "backfill-content",
   "backfill-translate",
   "backfill-en-summary",
+  "summary-lengths",
+  "summary-lengths-preview",
   "backfill-score",
   "qa-translations",
   "inbound-email",

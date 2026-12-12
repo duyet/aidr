@@ -14,6 +14,7 @@ import { splitParagraphs } from "./story/lib";
 import { StoryMetaAside } from "./story/StoryMetaAside";
 import { StorySources } from "./story/StorySources";
 import { summaryField, summaryParts } from "./story/story-text";
+import { TasteBar } from "./topics/TasteBar";
 
 export { fmtTime } from "./story/lib";
 
@@ -137,6 +138,7 @@ export function StoryDetail({
           </div>
 
           <StorySources sources={item.sources} lang={lang} itemId={item.id} />
+          <TasteBar item={item} lang={lang} />
           <a
             href={storyMarkdownUrl(item, lang)}
             className="not-typeset inline-block text-xs text-muted-foreground hover:text-accent"

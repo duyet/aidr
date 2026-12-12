@@ -50,6 +50,16 @@ export interface FeedItem {
   /** "More on this": up to 4 stories from other days, best first. Set by
    *  /api/story ([] when none). */
   related?: RelatedStory[];
+  /** Very short summary per language (ALGORITHM.md §9c). Set only while
+   *  SUMMARY_LENGTHS_ENABLED is "1": by /api/feed and /api/story. Null when
+   *  the story has no usable version in that language. */
+  summary_very_short?: string | null;
+  summary_very_short_vi?: string | null;
+  /** Medium summary per language. Set by /api/story only, never by the feed. */
+  summary_medium?: string | null;
+  summary_medium_vi?: string | null;
+  /** Prompt version the versions were written with, or null when none. */
+  summary_lengths_v?: number | null;
   vote_net?: number;
   /** Set only on SSR feed items, which ship without summary/sources to
    * keep the dehydrated payload small. When true the row lazily refetches

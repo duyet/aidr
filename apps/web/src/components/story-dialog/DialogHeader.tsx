@@ -17,6 +17,7 @@ import { usePrefs } from "../../lib/prefs";
 import { publisherHost } from "../../lib/publisher-host";
 import { SITE_URL } from "../../lib/site";
 import { storyPath } from "../../lib/slug";
+import { noteSignal } from "../../lib/taste-store";
 import { topicStyle } from "../../lib/topic";
 import type { FeedItem, Lang } from "../../lib/types";
 import { Bi } from "../Bi";
@@ -222,6 +223,7 @@ export function DialogHeader({
                 rel="noopener noreferrer"
                 title={item.url}
                 onClick={() => {
+                  noteSignal(item, "open");
                   track("source_click", {
                     item_id: item.id,
                     placement: "dialog",

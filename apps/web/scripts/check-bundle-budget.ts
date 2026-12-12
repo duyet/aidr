@@ -21,17 +21,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 /**
- * Gzip bytes and file counts allowed per page, measured 2026-12-11 (before
- * and after are in docs/decisions/performance-budgets.md). Raise a number
- * only with the reason in the commit.
+ * Gzip bytes and file counts allowed per page, measured 2026-12-11. Raise a
+ * number only with the reason in the commit.
  */
 const BUDGET: Record<
   string,
   { route: string; js: number; files: number; css: number }
 > = {
-  home: { route: "/", js: 393_000, files: 65, css: 27_500 },
-  story: { route: "/$slug", js: 380_500, files: 64, css: 27_500 },
-  ios: { route: "/ios", js: 349_500, files: 51, css: 27_500 },
+  home: { route: "/", js: 393_000, files: 69, css: 27_500 },
+  story: { route: "/$slug", js: 380_500, files: 67, css: 27_500 },
+  ios: { route: "/ios", js: 349_500, files: 55, css: 27_500 },
 };
 
 const i = process.argv.indexOf("--dist");

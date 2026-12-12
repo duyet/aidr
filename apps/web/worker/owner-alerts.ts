@@ -20,6 +20,9 @@ import type { Env } from "./types.js";
  * Telegram or GitHub error is logged and reported, the run carries on.
  */
 
+/** A merged row that points at no item (#791); raised by dangling-merges.ts. */
+export const DANGLING_MERGE_KEY = "dangling-merge";
+
 export const SITE_URL = "https://aidr.today";
 const ISSUE_LABEL = "aidr-alert";
 export const AIDR_REPO = "duyet/aidr";
@@ -154,6 +157,8 @@ function suggestion(issue: HealthIssue): string {
     return "Read that model's recent Vietnamese titles and summaries. If it keeps English, move it down ANYROUTER_TRANSLATE_MODEL in wrangler.toml.";
   if (issue.key.startsWith(IMAGE_COVERAGE_KEY_PREFIX))
     return "Open a recent story of that source and check its page for an og:image or lead picture. If the page still has one, the extractor in worker/media.ts or the fetch is missing it.";
+  if (issue.key === DANGLING_MERGE_KEY)
+    return "Run `unmerge --dangling` as a dry run to see the rows. The cluster merge wrote an id outside its request: check `normalizeClusters` and the cluster prompt aliases.";
   if (issue.key === "tldr-failing")
     return "Open the TL;DR step on the run page and check the tldr LLM chain.";
   return "Open the run page and check the failed step's reason.";

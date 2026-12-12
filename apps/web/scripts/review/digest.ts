@@ -16,7 +16,9 @@ import {
   normalizeTitleForDedupe,
 } from "../../worker/dedupe";
 import { primaryItemId } from "../../worker/digest/edition";
+import { splitSentences } from "../../worker/sentences";
 import { TLDR_MAX_ITEMS, usefulTldrFloor } from "../../worker/tldr";
+import { ungroundedClosing } from "../../worker/tldr-grounding";
 import { isEnglishOnlyViTldr } from "../../worker/tldr-lang";
 import { draftIssuesByCheck } from "../../worker/translation-draft-check";
 import { hasSourceChrome } from "../../worker/translation-terms";
@@ -69,6 +71,14 @@ export const BULLET_BOUNDS = {
   min: BULLET_TARGET.min - BULLET_SLACK,
   max: BULLET_TARGET.max + BULLET_SLACK,
 } as const;
+/** A floor of 150 on a one-sentence bullet rewards an invented second sentence. */
+export const SINGLE_SENTENCE_MIN = 80;
+
+function boundsOf(text: string): { min: number; max: number } {
+  return splitSentences(text).length >= 2
+    ? BULLET_BOUNDS
+    : { min: SINGLE_SENTENCE_MIN, max: BULLET_BOUNDS.max };
+}
 
 export const RUBRIC: RubricRow[] = [
   {
@@ -81,7 +91,7 @@ export const RUBRIC: RubricRow[] = [
     id: "length",
     points: 1,
     auto: true,
-    ask: `every bullet is ${BULLET_BOUNDS.min}-${BULLET_BOUNDS.max} characters (prompt target ${BULLET_TARGET.min}-${BULLET_TARGET.max})`,
+    ask: `every bullet is ${BULLET_BOUNDS.min}-${BULLET_BOUNDS.max} characters (prompt target ${BULLET_TARGET.min}-${BULLET_TARGET.max}); ${SINGLE_SENTENCE_MIN} at least for a one-sentence bullet`,
   },
   {
     id: "ids",
@@ -117,7 +127,7 @@ export const RUBRIC: RubricRow[] = [
     id: "voice",
     points: 1,
     auto: true,
-    ask: "no first person, no page chrome, no [id] citation or emoji in the text",
+    ask: "no first person, no page chrome, no [id] citation or emoji in the text, and no closing sentence its source items do not support",
   },
   {
     id: "lead",
@@ -284,9 +294,10 @@ export function autoChecks(input: DigestInput): AutoResult {
     bulletsOf(input, lang).forEach((bullet, i) => {
       const at = label(lang, i, bullet.item_ids);
       const n = bullet.text.length;
-      if (n < BULLET_BOUNDS.min || n > BULLET_BOUNDS.max)
+      const bounds = boundsOf(bullet.text);
+      if (n < bounds.min || n > bounds.max)
         result.length.push(
-          `${at} is ${n} characters, outside ${BULLET_BOUNDS.min}-${BULLET_BOUNDS.max}`
+          `${at} is ${n} characters, outside ${bounds.min}-${bounds.max}`
         );
 
       if (bullet.item_ids.length === 0)
@@ -302,6 +313,17 @@ export function autoChecks(input: DigestInput): AutoResult {
 
       for (const reason of voiceIssues(lang, bullet.text))
         result.voice.push(`${at}: ${reason}`);
+      const closing =
+        lang === "en"
+          ? ungroundedClosing(
+              bullet.text,
+              bullet.item_ids.flatMap((id) => sources.get(id) ?? [])
+            )
+          : null;
+      if (closing)
+        result.voice.push(
+          `${at}: the closing sentence is not in its source items: "${closing}"`
+        );
     });
   }
 

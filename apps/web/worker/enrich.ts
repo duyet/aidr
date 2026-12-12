@@ -18,8 +18,10 @@ const ENRICH_FETCH_TIMEOUT_MS = 8_000;
  * tags live in <head>, no need to download the whole page. */
 // Some publishers inline enough CSS and JSON that og:image sits past 100 KB.
 const MAX_HTML_BYTES = 400_000;
-// arXiv HTML renders the whole paper; the first figure can sit past 100 KB.
-const MAX_ARXIV_HTML_BYTES = 400_000;
+// arXiv HTML renders the whole paper. Figures drawn as SVG are `<object>`
+// tags that do not count, so the first raster `<img>` can sit far in:
+// 2509.24372 has it at byte 428,986 of 467,908.
+const MAX_ARXIV_HTML_BYTES = 2_000_000;
 
 export interface OgData {
   imageUrl?: string;
@@ -477,48 +479,56 @@ export async function enrichMissingContent(
 
   for (let i = 0; i < toEnrich.length; i += ENRICH_BATCH_SIZE) {
     const batch = toEnrich.slice(i, i + ENRICH_BATCH_SIZE);
-    await Promise.all(
-      batch.map(async (item) => {
-        const fetched: MediaCandidate[] = [];
-        const originalUrl = originalSourceUrl(item);
-        if (originalUrl && originalUrl !== item.url) {
-          const sourceOg = await fetchOgData(originalUrl);
-          fetched.push(...mediaCandidatesFromOg(sourceOg, 10));
-        }
+    await Promise.all(batch.map(findItemMedia));
+  }
+}
 
-        const og = await fetchOgData(item.url);
-        fetched.push(...mediaCandidatesFromOg(og, 20));
-        // A cut-off blurb must not block the finished description
-        // parseOgTags already chose.
-        const summary = preferCompleteSummary(item.summary, og.description);
-        if (summary) item.summary = summary;
+/**
+ * The picture finder: fills one item's summary, `mediaManifest` and
+ * `imageUrl` from its original source page, its own page's og tags and, for
+ * an arXiv paper, the first figure of the HTML rendition. Enrich calls it on
+ * a fresh item, and `backfill-content` calls it again on a recent published
+ * story that is still imageless (see `IMAGE_FINDER_VERSION`). The caller
+ * normalizes the item's existing media first.
+ */
+export async function findItemMedia(item: FetchedItem): Promise<void> {
+  const fetched: MediaCandidate[] = [];
+  const originalUrl = originalSourceUrl(item);
+  if (originalUrl && originalUrl !== item.url) {
+    const sourceOg = await fetchOgData(originalUrl);
+    fetched.push(...mediaCandidatesFromOg(sourceOg, 10));
+  }
 
-        const buildManifest = () =>
-          buildMediaManifest(
-            [
-              ...(item.media ?? []),
-              ...(item.mediaManifest?.assets ?? []),
-              ...(item.imageUrl
-                ? [{ type: "image" as const, url: item.imageUrl, priority: 0 }]
-                : []),
-              ...fetched,
-            ],
-            { articleUrls: [item.url, originalUrl] }
-          );
-        let manifest = buildManifest();
-        if (!manifest.assets.some((asset) => asset.type === "image")) {
-          const figure = await fetchArxivFigure(item.url);
-          if (figure) {
-            fetched.push({ ...figure, priority: 30 });
-            manifest = buildManifest();
-          }
-        }
-        if (manifest.assets.length > 0) {
-          item.mediaManifest = manifest;
-          item.imageUrl =
-            primaryThumbnailUrl(manifest, item.imageUrl, item.url) ?? undefined;
-        }
-      })
+  const og = await fetchOgData(item.url);
+  fetched.push(...mediaCandidatesFromOg(og, 20));
+  // A cut-off blurb must not block the finished description
+  // parseOgTags already chose.
+  const summary = preferCompleteSummary(item.summary, og.description);
+  if (summary) item.summary = summary;
+
+  const buildManifest = () =>
+    buildMediaManifest(
+      [
+        ...(item.media ?? []),
+        ...(item.mediaManifest?.assets ?? []),
+        ...(item.imageUrl
+          ? [{ type: "image" as const, url: item.imageUrl, priority: 0 }]
+          : []),
+        ...fetched,
+      ],
+      { articleUrls: [item.url, originalUrl] }
     );
+  let manifest = buildManifest();
+  if (!manifest.assets.some((asset) => asset.type === "image")) {
+    const figure = await fetchArxivFigure(item.url);
+    if (figure) {
+      fetched.push({ ...figure, priority: 30 });
+      manifest = buildManifest();
+    }
+  }
+  if (manifest.assets.length > 0) {
+    item.mediaManifest = manifest;
+    item.imageUrl =
+      primaryThumbnailUrl(manifest, item.imageUrl, item.url) ?? undefined;
   }
 }

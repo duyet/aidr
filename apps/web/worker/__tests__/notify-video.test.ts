@@ -49,12 +49,23 @@ function ftyp(brand = "isom"): Uint8Array {
   );
 }
 
-function moov(seconds: number): Uint8Array {
+/** A track whose handler is `vide` or `soun`: what tells a clip with sound
+ *  from a silent one (a GIF saved as MP4). */
+function trak(handler: "vide" | "soun"): Uint8Array {
+  const hdlr = new Uint8Array(24);
+  hdlr.set(new TextEncoder().encode(handler), 8);
+  return box("trak", box("mdia", box("hdlr", hdlr)));
+}
+
+function moov(
+  seconds: number,
+  tracks: Array<"vide" | "soun"> = []
+): Uint8Array {
   const mvhd = new Uint8Array(100);
   const dv = new DataView(mvhd.buffer);
   dv.setUint32(12, 1000);
   dv.setUint32(16, seconds * 1000);
-  return box("moov", box("mvhd", mvhd));
+  return box("moov", concat(box("mvhd", mvhd), ...tracks.map(trak)));
 }
 
 function hugeMoovHeader(): Uint8Array {
@@ -64,12 +75,22 @@ function hugeMoovHeader(): Uint8Array {
   return out;
 }
 
-function mp4(seconds: number, faststart: boolean, brand = "isom"): Uint8Array {
+function mp4(
+  seconds: number,
+  faststart: boolean,
+  brand = "isom",
+  tracks: Array<"vide" | "soun"> = []
+): Uint8Array {
   const mdat = box("mdat", new Uint8Array(1024 * 1024));
   return faststart
-    ? concat(ftyp(brand), moov(seconds), mdat)
-    : concat(ftyp(brand), mdat, moov(seconds));
+    ? concat(ftyp(brand), moov(seconds, tracks), mdat)
+    : concat(ftyp(brand), mdat, moov(seconds, tracks));
 }
+
+/** What Twitter serves as `tweet_video/*.mp4`: video track, no audio track.
+ *  Telegram answers `sendVideo` with an animation and refuses it in an album. */
+const silentClip = (seconds = 4) => mp4(seconds, true, "isom", ["vide"]);
+const soundClip = (seconds = 4) => mp4(seconds, true, "isom", ["vide", "soun"]);
 
 interface Origin {
   file: Uint8Array;
@@ -167,6 +188,23 @@ describe("MP4 duration parser", () => {
 });
 
 describe("probeVideo", () => {
+  it("tells a silent clip (video track only) from one with sound", async () => {
+    stubFetch({
+      [VIDEO]: { file: silentClip() },
+      "https://cdn.example/sound.mp4": { file: soundClip() },
+    });
+    expect(await probeVideo(VIDEO)).toMatchObject({ ok: true, silent: true });
+    expect(await probeVideo("https://cdn.example/sound.mp4")).toMatchObject({
+      ok: true,
+      silent: false,
+    });
+  });
+
+  it("does not call a file with no track boxes silent", async () => {
+    stubFetch({ [VIDEO]: { file: mp4(5, true) } });
+    expect(await probeVideo(VIDEO)).toMatchObject({ ok: true, silent: false });
+  });
+
   it("finds duration when moov is first (faststart)", async () => {
     stubFetch({ [VIDEO]: { file: mp4(30, true) } });
     expect(await probeVideo(VIDEO)).toMatchObject({
@@ -362,6 +400,88 @@ describe("Telegram video delivery", () => {
     expect(String(media[0].caption)).toContain("utm_source=telegram");
     expect(media[1].caption).toBeUndefined();
     expect(album.body?.reply_markup).toBeUndefined();
+  });
+
+  // #1143: Telegram turns a silent clip into an animation, and an animation
+  // cannot be in an album ("failed to send message #1 ... Wrong file
+  // identifier/HTTP URL specified"). Checked against the Bot API.
+  describe("a silent clip (a GIF saved as MP4)", () => {
+    const GIF = "https://cdn.example/tweet_video/gif.mp4";
+    const photoA = "https://img.example/a.jpg";
+    const photoB = "https://img.example/b.jpg";
+    const methods = (f: ReturnType<typeof stubFetch>) =>
+      f.tg().map((c) => c.url.split("/").pop());
+
+    it("never goes into an album: the story's photos go out instead", async () => {
+      const f = stubFetch({ [GIF]: { file: silentClip() } });
+      const result = await telegramNotifier.sendStory(
+        env,
+        story([
+          { type: "image", url: photoA },
+          { type: "image", url: photoB },
+          { type: "video", url: GIF, poster_url: poster },
+        ])
+      );
+      expect(methods(f)).toEqual(["sendMediaGroup"]);
+      const media = f.tg()[0].body?.media as Array<Record<string, unknown>>;
+      expect(media.map((m) => [m.type, m.media])).toEqual([
+        ["photo", photoA],
+        ["photo", photoB],
+        ["photo", poster],
+      ]);
+      expect(result.status).toBe("sent");
+      expect(result.error).toContain("video:animation");
+    });
+
+    it("goes out alone with sendVideo when the story has no other picture", async () => {
+      const f = stubFetch({ [GIF]: { file: silentClip() } });
+      await telegramNotifier.sendStory(
+        env,
+        story([{ type: "video", url: GIF, poster_url: poster }])
+      );
+      expect(methods(f)).toEqual(["sendVideo"]);
+      expect(f.tg()[0].body?.video).toBe(GIF);
+    });
+
+    it("is left out of an album that has a clip with sound", async () => {
+      const real = "https://cdn.example/real.mp4";
+      const f = stubFetch({
+        [GIF]: { file: silentClip() },
+        [real]: { file: soundClip(20) },
+      });
+      await telegramNotifier.sendStory(
+        env,
+        story([
+          {
+            type: "video",
+            url: GIF,
+            poster_url: "https://img.example/gif.jpg",
+          },
+          { type: "video", url: real },
+          { type: "image", url: photoA },
+        ])
+      );
+      expect(methods(f)).toEqual(["sendMediaGroup"]);
+      const media = f.tg()[0].body?.media as Array<Record<string, unknown>>;
+      expect(media.map((m) => [m.type, m.media])).toEqual([
+        ["video", real],
+        ["photo", photoA],
+      ]);
+    });
+
+    it("leaves a clip with sound in its album as before", async () => {
+      const real = "https://cdn.example/real.mp4";
+      const f = stubFetch({ [real]: { file: soundClip(20) } });
+      await telegramNotifier.sendStory(
+        env,
+        story([
+          { type: "video", url: real },
+          { type: "image", url: photoA },
+        ])
+      );
+      const media = f.tg()[0].body?.media as Array<{ type: string }>;
+      expect(media.map((m) => m.type)).toEqual(["video", "photo"]);
+    });
   });
 
   it("supports a mixed album of two videos and a photo", async () => {

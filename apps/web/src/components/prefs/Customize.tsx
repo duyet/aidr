@@ -24,6 +24,7 @@ import {
 } from "../../lib/prefs";
 import type { Lang } from "../../lib/types";
 import { Bi } from "../Bi";
+import { TasteControls } from "../topics/TasteControls";
 import { TopicPicker } from "../topics/TopicPicker";
 import { Choice, EYEBROW, Toggle } from "./controls";
 import { LOOKS, type LookSpec, type Mode } from "./looks";
@@ -286,6 +287,7 @@ export function Customize({
           <Bi vi="Chủ đề của tôi" en="My topics" inline />
         </h3>
         <TopicPicker />
+        <TasteControls />
       </section>
 
       <section className="flex flex-col gap-2">

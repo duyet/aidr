@@ -3,6 +3,7 @@ import {
   extractBracketItemIds,
   stripBracketItemIds,
 } from "../../src/lib/tldr-bullets";
+import { groundTldrBullets } from "../tldr-grounding.js";
 import { acceptsRepair, tldrBulletIssues } from "../translation-draft-check.js";
 import {
   type KnowledgeRule,
@@ -88,6 +89,7 @@ const BULLET_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
  *  fetched text must not ride along; the story link is added by the sender. */
 export function cleanBulletText(text: string): string {
   return stripBracketItemIds(text)
+    .normalize("NFC")
     .replace(BULLET_URL, "")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
@@ -348,9 +350,16 @@ export async function generateTldr(
           viSystem,
           deadline - Date.now()
         );
+        const grounded = groundTldrBullets(
+          {
+            en: sanitizeBulletIds(result.bullets_en, items),
+            vi: repaired.bullets,
+          },
+          items
+        );
         return {
-          bullets_en: sanitizeBulletIds(result.bullets_en, items),
-          bullets_vi: repaired.bullets,
+          bullets_en: grounded.en,
+          bullets_vi: grounded.vi,
           tokens: totalTokens + repaired.tokens,
         };
       }

@@ -13,6 +13,7 @@ import {
 import {
   EDGE_CACHE_SETTLED_FRESH_S,
   EDGE_FRESH_HINT_HEADER,
+  STORY_SETTLED_FRESH_S,
 } from "./edge-cache-window";
 import {
   type GlobalHtmlCache,
@@ -773,7 +774,7 @@ describe("settled story hint", () => {
     const first = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(first.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
-    advance(EDGE_CACHE_SETTLED_FRESH_S - 1);
+    advance(STORY_SETTLED_FRESH_S - 1);
     const hit = await cachedSsrResponse(get(STORY), ctx, render);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(hit.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
@@ -781,6 +782,19 @@ describe("settled story hint", () => {
     advance(2);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  // Defect: a past day page held for the story window, so a story rejected
+  // after its day settled stayed listed for a week instead of 36h.
+  it("keeps a settled day page to the shorter settled window", async () => {
+    const { ctx, pending } = setup();
+    const DAY = "https://aidr.today/date/2026-01-01?lang=en";
+    const render = vi.fn(async () => settled());
+    await cachedSsrResponse(get(DAY), ctx, render);
+    await Promise.all(pending);
+    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    const later = await cachedSsrResponse(get(DAY), ctx, render);
+    expect(later.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
   it("never writes the hint into a stored copy, nor leaks it on a background refresh", async () => {
@@ -791,7 +805,7 @@ describe("settled story hint", () => {
     for (const [, stored] of fake.put.mock.calls) {
       expect(stored.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
     }
-    advance(EDGE_CACHE_SETTLED_FRESH_S + 1);
+    advance(STORY_SETTLED_FRESH_S + 1);
     const stale = await cachedSsrResponse(get(STORY), ctx, render);
     await Promise.all(pending);
     expect(stale.headers.get(EDGE_FRESH_HINT_HEADER)).toBeNull();
@@ -1216,9 +1230,7 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(metadata.map((m) => m.settled)).toEqual(["1"]);
     expect(Number(metadata[0]?.expiresAt)).toBe(
-      Math.floor(Date.now() / 1000) +
-        EDGE_CACHE_SETTLED_FRESH_S +
-        EDGE_CACHE_STALE_S
+      Math.floor(Date.now() / 1000) + STORY_SETTLED_FRESH_S + EDGE_CACHE_STALE_S
     );
   });
 
@@ -1356,5 +1368,95 @@ describe("global R2 tier", () => {
     expect(fake.put).toHaveBeenCalledOnce();
     const hit = await cachedSsrResponse(get(HOME), ctx, v1, tier);
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+  });
+});
+
+describe("content-versioned edition pages", () => {
+  const HOME = "https://aidr.today/?lang=en";
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T00:00:00Z"));
+    store.clear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  // The reader-facing rule: a publish shows at once, whatever is cached.
+  it("renders again the moment the content version changes", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    await Promise.all(pending);
+    advance(5);
+    const same = await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    expect(same.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    const next = await cachedSsrResponse(get(HOME), ctx, render, null, 8);
+    expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  // The cost rule: with no content change there is nothing to render. The
+  // homepage declares 300s, after which every colo used to render again.
+  it("stays a hit past the page's own lifetime while the version holds", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    await Promise.all(pending);
+    advance(899);
+    const hit = await cachedSsrResponse(get(HOME), ctx, render, null, 7);
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(render).toHaveBeenCalledOnce();
+
+    const unversioned = vi.fn(async () => page());
+    await cachedSsrResponse(get(HOME), ctx, unversioned);
+    await Promise.all(pending);
+    advance(301);
+    const stale = await cachedSsrResponse(get(HOME), ctx, unversioned);
+    expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+  });
+
+  it("versions the bare page and the feed the same way, per language", async () => {
+    const { ctx, pending } = setup();
+    const render = vi.fn(async () => page());
+    const bare = () => get("https://aidr.today/", { cookie: "lang=vi" });
+    await cachedLocaleResponse(bare(), ctx, "vi", PUBLIC, render, null, 7);
+    await Promise.all(pending);
+    const hit = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "vi",
+      PUBLIC,
+      render,
+      null,
+      7
+    );
+    expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    const other = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "en",
+      PUBLIC,
+      render,
+      null,
+      7
+    );
+    expect(other.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    const next = await cachedLocaleResponse(
+      bare(),
+      ctx,
+      "vi",
+      PUBLIC,
+      render,
+      null,
+      8
+    );
+    expect(next.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+  });
+
+  it("leaves a page with no content version on its old key", () => {
+    expect(edgeCacheKey(get(HOME))?.url).toBe(
+      edgeCacheKey(get(HOME), null)?.url
+    );
+    expect(edgeCacheKey(get(HOME), 7)?.url).toContain("__c=7");
   });
 });

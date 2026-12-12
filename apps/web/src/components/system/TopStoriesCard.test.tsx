@@ -22,6 +22,7 @@ const base: SystemReads = {
   by_channel: [],
   by_kind: [],
   top_stories: [],
+  post_stats: [],
 };
 
 describe("TopStoriesCard", () => {

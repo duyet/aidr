@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "You",
+    "start": 0,
+    "end": 0.209
+  },
+  {
+    "id": "w1",
+    "text": "only",
+    "start": 0.302,
+    "end": 0.534
+  },
+  {
+    "id": "w2",
+    "text": "need",
+    "start": 0.604,
+    "end": 0.917
+  },
+  {
+    "id": "w3",
+    "text": "the",
+    "start": 0.987,
+    "end": 1.091
+  },
+  {
+    "id": "w4",
+    "text": "top",
+    "start": 1.161,
+    "end": 1.463
+  },
+  {
+    "id": "w5",
+    "text": "eight.",
+    "start": 1.556,
+    "end": 2.183
+  }
+]

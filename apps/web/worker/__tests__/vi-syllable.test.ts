@@ -63,4 +63,16 @@ describe("garbledWords", () => {
       )
     ).toEqual(["t合成", "vượ"]);
   });
+
+  // Stored VI of 2026-10: two words smashed together, and a tone mark left
+  // as a combining character after the vowel.
+  it("flags smashed words and a stray combining mark", () => {
+    expect(
+      garbledWords("mạng nơờn, quá trình lượận, trựtiếp, t\u0301i", "")
+    ).toEqual(["nơờn", "lượận", "trựtiếp", "t\u0301i"]);
+  });
+
+  it("passes a near miss that is a valid syllable and loanwords", () => {
+    expect(garbledWords("giả thuyền, cục bản, mạng nơron", "")).toEqual([]);
+  });
 });

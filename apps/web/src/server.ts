@@ -23,6 +23,11 @@ import {
   CHANGELOG_FEED_PATH,
 } from "./lib/changelog/feed-path";
 import {
+  type ContentState,
+  readContentState,
+  recentContentState,
+} from "./lib/content-version";
+import {
   handleDayMarkdownRequest,
   isDayMarkdownPath,
 } from "./lib/day-markdown";
@@ -32,6 +37,11 @@ import {
   cachedLocaleResponse,
   cachedSsrResponse,
 } from "./lib/edge-cache";
+import {
+  isEditionDocumentPath,
+  isEditionPath,
+  withEditionEdgePolicy,
+} from "./lib/edge-policy";
 import { globalHtmlCache } from "./lib/global-html-cache";
 import {
   handleHomeMarkdownRequest,
@@ -57,7 +67,7 @@ import {
   isLocaleAwareApiPath,
   isPrivateSsrPath,
 } from "./lib/locale-routing";
-import { withLang } from "./lib/locale-url";
+import { hasCanonicalLocaleQuery, withLang } from "./lib/locale-url";
 import {
   markdownAlternateLink,
   negotiableMarkdownPath,
@@ -112,6 +122,7 @@ import {
 } from "./lib/sitemap";
 import { legacyStoryRedirectPath } from "./lib/slug";
 import { withSsrHead } from "./lib/ssr-head";
+import { fetchStaticStory, parseStaticStoryPath } from "./lib/static-pages";
 import {
   handleStoryMarkdownRequest,
   isStoryMarkdownPath,
@@ -171,6 +182,28 @@ async function serveMarkdown(
   return null;
 }
 
+/**
+ * The content state an edition route needs, or null when the response stays
+ * private to its reader and goes through no cache. A response a shared cache
+ * may store reads the row itself; a bare page, which only the Worker cache
+ * holds, reuses a recent read.
+ */
+function editionState(
+  request: Request,
+  env: Env
+): Promise<ContentState | null> | null {
+  if (request.method !== "GET") return null;
+  const url = new URL(request.url);
+  if (!isEditionPath(url.pathname)) return null;
+  const shared =
+    hasCanonicalLocaleQuery(url.search) ||
+    url.pathname === "/api/feed/freshness";
+  if (!(shared || isEditionDocumentPath(url.pathname))) return null;
+  return resolveDb(env).then((db) =>
+    shared ? readContentState(db) : recentContentState(db)
+  );
+}
+
 function isHtmlRequest(request: Request): boolean {
   return /(^|,)\s*(\*\/\*|text\/html)/.test(
     request.headers.get("Accept") || "*/*"
@@ -178,7 +211,12 @@ function isHtmlRequest(request: Request): boolean {
 }
 
 const worker = {
-  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx?: ExecutionContext,
+    edition: Promise<ContentState | null> | null = null
+  ) {
     const moved = alternatePortRedirect(request);
     if (moved) return moved;
     // Headless clients stringify a missing image URL into `/null`; no page
@@ -317,7 +355,9 @@ const worker = {
         ctx,
         feedLocale.locale.lang,
         RSS_CACHE_CONTROL,
-        async () => handleFeedXmlRequest(request, await resolveDb(env))
+        async () => handleFeedXmlRequest(request, await resolveDb(env)),
+        null,
+        (await edition)?.version ?? null
       );
     }
     // The Model releases feed, same gate and cache rules as /feed.xml.
@@ -411,6 +451,21 @@ const worker = {
       }
     }
 
+    // `/en/{id}` and `/vi/{id}` are static files; one that reaches the
+    // Worker has none yet. The path names the language, so it goes to the
+    // rendered page in that language, never through the legacy `/{cat}/{slug}`
+    // 308 below, which would pick the cookie's language.
+    const staticPath = parseStaticStoryPath(path);
+    if (staticPath) {
+      const dest = new URL(request.url);
+      dest.pathname = `/${staticPath.id}`;
+      return temporaryLocaleRedirect(
+        request,
+        withLang(dest.toString(), staticPath.lang),
+        staticPath.lang
+      );
+    }
+
     const legacyDest = LEGACY_PAGE_REDIRECTS[path];
     if (legacyDest && htmlRequest) {
       const dest = new URL(request.url);
@@ -498,16 +553,33 @@ const worker = {
     // the Worker cache still keys them by the resolved language.
     const bareLocale = bareLocalizedCacheLang(request);
     const globalCache = globalHtmlCache(env);
-    const html = bareLocale
-      ? await cachedLocaleResponse(
+    // A settled story with a captured file is served from it, not rendered.
+    const staticStory = await fetchStaticStory(request, env);
+    const contentVersion = staticStory
+      ? null
+      : ((await edition)?.version ?? null);
+    const html = staticStory
+      ? withSsrLocaleResponse(
           request,
-          ctx,
-          bareLocale,
-          SSR_LOCALIZED_CACHE_CONTROL,
-          renderSsr,
-          globalCache
+          await withRouteIndexabilityHeaders(request, staticStory)
         )
-      : await cachedSsrResponse(request, ctx, renderSsr, globalCache);
+      : bareLocale
+        ? await cachedLocaleResponse(
+            request,
+            ctx,
+            bareLocale,
+            SSR_LOCALIZED_CACHE_CONTROL,
+            renderSsr,
+            globalCache,
+            contentVersion
+          )
+        : await cachedSsrResponse(
+            request,
+            ctx,
+            renderSsr,
+            globalCache,
+            contentVersion
+          );
     // After both caches: an inner-cache hit is stored without Vary.
     if (!markdownTwin) return html;
     return withAcceptVary(
@@ -529,9 +601,13 @@ export default {
   ...worker,
   fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     return withRequestTiming(async () => {
-      const response = withPrivateSetCookie(
-        await worker.fetch(request, env, ctx)
+      const edition = editionState(request, env);
+      const served = withPrivateSetCookie(
+        await worker.fetch(request, env, ctx, edition)
       );
+      const response = edition
+        ? withEditionEdgePolicy(served, await edition)
+        : served;
       try {
         recordRequestUsage(env, request, response);
       } catch {

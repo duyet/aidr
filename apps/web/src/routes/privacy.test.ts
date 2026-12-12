@@ -60,6 +60,18 @@ describe("privacy page", () => {
     for (const vendor of VENDORS) expect(vi).toContain(vendor.name);
   });
 
+  it("names the first-party cookie and the account data the website keeps, in both languages (defect: a cookie or a vote store the page does not mention)", () => {
+    const vi = read("../components/PrivacyVi.tsx");
+    expect(page).toContain("news_lang");
+    expect(vi).toContain("news_lang");
+    expect(page).toContain("your account id");
+    expect(vi).toContain("mã tài khoản của bạn");
+    expect(page).toContain("Votes, suggestions and stories you send");
+    expect(vi).toContain("Bình chọn, đề xuất và tin bạn gửi");
+    expect(page).toContain("website's analytics services");
+    expect(vi).toContain("dịch vụ phân tích của");
+  });
+
   it("says plainly that analytics load without a consent banner", () => {
     expect(page).toContain("no consent banner");
   });

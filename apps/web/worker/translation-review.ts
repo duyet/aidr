@@ -416,8 +416,8 @@ function parseTextRecord(parsed: unknown): TranslationText | null {
   if (typeof parsed.title !== "string" || typeof parsed.summary !== "string") {
     return null;
   }
-  const title = parsed.title.trim();
-  const summary = parsed.summary.trim();
+  const title = parsed.title.trim().normalize("NFC");
+  const summary = parsed.summary.trim().normalize("NFC");
   if (
     !title ||
     !summary ||

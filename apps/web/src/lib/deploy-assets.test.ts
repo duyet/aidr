@@ -17,6 +17,7 @@ import {
   ASSET_RETENTION_MS,
   assetBodyProblem,
   assetRefs,
+  CARRY_CONCURRENCY,
   type CarryOptions,
   carryLiveAssets,
   deployCheckPages,
@@ -98,6 +99,30 @@ async function carry(base: string, extra: Partial<CarryOptions> = {}) {
 const HOME_EN = `<a href="/date/2026-10-14?lang=en"></a><a href="/74c9e10c?lang=en"></a>`;
 
 describe("planAssetCarry", () => {
+  // A static page captured from build N keeps loading N's chunks for as long
+  // as it ships, long after N's 48 h retention.
+  it("carries chunks pinned by static pages past retention", () => {
+    const t0 = 1_000 * HOUR;
+    const plan = planAssetCarry(
+      ["assets/index-new.js"],
+      {
+        built: ["assets/index-live.js"],
+        retired: {
+          "assets/index-pinned.js": t0 - 400 * HOUR,
+          "assets/index-expired.js": t0 - 400 * HOUR,
+        },
+      },
+      t0,
+      48 * HOUR,
+      ["assets/index-pinned.js", "assets/index-new.js", "assets/lost.css"]
+    );
+    expect(plan.history.retired).toEqual({
+      "assets/index-pinned.js": t0 - 400 * HOUR,
+      "assets/index-live.js": t0,
+      "assets/lost.css": t0,
+    });
+  });
+
   it("lists the newest retired files first, ties by path", () => {
     const t0 = 1_000 * HOUR;
     const plan = planAssetCarry(
@@ -529,14 +554,22 @@ describe("carryLiveAssets", () => {
   it("stops at the step deadline and keeps what it has not carried", {
     timeout: 5_000,
   }, async () => {
+    // One more hung file than downloads run at once, so one is never tried.
+    const HUNG = CARRY_CONCURRENCY + 1;
     const base = await liveSite({
       "/asset-history.json": history(
-        ...Array.from({ length: 9 }, (_, i) => `assets/hung-${i}.js`),
+        ...Array.from(
+          { length: HUNG },
+          (_, i) => `assets/hung-${String(i).padStart(2, "0")}.js`
+        ),
         "assets/a-old.js"
       ),
       "/assets/a-old.js": js("old()"),
       ...Object.fromEntries(
-        Array.from({ length: 9 }, (_, i) => [`/assets/hung-${i}.js`, "hang"])
+        Array.from({ length: HUNG }, (_, i) => [
+          `/assets/hung-${String(i).padStart(2, "0")}.js`,
+          "hang",
+        ])
       ),
     });
     const started = Date.now();
@@ -547,7 +580,7 @@ describe("carryLiveAssets", () => {
     });
     expect(Date.now() - started).toBeLessThan(2_000);
     expect([...result.saved.keys()]).toEqual(["assets/a-old.js"]);
-    expect(Object.keys(result.history.retired)).toHaveLength(10);
+    expect(Object.keys(result.history.retired)).toHaveLength(HUNG + 1);
     expect(result.warnings).toContainEqual(
       expect.stringMatching(/stopped carrying at the 0.3s deadline; 1 file/)
     );
@@ -805,6 +838,7 @@ describe("package.json deploy scripts", () => {
   // Carried chunks hold the live site's `pk_live_` key, so a check that runs
   // after the carry passes a keyless build, and a carried `pk_test_` chunk
   // would fail a good one. The key check must see only this build's files.
+  // Static pages come before the asset carry, which pins the chunks they load.
   it("checks the new build's Clerk key before carrying earlier builds' files", () => {
     const { calls } = runScript("deploy");
     expect(calls).toEqual([
@@ -813,6 +847,7 @@ describe("package.json deploy scripts", () => {
       "pnpm run build",
       "tsx scripts/assert-deploy-artifact.ts --require-production-build",
       "tsx scripts/assert-clerk-proxy-config.ts --require-live-key",
+      "tsx scripts/static-pages.ts",
       "tsx scripts/carry-live-assets.ts",
       "pnpm exec wrangler deploy --config dist/server/wrangler.json",
     ]);

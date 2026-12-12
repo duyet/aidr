@@ -1,0 +1,38 @@
+[
+  {
+    "id": "w0",
+    "text": "AI",
+    "start": 0,
+    "end": 0.279
+  },
+  {
+    "id": "w1",
+    "text": "made",
+    "start": 0.337,
+    "end": 0.511
+  },
+  {
+    "id": "w2",
+    "text": "news",
+    "start": 0.557,
+    "end": 0.778
+  },
+  {
+    "id": "w3",
+    "text": "seventy",
+    "start": 0.859,
+    "end": 1.277
+  },
+  {
+    "id": "w4",
+    "text": "times",
+    "start": 1.335,
+    "end": 1.695
+  },
+  {
+    "id": "w5",
+    "text": "today.",
+    "start": 1.765,
+    "end": 2.368
+  }
+]

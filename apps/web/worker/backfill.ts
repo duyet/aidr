@@ -94,6 +94,35 @@ export function buildMissingSummaryQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
+/** Version of the picture finder (`findItemMedia` in `worker/enrich.ts`). A
+ * recent imageless story is run through it once per version: the leg stores
+ * this number in `items.image_checked_version` (migration 0095) whatever
+ * the finder returned. Raise it when the finder learns a new source (an arXiv
+ * figure, a new og filter), so stories it could not serve before get one
+ * more try. */
+export const IMAGE_FINDER_VERSION = 1;
+/** Stories the picture retry takes per run, so a long backlog costs a few
+ * fetches a run. Each takes up to three page fetches. */
+export const IMAGE_RETRY_CAP = 8;
+
+/** Recent published stories with no picture that the current finder has not
+ * tried, top of the edition first (`rank_score`, then newest). `sinceSec`
+ * is the oldest `published_at` taken; a story older than the day pages
+ * readers open is not worth the fetch. */
+export function buildMissingImageQuery(
+  sinceSec: number,
+  limit = IMAGE_RETRY_CAP
+): string {
+  return `SELECT id, url, source_id, summary, image_url, media_manifest FROM items
+          WHERE status = 'published'
+            AND (image_url IS NULL OR image_url = '')
+            AND (image_checked_version IS NULL
+                 OR image_checked_version < ${IMAGE_FINDER_VERSION})
+            AND published_at >= ${Math.floor(sinceSec)}
+          ORDER BY rank_score DESC, published_at DESC
+          LIMIT ${Math.floor(limit)}`;
+}
+
 /** The 0024 column default: no enrich or backfill has stored this row's
  * media yet. Any written manifest, even an empty one, ends the state. */
 export const UNCHECKED_MEDIA_SQL =
@@ -113,6 +142,9 @@ export function buildMissingMediaQuery(limit = BACKFILL_CONTENT_CAP): string {
           LIMIT ${limit}`;
 }
 
+/** `summary_en = ''` at the current revision: the source holds nothing beyond its headline. */
+const EN_NO_TEXT_SQL = `(i.summary_en = '' AND i.summary_en_revision = i.source_revision)`;
+
 /**
  * Published English-source items with no usable Vietnamese title yet. Title-only
  * rows (no English summary) still get a title translation — the UI must not
@@ -131,7 +163,8 @@ export function buildMissingTranslationQuery(
 ): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang,
                  CASE WHEN i.summary_en != '' AND i.summary_en_revision = i.source_revision
-                      THEN i.summary_en END AS en_summary
+                      THEN i.summary_en END AS en_summary,
+                 ${EN_NO_TEXT_SQL} AS en_no_text
           FROM items i
           WHERE i.status = 'published'
             AND i.source_lang = 'en'
@@ -140,9 +173,10 @@ export function buildMissingTranslationQuery(
             SELECT 1 FROM translations t
             WHERE t.item_id = i.id AND t.lang = 'vi'
               AND t.title IS NOT NULL AND t.title != ''
-              -- A summary the source has but the VI row lacks (a batch
-              -- that kept the title and dropped the summary) also counts.
+              -- A summary the source has but the VI row lacks also counts,
+              -- unless the English pass found no text in it.
               AND (i.summary IS NULL OR i.summary = ''
+                   OR ${EN_NO_TEXT_SQL}
                    OR (t.summary IS NOT NULL AND t.summary != ''))
           )
           ORDER BY i.published_at DESC
@@ -163,6 +197,7 @@ export function buildStoredTranslationQuery(): string {
   return `SELECT i.id, i.title, i.summary, i.source_lang,
                  CASE WHEN i.summary_en != '' AND i.summary_en_revision = i.source_revision
                       THEN i.summary_en END AS en_summary,
+                 ${EN_NO_TEXT_SQL} AS en_no_text,
                  t.title AS vi_title, t.summary AS vi_summary
           FROM items i JOIN translations t
             ON t.item_id = i.id AND t.lang = 'vi'

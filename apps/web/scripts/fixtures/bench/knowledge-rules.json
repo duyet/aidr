@@ -98,5 +98,15 @@
     "note": "White House is \"Nhà Trắng\".",
     "status": "active",
     "hits": 0
+  },
+  {
+    "id": "dc795b11-24ed-4a43-9353-7dd4c66d756c",
+    "kind": "keep_english",
+    "source_term": "durable agent",
+    "vi_term": null,
+    "bad_vi": "[\"agent bền bỉ\"]",
+    "note": "Keep technical product/feature names and proper terms in English instead of translating them literally.",
+    "status": "active",
+    "hits": 0
   }
 ]

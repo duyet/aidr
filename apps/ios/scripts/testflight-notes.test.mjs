@@ -1,14 +1,33 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   formatReleaseNotes,
   marketingVersion,
   notesFromSubjects,
+  plainText,
   reviewReady,
   signAppStoreJwt,
   versionFromTag,
 } from "./testflight-notes.mjs";
+
+// The 0.1.33 release-please entry as it stands in apps/ios/CHANGELOG.md.
+const RELEASE_0_1_33 = `## [0.1.33](https://github.com/duyet/aidr/compare/ios-v0.1.32...ios-v0.1.33) (2026-12-12)
+
+
+### ✨ Features
+
+* **ios:** frame the App Store screenshots and add the 6.5 inch set ([158e960](https://github.com/duyet/aidr/commit/158e960bbaf070edd826d85eb4c24e71b7922d9a))
+* **ios:** logo menu switches Today's timeline; topics multi-select everywhere ([596924d](https://github.com/duyet/aidr/commit/596924d31d84486010b042149643cd5e152a214a))
+
+
+### 🐛 Bug Fixes
+
+* **ios:** keep Settings in Today's bar at large text; tabs test closes the topic sheet ([cc0726a](https://github.com/duyet/aidr/commit/cc0726ab5d9e4f61a7914f05e9a99a6153583b69))
+* **ios:** keep Settings in Today's bar in Vietnamese at large text ([9da3d3a](https://github.com/duyet/aidr/commit/9da3d3a00eaeb4b8dff5d94111f50665b483dda9))
+* **ios:** topics move up, "Only my topics" filters, brief untouched ([#1325](https://github.com/duyet/aidr/issues/1325)) ([a75ad60](https://github.com/duyet/aidr/commit/a75ad60029f91d82d13990870780ae7c7f7489f8))
+`;
 
 const BODY = `## [0.1.1](https://github.com/duyet/aidr/compare/ios-v0.1.0...ios-v0.1.1) (2026-11-30)
 
@@ -107,5 +126,101 @@ test("the App Store token verifies with the same key", () => {
       Buffer.from(signature, "base64url")
     ),
     true
+  );
+});
+
+test("0.1.33 reads as plain text a tester can act on", () => {
+  assert.equal(
+    formatReleaseNotes(RELEASE_0_1_33, "0.1.33"),
+    [
+      "AI;DR 0.1.33",
+      "",
+      "Features",
+      "- Logo menu switches Today's timeline",
+      "- Topics multi-select everywhere",
+      "",
+      "Bug Fixes",
+      "- Keep Settings in Today's bar at large text",
+      "- Keep Settings in Today's bar in Vietnamese at large text",
+      '- Topics move up, "Only my topics" filters, brief untouched',
+    ].join("\n")
+  );
+});
+
+test("no ticket, link, hash or markup reaches a tester, whatever the entry", () => {
+  const changelog = readFileSync(
+    new URL("../CHANGELOG.md", import.meta.url),
+    "utf8"
+  );
+  const notes = formatReleaseNotes(changelog, "0.1.0", 1_000_000);
+  assert.doesNotMatch(notes, /https?:|\]\(|#\d|\*\*|`|\b[0-9a-f]{7,40}\b/);
+  assert.doesNotMatch(notes, /App Store|screenshot|\btests?\b/i);
+});
+
+test("a line about the build, tests or listing is not told to testers", () => {
+  const body = [
+    "### ✨ Features",
+    "",
+    "* **ios:** write the App Store listing from the repo (abc1234)",
+    "* **ios:** open the original in one tap (abc1235)",
+    "* **web:** show thumbs on the home page (abc1236)",
+    "* **ci:** speed up the runner (abc1237)",
+    "",
+    "### ♻️ Refactoring",
+    "",
+    "* **ios:** share one row type (abc1238)",
+    "",
+    "### 🐛 Bug Fixes",
+    "",
+    "* **ios:** sturdier tests; the tab bar stays put ([#9](https://github.com/duyet/aidr/issues/9))",
+  ].join("\n");
+  assert.equal(
+    formatReleaseNotes(body, "0.1.5"),
+    [
+      "AI;DR 0.1.5",
+      "",
+      "Features",
+      "- Open the original in one tap",
+      "",
+      "Bug Fixes",
+      "- The tab bar stays put",
+    ].join("\n")
+  );
+});
+
+test("a release with nothing a tester can notice still says something", () => {
+  const notes = formatReleaseNotes(
+    "### 🐛 Bug Fixes\n\n* **ios:** tabs test closes the sheet (abc1234)\n",
+    "0.1.6"
+  );
+  assert.equal(notes, "AI;DR 0.1.6\n\nSmall fixes and improvements.");
+});
+
+test("commit subjects drop web and tooling work and keep the app's", () => {
+  const notes = notesFromSubjects(
+    [
+      "feat(ios): frame the App Store screenshots",
+      "feat(web): draw the paper figure on /papers",
+      "fix(ios): keep the tab readable (#12)",
+    ],
+    "0.1.7"
+  );
+  assert.equal(notes, "AI;DR 0.1.7\n\nBug Fixes\n- Keep the tab readable");
+});
+
+test("AI;DR is one name, not two parts", () => {
+  const notes = formatReleaseNotes(
+    "### ✨ Features\n\n* **ios:** show the AI;DR title; add a test (abc1234)\n",
+    "0.1.8"
+  );
+  assert.equal(notes, "AI;DR 0.1.8\n\nFeatures\n- Show the AI;DR title");
+});
+
+test("plainText cuts links, numbers and marks", () => {
+  assert.equal(
+    plainText(
+      "see [the page](https://aidr.today/x) and `code` **now** (#12) ([#13](https://x/13)) https://x.y/z"
+    ),
+    "see the page and code now"
   );
 });

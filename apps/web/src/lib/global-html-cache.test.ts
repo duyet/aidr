@@ -103,6 +103,40 @@ describe("globalHtmlCache", () => {
     expect(await b?.get(story)).toBeNull();
   });
 
+  // Defect: a settled story copy kept for days served the old title after a
+  // reader suggestion or admin edit rewrote it.
+  it("drops a settled story copy once the story's text changes, and only then", async () => {
+    const { binding } = fakeR2();
+    const edits: { itemId: string; createdAt: number }[] = [];
+    const db = {
+      prepare: vi.fn(() => ({
+        bind: (from: string, to: string, since: number) => ({
+          first: async () =>
+            edits.some(
+              (e) => e.itemId >= from && e.itemId < to && e.createdAt >= since
+            )
+              ? { 1: 1 }
+              : null,
+        }),
+      })),
+    };
+    const cache = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+      DB: db as unknown as D1Database,
+    });
+    const story = new Request("https://aidr.today/74c9e10c?lang=en&__v=3");
+    const day = new Request("https://aidr.today/date/2026-01-01?lang=en&__v=3");
+    await cache?.put(story, entry("<html>story</html>"), 3600, true);
+    await cache?.put(day, entry("<html>day</html>"), 3600, true);
+    edits.push({ itemId: "0000aaaa", createdAt: 1792108800 + 10 });
+    edits.push({ itemId: "74c9e10cffff", createdAt: 1792108800 - 10 });
+    expect(await (await cache?.get(story))?.text()).toBe("<html>story</html>");
+    edits.push({ itemId: "74c9e10cffff", createdAt: 1792108800 + 5 });
+    expect(await cache?.get(story)).toBeNull();
+    expect(await (await cache?.get(day))?.text()).toBe("<html>day</html>");
+  });
+
   // Defect: R2 storage growing with every story and language at ~60 KB of
   // HTML each; the object is gzipped, and an older plain object still reads.
   it("stores the entry gzipped and still reads a plain one", async () => {
@@ -251,5 +285,27 @@ describe("isGloballyCachedKey", () => {
     ]) {
       expect(isGloballyCachedKey(new Request(url))).toBe(false);
     }
+  });
+
+  // Defect guarded: one R2 object per content version. About 96 versions a
+  // day times every homepage key would grow the bucket without bound.
+  it("keeps one object per edition page and serves it only for its content version", async () => {
+    const { binding, objects } = fakeR2();
+    const cache = globalHtmlCache({
+      OG_CACHE: binding,
+      CF_VERSION_METADATA: { id: "build-a" },
+    });
+    const at = (version: number) => new Request(`${HOME}&__c=${version}`);
+    expect(isGloballyCachedKey(at(7))).toBe(true);
+
+    await cache?.put(at(7), entry("<html>seven</html>"), 300);
+    expect(await (await cache?.get(at(7)))?.text()).toBe("<html>seven</html>");
+    // Another colo that already knows version 8 must render, not serve 7.
+    expect(await cache?.get(at(8))).toBeNull();
+
+    await cache?.put(at(8), entry("<html>eight</html>"), 300);
+    expect(objects.size).toBe(1);
+    expect(await (await cache?.get(at(8)))?.text()).toBe("<html>eight</html>");
+    expect(await cache?.get(at(7))).toBeNull();
   });
 });

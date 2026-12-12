@@ -39,6 +39,57 @@ describe("digest review rubric", () => {
     }
   });
 
+  // The prompt asks for two sentences, so a headline-only source got an
+  // invented second one (2026-12-12 bullet 5, "The move targets both cyber
+  // defense and crisis handling."). One grounded sentence is a full bullet.
+  it("fails voice on a closing sentence its source items do not support", () => {
+    const good = fixture("good");
+    const padded = {
+      ...good,
+      bullets_en: good.bullets_en.map((b, i) =>
+        i === 0
+          ? {
+              ...b,
+              text: `${b.text} The move signals a broader shift across the industry.`,
+            }
+          : b
+      ),
+    };
+    const { voice } = autoChecks(padded);
+    expect(voice.join("\n")).toMatch(
+      /closing sentence is not in its source items/
+    );
+  });
+
+  it("does not fail length on a grounded one-sentence bullet", () => {
+    const good = fixture("good");
+    const short = {
+      ...good,
+      bullets_en: good.bullets_en.map((b, i) =>
+        i === 0
+          ? {
+              ...b,
+              text: "Anthropic’s draft S-1 says revenue reached $16.3B in 1H 2026, while planned compute spending exceeds $600B.",
+            }
+          : b
+      ),
+    };
+    expect(autoChecks(short).length).toEqual([]);
+  });
+
+  it("fails length on a one-sentence bullet that is a bare headline", () => {
+    const good = fixture("good");
+    const bare = {
+      ...good,
+      bullets_en: good.bullets_en.map((b, i) =>
+        i === 0 ? { ...b, text: "Anthropic files an S-1." } : b
+      ),
+    };
+    expect(autoChecks(bare).length.join("\n")).toMatch(
+      /EN bullet 1 .* is 23 characters, outside 80-270/
+    );
+  });
+
   it("fails count when an edition has fewer bullets than its stories need", () => {
     const { count } = autoChecks(fixture("short"));
     expect(count.join("\n")).toMatch(/EN has 1 bullets, under the floor of 3/);

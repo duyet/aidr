@@ -1,4 +1,5 @@
 ---
+
 name: aidr-video
 description: Make, regenerate, re-cut, translate, or re-format an AI;DR video. Use for any work under videos/ — a new video from a series spec (launch, Vietnamese cut, feature release, new source), rebuilding an existing project from its BRIEF.md and STORYBOARD.md, or adding a 9:16 / 1:1 / other-language version. Use when the user says "make a video", "regenerate the launch film", "Vietnamese version", "vertical version", "video for this feature", or "video for the new source".
 ---
@@ -20,7 +21,7 @@ For per-story automated clips, use the `aidr-story-clip` skill instead. For the 
 ## New video
 
 1. Pick the series spec. Fill its `<fill>` fields from the request; ask only for what the request and the spec leave open.
-2. Name the project in kebab-case under `videos/`, for example `videos/feature-mcp`.
+2. Name the project in kebab-case under `videos/`, for example `feature-mcp`.
 3. Init, then write `BRIEF.md` from the filled spec as the first action after init.
 4. Capture the page the video is about. Save the day's real headlines and counts under `data/`.
 5. Copy `videos/brand/frame.md` to the project as `frame.md`, and `videos/brand/assets/fonts/` to `assets/fonts/`. Do not re-run the brand remix.
