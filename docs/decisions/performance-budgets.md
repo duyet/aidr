@@ -104,3 +104,5 @@ Revisit when a wall-time measurement exists for either path.
 - Media enrichment cost inside an ingest run (fetch and probe counts are capped in `call-caps.test.ts`; wall time per run is not measured here).
 - Browser metrics for the story page (LCP, CLS). Use `pnpm --filter @aidr/web run perf:lighthouse`.
 - Multi-region latency. All samples came from one client.
+
+Re-measured 2026-12-12 with the topic picker (#1325). Home preloaded JS gzip is 346,753 of 393,000 (the picker loads on demand), so the JS budgets stay. CSS grew 27,271 → 27,334 B from the classes of the first-visit topic prompt and the picker chips, which a global sheet cannot defer. The CSS budget was raised 27,275 → 27,375 for all three pages.
