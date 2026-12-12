@@ -129,9 +129,6 @@ describe("parseRssItems", () => {
       <description>${body}</description>
     </item>`);
 
-    // A raw slice(0, 1200) ends mid-sentence with no ellipsis, so
-    // summaryLooksCutOff is false and LIKE '%…' never selects the row.
-    // The mark has to fit inside the same 1200 characters.
     expect(item.summary?.endsWith("…")).toBe(true);
     expect(item.summary).not.toBe(body.slice(0, 1200));
     expect(item.summary?.length).toBeLessThanOrEqual(1200);
@@ -147,7 +144,6 @@ describe("parseRssItems", () => {
       <description>${body}</description>
     </item>`);
 
-    // slice(0, 1200) + "…" is 1201 characters and still mid-token.
     expect(item.summary?.endsWith("…")).toBe(true);
     expect(item.summary?.length).toBeLessThanOrEqual(1200);
     expect(item.summary).not.toBe(`${body.slice(0, 1200)}…`);
@@ -161,9 +157,7 @@ describe("parseRssItems", () => {
       <description>hello&nbsp;world</description>
     </item>`);
 
-    // &#8217; is U+2019. &#x26; and &amp; each become "&" once.
     expect(item.title).toBe("AT&T\u2019s model & more");
-    // A missed &nbsp; decode would leave the letters "nbsp".
     expect(item.summary).toBe("hello world");
   });
 
@@ -174,8 +168,6 @@ describe("parseRssItems", () => {
       <description>Missing pubDate.</description>
     </item>`);
 
-    // Summary clipping tests rely on parseRssItems keeping the row.
-    // A Date.now() stand-in would make Number.isFinite true and look fresh.
     expect(item.url).toBe("https://example.com/undated");
     expect(Number.isFinite(item.publishedAt)).toBe(false);
   });
@@ -315,9 +307,6 @@ afterEach(() => {
   resetRssHostQueues();
 });
 
-/** A real VnExpress-shaped item: Vietnamese title, RFC-822 pubDate with an
- *  explicit +0700 offset (the reason this source was chosen over the other
- *  verified VI feed, whose pubDate carries no timezone at all). */
 const VI_SAMPLE = `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0"><channel>
 <item>
@@ -340,13 +329,8 @@ describe("rssAdapter source language", () => {
       config,
       Math.floor(Date.parse("2026-09-26T00:00:00Z") / 1000)
     );
-    // This single field is what puts the item on the real VI→EN translation-QA
-    // path. Before this change no adapter ever set it, so the whole branch was
-    // dead code reachable only by an operator pushing an item by hand.
     expect(item.sourceLang).toBe("vi");
     expect(item.title).toMatch(/[ăâđêôơư]/i);
-    // The +0700 offset must be honoured, or every VI item lands ~7h in the
-    // future and sorts above genuinely-fresh stories.
     expect(item.publishedAt).toBe(Date.parse("2026-09-27T01:00:00Z"));
   });
 
@@ -372,8 +356,6 @@ describe("rssAdapter source language", () => {
         { feed: "https://example.com/feed", sourceLang },
         Math.floor(Date.parse("2026-09-26T00:00:00Z") / 1000)
       );
-      // Direction must be explicit metadata only. A typo cannot silently push
-      // an item onto the VI→EN QA path.
       expect(item.sourceLang).toBeUndefined();
     }
   });
@@ -391,17 +373,12 @@ describe("rssAdapter per-host pacing", () => {
     );
     vi.useFakeTimers();
     try {
-      // Two arXiv rows are fetched in parallel by the workflow's source
-      // groups; arXiv answers that with a bare 406, so the adapter serialises
-      // same-host requests when a row asks for it.
       const config = {
         feed: "https://export.arxiv.org/api/query?search_query=cat%3Acs.AI",
         minRequestIntervalMs: 3500,
       };
       const p1 = rssAdapter.fetchItems(config, 0);
       const p2 = rssAdapter.fetchItems(config, 0);
-      // The first request must not be parked for 3.5s: an isolate that has
-      // never touched the host pays nothing, and only the SECOND one waits.
       await vi.advanceTimersByTimeAsync(0);
       expect(started).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(10_000);
@@ -448,7 +425,6 @@ describe("rssAdapter per-host pacing", () => {
       minRequestIntervalMs: 1,
     };
     await expect(rssAdapter.fetchItems(config, 0)).rejects.toThrow();
-    // A rejected predecessor must not permanently stall that host.
     await expect(rssAdapter.fetchItems(config, 0)).resolves.toHaveLength(1);
   });
 });

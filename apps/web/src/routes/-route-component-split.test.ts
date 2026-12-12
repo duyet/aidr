@@ -1,8 +1,3 @@
-/**
- * TanStack's code splitter leaves a route component in the entry chunk when
- * the route file also exports it. `/data` did that and shipped ~370 KB of
- * charts to every homepage visit (#863).
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

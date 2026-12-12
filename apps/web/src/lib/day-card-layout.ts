@@ -1,16 +1,5 @@
 import type { StoryOgImage } from "./story-og";
 
-/**
- * Which layout a day card uses, decided from the day's own content.
- *
- * The stories, their count and their order are fixed before any photo is
- * fetched (`pickDayCardItems`), because the Telegram digest lists the same
- * stories in the same order. This module only decides how to show them:
- * which slot each story takes, given which photos actually loaded. It never
- * reorders. A story keeps its `rank` (its position in the digest) wherever
- * it lands.
- */
-
 export interface DayCardStory {
   id: string;
   rank: number;
@@ -41,8 +30,6 @@ type DayCardVariant = DayCardLayout["variant"];
 
 interface DayCardShape {
   stories: number;
-  /** Leading stories, in order, whose photo loaded. Only this run can take
-   *  photo slots without reordering the list. */
   photoRun: number;
   today: boolean;
 }
@@ -59,14 +46,8 @@ function dayCardShape(
   };
 }
 
-/** Whether these headlines fit whole in the 2×2 tile block. The renderer
- *  owns the geometry, so the layout only asks. */
 type FourTilesFit = (tiles: readonly DayCardStory[]) => boolean;
 
-/** Photo tiles beside the mosaic lead: a 2×2 block when four photos follow
- *  the lead and their headlines fit it, else one row of two. Three in a row
- *  is too narrow to read. A story that loses its tile moves to the rows, in
- *  the same order. */
 function mosaicTileCount(
   rest: readonly DayCardStory[],
   photoRun: number,

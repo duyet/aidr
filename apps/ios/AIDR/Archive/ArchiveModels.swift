@@ -3,20 +3,14 @@ import Foundation
 import Observation
 
 extension ArchiveClient {
-  /// The shared client: production, or the Debug fixture and offline hooks like Today (see ContentClient.live).
   static func live() -> ArchiveClient { ArchiveClient(content: .live) }
 }
 
-/// What a screen's load task is keyed on: a new page or a new language reloads.
 struct ArchiveLoadKey: Hashable {
   var page: String
   var lang: Lang
 }
 
-/// Stories a day page shows a thumbnail or highlight tags for, read from disk
-/// first and fetched by 8-character id. Their images are decoration, so a
-/// failed fetch leaves a row without one. (A month's rows need none: the month
-/// response carries each lead's picture and tags.)
 @MainActor
 @Observable
 final class ArchiveStories {
@@ -43,8 +37,6 @@ final class ArchiveStories {
     return await client.loadStory(id)
   }
 
-  /// Loads the stories not held yet, six at a time: the disk first, then the
-  /// network, both off the main actor.
   func ensure(_ ids: [String]) async {
     var wanted: [String] = []
     for id in ids where items[id] == nil && !inflight.contains(id) && !wanted.contains(id) { wanted.append(id) }
@@ -75,14 +67,9 @@ final class ArchiveStories {
   }
 }
 
-/// One month of the calendar: a count, a lead headline, picture and tags per
-/// day from /api/calendar, painted from disk and then refreshed in one request.
 @MainActor
 @Observable
 final class ArchiveMonthModel {
-  /// The language the headlines show. The stored months are language-neutral
-  /// (the server sends title and title_vi), so a language change re-derives
-  /// `summaries` from them with no network.
   private(set) var lang: Lang
   let client: ArchiveClient
   private var months: [String: ArchiveMonth] = [:]
@@ -90,12 +77,9 @@ final class ArchiveMonthModel {
   private(set) var today: String
   private(set) var month: String
   private(set) var summaries: [String: ArchiveDaySummary] = [:]
-  /// Requests still on their way.
   private(set) var pending = 0
-  /// 1 when the last refresh of the month failed.
   private(set) var failedCount = 0
   private(set) var lastError: String?
-  /// When the month was last confirmed current by the server.
   private(set) var updatedAt: Date?
 
   init(lang: Lang, client: ArchiveClient = .live(), now: Date = Date()) {
@@ -112,12 +96,10 @@ final class ArchiveMonthModel {
   var hasNext: Bool { month < currentMonth }
   var isLoading: Bool { pending > 0 }
   var failed: Bool { failedCount > 0 }
-  /// The refresh failed while the screen shows saved days.
   var isOffline: Bool { failedCount > 0 && allFailed && !summaries.isEmpty }
   private var allFailed = false
   var monthDates: [String] { ArchiveCalendar.monthDates(month) }
   var maxCount: Int { monthDates.compactMap { summaries[$0]?.count }.max() ?? 0 }
-  /// The month's days, newest first.
   var agenda: [ArchiveDaySummary] { monthDates.reversed().compactMap { summaries[$0] } }
 
   func step(_ delta: Int) {
@@ -129,9 +111,6 @@ final class ArchiveMonthModel {
 
   func goToday() { month = currentMonth }
 
-  /// `force` is pull to refresh. Otherwise a month the cache says is fresh
-  /// (the current month for five minutes) or final (a past month fetched after
-  /// it settled) makes no request.
   func load(lang: Lang, force: Bool = false) async {
     if lang != self.lang {
       self.lang = lang
@@ -179,14 +158,11 @@ final class ArchiveMonthModel {
     }
   }
 
-  /// A thumbnail for a day's lead, from the picture the month response named.
   func thumb(_ summary: ArchiveDaySummary) -> URL? {
     summary.leadId.flatMap { client.thumbURL(itemId: $0, image: summary.leadImageUrl) }
   }
 }
 
-/// The selected day under the calendar: its highlights (ArchiveHighlights),
-/// read from the day twin, disk first, with their pictures fetched by id.
 @MainActor
 @Observable
 final class ArchiveDayPreview {
@@ -243,14 +219,11 @@ final class ArchiveDayPreview {
   }
 }
 
-/// One day page: the digest and the ranked stories of `date`, with in-place
-/// previous and next so Back still returns to where the reader came from.
 @MainActor
 @Observable
 final class ArchiveDayModel {
   enum Phase { case loading, loaded, empty, failed }
 
-  /// The day twin is one file per language, so a language change reloads the day.
   private(set) var lang: Lang
   let stories: ArchiveStories
   private let client: ArchiveClient
@@ -259,7 +232,6 @@ final class ArchiveDayModel {
   private(set) var day: ArchiveDay?
   private(set) var phase: Phase = .loading
   private(set) var updatedAt: Date?
-  /// The last refresh failed; the screen keeps what it has.
   private(set) var refreshFailed = false
 
   init(date: String, lang: Lang, client: ArchiveClient = .live()) {
@@ -302,7 +274,6 @@ final class ArchiveDayModel {
       day = cached.value
       phase = .loaded
       updatedAt = cached.meta.validatedAt
-      // Final by when this copy was fetched, not by what today is.
       if ContentKey.day(target, lang).freshness(cached.meta, now: Date()) == .final {
         await prefetch()
         return
@@ -329,7 +300,6 @@ final class ArchiveDayModel {
   }
 }
 
-/// One weekly edition, with in-place previous and next issue.
 @MainActor
 @Observable
 final class ArchiveWeekModel {
@@ -397,9 +367,6 @@ final class ArchiveWeekModel {
   }
 }
 
-/// The weekly editions list, newest first. Each row's edition loads when the
-/// row appears (disk first, off the main actor); a week the cache says is
-/// final never asks the server again.
 @MainActor
 @Observable
 final class ArchiveWeeksModel {
@@ -408,7 +375,6 @@ final class ArchiveWeeksModel {
   private(set) var weeks: [String]
   private(set) var editions: [String: ArchiveWeekEdition] = [:]
   private var metas: [String: ContentMeta] = [:]
-  /// The last refresh failed; rows keep their saved editions.
   private(set) var refreshFailed = false
 
   init(client: ArchiveClient = .live()) {
@@ -418,7 +384,6 @@ final class ArchiveWeeksModel {
     self.weeks = ArchiveCalendar.weeks(today: today)
   }
 
-  /// The newest edition write among the rows.
   var updatedAt: Date? { editions.values.compactMap(\.updatedDate).max() }
 
   private func isFinal(_ week: String) -> Bool {
@@ -442,7 +407,6 @@ final class ArchiveWeeksModel {
     }
   }
 
-  /// Pull to refresh: the weeks that can still change.
   func refresh() async {
     today = ArchiveCalendar.today()
     weeks = ArchiveCalendar.weeks(today: today)

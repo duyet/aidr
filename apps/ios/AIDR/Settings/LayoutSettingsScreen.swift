@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Layout: how the story list and the digest are drawn.
 struct LayoutSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
 

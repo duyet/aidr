@@ -10,8 +10,6 @@ const CHROME_NAVIGATION =
   "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7";
 
 describe("prefersMarkdown", () => {
-  // A browser must never be handed Markdown, and an agent that asks for
-  // Markdown first must not be handed 700 KB of HTML.
   it.each([
     [CHROME_NAVIGATION, false],
     ["*/*", false],

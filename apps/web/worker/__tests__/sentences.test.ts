@@ -9,8 +9,6 @@ import {
 } from "../sentences.js";
 import { clipFeedSummary } from "../sources/rss.js";
 
-/** Fragments from stored summaries and digest bullets that the old splitters
- *  cut in the middle. Each is one sentence. */
 const ONE_SENTENCE = [
   "UPDATE: Claude Opus 5.5 Debuts at No. 2 in Agent Arena at 64% Lower Cost Per Task",
   "ElevenLabs Eleven v4 Takes No. 1 Voice AI Rank With Pronunciation Record",
@@ -160,8 +158,6 @@ describe("a lone capital before a period is an initial", () => {
   });
 });
 
-/** First sentences from production summaries that ran into a link on master
- *  after the capital-letter rule (#650). */
 describe("a sentence ends before a link or repo tag", () => {
   const LINKS =
     "https://cims.nyu.edu/~tristanb/statement.pdf https://cims.nyu.edu/~tristanb/euler.pdf https://github.com/tristanbuckmaster/fluid_lean";
@@ -246,8 +242,6 @@ describe("scan cost", () => {
   const unit = "Mr. Smith met Dr. Jones on Oct. 12. It ended. ";
   const SCALE = 8;
 
-  /** Positions the scanner examined for one call. Counting work instead of
-   *  timing it keeps the check exact under any suite load. */
   function ops(input: string, run: (s: string) => unknown): number {
     resetScanOps();
     run(input);
@@ -260,7 +254,6 @@ describe("scan cost", () => {
 
   const prose = (k: number) => unit.repeat(1_400 * k);
 
-  // Linear work gives a ratio of 8, quadratic 64.
   it("splitSentences scales linearly", () => {
     expect(prose(SCALE).length).toBeGreaterThan(500_000 / 2);
     expect(splitSentences(prose(SCALE)).length).toBeGreaterThan(5_000);
@@ -269,7 +262,6 @@ describe("scan cost", () => {
     expect(ratio).toBeLessThan(10);
   });
 
-  // The clip reads a fixed window, so work must not grow with the text at all.
   it("clipFeedSummary reads a bounded window", () => {
     expect(growth(prose, clipFeedSummary)).toBeLessThan(1.5);
   });

@@ -1,8 +1,6 @@
 import AIDRKit
 import Testing
 
-/// The taste test's sentence and the "Why this story?" lines are the words of
-/// plans/personalization-2026-12.md, sections 4.3 and 5.5, in one language each.
 struct TasteCopyTests {
   @Test func theSentenceNamesWhatTheReaderLikedAndWhatTheyDidNot() {
     let read = TasteRead(more: [.chips, .safety], less: [.policy])

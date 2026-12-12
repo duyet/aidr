@@ -1,12 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * An unsubscribe link removes the subscription its token names. The DELETE
- * goes out once per arriving link (#723). Reloading that history entry, or pressing Back to it after
- * subscribing again in the same tab, shows the result and must not delete
- * the new subscription. A server render, which is all a link scanner
- * fetches, sends nothing.
- */
 import { cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
@@ -39,7 +32,6 @@ function renderEntry() {
   );
 }
 
-/** A reload keeps the history entry and starts every module fresh. */
 async function reload() {
   cleanup();
   vi.resetModules();
@@ -100,8 +92,6 @@ describe("UnsubscribeView", () => {
     await screen.findByText(DONE);
     cleanup();
 
-    // The footer's "Get AI;DR" pushes a fresh /subscribe entry, where the
-    // reader signs up again. Back returns to the entry that held the link.
     history.pushState({}, "", "/subscribe");
     await back();
 

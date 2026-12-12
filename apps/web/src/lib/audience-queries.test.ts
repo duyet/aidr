@@ -7,11 +7,6 @@ import {
 import type { DbReader } from "./db";
 import type { DayCount, NamedCount } from "./system-queries";
 
-/**
- * D1 stand-in keyed on statement text. `unsupported` names the tables/columns
- * whose statements throw, the way a real database does, including `batch()`
- * aborting wholesale on one failing statement.
- */
 interface FakeDbOptions {
   unsupported?: string[];
   ga4Row?: { property_id: string; fetched_at: number; payload: string } | null;
@@ -36,8 +31,6 @@ function fakeDb(options: FakeDbOptions): DbReader {
 
   const resultFor = (sql: string): { results: unknown[] } => {
     guard(sql);
-    // Most specific first: every breakdown query also matches the count
-    // predicates below, so ordering decides which fake row it sees.
     if (/lang AS name/.test(sql)) return { results: options.byLang ?? [] };
     if (/subscriber_sources/.test(sql))
       return { results: options.bySource ?? [] };
@@ -97,8 +90,6 @@ const VALID_PAYLOAD = JSON.stringify({
   ],
 });
 
-/** Same payload, measured at a different time. Staleness is read from the
- *  snapshot's own `fetchedAt` — that is when GA4 was actually pulled. */
 function payloadFetchedAt(fetchedAt: number): string {
   return JSON.stringify({
     version: 1,
@@ -156,7 +147,6 @@ describe("loadAudienceStats", () => {
       { name: "telegram / social", count: 90 },
     ]);
     expect(stats.ga4.landingPages).toEqual([{ name: "/subscribe", count: 30 }]);
-    // The endpoint is public: a token in a stored landing URL never leaves.
     expect(JSON.stringify(stats)).not.toContain("SECRET");
 
     expect(stats.subscribers.confirmed).toBe(120);
@@ -177,7 +167,6 @@ describe("loadAudienceStats", () => {
 
     expect(stats.ga4.status).toBe("error");
     expect(stats.ga4.audience).toBeNull();
-    // Subscriber counts still answer — one broken source must not blank the tab.
     expect(stats.subscribers.confirmed).toBe(4);
   });
 
@@ -185,7 +174,6 @@ describe("loadAudienceStats", () => {
     const db = fakeDb({ ga4Row: null });
     const stats = await loadAudienceStats(db, { now: now() });
 
-    // An empty table cannot prove "no traffic" — it can only mean "never asked".
     expect(stats.ga4.status).toBe("unconfigured");
     expect(stats.ga4.audience).toBeNull();
   });
@@ -215,14 +203,11 @@ describe("loadAudienceStats", () => {
     });
     const stats = await loadAudienceStats(db, { now: now() });
 
-    // Still shown, but never as "today".
     expect(stats.ga4.status).toBe("stale");
     expect(stats.ga4.audience?.mau).toBe(90);
   });
 
   it("keeps the digest-size query out of the batch when the column is absent", async () => {
-    // `digest_size` is added by the mail runtime schema, not by a numbered
-    // migration, so a batch containing it would abort every other count.
     const db = fakeDb({ unsupported: ["digest_size"], confirmed: 7 });
     const stats = await loadAudienceStats(db, { now: now() });
 

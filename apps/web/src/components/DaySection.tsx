@@ -66,15 +66,9 @@ export function DaySection({
   selectedTag?: string | null;
   linkToDay?: boolean;
   limit?: number;
-  /** Fetch the rest of a day the payload carries only part of
-   * (`day.totalItems`). Resolves false when the fetch failed. */
   onLoadAll?: (day: DayGroup) => Promise<boolean>;
-  /** Rank of the first row, when a lead story above the list took the ranks
-   * before it. */
   firstRank?: number;
-  /** Replaces the date heading, for a list the page already dates. */
   label?: ReactNode;
-  /** Defaults to whether this day has any vote. */
   showVotes?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -107,12 +101,6 @@ export function DaySection({
   const more = counts.length - shown.length;
 
   return (
-    // content-visibility lets the browser skip layout/paint for day
-    // sections below the fold; SSR markup stays intact for SEO and
-    // find-in-page. contain-intrinsic-size keeps the scrollbar estimate
-    // sane until a section first renders (~a day of stories ≈ 1600px).
-    // Its paint containment clips at the padding box, so the section pads
-    // 12px to hold the rows' hover tint, which bleeds 12px past the text.
     <section className="-mx-3 px-3 [content-visibility:auto] [contain-intrinsic-size:auto_1600px]">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-1.5">
         {label ? (

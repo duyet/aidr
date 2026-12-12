@@ -15,12 +15,8 @@ function clerkSecretConfigured(): boolean {
 }
 
 export const startInstance = createStart(() => {
-  // Local dev with no Clerk keys renders signed out instead of failing every
-  // request on Clerk's missing-secret error. Deployed builds still fail loud.
   if (import.meta.env.DEV && !clerkSecretConfigured()) return {};
 
-  // Use one environment-specific absolute URL for browser and server auth.
-  // Never derive this from an arbitrary request Host/forwarded-host value.
   const clerk = clerkMiddleware(() => {
     if (configuredProxyUrl) return { proxyUrl: configuredProxyUrl };
     if (import.meta.env.DEV) return {};
@@ -29,10 +25,6 @@ export const startInstance = createStart(() => {
 
   return {
     requestMiddleware: [
-      // Clerk may answer with a handshake redirect whose `redirect_url` is the
-      // full request URL, which would hand a mailed subscriber token to Clerk.
-      // Those handlers never read auth. Clerk's server handler is read per
-      // request because the client bundle stubs clerkMiddleware to `{}`.
       createMiddleware().server((options) => {
         const url = new URL(options.request.url);
         if (

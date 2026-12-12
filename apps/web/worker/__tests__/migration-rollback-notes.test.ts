@@ -3,13 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/**
- * Every migration needs a rollback note (#147). The convention is one line in
- * docs/decisions/migration-rollback.md that starts with `## ` or `- ` and
- * then the exact migration file name, e.g. `## 0031_jev_panel_verdicts.sql`.
- * A new migration cannot land without adding that line.
- */
-
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(here, "../../migrations");
 const notesPath = path.resolve(

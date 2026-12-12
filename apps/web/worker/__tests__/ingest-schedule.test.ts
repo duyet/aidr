@@ -304,7 +304,6 @@ describe("tickIngest", () => {
     ).rejects.toThrow(/workflow create rejected/);
     expect(order).toEqual(["persist", "verify-last", "create", "close"]);
     expect(markStarted).not.toHaveBeenCalled();
-    // canStart already claimed the window; a run that never started gives it back.
     expect(releaseStart).toHaveBeenCalledOnce();
   });
 

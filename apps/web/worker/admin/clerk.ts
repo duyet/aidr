@@ -38,12 +38,7 @@ const JWKS_TTL_MS = 10 * 60 * 1000;
 const JWKS_TIMEOUT_MS = 3000;
 const JWKS_FAILURE_TTL_MS = 30 * 1000;
 
-// Module-scope JWKS cache, keyed by issuer. Cloudflare Workers reuse the
-// module scope across requests within the same isolate, so this amortizes
-// the JWKS fetch without needing KV/Durable Objects.
 const jwksCache = new Map<string, { keys: Jwk[]; fetchedAt: number }>();
-// A failed lookup is remembered too: without it every forged token with a
-// well-formed header refetches through our own /__clerk proxy.
 const jwksFailedAt = new Map<string, number>();
 
 function base64UrlDecode(input: string): Uint8Array {
@@ -65,8 +60,6 @@ function base64UrlDecodeJson(input: string): Record<string, unknown> | null {
   }
 }
 
-// A set `metadata.role` shadows `publicMetadata.role`, even when it is not
-// "admin". The org role (`o.rol`) is not application admin.
 function claimRole(raw: Record<string, unknown>): string | undefined {
   const metadataRole = fields(raw.metadata).role;
   const role =
@@ -138,12 +131,7 @@ export async function verifyClerkToken(
   const payload = parseClerkClaims(raw);
   if (!payload) return null;
 
-  // Fail closed: without a configured issuer, `iss` is attacker-controlled
-  // and the JWKS below would be fetched from the attacker's host.
   if (!env.CLERK_ISSUER) return null;
-  // Accept both the FAPI proxy URL and the legacy custom-domain issuer
-  // (Cloudflare Error 1014 broke clerk.aidr.today CNAMEs; sessions may
-  // still carry either iss until they refresh).
   const allowed = new Set([
     env.CLERK_ISSUER,
     "https://aidr.today/__clerk",
@@ -181,9 +169,7 @@ export async function verifyClerkToken(
         signedData as BufferSource
       );
       if (valid) return payload;
-    } catch {
-      // try next candidate key
-    }
+    } catch {}
   }
 
   return null;

@@ -20,20 +20,14 @@ const DEFAULT_SAMPLES = 20;
 interface Surface {
   name: string;
   path: string;
-  /** Edge-cache path: median and 95th percentile, in ms. */
   p50Ms: number;
   p95Ms: number;
-  /** Cache bypassed (unique query string): median and 95th percentile, in ms. */
   coldP50Ms: number;
   coldP95Ms: number;
-  /** Largest body allowed, in bytes. */
   maxBytes: number;
-  /** Substring the body must contain, so an error page cannot pass. */
   mustContain: string;
 }
 
-// Story used for the media page and the .md alternate. Any published story with
-// a media manifest works; override with --story <id8> if it ages out.
 const DEFAULT_STORY = "15523a41";
 
 export function surfaces(story: string): Surface[] {
@@ -147,7 +141,6 @@ async function measure(
   let bytes = 0;
   const cache: Record<string, number> = {};
   for (let i = 0; i < samples; i++) {
-    // A unique query string is a new cache key, so it reaches the Worker.
     const bust = cold
       ? `${surface.path.includes("?") ? "&" : "?"}_budget=${Date.now()}${i}`
       : "";

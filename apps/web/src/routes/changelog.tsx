@@ -8,13 +8,6 @@ import { SITE_URL } from "../lib/site";
 
 const TITLE = "Changelog | AI;DR";
 
-/**
- * One timeline for every AI;DR surface. Search and filters are read from the
- * URL in the browser (no validateSearch), so the server renders one page and
- * the edge can cache it. /release keeps the long release notes.
- *
- * English only, so every ?lang points its canonical at the English URL.
- */
 export const Route = createFileRoute("/changelog")({
   head: ({ match }) => {
     const head = pageHead({

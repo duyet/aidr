@@ -8,8 +8,6 @@ async function db(): Promise<D1Database | undefined> {
   return (env as { DB?: D1Database }).DB;
 }
 
-/** Server fn for `/models`. A failed read throws `models_unavailable`, which
- * the route renders as an uncached 500, so an empty list is never cached. */
 export const fetchModelReleases = createServerFn({ method: "GET" })
   .validator((input: { lang: Lang }) => input)
   .handler(async ({ data }): Promise<ModelReleasesResponse> => {
@@ -20,7 +18,6 @@ export const fetchModelReleases = createServerFn({ method: "GET" })
       return await getModelReleases(readSession(binding), { lang });
     } catch (error) {
       console.error("models page failed", error);
-      // Start serializes a loader error into the page; keep D1 text out.
       throw new Error("models_unavailable");
     }
   });

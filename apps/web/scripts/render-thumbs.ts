@@ -29,8 +29,6 @@ import { resizeStoryThumb } from "../src/lib/story-thumb-resize";
 
 const MAX_SCAN = 2000;
 const CONCURRENCY = 6;
-/** No reader is waiting: on 2026-12-10, 6 of 8 pictures that missed the
- *  route's 5 s answered within 20 s. */
 const FETCH_TIMEOUT_MS = 20_000;
 
 const base = (process.env.AIDR_BASE_URL ?? "https://aidr.today").replace(
@@ -75,7 +73,6 @@ async function render({ id, source }: (typeof stories)[number]) {
     count.present++;
     return;
   }
-  // Not a miss, but the upload is write-once, so drawing again is safe.
   if (head.status !== 404) {
     console.log(`::warning::thumbs: HEAD ${url} answered ${head.status}`);
   }
@@ -86,7 +83,6 @@ async function render({ id, source }: (typeof stories)[number]) {
   );
   const thumb = bytes && (await resizeStoryThumb(bytes));
   if (!thumb || thumb.byteLength > MAX_THUMB_BYTES) {
-    // The publisher's side: the page keeps loading its own URL.
     count.unreadable++;
     return;
   }

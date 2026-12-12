@@ -1,8 +1,3 @@
-/**
- * A story permalink answers 404 only when no published story matches. A
- * failed D1 read is an error: 5xx, never cached, never marked not-found,
- * because a 404 tells crawlers to drop a real story (#904).
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ batch: vi.fn(), all: vi.fn() }));
@@ -78,7 +73,6 @@ type HeadFn = (ctx: {
 }) => { meta?: Record<string, string>[] };
 
 describe("/<slug> page", () => {
-  // An explicit ?lang= is the shareable case that gets the public policy.
   const match = { context: { lang: "en" }, search: { lang: "en" } };
   const headers = PageRoute.options.headers as unknown as HeadersFn;
   const head = PageRoute.options.head as unknown as HeadFn;
@@ -101,8 +95,6 @@ describe("/<slug> page", () => {
     await expect(load()).resolves.toEqual({ kind: "missing" });
   });
 
-  // TanStack runs headers() and head() with no loaderData when the loader
-  // threw. The public story policy there would let a browser keep the 500.
   it("keeps an errored render uncached and unmarked", () => {
     const out = headers({ loaderData: undefined, match });
     expect(out[NOT_FOUND_HEADER]).toBeUndefined();
@@ -119,8 +111,6 @@ describe("/<slug> page", () => {
     expect(out["Cache-Control"]).toBe("private, no-store");
   });
 
-  // Ranks stop moving 72h after publish; only then may the Worker cache hold
-  // the page for hours. A fresh story must keep re-rendering.
   it("asks for the long Worker cache only once a story is settled", () => {
     const at = (ageS: number) => ({
       kind: "story",

@@ -37,8 +37,6 @@ function Feed({ modal = false }: { modal?: boolean }) {
 const focused = () => document.activeElement?.textContent;
 
 beforeEach(() => {
-  // happy-dom has no layout: give every element one box at the top of the
-  // viewport, and a no-op scrollIntoView.
   vi.spyOn(Element.prototype, "getClientRects").mockImplementation(
     () => [new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList
   );
@@ -92,10 +90,6 @@ describe("feed j/k navigation", () => {
   });
 });
 
-// `?` is how a reader finds j/k at all (DESIGN.md: "Shortcuts are listed
-// behind `?`"). It is typed with Shift, so the shift guard that keeps J and
-// K plain must not swallow it, while typing "?" in the search box must not
-// open the list.
 describe("feed shortcut list", () => {
   function Help({ onHelp, onEscape }: FeedKeyHandlers) {
     useFeedKeyNav({ onHelp, onEscape });

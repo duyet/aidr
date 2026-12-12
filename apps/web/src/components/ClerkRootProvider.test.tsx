@@ -215,9 +215,6 @@ describe("ClerkRootProvider load gate", () => {
     expect(screen.getByText("reader")).not.toBeNull();
   });
 
-  // Leaving /sign-in without signing in keeps `__client_uat=0`, so
-  // shouldMountClerk turns false on `/`. Pulling the provider then would
-  // remount the page the reader just returned to and tear down Clerk.
   it("keeps the provider and the page mounted after navigating from /sign-in back to /", async () => {
     routerState.pathname = "/sign-in";
     resolveSdk();
@@ -285,8 +282,6 @@ describe("ClerkRootProvider load gate", () => {
     fireEvent.pointerEnter(link);
     expect(load).toHaveBeenCalledTimes(1);
     await load.mock.results[0].value;
-    // The resolved SDK must not be inserted: that would replace the link
-    // under the pointer and close any open dialog on the page.
     await waitFor(() =>
       expect(screen.queryByTestId("clerk-provider")).toBeNull()
     );

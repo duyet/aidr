@@ -1,14 +1,5 @@
 /** @vitest-environment happy-dom */
 
-/**
- * Events fired before the vendor scripts load must be queued, not dropped.
- *
- * `vendors.tsx` defers gtag.js and PostHog's array.js past the LCP
- * paint (1 to 6 s after hydrate), while PageViewTracker fires the one-shot
- * channel_landing and the landing page_view from its first effect. Without
- * the vendors' queue stubs installed up front, both sinks lose those events
- * for good.
- */
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GA_MEASUREMENT_ID } from "./measurement-id";
@@ -34,16 +25,9 @@ function posthogQueue(): unknown[][] {
   return Array.from(w().posthog as PosthogStub);
 }
 
-/**
- * What array.js does on load (`init_from_snippet`): read the queued
- * `_i` init calls, replay the method queue onto the real instance, and
- * replace `window.posthog` with that instance.
- */
 function loadFakePosthog() {
   const stub = w().posthog as PosthogStub;
   const capture = vi.fn();
-  // array.js marks the live instance with __SV too, which is what keeps a
-  // later stub install from touching it.
   const instance = { __SV: 1, capture, inits: stub._i };
   for (const [method, ...args] of Array.from(stub)) {
     if (method === "capture") capture(...args);
@@ -137,7 +121,6 @@ describe("track() before the vendor scripts load", () => {
     const ph = loadFakePosthog();
     expect(ph.capture).toHaveBeenCalledTimes(1);
 
-    // A remount re-runs the install; it must not reset or re-queue.
     installAnalyticsStubs({
       posthog: { token: "phc_test", host: "https://us.i.posthog.com" },
     });
@@ -164,10 +147,6 @@ describe("track() before the vendor scripts load", () => {
 
 describe("PageViewTracker landing events at hydrate", () => {
   it("are queued before any vendor script is in the document", async () => {
-    // Nothing is installed by hand here: importing the vendors module, as
-    // __root.tsx does, must be enough. PostHog's stub needs the token from
-    // import.meta.env at module init, which this test leaves unset, so only
-    // the gtag queue is asserted; the PostHog queue is covered above.
     vi.doMock("@tanstack/react-router", () => ({
       useRouterState: ({
         select,
@@ -181,7 +160,6 @@ describe("PageViewTracker landing events at hydrate", () => {
         }),
     }));
 
-    // Importing the vendors module is what installs the stubs in the app.
     await import("./vendors");
     const { PageViewTracker } = await import(
       "../../components/PageViewTracker"

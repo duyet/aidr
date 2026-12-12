@@ -1,10 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// "Paper of the day" over the brief, only on a day with a pick: one compact
-/// row that opens the paper, and a close button that hides it until the next
-/// pick. Paper, never glass; one line of chrome, so the brief still starts
-/// in the top third of Today.
 struct PaperCard: View {
   let paper: PaperOfDay
   let lang: Lang

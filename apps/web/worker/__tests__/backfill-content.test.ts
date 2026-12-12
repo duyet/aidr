@@ -69,9 +69,6 @@ describe("backfillContent media queue", () => {
     vi.restoreAllMocks();
   });
 
-  // openai.com answers 403 and reuters.com 401 to the bot. Before #805 such a
-  // row stayed '[]', so the newest 15 of them were fetched again every run
-  // and the rows behind them were never reached.
   it("fetches a bot-blocked row once, then leaves it out of the queue", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
@@ -158,8 +155,6 @@ const SUMMARY_CHECKED_MIGRATION = readFileSync(
   "utf8"
 );
 
-/** items as production has it after 0066, plus the QA columns that
- * prepareTranslationQaInvalidation clears. */
 function summarySchema(sqlite: DatabaseSync): void {
   sqlite.exec(`
     CREATE TABLE items (
@@ -214,8 +209,6 @@ describe("backfillContent summary queue", () => {
     vi.restoreAllMocks();
   });
 
-  // reuters.com answers 401 and ft.com 403 to the bot. On 2026-10-16 four such
-  // rows sat in the newest-15 summary head and were fetched on every run.
   it("fetches a bot-blocked row once, then leaves it out of the queue", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
@@ -242,10 +235,6 @@ describe("backfillContent summary queue", () => {
     }
   });
 
-  // Production shape on 2026-10-15: a techmeme permalink gives an og:image
-  // that is already stored and no description. The plan equalled the row, yet
-  // every run rewrote it, reported "backfilled 11 summaries" and wiped the
-  // VI translation's QA verdict.
   it("does not rewrite an unchanged cut-off summary or clear its translation QA", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
@@ -358,8 +347,6 @@ describe("backfillContent summary queue", () => {
     }
   });
 
-  // A summary another writer stored while the page was fetched was never
-  // judged by this fetch, so the row stays queued for one of its own.
   it("leaves a row queued when its summary changed during the fetch", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
@@ -408,8 +395,6 @@ describe("backfillContent history and sources", () => {
       .run(summary);
   }
 
-  // The story page shows an edit history; a backfill that rewrites the
-  // summary without a log row is an unexplained change.
   it("logs a changed summary with reason backfill", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
@@ -474,8 +459,6 @@ describe("backfillContent history and sources", () => {
     }
   });
 
-  // A partial source list used to survive a failed insert and then block
-  // every later backfill through the existing-sources guard.
   it("writes nothing when a source insert fails", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {

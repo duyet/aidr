@@ -6,8 +6,6 @@ import {
 } from "../notify/index.js";
 import type { Env } from "../types.js";
 
-/** The day-card step and the notify loop must decide from one row shape and
- *  one query; these tests fail if the shared read drifts or writes. */
 function mockDb(rows: Record<string, unknown>) {
   const prepare = vi.fn((sql: string) => {
     const stmt = {

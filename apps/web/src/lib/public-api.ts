@@ -37,10 +37,6 @@ function unavailable(status: number): Response {
   });
 }
 
-/**
- * Unauthenticated public digest. Callers must not forward D1/admin error
- * text — only `{ error: "unavailable" }` leaves this function on failure.
- */
 export async function servePublicApi(
   db: D1Database | undefined,
   lang: Lang = "vi"

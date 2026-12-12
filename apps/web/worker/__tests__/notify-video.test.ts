@@ -49,8 +49,6 @@ function ftyp(brand = "isom"): Uint8Array {
   );
 }
 
-/** A track whose handler is `vide` or `soun`: what tells a clip with sound
- *  from a silent one (a GIF saved as MP4). */
 function trak(handler: "vide" | "soun"): Uint8Array {
   const hdlr = new Uint8Array(24);
   hdlr.set(new TextEncoder().encode(handler), 8);
@@ -87,8 +85,6 @@ function mp4(
     : concat(ftyp(brand), mdat, moov(seconds, tracks));
 }
 
-/** What Twitter serves as `tweet_video/*.mp4`: video track, no audio track.
- *  Telegram answers `sendVideo` with an animation and refuses it in an album. */
 const silentClip = (seconds = 4) => mp4(seconds, true, "isom", ["vide"]);
 const soundClip = (seconds = 4) => mp4(seconds, true, "isom", ["vide", "soun"]);
 
@@ -225,10 +221,7 @@ describe("probeVideo", () => {
     ["not_mp4", { file: mp4(5, true, "qt  ") }],
     ["too_long", { file: mp4(TELEGRAM_VIDEO_MAX_SECONDS + 1, true) }],
     ["duration_unknown", { file: mp4(5, false), ranges: false }],
-    // The header says MP4 but the bytes are a web page: the MIME type is the
-    // origin's claim, so the container is checked too.
     ["not_mp4", { file: new TextEncoder().encode("<html>login</html>") }],
-    // A `moov` over the 2 MB read bound is not downloaded to learn the length.
     [
       "duration_unknown",
       { file: concat(ftyp(), hugeMoovHeader()), total: 4 * 1024 * 1024 },
@@ -243,9 +236,6 @@ describe("probeVideo", () => {
     ["cloud metadata", "http://169.254.169.254/latest/meta-data"],
     ["private LAN", "https://10.0.0.5/clip.mp4"],
   ])("refuses a redirect to a %s host", async (_name, location) => {
-    // A public URL that passes the URL check can still redirect the Worker
-    // into a private network (SSRF). Every hop is checked, so the probe stops
-    // at the redirect and never requests the private address.
     const mock = vi.fn(
       async (_input: string | URL) =>
         new Response(null, { status: 302, headers: { location } })
@@ -284,8 +274,6 @@ describe("probeVideo", () => {
         ),
     ],
   ])("skips with size_unknown on %s", async (_name, respond) => {
-    // Telegram refuses a URL video over 20 MB. If the origin will not say how
-    // big the file is, the cap cannot be proven, so the video is not sent.
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => respond())
@@ -297,9 +285,6 @@ describe("probeVideo", () => {
   });
 
   it("stops at the head window when the server ignores Range", async () => {
-    // A server that answers 200 to a Range request would stream the whole
-    // file. The probe must not read it: it takes the head window, refuses the
-    // second full-body answer, and reports the duration as unknown.
     const file = mp4(5, false);
     let served = 0;
     const mock = vi.fn(async () => {
@@ -402,9 +387,6 @@ describe("Telegram video delivery", () => {
     expect(album.body?.reply_markup).toBeUndefined();
   });
 
-  // #1143: Telegram turns a silent clip into an animation, and an animation
-  // cannot be in an album ("failed to send message #1 ... Wrong file
-  // identifier/HTTP URL specified"). Checked against the Bot API.
   describe("a silent clip (a GIF saved as MP4)", () => {
     const GIF = "https://cdn.example/tweet_video/gif.mp4";
     const photoA = "https://img.example/a.jpg";
@@ -514,8 +496,6 @@ describe("Telegram video delivery", () => {
     expect(f.tg()[0].url).toContain("/sendVideo");
   });
 
-  // The share card is the headline as an image. Email and the site still
-  // need it as the story's still, but Telegram sends the video alone.
   it("sends the video alone, not in an album with the story's share card", async () => {
     const card = "https://marketbrief.example.com/og/story-card.png";
     const hydrated = hydrateStory({
@@ -638,7 +618,6 @@ describe("Telegram video delivery", () => {
       "sendVideo",
       "sendPhoto",
     ]);
-    // Log searches key on this exact line, field order included.
     const logged = warn.mock.calls
       .map((c) => String(c[0]))
       .find((line) => line.includes("telegram_story_fallback"));
@@ -747,10 +726,6 @@ describe("Telegram video delivery", () => {
   });
 
   it("does not fall back after a non-JSON Telegram body", async () => {
-    // The Bot API always answers in JSON, even for errors. An HTML 502/504
-    // comes from a proxy in front of it, which cannot know whether Telegram
-    // already took the request. That is an unknown outcome, not a rejection,
-    // so a fallback here could post the story twice.
     const f = stubFetch({ [VIDEO]: { file: mp4(10, true) } });
     const inner = (globalThis.fetch as unknown as typeof fetch).bind(
       globalThis
@@ -774,9 +749,6 @@ describe("Telegram video delivery", () => {
     expect(f.tg()).toHaveLength(0);
   });
 
-  // Telegram downloads the media itself, so the 15 s call can time out or the
-  // connection can drop AFTER Telegram accepted the post. Sending again, by
-  // any transport, would put the same story in the channel twice.
   const timeout = () => {
     throw new DOMException("The operation timed out.", "TimeoutError");
   };
@@ -821,8 +793,6 @@ describe("Telegram video delivery", () => {
   });
 
   it("names each album host ahead of Telegram's reason when the video album is rejected", async () => {
-    // #1143: the alert cut Telegram's description and never said which host
-    // Telegram failed to fetch. Hosts come first so a cut keeps them.
     const f = stubFetch({ [VIDEO]: { file: mp4(10, true) } }, (method) =>
       method === "sendMediaGroup"
         ? {
@@ -847,8 +817,6 @@ describe("Telegram video delivery", () => {
   });
 
   it("sends a video album as one message and does not send a follow-up", async () => {
-    // The album is the only Telegram call. A follow-up reply used to time
-    // out after the album was posted and turn the send into a retry.
     const f = stubFetch({ [VIDEO]: { file: mp4(10, true) } }, () => ({
       ok: true,
       result: [{ message_id: 9 }],
@@ -872,9 +840,6 @@ describe("Telegram video delivery", () => {
   });
 
   it("sends the video without a thumbnail when the poster is hotlink-blocked", async () => {
-    // A poster the Worker cannot read cannot be proven to be a legal Bot API
-    // thumbnail (JPEG, 200 KB, 320 px). Passing it anyway would make Telegram
-    // reject the whole video, so it is left out and the video still goes.
     const f = stubFetch({
       [VIDEO]: { file: mp4(10, true) },
       [poster]: { file: new Uint8Array(8), type: "image/jpeg", status: 403 },
@@ -889,8 +854,6 @@ describe("Telegram video delivery", () => {
   });
 
   it("posts once with the poster when the video is hotlink-blocked", async () => {
-    // A CDN that answers 403 to the Worker will answer 403 to Telegram too.
-    // The video is skipped before any send, so the fallback is the only post.
     const f = stubFetch({
       [VIDEO]: { file: mp4(10, true), status: 403 },
     });

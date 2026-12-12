@@ -85,7 +85,6 @@ describe("iPhone app block", () => {
   };
 
   it("keeps CI and dev builds out of requests and DAU", () => {
-    // 900 ios-dev hits would make the app look busy; they are not users.
     const [row] = iphoneRows(withDev, store);
     expect(row).toMatchObject({
       day: "2026-11-28",

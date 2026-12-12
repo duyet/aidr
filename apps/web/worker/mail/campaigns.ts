@@ -285,7 +285,6 @@ export async function sendCampaign(
   }
 
   const testEmail = opts.testEmail?.trim();
-  // `sent` with failures is not final — those readers still need the blast.
   if (!testEmail && campaign.status === "sent" && !campaign.failed_count) {
     return { error: "campaign already sent", status: 409 };
   }
@@ -311,8 +310,6 @@ export async function sendCampaign(
     return { ok: true, sent: 1, failed: 0, test: true };
   }
 
-  // One campaign is written in one language: `lang` keeps it from reaching
-  // readers of the other. Without it the campaign goes to everyone.
   const { results: subscribers } = await env.DB.prepare(
     `SELECT email, unsubscribe_token FROM subscribers
      WHERE confirmed = 1${opts.lang ? " AND lang = ?" : ""}`
@@ -360,8 +357,6 @@ export async function sendCampaign(
       .run();
   }
 
-  // Read from `email_sends`, not this run, so a concurrent run that mailed
-  // nobody cannot clear failures still owed a retry.
   await env.DB.prepare(
     `UPDATE email_campaigns
      SET failed_count = (SELECT COUNT(*) FROM email_sends WHERE campaign_id = ?1 AND error IS NOT NULL),

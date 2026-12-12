@@ -8,13 +8,10 @@ struct BriefPictureKindTests {
     #expect(BriefPictureKind.of(aspect: 0.75, pixelWidth: 900) == .photo)
   }
 
-  /// A page must not change layout once it is on screen, so a small picture
-  /// (it would blur filling the screen) is a card, even when its shape fits.
   @Test func aSmallPictureIsACard() {
     #expect(BriefPictureKind.of(aspect: 1.5, pixelWidth: 899) == .card)
   }
 
-  /// A link card (1.91:1) or a tall screenshot would be cropped into giant text.
   @Test func aLinkCardOrAScreenshotIsACard() {
     #expect(BriefPictureKind.of(aspect: 1.91, pixelWidth: 1200) == .card)
     #expect(BriefPictureKind.of(aspect: 0.5, pixelWidth: 1200) == .card)
@@ -25,8 +22,6 @@ struct BriefPictureKindTests {
     #expect(BriefPictureKind.of(aspect: 1.6, pixelWidth: 1000) == .photo)
   }
 
-  /// The card takes the picture's own shape between 1.91:1 and 4:5, so a link
-  /// card has no bands and nothing towers over the text.
   @Test func theCardKeepsThePicturesShapeWithinBounds() {
     #expect(BriefPictureKind.cardAspect(for: 1.5) == 1.5)
     #expect(BriefPictureKind.cardAspect(for: 3) == 1.91)
@@ -44,7 +39,6 @@ struct BriefPictureKindTests {
       host: "theverge.com", publishedAt: Date(timeIntervalSince1970: 1_000_000))
   }
 
-  /// The source goes by its own name ("The Verge"), and the line carries its mark.
   @Test func theMetaLineIsCategorySourceAndAge() {
     let now = Date(timeIntervalSince1970: 1_000_000 + 22 * 3600)
     #expect(story(category: "Regulation").meta(lang: .en, now: now) == "Regulation · The Verge · 22h")

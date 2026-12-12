@@ -5,7 +5,6 @@ import Testing
   import UIKit
 #endif
 
-/// The Swift tables are a copy of the web's apps/web/src/lib/interests.json.
 struct InterestTableTests {
   private struct Table: Decodable {
     struct Interest: Decodable {
@@ -40,8 +39,6 @@ struct InterestTableTests {
     }
   }
 
-  /// Owner's TestFlight note, build 502: every topic has an icon, and no two
-  /// share one, or a chip could not be told from its neighbour by it.
   @Test func everyTopicHasItsOwnSymbolThatExists() {
     let symbols = ReaderInterest.allCases.map(\.symbol)
     #expect(Set(symbols).count == symbols.count, "two topics share a symbol: \(symbols)")

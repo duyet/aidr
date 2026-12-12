@@ -59,8 +59,6 @@ describe("withEtag", () => {
     expect(res.headers.get("ETag")).toBeNull();
   });
 
-  // Defect: the feed body carries its render time, so every new edge copy
-  // of the same edition had a new tag and a client downloaded it whole.
   it("gives two renders of the same edition one tag", async () => {
     const first = await withEtag(
       get(),
@@ -73,7 +71,6 @@ describe("withEtag", () => {
       RENDER_TIME_FIELD
     );
     expect(again.status).toBe(304);
-    // The body still carries the field for clients that read it.
     expect(await first.json()).toEqual({
       items: [1],
       updatedAt: 1797062398985,

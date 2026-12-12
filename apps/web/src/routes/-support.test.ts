@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SECTIONS } from "./support";
 
-// The App Store Support URL points here, and a Vietnamese reader gets
-// Vietnamese navigation, so the page body must not fall back to English.
 describe("support page", () => {
   it("has a Vietnamese section for every English one", () => {
     expect(SECTIONS.vi).toHaveLength(SECTIONS.en.length);

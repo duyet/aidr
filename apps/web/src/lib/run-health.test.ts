@@ -27,7 +27,6 @@ describe("classifyRunHealth", () => {
   });
 
   it("is yellow when a step failed even though the run finished", () => {
-    // Readers should see partial failures without the site looking down.
     expect(classifyRunHealth(run({ degraded: true }), NOW)).toBe("degraded");
   });
 

@@ -1,14 +1,3 @@
-/**
- * The LCP element for aidr.today is the first story row in the AI;DR
- * section — `span.line-clamp-2` in TldrBulletRow. Issue #229
- * measured a 2,420 ms element render delay against a 10 ms TTFB, so the
- * question that decides whether the page is fast is narrow and absolute:
- * does that row exist in the HTML the server sends, before any script runs?
- *
- * These tests render the component tree with React's server renderer, so a
- * pass means the markup is genuinely in the SSR output — not "the code path
- * looks like it would render it".
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TldrBulletList } from "../components/TldrBulletList";
@@ -49,10 +38,6 @@ describe("AI;DR LCP row renders without JavaScript", () => {
   const html = renderAidr();
 
   it("emits the LCP element's own class signature in the SSR markup", () => {
-    // The browser measured the LCP against the clamped title block
-    // (`li > a.group > span.flex > span.min-w-0 > span.line-clamp-2`). If
-    // the markup changes, the LCP element changes and the perf work is
-    // measuring something else.
     expect(html).toContain("line-clamp-2");
     expect(html).toContain("break-words");
     expect(html).toMatch(
@@ -61,8 +46,6 @@ describe("AI;DR LCP row renders without JavaScript", () => {
   });
 
   it("puts the Vietnamese story text in the server-rendered row", () => {
-    // The diacritics have to survive SSR: a latin-only font subset renders
-    // this row in a system face and an English-only screenshot hides it.
     expect(html).toContain("điều tra");
     expect(html).toContain("nghiêm trọng");
     expect(html).toContain("OpenAI");
@@ -79,15 +62,11 @@ describe("AI;DR LCP row renders without JavaScript", () => {
   });
 
   it("does not gate the row behind a skeleton, a fetch or a hidden wrapper", () => {
-    // The row itself must not be inside anything that withholds paint. The
-    // only `hidden` allowed is the decorative thumb's own aria-hidden, which
-    // is an accessibility attribute, not a visibility one.
     expect(html).not.toMatch(/class="[^"]*\bskeleton\b/);
     expect(html).not.toMatch(/\shidden(=|\s|>)/);
     expect(html).not.toMatch(/visibility:\s*hidden/);
     expect(html).not.toMatch(/opacity:\s*0(?!\.)/);
     expect(html).not.toMatch(/aria-busy/);
-    // The <ol>/<li> wrapper is the real markup, not a client-only portal.
     expect(html).toMatch(/<ol class="tldr-grid /);
     expect(html).toMatch(/<li class="border-b border-border"/);
   });
@@ -99,8 +78,6 @@ describe("AI;DR LCP row renders without JavaScript", () => {
 });
 
 describe("AI;DR card density", () => {
-  // The reader Density pref sets --reader-pad / --reader-leading on the page;
-  // the card must read them, or the slider changes the feed but not the card.
   it("spaces bullets from the reader density vars, not fixed values", () => {
     const html = renderAidr();
     expect(html).toContain("var(--reader-pad");
@@ -109,8 +86,6 @@ describe("AI;DR card density", () => {
 });
 
 describe("AI;DR card columns", () => {
-  // The columns pref reaches the list as --tldr-cols on an ancestor
-  // (.app-shell). One ol keeps reading order row by row across columns.
   it("lays every story into one grid list that follows --tldr-cols", () => {
     const shown = ["a", "b", "c"].map((id) => ({
       text: `Story ${id}`,
@@ -145,8 +120,6 @@ describe("AI;DR second language", () => {
       secondTextByItemId: new Map([[ITEM_ID, TITLE_EN]]),
     });
     expect(html).toContain(TITLE_VI);
-    // The clamp closes before the second line opens, so a two-line title
-    // cannot cut it off.
     expect(html).toContain(
       `</span></span><span lang="en" class="bi-second block">${TITLE_EN}</span>`
     );

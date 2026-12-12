@@ -1,22 +1,3 @@
-/**
- * `POST /api/report`: one table, `reader_reports` (0094), for every report a
- * reader can send from the iPhone app or the website: a wrong summary or
- * translation, a bad picture or video, a broken link, a wrong Explain answer,
- * or free-text feedback. The iPhone is read by its client header; the website
- * by `Sec-Fetch-Site: same-origin` and the site's `Origin`. No CORS is added,
- * so no other site can post. The extension sends readers to the site's sheet.
- *
- * Three body shapes parse: v2 (`{ v: 2, target, reason, ... }`) and the two
- * bodies installed iPhone builds still send, `{ item_id, kind: image|video,
- * url }` and `{ item_id, kind: "explain", ... }`. Any unknown key in a v2 or
- * Explain body is a 400, so answer text cannot arrive by accident (privacy
- * rule C6). Only `feedback` may carry a note (500 characters), which is never
- * sent to a model or copied into a public issue and is nulled after 90 days.
- *
- * The raw IP is never stored: the reporter is its hash. A reader may file
- * `MAX_REPORTS_PER_READER_PER_DAY` reports and `MAX_NOTES_PER_READER_PER_DAY`
- * notes a day; a repeat report of the same thing is a no-op.
- */
 import { EXPLAIN_KINDS } from "../src/lib/explain.js";
 import { SITE_URL } from "../src/lib/site.js";
 import { classifyClient } from "../src/lib/usage.js";
@@ -53,7 +34,6 @@ export const MAX_REPORTS_PER_READER_PER_DAY = 30;
 export const MAX_NOTES_PER_READER_PER_DAY = 3;
 export const MAX_NOTE_CHARS = 500;
 export const MAX_MEDIA_URL_LENGTH = 2048;
-// A media URL may be 2048 characters, so the body cap leaves room for it.
 export const MAX_REPORT_BODY_BYTES = 4096;
 export const NOTE_RETENTION_DAYS = 90;
 export const REPORT_RETENTION_DAYS = 365;
@@ -68,7 +48,6 @@ type Field =
   | "provenance"
   | "note";
 
-/** Which keys each target takes beyond `v`, `target` and `reason`. */
 const TARGET_FIELDS: Record<
   ReportTarget,
   { required: readonly Field[]; optional: readonly Field[] }
@@ -203,7 +182,6 @@ function parseV2(raw: Record<string, unknown>): ReaderReport | null {
   return report;
 }
 
-/** The body installed iPhone builds send for a bad picture or video. */
 function parseOldMedia(raw: Record<string, unknown>): ReaderReport | null {
   const { item_id, kind, url } = raw;
   if (typeof item_id !== "string" || !isStoryId(item_id)) return null;
@@ -226,7 +204,6 @@ const OLD_EXPLAIN_KEYS = [
   "provenance",
 ];
 
-/** The body installed iPhone builds send for a wrong Explain answer. */
 function parseOldExplain(raw: Record<string, unknown>): ReaderReport | null {
   if (Object.keys(raw).some((key) => !OLD_EXPLAIN_KEYS.includes(key))) {
     return null;
@@ -247,7 +224,6 @@ function parseOldExplain(raw: Record<string, unknown>): ReaderReport | null {
   };
 }
 
-/** A v2 body or either old body, or null for anything else. */
 export function parseReaderReport(body: string): ReaderReport | null {
   const raw = parseObject(body);
   if (!raw) return null;
@@ -300,8 +276,6 @@ export async function decideReaderReport(input: {
   const reporter = await hashIp(input.ip);
   const since = input.now - DAY_MS;
   const appVersion = classifyClient(input.headers).appVersion || null;
-  // The caps and the insert are one statement, so parallel taps cannot all
-  // read the same count. A repeat of the same report is ignored, not counted.
   const result = await input.db
     .prepare(
       `INSERT OR IGNORE INTO reader_reports
@@ -375,11 +349,6 @@ interface ReportGroupRow {
 
 const NOTES_PER_GROUP = 3;
 
-/** Reports of the last `days` (1 to 90, default 7), grouped per story,
- *  target, language, length and status, newest first: distinct reporters,
- *  reasons, row ids for `decideReaderReports`, the story's title and link, and
- *  the newest three notes. `target` and `status` filter when they name a
- *  known value. */
 export async function listReaderReports(
   env: Env,
   filters: { days?: unknown; target?: unknown; status?: unknown } = {}
@@ -458,8 +427,6 @@ export async function listReaderReports(
 const DECIDE_STATUSES = ["acted", "dismissed", "filed"] as const;
 const MAX_DECIDE_IDS = 200;
 
-/** `{ ids, status: "acted" | "dismissed" | "filed", issue? }`: marks rows read
- *  from `listReaderReports`. `filed` needs the issue number. */
 export async function decideReaderReports(
   env: Env,
   body: unknown
@@ -498,8 +465,6 @@ export async function decideReaderReports(
   return { updated: result.meta.changes };
 }
 
-/** Nulls notes after 90 days and deletes reports after 365. Called once per
- *  workflow run. Never throws: the table is absent in some envs. */
 export async function pruneReaderReports(
   db: D1Database,
   now = Date.now()

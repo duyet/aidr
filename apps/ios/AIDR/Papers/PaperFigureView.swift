@@ -1,7 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The paper's generated diagram, drawn from `PaperFigure` data (apps/web PaperFigure.tsx).
 struct PaperFigureView: View {
   let figure: PaperFigure
   let lang: Lang
@@ -36,7 +35,6 @@ struct PaperFigureView: View {
   }
 }
 
-/// Stages top to bottom, boxes of a stage in equal columns, arrows aimed at column centers.
 private struct FigureFlow: View {
   let stages: [[PaperFigureNode]]
   let edges: [PaperFigureEdge]

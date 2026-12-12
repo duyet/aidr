@@ -11,8 +11,6 @@ import { OverviewTab } from "./OverviewTab";
 
 vi.mock("../../lib/use-system-stats", () => ({ useSystemData: vi.fn() }));
 
-// `TabsContent` only mounts inside a `Tabs` root; the overview's own markup
-// is what this file is about, so unwrap it.
 vi.mock("@aidr/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@aidr/ui")>()),
   TabsContent: ({ children }: { children?: ReactNode }) => (
@@ -113,7 +111,6 @@ describe("OverviewTab", () => {
     expect(subscribers?.textContent).toContain("Email subscriptions");
     expect(signups?.textContent).toContain("37");
     expect(signups?.textContent).toContain("Clerk accounts");
-    // One label, one number: the two metrics never share a tile.
     expect(subscribers?.textContent).not.toContain("37");
     expect(signups?.textContent).not.toContain("42");
   });
@@ -130,7 +127,6 @@ describe("OverviewTab", () => {
 
     expect(screen.getByText("Signups")).toBeTruthy();
     expect(screen.getByText("37")).toBeTruthy();
-    // The four overview tiles are placeholders, not invented numbers.
     expect(screen.queryByText("Stories")).toBeNull();
     expect(screen.queryByText("1.2K")).toBeNull();
     expect(screen.getByText("Last run")).toBeTruthy();
@@ -148,7 +144,6 @@ describe("OverviewTab", () => {
     render(<OverviewTab />);
 
     expect(screen.getByText("37")).toBeTruthy();
-    // The overview batch's own failure is stated, not silently zeroed.
     expect(screen.getAllByText("Couldn't load.").length).toBeGreaterThan(0);
   });
 
@@ -191,7 +186,6 @@ describe("OverviewTab", () => {
     render(<OverviewTab />);
 
     expect(screen.getByText("Failed")).toBeTruthy();
-    // No fake signup total while the mirror is still empty.
     expect(screen.getByText("Unavailable")).toBeTruthy();
     expect(screen.queryByText("0")).toBeNull();
   });

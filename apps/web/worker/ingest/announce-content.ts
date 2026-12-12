@@ -14,14 +14,6 @@ async function defaultEntrypoint(): Promise<SelfFetch> {
   return (request) => self.fetch(request);
 }
 
-/**
- * Tells the site its published content changed, so the edge and the Worker
- * cache stop serving the previous edition (`src/lib/edge-policy.ts`). A
- * Workers Cache purge only reaches responses of the entrypoint that calls
- * it, and a Workflow is not the one that serves the site, so this posts to
- * the Worker's own default entrypoint. `bump: false` purges again without a
- * new version. Never fails the run.
- */
 export async function announceContentChange(
   ctx: IngestContext,
   name: string,
@@ -45,8 +37,6 @@ export async function announceContentChange(
       if (!response.ok) throw new Error(`status ${response.status}`);
     } catch (error) {
       console.warn(`content change not announced: ${(error as Error).message}`);
-      // The version still moves, so the Worker cache drops the old edition.
-      // With no purge recorded the edge keeps its short lifetime.
       if (bump) {
         await bumpContentVersion(
           ctx.env.DB,

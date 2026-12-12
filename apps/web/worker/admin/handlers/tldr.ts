@@ -14,11 +14,6 @@ import {
 import type { Env } from "../../types.js";
 import { type HandlerError, operationRunId, writeAudit } from "./common.js";
 
-/**
- * The TL;DR a run would publish from current data, without writing
- * `tldr_snapshots` and without sending anything. LLM attempts are logged
- * under a `tldr-preview-…` operation id (never an ingest run id).
- */
 export async function previewTldr(
   env: Env
 ): Promise<TldrPreview & { operationId: string }> {
@@ -36,13 +31,6 @@ export async function previewTldr(
 
 const TLDR_REGENERATE_MAX_DAYS = 14;
 
-/**
- * Rebuilds the TL;DR row for `date` (default today, ICT) through
- * `regenerateDailyTldr`: written only when it is a model digest, otherwise
- * the stored row is left as it was. `dryRun` writes nothing. Never sends
- * email, Telegram or Facebook; those read the current local day's row on
- * their own schedule. LLM attempts are logged under a `tldr-…` operation id.
- */
 export async function regenerateTldr(
   env: Env,
   input: { date?: unknown; dryRun?: unknown } = {}
@@ -72,7 +60,6 @@ export async function regenerateTldr(
   const dryRun = input.dryRun === true;
 
   const operationId = operationRunId("tldr");
-  // Keep the sink unscoped; the explicit context below carries this id.
   setLlmCallLogger(createD1LlmCallLogger(env));
   try {
     const result = await withLlmCallContext(operationId, () =>

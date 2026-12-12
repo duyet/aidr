@@ -2,18 +2,11 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// Owner's TestFlight note, build 502: just after midnight in the audience
-/// zone the new day holds a handful of stories while the brief still cites
-/// yesterday's. The display sheet showed "5 stories today", four topics and
-/// no trending tag, over a brief of 13 stories. Topics and tag chips count
-/// what the page puts in front of the reader: the day and the brief.
 struct TodayAfterMidnightTests {
   private static func story(_ id: String, category: String, tags: [String] = []) -> [String: Any] {
     ["id": id, "url": "https://www.example.com/\(id)", "title": "Story \(id)", "category": category, "tags": tags]
   }
 
-  /// 5 stories on the new day; a 13-bullet brief over yesterday's; three more
-  /// of yesterday's stories the brief does not cite.
   private static func feed() throws -> Feed {
     let today = [
       story("t1", category: "Chips", tags: ["gpt"]),
@@ -56,7 +49,6 @@ struct TodayAfterMidnightTests {
     let scope = TodayStories.scope(feed, lang: .en)
     #expect(scope.map(\.id) == ["t1", "t2", "t3", "t4", "t5"] + (1...13).map { "b\($0)" }, "the day first, then the brief's, each once")
     #expect(!scope.contains { $0.id.hasPrefix("u") }, "yesterday's stories the brief does not cite stay out")
-    // A story the brief cites that is also in the day counts once.
     #expect(Set(scope.map(\.id)).count == scope.count)
   }
 
@@ -87,7 +79,6 @@ struct TodayAfterMidnightTests {
     #expect(busy.count == counts.values.filter { $0 > 0 }.count, "topics with a story come before the others")
     #expect(Array(busy) == ReaderInterest.allCases.filter { (counts[$0] ?? 0) > 0 }, "each group keeps the table's order")
     #expect(offered.dropFirst(busy.count).allSatisfy { (counts[$0] ?? 0) == 0 })
-    // With nothing on the page every topic is still there, in table order.
     #expect(TodayStories.offeredInterests([:]) == ReaderInterest.allCases)
   }
 }

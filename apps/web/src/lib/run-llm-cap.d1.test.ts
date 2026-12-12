@@ -1,16 +1,3 @@
-/**
- * #189 review — the shared 2,000-row cap.
- *
- * `loadLlmCallsForRuns` used to issue ONE `ORDER BY ts ASC LIMIT 2000`
- * across every listed run. Because that cap is global and oldest-first, a
- * high-volume run consumed the whole budget and the *newest* runs got
- * nothing — so the runs list silently reported "no model data" for the runs
- * a user most wants to inspect.
- *
- * The list path now aggregates in SQL (`GROUP BY run_id`), which is bounded
- * by run count rather than call count and cannot starve anyone. This file
- * proves that on a real D1 database seeded with far more than 2,000 calls.
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -19,14 +6,10 @@ import { loadRunAttempts, loadSystemRuns } from "./system-queries";
 
 const MIGRATIONS_DIR = path.resolve(import.meta.dirname, "../../migrations");
 
-/** Every migration, in the order Wrangler applies them: the loaders read
- * the schema the deploy gate guarantees, with no fallback for a subset. */
 const MIGRATIONS = readdirSync(MIGRATIONS_DIR)
   .filter((name) => name.endsWith(".sql"))
   .sort();
 
-/** Split a migration file on `;`, keeping a quoted literal and a trigger's
- * BEGIN ... END body in one statement. */
 function statements(sql: string): string[] {
   const noComments = sql
     .split("\n")
@@ -37,12 +20,10 @@ function statements(sql: string): string[] {
   for (const part of noComments.split(";")) {
     current = current ? `${current};\n${part}` : part;
     if (!current.trim()) continue;
-    // Inside a quoted literal (seed text can hold `;`) or a trigger body.
     if ((current.match(/'/g)?.length ?? 0) % 2 === 1) continue;
     const begins = current.match(/\bBEGIN\b/gi)?.length ?? 0;
     const ends = current.match(/\bEND\b/gi)?.length ?? 0;
     if (begins > ends) continue;
-    // A trailing comment-only or partial fragment is not executable.
     if (!/\S/.test(current.replace(/--.*$/gm, ""))) {
       current = "";
       continue;
@@ -57,9 +38,7 @@ function statements(sql: string): string[] {
 let mf: Miniflare;
 let db: Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
-/** Oldest run: a huge burst of calls, as during a fallback storm. */
 const BUSY_RUN = "11111111-1111-4111-8111-111111111111";
-/** Newest runs: small, and the ones an operator expands first. */
 const MID_RUN = "22222222-2222-4222-8222-222222222222";
 const NEWEST_RUN = "33333333-3333-4333-8333-333333333333";
 
@@ -118,9 +97,6 @@ beforeAll(async () => {
       .run();
   }
 
-  // The busy run gets the OLDEST timestamps, so a global oldest-first cap
-  // would consume its entire budget before reaching the newer runs — the
-  // exact starvation this test guards against.
   const insert = db.prepare(
     `INSERT INTO llm_calls (ts, run_id, task, model, ok, tokens, duration_ms,
        prompt_chars, prompt_tokens, completion_tokens, cached_tokens)
@@ -175,8 +151,6 @@ describe("runs list is not starved by a high-volume run (#189 review)", () => {
   it("still resolves models for the newest run", async () => {
     const runs = await loadSystemRuns(db);
     const newest = runs.find((r) => r.id === NEWEST_RUN);
-    // Under the old global cap this run returned no `llm` at all, which the
-    // UI then rendered as "No model data available."
     expect(newest?.llm?.models).toEqual(["typesafe/jev"]);
   });
 

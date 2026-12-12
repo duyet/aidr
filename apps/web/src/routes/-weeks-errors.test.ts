@@ -1,8 +1,3 @@
-/**
- * `/weeks` with an explicit `?lang=` is edge-cached for 30 minutes. A failed
- * D1 read must answer 5xx, uncached, instead of a cacheable empty index that
- * tells readers no issue exists yet (#905).
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const fetchWeekIndex = vi.hoisted(() => vi.fn());
@@ -54,8 +49,6 @@ describe("/weeks page", () => {
     expect(meta.find((m) => m.name === "robots")?.content).toMatch(/noindex/);
   });
 
-  // Before the first issue the empty index is the real answer and stays
-  // cacheable; only a failed read is uncached.
   it("still edge-caches a successful empty index", () => {
     const out = headers({ loaderData: { weeks: [] }, match });
     expect(out["Cache-Control"]).toContain("s-maxage=1800");

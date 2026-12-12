@@ -1,12 +1,8 @@
 import SwiftUI
 
-/// The three canvases of "Share as image". Sizes are points; the PNG is 3x.
 public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codable {
-  /// 4:5, the feed post.
   case portrait
-  /// 1:1.
   case square
-  /// 9:16, for stories.
   case story
 
   public var id: String { rawValue }
@@ -29,7 +25,6 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codab
     }
   }
 
-  /// The PNG's size in pixels.
   public var pixelSize: CGSize {
     CGSize(width: size.width * Self.renderScale, height: size.height * Self.renderScale)
   }
@@ -42,8 +37,6 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codab
     }
   }
 
-  /// Lines the headline may take at its smallest. The headline comes first:
-  /// the picture shrinks before it does, and 9:16 spends its height on it.
   var headlineLines: Int {
     switch self {
     case .portrait: 5
@@ -52,7 +45,6 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codab
     }
   }
 
-  /// How far a long headline shrinks before it would cut.
   static let headlineMinimumScale: CGFloat = 0.75
 
   var summaryLines: Int {
@@ -72,21 +64,14 @@ public enum ShareCardAspect: String, CaseIterable, Identifiable, Sendable, Codab
   }
 }
 
-/// What sits behind the card. Codable: the composer remembers the last one.
 public enum ShareCardBackground: Hashable, Sendable, Codable {
-  /// The story image, blurred. Needs an image; without one the first photo stands in.
   case blur
-  /// A built-in photo, by `ShareCardPhoto.id`.
   case photo(String)
-  /// The reader's own photo from the library (`ShareCardMemory`). Without the file the first photo stands in.
   case custom
   case gradient(Int)
   case solid(Int)
 }
 
-/// A built-in background photo. The JPEGs live in the app's asset catalog as
-/// "SharePhoto-<id>"; AIDRKit only names them, so the card draws them with
-/// `UIImage(named:)` from whichever app hosts it.
 public struct ShareCardPhoto: Sendable, Identifiable, Equatable {
   public let id: String
   public let en: String
@@ -96,9 +81,7 @@ public struct ShareCardPhoto: Sendable, Identifiable, Equatable {
   public func name(_ lang: Lang) -> String { lang == .vi ? vi : en }
 }
 
-/// The swatches: ten photos, six gradients (the first is the AI;DR yellow) and six solids.
 public enum ShareCardPalette {
-  /// Generated with FLUX schnell (Apache-2.0), 768x1344 JPEG. See apps/ios/README.md.
   public static let photos: [ShareCardPhoto] = [
     ShareCardPhoto(id: "fog", en: "Fog", vi: "Sương mù"),
     ShareCardPhoto(id: "ocean", en: "Sea", vi: "Biển"),
@@ -141,8 +124,6 @@ public enum ShareCardPalette {
     Swatch(hex: ["#0f766e"], en: "Teal", vi: "Xanh ngọc"),
   ]
 
-  /// Every background in swatch order: the blurred story image when `withBlur`,
-  /// the photos, the reader's own photo when `withCustom`, then gradients and solids.
   public static func backgrounds(withBlur: Bool, withCustom: Bool = false) -> [ShareCardBackground] {
     var out: [ShareCardBackground] = withBlur ? [.blur] : []
     out += photos.map { ShareCardBackground.photo($0.id) }
@@ -173,7 +154,6 @@ public enum ShareCardPalette {
     }
   }
 
-  /// A stable id for tests and accessibility: "blur", "photo-fog", "custom", "gradient-2", "solid-0".
   public static func identifier(_ background: ShareCardBackground) -> String {
     switch background {
     case .blur: "blur"
@@ -185,32 +165,22 @@ public enum ShareCardPalette {
   }
 }
 
-/// The composer's controls. Equatable and Sendable so a view can re-render on
-/// change; Codable so `ShareCardMemory` can keep the last choice.
 public struct ShareCardStyle: Equatable, Sendable, Codable {
   public static let paddingRange: ClosedRange<Double> = 0...48
   public static let radiusRange: ClosedRange<Double> = 0...36
   public static let shadowRange: ClosedRange<Double> = 0...1
-  /// Text size as a multiple of the aspect's own size.
   public static let textScaleRange: ClosedRange<Double> = 0.8...1.4
 
   public var aspect: ShareCardAspect = .portrait
   public var background: ShareCardBackground = .gradient(0)
-  /// The canvas margin around the card, in points.
   public var padding: Double = 22
-  /// The card's corner radius, in points.
   public var cornerRadius: Double = 22
-  /// 0 is flat, 1 is the deepest shadow.
   public var shadow: Double = 0.4
-  /// The headline's size, as a multiple of the aspect's own.
   public var headlineScale: Double = 1
-  /// The AI;DR text's size, as a multiple of the default.
   public var summaryScale: Double = 1
 
   public init() {}
 
-  /// Missing or unknown keys fall back to the default, so a saved value from
-  /// an older build never resets everything.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     let d = ShareCardStyle()
@@ -223,10 +193,6 @@ public struct ShareCardStyle: Equatable, Sendable, Codable {
     summaryScale = (try? c.decodeIfPresent(Double.self, forKey: .summaryScale)) ?? d.summaryScale
   }
 
-  /// This style as it can be drawn for a story that has (or lacks) an image,
-  /// and a reader who has (or lacks) a saved photo. A choice that cannot be
-  /// drawn (blur without an image, a deleted custom file, a photo this build
-  /// no longer ships) becomes the first photo; sliders are clamped to their range.
   public func resolved(hasStoryImage: Bool, hasCustom: Bool) -> ShareCardStyle {
     var out = self
     switch background {

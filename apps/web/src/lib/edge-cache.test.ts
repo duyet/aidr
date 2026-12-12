@@ -47,7 +47,6 @@ function page(headers: Record<string, string> = {}, status = 200): Response {
   });
 }
 
-/** A story past its rank window, as `routes/$slug.tsx` answers it. */
 async function settledPage(): Promise<Response> {
   return page({ [EDGE_FRESH_HINT_HEADER]: "settled" });
 }
@@ -70,8 +69,6 @@ describe("normalizedCacheUrl", () => {
     ).toBe("?reference=1&tag=");
   });
 
-  // Defect: one homepage render per tag. Crawlers follow every story's tag
-  // links, and these were more than half of the homepage renders.
   it("blanks the homepage facets so every tag shares one key", () => {
     const clean = (url: string) => normalizedCacheUrl(url).toString();
     expect(clean("https://aidr.today/?tag=agents&lang=en")).toBe(
@@ -83,7 +80,6 @@ describe("normalizedCacheUrl", () => {
     expect(clean("https://aidr.today/?category=Funding&lang=vi")).toBe(
       "https://aidr.today/?category=&lang=vi"
     );
-    // A search is not a facet; another path keeps its own values.
     expect(clean("https://aidr.today/?q=gpt&lang=en")).toBe(
       "https://aidr.today/?lang=en&q=gpt"
     );
@@ -92,8 +88,6 @@ describe("normalizedCacheUrl", () => {
     );
   });
 
-  // Defect: the shared tag render reading as the indexable homepage, or the
-  // plain homepage sharing the tag view's noindex copy.
   it("renders the shared tag view as faceted, apart from the plain homepage", () => {
     const tag = normalizedCacheUrl("https://aidr.today/?tag=ai&lang=en");
     expect(
@@ -121,8 +115,6 @@ describe("edgeCacheKey", () => {
     );
   });
 
-  // Defect: /date and /week re-rendering on every request (they are not
-  // localized paths in locale-routing, so no cache ever held them).
   it("keys day and week archives like story pages, not their Markdown twins", () => {
     expect(
       edgeCacheKey(get("https://aidr.today/date/2026-10-12?lang=en"))?.url
@@ -383,7 +375,6 @@ describe("cachedSsrResponse", () => {
     expect(fake.put).not.toHaveBeenCalled();
   });
 
-  // Defect: a render that waited on nothing still reported an `ssr` stage.
   it("omits the ssr stage from a MISS that waited on nothing", async () => {
     const { ctx } = setup();
     const res = await withRequestTiming(async () =>
@@ -395,7 +386,6 @@ describe("cachedSsrResponse", () => {
     expect(res.headers.get("server-timing") ?? "").not.toContain("ssr;");
   });
 
-  // Defect: a render that did wait losing its `ssr` duration.
   it("reports the ssr stage of a MISS that waited", async () => {
     const { ctx } = setup();
     const res = await withRequestTiming(async () =>
@@ -433,7 +423,6 @@ describe("stale-while-revalidate", () => {
     await cachedSsrResponse(get(EXT), ctx, async () => v1());
   }
 
-  // Defect: a stale hit blocking on the render, or the revalidation never stored.
   it("serves the stale body at once and swaps in the background render", async () => {
     const { ctx, pending } = setup();
     await seed(ctx);
@@ -456,7 +445,6 @@ describe("stale-while-revalidate", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  // Defect: every stale hit in an isolate re-rendering (thundering herd).
   it("renders once for concurrent stale hits on one key", async () => {
     const { ctx, pending } = setup();
     await seed(ctx);
@@ -474,8 +462,6 @@ describe("stale-while-revalidate", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
-  // Defect: the background render writing its stage marks into the stale
-  // request's Server-Timing, which then reports work it never waited on.
   it("keeps the background render's marks off the STALE response", async () => {
     const { ctx, pending } = setup();
     await seed(ctx);
@@ -495,7 +481,6 @@ describe("stale-while-revalidate", () => {
     await Promise.all(pending);
   });
 
-  // Defect: revalidating inside the fresh window.
   it("never renders on a fresh hit", async () => {
     const { ctx } = setup();
     await seed(ctx);
@@ -506,7 +491,6 @@ describe("stale-while-revalidate", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: serving content of unbounded age from a dormant colo.
   it("re-renders inline past the stale window", async () => {
     const { ctx } = setup();
     await seed(ctx);
@@ -518,7 +502,6 @@ describe("stale-while-revalidate", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  // Defect: a transient 500 wiping a good copy.
   it("keeps the old entry when the revalidation render is not storable", async () => {
     const { ctx, pending } = setup();
     await seed(ctx);
@@ -533,8 +516,6 @@ describe("stale-while-revalidate", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
-  // Defect: a failed revalidation escaping waitUntil, wiping the entry, or
-  // leaving its key marked in flight so no later stale hit ever retries.
   it("swallows a failed revalidation and retries on the next stale hit", async () => {
     const { ctx, pending } = setup();
     await seed(ctx);
@@ -552,9 +533,6 @@ describe("stale-while-revalidate", () => {
     await Promise.all(pending);
   });
 
-  // Defect: a settled day archive (`s-maxage=86400`) staying fresh in the
-  // Worker for a day, so Worker + CDN lifetime outlives the /assets/* chunks
-  // its HTML names (issue #702).
   it("caps the fresh window at an hour whatever s-maxage the page declares", async () => {
     const { ctx, pending } = setup();
     const settled = async () =>
@@ -575,7 +553,6 @@ describe("stale-while-revalidate", () => {
     await Promise.all(pending);
   });
 
-  // Defect: no waitUntil means no background work; serve as a hit, no render.
   it("serves a stale entry as HIT without a waitUntil context", async () => {
     const { ctx } = setup();
     await seed(ctx);
@@ -586,7 +563,6 @@ describe("stale-while-revalidate", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: the CDN caching a page for the Worker's stale window, or seeing internal headers.
   it("hands the client the render's own headers on HIT, STALE and MISS", async () => {
     const { ctx, pending } = setup();
     const render = async () =>
@@ -651,8 +627,6 @@ describe("stale-while-revalidate", () => {
   });
 });
 
-// Defect (#1267): a tracked click rendered a noindex page that was stored for
-// the clean URL.
 describe("renders stored for the clean URL", () => {
   const render = async (request: Request) => {
     const { pathname, searchParams } = new URL(request.url);
@@ -741,7 +715,6 @@ describe("cachedLocaleResponse", () => {
     expect(render).not.toHaveBeenCalled();
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
     expect(await hit.text()).toBe('<rss lang="vi"/>');
-    // Downstream caches still see the per-reader policy.
     expect(hit.headers.get("cache-control")).toBe("private, no-store");
     expect(hit.headers.get("vary")).toBe("Cookie, Accept-Language");
     expect(hit.headers.get("x-aidr-client-cc")).toBeNull();
@@ -784,8 +757,6 @@ describe("settled story hint", () => {
     expect(stale.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
-  // Defect: a past day page held for the story window, so a story rejected
-  // after its day settled stayed listed for a week instead of 36h.
   it("keeps a settled day page to the shorter settled window", async () => {
     const { ctx, pending } = setup();
     const DAY = "https://aidr.today/date/2026-01-01?lang=en";
@@ -961,7 +932,6 @@ describe("global R2 tier", () => {
     return { kv, metadata, objects, tier };
   }
 
-  /** Render once on "another colo": R2 and the local cache both hold it. */
   async function renderElsewhere(
     tier: GlobalHtmlCache,
     ctx: { waitUntil: (p: Promise<unknown>) => void },
@@ -979,8 +949,6 @@ describe("global R2 tier", () => {
       .headers.get("x-aidr-stored-at");
   }
 
-  // Defect: a cold colo rendering (1.2 s) while another colo's copy sits in
-  // R2, or the copy reaching the client with the Worker's internal headers.
   it("serves a cold colo from R2 without rendering and keeps it locally", async () => {
     const { ctx, pending } = setup();
     const { tier } = kvTier();
@@ -1014,8 +982,6 @@ describe("global R2 tier", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: restamping a R2 copy on arrival, so each colo it reaches restarts
-  // its fresh and stale windows and the HTML outlives its build's chunks.
   it("keeps the copy's original stored-at in the local cache", async () => {
     const { ctx, pending } = setup();
     const { tier } = kvTier();
@@ -1033,8 +999,6 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
   });
 
-  // Defect: a dormant R2 copy served past the Worker's stale window, or one
-  // R2 keeps longer than the local cache would.
   it("renders over a R2 copy past the stale window and stamps an expiry of fresh + stale", async () => {
     const { ctx, pending } = setup();
     const { tier, metadata } = kvTier();
@@ -1058,8 +1022,6 @@ describe("global R2 tier", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  // Defect: a stale colo rendering although another colo already refreshed
-  // R2, so every colo renders once per window anyway.
   it("refreshes a stale local entry from a fresh R2 copy without rendering", async () => {
     const { ctx, pending } = setup();
     const { tier } = kvTier();
@@ -1085,9 +1047,6 @@ describe("global R2 tier", () => {
     expect(await hit.text()).toBe("<html>v2</html>");
   });
 
-  // Defect: a render that leaves R2 holding a stale copy (the old write
-  // interval was longer than the homepage's fresh window), so every other
-  // colo renders again; or a write on a hit.
   it("refreshes R2 on every storable render and never on a hit", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1107,7 +1066,6 @@ describe("global R2 tier", () => {
     expect(render).toHaveBeenCalledTimes(2);
     expect(kv.put).toHaveBeenCalledTimes(2);
 
-    // Another colo with an old local copy now finds R2 fresh: no render.
     store.clear();
     advance(10);
     const cold = await cachedSsrResponse(get(HOME), ctx, render, tier);
@@ -1116,8 +1074,6 @@ describe("global R2 tier", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
-  // Defect: a response the local cache refuses (private, Set-Cookie, an
-  // error, a signed-in view) still reaching every colo through R2.
   it("never sends a response the local cache would refuse to R2", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1139,8 +1095,6 @@ describe("global R2 tier", () => {
     expect(fake.put).not.toHaveBeenCalled();
   });
 
-  // Defect: searches and the feed reading or writing R2, whose key counts no
-  // fresh window can bound.
   it("leaves searches and other routes out of R2", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1169,8 +1123,6 @@ describe("global R2 tier", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
-  // Defect: crawlers walking stories and tag links, each a render on every
-  // colo they reach (story MISS share 92% in 2 days of logs to 2026-12-10).
   it("shares story pages and every tag view of the homepage through R2", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1208,10 +1160,6 @@ describe("global R2 tier", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: a moving story's copy written to R2, where crawlers spread over
-  // colos almost never read it back inside its 10 minutes (about 250K class A
-  // writes a month for under 1M CPU-ms); or a settled copy not marked so and
-  // dropped at the next deploy.
   it("writes a story to R2 only once settled, and marks it settled", async () => {
     const { ctx, pending } = setup();
     const { tier, metadata } = kvTier();
@@ -1234,9 +1182,6 @@ describe("global R2 tier", () => {
     );
   });
 
-  // Defect: a rejected or unmerged story served from a colo's own copy for
-  // the whole 36h settled window. A colo holds a shared key at most an hour,
-  // then asks R2, so a purge reaches every colo within that hour.
   it("keeps a settled story an hour per colo and re-renders it after a purge", async () => {
     const { ctx, pending } = setup();
     const { tier, objects, kv } = kvTier();
@@ -1258,7 +1203,6 @@ describe("global R2 tier", () => {
     await Promise.all(pending);
     expect(objects.size).toBe(2);
 
-    // Past the colo's hour: STALE, refreshed from R2 without a render.
     advance(3601);
     const render = vi.fn(v2);
     const stale = await cachedSsrResponse(
@@ -1278,7 +1222,6 @@ describe("global R2 tier", () => {
     );
     expect(hit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
 
-    // Purged (bare and ?lang= keys alike): the next refresh renders.
     await purgeStoryHtml({ OG_CACHE: kv as unknown as R2Bucket }, [
       STORY.slice(19, 31),
     ]);
@@ -1294,8 +1237,6 @@ describe("global R2 tier", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  // Defect: a tag view rendered every 5 minutes like the live homepage,
-  // although crawlers are most of its readers.
   it("holds a tag view for 30 minutes and the plain homepage for its 300s", async () => {
     const { ctx, pending } = setup();
     const render = vi.fn(v1);
@@ -1320,8 +1261,6 @@ describe("global R2 tier", () => {
     expect(home.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
   });
 
-  // Defect: bare / (private to clients, keyed by resolved language) left off
-  // R2, so most cold-colo readers still render.
   it("shares bare / per resolved language", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1354,7 +1293,6 @@ describe("global R2 tier", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
-  // Defect: a R2 outage failing or slowing the page into an error.
   it("renders through a failed R2 read and keeps the local copy on a failed write", async () => {
     const { ctx, pending } = setup();
     const { tier, kv } = kvTier();
@@ -1381,7 +1319,6 @@ describe("content-versioned edition pages", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  // The reader-facing rule: a publish shows at once, whatever is cached.
   it("renders again the moment the content version changes", async () => {
     const { ctx, pending } = setup();
     const render = vi.fn(async () => page());
@@ -1395,8 +1332,6 @@ describe("content-versioned edition pages", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
-  // The cost rule: with no content change there is nothing to render. The
-  // homepage declares 300s, after which every colo used to render again.
   it("stays a hit past the page's own lifetime while the version holds", async () => {
     const { ctx, pending } = setup();
     const render = vi.fn(async () => page());

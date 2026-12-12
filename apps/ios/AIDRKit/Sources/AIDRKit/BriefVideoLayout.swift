@@ -1,22 +1,13 @@
 import CoreGraphics
 import Foundation
 
-/// How a vertical video sits in its page. The daily reel prints its captions
-/// close to the edges and runs a ticker along its foot, so it is never
-/// cropped and never sits under the title band: it shows whole, as large as
-/// fits between the top of the page and the band, over the page's blurred
-/// backdrop.
 public enum BriefVideoLayout {
-  /// The largest frame of `aspect` that fits `area` whole.
   public static func frame(in area: CGSize, aspect: CGFloat) -> CGSize {
     guard area.width > 0, area.height > 0, aspect > 0 else { return .zero }
     let height = min(area.height, area.width / aspect)
     return CGSize(width: height * aspect, height: height)
   }
 
-  /// Where the video sits in a page whose top `top` points hold the status
-  /// bar and whose bottom `bottom` points hold the title and buttons:
-  /// centered in the space between them.
   public static func stage(in page: CGSize, top: CGFloat, bottom: CGFloat, aspect: CGFloat) -> CGRect {
     let area = CGSize(width: page.width, height: max(0, page.height - top - bottom))
     let size = frame(in: area, aspect: aspect)
@@ -26,10 +17,6 @@ public enum BriefVideoLayout {
   }
 }
 
-/// The page the web view loads: YouTube's IFrame player, muted and inline,
-/// with no controls (the app draws its own). The page talks to the app through
-/// the `player` message handler: `ready`, `state` (YT.PlayerState) and `error`.
-/// The app talks back through `window.ctl`.
 public enum BriefPlayerHTML {
   public static func document(videoId id: String) -> String? {
     guard BriefVideo.isYoutubeId(id) else { return nil }

@@ -29,8 +29,6 @@ import {
   type RateDraft,
 } from "./admin/lib";
 
-/** One-line outcome of a TL;DR regenerate: the stored row changed only when
- *  `written` is true, so a refusal must not read as success. */
 function describeTldrRegenerate(data: unknown): string {
   const r = (data ?? {}) as {
     written?: boolean;
@@ -93,7 +91,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
       const res = await authedFetch(admin, "/api/admin/status");
       if (res.ok) setStatus(await res.json());
     } catch {
-      // leave previous status in place
     } finally {
       setStatusBusy(false);
     }
@@ -103,9 +100,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
     try {
       const res = await authedFetch(admin, "/api/admin/clients");
       if (res.ok) setClients(await res.json());
-    } catch {
-      // leave previous clients in place
-    }
+    } catch {}
   }
 
   async function loadStoreStats() {
@@ -115,9 +110,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         "/api/admin/ios/store-stats?days=14"
       );
       if (res.ok) setStoreStats(await res.json());
-    } catch {
-      // leave previous numbers in place
-    }
+    } catch {}
   }
 
   async function loadCalls() {
@@ -129,7 +122,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         setCalls(Array.isArray(data.calls) ? data.calls : []);
       }
     } catch {
-      // leave previous calls in place
     } finally {
       setCallsBusy(false);
     }
@@ -142,9 +134,7 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         const data = (await res.json()) as { audit?: AuditRow[] };
         setAudit(Array.isArray(data.audit) ? data.audit : []);
       }
-    } catch {
-      // keep previous
-    }
+    } catch {}
   }
 
   async function loadQueue() {
@@ -171,7 +161,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         );
       }
     } catch {
-      // leave previous queue in place
     } finally {
       setQueueBusy(false);
     }
@@ -204,7 +193,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         setVerdicts(Array.isArray(data.verdicts) ? data.verdicts : []);
       }
     } catch {
-      // leave previous verdicts in place
     } finally {
       setVerdictsBusy(false);
     }
@@ -241,7 +229,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         setItems(Array.isArray(data.items) ? data.items : []);
       }
     } catch {
-      // leave previous items in place
     } finally {
       setItemsBusy(false);
     }
@@ -283,7 +270,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
         );
       }
     } catch {
-      // leave item state unchanged on failure
     } finally {
       setItemActionBusyId(null);
     }
@@ -402,8 +388,6 @@ export function AdminPanel({ admin }: { admin: AdminState }) {
     }
   }
 
-  /** One-shot backfill of the D1 Clerk mirror. Webhooks keep it current after
-   *  this; it only exists so the signups metric is real from day one. */
   async function syncClerkUsers() {
     setClerkBusy(true);
     setClerkResult(null);

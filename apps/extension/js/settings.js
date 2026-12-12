@@ -8,7 +8,6 @@ import {
 
 export const DEFAULT_API_BASE = "https://aidr.today";
 
-/** Allow only https: (or http: loopback) URLs for href/src from API data. */
 export function safeHttpUrl(value, fallback = "") {
   if (typeof value !== "string" || !value.trim()) return fallback;
   try {
@@ -18,15 +17,12 @@ export function safeHttpUrl(value, fallback = "") {
     if (url.protocol === "https:" || (url.protocol === "http:" && loopback)) {
       return url.href;
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return fallback;
 }
 
 const DEFAULT_SECTION_ORDER = ["categories", "trending", "tldr", "days"];
 
-/** Reader choice lists — kept in sync with apps/web/src/lib/prefs.ts. */
 export const LAYOUTS = ["compact", "comfortable", "newspaper"];
 export const ACCENTS = ["yellow", "blue", "green", "rose", "violet"];
 export const HIGHLIGHTS = ["topic", "one", "none"];
@@ -35,7 +31,6 @@ export const TLDR_COLS = [1, 2, 3];
 export { TLDR_VIEWS };
 export const NEWS_COLS = [2, 3];
 export const FEED_DAYS = [1, 3, 7];
-/** Reader themes, kept in sync with packages/ui/themes.ts (plans/034). */
 export const SKINS = ["aidr", "newspaper"];
 
 export const DEFAULT_SETTINGS = {
@@ -52,17 +47,12 @@ export const DEFAULT_SETTINGS = {
     categories: true,
   },
   sectionOrder: [...DEFAULT_SECTION_ORDER],
-  /** Matches the web reader's medium rhythm. All seven steps still load. */
   density: "medium",
   storyCount: 8,
   tldrCount: 8,
-  /** Show EN|VI side-by-side in the story dialog (matches web bilingualDialog pref). */
   bilingualDialog: false,
-  /** Footer is hidden by default on new tab for a cleaner digest-first layout. */
   showFooter: false,
   apiBase: DEFAULT_API_BASE,
-  // Reader prefs shared with the website's Customize panel.
-  /** Body font is `font` above; `headFont` sets headlines apart. */
   headFont: "sans",
   layout: "compact",
   accent: "yellow",
@@ -70,14 +60,11 @@ export const DEFAULT_SETTINGS = {
   bilingual: false,
   bilingualFirst: "vi",
   tldrCols: 2,
-  /** Image / 2 rows / 3 rows masthead choice; persisted from the toggle. */
   tldrView: DEFAULT_TLDR_VIEW,
   thumbs: true,
   summaries: false,
   votes: false,
-  /** The right column: trending, newsletter, Telegram, this week. */
   rail: true,
-  /** Days that open with the page; Load more adds earlier ones. */
   feedDays: 1,
   newsCols: 2,
 };
@@ -87,7 +74,6 @@ const FONTS = ["sans", "serif"];
 const LEGACY_FONTS = ["system", "editorial", "humanist", "mono"];
 const THEMES = ["light", "dark", "system"];
 const BGS = ["default", "cream", "gray", "dark", "black"];
-/** Tight → airy, in slider order. Matches web READER_DENSITIES. */
 export const DENSITIES = [
   "dense",
   "compact",
@@ -106,7 +92,6 @@ function asChrome() {
   return globalThis.chrome;
 }
 
-/** Scale factor (0.85–1.25). Legacy px values (13–20) migrate via /16. */
 export function clampFontSize(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return DEFAULT_SETTINGS.fontSize;
@@ -161,7 +146,6 @@ export function normalizeSettings(raw) {
     bg: pick(BGS, input.bg, DEFAULT_SETTINGS.bg),
     sections: {
       tldr: flag(sections.tldr, DEFAULT_SETTINGS.sections.tldr),
-      // `stories` was the old key for the ranked day list.
       days: flag(
         sections.days ?? sections.stories,
         DEFAULT_SETTINGS.sections.days
@@ -199,7 +183,6 @@ export function normalizeSettings(raw) {
   };
 }
 
-/** Unpacked/dev keeps the API base field; CWS store flavor hides it. */
 export function allowCustomApiBase(manifest) {
   if (manifest == null) return true;
   const optional = manifest.optional_host_permissions;
@@ -233,7 +216,6 @@ function prefersDark() {
   );
 }
 
-/** Resolved dark mode — bg swatches dark/black win over theme. */
 export function isDarkAppearance(settings) {
   if (settings.bg === "dark" || settings.bg === "black") return true;
   if (settings.bg === "cream" || settings.bg === "gray") return false;
@@ -246,7 +228,6 @@ export function applyAppearance(settings) {
   const root = document.documentElement;
   const dark = isDarkAppearance(settings);
   root.dataset.theme = settings.theme;
-  // AI;DR is the absence of the attribute, matching the web head script.
   if (settings.skin === "aidr") delete root.dataset.skin;
   else root.dataset.skin = settings.skin;
   root.dataset.font = settings.font;
@@ -259,7 +240,6 @@ export function applyAppearance(settings) {
   const shell = document.querySelector(".app-shell");
   if (shell instanceof HTMLElement) {
     const onOff = (value) => (value ? "on" : "off");
-    // Exact hooks the website styles.css keys page-wide rules off.
     shell.dataset.readerBg = settings.bg;
     shell.dataset.layout = settings.layout;
     shell.dataset.accent = settings.accent;
@@ -294,15 +274,11 @@ export async function loadSettings() {
   try {
     const fromSync = await areaGet("sync", SYNC_KEY);
     if (fromSync) return normalizeSettings(fromSync);
-  } catch {
-    // sync quota / private mode
-  }
+  } catch {}
   try {
     const fromLocal = await areaGet("local", SYNC_KEY);
     if (fromLocal) return normalizeSettings(fromLocal);
-  } catch {
-    // ignore
-  }
+  } catch {}
   return { ...DEFAULT_SETTINGS, sections: { ...DEFAULT_SETTINGS.sections } };
 }
 
@@ -310,19 +286,12 @@ export async function saveSettings(next) {
   const settings = normalizeSettings(next);
   try {
     await areaSet("sync", SYNC_KEY, settings);
-  } catch {
-    // fall through to local
-  }
+  } catch {}
   await areaSet("local", SYNC_KEY, settings);
   applyAppearance(settings);
   return settings;
 }
 
-/**
- * Persist a partial patch from the renderer (e.g. the day-card image/text
- * toggle calling `updateSettings({ tldrView: "image" })`). Loads the current
- * value first so callers don't need to hold the whole settings object.
- */
 export async function updateSettings(patch) {
   const current = await loadSettings();
   return saveSettings({ ...current, ...patch });

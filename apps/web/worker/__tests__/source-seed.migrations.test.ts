@@ -35,8 +35,6 @@ class SqliteD1 {
   }
 }
 
-/** The `hn` config production held on 2026-10-16: migration 0017's query,
- *  written back over 0043 by a schema setup that has since been removed (#871). */
 const HN_0017_CONFIG =
   '{"query":"AI OR LLM OR GPT OR Claude OR Gemini OR OpenAI OR Anthropic OR DeepSeek OR Qwen OR Mistral OR Llama OR Grok OR Cursor OR Copilot OR Nvidia OR HuggingFace OR ollama OR vLLM OR MCP OR agentic OR OpenRouter"}';
 

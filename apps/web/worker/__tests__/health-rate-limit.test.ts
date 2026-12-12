@@ -15,7 +15,6 @@ import {
 import { resetOwnerDmRejections } from "../owner-alerts.js";
 import type { Env } from "../types.js";
 
-/** 14:00 local, outside the daily-summary and day-video windows. */
 const NOW = Date.UTC(2026, 9, 14, 7, 0);
 const HOUR = 3600 * 1000;
 

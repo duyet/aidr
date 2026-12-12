@@ -1,8 +1,3 @@
-// The figure's model. Constants are the Worker's: ingest-schedule.ts (30 min
-// run, 25 min coalesce), llm/score.ts (score batch 5), tldr.ts (16 items, rolling
-// 24h, 3h refresh), subscribe/send.ts (email 07:00 local), notify/index.ts
-// (08:00 ICT, 8 bullets). rankScore is worker/ranking.ts with its inputs
-// renamed; snapshot.ts checks it against the real function.
 export const RUN_EVERY_H = 0.5;
 export const COALESCE_MIN = 25;
 export const SCORE_BATCH = 5;
@@ -46,18 +41,14 @@ export function rankScore({
   );
 }
 
-// Local ICT hour at clock time t (hours after the snapshot's start).
 export const ictHour = (snap, t) =>
   (((snap.start / 3600 + ICT_OFFSET_H + t) % 24) + 24) % 24;
 
-// Published stories, each with an id the page can key bars on.
 export const storiesOf = (snap) =>
   snap.items
     .map((it, id) => ({ ...it, id }))
     .filter((it) => it.status === "published");
 
-// The rack at clock time t: stories already fetched, in-window ones by score,
-// then aged-out ones past the gate.
 export function board(stories, t) {
   const live = stories
     .filter((s) => s.fetched <= t)
@@ -82,7 +73,6 @@ export function board(stories, t) {
   ].filter((r) => r.slot < RACK_SLOTS);
 }
 
-// Items fetched so far, newest first (all statuses).
 export const fetchedBy = (snap, t) =>
   snap.items
     .filter((it) => it.fetched <= t)

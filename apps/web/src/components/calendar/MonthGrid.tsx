@@ -39,20 +39,6 @@ const DOT =
   "absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current";
 const PAGE_DOT = "absolute right-1.5 top-1.5 size-1.5 rounded-full bg-current";
 
-/**
- * Month heat grid for the header popover and sheet. Edition days link to
- * their day archive, or in the sheet are buttons that select the day for the
- * preview. Days without an edition are plain numbers. The ring marks the
- * selected day, or today where nothing is selectable; the sheet marks today
- * with a dot instead.
- *
- * The calendar page uses the `xl` size: tiles stay links and show the day's
- * story count, hover or focus reports the day through `onPreview`, the ring
- * follows `selected`, and today gets a dot. The `xl` grid is a leading `Wk`
- * column before Mon–Sun; a row whose week has a weekly edition links to it —
- * including the in-progress week, which opens the provisional ranking.
- * everything else stays a dashed, muted cell.
- */
 export function MonthGrid({
   cal,
   lang,
@@ -64,12 +50,9 @@ export function MonthGrid({
 }: {
   cal: CalendarMonth;
   lang: Lang;
-  /** Audience-zone `YYYY-MM-DD` of today. */
   today: string;
   selected?: string;
-  /** Present in the sheet: days select instead of navigating. */
   onSelect?: (date: string) => void;
-  /** Present on the page: hover or focus previews the day. */
   onPreview?: (date: string) => void;
   size?: "sm" | "lg" | "xl";
 }) {
@@ -89,7 +72,6 @@ export function MonthGrid({
     ? "grid-cols-[3rem_repeat(7,minmax(0,1fr))]"
     : "grid-cols-7";
 
-  // Complete weeks only: rows stay Mon–Sun, so each row maps to one ISO week.
   const rows = page
     ? (() => {
         const padded = [...monthCells(cal.month)];
@@ -110,9 +92,6 @@ export function MonthGrid({
     const week = isoWeekOfDate(firstDay);
     const bounds = weekBounds(week);
     const issue = weekIssue(week);
-    // Closed weeks link to their stored edition; the in-progress week
-    // links to the provisional ranking, which exists from the first story
-    // on. Future weeks stay dashed and silent.
     const linked = issue !== null && bounds !== null && week <= currentWeek;
     if (linked) {
       const current = week === currentWeek;

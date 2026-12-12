@@ -6,8 +6,6 @@ struct ReadStateTests {
   static let now = Date(timeIntervalSince1970: 1_795_000_000)
   static let fullId = "33e680266da2c6f92b13e47e83378de34c33252292cc849152c1563253534a5c"
 
-  /// Today's feed names a story by its full id, an older Feed day by its first
-  /// 8 characters. Read on one surface must count on the other.
   @Test func aFullIdAndItsShortIdAreTheSameStory() {
     var state = ReadState()
     state.record(Self.fullId, at: Self.now)
@@ -33,7 +31,6 @@ struct ReadStateTests {
     #expect(!state.contains(""))
   }
 
-  /// A story read 14 days ago comes back; one read yesterday stays hidden.
   @Test func storiesReadMoreThan14DaysAgoArePruned() {
     let day: TimeInterval = 24 * 60 * 60
     var state = ReadState(stamps: [
@@ -70,7 +67,6 @@ struct ReadStateTests {
     let again = ReadStateStore(defaults: defaults)
     #expect(again.load(now: Self.now) == state)
     #expect(again.showRead)
-    // Two weeks and a day later the story has aged out.
     #expect(again.load(now: Self.now.addingTimeInterval(15 * 24 * 60 * 60)).ids.isEmpty)
     again.clear()
     #expect(again.load(now: Self.now).ids.isEmpty)

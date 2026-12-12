@@ -5,7 +5,6 @@ import { EMPTY_TASTE } from "../../lib/taste";
 import { resetTaste, setTaste, useTaste } from "../../lib/taste-store";
 import { Bi } from "../Bi";
 
-/** What the reader can take back: hidden stories, and everything learned. */
 export function TasteControls() {
   const lang = useLang();
   const taste = useTaste();

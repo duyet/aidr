@@ -37,7 +37,6 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
 
 describe("w3cPublicationDate", () => {
   it("renders a W3C datetime in the reader timezone from epoch seconds", () => {
-    // 2026-08-17T20:53:20Z is 2026-08-18T03:53:20+07:00 in Asia/Ho_Chi_Minh.
     expect(w3cPublicationDate(1_787_000_000)).toBe("2026-08-18T03:53:20+07:00");
   });
 
@@ -102,14 +101,10 @@ describe("buildNewsSitemapXml", () => {
       "<news:publication_date>2026-08-18T03:53:20+07:00</news:publication_date>"
     );
     expect(xml).toContain("Anthropic &amp; friends ship &lt;something&gt;");
-    // One news:news per url, and no upstream outlet is mislabeled as the source.
     expect([...xml.matchAll(/<news:news>/g)].length).toBe(2);
     expect([...xml.matchAll(/<url>/g)].length).toBe(2);
   });
 
-  // The smoke gate asserts every sitemap child's <loc> carries a freshness
-  // stamp, and for this document that stamp is news:publication_date, not
-  // lastmod. One per url, or a crawler has no publication date to index on.
   it("stamps every url with exactly one publication date", () => {
     const xml = buildNewsSitemapXml([
       {

@@ -1,12 +1,3 @@
-/**
- * The English summary readers see is LLM-written (`items.summary_en`), while
- * `items.summary` stays the raw upstream text that dedupe, scoring and
- * translation read. These tests run the shipped SQL against real SQLite with
- * the 0023 revision trigger and the 0055 columns, because the whole design
- * rests on one invariant: a rewrite is shown only for the source revision it
- * was written from.
- */
-
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -31,8 +22,6 @@ import type { RunStepInfo } from "../run-stats.js";
 import { EN_SUMMARY_MAX_CHARS } from "../summary-budget.js";
 import { llmStep } from "../workflow-step.js";
 
-// The real `sentSource` decides what the model would see; only the model
-// call is stubbed.
 vi.mock("../llm/translate.js", async (original) => ({
   ...(await original<typeof import("../llm/translate.js")>()),
   summarizeEnglish: vi.fn(),
@@ -60,7 +49,6 @@ const migration0082 = readFileSync(
   "utf8"
 );
 
-/** The shipped revision trigger, plus stub tables its body touches. */
 function revisionTrigger(): string {
   const start = migration0023.indexOf(
     "CREATE TRIGGER IF NOT EXISTS trg_items_source_revision"
@@ -152,14 +140,10 @@ describe("English summary display", () => {
       .prepare("SELECT summary, source_revision FROM items WHERE id = 'a'")
       .get() as { summary: string; source_revision: number };
     expect(row.summary).toBe("Raw text");
-    // Writing summary_en is not a source change: it must not bump the
-    // revision, or the rewrite would invalidate itself.
     expect(row.source_revision).toBe(0);
   });
 
   it("falls back to the new raw text when the source changes after the rewrite", () => {
-    // A re-ingest or backfill-content replacing a teaser changes the facts;
-    // showing the old rewrite would contradict the Vietnamese one.
     const sqlite = db();
     insert(sqlite, { id: "a", summary: "Old teaser…" });
     writeEn(sqlite, "a", "Old summary.");
@@ -185,7 +169,6 @@ describe("backfill-en-summary candidates", () => {
   it("picks English-source published rows lacking a current rewrite, newest first", () => {
     const sqlite = db();
     insert(sqlite, { id: "old", summary: "Old.", publishedAt: 1 });
-    // A visible teaser outranks newer clean rows: readers see "[…]" until fixed.
     insert(sqlite, { id: "teaser", summary: "Cut off […]", publishedAt: 0 });
     insert(sqlite, { id: "new", summary: "New [&#8230;]", publishedAt: 3 });
     insert(sqlite, { id: "done", summary: "Done.", publishedAt: 2 });
@@ -195,16 +178,13 @@ describe("backfill-en-summary candidates", () => {
     sqlite
       .prepare("UPDATE items SET summary = 'Changed.' WHERE id = 'stale'")
       .run();
-    // Vietnamese-source rows get English from the VI→EN translation path.
     insert(sqlite, {
       id: "vi",
       summary: "Tin.",
       sourceLang: "vi",
       publishedAt: 4,
     });
-    // Nothing to summarize.
     insert(sqlite, { id: "empty", summary: "  ", publishedAt: 5 });
-    // Merged rows resolve to their canonical's permalink and are never shown.
     insert(sqlite, {
       id: "merged",
       summary: "Dup.",
@@ -260,7 +240,6 @@ describe("backfill-en-summary candidates", () => {
   });
 });
 
-/** Minimal D1 over node:sqlite, as in backfill-content.test.ts. */
 function sqliteD1(sqlite: DatabaseSync) {
   type Input = null | number | bigint | string | NodeJS.ArrayBufferView;
   return {
@@ -302,9 +281,6 @@ describe("backfillEnSummaries", () => {
     return note;
   }
 
-  // Production row 657a40d5 (techmeme, 2026-10-13): the raw summary is only
-  // the byline, which boilerplate stripping empties, so the model never saw
-  // it and the row was loaded again on each of 143 runs.
   it("marks a byline-only row once instead of re-queuing it every run", async () => {
     const sqlite = db();
     sqlite
@@ -324,7 +300,6 @@ describe("backfillEnSummaries", () => {
     expect(sqlite.prepare(EN_SUMMARY_NO_TEXT_COUNT_SQL).get()).toEqual({
       n: 1,
     });
-    // The display still falls back to the raw summary.
     expect(displayed(sqlite, "657a40d556f5ba7b")).toBe(
       "By Camila Grigera Naón / Fortune."
     );
@@ -332,8 +307,6 @@ describe("backfillEnSummaries", () => {
     expect((await run(sqlite)).action).toBe("0 candidates");
   });
 
-  // A row the guard keeps rejecting was selected again every run: up to 6
-  // provider calls a run for the same rows, for as long as the text stays.
   it("stops sending a row the guard keeps rejecting once it hits the cap", async () => {
     const sqlite = db();
     insert(sqlite, { id: "stuck", summary: "Beta raised funds." });
@@ -349,8 +322,6 @@ describe("backfillEnSummaries", () => {
     expect((await run(sqlite)).action).toBe("0 candidates");
   });
 
-  // The prompt asks for an empty summary when the text adds nothing; treating
-  // that as a failure re-sent the row every 6 hours for good.
   it("stops asking about a row the model says adds nothing to its title", async () => {
     const sqlite = db();
     insert(sqlite, { id: "thinrow1", summary: "Beta raised funds." });
@@ -404,8 +375,6 @@ describe("backfillEnSummaries", () => {
     expect(note.reason).toBe("rejected bbbbbbbb: number not in source: 50");
   });
 
-  // A deploy mid-run replays finished steps from their cached output, which
-  // predates `rejected`; the run must still reach tldr, email and notify.
   it("accepts a slice output cached before rejections were recorded", async () => {
     const sqlite = db();
     insert(sqlite, { id: "aaaaaaaa-ok", summary: "Alpha shipped 3 models." });
@@ -462,8 +431,6 @@ describe("enSummaryIssues", () => {
     expect(enSummaryIssues(source, text)).not.toEqual([]);
   });
 
-  // Benchmark scores were rejected as forum counters, so ~half of each
-  // backfill batch failed and was retried forever.
   it("accepts a benchmark score in points", () => {
     const bench = "Grok 4.7 scored 46 points on the Intelligence Index.";
     expect(
@@ -484,10 +451,6 @@ describe("enSummaryIssues", () => {
   });
 });
 
-// Recent EN summaries averaged 260 characters and VI 457. A card summary is
-// one or two short sentences (one of 140 characters until 2026-12-11, which
-// left no room for the second fact); an over-budget one is rejected so it is
-// written again, and it is never cut to fit.
 describe("enSummaryIssues card budget", () => {
   const source =
     "Acme released Orbit 2 with 40 percent lower latency on Monday.";
@@ -594,8 +557,6 @@ describe("enSummaryPrompt", () => {
 
 describe("sanitizeEnSummaryResults output shapes", () => {
   const batch = [{ i: 0, title: "A", summary: "Alpha shipped." }];
-  // Models on the translate chain rename the key or drop `i`; each of these
-  // was an invalid_response that wasted a hop.
   it.each([
     [[{ i: 0, summary: "Alpha shipped." }]],
     [{ summaries: [{ i: 0, summary: "Alpha shipped." }] }],

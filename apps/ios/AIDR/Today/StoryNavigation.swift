@@ -1,9 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Opens a route from a row. TodayView puts it in the environment of its
-/// NavigationStack so a row pushes onto Today's path; elsewhere a row is a
-/// plain NavigationLink.
 struct StoryOpener {
   let open: @MainActor (Route) -> Void
 }
@@ -19,7 +16,6 @@ extension EnvironmentValues {
   }
 }
 
-/// Rows fade and settle a little as they scroll in and out of the page.
 private struct ScrollFade: ViewModifier {
   func body(content: Content) -> some View {
     let moving = Motion.enabled

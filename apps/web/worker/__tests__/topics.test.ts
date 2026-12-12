@@ -9,7 +9,6 @@ import {
 } from "../topics.js";
 import type { Env } from "../types.js";
 
-/** A scored story with these raw tags and a headline that names nothing. */
 const story = (tags: string[]) => ({ tags, title: "", sourceId: "hn" });
 
 describe("normalizeTopicName", () => {

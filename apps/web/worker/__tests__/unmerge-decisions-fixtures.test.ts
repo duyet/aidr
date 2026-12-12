@@ -19,9 +19,6 @@ describe("dangling decisions fixtures (#797, #793)", () => {
   const labelled = load("unmerge-793");
 
   it("keeps the four intentional holds of the 10-16 apply", () => {
-    // A hold is sameAs on one row and distinctFrom on the other row of the
-    // same story, so the planner reports "decisions disagree". Dropping
-    // either half publishes the story.
     expect(base.filter((d) => d.decision.kind === "distinct")).toHaveLength(4);
   });
 

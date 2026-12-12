@@ -4,8 +4,6 @@ export function normalizeEmail(address: string): string {
   return address.trim().toLowerCase();
 }
 
-/** Display name for rows that show one: the last name the user contributed
- *  under on the web, else "reader". Email gives us no trusted name. */
 export async function contributorName(
   db: D1Database,
   userId: string

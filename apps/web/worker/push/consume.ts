@@ -1,7 +1,3 @@
-/**
- * Queue consumer: one message is one page of devices for one job. A Worker
- * invocation has a subrequest budget, so fan-out cannot run in the ingest step.
- */
 import {
   INTEREST_IDS,
   type InterestId,
@@ -27,7 +23,6 @@ import { type ApnsEnvironment, disableDevice, pushEnabled } from "./devices.js";
 import type { PushMessage } from "./jobs.js";
 
 export const PAGE_SIZE = 200;
-/** The Workers limit on simultaneous open connections. */
 const SEND_CONCURRENCY = 6;
 
 interface Device {
@@ -66,7 +61,6 @@ async function paperNote(
   );
 }
 
-/** The interests a story is on, worked out once for the whole job. */
 async function topicsOfStory(env: Env, id: string): Promise<InterestId[]> {
   const row = await env.DB.prepare(
     "SELECT url, source_id, title, category, tags FROM items WHERE id = ?"
@@ -86,9 +80,7 @@ async function topicsOfStory(env: Env, id: string): Promise<InterestId[]> {
     if (Array.isArray(parsed)) {
       tags = parsed.filter((t): t is string => typeof t === "string");
     }
-  } catch {
-    // An unreadable tag list means no tag matches.
-  }
+  } catch {}
   const item = { ...row, tags } as Parameters<typeof matchesInterest>[0];
   return INTEREST_IDS.filter((interest) => matchesInterest(item, interest));
 }
@@ -99,7 +91,6 @@ function buildPush(
 ): Promise<PushNotification | null> {
   if (kind === "trending") return storyPush(env, ref, lang);
   if (kind === "paper") return paperNote(env, ref, lang);
-  // Edition and weekly alerts (plan 012) have no payload yet.
   return Promise.resolve(kind === "refresh" ? refreshPush() : null);
 }
 
@@ -132,7 +123,6 @@ async function processMessage(
   message: PushMessage,
   transport: PushTransport | undefined
 ): Promise<void> {
-  // The switch also stops pages already queued.
   if (!pushEnabled(env)) return;
   const { kind, lang, ref, after } = message;
   const job = await env.DB.prepare(
@@ -153,10 +143,6 @@ async function processMessage(
     return;
   }
 
-  // A silent refresh goes to every registered device; an alert only to the
-  // devices that chose that kind. A device with topics gets a trending alert
-  // only for a story on one of them; a story on no topic goes only to devices
-  // with no filter.
   const kindFilter =
     kind === "refresh" ? "" : "AND instr(',' || kinds || ',', ?) > 0";
   const topics = kind === "trending" ? await topicsOfStory(env, ref) : [];

@@ -38,14 +38,6 @@ import {
   tokenBurnModelName,
 } from "./run-format";
 
-/**
- * Display helpers shared by the system dashboard run rows. They matter
- * because a run row is an at-a-glance health signal: missing data must
- * render as an em-dash (never "0s" masquerading as a real duration),
- * model ids must stay short, and badges/variants must only fire on real
- * signal.
- */
-
 describe("formatDurationSec / formatDuration", () => {
   it("treats missing endpoints as unknown, not zero-duration", () => {
     expect(formatDurationSec(null, 100)).toBe(0);
@@ -266,9 +258,6 @@ describe("safe run detail formatting", () => {
 
 describe("run axis labels", () => {
   it("anchors the x-axis tick to UTC, like formatTimestamp", () => {
-    // 1700000000 is 2023-11-14T22:13:20Z. A local-time formatter would
-    // render a different wall clock for a UTC+7 viewer, so the axis and the
-    // run's own detail row would disagree on the same page.
     expect(runAxisTime(1_700_000_000, "en")).toBe("10:13 PM");
   });
 
@@ -533,7 +522,6 @@ describe("isPreIdentityRun (#189)", () => {
 });
 
 describe("runModelsDisclosure (#189 review)", () => {
-  /** A run that reported tokens but has no run-id-attributed calls. */
   const preIdentityStats: WorkflowRunStats = { tokens: 13_733 };
   const llm = {
     calls: 3,
@@ -564,14 +552,12 @@ describe("runModelsDisclosure (#189 review)", () => {
   });
 
   it("claims pre-identity only after a completed lookup returns zero rows", () => {
-    // The only state where an empty attempt list is evidence about identity.
     expect(
       runModelsDisclosure("empty", [], preIdentityStats, undefined, [])
     ).toBe("pre_identity");
   });
 
   it("claims nothing when the lookup failed or is unsupported", () => {
-    // A failed read is not evidence about identity, so no cause is stated.
     expect(
       runModelsDisclosure("unavailable", [], preIdentityStats, undefined, [])
     ).toBe("unavailable");
@@ -581,7 +567,6 @@ describe("runModelsDisclosure (#189 review)", () => {
   });
 
   it("stays pending before a lookup has resolved", () => {
-    // `stats.tokens` alone must not turn a pending lookup into a verdict.
     expect(
       runModelsDisclosure("loading", [], preIdentityStats, undefined, [])
     ).toBe("pending");
@@ -638,8 +623,6 @@ describe("groupFailedAttempts", () => {
     errorStatus: null,
   });
 
-  // 13 identical timeouts are one problem; the panel must say so once with
-  // a count, and still keep a different error on its own line.
   it("collapses identical failures into one counted line, most frequent first", () => {
     const groups = groupFailedAttempts([
       fail("z-ai/glm-4.7", "Provider request timed out"),
@@ -665,8 +648,6 @@ describe("stepState / runStatus", () => {
     stats: { steps },
   });
 
-  // A run that left items untranslated or a TL;DR on a fallback is not "OK"
-  // even though nothing threw: the badge must say there were issues.
   it("treats partial or fallback steps as degraded, zero-of-N as failed", () => {
     expect(stepState({ action: "translated 3/3 items" })).toBe("ok");
     expect(stepState({ action: "translated 2/3 items" })).toBe("degraded");
@@ -677,15 +658,11 @@ describe("stepState / runStatus", () => {
     expect(stepState({ action: "skipped", reason: "no eligible" })).toBe(
       "skipped"
     );
-    // Real wording from run 1ca7319a: the step threw and recorded "skipped".
     expect(stepState({ action: "skipped", reason: "tldr step failed" })).toBe(
       "failed"
     );
   });
 
-  // What `safeStep` records when the Workflow engine, not this code, ended a
-  // step. These never reach Bugsink any more, so this line is the only signal
-  // — it must not read as a healthy run.
   it("does not read an engine-interrupted step as ok", () => {
     for (const reason of [
       "durable object code updated",
@@ -719,8 +696,6 @@ describe("stepState / runStatus", () => {
 });
 
 describe("dry and partial runs", () => {
-  // A backfill-only dry run fetches nothing on purpose; calling it "empty"
-  // hides whether the steps it did run worked.
   it("rates a dry run by its steps, not by its zero fetch count", () => {
     const run = {
       id: "r",
@@ -752,8 +727,6 @@ describe("dry and partial runs", () => {
 });
 
 describe("open runs", () => {
-  // The open-run row is persisted with finished_at = started_at, so "done"
-  // must come from close-run, or a running pipeline reads as finished+empty.
   const opened = (ageSec: number) => ({
     id: "r",
     started_at: Math.floor(Date.now() / 1000) - ageSec,

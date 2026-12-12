@@ -36,8 +36,6 @@ describe("SignupsTile", () => {
     render(<SignupsTile />);
 
     expect(screen.getByText("Signups")).toBeTruthy();
-    // A genuinely empty mirror is a 0, not "Unavailable" — but it is never
-    // the subscribers count wearing a signups label.
     expect(screen.getByText("0")).toBeTruthy();
     expect(screen.getByText("Clerk accounts")).toBeTruthy();
     expect(screen.queryByText("Subscribers")).toBeNull();

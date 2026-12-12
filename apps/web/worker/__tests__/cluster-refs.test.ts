@@ -17,8 +17,6 @@ import { buildRunStats, serializeRunStats } from "../run-stats.js";
 import { sanitizeRunStatsJson } from "../telemetry-safe.js";
 import type { Env } from "../types.js";
 
-/** The parser's contract: an `existing` entry links a row only when it is
- *  exactly the alias the prompt gave that row (`existingAlias`). */
 function referenceNormalize(
   raw: unknown,
   validNew: ReadonlySet<number>,
@@ -77,7 +75,6 @@ function modelAnswers(content: string): string[] {
   return prompts;
 }
 
-/** A 64-hex id, the shape of a real item id (sha256 of the URL). */
 const hexId = (seed: number) =>
   Array.from({ length: 64 }, (_, k) =>
     ((seed * 7919 + k * 104_729) % 16).toString(16)
@@ -87,7 +84,6 @@ const A = hexId(1);
 const B = hexId(2);
 const C = hexId(3);
 const HEX_ID = /[0-9a-f]{64}/;
-/** The aliases of the three rows sent, and of a fourth never sent. */
 const [E1, E2, E3, E4] = [0, 1, 2, 3].map(existingAlias);
 
 const newItems = [0, 1, 2, 3].map((i) => ({ i, title: `new ${i}` }));
@@ -122,7 +118,6 @@ describe("cluster prompt aliases", () => {
         existing.map((row, k) => ({ id: existingAlias(k), title: row.title }))
       )
     );
-    // The answer example uses the alias form the parser accepts.
     expect(prompts[0]).toContain(
       `{"clusters":[{"new":[0,3],"existing":["${E1}"]}]}`
     );
@@ -163,8 +158,6 @@ describe("alias check digit (#817)", () => {
     return (JSON.parse(list ?? "[]") as { id: string }[]).map((r) => r.id);
   };
 
-  /** Every one-digit substitution and adjacent transposition of `alias`,
-   *  the check digit included. */
   const slipsOf = (alias: string): string[] => {
     const d = alias.slice(1);
     const out = new Set<string>();
@@ -299,8 +292,6 @@ describe("requestClusters reference counts", () => {
       existingNearMiss: 4,
       emptied: 4,
     } satisfies ClusterRefCounts);
-    // A slip of a sent alias names the row it meant; an alias that was
-    // never sent (E4, E0) names none.
     expect(result.nearMisses).toEqual([
       { new: [1], existing: B },
       { new: [2], existing: C },
@@ -349,10 +340,6 @@ describe("requestClusters reference counts", () => {
   });
 
   describe("a cluster that echoes the existing list", () => {
-    // gemma-latest answered one new item with 157 to 249 aliases in six runs
-    // (2026-11-30 and 12-01). The gate rejected nearly all, counted each as a
-    // proposed link and fired cluster-unrelated, and the few it passed (one
-    // shared word each) would have merged unrelated stories into one.
     const rows = Array.from({ length: 300 }, (_, k) => ({
       id: hexId(k + 10),
       title: `live ${k}`,
@@ -396,7 +383,6 @@ describe("requestClusters reference counts", () => {
   });
 
   it("keeps exactly the reference clusters over a generated mix of well and badly formed answers", async () => {
-    // mulberry32: every output bit is mixed, so `* n` reaches each shape.
     let seed = 42;
     const rand = (n: number) => {
       seed = (seed + 0x6d2b79f5) | 0;
@@ -475,7 +461,6 @@ describe("requestClusters reference counts", () => {
       if (result.refs.existingNearMiss > 0) seen.nearMiss++;
       if (result.refs.existingNotString > 0) seen.notString++;
     }
-    // The mix reaches every shape the counts exist for.
     for (const rounds of Object.values(seen)) {
       expect(rounds).toBeGreaterThan(5);
     }

@@ -253,8 +253,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Each handler mock echoes the arguments it got, so a row pins which
-// handler a request reaches and exactly what the route passes it.
 const ROWS: [Call, number, unknown][] = [
   [
     { method: "POST", path: "push/probe", body: { install_id: "i" } },
@@ -500,8 +498,6 @@ const ROWS: [Call, number, unknown][] = [
       args: ["2026-01-02", { channel: "telegram-en", ref: "r" }],
     },
   ],
-  // The stub database has no content_version table: the change is not
-  // announced and the call still answers.
   [
     { method: "POST", path: "content/changed", body: { bump: false } },
     200,

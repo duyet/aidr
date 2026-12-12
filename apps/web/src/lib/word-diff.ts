@@ -1,11 +1,7 @@
 export type DiffPart = { kind: "same" | "added" | "removed"; text: string };
 
-/** Above this many tokens per side the LCS table gets too big for a click
- *  handler; the diff collapses to "all removed, all added". */
 const MAX_TOKENS = 600;
 
-/** Each word keeps its trailing whitespace, so joining every part's text
- *  gives back the input exactly and a run of changed words stays one part. */
 function tokens(text: string): string[] {
   return text.split(/(?<=\s)(?=\S)/).filter(Boolean);
 }

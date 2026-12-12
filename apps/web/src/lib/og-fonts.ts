@@ -1,20 +1,3 @@
-/**
- * The satori/resvg OG renderer has no system font stack: it only shapes text
- * with the `fonts` array the route passes in. When a glyph is missing there,
- * satori does not skip it — it asks `loadAdditionalAsset` to pull a fallback
- * face from Google Fonts over the network, so a Vietnamese headline silently
- * rendered half EB Garamond and half Noto Sans. EB Garamond does cover the
- * alphabet, but its Vietnamese diacritics collide, and its stacked tones
- * are positioned only by GPOS, which this renderer skips. The card uses
- * Be Vietnam Pro, a humanist sans whose Vietnamese marks are in the outlines.
- *
- * These assets have to carry the full Vietnamese alphabet as simple outlines.
- * Source Sans 3 stores stacked tones as composites whose vertical position
- * lives only in GPOS mark-to-base, which this renderer does not apply, so
- * the marks draw on the letter. Be Vietnam Pro is the humanist sans that
- * already bakes those marks into the outline. Provenance and the exact
- * recipe live in `public/fonts/README.md`.
- */
 import { STORY_OG_HEIGHT, STORY_OG_WIDTH } from "./story-og";
 
 export const STORY_OG_FONT_SOURCES = {
@@ -42,12 +25,6 @@ export type StoryOgFontLoader = (
   path: string
 ) => Promise<ArrayBuffer | null> | ArrayBuffer | null;
 
-/**
- * Resolve the card fonts, dropping any weight the asset lookup could not
- * serve. satori then falls back to its default face for that weight instead of
- * failing the whole render, so a missing asset degrades the card rather than
- * breaking the route.
- */
 export async function loadStoryOgFonts(
   load: StoryOgFontLoader
 ): Promise<StoryOgFontAsset[]> {
@@ -76,7 +53,6 @@ export async function loadStoryOgFonts(
 export interface StoryOgRenderOptions {
   width: number;
   height: number;
-  /** Omitted entirely when no weight loaded, so satori keeps its own default. */
   fonts?: StoryOgFontAsset[];
 }
 
@@ -95,7 +71,6 @@ export type OgAssetEnv = {
 };
 
 function assetsGet(path: string): Request {
-  // Same trick as worker/public-assets.ts — bypass SPA not_found handling.
   return new Request(`https://assets.local${path}`, {
     method: "GET",
     headers: { Accept: "*/*" },
@@ -109,9 +84,6 @@ export async function loadOgFontAsset(
   try {
     const res = await env?.ASSETS?.fetch(assetsGet(path));
     if (!res?.ok) return null;
-    // A miss answered with the SPA shell would be a >1000 byte HTML buffer,
-    // and satori throws on that instead of degrading. Same guard as
-    // worker/public-assets.ts, because it is the same binding.
     const ctype = (res.headers.get("content-type") ?? "").toLowerCase();
     if (ctype.includes("text/html")) return null;
     const buf = await res.arrayBuffer();

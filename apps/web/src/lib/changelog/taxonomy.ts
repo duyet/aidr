@@ -1,7 +1,5 @@
 import type { ChangelogItem, ChangelogProduct, ChangelogStage } from "./types";
 
-/** In the taxonomy module, not the page, so the /changelog head (which is
- *  not code split) does not pull the page and its entries into the root. */
 export const CHANGELOG_DESCRIPTION =
   "What changed in AI;DR, newest first: the website, the models and ranking, the API and MCP server, the iPhone app, the Chrome extension, and the email and Telegram posts.";
 
@@ -24,7 +22,6 @@ export const STAGE_LABEL: Record<ChangelogStage, string> = {
 interface Topic {
   key: string;
   label: string;
-  /** Tested against the English title, text and items. */
   match: RegExp;
 }
 
@@ -111,8 +108,6 @@ export function topicsOf(english: string): string[] {
   );
 }
 
-/** Model ids as the entries write them: vendor/model. The vendor list keeps
- * "image/text" and file paths out. */
 const MODEL_ID =
   /\b(?:google|openai|deepseek|z-ai|typesafe|anthropic|poolside|nvidia)\/[a-z0-9][a-z0-9.-]*[a-z0-9]/g;
 
@@ -120,15 +115,12 @@ export function modelsOf(english: string): string[] {
   return [...new Set(english.match(MODEL_ID) ?? [])].sort();
 }
 
-/** A release with a feature is New; one with only speed work is Improved;
- * the rest are Fixed. */
 export function stageOf(items: ChangelogItem[]): ChangelogStage {
   if (items.some((item) => item.stage === "new")) return "new";
   if (items.some((item) => item.stage === "improved")) return "improved";
   return "fixed";
 }
 
-/** First sentence and the rest. Used for notes written as one paragraph. */
 export function splitLead(text: string): { title: string; rest: string } {
   const m = text.match(/^(.*?[.!?])\s+(.*)$/s);
   if (!m) return { title: text.replace(/[.]$/, ""), rest: "" };

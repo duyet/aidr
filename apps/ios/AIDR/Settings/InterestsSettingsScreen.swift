@@ -1,16 +1,12 @@
 import AIDRKit
 import SwiftUI
 
-/// Settings > Interests: the topics the reader follows (the same ones as
-/// Today's topic sheet and the first-launch setup), "Only my topics", and that
-/// setup again. The footers say exactly what the interests and the switch change.
 struct InterestsSettingsScreen: View {
   @Bindable var store: ReaderPrefsStore
   @State private var cover: Cover?
   @State private var deck = TasteDeckLoader()
   @Environment(AppState.self) private var app
 
-  /// What the page shows full screen: the setup again, or the taste test.
   private enum Cover: String, Identifiable {
     case setup, tasteTest
 
@@ -20,14 +16,12 @@ struct InterestsSettingsScreen: View {
   private var lang: Lang { store.prefs.language.resolve() }
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 
-  /// What the interests do, here and in the setup.
   static func explainer(_ lang: Lang) -> String {
     lang.pick(
       "3 tin đầu vẫn giống với mọi người. Tin về các chủ đề này được đưa lên trong Feed, sau 3 tin đầu, và có mục “Dành cho bạn” dưới bản tin ở Hôm nay. Không tin nào bị ẩn, trừ khi bạn bật “Chỉ chủ đề của tôi”. Lựa chọn chỉ nằm trên iPhone này.",
       "The top 3 stories stay the same for everyone. Stories on these topics move up in Feed, after the top 3, and get a “For you” list under the brief on Today. Nothing is hidden unless you turn on “Only my topics”. Your picks stay on this iPhone.")
   }
 
-  /// The Settings row's value: none, the one interest, or how many.
   static func summary(_ interests: Set<ReaderInterest>, lang: Lang) -> String {
     switch interests.count {
     case 0: lang.pick("Chưa chọn", "None")

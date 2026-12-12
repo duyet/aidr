@@ -1,10 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-// Builds public/how-it-works.html, the interactive figure on /about.
-//   node apps/web/scripts/how-it-works/build.mjs           -> public/how-it-works.html
-//   node apps/web/scripts/how-it-works/build.mjs --preview  -> standalone dark + light pages here
-// kit/iso-kit.mjs is the isometric drawing kit from the "anatomy" skill, vendored.
 import * as k from "./kit/iso-kit.mjs";
 import * as M from "./model.mjs";
 
@@ -19,7 +15,6 @@ const theme = process.argv.includes("--light") ? "light" : "dark";
 const WIDTH = 760,
   HEIGHT = 290;
 
-// World plan (x along the line, y toward the front, z up).
 const PLATE = { x: -280, y: -62, w: 560, d: 124, r: 9 };
 const PLATE_H = 12,
   FOOT_H = 5;
@@ -93,7 +88,6 @@ function plate() {
       .map(([x, y]) => screw(x, y, 0))
       .join("")
   );
-  // hours ruler along the front edge: the clock the whole figure runs on
   out.push(S(slab(RULER, 0, 0.6, 3), { tone: "lo", crease: "none" }));
   for (let h = 0; h <= HOURS; h += 0.5) {
     const x = hourX(h),
@@ -130,7 +124,6 @@ function plate() {
       { size: 0.45 }
     )
   );
-  // label plate, back right
   const label = { x: 214, y: -52, w: 46, d: 14, r: 1.2 };
   out.push(S(slab(label, 0, 0.8, 3), { tone: "lo", crease: "none" }));
   out.push(
@@ -167,7 +160,6 @@ function plate() {
   return out.join("");
 }
 
-// Fetch: one pin per enabled source (from D1) feeds a hopper; a sieve under it drops seen ids into a reject bin.
 function intake() {
   const out = [];
   const rack = { x: -274, y: -56, w: 46, d: 44, r: 3 };
@@ -195,7 +187,6 @@ function intake() {
   }
   if (rows * pitch * 1.6 > rack.d)
     throw new Error("source pins overflow their rack");
-  // hopper on four legs
   const [hx, hy] = HOP;
   for (const [x, y] of byDepth(
     k.corners({ x: hx - 13, y: hy - 13, w: 26, d: 26 }, 2)
@@ -235,7 +226,6 @@ function intake() {
       { tone: "lo", flat: true }
     )
   );
-  // fetched stories waiting in the hopper, one stack per source
   [
     [-6, -6],
     [6, -6],
@@ -264,7 +254,6 @@ function intake() {
       { size: 0.45 }
     )
   );
-  // sieve plate: one hole per sha256 slot
   const sieve = { x: hx - 12, y: hy - 12, w: 24, d: 24, r: 1 };
   out.push(S(slab(sieve, 18, 2, 3, 0.3), { tone: "mid" }));
   const holes = [];
@@ -274,7 +263,6 @@ function intake() {
         k.ring(sieve.x + 4 + i * 5.3, sieve.y + 4 + j * 5.3, 1.1, 20, P, 10)
       );
   out.push(L(holes.join(""), { tone: "lo" }));
-  // reject chute and bin (front)
   const bin = { x: hx - 10, y: 22, w: 22, d: 16, r: 1.4 };
   out.push(
     S(slab({ x: hx - 3, y: hy + 10, w: 6, d: 13, r: 0.8 }, 16, 2, 2, 0.2), {
@@ -300,7 +288,6 @@ function intake() {
   return out.join("");
 }
 
-// Coalesce clock: one turn = one 30-minute run slot; the arc marks the 25-minute coalesce.
 function clock() {
   const [x, y] = CLOCK,
     R = 13,
@@ -416,7 +403,6 @@ const token = () =>
     { tone: "lo", free: "both" }
   );
 
-// Score: a gantry over the belt carries the gauge; five pockets beside it are one LLM batch.
 function gantryBack() {
   const x = GANTRY_X,
     out = [];
@@ -468,10 +454,8 @@ function gantryFront() {
       { size: 0.45 }
     )
   );
-  // probe that reads each card
   out.push(S(cyl(x, 0, 1.4, 18, 25, 14), { tone: "mid", crease: "none" }));
   out.push(S(cyl(x, 0, 2.6, 15, 3, 18), { tone: "hi", crease: "lo" }));
-  // gauge on top of the beam
   out.push(S(cyl(x, 0, 3, 48, 2, 18), { tone: "mid" }));
   out.push(
     S(cyl(x, 0, DIAL_R, 50, DIAL_TOP - 50, 56, 0.6), {
@@ -528,7 +512,6 @@ const gaugeNeedle = (importance) => {
   );
 };
 
-// Rank: the subject. A backboard ruled in √score, twenty bars, a gate after the 16th.
 const BOARD_H = 78;
 const SCORE_UNIT = 6.2;
 const scoreZ = (s) =>
@@ -581,7 +564,6 @@ function rackBack() {
 }
 function rackFront() {
   const out = [];
-  // the gate: everything left of it is in the TL;DR
   const g = GATE_X;
   out.push(
     S(
@@ -620,7 +602,6 @@ function rackFront() {
   return out.join("");
 }
 
-// TL;DR press: a screw press stamps the snapshot, an EN page and a VI page.
 function press() {
   const out = [],
     b = PRESS;
@@ -716,8 +697,6 @@ function platen() {
   return out.join("");
 }
 
-// Publish: email box (07:00 local), Telegram lamp and Facebook lamp (08:00 ICT).
-// One lamp per channel: [y on the box top, send hour, channel].
 const LAMPS = [
   [
     [-4.2, M.EMAIL_HOUR, "email EN"],
@@ -772,7 +751,6 @@ function outlets() {
       )
     );
   });
-  // Telegram: a ticker prints the digest, eight bullets
   {
     const x = OUT_X[1],
       z = 4;
@@ -816,7 +794,6 @@ function hourCursor() {
   return `<g data-part="cursor">${S(slab({ x: -3, y: y - 2, w: 6, d: RULER.d + 4, r: 1 }, 0.6, 2.4, 2, 0.3), { tone: "mid" })}${L(k.lineOnTop([0, y - 1.4], [0, y + RULER.d + 1.4], 3, P), { tone: "hi" })}</g>`;
 }
 
-// Stage notes: a tinted tag above each station, its leader ending on a dot on the part.
 const NOTES = [
   ["clock", "1", "Every 30 min", [-246, 38, 16], [-30, 34]],
   ["intake", "2", "Fetch + dedupe", [-224, 0, 58], [0, -34]],
@@ -1122,7 +1099,6 @@ if (preview) {
   );
   console.log("wrote", name);
 } else {
-  // Embed: transparent page that follows the host's `.dark` class and posts its height.
   const follow = `const ROOT = document.querySelector(".iso-root");
 const host = (() => { try { return window.parent !== window ? window.parent.document.documentElement : null; } catch { return null; } })();
 // Match the host's color-scheme too: a mismatch makes the browser paint the frame opaque.

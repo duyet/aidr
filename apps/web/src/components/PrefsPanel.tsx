@@ -14,7 +14,6 @@ import { lazyPanel } from "../lib/lazy-panel";
 import type { Lang } from "../lib/types";
 import { Bi } from "./Bi";
 
-/** The panel body mounts only when the drawer opens. */
 const customize = lazyPanel(() =>
   import("./prefs/Customize").then((m) => m.Customize)
 );

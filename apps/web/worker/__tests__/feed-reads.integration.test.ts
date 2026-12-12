@@ -21,7 +21,6 @@ const migrationsDir = path.resolve(
   "../../migrations"
 );
 
-/** D1 over node:sqlite with the real migrations, so the read join runs. */
 class SqliteD1 {
   constructor(readonly db: DatabaseSync) {}
 
@@ -52,7 +51,6 @@ class SqliteD1 {
 
 const publishedAt = Math.floor(Date.now() / 1000) - 600;
 
-/** Distinct 64-hex ids whose 8-hex permalink prefixes differ too. */
 const storyId = (n: number) => (n + 1).toString(16).padStart(8, "0").repeat(8);
 
 let sqlite: DatabaseSync;
@@ -76,7 +74,6 @@ function addStory(id: string, sourceId: string, rankScore: number) {
     );
 }
 
-/** `n` stories, each from its own source, rank_score 10 falling 0.01 a place. */
 function seedDay(n: number): string[] {
   const ids = Array.from({ length: n }, (_, i) => storyId(i));
   for (const [i, id] of ids.entries()) {
@@ -85,7 +82,6 @@ function seedDay(n: number): string[] {
   return ids;
 }
 
-/** The most opens the read join counts: the day cap, today and yesterday. */
 function maxOpens(id: string) {
   sqlite.exec(`INSERT INTO item_reads VALUES
     ('${id}', date('now'), 'web', 'open', ${READ_DAY_CAP}),
@@ -386,8 +382,6 @@ describe("source_lang rides on every feed row", () => {
   });
 });
 
-// The iOS Feed tab and the homepage show the day's video from /api/feed, so
-// a missing field means no video above the day's stories.
 describe("the day video rides on its day in /api/feed", () => {
   it("carries each language's video on its own day, and nulls on a day without one", async () => {
     const today = archiveDateOfSec(publishedAt);
@@ -430,7 +424,6 @@ describe("a TL;DR bullet keeps its picture when its story is outside the listed 
     const [older, recent] = [storyId(40), storyId(41)];
     addStory(older, "src-older", 5);
     addStory(recent, "src-recent", 6);
-    // 25 h old: outside `?days=1`, which is what the App Store preflight reads.
     sqlite
       .prepare("UPDATE items SET published_at = ?, image_url = ? WHERE id = ?")
       .run(Math.floor(Date.now() / 1000) - 25 * 3600, IMG, older);
@@ -476,7 +469,6 @@ describe("a TL;DR bullet keeps its picture when its story is outside the listed 
     const feed = await getFeed(spy, { days: 1 });
     expect(feed.tldr?.bullets_en[1]?.item_ids).toEqual([recent]);
     expect(feed.tldr?.bullets_en[1]?.image_url).toBeUndefined();
-    // only the older story is outside the window
     const lookups = seen.filter((sql) => sql.includes("+status"));
     expect(lookups).toHaveLength(1);
   });

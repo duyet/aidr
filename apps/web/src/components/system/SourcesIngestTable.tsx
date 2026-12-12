@@ -29,10 +29,6 @@ function configHint(config: Record<string, unknown>): string {
     .join(" · ");
 }
 
-/** Reason text is duplicated from `worker/source-health.ts`'s
- *  `describeSkipReason` rather than imported: this is a client component and
- *  the worker module is server-only. Keeping the wording identical matters
- *  more than sharing the function. */
 const SKIP_REASON_TEXT: Record<string, string> = {
   fetch_failed: "fetch failed",
   blocked: "blocked by the host",
@@ -111,7 +107,6 @@ export function SourcesIngestTable({
   sources: IngestSourceRow[];
   lastRunBySource?: Record<string, number>;
   volume?: NamedCount[];
-  /** Per-source outcome from the last run (`/api/system/sources`). */
   health?: Record<string, SourceHealthView>;
 }) {
   if (sources.length === 0) {
@@ -216,12 +211,6 @@ export function SourcesIngestTable({
                   </span>
                 </div>
               </TableCell>
-              {/* Fetched / New / Accepted / Rejected are the last run's
-                  per-source numbers, not lifetime totals: the question they
-                  answer is "what did this source do to the pipeline just now".
-                  `accepted` is items written as published, so a source that
-                  fetches plenty and publishes nothing is obvious here even
-                  though it looks busy in the Items/Volume columns. */}
               <TableCell className="py-2 text-right font-mono text-xs tabular-nums">
                 {row?.observed
                   ? row.fetched

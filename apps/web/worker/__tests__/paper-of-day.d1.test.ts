@@ -1,8 +1,3 @@
-/**
- * Paper of the day over a real D1 database: the pick comes from stored paper
- * stories only, is frozen once written, is never repeated, and a model answer
- * with a number the abstract does not state is not stored.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -170,17 +165,14 @@ beforeAll(async () => {
     for (const sql of statements(readFileSync(path.join(dir, name), "utf8")))
       await db.prepare(sql).run();
 
-  // A Hugging Face paper with a modest score.
   await insertItem({
     id: "a-hf",
     source_id: "hf-papers",
     url: "https://huggingface.co/papers/2612.00001",
     title: "Tiny Recursive Model",
     summary: ABSTRACT.slice(0, 380),
-    // The scorer's level is probability-weighted, so it is fractional.
     importance: 6.7333,
   });
-  // A non-paper story that outranks every paper: never a candidate.
   await insertItem({
     id: "b-news",
     source_id: "hn",
@@ -189,7 +181,6 @@ beforeAll(async () => {
     importance: 9,
     points: 500,
   });
-  // A blog canonical whose merged member is an arXiv paper: a candidate.
   await insertItem({
     id: "c-blog",
     source_id: "openai",
@@ -206,7 +197,6 @@ beforeAll(async () => {
     status: "merged",
     duplicate_of: "c-blog",
   });
-  // A paper outside the window.
   await insertItem({
     id: "d-old",
     source_id: "hf-papers",
@@ -220,8 +210,6 @@ afterAll(() => mf?.dispose());
 
 beforeEach(() => {
   llm.calls = 0;
-  // Upvotes lift the Tiny Recursive Model over Paper Y; the list also holds
-  // the full abstract, longer than the stored 380 characters.
   hf.body = [
     {
       paper: {
@@ -251,10 +239,8 @@ describe("paper of the day", () => {
       .prepare("SELECT * FROM paper_of_day WHERE date = ?")
       .bind(DAY)
       .first<Record<string, string | null>>();
-    // Upvotes lift the Tiny Recursive Model over Paper Y.
     expect(row?.item_id).toBe("a-hf");
     expect(row?.paper_url).toBe("https://arxiv.org/abs/2612.00001");
-    // Grounded on the full abstract from the list, not the stored 380 characters.
     expect(row?.abstract).toBe(ABSTRACT);
     expect(JSON.parse(row?.signals ?? "{}")).toMatchObject({
       upvotes: 120,
@@ -335,7 +321,6 @@ describe("paper of the day", () => {
       )
       .first<{ item_id: string; explainer_en: string | null }>();
     expect(row?.item_id).toBe("c-blog");
-    // Paper Y's only abstract is one word: picked, but nothing to explain.
     expect(row?.explainer_en).toBeNull();
   });
 });

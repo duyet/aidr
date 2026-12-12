@@ -1,10 +1,3 @@
-/**
- * App Store Connect numbers for the iPhone app, pushed once a day by the
- * ios-analytics workflow (apps/ios/scripts/asc-analytics.mjs --json) and shown
- * in the admin Clients panel next to the Worker's own counters. One D1 row per
- * UTC day and metric. Apple withholds small counts, so every value is a floor.
- */
-
 type Db = Pick<D1Database, "prepare" | "batch">;
 
 export const STORE_METRICS = [
@@ -15,7 +8,6 @@ export const STORE_METRICS = [
 ] as const;
 export type StoreMetric = (typeof STORE_METRICS)[number];
 
-/** 30 days of 4 metrics is 120 rows; the cap leaves room for a longer backfill. */
 export const MAX_STORE_ROWS = 400;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,7 +20,6 @@ export interface StoreStatRow {
 
 export interface StoreStatDay {
   day: string;
-  /** A metric Apple has not reported for that day is null, not zero. */
   installs: number | null;
   deletions: number | null;
   sessions: number | null;
@@ -37,7 +28,6 @@ export interface StoreStatDay {
 
 export interface StoreStatsReport {
   days: StoreStatDay[];
-  /** Newest write, unix seconds; null when nothing was ever stored. */
   updatedAt: number | null;
 }
 
@@ -50,11 +40,6 @@ function isRealDay(day: unknown): day is string {
   return Number.isFinite(ms) && new Date(ms).toISOString().startsWith(day);
 }
 
-/**
- * Reads the `--json` file of asc-analytics.mjs: `{ generatedAt, days: [{ day,
- * installs?, deletions?, sessions?, devices? }] }`. All or nothing: one bad
- * row rejects the whole body, so a half-written day never lands.
- */
 export function parseStoreStats(
   body: unknown
 ): { rows: StoreStatRow[] } | { error: string } {
@@ -83,7 +68,6 @@ export function parseStoreStats(
   return { rows };
 }
 
-/** Idempotent: a second post of the same day replaces its values. */
 export async function upsertStoreStats(
   db: Db,
   rows: StoreStatRow[],
@@ -103,14 +87,12 @@ export async function upsertStoreStats(
 export const STORE_STATS_DEFAULT_DAYS = 30;
 export const STORE_STATS_MAX_DAYS = 90;
 
-/** `?days=` as a whole number in 1..90; anything else is the default. */
 export function storeStatsDays(raw: string | null): number {
   const n = Number(raw);
   if (!raw || !Number.isInteger(n) || n < 1) return STORE_STATS_DEFAULT_DAYS;
   return Math.min(n, STORE_STATS_MAX_DAYS);
 }
 
-/** Newest day first. */
 export async function listStoreStats(
   db: Db,
   days: number,

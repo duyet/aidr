@@ -1,10 +1,3 @@
-/**
- * The story page colors numbers and names in the title and the AI;DR text so
- * a reader can scan the facts. A wrong highlight is worse than none: a year
- * or a model version in number color reads like a figure, a lowercase topic
- * word in entity color reads like a company, and a span inside a link breaks
- * it. These cases pin both what lights up and what must stay plain.
- */
 import { afterEach, describe, expect, it } from "vitest";
 import { setLearnedKeywords } from "./highlight";
 import { highlightKeywords, numberRanges } from "./keyword-highlight";
@@ -60,7 +53,6 @@ describe("number highlights", () => {
   });
 
   it("keeps Vietnamese words after a number out of the unit", () => {
-    // "tỷ" must end at a letter boundary: "tỷlệ" is not the scale word.
     expect(nums("11 tỷlệ")).toEqual([]);
     expect(nums("11 tỷ đồng")).toEqual(["11 tỷ đồng"]);
   });

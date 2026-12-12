@@ -42,8 +42,6 @@ export const FEED_SHORTCUTS: ShortcutList = {
 export const KBD_CLASS =
   "rounded border border-input border-b-2 px-1.5 font-mono text-[calc(11px*var(--reader-font-size,1))] font-medium text-foreground";
 
-/** A page's shortcut list behind `?`, on the story page and the home feed.
- * Not modal: the page keeps working under it, and Esc or `?` hides it. */
 export function ShortcutSheet({
   lang,
   keys = STORY_SHORTCUTS,

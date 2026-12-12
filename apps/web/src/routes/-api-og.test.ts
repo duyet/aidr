@@ -94,7 +94,6 @@ const STORY: FeedItem = {
   summary: "",
   summary_vi: "",
   category: "Research",
-  // Inside the on-demand window; an archive story is covered by its own test.
   published_at: Math.floor(Date.now() / 1000) - 3600,
   points: 82,
   comments: 144,
@@ -135,7 +134,6 @@ describe("api/og/$id locale wiring", () => {
     const html = markup();
     expect(html).toContain("Một câu chuyện AI hữu ích");
     expect(html).not.toContain("82 điểm");
-    // The category is taxonomy, so the Vietnamese card keeps "Research".
     expect(html).toContain("Research");
     expect(html).not.toContain("Nghiên cứu");
     expect(html).not.toContain("A useful AI story");
@@ -148,7 +146,6 @@ describe("api/og/$id locale wiring", () => {
       expect(markup(), query).toContain("A useful AI story");
     }
 
-    // A repeated value must not smuggle a second locale through.
     const repeated = await call("/api/og/abcdef12deadbeef.png?lang=en&lang=vi");
     expect(repeated.headers.get("Content-Language")).toBe("en");
     expect(markup()).toContain("A useful AI story");
@@ -169,8 +166,6 @@ describe("api/og/$id locale wiring", () => {
       expect(cacheControl).toContain("public");
       expect(cacheControl).toContain("s-maxage=604800");
     }
-    // Same URL plus same locale is a stable cache entry; the two locales
-    // share the policy but render different copy.
     expect(en.headers.get("Cache-Control")).toBe(
       enAgain.headers.get("Cache-Control")
     );
@@ -221,7 +216,6 @@ describe("api/og/$id bulk crawlers", () => {
     expect(response.headers.get("Location")).toBe(
       "https://aidr.today/og-home.jpg"
     );
-    // Never a shared-cache entry: a reader on the same URL gets the real card.
     expect(response.headers.get("Cache-Control")).toBe("private, max-age=3600");
     expect(captured).toBeNull();
     expect(fetchedUrls).toEqual([]);
@@ -310,9 +304,7 @@ describe("api/og/$id request wiring", () => {
       "nope",
       "zz",
       "abc.png",
-      // A non-hex label in the suffix position must not resolve.
       `headline-${"z".repeat(20)}.png`,
-      // Over-long ids are truncated, then still have to be all hex.
       `${"z".repeat(80)}.png`,
     ]) {
       const response = await call("/api/og/x?lang=en", id);
@@ -326,7 +318,6 @@ describe("api/og/$id request wiring", () => {
     const response = await call("/api/og/abcdef12deadbeef.png?lang=en");
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "not found" });
-    // No card is rendered and no image is fetched for a missing story.
     expect(captured).toBeNull();
     expect(fetchedUrls).toEqual([]);
   });
@@ -410,8 +401,6 @@ describe("api/og/$id image boundary", () => {
   });
 
   it("skips an avatar-sized image for the next candidate", async () => {
-    // Live 2026-10-16: the NVIDIA hero missed and the card showed the
-    // author's 96x96 headshot, upscaled into the panel.
     const actual =
       await vi.importActual<typeof import("../lib/story-og")>(
         "../lib/story-og"
@@ -479,10 +468,6 @@ describe("api/og/$id font delivery", () => {
   }
 
   it("passes both card weights to satori when the assets binding serves them", async () => {
-    // The regression this guards: with no fonts, satori silently fetches a
-    // fallback face mid-render and a Vietnamese headline comes back in two
-    // typefaces. Nothing else in this file exercises the font path, because
-    // the default env has no ASSETS binding at all.
     const { env, requested } = assetsEnv();
     const response = await call(
       "/api/og/abcdef12deadbeef.png?lang=vi",
@@ -507,8 +492,6 @@ describe("api/og/$id font delivery", () => {
   });
 
   it("drops a font served as the SPA shell instead of handing HTML to satori", async () => {
-    // A miss answered with index.html is >1000 bytes, so the length floor
-    // alone would pass it through and satori would throw on the whole card.
     const response = await call(
       "/api/og/abcdef12deadbeef.png?lang=en",
       "abcdef12deadbeef.png",
@@ -526,8 +509,6 @@ describe("api/og/$id font delivery", () => {
       })
     );
     expect(response.status).toBe(200);
-    // `fonts` is omitted, not an empty array, so satori uses its own default
-    // and the card still renders.
     expect("fonts" in (captured?.options ?? {})).toBe(false);
   });
 });

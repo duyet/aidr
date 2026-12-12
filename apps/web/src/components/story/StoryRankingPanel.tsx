@@ -36,10 +36,6 @@ const COPY = {
 
 const CHANNEL_LABEL = { telegram: "vi", "telegram-en": "en" } as const;
 
-/**
- * Path for the ranking fetch. `storyPath` already includes `?lang=`, so
- * `ranking` is set on the URL. A second `?` would be swallowed into `lang`.
- */
 export function rankingRequestPath(
   item: Pick<FeedItem, "id">,
   lang: Lang

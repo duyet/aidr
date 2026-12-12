@@ -1,9 +1,3 @@
-/**
- * An ingest run tells the site its content changed. The defects guarded: a
- * dry run purging the live site, a purge sent from the Workflow's own
- * entrypoint (which reaches no public response), and a failed call leaving
- * the Worker cache on the previous edition.
- */
 import { describe, expect, it, vi } from "vitest";
 import { readContentState } from "../../src/lib/content-version";
 import { contentVersionDb } from "../../src/lib/content-version.fixture";
@@ -55,8 +49,6 @@ describe("announceContentChange", () => {
         throw new Error("no default entrypoint to call");
       })
     ).resolves.toBeUndefined();
-    // The Worker cache keys on the version, so it drops the old edition; the
-    // edge was not purged, so it keeps the short lifetime.
     expect(await readContentState(db)).toMatchObject({
       version: 2,
       purged: false,

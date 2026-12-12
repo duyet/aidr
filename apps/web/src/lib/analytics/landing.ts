@@ -40,7 +40,6 @@ export function readCampaign(search: string): CampaignAttribution | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/** "other" is the bucket for unknown sources, never a source value itself. */
 function isNamedChannel(source: string): source is Channel {
   return source !== "other" && (CHANNELS as readonly string[]).includes(source);
 }
@@ -70,7 +69,6 @@ export function pageType(pathname: string): PageType {
   return "other";
 }
 
-/** Non-null only when the URL itself carries campaign params. */
 export function landingFromUrl(
   search: string,
   pathname: string

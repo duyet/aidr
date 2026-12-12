@@ -23,7 +23,6 @@ import { readRasterContainer } from "../src/lib/story-og-image";
 
 const OUT = resolve(import.meta.dirname, "../src/lib/__fixtures__");
 
-/** Deliberately includes one size past the accepted side ceiling. */
 const CASES: Array<{ width: number; height: number; alpha?: boolean }> = [
   { width: 1, height: 1 },
   { width: 16, height: 16 },
@@ -52,7 +51,6 @@ for (const { width, height, alpha } of CASES) {
     .webp({ lossless: true, effort: 0 })
     .toBuffer();
 
-  // Ground truth: libwebp decodes its own output.
   const meta = await sharp(buffer).metadata();
   const decodes = meta.width === width && meta.height === height;
 

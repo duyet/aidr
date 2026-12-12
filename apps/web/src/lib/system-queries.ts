@@ -26,10 +26,6 @@ export interface RunStepInfo {
   reason?: string;
 }
 
-/** Closed set, mirrored from `worker/source-health.ts`. Kept as a literal union
- *  rather than importing the worker module so the read model cannot be broken
- *  by a worker-side refactor; `source-health.test.ts` asserts the two lists
- *  stay in step. */
 export type SourceSkipReason =
   | "fetch_failed"
   | "blocked"
@@ -54,14 +50,10 @@ export interface RunSourceHealth {
   rejected: number;
   merged: number;
   skipReason: SourceSkipReason | "";
-  /** Consecutive runs with `fetched === 0`, carried forward by the worker. */
   emptyRuns: number;
   failedRuns: number;
 }
 
-/** A source with no health row in the last run — enabled but not yet fetched
- *  (a fresh install, or a run that predates the field). Distinct from
- *  "fetched 0", which is an actual observation. */
 export interface UnknownSourceHealth extends RunSourceHealth {
   observed: false;
 }
@@ -70,7 +62,6 @@ export interface ObservedSourceHealth extends RunSourceHealth {
   observed: true;
   stale: boolean;
   staleAfterRuns: number;
-  /** True when the last `failAfterRuns` runs all failed to fetch. */
   failing: boolean;
   failAfterRuns: number;
 }
@@ -81,9 +72,6 @@ function finiteCount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-/** Coerce one entry of `stats.sourceHealth`. `sanitizeRunStats` may have
- *  redacted or dropped fields, and a partially-written row must not render
- *  `NaN` in the dashboard, so every field falls back to a safe number. */
 export function parseRunSourceHealth(value: unknown): RunSourceHealth | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
@@ -106,13 +94,6 @@ export function parseRunSourceHealth(value: unknown): RunSourceHealth | null {
 
 export interface WorkflowRunStats {
   bySource?: Record<string, number>;
-  /**
-   * Per-source outcome for the run, written by the worker since #230. Absent
-   * on older rows — that is the signal for "this run predates per-source
-   * health", not "every source produced nothing". Shape mirrors
-   * `worker/source-health.ts`; parsed defensively because the value has been
-   * through `sanitizeRunStats` (a free-form JSON column, not a schema).
-   */
   sourceHealth?: Record<string, RunSourceHealth>;
   steps?: RunStepInfo[];
   new?: number;
@@ -130,7 +111,6 @@ export interface WorkflowRunStats {
   emailsSent?: number;
   notified?: Record<string, number>;
   notifyReason?: Record<string, unknown>;
-  /** `"dry-run"`: no email/Telegram went out, TL;DR was only previewed. */
   mode?: "dry-run";
   selectedSteps?: string[];
   tldrPreview?: { bullets: number; en: string[]; vi: string[] };
@@ -143,20 +123,12 @@ export interface WorkflowRunRow {
   items_fetched: number | null;
   items_new: number | null;
   error: string | null;
-  /** Parsed from the `stats` JSON column, added in migration 0012. Older
-   * rows (or rows on a DB not yet migrated) have no stats — always null
-   * in that case, never a partial/guessed object. */
   stats: WorkflowRunStats | null;
-  /** LLM attempts explicitly tagged with this run id. Empty when identity
-   * is unavailable or no calls are recorded. */
   llm?: RunLlmSummary;
 }
 
-/** One anyrouter attempt from `llm_calls`, including optional usage split
- * from migration 0016 and explicit identity fields from migration 0025. */
 export interface LlmCallRow {
   ts: number;
-  /** Authoritative identity from llm_calls.run_id; never inferred by time. */
   runId: string | null;
   task: string;
   model: string;
@@ -170,13 +142,9 @@ export interface LlmCallRow {
   error: string | null;
   errorCode: string | null;
   errorStatus: number | null;
-  /** Requested id → resolved model(s), from migration 0033. Empty when the
-   *  row predates it; readers fall back to `[model]`. */
   route?: string[];
   provider?: string | null;
-  /** Shared by every attempt of one LLM invocation, from migration 0034. */
   callId?: string | null;
-  /** USD AnyRouter charged for the attempt, from migration 0035. */
   costUsd?: number | null;
   requestId?: string | null;
 }
@@ -187,20 +155,11 @@ export interface RunLlmSummary {
   tokens: number;
   cachedTokens: number | null;
   durationMs: number;
-  /** Distinct models attempted (ok or fail), first-seen order. This is a
-   * model inventory, not proof of a fallback transition. */
   models: string[];
   attempts: LlmCallRow[];
-  /** True when this summary was built from a bounded row read that dropped
-   * rows, so the counts above cover only what was read. Never set on the
-   * aggregated list path, which counts in SQL and is not row-bounded. */
   truncated?: boolean;
 }
 
-/** Best-effort parse of the `stats` JSON column: malformed JSON, a
- * non-object value, or a missing column (pre-migration-0012 DB) all fall
- * back to null rather than throwing, so the runs table just renders the
- * plain columns for that row. */
 function parseSourceConfig(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     return raw as Record<string, unknown>;
@@ -211,9 +170,7 @@ function parseSourceConfig(raw: unknown): Record<string, unknown> {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>;
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return {};
 }
 
@@ -232,8 +189,6 @@ function parseRunStats(raw: unknown): WorkflowRunStats | null {
 
 export const DATA_WINDOW_DAYS = 30;
 
-/** `llm_calls` keeps only `LLM_CALL_RETENTION_DAYS` of rows, so the token
- *  charts cannot show more than that however wide the query window is. */
 export const LLM_WINDOW_DAYS = Math.min(
   DATA_WINDOW_DAYS,
   LLM_CALL_RETENTION_DAYS
@@ -277,9 +232,6 @@ export interface IngestSourceRow {
   type: string;
   enabled: boolean;
   itemCount: number;
-  /** Newest `published_at` this source has ever stored, epoch seconds.
-   *  `null` when the source has produced nothing — which is exactly the fact
-   *  an operator needs and could not previously see. */
   lastItemAt: number | null;
   config: Record<string, unknown>;
 }
@@ -296,7 +248,6 @@ export interface SystemStats {
     viSummaries: number;
     contentEdits: number;
   };
-  /** D1 file size in bytes, or null when the pragma read fails. */
   databaseBytes: number | null;
   itemsByStatus: NamedCount[];
   itemsBySource: NamedCount[];
@@ -316,7 +267,6 @@ export interface SystemStats {
   ingestSources: IngestSourceRow[];
 }
 
-/** Legacy workflow_runs rows may store started_at/finished_at in ms. */
 function normalizeTs(v: number | null): number | null {
   if (v == null) return null;
   return v > 1e12 ? Math.floor(v / 1000) : v;
@@ -376,13 +326,6 @@ function summarizeAttempts(
   return summary;
 }
 
-/** Attribute only calls carrying an explicit matching run id. Timestamps are
- * used solely to order attempts within that authoritative bucket.
- *
- * Row-level helper: callers must bound `calls` themselves (the runs list
- * avoids this shape entirely by aggregating in SQL). `opts.truncated` marks a
- * bounded read whose counts cover only the rows supplied, so a partial total
- * can never be presented as the run's real usage. */
 export function attachLlmCallsToRuns(
   runs: WorkflowRunRow[],
   calls: LlmCallRow[],
@@ -431,14 +374,6 @@ function jevThenChat(jev: string[], chat: string[]): string[] {
   return out;
 }
 
-/** Splits the comma-separated ANYROUTER_* model fallback chains into
- * arrays. Public config (which models power scoring/translate/TL;DR/decisions), not
- * a secret — safe to surface on /about and /system.
- *
- * Scoring tries the decision router (`ANYROUTER_DECISION_MODEL`) and then
- * Jev; decisions try Jev (System One) first. The chat chain stays
- * the backup and is listed after Jev. Translation and TL;DR stay chat-only:
- * Jev does not write prose, and it is rejected on /chat/completions. */
 export function getModelChains(env: {
   ANYROUTER_MODEL?: string;
   ANYROUTER_TRANSLATE_MODEL?: string;
@@ -462,10 +397,6 @@ export function getModelChains(env: {
   };
 }
 
-/** Read SQL shared by the aggregate /api/system and the granular
- * /api/system/* endpoints. A db.batch() aborts entirely if one statement
- * fails; the deploy gate requires every migration from 0023 up, and the
- * older ones apply before them, so no table or column named here is probed. */
 const SQL = {
   itemsCount: "SELECT COUNT(*) AS c FROM items",
   translationsCount: "SELECT COUNT(*) AS c FROM translations",
@@ -509,8 +440,6 @@ const SQL = {
     LEFT JOIN items i ON i.source_id = s.id
     GROUP BY s.id
     ORDER BY s.enabled DESC, item_count DESC, s.name`,
-  // Aggregate time series only; this window is never used to attribute a
-  // call to a workflow run.
   llmCallsPerDay: `SELECT date(ts / 1000, 'unixepoch') AS date,
            task,
            COUNT(*) AS calls,
@@ -558,8 +487,6 @@ function mapSourceRow(row: {
     type: row.type,
     enabled: Number(row.enabled) !== 0,
     itemCount: Number(row.item_count) || 0,
-    // Legacy rows (and any pre-#230 read path) have no MAX() column; treat
-    // that as "unknown" rather than as epoch 0, which would render as 1970.
     lastItemAt:
       typeof row.last_item_at === "number" &&
       Number.isFinite(row.last_item_at) &&
@@ -583,8 +510,6 @@ function countRunsToday(runs: WorkflowRunRow[]): number {
   ).length;
 }
 
-/** D1 refuses page-count pragmas. A normal read still reports `size_after`
- * on the result meta, which is the database file size in bytes. */
 async function loadDatabaseBytes(db: DbReader): Promise<number | null> {
   try {
     const result = await db.prepare("SELECT 1 AS ok").all();
@@ -597,8 +522,6 @@ async function loadDatabaseBytes(db: DbReader): Promise<number | null> {
 
 type NamedStatement = [string, D1PreparedStatement];
 
-/** Names stay on the statements, so a reordered entry cannot move a count
- * onto the wrong row. */
 async function batchNamed(
   db: DbReader,
   entries: readonly NamedStatement[]
@@ -721,9 +644,6 @@ const LLM_SELECT_COLUMNS = `ts, run_id, task, model, ok, tokens, duration_ms,
   prompt_chars, error, prompt_tokens, completion_tokens, cached_tokens,
   error_code, error_status, route, provider, call_id, cost_usd, request_id`;
 
-/** Hard cap on per-call rows read for a *single* expanded run. The runs list
- * never reads rows (it aggregates in SQL), so this cannot starve another run
- * — and hitting it is reported via `truncated`, never silently hidden. */
 const LLM_ATTEMPTS_LIMIT = 2000;
 
 interface LlmCallQueryResult {
@@ -755,29 +675,6 @@ async function queryLlmCallsByRunId(
   return finishLlmQuery(results);
 }
 
-/**
- * Per-run LLM aggregates computed in SQL, for the runs list.
- *
- * The list payload needs counts, tokens, duration, cached usage and a model
- * inventory — never the per-call rows. Computing them with `GROUP BY run_id`
- * makes the result size a function of the *number of runs* (bounded by the
- * 30-row runs query) rather than the *number of calls*, so a single
- * high-volume run can no longer starve the others and no row cap is needed
- * at all. That matters because the previous shape issued one
- * `ORDER BY ts ASC LIMIT 2000` across every listed run: the cap was global
- * and oldest-first, so a busy run consumed the whole budget and the newest
- * runs came back empty — surfaced to the user as "No model data available."
- * for exactly the run they were trying to inspect.
- *
- * `GROUP_CONCAT(DISTINCT model)` cannot be ordered in SQLite, so the model
- * inventory comes from a second query that aggregates per (run, model) and
- * orders by first-seen `ts`. That result is bounded by runs x distinct
- * models, which is small by construction.
- *
- * A run with no attributed calls is simply absent from the result, so
- * callers keep the existing "no llm key at all" contract and the UI can
- * still tell "unattributed" from "zero calls".
- */
 async function loadLlmSummariesForRuns(
   db: DbReader,
   runIds: string[]
@@ -812,14 +709,12 @@ async function loadLlmSummariesForRuns(
 
   for (const row of agg.results ?? []) {
     const runId = safeRunId(row.run_id);
-    // A run id we cannot safely echo back is not attributable.
     if (!runId) continue;
     const cachedKnown = Number(row.cached_known ?? 0) > 0;
     out.set(runId, {
       calls: Number(row.calls ?? 0),
       failures: Number(row.failures ?? 0),
       tokens: Number(row.tokens ?? 0),
-      // Absent cached-token usage stays null ("unknown"), never 0.
       cachedTokens: cachedKnown ? Number(row.cached_sum ?? 0) : null,
       durationMs: Number(row.duration_ms ?? 0),
       models: [],
@@ -869,8 +764,6 @@ export type RunAttemptsStatus = "ready" | "unavailable";
 export interface RunAttemptsResult {
   attempts: LlmCallRow[];
   status: RunAttemptsStatus;
-  /** True when this run had more attempts than the per-run read cap, so the
-   * rows below are the first N rather than all of them. */
   truncated: boolean;
 }
 
@@ -962,20 +855,11 @@ export async function loadSystemActivity(
   };
 }
 
-/** Last 30 workflow runs with only explicitly run-id-attributed LLM usage.
- *
- * Per-run usage is aggregated in SQL (see `loadLlmSummariesForRuns`), so
- * this path is bounded by run count, never truncates, and cannot let one
- * high-volume run hide another's data. Per-call rows are served lazily by
- * `/api/system/run-attempts` for the one expanded run — that is where the
- * row cap and its `truncated` flag apply. */
 export async function loadSystemRuns(db: DbReader): Promise<WorkflowRunRow[]> {
   const { results } = await db.prepare(runsSelectSql(30)).all<RunDbRow>();
   const runRows = (results ?? []).map(normalizeRunRow);
   if (runRows.length === 0) return runRows;
   try {
-    // Aggregated in SQL: bounded by run count, so every listed run keeps its
-    // true call count and model inventory no matter how many calls it made.
     const summaries = await loadLlmSummariesForRuns(
       db,
       runRows.map((run) => run.id)
@@ -993,9 +877,6 @@ export interface RunCollectedItem {
 
 const RUN_ITEMS_CAP = 200;
 
-/** Titles and URLs of items first stored during this run (`fetched_at`
- *  falls inside the run). Already-known items are not listed: ingest does
- *  not rewrite `fetched_at` on update. */
 export async function loadRunItems(
   db: DbReader,
   runId: string,
@@ -1080,35 +961,17 @@ export async function loadSystemLlm(db: DbReader): Promise<SystemLlm> {
   };
 }
 
-/** Ingest source table plus the latest run's per-source pull and lifetime
- * volume — one batch. */
 export interface SystemSources {
   ingestSources: IngestSourceRow[];
   lastRunBySource: Record<string, number> | undefined;
   volume: NamedCount[];
-  /** Per-source outcome for the last run, merged with the `sources` table so
-   *  every configured row has an entry (disabled rows included). */
   health: Record<string, SourceHealthView>;
-  /** Ids flagged stale: silent for at least their own threshold of runs. */
   stale: string[];
-  /** Ids flagged failing: every one of the last `FETCH_FAILED_ALERT_RUNS`
-   *  runs failed to fetch. Separate from `stale`, which waits a week. */
   failing: string[];
   healthRunAt: number | null;
-  /** Published items with a usable image per source, 24h against 7 days. */
   imageCoverage: ImageCoverageRow[];
 }
 
-/**
- * Merge the last run's per-source health onto the `sources` table.
- *
- * Three states, kept distinct because conflating them is what made a bad
- * source invisible in the first place:
- * - row disabled → `disabled`, never stale (off is a decision, not a fault)
- * - enabled + present in the run's stats → the observed counts
- * - enabled + absent → `observed: false`; the run predates the field or has
- *   not reached its fetch step. Rendering this as "0 items" would be a lie.
- */
 export function mergeSourceHealth(
   sources: IngestSourceRow[],
   stats: WorkflowRunStats | null
@@ -1171,9 +1034,6 @@ export function mergeSourceHealth(
       continue;
     }
     const threshold = sourceStaleThreshold(source.id);
-    // Same rule as `isSourceStale`: every `push` row is the no-adapter
-    // pseudo-type, not just `user`, and the ingest writer now holds those
-    // streaks at 0 to match. A typo'd type is not `"push"` and stays visible.
     const isStale =
       source.type !== "push" &&
       parsed.skipReason !== "disabled" &&
@@ -1196,10 +1056,6 @@ export function mergeSourceHealth(
   return { health, stale, failing };
 }
 
-/** Per-source stale threshold, read from the source registry so the
- *  dashboard and `worker/source-health.ts` can never disagree. `catalog.ts`
- *  is import-free data, so this adds no Worker runtime dependency to the
- *  public read path. */
 export function sourceStaleThreshold(id: string): number {
   return staleAfterRunsFor(id);
 }
@@ -1233,10 +1089,6 @@ export async function loadSystemSources(db: DbReader): Promise<SystemSources> {
   };
 }
 
-/** Aggregate for the public GET /api/system contract (GitHub Actions
- * watchdog, smoke checks, agent discovery). Shares the same batched
- * statements as the granular endpoints — ~4 round-trips instead of one
- * per query. */
 export async function loadSystemStats(
   db: DbReader,
   env: {
@@ -1290,17 +1142,12 @@ export async function loadSystemStats(
     llmCallsPerDay = [];
   }
   try {
-    // Same SQL aggregation as the runs list: bounded by run count, so no
-    // run is starved by a busier neighbour and this aggregate endpoint
-    // cannot inflate into a multi-megabyte body.
     const summaries = await loadLlmSummariesForRuns(
       db,
       runRowsRaw.map((run) => run.id)
     );
     runRows = attachLlmSummariesToRuns(runRowsRaw, summaries);
-  } catch {
-    // Leave runs without LLM detail rather than falling back to timestamps.
-  }
+  } catch {}
 
   return {
     totals: {

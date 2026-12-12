@@ -14,11 +14,6 @@ function row(id: string) {
 
 describe("verify-source-feeds URL resolution", () => {
   it("reads the config key the adapter is configured with", () => {
-    // rssAdapter reads config.feed. xaiAdapter hardcodes
-    // SITEMAP_URL = "https://x.ai/sitemap.xml" and ignores
-    // config (fetchItems(_config, ...)). The catalog stores that
-    // same URL at config.sitemap, which is the string this probe
-    // fetches.
     expect(resolveProbeTarget(row("openai"))).toEqual({
       action: "probe",
       key: "feed",

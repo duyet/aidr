@@ -22,8 +22,6 @@ import { MailFormatField } from "./subscribe/MailFormatField";
 
 const DIGEST_SIZES = [3, 5, 10] as const;
 
-/** Digest settings chosen in the form. The parent holds them so the
- *  preview can render the same choices. */
 export interface DigestPrefs {
   lang: Lang;
   size: (typeof DIGEST_SIZES)[number];

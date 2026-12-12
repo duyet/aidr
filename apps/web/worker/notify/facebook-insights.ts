@@ -6,31 +6,13 @@ import {
 } from "./facebook.js";
 import { isSubrequestLimitError } from "./types.js";
 
-/**
- * Daily reach and clicks for the Page's own posts, into `post_stats`
- * (migration 0073, #837). One row per post and UTC day, holding the lifetime
- * totals Graph reports that day.
- *
- * This is a read path and stays apart from the post path in `facebook.ts`: it
- * never records a delivery, and no answer here changes a notification row. It
- * reuses `FACEBOOK_PAGE_ACCESS_TOKEN`, which may lack `read_insights`. A
- * permission or token error ends the run and still writes a NULL row per
- * post, so the daily gate holds and Graph is not asked again until tomorrow.
- * A NULL column means "not reported", never zero.
- *
- * `post_media_view` replaced `post_impressions` (deprecated by Meta). A
- * metric Graph rejects as invalid comes back NULL and the other still lands.
- */
-
 const FACEBOOK_STATS_CHANNEL = "facebook-en";
 const FACEBOOK_STATS_WINDOW_DAYS = 28;
-/** Two Graph calls per post, inside the alarm's subrequest budget. */
 export const FACEBOOK_STATS_MAX_POSTS = 12;
 
 const IMPRESSIONS_METRIC = "post_media_view";
 const CLICKS_METRIC = "post_clicks";
 
-/** Permission or token problems: asking again today cannot help. */
 const BLOCKED_CODES = new Set([10, 190, 200]);
 const RATE_LIMIT_CODES = new Set([4, 17, 32, 80001, 80006]);
 

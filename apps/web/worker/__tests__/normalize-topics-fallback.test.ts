@@ -30,8 +30,6 @@ function score(tags: string[]): ItemScore {
   };
 }
 
-/** `step.do` failing the way the engine does on a timeout or interrupt, so
- * `llmStep` returns its `[]` fallback. */
 function failingStep(): WorkflowStep {
   return {
     do: async () => {

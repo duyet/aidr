@@ -28,8 +28,6 @@ describe("withEditionEdgePolicy", () => {
     expect(out.headers.get("cache-control")).toBe(FEED);
   });
 
-  // Without proof that the last purge worked, a long edge lifetime would
-  // show the previous edition after a publish.
   it("keeps the short lifetime when the current version is not purged", () => {
     for (const state of [null, { ...purged, purged: false }]) {
       const out = withEditionEdgePolicy(feed(), state);
@@ -63,7 +61,6 @@ describe("withEditionEdgePolicy", () => {
     ]) {
       expect(isEditionPath(path), path).toBe(true);
     }
-    // A story or an admin call is not purged with the edition.
     for (const path of ["/74c9e10c", "/api/admin/items", "/api/thumb/x"]) {
       expect(isEditionPath(path), path).toBe(false);
     }
@@ -82,8 +79,6 @@ describe("contentChanged", () => {
     });
     const result = await contentChanged({ DB: db }, { bump: true }, purge);
     expect(result).toEqual({ version: 2, purged: true });
-    // A purge before the bump would let a render of the old version refill
-    // the edge under the new one.
     expect(seen).toEqual([2]);
     expect(await readContentState(db)).toMatchObject({
       version: 2,

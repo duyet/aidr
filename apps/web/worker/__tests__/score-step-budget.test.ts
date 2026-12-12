@@ -26,8 +26,6 @@ function rows(n: number): NewRow[] {
   return Array.from({ length: n }, (_, i) => row(`item-${i}`));
 }
 
-/** Stands in for `step.do(name, config, fn)`. A failing name is the engine
- * ending the step (timeout) before the callback runs. */
 function engineStep(fail: (name: string) => boolean): WorkflowStep {
   return {
     do: async (name: string, a: unknown, b?: unknown) => {

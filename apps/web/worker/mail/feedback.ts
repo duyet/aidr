@@ -3,8 +3,6 @@ import type { Env } from "../types.js";
 import { escapeHtml } from "./markdown.js";
 import type { MailLang } from "./render.js";
 
-/** "Was today's edition useful?" votes (table `email_feedback`, 0054). */
-
 interface FeedbackVote {
   date: string;
   lang: MailLang;
@@ -12,7 +10,6 @@ interface FeedbackVote {
   token: string;
 }
 
-/** Feedback link for one vote. `t` is the subscriber's unsubscribe token. */
 export function feedbackUrl(
   date: string,
   lang: MailLang,
@@ -42,12 +39,6 @@ export function parseFeedbackParams(
   return { date, lang, vote: v === "1" ? 1 : 0, token };
 }
 
-/**
- * Stores one vote, idempotent per subscriber and date: a repeat click
- * overwrites (last click wins). Tokens that match no subscriber are ignored,
- * so the endpoint cannot be used to fill the table. Returns whether a row
- * was written.
- */
 async function recordFeedback(
   env: Pick<Env, "DB">,
   vote: FeedbackVote,
@@ -131,7 +122,6 @@ export async function handleFeedbackRequest(
     try {
       await recordFeedback(env, vote);
     } catch (error) {
-      // Table not migrated yet, or D1 down: the reader still gets thanked.
       console.error("email feedback write failed:", error);
     }
   }

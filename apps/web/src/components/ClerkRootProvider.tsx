@@ -18,11 +18,6 @@ const CLERK_LOCALIZATION: Record<Lang, { locale: Lang }> = {
   vi: { locale: "vi" },
 };
 
-/**
- * The installed Clerk provider updates its existing singleton options when
- * the localization object identity changes. Keep one object per locale so a
- * locale change refreshes every redirect option without remounting the app.
- */
 export function clerkProviderLocaleOptions(lang: Lang) {
   return {
     localization: CLERK_LOCALIZATION[lang],
@@ -33,21 +28,6 @@ export function clerkProviderLocaleOptions(lang: Lang) {
   };
 }
 
-/**
- * Mounts the ONE app-wide <ClerkProvider>. The SDK is dynamically imported,
- * and the provider inserted, only when `shouldMountClerk` says so: a session
- * cookie or a route that renders Clerk UI, re-checked on every navigation.
- * Inserting the provider changes the element above `children`, so React
- * remounts the whole page and drops open dialogs, expanded rows and pending
- * selections. Tying insertion to page-level facts keeps that remount at
- * hydration or at a navigation, never after a hover or a tap. Signed-out
- * controls may only `preloadClerk` (download without inserting) and send
- * the reader to /sign-in. Most readers never sign in, so they skip the
- * ~330 KB gzip SDK entirely. The SDK stays out of SSR. Children render
- * immediately with `mod: null`; every consumer handles that fallback. A
- * second <ClerkProvider> crashes the app; if Clerk fails, ErrorBoundary
- * degrades to children with no Clerk context.
- */
 export function ClerkRootProvider({ children }: { children: ReactNode }) {
   const publishableKey = getClerkPublishableKey();
   const navigationLang = useLang();
@@ -82,8 +62,6 @@ export function ClerkRootProvider({ children }: { children: ReactNode }) {
     </ClerkModuleContext.Provider>
   );
 
-  // Local dev may run without the proxy (clerkProxyUrlForMode); deployed
-  // builds always carry one.
   if (!mod || !publishableKey || (!proxyUrl && !import.meta.env.DEV)) {
     return withoutProvider;
   }
@@ -95,7 +73,6 @@ export function ClerkRootProvider({ children }: { children: ReactNode }) {
       >
         <mod.ClerkProvider
           publishableKey={publishableKey}
-          // Environment-specific absolute URL; never derive this from Host.
           proxyUrl={proxyUrl}
           {...localeOptions}
           appearance={{
@@ -103,8 +80,6 @@ export function ClerkRootProvider({ children }: { children: ReactNode }) {
               colorPrimary: "oklch(0.555 0.163 48.998)",
               borderRadius: "0.625rem",
             },
-            // Apple sign-in is set up for the iPhone app only (native flow,
-            // no Services ID), so it would fail on the web.
             elements: {
               socialButtonsBlockButton__apple: { display: "none" },
               socialButtonsIconButton__apple: { display: "none" },

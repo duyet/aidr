@@ -1,11 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Style presets, near the top of the sheet: iOS, Newspaper, E-ink and Night,
-/// as a row of cards that scrolls sideways. Each card is a small page in its
-/// preset's own paper, type and accent, not the look on screen. A preset sets
-/// several preferences at once; once the reader changes one of them the
-/// header says "Custom".
 struct PresetSection: View {
   @Bindable var store: ReaderPrefsStore
   let lang: Lang
@@ -14,14 +9,10 @@ struct PresetSection: View {
 
   private func t(_ vi: String, _ en: String) -> String { lang.pick(vi, en) }
 
-  /// The sheet's side margin that header and footer must keep once the section drops its own.
   private var edgeInset: CGFloat { Self.flushesToEdge ? Spacing.lg : 0 }
 
-  /// Where the system puts a section header and footnote: 20 pt in from the edge. With the
-  /// section margins at zero they sit at the edge, so they take this inset back.
   private var headerInset: CGFloat { Self.flushesToEdge ? 20 : 0 }
 
-  /// iOS 26 can zero a section's side margins; earlier systems keep the cards inside the inset.
   private static var flushesToEdge: Bool {
     if #available(iOS 26, *) { true } else { false }
   }
@@ -38,7 +29,6 @@ struct PresetSection: View {
     let current = store.prefs.preset
     return Section {
       ScrollViewReader { proxy in
-        // A plain HStack, not a lazy one: every card exists, even off screen.
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(alignment: .top, spacing: Spacing.md) {
             ForEach(ReaderPreset.allCases) { preset in
@@ -51,7 +41,6 @@ struct PresetSection: View {
           .padding(.vertical, Spacing.sm)
         }
         .contentMargins(.horizontal, Spacing.lg + edgeInset, for: .scrollContent)
-        // Cards slide out to the sheet edge, not cut at the section's inset.
         .scrollClipDisabled()
         .onAppear {
           if let current { proxy.scrollTo(current.id, anchor: .center) }
@@ -92,7 +81,6 @@ private struct PresetCard: View {
   let systemScheme: ColorScheme
   let choose: () -> Void
 
-  /// The page inside the ring; the ring sits 4 pt outside it.
   private static let page = CGSize(width: 124, height: 104)
   private static let radius: CGFloat = Radius.picture
   private static let gap: CGFloat = 4
@@ -139,8 +127,6 @@ private struct PresetCard: View {
   }
 }
 
-/// A small page in the preset's own look: its paper, its accent on the AI;DR
-/// mark, "Aa" in its headline face and two lines of a story in its body face.
 private struct PresetPreview: View {
   let preset: ReaderPreset
   let lang: Lang

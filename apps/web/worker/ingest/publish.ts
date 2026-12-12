@@ -27,8 +27,6 @@ import { DRY_RUN_SKIP_REASON } from "./mode.js";
 
 export type TldrPreviewSummary = ReturnType<typeof summarizeTldrPreview>;
 
-/** Writes today's `tldr_snapshots` edition if it is due. A dry run builds
- * the same edition as a preview instead and leaves the live row alone. */
 export async function generateTldr(ctx: IngestContext): Promise<{
   generated: boolean;
   tokens: number;
@@ -69,8 +67,6 @@ export async function generateTldr(ctx: IngestContext): Promise<{
   return stats;
 }
 
-/** Dry-run TL;DR: its own step name so a replay never mixes it with the
- * live `tldr` step's memoized result. */
 async function previewTldr(ctx: IngestContext): Promise<{
   generated: boolean;
   tokens: number;
@@ -132,9 +128,6 @@ export type WeeklyPreviewSummary = NonNullable<
   ReturnType<typeof summarizeWeeklyPreview>
 >;
 
-/** Writes last week's `weekly_snapshots` edition once the week has closed.
- * A dry run builds it as a preview (`weekly-preview`) and writes nothing.
- * Never breaks the ingest run. */
 export async function generateWeekly(ctx: IngestContext): Promise<{
   generated: boolean;
   tokens: number;
@@ -168,9 +161,6 @@ export async function generateWeekly(ctx: IngestContext): Promise<{
         let reason = `${result.week}: ${result.reason}`;
         let generated = result.generated;
         let tokens = result.tokens;
-        // The rolling digest for weekly subscribers shares the step's
-        // budget: at most one LLM call per run, so it waits when the
-        // ISO-week edition just attempted one (a failed call has 0 tokens).
         if (!result.llmCalled) {
           const digest = await ensureWeeklyDigest(env);
           reason += `; digest ${digest.endDate}: ${digest.reason}`;
@@ -217,9 +207,6 @@ export async function generateWeekly(ctx: IngestContext): Promise<{
   return { generated: stats.generated, tokens: stats.tokens };
 }
 
-/** Writes the "More on this" rows of the stories published in the last 48
- *  hours (§10g). No LLM. A dry run builds the rows and writes nothing. Never
- *  breaks the ingest run. */
 export async function generateRelated(ctx: IngestContext): Promise<void> {
   const { step, env, steps } = ctx;
   const dry = ctx.mode.dryRun;
@@ -256,9 +243,6 @@ export async function generateRelated(ctx: IngestContext): Promise<void> {
   );
 }
 
-/** Writes prepared Explain text for the stories the TL;DR cites (§10f).
- *  A dry run builds and parses the first pairs and writes nothing. Never
- *  breaks the ingest run. */
 export async function generateExplain(ctx: IngestContext): Promise<number> {
   const { step, env, runId, steps } = ctx;
   const dry = ctx.mode.dryRun;
@@ -299,9 +283,6 @@ export async function generateExplain(ctx: IngestContext): Promise<number> {
   return stats.tokens;
 }
 
-/** Picks and explains the paper of the day once its window has closed
- *  (§10e). A dry run previews the pick (`paper-preview`) and writes
- *  nothing. Never breaks the ingest run. */
 export async function generatePaper(ctx: IngestContext): Promise<number> {
   const { step, env, runId, steps } = ctx;
   const dry = ctx.mode.dryRun;
@@ -364,9 +345,6 @@ export async function sendEmailDigest(ctx: IngestContext): Promise<number> {
       try {
         return { sent: await sendDailyTldr(env) };
       } catch (error) {
-        // Never let a digest-send failure break the ingest workflow, but do
-        // not pass it off as "no subscribers" either: report it and record
-        // the step as failed. Plain data, so the engine can memoize it.
         console.error("email-digest step failed:", error);
         await reportPipelineException(error, {
           step: "email-digest",
@@ -390,7 +368,6 @@ export async function sendEmailDigest(ctx: IngestContext): Promise<number> {
   return emailsSent;
 }
 
-/** `telegram: 3, slack: 1`, or `skipped` when nothing went out. */
 export function notifyStepSummary(sent: Record<string, number>): string {
   const total = Object.values(sent).reduce((a, b) => a + b, 0);
   return total === 0

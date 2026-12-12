@@ -3,7 +3,6 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The marks on a share card: order of undo, clamping, and that they reach the PNG.
 @MainActor
 struct ShareAnnotationsTests {
   let line = [CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.9, y: 0.9)]

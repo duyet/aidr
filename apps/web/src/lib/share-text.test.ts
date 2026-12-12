@@ -80,11 +80,6 @@ describe("dayShareText", () => {
   });
 });
 
-/**
- * The story page's "Copy for social" sheet. A reader pastes the post as is,
- * so it has to be in the page language, carry the AI;DR text when asked,
- * fit X when asked, and say in its link which format was pasted.
- */
 describe("storyPostText", () => {
   const story = {
     ...item,

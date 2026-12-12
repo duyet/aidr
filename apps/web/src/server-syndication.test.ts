@@ -1,10 +1,3 @@
-/**
- * Worker-level contract for the new syndication surfaces: the RSS document,
- * the sitemap index and its children, the news sitemap, and the thin
- * `/feed.json` alias. The locale behaviour is asserted against the same
- * matrix the issue documents for `/api/feed` (bare, `?lang=`, `?locale=`,
- * invalid, repeated, conflicting).
- */
 import handler from "@tanstack/react-start/server-entry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -253,7 +246,6 @@ describe("/feed.xml locale contract", () => {
     expect(alias.headers.get("content-type")).toBe(
       "application/rss+xml; charset=utf-8"
     );
-    // lastBuildDate is the render clock; two renders may straddle a second.
     const stable = (xml: string) =>
       xml.replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/, "");
     expect(stable(await alias.text())).toBe(stable(await canonical.text()));
@@ -392,9 +384,6 @@ describe("news sitemap", () => {
     expect(xml).toContain(
       'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"'
     );
-    // The publication name is the single SITE_NAME constant, never a second
-    // literal: `news:name` must match the name shown on the site, so a brand
-    // change has to move the sitemap and `og:site_name` together or not at all.
     expect(xml).toContain(`<news:name>${SITE_NAME}</news:name>`);
     expect([...xml.matchAll(/<news:news>/g)].length).toBeLessThanOrEqual(1000);
     expect(

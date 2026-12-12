@@ -2,8 +2,6 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The heat steps of the calendar, from packages/ui/tokens.css (--heat-1..4).
-/// They are the brand yellow on purpose: the accent preference does not recolor them.
 enum ArchiveHeat {
   static func background(_ level: Int) -> Color {
     switch level {
@@ -24,14 +22,11 @@ enum ArchiveHeat {
   }
 }
 
-/// A headline with the web's keyword highlights: figures in one color, names
-/// in another, following the reader's highlight preference through Palette.
 struct ArchiveHeadline: View {
   let text: String
   var tags: [String] = []
   var size: CGFloat = 15
   var weight: InterFont = .medium
-  /// A topic dot and label before the text, like the Today digest rows.
   var topic: String?
   var topicColor: TopicColor?
 
@@ -70,9 +65,6 @@ struct ArchiveHeadline: View {
   }
 }
 
-/// A rounded story image box. Shows the muted fill until the image arrives.
-/// Pictures come from the shared ImagePipeline, shrunk at decode and kept, so a
-/// row that scrolls back does not decode again.
 struct ArchiveThumb: View {
   let url: URL?
   var width: CGFloat? = 56
@@ -107,7 +99,6 @@ struct ArchiveThumb: View {
   }
 }
 
-/// "● Models · [mark] Google DeepMind": the category dot and name, then the publisher's mark and name.
 struct ArchiveEyebrow: View {
   let category: String?
   let host: String?
@@ -131,7 +122,6 @@ struct ArchiveEyebrow: View {
   }
 }
 
-/// A section label: sentence case, semibold.
 struct ArchiveSectionLabel: View {
   let text: String
 
@@ -145,14 +135,10 @@ struct ArchiveSectionLabel: View {
   }
 }
 
-/// "Cập nhật 5 phút trước" / "Updated 5 min. ago", refreshed every minute. While
-/// the screen shows saved content because a refresh failed: the shared
-/// offline line (OfflineBanner).
 struct ArchiveFreshness: View {
   let updatedAt: Date?
   let offline: Bool
   let lang: Lang
-  /// Extra diagnostics for the accessibility tree, e.g. the last error.
   var detail: String?
 
   @ViewBuilder var body: some View {
@@ -178,8 +164,6 @@ struct ArchiveFreshness: View {
 }
 
 extension View {
-  /// For a tab with no navigation bar: the page color sits behind the status
-  /// bar, so rows scrolling up never run under the clock.
   func statusBarBackdrop() -> some View {
     safeAreaInset(edge: .top, spacing: 0) {
       Color.clear
@@ -195,7 +179,6 @@ struct ArchiveHairline: View {
   }
 }
 
-/// A centered message for an empty or failed screen.
 struct ArchiveNote: View {
   let text: String
   var systemImage: String?
@@ -215,7 +198,6 @@ struct ArchiveNote: View {
   }
 }
 
-/// The day block ("26 • AI;DR / Thứ Năm, 26 tháng 11"), like Today's.
 struct ArchiveDayBlock: View {
   let date: String
   let lang: Lang
@@ -255,7 +237,6 @@ struct ArchiveDayBlock: View {
   }
 }
 
-/// Previous and next as two quiet capsules: paper, not glass, inside the page.
 struct ArchiveStepper: View {
   let previousTitle: String
   let nextTitle: String

@@ -1,9 +1,3 @@
-/**
- * The Worker stamps the edge policy on edition routes after every other
- * wrapper. The defects guarded: a publish that readers do not see because
- * the edge kept the previous feed, and a private (cookie-language) response
- * tagged as if a shared cache could hold it.
- */
 import handler from "@tanstack/react-start/server-entry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -55,7 +49,6 @@ describe("edition routes at the edge", () => {
     expect(response.headers.get("cloudflare-cdn-cache-control")).toBe(
       "max-age=900, stale-while-revalidate=300"
     );
-    // Browsers keep the short policy: no purge reaches them.
     expect(response.headers.get("cache-control")).toBe(FEED);
   });
 

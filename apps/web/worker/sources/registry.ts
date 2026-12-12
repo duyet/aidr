@@ -18,7 +18,6 @@ import { applyFloodGate, rssAdapter } from "./rss.js";
 import type { FetchedItem, SourceAdapter } from "./types.js";
 import { xaiAdapter } from "./xai.js";
 
-/** Techmeme's trailing "(Reuters)" credit; capitalised words only, Techmeme links only. */
 const OUTLET_CREDIT_RE =
   /\s*\(\s*\p{Lu}[\p{L}.&'’]*(?:\s+\p{Lu}[\p{L}.&'’]*){0,3}\s*\)\s*$/u;
 
@@ -28,11 +27,6 @@ function cleanItemTitle(item: FetchedItem): string {
   return title.replace(OUTLET_CREDIT_RE, "").trim() || title;
 }
 
-/** Feeds escape headlines once more than XML needs (`&#039;`, `&amp;`) and
- *  wire services prefix them with "UPDATE:". Every adapter's output goes
- *  through here so stored titles and summaries are plain text, without
- *  feed chrome such as "← Back to live feed · 1 stories across 1 day". The URL, and
- *  with it the item id, is untouched. */
 export function normalizeFetchedItem(item: FetchedItem): FetchedItem {
   return {
     ...item,
@@ -59,10 +53,6 @@ function normalized(adapter: SourceAdapter): SourceAdapter {
   };
 }
 
-/** `rss` applies its own flood gate; the aggregator adapters read no config
- *  for it, so the shared `maxItems` / `keywordFilter` gate wraps them here.
- *  `hfpapers` and `hftrending` are not wrapped: they cap by upvotes and
- *  trending score, and this gate re-sorts by date. */
 function floodGated(adapter: SourceAdapter): SourceAdapter {
   return {
     type: adapter.type,

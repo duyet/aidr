@@ -73,7 +73,6 @@ function expectedMap(digest) {
     langSelected: "vi",
     allChip: "Tất cả",
     categories: digest.categories.map((c) => `${c.name}:${c.count}`),
-    // The rail lists the top 8 tags (web TrendingChips).
     trending: digest.trending.slice(0, 8).map((t) => `${t.tag}:${t.count}`),
     aidrHeading: "AI;DR",
     aidrDate: digest.tldr?.date || "",
@@ -112,7 +111,6 @@ function expectedMap(digest) {
 
 function featureMapFromHtml(html, js = "") {
   const pick = (re) => html.match(re)?.[1]?.trim() || "";
-  // Topic chips only: the "Show on home" chips below the feed share the class.
   const topicNav =
     html.match(/<nav[^>]*id="section-categories"[\s\S]*?<\/nav>/)?.[0] || "";
   const chips = [
@@ -134,7 +132,6 @@ function featureMapFromHtml(html, js = "") {
   const thumbs = (html.match(/class="thumb"/g) || []).length;
   const topicTags = (html.match(/class="topic-tag/g) || []).length;
   const colored = (html.match(/topic-colored/g) || []).length;
-  // The digest is one row-major <ol class="tldr-grid"> (web TldrBulletList).
   const lists = (html.match(/<ol class="[^"]*\btldr-list\b[^"]*"/g) || [])
     .length;
   return {
@@ -235,7 +232,6 @@ export function runChrome(args, windowSize = "1280,900") {
   });
 }
 
-/** Serves the unpacked new tab with `digest` inlined. `?lang=en|vi` seeds the preview-shim settings. */
 export function startServer(digest) {
   const page = readFileSync(join(root, "newtab.html"), "utf8");
   const htmlFor = (lang) =>
@@ -312,7 +308,6 @@ function dumpDom(url) {
   });
 }
 
-/** The digest the new tab paints: live /api/public enriched with /api/feed. */
 export async function loadDigest() {
   const [publicRaw, feedRaw] = await Promise.all([
     fetchJson(`${SITE}/api/public`),

@@ -61,7 +61,6 @@ const STATUS_STYLE: Record<RunStatus, { pill: string; dot: string }> = {
   },
 };
 
-/** Column template shared with the list header in RunsList. */
 export const RUN_ROW_GRID =
   "md:grid-cols-[6.5rem_6rem_5.5rem_minmax(0,1fr)_minmax(0,14rem)_6rem]";
 
@@ -82,9 +81,7 @@ export function RunRow({
   expanded: boolean;
   attemptsState: RunAttemptsState;
   attempts: LlmCallRow[];
-  /** The per-run read hit its cap; more calls exist than are shown. */
   attemptsTruncated?: boolean;
-  /** Deep-linked from the footer's "Updated" link. */
   highlighted?: boolean;
   onToggle: () => void;
 }) {
@@ -116,7 +113,6 @@ export function RunRow({
     activeTriggerRef.current?.focus();
   };
 
-  // Move focus into the dialog so Escape and screen readers land there.
   useEffect(() => {
     if (!expanded) return;
     dialogRef.current
@@ -145,8 +141,6 @@ export function RunRow({
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Row-wide click is a mouse convenience; the tokens button below is
-          the labelled, focusable disclosure trigger for the same action. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: progressive enhancement; the tokens button is the accessible trigger */}
       <div
         className={`grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 text-xs md:gap-x-4 ${RUN_ROW_GRID} ${
@@ -156,7 +150,6 @@ export function RunRow({
           if (canExpand) openFrom(tokenRef.current);
         }}
       >
-        {/* Status, plus how the run was asked to run */}
         <span className="flex flex-col items-start gap-0.5">
           <span
             className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-[calc(10px*var(--reader-font-size,1))] font-medium ${style.pill}`}
@@ -249,7 +242,6 @@ export function RunRow({
           <RunModelsCell llm={llm} />
         </span>
 
-        {/* Tokens / LLM time: the details trigger */}
         <span className="text-right font-mono tabular-nums">
           {canExpand ? (
             <button

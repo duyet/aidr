@@ -2,10 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// golden.json holds what the web's topic-color.ts, highlight.ts and
-/// keyword-highlight.ts return for the web test inputs and for every AI;DR
-/// bullet in the feed fixture (scripts/make-golden.ts). The app must color and
-/// highlight exactly like aidr.today.
 struct GoldenTests {
   struct Golden: Decodable {
     struct Color: Decodable { var tag: String?; var name: String?; var light: String; var dark: String }

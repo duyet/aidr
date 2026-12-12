@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * Visual parity lever: screenshots live aidr.today and the unpacked new tab
- * with the same digest, same language and same window, back to back, then
- * writes side-by-side, overlay and per-band diff images (parity-diff.py).
- *
- *   node apps/extension/scripts/parity.mjs --out /tmp/aidr-parity
- *   node apps/extension/scripts/parity.mjs --langs vi --widths 1280
- *
- * Live counts and "Xm ago" strings keep the diff above zero. Read the
- * side-by-side and the band report, not a single number.
- */
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -2,7 +2,6 @@ import Testing
 
 @testable import AIDR
 
-/// Settings > Account names a signed-in reader by what Clerk knows about them.
 struct AccountLabelTests {
   @Test func fullNameLeadsWithTheEmailUnderIt() {
     let label = AccountLabel(firstName: "Duy", lastName: "Le", username: "reader", email: "reader@example.com")

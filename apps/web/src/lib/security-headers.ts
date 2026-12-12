@@ -1,12 +1,3 @@
-/**
- * Browser hardening headers for HTML documents. The full CSP is report-only:
- * the analytics loaders, Clerk and the YouTube embeds make an enforcing policy
- * a guess until reports show what the pages really load. Only
- * `frame-ancestors` is enforced, in its own header, because the browser
- * ignores it inside a report-only policy. HSTS is left to the Cloudflare zone
- * setting.
- */
-
 const REPORT_ONLY_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com https://*.clerk.accounts.dev https://challenges.cloudflare.com",
@@ -35,7 +26,6 @@ export function withSecurityHeaders(response: Response): Response {
   if (!isHtml(response)) return response;
   const out = new Response(response.body, response);
   out.headers.set("X-Content-Type-Options", "nosniff");
-  // Private pages already say `no-referrer`; keep the stricter value.
   if (!out.headers.has("Referrer-Policy")) {
     out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   }

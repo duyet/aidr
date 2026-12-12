@@ -27,9 +27,6 @@ import { BLANK_IF_BROKEN } from "./calendar/shared";
 import { ShareWeekButton } from "./ShareWeekButton";
 import { WeeklySubscribeCta } from "./WeeklySubscribeCta";
 
-/** Headline in `lang` only: the title in that language, else the edition's
- * own line (which is in that language) stands as the headline. Never the
- * other language's title. */
 export function weekStoryHeadline(
   story: WeekStory,
   lang: Lang
@@ -60,7 +57,6 @@ function Kicker({ story, lang }: { story: WeekStory; lang: Lang }) {
 
 function LeadStory({ story, lang }: { story: WeekStory; lang: Lang }) {
   const { headline, deck } = weekStoryHeadline(story, lang);
-  // Publisher image only: a generated OG card is never a lead photo.
   const image = resizeCdnImageUrl(story.item.image_url, "full");
   const href = storyPath(story.item, lang);
   return (
@@ -143,8 +139,6 @@ export function WeeklyPaper({
   lang: Lang;
 }) {
   const vi = lang === "vi";
-  // Numbered within this language: a story with no line here is left out,
-  // so the paper never skips from 01 to 03.
   const stories = weekStoriesFor(edition, lang).map((story, index) => ({
     ...story,
     rank: index + 1,

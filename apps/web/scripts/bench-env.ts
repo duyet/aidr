@@ -46,8 +46,6 @@ export function tomlModels(): Record<ModelVar, string | undefined> {
   ) as Record<ModelVar, string | undefined>;
 }
 
-/** D1 stand-in: every read returns `rowsFor(sql)` (default empty), every
- *  write is a no-op, so telemetry and knowledge reads never touch prod. */
 export function stubDb(rowsFor: (sql: string) => unknown[] = () => []) {
   return {
     prepare: (sql: string) => {
@@ -64,7 +62,6 @@ export function stubDb(rowsFor: (sql: string) => unknown[] = () => []) {
   };
 }
 
-/** The local key (exits when only the production key exists); see videos/daily-news/scripts/local-llm-key.mjs. */
 export function readApiKey(): string {
   return requireLlmKey();
 }
@@ -106,8 +103,6 @@ export function numbers(text: string): string[] {
   ].sort();
 }
 
-/** Literal VI→EN translation by `modelSpec` (default: the reviewer chain),
- *  from the Vietnamese alone. A bench instrument, not a pipeline step. */
 export async function blindBackTranslate(
   env: Env,
   vi: TranslationText,
@@ -140,7 +135,6 @@ export async function blindBackTranslate(
   return { title: String(parsed.title), summary: String(parsed.summary) };
 }
 
-/** Round-trip fidelity of `bt` against the English `source`. */
 export function scoreBackTranslation(
   source: TranslationText,
   bt: TranslationText

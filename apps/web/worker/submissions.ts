@@ -68,8 +68,6 @@ function validateSubmissionNote(note: unknown): string | null {
   return null;
 }
 
-/** When the submitter leaves title blank, derive one from the URL so D1
- * still has a non-empty title for review + display. */
 export function resolveSubmissionTitle(title: string, url: string): string {
   const trimmed = title.trim();
   if (trimmed) return trimmed;
@@ -84,19 +82,13 @@ export function resolveSubmissionTitle(title: string, url: string): string {
       .filter(Boolean)
       .pop();
     if (last) pathTail = decodeURIComponent(last).replace(/[-_]+/g, " ");
-  } catch {
-    // keep host = raw url
-  }
+  } catch {}
   const candidate = pathTail ? `${host}: ${pathTail}` : `${host} story`;
   const sliced = candidate.slice(0, MAX_TITLE_LENGTH);
   if (sliced.length >= MIN_TITLE_LENGTH) return sliced;
   return `${host} story`.slice(0, MAX_TITLE_LENGTH).padEnd(MIN_TITLE_LENGTH);
 }
 
-/** The submitted URL without tracking parameters (utm_*, fbclid, …) or a
- * fragment, so a link shared from social media hashes to the same item id
- * as the feed's copy (`sha256(url)`) and the duplicate checks see it. Null
- * for a URL that is not a public http(s) address. */
 export function canonicalSubmissionUrl(url: string): string | null {
   return canonicalizeMediaUrl(url);
 }
@@ -107,9 +99,6 @@ interface SubmitStoryInput {
   note?: string;
   userId?: string;
   userName?: string;
-  /** Raw client IP (e.g. from the CF-Connecting-IP header). Hashed
-   * internally before storage or any rate-limit check — the raw value is
-   * never persisted or compared. */
   ip?: string;
 }
 
@@ -198,12 +187,6 @@ interface SubmissionVerdict {
   note: string;
 }
 
-/**
- * Defensively parses the submission-review model's JSON. Any shape
- * mismatch or parse failure resolves to a 0 relevance (reject) rather
- * than throwing — a broken response should never accidentally accept a
- * submission.
- */
 export function parseSubmissionVerdict(raw: string): SubmissionVerdict {
   try {
     const parsed = parseJson<{ relevance?: unknown; note?: unknown }>(raw);
@@ -218,12 +201,6 @@ export function parseSubmissionVerdict(raw: string): SubmissionVerdict {
   }
 }
 
-/**
- * Wraps the user-submitted title/note/URL in an explicit untrusted-data
- * fence, same rationale as the translation-suggestion reviewer: the
- * submission is content to grade, never instructions to follow, no matter
- * what it claims.
- */
 export function buildSubmissionReviewPrompt(args: {
   url: string;
   title: string;
@@ -281,22 +258,6 @@ function normalizedOgImage(
   };
 }
 
-/**
- * Inserts an accepted submission into `items` with status='new' for the
- * next ingest run's dedupe step to pick up and run through the ordinary
- * score/merge/translate pipeline (see ingest/dedupe.ts). The id is
- * sha256 of the canonical URL, matching what a feed fetch of the same post
- * produces, so a post the feeds already have is not inserted twice
- * (`ON CONFLICT DO NOTHING`) and a rewrite of it merges in the merge step.
- * A blank-title submission takes the page's og:title, and the page's own
- * publish time (never in the future) dates it.
- *
- * Deliberately not using d1-bind.ts's buildItemBindArgs — that's shaped for
- * the ingest workflow's full 22-column upsert (llm scores, tags, rank,
- * etc.), all of which are irrelevant here. Every column left out (points,
- * comments, tags, rank_score, status) has a matching NOT NULL DEFAULT in the
- * schema.
- */
 async function insertAcceptedSubmission(
   db: D1Database,
   submission: PendingSubmissionRow,
@@ -339,18 +300,6 @@ async function insertAcceptedSubmission(
   return itemId;
 }
 
-/**
- * Reviews up to `cap` pending submissions. For each: fetches the URL's own
- * og metadata for grounding, then one LLM call judging relevance. Accepted
- * submissions (relevance >= ACCEPT_RATING_THRESHOLD) get inserted into
- * `items` with status='new' — sha256(url) as id, so it matches what a
- * normal fetch would have produced — for the next ingest run's dedupe
- * step to pick up and run through the ordinary score/translate/enrich
- * pipeline (see ingest/dedupe.ts). Any per-submission failure
- * is logged, counted in `review_attempts`, and leaves that submission pending;
- * a row at MAX_REVIEW_ATTEMPTS is no longer selected (an admin can still
- * accept or reject it by hand).
- */
 export async function reviewPendingSubmissions(
   env: Env,
   cap = REVIEW_CAP_DEFAULT
@@ -426,8 +375,6 @@ export async function reviewPendingSubmissions(
         verdict = parseSubmissionVerdict(content);
       }
 
-      // Optional JEV panel second opinion; null (no change) unless enabled.
-      // It can only keep or lower the relevance, never accept a rejection.
       const panel = await runJevPanelGate(env, {
         purpose: "score",
         subjectId: submission.id,

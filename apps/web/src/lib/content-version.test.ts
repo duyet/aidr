@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contentVersionDb } from "./content-version.fixture";
 
-/**
- * The content version decides which cached copy a reader gets, so its rules
- * are the difference between "fresh right after a publish" and "the previous
- * edition for another quarter of an hour".
- */
 describe("content version", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -39,10 +34,8 @@ describe("content version", () => {
       purged: true,
     });
 
-    // The next change is not purged yet: the edge must fall back at once.
     await bumpContentVersion(db, 2000);
     expect((await readContentState(db))?.purged).toBe(false);
-    // A purge sent for version 2 that lands late says nothing about 3.
     await markEdgePurged(db, 2);
     expect((await readContentState(db))?.purged).toBe(false);
   });

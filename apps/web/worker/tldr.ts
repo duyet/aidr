@@ -14,24 +14,13 @@ import { loadActiveRules } from "./translation-knowledge.js";
 import { stripSourceBoilerplate } from "./translation-terms.js";
 import type { Env } from "./types.js";
 
-/** Re-run the daily snapshot this often so the homepage TL;DR tracks
- * stories that land after the first successful generate of the day. */
 export const TLDR_REFRESH_MS = 3 * 60 * 60 * 1000;
 
-/** Model calls spent on one unchanged input while the stored digest still
- * needs a rebuild (empty or English-only VI), before the run waits for the
- * input to change. */
 export const TLDR_INPUT_MAX_ATTEMPTS = 3;
 
-/** Bump with any edit to the TL;DR prompt, `VI_STYLE` or the repair step in
- * `worker/llm/tldr.ts`: the hash cannot see text that lives there. */
 export const TLDR_PROMPT_VERSION = "1";
 
 export const TLDR_MAX_ITEMS = 16;
-/** The whole 24h window is the candidate pool (~120 rows on a normal day):
- * mirrored aggregators can fill the top 50 alone, so a small over-fetch
- * would leave the source-family cap nothing else to pick. Bounded for
- * spike days. */
 const TLDR_CANDIDATE_LIMIT = 300;
 
 export interface ItemRow {
@@ -50,18 +39,6 @@ const TOP_ITEMS_SQL = `SELECT i.id, i.source_id, i.title, i.summary, i.llm_impor
      ORDER BY i.rank_score DESC
      LIMIT ${TLDR_CANDIDATE_LIMIT}`;
 
-/**
- * Pure query builder for the top-items candidate pool, so the gating logic
- * (published, fresh, ranked) can be verified without a D1
- * binding. `nowMs` is epoch milliseconds; `items.published_at` is stored
- * as epoch seconds, so the bounds are normalized to seconds.
- *
- * The window is `[since, until)`. `until` is the end of the date's ICT day,
- * for today too, so a story stamped later than today's end stays out. For
- * today `since` is 24h before now (rolling). For a closed date it is 24h
- * before that day's end, so the window is exactly the ICT calendar day
- * (matching /date/<d>).
- */
 export function buildTopItemsQuery(
   nowMs: number,
   date: string = tldrSnapshotDate(nowMs)
@@ -78,10 +55,6 @@ export function buildTopItemsQuery(
   };
 }
 
-/** The edition's stories: the top TLDR_MAX_ITEMS of the date's window by
- * rank, with no source family over its share unless importance says
- * otherwise (`selectEdition`). Shared by the hourly write, the dry-run
- * preview and the admin regenerate so all pick the same items. */
 async function loadTopItems(
   env: Env,
   nowMs: number,
@@ -94,7 +67,6 @@ async function loadTopItems(
   return selectEdition(results ?? [], { limit: TLDR_MAX_ITEMS });
 }
 
-/** Snapshot / digest calendar date: local day in Asia/Ho_Chi_Minh, not UTC. */
 export function tldrSnapshotDate(nowMs: number = Date.now()): string {
   return getLocalHourAndDate(nowMs, AUDIENCE_TIMEZONE).date;
 }
@@ -111,8 +83,6 @@ export function usefulTldrFloor(itemCount: number): number {
   return Math.min(8, itemCount);
 }
 
-/** True when the LLM digest is too thin for the ranked window (e.g. 1
- * leftover bullet while last-24h has 16 items). */
 export function isThinTldr(
   result: { bullets_en: unknown[]; bullets_vi: unknown[] },
   itemCount: number
@@ -132,10 +102,6 @@ function parseStoredBullets(raw: unknown): unknown[] {
   }
 }
 
-/**
- * Refresh immediately when the snapshot is missing or thin. A useful
- * snapshot still waits `TLDR_REFRESH_MS` so we do not call the LLM every hour.
- */
 export function shouldRefreshExistingSnapshot(opts: {
   existing:
     | {
@@ -165,24 +131,12 @@ function snapshotNeedsRebuild(
   hasTitleVi = false
 ): boolean {
   if (isThinTldr(existing, itemCount)) return true;
-  // EN-only snapshot: bilingual generate timed out / fell back. Refresh
-  // immediately so a healthier chain can fill bullets_vi (otherwise the
-  // 3h useful-snapshot gate leaves English TL;DR on the VI homepage).
   if (existing.bullets_en.length > 0 && existing.bullets_vi.length === 0) {
     return true;
   }
-  // Frozen EN copies in bullets_vi (title-fallback before title_vi, or
-  // bilingual LLM that restated English). Rebuild as soon as translations
-  // exist — do not wait out TLDR_REFRESH_MS.
   return hasTitleVi && isEnglishOnlyViTldr(existing.bullets_vi);
 }
 
-/**
- * Deterministic snapshot from already-stored item titles. EN uses the
- * item title; VI uses `title_vi` when present, otherwise the same title
- * (never invents Vietnamese prose). Used when the LLM returns no bullets
- * or a thin digest so the daily snapshot still ranks the last-24h window.
- */
 export function fallbackTldrFromItems(
   items: Array<{ id: string; title: string; title_vi?: string | null }>
 ): { bullets_en: TldrBullet[]; bullets_vi: TldrBullet[] } {
@@ -200,10 +154,8 @@ export function fallbackTldrFromItems(
 
 interface TldrRunStats {
   generated: boolean;
-  /** A degraded refresh left the stored model digest in place. */
   kept?: boolean;
   tokens: number;
-  /** Why the snapshot was (or wasn't) generated this run. */
   reason: string;
 }
 
@@ -217,9 +169,6 @@ interface StoredTldr {
   input_attempts: number | null;
 }
 
-/** Hash of everything `generateTldr` embeds in its prompts, in prompt
- * order: the cleaned items, the model chain, the prompt version and the
- * active glossary rules (without their hit counters). */
 async function tldrInputHash(env: Env, rows: ItemRow[]): Promise<string> {
   const rules = (await loadActiveRules(env)).map(
     ({ id, kind, source_term, vi_term, bad_vi, note }) => [
@@ -257,8 +206,6 @@ async function loadStoredTldr(
     .first<StoredTldr>();
 }
 
-/** True when a degraded refresh must leave the stored model digest alone.
- * Shared by the real write and the dry-run preview so they cannot disagree. */
 function keepsModelDigest(
   composed: Extract<ComposedTldr, { ok: true }>,
   existing: StoredTldr | null,
@@ -275,8 +222,6 @@ function keepsModelDigest(
   );
 }
 
-/** Idempotent daily gate: generates today's snapshot if missing or thin,
- * or refreshes a useful one when the last write is older than `TLDR_REFRESH_MS`. */
 export async function ensureDailyTldr(env: Env): Promise<TldrRunStats> {
   const nowMs = Date.now();
   const date = tldrSnapshotDate(nowMs);
@@ -368,7 +313,6 @@ export async function ensureDailyTldr(env: Env): Promise<TldrRunStats> {
   };
 }
 
-/** Upserts the date's row; `sent_at` is left as it was. */
 async function writeSnapshot(
   env: Env,
   date: string,
@@ -406,9 +350,7 @@ type ComposedTldr =
       bullets_vi: TldrBullet[];
       tokens: number;
       persistReason?: string;
-      /** EN fell back to headlines (and VI with it). */
       degraded?: string;
-      /** Only VI fell back to `title_vi` headlines. */
       viFallback?: string;
     }
   | { ok: false; stats: TldrRunStats };
@@ -420,9 +362,6 @@ function composeReason(composed: Extract<ComposedTldr, { ok: true }>): string {
   );
 }
 
-/** Stored rows may still carry a wire "UPDATE:" marker (bullets quote
- * titles) or, if stored before ingest stripped it, feed chrome at the start
- * of the summary: the model copied "← Back to live feed · …" into a bullet. */
 export function cleanTldrRows<T extends ItemRow>(rows: T[]): T[] {
   return rows.map((row) => ({
     ...row,
@@ -434,9 +373,6 @@ export function cleanTldrRows<T extends ItemRow>(rows: T[]): T[] {
   }));
 }
 
-/** LLM digest plus the thin / English-only-VI fallbacks, without touching
- * D1. These are the bullets before the keep rule: when `degraded` is set,
- * `ensureDailyTldr` may keep the stored model digest instead of writing them. */
 async function composeTldr(env: Env, rows: ItemRow[]): Promise<ComposedTldr> {
   const results = cleanTldrRows(rows);
   const tldr = await generateTldr(
@@ -455,11 +391,6 @@ async function composeTldr(env: Env, rows: ItemRow[]): Promise<ComposedTldr> {
   let degraded: string | undefined;
   let viFallback: string | undefined;
 
-  // Never write an empty or thin snapshot: a 1-bullet row would satisfy
-  // the `existing` gate above and freeze a leftover line for TLDR_REFRESH_MS
-  // even when last-24h has many ranked items. If the LLM produced nothing
-  // (or too few bullets), persist title-based bullets — VI reuses the
-  // English title when no translation exists, never invented prose.
   if (isThinTldr(tldr, results.length)) {
     const fallback = fallbackTldrFromItems(results);
     if (!shouldPersistTldr(fallback)) {
@@ -480,8 +411,6 @@ async function composeTldr(env: Env, rows: ItemRow[]): Promise<ComposedTldr> {
     persistReason = `${degraded}; persisted ${fallback.bullets_en.length} title-fallback bullets`;
     console.error(persistReason);
   } else if (needsViTitleFallback(tldr.bullets_vi, results)) {
-    // Keep a useful EN digest; never persist raw English as bullets_vi
-    // once title_vi exists. Title-fallback uses title_vi || title.
     const fallback = fallbackTldrFromItems(results);
     bullets_vi = fallback.bullets_vi;
     viFallback = "LLM VI was English-only";
@@ -507,10 +436,6 @@ export interface TldrPreview extends TldrRunStats {
   bullets_vi: TldrBullet[];
 }
 
-/** The edition a run would leave stored right now, ignoring the refresh
- * gate and applying the same keep rule as `ensureDailyTldr`. Reads D1 and
- * calls the LLM; never writes `tldr_snapshots`. Used by dry runs and the
- * admin preview. */
 export async function previewDailyTldr(env: Env): Promise<TldrPreview> {
   const nowMs = Date.now();
   const date = tldrSnapshotDate(nowMs);
@@ -553,9 +478,6 @@ export async function previewDailyTldr(env: Env): Promise<TldrPreview> {
   };
 }
 
-/** Why a composed edition is not a model digest in both languages, or
- * undefined when it is. Stricter than the ingest write: `isThinTldr` passes
- * on either column and the VI fallback needs `title_vi` to fire. */
 function notModelDigest(
   composed: Extract<ComposedTldr, { ok: true }>,
   itemCount: number
@@ -572,18 +494,9 @@ function notModelDigest(
 }
 
 export interface TldrRegenerateResult extends TldrPreview {
-  /** The row now holds these bullets; false for a dry run or a refusal. */
   written: boolean;
 }
 
-/**
- * Rebuilds the edition stored for `date` (today or a closed date) from that
- * date's window, ignoring the refresh gate. It writes only a model digest in
- * both languages, as `fallback = 0`: when the model fails, is thin, or
- * leaves VI English-only, the stored row stays exactly as it was, whatever
- * it holds. `dryRun` composes and reports without writing. Reads D1 and
- * calls the LLM; sends nothing.
- */
 export async function regenerateDailyTldr(
   env: Env,
   date: string,
@@ -646,7 +559,6 @@ export async function regenerateDailyTldr(
 const PREVIEW_BULLETS = 3;
 const PREVIEW_TEXT = 160;
 
-/** Bounded TL;DR preview for `workflow_runs.stats` (a dry run's edition). */
 export function summarizeTldrPreview(preview: {
   bullets_en: TldrBullet[];
   bullets_vi: TldrBullet[];

@@ -5,8 +5,6 @@ import { weekCacheControl } from "../../lib/week";
 import { loadWeekEdition } from "../../lib/week-open";
 import { weekApiBody } from "../../lib/week-queries";
 
-// type alias (not interface): TanStack routeTree.gen must re-export handler
-// shapes; a non-exported interface triggers TS4023.
 type HandlerArgs = { request: Request; params: { week: string } };
 
 const OPEN_WEEK_CACHE =
@@ -23,12 +21,6 @@ function json(body: unknown, status: number, cacheControl: string): Response {
   });
 }
 
-/**
- * `GET /api/week/<YYYY-Www>`: one weekly edition with both languages in
- * separate fields (language-neutral, so no `?lang=`). `text_vi` / `intro_vi`
- * are null or empty when Vietnamese is not ready, never English. Read by
- * the weekly video (`videos/daily-news/scripts/fetch-week.mjs`).
- */
 export const Route = createFileRoute("/api/week/$week")({
   server: {
     handlers: {
@@ -38,9 +30,7 @@ export const Route = createFileRoute("/api/week/$week")({
         try {
           db = ((await import("cloudflare:workers")).env as { DB?: D1Database })
             .DB;
-        } catch {
-          // not running in a workers runtime
-        }
+        } catch {}
         if (!db) {
           return json({ error: "unavailable" }, 503, "private, no-store");
         }

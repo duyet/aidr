@@ -12,31 +12,14 @@ import { AUDIENCE_TIMEZONE } from "./time.js";
 import type { Env } from "./types.js";
 import { shiftDate } from "./weekly-digest.js";
 
-/**
- * The daily video must reach YouTube (16:9 and Short), the Facebook Reel and
- * Telegram in English, and the Vietnamese day page and channel every day
- * (`.github/workflows/daily-reel.yml`). Each target is confirmed against its
- * own record, never against the workflow's own success, so a run that never
- * started is caught too. Telegram cannot be read back, so its record is the
- * `day_video_posts` row the post path writes.
- */
-
 export const DAY_VIDEO_ALERT_KEY = "day-video-missing";
-/** Recorded in `stats.alerts` once every target is confirmed for the date. */
 export const DAY_VIDEO_CONFIRMED_PREFIX = "day-video-ok:";
-/** Local hours [start, end). The Worker starts the day's run from 08:00
- *  (`daily-reel-dispatch.ts`, which stops trying at this start). A run
- *  takes 45 to 100 minutes (its timeout is 120), so by 10:00 every target is
- *  posted or its run is still going. The window stays under the 12-run health history
- *  (about 6 hours), which is what keeps the alert to once a day. */
 export const DAY_VIDEO_CHECK_HOUR_START = 10;
 export const DAY_VIDEO_CHECK_HOUR_END = 14;
 export const DAILY_REEL_WORKFLOW = "daily-reel.yml";
-/** The end of a dry run's `run-name`. */
 export const DRY_RUN_TITLE = "(dry run)";
 const TIMEOUT_MS = 10_000;
 
-/** Days before the checked date that the missing streak looks back over. */
 const STREAK_LOOKBACK_DAYS = 6;
 
 const DAY_VIDEO_TARGETS = {
@@ -49,14 +32,12 @@ const DAY_VIDEO_TARGETS = {
 } as const;
 type DayVideoTarget = keyof typeof DAY_VIDEO_TARGETS;
 
-/** What a rerun cannot fix once a target stays missing: its credentials. */
 const YOUTUBE_TARGETS: ReadonlySet<DayVideoTarget> = new Set([
   "youtube",
   "short",
   "youtubeVi",
 ]);
 
-/** A stuck YouTube target is almost always an expired refresh token (Testing-mode tokens die after 7 days). */
 const YOUTUBE_REAUTH_HINT =
   "YouTube re-auth: open the one-click link in the \"[aidr] YouTube sign-in stopped working\" mail, or run node .agents/skills/aidr-youtube-upload/bin/yt-oauth.mjs. Uploads use the Worker's token only when the repository variable YOUTUBE_BROKER_URL is set to the Worker's /api/internal/youtube-token URL; unset, they use the Actions secret YOUTUBE_REFRESH_TOKEN, which a re-auth does not update. Publish the OAuth consent screen so tokens stop expiring.";
 
@@ -69,10 +50,6 @@ const TARGET_CREDENTIALS: Record<DayVideoTarget, string> = {
   telegramVi: "TELEGRAM_BOT_TOKEN, TELEGRAM_VI_CHAT_ID",
 };
 
-/**
- * What a target's record says. `unsure` (a run of the date is still going, or
- * the lookup failed) waits for the window's last check.
- */
 type TargetState =
   | { state: "posted" }
   | { state: "unsure"; why: string }
@@ -90,8 +67,6 @@ const RUNNING: TargetState = {
   why: "a daily-reel run of this date is still running",
 };
 
-/** Consecutive days ending at `date` with no post, looking back
- *  `STREAK_LOOKBACK_DAYS` days; `postedDates` holds the days that did post. */
 function missingDays(postedDates: Set<string>, date: string): number {
   let days = 1;
   while (
@@ -125,15 +100,12 @@ export function dayVideoConfirmedKey(date: string): string {
   return `${DAY_VIDEO_CONFIRMED_PREFIX}${date}`;
 }
 
-/** publish.mjs finds the day's Reel by this link in its caption. */
 export function reelMarker(date: string): string {
   return `aidr.today/date/${date}`;
 }
 
 const REEL_DAY_LINK = /aidr\.today\/date\/(\d{4}-\d{2}-\d{2})/g;
 
-/** Inside the window, until today is confirmed or a run in today's window
- *  raised the alert. */
 export function shouldCheckDayVideo(
   localHour: number,
   date: string,
@@ -156,8 +128,6 @@ export function shouldCheckDayVideo(
   );
 }
 
-/** True when the next ingest run starts after the window: anything still
- *  unsure is reported now. If that run never comes, it is never reported. */
 export function isLastDayVideoCheck(nowMs: number): boolean {
   const next = getLocalHourAndDate(
     nowMs + INGEST_ALARM_INTERVAL_MS,
@@ -302,8 +272,6 @@ async function checkFacebookReel(env: Env, date: string): Promise<TargetState> {
   }
 }
 
-/** Both Telegram channels, from the posts that publish.mjs and the Worker's
- *  card post record in `day_video_posts`. */
 async function checkTelegram(
   env: Env,
   date: string
@@ -338,12 +306,9 @@ interface GhRun {
   status: string;
   conclusion: string | null;
   created_at: string;
-  /** The workflow's `run-name`: `Daily Reel[ <date input>][ (dry run)]`. */
   display_title: string;
 }
 
-/** The run's `date` input from its title; else (scheduled runs, and runs
- *  from before the title had it) the local day it was created. */
 function runDate(run: GhRun): string {
   return (
     run.display_title.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0] ??
@@ -351,9 +316,6 @@ function runDate(run: GhRun): string {
   );
 }
 
-/** The date's daily-reel runs, for the alert's context and to wait while a
- *  live one is still posting. Not a record of any target: a failed lookup
- *  only loses that context. */
 async function readDailyReelRuns(
   env: Pick<Env, "GITHUB_ALERT_TOKEN">,
   date: string,
@@ -387,8 +349,6 @@ async function readDailyReelRuns(
   }
 }
 
-/** Whether every target is confirmed for `date`, and the alert when one is
- *  not. Never throws. */
 export async function checkDayVideo(
   env: Env,
   date: string,

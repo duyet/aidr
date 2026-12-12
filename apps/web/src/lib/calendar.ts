@@ -9,7 +9,6 @@ const MONTH_RE = /^(\d{4})-(\d{2})$/;
 
 interface CalendarRunner {
   title: string;
-  /** Vietnamese title; null when not translated (no fallback to English). */
   title_vi: string | null;
 }
 
@@ -18,7 +17,6 @@ export interface CalendarDay {
   count: number;
   lead_id: string;
   title: string;
-  /** Vietnamese title; null when not translated (no fallback to English). */
   title_vi: string | null;
   image_url: string | null;
   tags: string[];
@@ -29,7 +27,6 @@ export interface CalendarDay {
 export interface CalendarMonth {
   month: string;
   days: CalendarDay[];
-  /** Earliest month with a story; null when the archive is empty. */
   firstMonth: string | null;
   lastMonth: string;
 }
@@ -74,10 +71,6 @@ export function monthCells(month: string): (string | null)[] {
   ];
 }
 
-/**
- * Heat level 0–4 for a story count, relative to the busiest day shown, so a
- * quiet month still reads as a ramp.
- */
 export function heatLevel(count: number, max: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 0 || max <= 0) return 0;
   const r = count / max;
@@ -92,8 +85,6 @@ export function calendarPath(month?: string, lang?: Lang): string {
   return lang ? withLang(path, lang) : path;
 }
 
-/** ISO weeks (Mon–Sun) touching `month` that have a weekly edition: at or
- * after `WEEKLY_FIRST_WEEK` and before the week `today` falls in. */
 export function monthWeeks(month: string, today: string): string[] {
   const current = isoWeekOfDate(today);
   const weeks = new Set<string>();

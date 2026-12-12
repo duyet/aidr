@@ -1,10 +1,3 @@
-/**
- * Trending must not repeat what the channel already showed, and must not
- * post copy that is source chrome or a stub. Real SQLite, real migrations,
- * the real dispatcher; only `fetch` is stubbed. The cases are the
- * 2026-10-08..11 audit of t.me/s/aidr_today and t.me/s/aihomnay.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -157,7 +150,6 @@ afterEach(() => {
 });
 
 describe("trending after a digest that already showed the story", () => {
-  // msg 96 (digest), 98 and 99 (trending): one deal, three posts.
   const digestItem = {
     id: "nv-digest",
     title: "Nvidia in talks to acquire US 'open' model startup Reflection AI",
@@ -378,8 +370,6 @@ describe("digest bookkeeping", () => {
     ]);
   });
 
-  // #673: a bullet that is only an outlet credit strips to "". It must not
-  // take a numbered slot, so the next bullet moves up into the message.
   it("drops a bullet left empty by the attribution strip and fills its slot", async () => {
     const stories = ["a1", "credit", "a3", "a4", "a5", "a6", "a7"];
     for (const id of stories) {
@@ -422,8 +412,6 @@ describe("digest bookkeeping", () => {
     ]);
   });
 
-  // The snapshot exists, so "no_snapshot" would send ops looking for a TL;DR
-  // run that did happen.
   it("tells a digest the strip emptied apart from a missing snapshot", async () => {
     addItem({ id: "credit", title: "Credit only", rank: 2, importance: 5 });
     const credit = JSON.stringify([
@@ -452,8 +440,6 @@ describe("digest bookkeeping", () => {
     });
   });
 
-  // Vietnamese has no bullets yet, so only the English channel was emptied by
-  // the strip. The reason must not blame the Vietnamese channel's bullets.
   it("names only the channels whose bullets the strip emptied", async () => {
     addItem({ id: "credit", title: "Credit only", rank: 2, importance: 5 });
     sqlite
@@ -472,9 +458,6 @@ describe("digest bookkeeping", () => {
   });
 });
 
-// #786: the Vietnamese channel posts English and Vietnamese stories side by
-// side. A Vietnamese story is compared through its vi→en translation, which
-// neither the channel's candidate query nor the posted history selected.
 describe("a Vietnamese story against an English one on the Vietnamese channel", () => {
   const youtuberEn = {
     id: "muse-address",
@@ -490,8 +473,6 @@ describe("a Vietnamese story against an English one on the Vietnamese channel", 
   const youtuberViEnglish =
     "YouTuber says Meta's AI assistant leaked his home address to a stranger";
 
-  /** A Vietnamese row needs Vietnamese text: an English summary under a
-   *  Vietnamese title is an untranslated draft the channel refuses. */
   const SUMMARY_VI =
     "Báo cáo cho biết hai công ty đang đàm phán ở giai đoạn đầu, và thỏa thuận có thể đạt được trong vài tuần nếu cơ quan quản lý không phản đối.";
 

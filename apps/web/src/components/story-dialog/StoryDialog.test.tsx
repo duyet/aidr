@@ -12,8 +12,6 @@ vi.mock("../SuggestTranslation", () => ({
   SuggestTranslation: () => null,
 }));
 
-// The vote server fn imports cloudflare:workers. Happy-dom has no resolver
-// for that module; the dialog does not cast a vote.
 vi.mock("../../lib/vote-fn", () => ({
   castStoryVote: () => Promise.resolve({ myVote: 0, voteNet: 0, rankScore: 0 }),
   fetchMyVotes: () => Promise.resolve({ votes: {}, nets: {} }),

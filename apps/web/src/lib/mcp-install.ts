@@ -23,14 +23,6 @@ export type McpClient =
       settingsHref?: string;
     };
 
-/**
- * One row per MCP client. Deeplinks follow each vendor's documented format:
- * - Cursor: https://cursor.com/docs/context/mcp/install-links
- * - VS Code: https://code.visualstudio.com/api/extension-guides/ai/mcp
- * - LM Studio: https://lmstudio.ai/docs/app/mcp/deeplink
- * Claude.ai custom connectors have no install link, only the settings page:
- * https://support.claude.com/en/articles/11175166
- */
 export const MCP_CLIENTS = [
   {
     id: "cursor",

@@ -9,7 +9,6 @@ export interface EmailTemplate {
   cta_url: string;
 }
 
-/** Built-in Cursor-clean templates. Placeholders are {{name}}. */
 export const BUILTIN_TEMPLATES: EmailTemplate[] = [
   {
     id: "note",

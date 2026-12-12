@@ -1,12 +1,3 @@
-/**
- * One adapter per pipeline LLM step. Each runs a single model (no fallback
- * chain) through the step's real prompt builder and parser from worker/,
- * then scores the output against the dataset's reference label.
- *
- * A `Unit` is one production-shaped call (a score batch of 5, a translate
- * batch of 3, one review, one TL;DR edition, ...). Latency and error rates
- * are per unit; quality metrics are per case.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { clusterSimilar } from "../../worker/cluster-llm";
@@ -86,8 +77,6 @@ import { draftRepairStep } from "./steps-repair";
 import { REVIEW_QUEUE_STEPS, reviewQueueDataset } from "./steps-review-queue";
 import { ruleExtractionStep } from "./steps-rules";
 
-/** Per-case outcome: `valid` = schema-valid output for this case;
- *  `metrics` feed the step aggregates (null = not applicable). */
 export interface CaseResult {
   id: string;
   valid: boolean;
@@ -97,24 +86,17 @@ export interface CaseResult {
 
 export interface StepContext {
   model: string;
-  /** Fixed judge for back-translation; never the candidate model. */
   judge: string;
 }
 
 export interface StepDef {
-  /** Env var whose chain this step reads in production. */
   envVar: ModelVar;
-  /** What "quality" means for the recommendation, in report words. */
   primary: string;
-  /** Concrete chat ids only (no aliases/presets) in production. */
   concreteOnly?: boolean;
-  /** Scored by the blind rubric judge (judge.ts); the run reports its coverage. */
   judged?: boolean;
-  /** System One endpoint, not /chat/completions. */
   systemOne?: boolean;
   units: (cases: Case[]) => Case[][];
   run: (env: Env, unit: Case[], ctx: StepContext) => Promise<CaseResult[]>;
-  /** Aggregate 0..1 quality from per-case metrics. */
   quality: (results: CaseResult[]) => number | null;
 }
 
@@ -127,7 +109,6 @@ export function loadCases(step: string): Case[] {
 
 export function datasetOf(step: string): string {
   if (step === "jev" || step === "decision") return "score";
-  // Card summary and explain run on the translate set's stories.
   if (step === "en-summary" || step === "explain") return "translate-en-vi";
   return reviewQueueDataset(step) ?? step;
 }
@@ -137,8 +118,6 @@ const chunk = <T>(xs: T[], n: number): T[][] =>
     xs.slice(i * n, i * n + n)
   );
 const one = (cases: Case[]) => cases.map((c) => [c]);
-/** Explain's production call gets the remaining step budget; the bench gives
- *  each call the same fixed budget. */
 const EXPLAIN_BENCH_TIMEOUT_MS = 120_000;
 
 export const mean = (xs: (number | null | undefined)[]): number | null => {
@@ -212,7 +191,6 @@ function scoreQuality(results: CaseResult[]): number | null {
   const hit = mean(results.map((r) => r.metrics.bandHit));
   const rel = mean(results.map((r) => r.metrics.relevanceAgree));
   if (hit === null) return 0;
-  // Unanswered items count against the model: skipping is not accuracy.
   const answered = results.filter((r) => r.valid).length;
   return (0.7 * hit + 0.3 * (rel ?? 0)) * (answered / results.length);
 }
@@ -261,9 +239,6 @@ const JEV_QUESTIONS = jevScoreQuestions(
   CATEGORY_RULE
 );
 
-/** One System One score call, as `scoreOneWithSystemOne` makes it. With
- *  `requireJev`, an answer not served by Jev is a miss, as prod treats any
- *  hop other than the configured Jev id (GLiNER has no score scale). */
 function systemOneStep(envVar: ModelVar, requireJev: boolean): StepDef {
   return {
     envVar,
@@ -307,8 +282,6 @@ async function rulesFor(env: Env) {
   return loadActiveRules(env);
 }
 
-/** The VI rows of a translate or explain output, through the review/vi.ts
- *  deterministic checks: issue count per rubric row. */
 function viIssues(
   rules: KnowledgeRule[],
   id: string,
@@ -333,9 +306,6 @@ function viIssues(
   );
 }
 
-/** Judged criteria as metrics: `j_<criterion>` is the panel mean, and
- *  `jA` / `jO` each judge's mean over criteria. Nulls when no judge answered,
- *  so a judge outage shows as low judge coverage, never as a bad candidate. */
 async function judged(
   env: Env,
   model: string,
@@ -347,8 +317,6 @@ async function judged(
   const panel = await Promise.all(
     judgesFor(model).map(async (judge) => {
       const ask = () => rubricJudge(env, judge, kind, source, output);
-      // One retry after a pause: a judge 503 or 429 says nothing about the
-      // candidate.
       const r = await ask()
         .catch(async () => {
           await new Promise((done) => setTimeout(done, 15_000));
@@ -381,7 +349,6 @@ const weighted = (
   const means = parts.map(
     ([w, k]) => [w, mean(r.map((x) => x.metrics[k]))] as const
   );
-  // A metric no case measured (judge down) makes quality unknown, not 0.
   if (means.some(([, m]) => m === null)) return null;
   return valid * means.reduce((a, [w, m]) => a + w * (m as number), 0);
 };
@@ -406,8 +373,6 @@ const translateEnVi: StepDef = {
     const results: CaseResult[] = [];
     for (const [i, c] of unit.entries()) {
       const row = out.find((r) => r.i === i);
-      // The text the translator was asked to render (the card summary when
-      // there is one), so checks and judge see what the model saw.
       const source = { title: c.title, summary: c.summaryEn || c.summary };
       if (!row?.title) {
         results.push({ id: c.id, valid: false, metrics: {} });
@@ -454,8 +419,6 @@ const translateEnVi: StepDef = {
     ]),
 };
 
-/** First-pass English card summary (the prompt alone, before the pipeline's
- *  repair), checked by `enSummaryIssues`, then the blind judge. */
 const enSummaryStep: StepDef = {
   envVar: "ANYROUTER_TRANSLATE_MODEL",
   primary:
@@ -516,7 +479,6 @@ const enSummaryStep: StepDef = {
     ]),
 };
 
-/** Explain (ALGORITHM.md §10f) in both languages from the card text. */
 const explainStep: StepDef = {
   envVar: "ANYROUTER_TLDR_MODEL",
   primary:
@@ -695,7 +657,6 @@ const tldrStep: StepDef = {
       summary?: string;
       title_vi?: string;
     }[];
-    // Placeholder URLs: the bench checks the text, not the links.
     const sources = items.map((i) => ({
       ...i,
       url: `https://example.com/${i.id}`,
@@ -756,8 +717,6 @@ const clusterStep: StepDef = {
   primary: "same-story F1 vs duplicate_of (silver)",
   units: one,
   async run(env, [c]) {
-    // A failed chain returns no clusters and model null; that is no answer,
-    // not a "no duplicates" verdict, so it must not score as one.
     const { clusters, model } = await clusterSimilar(
       env,
       c.newItems,
@@ -801,7 +760,6 @@ const topicsStep: StepDef = {
   async run(env, unit, { model }) {
     const names = unit.map((c) => c.name as string);
     const existing = canonicals();
-    // Silver targets must be offered, as they are in prod's table.
     for (const c of unit)
       if (
         c.silver.canonical !== c.name &&
@@ -841,8 +799,6 @@ export const STEPS: Record<string, StepDef> = {
   ...REVIEW_QUEUE_STEPS,
 };
 
-/** Env pinned to one model for one step; the knowledge stub feeds real
- *  active rules (fixtures/bench/knowledge-rules.json) to glossary reads. */
 export function stepEnv(step: string, model: string): Env {
   const rules = JSON.parse(
     readFileSync(path.join(benchDir, "knowledge-rules.json"), "utf-8")

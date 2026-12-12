@@ -1,10 +1,3 @@
-/**
- * The Vietnamese channel never posts a translation that the draft check or
- * QA rejects. Real SQLite, real migrations, the real dispatcher; only
- * `fetch` is stubbed. The bad lines are from the 2026-10 audit of
- * t.me/s/aihomnay, where 21 of 23 story posts had no QA rating.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -286,8 +279,6 @@ describe("Vietnamese trending gate", () => {
   );
 
   it("retries a refused story on the next run once its translation is fixed", async () => {
-    // Not the model-family case: the built-in calque check asks for the
-    // English "model family", so a Vietnamese fix there is refused again.
     const [, { term, bad, good, story }] = CALQUES;
     addStory(story);
     addAvoidRule(term, bad, good);
@@ -358,9 +349,6 @@ describe("Vietnamese trending gate", () => {
     expect(trendingPosts("telegram")).toEqual([CLEAN.id]);
   });
 
-  // In the 14 days to 2026-10-20, QA gave up this way on 127 Vietnamese
-  // stories during a reviewer outage (502, 429, provider chain exhausted).
-  // No reviewer read them, so nothing says the text is wrong.
   it("posts when QA gave up after the reviewer failed on every attempt", async () => {
     addStory(CLEAN);
     reviewDecision(CLEAN, "human_review", undefined, [
@@ -374,8 +362,6 @@ describe("Vietnamese trending gate", () => {
     expect(trendingPosts("telegram")).toEqual([CLEAN.id]);
   });
 
-  // Prod d02c1565: the reviewer scored fidelity 0.55, then the repair call
-  // hit a 502. The low score is a verdict on this text; the outage is not.
   it("does not post when the reviewer scored the text and only the repair failed", async () => {
     addStory({ ...CLEAN, rank: 11 });
     reviewDecision(CLEAN, "human_review", undefined, [

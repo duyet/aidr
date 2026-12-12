@@ -158,9 +158,6 @@ describe("buildMediaManifest", () => {
   });
 
   it("keeps two different URLs even if they could serve the same bytes", () => {
-    // Identity is the URL (host + path), never a content hash: the Worker does
-    // not download media to compare it. A mirror or a renamed copy of the same
-    // picture therefore stays as a second asset; only URL variants collapse.
     const manifest = buildMediaManifest([
       { type: "image", url: "https://img.example/story.jpg" },
       { type: "image", url: "https://mirror.example/story.jpg" },
@@ -409,9 +406,6 @@ describe("generated share cards", () => {
   const huggingnews = "https://huggingnews.com/og/story.png";
   const original = "https://primeintellect.ai/images/prime-agent-rust.jpg";
 
-  // A cluster merges every source page's og:image. Aggregators render a
-  // headline-on-card image per story, which says nothing the dialog does
-  // not already say; only the original article's picture belongs there.
   it("drops aggregator cards when the cluster has a real image", () => {
     const merged = buildMediaManifest(
       [marketbrief, huggingnews, original].flatMap(
@@ -484,8 +478,6 @@ describe("image-host uploads", () => {
     "https://platform.theverge.com/wp-content/uploads/sites/2/2026/10/STKB394_MUSE_AI_CVIRGINIA_D.png?crop=0%2C9.9676601489831%2C100%2C80.064679702034&quality=90&strip=all&w=1200";
   const imgur = "https://i.imgur.com/pWABPKr.png";
 
-  // 2026-10-13 story 1: a Techmeme duplicate merged a desktop screenshot with
-  // a browser tooltip baked in, and the video showed it as the third image.
   it("drops an imgur screenshot from a stored manifest that has article images", () => {
     const stored = JSON.stringify({
       version: 1,
@@ -524,8 +516,6 @@ describe("image-host uploads", () => {
     url: "https://example.com/demo.mp4",
   };
 
-  // The owner wants a real picture over the generic share card. An imgur
-  // capture is still a photo of the story; the card is the headline as text.
   it("leads with an imgur image over a generated card", () => {
     const manifest = buildMediaManifest([
       { type: "image", url: ogCard },
@@ -535,8 +525,6 @@ describe("image-host uploads", () => {
     expect(primaryThumbnailUrl(manifest)).toBe(imgur);
   });
 
-  // A posterless video gives Telegram, email and the story card no picture,
-  // so it must not cost the story its only image.
   it("keeps the fallback image next to a video with no poster", () => {
     const manifest = buildMediaManifest([
       { type: "image", url: imgur },
@@ -566,8 +554,6 @@ describe("image-host uploads", () => {
     expect(both.assets).toEqual([posterless, { type: "image", url: imgur }]);
   });
 
-  // The article URL is not story media. Removing it after the fallback rule
-  // ran would drop imgur for an asset that is then removed too.
   it("keeps imgur when the only other image is the article URL", () => {
     const manifest = buildMediaManifest(
       [
@@ -823,9 +809,6 @@ describe("isGenericImageUrl avatars", () => {
 });
 
 describe("memoized canonical forms", () => {
-  // The identity map is keyed by type as well as URL: an image key strips the
-  // extension and resize suffix, a video key keeps them, and a hit for one
-  // type must never answer the other.
   it("keeps image and video identities apart for one URL", () => {
     const url = "https://cdn.example.com/media/clip-1024x576.jpg";
     const image = mediaIdentityKey("image", url);
@@ -842,9 +825,6 @@ describe("memoized canonical forms", () => {
     expect(canonicalizeMediaUrl(raw)).toBeNull();
   });
 
-  // A guard that dropped the length cap would let a flood of long submitted
-  // URLs pin ~30 MB per isolate. Re-parsing is the only observable difference
-  // between a stored and an unstored URL, so count URL constructions.
   describe("memo key length cap", () => {
     afterEach(() => vi.unstubAllGlobals());
 
@@ -922,7 +902,6 @@ describe("publicStoryMedia", () => {
     const b = publicStoryMedia("", "https://img.example/b.jpg", article);
     expect(a.image_url).toBe("https://img.example/a.jpg");
     expect(b.image_url).toBe("https://img.example/b.jpg");
-    // The article URL is never a thumbnail, so it changes the result too.
     expect(
       publicStoryMedia("", "https://img.example/c.jpg", article).image_url
     ).toBe("https://img.example/c.jpg");
@@ -988,8 +967,6 @@ describe("publicStoryMedia", () => {
 });
 
 describe("storyImageIssue", () => {
-  // A logo or a thumbnail in a feed post looks broken; the post falls back
-  // to its branded tile or the publisher preview instead.
   it("refuses a missing, tiny or logo picture and keeps a real one", () => {
     expect(storyImageIssue(null)).toBe("missing");
     expect(storyImageIssue("https://cdn.example/site-logo.png")).toBe(
@@ -1023,7 +1000,6 @@ describe("storyImageIssue", () => {
 });
 
 describe("story images that were lost or shown broken", () => {
-  // images.ft.com answers 400 without `source=next-article`.
   it("serves an FT picture with the source FT requires, also for stored rows", () => {
     const stripped =
       "https://images.ft.com/v3/image/raw/ftcms%3Aabc?fit=scale-down&width=700";

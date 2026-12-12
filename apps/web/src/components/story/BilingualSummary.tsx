@@ -1,8 +1,5 @@
 import type { Lang } from "../../lib/types";
 
-/** Side-by-side EN | VI columns — the current language sorts first. The
- * suggest-a-correction target stays on the VI column either way. `lang` on
- * each column is the language of that column's text, not of the page. */
 export function BilingualSummary({
   lang,
   paragraphsEn,

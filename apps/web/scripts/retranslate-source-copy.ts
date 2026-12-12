@@ -45,7 +45,6 @@ const QUOTED = /“[^”]*”|"[^"]*"/g;
 const VI_FOOTER = /xuất hiện lần đầu|appeared first on/i;
 const VI_VOICE =
   /(?<![\p{L}\p{N}])(?:chúng tôi|chúng ta|tôi|bạn(?! bè))(?![\p{L}\p{N}])/iu;
-// "us" would match "US", and a lowercase "i" matches "i.e.".
 const EN_VOICE = /\b(?:[Ww]e|[Oo]ur|[Mm]y|[Yy]ou|[Yy]our|I)\b/;
 const EN_FOOTER = /appeared first on/i;
 
@@ -66,8 +65,6 @@ function reasons(row: Row): Reason[] {
   const out: Reason[] = [];
   const vi = row.vi_summary ?? "";
   if (VI_FOOTER.test(vi)) out.push("vi-footer");
-  // Both sides: a Vietnamese "bạn" is source voice only when the English
-  // addresses someone too.
   if (
     VI_VOICE.test(vi.replace(QUOTED, " ")) &&
     EN_VOICE.test(row.summary.replace(QUOTED, " "))
@@ -109,8 +106,6 @@ function sqlLiteral(value: unknown): string {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-/** Inlines the binds of the pipeline's own prepared statements so
- * `cf d1 query` runs exactly the SQL the Worker would. */
 function recordingDb(): { db: D1Database; sql: string[] } {
   const sql: string[] = [];
   const db = {

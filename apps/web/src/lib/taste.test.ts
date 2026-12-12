@@ -52,7 +52,6 @@ function label(reason: Reason): string {
   }
 }
 
-/** Weights as they stand on `day`, to three places. */
 function standing(profile: TasteProfile, day: number): Record<string, number> {
   return Object.fromEntries(
     Object.entries(profile.weights).map(([key, w]) => [

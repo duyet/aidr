@@ -11,7 +11,6 @@ import {
 } from "./day-archive";
 import { DAY_ARCHIVE_ITEM_LIMIT, getDayArchive } from "./feed-queries";
 
-// 2026-10-02 18:00 UTC = 2026-10-03 01:00 in Asia/Ho_Chi_Minh.
 const EVENING_UTC = Date.parse("2026-10-02T18:00:00Z");
 const MORNING_UTC = Date.parse("2026-10-02T03:00:00Z");
 
@@ -22,8 +21,6 @@ describe("parseArchiveDate", () => {
   });
 
   it("treats today as the ICT date, which the homepage TL;DR links to", () => {
-    // The snapshot is keyed by the ICT date; in the UTC evening that is
-    // already tomorrow in UTC terms, and its link must not 404.
     expect(parseArchiveDate("2026-10-03", EVENING_UTC)).toBe("2026-10-03");
     expect(parseArchiveDate("2026-10-03", MORNING_UTC)).toBeNull();
     expect(parseArchiveDate("2026-10-04", EVENING_UTC)).toBeNull();
@@ -47,8 +44,6 @@ describe("parseArchiveDate", () => {
 
 describe("day archive helpers", () => {
   it("spans the audience-zone day that keys tldr_snapshots", () => {
-    // The digest on the page is the snapshot stored under this ICT date, so
-    // the story list must cover the same ICT midnight-to-midnight window.
     for (const date of ["2026-10-02", "2026-01-01", "2026-06-15"]) {
       const { start, end } = dayBoundsSec(date);
       expect(end - start).toBe(86_400);
@@ -67,7 +62,6 @@ describe("day archive helpers", () => {
   });
 
   it("caches settled days long and recent days briefly", () => {
-    // Ranks can still move for 72h after publish (ALGORITHM.md §7).
     expect(dayArchiveCacheControl("2026-09-20", MORNING_UTC)).toBe(
       DAY_ARCHIVE_SETTLED_CACHE_CONTROL
     );
@@ -155,8 +149,6 @@ function item(id: string, publishedIso: string, rank: number) {
 describe("getDayArchive", () => {
   it("lists the ICT day's stories by rank with the same-date snapshot and neighbours", async () => {
     const { db, prepared } = fakeDb({
-      // Both fall on 2026-10-02 in ICT though they straddle UTC midnight;
-      // they must stay one ranked group, not be split per UTC day.
       items: [
         item("aaaaaaaa1111", "2026-10-01T18:00:00Z", 2),
         item("bbbbbbbb2222", "2026-10-02T10:00:00Z", 9),
@@ -171,7 +163,6 @@ describe("getDayArchive", () => {
         ]),
       },
       prevAt: Date.parse("2026-09-30T12:00:00Z") / 1000,
-      // 18:30 UTC on Oct 2 is already Oct 3 in ICT.
       nextAt: Date.parse("2026-10-02T18:30:00Z") / 1000,
       video: { youtube_id: "B3vKYiV7rOw", short_id: "fStNAQhJo3M", title: " " },
     });
@@ -184,7 +175,6 @@ describe("getDayArchive", () => {
       "bbbbbbbb2222",
       "aaaaaaaa1111",
     ]);
-    // Both language columns survive as stored — no fallback between them.
     expect(archive.tldr?.bullets_en[0]?.text).toBe("English bullet");
     expect(archive.tldr?.bullets_vi[0]?.text).toBe("Bản tin tiếng Việt");
     expect(archive.prevDate).toBe("2026-09-30");
@@ -208,8 +198,6 @@ describe("getDayArchive", () => {
   });
 
   it("never writes, unlike the live feed's snapshot rebuild", async () => {
-    // getFeed persists a rebuilt TL;DR under today's date; an archive read of
-    // an old day must not overwrite today's edition.
     const { db, prepared } = fakeDb({
       items: [item("aaaaaaaa1111", "2026-10-02T01:00:00Z", 1)],
       tldr: null,
@@ -221,9 +209,6 @@ describe("getDayArchive", () => {
   });
 
   it("reads the day video in the same single batch as the stories", async () => {
-    // One D1 round trip per archive read (#888). Moving day_videos out would
-    // add a primary round trip to every day page for a table the deploy gate
-    // already guarantees (ALGORITHM.md "Day archive").
     const { db } = fakeDb({ items: [] });
     const batches: string[][] = [];
     const batch = db.batch.bind(db);

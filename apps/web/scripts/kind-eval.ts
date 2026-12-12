@@ -47,7 +47,6 @@ import {
 } from "../worker/systemone";
 import type { Env } from "../worker/types";
 
-/** TypeSafe rejects a choice question with more than ten options. */
 export const KIND_OPTIONS = [
   "release",
   "benchmark",
@@ -62,8 +61,6 @@ export const KIND_OPTIONS = [
 ] as const;
 export type Kind = (typeof KIND_OPTIONS)[number];
 
-/** #917's gold kinds folded onto the options. Its rise and neutral
- * `research` are one option; the label (rise/neutral) is not asked. */
 export const GOLD_TO_KIND: Record<string, Kind> = {
   release: "release",
   benchmark: "benchmark",
@@ -89,8 +86,6 @@ interface KindVariant {
   definitions: Record<Kind, string>;
 }
 
-/** Option definitions per iteration. A variant is never edited after it
- * has been run: a revision is a new key, so cached answers stay valid. */
 export const KIND_VARIANTS: Record<string, KindVariant> = {
   v0: {
     instructions: "Which single kind of story is this?",
@@ -117,14 +112,9 @@ export const KIND_VARIANTS: Record<string, KindVariant> = {
   },
 };
 
-/** The #917 drama headline regex, rejected at 56% precision. Its matches
- * that gold calls something else are the hard negatives for `kind`. */
 const DRAMA_RE =
   /\b(lawsuit|sues?|sued|suing|subpoena\w*|antitrust|probes?|investigat(?:es|ed|ion)|fires?d?|fired|ousts?|ousted|resigns?|resignation|steps? down|quits?|leak(?:s|ed)?|feud|backlash|boycott|scandal|whistleblower|fraud|breach(?:es|ed)?|hack(?:s|ed|ers?)?|ban(?:s|ned)?|revok\w+|accus\w+|alleg\w+|rogue|deleted? (?:the |its |a )?(?:production )?database|wiped)\b/i;
 
-/** #813 importance bands were live in this window (merged 2026-10-15 19:37
- * UTC, reverted 23:01 UTC, plus deploy lag), so stored scores from it are
- * not comparable. */
 const RUBRIC_813_WINDOW = [
   Date.parse("2026-10-15T19:30:00Z") / 1000,
   Date.parse("2026-10-16T00:00:00Z") / 1000,
@@ -133,7 +123,6 @@ const RUBRIC_813_WINDOW = [
 const SEED = "kind-919";
 const DEV = { drama: 10, breaking: 5, regexRest: 4, otherRest: 11 };
 const CONTROL_ITEMS = 15;
-/** More held-out items than the call cap can ever reach. */
 const HELD_ITEMS = 220;
 
 interface GoldItem {
@@ -156,7 +145,6 @@ interface D1Row {
 export interface SampleItem {
   id: string;
   split: "dev" | "held";
-  /** Held-out items are consumed in this order until the budget runs out. */
   order: number;
   stratum: string;
   goldKind: string;
@@ -172,7 +160,6 @@ export interface SampleItem {
 
 interface Sample {
   rules: Record<string, string>;
-  /** Gold-set size of each stratum, for reweighting sampled metrics. */
   strata: Record<string, number>;
   items: SampleItem[];
 }
@@ -209,8 +196,6 @@ export function stratumOf(goldKind: string, title: string): string {
   return DRAMA_RE.test(title) ? `${goldKind}+re` : goldKind;
 }
 
-/** Systematic stratified order: each stratum's items spread evenly through
- * the list, so any prefix holds every stratum in proportion. */
 function stratifiedOrder<T extends { id: string; stratum: string }>(
   items: T[]
 ): T[] {
@@ -271,8 +256,6 @@ function freeze() {
       ...ordered((i) => !target(i) && !i.regex).slice(0, DEV.otherRest),
     ].map((i) => i.id)
   );
-  // Held-out alternates one drama/breaking item with one of the rest, so a
-  // prefix cut by the call budget keeps both precision and recall measurable.
   const heldTarget = ordered((i) => target(i) && !dev.has(i.id));
   const heldRest = ordered((i) => !target(i) && !dev.has(i.id));
   const held: typeof all = [];
@@ -335,7 +318,6 @@ export function kindQuestions(variant: string): SystemOneQuestions {
   };
 }
 
-/** The production request body for one item (`scoreOneWithSystemOne`). */
 function requestBody(item: SampleItem, variant: string) {
   return {
     state: {
@@ -371,7 +353,6 @@ async function run() {
   const variant = need("--variant");
   const cache = need("--cache");
   const cap = Number(arg("--cap") ?? 250);
-  // 72 back-to-back calls drew a 429 on 2026-10-16; space them out.
   const paceMs = Number(arg("--pace-ms") ?? 3000);
   const items = splitItems(loadSample(), split, variant).slice(
     0,
@@ -385,7 +366,6 @@ async function run() {
       : 0;
   const env = { ANYROUTER_API_KEY: requireLlmKey() } as Env;
 
-  // callSystemOne folds every failure into null; the status is read here.
   let lastStatus = 0;
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
@@ -436,8 +416,6 @@ async function run() {
   console.log(`${called} calls this run, ${spent()} of ${cap} in ${ledger}`);
 }
 
-/** P(option) from a choice answer; Jev sends probabilities keyed by option
- * or as an array in criteria order. */
 export function choiceProb(
   answer: SystemOneAnswer | undefined,
   option: string,
@@ -472,7 +450,6 @@ export function predictedKind(
   return best;
 }
 
-/** Wilson score interval at 95%. */
 export function wilson(hits: number, n: number): [number, number] {
   if (n === 0) return [0, 0];
   const z = 1.96;
@@ -490,14 +467,12 @@ interface Scored {
   probs: Record<Kind, number>;
   importance: number | null;
   category: string;
-  /** Sampling weight: gold-set stratum size over evaluated count. */
   weight: number;
 }
 
 const pct = (x: number) =>
   Number.isFinite(x) ? Number((100 * x).toFixed(1)) : null;
 
-/** Precision and recall of one rule, raw and reweighted to the gold set. */
 export function rulePR<T extends { gold: Kind; weight: number }>(
   rows: T[],
   gold: Kind,

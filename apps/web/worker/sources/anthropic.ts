@@ -82,9 +82,6 @@ export function parseAnthropicNews(html: string): FetchedItem[] {
   return [...seen.values()];
 }
 
-/**
- * Anthropic Newsroom has no official RSS. Config is unused (`{}`).
- */
 export const anthropicAdapter: SourceAdapter = {
   type: "anthropic",
 

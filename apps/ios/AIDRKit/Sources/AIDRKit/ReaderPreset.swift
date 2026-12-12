@@ -1,17 +1,9 @@
 import Foundation
 
-/// A named reading look. A preset sets the look fields of ReaderPrefs in one
-/// step: appearance, fonts, text size, accent, highlight and layout. It is not
-/// stored. `ReaderPrefs.preset` finds the preset whose look the prefs still
-/// match, so one changed field shows "Custom" and nothing goes stale.
 public enum ReaderPreset: String, CaseIterable, Identifiable, Sendable {
-  /// The system look: SF Pro, topic colors. Equal to `ReaderPrefs()`.
   case ios
-  /// Cream paper, New York serif, accent-only highlights, newspaper layout.
   case newspaper
-  /// Pure paper, no color, no motion, larger text, high contrast.
   case eink
-  /// Black, warm text, dimmed images.
   case night
 
   public var id: String { rawValue }
@@ -34,8 +26,6 @@ public enum ReaderPreset: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  /// `prefs` with this preset's look. Language, digest count, thumbnails,
-  /// summaries and the bilingual switch stay as they were.
   public func apply(to prefs: ReaderPrefs) -> ReaderPrefs {
     var out = prefs
     switch self {
@@ -84,18 +74,15 @@ public enum ReaderPreset: String, CaseIterable, Identifiable, Sendable {
   }
 }
 
-/// How a picture is drawn under the reader's look.
 public enum ReaderImageFilter: String, Sendable {
   case none, grayscale, dim
 }
 
 extension ReaderPrefs {
-  /// The preset these prefs still match, or nil for "Custom".
   public var preset: ReaderPreset? {
     ReaderPreset.allCases.first { $0.matches(self) }
   }
 
-  /// E-ink shows pictures in gray, Night dims them.
   public var imageFilter: ReaderImageFilter {
     switch appearance {
     case .eink: .grayscale
@@ -104,15 +91,11 @@ extension ReaderPrefs {
     }
   }
 
-  /// E-ink does not animate.
   public var animates: Bool { appearance != .eink }
 
-  /// Rows sit on a surface tinted from their topic. E-ink has no tint.
   public var tintedSurfaces: Bool { appearance != .eink }
 
-  /// Rows are cards. The newspaper layout and E-ink keep plain ruled rows.
   public var cardSurfaces: Bool { layout != .newspaper && appearance != .eink }
 
-  /// E-ink has no color, so its highlight is always off.
   public var effectiveHighlight: ReaderHighlight { appearance == .eink ? .none : highlight }
 }

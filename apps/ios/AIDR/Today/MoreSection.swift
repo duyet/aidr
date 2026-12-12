@@ -1,10 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// Under the brief: the stories about the reader's interests (For you), every
-/// other story of the day in rank order, then the earlier days the reader asks
-/// for, one at a time. With "Only my topics" on, these lists keep just the
-/// reader's topics. The brief above is the same for every reader.
 struct MoreSection: View {
   let store: TodayStore
   let feed: Feed
@@ -20,8 +16,6 @@ struct MoreSection: View {
     let brief = TodayDigest.shown(feed, lang: lang, tag: filter.tag, limit: store.digestLimit ?? prefs.digestCount)
     let inBrief = Set(brief.compactMap(\.itemId))
     let others = TodayMore.rest(filter.ranked, excluding: inBrief)
-    // A tag picked in the sheet is the filter then, and with "Only my topics"
-    // every row is on the topics already: For you steps aside.
     let picks = filter.isFiltered ? [] : Personalize.picks(others, interests: filter.interests)
     let picked = Set(picks.map(\.id))
     let rest = others.filter { !picked.contains($0.id) }
@@ -29,7 +23,6 @@ struct MoreSection: View {
       store.earlierDays, excluding: inBrief.union(filter.stories.map(\.id)).union(LearnedTaste.shared.hidden), lang: lang,
       bilingual: prefs.bilingual,
       interests: filter.only, tag: filter.tag)
-    // A swipe on the story screen moves along everything listed here.
     let ids = picks.map(\.id) + rest.map(\.id) + earlier.flatMap { $0.stories.map(\.id) }
     LazyVStack(alignment: .leading, spacing: 0) {
       if filter.noTopicMatch {
@@ -57,13 +50,10 @@ struct MoreSection: View {
           row(story, id: "earlier-\(day.date)-row-\(index + 1)", neighbors: ids)
         }
       }
-      // Also with nothing today in the reader's language: that is when yesterday matters most.
       if !feed.days.isEmpty, store.earlierPhase != .end { loadButton }
     }
   }
 
-  /// Why an earlier day lists nothing: "Only my topics", the tag, else no story
-  /// has a title in this language.
   private var emptyDay: String {
     if !filter.only.isEmpty {
       return lang == .vi ? "Không có tin nào về chủ đề của bạn." : "No stories on your topics."
@@ -92,7 +82,6 @@ struct MoreSection: View {
       mark: marks[story.id], trending: trending.contains(story.id))
   }
 
-  /// "For you", the interests it follows, and why it is there.
   private func forYouHeader(_ interests: Set<ReaderInterest>) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(lang == .vi ? "Dành cho bạn" : "For you")

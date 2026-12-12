@@ -4,9 +4,6 @@ import { renderedStoryCardUrls } from "./og-cards";
 import { getStory } from "./story-queries";
 import type { FeedItem } from "./types";
 
-/** Server fn wrapping getStory for the $slug permalink loader. Null when no
- * story matches; a failed read throws `story_unavailable`, which the route
- * renders as a 500. */
 export const fetchStory = createServerFn({ method: "GET" })
   .validator((input: { idPrefix: string }) => input)
   .handler(async ({ data }): Promise<FeedItem | null> => {
@@ -23,7 +20,6 @@ export const fetchStory = createServerFn({ method: "GET" })
       };
     } catch (error) {
       console.error("story page failed", error);
-      // Start serializes a loader error into the page; keep D1 text out.
       throw new Error("story_unavailable");
     }
   });

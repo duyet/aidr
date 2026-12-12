@@ -57,7 +57,6 @@ describe("AdminJevVerdicts", () => {
     expect(screen.getByText("0.80 → 0.00")).toBeTruthy();
   });
 
-  // An override is an audited human decision, so it needs a reason.
   it("keeps the override buttons disabled until a note is typed", () => {
     const onOverride = renderPanel([verdict()]);
     const overturn = screen.getByRole("button", { name: "overturn" });

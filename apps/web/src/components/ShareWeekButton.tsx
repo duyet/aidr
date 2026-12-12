@@ -18,9 +18,6 @@ const COPY = {
   vi: { share: "Chia sẻ", shared: "Đã chia sẻ", copied: "Đã chép" },
 } as const;
 
-/** Share one weekly issue: the native share sheet where offered (phones,
- * some desktops), otherwise the "text + link" post text on the clipboard.
- * Styled after the story page's action pill so the two pages read as one. */
 export function ShareWeekButton({
   week,
   lang,
@@ -64,10 +61,7 @@ export function ShareWeekButton({
       await navigator.clipboard.writeText(text);
       setState("copied");
       setTimeout(() => setState("idle"), 2000);
-    } catch {
-      // User dismissed the share sheet or clipboard was refused: nothing
-      // to undo, and no toast to clear.
-    }
+    } catch {}
   };
 
   return (

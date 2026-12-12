@@ -25,8 +25,6 @@ struct APIClientTests {
     #expect(request.url?.absoluteString == "https://aidr.today/api/feed?days=3")
   }
 
-  /// Without one explicit language the origin answers `private, no-store`, so
-  /// every call would reach the Worker and D1.
   @Test func feedStoryAndPublicAskForOneExplicitLanguage() async throws {
     let feedBody = try Fixtures.data("feed")
     let storyBody = try Fixtures.data("story")

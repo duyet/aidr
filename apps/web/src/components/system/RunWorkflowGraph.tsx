@@ -15,9 +15,6 @@ import {
 
 type Step = ReturnType<typeof safeRunSteps>[number];
 
-/** Pipeline order from worker/workflow.ts, grouped the way ALGORITHM.md
- *  describes it. A step a run never recorded still gets a node, so a run
- *  that died early shows where it stopped. */
 const PHASES: { label: string; steps: string[] }[] = [
   { label: "Ingest", steps: ["fetch", "dedupe", "score", "translate"] },
   {
@@ -36,8 +33,6 @@ const PHASES: { label: string; steps: string[] }[] = [
   { label: "Publish", steps: ["tldr", "email", "notify"] },
 ];
 
-/** LLM calls carry a task, not a step. Steps sharing a task (translate and
- *  backfill-translate) show the same calls and say so. */
 const STEP_TASK: Record<string, string> = {
   dedupe: "cluster",
   score: "score",
@@ -53,7 +48,6 @@ const STEP_TASK: Record<string, string> = {
   notify: "caption",
 };
 
-/** Plain-words cause for step reasons that only name the symptom. */
 const STEP_HINTS: { match: RegExp; hint: string }[] = [
   {
     match: /^\w[\w-]* step failed$/,
@@ -181,8 +175,6 @@ function StepDetail({
   );
 }
 
-/** The pipeline as a compact node diagram. Click a node for its action,
- *  reason, a plain cause for known failures, and its own LLM calls. */
 export function RunWorkflowGraph({
   steps,
   attempts = [],
@@ -195,7 +187,6 @@ export function RunWorkflowGraph({
     const step = byName.get(name);
     return step ? stepState(step) : "missing";
   };
-  // Open on the first problem so the reason is visible without a click.
   const firstProblem = PHASES.flatMap((p) => p.steps).find((name) => {
     const state = stateOf(name);
     return state === "failed" || state === "degraded";

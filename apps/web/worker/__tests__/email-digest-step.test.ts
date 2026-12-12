@@ -58,7 +58,6 @@ describe("sendEmailDigest", () => {
     });
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({ name: "email", action: "failed" });
-    // The reason is sanitized, so it must be set but need not echo the raw text.
     expect(steps[0].reason).toBeTruthy();
     expect(steps[0].reason).not.toContain("no eligible subscribers");
   });

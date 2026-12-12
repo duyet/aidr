@@ -1,10 +1,3 @@
-/**
- * Every analytics event the product can send. Each row names who sends it,
- * its params and the product question it answers. `track()`, the GA4
- * custom-dimension list and docs/analytics-events.md all derive from this
- * object. To add an event, add a row with its question; if you cannot write
- * the question, do not add the event.
- */
 import { THEME_IDS } from "@aidr/ui/themes";
 import type { Metric } from "web-vitals";
 import type {
@@ -71,10 +64,6 @@ export const PAGE_TYPES = [
 ] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
-/**
- * Every internal route or external link id `nav_click.to` may carry. A fixed
- * list, so a typo or a href with a query string fails type-check.
- */
 export const NAV_TARGETS = [
   "/",
   "/weeks",
@@ -105,7 +94,6 @@ export const NAV_TARGETS = [
 export type NavTarget = (typeof NAV_TARGETS)[number];
 
 const LANGS = ["vi", "en"] as const;
-/** `copy` or a reader id from `RSS_READERS` in lib/rss-subscribe.ts. */
 export const RSS_SUBSCRIBE_TARGETS = [
   "copy",
   "feedly",
@@ -114,7 +102,6 @@ export const RSS_SUBSCRIBE_TARGETS = [
   "feed",
 ] as const;
 export type RssSubscribeTarget = (typeof RSS_SUBSCRIBE_TARGETS)[number];
-/** `id` of each client in `MCP_CLIENTS` in lib/mcp-install.ts. */
 export const MCP_INSTALL_TARGETS = [
   "cursor",
   "vscode",
@@ -137,7 +124,6 @@ const LINK_PLACEMENTS = [
   "ios_page",
   "story_page",
 ] as const;
-/** Mirrors SUBSCRIBE_SOURCES in worker/subscribe/handlers.ts (test-enforced). */
 export const SUBSCRIBE_SOURCES = ["news", "extension"] as const;
 
 const ON_OFF = ["on", "off"] as const;
@@ -189,14 +175,8 @@ const TLDR_VIEWS = [
 ] as const satisfies readonly TldrView[];
 const NEWS_COLS = ["2", "3"] as const satisfies readonly `${NewsCols}`[];
 const FEED_DAYS = ["1", "3", "7"] as const satisfies readonly `${FeedDays}`[];
-/** Quick looks in Customize: one event per look, then its prefs apply. */
 const LOOKS = ["compact", "newspaper", "night", "bilingual"] as const;
 
-/**
- * Each reader setting and the values `prefs_change` may report for it. An
- * empty list means the setting has no enum value to report (fontSize is a
- * continuous scale, reset has none).
- */
 export const PREF_VALUES = {
   bg: READER_BGS,
   theme: ["auto", "light", "dark"],
@@ -238,8 +218,6 @@ const ALL_PREF_VALUES = [
 export const EVENTS = {
   page_view: {
     sender: "browser",
-    // PostHog captures its own $pageview on load and on history changes
-    // (posthog-js `defaults` >= 2025-05-24), so this goes to GA4 only.
     sinks: ["ga4"],
     question: "Which pages and page types do readers reach?",
     params: { page_path: path(), page_type: dim(oneOf(PAGE_TYPES)) },
@@ -377,7 +355,6 @@ export const EVENTS = {
     question: "Are Core Web Vitals healthy, by edge cache state?",
     params: {
       metric_name: dim(oneOf(["LCP", "CLS", "INP", "FCP", "TTFB"])),
-      // GA4 sums `value`; CLS is sent x1000 so it survives rounding.
       value: count(),
       metric_value: num(),
       metric_rating: dim(oneOf(["good", "needs-improvement", "poor"])),
@@ -399,15 +376,6 @@ export const EVENTS = {
 
 export const EXTENSION_CHANNELS = ["chrome", "telegram", "email"] as const;
 
-/**
- * Events the Chrome extension's new tab sends (`apps/extension/js/track.js`).
- * It has no analytics SDK (privacy policy). Each event is one GET to
- * `/api/extension`, tagged `ref=extension` and `utm_*`, with the event name
- * and its params joined into `utm_content` (`trackContent`). The route
- * ignores the query and answers the release JSON, so these show only in
- * Cloudflare request logs, never in GA4 or PostHog. Names match the web rows
- * where the question is the same; the param sets are the extension's own.
- */
 export const EXTENSION_EVENTS = {
   page_view: {
     sender: "extension",
@@ -424,7 +392,6 @@ export const EXTENSION_EVENTS = {
   prefs_change: {
     sender: "extension",
     sinks: [],
-    // `to` is `pref_value` on the web row; the extension keeps its own name.
     question: "Which new-tab sections do readers turn on or off?",
     params: {
       pref: oneOf(["categories", "trending", "tldr", "days"]),
@@ -439,17 +406,6 @@ export const EXTENSION_EVENTS = {
   },
 } as const satisfies Record<string, EventSpec>;
 
-/**
- * Events the iPhone app sends (`apps/ios/AIDRKit/.../AnalyticsClient.swift`).
- * The app has no analytics SDK. It posts a batch to `POST /api/e`, which
- * keeps only these names and params and forwards them to PostHog. They are
- * not `EVENTS` rows because no `track()` call in this app sends them. Names
- * never repeat a website event: the iOS app shares the website's PostHog
- * project, and the Worker adds `platform: "ios"` and `app_version` to each
- * one. A Swift value missing here is dropped, and `ios-events.test.ts` checks
- * the Swift list (`AnalyticsEvent.swift`) against this one. `on` is the enum
- * `on`/`off`: the registry has no boolean kind.
- */
 export const IOS_EVENTS = {
   app_open: {
     sender: "ios",
@@ -525,7 +481,6 @@ export type BrowserEventName = {
   [K in EventName]: Events[K]["sender"] extends "browser" ? K : never;
 }[EventName];
 
-/** prefs_change ties each value to its setting, which a flat spec cannot. */
 type PrefChangeParams = {
   [P in PrefName]: (typeof PREF_VALUES)[P] extends readonly []
     ? { pref: P }

@@ -16,12 +16,8 @@ import { normalizeMailFormat } from "../../lib/mail-format";
 import { normalizeMailFrequency } from "../../lib/mail-frequency";
 import { resolveWorkerEnv } from "../../lib/system-api";
 
-// type alias (not interface): TanStack routeTree.gen must re-export handler
-// shapes; a non-exported interface triggers TS4023 on ApiSubscribePreviewRoute.
 type HandlerArgs = { request: Request; context: any };
 
-/** Footer links need a token; "preview" renders real URLs that simply 404
- *  if clicked — the point is the layout, not working unsubscribe. */
 const PREVIEW_TOKEN = "preview";
 
 function pendingHtml(lang: "en" | "vi"): string {
@@ -71,7 +67,6 @@ export const Route = createFileRoute("/api/subscribe/preview")({
         let ready = false;
         if (env?.DB && weekly) {
           try {
-            // Newest digest of either kind (ISO week or rolling 7 days).
             const latest = await latestWeeklyEndDate(env);
             const mail = latest
               ? await loadWeeklyMail(env, latest, lang, size)
@@ -115,18 +110,15 @@ export const Route = createFileRoute("/api/subscribe/preview")({
                   font
                 )
               ).html;
-              // Rendered inside an iframe — links must open a real tab.
               html = html.replace("<head>", '<head><base target="_blank">');
               ready = true;
             }
           } catch (error) {
-            // A failed D1 read must not be cached as a good preview.
             console.error("subscribe preview:", error);
             return previewError(lang);
           }
         }
 
-        // The "still preparing" page is short-lived so a new edition shows soon.
         const policy = localeCacheControl(
           url.search,
           ready

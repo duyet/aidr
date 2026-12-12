@@ -3,9 +3,6 @@ import Testing
 
 @testable import AIDRKit
 
-/// A body is decoded once per process: a second read, a 304 and the launch's
-/// several readers all reuse it, and only a write through ContentCache makes
-/// the next read go to disk.
 struct DecodedMemoTests {
   let dir = FileManager.default.temporaryDirectory.appending(path: "memo-" + UUID().uuidString)
 
@@ -95,8 +92,6 @@ struct DecodedMemoTests {
     #expect(cache.read(.feed)?.meta.validatedAt == second.meta.validatedAt, "the check time survives a relaunch")
   }
 
-  /// Launch: the app's warm-up, the Feed tab, Today and the refresh job all
-  /// want the saved feed at once.
   @Test func launchReadersShareOneDecode() async throws {
     let cache = ContentCache(directory: dir)
     try cache.write(try Fixtures.data("feed"), meta: ContentMeta(fetchedAt: Date()), for: .feed)

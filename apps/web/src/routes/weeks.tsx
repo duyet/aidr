@@ -37,9 +37,6 @@ export const Route = createFileRoute("/weeks")({
       ? { month: search.month }
       : {},
   loaderDeps: ({ search }) => ({ month: search.month }),
-  // `today` is computed once here so the cached HTML and hydration agree
-  // across the UTC+7 midnight boundary. An invalid month clamps to the
-  // current month in `fetchCalendarMonth`.
   loader: async ({ deps }) => {
     const [weeks, cal, open] = await Promise.all([
       fetchWeekIndex(),
@@ -49,8 +46,6 @@ export const Route = createFileRoute("/weeks")({
     return { weeks, cal, open, today: latestArchiveDate(Date.now()) };
   },
   headers: ({ loaderData, match }): Record<string, string> => {
-    // No loaderData: the read failed and Start answers 500. An empty index
-    // here would be edge-cached as "no issues yet".
     if (!loaderData) return loadErrorHeaders(match.context.lang);
     const explicitLocale =
       match.search.lang !== undefined && match.search.locale === undefined;

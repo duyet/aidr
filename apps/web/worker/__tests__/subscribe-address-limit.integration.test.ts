@@ -1,9 +1,3 @@
-/**
- * A5: POST /api/subscribe with someone else's address must not be able to
- * fill their inbox, whatever IP it comes from. Real SQLite and migrations;
- * only the EMAIL binding is stubbed.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -144,7 +138,6 @@ describe("subscribe limits per address", () => {
          VALUES (?, 'vi', 'Asia/Ho_Chi_Minh', 0, 1, 'tok-confirmed', 5, 'design')`
       )
       .run(EMAIL);
-    // The upsert alone, as the race leaves it: the conflict must not touch a confirmed row.
     await env.DB.prepare(
       `INSERT INTO subscribers (email, lang, timezone, created_at, confirmed, unsubscribe_token)
        VALUES (?, 'en', 'UTC', 0, 0, 't')

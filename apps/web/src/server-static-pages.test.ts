@@ -1,7 +1,3 @@
-/**
- * Settled story pages are static files (plans/static-pages-2026-12.md). The
- * Worker serves one instead of rendering, and never crosses languages.
- */
 import handler from "@tanstack/react-start/server-entry";
 import { describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -63,7 +59,6 @@ describe("static story pages", () => {
     expect(render).not.toHaveBeenCalled();
     expect(res.headers.get("content-language")).toBe("en");
     expect(res.headers.get("x-aidr-cache")).toBe("STATIC");
-    // Same shared-cache and robots policy as a rendered lang-pinned story.
     expect(res.headers.get("cache-control")).toMatch(/^public, /);
     expect(res.headers.get("x-robots-tag")).toBe("index, follow");
   });

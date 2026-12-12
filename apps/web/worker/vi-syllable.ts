@@ -1,28 +1,9 @@
-/**
- * Vietnamese spelling: which written syllables can exist. A syllable is an
- * optional initial consonant, a vowel nucleus (with its o/u glide), an
- * optional final, and at most one tone mark.
- *
- * The rime table follows standard orthography and was checked against
- * Viet74K (github.com/duyet/vietnamese-wordlist, 73,901 entries): it accepts
- * 144,706 of the 144,977 marked syllables there. The 271 it rejects are
- * loanwords with a consonant cluster ("đrô", "prô", "xtơ") and typos in the
- * list ("cưỡì", "ngườí"). The list itself is not shipped: `VI_MARKED_SYLLABLES`
- * comes from permissive sources (scripts/gen-vi-lexicon.ts).
- */
-
 import { VI_MARKED_SYLLABLES } from "./vi-lexicon.js";
 
-/** Combining marks by code point. The formatter turns escapes in string
- * literals into the invisible marks themselves. */
 const marks = (...codes: number[]): ReadonlySet<string> =>
   new Set(codes.map((code) => String.fromCharCode(code)));
-/** Huyền, sắc, ngã, hỏi, nặng. */
 const TONE_MARKS = marks(0x300, 0x301, 0x303, 0x309, 0x323);
-/** Sắc and nặng: the only tones a syllable ending in c, ch, p or t takes. */
 const STOP_TONES = marks(0x301, 0x323);
-/** Breve, circumflex and horn build ă, â, ê, ô, ơ, ư. Any other mark on a
- * Latin letter (ü, ç) makes a foreign word, not a Vietnamese one. */
 const VOWEL_MARKS = marks(0x306, 0x302, 0x31b);
 
 const ONSETS = [
@@ -55,8 +36,6 @@ const ONSETS = [
   "x",
 ] as const;
 
-/** Each vowel nucleus, with its glide, and the finals it takes ("" is an
- * open syllable). */
 const NUCLEUS_FINALS: Readonly<Record<string, readonly string[]>> = {
   a: ["", "c", "ch", "i", "m", "n", "ng", "nh", "o", "p", "t", "u", "y"],
   ă: ["c", "m", "n", "ng", "p", "t"],
@@ -94,9 +73,6 @@ const RIMES: ReadonlySet<string> = new Set(
 
 const STOP_FINAL_RE = /(?:c|ch|p|t)$/;
 
-/** The rimes a toneless lowercase syllable can be read as. "gi" before a
- * consonant is g + i ("gìn"); "qu" carries the glide, so "qua" has the rime
- * "oa" and "quy" the rime "uy". */
 function rimesOf(base: string): string[] {
   const out = [base];
   for (const onset of ONSETS) {
@@ -140,9 +116,6 @@ function isSyllableBase(base: string, tone: string | undefined): boolean {
   );
 }
 
-/** "nơron", "ximăng", "ôtô": a loanword written as one token, each part a
- * syllable and no tone mark anywhere. A garble almost always carries a tone
- * ("nơờn", "độngngững"). */
 function isTonelessCompound(base: string): boolean {
   const memo = new Map<number, boolean>();
   const from = (start: number): boolean => {
@@ -172,19 +145,12 @@ export function isVietnameseSpelling(word: string): boolean {
 
 const WORD_RE = /[\p{L}\p{M}]+/gu;
 const ASCII_RE = /^\p{ASCII}*$/u;
-/** "HĐQT", "UBND": every cased letter is a capital. CJK has no case. */
 const isAcronym = (word: string) =>
   /\p{Lu}/u.test(word) && word === word.toUpperCase();
 
-/** Lowercase, so a name the lexicon lacks ("Hồng Kông") passes. */
 const isUnknownSyllable = (word: string) =>
   word === word.toLowerCase() && !VI_MARKED_SYLLABLES.has(word);
 
-/** Words in a Vietnamese draft that no Vietnamese spelling allows: another
- * script ("t合成", "chiến略", "lầnแรก"), a marked word that is not a
- * syllable ("vượ", "nền tảp", "đặặt", "xây dựers"), or a lowercase syllable
- * no word uses ("nghiễn", "triên"). ASCII words (English, names, kept
- * terms), acronyms, "đ" (đồng) and words the source writes are skipped. */
 export function garbledWords(viText: string, sourceText: string): string[] {
   const source = new Set(
     (sourceText.normalize("NFC").match(WORD_RE) ?? []).map((w) =>

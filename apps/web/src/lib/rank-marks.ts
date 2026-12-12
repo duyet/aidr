@@ -1,11 +1,5 @@
-/** A story the reader had not seen in this day's list, or one that jumped up. */
 export type RankMark = "new" | "up";
 
-/**
- * Compare the last order the reader saw with the order on screen.
- * An empty previous list is the first look, and it stays quiet.
- * "up" is a jump of three places, or a story that entered the top five.
- */
 export function rankMarks(
   previous: readonly string[],
   current: readonly string[]

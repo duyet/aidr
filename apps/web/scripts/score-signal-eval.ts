@@ -55,8 +55,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_GOLD = path.join(here, "fixtures/rank-kinds/gold.json");
 
-/** The #919 proposal: one choice question, at most 10 options. The
- *  definitions follow the gold set's labelling rules. */
 export const KIND_QUESTION = {
   type: "choice" as const,
   instructions: "What kind of AI news story is this?",
@@ -174,7 +172,6 @@ function loadGold(file: string): Map<string, GoldRow> {
   return new Map(parsed.items.map((row) => [row.id, row]));
 }
 
-/** A deterministic sample: the n ids with the smallest id hash order. */
 function sample(items: Item[], n: number): Item[] {
   return [...items].sort((a, b) => a.id.localeCompare(b.id)).slice(0, n);
 }
@@ -206,8 +203,6 @@ async function run(): Promise<void> {
   console.error(
     `run: ${todo.length} to score (${done.size} cached), tag ${tag}`
   );
-  // A timed-out Jev call can reject the response body nobody reads; under
-  // Node that is an unhandled rejection that would end the whole pass.
   process.on("unhandledRejection", (error) => {
     console.error(
       "run: ignored unhandled rejection:",
@@ -220,9 +215,6 @@ async function run(): Promise<void> {
     Array.from({ length: concurrency }, async () => {
       while (next < todo.length) {
         const item = todo[next++] as Item;
-        // Same state as production scoring (`worker/llm/score.ts` scoreOneWithSystemOne).
-        // A miss (mostly 429 on the eval key) waits and retries, so the
-        // pass stays capped instead of recording failures.
         let res = null;
         for (let attempt = 0; attempt < 4 && !res; attempt++) {
           if (attempt > 0) await sleep(20_000 * attempt);
@@ -258,7 +250,6 @@ async function run(): Promise<void> {
   console.error(`run: done, ${failed} failed`);
 }
 
-/** Production decode: `scoreJudgmentFromJev` (argmax level for quality). */
 function argmaxQuality(
   answers: Record<string, SystemOneAnswer>
 ): number | null {
@@ -268,7 +259,6 @@ function argmaxQuality(
   );
 }
 
-/** Probability-weighted quality level, the decode importance already uses. */
 export function expectedQuality(
   answers: Record<string, SystemOneAnswer>
 ): number | null {
@@ -368,7 +358,6 @@ function report(): void {
     `mean input tokens ${fmt(mean(calls.filter((r) => r.answers).map((r) => r.inputTokens)), 0)}`
   );
 
-  // Noise: the same stories scored twice.
   const repeatTag = arg("--repeat-tag");
   if (repeatTag) {
     const again = latest(rows, repeatTag, true);
@@ -396,7 +385,6 @@ function report(): void {
     log(`| kind | | | ${fmt(1 - kindSame / Math.max(1, ids.length))} |`);
   }
 
-  // Perturbation: the same stories without the kind question.
   const noKindTag = arg("--no-kind-tag");
   if (noKindTag) {
     const without = latest(rows, noKindTag, false);
@@ -433,7 +421,6 @@ function report(): void {
     );
   }
 
-  // Quality by source group.
   log(`\n## Quality by source group (histogram of levels 0..9)`);
   log(
     `| group | n | stored q0 | fresh argmax q0 | argmax mean | expected mean | stored hist | argmax hist | expected hist |`
@@ -485,7 +472,6 @@ function report(): void {
     );
   }
 
-  // Kind against the gold set.
   const gold = loadGold(arg("--gold") ?? DEFAULT_GOLD);
   const labelled = [...gold.values()].filter(
     (g) => main.has(g.id) && kindOf(main.get(g.id)!)

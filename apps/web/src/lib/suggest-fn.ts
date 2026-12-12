@@ -18,10 +18,7 @@ export interface SuggestionSummary {
 
 export interface SuggestionInput {
   item_id: string;
-  /** Omitted (or `auto`) for a free-form suggestion; the reviewer decides
-   *  which fields it changes. */
   field?: "title" | "summary" | "auto";
-  /** Language of the displayed text being edited; defaults to `vi`. */
   lang?: "vi" | "en";
   suggestion: string;
   user_id?: string;
@@ -70,8 +67,6 @@ export const submitSuggestion = createServerFn({ method: "POST" })
     const ip = getRequest().cf
       ? (getRequest().headers.get("CF-Connecting-IP") ?? null)
       : null;
-    // Reviewed right away, after the response is sent. The hourly
-    // review-suggestions step picks up anything this does not finish.
     const result = await submitAndReviewSuggestion(
       env as unknown as Env,
       {
@@ -89,8 +84,6 @@ export const submitSuggestion = createServerFn({ method: "POST" })
     return { id: result.id };
   });
 
-/** Polled by the suggest form until the verdict lands. Owner-only: the
- *  user comes from the Clerk session, and another user's id reads as null. */
 export const fetchSuggestionStatus = createServerFn({ method: "GET" })
   .validator((input: { id: string }) => input)
   .handler(async ({ data }): Promise<SuggestionStatusView | null> => {
@@ -99,7 +92,6 @@ export const fetchSuggestionStatus = createServerFn({ method: "GET" })
     const db = (env as { DB?: D1Database }).DB;
     if (!db || typeof data.id !== "string" || !data.id) return null;
     const { getOwnSuggestion } = await import("../../worker/contributions.js");
-    // Primary, not readSession: a replica could still say "reviewing".
     return getOwnSuggestion(db, userId, data.id);
   });
 

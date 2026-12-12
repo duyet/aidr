@@ -15,8 +15,6 @@ struct ContentCacheTests {
   @Test func aBodyAndItsMetaComeBackExactly() throws {
     let cache = ContentCache(directory: dir)
     #expect(cache.read(.feed) == nil)
-    // Clock dates, not whole seconds: a fetch compares the fetchedAt it returned
-    // with the one read back later, so sub-second digits must survive.
     let now = Date()
     let meta = ContentMeta(fetchedAt: now, validatedAt: now.addingTimeInterval(60.123_456), etag: "W/\"abc\"", provisional: true)
     let body = Data("{\"a\":1}\nsecond line\n".utf8)  // a body may contain newlines
@@ -26,7 +24,6 @@ struct ContentCacheTests {
     #expect(entry.meta == meta)
   }
 
-  /// Stored content lists what is saved: a 304 marker next to a story is not a second story.
   @Test func theInventoryCountsEachKindOnce() throws {
     let cache = ContentCache(directory: dir)
     #expect(cache.inventory() == ContentInventory())
@@ -161,7 +158,6 @@ struct ContentCacheTests {
     let cache = ContentCache(directory: dir, evictableLimit: 10_000)
     let meta = ContentMeta(fetchedAt: Date())
     try cache.write(Data(count: 100), meta: meta, for: .story("aaaaaaaa"))
-    // Two files of about 200 bytes pass a limit of 300 only when the second write scans.
     try ageStories(cache, [("aaaaaaaa", 300)])
     let probe = ContentCache(directory: dir, evictableLimit: 300)
     try probe.write(Data(count: 100), meta: meta, for: .story("bbbbbbbb"))

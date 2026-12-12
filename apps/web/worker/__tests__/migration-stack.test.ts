@@ -47,8 +47,6 @@ describe("full D1 migration stack", () => {
       expect(db.prepare("PRAGMA integrity_check").get()).toEqual({
         integrity_check: "ok",
       });
-      // Core pipeline tables must survive the whole stack. A later migration
-      // that drops or renames one would break ingest/publish silently.
       expect(tableNames(db)).toEqual(
         expect.arrayContaining(["items", "tldr_snapshots", "subscribers"])
       );

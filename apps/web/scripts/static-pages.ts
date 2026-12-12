@@ -76,7 +76,6 @@ async function liveManifest(base: string, now: number) {
   return parseStaticManifest(await res.json()).pages;
 }
 
-/** Every story URL in the sitemap's month shards. */
 async function sitemapStories(base: string): Promise<SitemapStory[]> {
   const index = await (await get(`${base}/sitemap.xml`)).text();
   const shards = [
@@ -95,7 +94,6 @@ async function sitemapStories(base: string): Promise<SitemapStory[]> {
   return stories;
 }
 
-/** Build files the live site serves now: its own build plus retained ones. */
 async function liveAssets(base: string, now: number): Promise<Set<string>> {
   const res = await get(`${base}/${ASSET_HISTORY_PATH}?t=${now}`);
   if (!res.ok) throw new Error(`${ASSET_HISTORY_PATH} -> HTTP ${res.status}`);

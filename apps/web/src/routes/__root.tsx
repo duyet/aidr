@@ -57,8 +57,6 @@ import { VIEWPORT_META_CONTENT } from "../lib/viewport";
 export const Route = createRootRoute({
   validateSearch: validateRootSearch,
   search: {
-    // Neutral child routes expose removal metadata so the root rule does not
-    // re-add a locale that the child already normalized away.
     middlewares: [
       ({ search, next }) => preserveRootLangFromMiddleware(search, next),
     ],
@@ -84,8 +82,6 @@ export const Route = createRootRoute({
           throw redirect({ href, statusCode: 307 });
         }
       }
-      // The privacy policy has a full Vietnamese text, so its document
-      // language follows the request. Other neutral pages stay English.
       return {
         lang: "en" as const,
         navigationLang: resolution.lang,
@@ -141,21 +137,14 @@ export const Route = createRootRoute({
           search,
           status: routeStatus,
         }),
-        // Catch-all owns head() + Worker 404 rewrite. Emitting SITE_TITLE
-        // here would win over the splat's localized title.
         ...(notFoundOwnsTitle ? [] : [{ title: SITE_TITLE }]),
         {
           name: "description",
           content: SITE_DESCRIPTION,
         },
-        // Safari on iPhone shows the App Store install banner on every page.
         ...iosSmartBannerMeta(),
       ],
       links: [
-        // Icon order matters: browsers and crawlers take the last valid
-        // `rel="icon"`, so the SVG goes last and stays the modern default
-        // while the rasters cover engines that skip SVG. Yandex Webmaster
-        // wants "SVG or 120x120" and we ship both.
         { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
         {
           rel: "icon",
@@ -179,16 +168,6 @@ export const Route = createRootRoute({
           type: "application/xml",
           href: `${SITE_URL}/sitemap.xml`,
         },
-        // NOTE: no font preload here, on purpose — see the measurement in
-        // src/fonts.css. Under `font-display: optional` the browser only uses
-        // a face that is ready inside a ~100 ms block period, and a 1.6 Mbps
-        // link cannot deliver 28 KB in 100 ms. The preload therefore can
-        // never win the race, and while it competes for the pipe it costs
-        // the render-blocking stylesheet: measured cold, preloading both
-        // body subsets moved the LCP element render delay from 1,016 ms
-        // (no preload) to 1,332 ms — a 316 ms regression in exchange for
-        // bytes that would have been discarded.
-        // One origin, under Lighthouse's four-origin advice.
         {
           rel: "preconnect",
           href: "https://j.duyet.net",
@@ -234,22 +213,13 @@ function RootComponent() {
         `${current.pathname}${current.search}${current.hash}`,
         next
       );
-      // Same entry in another language: keep its history state, which can
-      // carry a subscribe link (url-privacy.ts).
       void navigate({ href, replace: true, state: true });
     }
   };
 
-  // Render defaults on the server / first client paint to avoid a hydration
-  // mismatch, then apply anything persisted in localStorage once mounted.
   const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
   const prefsLoadedRef = useRef(false);
 
-  // `?font=serif|sans` and `?fs=0.85..1.25` override the reader font
-  // face / text size for this visit, so a shared link can show the page in
-  // the sharer's style: https://aidr.today/<story>?lang=vi&font=serif&fs=1.15.
-  // They never write to storage; the prefs panel still holds the reader's
-  // own choice.
   const [urlFont, setUrlFont] = useState<Prefs["font"] | null>(null);
   const [urlFontSize, setUrlFontSize] = useState<number | null>(null);
   useEffect(() => {
@@ -283,8 +253,6 @@ function RootComponent() {
   return (
     <html lang={documentLang} suppressHydrationWarning>
       <head>
-        {/* The Worker puts the URL privacy boot script ahead of this head
-            (ssr-head.ts), before any vendor script can read the URL. */}
         <HeadContent />
       </head>
       <body>
@@ -298,9 +266,6 @@ function RootComponent() {
                   {...readerDataAttrs(prefs)}
                   suppressHydrationWarning
                 >
-                  {/* Amber brand accent + compact reader typography are scoped
-                      to .news-content (HeaderBar + main). The reader background
-                      swatch is on .app-shell so it paints the whole page. */}
                   <div
                     className="news-content relative z-10 flex flex-grow flex-col"
                     style={readerVars}
@@ -321,9 +286,6 @@ function RootComponent() {
         </LangContext.Provider>
         <Analytics />
         <PageViewTracker />
-        {/* Client-side only: registers the read-only WebMCP tools in an
-            effect, and is a no-op without the Cloudflare bridge. Nothing
-            WebMCP-related is server-rendered. */}
         <WebMcpTools />
         <Scripts />
       </body>

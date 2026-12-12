@@ -1,9 +1,3 @@
-/**
- * The deliver page is split into one module per channel plus shared preview
- * pieces. These render each piece with React's server renderer so a pass
- * means the copy, links, and bilingual switch still reach the HTML — the
- * split must not drop a CTA or leave a tab rendering the wrong language.
- */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -51,8 +45,6 @@ describe("NewTabMock", () => {
     expect(vi).toContain("Xem thêm ↓");
   });
 
-  // The preview promises the same result as the real new tab, so each part
-  // of that page has to be present: losing one makes the preview misleading.
   it("shows every part of the real new tab", () => {
     for (const html of [en, vi]) {
       expect(html).toContain("Get AI;DR");
@@ -73,17 +65,12 @@ describe("NewTabMock", () => {
   });
 
   it("stays decorative: hidden from assistive tech, nothing focusable", () => {
-    // React hoists an image preload <link> ahead of the root element.
     expect(en).toMatch(/^(<link[^>]*>)?<div[^>]*aria-hidden="true"/);
     expect(en).not.toMatch(/<(a|button|input)\b/);
   });
 });
 
 describe("ChannelSplit", () => {
-  // The point of the layout is that a control and its result are read side by
-  // side. Assert the pairing structurally: two columns at `lg`, and the
-  // controls first in the DOM — which is also the reading order on a phone,
-  // where the columns stack.
   it("puts the controls in the left column and the preview in the right", () => {
     const html = renderToStaticMarkup(
       <ChannelSplit controls={<p>controls</p>} preview={<p>preview</p>} />
@@ -93,9 +80,6 @@ describe("ChannelSplit", () => {
     expect(html.indexOf("controls")).toBeLessThan(html.indexOf("preview"));
   });
 
-  // Each channel's controls must render before its own preview, or the split
-  // silently degrades to the old stacked page. Markers are chosen from each
-  // channel's two halves: a control it owns, and its preview frame.
   for (const [name, control, preview] of [
     ["ChromeChannel", "Chrome Web Store", "chrome://newtab"],
     ["TelegramChannel", TELEGRAM_HANDLE, "AI news today"],
@@ -160,10 +144,8 @@ describe("DigestPreview", () => {
     );
     expect(html).toContain('src="/api/subscribe/preview?lang=en&amp;n=3"');
     expect(html).toContain("Hộp thư: AI;DR");
-    // Pending state is visible and the frame respects reduced motion.
     expect(html).toContain("Đang tải bản xem trước");
     expect(html).toContain("motion-reduce:transition-none");
-    // The subject is short by design; it must never be clipped with "…".
     expect(html).not.toContain('truncate">AI;DR<');
   });
 });

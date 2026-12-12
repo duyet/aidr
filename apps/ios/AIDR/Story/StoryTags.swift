@@ -1,10 +1,6 @@
 import AIDRKit
 import SwiftUI
 
-/// The story's tags as wrapping text links, each in its own hue when the reader
-/// highlights by topic. No capsules: the colour is the whole affordance. The
-/// rows sit close, like lines of text: each tag keeps a 32 pt tall tap area,
-/// and the gap between rows is small, so the block does not read as a list.
 struct StoryTags: View {
   let tags: [String]
 
@@ -31,12 +27,8 @@ struct StoryTags: View {
   }
 }
 
-/// Lays children left to right and wraps to a new line when the row is full.
-/// Measuring and placing share `FlowRows.rows`, so the height reported is the
-/// height filled.
 struct FlowLayout: Layout {
   var spacing: CGFloat = 8
-  /// The gap between rows. Nil uses `spacing`.
   var lineSpacing: CGFloat? = nil
 
   private var rowGap: CGFloat { lineSpacing ?? spacing }

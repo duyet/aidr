@@ -8,11 +8,6 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
-/**
- * J and K step to the next and previous story while the drawer is open.
- * Typing, a modifier and any layer above the drawer (the image zoom, the
- * sign-in prompt) keep their own keys.
- */
 export function useNeighborKeys(step: (direction: 1 | -1) => void): void {
   const stepRef = useRef(step);
   stepRef.current = step;

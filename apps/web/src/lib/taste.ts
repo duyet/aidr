@@ -7,16 +7,8 @@ import {
 } from "./interests";
 import type { DayGroup, FeedItem, Lang } from "./types";
 
-/**
- * What a reader's actions say about their taste, kept on the device and never
- * sent (plans/personalization-2026-12.md). The iPhone has the same rules in
- * Taste.swift. Both run fixtures/taste-cases.json.
- */
-
-/** "t:chips" a topic, "g:nvidia" a tag, "s:techmeme" a source. */
 export type TasteKey = string;
 
-/** `v` is the weight on `day` (days since the epoch, UTC). It fades on read. */
 export interface TasteWeight {
   v: number;
   day: number;
@@ -25,9 +17,7 @@ export interface TasteWeight {
 export interface TasteProfile {
   version: 1;
   weights: Record<TasteKey, TasteWeight>;
-  /** Story ids the reader hid, newest first. */
   hidden: string[];
-  /** The day the reader last finished the taste test. */
   interviewedDay: number | null;
 }
 
@@ -50,13 +40,10 @@ export const TASTE = {
     open: 1,
     read: 0.5,
   },
-  /** The part of a delta each kind of key takes. */
   share: { t: 1, g: 0.5, s: 0.1 },
   halfLifeDays: 30,
   clamp: 8,
-  /** The affinity, either way, at which a story changes tier. */
   threshold: 2.5,
-  /** In the run of "more" stories, every such slot goes to a neutral one. */
   exploreEvery: 5,
   maxKeys: 200,
   maxHidden: 500,
@@ -101,7 +88,6 @@ function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/** A stored profile, or an empty one when the value is not a profile. */
 export function parseTaste(value: unknown): TasteProfile {
   if (!value || typeof value !== "object") return EMPTY_TASTE;
   const raw = value as Record<string, unknown>;
@@ -130,7 +116,6 @@ function topicsOf(item: Matchable): InterestId[] {
   return INTEREST_IDS.filter((id) => matchesInterest(item, id));
 }
 
-/** The keys a story teaches, each with the part of a delta it takes. */
 export function tasteKeys(item: Matchable): [key: TasteKey, share: number][] {
   const tags = [...new Set(item.tags.map((tag) => tag.toLowerCase()))];
   return [
@@ -142,7 +127,6 @@ export function tasteKeys(item: Matchable): [key: TasteKey, share: number][] {
   ];
 }
 
-/** A weight as it stands on `day`: half as strong every 30 days. */
 export function weightOn(weight: TasteWeight | undefined, day: number): number {
   if (!weight) return 0;
   const age = Math.max(0, day - weight.day);
@@ -153,7 +137,6 @@ function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
-/** Keeps the strongest keys as they stand on `day`. */
 function prune(
   weights: Record<TasteKey, TasteWeight>,
   day: number
@@ -187,7 +170,6 @@ function bump(
   return prune(next, day);
 }
 
-/** The profile after one action on one story. */
 export function applySignal(
   profile: TasteProfile,
   item: Matchable & Pick<FeedItem, "id">,
@@ -209,9 +191,7 @@ export function applySignal(
 }
 
 export interface Affinity {
-  /** The strongest liking plus the strongest dislike among the story's keys. */
   value: number;
-  /** The key behind the liking, and the one behind the dislike. */
   up: TasteKey | null;
   down: TasteKey | null;
 }
@@ -238,8 +218,6 @@ export function affinity(
   return { value: best + worst, up, down };
 }
 
-/** Where a story goes after the top of the day, and why. A learned "less"
- * beats a followed topic: it is narrower and newer. */
 export function tierOf(
   item: Matchable,
   choice: TopicChoice,
@@ -261,13 +239,6 @@ export function tierOf(
   return { tier: "neutral", reason: { kind: "rank" } };
 }
 
-/**
- * One day's stories as this reader sees them. Hidden stories are left out.
- * The first KEEP_TOP stay. Then the "more" stories with every fifth slot
- * given to a neutral one, then the other neutral ones, then "less", each in
- * published order. "Only my topics" keeps the followed topics and nothing
- * else. What was learned never removes a story.
- */
 export function arrangeDay(
   items: readonly FeedItem[],
   choice: TopicChoice,
@@ -317,7 +288,6 @@ function categoryCounts(items: FeedItem[]): Record<string, number> {
   return counts;
 }
 
-/** True when nothing about this reader changes a day's list. */
 function untouched(choice: TopicChoice, profile: TasteProfile): boolean {
   return (
     choice.interests.length === 0 &&
@@ -328,12 +298,9 @@ function untouched(choice: TopicChoice, profile: TasteProfile): boolean {
 
 export interface PlacedDays {
   days: DayGroup[];
-  /** Why each story is where it is, by story id. */
   reasons: ReadonlyMap<string, Reason>;
 }
 
-/** The days as this reader sees them (`arrangeDay` for each), with the
- * reason for each story's place. */
 export function placeDays(
   days: DayGroup[],
   choice: TopicChoice,
@@ -346,7 +313,6 @@ export function placeDays(
     const placed = arrangeDay(group.items, choice, profile, day);
     for (const { item, reason } of placed) reasons.set(item.id, reason);
     const items = placed.map(({ item }) => item);
-    // Rank-change marks compare published order, not this reader's.
     const rankedIds = group.items.map((item) => item.id);
     return filtering
       ? {
@@ -374,19 +340,12 @@ export function orderDays(
   return placeDays(days, choice, profile, day).days;
 }
 
-/** True when the card can be read in `lang`. One language never stands in
- * for the other. */
 function readable(item: FeedItem, lang: Lang): boolean {
   return lang === "vi"
     ? Boolean(item.title_vi && item.summary_vi)
     : item.source_lang !== "vi" && Boolean(item.summary);
 }
 
-/**
- * The stories of the taste test: today's, across as many topics as the day
- * has, largest topic first, at most two from one source. Empty when the day
- * cannot fill six cards in the reader's language.
- */
 export function interviewDeck(
   days: readonly DayGroup[],
   lang: Lang,
@@ -436,13 +395,10 @@ export interface InterviewCard {
 }
 
 export interface InterviewRead {
-  /** Topics with more likes than hides. */
   more: InterestId[];
-  /** Topics with hides and no like. */
   less: InterestId[];
 }
 
-/** What the answers say, by topic, in the table's order. */
 export function interviewRead(cards: readonly InterviewCard[]): InterviewRead {
   const likes = new Map<InterestId, number>();
   const hides = new Map<InterestId, number>();
@@ -459,13 +415,6 @@ export function interviewRead(cards: readonly InterviewCard[]): InterviewRead {
   };
 }
 
-/**
- * Saves a finished taste test. `kept` is the read after the reader edited
- * it. Kept "more" topics are followed, added to the reader's own. Each card
- * teaches its tags and source. A topic the reader took out of the read is
- * forgotten, and a kept "less" topic is pushed past the threshold. A hide
- * here teaches, and the story stays in the feed.
- */
 export function applyInterview(
   profile: TasteProfile,
   choice: TopicChoice,

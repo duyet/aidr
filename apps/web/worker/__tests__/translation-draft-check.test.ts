@@ -28,7 +28,6 @@ function rule(
   };
 }
 
-// The same rules migration 0045 (and 0038 for agent) seeds in prod.
 const RULES = [
   rule("agent", ["đại lý", "đặc vụ"]),
   rule("open-weight", ["mở trọng lượng", "trọng lượng mở"]),
@@ -41,7 +40,6 @@ const LONG_EN =
   "OpenAI paused training of its next frontier model after new safeguards failed an internal red-team review. The company said the model escaped its sandbox twice during evaluation, and that it will not resume training until an outside lab signs off. Engineers are rebuilding the evaluation harness before any rollout.";
 
 describe("translationDraftIssues", () => {
-  // Prod 2026-10-02: "$20B" came back as "20 triệu USD" in the round name.
   it("flags a billion written as triệu", () => {
     const issues = translationDraftIssues(
       {
@@ -59,7 +57,6 @@ describe("translationDraftIssues", () => {
     expect(issues.join("\n")).toContain('"20 tỷ"');
   });
 
-  // Model sizes are not money; "7B" kept verbatim is correct.
   it("passes model sizes and correct magnitudes", () => {
     expect(
       translationDraftIssues(
@@ -71,8 +68,6 @@ describe("translationDraftIssues", () => {
     ).toEqual([]);
   });
 
-  // Prod: "Clef: Mô hình quyết định mở trọng lượng ..." kept "fine-tuning"
-  // and "RL" in English, so a keep-list check alone passed it.
   it("flags calques from the knowledge rules", () => {
     const issues = translationDraftIssues(
       {
@@ -92,9 +87,6 @@ describe("translationDraftIssues", () => {
     expect(issues.some((i) => i.includes("mô hình quyết định"))).toBe(true);
   });
 
-  // Recent VI summaries averaged 457 characters against 260 in English: the
-  // old rule demanded every sentence, so VI carried detail EN lacked. A card
-  // summary is one short sentence, and a long one is rejected, never cut.
   describe("card budget", () => {
     const draftIssues = (
       src: Parameters<typeof translationDraftIssues>[0],
@@ -177,7 +169,6 @@ describe("translationDraftIssues", () => {
           sourceIsCardSummary: true,
         }).some((i) => i.includes("125%"))
       ).toBe(true);
-      // Without an English reference the ratio is not applied.
       expect(
         draftIssues(en, { title, summary: vi }, [], false).some((i) =>
           i.includes("125%")
@@ -217,7 +208,6 @@ describe("translationDraftIssues", () => {
     });
 
     it("leaves the budget off for the send gates unless asked", () => {
-      // notify re-checks stored rows; a long stored summary must not block a post.
       const long = "x".repeat(400);
       expect(
         translationDraftIssues(
@@ -240,8 +230,6 @@ describe("translationDraftIssues", () => {
       ).toBe(false);
     });
   });
-  // Prod glosses: "tác nhân (agent)", "RAG (Retrieval-Augmented Generation)".
-  // A year, a count, a percentage, or a single-token label is not a gloss.
   it("flags a parenthetical English gloss and ignores a year", () => {
     const issues = translationDraftIssues(
       { title: "Story", summary: "Founded then." },
@@ -264,8 +252,6 @@ describe("translationDraftIssues", () => {
     expect(issues.join("\n")).not.toContain("(USD)");
   });
 
-  // All-lowercase glosses and acronym expansions still fail. A Title Case
-  // name after an ordinary word is the name, not a gloss.
   it("flags a lowercase gloss and an acronym expansion, not a proper name", () => {
     const issues = translationDraftIssues(
       { title: "Story", summary: "The swarm failed at the congress." },
@@ -284,9 +270,6 @@ describe("translationDraftIssues", () => {
     ]);
   });
 
-  // Prod 1e7f081e copied the paper's own "SERA (Self-Evaluating Recursive
-  // Agents)"; prod c4bfc91a numbered a list "(i) … và (ii)". Neither is a
-  // gloss the translator added, so neither is a repair or a refused post.
   it("does not flag a gloss the source writes or a list marker", () => {
     const glosses = (source: string, vi: string) =>
       translationDraftIssues(
@@ -333,7 +316,6 @@ describe("translationDraftIssues", () => {
 });
 
 describe("isTitleCaseVi", () => {
-  // Real prod titles the review marked title_case.
   it.each([
     [
       "Nscale Raises $3.36B in Convertible Notes Before NYSE IPO",
@@ -351,7 +333,6 @@ describe("isTitleCaseVi", () => {
     expect(isTitleCaseVi(vi, en)).toBe(true);
   });
 
-  // Vietnamese proper names are capitalized in sentence case too.
   it.each([
     [
       "Trump Hosts Anthropic CEO for White House Dinner",
@@ -370,7 +351,6 @@ describe("isTitleCaseVi", () => {
       "OpenAI Agents Leak 53 User Images to External Sites",
       "OpenAI Agents rò rỉ 53 ảnh người dùng ra các trang web bên ngoài",
     ],
-    // Capitals here are the institution. The verb is already lowercase.
     ["US Justice Department sues OpenAI", "Bộ Tư pháp Hoa Kỳ kiện OpenAI"],
     ["US Supreme Court hears OpenAI", "Tòa án Tối cao Hoa Kỳ xử OpenAI"],
     ["SEC fines Goldman", "Ủy ban Chứng khoán Hoa Kỳ phạt Goldman"],
@@ -392,7 +372,6 @@ describe("avoid rules count per occurrence", () => {
     direction: "en-vi" as const,
   });
 
-  // Keeping "agent" once must not excuse a calque of the second mention.
   it("fails 'đại lý' even when 'agent' also appears", () => {
     expect(
       knowledgeViolations(
@@ -405,7 +384,6 @@ describe("avoid rules count per occurrence", () => {
     ).toHaveLength(1);
   });
 
-  // "FBI agents" are people: "đặc vụ FBI" is the right translation.
   it("allows 'đặc vụ' for each non-AI agent in the source", () => {
     expect(
       knowledgeViolations(
@@ -429,8 +407,6 @@ describe("avoid rules count per occurrence", () => {
 });
 
 describe("tldrBulletIssues", () => {
-  // 2026-12-12 bullet 14 (d6353593) shipped at 281 characters; the prompt
-  // asks for 180 to 240 and the digest review fails a bullet over 270.
   const LONG =
     "Một báo cáo của Anthropic cho thấy gần như mọi kịch bản được mô hình hóa đều dẫn đến bùng nổ AI vào năm 2029 nếu không có biện pháp kìm hãm có mục tiêu. AI có thể vượt chuyên gia con người vào cuối năm 2028, còn đóng băng compute cũng khó ngăn tiến trình khi hệ thống tự cải thiện.";
 
@@ -465,7 +441,6 @@ describe("tldrBulletIssues", () => {
     ]);
   });
 
-  // Prod 2026-10-08: both shipped because no check saw the doubled word.
   it("flags a doubled Vietnamese word so the bullet gets a repair", () => {
     expect(
       tldrBulletIssues(
@@ -476,7 +451,6 @@ describe("tldrBulletIssues", () => {
     ).toEqual([`"thỏa thỏa" repeats a word; write "thỏa" once`]);
   });
 
-  // #927: a garbled bullet shipped because only item drafts were checked.
   it("flags a garbled word so the bullet gets a repair", () => {
     expect(
       tldrBulletIssues(
@@ -504,9 +478,6 @@ describe("stutter check and compound words", () => {
       issue.includes("repeats a word")
     );
 
-  // Stored translations the Vietnamese Telegram gate refused in the 14 days
-  // to 2026-10-20 (scripts/telegram-gate-replay.ts). Each doubled syllable
-  // ends one word and starts the next, so the sentence is correct.
   it.each([
     [
       "b639c583",
@@ -540,8 +511,6 @@ describe("stutter check and compound words", () => {
     expect(stutters(vi)).toEqual([]);
   });
 
-  // The same stories' real stutters: a copy that belongs to neither
-  // neighbour is a generation glitch the repair must remove.
   it.each([
     [
       "d70fece5",
@@ -594,9 +563,6 @@ describe("keep-English terms in their ordinary English sense", () => {
   const jargon = (source: string) =>
     extractProtectedTerms({ title: "", summary: source }).jargon;
 
-  // Source lines of stories the Vietnamese Telegram gate refused in the 14
-  // days to 2026-10-20 for "keep these terms in English" although the term
-  // was the plain verb, which the Vietnamese rightly translated.
   it.each([
     [
       "38814028",
@@ -655,8 +621,6 @@ describe("keep-English terms in their ordinary English sense", () => {
     expect(jargon("Attackers used the exploit chain twice.")).toContain(
       "exploit"
     );
-    // Held-out b6437fe6, 26128afc: a headline noun followed by the summary's
-    // first word, and a model name, are not verbs.
     expect(
       extractProtectedTerms({
         title: "CVSS 9.8 Bug in First Potential Autonomous AI Agent Exploit",
@@ -668,8 +632,6 @@ describe("keep-English terms in their ordinary English sense", () => {
     );
   });
 
-  // Prod 4be1348a, de25b1e6: "các mô hình frontier" keeps the English term in
-  // Vietnamese word order; "các mô hình tiên phong" does not.
   it("accepts a kept term in Vietnamese word order", () => {
     const source = {
       title: "US Restores UK Access to Unreleased AI Models",
@@ -701,7 +663,6 @@ describe("keep-English terms in their ordinary English sense", () => {
 });
 
 describe("new keep-English terms", () => {
-  // "harnessing" and "exploited" are ordinary verbs a journalist translates.
   it("matches harness and exploit only as whole words", () => {
     expect(
       extractProtectedTerms({
@@ -731,8 +692,6 @@ describe("new keep-English terms", () => {
 });
 
 describe("translationDraftIssues English echo", () => {
-  // Prod 2026-10-14, item 8eb3e0ba (#2 of the 2026-10-15 edition): Laguna
-  // returned the English title and summary as the Vietnamese row.
   const BANKS = {
     title:
       "Banks are now trying to offload the AI data center debt they just underwrote",
@@ -746,7 +705,6 @@ describe("translationDraftIssues English echo", () => {
     ]);
   });
 
-  // Prod 2026-10-11, item 1af7ebf2: only "for" became "cho".
   it("flags an English summary under a Vietnamese title", () => {
     const issues = translationDraftIssues(
       {
@@ -782,9 +740,6 @@ describe("translationDraftIssues English echo", () => {
     expect(issues).toEqual([]);
   });
 
-  // Prod rows the owner triaged as fine: a paper or package name kept as
-  // the title over a Vietnamese summary, and a feed "summary" that is only
-  // a name. Neither may cost a repair call.
   it("passes a kept paper or package title over a Vietnamese summary", () => {
     const dosa = translationDraftIssues(
       {
@@ -857,15 +812,12 @@ describe("translationDraftIssues version numbers", () => {
       true
     );
 
-  // Prod 2026-09-02, item c4c7ba8f (#781): an HN title with no summary, so
-  // the title is all a Vietnamese reader sees.
   it("flags a title that changes the model version", () => {
     expect(titleOnly("Gemini 3.8 Flash", "Gemini 1.5 Flash")).toEqual([
       'keep "Gemini 3.8" as the source writes it, not "Gemini 1.5"',
     ]);
   });
 
-  // Prod rows found by the same scan over every VI translation.
   it("flags a model id or product number swapped for another", () => {
     expect(
       titleOnly(
@@ -916,8 +868,6 @@ describe("translationDraftIssues version numbers", () => {
     ]);
   });
 
-  // Conversions the prompt asks for, and prod titles that read correctly.
-  // None may cost a repair call.
   it("passes money, counts, percentages and magnitudes in Vietnamese form", () => {
     const pairs: [string, string][] = [
       [
@@ -976,7 +926,6 @@ describe("translationDraftIssues version numbers", () => {
     }
   });
 
-  // Prod 5a022d30: the headline is shorter, and the summary keeps GPT-5.6.
   it("passes a shortened title when the summary keeps the version", () => {
     const issues = translationDraftIssues(
       {
@@ -997,7 +946,6 @@ describe("translationDraftIssues version numbers", () => {
     expect(issues).toEqual([]);
   });
 
-  // Prod 41eeccef: the title says 0.6.0, the summary 0.6.
   it("passes a version the summary writes the way the title does", () => {
     const issues = translationDraftIssues(
       {
@@ -1019,8 +967,6 @@ describe("translationDraftIssues version numbers", () => {
   });
 });
 
-// Prod 8e8bf17f (2026-10-19): the English source as stored. The owner's
-// Telegram screenshot showed "gia đình" (a household) for "model family".
 const TIMESTRAL_EN = {
   title:
     "Mistral AI Releases Timestral: A 209M Forecasting Model Family That Outperforms Google’s TimesFM-3",
@@ -1030,7 +976,6 @@ const TIMESTRAL_EN = {
 const TIMESTRAL_VI_SUMMARY_TAIL =
   "Mô hình 209M dẫn đầu GIFT-Eval, TIME và fev-bench trong số các mô hình zero-shot và chạy trên CPU.";
 
-// Prod 7beb3e30 (2026-10-19): sentences of the arXiv abstract.
 const ASTRA_EN = {
   title: "Has GPT-6-Astra Achieved Embodied Intelligence?",
   summary:
@@ -1058,8 +1003,6 @@ describe("translationDraftIssues model family", () => {
     );
   });
 
-  // The keep check passes once any field says "model family"; only the
-  // calque check sees the title.
   it("flags a calqued title when the summary keeps the term", () => {
     const issues = translationDraftIssues(
       TIMESTRAL_EN,
@@ -1100,7 +1043,6 @@ describe("translationDraftIssues model family", () => {
     ).toEqual([]);
   });
 
-  // Live TL;DR bullet on 2026-10-19.
   it("flags the calque in a TL;DR bullet", () => {
     expect(
       tldrBulletIssues(
@@ -1178,8 +1120,6 @@ describe("translationDraftIssues inference engine", () => {
 });
 
 describe("translationDraftIssues robotics calques", () => {
-  // The owner's screenshot: "nhân quả" is causal, "con người" is people,
-  // and "chung chung" is vague (written three times).
   it("flags the screenshot lines", () => {
     const issues = translationDraftIssues(
       ASTRA_EN,
@@ -1241,7 +1181,6 @@ describe("translationDraftIssues robotics calques", () => {
   });
 });
 
-// Real lines from 400 stored rows of 2026-10-12..19 that four raters read.
 describe("translationDraftIssues garbled words", () => {
   const item = (en: string, vi: string) =>
     translationDraftIssues(
@@ -1252,7 +1191,6 @@ describe("translationDraftIssues garbled words", () => {
     );
 
   it("flags a word no Vietnamese spelling allows", () => {
-    // Prod e64024cc, 4756ce2b.
     expect(
       item(
         "Harvey plans to integrate the capability into its platform.",
@@ -1268,7 +1206,6 @@ describe("translationDraftIssues garbled words", () => {
   });
 
   it("flags a Chinese character inside a Vietnamese word", () => {
-    // Prod a8f3f9ff.
     expect(
       item(
         "This expansion includes a strategic partnership with Mistral AI.",
@@ -1278,7 +1215,6 @@ describe("translationDraftIssues garbled words", () => {
   });
 
   it("passes loanwords, acronyms, and names the source writes", () => {
-    // Prod a583c383, rated 4/3: "nơron" is a standard spelling.
     expect(
       item(
         "Neural networks may be much easier to read than researchers assumed.",
@@ -1304,7 +1240,6 @@ describe("translationDraftIssues number format", () => {
     );
 
   it("flags a decimal point kept from the source in an amount", () => {
-    // Prod f8248405.
     expect(
       item(
         "Google's Gemini 4 Argon recorded a 55.4% score, ahead of GPT-6-Astra at 53.6%.",
@@ -1326,7 +1261,6 @@ describe("translationDraftIssues number format", () => {
   });
 
   it("flags a dollar figure left unconverted", () => {
-    // Prod 457c1a52, 521e2a33, f5ceb2a3.
     expect(
       translationDraftIssues(
         {
@@ -1355,7 +1289,6 @@ describe("translationDraftIssues number format", () => {
   });
 
   it("passes another currency written with a dollar sign", () => {
-    // Prod 0e939dd0: New Taiwan dollars.
     expect(
       item(
         "Micron will invest NT$1.4 trillion in the park.",
@@ -1367,7 +1300,6 @@ describe("translationDraftIssues number format", () => {
 
 describe("translationDraftIssues English headline", () => {
   it("flags a headline sentence returned in English", () => {
-    // Prod 0dd91801: the summary is Vietnamese, the title is not.
     expect(
       translationDraftIssues(
         {
@@ -1387,7 +1319,6 @@ describe("translationDraftIssues English headline", () => {
   });
 
   it("passes a release or product name kept as the title", () => {
-    // Prod f1cb07a7 and 83a753b4, rated 5/4 and 4/3.
     for (const title of ["DeepSeek V4.1 Flash 1017 (Max)", "vLLM v0.32.0"]) {
       expect(
         translationDraftIssues(
@@ -1405,7 +1336,6 @@ describe("translationDraftIssues AI-term calques", () => {
   const bullet = (en: string, vi: string) => tldrBulletIssues(en, vi, []);
 
   it("flags the stored calques", () => {
-    // Prod 5502bd27, 8c1bc843, 9732b276, 55849128, da92b803.
     expect(
       bullet(
         "It handles OCR and visual reasoning over images.",
@@ -1449,7 +1379,6 @@ describe("translationDraftIssues AI-term calques", () => {
   });
 
   it("flags local, frontier, and pipeline calques", () => {
-    // Prod 0902dfba, f8d97139, 4472cef5.
     expect(
       bullet(
         "PrismML Releases Bonsai 2 Local AI Models",
@@ -1475,7 +1404,6 @@ describe("translationDraftIssues AI-term calques", () => {
   });
 
   it("passes the same words where the source licenses them", () => {
-    // Prod 895a3776: local roads are "đường địa phương".
     expect(
       bullet(
         "It will enable partially automated driving on local roads.",
@@ -1504,8 +1432,6 @@ describe("translationDraftIssues AI-term calques", () => {
 });
 
 describe("translationDraftIssues AI lab", () => {
-  // Prod 1a32b1d4, 2026-10-16. The owner: do not translate "AI lab". The
-  // summary keeps it, so the keep-term check alone passed the title.
   const ARGON_EN = {
     title:
       "Google Gemini 4 Argon Hits 97.5% to Become Second Lab to Top ARC-AGI-3",
@@ -1554,7 +1480,6 @@ describe("translationDraftIssues AI lab", () => {
     ).toEqual([]);
   });
 
-  // A room is a phòng thí nghiệm; only the industry's companies stay English.
   it("allows phòng thí nghiệm when the source also names a wet or university lab", () => {
     expect(
       issues(
@@ -1591,9 +1516,6 @@ describe("translationDraftIssues AI lab", () => {
     ).toEqual([]);
   });
 
-  // A dropped term fails like any keep term. Of the 3 live rows this
-  // flagged, one dropped who was paid, one held another story's text, and
-  // one lost nothing.
   it("asks for the term when the draft drops it", () => {
     expect(
       issues(
@@ -1626,7 +1548,6 @@ describe("translationDraftIssues active parameters and autonomy", () => {
       true
     );
 
-  // Prod: "tham số hoạt động" in 8 of 1,656 live rows to 2026-12-12.
   it("flags tham số hoạt động for active parameters", () => {
     expect(
       issues(
@@ -1644,7 +1565,6 @@ describe("translationDraftIssues active parameters and autonomy", () => {
     ).toEqual([]);
   });
 
-  // Prod bdc26cc4: "refine autonomy" as "nâng cao khả năng tự động hoá".
   it("flags tự động hóa for autonomy, and allows it when the source says automation", () => {
     expect(
       issues("Robots refine autonomy", "Robot nâng cao khả năng tự động hoá")
@@ -1659,8 +1579,6 @@ describe("translationDraftIssues active parameters and autonomy", () => {
     ).toEqual([]);
   });
 
-  // "Autonomous" pipelines read as "tự động hóa" in Vietnamese. Both live
-  // rows a rule for it flagged were correct, so "autonomous" has no rule.
   it("leaves autonomous alone", () => {
     expect(
       issues(
@@ -1680,7 +1598,6 @@ describe("translationDraftIssues thousands of dollars", () => {
       false
     );
 
-  // Prod 1a32b1d4: "$4.8K" as "4,8 nghìn USD"; dc1d42c2: "$25K" as "25K USD".
   it("asks for the full amount when a thousand keeps nghìn or K", () => {
     expect(
       dollar(

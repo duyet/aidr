@@ -2,8 +2,6 @@ import AIDRKit
 import Foundation
 import Testing
 
-/// What a reader's interests change: the order after the top stories and
-/// Today's For you list. Nothing leaves a list, and no interests change nothing.
 struct PersonalizeTests {
   private func item(
     _ id: String, _ category: String?, url: String = "https://example.com/a", title: String? = nil, tags: [String] = []
@@ -78,7 +76,6 @@ struct PersonalizeTests {
   @Test func theFeedKeepsPageIdsAndNumbersPagesInTheOrderTheyRead() throws {
     let feed = try Fixtures.feed()
     let plain = BriefDeck.build(feed: feed, lang: .en)
-    // An interest that moves a story after the top three ahead of another.
     let interest = try #require(ReaderInterest.allCases.first { interest in
       stories(BriefDeck.build(feed: feed, lang: .en, interests: [interest])).map(\.position)
         != stories(plain).map(\.position)

@@ -33,7 +33,6 @@ import {
 const HOUR = 60 * 60 * 1000;
 const ORIGIN = "https://aidr.today";
 
-/** `"hang"` accepts the request and never answers. */
 type Reply =
   | {
       status: number;
@@ -48,10 +47,6 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((close) => close()));
 });
 
-/**
- * A stand-in for the live site. Routes match on path plus query, then on path
- * alone; anything else is a 404 HTML page, as the real site answers.
- */
 async function liveSite(routes: Record<string, Reply>): Promise<string> {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://site");
@@ -73,7 +68,6 @@ async function liveSite(routes: Record<string, Reply>): Promise<string> {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-/** A base URL nothing listens on, so every request is refused. */
 async function closedPort(): Promise<string> {
   const server = createServer();
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -99,8 +93,6 @@ async function carry(base: string, extra: Partial<CarryOptions> = {}) {
 const HOME_EN = `<a href="/date/2026-10-14?lang=en"></a><a href="/74c9e10c?lang=en"></a>`;
 
 describe("planAssetCarry", () => {
-  // A static page captured from build N keeps loading N's chunks for as long
-  // as it ships, long after N's 48 h retention.
   it("carries chunks pinned by static pages past retention", () => {
     const t0 = 1_000 * HOUR;
     const plan = planAssetCarry(
@@ -164,8 +156,6 @@ describe("planAssetCarry", () => {
     });
   });
 
-  // A build stays live, and keeps rendering HTML that names its chunks, until
-  // the deploy that replaces it, however long after its own deploy that is.
   it("keeps a chunk for the retention after the deploy that replaced its build", () => {
     const t0 = 1_000 * HOUR;
     const first = planAssetCarry(
@@ -229,8 +219,6 @@ describe("parseAssetHistory", () => {
     expect(parseAssetHistory(raw, now)).toEqual(raw);
   });
 
-  // A history written by a machine whose clock ran ahead would otherwise keep
-  // its files until that clock's time plus retention.
   it("reads a time after now as now", () => {
     const parsed = parseAssetHistory(
       { built: [], retired: { "assets/a.js": now + 1_000 * HOUR } },
@@ -273,8 +261,6 @@ describe("readBuildAssets", () => {
     ).toEqual(["assets/a-1.css", "assets/index-b.js"]);
   });
 
-  // The PR gate reads the build through this, so a name the deploy's carry
-  // would refuse fails the pull request instead of the master deploy.
   it.each(["assets/sub/x.js", "assets/a~b.js", "assets/.hidden.js"])(
     "rejects %s",
     (file) => {
@@ -284,8 +270,6 @@ describe("readBuildAssets", () => {
     }
   );
 
-  // `vite build` empties dist/client. A history file there means this output
-  // was carried into already, and its carried files would read as built.
   it("refuses an output dir an earlier carry wrote into", () => {
     const root = clientRoot(["assets/index-a.js", "assets/index-old.js"]);
     writeFileSync(join(root, ASSET_HISTORY_PATH), "{}");
@@ -364,8 +348,6 @@ describe("assetRefs", () => {
     ]);
   });
 
-  // Story content embeds third-party URLs. They 404 on aidr.today and would
-  // fail the smoke step, or be carried as bogus history entries.
   it.each([
     [`<img src="https://cdn.example.com/assets/2026/x.jpg">`],
     [`<img src="https://cdn.example.com/assets/x.jpg">`],
@@ -390,7 +372,6 @@ describe("carryLiveAssets", () => {
     type: "text/html",
     body,
   });
-  /** A live history whose files retired an hour ago. */
   const history = (...paths: string[]): Reply => ({
     status: 200,
     type: "application/json",
@@ -461,8 +442,6 @@ describe("carryLiveAssets", () => {
     });
   });
 
-  // The deploy this step runs in may be the one meant to fix a broken live
-  // site, so failing to read that site must never stop it.
   it.each<[string, () => Promise<string>]>([
     ["history 500", () => liveSite({ "/asset-history.json": { status: 500 } })],
     [
@@ -549,12 +528,9 @@ describe("carryLiveAssets", () => {
     ]);
   });
 
-  // The deploy waits on this step; past its deadline the deploy goes on with
-  // what was carried, and the rest stays listed for the next deploy to try.
   it("stops at the step deadline and keeps what it has not carried", {
     timeout: 5_000,
   }, async () => {
-    // One more hung file than downloads run at once, so one is never tried.
     const HUNG = CARRY_CONCURRENCY + 1;
     const base = await liveSite({
       "/asset-history.json": history(
@@ -586,9 +562,6 @@ describe("carryLiveAssets", () => {
     );
   });
 
-  // 2,000 old files plus the 5 the deploy just replaced, at 10 ms a file and a
-  // 1.5 s deadline: the replaced build's files must be tried before the
-  // 47-hour-old ones that sort ahead of them by name.
   it("tries the just-replaced build's files before older ones at the deadline", {
     timeout: 10_000,
   }, async () => {
@@ -671,8 +644,6 @@ describe("carryLiveAssets", () => {
     ]);
   });
 
-  // A carried file is published as-is under its hashed name, so a body that
-  // isn't what the name says would be served to every cached page asking.
   it("refuses a body of the wrong kind or size, without retrying", async () => {
     const base = await liveSite({
       "/asset-history.json": history(
@@ -782,9 +753,6 @@ describe("deploy-web.yml", () => {
   const condition = (name: string) =>
     /\n {8}if: (.+)/.exec(steps.get(name) ?? "")?.[1];
 
-  // The Clerk checks sit after the asset smoke step. A broken chunk must not
-  // hide whether sign-in and the webhook secret still work, but none of them
-  // mean anything when the deploy itself failed.
   it.each([
     "Smoke — /__clerk/v1/environment",
     "Smoke — /api/webhooks/clerk configured",
@@ -835,10 +803,6 @@ dotenvx() { while [ "$1" != "--" ]; do shift; done; shift; "$@"; }
 }
 
 describe("package.json deploy scripts", () => {
-  // Carried chunks hold the live site's `pk_live_` key, so a check that runs
-  // after the carry passes a keyless build, and a carried `pk_test_` chunk
-  // would fail a good one. The key check must see only this build's files.
-  // Static pages come before the asset carry, which pins the chunks they load.
   it("checks the new build's Clerk key before carrying earlier builds' files", () => {
     const { calls } = runScript("deploy");
     expect(calls).toEqual([
@@ -857,8 +821,6 @@ describe("package.json deploy scripts", () => {
     expect(runScript("cf:deploy:prod").calls[0]).toBe("pnpm run deploy");
   });
 
-  // Same as deploy-web.yml: the asset check first, and a failed asset check
-  // doesn't hide the Clerk and API checks.
   it.each(["smoke:assets", "smoke"])(
     "runs both post-deploy smoke checks and fails when %s fails",
     (failing) => {

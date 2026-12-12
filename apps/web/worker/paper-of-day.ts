@@ -1,13 +1,3 @@
-/**
- * Paper of the day (ALGORITHM.md §10e, table `paper_of_day`, migration
- * 0089). One paper per date, picked by code from the paper stories the
- * ingest already stored, then explained once by the TL;DR model chain in a
- * fixed shape (`PaperExplainer`) that the page draws as a diagram.
- *
- * Built by the ingest `paper` step. Every run is one gate read; the pick and
- * its single LLM call happen once a day, from 07:30 ICT, for the papers of
- * the UTC day before.
- */
 import {
   arxivAbsUrl,
   arxivIdFromUrl,
@@ -42,11 +32,8 @@ import {
 import { viSystemPrompt } from "./translation-knowledge.js";
 import type { Env } from "./types.js";
 
-/** An incomplete row (an explainer still NULL) is retried this often. */
 export const PAPER_RETRY_MS = 6 * 60 * 60 * 1000;
-/** Dates the step looks back over, so one failed morning is still built. */
 const PAPER_BACKFILL_DAYS = 2;
-/** Below this much abstract the model has nothing to explain. */
 export const PAPER_MIN_ABSTRACT = 300;
 const PAPER_ABSTRACT_MAX = 4000;
 const PAPER_TIMEOUT_MS = 150_000;
@@ -61,15 +48,12 @@ export interface PaperCandidate {
   category: string | null;
   importance: number;
   quality: number;
-  /** Reader engagement, best across the cluster (`rowRankSignals`). */
   points: number;
   comments: number;
-  /** Source families in the cluster. */
   mentions: number;
   voteNet: number;
   paperId: string | null;
   paperUrl: string;
-  /** Longest abstract any paper row of the cluster carries. */
   abstract: string;
 }
 
@@ -78,11 +62,6 @@ export interface PaperPick {
   signals: PaperSignals;
 }
 
-/**
- * The pick's score: the feed's own rank formula at age zero (importance,
- * quality, story kind, reader points and comments, source families, votes),
- * with Hugging Face upvotes counted as reader points. No new weights.
- */
 export function paperScore(c: PaperCandidate, upvotes: number): number {
   return rankScoreWithoutBreaking({
     importance: c.importance,
@@ -97,8 +76,6 @@ export function paperScore(c: PaperCandidate, upvotes: number): number {
   });
 }
 
-/** Highest score, ties by story id. A paper already picked on any date is
- *  never picked again. Null when nothing is left. */
 export function pickPaper(
   candidates: readonly PaperCandidate[],
   upvotes: ReadonlyMap<string, number>,
@@ -130,8 +107,6 @@ export function pickPaper(
   return best;
 }
 
-/** arXiv RSS descriptions lead with "arXiv:<id> Announce Type: new
- *  Abstract:"; the abstract is what follows. */
 export function cleanAbstract(raw: string | null | undefined): string {
   if (!raw) return "";
   const text = raw.replace(/\s+/g, " ").trim();
@@ -157,7 +132,6 @@ interface CandidateRow {
   vote_net: number | null;
 }
 
-/** Rows of the cluster as [source_id, url, summary]: the canonical first. */
 function clusterRows(row: CandidateRow): [string, string, string | null][] {
   const members = JSON.parse(row.merged_members ?? "[]") as unknown[][];
   return [
@@ -173,8 +147,6 @@ function clusterRows(row: CandidateRow): [string, string, string | null][] {
   ];
 }
 
-/** A stored story (with its merged rows) as a candidate, or null when no
- *  row of its cluster is a paper. */
 export function toPaperCandidate(row: CandidateRow): PaperCandidate | null {
   const rows = clusterRows(row);
   const papers = rows.filter(([source_id, url]) =>
@@ -207,11 +179,6 @@ export function toPaperCandidate(row: CandidateRow): PaperCandidate | null {
 const PAPER_ROW_SQL = `(i.source_id IN ('hf-papers', 'arxiv-research')
   OR i.url LIKE 'https://arxiv.org/%' OR i.url LIKE 'https://huggingface.co/papers/%')`;
 
-/** Published paper stories of the date's window. A story counts when the
- *  canonical or any merged row is a paper (an HN thread on an arXiv link,
- *  for one). Two index reads: the window's stories by
- *  `idx_items_status_published_at` with a `duplicate_of` probe each, then
- *  the merged rows of the candidates only. Read-only. */
 export async function loadPaperCandidates(
   env: Pick<Env, "DB">,
   date: string
@@ -231,8 +198,6 @@ export async function loadPaperCandidates(
     .all<Omit<CandidateRow, "merged_members">>();
   const rows = stories ?? [];
   if (rows.length === 0) return [];
-  // Pinned to the partial merged-rows index: left to itself the planner
-  // walks every merged row by `status` (EXPLAIN QUERY PLAN, local D1).
   const { results: members } = await env.DB.prepare(
     `SELECT duplicate_of, source_id, points, comments, url, summary
      FROM items INDEXED BY idx_items_merged_members
@@ -269,10 +234,6 @@ export interface HfListedPaper {
   authors: string[];
 }
 
-/** Hugging Face Daily Papers for one UTC date (robots.txt allows `/`), by
- *  arXiv id. One request per pick. Upvotes, full abstract (the stored one
- *  is cut at 1200 characters) and author names. Empty on any failure: the
- *  pick then runs on stored signals alone. */
 export async function fetchHfDailyPapers(
   listDate: string
 ): Promise<Map<string, HfListedPaper>> {
@@ -333,12 +294,9 @@ Respond with strict JSON only: {"en":{"tldr":"...","problem":"...","idea":"...",
 export interface PaperCopy {
   en: PaperExplainer | null;
   vi: PaperExplainer | null;
-  /** Why a language was rejected, for the run log. */
   rejected: string[];
 }
 
-/** Both explainers from one answer. Each language is checked on its own,
- *  against the same source text. */
 export function readPaperCopy(raw: unknown, source: string): PaperCopy {
   const r =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -356,8 +314,6 @@ export function readPaperCopy(raw: unknown, source: string): PaperCopy {
   };
 }
 
-/** One bilingual call over the TL;DR chain, up to two passes in one budget.
- *  A model whose English fails the checks is a miss and the chain moves on. */
 export async function generatePaperCopy(
   env: Env,
   title: string,
@@ -441,7 +397,6 @@ export function paperGateReason(
   return null;
 }
 
-/** Dates the step may build, oldest first, never before the first pick. */
 export function paperDatesToConsider(nowMs: number): string[] {
   const latest = latestPaperDate(nowMs);
   const dates: string[] = [];
@@ -465,7 +420,6 @@ export interface PaperBuild {
   explainer_vi: PaperExplainer | null;
 }
 
-/** Picks the date's paper and writes its copy, without touching D1 writes. */
 async function buildPaper(
   env: Env,
   date: string,
@@ -542,9 +496,6 @@ export interface PaperRunStats {
   date: string;
 }
 
-/** The `paper` ingest step. At most one LLM call per run; when every date
- *  is written it is one small D1 read. A written paper never changes: a
- *  retry only fills an explainer that is still NULL. */
 export async function ensurePaperOfDay(
   env: Env,
   nowMs: number = Date.now()
@@ -591,7 +542,6 @@ export async function ensurePaperOfDay(
   return { generated: false, tokens: 0, reason: lastReason, date: latest };
 }
 
-/** Every paper already picked, so none is picked twice. */
 async function loadPicked(env: Env) {
   const { results } = await env.DB.prepare(
     "SELECT item_id, paper_id FROM paper_of_day"
@@ -605,8 +555,6 @@ async function loadPicked(env: Env) {
   };
 }
 
-/** A stored pick with an explainer still NULL: explain the same paper from
- *  the same stored abstract, fill only what is missing, restart the clock. */
 async function retryPaperCopy(
   env: Env,
   date: string,
@@ -664,7 +612,6 @@ async function writePaper(
   build: PaperBuild,
   nowMs: number
 ): Promise<void> {
-  // ON CONFLICT keeps the stored paper: only a NULL explainer is filled.
   await env.DB.prepare(
     `INSERT INTO paper_of_day (date, item_id, paper_id, title, authors, paper_url,
        abstract, signals, explainer_en, explainer_vi, created_at, updated_at)
@@ -691,9 +638,6 @@ async function writePaper(
     .run();
 }
 
-/** What the step would pick and write for the newest date, ignoring the
- *  gate and the already-picked list. Reads D1, calls the LLM, writes
- *  nothing. Used by dry runs. */
 export async function previewPaperOfDay(
   env: Env,
   nowMs: number = Date.now()
@@ -714,7 +658,6 @@ export async function previewPaperOfDay(
   };
 }
 
-/** Bounded preview for `workflow_runs.stats`. */
 export function summarizePaperBuild(build: PaperBuild | null): {
   date: string;
   item_id: string;

@@ -1,13 +1,3 @@
-/**
- * Datasets for the reader review queue (suggestions, submissions) and the
- * JEV panel judges. Same rules as build.ts: SELECT-only, no user ids, names,
- * ip hashes or emails.
- *
- * Production volume is small, so every usable row is taken (cap 40).
- * The JEV panel has never been enabled in production (`jev_panel_verdicts`
- * is empty), so judge cases are labelled with the production verdict on the
- * same subject (silver), not stored panel votes.
- */
 import { fetchOgData } from "../../worker/enrich";
 import { d1, interleave, write } from "./build";
 
@@ -28,9 +18,6 @@ interface SuggestionRow {
   vi_summary: string | null;
 }
 
-/** Reviewed suggestions. Accepted rows are left out: `translations` already
- *  holds the applied edit and the pre-review text is not stored, so the
- *  prompt would show the reviewer its own fix as the current text. */
 function suggestionRows(): SuggestionRow[] {
   return d1<SuggestionRow>(
     `SELECT s.id, s.item_id, s.field, s.lang, s.status, s.rating, s.suggestion,
@@ -71,9 +58,6 @@ interface SubmissionRow {
   rating: number | null;
 }
 
-/** og:description is fetched at review time and never stored, so it is
- *  re-fetched here for every case alike (accepted rows' item summaries
- *  would leak the label). */
 async function submissionCases() {
   const rows = d1<SubmissionRow>(
     `SELECT id, url, title, note, status, rating FROM submissions
@@ -107,9 +91,6 @@ interface ItemRow {
   status: string;
 }
 
-/** Scoring judges (relevance, source_quality, safety): submissions in the
- *  submission-gate shape, plus published/rejected items in the score-panel
- *  shape. Label: the production publish/accept decision. */
 async function buildJudgeScore() {
   const subs = (await submissionCases()).map((s) => ({
     id: `sub:${s.id}`,
@@ -143,8 +124,6 @@ async function buildJudgeScore() {
   );
 }
 
-/** translation_fidelity judge: rejected suggestions in the gate shape, plus
- *  stored EN→VI translations as the proposal, labelled by qa_rating. */
 function buildJudgeTranslation() {
   const sugg = suggestionRows().map((r) => ({
     id: `sugg:${r.id}`,

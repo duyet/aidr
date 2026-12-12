@@ -1,13 +1,3 @@
-/**
- * The `summary-lengths` ingest step (ALGORITHM.md §9c, table
- * `story_summaries`, migration 0093). Writes the very short and medium
- * versions of a story's card summary, one row per story, language and
- * length, each language written and checked in that language. The English
- * call runs first so the Vietnamese call translates the English versions and
- * the ratio and number checks have something to measure against. The API
- * serves the rows only while SUMMARY_LENGTHS_ENABLED is "1"; the step writes
- * them whatever the flag says.
- */
 import type { GeneratedLength } from "../../src/lib/summary-length.js";
 import { sha256Hex } from "../hash.js";
 import { type IngestContext, LLM_STEP } from "../ingest/context.js";
@@ -46,13 +36,11 @@ import {
 } from "./prompt.js";
 
 export const SUMMARY_LENGTHS_BATCH_SIZE = 4;
-/** LLM calls in one run: three batches of one English and one Vietnamese call. */
 export const SUMMARY_LENGTHS_MAX_CALLS = 6;
 export const SUMMARY_LENGTHS_RETRY_MS = 6 * 60 * 60 * 1000;
 export const SUMMARY_LENGTHS_MAX_ATTEMPTS = 3;
 export const SUMMARY_LENGTHS_FRESH_SEC = 48 * 60 * 60;
 export const SUMMARY_LENGTHS_WINDOW_SEC = 7 * 24 * 60 * 60;
-/** Stories older than the fresh window that one run may fill. */
 export const SUMMARY_LENGTHS_OLD_PER_RUN = 8;
 const STORY_LOAD_LIMIT = 300;
 const SOURCE_PROMPT_MAX = 1200;
@@ -98,7 +86,6 @@ export interface SummaryLengthsStats {
   tokens: number;
   calls: number;
   reason: string;
-  /** Dry run only: each version tried and its verdict. */
   preview?: SummaryLengthsPreviewRow[];
 }
 
@@ -130,8 +117,6 @@ export function viInputHash(
   );
 }
 
-/** No row, a changed input, or a rejected row that is old enough and under
- * the attempt cap. A written row is left alone. */
 export function lengthNeedsCall(
   stored: StoredRow | undefined,
   inputHash: string,
@@ -184,10 +169,6 @@ async function loadStored(env: Env, nowSec: number): Promise<StoredRow[]> {
   return results ?? [];
 }
 
-/** The stories that need a call, fresh ones first, then at most
- * `SUMMARY_LENGTHS_OLD_PER_RUN` older ones. A story needs a call when its
- * English versions are due, or its Vietnamese ones are against the English
- * text stored now. */
 export async function dueStories(
   stories: readonly StoryRow[],
   stored: ReadonlyMap<string, StoredRow>,
@@ -283,10 +264,6 @@ async function callModel(
   }
 }
 
-/** Converges on replay: the row for (story, language, length) is replaced,
- * and `attempts` only counts tries of the same input. `created_at` is the
- * time of the last try, which the retry gate reads. A new input clears the
- * repair marks, since they belonged to the old text. */
 async function writeRow(
   env: Env,
   write: {
@@ -600,9 +577,6 @@ export async function ensureSummaryLengths(
   return stats;
 }
 
-/** Runs the step, or its dry-run twin `summary-lengths-preview`, which
- * builds and parses the first stories and writes nothing. Never breaks the
- * ingest run. Returns the tokens spent. */
 export async function generateSummaryLengths(
   ctx: IngestContext
 ): Promise<number> {

@@ -1,10 +1,5 @@
 import type { Lang } from "./types";
 
-/**
- * YouTube id of the AI;DR introduction video (the part after `v=` in the
- * watch URL). The owner sets it after uploading the video. While it is
- * `null` the header renders no video control at all.
- */
 export const INTRO_VIDEO_YOUTUBE_ID: string | null = "tynoWx03zDc";
 
 export const INTRO_VIDEO_COPY: Record<
@@ -23,14 +18,6 @@ export const INTRO_VIDEO_COPY: Record<
   },
 };
 
-/**
- * Privacy-enhanced embed that starts playing as soon as it is mounted, with
- * every piece of the player's own chrome suppressed: `controls=0` (transport
- * bar), `modestbranding=1` + `showinfo=0` (YouTube logo and title strip),
- * `fs=0` (fullscreen button), `iv_load_policy=3` (annotations) and
- * `disablekb=1` (the keyboard-shortcut hint). `playsinline=1` keeps iOS from
- * throwing the video into its own fullscreen player.
- */
 export function introVideoEmbedUrl(id: string): string {
   const params = new URLSearchParams({
     autoplay: "1",

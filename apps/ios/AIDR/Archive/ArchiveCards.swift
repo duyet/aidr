@@ -2,16 +2,6 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// A story picture that fills whatever frame it is given: cropped to fill,
-/// never stretched. `whole` keeps any picture not the frame's shape whole
-/// over a small copy of itself scaled up (ImagePipeline.backdrop, no live
-/// blur in a scrolling list), so a link card's baked-in headline is not cut
-/// (DESIGN.md 2.5). Until the picture arrives, and when there is none or it is
-/// blank, the topic glyph sits on a wash of the topic color. The frame comes
-/// from the caller, so a picture arriving never moves the layout.
-///
-/// Cards use the publisher's own picture, shrunk at decode by ImagePipeline:
-/// /api/thumb is a 144-pixel square, too small for a card.
 struct ArchiveImageFill: View {
   let url: URL?
   var category: String?
@@ -19,11 +9,9 @@ struct ArchiveImageFill: View {
   var glyphSize: CGFloat = 26
   var whole = false
 
-  /// A `whole` picture fills the frame only when the shapes all but agree.
   static let wholeFillsUpTo: CGFloat = 1.04
 
   @State private var picture: PipelineImage?
-  /// The ImagePipeline.backdrop copy behind a `whole` picture.
   @State private var backdrop: UIImage?
 
   var body: some View {
@@ -78,7 +66,6 @@ struct ArchiveImageFill: View {
   }
 }
 
-/// The topic glyph on a soft wash of the topic color.
 struct ArchivePlaceholder: View {
   let category: String?
   var glyphSize: CGFloat = 26
@@ -96,7 +83,6 @@ struct ArchivePlaceholder: View {
   }
 }
 
-/// "● Models" on a small capsule, readable over a picture.
 struct ArchiveTopicChip: View {
   let category: String
   let lang: Lang
@@ -117,9 +103,6 @@ struct ArchiveTopicChip: View {
   }
 }
 
-/// A story as a card: a picture on top, then the topic, a bold headline and
-/// the meta line. `hero` is full width with a 16:9 picture and the blurb;
-/// `tile` sits two to a row with a 4:3 picture.
 struct ArchiveStoryCard: View {
   enum Style { case hero, tile }
 
@@ -147,7 +130,6 @@ struct ArchiveStoryCard: View {
             glyphSize: style == .hero ? 30 : 22, whole: style == .hero)
         }
         .clipped()
-        // The picture takes its full width first; the text gets the rest.
         .layoutPriority(1)
         .overlay(alignment: .topLeading) {
           if let category {
@@ -186,7 +168,6 @@ struct ArchiveStoryCard: View {
   }
 }
 
-/// Lays cards out two to a row, each row as tall as its taller card.
 struct ArchiveCardPairs<Entry, Card: View>: View {
   let items: [Entry]
   @ViewBuilder let card: (Entry) -> Card
@@ -210,7 +191,6 @@ struct ArchiveCardPairs<Entry, Card: View>: View {
   }
 }
 
-/// The meta line of a card: "01 · Techmeme", the publisher by its own name.
 enum ArchiveCardMeta {
   static func line(rank: Int?, host: String?) -> String? {
     let parts = [rank.map { String(format: "%02d", $0) }, SourceMarks.mark(host: host)?.name].compactMap { $0 }

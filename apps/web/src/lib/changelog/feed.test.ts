@@ -1,7 +1,3 @@
-/**
- * Feed readers key on <id> and follow <link>. The feed is English only, and
- * keeps the ids and anchor links the English feed always had.
- */
 import { describe, expect, it } from "vitest";
 import { CHANGELOG_ENTRIES } from "./entries";
 import {

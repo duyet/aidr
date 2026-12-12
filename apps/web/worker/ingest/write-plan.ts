@@ -1,9 +1,3 @@
-/**
- * Pure planning for the `write-d1` step: what each new item's row, VI
- * translation and sources should be, and how an already-published canonical
- * absorbs the items merged into it. No I/O; `write.ts` turns these into D1
- * statements.
- */
 import { MAX_SOURCES_PER_ITEM } from "../d1-bind.js";
 import {
   type CanonicalUpdate,
@@ -25,7 +19,6 @@ import type { ItemTranslation } from "./translate.js";
 
 type ItemStatus = "merged" | "rejected" | "published";
 
-/** Merged wins over everything; otherwise the relevance hide rule decides. */
 export function itemStatus(
   mergeEntry: MergePlanEntry | undefined,
   relevance: number
@@ -34,15 +27,6 @@ export function itemStatus(
   return relevance < RELEVANCE_THRESHOLD ? "rejected" : "published";
 }
 
-/**
- * The VI title/summary to persist for an item, or null.
- *
- * The translate step can be skipped (empty batch result) or the LLM can omit
- * a field entirely; only persist when the title is usable. Explicit VI source
- * items are stored as title_vi so the homepage does not paint an EN badge; no
- * text heuristic chooses direction. Only published items get a row —
- * rejected/merged rows must not create translations entries (native or LLM).
- */
 export function persistedViTranslation(
   status: ItemStatus,
   item: Pick<FetchedItem, "title" | "summary" | "sourceLang">,
@@ -65,8 +49,6 @@ interface NewItemWrite {
   rank: number;
   llmTokens: number;
   translation: { title: string; summary: string } | null;
-  /** Merged items' sources were already absorbed into their canonical's
-   * item_sources rows; only non-merged items with sources rewrite theirs. */
   writeSources: boolean;
 }
 
@@ -79,8 +61,6 @@ export function planNewItemWrite(input: {
   canonicalUpdate: CanonicalUpdate | undefined;
   canonicalTags: string[] | undefined;
   now: number;
-  /** Net of `item_votes` moving onto this row from a demoted canonical.
-   * This run's re-rank skips the new id, so 0 would drop those votes. */
   voteNet?: number;
 }): NewItemWrite {
   const {
@@ -95,9 +75,6 @@ export function planNewItemWrite(input: {
   } = input;
   const absorbs = canonicalUpdate && !canonicalUpdate.isExisting;
 
-  // A canonical new item absorbs the rest of its cluster's reader
-  // points/comments (max) and sources (union, capped) before its own row is
-  // written.
   const currentThumbnail = primaryThumbnailUrl(
     item.mediaManifest,
     item.imageUrl,
@@ -138,9 +115,6 @@ export function planNewItemWrite(input: {
       : {}),
   };
 
-  // Canonical topics (rules-normalized + LLM-mapped by normalize-topics),
-  // unioned with the rest of the cluster's topics for a new-item canonical so
-  // counts don't fragment across near-duplicate stories.
   const canonicalTopics = absorbs
     ? unionTopics(
         input.canonicalTags ?? [],
@@ -153,11 +127,8 @@ export function planNewItemWrite(input: {
   const rank = rankScore({
     importance: score?.importance ?? 5,
     quality: score?.quality ?? 5,
-    // item.publishedAt is epoch seconds (normalized at dedupe time);
-    // rankScore's decay formula operates in milliseconds.
     publishedAt: effectiveItem.publishedAt * 1000,
     now,
-    // Same members RANK_SIGNAL_COLUMNS reads once the batch lands.
     ...rankSignals([
       {
         sourceId,
@@ -185,15 +156,11 @@ export function planNewItemWrite(input: {
   };
 }
 
-/** Stored `items.tags` JSON; malformed or non-array reads as no topics so
- * the union with incoming topics still works. */
 export function parseTagsJson(tags: string | null | undefined): string[] {
   try {
     const parsed = JSON.parse(tags ?? "[]");
     if (Array.isArray(parsed)) return parsed;
-  } catch {
-    // malformed existing tags JSON — treat as empty, union still works
-  }
+  } catch {}
   return [];
 }
 
@@ -204,10 +171,6 @@ export interface ExistingCanonicalRow {
   media_manifest: string | null;
 }
 
-/** How an already-published canonical absorbs its merged new items' topics
- * and media. Legacy image URLs are only used when neither the canonical nor
- * the incoming media has a thumbnail, so a real thumbnail is never displaced
- * by a weaker fallback. */
 export function planExistingCanonicalMedia(
   existing: ExistingCanonicalRow | null | undefined,
   update: CanonicalUpdate

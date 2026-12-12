@@ -1,12 +1,9 @@
 import AIDRKit
 import SwiftUI
 
-/// The weekly editions, newest first. The week still in progress leads.
 struct WeeksTab: View {
   let lang: Lang
   @State private var model: ArchiveWeeksModel
-  /// A Try again is running: the failed view stays up with its spinner,
-  /// since the model clears its failure when the refresh starts.
   @State private var retrying = false
   @State private var path: [Route] = []
   @Environment(\.scenePhase) private var scenePhase
@@ -16,7 +13,6 @@ struct WeeksTab: View {
     _model = State(initialValue: ArchiveWeeksModel())
   }
 
-  /// With motion off (E-ink, Reduce Motion) the page appears without sliding.
   private func push(_ route: Route) {
     var transaction = Transaction()
     transaction.disablesAnimations = !Motion.enabled
@@ -69,7 +65,6 @@ struct WeeksTab: View {
       .refreshable { await model.refresh() }
       .routeDestinations(lang: lang)
     }
-    // For the story preview's Open: links push by themselves, a menu button cannot.
     .environment(\.storyOpener, StoryOpener { route in push(route) })
     .accessibilityIdentifier("weeks-list")
     .onChange(of: scenePhase) { _, phase in
@@ -78,9 +73,6 @@ struct WeeksTab: View {
   }
 }
 
-/// One weekly edition as a card: the lead story's picture with the issue on
-/// it, the week, and the lead headline. The newest week is the hero: a larger
-/// picture and headline, and the next two stories under it.
 private struct WeekCard: View {
   let week: String
   let model: ArchiveWeeksModel
@@ -115,7 +107,6 @@ private struct WeekCard: View {
       Color.clear
         .aspectRatio(hero ? 16.0 / 10.0 : 4.0 / 3.0, contentMode: .fit)
         .overlay {
-          // Whole on every card: a picture with text baked in is never cut.
           ArchiveImageFill(
             url: lead?.imageUrl.flatMap(URL.init(string:)), category: lead?.category,
             maxPixel: hero ? 900 : 480, glyphSize: hero ? 30 : 22, whole: true)
@@ -176,7 +167,6 @@ private struct WeekCard: View {
     }
   }
 
-  /// The hero's second and third stories, two small pictures with their headlines.
   @ViewBuilder
   private func more(_ edition: ArchiveWeekEdition) -> some View {
     let next = Array(edition.stories(in: lang).dropFirst().prefix(2))
@@ -207,7 +197,6 @@ private struct WeekCard: View {
   }
 }
 
-/// The issue or "in progress" label sitting on a card's picture.
 private struct BadgeStyle: ViewModifier {
   func body(content: Content) -> some View {
     content

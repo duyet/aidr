@@ -24,8 +24,6 @@ const webRoot = path.resolve(
 );
 const apply = process.argv.includes("--apply");
 
-// Any `&name;` or `&#n;` shape: the decoder table grew past &amp; and friends
-// (&oacute;, &eacute;, &mdash;), so the candidate filter must not name them.
 const ENTITY_LIKE = ["%&%;%"];
 
 interface Target {
@@ -33,7 +31,6 @@ interface Target {
   key: string[];
   column: "title" | "summary";
   clean: (value: string) => string;
-  /** Extra prefixes that make a row a candidate (title markers). */
   prefixes: string[];
 }
 
@@ -117,7 +114,6 @@ for (const target of TARGETS) {
     const where = target.key
       .map((k) => `${k} = ${sqlString(String(row[k]))}`)
       .join(" AND ");
-    // The value guard keeps a concurrent ingest write from being overwritten.
     statements.push(
       `UPDATE ${target.table} SET ${target.column} = ${sqlString(next)} WHERE ${where} AND ${target.column} = ${sqlString(row.value)};`
     );

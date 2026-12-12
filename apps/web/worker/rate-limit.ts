@@ -7,7 +7,6 @@ interface RateLimitQuery {
   params: unknown[];
 }
 
-/** Every `created_at` column this is used against is epoch ms, so `now` is too. */
 export function buildRateLimitQuery(args: {
   table: string;
   column: RateLimitColumn;
@@ -23,7 +22,6 @@ export function buildRateLimitQuery(args: {
   };
 }
 
-/** True when `key` has reached `limit` within the window: block the caller. */
 export async function checkRateLimit(
   db: D1Database,
   args: {
@@ -43,20 +41,12 @@ export async function checkRateLimit(
   return (row?.count ?? 0) >= args.limit;
 }
 
-/** Hashes a client IP for storage/lookup. Callers must never persist or
- * compare the raw IP — this is the only sanctioned way to turn one into
- * an `ip_hash` value. */
 export async function hashIp(ip: string): Promise<string> {
   return sha256Hex(ip);
 }
 
 export const ONE_DAY_SEC = 24 * 60 * 60;
 
-/** Retention for `subscribe_attempts`: subscribe, anonymous MCP reads and
- * failed admin auth only ever insert, so without this the table grows without
- * a bound. Every rate-limit window here is at most ONE_DAY_SEC, so a row older
- * than that cannot affect any count. Never throws — the table is absent in
- * some envs/stubs, the same way the inserts tolerate it. */
 export async function pruneSubscribeAttempts(
   db: D1Database,
   nowMs = Date.now()
@@ -66,9 +56,7 @@ export async function pruneSubscribeAttempts(
       .prepare("DELETE FROM subscribe_attempts WHERE created_at < ?")
       .bind(nowMs - ONE_DAY_SEC * 1000)
       .run();
-  } catch {
-    // subscribe_attempts table may be absent in test stubs
-  }
+  } catch {}
 }
 
 export interface InsertLimits {
@@ -91,13 +79,6 @@ function pendingCountSql(args: InsertLimits): string {
   return `SELECT COUNT(*) AS count FROM ${args.table} WHERE user_id = ? AND status IN (${statuses})`;
 }
 
-/**
- * SQL predicate for `INSERT ... SELECT ... WHERE <predicate>`: true only while
- * the user is under the pending and daily caps and the IP is under its daily
- * cap. Counting and inserting in one statement closes the check-then-insert
- * race where parallel requests all read the same count. A null user or IP
- * skips that cap.
- */
 export function buildInsertLimitGuard(args: InsertLimits): RateLimitQuery {
   const since = (args.now ?? Date.now()) - ONE_DAY_SEC * 1000;
   const t = args.table;
@@ -121,8 +102,6 @@ export function buildInsertLimitGuard(args: InsertLimits): RateLimitQuery {
   };
 }
 
-/** Names the cap a refused insert hit, so the caller can answer with the
- * matching message. Only runs after the guarded insert changed no rows. */
 export async function findExceededLimit(
   db: D1Database,
   args: InsertLimits
@@ -157,8 +136,6 @@ export async function findExceededLimit(
   return null;
 }
 
-/** Bilingual (EN / VI) rate-limit messages for the UI, in the "Bạn gửi quá
- * nhanh — thử lại sau" style the product asked for. */
 export const RATE_LIMIT_MESSAGES = {
   pending:
     "Too many pending items awaiting review — please wait before submitting more. / Bạn có quá nhiều mục đang chờ duyệt — vui lòng đợi trước khi gửi thêm.",

@@ -1,34 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
-/**
- * The granular /api/system/* loaders exist to turn the old monolithic
- * stats query into one batched D1 round-trip per section. These tests pin
- * the two properties that make that safe:
- *
- * - every section's reads go through a single db.batch() (statements
- *   awaited outside batch are sequential round-trips; only the size read
- *   and explicit run-id LLM lookups are allowed there), and
- * - no schema probe runs first: the deploy gate requires every migration
- *   from 0023 up (older ones apply before them), so a probe would only add a
- *   round trip per cold isolate.
- */
-
 type Stub = {
   first?: () => unknown;
   all?: () => unknown;
 };
 
-/** D1 fake that records which statements ran sequentially (directAlls),
- * which ran inside each db.batch call, and every bind() — so tests can
- * assert "one round-trip" rather than trusting it. */
 function makeDb(stubs: Record<string, Stub>) {
   const directAlls: string[] = [];
   const batches: string[][] = [];
   const binds: { sql: string; args: unknown[] }[] = [];
 
   const prepare = (sql: string) => {
-    // Longest key wins, so a narrow count is not swallowed by a shorter
-    // stub whose text is a prefix of the same statement.
     const key = Object.keys(stubs)
       .filter((candidate) => sql.includes(candidate))
       .sort((a, b) => b.length - a.length)[0];
@@ -48,8 +30,6 @@ function makeDb(stubs: Record<string, Stub>) {
         directAlls.push(sql);
         return runAll();
       },
-      // batch() resolves through this so batch statements don't count
-      // as sequential round-trips.
       batchedAll: runAll,
     };
     return stmt;
@@ -81,8 +61,6 @@ const RUN_ROW = {
   stats: '{"bySource":{"hn":3},"tokens":120}',
 };
 
-/** llm_calls stores newest-first; the explicit run-id query orders it
- * chronologically for the selected run. */
 const LLM_CALL_ROWS_NEWEST_FIRST = [
   {
     ts: 1_700_000_030_000,
@@ -180,9 +158,6 @@ describe("loadSystemOverview", () => {
     expect(o.runsToday).toBe(1);
     expect(o.latestTldrDate).toBe("2026-01-02");
 
-    // One batch: the original ten, plus Vietnamese fill counts and the
-    // content-log count. The only other read is the size read (`SELECT 1`),
-    // whose meta carries size_after; no schema probe precedes either.
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(13);
     expect(directAlls).toEqual(["SELECT 1 AS ok"]);
@@ -231,7 +206,6 @@ describe("loadSystemActivity", () => {
 });
 
 describe("loadSystemRuns", () => {
-  /** The two GROUP BY queries the aggregated list path issues for run-1. */
   const RUN_1_AGGREGATE = {
     run_id: "run-1",
     calls: 2,
@@ -267,12 +241,9 @@ describe("loadSystemRuns", () => {
     expect(llm?.cachedTokens).toBe(10);
     expect(llm?.durationMs).toBe(5200);
     expect(llm?.models).toEqual(["anyrouter/auto"]);
-    // The list payload never carries per-attempt rows (run-attempts serves
-    // them lazily on expand), and an aggregated summary is never truncated.
     expect(llm?.attempts).toEqual([]);
     expect(llm?.truncated).toBeUndefined();
 
-    // Attribution is by explicit run id, never by a timestamp window.
     const runBind = binds.find((b) => b.sql.includes("run_id IN"));
     expect(runBind?.args).toEqual(["run-1"]);
   });
@@ -283,8 +254,6 @@ describe("loadSystemRuns", () => {
 
     await q.loadSystemRuns(db);
 
-    // A shared row cap is what starved the newest runs before; the list path
-    // must not read rows at all.
     const rowReads = directAlls.filter(
       (s) => s.includes("FROM llm_calls") && s.includes("SELECT ts, run_id")
     );
@@ -297,8 +266,6 @@ describe("loadSystemRuns", () => {
 
     await q.loadSystemRuns(db);
 
-    // Scope to the two GROUP BY queries: the 30-row cap on `workflow_runs`
-    // is the intended list size, not a truncation.
     const aggregates = directAlls.filter(
       (s) => s.includes("FROM llm_calls") && s.includes("GROUP BY run_id")
     );
@@ -326,8 +293,6 @@ describe("loadSystemRuns", () => {
       "MIN(ts) AS first_ts": { all: () => ({ results: [] }) },
     });
 
-    // No `llm` key at all, so the UI can still say "unattributed" rather
-    // than claiming a run that made zero calls.
     expect((await q.loadSystemRuns(db))[0]?.llm).toBeUndefined();
   });
 
@@ -351,8 +316,6 @@ describe("loadSystemRuns", () => {
 
   it("degrades to plain runs when the llm window query fails", async () => {
     const q = await freshQueries();
-    // Both window SELECTs fail; llm detail is best-effort and must not 500
-    // the runs endpoint.
     const { db } = makeDb({
       "run_id IN": {
         all: () => {
@@ -469,8 +432,6 @@ describe("loadSystemLlm", () => {
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(5);
     expect(directAlls).toEqual([]);
-    // llm_calls keeps 7 days, so the token chart claims 7, not the 30 the
-    // items charts show, and its SQL reads exactly that window.
     expect(r.windowDays).toBe(q.LLM_WINDOW_DAYS);
     expect(q.LLM_WINDOW_DAYS).toBe(7);
     expect(batches[0]?.join(" ")).toContain(`- ${r.windowDays} * 86400`);
@@ -522,12 +483,9 @@ describe("loadSystemSources", () => {
         type: "hn",
         enabled: true,
         itemCount: 12,
-        // Newest stored item, so the dashboard can show how long a source has
-        // actually been quiet — the signal that was missing before #230.
         lastItemAt: 1790500000,
         config: { query: "AI" },
       },
-      // Malformed config JSON degrades to {} rather than failing the row.
       {
         id: "blog",
         name: "Blog",
@@ -540,9 +498,6 @@ describe("loadSystemSources", () => {
     ]);
     expect(s.volume).toEqual([{ name: "hn", count: 30 }]);
     expect(s.lastRunBySource).toEqual({ hn: 3 });
-    // RUN_ROW's stats predate per-source health, so every source reads as
-    // "unknown", never as "fetched 0" — the distinction that keeps a run
-    // without the field from looking like a mass outage.
     expect(s.health).toEqual({
       hn: {
         observed: false,

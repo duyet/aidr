@@ -19,8 +19,6 @@ type LoaderResult =
   | { kind: "missing"; lang: Lang };
 
 export const Route = createFileRoute("/release/$version")({
-  // The release notes are imported on demand: a static import would put
-  // every version's content into the entry chunk of every page.
   loader: async ({ params, context }): Promise<LoaderResult> => {
     const { findRelease } = await import("../lib/releases/index");
     const release = findRelease(params.version);

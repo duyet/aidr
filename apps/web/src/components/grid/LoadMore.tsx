@@ -9,24 +9,14 @@ import { signInHref, signUpHref } from "../../lib/sign-in-href";
 import type { Lang } from "../../lib/types";
 import { Bi } from "../Bi";
 
-/** Whether the reader may load older days. `pending` is a session the Clerk
- * SDK has not confirmed yet. */
 export type LoadAccess = "in" | "out" | "pending";
 
-/**
- * Tells its child whether the visitor is signed in. Clerk is not mounted on
- * the home page for a visitor with no session cookie (see ClerkRootProvider),
- * so no module means signed out. With a session cookie the provider mounts
- * at hydration and `useAuth` answers.
- */
 export function LoadAccessGate({
   children,
 }: {
   children: (access: LoadAccess) => ReactNode;
 }) {
   const { mod } = useClerkModule();
-  // Read after mount: the server cannot see the cookie, and the first client
-  // render must match the server's.
   const [hasSession, setHasSession] = useState(false);
   useEffect(() => {
     setHasSession(hasClerkSessionCookie(document.cookie));
@@ -35,7 +25,6 @@ export function LoadAccessGate({
   return <>{children(hasSession ? "pending" : "out")}</>;
 }
 
-/** Only mounted inside ClerkProvider, so `useAuth` is safe. */
 function SignedAccess({
   mod,
   children,
@@ -47,8 +36,6 @@ function SignedAccess({
   return <>{children(!isLoaded ? "pending" : isSignedIn ? "in" : "out")}</>;
 }
 
-/** Shown when a signed-out visitor presses Load more. Links to the sign-in
- * and sign-up pages (Clerk's own forms) and returns here afterwards. */
 function SignInPrompt({ lang }: { lang: Lang }) {
   const { preloadClerk } = useClerkModule();
   const ref = useRef<HTMLDivElement>(null);
@@ -99,10 +86,6 @@ function SignInPrompt({ lang }: { lang: Lang }) {
   );
 }
 
-/**
- * The "Load more" button under the feed. Signed in, a press loads one
- * earlier day. Signed out, it loads nothing and opens the sign-in prompt.
- */
 export function LoadMore({
   access,
   lang,

@@ -1,5 +1,3 @@
-/** The yellow ";" mark (DESIGN.md "Logo"). Decorative: whatever holds it
- *  carries the name. */
 export function LogoMark({ size = "md" }: { size?: "sm" | "md" }) {
   return (
     <span

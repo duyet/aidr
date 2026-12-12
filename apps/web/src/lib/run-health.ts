@@ -1,23 +1,14 @@
-/**
- * Footer pipeline health: a tiny summary of the newest `workflow_runs` row,
- * built server-side by `/api/feed/freshness` and classified client-side
- * against the viewer's clock.
- */
 export interface LatestRunSummary {
   id: string;
   startedAt: number | null;
-  /** Epoch seconds; null while the run is still in progress. */
   finishedAt: number | null;
   failed: boolean;
-  /** The run finished, but a step reported a failure or error. */
   degraded: boolean;
 }
 
 export type RunHealth = "ok" | "degraded" | "down";
 
-/** Hourly pipeline: two hours allows one missed tick before we warn. */
 export const RUN_FRESH_SEC = 2 * 3600;
-/** Past six hours without a run, the pipeline is treated as down. */
 export const RUN_STALE_SEC = 6 * 3600;
 
 const STEP_FAILURE_RE = /\b(fail(ed|ure|s)?|errors?)\b/i;
@@ -51,11 +42,6 @@ export function isLatestRunSummary(value: unknown): value is LatestRunSummary {
   );
 }
 
-/**
- * green `ok`: newest run succeeded within 2h.
- * yellow `degraded`: succeeded but a step failed, or newest run is 2–6h old.
- * red `down`: newest run errored, or no run in over 6h (or none at all).
- */
 export function classifyRunHealth(
   run: LatestRunSummary | null,
   nowSec: number

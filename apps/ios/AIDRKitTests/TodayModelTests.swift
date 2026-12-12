@@ -35,9 +35,6 @@ struct TodayModelTests {
     #expect(TodayFormat.summary(count: 65, inBrief: 0, updatedAt: nil, now: now, lang: .en) == "65 stories")
   }
 
-  /// With "Only my topics" on, the header says how many of the day's stories
-  /// are on the topics, beside the day's count and the brief, which is the
-  /// same for everyone, so each number matches what the page lists.
   @Test func summaryNamesHowManyAreOnTheReadersTopics() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     #expect(
@@ -70,8 +67,6 @@ struct TodayModelTests {
     #expect(TodayFormat.summary(count: 30, updatedAt: nil, now: now, lang: .en) == "30 stories")
   }
 
-  /// Offline, the note above the header names the save time, so the header
-  /// does not repeat a second, older-looking "updated" time under it.
   @Test func offlineHeaderShowsOnlyTheCount() {
     let now = Date(timeIntervalSince1970: 1_000_000)
     let updated = now.addingTimeInterval(-9 * 60)
@@ -79,7 +74,6 @@ struct TodayModelTests {
     #expect(TodayFormat.summary(count: 30, updatedAt: updated, offline: true, now: now, lang: .vi) == "30 tin")
   }
 
-  /// Categories read in the reader's language on a row; English keeps the feed's name.
   @Test func rowMetaNamesTheCategoryInTheReadersLanguage() throws {
     let story = try Self.item("a1", title: "T", category: "Regulation")
     let now = Date()
@@ -87,7 +81,6 @@ struct TodayModelTests {
     #expect(TodayFormat.rowMeta(story, now: now, lang: .en) == "Regulation · example.com")
     let other = try Self.item("a2", title: "T", category: "Robotics")
     #expect(TodayFormat.rowMeta(other, now: now, lang: .vi) == "Robotics · example.com")
-    // An unknown publisher keeps its bare host as the name and gets a letter tile.
     let parts = TodayFormat.rowMetaParts(story, now: now, lang: .en)
     #expect(parts.topic == "Regulation")
     #expect(parts.source?.name == "example.com")
@@ -123,7 +116,6 @@ struct TodayModelTests {
       for interest in busy {
         #expect(TodayStories.filter(today.stories, interests: [interest]).count == counts[interest])
       }
-      // Two topics list the stories of either, each once, in rank order.
       let pair = Set(busy.prefix(2))
       let both = TodayStories.filter(today.stories, interests: pair)
       #expect(both.map(\.id) == today.stories.filter { Personalize.matches($0.item, pair) }.map(\.id))
@@ -155,8 +147,6 @@ struct TodayModelTests {
     #expect(unique.first?.rank == rows.first?.rank, "the first row keeps its place")
   }
 
-  /// A tag narrows the brief and each row keeps its rank. The reader's topics
-  /// have no say here: the brief is the same for everyone (#1325).
   @Test func digestTagFilterKeepsEachRowsOwnRank() throws {
     let feed = try Fixtures.feed()
     let items = feed.itemsById
@@ -202,8 +192,6 @@ struct TodayModelTests {
     #expect(TodayStories.tagChips(trending, stories: stories) == [TodayChip(name: "nvidia", count: 2)])
   }
 
-  /// Owner's TestFlight note, build 473: the sheet offered "16" over a 14-story
-  /// brief, a topic with 0 stories, and a dozen tags that each kept one story.
   @Test func theDisplaySheetOffersOnlyChoicesThatChangeThePage() throws {
     #expect(BriefLength.choices(rows: 14).map(\.count) == [8, 12, 16])
     #expect(BriefLength.choices(rows: 14).map(\.rows) == [8, 12, 14], "the last choice is the whole brief, not a 16 it cannot fill")

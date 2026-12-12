@@ -68,8 +68,6 @@ describe("SignInToSuggest", () => {
     const ready = vi.fn(() => {
       showSignInModal();
     });
-    // A loaded Clerk instance is a new object. The same selection must
-    // still open once that object can mount the modal.
     clerk = { openSignIn: ready };
     view.rerender(
       <SignInToSuggest

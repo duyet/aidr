@@ -1,12 +1,3 @@
-/**
- * #144 — the JEV panel on the submission and translation-suggestion paths.
- *
- * The gate itself is mocked so these tests pin the call-site contract: with
- * the panel off (gate returns null) behavior is unchanged, and when the panel
- * lowers the value an accept becomes a reject. It can never turn a reject
- * into an accept, because it is only consulted on would-be accepts and only
- * ever lowers.
- */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { JevScoreReviewOutcome } from "../jev-panel/score-review.js";
 
@@ -37,8 +28,6 @@ function chatResponse(content: string): Response {
   );
 }
 
-/** Non-gateway URLs get HTML (og fetch); Jev SystemOne is unavailable, so the
- *  chat fallback answers with `answer`, and any later call re-translates. */
 function stubFetch(answer: string) {
   let chats = 0;
   vi.stubGlobal(
@@ -152,8 +141,6 @@ describe("submissions path", () => {
   });
 
   it("cannot rescue a rejected submission", async () => {
-    // A (buggy) outcome claiming a higher value is still clamped by
-    // jevPanelRelevance to the primary value.
     gate.mockResolvedValue(lowered(0.1, 1));
     stubFetch(JSON.stringify({ relevance: 0.1, note: "spam" }));
     const { db, calls } = recordingDb(rows);

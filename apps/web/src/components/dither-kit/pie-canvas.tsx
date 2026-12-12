@@ -23,7 +23,7 @@ import { usePolarChart } from "./polar-context"
 
 const TOP = -Math.PI / 2
 const TAU = Math.PI * 2
-const POP = 6 // px the hovered slice bulges outward
+const POP = 6
 
 export function PieCanvas() {
   const ctx = usePolarChart()
@@ -33,7 +33,6 @@ export function PieCanvas() {
   const { width, height } = ctx.plot
   const { cols, rows } = backingSize(width, height)
 
-  // The RAF loop reads the latest ctx through a ref.
   const state = useLiveRef(ctx)
 
   useEffect(() => {
@@ -51,7 +50,7 @@ export function PieCanvas() {
     let lastProg = -1
     let lastRevision = state.current.revision
     let intensity = 0
-    let popEase = 0 // eases the hovered slice's outward bulge
+    let popEase = 0
     let needsFill = true
     let lastPaintSig = ""
     let lastSelected: string | null | undefined = UNSET
@@ -80,7 +79,7 @@ export function PieCanvas() {
           let na = angle
           while (na < TOP) na += TAU
           while (na >= TOP + TAU) na -= TAU
-          if (na > revealAngle) continue // clockwise sweep-in
+          if (na > revealAngle) continue
           const si = sliceAtAngle(slices, angle)
           if (si < 0) continue
           const slice = slices[si]
@@ -106,8 +105,6 @@ export function PieCanvas() {
             variant === "solid" ||
             density > BAYER[y & 3][x & 3] - 0.1 * it - bias
           if (variant === "dotted" && !lit) continue
-          // Density → opacity (see the colour-vs-opacity note in dither-paint);
-          // off cells drop to a faint tier, never a hole to the background.
           const k = (0.35 + density * 0.65) * (1 + 0.22 * it)
           const alpha = Math.min(1, (lit ? k : k * OFF_TIER) * selDim)
           c.fillStyle = rgb(seed.fill, 1, alpha)
@@ -139,7 +136,7 @@ export function PieCanvas() {
       }
       if (s.hoverIndex !== lastHover) {
         lastHover = s.hoverIndex
-        popEase = 0 // a freshly-hovered slice bulges out from rest
+        popEase = 0
         needsFill = true
       }
       const itTarget = s.isMouseInChart ? 1 : 0
@@ -155,7 +152,6 @@ export function PieCanvas() {
         needsFill = true
       }
 
-      // Live tweak repaint (variant, donut inner radius) without re-sweeping.
       const paintSig = `${s.innerRadius}|${s.pie
         .map((sl) => s.variantOf(sl.name))
         .join(",")}`

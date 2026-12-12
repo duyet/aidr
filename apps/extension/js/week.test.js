@@ -16,9 +16,7 @@ test("ISO weeks follow the Thursday rule at the year edge", () => {
 });
 
 test("the last closed week is the one before today's week, in Ho Chi Minh time", () => {
-  // Sat 28 Nov 2026 (ICT) sits in W48, so W47 is the last closed week.
   assert.equal(lastClosedWeek(Date.parse("2026-11-28T09:00:00Z")), "2026-W47");
-  // 17:30 UTC on Sunday is already Monday in ICT: W48 just ended.
   assert.equal(lastClosedWeek(Date.parse("2026-11-29T17:30:00Z")), "2026-W48");
 });
 

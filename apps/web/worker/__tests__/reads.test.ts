@@ -78,7 +78,6 @@ function readRows(raw: DatabaseSync) {
 const beacon = (overrides: Record<string, unknown> = {}) =>
   JSON.stringify({ item_id: ITEM, kind: "open", channel: "web", ...overrides });
 
-/** The binding's contract: `limit` calls a minute per key, per location. */
 function fakeLimiter(limit = 1): RateLimit & { keys: string[] } {
   const seen = new Map<string, number>();
   const keys: string[] = [];

@@ -1,11 +1,3 @@
-/**
- * The `explain` ingest step (ALGORITHM.md §10f, table `story_explain`,
- * migration 0092). Writes prepared Explain text for the stories the current
- * TL;DR cites, one row per story and language, each language written from its
- * own title and summary. The API shows the rows only while EXPLAIN_ENABLED is
- * "1"; the step writes them whatever the flag says, so the review runs on
- * rows the step really wrote.
- */
 import {
   EXPLAIN_PROMPT_VERSION,
   type ExplainRejectReason,
@@ -27,12 +19,9 @@ import type { Env } from "../types.js";
 import { parseStoryExplain } from "./parse.js";
 import { EXPLAIN_SYSTEM_EN, explainPrompt } from "./prompt.js";
 
-/** A rejected (NULL) row is tried again this often, up to the attempt cap. */
 export const EXPLAIN_RETRY_MS = 6 * 60 * 60 * 1000;
 export const EXPLAIN_MAX_ATTEMPTS = 3;
-/** The digest cites at most this many stories (`TLDR_MAX_ITEMS`). */
 export const EXPLAIN_MAX_TARGETS = 16;
-/** LLM calls in one run. About 26 a day in all. */
 export const EXPLAIN_MAX_CALLS = 8;
 const EXPLAIN_BUDGET_MS = 150_000;
 const EXPLAIN_CALL_MIN_MS = 20_000;
@@ -46,7 +35,6 @@ export interface ExplainPair {
   lang: Lang;
   title: string;
   summary: string;
-  /** Vietnamese only: the English text, for names and numbers. */
   reference?: { title: string; summary: string };
   inputHash: string;
 }
@@ -55,7 +43,6 @@ export interface StoryRow {
   id: string;
   source_lang: string | null;
   title: string | null;
-  /** English summary (`enSummarySql`). */
   summary: string | null;
   title_vi: string | null;
   summary_vi: string | null;
@@ -74,8 +61,6 @@ function clean(value: string | null | undefined): string {
   return (value ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** The story's own text per language. A language with no own title and
- *  summary has none; English never stands in for Vietnamese or back. */
 export function storyTexts(row: StoryRow): {
   en: { title: string; summary: string } | null;
   vi: { title: string; summary: string } | null;
@@ -101,8 +86,6 @@ export async function explainInputHash(
   return sha256Hex(`${EXPLAIN_PROMPT_VERSION}\n${lang}\n${title}\n${summary}`);
 }
 
-/** The (story, language) pairs of the targets, in bullet order, English
- *  first. Pure but for the hash. */
 export async function buildPairs(
   ids: string[],
   rows: StoryRow[]
@@ -134,8 +117,6 @@ export async function buildPairs(
   return pairs;
 }
 
-/** No row, a changed input, or a rejected row that is old enough and under
- *  the attempt cap. A written row is left alone. */
 export function pairNeedsCall(
   stored: StoredExplainRow | undefined,
   inputHash: string,
@@ -169,8 +150,6 @@ function bulletIds(raw: string | null): string[] {
   }
 }
 
-/** The item ids the current snapshot cites, EN bullets then VI, in bullet
- *  order, at most 16: the set the iPhone saves for offline reading. */
 export async function loadExplainTargets(
   env: Env,
   nowMs: number
@@ -223,10 +202,6 @@ export type ExplainCall =
   | { kind: "rejected"; reason: ExplainRejectReason; tokens: number }
   | { kind: "failed"; error: string };
 
-/** One call over the TL;DR chain. A model whose answer fails the parser is a
- *  miss and the chain moves on; when every model missed, the last reason is
- *  the verdict. No answer at all (provider failure) is `failed`: nothing is
- *  written and no attempt is spent. */
 export async function callExplain(
   env: Env,
   pair: ExplainPair,
@@ -301,9 +276,6 @@ export async function callExplain(
   }
 }
 
-/** Converges on replay: the row for (story, language) is replaced, and
- *  `attempts` only counts tries of the same input. `created_at` is the time
- *  of the last try, which the retry gate reads. */
 async function writeExplain(
   env: Env,
   pair: ExplainPair,
@@ -346,13 +318,9 @@ export interface ExplainRunStats {
   rejected: number;
   tokens: number;
   reason: string;
-  /** Dry run only: each pair tried and its verdict. */
   preview?: ExplainPreviewRow[];
 }
 
-/** The `explain` step. A run with nothing due is two D1 reads and a skip. A
- *  dry run ignores the gate, builds and parses the first pairs, and writes
- *  nothing. */
 export async function ensureExplain(
   env: Env,
   opts: { dryRun?: boolean; nowMs?: number } = {}
@@ -390,7 +358,6 @@ export async function ensureExplain(
     if (remaining < EXPLAIN_CALL_MIN_MS) break;
     const call = await callExplain(env, pair, remaining);
     if (call.kind === "failed") {
-      // Provider trouble, not a verdict on the story: no row, no attempt.
       failure = call.error;
       stats.preview?.push({
         item_id: pair.itemId,

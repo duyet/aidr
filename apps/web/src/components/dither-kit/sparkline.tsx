@@ -11,13 +11,10 @@ export type SparklineProps = {
   data: number[]
   color: DitherColor
   variant?: AreaVariant
-  /** Controlled crosshair position (e.g. a committed point). */
   markerIndex?: number | null
-  /** Parent-driven hover (e.g. the whole card/row) — lifts the fill. */
   hovered?: boolean
   bloom?: BloomInput
   bloomOnHover?: boolean
-  /** Play the entrance sweep — off by default for a calm spark. */
   animate?: boolean
   className?: string
 }
@@ -33,9 +30,6 @@ export function Sparkline({
   animate = false,
   className,
 }: SparklineProps) {
-  // Memoized explicitly so the chart works without React Compiler: `rows`
-  // identity drives the entrance-replay revision, so a fresh array every
-  // render would re-trigger the revision's state adjustment each pass.
   const rows = useMemo(() => data.map((v) => ({ v })), [data])
   const config = useMemo(() => ({ v: { color } }), [color])
 

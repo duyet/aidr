@@ -68,15 +68,6 @@ function cleanTags(value: unknown): string[] {
     : [];
 }
 
-/**
- * Lobsters AI-adjacent tags (`ai`, `ml`, `vibecoding` by default). Config:
- * `{ "tags": ["ai","ml"], "filteredTags": ["programming"] }`. Stories from
- * `tags` are taken as is; stories from `filteredTags` (broad tags such as
- * `programming`) only pass when the title matches the shared AI keyword
- * list, so a wide tag cannot flood the scorer. A story in both lists is kept.
- * Stories without an external URL fall back to the
- * Lobsters discussion page so we still ingest link-free posts.
- */
 export const lobstersAdapter: SourceAdapter = {
   type: "lobsters",
 

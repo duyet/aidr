@@ -31,8 +31,6 @@ import { parseJson } from "./json.js";
 import { fenceUntrusted } from "./prompt-safety.js";
 import { SCORE_SLICE_MAX_MS } from "./timeouts.js";
 
-/** 15-item score JSON routinely misses a 25s hang-cap (0 tokens, 100%
- *  fail). 5 titles still fill a batch and finish inside SCORE_SLICE_MAX. */
 export const SCORE_BATCH_SIZE = 5;
 export const SCORE_CONCURRENCY = 3;
 export interface ScoreInput {
@@ -40,13 +38,9 @@ export interface ScoreInput {
   title: string;
   summary?: string;
   source: string;
-  /** The persisted `items.id` this score will decide on. Callers that pass it
-   *  opt the row into the JEV panel; without it the panel has no decision
-   *  identity to key idempotency to and skips the item. */
   id?: string;
 }
 
-/** Scoring rubric sent to the model. Quality must prefer named, source-backed writing over thin duplicates. */
 export function scoreBatchPrompt(batch: ScoreInput[]): string {
   return `You are scoring AI/tech news items for relevance, importance, and source-backed quality.
 For each item, return relevance (0-1, is this genuinely AI/tech news), importance (1-10), quality (0-10), category (exactly one from the list below), and tags — 3 to 6 topic labels per item.
@@ -91,12 +85,7 @@ export interface ScoreResult {
   quality: number;
   category: string;
   tags: string[];
-  /** This batch's total token usage, attributed evenly across the batch's
-   * requested items (not just the ones the model actually returned). */
   tokens: number;
-  /** Present only when the JEV panel is enabled and ran. Absent on the default
-   * path, so the row shape is unchanged while the panel is off. Carries the
-   * reason for whatever the panel did or did not do. */
   jevReview?: JevScoreReviewOutcome;
 }
 
@@ -108,9 +97,6 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
-/** Canonicalize one model-emitted tag to lowercase-kebab-case; null when the
- * result is empty or unreasonably long (small models occasionally emit whole
- * sentences as a "tag"). */
 export function normalizeTag(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const tag = raw
@@ -123,8 +109,6 @@ export function normalizeTag(raw: unknown): string | null {
   return tag && tag.length <= 40 ? tag : null;
 }
 
-/** A finite number, or a numeric string. `Number(null)` and `Number("")` are 0,
- *  which would pass as a real score; here they are `null`. */
 function strictNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string" || value.trim() === "") return null;
@@ -132,14 +116,6 @@ function strictNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/**
- * Validate one score batch against what was actually asked. Small models on
- * the fallback chain get every part of this wrong in practice: numbers as
- * strings, scores out of range, categories in the wrong case or off-enum,
- * tags with spaces/underscores, hallucinated or duplicate `i`. Coerce and
- * clamp what's salvageable; drop entries whose identity (`i`) or scores are
- * unusable — a dropped entry behaves exactly like an item the model skipped.
- */
 export function sanitizeScoreResults(
   raw: unknown,
   batch: ScoreInput[],
@@ -187,16 +163,10 @@ export function sanitizeScoreResults(
   return out;
 }
 
-/** Decision router hop cap. Router-to-Jev answers took ~9s in probes. */
 export const SCORE_DECISION_TIMEOUT_MS = 15_000;
-/** Jev hop cap. Passed explicitly so it cannot drift from `callSystemOne`'s
- * default and from the score-step budget below. */
 export const SCORE_JEV_TIMEOUT_MS = 30_000;
-/** Left after the last call so the step can return. A budget equal to
- * `LLM_STEP` is killed on the way out and the return is lost. */
 const SCORE_STEP_SLACK_MS = 1_000;
 
-/** Workflow `timeout` strings are `"<n> minutes"` (also seconds or hours). */
 function workflowTimeoutMs(timeout: string): number {
   const amount = Number.parseInt(timeout, 10);
   if (!Number.isFinite(amount) || amount <= 0) return 0;
@@ -205,8 +175,6 @@ function workflowTimeoutMs(timeout: string): number {
   return amount * 60_000;
 }
 
-/** Chat-chain budget for one score batch. Two batches — decision, then Jev,
- * then this — stay strictly inside `LLM_STEP`. Do not raise that step. */
 export function scoreChatTimeoutMs(
   stepTimeoutMs = workflowTimeoutMs(LLM_STEP.timeout)
 ): number {
@@ -217,7 +185,6 @@ export function scoreChatTimeoutMs(
 
 export const SCORE_CHAT_TIMEOUT_MS = scoreChatTimeoutMs();
 
-/** Chat-completions rubric. Backup for items no System One hop judged. */
 async function scoreBatchWithChat(
   env: Env,
   batch: ScoreInput[]
@@ -230,8 +197,6 @@ async function scoreBatchWithChat(
       {
         json: true,
         task: "score",
-        // Omitting this uses the 120s request default. Two batches of
-        // decision + Jev + that default are ~330s and outlive LLM_STEP.
         timeoutMs: SCORE_CHAT_TIMEOUT_MS,
         maxSliceMs: SCORE_SLICE_MAX_MS,
         validate: (content) => {
@@ -252,9 +217,6 @@ async function scoreBatchWithChat(
   }
 }
 
-/** One System One call per item on `model`. A miss (transport, bad
- * answers) returns null so that item moves to the next hop. Tokens are that
- * call's input tokens — System One output is free and uncounted. */
 async function scoreOneWithSystemOne(
   env: Env,
   item: ScoreInput,
@@ -278,9 +240,6 @@ async function scoreOneWithSystemOne(
         : SCORE_DECISION_TIMEOUT_MS
     );
     if (!jev) return null;
-    // A router hop can land on a non-Jev decider (GLiNER answers score
-    // questions with a bare index, e.g. importance 1 for a frontier launch).
-    // Only Jev's score scale is calibrated; anything else moves on.
     if (model !== jevModelId(env) && !servedByJev(jev)) {
       console.warn(
         `scoreItems ${model} answered by ${jev.upstreamModel || "unknown"} (${jev.upstreamProvider || "unknown"}); skipped`
@@ -318,8 +277,6 @@ export async function scoreItems(
         CATEGORY_RULE
       )
     : null;
-  // System One hops in order: the decision router, then Jev. Each item a
-  // hop misses moves to the next; whatever is left goes to the chat rubric.
   const decision = decisionModelId(env);
   const systemOneModels = questions
     ? [...(decision ? [decision] : []), jevModelId(env)]
@@ -328,8 +285,6 @@ export async function scoreItems(
     batches,
     SCORE_CONCURRENCY,
     async (batch) => {
-      // A throw here used to reject the whole wave, so a batch that had
-      // already finished was dropped with the one that failed.
       const rows: ScoreResult[] = [];
       try {
         let missing = batch;
@@ -368,12 +323,6 @@ export async function scoreItems(
   }
 }
 
-/**
- * Second-opinion pass over already-scored rows, off unless
- * `JEV_PANEL_ENABLED` is set. Kept out of `scoreItems` so the primary path
- * reads exactly as it did before the panel existed, and so the panel can never
- * be reached by accident.
- */
 async function applyJevScoreReview(
   env: Env,
   items: ScoreInput[],

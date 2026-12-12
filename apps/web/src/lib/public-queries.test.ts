@@ -49,7 +49,6 @@ function story(id: string, extra: Partial<StoryRow> = {}): StoryRow {
 function makeDb(opts: {
   tldr?: TldrRow | null;
   stories?: StoryRow[];
-  /** Rows returned by the by-id story lookup (`i.id IN`). */
   citedStories?: StoryRow[];
   extraImages?: Array<{ id: string; image_url: string | null }>;
   throwOnItems?: boolean;
@@ -139,7 +138,6 @@ describe("normalizeStoredBullets", () => {
 
 describe("getPublicDigest", () => {
   it("caps mirrored aggregators in the top stories and keeps the list full", async () => {
-    // Rank order: a run of mirrored aggregator rows, then independent ones.
     const mirrored = Array.from({ length: PUBLIC_STORY_LIMIT }, (_, i) =>
       story(`m${i}`, { source_id: i % 2 ? "huggingnews" : "marketbrief" })
     );
@@ -154,7 +152,6 @@ describe("getPublicDigest", () => {
     expect(stories).toHaveLength(PUBLIC_STORY_LIMIT);
     const aggregator = stories.filter((s) => s.id.startsWith("m"));
     expect(aggregator.length).toBe(familyCapFor(PUBLIC_STORY_LIMIT));
-    // The best-ranked aggregator rows survive, in rank order.
     expect(aggregator.map((s) => s.id)).toEqual(
       mirrored.slice(0, aggregator.length).map((s) => s.id)
     );
@@ -545,8 +542,6 @@ describe("servePublicApi", () => {
 });
 
 describe("top stories window", () => {
-  // Only the last 72h are re-ranked, so older items keep a frozen score.
-  // An all-time ORDER BY rank_score put a 3-week-old story in the top 8.
   it("ranks only recent stories, however high an old item's frozen score", async () => {
     const sqlite = new DatabaseSync(":memory:");
     sqlite.exec(`CREATE TABLE items (id TEXT, url TEXT, title TEXT,
@@ -581,12 +576,8 @@ describe("top stories window", () => {
 });
 
 describe("TL;DR bullet images", () => {
-  // `/api/thumb` vouches only for a published story's media, so an image
-  // borrowed from a merged item made every such thumb 404 before falling
-  // back to the publisher URL.
   const now = Math.floor(Date.now() / 1000);
   it("takes images only from published items", async () => {
-    // Every migration, as the deploy gate guarantees in production.
     const sqlite = new DatabaseSync(":memory:");
     const migrationsDir = path.resolve(import.meta.dirname, "../../migrations");
     for (const name of readdirSync(migrationsDir)

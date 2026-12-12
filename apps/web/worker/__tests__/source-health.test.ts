@@ -24,10 +24,6 @@ import {
   staleAfterRunsFor,
 } from "../sources/catalog.js";
 
-/** The lowest value any future per-source `staleAfterRuns` override may take
- *  without re-deriving the measurement. arXiv freezes across a weekend for
- *  ~108 consecutive runs at a 30-minute cadence, so anything at or below that would flag a
- *  healthy arXiv row every weekend. */
 const ARXIV_MIN_OVERRIDE = 144;
 
 function health(patch: Partial<SourceRunHealth> = {}): SourceRunHealth {
@@ -65,7 +61,6 @@ describe("skip reasons", () => {
         rejected: 0,
       })
     ).toBe("parse_failed");
-    // Adapter returned [] without throwing: the feed parsed, it was just quiet.
     expect(resolveSkipReason({ fetched: 0, newItems: 0, rejected: 0 })).toBe(
       "empty"
     );
@@ -75,11 +70,9 @@ describe("skip reasons", () => {
     expect(resolveSkipReason({ fetched: 9, newItems: 9, rejected: 9 })).toBe(
       "all_rejected_below_relevance"
     );
-    // One item got through → the source is working, however noisy.
     expect(resolveSkipReason({ fetched: 9, newItems: 9, rejected: 8 })).toBe(
       ""
     );
-    // Delivered items but all already in the DB: not a rejection, not silence.
     expect(resolveSkipReason({ fetched: 20, newItems: 0, rejected: 0 })).toBe(
       ""
     );
@@ -158,8 +151,6 @@ describe("empty-run streak", () => {
     expect(nextEmptyRuns(9, 1)).toBe(0);
     expect(nextEmptyRuns(0, 0)).toBe(1);
     expect(nextEmptyRuns(41, 0)).toBe(42);
-    // A garbage carry can never produce a negative or fractional streak, and
-    // this run still counts as one empty run.
     expect(nextEmptyRuns(-3, 0)).toBe(1);
     expect(nextEmptyRuns(1.7, 0)).toBe(2);
   });
@@ -177,15 +168,11 @@ describe("empty-run streak", () => {
     const carried = carrySourceEmptyRuns(current, previous, new Set());
     expect(carried.hn.emptyRuns).toBe(0);
     expect(carried.arxiv.emptyRuns).toBe(71);
-    // No history for a brand-new source row → start at 1, not at another
-    // source's streak.
     expect(carried["vnexpress-tech"].emptyRuns).toBe(1);
     expect(carried.arxiv.skipReason).toBe("empty");
   });
 
   it("writes 0 for the push source so a streak that cannot reset is not kept", () => {
-    // `user` fetched 0 again. Without the carry hold, the stored streak
-    // would climb forever. A real feed with the same history still climbs.
     const past = DEFAULT_STALE_AFTER_RUNS + 100;
     const carried = carrySourceEmptyRuns(
       {
@@ -204,11 +191,6 @@ describe("empty-run streak", () => {
   });
 
   it("holds every push id at 0, not just `user`, and still ages an rss id", () => {
-    // `upsert_source` accepts type `push` for any id, and no push row is ever
-    // fetched, so the streak cannot reset on its own. `/data` exempts every
-    // push row by type, so the writer has to hold every push id too — or the
-    // stored streak climbs forever with nothing reading it. `external` is a
-    // real feed: the same history still ages and can go stale.
     const past = DEFAULT_STALE_AFTER_RUNS + 100;
     const carried = carrySourceEmptyRuns(
       {
@@ -227,8 +209,6 @@ describe("empty-run streak", () => {
   });
 
   it("keeps holding `user` at 0 when the caller has no type information", () => {
-    // Degrading to an empty push set must not start ageing the submissions
-    // row, which has no adapter by design.
     const carried = carrySourceEmptyRuns(
       { user: health({ fetched: 0, skipReason: "empty" }) },
       { user: health({ emptyRuns: 400 }) },
@@ -249,11 +229,9 @@ describe("empty-run streak", () => {
         })
       )
     ).toEqual({
-      // A run written before failedRuns existed starts that streak at 0.
       hn: { emptyRuns: 12, failedRuns: 0 },
       arxiv: { emptyRuns: 5, failedRuns: 5 },
     });
-    // Pre-#230 run: no sourceHealth key at all.
     expect(
       parsePreviousStreaks(JSON.stringify({ bySource: { hn: 1 } }))
     ).toEqual({});
@@ -278,7 +256,6 @@ describe("fetch-failure streak", () => {
   });
 
   it("fires long before the 336-run empty-feed threshold would", () => {
-    // 135 failed runs is where reddit-* sat before anyone looked.
     const { stale, failing } = mergeSourceHealth(
       [ingestRow({ id: "reddit-ml" })],
       {
@@ -400,34 +377,20 @@ describe("stale detector", () => {
   });
 
   it("keeps the default above the quietest real feed in the registry", () => {
-    // 14 of the 21 registry feeds returned nothing inside the 26h window when
-    // the live verifier ran (11 of them pre-existing, e.g. lastweekin-ai is a
-    // weekly newsletter and google-research publishes a few times a week).
-    // A 48-run default — the "e.g." in the issue — would have flagged most of
-    // them as broken on a quiet weekend. This test pins that reasoning to the
-    // number so a future "let's make the alarm more sensitive" change has to
-    // confront it.
     expect(DEFAULT_STALE_AFTER_RUNS).toBe(336);
     expect(DEFAULT_STALE_AFTER_RUNS).toBeGreaterThan(ARXIV_MIN_OVERRIDE);
   });
 
   it("gives arXiv the lower weekend-safe threshold and every other row the default", () => {
-    // arXiv accepts no weekend submissions, leaving ~108 consecutive silent
-    // runs every weekend at a 30-minute cadence, so the documented 144 clears
-    // that and the 336 default would be needlessly slow while 48 would false-positive.
-    // Every registry row gets its own documented threshold, else the default.
     for (const spec of SOURCE_REGISTRY) {
       expect(staleAfterRunsFor(spec.id)).toBe(
         spec.staleAfterRuns ?? DEFAULT_STALE_AFTER_RUNS
       );
     }
     expect(staleAfterRunsFor("techcrunch-ai")).toBe(DEFAULT_STALE_AFTER_RUNS);
-    // An operator-added source that is not in the registry still gets the
-    // documented default rather than an undefined threshold.
     expect(staleAfterRunsFor("some-operator-source")).toBe(
       DEFAULT_STALE_AFTER_RUNS
     );
-    // The floor any future arXiv override has to clear.
     expect(ARXIV_MIN_OVERRIDE).toBeGreaterThan(108);
   });
 
@@ -459,8 +422,6 @@ describe("read-model merge", () => {
       skipReason: "disabled",
       stale: false,
     });
-    // A source the last run said nothing about is UNKNOWN, not "0 items".
-    // Rendering it as 0 is the lie that made rot invisible.
     expect(merged["no-stats-source"]).toMatchObject({
       observed: false,
       fetched: 0,
@@ -494,7 +455,6 @@ describe("read-model merge", () => {
   });
 
   it("does not report a push source stale when the stored streak is past the threshold", () => {
-    // The row type is `push` and the stored streak is already over 336.
     const past = DEFAULT_STALE_AFTER_RUNS + 100;
     const { health: merged, stale } = mergeSourceHealth(
       [

@@ -1,8 +1,3 @@
-/**
- * Port of apps/web/src/lib/topic-color.ts — keep the palette and djb2
- * hash identical so extension chips/highlights match aidr.today.
- */
-
 export const TOPIC_COLOR_PALETTE = [
   { light: "#b91c1c", dark: "#f87171" },
   { light: "#c2410c", dark: "#fb923c" },
@@ -34,7 +29,6 @@ export function topicColor(tag) {
   return TOPIC_COLOR_PALETTE[index];
 }
 
-/** Stable semantic slots drawn from TOPIC_COLOR_PALETTE, not a second palette. */
 const CATEGORY_COLOR_BY_NAME = new Map([
   ["models", TOPIC_COLOR_PALETTE[6]],
   ["regulation", TOPIC_COLOR_PALETTE[0]],
@@ -53,7 +47,6 @@ const CATEGORY_COLOR_BY_NAME = new Map([
   ["open source", TOPIC_COLOR_PALETTE[3]],
 ]);
 
-/** Unknown categories stay neutral (the --muted-foreground pair). */
 export const NEUTRAL_CATEGORY_COLOR = { light: "#474747", dark: "#a3a3a3" };
 
 export function categoryColor(category) {

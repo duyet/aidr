@@ -1,7 +1,6 @@
 import { usePrefs } from "../../lib/prefs";
 import { Bi } from "../Bi";
 
-/** "Only my topics" left nothing to show: say so and offer the way out. */
 export function TopicsEmpty() {
   const { setPrefs } = usePrefs();
   return (

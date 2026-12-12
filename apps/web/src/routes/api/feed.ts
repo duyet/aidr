@@ -41,8 +41,6 @@ export const Route = createFileRoute("/api/feed")({
         }
 
         const url = new URL(request.url);
-        // Window validation lives with the query so /api/feed and the RSS
-        // document at /feed.xml cannot drift apart.
         const { days, before } = feedDaysAndBefore(url.searchParams);
         try {
           const session = readSession(db);
@@ -64,8 +62,6 @@ export const Route = createFileRoute("/api/feed")({
               {
                 ...feed,
                 trending_posts,
-                // The app's kill switches for Explain and the summary lengths;
-                // off unless set to "1".
                 features: {
                   explain: env?.EXPLAIN_ENABLED === "1",
                   summaryLengths: env?.SUMMARY_LENGTHS_ENABLED === "1",

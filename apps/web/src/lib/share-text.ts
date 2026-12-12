@@ -26,10 +26,8 @@ function styleQuery(style?: StoryStyle): string {
   return parts.length > 0 ? `&${parts.join("&")}` : "";
 }
 
-/** Stories a copied day lists; the day page link carries the rest. */
 export const DAY_SHARE_LIMIT = 10;
 
-/** A reader pastes this anywhere, so the platform is unknown: `share`. */
 function shareTag(campaign: string, content: string): UtmTag {
   return { source: "share", medium: "social", campaign, content };
 }
@@ -39,8 +37,6 @@ function storyLine(item: ShareItem, lang: Lang, tag: UtmTag): string {
   return `${localizedTitle(item, lang).text}\n${url}`;
 }
 
-/** Title, then its aidr.today link: what a social post needs. On a phone
- *  the title is a link, so it cannot be selected as text. */
 export function storyShareText(item: ShareItem, lang: Lang): string {
   return storyLine(
     item,
@@ -74,10 +70,6 @@ export function dayShareText(
   return [heading, ...stories, more].join("\n\n");
 }
 
-/** Copy formats on the story page's "Copy for social" sheet. Each tags its
- *  link with its own `utm_content` slot, so a landing names the format that
- *  was pasted: `aidr-`, `copy-` (the same link as `storyShareText`) and
- *  `x-`, plus `link-` for "Copy link". */
 export const STORY_POST_FORMATS = ["aidr", "title", "x"] as const;
 export type StoryPostFormat = (typeof STORY_POST_FORMATS)[number];
 
@@ -86,8 +78,6 @@ type PostItem = ShareItem & {
   summary_vi: string | null;
 };
 
-/** X counts a link as 23 characters and Threads allows 500. Counting the
- *  real link length keeps the post inside 280 on every platform. */
 export const X_POST_LIMIT = 280;
 
 function storyLink(
@@ -112,8 +102,6 @@ export function storyShareLink(
   return storyLink(item, lang, "link", style);
 }
 
-/** The summary the story page shows for `lang`: the Vietnamese text when
- *  there is one, else the English summary the page falls back to. */
 export function storySummaryFor(item: PostItem, lang: Lang): string {
   const text =
     lang === "vi" && item.summary_vi?.trim() ? item.summary_vi : item.summary;
@@ -130,13 +118,6 @@ export function trimToLength(text: string, max: number): string {
   return `${head.replace(/[\s,.;:-]+$/u, "")}…`;
 }
 
-/**
- * Post text for one copy format:
- * - `aidr`: title, blank line, "AI;DR: " and the summary, blank line, link.
- *   A story with no summary gets the title and the link.
- * - `title`: title, then link: exactly `storyShareText`.
- * - `x`: the title trimmed so title, newline and link fit in 280 characters.
- */
 export function storyPostText(
   item: PostItem,
   lang: Lang,

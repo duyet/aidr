@@ -7,7 +7,6 @@ import {
   parseIosBatch,
 } from "../ios-events";
 
-// Built from parts: no-secret-literals.test.ts rejects a token-shaped literal.
 const TOKEN = ["phc", "fixture", "token"].join("_");
 const HOST = "https://ph.example.test";
 const ID = "3f2b8c1e-5d4a-4b7e-9c10-0a1b2c3d4e5f";

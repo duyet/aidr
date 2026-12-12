@@ -101,7 +101,6 @@ function page(body: string): Response {
   });
 }
 
-/** arXiv abstract pages have no og:image; the HTML rendition has a figure. */
 function arxivFetch() {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);

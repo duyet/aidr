@@ -1,24 +1,3 @@
-/**
- * Build-time web font subsets: one file per family.
- *
- * Fontsource ships each family as separate `latin`, `vietnamese` and
- * `latin-ext` files, each its own @font-face. Under `font-display: optional`
- * the browser decides per face whether it arrived inside the ~100 ms block
- * period. When `latin` made it and `vietnamese` did not, a word like "đầu"
- * painted d and u in Source Sans 3 and đ, ầ in Arial for the whole page view.
- * A returning reader whose cache held only the latin file (an English page
- * first, then /?lang=vi) hit this on every first Vietnamese view.
- *
- * One file per family makes `optional` all-or-nothing: a page renders a
- * family entirely in the webfont or entirely in its metric-matched fallback.
- * The files are cut from the full upstream fonts vendored in
- * src/fonts/source (see the README there), because two variable subsets
- * cannot be merged back together (fontTools.merge fails on the shared
- * variation store).
- *
- * The output is generated on every dev/build start (the `subset-fonts`
- * plugin in vite.config.ts) and is gitignored.
- */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +5,6 @@ import subsetFont from "subset-font";
 
 type Range = readonly [number, number];
 
-/** Google Fonts' `latin` subset, the same range Fontsource used. */
 const LATIN: readonly Range[] = [
   [0x0000, 0x00ff],
   [0x0131, 0x0131],
@@ -49,7 +27,6 @@ const LATIN: readonly Range[] = [
   [0xfffd, 0xfffd],
 ];
 
-/** Google Fonts' `vietnamese` subset. */
 const VIETNAMESE: readonly Range[] = [
   [0x0102, 0x0103],
   [0x0110, 0x0111],
@@ -66,26 +43,13 @@ const VIETNAMESE: readonly Range[] = [
   [0x20ab, 0x20ab],
 ];
 
-/**
- * The part of Google's `latin-ext` the live feed needs: Latin Extended-A
- * (European names such as Łukasz and Jiří, the loanword macrons ā and ō) and
- * the rupee sign. Scanning /?lang=vi, /?lang=en and /api/feed?days=14 found
- * no other code point from the rest of the 1,000-character block. The rest
- * of the currency block would add 2.3 KB to every reader for signs the feed
- * never printed.
- */
 const LATIN_EXT: readonly Range[] = [
   [0x0100, 0x017f],
   [0x20b9, 0x20b9],
 ];
 
-/** ← and →: the story page's back link prints ←, which `latin` leaves out.
- * Only Inter carries them: Newsreader has no arrow glyphs, so its face
- * keeps no arrow code points and the next family in the stack (Georgia /
- * Liberation Serif, per-glyph fallback) sets them. */
 const ARROWS: readonly Range[] = [[0x2190, 0x2193]];
 
-/** Sorted, merged union of every range each face keeps. */
 export const FONT_RANGES: readonly Range[] = (() => {
   const sorted = [...LATIN, ...VIETNAMESE, ...LATIN_EXT, ...ARROWS].toSorted(
     (a, b) => a[0] - b[0]
@@ -101,7 +65,6 @@ export const FONT_RANGES: readonly Range[] = (() => {
 
 const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
 
-/** `FONT_RANGES` minus the arrows: the reader serif's ranges. */
 export const SERIF_FONT_RANGES: readonly Range[] = FONT_RANGES.filter(
   ([lo]) => lo !== 0x2190
 );
@@ -118,12 +81,6 @@ export function fontUnicodeRange(
     .join(", ");
 }
 
-/**
- * OpenType features kept: the union of what Fontsource's latin and
- * vietnamese files carried. ccmp, mark and mkmk stack the Vietnamese tone
- * marks; tnum backs `font-variant-numeric: tabular-nums`. Keeping every
- * feature instead adds stylistic sets and small caps and doubles the file.
- */
 const LAYOUT_FEATURES = [
   "ccmp",
   "dnom",
@@ -144,13 +101,9 @@ const fontsDir = join(appRoot, "src", "fonts");
 
 export interface WebFont {
   family: string;
-  /** Vendored upstream file in src/fonts/source. */
   source: string;
-  /** Output basename in src/fonts/generated, referenced by src/fonts.css. */
   output: string;
-  /** Axes pinned to one value; the wght axis always stays variable. */
   pin?: Record<string, number>;
-  /** Code points kept; defaults to FONT_RANGES. */
   ranges?: readonly Range[];
 }
 
@@ -159,17 +112,12 @@ export const WEB_FONTS: readonly WebFont[] = [
     family: "Inter Variable",
     source: "inter-opsz-wght.woff2",
     output: "inter-wght-normal.woff2",
-    // Text optical size. Keeping opsz variable costs 83,656 B against
-    // 54,300 B pinned; display sizes get their tight look from negative
-    // tracking instead (apps/web/DESIGN.md).
     pin: { opsz: 14 },
   },
   {
     family: "Newsreader Variable",
     source: "newsreader-opsz-wght.woff2",
     output: "newsreader-wght-normal.woff2",
-    // Text optical size. Newsreader defaults to 18pt; pin 14 so the file
-    // carries the cut drawn for body sizes.
     pin: { opsz: 14 },
     ranges: SERIF_FONT_RANGES,
   },
@@ -200,7 +148,6 @@ export function subsetWebFont(
   });
 }
 
-/** Write each subset atomically; dev and build may call this concurrently. */
 export async function writeSubsetFonts(): Promise<void> {
   for (const font of WEB_FONTS) {
     const out = await subsetWebFont(font);

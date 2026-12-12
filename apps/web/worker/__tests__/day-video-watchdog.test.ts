@@ -26,13 +26,9 @@ import {
 import type { Env } from "../types.js";
 
 const DATE = "2026-10-14";
-/** 10:30 in Asia/Ho_Chi_Minh on DATE: the window's second check. */
 const NOW = Date.UTC(2026, 9, 14, 3, 30);
-/** 13:30 local: no later run lands inside the window. */
 const LAST = Date.UTC(2026, 9, 14, 6, 30);
 const RUN_URL = "https://github.com/duyet/aidr/actions/runs/101";
-/** The window overlaps the owner's 09:00-12:00 daily summary. A run that
- *  already sent it keeps the summary out of the DMs these tests count. */
 const SUMMARY_SENT = {
   started_at: Math.floor(NOW / 1000) - 3600,
   stats: JSON.stringify({ alerts: [dailySummaryKey(DATE)] }),
@@ -44,7 +40,6 @@ interface Run {
   created_at: string;
   status?: string;
   conclusion?: string | null;
-  /** `display_title`; runs before the date `run-name` are all "Daily Reel". */
   title?: string;
 }
 
@@ -54,17 +49,14 @@ interface World {
     short_id: string | null;
     youtube_id_vi: string | null;
   } | null;
-  /** `day_video_posts` channels recorded for DATE. */
   posts: DayVideoPostChannel[] | "down";
   reels: { description: string }[] | { status: number };
   runs: Run[] | "down";
-  /** Earlier days' rows, for the missing streak. */
   prior?: {
     date: string;
     dayVideo: NonNullable<World["dayVideo"]> | null;
     posts: DayVideoPostChannel[];
   }[];
-  /** Prior Worker runs (`workflow_runs` rows), newest first. */
   history?: { started_at: number; stats: string }[];
 }
 
@@ -83,8 +75,6 @@ const posted: World = {
   runs: [{ id: 101, created_at: "2026-10-14T01:40:58Z" }],
 };
 
-/** D1 with the day video row, the recorded posts and the prior runs; every
- *  other query is empty. */
 function env(world: World, extra: Partial<Env> = {}): Env {
   const query = (sql: string) => ({
     all: async () => {
@@ -205,8 +195,6 @@ describe("shouldCheckDayVideo", () => {
     ).toBe(false);
   });
 
-  // Runs can thin out (13 a day when only GitHub cron drives ingest), so
-  // yesterday's alert may still sit in the last 12 runs.
   it("still checks when the only alert is yesterday's", () => {
     expect(
       shouldCheckDayVideo(11, DATE, [ran(24, DAY_VIDEO_ALERT_KEY)], NOW)
@@ -296,8 +284,6 @@ describe("checkDayVideo", () => {
     );
   });
 
-  // The YouTube step may continue on error, and then reports `success` after
-  // a failed upload. Only the day page row proves the video is up.
   it("counts YouTube from the day page, not the upload step", async () => {
     const world: World = {
       ...posted,
@@ -309,8 +295,6 @@ describe("checkDayVideo", () => {
     expect(issue.evidence?.join("\n")).not.toContain("--steps telegram");
   });
 
-  // A successful run proves nothing about Telegram: the step can be skipped
-  // (a hand-published day) or the post can fail after continue-on-error.
   it("counts Telegram from the recorded post, not a successful run", async () => {
     const world: World = { ...posted, posts: [] };
     serve(world);
@@ -321,7 +305,6 @@ describe("checkDayVideo", () => {
     );
   });
 
-  // A post made by hand, with no workflow run at all, is still a post.
   it("confirms posts recorded without any daily-reel run", async () => {
     const world: World = { ...posted, runs: [] };
     serve(world);
@@ -411,8 +394,6 @@ describe("checkDayVideo", () => {
     );
   });
 
-  // The Worker has no GITHUB_ALERT_TOKEN, so the runs lookup goes out
-  // without a token from shared Cloudflare IPs and can be rate limited.
   it("needs no GitHub to confirm the day", async () => {
     const world: World = { ...posted, runs: "down" };
     serve(world);
@@ -655,8 +636,6 @@ describe("runHealthCheck", () => {
     expect(dms()[0]).toContain("Top warnings: none");
   });
 
-  // 08:30 local: inside the dispatch window, which without a token makes no
-  // request either.
   it("stays quiet before the deadline", async () => {
     vi.useFakeTimers({
       now: Date.UTC(2026, 9, 14, 1, 30),
@@ -675,7 +654,6 @@ describe("runHealthCheck", () => {
   });
 });
 
-// Renaming either side turns the check into a nightly false alarm.
 describe("daily-reel contract", () => {
   const root = new URL("../../../../", import.meta.url);
   const read = (path: string) => readFileSync(new URL(path, root), "utf8");

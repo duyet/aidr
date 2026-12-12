@@ -1,47 +1,19 @@
-/**
- * Google service-account credentials for the GA4 Data API.
- *
- * The /data Audience tab reads page views / DAU / MAU from a GA4 property.
- * The Worker cannot read GA4 from the browser events it already collects, so
- * the property is pulled server-side on a schedule and stored in D1
- * (`ga4_insights`, migration 0028). This module owns the two-legged OAuth
- * handshake: a short-lived RS256 assertion signed with the service account's
- * private key, exchanged for an access token.
- *
- * Everything here is defensive on purpose. The credential arrives as one
- * env string, so a malformed or truncated value is a *configuration* answer
- * (`unconfigured`), never a crash on the sync path, and no error message ever
- * carries the key or the token back out.
- */
-
-/** The only token endpoint we will ever post an assertion to. */
 const GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token";
 
-/** Read-only analytics scope — the sync must never be able to mutate GA4. */
 export const GA4_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 
-/** Google rejects `exp` more than an hour out, so keep well inside it. */
 const ASSERTION_TTL_SECONDS = 3600;
-/** Absorb small clock differences between the Worker and Google. */
 const CLOCK_SKEW_SECONDS = 60;
 
-/** Token requests are a fixed, tiny call — cap them so a hung socket cannot
- *  pin a sync (and the DO alarm that triggered it) open. */
 const GA4_TOKEN_TIMEOUT_MS = 10_000;
 
 const CLIENT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface Ga4ServiceAccount {
   clientEmail: string;
-  /** PKCS#8 PEM, exactly as downloaded from the Google console. */
   privateKey: string;
 }
 
-/**
- * Parse `GA4_SERVICE_ACCOUNT_JSON`. Returns null for anything that is not a
- * usable service-account key, so callers report `unconfigured` instead of
- * guessing a number — the same rule the Clerk mirror follows.
- */
 export function parseGa4ServiceAccount(
   raw: string | undefined | null
 ): Ga4ServiceAccount | null {
@@ -59,8 +31,6 @@ export function parseGa4ServiceAccount(
   }
 
   const record = parsed as Record<string, unknown>;
-  // A wrong `type` is the usual symptom of pasting a different credential
-  // file; treat it as "not configured" rather than failing mid-signature.
   if (record.type !== undefined && record.type !== "service_account") {
     return null;
   }
@@ -72,10 +42,6 @@ export function parseGa4ServiceAccount(
   if (!CLIENT_EMAIL_RE.test(clientEmail)) return null;
   if (!privateKey.includes("PRIVATE KEY")) return null;
 
-  // `token_uri` is deliberately ignored and the endpoint is pinned to
-  // GOOGLE_TOKEN_URI above. The value comes from the same env string as the
-  // private key, so honouring it would only add a way to post the assertion
-  // somewhere other than Google.
   return { clientEmail, privateKey };
 }
 
@@ -103,10 +69,6 @@ function pkcs8FromPem(pem: string): Uint8Array {
   return bytes;
 }
 
-/**
- * Build the signed assertion. Split out from the exchange so the claim set is
- * testable without a network round-trip.
- */
 export async function buildGa4Assertion(
   account: Ga4ServiceAccount,
   nowSec: number
@@ -147,12 +109,6 @@ export class Ga4AuthError extends Error {
   }
 }
 
-/**
- * Exchange a signed assertion for a bearer token.
- *
- * Throws `Ga4AuthError` with a short, non-sensitive reason: Google's error
- * body can echo the request, so only the status is surfaced.
- */
 export async function fetchGa4AccessToken(
   account: Ga4ServiceAccount,
   opts: { now?: number; fetcher?: typeof fetch } = {}

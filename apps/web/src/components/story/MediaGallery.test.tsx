@@ -17,9 +17,6 @@ afterEach(() => {
 const CDN = "https://cdn.example.test";
 const ARTICLE = "https://blog.example.test/posts/one";
 
-/** Build a manifest from raw, possibly hostile asset records. The public
- * payload is already validated upstream; these fixtures deliberately include
- * records the client must refuse so the render gate is actually exercised. */
 const manifestOf = (assets: unknown[]): MediaManifest =>
   ({ version: 1, assets }) as unknown as MediaManifest;
 
@@ -46,7 +43,6 @@ function renderGallery(
   );
 }
 
-/** Every URL the media policy must refuse before a manifest can be trusted. */
 const HOSTILE_URLS = [
   "javascript:alert(1)",
   "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
@@ -62,8 +58,6 @@ const HOSTILE_URLS = [
 ];
 
 describe("visibleMediaAssets", () => {
-  // Manifests stored before the build-time filter still hold aggregator
-  // cards; the dialog must hide them without waiting for a re-enrich.
   it("hides stored generated cards when a real image exists", () => {
     const assets = visibleMediaAssets(
       manifestOf([
@@ -121,7 +115,6 @@ describe("visibleMediaAssets", () => {
       manifestOf(urls.map((url) => ({ type: "image", url })))
     );
     expect(assets).toHaveLength(MAX_MEDIA_ASSETS);
-    // Everything past the cap is never touched, so it can never be fetched.
     expect(assets.at(-1)?.url).toBe(urls[MAX_MEDIA_ASSETS - 1]);
   });
 
@@ -134,7 +127,6 @@ describe("visibleMediaAssets", () => {
       ])
     );
     expect(assets).toHaveLength(1);
-    // The first occurrence wins, verbatim: no URL rewriting on the way out.
     expect(assets[0].url).toBe(`${CDN}/hero.jpg?w=200`);
   });
 
@@ -266,11 +258,9 @@ describe("MediaGallery", () => {
     expect(videoEl.getAttribute("width")).toBe("640");
     expect(videoEl.getAttribute("height")).toBe("360");
     expect(videoEl.getAttribute("class")).toContain("aspect-[16/9]");
-    // No autoplay, no autoplay audio.
     expect(videoEl.hasAttribute("autoplay")).toBe(false);
     expect(videoEl.hasAttribute("muted")).toBe(true);
     expect(videoEl.hasAttribute("playsinline")).toBe(true);
-    // Native controls are the only play affordance, so it is keyboard-driven.
     expect(videoEl.hasAttribute("controls")).toBe(true);
     expect(videoEl.getAttribute("aria-label")).toBe(
       "Story video 2 of 2 from blog.example.test"
@@ -314,8 +304,6 @@ describe("MediaGallery", () => {
   });
 
   it("never renders the legacy thumbnail alongside manifest assets", () => {
-    // A story whose image_url is also the manifest's primary asset must show
-    // that asset once, not twice.
     const { container } = renderGallery(
       manifestOf([image("/only.jpg")]),
       "en",
@@ -407,7 +395,6 @@ describe("MediaGallery", () => {
   });
 
   it("drops a failed image when other media remain", () => {
-    // A dead upstream URL must not leave the site mark posing as story media.
     const { container } = renderGallery(
       manifestOf([image("/broken.jpg"), image("/ok.jpg")])
     );
@@ -437,7 +424,6 @@ describe("MediaGallery", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
       `${CDN}/poster.jpg`
     );
-    // The source link survives the failure.
     expect(container.querySelector("a")?.getAttribute("href")).toBe(
       `${CDN}/clip.mp4`
     );
@@ -503,7 +489,6 @@ describe("MediaGallery", () => {
         image("/legit.jpg"),
       ])
     );
-    // Only the one accepted asset renders.
     expect(container.querySelectorAll("img")).toHaveLength(1);
     expect(container.querySelectorAll("video")).toHaveLength(0);
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
@@ -526,8 +511,6 @@ describe("MediaGallery", () => {
       ])
     );
     const section = container.querySelector("section") as HTMLElement;
-    // The URL is load-bearing in src/poster/href, and must appear nowhere
-    // else: no visible text, no accessible name, no title.
     expect(section.textContent).not.toContain("cdn.example.test");
     expect(section.textContent).not.toContain("secret-path");
     expect(

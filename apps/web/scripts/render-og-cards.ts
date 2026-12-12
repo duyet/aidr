@@ -51,8 +51,6 @@ if (!token) {
 
 const auth = { Authorization: `Bearer ${token}` };
 
-/** WebP or oversized photo → JPEG ≤1200px, the job the Images binding does
- *  for the Worker route. */
 async function transcode(bytes: Uint8Array): Promise<Uint8Array | null> {
   try {
     return new Uint8Array(
@@ -66,8 +64,6 @@ async function transcode(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
-/** Cards are kept forever, so they are stored as 8-bit palette PNGs: the same
- *  1200x630 image at a quarter of the bytes, and still image/png. */
 async function shrinkPng(bytes: Uint8Array): Promise<Uint8Array> {
   const small = new Uint8Array(
     await sharp(bytes)
@@ -123,9 +119,6 @@ for (const { item, cards } of stories) {
     const image = await firstPhoto(item);
     const photoless = !image && storyOgImageCandidates(item).length > 0;
     for (const { lang, hash } of cards) {
-      // A photoless card is not uploaded: a later try may draw the photo
-      // under the same key, and og.aidr.today serves it as immutable. The
-      // ack records the try so it is retried after a week.
       if (!photoless) {
         const started = performance.now();
         const png = await ImageResponse.async(
@@ -133,7 +126,6 @@ for (const { item, cards } of stories) {
           storyOgRenderOptions(fonts)
         );
         const body = await shrinkPng(new Uint8Array(await png.arrayBuffer()));
-        // Left unacked, so the page keeps the Worker route for this card.
         if (body.byteLength > MAX_CARD_UPLOAD_BYTES) {
           skipped++;
           console.log(

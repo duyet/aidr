@@ -4,7 +4,6 @@ import {
   isForeignTranslation,
 } from "../translation-relatedness.js";
 
-// Prod 2026-12-07: the Burj Khalifa item stored the Viktor Series B text.
 const burj = {
   title:
     "Burj Khalifa builder bets on AI agents and warns labs they'll face lawsuits if they can't keep their models in check",
@@ -34,7 +33,6 @@ describe("isForeignTranslation", () => {
   });
 
   it("passes a story whose names the Vietnamese translates", () => {
-    // Nothing to compare in Latin letters: not enough to call it foreign.
     expect(
       isForeignTranslation(
         {

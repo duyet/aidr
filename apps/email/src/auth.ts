@@ -1,13 +1,3 @@
-/**
- * Sender authentication. Email Routing rejects mail that fails both SPF and
- * DKIM, but a sender can DKIM-sign with their own domain and spoof `From:`
- * at any domain whose DMARC policy is `p=none` (gmail.com is). So we require
- * the header From domain to be aligned with a pass in Cloudflare's own
- * Authentication-Results. Fail closed on anything missing.
- */
-
-/** authserv-id Cloudflare Email Routing writes. Verify against a real
- *  message before launch (docs/decisions/email-contributions.md). */
 export const CLOUDFLARE_AUTHSERV = /(^|\.)(cloudflare\.net|cloudflare\.com)$/i;
 
 interface MailHeader {
@@ -31,7 +21,6 @@ function domainOf(address: string): string | null {
   return domain || null;
 }
 
-/** Parses one Authentication-Results value (RFC 8601), loosely. */
 function parseAuthResults(value: string): {
   authserv: string;
   results: AuthResults;
@@ -70,18 +59,10 @@ function parseAuthResults(value: string): {
   return { authserv, results };
 }
 
-/** Relaxed alignment: equal, or one is a subdomain of the other. */
 function aligned(a: string, b: string): boolean {
   return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }
 
-/**
- * True when Cloudflare's Authentication-Results header shows a pass aligned
- * with `fromAddress`. Headers are in message order (topmost first). Only
- * headers above the first `Received:` count: every relay prepends a
- * Received line, so anything below it (including an Authentication-Results
- * the sender wrote with Cloudflare's authserv-id) came from upstream.
- */
 export function isAuthenticatedSender(
   headers: MailHeader[],
   fromAddress: string

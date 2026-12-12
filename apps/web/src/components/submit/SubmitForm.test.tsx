@@ -57,8 +57,6 @@ function submit(lang: Lang) {
 
 describe("SubmitForm feedback", () => {
   it("explains a router-path rejection instead of a bare 'Failed to submit'", async () => {
-    // Start rethrows the raw `error` string of a `{error}` JSON body, so the
-    // rejection is a string rather than an Error.
     submitStory.mockRejectedValue("Only HTML requests are supported here");
 
     await submit("en");
@@ -139,8 +137,6 @@ describe("SubmitForm feedback", () => {
   });
 
   it("does not report success when the response is not a submission id", async () => {
-    // Start hands an unrecognized body back as-is; that must not be shown as
-    // a successful submit with the form cleared.
     submitStory.mockResolvedValue({
       error: "Only HTML requests are supported here",
     });

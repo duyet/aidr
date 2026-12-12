@@ -329,9 +329,6 @@ describe("CalendarButton trigger without JS", () => {
     renderButton("en", "popover");
     const trigger = screen.getByRole("link", OPEN_EN);
     trigger.focus();
-    // ui-sdk leaves Enter on a link to the browser, which turns it into a click.
-    // happy-dom does not, so dispatch that click. Preventing it is what stops
-    // the browser from following the link.
     expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
     expect(fireEvent.click(trigger)).toBe(false);
     await screen.findByRole("dialog");
@@ -347,7 +344,6 @@ describe("CalendarButton trigger without JS", () => {
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
     fireEvent.keyDown(trigger, { key: "Enter" });
-    // browsers turn Enter on a focused link into a click; happy-dom does not
     const navigated = fireEvent.click(trigger, { detail: 0 });
     await screen.findByRole("dialog");
     expect(navigated).toBe(false);

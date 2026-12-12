@@ -1,8 +1,3 @@
-/**
- * Compile-time contract, checked by `check-types` (tsc covers test files).
- * Each `@ts-expect-error` fails the type check if its line compiles, so a
- * loosened registry type breaks the build, not just this file.
- */
 import { describe, expectTypeOf, it } from "vitest";
 import type {
   Accent,

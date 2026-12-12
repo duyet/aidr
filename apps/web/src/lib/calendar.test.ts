@@ -31,7 +31,6 @@ describe("calendar", () => {
   it("knows month shape", () => {
     expect(daysInMonth("2028-02")).toBe(29);
     expect(daysInMonth("2026-09")).toBe(30);
-    // 2026-09-01 is a Tuesday
     expect(firstWeekdayMon0("2026-09")).toBe(1);
   });
 

@@ -15,7 +15,6 @@ afterEach(() => {
 });
 
 test("prefetch alarm never fires faster than the 30-minute publish cadence", () => {
-  // Each fire can pull ~570 KB; a shorter period only burns user bandwidth.
   const created = [];
   ensurePrefetchAlarm({ create: (name, info) => created.push({ name, info }) });
   assert.equal(created.length, 1);

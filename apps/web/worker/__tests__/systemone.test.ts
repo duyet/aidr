@@ -31,7 +31,6 @@ import {
 import { sanitizeError } from "../telemetry-safe.js";
 import type { Env } from "../types.js";
 
-/** The questions scoreItems sends, built from the live taxonomy. */
 function productionQuestions() {
   return jevScoreQuestions(
     CORE_CATEGORIES,
@@ -325,7 +324,6 @@ describe("answer mapping", () => {
         BUILDER_CATEGORIES
       )
     ).toMatchObject({ category: "Releases", tags: ["agent"] });
-    // "open-source" is both a theme and the Open Source tag: one chip, not two.
     expect(
       scoreJudgmentFromJev(
         {
@@ -422,8 +420,6 @@ describe("callSystemOne observability", () => {
   });
 
   it("logs an aborted fetch as a timeout, not a provider error", async () => {
-    // Prod llm_calls held 121 Jev/decision rows at exactly 15000/30000ms
-    // logged as "Provider request failed": timeouts hidden as outages.
     const entries: LlmCallLogEntry[] = [];
     setLlmCallLogger((entry) => {
       entries.push(entry);

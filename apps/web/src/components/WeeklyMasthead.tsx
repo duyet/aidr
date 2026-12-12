@@ -10,7 +10,6 @@ export function WeeklyMasthead({
   latest,
   lang,
 }: {
-  /** The newest published issue, or null before the first one lands. */
   latest: WeekSummary | null;
   lang: Lang;
 }) {

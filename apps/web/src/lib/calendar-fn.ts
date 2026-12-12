@@ -3,10 +3,6 @@ import { type CalendarMonth, currentMonth, parseMonth } from "./calendar";
 import { getCalendarMonth } from "./calendar-queries";
 import { readSession } from "./db";
 
-/**
- * Server fn for the `/calendar` loader. A missing or invalid month falls back
- * to the current one; null only when D1 is unavailable or the read fails.
- */
 export const fetchCalendarMonth = createServerFn({ method: "GET" })
   .validator((input: { month?: string }) => input)
   .handler(async ({ data }): Promise<CalendarMonth | null> => {

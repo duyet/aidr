@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Liquid Glass on iOS 26. A material fill on iOS 18 through 25, so the same
-/// control still reads on older phones.
 enum AidrGlass {
   case regular
   case regularInteractive
@@ -51,8 +49,6 @@ extension View {
     }
   }
 
-  /// A story picture under the navigation bar stays sharp: iOS 26 would blur
-  /// the top edge of the scroll view behind the bar.
   @ViewBuilder
   func aidrHeroUnderBar(_ on: Bool) -> some View {
     if #available(iOS 26, *) {
@@ -62,9 +58,6 @@ extension View {
     }
   }
 
-  /// No band behind the tab bar: lists scroll straight under the glass, with
-  /// no edge effect that blurs or paints over the last rows, also while the
-  /// bar tucks away. Before iOS 26 the bar is the system material.
   @ViewBuilder
   func aidrNoTabBarBand() -> some View {
     if #available(iOS 26, *) {
@@ -74,8 +67,6 @@ extension View {
     }
   }
 
-  /// The list tabs tuck the bar while scrolling. The brief pins it, because
-  /// that tab already scrolls vertically. Older than iOS 26 keeps the bar put.
   @ViewBuilder
   func aidrTabBarMinimize(pinned: Bool) -> some View {
     if #available(iOS 26, *) {

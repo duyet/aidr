@@ -64,7 +64,6 @@ export function HomeRail({
   selectedTag: string | null;
   onSelectTag: (tag: string | null) => void;
   showTrending: boolean;
-  /** Under the card grid: the sections sit side by side, not in a sticky column. */
   strip?: boolean;
 }) {
   const week = lastClosedWeek(Date.now());

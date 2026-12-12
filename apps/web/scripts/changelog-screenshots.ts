@@ -1,19 +1,3 @@
-/**
- * Screenshot history for /changelog. Pictures live in
- * public/media/changelog/<product>/v<version>/<screen>-<lang>.webp. A version
- * folder is written once and never replaced.
- *
- *   changelog:screenshots sync
- *       Rebuild src/content/changelog/screenshots.json from the folder and
- *       check the size budget.
- *   changelog:screenshots import-ios --version 0.1.29 --dir <artifact>
- *       <artifact> is the downloaded appstore-screenshots artifact of the
- *       ios-screenshots workflow (6.9/ or 6.3/ with <lang>-NN-<slug>.png).
- *       Writes 600 px WebP, the same size and names as public/media/ios.
- *   changelog:screenshots capture-web --version 0.1.24 [--base https://aidr.today]
- *       Headless Chrome (CHROME_BIN, default google-chrome) on the home page,
- *       light theme, computer and phone, English and Vietnamese.
- */
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -38,7 +22,6 @@ const WEB = fileURLToPath(new URL("..", import.meta.url));
 const FOLDER = join(WEB, "public/media/changelog");
 const MANIFEST = join(WEB, "src/content/changelog/screenshots.json");
 
-/** App Store shot slug to the screen name used on the site. */
 const IOS_SCREENS: Record<string, string> = {
   today: "today",
   feed: "brief",

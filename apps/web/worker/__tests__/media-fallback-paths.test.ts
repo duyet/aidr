@@ -1,11 +1,3 @@
-/**
- * The fallback-image rule (#684) drops imgur captures and share cards when a
- * story has a better picture. The article's own URL is never story media, so
- * it must be removed before that rule runs. These tests drive the production
- * paths (RSS parse, enrich, D1 bind, Telegram hydrate, public API, story
- * page), never a hand-made manifest, because every path builds the manifest
- * itself.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPublicDigest } from "../../src/lib/public-queries.js";
 import { getStory } from "../../src/lib/story-queries.js";
@@ -107,7 +99,6 @@ function storyDb(row: Record<string, unknown>) {
   } as unknown as Parameters<typeof getStory>[0];
 }
 
-/** `items` row as `upsertItem` writes it. */
 function boundRow(item: FetchedItem) {
   const args = buildItemBindArgs({
     id: "abcdef1234567890",
@@ -190,8 +181,6 @@ describe("1. an image at the article URL never costs the story its imgur image",
     expect(telegram(storyRow(row)).gallery).toEqual([IMGUR]);
   });
 
-  // A finished summary with media is never fetched, so the adapter's own
-  // media is all enrich sees.
   it("enrich: an item that needs no fetch", async () => {
     stubFetchHtml({});
     const item: FetchedItem = {
@@ -279,8 +268,6 @@ describe("3. a video takes its poster's tier", () => {
     expect(resolveStoryMedia(story).gallery[0]).toBe(IMGUR);
   });
 
-  // parseMediaMetadata gives a posterless og:video the page's first image,
-  // which here is the share card.
   it("enrich: an og:video with no poster next to the item's imgur image", async () => {
     stubFetchHtml({
       [ARTICLE]: `<meta property="og:image" content="${CARD}">

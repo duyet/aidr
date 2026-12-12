@@ -3,9 +3,6 @@ import { publisherHost } from "../../lib/publisher-host";
 import type { FeedItem, ItemSource, Lang } from "../../lib/types";
 import { hasRowContent, safeSourceUrl } from "../story/StorySources";
 
-/** "31.10.2026" / "Oct 31, 2026" for an archive day. Built from the
- * Asia/Ho_Chi_Minh `YYYY-MM-DD`, so the words name the day the archive
- * link opens, never the UTC day. */
 export function shortDayLabel(date: string, lang: Lang): string {
   const [y, m, d] = date.split("-");
   if (lang === "vi") return `${d}.${m}.${y}`;
@@ -17,7 +14,6 @@ export function shortDayLabel(date: string, lang: Lang): string {
   });
 }
 
-/** "09:30" in the audience zone, the same zone as the archive day. */
 export function storyClock(epochSec: number): string {
   if (!Number.isFinite(epochSec)) return "";
   return new Date(epochSec * 1000).toLocaleTimeString("en-GB", {
@@ -28,7 +24,6 @@ export function storyClock(epochSec: number): string {
   });
 }
 
-/** The archive day after `date`, for a `before=` feed window. */
 export function nextArchiveDate(date: string): string | null {
   return archiveDateOfSec(dayBoundsSec(date).end);
 }
@@ -42,8 +37,6 @@ export interface SourceLink {
   quote: string | null;
 }
 
-/** A short name for one source: the author (an @handle on X), else the
- * publisher host. */
 export function sourceName(
   source: Pick<ItemSource, "author" | "url">
 ): string | null {
@@ -59,12 +52,6 @@ export function sourceName(
   return host;
 }
 
-/**
- * The story's sources for the one-line list: the article itself and every
- * `source` row first (deduplicated by link), then the supporting and
- * discussion rows that go behind "+ N more". Rows with nothing to show are
- * dropped, as StorySources does.
- */
 export function splitSources(item: Pick<FeedItem, "url" | "sources">): {
   main: SourceLink[];
   more: ItemSource[];
@@ -81,8 +68,6 @@ export function splitSources(item: Pick<FeedItem, "url" | "sources">): {
     main.push({ key, label, href, quote: source.quote ?? null });
   };
   const rows = item.sources.filter(hasRowContent);
-  // The article link names the publisher; a `source` row for the same
-  // link replaces it so its author wins.
   const articleHref = safeSourceUrl(item.url);
   const articleRow = rows.find(
     (s) => s.kind === "source" && safeSourceUrl(s.url) === articleHref
@@ -94,15 +79,10 @@ export function splitSources(item: Pick<FeedItem, "url" | "sources">): {
   return { main, more };
 }
 
-/** Outlets that carried the story: every source row but the discussion
- * threads. The eyebrow count and the "ranked high because" line both read it,
- * so the two numbers cannot disagree. */
 export function storyOutlets(item: Pick<FeedItem, "sources">): number {
   return item.sources.filter((s) => s.kind !== "discussion").length;
 }
 
-/** "By Berber Jin · wsj.com": the author of the article link itself, never
- * an aggregator that reposted it. */
 export function storyByline(
   item: Pick<FeedItem, "url" | "sources">,
   lang: Lang

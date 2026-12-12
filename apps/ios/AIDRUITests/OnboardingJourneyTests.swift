@@ -1,13 +1,6 @@
 import XCTest
 
-/// The first-launch setup on the App Store fixture: a reader picks a language,
-/// their topics, a look and the daily brief, and Today lists their topics under
-/// the brief (For you), also after a relaunch; "Only my topics" narrows the
-/// lists, never the brief. Topics picked on Today's sheet are the same ones
-/// Settings shows. Skip leaves things as they were, and Settings runs it again.
-/// `-aidr.ui.onboarding YES` shows it; every other launch hook keeps it shut.
 final class OnboardingJourneyTests: XCTestCase {
-  /// Every test here saves prefs (topics, a look) that later launches read.
   private var savedPrefs = false
 
   override func setUp() {
@@ -20,7 +13,6 @@ final class OnboardingJourneyTests: XCTestCase {
   }
 
   @MainActor
-  /// `prefs` nil keeps the prefs the last launch saved: a relaunch.
   private func launch(onboarding: Bool = true, prefs: String? = "{}", settings: Bool = false) -> XCUIApplication {
     savedPrefs = true
     let app = XCUIApplication()
@@ -47,14 +39,11 @@ final class OnboardingJourneyTests: XCTestCase {
   @MainActor
   private func tap(_ app: XCUIApplication, _ id: String) {
     let element = Driver.element(app, id).firstMatch
-    // The setup's buttons sit in a bar under its page: tap them where they are.
-    // A row the list has not drawn yet is scrolled to.
     if element.waitForExistence(timeout: 3), element.isHittable { return element.tap() }
     Driver.tap(app, element)
     if !element.exists { failWithScreen(app, id, "\(id) is missing") }
   }
 
-  /// The label of Today's topic button, once it shows.
   @MainActor
   private func topicLabel(_ app: XCUIApplication) -> String {
     let button = app.buttons["topic-menu"].firstMatch
@@ -94,7 +83,6 @@ final class OnboardingJourneyTests: XCTestCase {
     guard Driver.element(app, "day-header").firstMatch.waitForExistence(timeout: 45) else {
       return failWithScreen(app, "onboarding-today", "Today never showed after the setup")
     }
-    // Topics move up; nothing is hidden by default (#1325).
     XCTAssertEqual(topicLabel(app), "All topics", "a topic alone narrows nothing")
     let forYou = Driver.element(app, "for-you-header").firstMatch
     Driver.reveal(app, forYou)
@@ -103,14 +91,12 @@ final class OnboardingJourneyTests: XCTestCase {
     attachShot(app, "onboarding-today-for-you")
     app.terminate()
 
-    // A relaunch keeps the topic: For you is still there.
     let again = launch(onboarding: false, prefs: nil)
     XCTAssertEqual(topicLabel(again), "All topics")
     let forYouAgain = Driver.element(again, "for-you-header").firstMatch
     Driver.reveal(again, forYouAgain)
     XCTAssertTrue(forYouAgain.exists, "the topic survived a relaunch")
 
-    // Only my topics: the list under the brief keeps the topic, the brief stays.
     Driver.openTopicSheet(again)
     Driver.flip(again, "topic-sheet-only-mine")
     Driver.closeTopicSheet(again)
@@ -122,9 +108,6 @@ final class OnboardingJourneyTests: XCTestCase {
     attachShot(again, "onboarding-today-only-my-topics")
   }
 
-  /// Two topics picked on Today's sheet with "Only my topics": the sheet stays
-  /// open between them, the button counts them, a relaunch keeps them, and
-  /// Settings > Interests shows the same two and the switch on.
   @MainActor
   func testTwoTopicsFromTodaysSheetStayAfterARelaunchAndShowInSettings() {
     let app = launch(onboarding: false)
@@ -158,7 +141,6 @@ final class OnboardingJourneyTests: XCTestCase {
     let app = launch(prefs: #"{"language":"en"}"#)
     step(app, "onboarding-language")
     tap(app, "onboarding-language-vi")
-    // The setup switches language at once.
     let skip = Driver.element(app, "onboarding-skip").firstMatch
     XCTAssertTrue(Driver.poll(timeout: 5) { skip.label == "Bỏ qua" }, "the setup speaks Vietnamese at once")
     tap(app, "onboarding-skip")

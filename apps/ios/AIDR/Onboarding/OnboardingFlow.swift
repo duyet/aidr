@@ -2,19 +2,12 @@ import AIDRKit
 import SwiftUI
 import UIKit
 
-/// The four steps of the first-launch setup, in order.
 enum OnboardingStep: Int, CaseIterable {
   case language, interests, look, brief
 }
 
-/// The first-launch setup: language, interests, look and the daily brief, each
-/// one screen, any of them skippable. A choice applies at once, so the screen
-/// itself is the live preview. Skip puts back the choices the reader had when
-/// it opened (the defaults on a first launch). Settings > Interests runs it again.
-/// The permission prompt comes only from "Remind me", never on its own.
 struct OnboardingFlow: View {
   @Bindable var store: ReaderPrefsStore
-  /// Called once: `finished` from the last step, `skipped` from Skip.
   let close: (OnboardingState) -> Void
 
   @State private var step = OnboardingStep.language
@@ -58,7 +51,6 @@ struct OnboardingFlow: View {
     .preferredColorScheme(prefs.appearance.colorScheme)
     .dynamicTypeSize(prefs.textSize.dynamicTypeRange)
     .onAppear { if original == nil { original = store.prefs } }
-    // The tabs under the setup load the edition too; this joins the same read.
     .task(id: lang) { await deck.load(lang: lang) }
     .fullScreenCover(isPresented: $testing) {
       TasteTestView(
@@ -276,7 +268,6 @@ struct OnboardingFlow: View {
     }
   }
 
-  /// Opens the taste test over the setup. Only with a deck: the row stays out until the edition is in.
   private var tasteTestRow: some View {
     Button {
       testing = true
@@ -316,7 +307,6 @@ struct OnboardingFlow: View {
     .accessibilityIdentifier("onboarding-taste-test")
   }
 
-  /// Replaces the picks with the role's topics; the tiles below still toggle.
   private func roleChip(_ role: ReaderRole) -> some View {
     let selected = prefs.interests == Set(role.interests)
     return Button {
@@ -369,7 +359,6 @@ struct OnboardingFlow: View {
     }
   }
 
-  /// A story row in the look being chosen: every pick on this page redraws it.
   private var preview: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       HStack(spacing: 6) {
@@ -468,7 +457,6 @@ struct OnboardingFlow: View {
     .accessibilityIdentifier("onboarding-accent-\(value.rawValue)")
   }
 
-  /// "Match iPhone" on follows the system size; off hands the size to the slider.
   private var textSize: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       Toggle(isOn: Binding(
@@ -562,9 +550,6 @@ struct OnboardingFlow: View {
     withAnimation(Motion.spring) { step = next }
   }
 
-  /// Leaves with the choices the reader had when the setup opened.
-  /// Puts back what the reader had, except the topics: a pick made on the
-  /// topics step stays, as it does everywhere else the topics are chosen.
   private func skip() {
     if var original {
       original.interests = store.prefs.interests
@@ -573,7 +558,6 @@ struct OnboardingFlow: View {
     close(.skipped)
   }
 
-  /// The one place the setup asks for permission: the reader tapped Remind me.
   private func remind() async {
     asking = true
     defer { asking = false }
@@ -588,7 +572,6 @@ struct OnboardingFlow: View {
     }
   }
 
-  /// Notifications were already on (a reader running the setup again): keep them, at the time on the wheel.
   private func saveTime() async {
     await model.reschedule(lang: lang)
     close(.finished)

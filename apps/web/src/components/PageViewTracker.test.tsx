@@ -26,7 +26,6 @@ describe("PageViewTracker", () => {
     location.searchStr = "?utm_source=telegram";
     const { rerender } = render(<PageViewTracker />);
 
-    // handleLangChange in __root.tsx re-navigates with the same search.
     location.searchStr = "?utm_source=telegram&lang=en";
     rerender(<PageViewTracker />);
 

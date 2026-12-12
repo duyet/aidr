@@ -24,7 +24,6 @@ import type { FeedItem, FeedResponse, Lang } from "../../lib/types";
 const CHIP =
   "rounded-full border border-input px-3 py-1.5 text-[12.5px] font-medium leading-tight text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** How long a card takes to leave, in ms. */
 export const CARD_LEAVE_MS = 180;
 
 const LEAVING: Record<InterviewAnswer, string> = {
@@ -33,13 +32,11 @@ const LEAVING: Record<InterviewAnswer, string> = {
   skip: "translateY(-10%)",
 };
 
-/** Vietnamese topic names hold "và" themselves, so they take commas only. */
 function joined(names: string[], lang: Lang): string {
   if (lang === "vi" || names.length < 2) return names.join(", ");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** What the taste test learned, as one sentence in the reader's language. */
 export function tasteSummary(read: InterviewRead, lang: Lang): string {
   const names = (ids: InterestId[]) =>
     joined(
@@ -69,11 +66,6 @@ function calm(): boolean {
 
 type Deck = FeedItem[] | "loading" | "none";
 
-/**
- * The taste test: a few of today's stories, one at a time, Like, Hide or
- * Skip, then what it learned for the reader to edit. Nothing is saved until
- * "Looks right", and nothing is sent (`ph-no-capture`).
- */
 export function TasteTest({
   lang,
   onDone,

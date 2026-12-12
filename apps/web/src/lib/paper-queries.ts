@@ -6,7 +6,6 @@ import {
   readStoredExplainer,
 } from "./paper";
 
-/** Recent picks a list shows by default, and the most a request may ask. */
 export const PAPERS_LIST_DEFAULT = 14;
 export const PAPERS_LIST_MAX = 60;
 
@@ -61,7 +60,6 @@ function toPaper(row: PaperRow): PaperOfDay {
   };
 }
 
-/** One date's pick, or null when the date is malformed or has none. */
 export async function loadPaper(
   db: DbReader,
   date: string
@@ -74,7 +72,6 @@ export async function loadPaper(
   return row ? toPaper(row) : null;
 }
 
-/** The newest picks, newest first. */
 export async function listPapers(
   db: DbReader,
   limit: number = PAPERS_LIST_DEFAULT

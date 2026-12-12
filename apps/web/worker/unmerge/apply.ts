@@ -1,13 +1,3 @@
-/**
- * Turns a `ChangeSet` into one D1 batch. The batch opens with one guarded
- * `admin_audit` insert per write target: the insert's `action` is NULL, so
- * the NOT NULL constraint fails the whole batch, unless the target still
- * holds every value the plan read. So a stale plan writes nothing, and the
- * audit rows hold every before and after, which undo reads back.
- *
- * Writes no `notifications`, `tldr_snapshots`, digest or weekly rows:
- * restored rows sit outside every send window (`UNMERGE_QUIET_SEC`).
- */
 import {
   buildItemSourceBindArgs,
   nn,
@@ -25,8 +15,6 @@ import {
   type UnmergePlan,
 } from "./plan.js";
 
-/** `admin_audit.action` prefixes: an apply writes `unmerge.*`, an undo
- * `unmerge.undo.*`. */
 export type AuditPrefix = "unmerge" | "unmerge.undo";
 
 export const UNMERGE_AUDIT_ROW = "unmerge.row";
@@ -150,8 +138,6 @@ function translationWrite(
       });
 }
 
-/** The batch for one change set: every guard first, then the writes, then
- * an unguarded summary row. Empty when the set writes nothing. */
 export function changeSetStatements(
   db: D1Database,
   set: ChangeSet,
@@ -164,8 +150,6 @@ export function changeSetStatements(
     return [];
   }
   const base = { batchId: ts, canonicalId: set.canonicalId };
-  // Every planned row is guarded, written or not: a live twin that gains
-  // only merged rows must still be the published row the plan read.
   return [
     ...set.rows.map((target) =>
       guardedAudit(
@@ -203,32 +187,19 @@ export function changeSetStatements(
   ];
 }
 
-/** Every statement in a batch counts toward D1's per-invocation query
- * limit; this leaves room for the snapshot reads under it. */
 const UNMERGE_MAX_STATEMENTS = 800;
 
 export interface BatchResult {
-  /** The `admin_audit.ts` of every row this request wrote; undo takes it. */
   batchId: number;
   canonicals: number;
   statements: number;
-  /** Canonicals left for a rerun because the request hit
-   * `UNMERGE_MAX_STATEMENTS`. */
   remaining: number;
-  /** Canonicals whose rows changed after the plan read them: a guard failed
-   * and the batch wrote nothing. A rerun re-plans them from fresh rows. */
   stale: ItemId[];
-  /** Set when a batch failed for another reason. That canonical wrote
-   * nothing and the request stopped there; earlier ones committed under
-   * `batchId`. */
   failed?: { canonicalId: ItemId; error: string };
 }
 
 const GUARD_FAILED = "NOT NULL constraint failed: admin_audit.action";
 
-/** One atomic batch per change set, so a failure leaves that canonical as it
- * was and a rerun picks it up again. Never throws after a batch committed,
- * so the response always carries the batch id undo needs. */
 export async function applyChangeSets(
   db: D1Database,
   batches: readonly {

@@ -20,12 +20,6 @@ import { useDialogSide } from "./story-dialog/use-dialog-side";
 import { useNeighborKeys } from "./story-dialog/use-neighbor-keys";
 import { useStoryItem } from "./story-dialog/use-story-item";
 
-/**
- * A story over the page: a side panel from 700px, a bottom sheet on a phone,
- * J and K to step through the day's stories. It mounts open, and the parent
- * unmounts it once it has closed. The drawer renders outside `.app-shell`,
- * so the sheet carries the reader prefs itself.
- */
 export function StoryDialog({
   idPrefix,
   relatedIds,
@@ -33,8 +27,6 @@ export function StoryDialog({
   onClose,
 }: {
   idPrefix: string;
-  /** Other story ids a TL;DR bullet synthesized alongside this one, shown
-   * as a compact "also in this story" list below the main content. */
   relatedIds?: string[];
   lang: Lang;
   onClose: () => void;
@@ -146,7 +138,6 @@ export function StoryDialog({
               </p>
               <Button
                 onClick={() => {
-                  // The button unmounts on retry; keep focus inside the dialog.
                   panelRef.current?.focus();
                   retry();
                 }}

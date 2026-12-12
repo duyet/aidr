@@ -1,6 +1,5 @@
 import type { Lang } from "./types";
 
-/** A page whose loader read failed. Not a 404: the URL may still exist. */
 export type LoadErrorSubject =
   | "day"
   | "story"
@@ -93,10 +92,6 @@ export function loadErrorCopy(
   return { title, body, retry: RETRY[lang] };
 }
 
-/**
- * Route `headers` when the loader threw, so `loaderData` is undefined and
- * Start answers 500. Never cached, never marked not-found.
- */
 export function loadErrorHeaders(lang: Lang): Record<string, string> {
   return {
     "Cache-Control": "private, no-store",

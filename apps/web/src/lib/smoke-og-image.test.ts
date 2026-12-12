@@ -27,8 +27,6 @@ describe("homepage OG image asset", () => {
   it("pins the homepage card to the deployed masthead variant", () => {
     expect(SITE_OG_HOME_IMAGE_PATH).toBe("/og-home.jpg");
     expect(SITE_OG_HOME_IMAGE_URL).toBe(`${SITE_URL}/og-home.jpg`);
-    // The default card stays /og.jpg for every non-homepage page; the two
-    // paths must not collapse into one asset.
     expect(SITE_OG_IMAGE_PATH).toBe("/og.jpg");
     expect(SITE_OG_HOME_IMAGE_PATH).not.toBe(SITE_OG_IMAGE_PATH);
   });
@@ -59,7 +57,6 @@ describe("post-deploy smoke homepage OG check", () => {
   it("derives the expected homepage og:image from the shared constant", () => {
     expect(smokeSrc).toContain("SITE_OG_HOME_IMAGE_URL");
     expect(smokeSrc).toContain('from "../src/lib/site"');
-    // No hard-coded share-image path may come back into the script.
     expect(smokeSrc).not.toContain('"/og.jpg"');
     expect(smokeSrc).not.toContain('"/og-home.jpg"');
   });

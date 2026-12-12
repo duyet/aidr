@@ -1,11 +1,3 @@
-/**
- * The URL privacy boot script has to run before any analytics script can
- * read the page URL. Cloudflare's edge inserts the Google tag gateway (an
- * async gtag.js loader) right after the literal `<head>` of whatever the
- * Worker returns, and React puts its stylesheets at the top of <head>. A
- * pending stylesheet delays inline scripts but not async ones, so the boot
- * script must come before both in the bytes the browser parses.
- */
 import handler from "@tanstack/react-start/server-entry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../worker/types";
@@ -27,10 +19,8 @@ vi.mock("../worker/workflow", () => ({
 
 const { default: server } = await import("./server");
 
-/** React's SSR shape: hoisted metas and stylesheets first in <head>. */
 const REACT_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><link rel="stylesheet" href="/assets/index-Abc123.css" data-precedence="default"/><title>Get AI;DR</title></head><body><main>hi</main><script type="module" async="" src="/assets/index-Def456.js"></script></body></html>`;
 
-/** What the edge inserts after the literal <head> (seen on aidr.today). */
 const GATEWAY = `<script async src="/hello/"></script><script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-22PGCY4GEG');</script>`;
 
 function cloudflareEdge(html: string): string {
@@ -77,7 +67,6 @@ describe("the URL privacy boot script runs before any other script", () => {
       ]) {
         expect(boot, later).toBeLessThan(html.indexOf(later));
       }
-      // Ahead of the <head> tag, so ahead of anything inserted after it.
       expect(boot).toBeLessThan(html.indexOf("<head>"));
       expect(html).toContain("<body><main>hi</main>");
     });

@@ -1,28 +1,11 @@
 import type { Env } from "../types.js";
 import { getYoutubeAccessToken, YoutubeTokenError } from "../youtube-token.js";
 
-/**
- * Daily view counts for the day videos on YouTube, into `post_stats`
- * (migration 0073, #837). One row per video and UTC day, holding the lifetime
- * `viewCount` YouTube reports that day, in `impressions`. `clicks` stays
- * NULL: the Data API has no click count (Analytics API only).
- *
- * It reuses the Worker's own OAuth token (`getYoutubeAccessToken`, scope
- * `youtube`), so it needs no key of its own. `videos.list?part=statistics`
- * takes up to 50 ids, so one call covers the window. Like the Facebook read
- * path, a failed call still writes a NULL row per video, so the daily gate
- * holds and YouTube is not asked again until tomorrow. A missing credential
- * writes nothing: there is nothing to retry. A NULL column means "not
- * reported", never zero.
- */
-
 const YOUTUBE_STATS_CHANNEL = "youtube";
 const YOUTUBE_STATS_WINDOW_DAYS = 28;
-/** `videos.list` accepts at most 50 ids per call. */
 export const YOUTUBE_STATS_MAX_VIDEOS = 50;
 const VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos";
 
-/** The caller passes the whole `Env`; the token read takes its YouTube keys from it. */
 export type YoutubeStatsEnv = Pick<Env, "DB">;
 
 type YoutubeStatsResult =

@@ -1,12 +1,8 @@
 import Foundation
 
-/// The stories the reader liked, on this phone. Votes on aidr.today need a
-/// signed-in account and the app has none, so a like stays local. Ids are the
-/// same 8-character keys as ReadState. At most `cap` likes, newest first.
 public struct StoryLikes: Equatable, Sendable {
   public static let cap = 1000
 
-  /// Seconds since the epoch, by story key.
   public private(set) var stamps: [String: TimeInterval]
 
   public init(stamps: [String: TimeInterval] = [:]) {
@@ -21,7 +17,6 @@ public struct StoryLikes: Equatable, Sendable {
     stamps[ReadState.key(id)] != nil
   }
 
-  /// Likes a story, or takes the like back. True when the story is now liked.
   @discardableResult
   public mutating func toggle(_ id: String, at date: Date) -> Bool {
     let key = ReadState.key(id)
@@ -35,8 +30,6 @@ public struct StoryLikes: Equatable, Sendable {
     return true
   }
 
-  /// The count shown beside a heart: the site's net votes, only when above
-  /// zero. A local like is not added to it: the site never saw that like.
   public static func shownCount(voteNet: Int?) -> Int? {
     guard let voteNet, voteNet > 0 else { return nil }
     return voteNet

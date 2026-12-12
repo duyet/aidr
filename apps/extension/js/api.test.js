@@ -26,7 +26,6 @@ afterEach(() => {
 
 const originalFetch = globalThis.fetch;
 
-/** Save a digest as if it had been fetched past the freshness window. */
 async function writeStaleDigest(digest, apiBase, lang) {
   const realNow = Date.now;
   Date.now = () => realNow() - CACHE_FRESH_MS - 1000;
@@ -154,7 +153,6 @@ test("learned keywords ride along from /api/feed and survive enrichDigest", () =
     learnedKeywords: ["Zorblax", 7, ""],
   });
   assert.deepEqual(enriched.learnedKeywords, ["Zorblax"]);
-  // A feed without the field keeps what the digest already had.
   assert.deepEqual(enrichDigest(enriched, { days: [] }).learnedKeywords, [
     "Zorblax",
   ]);
@@ -185,7 +183,6 @@ test("fetchDigest prefers /api/public then caches", async () => {
   assert.equal(first.stale, false);
   assert.equal(first.digest.stories[0].title, "T");
   assert.ok(first.digest.lastFetchedAt >= before);
-  // HTTP cache stays on so the API's Cache-Control max-age is honoured.
   assert.equal(opts[0].cache, "default");
   assert.equal(new URL(calls[0]).pathname, "/api/public");
   assert.equal(new URL(calls[0]).searchParams.get("lang"), "vi");
@@ -408,8 +405,6 @@ test("enrichDigest copies categories, trending, and item tags from feed", () => 
 });
 
 test("hydrateDigest serves a fresh cache with no network call", async () => {
-  // Every new tab used to pull ~570 KB. Inside the freshness window the
-  // saved digest is the answer, so opening a tab must not touch the API.
   await writeCachedDigest(
     { tldr: null, stories: [{ id: "cached", url: "https://c" }], updatedAt: 1 },
     "https://aidr.today"
@@ -464,7 +459,6 @@ test("prefetchDigest only fetches when the cache is stale", async () => {
   assert.equal(await prefetchDigest("https://aidr.today", "en"), true);
   assert.equal(new URL(calls[0]).searchParams.get("utm_content"), "prefetch");
   const fetched = calls.length;
-  // The alarm fires again right away: the saved copy is fresh, no traffic.
   assert.equal(await prefetchDigest("https://aidr.today", "en"), false);
   assert.equal(calls.length, fetched);
   assert.equal(
@@ -478,7 +472,6 @@ const earlierDay = (date) => ({
   items: [{ id: date, url: "https://example.com/a", title: `story ${date}` }],
 });
 
-/** Answers each `before=` request with the next body and records the URLs. */
 function queueFetch(...bodies) {
   const urls = [];
   globalThis.fetch = async (url) => {

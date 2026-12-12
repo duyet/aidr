@@ -1,12 +1,6 @@
 import { SITE_URL } from "./site";
 
-/**
- * Shipped extension version. Must match apps/extension/package.json and
- * apps/extension/manifest.json. Tests lock the three together.
- *
- * Chrome Web Store auto-updates once listed.
- */
-export const EXTENSION_VERSION = "0.1.29"; // x-release-please-version
+export const EXTENSION_VERSION = "0.1.29";
 
 export const EXTENSION_STORE_URL =
   "https://chromewebstore.google.com/detail/aidr/cagjehdlblcobkghgbbilnpefelbmpcg";

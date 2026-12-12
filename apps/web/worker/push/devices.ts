@@ -1,7 +1,3 @@
-/**
- * Push registrations (`push_devices`). Anonymous by design: the row is keyed by
- * the SHA-256 of the app's install id and holds no account id.
- */
 import {
   INTEREST_IDS,
   type InterestId,
@@ -29,14 +25,12 @@ export interface Registration {
   env: ApnsEnvironment;
   lang: Lang;
   kinds: PushKind[];
-  /** Interest ids that narrow trending alerts. Empty means every story. */
   topics: InterestId[];
   tz: string | null;
   appVersion: string | null;
 }
 
 const INSTALL_ID_RE = /^[0-9a-f-]{36}$/i;
-// Apple says the token length can change, so only a range is checked.
 const TOKEN_RE = /^(?:[0-9a-f]{2}){32,100}$/;
 const MAX_TOPICS = 12;
 const TZ_RE = /^[A-Za-z0-9_+\-/]{1,64}$/;
@@ -76,7 +70,6 @@ export function parseRegistration(
   if (!Array.isArray(kinds) || !kinds.every((k) => PUSH_KINDS.includes(k))) {
     return { error: "invalid_kinds" };
   }
-  // A device is in one timeline, so one cap holds for the whole device.
   if (new Set(kinds.map((k) => timelineOfPushKind(k))).size > 1) {
     return { error: "invalid_kinds" };
   }
@@ -127,7 +120,6 @@ export async function upsertDevice(
   nowMs: number
 ): Promise<void> {
   const hash = await installHash(reg.installId);
-  // A reinstall gets a new install id with the same token.
   await db
     .prepare("DELETE FROM push_devices WHERE token = ? AND install_hash != ?")
     .bind(reg.token, hash)

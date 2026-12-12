@@ -39,12 +39,8 @@ interface MissingTranslationRow {
   title: string;
   summary: string | null;
   source_lang: string;
-  /** The current English card summary, when `backfill-en-summary` wrote one. */
   en_summary?: string | null;
-  /** 1 when the English pass found no text in the source summary. */
   en_no_text?: number | null;
-  /** Set on a stored row the draft check flagged: its issue count, which a
-   * retry must beat before it replaces the row. */
   storedIssues?: number;
 }
 
@@ -70,15 +66,9 @@ interface SliceResult {
   count: number;
   tokens: number;
   viEnglish?: ViEnglishTally;
-  /** Some row came back without a title: a 429, a spent credit or a
-   * timeout most of the time. Absent on a step cached before it existed. */
   failed?: boolean;
 }
 
-/** One durable step: translate `rows` and write each result through the
- * logged upsert, so the replaced VI text lands in `item_content_log`. A
- * re-checked row is marked tried before the call and is replaced only by a
- * retry with fewer draft issues. */
 async function translateSlice(
   ctx: IngestContext,
   name: string,
@@ -146,8 +136,6 @@ async function translateSlice(
           );
           count++;
           written.push({ model: result.model, summary });
-          // A title with no summary while the source has one is not done:
-          // keep counting the attempt so the retry cap and cooldown apply.
           if (summary || !row.summary)
             await clearLlmTries(env.DB, "translate", [row.id]);
         }
@@ -179,8 +167,6 @@ export function storedRowIssues(
   );
 }
 
-/** The newest `RECHECK_TRANSLATE_CAP` stored VI rows of the window, not
- * re-checked before, that the draft check flags. */
 async function loadFlaggedTranslations(
   ctx: IngestContext
 ): Promise<MissingTranslationRow[]> {
@@ -213,15 +199,6 @@ async function loadFlaggedTranslations(
   );
 }
 
-/**
- * Translates whatever summaries exist (including ones backfill-content just
- * filled) but don't have a Vietnamese translation yet. Load once, then one
- * durable step per `TRANSLATE_BATCH_SIZE` slice so a successful batch is
- * checkpointed even if a later slice times out. Then at most one batch
- * re-translates stored rows the draft check flags (#1021). It is skipped
- * when the run hit `BACKFILL_TRANSLATE_CAP` or a translate batch failed, so
- * the recheck only spends quota the run did not need.
- */
 export async function backfillTranslations(
   ctx: IngestContext
 ): Promise<{ translated: number; tokens: number; viEnglish: ViEnglishTally }> {
@@ -250,7 +227,6 @@ export async function backfillTranslations(
       const part = await translateSlice(ctx, name, rows);
       translatedCount += part.count;
       tokens += part.tokens;
-      // A step cached before this field existed replays without it.
       viEnglish = mergeViEnglish(viEnglish, part.viEnglish ?? {});
       failed ||= part.failed === true;
     } catch (error) {

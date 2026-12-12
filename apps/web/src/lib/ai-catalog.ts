@@ -1,31 +1,7 @@
-/**
- * `/.well-known/ai-catalog.json` — the machine-readable inventory of the
- * read-only agent surface this site registers in the browser.
- *
- * It exists because Lighthouse's "Agentic Browsing" audit reports
- * "ai-catalog.json schema is valid — (no data)" when the document is
- * missing, and because an agent that cannot enumerate the tools has to
- * probe for them.
- *
- * Every entry is DERIVED from `src/lib/public-read-tools.ts` — the same
- * module the MCP transport and the browser registration import. There is
- * no second list to keep in sync; `webmcp.test.ts` asserts module
- * identity, so adding a tool in one place and forgetting another is a
- * failing test rather than a stale document.
- *
- * Shape: the W3C/WebMCP-style catalog — `version`, `name`,
- * `description`, and `tools[]` with `name` / `description` /
- * `parameters` (JSON Schema) / `annotations`. `parameters` is named that
- * rather than `inputSchema` because that is what the catalog convention
- * uses; the object is byte-identical to the MCP `inputSchema`.
- */
-
 import { AGENT_DISCOVERY_VERSION } from "./agent-discovery";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./site";
 import { WEBMCP_FORM_ANNOTATIONS, WEBMCP_TOOLS } from "./webmcp";
 
-/** Bumped when the catalog's own shape changes (not when a tool changes —
- *  a tool change is a tool change and needs no catalog version). */
 const AI_CATALOG_VERSION = "1.0.0";
 
 export function aiCatalogDocument(): unknown {
