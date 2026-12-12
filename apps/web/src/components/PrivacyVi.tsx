@@ -14,7 +14,7 @@ export function PrivacyVi() {
       title="Quyền riêng tư"
       lede={
         <>
-          Có hiệu lực từ 28 tháng 11 năm 2026. Chính sách này áp dụng cho{" "}
+          Có hiệu lực từ 12 tháng 12 năm 2026. Chính sách này áp dụng cho{" "}
           <a href={SITE_URL}>{SITE_URL}</a>, tiện ích Chrome aidr (trang tab
           mới) và ứng dụng AI;DR cho iPhone. Liên hệ{" "}
           <a href="mailto:me@duyet.net">me@duyet.net</a>.
@@ -40,9 +40,13 @@ export function PrivacyVi() {
           <li>
             <strong className={strong}>Cài đặt đọc.</strong> Website lưu cài đặt
             hiển thị, các chủ đề bạn chọn và lựa chọn "Chỉ chủ đề của tôi" trong{" "}
-            <code>localStorage</code> của trình duyệt này. Chúng tôi không giữ
-            bản sao. Những gì website học từ các tin bạn mở, ẩn hoặc muốn bớt
-            cũng chỉ nằm trong trình duyệt này và không được gửi đi.
+            <code>localStorage</code> của trình duyệt này, cùng thứ tự website
+            hiển thị các tin của mỗi ngày lần gần nhất để đánh dấu tin nào lên
+            hay xuống. Ngôn ngữ của bạn cũng được giữ trong một cookie của chính
+            website, <code>news_lang</code>, trong một năm, để máy chủ gửi trang
+            đúng ngôn ngữ. Chúng tôi không giữ bản sao cài đặt, chủ đề hay thứ
+            tự đó. Những gì website học từ các tin bạn mở, ẩn hoặc muốn bớt cũng
+            chỉ nằm trong trình duyệt này và không được gửi đi.
           </li>
           <li>
             <strong className={strong}>Báo lỗi và góp ý.</strong> Khi bạn báo
@@ -131,6 +135,19 @@ export function PrivacyVi() {
             khi không có chúng.
           </li>
           <li>
+            <strong className={strong}>
+              Bình chọn, đề xuất và tin bạn gửi.
+            </strong>{" "}
+            Bình chọn một tin, đề xuất sửa bản dịch và gửi một tin trên website
+            đều cần tài khoản. Chúng tôi lưu tin đó, lượt bình chọn hoặc nội
+            dung hay liên kết bạn viết, và mã tài khoản của bạn. Với một đề xuất
+            hoặc một tin, chúng tôi còn lưu tên trên tài khoản và địa chỉ IP của
+            bạn dưới dạng mã băm một chiều, không bao giờ lưu chính địa chỉ. Một
+            lượt bình chọn được tính vào thứ hạng của tin đó. Một đề xuất hoặc
+            một tin được kiểm tra tự động trước khi nó có thể thay đổi bất cứ
+            điều gì.
+          </li>
+          <li>
             <strong className={strong}>Đăng nhập.</strong> Các trang đăng nhập,
             và mọi trang khi bạn đang có phiên đăng nhập, tải Clerk. Clerk đặt
             cookie phiên riêng của nó để giữ bạn đăng nhập.
@@ -172,8 +189,9 @@ export function PrivacyVi() {
         </ul>
         <p>
           Không quảng cáo và không bán dữ liệu. Tài khoản chỉ tồn tại trên
-          website. Chúng tôi chỉ dùng dữ liệu để hiển thị bản tin và báo cáo số
-          liệu lưu lượng tổng.
+          website. Chúng tôi chỉ dùng dữ liệu để vận hành và xếp hạng bản tin,
+          báo cáo số liệu lưu lượng tổng và xử lý những gì bạn gửi cho chúng
+          tôi.
         </p>
       </PageSection>
 
@@ -209,8 +227,11 @@ export function PrivacyVi() {
             mã tài khoản của bạn. Ứng dụng không tải mã phân tích, quảng cáo hay
             theo dõi của bên thứ ba, và không xin quyền theo dõi bạn. Gợi ý tin
             mở aidr.today/contribute trong khung Safari ngay trong ứng dụng, nơi
-            việc gửi một tin cần tài khoản aidr.today trên website. Bạn có thể
-            xóa tài khoản bất cứ lúc nào tại{" "}
+            việc gửi một tin cần tài khoản aidr.today trên website. Các trang
+            của aidr.today mở trong khung đó, như trang một tin, Đóng góp, Quyền
+            riêng tư hay Hỗ trợ, là trang website, nên các dịch vụ phân tích của
+            website nêu ở trên áp dụng ở đó. Bạn có thể xóa tài khoản bất cứ lúc
+            nào tại{" "}
             <a href={`${SITE_URL}/account?lang=vi`}>{SITE_URL}/account</a>, hoặc
             trong ứng dụng ở Cài đặt, Quyền riêng tư, Xóa tài khoản.
           </li>
