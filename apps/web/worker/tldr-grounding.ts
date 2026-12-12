@@ -46,6 +46,21 @@ function dropLast(text: string): string {
   return sentences.slice(0, -1).join(" ").trim();
 }
 
+/** The closing sentence of a bullet with two or more sentences when the cited
+ * items do not support it, else null. */
+export function ungroundedClosing(
+  text: string,
+  cited: readonly Pick<TldrItem, "title" | "summary">[]
+): string | null {
+  const sentences = splitSentences(text);
+  if (cited.length === 0 || sentences.length < 2) return null;
+  const source = new Set(
+    contentWords(cited.map((i) => `${i.title} ${i.summary ?? ""}`).join(" "))
+  );
+  const closing = sentences.at(-1) ?? "";
+  return isGrounded(closing, source) ? null : closing;
+}
+
 function ungroundedIds(
   bullets: readonly TldrBullet[],
   items: readonly Pick<TldrItem, "id" | "title" | "summary">[]
@@ -54,13 +69,11 @@ function ungroundedIds(
   const dropped = new Map<string, number>();
   for (const bullet of bullets) {
     const cited = bullet.item_ids.flatMap((id) => byId.get(id) ?? []);
-    const sentences = splitSentences(bullet.text);
-    if (cited.length === 0 || sentences.length < 2) continue;
-    const source = new Set(
-      contentWords(cited.map((i) => `${i.title} ${i.summary ?? ""}`).join(" "))
-    );
-    if (!isGrounded(sentences.at(-1) ?? "", source)) {
-      dropped.set(bullet.item_ids.join(","), sentences.length);
+    if (ungroundedClosing(bullet.text, cited) !== null) {
+      dropped.set(
+        bullet.item_ids.join(","),
+        splitSentences(bullet.text).length
+      );
     }
   }
   return dropped;
