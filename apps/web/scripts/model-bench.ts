@@ -9,11 +9,15 @@
  *   pnpm model-bench build [--steps score,tldr]       # refresh datasets (prod D1, SELECT only)
  *   pnpm model-bench run --steps score,jev,translate-en-vi
  *        [--models a,b,c] [--limit N] [--judge z-ai/glm-4.6] [--concurrency 2]
- *        [--out file.json]
+ *        [--retries N] [--out file.json]
  *   pnpm model-bench report <run.json> [more.json ...] [--out merged.json]
  *
  * Without --models each step runs the ids in its wrangler.toml chain.
- * Steps: score jev translate-en-vi translate-vi-en review tldr cluster topics.
+ * Steps: score jev translate-en-vi en-summary explain translate-vi-en review
+ * tldr cluster topics. translate-en-vi, en-summary, explain and tldr are also
+ * scored by a blind rubric judge from another model family (model-bench/judge.ts;
+ * --judge picks the default). Each run also writes <out>.jsonl, one line per
+ * (step, model) in the shared eval-results shape.
  * Each model runs alone (no fallback hop), with the failing-model skip list
  * reset between models. Reads ANYROUTER_LOCAL_API_KEY from .env.local; never
  * prints it. Makes no D1 writes, sends no email or Telegram.
@@ -25,6 +29,7 @@ import { setLlmCallLogger, withLlmCallContext } from "../worker/llm/call-log";
 import type { LlmCallLogEntry } from "../worker/llm/types";
 import { readApiKey, tomlModels } from "./bench-env";
 import { BUILDERS, benchDir } from "./model-bench/build";
+import { CROSS_JUDGE, DEFAULT_JUDGE } from "./model-bench/judge";
 import {
   type CaseResult,
   datasetOf,
@@ -52,6 +57,10 @@ interface ModelRun {
   tokens: number;
   costUsd: number | null;
   estCostUsd: number | null;
+  /** List price per day at production volume (UNITS_PER_DAY). */
+  costPerDayUsd: number | null;
+  /** Share of answered cases the blind judge scored (judged steps). */
+  judgeCoverage: number | null;
   errors: string[];
   results: CaseResult[];
 }
@@ -63,7 +72,26 @@ interface BenchRun {
   runs: ModelRun[];
 }
 
-const DEFAULT_JUDGE = "z-ai/glm-4.6";
+/** Production calls per day that one bench unit stands for: served calls
+ *  in llm_calls over the 48 h to 2026-12-12 06:40 UTC, halved. A unit is one
+ *  production-shaped call (a translate batch of 3, a summary batch of 4, one
+ *  edition, one explain pair of EN and VI). */
+const UNITS_PER_DAY: Record<string, number> = {
+  "translate-en-vi": 165,
+  "en-summary": 89,
+  // task "tldr" carries both: 14 edition calls (24K-char prompts) and 36
+  // smaller ones, mostly explain (2 calls per bench unit), in the 48 h.
+  tldr: 7,
+  explain: 9,
+  cluster: 44,
+  score: 23,
+};
+
+/** A judged step whose judge answered for fewer cases than this reports no
+ *  quality: the rubric would otherwise rank on the deterministic part only. */
+const MIN_JUDGE_COVERAGE = 0.9;
+/** Pause before `--retries` tries a unit again. */
+const RETRY_PAUSE_MS = 30_000;
 /** Calls in flight per model; the bench shares the prod key's rate limit. */
 const DEFAULT_CONCURRENCY = 2;
 
@@ -133,7 +161,8 @@ async function runStepModel(
   limit: number | null,
   judge: string,
   pricing: Map<string, { prompt: number; completion: number }>,
-  concurrency: number
+  concurrency: number,
+  retries = 0
 ): Promise<ModelRun> {
   const def = STEPS[step];
   const cases = loadCases(step).slice(0, limit ?? undefined);
@@ -147,16 +176,25 @@ async function runStepModel(
     if (entry.runId === runId) entries.push(entry);
   });
 
-  const latencies: number[] = [];
   const results: CaseResult[] = [];
   const errors: string[] = [];
   let unitErrors = 0;
+  // A unit no case of which came back is tried again after a pause, with the
+  // per-run skip list cleared: a rate-limited model (Gemma) then shows its
+  // quality on the units it does serve, and attempts/429 show the cost.
+  const served = (out: CaseResult[]) => out.some((r) => r.valid);
   await pool(units, concurrency, async (unit) => {
-    const started = Date.now();
     try {
-      const out = await withLlmCallContext(runId, () =>
+      let out = await withLlmCallContext(runId, () =>
         def.run(env, unit, { model, judge })
       );
+      for (let t = 0; t < retries && !served(out); t++) {
+        await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS));
+        resetUnavailableModels();
+        out = await withLlmCallContext(runId, () =>
+          def.run(env, unit, { model, judge })
+        );
+      }
       results.push(...out);
     } catch (error) {
       unitErrors++;
@@ -165,7 +203,6 @@ async function runStepModel(
         ...unit.map((c) => ({ id: String(c.id), valid: false, metrics: {} }))
       );
     }
-    latencies.push(Date.now() - started);
   });
   setLlmCallLogger(null);
 
@@ -207,6 +244,19 @@ async function runStepModel(
     );
   }
   const failed = entries.filter((e) => !e.ok);
+  const answered = results.filter((r) => r.valid && "judgeOk" in r.metrics);
+  const judgeCoverage = def.judged
+    ? round(mean(answered.map((r) => r.metrics.judgeOk)) ?? 0)
+    : null;
+  if (
+    judgeCoverage !== null &&
+    answered.length &&
+    judgeCoverage < MIN_JUDGE_COVERAGE
+  )
+    errors.unshift(
+      `judge coverage ${judgeCoverage} under ${MIN_JUDGE_COVERAGE}: quality withheld`
+    );
+  const perDay = UNITS_PER_DAY[step];
   return {
     step,
     model,
@@ -216,10 +266,23 @@ async function runStepModel(
     schemaValid: round(
       results.filter((r) => r.valid).length / Math.max(1, results.length)
     ) as number,
-    quality: round(def.quality(results)),
+    quality:
+      judgeCoverage !== null &&
+      answered.length &&
+      judgeCoverage < MIN_JUDGE_COVERAGE
+        ? null
+        : round(def.quality(results)),
     metrics,
-    latencyP50Ms: pct(latencies, 50),
-    latencyP95Ms: pct(latencies, 95),
+    // Per candidate attempt, failed ones included (a 429 after 26 s still
+    // costs the pipeline 26 s); judge calls log under another run id.
+    latencyP50Ms: pct(
+      entries.map((e) => e.durationMs),
+      50
+    ),
+    latencyP95Ms: pct(
+      entries.map((e) => e.durationMs),
+      95
+    ),
     attempts: entries.length,
     attemptErrors: failed.length,
     rateLimited: failed.filter((e) => /429|rate.?limit/i.test(e.error ?? ""))
@@ -227,6 +290,11 @@ async function runStepModel(
     tokens: entries.reduce((a, e) => a + (e.tokens || 0), 0),
     costUsd: round(cost, 5),
     estCostUsd: estKnown ? round(est, 5) : null,
+    costPerDayUsd:
+      estKnown && perDay && units.length
+        ? round((est / units.length) * perDay, 3)
+        : null,
+    judgeCoverage,
     errors: [...new Set([...errors, ...failed.map((e) => e.error ?? "")])]
       .filter(Boolean)
       .slice(0, 5),
@@ -302,12 +370,46 @@ function recommend(run: BenchRun): Map<string, string[]> {
   return chains;
 }
 
+const LANGUAGE: Record<string, string> = {
+  "translate-en-vi": "vi",
+  "translate-vi-en": "en",
+  "en-summary": "en",
+  explain: "en+vi",
+  tldr: "en+vi",
+};
+
+/** One JSON line per (step, model) in the shared eval-results upload shape. */
+function jsonl(run: BenchRun): string {
+  return run.runs
+    .map((r) =>
+      JSON.stringify({
+        model: r.model,
+        task: r.step,
+        language: LANGUAGE[r.step] ?? "en",
+        topic: "ai-news",
+        score: unavailable(r) ? null : r.quality,
+        n: r.cases,
+        date: run.date,
+        p50_ms: r.latencyP50Ms,
+        fail_rate: round(r.unitErrors / Math.max(1, r.units)),
+      })
+    )
+    .join("\n");
+}
+
+function writeOutputs(out: string, run: BenchRun) {
+  writeFileSync(out, `${JSON.stringify(run, null, 2)}\n`);
+  writeFileSync(out.replace(/\.json$/, ".md"), report(run));
+  writeFileSync(out.replace(/\.json$/, ".jsonl"), `${jsonl(run)}\n`);
+  console.log(`wrote ${out} (.md, .jsonl)`);
+}
+
 function report(run: BenchRun): string {
   const current = tomlModels();
   const lines: string[] = [
     `# Model bench ${run.date}`,
     "",
-    `Judge (back-translation): \`${run.judge}\`. Limit per step: ${run.limit ?? "all"}.`,
+    `Judged steps: blind rubric by a panel of \`${DEFAULT_JUDGE}\` (jA) and \`${CROSS_JUDGE}\` (jO), minus the candidate's own family; j_* is the panel mean. Back-translation judge for other steps: \`${run.judge}\`. Limit per step: ${run.limit ?? "all"}.`,
     "Quality is step-specific (0..1, see each table). `silver` metrics compare with stored prod output, so they measure closeness to the current model, not correctness. `(unavailable)` = no attempt succeeded and every error was the provider (BYOK, credit, 429, 5xx); those runs are not ranked.",
     "",
   ];
@@ -323,8 +425,8 @@ function report(run: BenchRun): string {
       "",
       `Quality = ${def.primary}.`,
       "",
-      `| ${["model", "quality", "valid", ...keys, "p50 s", "p95 s", "unit err", "429", "tokens", "billed $", "list $"].join(" | ")} |`,
-      `|${"---|".repeat(keys.length + 10)}`
+      `| ${["model", "quality", "valid", ...keys, "judge cov", "call p50 s", "call p95 s", "unit err", "429", "tokens", "billed $", "list $", "$/day"].join(" | ")} |`,
+      `|${"---|".repeat(keys.length + 12)}`
     );
     for (const r of runs) {
       const s = (ms: number | null) =>
@@ -335,6 +437,7 @@ function report(run: BenchRun): string {
           unavailable(r) ? "–" : (r.quality ?? "–"),
           r.schemaValid,
           ...keys.map((k) => r.metrics[k] ?? "–"),
+          r.judgeCoverage ?? "–",
           s(r.latencyP50Ms),
           s(r.latencyP95Ms),
           `${r.unitErrors}/${r.units}`,
@@ -342,6 +445,7 @@ function report(run: BenchRun): string {
           r.tokens,
           r.costUsd ?? "?",
           r.estCostUsd ?? "?",
+          r.costPerDayUsd ?? "?",
         ].join(" | ")} |`
       );
     }
@@ -391,11 +495,8 @@ async function main() {
     // applies to earlier runs without new LLM calls.
     for (const r of merged.runs)
       r.quality = round(STEPS[r.step].quality(r.results));
-    if (out) {
-      writeFileSync(out, `${JSON.stringify(merged, null, 2)}\n`);
-      writeFileSync(out.replace(/\.json$/, ".md"), report(merged));
-      console.log(`wrote ${out}`);
-    } else process.stdout.write(report(merged));
+    if (out) writeOutputs(out, merged);
+    else process.stdout.write(report(merged));
     return;
   }
   if (mode !== "run") {
@@ -423,10 +524,6 @@ async function main() {
     for (const model of stepModels) {
       // Jev is rejected on /chat/completions; never bench it on a chat step.
       if (!STEPS[step].systemOne && model === "typesafe/jev") continue;
-      if (model === judge && step === "translate-en-vi") {
-        console.warn(`skip ${model} on ${step}: same id as the judge`);
-        continue;
-      }
       process.stderr.write(`${step} × ${model} … `);
       const r = await runStepModel(
         step,
@@ -434,7 +531,8 @@ async function main() {
         limit,
         judge,
         pricing,
-        Number(arg("--concurrency") ?? DEFAULT_CONCURRENCY)
+        Number(arg("--concurrency") ?? DEFAULT_CONCURRENCY),
+        Number(arg("--retries") ?? 0)
       );
       process.stderr.write(
         `quality ${r.quality} valid ${r.schemaValid} p50 ${r.latencyP50Ms}ms err ${r.unitErrors}/${r.units}\n`
@@ -446,10 +544,7 @@ async function main() {
   const reportsDir = path.join(benchDir, "reports");
   mkdirSync(reportsDir, { recursive: true });
   const out = arg("--out") ?? path.join(reportsDir, `${date}.json`);
-  writeFileSync(out, `${JSON.stringify(run, null, 2)}\n`);
-  const md = out.replace(/\.json$/, ".md");
-  writeFileSync(md, report(run));
-  console.log(`wrote ${out}\nwrote ${md}`);
+  writeOutputs(out, run);
 }
 
 main().catch((error) => {

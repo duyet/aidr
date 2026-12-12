@@ -561,13 +561,13 @@ export async function translateItems(
 
 /** Same model chain as the Vietnamese translation: it reads the same source
  * and writes about as much. */
-const EN_SUMMARY_TIMEOUT_MS = 70_000;
+export const EN_SUMMARY_TIMEOUT_MS = 70_000;
 const EN_SUMMARY_MAX_TOKENS = 2048;
 
 /** One chain call. `accept` fails only when no requested row was answered:
  * a row the guard rejects is not a model outage, and failing the whole chain
  * on it raised `llm-task-failing:summarize` for a batch of hard rows. */
-async function summarizeEnglishBatch(
+export async function summarizeEnglishBatch(
   env: Env,
   batch: EnSummaryInput[],
   timeoutMs: number

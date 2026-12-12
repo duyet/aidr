@@ -173,11 +173,12 @@ function buildTranslateEnVi() {
     "SELECT item_id, field, suggestion, applied_text FROM translation_suggestions WHERE status = 'accepted'"
   );
   type Row = ItemRow & {
+    summary_en: string | null;
     vi_title: string | null;
     vi_summary: string | null;
     qa_rating: number | null;
   };
-  const cols = `i.id, i.source_id, i.title, substr(coalesce(i.summary,''),1,1200) AS summary, t.title AS vi_title, substr(coalesce(t.summary,''),1,1600) AS vi_summary, t.qa_rating`;
+  const cols = `i.id, i.source_id, i.title, substr(coalesce(i.summary,''),1,1200) AS summary, i.summary_en, i.category, t.title AS vi_title, substr(coalesce(t.summary,''),1,1600) AS vi_summary, t.qa_rating`;
   const join =
     "FROM items i JOIN translations t ON t.item_id = i.id AND t.lang = 'vi' AND t.source_lang = 'en'";
   const fromSuggestions = d1<Row>(
@@ -197,12 +198,14 @@ function buildTranslateEnVi() {
       )
     : [];
   const recent = d1<Row>(
-    `SELECT ${cols} ${join} WHERE i.status = 'published' AND t.qa_rating >= 0.8 AND length(i.summary) > 80 ORDER BY i.published_at DESC LIMIT 30`
+    // Review has been paused since 2026-10-13, so qa_rating marks only old
+    // rows; the silver set is the newest published stories with a body.
+    `SELECT ${cols} ${join} WHERE i.status = 'published' AND length(i.summary) > 80 ORDER BY i.published_at DESC LIMIT 30`
   );
   const seen = new Set<string>();
   const cases = [];
   for (const r of [...fromSuggestions, ...fromRules, ...recent]) {
-    if (seen.has(r.id) || cases.length >= 45) continue;
+    if (seen.has(r.id) || cases.length >= 40) continue;
     seen.add(r.id);
     const s = suggestions.find((x) => x.item_id === r.id);
     cases.push({
@@ -210,6 +213,8 @@ function buildTranslateEnVi() {
       source: r.source_id,
       title: r.title,
       summary: r.summary ?? "",
+      summaryEn: r.summary_en ?? "",
+      category: r.category ?? "",
       reference: { title: r.vi_title ?? "", summary: r.vi_summary ?? "" },
       qaRating: r.qa_rating,
       gold: s
@@ -219,7 +224,7 @@ function buildTranslateEnVi() {
         ? "gold:translation_suggestions accepted"
         : fromRules.some((x) => x.id === r.id)
           ? "gold:translation_knowledge active rule"
-          : "silver:translations.vi qa_rating>=0.8",
+          : "silver:translations.vi (recent)",
     });
   }
   write(
@@ -302,7 +307,7 @@ function buildReview() {
 /** TL;DR: the items each recent edition cited, and the stored bullets. */
 function buildTldr() {
   const snaps = d1<{ date: string; bullets_en: string; bullets_vi: string }>(
-    "SELECT date, bullets_en, bullets_vi FROM tldr_snapshots WHERE bullets_en IS NOT NULL ORDER BY date DESC LIMIT 20"
+    "SELECT date, bullets_en, bullets_vi FROM tldr_snapshots WHERE bullets_en IS NOT NULL ORDER BY date DESC LIMIT 6"
   );
   const cases = snaps.map((s) => {
     const en = JSON.parse(s.bullets_en) as {

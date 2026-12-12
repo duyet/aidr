@@ -10,9 +10,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { clusterSimilar } from "../../worker/cluster-llm";
+import {
+  EN_SUMMARY_BATCH_SIZE,
+  enSummaryIssues,
+} from "../../worker/en-summary";
+import { callExplain, type ExplainPair } from "../../worker/explain/step";
 import { RELEVANCE_THRESHOLD } from "../../worker/ingest/context";
+import { resetUnavailableModels } from "../../worker/llm/breaker";
 import { callAnyrouter } from "../../worker/llm/call";
-import { withLlmCallContext } from "../../worker/llm/call-log";
 import {
   BUILDER_CATEGORIES,
   CATEGORY_DEFINITIONS,
@@ -29,6 +34,9 @@ import {
 import { SCORE_SLICE_MAX_MS } from "../../worker/llm/timeouts";
 import { generateTldr } from "../../worker/llm/tldr";
 import {
+  EN_SUMMARY_TIMEOUT_MS,
+  sentSource,
+  summarizeEnglishBatch,
   TRANSLATE_BATCH_SIZE,
   translateItems,
 } from "../../worker/llm/translate";
@@ -43,7 +51,7 @@ import {
   parseTopicMappingResponse,
 } from "../../worker/topics";
 import {
-  knowledgeViolations,
+  type KnowledgeRule,
   loadActiveRules,
 } from "../../worker/translation-knowledge";
 import {
@@ -63,15 +71,17 @@ import {
   missingProtectedTerms,
 } from "../../worker/translation-terms";
 import type { Env } from "../../worker/types";
-import {
-  benchEnv,
-  blindBackTranslate,
-  contentWords,
-  type ModelVar,
-  scoreBackTranslation,
-  stubDb,
-} from "../bench-env";
+import { benchEnv, contentWords, type ModelVar, stubDb } from "../bench-env";
+import { autoChecks as digestAutoChecks } from "../review/digest";
+import { autoChecks as viAutoChecks } from "../review/vi";
 import { benchDir } from "./build";
+import {
+  judgesFor,
+  judgeTag,
+  RUBRICS,
+  type RubricKind,
+  rubricJudge,
+} from "./judge";
 import { draftRepairStep } from "./steps-repair";
 import { REVIEW_QUEUE_STEPS, reviewQueueDataset } from "./steps-review-queue";
 import { ruleExtractionStep } from "./steps-rules";
@@ -98,6 +108,8 @@ export interface StepDef {
   primary: string;
   /** Concrete chat ids only (no aliases/presets) in production. */
   concreteOnly?: boolean;
+  /** Scored by the blind rubric judge (judge.ts); the run reports its coverage. */
+  judged?: boolean;
   /** System One endpoint, not /chat/completions. */
   systemOne?: boolean;
   units: (cases: Case[]) => Case[][];
@@ -115,6 +127,8 @@ export function loadCases(step: string): Case[] {
 
 export function datasetOf(step: string): string {
   if (step === "jev" || step === "decision") return "score";
+  // Card summary and explain run on the translate set's stories.
+  if (step === "en-summary" || step === "explain") return "translate-en-vi";
   return reviewQueueDataset(step) ?? step;
 }
 
@@ -123,6 +137,9 @@ const chunk = <T>(xs: T[], n: number): T[][] =>
     xs.slice(i * n, i * n + n)
   );
 const one = (cases: Case[]) => cases.map((c) => [c]);
+/** Explain's production call gets the remaining step budget; the bench gives
+ *  each call the same fixed budget. */
+const EXPLAIN_BENCH_TIMEOUT_MS = 120_000;
 
 export const mean = (xs: (number | null | undefined)[]): number | null => {
   const v = xs.filter((x): x is number => typeof x === "number");
@@ -286,28 +303,112 @@ function systemOneStep(envVar: ModelVar, requireJev: boolean): StepDef {
   };
 }
 
-/** Run id the back-translation judge logs under. */
-export const JUDGE_RUN = "model-bench:judge";
-
 async function rulesFor(env: Env) {
   return loadActiveRules(env);
 }
 
+/** The VI rows of a translate or explain output, through the review/vi.ts
+ *  deterministic checks: issue count per rubric row. */
+function viIssues(
+  rules: KnowledgeRule[],
+  id: string,
+  source: TranslationText,
+  vi: TranslationText
+): Record<string, number> {
+  const auto = viAutoChecks({
+    items: [
+      {
+        id,
+        enTitle: source.title,
+        enSummary: source.summary || null,
+        viTitle: vi.title,
+        viSummary: vi.summary || null,
+      },
+    ],
+    bullets: [],
+    rules,
+  });
+  return Object.fromEntries(
+    Object.entries(auto).map(([row, issues]) => [row, issues.length])
+  );
+}
+
+/** Judged criteria as metrics: `j_<criterion>` is the panel mean, and
+ *  `jA` / `jO` each judge's mean over criteria. Nulls when no judge answered,
+ *  so a judge outage shows as low judge coverage, never as a bad candidate. */
+async function judged(
+  env: Env,
+  model: string,
+  kind: RubricKind,
+  source: unknown,
+  output: unknown
+): Promise<{ metrics: Record<string, number | null>; worst?: string }> {
+  const criteria = Object.keys(RUBRICS[kind]);
+  const panel = await Promise.all(
+    judgesFor(model).map(async (judge) => {
+      const ask = () => rubricJudge(env, judge, kind, source, output);
+      // One retry after a pause: a judge 503 or 429 says nothing about the
+      // candidate.
+      const r = await ask()
+        .catch(async () => {
+          await new Promise((done) => setTimeout(done, 15_000));
+          resetUnavailableModels();
+          return ask();
+        })
+        .catch(() => null);
+      return { tag: judgeTag(judge), r };
+    })
+  );
+  const answered = panel.filter((p) => p.r !== null);
+  const metrics: Record<string, number | null> = {
+    judgeOk: Number(answered.length > 0),
+  };
+  for (const c of criteria)
+    metrics[`j_${c}`] = mean(answered.map((p) => p.r?.scores[c]));
+  for (const p of panel)
+    metrics[p.tag] = p.r ? mean(criteria.map((c) => p.r?.scores[c])) : null;
+  return {
+    metrics,
+    worst: answered.map((p) => `${p.tag}: ${p.r?.worst}`).join(" | "),
+  };
+}
+
+const weighted = (
+  r: CaseResult[],
+  parts: [number, string][]
+): number | null => {
+  const valid = r.filter((x) => x.valid).length / Math.max(1, r.length);
+  const means = parts.map(
+    ([w, k]) => [w, mean(r.map((x) => x.metrics[k]))] as const
+  );
+  // A metric no case measured (judge down) makes quality unknown, not 0.
+  if (means.some(([, m]) => m === null)) return null;
+  return valid * means.reduce((a, [w, m]) => a + w * (m as number), 0);
+};
+
 const translateEnVi: StepDef = {
   envVar: "ANYROUTER_TRANSLATE_MODEL",
   primary:
-    "protected-term keep + knowledge-rule compliance + back-translation recall",
+    "blind judge (natural 0.3, faithful 0.3, terms 0.15) + review/vi.ts checks clean 0.15 + term keep 0.1",
+  judged: true,
   units: (cases) => chunk(cases, TRANSLATE_BATCH_SIZE),
-  async run(env, unit, { judge }) {
+  async run(env, unit, { model }) {
     const out = await translateItems(
       env,
-      unit.map((c, i) => ({ i, title: c.title, summary: c.summary }))
+      unit.map((c, i) => ({
+        i,
+        title: c.title,
+        summary: c.summary,
+        ...(c.summaryEn ? { enSummary: c.summaryEn } : {}),
+      }))
     );
     const rules = await rulesFor(env);
     const results: CaseResult[] = [];
     for (const [i, c] of unit.entries()) {
       const row = out.find((r) => r.i === i);
-      const source = { title: c.title, summary: c.summary };
+      // The text the translator was asked to render (the card summary when
+      // there is one), so checks and judge see what the model saw.
+      const source = { title: c.title, summary: c.summaryEn || c.summary };
       if (!row?.title) {
         results.push({ id: c.id, valid: false, metrics: {} });
         continue;
@@ -320,55 +421,157 @@ const translateEnVi: StepDef = {
       const miss = missingProtectedTerms(source, candidate);
       const total = all.names.length + all.jargon.length;
       const missing = miss.names.length + miss.jargon.length;
-      const pair: TranslationPair = {
-        source,
-        candidate,
-        sourceLang: "en",
-        targetLang: "vi",
-        direction: "en-vi",
-      };
-      let bt: ReturnType<typeof scoreBackTranslation> | null = null;
-      try {
-        // Judge calls log under their own context, apart from the candidate.
-        const back = await withLlmCallContext(JUDGE_RUN, () =>
-          blindBackTranslate(env, candidate, judge)
-        );
-        bt = scoreBackTranslation(source, back);
-      } catch {
-        bt = null;
-      }
+      const issues = viIssues(rules, c.id, source, candidate);
+      const issueCount = Object.values(issues).reduce((a, b) => a + b, 0);
+      const j = await judged(env, model, "vi", source, candidate);
       results.push({
         id: c.id,
-        valid: Boolean(row.summary) || !c.summary,
+        valid: Boolean(row.summary) || !source.summary,
         metrics: {
           termKeep: total ? 1 - missing / total : 1,
-          ruleClean: Number(knowledgeViolations(pair, rules).length === 0),
-          btRecall: bt?.contentRecall ?? null,
-          btNumbers: bt ? Number(bt.numbersMatch) : null,
-          judgeOk: Number(bt !== null),
-          gold: c.labelSource.startsWith("gold") ? 1 : null,
+          checksClean: Number(issueCount === 0),
+          lengthIssue: Number((issues.vi_length ?? 0) > 0),
+          summaryChars: row.summary.length || null,
+          ...j.metrics,
         },
-        output: { ...candidate, missingTerms: [...miss.names, ...miss.jargon] },
+        output: {
+          ...candidate,
+          missingTerms: [...miss.names, ...miss.jargon],
+          issues,
+          worst: j.worst,
+        },
       });
     }
     return results;
   },
-  quality: (r) => {
-    const valid = r.filter((x) => x.valid).length / Math.max(1, r.length);
-    const keep = mean(r.map((x) => x.metrics.termKeep));
-    const clean = mean(r.map((x) => x.metrics.ruleClean));
-    const bt = mean(r.map((x) => x.metrics.btRecall));
-    if (keep === null) return 0;
-    // A judge outage must not cost the candidate: weight what was measured.
-    const parts: [number, number | null][] = [
-      [0.35, keep],
-      [0.25, clean],
-      [0.4, bt],
-    ];
-    const have = parts.filter(([, v]) => v !== null) as [number, number][];
-    const w = have.reduce((a, [x]) => a + x, 0);
-    return (valid * have.reduce((a, [x, v]) => a + x * v, 0)) / w;
+  quality: (r) =>
+    weighted(r, [
+      [0.3, "j_natural"],
+      [0.3, "j_faithful"],
+      [0.15, "j_terms"],
+      [0.15, "checksClean"],
+      [0.1, "termKeep"],
+    ]),
+};
+
+/** First-pass English card summary (the prompt alone, before the pipeline's
+ *  repair), checked by `enSummaryIssues`, then the blind judge. */
+const enSummaryStep: StepDef = {
+  envVar: "ANYROUTER_TRANSLATE_MODEL",
+  primary:
+    "first-pass gate clean 0.3 + blind judge (grounded 0.3, informative 0.25, clear 0.15)",
+  judged: true,
+  units: (cases) => chunk(cases, EN_SUMMARY_BATCH_SIZE),
+  async run(env, unit, { model }) {
+    const batch = unit.map((c, i) => ({
+      i,
+      title: c.title,
+      summary:
+        sentSource({ i, title: c.title, summary: c.summary }, false).summary ??
+        "",
+    }));
+    const first = await summarizeEnglishBatch(
+      env,
+      batch,
+      EN_SUMMARY_TIMEOUT_MS
+    );
+    const results: CaseResult[] = [];
+    for (const [i, c] of unit.entries()) {
+      const answer = first.answers.find((a) => a.i === i);
+      if (!answer) {
+        results.push({ id: c.id, valid: false, metrics: {} });
+        continue;
+      }
+      const issues = answer.summary
+        ? enSummaryIssues(batch[i].summary, answer.summary, c.title)
+        : [];
+      const j = await judged(
+        env,
+        model,
+        "en-summary",
+        { title: c.title, text: batch[i].summary },
+        { summary: answer.summary }
+      );
+      results.push({
+        id: c.id,
+        valid: true,
+        metrics: {
+          gateClean: Number(issues.length === 0),
+          overLength: Number(issues.some((x) => /characters/.test(x))),
+          declined: Number(!answer.summary),
+          summaryChars: answer.summary.length || null,
+          ...j.metrics,
+        },
+        output: { summary: answer.summary, issues, worst: j.worst },
+      });
+    }
+    return results;
   },
+  quality: (r) =>
+    weighted(r, [
+      [0.3, "gateClean"],
+      [0.3, "j_grounded"],
+      [0.25, "j_informative"],
+      [0.15, "j_clear"],
+    ]),
+};
+
+/** Explain (ALGORITHM.md §10f) in both languages from the card text. */
+const explainStep: StepDef = {
+  envVar: "ANYROUTER_TLDR_MODEL",
+  primary:
+    "parser accepts 0.3 + blind judge (grounded 0.3, plain 0.2, language 0.2), EN and VI",
+  judged: true,
+  units: one,
+  async run(env, [c], { model }) {
+    const en = { title: c.title, summary: c.summaryEn || c.summary };
+    const vi = { title: c.reference.title, summary: c.reference.summary };
+    const results: CaseResult[] = [];
+    for (const lang of ["en", "vi"] as const) {
+      const story = lang === "en" ? en : vi;
+      const call = await callExplain(
+        env,
+        {
+          itemId: c.id,
+          lang,
+          title: story.title,
+          summary: story.summary,
+          ...(lang === "vi" ? { reference: en } : {}),
+          inputHash: "bench",
+        } as ExplainPair,
+        EXPLAIN_BENCH_TIMEOUT_MS
+      );
+      const id = `${c.id}:${lang}`;
+      if (call.kind === "failed") {
+        results.push({ id, valid: false, metrics: {} });
+        continue;
+      }
+      if (call.kind === "rejected") {
+        results.push({
+          id,
+          valid: true,
+          metrics: { accepted: 0, judgeOk: null },
+          output: { reject: call.reason },
+        });
+        continue;
+      }
+      const j = await judged(env, model, "explain", story, call.value);
+      results.push({
+        id,
+        valid: true,
+        metrics: { accepted: 1, ...j.metrics },
+        output: { ...call.value, worst: j.worst },
+      });
+    }
+    return results;
+  },
+  quality: (r) =>
+    weighted(r, [
+      [0.3, "accepted"],
+      [0.3, "j_grounded"],
+      [0.2, "j_plain"],
+      [0.2, "j_language"],
+    ]),
 };
 
 const translateViEn: StepDef = {
@@ -477,45 +680,75 @@ const reviewStep: StepDef = {
 
 const tldrStep: StepDef = {
   envVar: "ANYROUTER_TLDR_MODEL",
-  primary: "bilingual success + valid item ids + bullet length + coverage",
+  primary:
+    "bilingual 0.2 + review/digest.ts checks per bullet 0.3 + blind judge (grounded 0.25, informative 0.1, natural VI 0.15)",
+  judged: true,
   units: one,
-  async run(env, [c]) {
+  async run(env, [c], { model }) {
     const res = await generateTldr(env, c.items);
     const en = res.bullets_en;
     if (en.length === 0)
       return [{ id: c.id, valid: false, metrics: { bilingual: 0 } }];
-    const known = new Set<string>(c.items.map((i: { id: string }) => i.id));
-    const cited = new Set(en.flatMap((b) => b.item_ids));
-    const refCited = new Set<string>(
-      c.reference.bullets_en.flatMap((b: { item_ids: string[] }) => b.item_ids)
+    const items = c.items as {
+      id: string;
+      title: string;
+      summary?: string;
+      title_vi?: string;
+    }[];
+    // Placeholder URLs: the bench checks the text, not the links.
+    const sources = items.map((i) => ({
+      ...i,
+      url: `https://example.com/${i.id}`,
+    }));
+    const auto = digestAutoChecks({
+      date: c.id,
+      bullets_en: en,
+      bullets_vi: res.bullets_vi,
+      stories: sources,
+      sources,
+    });
+    const bullets = en.length + res.bullets_vi.length;
+    const rate = (row: string) =>
+      Math.min(1, (auto[row]?.length ?? 0) / bullets);
+    const issueRate = Math.min(
+      1,
+      Object.values(auto).reduce((a, x) => a + x.length, 0) / bullets
     );
-    const lenOk = (t: string) => t.length >= 120 && t.length <= 300;
+    const j = await judged(env, model, "tldr", items, {
+      bullets_en: en,
+      bullets_vi: res.bullets_vi,
+    });
     return [
       {
         id: c.id,
         valid: true,
         metrics: {
           bilingual: Number(res.bullets_vi.length > 0),
-          idValid:
-            en.filter(
-              (b) =>
-                b.item_ids.length > 0 && b.item_ids.every((id) => known.has(id))
-            ).length / en.length,
-          lengthOk: en.filter((b) => lenOk(b.text)).length / en.length,
-          coverage: refCited.size
-            ? [...refCited].filter((id) => cited.has(id)).length / refCited.size
-            : null,
+          checksClean: 1 - issueRate,
+          lengthIssue: rate("length"),
+          voiceIssue: rate("voice"),
+          numbersIssue: rate("numbers"),
+          idsIssue: rate("ids"),
+          bullets: en.length,
+          ...j.metrics,
         },
-        output: { bullets_en: en.length, bullets_vi: res.bullets_vi.length },
+        output: {
+          auto,
+          worst: j.worst,
+          bullets_en: en,
+          bullets_vi: res.bullets_vi,
+        },
       },
     ];
   },
   quality: (r) =>
-    (r.filter((x) => x.valid).length / Math.max(1, r.length)) *
-    (0.3 * (mean(r.map((x) => x.metrics.bilingual)) ?? 0) +
-      0.3 * (mean(r.map((x) => x.metrics.idValid)) ?? 0) +
-      0.2 * (mean(r.map((x) => x.metrics.lengthOk)) ?? 0) +
-      0.2 * (mean(r.map((x) => x.metrics.coverage)) ?? 0)),
+    weighted(r, [
+      [0.2, "bilingual"],
+      [0.3, "checksClean"],
+      [0.25, "j_grounded"],
+      [0.1, "j_informative"],
+      [0.15, "j_natural_vi"],
+    ]),
 };
 
 const clusterStep: StepDef = {
@@ -590,6 +823,8 @@ export const STEPS: Record<string, StepDef> = {
   decision: systemOneStep("ANYROUTER_DECISION_MODEL", true),
   jev: systemOneStep("ANYROUTER_JEV_MODEL", false),
   "translate-en-vi": translateEnVi,
+  "en-summary": enSummaryStep,
+  explain: explainStep,
   "translate-vi-en": translateViEn,
   review: reviewStep,
   tldr: tldrStep,
