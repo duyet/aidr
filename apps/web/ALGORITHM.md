@@ -4156,9 +4156,13 @@ nothing since 10-12, so both left every chain (#663). The rolling
 aliases follow new models without a deploy, so re-probe what they serve
 before reading a bench row as a fixed model.
 
-TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate,
-summarize and the VI→EN generator run `google/gemma-latest`, then
-`deepseek/deepseek-v4-flash` (all concrete ids). The fallback came back on
+TL;DR runs on one model without Jev: `openai/gpt-5.6-luna`. Translate and
+summarize run `google/gemma-latest`, then `deepseek/deepseek-v4-flash`, then
+`anthropic/claude-sonnet-5-5` (all concrete ids). The VI→EN generator keeps
+its first 2 ids, so it stays on Gemma, then DeepSeek. Sonnet joined on
+2026-12-12, when DeepSeek's route started refusing about a third of calls as
+BYOK-only and the translate chain was down in 2 runs in 2 hours; in the local
+model bench it served 24 of 24 translate and summarize calls. The fallback came back on
 2026-12-03 (#1207): alone, gemma-latest served 189 of 2464 translate and 34
 of 276 summarize calls in 24h, and the translate and summarize chains were
 down in 21 and 31 of 46 runs. DeepSeek runs on its own upstream, so the

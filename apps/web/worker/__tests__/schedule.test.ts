@@ -90,11 +90,12 @@ describe("live AnyRouter model chains", () => {
   // Sonnet 5.5 went 404 (BYOK-only, upstream credit out) on 2026-10-29 after
   // serving 17 of 23 cluster calls the day before. Its slot cost a call per
   // cluster run and rescued none. The last cluster fallback is luna, which
-  // already heads TL;DR with 8 of 8 served.
-  it("keeps the dead Claude Sonnet id off every chain", () => {
+  // already heads TL;DR with 8 of 8 served. On 2026-12-12 it routed again and
+  // served 24 of 24 bench translate and summarize calls, so it is the last
+  // translate fallback only (see the next test).
+  it("keeps Claude Sonnet off every chain but the translate tail", () => {
     for (const name of [
       "ANYROUTER_MODEL",
-      "ANYROUTER_TRANSLATE_MODEL",
       "ANYROUTER_TLDR_MODEL",
       "ANYROUTER_ENGLISH_TRANSLATE_MODEL",
       "ANYROUTER_REVIEW_MODEL",
@@ -204,17 +205,19 @@ describe("live AnyRouter model chains", () => {
   // 2026-12-03 (#1207): Gemma's pool ran out of quota and it served 189 of
   // 2464 translate calls in 24h, so a single-id chain left most stories
   // untranslated. Gemma stays first per the directive, with a fallback on
-  // another upstream.
-  it("keeps Gemma first on both translate chains, with a fallback behind it", () => {
-    for (const name of [
-      "ANYROUTER_TRANSLATE_MODEL",
-      "ANYROUTER_ENGLISH_TRANSLATE_MODEL",
-    ]) {
-      expect(idsOf(name), name).toEqual([
-        "google/gemma-latest",
-        "deepseek/deepseek-v4-flash",
-      ]);
-    }
+  // another upstream. 2026-12-12: DeepSeek's route refused a third of calls
+  // as BYOK-only, so translate gets Sonnet as a third id. The VI→EN chain
+  // keeps only 2 ids (resolveEnglishGeneratorChain), so it stays as it was.
+  it("keeps Gemma first on both translate chains, with fallbacks behind it", () => {
+    expect(idsOf("ANYROUTER_TRANSLATE_MODEL")).toEqual([
+      "google/gemma-latest",
+      "deepseek/deepseek-v4-flash",
+      "anthropic/claude-sonnet-5-5",
+    ]);
+    expect(idsOf("ANYROUTER_ENGLISH_TRANSLATE_MODEL")).toEqual([
+      "google/gemma-latest",
+      "deepseek/deepseek-v4-flash",
+    ]);
   });
 
   // Over 7 days to 2026-10-14, gemini-3-flash served 1 of 6 TL;DR fallback

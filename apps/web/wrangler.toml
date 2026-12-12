@@ -173,7 +173,10 @@ ANYROUTER_BASE_URL = "https://anyrouter.dev/api/v1"
 #                            /models list; claude-sonnet-latest answers 502
 #                            (both BYOK upstreams out of credit). Paid, $2/$10
 #                            per 1M list. Rejects temperature (llm.ts omits it
-#                            for anthropic/ ids).
+#                            for anthropic/ ids). 2026-12-12: routes again
+#                            (anthropic BYOK key validated); bench translate
+#                            14 of 14 (p50 14s, p95 22s), summarize 10 of 10.
+#                            Last translate fallback only.
 #   Not usable on this key 2026-10-10 (404 BYOK-only): gemini-flash-latest
 #   (→ gemini-3.8-flash), gemini-pro-latest (→ gemini-3.1-pro),
 #   qwen-flash-latest, claude-haiku-latest. claude-sonnet-latest was too,
@@ -264,7 +267,17 @@ ANYROUTER_MODEL = "deepseek/deepseek-v4-flash,z-ai/glm-latest,openai/gpt-5.6-lun
 # 21 of 46 runs and summarize in 31. Gemma stays first (2026-11-07
 # directive); deepseek/deepseek-v4-flash is the fallback: translate bench 6 of
 # 6, quality 0.914 against gemma's 0.900 on the same cases.
-ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash"
+# 2026-12-12: deepseek-v4-flash is refused intermittently ("Provider
+# authentication failed", 403 BYOK-only): 12 of 36 prod calls in 3 h, and the
+# translate chain was down in 2 runs in 2 h. anthropic/claude-sonnet-5-5 is
+# the third id: in the local model bench (39 stories, 13 batches) it served
+# 14 of 14 translate and 10 of 10 summarize calls (p50 14 s and 7 s, p95 22 s
+# and 10 s), passed every review/vi.ts check on 39 of 39 stories, and a blind
+# GPT-5.6 Luna judge rated it above DeepSeek (0.83 against 0.72).
+# Claude Haiku 5.5 was cheaper but 7 of 28 attempts came back invalid. A
+# third id cuts Gemma's slice in a 70 s batch from 50 s to 30 s; a DeepSeek
+# 403 fails in under 1 s, so Sonnet then gets the rest of the batch.
+ANYROUTER_TRANSLATE_MODEL = "google/gemma-latest,deepseek/deepseek-v4-flash,anthropic/claude-sonnet-5-5"
 # TL;DR keeps two ids: every extra id reserves a 20s fallback slice out of
 # the first hop's budget, and Laguna needs 102-119s on the 26K VI prompt.
 # 2026-10-10 tldr bench (3 cases): gpt-5.6-luna quality 1.0, p50 37s,
