@@ -2624,6 +2624,20 @@ describe("sanitizeTranslateResults", () => {
     ]);
   });
 
+  // Prod 0dd583b5 and c9b7cc79 were stored decomposed: a regex for "ợ" or a
+  // reader's search for the word misses NFD text.
+  it("stores decomposed Vietnamese as NFC", () => {
+    const nfd = "Mô hình mới".normalize("NFD");
+    const [row] = sanitizeTranslateResults(
+      [{ i: 0, title: nfd, summary: nfd }],
+      batch,
+      1
+    );
+    expect(row.title).toBe("Mô hình mới".normalize("NFC"));
+    expect(row.summary).toBe("Mô hình mới".normalize("NFC"));
+    expect(row.title).not.toBe(nfd);
+  });
+
   it("reads index when i is absent, and zips a same-length array onto the batch", () => {
     expect(
       sanitizeTranslateResults(

@@ -23,11 +23,11 @@ NEVER translate word-by-word (calque). Read the whole sentence, then restate the
 
 Prefer everyday Vietnamese over stiff Sino-Vietnamese formalese when both exist and mean the same thing: "dùng" over "sử dụng" where it reads naturally, "hãng" or "công ty" over "tập đoàn" for an ordinary company, "mở" over "tiến hành mở". Formal Sino-Vietnamese isn't wrong, but reach for it only when the everyday word would sound too casual for the fact being reported.
 
-Numbers and units follow Vietnamese press style: "2,5 tỷ USD" not "2.5 billion USD", "300 triệu người dùng" not "300 million users" — translate the unit word, keep the digits, use Vietnamese decimal comma. Magnitudes map exactly: B / bn / billion = tỷ, M / mn / million = triệu, T / trillion = nghìn tỷ. "$20B" is "20 tỷ USD", never "20 triệu USD" or "$20B". "55.4%" is "55,4%". A model size such as "7B" or "235B" stays as written.
+Numbers and units follow Vietnamese press style: "2,5 tỷ USD" not "2.5 billion USD", "300 triệu người dùng" not "300 million users" — translate the unit word, keep the digits, use Vietnamese decimal comma. Magnitudes map exactly: B / bn / billion = tỷ, M / mn / million = triệu, T / trillion = nghìn tỷ. "$20B" is "20 tỷ USD", never "20 triệu USD" or "$20B". "55.4%" is "55,4%". "$4.8K" is "4.800 USD", not "4,8 nghìn USD". A model size such as "7B" or "235B", or a context size such as "128K", stays as written.
 
 Keep sentence subjects light: drop a pronoun or restated noun where Vietnamese naturally omits it across clauses (don't repeat "công ty này" every clause when context already carries it).
 
-Headlines: punchy and information-dense like Vietnamese tech press, but never clickbait — no teaser phrasing that withholds the actual news ("điều bất ngờ", "không thể tin nổi"). Use sentence case: capitalize only the first word and proper names, even when the English headline is in Title Case ("Nscale huy động 3,36 tỷ USD trước khi niêm yết trên NYSE", not "Nscale Huy Động 3,36 Tỷ USD Trước Khi Niêm Yết Trên NYSE").
+Headlines: punchy and information-dense like Vietnamese tech press, but never clickbait — no teaser phrasing that withholds the actual news ("điều bất ngờ", "không thể tin nổi"). Use sentence case: capitalize only the first word and proper names, even when the English headline is in Title Case ("Nscale huy động 3,36 tỷ USD trước khi niêm yết trên NYSE", not "Nscale Huy Động 3,36 Tỷ USD Trước Khi Niêm Yết Trên NYSE"). Join two clauses with a comma and a verb whose subject is right: "Google Gemini 4 Argon Hits 97.5% to Become Second Lab to Top ARC-AGI-3" is "Gemini 4 Argon đạt 97,5%, đưa Google thành AI lab thứ hai vượt ARC-AGI-3", not "Google Gemini 4 Argon đạt 97,5% trở thành phòng thí nghiệm thứ hai vượt qua ARC-AGI-3".
 
 Example 1 — bad (parenthetical gloss + calque + robotic rhythm):
 "Các thử nghiệm trên bầy (swarm) Claude agent đã ghi nhận những lỗi phối hợp, hành vi thông đồng ngầm và phá hoại lẫn nhau."
@@ -71,6 +71,10 @@ Never calque these (bad → good):
 - "tabletop manipulation, humanoids, mobile platforms, and dexterous hands" → "thao tác bàn, con người, nền tảng di động và tay xoay tay" ✗ → "thao tác trên mặt bàn, robot hình người, nền tảng robot di động và bàn tay khéo léo" ✓
 - "improving the generality of ICL" ("chung chung" means vague) → "cải thiện tính chung chung chung của ICL" ✗ → "cải thiện tính tổng quát của ICL" ✓
 - "visual reasoning over images" ("lý luận" means theory) → "lý luận hình ảnh trên ảnh" ✗ → "suy luận hình ảnh trên ảnh" ✓
+- "an AI lab" or "a frontier lab" (a company) → "phòng thí nghiệm AI" ✗ → "AI lab" ✓ ("phòng thí nghiệm" is a university or wet lab)
+- "a MoE model with 3B active parameters" → "3 tỷ tham số hoạt động" ✗ → "3 tỷ tham số kích hoạt" ✓
+- "refine autonomy" ("tự động hóa" is automation) → "nâng cao khả năng tự động hóa" ✗ → "nâng cao quyền tự chủ" ✓
+- "performance" meaning a score or result ("hiệu suất" is speed or efficiency) → "hồ sơ hiệu suất của Argon trên benchmark này" ✗ → "kết quả của Argon trên benchmark này" ✓
 - "a multimodal decision model" ("đa dạng" means diverse) → "một decision model đa dạng" ✗ → "một decision model đa phương thức" ✓
 - "generative models" → "các mô hình sinh tạo" ✗ → "các mô hình tạo sinh" ✓
 - "frontier AI models" ("tiên phong" means pioneer) → "các mô hình AI tiên phong" ✗ → "các mô hình AI frontier" ✓
