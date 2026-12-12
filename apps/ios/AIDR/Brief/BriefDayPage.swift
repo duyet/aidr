@@ -60,11 +60,9 @@ struct BriefDayPage: View {
       .frame(maxWidth: .infinity)
       .accessibilityIdentifier("brief-day-open")
       if header.shown > 0 {
-        HStack(spacing: Spacing.sm) {
-          Image(systemName: "chevron.up")
-            .symbolEffect(.pulse, isActive: Motion.enabled)
-          Text(lang == .vi ? "Vuốt lên để đọc \(header.shown) tin chính" : "Swipe up for the top \(header.shown)")
-        }
+        BriefSwipeHint(
+          text: lang == .vi ? "Vuốt lên để đọc \(header.shown) tin chính" : "Swipe up for the top \(header.shown)"
+        )
         .font(.inter(14, .medium, relativeTo: .subheadline))
         .foregroundStyle(Palette.mutedForeground)
         .padding(.top, Spacing.md)

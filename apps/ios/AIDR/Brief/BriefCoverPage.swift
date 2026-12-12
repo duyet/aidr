@@ -44,15 +44,11 @@ struct BriefCoverPage: View {
           .frame(maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.xl)
       }
-      HStack(spacing: Spacing.sm) {
-        Image(systemName: "chevron.up")
-          .symbolEffect(.pulse, isActive: Motion.enabled)
-        Text(lang == .vi ? "Vuốt lên để đọc" : "Swipe up to read")
-      }
-      .font(.inter(14, .medium, relativeTo: .subheadline))
-      .foregroundStyle(Palette.mutedForeground)
-      .padding(.top, Spacing.sm)
-      .frame(maxWidth: .infinity)
+      BriefSwipeHint(text: lang == .vi ? "Vuốt lên để đọc" : "Swipe up to read")
+        .font(.inter(14, .medium, relativeTo: .subheadline))
+        .foregroundStyle(Palette.mutedForeground)
+        .padding(.top, Spacing.sm)
+        .frame(maxWidth: .infinity)
     }
     .padding(.horizontal, Spacing.xl)
     .padding(.top, insets.top + 28)
@@ -139,5 +135,22 @@ struct BriefCoverPage: View {
     lang == .vi
       ? "\(cover.storyCount) tin · \(cover.minutes) phút đọc"
       : "\(cover.storyCount) stories · \(cover.minutes) min read"
+  }
+}
+
+/// "Swipe up to read" with its chevron. The chevron pulses three times each
+/// time the page comes into view, then rests. A pulse that never stopped kept
+/// the app drawing for as long as the page was up (Feed idle, apps/ios/perf/README.md).
+struct BriefSwipeHint: View {
+  let text: String
+  @State private var arrivals = 0
+
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      Image(systemName: "chevron.up")
+        .symbolEffect(.pulse, options: .repeat(3), value: arrivals)
+      Text(text)
+    }
+    .onAppear { if Motion.enabled { arrivals += 1 } }
   }
 }
