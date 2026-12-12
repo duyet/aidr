@@ -206,7 +206,7 @@ final class TodayJourneyTests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)  // thumbnails
     capture(app, "today-ranked-\(lang)")
 
-    // A topic with "Only my topics" on filters the list; All topics turns the
+    // A topic with "Only my topics" on filters the list; Clear filter turns the
     // switch off and keeps the topic; the next launch's -aidr.prefs starts clean.
     let chip = openMenu(app, item: "identifier BEGINSWITH 'chip-' AND identifier != 'chip-all'")
     XCTAssertTrue(chip.waitForExistence(timeout: 5), "topic item")
@@ -238,8 +238,9 @@ final class TodayJourneyTests: XCTestCase {
     XCTAssertTrue(brief.waitForExistence(timeout: 5), "Show: the brief")
     brief.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the switch")
-    let count = openMenu(app, item: "identifier == 'digest-count-12'")
-    XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: 12")
+    // The whole brief: the last length, there whenever the brief has more than 8 rows.
+    let count = openMenu(app, item: "identifier == 'digest-count-16'")
+    XCTAssertTrue(count.waitForExistence(timeout: 5), "Count: the whole brief")
     count.tap()
     XCTAssertTrue(row(app, 1).waitForExistence(timeout: 10), "digest after the count")
     Thread.sleep(forTimeInterval: 3)

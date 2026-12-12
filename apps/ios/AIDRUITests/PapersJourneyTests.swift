@@ -155,7 +155,8 @@ final class PapersJourneyTests: XCTestCase {
     let pick = element(app, "daily-pick-models")
     XCTAssertTrue(pick.waitForExistence(timeout: 5), "Daily picks in the topic sheet")
     attachShot(app, "papers-topic-sheet-en")
-    pick.tap()
+    // Daily picks are the sheet's last rows, under the medium detent.
+    Driver.tap(app, pick)
     guard waitFor(app, "models-header", "Model releases did not open") else { return }
     // A release head is one element: its label carries the family, the organization and the kind.
     func release(_ kind: String) -> XCUIElement {

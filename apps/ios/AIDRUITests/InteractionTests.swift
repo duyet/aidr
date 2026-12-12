@@ -120,8 +120,8 @@ final class InteractionTests: XCTestCase {
   }
 
   /// With "Only my topics" on, a topic narrows All stories and the brief stays
-  /// whole (#1325). All topics turns the switch off and keeps the topic, which
-  /// still moves stories up.
+  /// whole (#1325). The switch cannot be on with no topic followed. Clear
+  /// filter turns it off and keeps the topic, which still moves stories up.
   @MainActor
   func testOnlyMyTopicsNarrowsTheListButNotTheBrief() {
     savedPrefs = true
@@ -133,10 +133,10 @@ final class InteractionTests: XCTestCase {
     XCTAssertTrue(Driver.element(app, "ranked-row-1").waitForExistence(timeout: 20), "ranked list")
     let all = Driver.digestLabels(app)
     _ = openTopicMenu(app)
-    Driver.flip(app, "topic-sheet-only-mine")
+    let only = Driver.element(app, "topic-sheet-only-mine").firstMatch
+    XCTAssertTrue(only.waitForExistence(timeout: 10), "Only my topics switch")
+    XCTAssertFalse(only.isEnabled, "with no topic followed, the switch has nothing to keep and cannot be turned on")
     Driver.closeTopicSheet(app)
-    // The count, not the labels: the live feed can refresh mid-test and add a "↑" mark to a row.
-    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.digestLabels(app).count == all.count }, "the switch alone hides nothing")
     var picked: String?
     for i in 0..<4 {
       let chips = openTopicMenu(app)
@@ -149,13 +149,14 @@ final class InteractionTests: XCTestCase {
       // The sheet scrolls: a topic under the medium detent is scrolled to.
       Driver.tap(app, chips.element(boundBy: i))
       XCTAssertTrue(Driver.element(app, "topic-sheet").firstMatch.exists, "a topic keeps the sheet open")
+      Driver.flip(app, "topic-sheet-only-mine")
       Driver.closeTopicSheet(app)
       if Driver.poll(timeout: 5, { Driver.digestLabels(app) != all }) {
         picked = id
         attachShot(app, "interaction-only-my-topics")
         break
       }
-      // One topic at a time: unpick it before the next try.
+      // One topic at a time: unpick it before the next try, which turns the switch off with it.
       _ = openTopicMenu(app)
       Driver.tap(app, Driver.element(app, id).firstMatch)
       Driver.closeTopicSheet(app)
@@ -167,12 +168,98 @@ final class InteractionTests: XCTestCase {
     Driver.element(app, "today-mode-brief").tap()
     XCTAssertTrue(Driver.poll(timeout: 10) { Driver.digestLabels(app).count == brief.count }, "the brief stays whole")
 
-    // All topics turns the switch off and keeps the topic.
+    // Clear filter turns the switch off and keeps the topic.
     _ = openTopicMenu(app)
     Driver.element(app, "chip-all").tap()
-    XCTAssertTrue(Driver.element(app, picked).firstMatch.isSelected, "All topics keeps the reader's topic")
+    XCTAssertTrue(Driver.element(app, picked).firstMatch.isSelected, "Clear filter keeps the reader's topic")
+    XCTAssertTrue(
+      Driver.poll(timeout: 5) { !Driver.element(app, "chip-all").firstMatch.exists },
+      "nothing is filtered now, so there is nothing to clear")
     Driver.closeTopicSheet(app)
     XCTAssertTrue(Driver.poll(timeout: 5) { app.buttons["topic-menu"].label == "All topics" }, "every story shows again")
+  }
+
+  /// Owner's TestFlight note, build 473 ("review if the correct behavior"): the
+  /// display sheet offers only choices that change the page, and every control
+  /// shows its state. No topic or tag with nothing to show, no brief length
+  /// the brief cannot fill, no "All topics" selected beside "Only my topics".
+  @MainActor
+  func testTheDisplaySheetOffersOnlyChoicesThatChangeThePage() {
+    savedPrefs = true
+    let app = launchToday()
+    /// The count a chip or segment ends with.
+    func count(_ label: String) -> Int { Int(label.split { !$0.isNumber }.last ?? "") ?? 0 }
+    func isOn(_ element: XCUIElement) -> Bool { (element.value as? String) == "1" }
+
+    let chips = openTopicMenu(app)
+    XCTAssertTrue(chips.firstMatch.waitForExistence(timeout: 10), "topic items")
+    attachShot(app, "interaction-display-sheet")
+
+    // Topics: each one offered has a story today, and none is picked yet.
+    let offered = chips.allElementsBoundByIndex
+    for chip in offered {
+      XCTAssertGreaterThan(count(chip.label), 0, "\(chip.identifier) is offered with no story today")
+      XCTAssertFalse(chip.isSelected, "\(chip.identifier) is picked on a fresh install")
+    }
+
+    // With no topic followed nothing is filtered: no switch to turn on, nothing to clear.
+    let only = Driver.element(app, "topic-sheet-only-mine").firstMatch
+    XCTAssertTrue(only.waitForExistence(timeout: 10), "Only my topics switch")
+    XCTAssertFalse(only.isEnabled, "Only my topics is offered with no topic to keep")
+    XCTAssertFalse(isOn(only), "Only my topics reads on with no topic to keep")
+    XCTAssertFalse(Driver.element(app, "chip-all").firstMatch.exists, "Clear filter is offered with nothing filtered")
+
+    // The brief's length: the last choice is the whole brief and says how many
+    // rows that is; a step the brief cannot fill is not offered.
+    let whole = Driver.element(app, "digest-count-16").firstMatch
+    XCTAssertTrue(whole.exists, "the brief's length (today's brief has more than 8 rows)")
+    XCTAssertTrue(whole.label.hasPrefix("All"), "the last length is the whole brief, got \(whole.label)")
+    let rows = count(whole.label)
+    XCTAssertTrue((9...16).contains(rows), "the whole brief is \(rows) rows")
+    if rows <= 12 {
+      XCTAssertFalse(Driver.element(app, "digest-count-12").firstMatch.exists, "12 is offered over a \(rows)-row brief")
+    }
+
+    // Tags: a short row, and each one keeps more than a single story.
+    let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tag-'")).allElementsBoundByIndex
+    XCTAssertLessThanOrEqual(tags.count, 6, "the sheet lists \(tags.count) tags")
+    for tag in tags {
+      XCTAssertGreaterThanOrEqual(count(tag.label), 2, "\(tag.identifier) keeps a single story")
+    }
+
+    // Daily picks are pages, not switches: they never read as selected.
+    let pick = Driver.element(app, "daily-pick-paper").firstMatch
+    XCTAssertTrue(pick.exists, "Daily picks")
+    XCTAssertFalse(pick.isSelected, "a daily pick is a page, not a choice")
+
+    // A followed topic shows it is picked and unlocks the switch.
+    guard let first = offered.first else { return XCTFail("no topic chip") }
+    let id = first.identifier
+    Driver.tap(app, first)
+    XCTAssertTrue(Driver.poll(timeout: 5) { Driver.element(app, id).firstMatch.isSelected }, "the topic shows it is picked")
+    XCTAssertTrue(Driver.poll(timeout: 5) { only.isEnabled }, "a followed topic unlocks Only my topics")
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+
+    // A filter is on: Clear filter is there, turns the switch off and keeps the topic.
+    _ = openTopicMenu(app)
+    let clear = Driver.element(app, "chip-all").firstMatch
+    XCTAssertTrue(clear.waitForExistence(timeout: 5), "Clear filter while Only my topics is on")
+    XCTAssertTrue(isOn(only), "the switch stayed on")
+    attachShot(app, "interaction-display-sheet-filtered")
+    clear.tap()
+    XCTAssertTrue(Driver.poll(timeout: 5) { !isOn(only) }, "Clear filter turns Only my topics off")
+    XCTAssertTrue(Driver.element(app, id).firstMatch.isSelected, "Clear filter keeps the topic")
+    XCTAssertTrue(Driver.poll(timeout: 5) { !clear.exists }, "Clear filter leaves once nothing is filtered")
+
+    // Unfollowing the last topic takes the filter with it.
+    Driver.flip(app, "topic-sheet-only-mine")
+    Driver.closeTopicSheet(app)
+    _ = openTopicMenu(app)
+    Driver.tap(app, Driver.element(app, id).firstMatch)
+    XCTAssertTrue(Driver.poll(timeout: 5) { !only.isEnabled && !isOn(only) }, "no topic followed: the switch is off again")
+    Driver.closeTopicSheet(app)
+    XCTAssertTrue(Driver.poll(timeout: 5) { app.buttons["topic-menu"].label == "All topics" }, "every story shows")
   }
 
   /// "Load earlier day" under the brief adds the day before.
